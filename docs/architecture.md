@@ -6,11 +6,11 @@ The technical choices every plan (`specs/NNN/plan.md`) builds on. A plan that ne
 
 | Concern | Choice | Why |
 | --- | --- | --- |
-| Language | TypeScript, `strict` | VS Code's own language; types for the API payloads |
-| Runtime | VS Code ≥ 1.95 (Node 20), desktop and remote; no web extension in phase one | `vscode.authentication` with the Microsoft provider, git extension API |
-| Bundler | esbuild, one bundle `dist/extension.js` | fast, no config weight |
-| Tests | vitest for pure modules; `@vscode/test-electron` for a few smoke tests | pure logic is most of the code (constitution VI) |
-| Lint / format | ESLint (`typescript-eslint` strict type-checked), Prettier | |
+| Language | TypeScript 7 (the native compiler), `strict`; `tsc --noEmit` only checks types, the bundler emits | VS Code's own language; types for the API payloads; fast type checks |
+| Runtime | VS Code ≥ 1.95 (Node 20), desktop and remote; no web extension in phase one; development on Node 22 (Vite 8 needs ≥ 20.19) | `vscode.authentication` with the Microsoft provider, git extension API |
+| Bundler | Vite 8 (Rolldown), `vite build` only (no dev server): one CommonJS bundle `dist/extension.js`, target `node20`, `vscode` and `node:*` external, dependencies bundled | one config shared with the tests |
+| Tests | Vitest 5 for pure modules, configured in the same `vite.config.mts`; `@vscode/test-electron` for a few smoke tests | pure logic is most of the code (constitution VI) |
+| Lint / format | Oxlint with its recommended set (category `correctness`, type-aware rules through `oxlint-tsgolint`, built on the TypeScript 7 compiler), plus one project rule: `src/core/` imports neither `vscode` nor `src/azdo/`; oxfmt with its defaults (Prettier-compatible, width 100), pinned to an exact version | `typescript-eslint` does not support TypeScript 7; one toolchain and one editor extension (`oxc.oxc-vscode`) for lint and format; defaults, so no style debates |
 | UI, phase one | native `TreeView` + status bar + QuickPick | theme, keyboard and screen readers for free; webviews (React) only when a view needs a custom layout (boards, timelines), in a later phase |
 | HTTP | the global `fetch` of Node 20, through one gateway module | no dependency; one place for auth, logging, throttling (006/FR-001) |
 | License | MIT | |
