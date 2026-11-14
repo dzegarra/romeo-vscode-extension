@@ -1,0 +1,67 @@
+# Specs
+
+This folder holds the specs of the extension, written before the code (Spec Driven Development, [Spec Kit](https://github.com/github/spec-kit) layout). The principles they follow are in the [constitution](../.specify/memory/constitution.md).
+
+## Phase one: the Boards foundation
+
+Phase one is what every later feature needs, and what is the same for any Azure DevOps Boards project, whatever its process: connecting, understanding the process, finding the user's teams and sprints, reading the user's work in those sprints with its hierarchy and links, and doing it with few requests.
+
+| Spec | What it covers |
+| --- | --- |
+| [001-connection-and-sign-in](001-connection-and-sign-in/spec.md) | Which organization and project to use, signing in, telling the user what is wrong |
+| [002-process-model](002-process-model/spec.md) | Backlog levels, work item types, states and their categories, fields with a role, all read from the project |
+| [003-teams-and-sprints](003-teams-and-sprints/spec.md) | The user's teams, their areas and sprints, which sprint is current, days left |
+| [004-my-sprint-work](004-my-sprint-work/spec.md) | The user's work items in the current sprints, grouped and nested the way the team's backlog is |
+| [005-work-item-links](005-work-item-links/spec.md) | Parents and children, predecessors and successors, related items and duplicates |
+| [006-requests-and-freshness](006-requests-and-freshness/spec.md) | How data is read, batched, cached and kept fresh, and the request budget |
+
+### Implementation order (phase one)
+
+Each spec has `plan.md` and `tasks.md`. Across specs, build in this order (task ids are per spec):
+
+1. **001** Phase 1 (project setup, fixture recorder) and Phase 2 (remote parsing, minimal gateway).
+2. **006** Phase 2 (gateway limits, retries, request log, batching): every later request goes through it.
+3. **001** Phases 3–5 (connection, sign-in, choose project): the extension can talk to Azure DevOps.
+4. **002** (process model) and **003** (teams and sprints), in parallel.
+5. **005** (link parsers), then **004** (the sprint list and its tree view).
+6. **006** Phases 3–5 (refresh cycles, throttling banner, usage report).
+7. Polish phases of every spec; F5 checks on the test organization; docs/phase-one-validation.md updated.
+
+The first usable version (a sprint list in the sidebar) is reached at the end of step 5.
+
+## Phase two: branches, pull requests, reviews
+
+| Spec | What it covers |
+| --- | --- |
+| [007-branches-for-work-items](007-branches-for-work-items/spec.md) | Branches linked to items, create and check out a branch from an item, clean up merged branches |
+| [008-pull-requests](008-pull-requests/spec.md) | My pull requests and what blocks them (policies, votes, conflicts, CI), create, publish, complete |
+| [009-reviews](009-reviews/spec.md) | Pull requests waiting for my review, waiting time, review and vote from VS Code |
+
+## Later
+
+Not specified yet: CI of the base branch, test results and coverage, worktrees, boards and timelines (React webviews), planning, opt-in team rules.
+
+## Supporting documents
+
+- [docs/azure-devops-api.md](../docs/azure-devops-api.md): the verified API facts the specs cite (`API-…` ids).
+- [docs/process-matrix.md](../docs/process-matrix.md): the four system processes side by side.
+- [docs/architecture.md](../docs/architecture.md): the technical choices shared by every plan.
+- [docs/boards/](../docs/boards/README.md): the Azure Boards knowledge base (concepts, processes, boards, sprints, WIQL, REST API, open questions).
+- [docs/phase-one-validation.md](../docs/phase-one-validation.md): every requirement checked against the four test projects.
+
+## Conventions
+
+- One folder per feature, `NNN-short-name/spec.md`; the plan (`plan.md`) and tasks (`tasks.md`) are added in the same folder once the spec is agreed.
+- Requirement ids are stable inside a spec (`FR-001`, `SC-001`) and cited from elsewhere with the spec number: `002/FR-004`. An id is never reused for something else; a dropped requirement keeps its id with "Withdrawn".
+- `[NEEDS CLARIFICATION: …]` marks a decision that is still open. A spec with such a marker is not ready for planning on that point.
+- A spec says **what** and **why**. Endpoints and payloads are in `docs/azure-devops-api.md` and are cited by id, so a corrected fact is fixed in one place.
+
+## Glossary
+
+- **Organization / project / team**: as in Azure DevOps. A project has one process; a team owns areas and selects sprints.
+- **Process**: the template of a project (Basic, Agile, Scrum, CMMI, or an inherited one) that defines types, states and backlog levels.
+- **Backlog level**: a rank in the hierarchy, from the top portfolio level (for example Epics) to the task level. Every level has a **category id** that never changes (`Microsoft.RequirementCategory`…) and a name that can.
+- **Requirement level**: the level the team plans sprints with (Issues, User Stories, Product Backlog Items, Requirements, or a custom one).
+- **State category**: `Proposed`, `InProgress`, `Resolved`, `Completed` or `Removed`, the process-independent meaning of a state of a type.
+- **Sprint**: an iteration a team selected, with or without dates. **Current sprint**: the one Azure DevOps says is current for the team.
+- **My work**: work items assigned to the signed-in user.
