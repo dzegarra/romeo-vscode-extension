@@ -52,7 +52,9 @@ export interface ViewModelInput {
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const day = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1] ?? ""}`;
+/** "16 Nov". */
+export const day = (d: string) =>
+  `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1] ?? ""}`;
 
 /** "9–20 Nov", "28 Oct–8 Nov", "29 Dec 2026–9 Jan 2027". */
 export function dateRange(start: string, finish: string): string {

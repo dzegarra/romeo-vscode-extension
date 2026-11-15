@@ -19,6 +19,7 @@ import {
   DONE,
   UNKNOWN_CARD,
   VIEW_STATES,
+  workTabs,
 } from "./data.ts";
 
 export type Child = Node | string;
@@ -130,7 +131,15 @@ function sidebar(p: Project, width: number, height: number, theme: ThemeId, look
     div(
       { width, height, overflow: "hidden", borderRight: "1px solid var(--hairline)" },
       chrome(),
-      c("SidebarView", {}, ...banner, c("SprintTree", {}, ...p.groups.map((g) => group(g, look)))),
+      c(
+        "SidebarView",
+        {},
+        ...banner,
+        // 010 story 1: the sprint strip and the tabs above the list (slice A: Work alone).
+        ...(p.strip ? [c("SprintStrip", { ...p.strip })] : []),
+        ...(p.strip ? [c("SidebarTabs", { tabs: workTabs(p), selected: "work" })] : []),
+        c("SprintTree", {}, ...p.groups.map((g) => group(g, look))),
+      ),
     ),
   );
 }

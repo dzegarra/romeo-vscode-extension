@@ -44,6 +44,8 @@ Each entry is a decision the plan relies on, why it was taken, and what else was
 
 **Check**: the process model of 002 has to keep the per-type order. `core/process/processModel.ts` reads the states per type in the order of the answer. A test on the five fixtures asserts the first `InProgress` state of every requirement and bug type (plan check V1).
 
+**V1 result (2026-11-15)**: holds. `visibleStates` already sorts each type's states by the answer's `order`, so no change to the process model was needed; `firstInProgressState` was added to `core/process/processModel.ts`. On the fixtures: Basic Issue "Doing"; Agile User Story and Bug "Active"; Scrum Product Backlog Item and Bug "Committed"; CMMI Requirement and Bug "Active"; Agile Custom User Story "Active" (the custom "In Review" comes later) and Spike "Active". In Agile Custom, "Resolved" of the User Story is hidden (API-PROCX-17) and so is not a state of the type. Test: `src/core/process/processModel.test.ts`.
+
 ## R4. Which pull requests a card follows
 
 **Decision**:

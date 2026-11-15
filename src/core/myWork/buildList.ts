@@ -9,6 +9,8 @@ import { breadcrumb } from "./breadcrumbs";
 import { num, parentOf, person, stateOf, str, typeOf } from "./fields";
 import type {
   BoardMarker,
+  BranchRef,
+  PullRequestRef,
   CardList,
   MyWorkGroup,
   MyWorkList,
@@ -195,6 +197,7 @@ export function buildList(input: BuildListInput): MyWorkList {
       duplicates: links.duplicates,
       related: links.related,
       devLinkCount: links.development.filter((d) => d.kind !== "other").length,
+      ...devRefs([w, ...rows.map((r) => items.get(r.id)).filter((x) => x !== undefined)]),
     };
   }
 
@@ -211,6 +214,40 @@ export function buildList(input: BuildListInput): MyWorkList {
       depth,
     };
   }
+}
+
+/**
+ * The branches and pull requests linked to a card's item and its task-level rows (010 T007,
+ * FR-019): a bug inside a card gives its links to the card. Sorted, each once. No request: the
+ * relations are already read (004/SC-002).
+ */
+export function devRefs(items: readonly WorkItem[]): {
+  branchRefs: BranchRef[];
+  pullRequestRefs: PullRequestRef[];
+} {
+  const branches = new Map<string, BranchRef>();
+  const prs = new Map<string, PullRequestRef>();
+  for (const w of items)
+    for (const d of parseRelations(w.relations).development) {
+      if (d.kind === "branch")
+        branches.set(`${d.repositoryId}/${d.branch}`.toLowerCase(), {
+          repoId: d.repositoryId,
+          branch: d.branch,
+        });
+      else if (d.kind === "pullRequest")
+        prs.set(`${d.repositoryId}/${d.pullRequestId}`.toLowerCase(), {
+          repoId: d.repositoryId,
+          id: d.pullRequestId,
+        });
+    }
+  return {
+    branchRefs: [...branches.values()].sort(
+      (a, b) => a.repoId.localeCompare(b.repoId) || a.branch.localeCompare(b.branch),
+    ),
+    pullRequestRefs: [...prs.values()].sort(
+      (a, b) => a.repoId.localeCompare(b.repoId) || a.id - b.id,
+    ),
+  };
 }
 
 /** Closed cards (Completed, Removed) are folded at the end; Resolved and Unknown stay open (FR-007). */

@@ -1,0 +1,130 @@
+import { Emitter } from "../core/emitter";
+import {
+  NO_BRANCH_FACTS,
+  NO_PULL_REQUEST_FACTS,
+  NO_REVIEW_FACTS,
+  type BranchFacts,
+  type PullRequestFacts,
+  type ReviewFacts,
+} from "../core/sidebar/inputs";
+import { isFilterSet, NO_FILTERS, type FilterSet } from "../webview/protocol";
+import type { MyWorkState } from "./myWorkStore";
+
+// The sidebar's inputs (010 T011): the list of 004 (whose sprint groups carry 003's teams), the
+// optional facts of 007–009 as Known values, the filter choices and the search text. The store
+// makes no request of its own (constitution IV): it only gathers what other stores read.
+
+/** The part of VS Code's `Memento` the store needs (`context.globalState`). */
+export interface StateStorage {
+  get<T>(key: string): T | undefined;
+  update(key: string, value: unknown): Thenable<void> | Promise<void>;
+}
+
+export interface ProjectRef {
+  org: string;
+  project: string;
+}
+
+export interface SidebarDeps {
+  myWork: {
+    readonly state: MyWorkState;
+    onDidChange(l: (s: MyWorkState) => void): { dispose(): void };
+  };
+  /** `globalState`: personal, per machine, never workspace settings (FR-009). */
+  storage: StateStorage;
+  /** The connected project, if any. */
+  project: () => ProjectRef | undefined;
+}
+
+export interface SidebarInputs {
+  list: MyWorkState;
+  branches: BranchFacts;
+  pullRequests: PullRequestFacts;
+  reviews: ReviewFacts;
+  filters: FilterSet;
+  search: string;
+}
+
+/** `sidebar.filters:<org>/<project>`, lower case: type names are per project (research R7). */
+export const filtersKey = (p: ProjectRef): string =>
+  `sidebar.filters:${p.org}/${p.project}`.toLowerCase();
+
+export class SidebarStore {
+  private readonly changed = new Emitter<SidebarInputs>();
+  readonly onDidChange = this.changed.event;
+  private branches: BranchFacts = NO_BRANCH_FACTS;
+  private pullRequests: PullRequestFacts = NO_PULL_REQUEST_FACTS;
+  private reviews: ReviewFacts = NO_REVIEW_FACTS;
+  private search = "";
+  private readonly subscription: { dispose(): void };
+
+  constructor(private readonly deps: SidebarDeps) {
+    this.subscription = deps.myWork.onDidChange(() => this.fire());
+  }
+
+  get inputs(): SidebarInputs {
+    return {
+      list: this.deps.myWork.state,
+      branches: this.branches,
+      pullRequests: this.pullRequests,
+      reviews: this.reviews,
+      filters: this.filters,
+      search: this.search,
+    };
+  }
+
+  /** The filter choices of the connected project; the default (nothing hidden) without one. */
+  get filters(): FilterSet {
+    const p = this.deps.project();
+    if (!p) return NO_FILTERS;
+    const saved = this.deps.storage.get<unknown>(filtersKey(p));
+    return isFilterSet(saved) ? saved : NO_FILTERS;
+  }
+
+  async setFilters(filters: FilterSet): Promise<void> {
+    const p = this.deps.project();
+    if (!p) return;
+    await this.deps.storage.update(filtersKey(p), filters);
+    this.fire();
+  }
+
+  /** Reset to default; Show all also clears the search (story 4.6). One change. */
+  async resetFilters(clearSearch: boolean): Promise<void> {
+    const p = this.deps.project();
+    if (clearSearch) this.search = "";
+    if (p) await this.deps.storage.update(filtersKey(p), undefined);
+    this.fire();
+  }
+
+  /** The search text, kept in memory only (a search is a moment, not a preference). */
+  setSearch(text: string): void {
+    const t = text.trim();
+    if (t === this.search) return;
+    this.search = t;
+    this.fire();
+  }
+
+  setBranchFacts(f: BranchFacts): void {
+    this.branches = f;
+    this.fire();
+  }
+
+  setPullRequestFacts(f: PullRequestFacts): void {
+    this.pullRequests = f;
+    this.fire();
+  }
+
+  setReviewFacts(f: ReviewFacts): void {
+    this.reviews = f;
+    this.fire();
+  }
+
+  private fire(): void {
+    this.changed.fire(this.inputs);
+  }
+
+  dispose(): void {
+    this.subscription.dispose();
+    this.changed.dispose();
+  }
+}

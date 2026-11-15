@@ -21,6 +21,7 @@
     "check": "npm run typecheck && npm run test && npm run lint && npm run format:check && npm run build",
     "package": "vsce package --no-dependencies",
     "record-fixtures": "node scripts/record-fixtures.mjs",
+    "seed:pull-requests": "node scripts/seed-pull-requests.mjs",
     "design:build": "node design/scripts/build.ts",
     "design:render": "node design/scripts/render.ts",
     "watch:webview": "vite build -c vite.webview.mts --watch --mode development",
@@ -143,6 +144,11 @@
         "command": "ado.copyLink",
         "title": "Copy link",
         "category": "Azure Boards"
+      },
+      {
+        "command": "ado.sidebar.revealWorkItem",
+        "title": "Show Work Item in Sidebar",
+        "category": "Azure Boards"
       }
     ],
     "menus": {
@@ -172,6 +178,10 @@
         },
         {
           "command": "ado.copyLink",
+          "when": "false"
+        },
+        {
+          "command": "ado.sidebar.revealWorkItem",
           "when": "false"
         }
       ]

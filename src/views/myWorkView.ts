@@ -1,8 +1,8 @@
 import * as vscode from "vscode";
-import { isPageMessage, type MyWorkViewModel, type PageMessage } from "../webview/protocol";
+import { isPageMessage, type PageMessage, type SidebarViewModel } from "../webview/protocol";
 import { shellHtml } from "./shell";
 
-// The sidebar webview host (004 T013): the HTML shell with the strict CSP of docs/architecture.md,
+// The sidebar webview host (004 T013; 010 T012: it posts the sidebar's view model): the HTML shell with the strict CSP of docs/architecture.md,
 // the latest view model posted on every change, and the page's messages validated before use.
 // It draws nothing itself.
 
@@ -10,7 +10,11 @@ export const MY_WORK_VIEW = "ado.myWork";
 
 export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable {
   private view: vscode.WebviewView | undefined;
-  private model: MyWorkViewModel | undefined;
+  private model: SidebarViewModel | undefined;
+  /** A reveal asked for before the page was ready: posted after the next state. */
+  private pendingReveal: number | undefined;
+  /** The page posted `ready`: messages posted before that may be lost. */
+  private pageReady = false;
   private readonly subscriptions: vscode.Disposable[] = [];
 
   constructor(
@@ -20,27 +24,39 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
 
   resolveWebviewView(view: vscode.WebviewView): void {
     this.view = view;
+    this.pageReady = false;
     const root = vscode.Uri.joinPath(this.extensionUri, "dist", "webview");
     view.webview.options = { enableScripts: true, localResourceRoots: [root] };
     view.webview.html = shell(view.webview, root);
     this.subscriptions.push(
       view.webview.onDidReceiveMessage((m: unknown) => {
         if (!isPageMessage(m)) return;
-        if (m.type === "ready") this.flush();
-        else this.onMessage(m);
+        if (m.type === "ready") {
+          this.pageReady = true;
+          this.flush();
+        } else this.onMessage(m);
       }),
       view.onDidChangeVisibility(() => {
         if (view.visible) this.flush();
       }),
       view.onDidDispose(() => {
         this.view = undefined;
+        this.pageReady = false;
       }),
     );
   }
 
   /** Posts the view model now, or when the page is ready. */
-  update(model: MyWorkViewModel): void {
+  update(model: SidebarViewModel): void {
     this.model = model;
+    this.flush();
+  }
+
+  /** Shows the view and asks the page to reveal a work item (010 research R8). */
+  async reveal(id: number): Promise<void> {
+    this.pendingReveal = id;
+    if (this.view) this.view.show(true);
+    else await vscode.commands.executeCommand(`${MY_WORK_VIEW}.focus`);
     this.flush();
   }
 
@@ -49,8 +65,12 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
   }
 
   private flush(): void {
-    if (this.view && this.model)
-      void this.view.webview.postMessage({ type: "state", model: this.model });
+    if (!this.view || !this.model) return;
+    void this.view.webview.postMessage({ type: "state", model: this.model });
+    if (this.pendingReveal !== undefined && this.pageReady && this.view.visible) {
+      void this.view.webview.postMessage({ type: "reveal", id: this.pendingReveal });
+      this.pendingReveal = undefined;
+    }
   }
 
   dispose(): void {

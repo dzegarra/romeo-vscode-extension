@@ -1,0 +1,111 @@
+// The inputs of the sidebar (010, contracts/inputs.md): what its pure modules consume from 004
+// and the read parts of 007–009. Plain data only; no `vscode` or `azdo/` import.
+
+/** Why a source could not be read. */
+export type FailReason = "auth" | "throttled" | "network" | "server" | "forbidden";
+
+/**
+ * A source of facts, with what is known about it (constitution II): "unknown" means not read yet
+ * or not applicable (no repository open); "failed" means the read was refused or broke.
+ */
+export type Known<T> =
+  | { status: "known"; value: T; asOf: string }
+  | { status: "unknown" }
+  | { status: "failed"; reason: FailReason };
+
+export const UNKNOWN: { status: "unknown" } = { status: "unknown" };
+
+export const known = <T>(value: T, asOf: string): Known<T> => ({ status: "known", value, asOf });
+
+/** The value of a known source, else undefined. */
+export const valueOf = <T>(k: Known<T>): T | undefined =>
+  k.status === "known" ? k.value : undefined;
+
+export interface BranchRef {
+  repoId: string;
+  branch: string;
+}
+
+/** 007: branches of the listed items, this window's branch, other worktrees, deletable branches. */
+export interface BranchFacts {
+  /** Existence of linked branches, cached 10 min per repository (007/FR-002). Key `repoId/branch`. */
+  exists: Known<Record<string, boolean>>;
+  /** The branch checked out in this window, if a repository of the project is open. */
+  current: Known<BranchRef | null>;
+  /** Branches checked out in other worktrees of the open repository (research R5). */
+  worktrees: Known<(BranchRef & { path: string })[]>;
+  /** Completed PR, no active PR, not the default branch (007 story 4). */
+  deletable: Known<BranchRef[]>;
+}
+
+export type CiStatus =
+  | "none"
+  | "queued"
+  | "running"
+  | "failed"
+  | "partial"
+  | "succeeded"
+  | "unknown";
+
+/** 008: one pull request, as its pure status module sees it. */
+export interface PullRequestFact {
+  /** `<repoId>/<id>`. */
+  key: string;
+  repoId: string;
+  repoName: string;
+  id: number;
+  title: string;
+  /** Created by the signed-in user. */
+  mine: boolean;
+  /** Display name of the author, for "<author>'s move". */
+  author?: string;
+  isDraft: boolean;
+  status: "active" | "completed" | "abandoned";
+  /** Drafts have none. */
+  publishedAt?: string;
+  closedAt?: string;
+  /** 008's computed status id, also a filter value (story 4.4). */
+  statusId: string;
+  ci: CiStatus;
+  /** Votes of -5 or -10 still standing (API-PR-2). */
+  changesRequested: boolean;
+  conflicts: boolean;
+  unresolvedComments: number;
+  /** Blocking policies (API-PR-3) and votes all satisfied. */
+  nothingBlocks: boolean;
+  /** API-PR-6. */
+  autoComplete: boolean;
+  workItemIds: number[];
+}
+
+export interface PullRequestFacts {
+  /** The user's active PRs and those completed in 008's window (008/FR-001). */
+  mine: Known<PullRequestFact[]>;
+  /** PRs linked to listed work items, whoever made them (research R4, check V2). Key: `key`. */
+  linked: Known<Record<string, PullRequestFact>>;
+}
+
+/** 009: a pull request waiting for the user's review. */
+export interface ReviewFact {
+  /** `mine` is false. */
+  pr: PullRequestFact;
+  required: boolean;
+  /** From system threads (009/FR-002). */
+  publishedAt: string;
+  /** 009's urgency order; the queue keeps it (story 2.1). */
+  order: number;
+}
+
+export interface ReviewFacts {
+  waiting: Known<ReviewFact[]>;
+}
+
+/** Every fact source unknown: slice A, before 007–009 exist. */
+export const NO_BRANCH_FACTS: BranchFacts = {
+  exists: UNKNOWN,
+  current: UNKNOWN,
+  worktrees: UNKNOWN,
+  deletable: UNKNOWN,
+};
+export const NO_PULL_REQUEST_FACTS: PullRequestFacts = { mine: UNKNOWN, linked: UNKNOWN };
+export const NO_REVIEW_FACTS: ReviewFacts = { waiting: UNKNOWN };

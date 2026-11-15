@@ -289,7 +289,7 @@ async function main(): Promise<void> {
   );
   write(
     join(ds, "design-system.json"),
-    `${JSON.stringify(designSystemIndex("Components built from the extension's code (one copy): bundle, previews and pages; StatusSection, SprintGroup, SprintTree, SidebarView, WaitingTooltip added."), null, 2)}\n`,
+    `${JSON.stringify(designSystemIndex("Components built from the extension's code (one copy): bundle, previews and pages; SidebarTabs and SprintStrip added (010 slice A)."), null, 2)}\n`,
   );
 
   const { boards, notes } = buildBoards();

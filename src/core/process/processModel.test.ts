@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { ListAnswer, ProcessWorkItemType, TypeCategory } from "../answers";
 import { PROJECT_SLUGS, projectAnswer } from "../../../test/fixtures";
 import { processModelOf, typeStatesOf } from "../../../test/support/processFixtures";
-import { buildProcessModel, fallbackTypeNames, typeInfo } from "./processModel";
+import {
+  buildProcessModel,
+  fallbackTypeNames,
+  firstInProgressState,
+  typeInfo,
+} from "./processModel";
 
 describe("buildProcessModel (002/FR-004, FR-006, FR-008, FR-009)", () => {
   it.each(PROJECT_SLUGS)(
@@ -99,5 +104,61 @@ describe("buildProcessModel (002/FR-004, FR-006, FR-008, FR-009)", () => {
     expect(
       buildProcessModel({ categories: [], processTypes: [t] }).types[0]!.states.map((s) => s.name),
     ).toEqual(["A"]);
+  });
+});
+
+describe("firstInProgressState (010 check V1, research R3; API-PROC-9)", () => {
+  // Expected fixture values only: the code under test names no type or state.
+  const first = (slug: Parameters<typeof processModelOf>[0], type: string) => {
+    const t = typeInfo(processModelOf(slug), type);
+    if (!t) throw new Error(`no type ${type} in ${slug}`);
+    return firstInProgressState(t)?.name;
+  };
+
+  it.each([
+    ["basic", "Issue", "Doing"],
+    ["agile", "User Story", "Active"],
+    ["agile", "Bug", "Active"],
+    ["scrum", "Product Backlog Item", "Committed"],
+    ["scrum", "Bug", "Committed"],
+    ["cmmi", "Requirement", "Active"],
+    ["cmmi", "Bug", "Active"],
+    ["agile-custom", "User Story", "Active"],
+    ["agile-custom", "Spike", "Active"],
+  ] as const)("%s %s → %s", (slug, type, expected) => {
+    expect(first(slug, type)).toBe(expected);
+  });
+
+  it("the custom In Review comes after the first InProgress state (Agile Custom User Story)", () => {
+    const t = typeInfo(processModelOf("agile-custom"), "User Story")!;
+    const names = t.states.filter((s) => s.category === "InProgress").map((s) => s.name);
+    expect(names[0]).toBe("Active");
+    expect(names).toContain("In Review");
+  });
+
+  it.each(["basic", "agile", "scrum", "cmmi", "agile-custom"] as const)(
+    "%s: every type keeps the order of the answer",
+    (slug) => {
+      const answer = projectAnswer<ListAnswer<ProcessWorkItemType>>(
+        slug,
+        "process-workitemtypes.json",
+      ).value;
+      const model = processModelOf(slug);
+      for (const a of answer) {
+        const t = typeInfo(model, a.name)!;
+        const hidden = new Set(
+          (a.states ?? []).filter((s) => s.hidden).map((s) => s.name.toLowerCase()),
+        );
+        const expected = [...(a.states ?? [])]
+          .filter((s) => !hidden.has(s.name.toLowerCase()))
+          .sort((x, y) => (x.order ?? 0) - (y.order ?? 0))
+          .map((s) => s.name);
+        expect(t.states.map((s) => s.name)).toEqual([...new Set(expected)]);
+      }
+    },
+  );
+
+  it("a type with no InProgress state has none", () => {
+    expect(firstInProgressState({ states: [{ name: "a", category: "Proposed" }] })).toBeUndefined();
   });
 });

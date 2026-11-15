@@ -9,12 +9,25 @@ export { Button, type ButtonProps } from "./Button/Button.tsx";
 export { ClosedRow, type ClosedRowProps } from "./ClosedRow/ClosedRow.tsx";
 export { Marker, type MarkerProps } from "./Marker/Marker.tsx";
 export { Progress, type ProgressProps } from "./Progress/Progress.tsx";
+export {
+  SidebarTabs,
+  type SidebarTabsProps,
+  type SidebarTab,
+  tabElementId,
+  panelElementId,
+} from "./SidebarTabs/SidebarTabs.tsx";
 export { SidebarView, type SidebarViewProps } from "./SidebarView/SidebarView.tsx";
 export { SprintGroup, type SprintGroupProps } from "./SprintGroup/SprintGroup.tsx";
 export {
   SprintGroupHeader,
   type SprintGroupHeaderProps,
 } from "./SprintGroupHeader/SprintGroupHeader.tsx";
+export {
+  SprintStrip,
+  type SprintStripProps,
+  type StripDay,
+  stripStatus,
+} from "./SprintStrip/SprintStrip.tsx";
 export { SprintTree, type SprintTreeProps } from "./SprintTree/SprintTree.tsx";
 export { StateMarker, type StateMarkerProps } from "./StateMarker/StateMarker.tsx";
 export {

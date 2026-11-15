@@ -41,6 +41,18 @@ export interface BoardMarker {
   sprint: string;
 }
 
+/** A branch linked to a work item (API-DEV-1). */
+export interface BranchRef {
+  repoId: string;
+  branch: string;
+}
+
+/** A pull request linked to a work item (API-DEV-1). */
+export interface PullRequestRef {
+  repoId: string;
+  id: number;
+}
+
 export interface WorkItemCard {
   id: number;
   title: string;
@@ -64,6 +76,10 @@ export interface WorkItemCard {
   duplicates: number[];
   related: number[];
   devLinkCount: number;
+  /** Branches linked to the item and to its task-level rows (010, FR-019), by repository and name. */
+  branchRefs: BranchRef[];
+  /** Pull requests linked to the item and to its task-level rows (010, FR-019), by repository and id. */
+  pullRequestRefs: PullRequestRef[];
   boardMarker?: BoardMarker;
 }
 

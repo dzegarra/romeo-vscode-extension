@@ -9,6 +9,8 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   Tooltip: { group: "Primitives", height: 70 },
   Progress: { group: "Primitives", height: 60 },
   SidebarView: { group: "Layout", height: 220 },
+  SidebarTabs: { group: "Layout", height: 330 },
+  SprintStrip: { group: "Rows", height: 520 },
   SprintTree: { group: "Layout", height: 180 },
   SprintGroup: { group: "Rows", height: 300 },
   SprintGroupHeader: { group: "Rows", height: 220 },

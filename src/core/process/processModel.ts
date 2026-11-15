@@ -96,3 +96,13 @@ export function fallbackTypeNames(categories: readonly TypeCategory[]): string[]
       if (!hidden.has(t.name.toLowerCase())) names.set(t.name.toLowerCase(), t.name);
   return [...names.values()];
 }
+
+/**
+ * The first state of category `InProgress` of a type, in process order (API-PROC-9; 010 research
+ * R3, check V1). Past it, someone has moved the item on. Undefined when the type has none.
+ */
+export function firstInProgressState(
+  type: Pick<WorkItemTypeInfo, "states">,
+): StateInfo | undefined {
+  return type.states.find((s) => s.category === "InProgress");
+}

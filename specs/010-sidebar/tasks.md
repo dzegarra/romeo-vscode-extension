@@ -27,9 +27,9 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
 
 **Purpose**: the new area, its inputs and the seed script's frame.
 
-- [ ] T001 Create `src/core/sidebar/inputs.ts` with the types of contracts/inputs.md: `Known<T>` (`status` "known" with `value` and `asOf`, "unknown", "failed" with `reason` "auth" | "throttled" | "network" | "server" | "forbidden"), `BranchFacts`, `PullRequestFact`, `PullRequestFacts`, `ReviewFact`, `ReviewFacts`. Plain data only; no import of `vscode` or `src/azdo` (the lint rule of docs/architecture.md).
-- [ ] T002 [P] Create `src/core/sidebar/testing/facts.ts`: builders for hand-made `PullRequestFact`, `ReviewFact` and `BranchFacts` values (defaults: active, published, CI succeeded, nothing blocks, no auto-complete). Add a header comment saying these are not API answers (research R10), plus a helper that loads 004's built list for a `ProjectSlug` of `test/fixtures/index.ts`.
-- [ ] T003 [P] Create the frame of `scripts/seed-pull-requests.mjs`:
+- [X] T001 Create `src/core/sidebar/inputs.ts` with the types of contracts/inputs.md: `Known<T>` (`status` "known" with `value` and `asOf`, "unknown", "failed" with `reason` "auth" | "throttled" | "network" | "server" | "forbidden"), `BranchFacts`, `PullRequestFact`, `PullRequestFacts`, `ReviewFact`, `ReviewFacts`. Plain data only; no import of `vscode` or `src/azdo` (the lint rule of docs/architecture.md).
+- [X] T002 [P] Create `src/core/sidebar/testing/facts.ts`: builders for hand-made `PullRequestFact`, `ReviewFact` and `BranchFacts` values (defaults: active, published, CI succeeded, nothing blocks, no auto-complete). Add a header comment saying these are not API answers (research R10), plus a helper that loads 004's built list for a `ProjectSlug` of `test/fixtures/index.ts`.
+- [X] T003 [P] Create the frame of `scripts/seed-pull-requests.mjs`:
   - It reads `.env` into its own `process.env`, takes `--part 1|2` and `--dry-run`, and refuses any organization other than `https://dzegarra.visualstudio.com`.
   - It never prints a token: errors show method, shortened URL and status only (constitution VII).
   - Every write is idempotent, keyed by branch name.
@@ -40,23 +40,23 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T004 [P] Check V1 in `src/core/process/processModel.test.ts`: on the fixtures of basic, agile, scrum, cmmi and agile-custom, each type keeps its states in the order of the answer (API-PROC-9), and `firstInProgressState(type)` returns the first state of category `InProgress`. Expected: Basic Issue "Doing"; Agile User Story "Active" and Bug "Active"; Scrum Product Backlog Item and Bug "Committed"; CMMI Requirement and Bug "Active"; Agile Custom User Story "Active" (before the custom "In Review"). Spike gets the first `InProgress` state its fixture lists. The test names these only as expected fixture values, never in the code under test.
-- [ ] T005 Implement `firstInProgressState` (and keep the order of states) in `src/core/process/processModel.ts` until T004 passes; record the result of V1 in research.md R3.
-- [ ] T006 [P] Test in `src/core/myWork/buildList.test.ts`: each card carries `branchRefs` and `pullRequestRefs` from the ArtifactLinks of the item **and** of its task-level rows (API-DEV-1, parsed with `src/core/links/devLinks.ts`). Cases: Agile #17 links branch `feature/16-store-cards` of `playground`; a bug row inside a card (Agile #21 in #12) gives its links to the card (spec FR-019); no links gives empty arrays, not undefined.
-- [ ] T007 Implement T006 in `src/core/myWork/buildList.ts` and `src/core/myWork/model.ts` (no new request: the relations are already read, 004/SC-002).
-- [ ] T008 [P] Extend `src/webview/protocol.ts` with `SidebarViewModel`, `TabCount`, `SprintStripModel`, `FilterPanelModel`, `NeedsYouEntryModel`, `PullRequestCardModel` and `TrackModel` as contracts/view-model.md defines them:
+- [X] T004 [P] Check V1 in `src/core/process/processModel.test.ts`: on the fixtures of basic, agile, scrum, cmmi and agile-custom, each type keeps its states in the order of the answer (API-PROC-9), and `firstInProgressState(type)` returns the first state of category `InProgress`. Expected: Basic Issue "Doing"; Agile User Story "Active" and Bug "Active"; Scrum Product Backlog Item and Bug "Committed"; CMMI Requirement and Bug "Active"; Agile Custom User Story "Active" (before the custom "In Review"). Spike gets the first `InProgress` state its fixture lists. The test names these only as expected fixture values, never in the code under test.
+- [X] T005 Implement `firstInProgressState` (and keep the order of states) in `src/core/process/processModel.ts` until T004 passes; record the result of V1 in research.md R3.
+- [X] T006 [P] Test in `src/core/myWork/buildList.test.ts`: each card carries `branchRefs` and `pullRequestRefs` from the ArtifactLinks of the item **and** of its task-level rows (API-DEV-1, parsed with `src/core/links/devLinks.ts`). Cases: Agile #17 links branch `feature/16-store-cards` of `playground`; a bug row inside a card (Agile #21 in #12) gives its links to the card (spec FR-019); no links gives empty arrays, not undefined.
+- [X] T007 Implement T006 in `src/core/myWork/buildList.ts` and `src/core/myWork/model.ts` (no new request: the relations are already read, 004/SC-002).
+- [X] T008 [P] Extend `src/webview/protocol.ts` with `SidebarViewModel`, `TabCount`, `SprintStripModel`, `FilterPanelModel`, `NeedsYouEntryModel`, `PullRequestCardModel` and `TrackModel` as contracts/view-model.md defines them:
   - `HostMessage` adds `{ type: "reveal"; id }`.
   - `PageMessage` adds `setSearch { text }`, `setFilters { filters }`, `resetFilters { clearSearch }`, `openPullRequest { key }` and `openCleanup`.
   - `PAGE_COMMANDS` gains `ado.sidebar.revealWorkItem`.
   - Extend `isPageMessage`, with tests in `src/webview/protocol.test.ts`: each new message is accepted with valid fields and refused with a wrong type, a missing field, an unknown category or a non-string key.
-- [ ] T009 [P] Test `src/core/sidebar/viewModel.test.ts`: on the five fixtures, `buildSidebarViewModel` wraps 004's view model so that `work.groups` equals 004's groups, `now` and `prs` are `undefined` (slice A), and `viewState` and `banner` pass through unchanged.
-- [ ] T010 Implement `src/core/sidebar/viewModel.ts` (T009), reusing `src/core/myWork/viewModel.ts`.
-- [ ] T011 Create `src/store/sidebarStore.ts` with `src/store/sidebarStore.test.ts`:
+- [X] T009 [P] Test `src/core/sidebar/viewModel.test.ts`: on the five fixtures, `buildSidebarViewModel` wraps 004's view model so that `work.groups` equals 004's groups, `now` and `prs` are `undefined` (slice A), and `viewState` and `banner` pass through unchanged.
+- [X] T010 Implement `src/core/sidebar/viewModel.ts` (T009), reusing `src/core/myWork/viewModel.ts`.
+- [X] T011 Create `src/store/sidebarStore.ts` with `src/store/sidebarStore.test.ts`:
   - It listens to `myWorkStore` and `teamStore`, and holds the optional fact sources of 007–009 as `Known` values that start `unknown`.
   - It keeps filter choices in `globalState` under `sidebar.filters:<org>/<project>`, and never in workspace settings (FR-009).
   - It emits one change per input change.
   - Tests: switching project loads that project's filters; no request is made by the store itself (the gateway stub records 0 calls).
-- [ ] T012 Change `src/views/myWorkView.ts` to post `SidebarViewModel` from `sidebarStore`, and to route the new validated messages: `setFilters` and `resetFilters` go to the store; `setSearch` rebuilds the view model; `openPullRequest` opens the PR URL in the browser; `openCleanup` runs 007's command when it is registered and is ignored otherwise.
+- [X] T012 Change `src/views/myWorkView.ts` to post `SidebarViewModel` from `sidebarStore`, and to route the new validated messages: `setFilters` and `resetFilters` go to the store; `setSearch` rebuilds the view model; `openPullRequest` opens the PR URL in the browser; `openCleanup` runs 007's command when it is registered and is ignored otherwise.
 
 **Checkpoint**: the sidebar draws exactly what 004 drew, from the new view model.
 
@@ -70,19 +70,19 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
 
 ### Design (before the page code, constitution VIII)
 
-- [ ] T013 [P] [US1] Create `src/webview/components/SidebarTabs/` (`SidebarTabs.tsx`, `SidebarTabs.module.css`, `README.md`, `SidebarTabs.stories.tsx`):
+- [X] T013 [P] [US1] Create `src/webview/components/SidebarTabs/` (`SidebarTabs.tsx`, `SidebarTabs.module.css`, `README.md`, `SidebarTabs.stories.tsx`):
   - WAI-ARIA tabs with roving tabindex, ←/→, Home/End and automatic activation (research R6). Props: `tabs` (id, label, `count?`, `highlight`, `accessibleLabel`), `selected` and `onSelect`.
   - Stories: each tab selected; count 0 (no number); highlighted; "reviews · mine"; unknown count; 260 px.
   - Add its line in `design/previewMeta.ts`.
-- [ ] T014 [P] [US1] Create `src/webview/components/SprintStrip/` (tsx, module.css, README, stories) with props from data-model.md SprintStrip: `name`, `days` (`"past" | "today" | "left"`), `daysLeft`, `lastDay`, `urgent`, `teams`, `otherDates` and `tooltip`, plus a `skeleton` variant.
+- [X] T014 [P] [US1] Create `src/webview/components/SprintStrip/` (tsx, module.css, README, stories) with props from data-model.md SprintStrip: `name`, `days` (`"past" | "today" | "left"`), `daysLeft`, `lastDay`, `urgent`, `teams`, `otherDates` and `tooltip`, plus a `skeleton` variant.
   - Stories: mid sprint, last day, ≤ 2 days left highlighted, teams on other dates, a long team list cut with "…", and the skeleton.
   - Text is exposed as "<name>, N days left" (FR-014).
   - Add its line in `design/previewMeta.ts`.
-- [ ] T015 [US1] Add the screens of the Work tab under the tabs and strip, at 260, 300 and 340 px with Agile, Scrum and Custom data, in `design/data.ts` and `design/canvas.ts`. Run `npm run design:build` and `npm run design:render`, then check the screenshots in dark and light. Owner approval, then both artifacts republished together (design/README.md).
+- [X] T015 [US1] Add the screens of the Work tab under the tabs and strip, at 260, 300 and 340 px with Agile, Scrum and Custom data, in `design/data.ts` and `design/canvas.ts`. Run `npm run design:build` and `npm run design:render`, then check the screenshots in dark and light. Owner approval, then both artifacts republished together (design/README.md).
 
 ### Tests for User Story 1
 
-- [ ] T016 [P] [US1] Test `src/core/sidebar/strip.test.ts`:
+- [X] T016 [P] [US1] Test `src/core/sidebar/strip.test.ts`:
   - Picks the current sprint with both dates that ends first among the followed teams.
   - `days` has one entry per working day of the first team of the sprint (003/FR-006), with past days `past`, today `today` and the rest `left`.
   - "Last day" on the last day, and `urgent` when `daysLeft <= 2`.
@@ -91,7 +91,7 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
   - CMMI with overlapping Iteration 1 and 2: one strip, for the sprint the recorded answer marks current.
   - No dated current sprint: no strip. 003 still loading: skeleton.
   - The name is the iteration's own, never a made-up "Sprint" label.
-- [ ] T017 [P] [US1] Test `src/core/sidebar/tabs.test.ts`:
+- [X] T017 [P] [US1] Test `src/core/sidebar/tabs.test.ts`:
   - Work counts the cards after filters.
   - Now and PRs are `undefined` while their sources are `unknown` (slice A).
   - PRs reads "reviews · mine" with a 0 part left out; a `failed` source hides its part rather than showing 0 (FR-003).
@@ -99,14 +99,14 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
 
 ### Implementation for User Story 1
 
-- [ ] T018 [US1] Implement `src/core/sidebar/strip.ts` (T016) from 003's `SprintGroup` and `src/core/sprints/workingDays.ts`.
-- [ ] T019 [US1] Implement `src/core/sidebar/tabs.ts` (T017), and add `strip` and `tabs` to `src/core/sidebar/viewModel.ts`.
-- [ ] T020 [US1] Split the page into `src/webview/myWork/App.tsx` (strip, tabs, the selected tab only) and `src/webview/myWork/WorkTab.tsx` (004's list, unchanged).
+- [X] T018 [US1] Implement `src/core/sidebar/strip.ts` (T016) from 003's `SprintGroup` and `src/core/sprints/workingDays.ts`.
+- [X] T019 [US1] Implement `src/core/sidebar/tabs.ts` (T017), and add `strip` and `tabs` to `src/core/sidebar/viewModel.ts`.
+- [X] T020 [US1] Split the page into `src/webview/myWork/App.tsx` (strip, tabs, the selected tab only) and `src/webview/myWork/WorkTab.tsx` (004's list, unchanged).
   - Keep the selected tab in webview state, `now` on first open (FR-001). While `now` and `prs` are `undefined`, only the Work tab is drawn, and a saved `now` or `prs` falls back to `work`.
   - Motion for the tab switch with the presets of `src/webview/motion.tsx` (FR-016).
-- [ ] T021 [US1] Create `src/commands/sidebar.ts` with `ado.sidebar.revealWorkItem` (id): it reveals the view and posts `reveal { id }`. Register it in `src/extension.ts` and `package.json` (title "Show Work Item in Sidebar", category "Azure Boards", hidden from the palette).
+- [X] T021 [US1] Create `src/commands/sidebar.ts` with `ado.sidebar.revealWorkItem` (id): it reveals the view and posts `reveal { id }`. Register it in `src/extension.ts` and `package.json` (title "Show Work Item in Sidebar", category "Azure Boards", hidden from the palette).
   - The page then switches to Work, sets `revealId` so the item passes every filter until the next filter change, scrolls to the card and flashes it with `src/webview/flash.ts`.
-- [ ] T022 [US1] Browser tests in `src/webview/myWork/App.browser.test.tsx`: tablist roles and names; ←/→, Home/End; the tab survives a re-mount from saved state; reveal switches to Work and flashes the card; no animation on a re-posted identical model; nothing moves with reduced motion; 260 and 340 px with no horizontal scroll; dark, light and both high contrast themes.
+- [X] T022 [US1] Browser tests in `src/webview/myWork/App.browser.test.tsx`: tablist roles and names; ←/→, Home/End; the tab survives a re-mount from saved state; reveal switches to Work and flashes the card; no animation on a re-posted identical model; nothing moves with reduced motion; 260 and 340 px with no horizontal scroll; dark, light and both high contrast themes.
 - [ ] T023 [US1] Check V4 on F5: select PRs, run **Developer: Reload Window**, and see whether the webview state of `ado.myWork` survives. If not, move `tab` and `density` to `globalState` in `src/store/sidebarStore.ts`. Record the result in research.md R7.
 
 **Checkpoint**: US1 works alone. The sidebar is 004's list under a strip and a tab bar.

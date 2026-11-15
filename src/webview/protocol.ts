@@ -4,6 +4,8 @@
 import type { BannerProps } from "./components/Banner/Banner.tsx";
 import type { SprintGroupHeaderProps } from "./components/SprintGroupHeader/SprintGroupHeader.tsx";
 import type { SectionCategory } from "./components/StatusSection/sections.ts";
+import type { SprintStripProps } from "./components/SprintStrip/SprintStrip.tsx";
+import type { Category } from "./components/types.ts";
 import type { ViewStateProps } from "./components/ViewState/ViewState.tsx";
 import type { WorkItemCardProps } from "./components/WorkItemCard/WorkItemCard.tsx";
 
@@ -46,8 +48,146 @@ export interface MyWorkViewModel {
   itemUrl?: string;
 }
 
+// ---- The sidebar of 010 (contracts/view-model.md) ----------------------------------------------
+
+/** A tab's count; no number means no count (FR-003). */
+export interface TabCount {
+  count?: number;
+  highlight: boolean;
+  /** Accessible name in words ("Now, 3 need you"), FR-014. */
+  label: string;
+}
+
+/** The sprint strip as data (story 1); the component's props without the skeleton variant. */
+export type SprintStripModel = Omit<SprintStripProps, "skeleton">;
+
+/** The filter choices of a project (data-model.md FilterSet), kept by the host (research R7). */
+export interface FilterSet {
+  hiddenTypes: string[];
+  /** The five state categories plus `Unknown`, never state names (FR-020). */
+  hiddenCategories: Category[];
+  /** 008's status ids, plus `none` for "No PR". */
+  hiddenPrStatuses: string[];
+}
+
+export const NO_FILTERS: FilterSet = {
+  hiddenTypes: [],
+  hiddenCategories: [],
+  hiddenPrStatuses: [],
+};
+
+export const FILTER_CATEGORIES: readonly Category[] = [
+  "Proposed",
+  "InProgress",
+  "Resolved",
+  "Completed",
+  "Removed",
+  "Unknown",
+];
+
+/** One value of a filter group, as a chip. */
+export interface FilterValueModel {
+  value: string;
+  label: string;
+  hidden: boolean;
+  color?: string;
+}
+
+export interface FilterPanelModel {
+  filters: FilterSet;
+  /** Only the values some card has, in process order (FR-020). No `prStatus` until 008. */
+  groups: {
+    type: FilterValueModel[];
+    category: FilterValueModel[];
+    prStatus?: FilterValueModel[];
+  };
+  /** Hidden values that are present: the funnel's badge. */
+  hiddenInUse: number;
+}
+
+export type StationId = "branch" | "pullRequest" | "ci" | "review" | "readyToMerge" | "finished";
+export type StationState = "passed" | "inFlight" | "yourMove" | "notReached";
+
+/** The six-station track of a card (data-model.md Track), with its texts. */
+export interface TrackModel {
+  stations: { id: StationId; state: StationState; label?: string; text: string }[];
+  followed?: string;
+  lookAt: StationId;
+  caption: string;
+  morePrs?: number;
+}
+
+export interface PullRequestCardModel {
+  key: string;
+  id: number;
+  repoName: string;
+  title: string;
+  statusId: string;
+  statusLabel: string;
+  mine: boolean;
+  author?: string;
+  isDraft: boolean;
+  completed: boolean;
+  /** Review cards: required or optional reviewer. */
+  required?: boolean;
+  track?: TrackModel;
+  workItemIds: number[];
+}
+
+export interface PullRequestSectionModel {
+  title: string;
+  cards: PullRequestCardModel[];
+}
+
+export type NeedsYouVerb = "review" | "unblock" | "finish" | "ship" | "clean";
+
+export interface NeedsYouEntryModel {
+  verb: NeedsYouVerb;
+  key: string;
+  reason: string;
+  subject:
+    | { kind: "pr"; card: PullRequestCardModel }
+    | { kind: "workItem"; card: CardModel }
+    | { kind: "branches"; count: number };
+}
+
+export type MissingSource = "reviews" | "pullRequests" | "branches";
+
+export interface SidebarViewModel {
+  /** 004: connection and empty states, the whole view. */
+  viewState?: ViewStateModel;
+  banner?: MyWorkViewModel["banner"];
+  /** Absent: no strip (story 1.5). */
+  strip?: SprintStripModel | { skeleton: true };
+  tabs: {
+    /** Undefined until slice B: the tab is not drawn. */
+    now?: TabCount;
+    work: TabCount;
+    prs?: TabCount & { reviews?: number; mine?: number };
+  };
+  /** Undefined until slice B. */
+  now?: {
+    queue: NeedsYouEntryModel[];
+    missing: MissingSource[];
+    workingOn: CardModel[];
+  };
+  work: {
+    groups: GroupModel[];
+    filters?: FilterPanelModel;
+    hiddenByFilters: number;
+  };
+  /** Undefined until slice B. */
+  prs?: {
+    reviews: PullRequestSectionModel | { failed: string };
+    mine: PullRequestSectionModel | { failed: string };
+  };
+  itemUrl?: string;
+}
+
 /** Host → page. */
-export type HostMessage = { type: "state"; model: MyWorkViewModel };
+export type HostMessage =
+  | { type: "state"; model: SidebarViewModel }
+  | { type: "reveal"; id: number }; // research R8
 
 /** Page → host. The host validates every message before acting on it. */
 export type PageMessage =
@@ -55,7 +195,12 @@ export type PageMessage =
   | { type: "open"; id: number }
   | { type: "copyLink"; id: number }
   | { type: "refresh" }
-  | { type: "command"; command: string };
+  | { type: "command"; command: string }
+  | { type: "setSearch"; text: string } // debounced 150 ms by the page
+  | { type: "setFilters"; filters: FilterSet } // the host keeps them (research R7)
+  | { type: "resetFilters"; clearSearch: boolean } // Reset to default / Show all
+  | { type: "openPullRequest"; key: string } // the browser, until 008's details exist
+  | { type: "openCleanup" }; // 007 story 4's command
 
 /** The commands a page may ask for (anything else is ignored). */
 export const PAGE_COMMANDS = [
@@ -67,7 +212,28 @@ export const PAGE_COMMANDS = [
   "ado.openSettings",
   "ado.openOrganization",
   "ado.refresh",
+  "ado.sidebar.revealWorkItem",
 ] as const;
+
+const MAX_SEARCH = 200;
+const MAX_FILTER_VALUES = 100;
+
+const isStringList = (v: unknown, ok: (s: string) => boolean = () => true): v is string[] =>
+  Array.isArray(v) &&
+  v.length <= MAX_FILTER_VALUES &&
+  v.every((x) => typeof x === "string" && x.length > 0 && x.length <= 200 && ok(x));
+
+export function isFilterSet(f: unknown): f is FilterSet {
+  if (typeof f !== "object" || f === null) return false;
+  const o = f as Record<string, unknown>;
+  return (
+    isStringList(o["hiddenTypes"]) &&
+    isStringList(o["hiddenCategories"], (c) =>
+      (FILTER_CATEGORIES as readonly string[]).includes(c),
+    ) &&
+    isStringList(o["hiddenPrStatuses"])
+  );
+}
 
 export function isPageMessage(m: unknown): m is PageMessage {
   if (typeof m !== "object" || m === null) return false;
@@ -75,7 +241,16 @@ export function isPageMessage(m: unknown): m is PageMessage {
   switch (o["type"]) {
     case "ready":
     case "refresh":
+    case "openCleanup":
       return true;
+    case "setSearch":
+      return typeof o["text"] === "string" && o["text"].length <= MAX_SEARCH;
+    case "setFilters":
+      return isFilterSet(o["filters"]);
+    case "resetFilters":
+      return typeof o["clearSearch"] === "boolean";
+    case "openPullRequest":
+      return typeof o["key"] === "string" && /^[^/\s]{1,100}\/[1-9][0-9]{0,9}$/.test(o["key"]);
     case "open":
     case "copyLink":
       return typeof o["id"] === "number" && Number.isInteger(o["id"]) && o["id"] > 0;

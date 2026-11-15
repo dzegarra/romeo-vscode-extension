@@ -28,3 +28,54 @@ describe("page messages are validated by the host (004 T014)", () => {
       expect(isPageMessage(m), JSON.stringify(m)).toBe(false);
   });
 });
+
+describe("the sidebar's messages (010 T008, contracts/view-model.md)", () => {
+  const filters = {
+    hiddenTypes: ["x"],
+    hiddenCategories: ["Proposed"],
+    hiddenPrStatuses: ["none"],
+  };
+
+  it("accepts each new message with valid fields", () => {
+    for (const m of [
+      { type: "setSearch", text: "" },
+      { type: "setSearch", text: "store cards" },
+      { type: "setFilters", filters },
+      {
+        type: "setFilters",
+        filters: { hiddenTypes: [], hiddenCategories: [], hiddenPrStatuses: [] },
+      },
+      { type: "setFilters", filters: { ...filters, hiddenCategories: ["Unknown", "Removed"] } },
+      { type: "resetFilters", clearSearch: true },
+      { type: "resetFilters", clearSearch: false },
+      { type: "openPullRequest", key: "affcfc60-188a-4dd8-8b10-03927fd354e5/2" },
+      { type: "openCleanup" },
+      { type: "command", command: "ado.sidebar.revealWorkItem" },
+    ])
+      expect(isPageMessage(m), JSON.stringify(m)).toBe(true);
+  });
+
+  it("refuses a wrong type, a missing field, an unknown category or a non-string key", () => {
+    for (const m of [
+      { type: "setSearch" },
+      { type: "setSearch", text: 3 },
+      { type: "setSearch", text: "x".repeat(201) },
+      { type: "setFilters" },
+      { type: "setFilters", filters: null },
+      { type: "setFilters", filters: { hiddenTypes: [], hiddenCategories: [] } },
+      { type: "setFilters", filters: { ...filters, hiddenTypes: "x" } },
+      { type: "setFilters", filters: { ...filters, hiddenTypes: [1] } },
+      { type: "setFilters", filters: { ...filters, hiddenCategories: ["Doing"] } },
+      { type: "setFilters", filters: { ...filters, hiddenCategories: ["proposed"] } },
+      { type: "resetFilters" },
+      { type: "resetFilters", clearSearch: "yes" },
+      { type: "openPullRequest" },
+      { type: "openPullRequest", key: 2 },
+      { type: "openPullRequest", key: "repo" },
+      { type: "openPullRequest", key: "repo/0" },
+      { type: "openPullRequest", key: "../x/2" },
+      { type: "openPullRequest", key: "a/b/2" },
+    ])
+      expect(isPageMessage(m), JSON.stringify(m)).toBe(false);
+  });
+});

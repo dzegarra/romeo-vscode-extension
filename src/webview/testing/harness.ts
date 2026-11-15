@@ -1,4 +1,4 @@
-import { BASE } from "../../../design/tokens.ts";
+import { BASE, type ThemeId } from "../../../design/tokens.ts";
 import { skipMotion } from "../motion.tsx";
 
 // The page as VS Code runs it, for the browser tests (004 T016): VS Code's theme variables on
@@ -14,14 +14,22 @@ export interface Harness {
   reload(): void;
 }
 
-export function installHarness(theme: "dark" | "light" = "dark", savedState?: unknown): Harness {
+/** The body classes VS Code sets for each default theme. */
+const BODY_CLASS: Record<ThemeId, string> = {
+  dark: "vscode-dark",
+  light: "vscode-light",
+  "hc-dark": "vscode-high-contrast",
+  "hc-light": "vscode-high-contrast-light",
+};
+
+export function installHarness(theme: ThemeId = "dark", savedState?: unknown): Harness {
   skipMotion();
   const html = document.documentElement;
   for (const b of BASE) {
     const value = b.values[theme];
     if (value) html.style.setProperty(b.variable, value);
   }
-  document.body.className = `vscode-${theme}`;
+  document.body.className = BODY_CLASS[theme];
   const posted: unknown[] = [];
   let saved = savedState;
   const g = globalThis as { acquireVsCodeApi?: () => unknown; __vscodeApi?: unknown };

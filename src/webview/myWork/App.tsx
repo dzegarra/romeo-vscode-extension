@@ -1,145 +1,162 @@
-import { type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Banner,
-  ClosedRow,
+  SidebarTabs,
   SidebarView,
-  SprintGroup,
-  SprintTree,
-  StatusSection,
+  SprintStrip,
   ViewState,
-  WorkItemCard,
+  panelElementId,
+  tabElementId,
+  type SidebarTab,
 } from "../components/index.ts";
-import type { CardModel, HostMessage, MyWorkViewModel } from "../protocol.ts";
-import { flashItem } from "../flash.ts";
-import { markMenuTargets, NO_TARGET } from "../contextMenu.ts";
-import { ensureTabStop, onTreeKey } from "./treeKeys.ts";
+import type { HostMessage, SidebarViewModel, TabCount } from "../protocol.ts";
+import { DURATION, EASE } from "../motion.tsx";
 import { post, useHostMessages, useVsCodeState } from "../vscode.ts";
+import { WorkTab, unfoldFor } from "./WorkTab.tsx";
 
-interface UiState {
+export type TabId = "now" | "work" | "prs";
+
+export interface UiState {
+  /** The selected tab; `now` on first open (010 FR-001). */
+  tab: TabId;
   /** Fold state by key: `group:<key>`, `section:<group>:<category>`, `closed:<group>`, `card:<id>`. */
   folds: Record<string, boolean>;
   selected?: number;
 }
 
-// The sidebar page (004 T013): draws the view model with the design system's components. All
-// data comes from the host; this page keeps only UI state (folds, selection) with setState.
+const ID_PREFIX = "sidebar";
+const STRIP_SKELETON = {
+  name: "",
+  days: [],
+  daysLeft: 0,
+  lastDay: false,
+  urgent: false,
+  teams: [],
+  otherDates: 0,
+  tooltip: [],
+  skeleton: true,
+};
+const TAB_LABELS: Record<TabId, string> = { now: "Now", work: "Work", prs: "PRs" };
+
+/** A tab of the view model as the SidebarTabs component draws it. */
+function tabOf(id: TabId, t: TabCount & { reviews?: number; mine?: number }): SidebarTab {
+  const count =
+    id === "prs" && t.reviews !== undefined && t.mine !== undefined
+      ? `${t.reviews} · ${t.mine}`
+      : t.count;
+  return {
+    id,
+    label: TAB_LABELS[id],
+    ...(count === undefined ? {} : { count }),
+    highlight: t.highlight,
+    accessibleLabel: t.label,
+  };
+}
+
+// The sidebar page (004 T013, 010 T020): the sprint strip, the tabs, and the selected tab only.
+// All data comes from the host; this page keeps only UI state (tab, folds, selection) with
+// setState. Slice A: while Now and PRs are not in the model, the Work tab is drawn alone and a
+// saved `now` or `prs` falls back to `work`.
 
 export function App() {
-  const [model, setModel] = useState<MyWorkViewModel | undefined>();
-  const [ui, setUi] = useVsCodeState<UiState>({ folds: {} });
-  const tree = useRef<HTMLDivElement>(null);
+  const [model, setModel] = useState<SidebarViewModel | undefined>();
+  const [ui, setUi] = useVsCodeState<UiState>({ tab: "now", folds: {} });
+  /** A revealed item to scroll to and flash once the Work tab draws it. */
+  const [flashId, setFlashId] = useState<number | undefined>();
+  const flashed = useCallback(() => setFlashId(undefined), []);
+  const latest = useRef<SidebarViewModel | undefined>(undefined);
+  latest.current = model;
 
   useHostMessages(
-    useCallback((data: unknown) => {
-      const m = data as HostMessage | undefined;
-      if (m?.type === "state") setModel(m.model);
-    }, []),
+    useCallback(
+      (data: unknown) => {
+        const m = data as HostMessage | undefined;
+        if (m?.type === "state") setModel(m.model);
+        else if (m?.type === "reveal" && Number.isInteger(m.id) && m.id > 0) {
+          const unfold = latest.current ? unfoldFor(latest.current.work.groups, m.id) : undefined;
+          setUi((u) => ({
+            tab: "work",
+            selected: m.id,
+            ...(unfold ? { folds: { ...u.folds, ...unfold } } : {}),
+          }));
+          setFlashId(m.id);
+        }
+      },
+      [setUi],
+    ),
   );
   useEffect(() => {
     post({ type: "ready" });
   }, []);
-  useEffect(() => {
-    if (!tree.current) return;
-    ensureTabStop(tree.current);
-    markMenuTargets(tree.current);
-  });
 
-  const folded = (key: string, byDefault: boolean) => ui.folds[key] ?? byDefault;
-  const toggle = (key: string, byDefault: boolean) => () =>
-    setUi((u) => ({ ...u, folds: { ...u.folds, [key]: !(u.folds[key] ?? byDefault) } }));
   const open = (id: number) => {
-    setUi((u) => ({ ...u, selected: id }));
+    setUi({ selected: id });
     post({ type: "open", id });
-  };
-
-  const card = (c: CardModel, level: number) => {
-    const key = `card:${c.id}`;
-    const expanded = ui.folds[key] === undefined ? undefined : !ui.folds[key];
-    return (
-      <WorkItemCard
-        key={c.id}
-        {...c}
-        level={level}
-        {...(expanded === undefined ? {} : { expanded })}
-        selected={ui.selected === c.id}
-        onToggle={() => {
-          const allDone = (c.tasks ?? []).every(
-            (t) => t.state.category === "Completed" || t.state.category === "Removed",
-          );
-          toggle(key, allDone)();
-        }}
-        onOpen={() => open(c.id)}
-        onCopyLink={() => post({ type: "copyLink", id: c.id })}
-        onSelectId={(id) => {
-          // Listed: go there and select it; not listed: open it (Marker ids).
-          if (flashItem(id)) setUi((u) => ({ ...u, selected: id }));
-          else open(id);
-        }}
-      />
-    );
-  };
-
-  /** A click on a row opens its item (004/FR-012), unless it hit a fold toggle or a button. */
-  const onClick = (e: MouseEvent) => {
-    const target = e.target as HTMLElement;
-    if (target.closest("[data-toggle], button")) return;
-    const row = target.closest<HTMLElement>("[data-id]");
-    const id = Number(row?.dataset["id"]);
-    if (id) open(id);
   };
 
   if (!model) return <SidebarView>{null}</SidebarView>;
   const command = (c: string | undefined) => c && post({ type: "command", command: c });
+  const banner = model.banner ? (
+    <Banner {...model.banner} onAction={() => command(model.banner?.command)} />
+  ) : null;
+  if (model.viewState)
+    return (
+      <SidebarView>
+        {banner}
+        <ViewState {...model.viewState} onAction={(a) => command(a.command)} />
+      </SidebarView>
+    );
+
+  const available: TabId[] = [
+    ...(model.tabs.now ? (["now"] as const) : []),
+    "work",
+    ...(model.tabs.prs ? (["prs"] as const) : []),
+  ];
+  const tab: TabId = available.includes(ui.tab) ? ui.tab : "work";
+  const tabs: SidebarTab[] = available.map((id) =>
+    tabOf(id, id === "now" ? model.tabs.now! : id === "prs" ? model.tabs.prs! : model.tabs.work),
+  );
+
   return (
     <SidebarView>
-      {model.banner ? (
-        <Banner {...model.banner} onAction={() => command(model.banner?.command)} />
+      {banner}
+      {model.strip ? (
+        "skeleton" in model.strip ? (
+          <SprintStrip {...STRIP_SKELETON} />
+        ) : (
+          <SprintStrip {...model.strip} />
+        )
       ) : null}
-      {model.viewState ? (
-        <ViewState {...model.viewState} onAction={(a) => command(a.command)} />
-      ) : (
-        <div
-          ref={tree}
-          data-vscode-context={JSON.stringify(NO_TARGET)}
-          onKeyDown={(e) => tree.current && onTreeKey(e.nativeEvent, tree.current, open)}
-          onClick={onClick}
+      <SidebarTabs
+        tabs={tabs}
+        selected={tab}
+        idPrefix={ID_PREFIX}
+        onSelect={(id) => setUi({ tab: id as TabId })}
+      />
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={tab}
+          role="tabpanel"
+          id={panelElementId(ID_PREFIX, tab)}
+          aria-labelledby={tabElementId(ID_PREFIX, tab)}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: DURATION.fast, ease: EASE }}
         >
-          <SprintTree>
-            {model.groups.map((g) => (
-              <SprintGroup
-                key={g.key}
-                {...g.header}
-                collapsed={folded(`group:${g.key}`, false)}
-                onToggle={toggle(`group:${g.key}`, false)}
-              >
-                {g.sections.map((s) => {
-                  const k = `section:${g.key}:${s.category}`;
-                  return (
-                    <StatusSection
-                      key={s.category}
-                      category={s.category}
-                      count={s.cards.length}
-                      expanded={!folded(k, false)}
-                      onToggle={toggle(k, false)}
-                    >
-                      {s.cards.map((c) => card(c, 3))}
-                    </StatusSection>
-                  );
-                })}
-                {g.closed.length > 0 ? (
-                  <ClosedRow
-                    count={g.closed.length}
-                    expanded={!folded(`closed:${g.key}`, true)}
-                    onToggle={toggle(`closed:${g.key}`, true)}
-                  >
-                    {g.closed.map((c) => card(c, 3))}
-                  </ClosedRow>
-                ) : null}
-              </SprintGroup>
-            ))}
-          </SprintTree>
-        </div>
-      )}
+          {tab === "work" ? (
+            <WorkTab
+              groups={model.work.groups}
+              ui={ui}
+              setUi={setUi}
+              open={open}
+              {...(flashId === undefined ? {} : { flashId })}
+              onFlashed={flashed}
+            />
+          ) : null}
+        </motion.div>
+      </AnimatePresence>
     </SidebarView>
   );
 }

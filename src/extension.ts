@@ -12,9 +12,11 @@ import { DiskCache } from "./azdo/diskCache";
 import { currentFeature } from "./azdo/feature";
 import { registerDiskCache } from "./vscode/diskCacheSetup";
 import { queryIds } from "./azdo/endpoints/wiql";
-import { buildViewModel } from "./core/myWork/viewModel";
+import { buildSidebarViewModel } from "./core/sidebar/viewModel";
 import { localDate } from "./core/sprints/workingDays";
 import { MyWorkStore } from "./store/myWorkStore";
+import { SidebarStore } from "./store/sidebarStore";
+import { registerSidebarCommands } from "./commands/sidebar";
 import { MY_WORK_VIEW, MyWorkView } from "./views/myWorkView";
 import type { PageMessage } from "./webview/protocol";
 import { PAGE_COMMANDS } from "./webview/protocol";
@@ -31,6 +33,8 @@ import {
 // Activation wires the stores, views and commands together; nothing else lives here.
 
 const OFFLINE_RETRY_MS = 60_000;
+/** The clean-up command of 007 story 4 (not built yet). */
+const CLEANUP_COMMAND = "ado.branches.cleanUp";
 
 export function activate(context: vscode.ExtensionContext): void {
   const auth = new Auth({
@@ -62,7 +66,15 @@ export function activate(context: vscode.ExtensionContext): void {
     followed: followedTeams,
     doneForDependencies,
   });
-  context.subscriptions.push(git);
+  const sidebar = new SidebarStore({
+    myWork,
+    storage: context.globalState,
+    project: () => {
+      const ready = connection.ready;
+      return ready ? { org: ready.connection.org, project: ready.connection.project } : undefined;
+    },
+  });
+  context.subscriptions.push(git, sidebar);
 
   // The sidebar: the view model is rebuilt from the stores on every change and posted to the page.
   const clock = (ms: number) =>
@@ -72,8 +84,10 @@ export function activate(context: vscode.ExtensionContext): void {
     const ready = connection.ready;
     const until = ready ? gateway.throttledUntil(ready.connection.org) : undefined;
     view.update(
-      buildViewModel({
+      buildSidebarViewModel({
         connection: connection.state,
+        pullRequests: sidebar.inputs.pullRequests,
+        reviews: sidebar.inputs.reviews,
         list: myWork.state,
         today: localDate(new Date()),
         ...(until !== undefined ? { throttledUntil: until } : {}),
@@ -109,6 +123,30 @@ export function activate(context: vscode.ExtensionContext): void {
         if ((PAGE_COMMANDS as readonly string[]).includes(m.command))
           await vscode.commands.executeCommand(m.command);
         return;
+      case "setSearch":
+        sidebar.setSearch(m.text);
+        return;
+      case "setFilters":
+        await sidebar.setFilters(m.filters);
+        return;
+      case "resetFilters":
+        await sidebar.resetFilters(m.clearSearch);
+        return;
+      case "openPullRequest": {
+        if (!ready) return;
+        const { org, project } = ready.connection;
+        const [repoId, id] = m.key.split("/");
+        // The repository id in the web URL is not verified yet (constitution V): 008's details
+        // bring the pull request's own web link and replace this.
+        const url = `https://dev.azure.com/${encodeURIComponent(org)}/${encodeURIComponent(project)}/_git/${encodeURIComponent(repoId ?? "")}/pullrequest/${id ?? ""}`;
+        await vscode.env.openExternal(vscode.Uri.parse(url));
+        return;
+      }
+      case "openCleanup":
+        // 007 story 4's command, once that spec registers it; ignored until then.
+        if ((await vscode.commands.getCommands(true)).includes(CLEANUP_COMMAND))
+          await vscode.commands.executeCommand(CLEANUP_COMMAND);
+        return;
       case "ready":
         return;
     }
@@ -122,7 +160,8 @@ export function activate(context: vscode.ExtensionContext): void {
     if (s.kind !== "loading") reloadList();
     render();
   });
-  const onList = myWork.onDidChange(render);
+  // The sidebar store fires on every change of the list, the facts, the filters and the search.
+  const onList = sidebar.onDidChange(render);
   const offThrottle = gateway.onThrottleChange(render);
   context.subscriptions.push(vscode.window.registerWebviewViewProvider(MY_WORK_VIEW, view), view, {
     dispose: () => {
@@ -135,6 +174,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   registerConnectionCommands(context, { store: connection, auth, gateway });
   registerTeamCommands(context, { connection, teams });
+  registerSidebarCommands(context, { view });
   context.subscriptions.push(
     // Refresh reads everything again, the caches of 002 and 003 included (006 story 1).
     // The right-click menu of a work item row (004 T014): the argument is the row's menu context.

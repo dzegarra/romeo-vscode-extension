@@ -139,3 +139,59 @@ describe("links on cards (005)", () => {
     expect(card(listOf("agile"), 12).devLinkCount).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe("branch and pull request refs on cards (010 T006, API-DEV-1, FR-019)", () => {
+  const ME_REF = (items: Map<number, import("./model").WorkItem>) =>
+    items.get(16)!.fields["System.AssignedTo"];
+
+  it("Agile #17 links the branch feature/16-store-cards of playground", () => {
+    const list = listOf("agile", undefined, {
+      edit: (items) => {
+        items.get(17)!.fields["System.AssignedTo"] = ME_REF(items);
+      },
+    });
+    const c17 = card(list, 17);
+    expect(c17.branchRefs).toEqual([
+      { repoId: "affcfc60-188a-4dd8-8b10-03927fd354e5", branch: "feature/16-store-cards" },
+    ]);
+    expect(c17.pullRequestRefs).toEqual([]);
+  });
+
+  it("Agile #16: its pull requests !1 and !3", () => {
+    expect(card(listOf("agile"), 16).pullRequestRefs.map((r) => r.id)).toEqual([1, 3]);
+  });
+
+  it("a bug row inside a card (Agile #21 in #12) gives its links to the card", () => {
+    const repo = "affcfc60-188a-4dd8-8b10-03927fd354e5";
+    const list = listOf("agile", undefined, {
+      edit: (items) => {
+        const bug = items.get(21)!;
+        bug.relations = [
+          ...(bug.relations ?? []),
+          {
+            rel: "ArtifactLink",
+            url: `vstfs:///Git/PullRequestId/p%2F${repo}%2F9`,
+            attributes: { name: "Pull Request" },
+          },
+          {
+            rel: "ArtifactLink",
+            url: `vstfs:///Git/Ref/p%2F${repo}%2FGBbugs/21-fix`,
+            attributes: { name: "Branch" },
+          },
+        ];
+      },
+    });
+    const c12 = card(list, 12);
+    expect(c12.pullRequestRefs).toEqual([
+      { repoId: repo, id: 2 },
+      { repoId: repo, id: 9 },
+    ]);
+    expect(c12.branchRefs).toEqual([{ repoId: repo, branch: "bugs/21-fix" }]);
+  });
+
+  it("no links: empty arrays, not undefined", () => {
+    const c = card(listOf("basic"), 6);
+    expect(c.branchRefs).toEqual([]);
+    expect(c.pullRequestRefs).toEqual([]);
+  });
+});

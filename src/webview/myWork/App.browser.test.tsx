@@ -6,7 +6,7 @@ import "../tokens.css";
 import "./page.css";
 import { SCRUM } from "../../../design/data.ts";
 import { SECTION_ORDER } from "../components/StatusSection/sections.ts";
-import type { GroupModel, MyWorkViewModel } from "../protocol.ts";
+import type { GroupModel, SidebarViewModel } from "../protocol.ts";
 import { installHarness, type Harness } from "../testing/harness.ts";
 import { App } from "./App.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
@@ -22,12 +22,20 @@ const groups: GroupModel[] = SCRUM.groups.map(({ cards, closed, ...header }) => 
   })).filter((s) => s.cards.length),
   closed,
 }));
-const MODEL: MyWorkViewModel = { groups };
+const sidebar = (
+  groups: GroupModel[],
+  extra: Partial<SidebarViewModel> = {},
+): SidebarViewModel => ({
+  tabs: { work: { highlight: false, label: "Work" } },
+  work: { groups, hiddenByFilters: 0 },
+  ...extra,
+});
+const MODEL: SidebarViewModel = sidebar(groups);
 
 let root: Root | undefined;
 let host: HTMLDivElement | undefined;
 
-async function mount(h: Harness, model: MyWorkViewModel | undefined = MODEL) {
+async function mount(h: Harness, model: SidebarViewModel | undefined = MODEL) {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -88,6 +96,10 @@ describe("sidebar page (004 T016)", () => {
     const h = installHarness();
     await mount(h);
     expect(document.querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1);
+    expect(document.querySelectorAll('[role="tab"][tabindex="0"]')).toHaveLength(1);
+    // The tab bar is the first tab stop (010), the tree the next one.
+    await userEvent.keyboard("{Tab}");
+    expect(document.activeElement?.getAttribute("role")).toBe("tab");
     await userEvent.keyboard("{Tab}");
     expect(label(document.activeElement)).toBe("Sprint 2");
     await userEvent.keyboard("{ArrowDown}{ArrowDown}");
@@ -123,21 +135,23 @@ describe("sidebar page (004 T016)", () => {
 
   it("a view state posts its command", async () => {
     const h = installHarness();
-    await mount(h, {
-      groups: [],
-      viewState: {
-        kind: "signIn",
-        title: "Sign in to Azure DevOps",
-        actions: [{ label: "Sign in", variant: "primary", command: "ado.signIn" }],
-      },
-    });
+    await mount(
+      h,
+      sidebar([], {
+        viewState: {
+          kind: "signIn",
+          title: "Sign in to Azure DevOps",
+          actions: [{ label: "Sign in", variant: "primary", command: "ado.signIn" }],
+        },
+      }),
+    );
     await act(async () => document.querySelector<HTMLButtonElement>("section button")!.click());
     expect(h.posted).toContainEqual({ type: "command", command: "ado.signIn" });
   });
 
   it("a drawing error shows the error state, not an empty sidebar", async () => {
     const h = installHarness();
-    await mount(h, { groups: [{ key: "x" } as unknown as GroupModel] });
+    await mount(h, sidebar([{ key: "x" } as unknown as GroupModel]));
     expect(document.body.textContent).toContain("The sidebar could not be drawn");
   });
 
@@ -197,4 +211,176 @@ describe("sidebar page (004 T016)", () => {
       preventDefaultContextMenuItems: true,
     });
   });
+});
+
+// ---- 010 story 1: the strip and the tabs (T022) --------------------------------------------
+
+const STRIP = {
+  name: "Sprint 2",
+  days: ["past", "past", "today", "left", "left"] as ("past" | "today" | "left")[],
+  daysLeft: 3,
+  lastDay: false,
+  urgent: false,
+  teams: ["My Scrum project Team"],
+  otherDates: 0,
+  tooltip: ["My Scrum project Team · Sprint 2 · 2–13 Nov"],
+};
+/** The three tabs as slice B will send them; their contents are not drawn yet. */
+const THREE_TABS = sidebar(groups, {
+  strip: STRIP,
+  tabs: {
+    now: { count: 3, highlight: true, label: "Now, 3 need you" },
+    work: { count: 9, highlight: false, label: "Work, 9 items" },
+    prs: { count: 3, reviews: 2, mine: 1, highlight: true, label: "PRs, 2 to review, 1 of yours" },
+  },
+});
+const tabNames = () =>
+  [...document.querySelectorAll('[role="tab"]')].map((t) => t.getAttribute("aria-label"));
+const selectedTab = () =>
+  document.querySelector('[role="tab"][aria-selected="true"]')?.getAttribute("aria-label");
+
+describe("sidebar tabs and strip (010 T022, story 1)", () => {
+  it("slice A: the Work tab alone, named in words, with its panel", async () => {
+    const h = installHarness();
+    await mount(
+      h,
+      sidebar(groups, {
+        strip: STRIP,
+        tabs: { work: { count: 9, highlight: false, label: "Work, 9 items" } },
+      }),
+    );
+    expect(document.querySelector('[role="tablist"]')).not.toBeNull();
+    expect(tabNames()).toEqual(["Work, 9 items"]);
+    const panel = document.querySelector('[role="tabpanel"]')!;
+    const tab = document.querySelector('[role="tab"]')!;
+    expect(panel.getAttribute("aria-labelledby")).toBe(tab.id);
+    expect(tab.getAttribute("aria-controls")).toBe(panel.id);
+    expect(
+      document.querySelector('[role="group"][aria-label="Sprint 2, 3 days left"]'),
+    ).not.toBeNull();
+  });
+
+  it("three tabs: Now first on first open (FR-001); ←/→ wrap, Home/End, automatic activation", async () => {
+    const h = installHarness();
+    await mount(h, THREE_TABS);
+    expect(tabNames()).toEqual([
+      "Now, 3 need you",
+      "Work, 9 items",
+      "PRs, 2 to review, 1 of yours",
+    ]);
+    expect(selectedTab()).toBe("Now, 3 need you");
+    await userEvent.keyboard("{Tab}");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Now, 3 need you");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(selectedTab()).toBe("Work, 9 items");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Work, 9 items");
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    expect(selectedTab()).toBe("Now, 3 need you");
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(selectedTab()).toBe("PRs, 2 to review, 1 of yours");
+    await userEvent.keyboard("{Home}");
+    expect(selectedTab()).toBe("Now, 3 need you");
+    await userEvent.keyboard("{End}");
+    expect(selectedTab()).toBe("PRs, 2 to review, 1 of yours");
+    expect(document.querySelectorAll('[role="tab"][tabindex="0"]')).toHaveLength(1);
+  });
+
+  it("draws only the selected tab: the Work list is not on the page under Now", async () => {
+    const h = installHarness();
+    await mount(h, THREE_TABS);
+    expect(document.querySelector('[role="tree"]')).toBeNull();
+    await act(async () => document.querySelectorAll<HTMLElement>('[role="tab"]')[1]!.click());
+    expect(document.querySelector('[role="tree"]')).not.toBeNull();
+  });
+
+  it("the selected tab survives a re-mount from the saved state", async () => {
+    const h = installHarness();
+    await mount(h, THREE_TABS);
+    await act(async () => document.querySelectorAll<HTMLElement>('[role="tab"]')[2]!.click());
+    await act(async () => root!.unmount());
+    host!.remove();
+    const again = installHarness("dark", h.saved());
+    await mount(again, THREE_TABS);
+    expect(selectedTab()).toBe("PRs, 2 to review, 1 of yours");
+  });
+
+  it("slice A: a saved Now or PRs falls back to Work", async () => {
+    const h = installHarness("dark", { tab: "prs", folds: {} });
+    await mount(h);
+    expect(selectedTab()).toBe("Work");
+    expect(document.querySelector('[role="tree"]')).not.toBeNull();
+  });
+
+  it("reveal switches to Work, unfolds the way to the card, selects and flashes it (research R8)", async () => {
+    const h = installHarness();
+    await mount(h, THREE_TABS);
+    // Fold Sprint 2 while on Work, then go back to Now.
+    await act(async () => document.querySelectorAll<HTMLElement>('[role="tab"]')[1]!.click());
+    await act(async () =>
+      document.querySelector<HTMLElement>('[aria-label="Sprint 2"] [data-toggle]')!.click(),
+    );
+    expect(document.querySelector('[data-id="28"]')).toBeNull();
+    await act(async () => document.querySelectorAll<HTMLElement>('[role="tab"]')[0]!.click());
+    await act(async () => h.send({ type: "reveal", id: 28 }));
+    expect(selectedTab()).toBe("Work, 9 items");
+    const card = document.querySelector('[data-id="28"]');
+    expect(card?.hasAttribute("data-flash")).toBe(true);
+    expect(card?.getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("a reveal of a task row unfolds its card", async () => {
+    const h = installHarness();
+    await mount(h, sidebar(groups, { strip: STRIP }));
+    await act(async () => h.send({ type: "reveal", id: 25 }));
+    expect(document.querySelector('[data-id="25"]')?.hasAttribute("data-flash")).toBe(true);
+  });
+
+  it("a re-posted identical model does not redraw the panel (no animation)", async () => {
+    const h = installHarness();
+    await mount(h, THREE_TABS);
+    const panel = document.querySelector('[role="tabpanel"]');
+    await act(async () => h.send({ type: "state", model: structuredClone(THREE_TABS) }));
+    expect(document.querySelector('[role="tabpanel"]')).toBe(panel);
+  });
+
+  it("with motion skipped (as with reduced motion), a tab switch lands at once", async () => {
+    const h = installHarness();
+    await mount(h, THREE_TABS);
+    await act(async () => document.querySelectorAll<HTMLElement>('[role="tab"]')[1]!.click());
+    const panel = document.querySelector<HTMLElement>('[role="tabpanel"]')!;
+    expect(getComputedStyle(panel).opacity).toBe("1");
+    expect(["none", "matrix(1, 0, 0, 1, 0, 0)"]).toContain(getComputedStyle(panel).transform);
+  });
+
+  it.each([260, 340])("no horizontal scroll at %i px", async (px) => {
+    const h = installHarness();
+    await mount(h, {
+      ...THREE_TABS,
+      strip: { ...STRIP, teams: ["My Scrum project Team", "Team B", "Platform and Tooling"] },
+    });
+    host!.style.width = `${px}px`;
+    await act(async () => document.querySelectorAll<HTMLElement>('[role="tab"]')[1]!.click());
+    const view = host!.firstElementChild as HTMLElement;
+    expect(view.scrollWidth).toBeLessThanOrEqual(view.clientWidth);
+    for (const el of [
+      document.querySelector('[role="tablist"]')!,
+      document.querySelector('[role="group"]')!,
+    ])
+      expect(el.scrollWidth, el.getAttribute("role") ?? "").toBeLessThanOrEqual(el.clientWidth);
+  });
+
+  it.each(["dark", "light", "hc-dark", "hc-light"] as const)(
+    "%s: the selected tab is marked by more than its colour, and its mark is visible",
+    async (theme) => {
+      const h = installHarness(theme);
+      await mount(h, THREE_TABS);
+      const selected = document.querySelector('[role="tab"][aria-selected="true"]')!;
+      const other = document.querySelector('[role="tab"][aria-selected="false"]')!;
+      const mark = getComputedStyle(selected, "::after");
+      expect(mark.content).not.toBe("none");
+      expect(mark.backgroundColor).not.toBe(getComputedStyle(document.body).backgroundColor);
+      expect(getComputedStyle(other, "::after").content).toBe("none");
+      expect(getComputedStyle(selected).fontWeight).not.toBe(getComputedStyle(other).fontWeight);
+    },
+  );
 });
