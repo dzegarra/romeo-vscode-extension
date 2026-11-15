@@ -182,7 +182,7 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
   - the same with auto-complete set (API-PR-6).
 - [X] T036 Extend `scripts/record-fixtures.mjs` to record, per project, the pull request lists, policy evaluations (API-PR-3), PR builds (API-BLD-2) and refs (API-GIT-2) the read slices of 007–009 use, into `test/fixtures/<project>/pullRequests/`. Anonymise them with the existing privacy step, then run `npx vitest run test/fixtures/privacy.test.ts`.
 - [X] T037 Check V3: whether the git extension API of the current VS Code lists worktrees. Record the answer in research.md R5. If it does not, keep `git worktree list --porcelain` with the git extension's `git.path`.
-- [ ] T038 [P] Run `/speckit-plan` for `specs/007-branches-for-work-items/`, limited to story 1, story 3 and the detection of story 4, producing `BranchFacts` of contracts/inputs.md. Then `/speckit-tasks` and `/speckit-implement` for that scope.
+- [X] T038 [P] Run `/speckit-plan` for `specs/007-branches-for-work-items/`, limited to story 1, story 3 and the detection of story 4, producing `BranchFacts` of contracts/inputs.md. Then `/speckit-tasks` and `/speckit-implement` for that scope.
 - [ ] T039 [P] Run `/speckit-plan` for `specs/008-pull-requests/`, limited to story 1 and linked pull requests (API-PR-7 from T034), producing `PullRequestFacts`. Then `/speckit-tasks` and `/speckit-implement` for that scope.
 - [ ] T040 [P] Run `/speckit-plan` for `specs/009-reviews/`, limited to story 1, producing `ReviewFacts`. Then `/speckit-tasks` and `/speckit-implement` for that scope.
 - [ ] T041 Connect the fact sources of T038–T040 to `src/store/sidebarStore.ts`, each as a `Known` value. While the sidebar is visible, their pollers run whatever the tab; while it is hidden, nothing is polled (FR-011, 006/FR-006). Test in `src/store/sidebarStore.test.ts` that a tab switch makes no request.
@@ -271,7 +271,7 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
 ### Implementation for User Story 3
 
 - [ ] T057 [US3] Implement `src/core/sidebar/track.ts` (T055), reusing `src/core/sidebar/finish.ts` for the Finished station.
-- [ ] T058 [US3] Create `src/vscode/worktrees.ts`: this window's branch from the git extension API (`repository.state.HEAD`), and the other worktrees from `git worktree list --porcelain` run with the git extension's `git.path` (unless T037 found an API).
+- [ ] T058 [US3] (Built by 007 T012 as `src/vscode/gitState.ts`, with the parser in `src/vscode/porcelain.ts`: this task only wires it.) Create `src/vscode/worktrees.ts`: this window's branch from the git extension API (`repository.state.HEAD`), and the other worktrees from `git worktree list --porcelain` run with the git extension's `git.path` (unless T037 found an API).
   - Read on start, on a HEAD change, and at most once a minute while the sidebar is visible. Read-only.
   - It hands `{ repoId, branch, path }[]` to `BranchFacts.worktrees`.
   - Test the porcelain parser in `src/vscode/worktrees.test.ts`.

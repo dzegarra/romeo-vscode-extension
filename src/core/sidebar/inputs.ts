@@ -55,6 +55,8 @@ export interface PullRequestFact {
   repoName: string;
   id: number;
   title: string;
+  /** The source branch, without `refs/heads/` (`sourceRefName`, API-PR-7). */
+  sourceBranch: string;
   /** Created by the signed-in user. */
   mine: boolean;
   /** Display name of the author, for "<author>'s move". */

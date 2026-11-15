@@ -46,7 +46,7 @@ src/
     gateway.ts            the only module that calls fetch: auth header, retries, throttling, request log
     diskCache.ts          answers that can no longer change, kept on disk (cacacheStore.ts); usageReport.ts: the usage report
     auth.ts               VS Code Microsoft session or PAT from SecretStorage (001)
-    endpoints/            typed wrappers per API area (wit, work, core), no logic
+    endpoints/            typed wrappers per API area (wit, work, core, git), no logic
   core/                   pure logic, no vscode import, each with *.test.ts
     answers.ts            the raw answer shapes of the endpoints (plain data, shared with azdo/endpoints)
     connection/           remote URL parsing (001)
@@ -54,9 +54,11 @@ src/
     sprints/              team sprints, grouping, days left (003)
     myWork/               the sprint list builder (004)
     links/                relation parsing (005)
+    branches/             existence of linked branches, branch-to-item rule, branches that can go (007)
+    sidebar/              the sidebar's strip, tabs, filters and their inputs (010)
     freshness/            watermarks, cache policy, budget (006)
-  vscode/                 thin adapters to VS Code APIs (git extension, settings, secrets, the disk cache folder)
-  store/                  in-memory state + caches; emits change events
+  vscode/                 thin adapters to VS Code APIs (git extension: remotes, and gitState.ts for this window's branch and worktrees; settings, secrets, the disk cache folder)
+  store/                  in-memory state + caches; emits change events (branchStore.ts: 007's facts; sidebarStore.ts: 010's inputs)
   commands/               command handlers (QuickPick, input boxes, notifications)
   views/                  webview hosts: HTML shell, CSP, message wiring; they draw nothing (myWorkView.ts)
   webview/                browser code, bundled separately

@@ -99,3 +99,31 @@ export interface ListAnswer<T> {
   count?: number;
   value: T[];
 }
+
+// ---- Git and policies (007)
+
+/** `GET {project}/_apis/git/repositories` (API-GIT-1). */
+export interface GitRepository {
+  id: string;
+  name: string;
+  /** `refs/heads/main`; absent in an empty repository. */
+  defaultBranch?: string;
+  project?: { id: string; name: string };
+}
+
+/** One ref of `…/refs?filter=heads/` (API-GIT-2). */
+export interface GitRef {
+  name: string;
+  objectId: string;
+}
+
+/** `GET {project}/_apis/policy/configurations` (API-PR-8). */
+export interface PolicyConfiguration {
+  id: number;
+  isEnabled: boolean;
+  type: { id: string };
+  settings: {
+    scope?: { repositoryId?: string | null; refName?: string; matchKind?: string }[];
+    buildDefinitionId?: number;
+  };
+}

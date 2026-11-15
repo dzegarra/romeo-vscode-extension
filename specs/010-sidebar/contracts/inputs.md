@@ -47,6 +47,8 @@ interface PullRequestFact {
   repoName: string;
   id: number;
   title: string;
+  /** The source branch, without `refs/heads/` (`sourceRefName`, API-PR-7); 007 story 4 detection. */
+  sourceBranch: string;
   mine: boolean; // created by the signed-in user
   isDraft: boolean;
   status: "active" | "completed" | "abandoned";

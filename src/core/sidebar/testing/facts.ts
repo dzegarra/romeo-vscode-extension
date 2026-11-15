@@ -28,6 +28,7 @@ export function pullRequest(overrides: Partial<PullRequestFact> = {}): PullReque
     repoName: "playground",
     id,
     title: `Pull request ${id}`,
+    sourceBranch: `feature/${id}`,
     mine: true,
     author: "User 1",
     isDraft: false,

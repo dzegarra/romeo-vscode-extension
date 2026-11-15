@@ -1,0 +1,243 @@
+import { isAzdoError } from "../azdo/errors";
+import { withFeature } from "../azdo/feature";
+import type { GitRef, GitRepository, PolicyConfiguration } from "../core/answers";
+import { deletableBranches } from "../core/branches/deletable";
+import { headsName } from "../core/branches/key";
+import { existence, type RepoRefs } from "../core/branches/refs";
+import { Emitter } from "../core/emitter";
+import type { WorkItemCard } from "../core/myWork/model";
+import {
+  known,
+  NO_BRANCH_FACTS,
+  type BranchFacts,
+  type FailReason,
+  type Known,
+  type PullRequestFact,
+} from "../core/sidebar/inputs";
+import type { GitWindowState } from "../vscode/gitState";
+
+// The read slice of 007 (BranchFacts of specs/010-sidebar/contracts/inputs.md): existence of
+// linked branches (refs of each repository, 10 minutes, SC-002), this window's branch and the
+// other worktrees, and the branches that can go. The store reads only what the inputs point at;
+// with no linked branch, no git repository and no pull requests it makes no request.
+
+const FEATURE = "branches";
+const REFS_TTL_MS = 10 * 60_000;
+const PROJECT_TTL_MS = 60 * 60_000;
+
+export interface BranchStoreDeps {
+  refs: (org: string, repoId: string) => Promise<{ refs: GitRef[]; complete: boolean }>;
+  repositories: (org: string, project: string) => Promise<GitRepository[]>;
+  policies: (org: string, project: string) => Promise<PolicyConfiguration[]>;
+  now?: () => number;
+}
+
+export interface BranchStoreInput {
+  connection: { org: string; project: string } | undefined;
+  /** 004's cards (their `branchRefs`, 010 T007). */
+  cards: readonly Pick<WorkItemCard, "branchRefs">[];
+  /** 008: my pull requests. */
+  mine: Known<PullRequestFact[]>;
+  git: GitWindowState;
+}
+
+interface Entry<T> {
+  at: number;
+  value: Known<T>;
+}
+
+/** Failures that are worth remembering (a repository the user cannot read); others are retried. */
+const lasting = (e: unknown) =>
+  isAzdoError(e) &&
+  (e.kind === "projectNotFound" || (e.kind === "http" && (e.status === 403 || e.status === 404)));
+
+export function failReason(e: unknown): FailReason {
+  if (!isAzdoError(e)) return "server";
+  switch (e.kind) {
+    case "signInRequired":
+    case "identityNotAccepted":
+      return "auth";
+    case "throttled":
+      return "throttled";
+    case "offline":
+      return "network";
+    case "projectNotFound":
+      return "forbidden";
+    case "http":
+      return e.status === 403 || e.status === 404 ? "forbidden" : "server";
+  }
+}
+
+const sameText = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+export class BranchStore {
+  private current: BranchFacts = NO_BRANCH_FACTS;
+  private readonly changed = new Emitter<BranchFacts>();
+  readonly onDidChange = this.changed.event;
+  private readonly refsCache = new Map<string, Entry<RepoRefs>>();
+  private readonly repoCache = new Map<string, Entry<GitRepository[]>>();
+  private readonly policyCache = new Map<string, Entry<PolicyConfiguration[]>>();
+
+  constructor(private readonly deps: BranchStoreDeps) {}
+
+  get facts(): BranchFacts {
+    return this.current;
+  }
+
+  /** Forgets every cached answer (Refresh, 006 story 1). */
+  clear(): void {
+    this.refsCache.clear();
+    this.repoCache.clear();
+    this.policyCache.clear();
+  }
+
+  async update(input: BranchStoreInput): Promise<BranchFacts> {
+    const { connection } = input;
+    if (!connection) return this.set(NO_BRANCH_FACTS);
+    const asOf = new Date(this.now()).toISOString();
+    const { org, project } = connection;
+
+    // 1. Existence of the linked branches (story 1).
+    const linked = input.cards.flatMap((c) => c.branchRefs);
+    const mine = input.mine.status === "known" ? input.mine.value : [];
+    const completedRepos = mine
+      .filter((p) => p.mine && p.status === "completed")
+      .map((p) => p.repoId);
+    const repoIds = [
+      ...new Set([...linked.map((b) => b.repoId), ...completedRepos].map((r) => r.toLowerCase())),
+    ];
+    const refs = new Map<string, Known<RepoRefs>>();
+    await Promise.all(repoIds.map(async (id) => refs.set(id, await this.refsOf(org, id))));
+    const linkedRepos = [...new Set(linked.map((b) => b.repoId.toLowerCase()))];
+    const linkedRefs = linkedRepos.map((id) => refs.get(id)!);
+    const allFailed = linkedRefs.length > 0 && linkedRefs.every((r) => r.status === "failed");
+    const exists: BranchFacts["exists"] = allFailed
+      ? (linkedRefs[0] as Extract<Known<RepoRefs>, { status: "failed" }>)
+      : known(existence(linked, refs), asOf);
+
+    // 2. This window's branch and the other worktrees (story 3).
+    const git = input.git;
+    const needRepos = (git.kind === "repository" && git.remote) || completedRepos.length > 0;
+    const repositories = needRepos
+      ? await this.project(this.repoCache, org, project, this.deps.repositories)
+      : ({ status: "unknown" } as const);
+    let current: BranchFacts["current"];
+    let worktrees: BranchFacts["worktrees"];
+    if (git.kind === "unknown") {
+      current = { status: "unknown" };
+      worktrees = { status: "unknown" };
+    } else if (
+      git.kind === "none" ||
+      !git.remote ||
+      !sameText(git.remote.org, org) ||
+      !sameText(git.remote.project, project)
+    ) {
+      current = known(null, asOf);
+      worktrees = known([], asOf);
+    } else if (repositories.status !== "known") {
+      current = repositories.status === "failed" ? repositories : { status: "unknown" };
+      worktrees = current.status === "failed" ? current : { status: "unknown" };
+    } else {
+      const remote = git.remote;
+      const repo = repositories.value.find((r) => sameText(r.name, remote.repo));
+      current = known(repo && git.branch ? { repoId: repo.id, branch: git.branch } : null, asOf);
+      worktrees = known(
+        repo ? git.worktrees.map((w) => ({ repoId: repo.id, branch: w.branch, path: w.path })) : [],
+        asOf,
+      );
+    }
+
+    // 3. Branches that can go (story 4, detection).
+    let deletable: BranchFacts["deletable"];
+    if (input.mine.status !== "known") deletable = input.mine;
+    else {
+      const policies =
+        completedRepos.length > 0
+          ? await this.project(this.policyCache, org, project, this.deps.policies)
+          : known<PolicyConfiguration[]>([], asOf);
+      const protectedRefs: Known<Map<string, Set<string>>> =
+        policies.status === "known"
+          ? known(protectedRefsOf(policies.value), policies.asOf)
+          : policies;
+      deletable = deletableBranches({ mine: input.mine, refs, repositories, protectedRefs });
+    }
+
+    return this.set({ exists, current, worktrees, deletable });
+  }
+
+  private now(): number {
+    return (this.deps.now ?? Date.now)();
+  }
+
+  private async refsOf(org: string, repoId: string): Promise<Known<RepoRefs>> {
+    const hit = this.refsCache.get(repoId);
+    if (hit && this.now() - hit.at < REFS_TTL_MS) return hit.value;
+    try {
+      const answer = await withFeature(FEATURE, () => this.deps.refs(org, repoId));
+      const names = new Set(
+        answer.refs.map((r) => headsName(r.name)).filter((n) => n !== undefined),
+      );
+      const value = known<RepoRefs>(
+        { names, complete: answer.complete },
+        new Date(this.now()).toISOString(),
+      );
+      this.refsCache.set(repoId, { at: this.now(), value });
+      return value;
+    } catch (e) {
+      const value: Known<RepoRefs> = { status: "failed", reason: failReason(e) };
+      if (lasting(e)) this.refsCache.set(repoId, { at: this.now(), value });
+      return value;
+    }
+  }
+
+  private async project<T>(
+    cache: Map<string, Entry<T>>,
+    org: string,
+    project: string,
+    read: (org: string, project: string) => Promise<T>,
+  ): Promise<Known<T>> {
+    const key = `${org}/${project}`.toLowerCase();
+    const hit = cache.get(key);
+    if (hit && this.now() - hit.at < PROJECT_TTL_MS) return hit.value;
+    try {
+      const value = known(
+        await withFeature(FEATURE, () => read(org, project)),
+        new Date(this.now()).toISOString(),
+      );
+      cache.set(key, { at: this.now(), value });
+      return value;
+    } catch (e) {
+      return { status: "failed", reason: failReason(e) };
+    }
+  }
+
+  private set(next: BranchFacts): BranchFacts {
+    if (JSON.stringify(next) !== JSON.stringify(this.current)) {
+      this.current = next;
+      this.changed.fire(next);
+    }
+    return this.current;
+  }
+
+  dispose(): void {
+    this.changed.dispose();
+  }
+}
+
+/** The refs each enabled branch policy is scoped to, per repository id in lower case (API-PR-8). */
+export function protectedRefsOf(
+  policies: readonly PolicyConfiguration[],
+): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  for (const p of policies) {
+    if (!p.isEnabled) continue;
+    for (const s of p.settings.scope ?? []) {
+      if (!s.repositoryId || !s.refName) continue;
+      const key = s.repositoryId.toLowerCase();
+      const set = out.get(key) ?? new Set<string>();
+      set.add(s.refName);
+      out.set(key, set);
+    }
+  }
+  return out;
+}
