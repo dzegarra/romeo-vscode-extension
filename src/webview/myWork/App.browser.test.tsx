@@ -845,18 +845,15 @@ describe("Track and Working on (010 T060, story 3)", () => {
     expect(segments).toHaveLength(6);
     expect(segments.map((e) => e.title)).toEqual(TRACKS[28]!.stations.map((st) => st.text));
     expect(trackOf(card).querySelector("[data-caption]")).toBeNull();
-    // Each segment is a flat bar: no circle, no rotated diamond (the full shapes do not leak).
+    // Each segment is a small flat bar.
     const bars = segments.map((e) => {
-      const node = e.querySelector("span")!;
-      const box = node.getBoundingClientRect();
+      const box = e.getBoundingClientRect();
       return { state: e.dataset["state"], w: box.width, h: box.height };
     });
     for (const e of segments) {
-      const css = getComputedStyle(e.querySelector("span")!);
-      expect(css.transform).toBe("none");
-      expect(css.borderRadius).toBe("2px");
+      expect(getComputedStyle(e).borderRadius).toBe("2px");
     }
-    for (const b of bars) expect(b.w).toBeGreaterThan(b.h * 2);
+    for (const b of bars) expect(b.w).toBeGreaterThanOrEqual(b.h * 1.3);
     const height = (state: string) => bars.find((b) => b.state === state)!.h;
     expect(height("yourMove")).toBeGreaterThan(height("passed"));
   });
@@ -865,11 +862,8 @@ describe("Track and Working on (010 T060, story 3)", () => {
     await mount(installHarness(), SLICE_B({ workingOn: WORKING }));
     // Card 24: passed, passed, passed, in flight, not reached, not reached; 28 has a your move.
     const shape = (el: Element) => {
-      const node = el.querySelector<HTMLElement>("span")!;
-      const css = getComputedStyle(node);
-      return [css.borderRadius, css.borderTopStyle, css.transform, node.childElementCount].join(
-        "|",
-      );
+      const css = getComputedStyle(el);
+      return [css.backgroundImage, css.backgroundColor, css.height].join("|");
     };
     const card = document.querySelector('[aria-label="Working on"] [data-id="24"]')!;
     const of = (state: string) => card.querySelector(`[data-state="${state}"]`);

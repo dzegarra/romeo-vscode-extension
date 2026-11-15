@@ -1,6 +1,5 @@
 import type { StationState, TrackModel } from "../../protocol.ts";
 import { cx } from "../cx.ts";
-import { Glyph } from "../icons.tsx";
 import s from "./Track.module.css";
 
 export interface TrackProps {
@@ -9,50 +8,61 @@ export interface TrackProps {
   density?: "normal" | "compact";
 }
 
-/** The mark of each state, so no state relies on colour alone (010 FR-015). */
-const MARK: Record<StationState, "check" | "dot" | "arrow" | null> = {
-  passed: "check",
-  inFlight: "dot",
-  yourMove: "arrow",
-  notReached: null,
+const STATE_CLASS: Record<StationState, string | undefined> = {
+  passed: s.passed,
+  inFlight: s.inFlight,
+  yourMove: s.yourMove,
+  notReached: undefined,
 };
 
+const MORE = /^\+\d+ PRs?$/;
+
+/** The caption in words: the station to look at (coloured), its label, "+N PRs" (010 story 3). */
+function Caption({ track }: { track: TrackModel }) {
+  const at = track.stations.find((st) => st.id === track.lookAt);
+  if (!at || !track.caption) return null;
+  if (at.state === "passed") return <p className={s.caption}>Done</p>;
+  const [name = "", ...rest] = track.caption.split(" · ");
+  const more = rest.length > 0 && MORE.test(rest[rest.length - 1]!) ? rest.pop() : undefined;
+  // Not reached yet: the next step of the work (a removed item has only its word).
+  const next = at.state === "notReached" && name !== track.caption;
+  return (
+    <p className={s.caption} data-caption="">
+      {next ? "Next: " : null}
+      <span className={cx(s.current, STATE_CLASS[at.state])}>{name}</span>
+      {rest.length > 0 ? ` · ${rest.join(" · ")}` : null}
+      {more ? <span className={s.more}> {more}</span> : null}
+    </p>
+  );
+}
+
 /**
- * The track of a work item: Branch, Pull request, CI, Review, Ready to merge, Finished (010
- * story 3). Passed is a filled circle with a check, in flight a ring with a dot, the user's move
- * a filled diamond, not reached a dashed ring. The caption names the station to look at.
+ * The track of a work item: six segments, one per station (Branch, Pull request, CI, Review,
+ * Ready to merge, Finished), and under them the station to look at in words (010 story 3). The
+ * state is the segment's colour and also its shape: in flight is striped, your move is taller,
+ * not reached is hollow, so none relies on colour alone (FR-015).
  */
 export function Track({ track, density }: TrackProps) {
   const compact = density === "compact";
   return (
     <div className={cx(s.root, compact && s.compact)} data-track="" data-look-at={track.lookAt}>
-      <ol className={s.stations} aria-label="Track">
+      <ol className={s.bars} aria-label="Track">
         {track.stations.map((st) => (
           <li
             key={st.id}
-            className={cx(s.station, st.id === track.lookAt && s.lookAt)}
+            className={cx(
+              s.station,
+              STATE_CLASS[st.state],
+              !compact && st.id === track.lookAt && s.lookAt,
+            )}
             data-station={st.id}
             data-state={st.state}
             title={st.text}
             aria-label={st.text}
-          >
-            <span className={s.node} aria-hidden="true">
-              {compact ? null : MARK[st.state] === "check" ? (
-                <Glyph name="check" size={9} />
-              ) : MARK[st.state] === "arrow" ? (
-                <span className={s.arrow} />
-              ) : MARK[st.state] === "dot" ? (
-                <span className={s.dot} />
-              ) : null}
-            </span>
-          </li>
+          />
         ))}
       </ol>
-      {compact || !track.caption ? null : (
-        <span className={s.caption} data-caption="">
-          {track.caption}
-        </span>
-      )}
+      {compact ? null : <Caption track={track} />}
     </div>
   );
 }
