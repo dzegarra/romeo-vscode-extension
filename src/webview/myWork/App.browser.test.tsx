@@ -880,3 +880,33 @@ describe("Track and Working on (010 T060, story 3)", () => {
     expect(new Set(shapes).size).toBe(3);
   });
 });
+
+// ---- 010 T067 (FR-015): the three tabs as screenshot baselines ------------------------------
+// At 260 and 340 px, in the four default themes. The baselines live in `__screenshots__` next to
+// this file; refresh them on purpose with `npx vitest run --project browser -u`.
+
+const SHOT_THEMES = ["dark", "light", "hc-dark", "hc-light"] as const;
+const SHOT_WIDTHS = [260, 340] as const;
+const SHOT_TABS = [
+  { tab: "now", label: "Now, 5 need you" },
+  { tab: "work", label: "Work, 9 items" },
+  { tab: "prs", label: "PRs, 2 to review, 7 of yours" },
+] as const;
+
+describe("tab baselines (010 T067, FR-015)", () => {
+  for (const theme of SHOT_THEMES) {
+    for (const width of SHOT_WIDTHS) {
+      for (const { tab, label } of SHOT_TABS) {
+        it(`${tab} at ${width}px in ${theme}`, async () => {
+          await mount(installHarness(theme), SLICE_B({ workingOn: WORKING }));
+          host!.style.width = `${width}px`;
+          const buttonOfTab = document.querySelector<HTMLElement>(
+            `[role="tab"][aria-label="${label}"]`,
+          )!;
+          await act(async () => buttonOfTab.click());
+          await expect.element(host!).toMatchScreenshot(`${tab}-${width}-${theme}`);
+        });
+      }
+    }
+  }
+});

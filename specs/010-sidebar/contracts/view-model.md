@@ -5,9 +5,7 @@ It extends `src/webview/protocol.ts` (004 T014). The host builds the view model 
 ## Host → page
 
 ```ts
-type HostMessage =
-  | { type: "state"; model: SidebarViewModel }
-  | { type: "reveal"; id: number }; // research R8
+type HostMessage = { type: "state"; model: SidebarViewModel } | { type: "reveal"; id: number }; // research R8
 
 interface SidebarViewModel {
   viewState?: ViewStateModel; // 004: connection and empty states, the whole view
@@ -51,8 +49,11 @@ The messages of 004 stay. New ones:
 
 ```ts
 type PageMessage =
-  | /* 004 */ { type: "ready" } | { type: "open"; id: number } | { type: "copyLink"; id: number }
-  | { type: "refresh" } | { type: "command"; command: string }
+  | /* 004 */ { type: "ready" }
+  | { type: "open"; id: number }
+  | { type: "copyLink"; id: number }
+  | { type: "refresh" }
+  | { type: "command"; command: string }
   | { type: "setSearch"; text: string } // debounced 150 ms by the page
   | { type: "setFilters"; filters: FilterSet } // host stores them (research R7)
   | { type: "resetFilters"; clearSearch: boolean } // Reset to default / Show all

@@ -73,7 +73,7 @@ Each entry is a decision the plan relies on, why it was taken, and what else was
 
 **Not verified yet**: whether a newer git extension API exposes worktrees (plan check V3). If it does, the plan switches and docs/architecture.md says so.
 
-**V3 result (2026-11-15)**: a newer git extension API does expose them. In VS Code 1.142 (git extension 10.0.0), `getAPI(1)` repositories have `state.worktrees`: `{ name, path, ref, detached, main }[]`, with `ref` a full ref name (`refs/heads/feature/x`) or a commit when `detached`, the main worktree included (`main: true`). The extension reads them from the `.git` files (`worktrees/*/HEAD` and `gitdir`), not by running git, and refreshes them with the repository state. When the API exposes them is not known, and the minimum version is 1.95, so `vscode/worktrees.ts` (T058) reads `state.worktrees` when it exists and falls back to `git worktree list --porcelain` with the git extension's `git.path` otherwise. Raising the minimum VS Code version would remove the fallback; that stays a decision for docs/architecture.md.
+**V3 result (2026-11-15)**: a newer git extension API does expose them. In VS Code 1.142 (git extension 10.0.0), `getAPI(1)` repositories have `state.worktrees`: `{ name, path, ref, detached, main }[]`, with `ref` a full ref name (`refs/heads/feature/x`) or a commit when `detached`, the main worktree included (`main: true`). The extension reads them from the `.git` files (`worktrees/*/HEAD` and `gitdir`), not by running git, and refreshes them with the repository state. When the API exposes them is not known, and the minimum version is 1.95, so `vscode/gitState.ts` (007 T012, T058) reads `state.worktrees` when it exists and falls back to `git worktree list --porcelain` with the git extension's `git.path` otherwise. Raising the minimum VS Code version would remove the fallback; that stays a decision for docs/architecture.md.
 
 ## R6. Tabs: own component, no new dependency
 
@@ -87,15 +87,15 @@ Each entry is a decision the plan relies on, why it was taken, and what else was
 
 **Decision**:
 
-| State                                                  | Where                                                                                    | Why                                                                   |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| selected tab, density, unfolded cards, filter panel open | webview state (`vscode.setState`)                                                        | UI only, the same as the folds of 004 (004 T016)                      |
-| search text                                            | webview state to restore it; posted to the host, which filters and keeps the last text in memory | a search is a moment, not a preference; the host filters so counts agree |
-| filter choices (hidden types, categories, PR statuses) | extension `globalState`, keyed by organization and project (`sidebar.filters:<org>/<project>`) | FR-009: personal and per project. Webview state is per view, not per project |
+| State                                                    | Where                                                                                            | Why                                                                          |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| selected tab, density, unfolded cards, filter panel open | webview state (`vscode.setState`)                                                                | UI only, the same as the folds of 004 (004 T016)                             |
+| search text                                              | webview state to restore it; posted to the host, which filters and keeps the last text in memory | a search is a moment, not a preference; the host filters so counts agree     |
+| filter choices (hidden types, categories, PR statuses)   | extension `globalState`, keyed by organization and project (`sidebar.filters:<org>/<project>`)   | FR-009: personal and per project. Webview state is per view, not per project |
 
 **Rationale**: FR-001 and FR-009. A filter stored by type name must not leak to another project, whose types differ. The density is a way of looking, not project data, so it stays per view (FR-009).
 
-**Not verified yet**: whether the webview state of a `WebviewView` survives a window reload without a serializer. 004 T016 relies on the same thing and checks it on F5. If it does not, the tab and density move to `globalState` as well (plan check V4).
+**V4 result (2026-11-15)**: holds. In the by-hand run of quickstart.md on the five projects (T063), PRs stayed selected after **Developer: Reload Window**, so the webview state of `ado.myWork` survives without a serializer. `tab` and `density` stay in the view's state; only the filters live in `globalState`.
 
 ## R8. Reveal a work item
 
@@ -107,14 +107,14 @@ Each entry is a decision the plan relies on, why it was taken, and what else was
 
 **Decision**: 010 adds no request. While the sidebar is visible, the pollers of 004, 008 and 009 run whatever the tab (FR-011), at the interval of 006 (default 120 s). When it is hidden, they stop.
 
-| Per cycle (idle, nothing changed)                        | Requests                       | Source                       |
-| -------------------------------------------------------- | ------------------------------ | ---------------------------- |
-| my work, changed since                                   | 1                              | 006/FR-008                   |
-| my active pull requests                                  | 1                              | 008/FR-001                   |
-| waiting for my review                                    | 1                              | 009/FR-001                   |
-| policies and builds                                      | 0 (only on change or while running) | 008/FR-003              |
-| branch existence (clean row, deleted marks)              | 0 (cached 10 min per repository) | 007/FR-002                 |
-| **Total**                                                | **3 per cycle, about 90 per hour** |                         |
+| Per cycle (idle, nothing changed)           | Requests                            | Source     |
+| ------------------------------------------- | ----------------------------------- | ---------- |
+| my work, changed since                      | 1                                   | 006/FR-008 |
+| my active pull requests                     | 1                                   | 008/FR-001 |
+| waiting for my review                       | 1                                   | 009/FR-001 |
+| policies and builds                         | 0 (only on change or while running) | 008/FR-003 |
+| branch existence (clean row, deleted marks) | 0 (cached 10 min per repository)    | 007/FR-002 |
+| **Total**                                   | **3 per cycle, about 90 per hour**  |            |
 
 Slow cycles add the full id query of 006/FR-007 (every 10 min), the completed pull requests of 008/FR-001 (every 10 min) and the branch existence refresh (every 10 min per repository with linked branches).
 
@@ -128,15 +128,15 @@ Slow cycles add the full id query of 006/FR-007 (every 10 min), the completed pu
 2. A YAML pipeline with a step that passes or fails on a file of the branch (API-BLD-1), and a build validation policy plus a minimum-reviewers policy on `main`.
 3. Branches and pull requests linked to the seeded items (the requirement "R1" of each project: #2, #12, #24, #36, and #51 in Custom and their tasks and bugs), in the states the scenarios need:
 
-| Scenario                                    | Pull request                                                                                                            | Needs a second identity |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| 3.2 draft                                   | draft PR on R1's branch                                                                                                 | no                      |
-| 3.3 CI failed / running / passed            | three PRs with a failing, a slow and a passing pipeline                                                                 | no                      |
-| 2.3, 6.2–6.5 finish and Finished in flight  | completed PR on an item whose tasks are closed, item left in its first `InProgress` state, and a copy moved to the later one | no                      |
-| 2.4 clean                                   | completed PR whose branch still exists                                                                                  | no                      |
-| 2.1, 3.4 review, changes requested          | PR by the second identity with the owner as required reviewer, and the owner's PR with a "waiting for author" vote by the second identity | **yes**    |
-| 2 ship                                      | owner's PR approved by the second identity, no auto-complete                                                            | **yes**                 |
-| 3.5 auto-complete                           | as ship, with auto-complete set (API-PR-6)                                                                              | **yes**                 |
+| Scenario                                   | Pull request                                                                                                                              | Needs a second identity |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| 3.2 draft                                  | draft PR on R1's branch                                                                                                                   | no                      |
+| 3.3 CI failed / running / passed           | three PRs with a failing, a slow and a passing pipeline                                                                                   | no                      |
+| 2.3, 6.2–6.5 finish and Finished in flight | completed PR on an item whose tasks are closed, item left in its first `InProgress` state, and a copy moved to the later one              | no                      |
+| 2.4 clean                                  | completed PR whose branch still exists                                                                                                    | no                      |
+| 2.1, 3.4 review, changes requested         | PR by the second identity with the owner as required reviewer, and the owner's PR with a "waiting for author" vote by the second identity | **yes**                 |
+| 2 ship                                     | owner's PR approved by the second identity, no auto-complete                                                                              | **yes**                 |
+| 3.5 auto-complete                          | as ship, with auto-complete set (API-PR-6)                                                                                                | **yes**                 |
 
 Then `npm run record-fixtures` records the answers under `test/fixtures/<project>/pullRequests/`, anonymised by the existing privacy step.
 
@@ -156,17 +156,17 @@ Then `npm run record-fixtures` records the answers under `test/fixtures/<project
 
 **Decision**: the design is its own phase, before slice A's page code (constitution VIII). New components, each with README, stories and a `design/previewMeta.ts` line:
 
-| Component      | States as stories                                                                                                   |
-| -------------- | ------------------------------------------------------------------------------------------------------------------- |
-| SidebarTabs    | each tab selected; counts 0, highlighted, "reviews · mine"; unknown count; 260 px                                   |
-| SprintStrip    | mid sprint; last day; ≤ 2 days highlighted; teams on other dates; skeleton; long team list cut                      |
-| NeedsYouQueue  | each verb; all verbs; empty ("Nothing needs you right now"); a failed source                                        |
-| CleanRow       | 1 and N branches                                                                                                    |
-| Track          | full and compact; each station state; draft; CI failed, running, passed; Finished in flight with a state name; removed; "+N PRs" |
-| FilterPanel    | closed with badge; open; values hidden; Show all and Reset to default; one process with no `Resolved`               |
-| SearchBox      | empty, typed, no match                                                                                              |
-| FilterChip     | shown, hidden, keyboard focus                                                                                       |
-| DensityToggle  | Normal, Compact (one icon toggle button, "Compact cards", pressed when compact; decided in the design review)        |
+| Component       | States as stories                                                                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| SidebarTabs     | each tab selected; counts 0, highlighted, "reviews · mine"; unknown count; 260 px                                                        |
+| SprintStrip     | mid sprint; last day; ≤ 2 days highlighted; teams on other dates; skeleton; long team list cut                                           |
+| NeedsYouQueue   | each verb; all verbs; empty ("Nothing needs you right now"); a failed source                                                             |
+| CleanRow        | 1 and N branches                                                                                                                         |
+| Track           | full and compact; each station state; draft; CI failed, running, passed; Finished in flight with a state name; removed; "+N PRs"         |
+| FilterPanel     | closed with badge; open; values hidden; Show all and Reset to default; one process with no `Resolved`                                    |
+| SearchBox       | empty, typed, no match                                                                                                                   |
+| FilterChip      | shown, hidden, keyboard focus                                                                                                            |
+| DensityToggle   | Normal, Compact (one icon toggle button, "Compact cards", pressed when compact; decided in the design review)                            |
 | PullRequestCard | mine: draft, waiting, changes requested, conflicts, CI failed, ready, completed; review: required, optional, overdue; Normal and Compact |
 
 `WorkItemCard` gets a `density` prop, a `track` prop and a working-on icon (here or worktree). The canvas "Sprint sidebar" gets screens of the three tabs at 260, 300 and 340 px with Agile, Scrum and Custom data (`design/data.ts`), in dark and light.

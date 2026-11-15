@@ -28,11 +28,7 @@ const cardOf = (slug: ProjectSlug, id: number): WorkItemCard => {
 };
 
 /** The card's state moved to `state` of its type in the process. */
-const at = (
-  slug: ProjectSlug,
-  card: WorkItemCard,
-  state: string,
-): WorkItemCard => {
+const at = (slug: ProjectSlug, card: WorkItemCard, state: string): WorkItemCard => {
   const s = processModelOf(slug)
     .types.find((t) => t.name === card.type)!
     .states.find((x) => x.name === state);
@@ -51,10 +47,7 @@ const closedRow: TaskRow = {
 };
 
 const merged = pullRequest({ id: 7, status: "completed", closedAt: AS_OF });
-const linked = known(
-  { [merged.key]: merged } as Record<string, PullRequestFact>,
-  AS_OF,
-);
+const linked = known({ [merged.key]: merged } as Record<string, PullRequestFact>, AS_OF);
 
 /** A card of mine whose only pull request is merged and whose children are closed. */
 const mergedWork = (card: WorkItemCard): WorkItemCard => ({
@@ -94,9 +87,7 @@ const stripOf = (teams: Team[]) => {
 };
 
 const closedIds = (slug: ProjectSlug) =>
-  listOf(slug).groups.flatMap((g) =>
-    [...g.cards.closed, ...g.other.closed].map((c) => c.id),
-  );
+  listOf(slug).groups.flatMap((g) => [...g.cards.closed, ...g.other.closed].map((c) => c.id));
 
 describe("Basic (project my-basic-project)", () => {
   it("#2 has a track of six stations", () => {
@@ -114,14 +105,11 @@ describe("Basic (project my-basic-project)", () => {
   it("Finished is passed only at the Completed state", () => {
     const type = processModelOf("basic").types.find((t) => t.name === "Issue")!;
     for (const state of type.states) {
-      const finished = trackOf(
-        "basic",
-        at("basic", mergedWork(cardOf("basic", 2)), state.name),
-      ).stations[5]!;
-      expect(
-        finished.state === "passed",
-        `${state.name} (${state.category})`,
-      ).toBe(state.category === "Completed");
+      const finished = trackOf("basic", at("basic", mergedWork(cardOf("basic", 2)), state.name))
+        .stations[5]!;
+      expect(finished.state === "passed", `${state.name} (${state.category})`).toBe(
+        state.category === "Completed",
+      );
     }
   });
 });
@@ -137,9 +125,7 @@ describe("Agile (project my-agile-project)", () => {
   it("#20 is a card: its Resolved state passes Finished", () => {
     const card = cardOf("agile", 20);
     expect(card.category).toBe("Resolved");
-    expect(trackOf("agile", mergedWork(card)).stations[5]!.state).toBe(
-      "passed",
-    );
+    expect(trackOf("agile", mergedWork(card)).stations[5]!.state).toBe("passed");
   });
 
   it("a User Story in Resolved is not under finish, and its Finished is in flight", () => {
@@ -151,9 +137,7 @@ describe("Agile (project my-agile-project)", () => {
       label: "Resolved",
     });
     // Its first InProgress state, with the same work, is under finish.
-    expect(under("agile", at("agile", cardOf("agile", 12), "Active"))).toBe(
-      true,
-    );
+    expect(under("agile", at("agile", cardOf("agile", 12), "Active"))).toBe(true);
   });
 });
 
@@ -166,9 +150,7 @@ describe("Scrum (project my-scrum-project)", () => {
   });
 
   it("the filters offer no Resolved", () => {
-    expect(panelOf("scrum").groups.category.map((v) => v.value)).not.toContain(
-      "Resolved",
-    );
+    expect(panelOf("scrum").groups.category.map((v) => v.value)).not.toContain("Resolved");
   });
 
   it("#24 in Committed is under finish", () => {
@@ -206,21 +188,17 @@ describe("Custom (project my-custom-project, an inherited Agile)", () => {
     expect(card.state).toBe("In Review");
     expect(card.category).toBe("InProgress");
     expect(under("agile-custom", card)).toBe(false);
-    expect(trackOf("agile-custom", mergedWork(card)).stations[5]).toMatchObject(
-      {
-        state: "inFlight",
-        label: "In Review",
-      },
-    );
+    expect(trackOf("agile-custom", mergedWork(card)).stations[5]).toMatchObject({
+      state: "inFlight",
+      label: "In Review",
+    });
   });
 
   it("Spike #56 has a track and a type chip", () => {
     const card = cardOf("agile-custom", 56);
     expect(card.type).toBe("Spike");
     expect(trackOf("agile-custom", card, false).stations).toHaveLength(6);
-    const chip = panelOf("agile-custom").groups.type.find(
-      (v) => v.value === "Spike",
-    );
+    const chip = panelOf("agile-custom").groups.type.find((v) => v.value === "Spike");
     expect(chip?.color).toMatch(/^#[0-9a-f]{6}$/i);
   });
 
@@ -228,9 +206,7 @@ describe("Custom (project my-custom-project, an inherited Agile)", () => {
     const card = cardOf("agile-custom", 54);
     expect(card.state).toBe("Released");
     expect(card.category).toBe("Completed");
-    expect(trackOf("agile-custom", mergedWork(card)).stations[5]!.state).toBe(
-      "passed",
-    );
+    expect(trackOf("agile-custom", mergedWork(card)).stations[5]!.state).toBe("passed");
     expect(closedIds("agile-custom")).toContain(54);
   });
 });

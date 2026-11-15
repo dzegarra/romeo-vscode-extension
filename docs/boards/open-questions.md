@@ -41,3 +41,10 @@ What is unknown or contradictory, and how to settle it. Move an item to the righ
 
 21. Why did PR build 2 of `playground` stay `notStarted` for more than 15 minutes while its job was assigned to a hosted agent (API-BLD-2), when a manual run of the same pipeline finished in 20 s? (Free-tier parallelism, a pending approval, or a stuck agent.) And why did the `trigger: main` CI not fire on the first merge (API-BLD-1)?
 22. ~~Phase two needs a **second identity** in the test organization (a reviewer who is not the author) to verify 009 and the vote rules of 008.~~ **Answered (2026-11-15)**: a second identity is a member of the test organization. Its PAT (`AZURE_DEVOPS_EXT_PAT_2`, git-ignored `.env`) reads every project and repository.
+
+## 010 verification checks (all answered on 2026-11-15)
+
+23. ~~V1: does the process model keep the per-type state order?~~ Yes; `firstInProgressState` was added (010 research R3).
+24. ~~V2: can one list give the status of pull requests linked to my items that I did not create?~~ Yes, one paged list of active pull requests per project (API-PR-7); CI, policies and comments still need per-PR reads.
+25. ~~V3: does the git extension expose worktrees?~~ Yes from VS Code 1.142 (`state.worktrees`); `vscode/gitState.ts` (007 T012) falls back to `git worktree list --porcelain` below that (010 research R5).
+26. ~~V4: does a `WebviewView`'s state survive a window reload?~~ Yes, without a serializer (010 research R7).

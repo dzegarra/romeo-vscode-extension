@@ -41,18 +41,18 @@ Design comes before each slice's page code (constitution VIII, research R11). Th
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-checked after Phase 1 design: still passes.*
+_GATE: Must pass before Phase 0 research. Re-checked after Phase 1 design: still passes._
 
-| Principle                        | How the plan meets it                                                                                                                                                                                                                          | Status |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| I. Any process, no configuration | The queue, track and filters use only state categories, the per-type state order (API-PROC-9), backlog levels and links. Filter values come from what the list contains. The team-rule checks are left out. 002/FR-010's name scan covers the new modules. | Pass   |
-| II. Unknown means silent         | Every input carries `known` / `unknown` / `failed` (contracts/inputs.md). The queue drops verbs whose source failed, counts are hidden rather than 0, and Finished stays silent when children, pull requests or the state order are unknown (FR-005). | Pass   |
-| III. Read first, write on purpose | 010 writes nothing. The writes of 007–009 arrive later, with their own confirmations.                                                                                                                                                          | Pass   |
-| IV. A small request budget       | 0 requests of its own; 3 per idle cycle from the specs it builds on; nothing while hidden (research R9).                                                                                                                                       | Pass   |
-| V. Verified facts only           | It cites API-PROC-9, API-DEV-1, API-PR-3, API-PR-6, API-BLD-1 and API-BLD-2. Two facts are not verified yet and are marked so: the linked pull requests of others (V2) and the worktree list (V3). The scenarios are seeded on the five projects (R10). | Pass, with checks V2 and V3 |
-| VI. Pure logic, tested on the four processes | `core/sidebar/` is pure and tested with the fixtures of the four system processes and the inherited one.                                                                                                                       | Pass   |
-| VII. Secrets stay secret         | The seed script reads the PATs from `.env` into its own environment, never prints them, and never commits them. The extension reads no PAT from `.env`.                                                                                       | Pass   |
-| VIII. Specs first, design first  | The spec is agreed, and the design phase comes before each slice's page code (research R11).                                                                                                                                                  | Pass   |
+| Principle                                    | How the plan meets it                                                                                                                                                                                                                                      | Status                      |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| I. Any process, no configuration             | The queue, track and filters use only state categories, the per-type state order (API-PROC-9), backlog levels and links. Filter values come from what the list contains. The team-rule checks are left out. 002/FR-010's name scan covers the new modules. | Pass                        |
+| II. Unknown means silent                     | Every input carries `known` / `unknown` / `failed` (contracts/inputs.md). The queue drops verbs whose source failed, counts are hidden rather than 0, and Finished stays silent when children, pull requests or the state order are unknown (FR-005).      | Pass                        |
+| III. Read first, write on purpose            | 010 writes nothing. The writes of 007–009 arrive later, with their own confirmations.                                                                                                                                                                      | Pass                        |
+| IV. A small request budget                   | 0 requests of its own; 3 per idle cycle from the specs it builds on; nothing while hidden (research R9).                                                                                                                                                   | Pass                        |
+| V. Verified facts only                       | It cites API-PROC-9, API-DEV-1, API-PR-3, API-PR-6, API-BLD-1 and API-BLD-2. Two facts are not verified yet and are marked so: the linked pull requests of others (V2) and the worktree list (V3). The scenarios are seeded on the five projects (R10).    | Pass, with checks V2 and V3 |
+| VI. Pure logic, tested on the four processes | `core/sidebar/` is pure and tested with the fixtures of the four system processes and the inherited one.                                                                                                                                                   | Pass                        |
+| VII. Secrets stay secret                     | The seed script reads the PATs from `.env` into its own environment, never prints them, and never commits them. The extension reads no PAT from `.env`.                                                                                                    | Pass                        |
+| VIII. Specs first, design first              | The spec is agreed, and the design phase comes before each slice's page code (research R11).                                                                                                                                                               | Pass                        |
 
 ## Checks to run during the build
 
@@ -67,17 +67,17 @@ These are the points the plan marks as not verified yet. Each check updates rese
 
 The phases are numbered across specs. Steps marked **(007)**, **(008)** or **(009)** are planned by those specs' own `/speckit-plan`, limited to what [contracts/inputs.md](contracts/inputs.md) asks for.
 
-| Step | What                                                                                                                                                                                                 | Depends on | Unblocks            |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------- |
-| 1    | **Design, slice A**: SidebarTabs, SprintStrip, FilterPanel, SearchBox, FilterChip, DensityToggle, WorkItemCard `density`; Work tab screens. Owner approves, artifacts republished together.            | spec       | 3                   |
-| 2    | **Slice A core**: `core/sidebar/strip.ts`, `filters.ts`, `tabs.ts` (counts), with V1; the sidebar view model, which extends 004's.                                                                    | 004 core   | 3                   |
-| 3    | **Slice A page**: tabs (Now and PRs not drawn until step 8), strip, search, filters, density, reveal; `globalState` filters; browser tests; V4.                                                     | 1, 2       | first release       |
-| 4    | **Seeding, part 1** (owner only): repositories, pipelines, policies, and the pull requests without a second identity (research R10); V2; fixtures recorded.                                          | none       | 6, 8                |
-| 5    | **Seeding, part 2**: review, vote, ship and auto-complete scenarios, with the second identity (open question 22, answered).                                                                               | 4          | 8 (review parts)    |
-| 6    | **Read slices**: **(007)** stories 1 and 3 and the detection of story 4, with V3; **(008)** story 1, including linked pull requests (V2); **(009)** story 1. Each produces its input of contracts/inputs.md. | 4          | 8                   |
-| 7    | **Design, slice B**: NeedsYouQueue, CleanRow, Track, PullRequestCard, WorkItemCard `track` and working-on icon; Now and PRs screens with Agile, Scrum and Custom data.                                | 1          | 8                   |
-| 8    | **Slice B**: `core/sidebar/track.ts`, `queue.ts`, `workingOn.ts`; Now and PRs tabs; story 6 on all five fixtures; SC-001 on the test org.                                                            | 5, 6, 7    | the writes of 007–009 |
-| 9    | **Writes (007, 008, 009)**: create branch, checkout, delete, create, publish and complete a pull request, vote. They attach to the cards' context menu.                                             | 8          | none                |
+| Step | What                                                                                                                                                                                                         | Depends on | Unblocks              |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | --------------------- |
+| 1    | **Design, slice A**: SidebarTabs, SprintStrip, FilterPanel, SearchBox, FilterChip, DensityToggle, WorkItemCard `density`; Work tab screens. Owner approves, artifacts republished together.                  | spec       | 3                     |
+| 2    | **Slice A core**: `core/sidebar/strip.ts`, `filters.ts`, `tabs.ts` (counts), with V1; the sidebar view model, which extends 004's.                                                                           | 004 core   | 3                     |
+| 3    | **Slice A page**: tabs (Now and PRs not drawn until step 8), strip, search, filters, density, reveal; `globalState` filters; browser tests; V4.                                                              | 1, 2       | first release         |
+| 4    | **Seeding, part 1** (owner only): repositories, pipelines, policies, and the pull requests without a second identity (research R10); V2; fixtures recorded.                                                  | none       | 6, 8                  |
+| 5    | **Seeding, part 2**: review, vote, ship and auto-complete scenarios, with the second identity (open question 22, answered).                                                                                  | 4          | 8 (review parts)      |
+| 6    | **Read slices**: **(007)** stories 1 and 3 and the detection of story 4, with V3; **(008)** story 1, including linked pull requests (V2); **(009)** story 1. Each produces its input of contracts/inputs.md. | 4          | 8                     |
+| 7    | **Design, slice B**: NeedsYouQueue, CleanRow, Track, PullRequestCard, WorkItemCard `track` and working-on icon; Now and PRs screens with Agile, Scrum and Custom data.                                       | 1          | 8                     |
+| 8    | **Slice B**: `core/sidebar/track.ts`, `queue.ts`, `workingOn.ts`; Now and PRs tabs; story 6 on all five fixtures; SC-001 on the test org.                                                                    | 5, 6, 7    | the writes of 007–009 |
+| 9    | **Writes (007, 008, 009)**: create branch, checkout, delete, create, publish and complete a pull request, vote. They attach to the cards' context menu.                                                      | 8          | none                  |
 
 specs/README.md gets this order as "Implementation order (phase two)".
 
@@ -114,7 +114,7 @@ src/
 │   └── viewModel.ts              # the sidebar view model: tabs, strip, the three tabs' contents
 ├── core/process/processModel.ts  # CHANGED only if V1 shows the state order is not kept
 ├── store/sidebarStore.ts         # NEW: gathers the inputs from the stores, filter choices in globalState
-├── vscode/worktrees.ts           # NEW: the branches of this window and the other worktrees (R5)
+├── vscode/gitState.ts            # NEW: the branches of this window and the other worktrees (R5)
 ├── views/myWorkView.ts           # CHANGED: posts the sidebar view model, handles the new messages
 ├── commands/sidebar.ts           # NEW: ado.sidebar.revealWorkItem
 └── webview/

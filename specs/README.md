@@ -59,6 +59,8 @@ Every view is a webview, designed before its code (constitution VIII). The open 
 - **Design system "Boards UI"**: tokens (colours mapped to VS Code theme variables, spacing, type, icons) and the phase-one components with their behaviour: <https://claude.ai/artifact/P5bjAEWMJHGj9TurJDdphC> (private to its owner).
 - **Design canvas "Sprint sidebar"**: the sidebar at 260, 300 and 340 px with Agile, Scrum and inherited-process data, every view state, every component state, status sections and motion: <https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL> (private to its owner).
 
+**Status of 010**: built through its polish phase (2026-11-15); the F5 checks of SC-002 (request count) and SC-003 (time to the first Now queue) are still to be run by hand ([phase-one-validation.md](../docs/phase-one-validation.md)).
+
 **Status**: the phase-one sidebar design was agreed on 2026-11-15 (canvas version 7, Boards UI version 4). The webview tasks of 004 (T012–T016, T026) and 001 can start from it.
 
 ## Supporting documents

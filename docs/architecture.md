@@ -61,7 +61,7 @@ src/
     freshness/            watermarks, cache policy, budget (006)
   vscode/                 thin adapters to VS Code APIs (git extension: remotes, and gitState.ts for this window's branch and worktrees; settings, secrets, the disk cache folder)
   store/                  in-memory state + caches; emits change events (branchStore.ts: 007's facts; pullRequestStore.ts: 008's, and the project's active PR list for 009; sidebarStore.ts: 010's inputs)
-  commands/               command handlers (QuickPick, input boxes, notifications)
+  commands/               command handlers (QuickPick, input boxes, notifications; sidebar.ts: `ado.sidebar.revealWorkItem`, 010)
   views/                  webview hosts: HTML shell, CSP, message wiring; they draw nothing (myWorkView.ts)
   webview/                browser code, bundled separately
     components/           one folder per design-system component: <Name>.tsx, <Name>.module.css, README.md (its docs page), <Name>.stories.tsx (its states); the only copy

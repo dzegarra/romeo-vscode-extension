@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-15
 
-**Status**: Draft
+**Status**: Built (SC-002 and SC-003 still to be checked on F5)
 
 **Input**: User description: "The Sidebar feature: one view that answers 'what needs me now' and 'how is my work going', bringing together my sprint work (004), the branches of my items (007), my pull requests (008) and the reviews waiting for me (009)."
 
@@ -12,7 +12,7 @@ Specs 004, 007, 008 and 009 say what data the sidebar holds and what each item a
 
 "Sprint" means an iteration a team selected, in every process, and the sidebar shows it by the iteration's own name (glossary of specs/README.md).
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Three tabs under a sprint strip (Priority: P1)
 
@@ -138,7 +138,7 @@ The tabs, queue, track and filters behave the same in Basic, Agile, Scrum, CMMI 
 - A revealed item that a filter hides: the filters let it through until the user changes them, so a reveal never ends on nothing.
 - A sidebar narrower than 300 px: the tab labels keep their counts and the strip's teams line is cut with "…", with the full text in its tooltip (004/FR-015).
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -173,7 +173,7 @@ The tabs, queue, track and filters behave the same in Basic, Agile, Scrum, CMMI 
 - **Track**: six stations, each with a state (passed, in flight, your move, not reached), the followed pull request, the station to look at, and the caption.
 - **FilterSet**: the hidden types, hidden state categories and hidden pull request statuses, and the count of hidden values in use.
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

@@ -4,23 +4,23 @@ The entities of the spec (Key Entities) as the pure modules of `src/core/sidebar
 
 ## SidebarState (personal, no request)
 
-| Field          | Type                                  | Kept in                        | Rules                                                                    |
-| -------------- | ------------------------------------- | ------------------------------ | ------------------------------------------------------------------------ |
-| `tab`          | `"now" \| "work" \| "prs"`            | webview state                  | First open: `now` (FR-001). A reveal sets `work` (story 1.7).           |
-| `density`      | `"normal" \| "compact"`               | webview state                  | One value for the Work and PRs tabs. The Now queue is always compact, "Working on" always normal (FR-013). |
-| `unfolded`     | card keys (`wi:<id>`, `pr:<repo>/<id>`) | webview state                | Pruned to the cards still listed, at most 200.                           |
-| `search`       | string                                | webview state (to restore it), posted to the host, which filters | Trimmed; matching is case-insensitive (FR-008). The host keeps the last text in memory per view. |
-| `filterPanelOpen` | boolean                            | webview state                  |                                                                          |
-| `filters`      | FilterSet                             | `globalState`, key `sidebar.filters:<org>/<project>` | FR-009. Never in workspace settings.                  |
-| `revealId`     | work item id, optional                | memory of the page             | Lets the item through the filters until the next filter change (Edge Cases). |
+| Field             | Type                                    | Kept in                                                          | Rules                                                                                                      |
+| ----------------- | --------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `tab`             | `"now" \| "work" \| "prs"`              | webview state                                                    | First open: `now` (FR-001). A reveal sets `work` (story 1.7).                                              |
+| `density`         | `"normal" \| "compact"`                 | webview state                                                    | One value for the Work and PRs tabs. The Now queue is always compact, "Working on" always normal (FR-013). |
+| `unfolded`        | card keys (`wi:<id>`, `pr:<repo>/<id>`) | webview state                                                    | Pruned to the cards still listed, at most 200.                                                             |
+| `search`          | string                                  | webview state (to restore it), posted to the host, which filters | Trimmed; matching is case-insensitive (FR-008). The host keeps the last text in memory per view.           |
+| `filterPanelOpen` | boolean                                 | webview state                                                    |                                                                                                            |
+| `filters`         | FilterSet                               | `globalState`, key `sidebar.filters:<org>/<project>`             | FR-009. Never in workspace settings.                                                                       |
+| `revealId`        | work item id, optional                  | memory of the page                                               | Lets the item through the filters until the next filter change (Edge Cases).                               |
 
 ## FilterSet
 
-| Field                | Type                         | Rules                                                                                                       |
-| -------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `hiddenTypes`        | type names                   | Type names are per project, so the key of the FilterSet includes the project.                               |
-| `hiddenCategories`   | state categories, plus `Unknown` | Only the five categories and `Unknown` (002/FR-005), never state names (FR-020).                         |
-| `hiddenPrStatuses`   | 008 status ids, plus `none`  | The ids of 008's pure status module, plus `none` for "No PR".                                               |
+| Field              | Type                             | Rules                                                                            |
+| ------------------ | -------------------------------- | -------------------------------------------------------------------------------- |
+| `hiddenTypes`      | type names                       | Type names are per project, so the key of the FilterSet includes the project.    |
+| `hiddenCategories` | state categories, plus `Unknown` | Only the five categories and `Unknown` (002/FR-005), never state names (FR-020). |
+| `hiddenPrStatuses` | 008 status ids, plus `none`      | The ids of 008's pure status module, plus `none` for "No PR".                    |
 
 Derived, never stored:
 
@@ -37,28 +37,28 @@ Matching rules (`filters.ts`):
 
 ## SprintStrip
 
-| Field          | Type                                           | Rules                                                                                              |
-| -------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `sprint`       | 003 Sprint (id, name, path, start, finish)     | The current sprint with both dates that ends first, among the followed teams (story 1.4).           |
-| `days`         | `("past" \| "today" \| "left")[]`              | One per working day of the first team of the sprint (003/FR-006), first and last day included.      |
-| `daysLeft`     | number                                         | Today and the last day included. `0` when the finish date has passed: a sprint stays current until the next one starts (API-TEAM-11). |
-| `ended`        | `{ nextStart?: date }`, optional               | Set when the finish date has passed: every day `past`, the text "Ended · next starts <date>" or "Ended", never `urgent` (spec story 1.3). |
-| `lastDay`      | boolean                                        | "Last day" instead of "1 day left".                                                                |
-| `urgent`       | boolean                                        | `daysLeft <= 2` and not `ended`.                                                                   |
-| `teams`        | team names                                     | The teams of that sprint.                                                                          |
-| `otherDates`   | number                                         | Followed teams whose current sprint has other dates or no dates. Shown as "· M with other dates".  |
-| `tooltip`      | lines: team, sprint name, dates                | Every followed team.                                                                               |
+| Field        | Type                                       | Rules                                                                                                                                     |
+| ------------ | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `sprint`     | 003 Sprint (id, name, path, start, finish) | The current sprint with both dates that ends first, among the followed teams (story 1.4).                                                 |
+| `days`       | `("past" \| "today" \| "left")[]`          | One per working day of the first team of the sprint (003/FR-006), first and last day included.                                            |
+| `daysLeft`   | number                                     | Today and the last day included. `0` when the finish date has passed: a sprint stays current until the next one starts (API-TEAM-11).     |
+| `ended`      | `{ nextStart?: date }`, optional           | Set when the finish date has passed: every day `past`, the text "Ended · next starts <date>" or "Ended", never `urgent` (spec story 1.3). |
+| `lastDay`    | boolean                                    | "Last day" instead of "1 day left".                                                                                                       |
+| `urgent`     | boolean                                    | `daysLeft <= 2` and not `ended`.                                                                                                          |
+| `teams`      | team names                                 | The teams of that sprint.                                                                                                                 |
+| `otherDates` | number                                     | Followed teams whose current sprint has other dates or no dates. Shown as "· M with other dates".                                         |
+| `tooltip`    | lines: team, sprint name, dates            | Every followed team.                                                                                                                      |
 
 There is no strip when no followed team has a current sprint with both dates (story 1.5), and a skeleton while 003 is loading.
 
 ## NeedsYouEntry
 
-| Field     | Type                                                    | Rules                                                                               |
-| --------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `verb`    | `"review" \| "unblock" \| "finish" \| "ship" \| "clean"` | The order of the queue is this order (story 2).                                     |
-| `subject` | `{ kind: "pr", key }` \| `{ kind: "workItem", id }` \| `{ kind: "branches", count }` | `clean` is the only `branches` entry, and there is at most one.     |
-| `reason`  | short text                                              | Unblock: changes requested, conflicts, CI failed, unresolved comments (008). Finish: "PR merged · every task closed". |
-| `order`   | number                                                  | Inside a verb: review in 009's order; unblock and ship oldest publication first; finish in backlog order. |
+| Field     | Type                                                                                 | Rules                                                                                                                 |
+| --------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `verb`    | `"review" \| "unblock" \| "finish" \| "ship" \| "clean"`                             | The order of the queue is this order (story 2).                                                                       |
+| `subject` | `{ kind: "pr", key }` \| `{ kind: "workItem", id }` \| `{ kind: "branches", count }` | `clean` is the only `branches` entry, and there is at most one.                                                       |
+| `reason`  | short text                                                                           | Unblock: changes requested, conflicts, CI failed, unresolved comments (008). Finish: "PR merged · every task closed". |
+| `order`   | number                                                                               | Inside a verb: review in 009's order; unblock and ship oldest publication first; finish in backlog order.             |
 
 Rules (`queue.ts`):
 
@@ -69,32 +69,32 @@ Rules (`queue.ts`):
 
 ## Track
 
-| Field        | Type                                                        | Rules                                                                     |
-| ------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `stations`   | six `{ id, state, label? }`                                  | `id` ∈ branch, pullRequest, ci, review, readyToMerge, finished. `state` ∈ `passed`, `inFlight`, `yourMove`, `notReached`. |
-| `followed`   | pull request key, optional                                  | Research R4.                                                              |
-| `lookAt`     | station id                                                  | The first `yourMove`, else the first station not `passed` (FR-006).       |
-| `caption`    | text                                                        | Names `lookAt`, with its label ("draft", "<state name>", "removed", "branch pushed"…) and "+N PRs" (story 3.8). |
+| Field      | Type                        | Rules                                                                                                                     |
+| ---------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `stations` | six `{ id, state, label? }` | `id` ∈ branch, pullRequest, ci, review, readyToMerge, finished. `state` ∈ `passed`, `inFlight`, `yourMove`, `notReached`. |
+| `followed` | pull request key, optional  | Research R4.                                                                                                              |
+| `lookAt`   | station id                  | The first `yourMove`, else the first station not `passed` (FR-006).                                                       |
+| `caption`  | text                        | Names `lookAt`, with its label ("draft", "<state name>", "removed", "branch pushed"…) and "+N PRs" (story 3.8).           |
 
 Station rules (`track.ts`, `finish.ts`), in order:
 
-| Station        | `notReached`                     | `inFlight`                                 | `yourMove`                                  | `passed`                                |
-| -------------- | -------------------------------- | ------------------------------------------ | ------------------------------------------- | --------------------------------------- |
-| branch         | no linked branch, no PR          |                                            |                                             | a linked branch or a PR                 |
-| pullRequest    | no PR, or only abandoned ones    | draft ("draft")                            |                                             | published or completed                  |
-| ci             | not published, or no build       | queued or running                          | failed or partially succeeded               | succeeded, or the PR is completed       |
-| review         | not published                    | waiting for votes                          | a reviewer asked for changes (-5 or -10)    | required approvals in, or completed     |
-| readyToMerge   | something still blocks           | nothing blocks, with auto-complete         | nothing blocks, without auto-complete       | completed                               |
-| finished       | otherwise, and every station of a `Removed` item ("removed") | PRs completed, item in a later `InProgress` state ("<state name>") | the finish condition (research R3) | category `Resolved` or `Completed` |
+| Station      | `notReached`                                                 | `inFlight`                                                         | `yourMove`                               | `passed`                            |
+| ------------ | ------------------------------------------------------------ | ------------------------------------------------------------------ | ---------------------------------------- | ----------------------------------- |
+| branch       | no linked branch, no PR                                      |                                                                    |                                          | a linked branch or a PR             |
+| pullRequest  | no PR, or only abandoned ones                                | draft ("draft")                                                    |                                          | published or completed              |
+| ci           | not published, or no build                                   | queued or running                                                  | failed or partially succeeded            | succeeded, or the PR is completed   |
+| review       | not published                                                | waiting for votes                                                  | a reviewer asked for changes (-5 or -10) | required approvals in, or completed |
+| readyToMerge | something still blocks                                       | nothing blocks, with auto-complete                                 | nothing blocks, without auto-complete    | completed                           |
+| finished     | otherwise, and every station of a `Removed` item ("removed") | PRs completed, item in a later `InProgress` state ("<state name>") | the finish condition (research R3)       | category `Resolved` or `Completed`  |
 
 **`yourMove` only for the user's own move**: on a pull request with `mine = true`, and for Finished on an item assigned to the user. On anyone else's pull request, a cell that says `yourMove` in the table is `inFlight`, with "<author>'s move" in its tooltip (spec story 3.6, FR-006). A station whose input is `unknown` is `notReached`, with no caption about it (constitution II). A compact card shows the same six states as segments (story 3.9).
 
 ## WorkingOn
 
-| Field      | Type                                   | Rules                                                                                     |
-| ---------- | -------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `here`     | work item ids                          | Items of the branch checked out in this window, by 007's rule (007 story 3).             |
-| `worktree` | work item ids                          | Items of branches checked out in other worktrees, minus those in `here`.                 |
+| Field      | Type          | Rules                                                                        |
+| ---------- | ------------- | ---------------------------------------------------------------------------- |
+| `here`     | work item ids | Items of the branch checked out in this window, by 007's rule (007 story 3). |
+| `worktree` | work item ids | Items of branches checked out in other worktrees, minus those in `here`.     |
 
 Shown as Normal cards with their track under the queue, `here` first (FR-007). In the Work tab they stay in place with a branch icon, or a worktree icon for `worktree`.
 
