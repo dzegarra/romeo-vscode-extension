@@ -1,0 +1,11 @@
+/* The page around the components: VS Code gives webview bodies a side padding; the view has its own. */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+body {
+  overflow-y: auto;
+}

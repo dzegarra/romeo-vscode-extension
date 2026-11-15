@@ -1,0 +1,225 @@
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { Avatar } from "../Avatar/Avatar.tsx";
+import { Breadcrumb } from "../Breadcrumb/Breadcrumb.tsx";
+import { Button } from "../Button/Button.tsx";
+import { cx } from "../cx.ts";
+import { Glyph } from "../icons.tsx";
+import { Marker, type MarkerProps } from "../Marker/Marker.tsx";
+import { StateMarker } from "../StateMarker/StateMarker.tsx";
+import { TaskRow, type TaskRowProps } from "../TaskRow/TaskRow.tsx";
+import { TypeMarker } from "../TypeMarker/TypeMarker.tsx";
+import {
+  type Assignee,
+  type CrumbItem,
+  type Predecessor,
+  type StateInfo,
+  type TypeInfo,
+  isClosed,
+  isUnknown,
+} from "../types.ts";
+import s from "./WorkItemCard.module.css";
+
+export interface WorkItemCardProps {
+  id: number;
+  title: string;
+  type: TypeInfo;
+  state: StateInfo;
+  /** Shown only when it is not you. */
+  assignee?: Assignee;
+  breadcrumb?: CrumbItem[];
+  tasks?: Omit<TaskRowProps, "level">[];
+  /** Default: folded when every task is done, else unfolded. */
+  expanded?: boolean;
+  markers?: MarkerProps[];
+  /** Open predecessors, for the waiting tooltip (004/FR-019). */
+  predecessors?: Predecessor[];
+  /** The value of the Effort role's field (004/FR-018). */
+  effort?: number;
+  tags?: string[];
+  devLinkCount?: number;
+  /** Changed since you last looked (004/FR-017). */
+  changed?: boolean;
+  /** Bumped by the page when a refresh changed this item: the card flashes once (004/FR-021). */
+  changedAt?: number;
+  level?: number;
+  selected?: boolean;
+  focused?: boolean;
+  hovered?: boolean;
+  onOpen?: () => void;
+  onToggle?: () => void;
+  onCopyLink?: () => void;
+  onSelectId?: (id: number) => void;
+}
+
+function useFlash(changedAt: number | undefined): boolean {
+  const first = useRef(changedAt);
+  const [flash, setFlash] = useState(false);
+  useEffect(() => {
+    if (changedAt === undefined || changedAt === first.current) return;
+    setFlash(false);
+    const raf = requestAnimationFrame(() => setFlash(true));
+    return () => cancelAnimationFrame(raf);
+  }, [changedAt]);
+  return flash;
+}
+
+const MAX_TAGS = 2;
+
+export function WorkItemCard(p: WorkItemCardProps) {
+  const tasks = p.tasks ?? [];
+  const done = tasks.filter((t) => isClosed(t.state)).length;
+  const allDone = tasks.length > 0 && done === tasks.length;
+  const expanded = tasks.length > 0 && (p.expanded ?? !allDone);
+  const markers = p.markers ?? [];
+  const waiting = markers.some((m) => m.kind === "waiting");
+  const tags = p.tags ?? [];
+  const level = p.level ?? 3;
+  const flash = useFlash(p.changedAt);
+
+  const spotlight = (e: PointerEvent<HTMLLIElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--sx", `${e.clientX - r.left}px`);
+    e.currentTarget.style.setProperty("--sy", `${e.clientY - r.top}px`);
+  };
+
+  return (
+    <li
+      className={cx(
+        s.root,
+        isClosed(p.state) && s.closed,
+        p.selected && s.selected,
+        p.focused && s.focused,
+        p.hovered && s.hovered,
+        flash && s.flash,
+      )}
+      data-id={p.id}
+      role="treeitem"
+      aria-level={level}
+      aria-selected={p.selected ?? false}
+      aria-expanded={tasks.length > 0 ? expanded : undefined}
+      aria-label={`${p.type.name} ${p.id}, ${p.title}, ${p.state.name}`}
+      aria-description={p.changed ? "Changed since you last looked." : undefined}
+      tabIndex={p.focused ? 0 : -1}
+      onPointerMove={spotlight}
+    >
+      <div className={s.body}>
+        {p.changed ? (
+          <span className={s.dot} title="Changed since you last looked" aria-hidden="true" />
+        ) : null}
+        <div className={s.head}>
+          <span className={s.ring}>
+            <StateMarker state={p.state} ringOnly />
+            {waiting ? (
+              <span className={s.badge} aria-hidden="true">
+                <Glyph name="clock" size={9} />
+              </span>
+            ) : null}
+          </span>
+          <span className={s.title}>{p.title}</span>
+          {p.assignee && p.assignee !== "You" ? <Avatar name={p.assignee} /> : null}
+        </div>
+        {p.breadcrumb?.length ? (
+          <div className={s.crumb}>
+            <Breadcrumb items={p.breadcrumb} />
+          </div>
+        ) : null}
+        <div className={s.meta}>
+          <TypeMarker type={p.type} />
+          <span className={s.id}>#{p.id}</span>
+          <span
+            className={cx(s.state, isUnknown(p.state) && s.unknown)}
+            title={isUnknown(p.state) ? "This state is no longer in the process" : undefined}
+          >
+            {p.state.name}
+          </span>
+          {p.effort === undefined ? null : (
+            <span
+              className={s.effort}
+              title={`Effort ${p.effort}`}
+              role="img"
+              aria-label={`Effort ${p.effort}`}
+            >
+              <Glyph name="effort" size={11} />
+              {p.effort}
+            </span>
+          )}
+          {tasks.length > 0 || p.devLinkCount ? <span className={s.spacer} /> : null}
+          {tasks.length > 0 ? (
+            <span
+              data-toggle=""
+              className={cx(s.toggle, allDone && s.allDone)}
+              title={`${done} of ${tasks.length} tasks done`}
+              onClick={p.onToggle}
+            >
+              <span className={s.minibar} aria-hidden="true">
+                {tasks.map((t) => (
+                  <i
+                    key={t.id}
+                    className={
+                      isClosed(t.state)
+                        ? s.d
+                        : t.state.category === "InProgress" || t.state.category === "Resolved"
+                          ? s.p
+                          : undefined
+                    }
+                  />
+                ))}
+              </span>
+              <span>
+                {done}/{tasks.length}
+              </span>
+              <Glyph name={expanded ? "chevron-down" : "chevron-right"} size={12} />
+            </span>
+          ) : null}
+          {p.devLinkCount ? (
+            <span className={s.toggle} title={`${p.devLinkCount} development links`}>
+              <Glyph name="git-pr" size={12} />
+              <span>{p.devLinkCount}</span>
+            </span>
+          ) : null}
+        </div>
+        {markers.length > 0 || tags.length > 0 ? (
+          <div className={s.chips}>
+            {markers.map((m) => (
+              <Marker key={m.kind} {...m} onSelectId={p.onSelectId} />
+            ))}
+            {tags.slice(0, MAX_TAGS).map((t) => (
+              <span key={t} className={s.tag}>
+                {t}
+              </span>
+            ))}
+            {tags.length > MAX_TAGS ? (
+              <span className={s.tag} title={tags.slice(MAX_TAGS).join(", ")}>
+                +{tags.length - MAX_TAGS}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        {/* Pointer shortcuts: Enter and the context menu do the same, so they stay out of the tab order (004/FR-020). */}
+        <span className={s.actions} aria-hidden="true">
+          <Button
+            variant="icon"
+            icon="external"
+            label="Open in browser"
+            tabIndex={-1}
+            onClick={p.onOpen}
+          />
+          <Button
+            variant="icon"
+            icon="link"
+            label="Copy link"
+            tabIndex={-1}
+            onClick={p.onCopyLink}
+          />
+        </span>
+      </div>
+      {expanded ? (
+        <ul className={s.tasks} role="group">
+          {tasks.map((t) => (
+            <TaskRow key={t.id} {...t} level={level + 1} />
+          ))}
+        </ul>
+      ) : null}
+    </li>
+  );
+}

@@ -63,11 +63,13 @@ A command shows the requests of the session: per feature, per minute, errors, th
 - **FR-010**: Reads that fail with 5xx MUST be retried once; writes (later phases) MUST NOT be retried automatically.
 - **FR-011**: Writes are out of phase one. Any later write MUST be a user action, MUST be confirmed when it changes someone else's data, and MUST send a revision test so a concurrent change is refused (constitution III).
 - **FR-012**: The usage report (story 3) MUST be built from the records of FR-001 only.
+- **FR-013**: The revisions the user has seen (004/FR-017) MUST be kept per organization in the extension's global state, only as item id → revision, pruned to the items still listed, and never sent anywhere. The "changed" flag MUST come from the fields already read by FR-007 (`System.Rev`, `System.ChangedBy`) and MUST NOT add a request.
 
 ### Key Entities
 
 - **RequestRecord**: time, method, short URL, status, duration, feature, rate-limit headers, served from cache (yes/no).
 - **Watermark**: server time of the last answer of a query, per query shape.
+- **SeenRevisions**: item id → the revision the user last saw, per organization (004/FR-017). Not a watermark: it moves only when the user looks at an item.
 
 ## Success Criteria
 

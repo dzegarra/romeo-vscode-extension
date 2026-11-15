@@ -1,0 +1,74 @@
+.root {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--control);
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  font: 500 12.5px/1 var(--font-sans);
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.12s,
+    border-color 0.12s,
+    box-shadow 0.12s;
+}
+.primary {
+  background: var(--accent);
+  color: var(--accent-fg);
+  box-shadow:
+    var(--shadow-card),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  border-color: var(--outline, transparent);
+}
+.primary:hover {
+  filter: brightness(1.08);
+}
+.secondary {
+  background: var(--raised);
+  color: var(--fg);
+  border-color: var(--hairline-strong);
+}
+.secondary:hover {
+  background: var(--raised-hover);
+}
+.ghost {
+  background: transparent;
+  color: var(--fg-muted);
+}
+.ghost:hover {
+  background: var(--raised-hover);
+  color: var(--fg);
+}
+.icon {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: transparent;
+  color: var(--fg-muted);
+}
+.icon:hover {
+  background: var(--raised-hover);
+  color: var(--fg);
+}
+.block {
+  width: 100%;
+}
+.root:focus-visible,
+.focused {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+:global(
+    :is(
+      .vscode-high-contrast,
+      .vscode-high-contrast-light,
+      [data-contrast="high"],
+      [data-theme^="hc"]
+    )
+  )
+  .root:not(.icon) {
+  border-color: var(--outline);
+}

@@ -1,0 +1,15 @@
+{
+  "count": 2,
+  "value": [
+    {
+      "name": "Doing",
+      "color": "007acc",
+      "category": "InProgress"
+    },
+    {
+      "name": "Shipped",
+      "color": "00aa00",
+      "category": "Completed"
+    }
+  ]
+}

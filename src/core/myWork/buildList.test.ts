@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest";
+import { listOf, shape } from "../../../test/support/myWorkFixtures";
+import { fold, taskSummary } from "./buildList";
+import type { WorkItemCard } from "./model";
+
+const card = (list: ReturnType<typeof listOf>, id: number): WorkItemCard =>
+  list.groups
+    .flatMap((g) => [...g.cards.open, ...g.cards.closed, ...g.other.open, ...g.other.closed])
+    .find((c) => c.id === id)!;
+
+describe("buildList: cards and rows (004/FR-003, FR-005; SC-001 on the recorded data)", () => {
+  it("Agile: requirement cards with their tasks; a bug-as-task with no parent is its own card (#20); closed folded", () => {
+    expect(shape(listOf("agile", ["My Agile Project Team", "Team C"]))).toEqual([
+      "Iteration 2: #16 #20 | closed #12[13,14,15,21] #19",
+    ]);
+  });
+
+  it("Basic: Issue #2 with tasks #3, #4, #5, Issue #6, Issue #9 closed", () => {
+    expect(shape(listOf("basic"))).toEqual(["Sprint 1: #2[3,4,5] #6 | closed #9"]);
+  });
+
+  it("Scrum: a bug child of a PBI (#33 under #24) is its own card with #24 in its breadcrumb", () => {
+    const list = listOf("scrum", ["My Scrum project Team", "Team B"]);
+    expect(shape(list)).toEqual([
+      "Sprint 2: #24[25,26,27] #28 #32 #33 #48 | closed #31",
+      "B Sprint 1: #46 #47 | closed ",
+    ]);
+    expect(card(list, 33).breadcrumb.map((c) => c.id)).toEqual([22, 23, 24]);
+  });
+
+  it("CMMI: the bug child of R1 (#45) is a task row; #41 is mine (assigned to its creator, API-WI-10)", () => {
+    expect(shape(listOf("cmmi"))).toEqual([
+      "Iteration 1: #36[37,38,39,45] #40 #41 #44 | closed #43",
+    ]);
+  });
+
+  it("all task children are listed with their assignee, mine or not (FR-005)", () => {
+    const rows = card(listOf("scrum"), 24).rows;
+    expect(rows.map((r) => [r.id, r.mine, r.assignee?.displayName ?? null])).toEqual([
+      [25, true, "User 1"],
+      [26, true, "User 1"],
+      [27, false, null],
+    ]);
+  });
+
+  it('task summary counts closed rows: "1 of 3 done"', () => {
+    expect(taskSummary(card(listOf("scrum"), 24))).toEqual({ done: 1, total: 3 });
+  });
+});
+
+describe("buildList: context cards (004/FR-004)", () => {
+  it("my tasks under a parent that is not mine → the parent is a card marked not assigned to me, with all its tasks", () => {
+    const list = listOf("agile", undefined, {
+      edit: (items) => {
+        items.get(12)!.fields["System.AssignedTo"] = { id: "someone-else", displayName: "User 2" };
+      },
+    });
+    const c12 = card(list, 12);
+    expect(c12.notAssignedToMe).toBe(true);
+    expect(c12.assignee?.displayName).toBe("User 2");
+    expect(c12.rows.map((r) => [r.id, r.mine])).toEqual([
+      [13, true],
+      [14, true],
+      [15, false],
+      [21, true],
+    ]);
+  });
+
+  it("unreadable children are counted, not listed (FR-005)", () => {
+    const list = listOf("scrum", undefined, { edit: (items) => void items.delete(27) });
+    expect(card(list, 24).rows.map((r) => r.id)).toEqual([25, 26]);
+    expect(card(list, 24).unreadableChildren).toBe(1);
+  });
+});
+
+describe("buildList: Other section (004 Edge Cases)", () => {
+  it("Agile Custom: portfolio items and a disabled type of mine go to Other (#49, #50, #55)", () => {
+    const g = listOf("agile-custom").groups[0]!;
+    expect([...g.other.open, ...g.other.closed].map((c) => c.id)).toEqual([49, 50, 55]);
+    expect(g.cards.open.map((c) => c.id)).toEqual([51, 52, 56]);
+  });
+
+  it("custom state classified (#51 In Review → InProgress), hidden state → Unknown and still open-looking (#52)", () => {
+    const g = listOf("agile-custom").groups[0]!;
+    expect(g.cards.open.find((c) => c.id === 51)?.category).toBe("InProgress");
+    expect(g.cards.open.find((c) => c.id === 52)?.category).toBe("Unknown");
+    expect(g.cards.closed.map((c) => [c.id, c.state])).toEqual([[54, "Released"]]);
+  });
+});
+
+describe("buildList: grouping and order (004/FR-006)", () => {
+  it("one group per current sprint, each with its teams; an empty sprint keeps its group", () => {
+    const list = listOf("scrum", ["My Scrum project Team", "Team B"]);
+    expect(list.groups.map((g) => [g.sprint.name, g.teams.map((t) => t.name)])).toEqual([
+      ["Sprint 2", ["My Scrum project Team"]],
+      ["B Sprint 1", ["Team B"]],
+    ]);
+    expect(listOf("scrum-custom").groups).toHaveLength(1);
+    expect(listOf("scrum-custom").groups[0]!.cards.open).toEqual([]);
+  });
+
+  it("sorted by the Order field, items with no value last, then by id", () => {
+    const c = (id: number, order?: number) => ({ id, order, category: "Proposed" }) as WorkItemCard;
+    const sorted = [c(5), c(3, 20), c(4, 10), c(2)].sort(
+      (a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || a.id - b.id,
+    );
+    expect(sorted.map((x) => x.id)).toEqual([4, 3, 2, 5]);
+  });
+});
+
+describe("fold (004/FR-007, story 3)", () => {
+  it("Completed and Removed folded; Resolved and Unknown stay open", () => {
+    const c = (id: number, category: WorkItemCard["category"]) =>
+      ({ id, category }) as WorkItemCard;
+    const f = fold([
+      c(1, "Completed"),
+      c(2, "Removed"),
+      c(3, "Resolved"),
+      c(4, "Unknown"),
+      c(5, "InProgress"),
+    ]);
+    expect(f.open.map((x) => x.id)).toEqual([3, 4, 5]);
+    expect(f.closed.map((x) => x.id)).toEqual([1, 2]);
+  });
+});
+
+describe("links on cards (005)", () => {
+  it("waiting for open predecessors: Scrum #24 waits for #28; duplicates on both sides", () => {
+    const list = listOf("scrum");
+    expect(card(list, 24).waitingFor).toEqual([28]);
+    expect(card(list, 28).duplicates).toEqual([29]);
+  });
+
+  it("a Resolved predecessor does not block by default (Agile #12 → #16 Resolved)", () => {
+    expect(card(listOf("agile"), 12).waitingFor).toEqual([]);
+  });
+
+  it("development links are counted (#12: commits and a pull request)", () => {
+    expect(card(listOf("agile"), 12).devLinkCount).toBeGreaterThanOrEqual(4);
+  });
+});

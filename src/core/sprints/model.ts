@@ -1,0 +1,45 @@
+// Teams and sprints as the extension understands them (003).
+
+export interface AreaValue {
+  value: string;
+  includeChildren: boolean;
+}
+
+/** A sprint of a team, with paths in the work item format (API-TEAM-8) and date-only days (API-TEAM-9). */
+export interface Sprint {
+  id: string;
+  name: string;
+  path: string;
+  /** `YYYY-MM-DD`, or undefined when the sprint has no dates (API-TEAM-10). */
+  start?: string;
+  finish?: string;
+  timeFrame?: "past" | "current" | "future";
+}
+
+export type SprintStatus =
+  | { kind: "running"; daysLeft: number }
+  | { kind: "ended"; ended: string; nextStart?: string }
+  | { kind: "notStarted"; start: string }
+  | { kind: "noDates" };
+
+export type TeamProblem = "noSprints" | "noArea" | "noBacklogIteration";
+
+export interface Team {
+  id: string;
+  name: string;
+  member: boolean;
+  /** The team field (`System.AreaPath` in the four processes, API-TEAM-6). */
+  teamField: string;
+  areas: AreaValue[];
+  workingDays: string[];
+  sprints: Sprint[];
+  /** The sprint Azure DevOps calls current (API-TEAM-11), undefined when there is none. */
+  current?: Sprint;
+  problems: TeamProblem[];
+}
+
+/** One sprint and every followed team that selected it (003/FR-004). */
+export interface SprintGroup {
+  sprint: Sprint;
+  teams: Team[];
+}

@@ -1,0 +1,85 @@
+{
+  "count": 8,
+  "value": [
+    {
+      "typeId": "6b724908-ef14-45cf-84f8-768b5384da45",
+      "name": "Scrum",
+      "referenceName": null,
+      "description": "This template is for teams who follow the Scrum framework.",
+      "parentProcessTypeId": "00000000-0000-0000-0000-000000000000",
+      "isEnabled": true,
+      "isDefault": false,
+      "customizationType": "system"
+    },
+    {
+      "typeId": "27450541-8e31-4150-9947-dc59f998fc01",
+      "name": "CMMI",
+      "referenceName": null,
+      "description": "This template is for more formal projects requiring a framework for process improvement and an auditable record of decisions.",
+      "parentProcessTypeId": "00000000-0000-0000-0000-000000000000",
+      "isEnabled": true,
+      "isDefault": false,
+      "customizationType": "system"
+    },
+    {
+      "typeId": "b8a3a935-7e91-48b8-a94c-606d37c3e9f2",
+      "name": "Basic",
+      "referenceName": null,
+      "description": "This template is flexible for any process and great for teams getting started with Azure DevOps.",
+      "parentProcessTypeId": "00000000-0000-0000-0000-000000000000",
+      "isEnabled": true,
+      "isDefault": false,
+      "customizationType": "system"
+    },
+    {
+      "typeId": "adcc42ab-9882-485e-a3ed-7678f01f66bc",
+      "name": "Agile",
+      "referenceName": null,
+      "description": "This template is flexible and will work great for most teams using Agile planning methods, including those practicing Scrum.",
+      "parentProcessTypeId": "00000000-0000-0000-0000-000000000000",
+      "isEnabled": true,
+      "isDefault": true,
+      "customizationType": "system"
+    },
+    {
+      "typeId": "d27bfbfe-70aa-445a-87c8-e8471d8db917",
+      "name": "Basic Custom",
+      "referenceName": "Inherited.d126b3ec8d7243f4b63510e3689b71f2",
+      "description": "",
+      "parentProcessTypeId": "b8a3a935-7e91-48b8-a94c-606d37c3e9f2",
+      "isEnabled": true,
+      "isDefault": false,
+      "customizationType": "inherited"
+    },
+    {
+      "typeId": "be039ecf-3cd5-42da-8a4e-a486fd853512",
+      "name": "CMMI Custom",
+      "referenceName": "Inherited.b285c1487e0f48b1ae6d9b1e49941eec",
+      "description": "",
+      "parentProcessTypeId": "27450541-8e31-4150-9947-dc59f998fc01",
+      "isEnabled": true,
+      "isDefault": false,
+      "customizationType": "inherited"
+    },
+    {
+      "typeId": "125fc67e-4303-44e2-8f39-82b181a21dc5",
+      "name": "Agile Custom",
+      "referenceName": "Inherited.10a902f66983415ca76405a17368025f",
+      "description": "Playground: every kind of customization",
+      "parentProcessTypeId": "adcc42ab-9882-485e-a3ed-7678f01f66bc",
+      "isEnabled": true,
+      "isDefault": false,
+      "customizationType": "inherited"
+    },
+    {
+      "typeId": "d2ce6ff7-90fe-40dc-816a-5635054b0959",
+      "name": "Scrum Custom",
+      "referenceName": "Inherited.d15a2c3587b8447c82d541766e3840e9",
+      "description": "",
+      "parentProcessTypeId": "6b724908-ef14-45cf-84f8-768b5384da45",
+      "isEnabled": true,
+      "isDefault": false,
+      "customizationType": "inherited"
+    }
+  ]
+}

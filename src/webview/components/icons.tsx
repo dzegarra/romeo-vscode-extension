@@ -1,0 +1,119 @@
+import {
+  Calendar,
+  ChartNoAxesColumn,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  CircleAlert,
+  Clock,
+  CloudOff,
+  Copy,
+  Ellipsis,
+  ExternalLink,
+  EyeOff,
+  Folder,
+  GitPullRequest,
+  KeyRound,
+  Link,
+  LogIn,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Timer,
+  User,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+
+// UI glyphs (lucide, the shadcn/ui icon set). Decorative: the text next to them, or the
+// control's aria-label, carries the meaning.
+const GLYPHS = {
+  calendar: Calendar,
+  check: Check,
+  "chevron-down": ChevronDown,
+  "chevron-right": ChevronRight,
+  alert: CircleAlert,
+  clock: Clock,
+  "cloud-off": CloudOff,
+  copy: Copy,
+  effort: ChartNoAxesColumn,
+  external: ExternalLink,
+  "eye-off": EyeOff,
+  folder: Folder,
+  "git-pr": GitPullRequest,
+  key: KeyRound,
+  link: Link,
+  "log-in": LogIn,
+  more: Ellipsis,
+  refresh: RefreshCw,
+  search: Search,
+  shield: ShieldCheck,
+  timer: Timer,
+  user: User,
+  users: Users,
+} satisfies Record<string, LucideIcon>;
+
+export type GlyphName = keyof typeof GLYPHS;
+
+export function Glyph({
+  name,
+  size = 16,
+  className,
+}: {
+  name: GlyphName;
+  size?: number;
+  className?: string;
+}) {
+  const Svg = GLYPHS[name];
+  return (
+    <Svg aria-hidden="true" width={size} height={size} strokeWidth={2} className={className} />
+  );
+}
+
+// Process type icons (the `icon` of a work item type): filled shapes read better at 10 px.
+const TYPE_PATHS: Record<string, string> = {
+  icon_book: "M5 4h6a1 1 0 0 1 1 1v15a2 2 0 0 0-2-2H5ZM19 4h-6a1 1 0 0 0-1 1v15a2 2 0 0 1 2-2h5Z",
+  icon_list: "M4 5h16v3H4zM4 10.5h16v3H4zM4 16h10v3H4z",
+  icon_crown: "M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5Z",
+  icon_trophy: "M7 4h10v5a5 5 0 0 1-10 0ZM10 15h4v3h3v3H7v-3h3Z",
+  icon_test_beaker: "M9 3h6v6l5 10a1.5 1.5 0 0 1-1.3 2H5.3A1.5 1.5 0 0 1 4 19L9 9Z",
+  icon_traffic_cone: "M10 3h4l5 17H5ZM3 20h18v1.5H3z",
+};
+
+export function TypeGlyph({ icon }: { icon: string }) {
+  if (icon === "icon_clipboard")
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="5" y="4" width="14" height="17" rx="2" fill="currentColor" />
+        <path
+          d="m9 13 2 2 4-4"
+          fill="none"
+          stroke="var(--raised)"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  if (icon === "icon_insect")
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <ellipse cx="12" cy="13.5" rx="5.5" ry="7" fill="currentColor" />
+        <path
+          d="M12 6.5V3M3 10h3M3 16h3M18 10h3M18 16h3"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  const d = TYPE_PATHS[icon];
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      {d ? (
+        <path d={d} fill="currentColor" />
+      ) : (
+        <circle cx="12" cy="12" r="6" fill="currentColor" />
+      )}
+    </svg>
+  );
+}

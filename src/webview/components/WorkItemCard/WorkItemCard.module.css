@@ -1,0 +1,336 @@
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  outline: none;
+  list-style: none;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+  --card-bg: var(--raised-hover);
+}
+.body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+}
+.root:hover,
+.hovered {
+  background: var(--raised-hover);
+  border-color: var(--hairline-strong);
+  box-shadow: var(--shadow-hover);
+}
+.root:hover::before,
+.hovered::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    220px circle at var(--sx, 70%) var(--sy, 20%),
+    color-mix(in oklab, var(--accent) 14%, transparent),
+    transparent 70%
+  );
+}
+.selected {
+  background: color-mix(in oklab, var(--raised) 80%, var(--accent-soft));
+  border-color: var(--accent-line);
+  box-shadow:
+    0 0 0 3px color-mix(in oklab, var(--accent) 16%, transparent),
+    var(--shadow-card);
+  --card-bg: color-mix(in oklab, var(--raised) 80%, var(--accent-soft));
+}
+.root:focus-visible,
+.focused {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+.closed {
+  background: transparent;
+  box-shadow: none;
+}
+.closed .title {
+  color: var(--fg-muted);
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.ring {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  margin-top: 2px;
+}
+.badge {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  width: 11px;
+  height: 11px;
+  border-radius: var(--radius-full);
+  background: var(--raised);
+  color: var(--warning);
+  display: grid;
+  place-items: center;
+}
+.root:hover .badge,
+.hovered .badge {
+  background: var(--raised-hover);
+}
+.dot {
+  position: absolute;
+  left: 3px;
+  top: 16px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 25%, transparent);
+}
+.title {
+  flex: 1;
+  min-width: 0;
+  font: 500 13px/18px var(--font-sans);
+  letter-spacing: -0.005em;
+  color: var(--fg);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.crumb {
+  padding-left: 22px;
+  margin-top: -3px;
+  min-width: 0;
+}
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding-left: 22px;
+  font: 400 12px/16px var(--font-sans);
+  color: var(--fg-muted);
+}
+.id {
+  font: 500 11px/14px var(--font-mono);
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+  margin-left: -2px;
+}
+.state {
+  color: var(--fg-muted);
+}
+.unknown {
+  font-style: italic;
+}
+.effort {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  padding: 0 6px 0 4px;
+  border-radius: var(--radius-full);
+  background: var(--track);
+  color: var(--fg);
+  font: 500 11px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.effort svg {
+  color: var(--fg-muted);
+}
+.spacer {
+  flex: 1;
+}
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.allDone {
+  color: var(--success);
+}
+.minibar {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+}
+.minibar i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--track);
+}
+.minibar i.d {
+  background: var(--success);
+}
+.minibar i.p {
+  background: color-mix(in oklab, var(--accent) 70%, transparent);
+}
+.d {
+}
+.p {
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-left: 22px;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--hairline-strong);
+  color: var(--fg-muted);
+  font: 500 11px/1 var(--font-sans);
+  white-space: nowrap;
+}
+.actions {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  display: none;
+  gap: 2px;
+  padding-left: 20px;
+  background: linear-gradient(90deg, transparent, var(--card-bg) 18px);
+}
+.actions button {
+  width: 22px;
+  height: 22px;
+  background: var(--card-bg);
+  border: 1px solid var(--hairline-strong);
+}
+.root:hover .actions,
+.hovered .actions,
+.root:focus-visible .actions,
+.focused .actions {
+  display: flex;
+}
+.tasks {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  border-top: 1px solid var(--hairline);
+  background: var(--sunken);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+@keyframes flash {
+  0%,
+  100% {
+    background: var(--raised);
+  }
+  25% {
+    background: color-mix(in oklab, var(--raised) 70%, var(--accent-soft));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flash {
+    animation: flash 0.6s ease-in-out 1;
+  }
+  .dot {
+    animation: pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 1;
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0);
+  }
+  60% {
+    transform: scale(1.4);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+:global(
+    :is(
+      .vscode-high-contrast,
+      .vscode-high-contrast-light,
+      [data-contrast="high"],
+      [data-theme^="hc"]
+    )
+  )
+  .root {
+  border-color: var(--outline);
+}
+:global(
+    :is(
+      .vscode-high-contrast,
+      .vscode-high-contrast-light,
+      [data-contrast="high"],
+      [data-theme^="hc"]
+    )
+  )
+  .hovered,
+:global(:is(.vscode-high-contrast, .vscode-high-contrast-light, [data-contrast="high"]))
+  .root:hover {
+  outline: 1px dashed var(--ring);
+  outline-offset: 1px;
+}
+:global(
+    :is(
+      .vscode-high-contrast,
+      .vscode-high-contrast-light,
+      [data-contrast="high"],
+      [data-theme^="hc"]
+    )
+  )
+  .selected {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+:global(
+    :is(
+      .vscode-high-contrast,
+      .vscode-high-contrast-light,
+      [data-contrast="high"],
+      [data-theme^="hc"]
+    )
+  )
+  .effort,
+:global(:is(.vscode-high-contrast, .vscode-high-contrast-light, [data-contrast="high"])) .tag {
+  box-shadow: inset 0 0 0 1px var(--outline);
+}
+:global(
+    :is(
+      .vscode-high-contrast,
+      .vscode-high-contrast-light,
+      [data-contrast="high"],
+      [data-theme^="hc"]
+    )
+  )
+  .minibar
+  i {
+  box-shadow: inset 0 0 0 1px var(--outline);
+}
+:global(
+    :is(
+      .vscode-high-contrast,
+      .vscode-high-contrast-light,
+      [data-contrast="high"],
+      [data-theme^="hc"]
+    )
+  )
+  .dot {
+  background: var(--ring);
+  box-shadow: none;
+}

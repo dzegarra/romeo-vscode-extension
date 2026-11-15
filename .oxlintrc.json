@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {},
+  "env": {
+    "builtin": true
+  },
+  "ignorePatterns": ["dist/**", "test/fixtures/**/*.json", "design/out/**"],
+  "overrides": [
+    {
+      "files": ["src/core/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "vscode",
+                "message": "core/ is pure logic: no VS Code API (constitution VI)."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["**/azdo", "**/azdo/**"],
+                "message": "core/ receives plain data: it never calls Azure DevOps (constitution VI)."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

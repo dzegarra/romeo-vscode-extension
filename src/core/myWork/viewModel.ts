@@ -1,0 +1,312 @@
+import type {
+  CardModel,
+  GroupModel,
+  MyWorkViewModel,
+  SectionModel,
+  ViewStateModel,
+} from "../../webview/protocol";
+import { SECTION_ORDER } from "../../webview/components/StatusSection/sections";
+import type { CrumbItem, StateInfo as StateProps, TypeInfo } from "../../webview/components/types";
+import type { MarkerProps } from "../../webview/components/Marker/Marker";
+import { typeInfo } from "../process/processModel";
+import { isClosed } from "../process/stateCategory";
+import { stateInfo } from "../process/stateCategory";
+import type { Classified, ProcessModel } from "../process/model";
+import type { SprintGroup } from "../sprints/model";
+import { sprintStatus } from "../sprints/teamSprints";
+import type { MyWorkGroup, MyWorkList, WorkItemCard } from "./model";
+
+// The sidebar's view model (004 T012, FR-010, FR-013): everything the page draws, as the
+// components' props. Names, colours and icons come from the process (002/FR-006); texts here
+// are the extension's own (view states, sprint badges, markers).
+
+/** The connection state of 001, as plain data. */
+export type ConnectionView =
+  | { kind: "loading" | "noProject" }
+  | { kind: "signIn" | "patRefused" | "identityNotAccepted" | "offline"; org: string }
+  | { kind: "projectNotFound"; org: string; project: string }
+  | { kind: "error"; org: string; message: string }
+  | { kind: "ready"; connection: { org: string; project: string } };
+
+/** The sprint list state of the store, as plain data. */
+export type ListView =
+  | { kind: "idle" | "loading" }
+  | { kind: "noTeam"; project: string }
+  | { kind: "noSprint"; teams: string[] }
+  | { kind: "error"; message: string }
+  | {
+      kind: "ready";
+      data: { list: MyWorkList; groups: SprintGroup[]; process: ProcessModel; loadedAt: number };
+      stale?: { since: number; message: string };
+    };
+
+export interface ViewModelInput {
+  connection: ConnectionView;
+  list: ListView;
+  /** Today as `YYYY-MM-DD`, local (003 Edge Cases). */
+  today: string;
+  /** Epoch ms until which Azure DevOps asked to wait, when throttled (006 story 2). */
+  throttledUntil?: number;
+  /** Formats an epoch time as the user's clock time ("14:32"). */
+  clock: (ms: number) => string;
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const day = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1] ?? ""}`;
+
+/** "9–20 Nov", "28 Oct–8 Nov", "29 Dec 2026–9 Jan 2027". */
+export function dateRange(start: string, finish: string): string {
+  if (start.slice(0, 4) !== finish.slice(0, 4))
+    return `${day(start)} ${start.slice(0, 4)}–${day(finish)} ${finish.slice(0, 4)}`;
+  if (start.slice(5, 7) === finish.slice(5, 7))
+    return `${Number(start.slice(8, 10))}–${day(finish)}`;
+  return `${day(start)}–${day(finish)}`;
+}
+
+const hex = (c: string | undefined): string | undefined =>
+  c ? (c.startsWith("#") ? c : `#${c}`) : undefined;
+
+function typeOf(process: ProcessModel, name: string): TypeInfo {
+  const t = typeInfo(process, name);
+  return { name, color: hex(t?.color) ?? "#888888", icon: t?.icon ?? "" };
+}
+
+function stateOf(
+  process: ProcessModel,
+  type: string,
+  state: string,
+  category: Classified,
+): StateProps {
+  const color = hex(stateInfo(process, type, state)?.color);
+  return { name: state, category, ...(color && category !== "Unknown" ? { color } : {}) };
+}
+
+function markers(card: WorkItemCard): MarkerProps[] {
+  const out: MarkerProps[] = [];
+  if (card.notAssignedToMe)
+    out.push({ kind: "notAssigned", assignee: card.assignee?.displayName || "nobody" });
+  if (card.waitingFor.length || card.waitingUnknown)
+    out.push({
+      kind: "waiting",
+      ids: card.waitingFor,
+      ...(card.waitingUnknown ? { unreadable: card.waitingUnknown } : {}),
+    });
+  if (card.duplicateOf !== undefined) out.push({ kind: "duplicateOf", ids: [card.duplicateOf] });
+  if (card.duplicates.length) out.push({ kind: "hasDuplicates", ids: card.duplicates });
+  if (card.boardMarker) {
+    const m = card.boardMarker;
+    out.push({
+      kind: "notOnBoard",
+      text: `On no sprint board: ${m.teams.join(", ")} did not select ${m.sprint}`,
+    });
+  }
+  return out;
+}
+
+export function cardModel(card: WorkItemCard, process: ProcessModel): CardModel {
+  const crumbs: CrumbItem[] = card.breadcrumb.map((c) => ({
+    id: c.id,
+    type: typeOf(process, c.type),
+    title: c.title,
+  }));
+  const ms = markers(card);
+  return {
+    id: card.id,
+    title: card.title,
+    type: typeOf(process, card.type),
+    state: stateOf(process, card.type, card.state, card.category),
+    ...(card.notAssignedToMe && card.assignee ? { assignee: card.assignee.displayName } : {}),
+    ...(crumbs.length ? { breadcrumb: crumbs } : {}),
+    ...(card.rows.length
+      ? {
+          tasks: card.rows.map((r) => ({
+            id: r.id,
+            title: r.title,
+            type: typeOf(process, r.type),
+            state: stateOf(process, r.type, r.state, r.category),
+            depth: r.depth,
+            ...(r.mine
+              ? { assignee: "You" }
+              : r.assignee
+                ? { assignee: r.assignee.displayName }
+                : {}),
+          })),
+        }
+      : {}),
+    ...(ms.length ? { markers: ms } : {}),
+    ...(card.devLinkCount ? { devLinkCount: card.devLinkCount } : {}),
+  };
+}
+
+function sections(cards: readonly WorkItemCard[], process: ProcessModel): SectionModel[] {
+  return SECTION_ORDER.map((category) => ({
+    category,
+    cards: cards.filter((c) => c.category === category).map((c) => cardModel(c, process)),
+  })).filter((s) => s.cards.length > 0);
+}
+
+function sprintHeader(
+  g: MyWorkGroup,
+  sg: SprintGroup | undefined,
+  today: string,
+): GroupModel["header"] {
+  const all = [...g.cards.open, ...g.cards.closed];
+  const team = sg?.teams[0];
+  const status = team ? sprintStatus(g.sprint, team, today) : { kind: "noDates" as const };
+  let badge: string;
+  let tone: "accent" | "neutral" = "neutral";
+  let next = "";
+  switch (status.kind) {
+    case "running":
+      badge = status.daysLeft <= 1 ? "Last day" : `${status.daysLeft} days left`;
+      tone = "accent";
+      break;
+    case "ended":
+      badge = `Ended ${day(status.ended)}`;
+      next = status.nextStart ? `next starts ${day(status.nextStart)}` : "no next sprint";
+      break;
+    case "notStarted":
+      badge = `Starts ${day(status.start)}`;
+      break;
+    case "noDates":
+      badge = "No dates";
+      break;
+  }
+  const dates = g.sprint.start && g.sprint.finish ? dateRange(g.sprint.start, g.sprint.finish) : "";
+  const subtitle = [dates, next, g.teams.map((t) => t.name).join(", ")].filter(Boolean).join(" · ");
+  return {
+    title: g.sprint.name,
+    badge,
+    badgeTone: tone,
+    subtitle,
+    done: all.filter((c) => isClosed(c.category)).length,
+    inProgress: all.filter((c) => c.category === "InProgress" || c.category === "Resolved").length,
+    total: all.length,
+  };
+}
+
+function groups(
+  list: MyWorkList,
+  sprintGroups: readonly SprintGroup[],
+  process: ProcessModel,
+  today: string,
+): GroupModel[] {
+  const out: GroupModel[] = [];
+  for (const g of list.groups) {
+    const sg = sprintGroups.find(
+      (x) => x.sprint.path.toLowerCase() === g.sprint.path.toLowerCase(),
+    );
+    out.push({
+      key: `sprint:${g.sprint.path.toLowerCase()}`,
+      header: sprintHeader(g, sg, today),
+      sections: sections(g.cards.open, process),
+      closed: g.cards.closed.map((c) => cardModel(c, process)),
+    });
+    const other = [...g.other.open, ...g.other.closed];
+    if (other.length)
+      out.push({
+        key: `other:${g.sprint.path.toLowerCase()}`,
+        header: {
+          title: "Other items",
+          variant: "other",
+          subtitle: `${g.sprint.name} · on no backlog of your teams`,
+          total: other.length,
+        },
+        sections: sections(g.other.open, process),
+        closed: g.other.closed.map((c) => cardModel(c, process)),
+      });
+  }
+  return out;
+}
+
+// prettier-ignore
+function connectionState(c: Exclude<ConnectionView, { kind: "ready" }>): ViewStateModel {
+  switch (c.kind) {
+    case "loading":
+      return { kind: "loading" };
+    case "noProject":
+      return { kind: "noProject", title: "Choose a project", text: "This window has no Azure DevOps project yet. Pick one, or set it in the settings.", actions: [{ label: "Choose project…", variant: "primary", command: "ado.chooseProject" }, { label: "Open settings", variant: "secondary", command: "ado.openSettings" }] };
+    case "signIn":
+      return { kind: "signIn", title: "Sign in to Azure DevOps", text: `Use your Microsoft account to see your sprint work in ${c.org}.`, actions: [{ label: "Sign in", variant: "primary", command: "ado.signIn" }, { label: "Use a personal access token", variant: "ghost", command: "ado.usePat" }], hint: "Background refreshes never open a sign-in window." };
+    case "patRefused":
+      return { kind: "patRefused", title: "Your access token was refused", text: `Azure DevOps refused the personal access token for ${c.org}, or it has expired.`, actions: [{ label: "Replace the token…", variant: "primary", command: "ado.usePat" }, { label: "Remove the token", variant: "secondary", command: "ado.removePat" }] };
+    case "identityNotAccepted":
+      return { kind: "identityNotAccepted", title: `${c.org} doesn't know this account yet`, text: "Open the organization once in a browser and sign in with the same account, then refresh.", actions: [{ label: `Open ${c.org}`, variant: "primary", command: "ado.openOrganization" }, { label: "Refresh", variant: "secondary", command: "ado.refresh" }, { label: "Use a personal access token", variant: "ghost", command: "ado.usePat" }] };
+    case "projectNotFound":
+      return { kind: "projectNotFound", title: "Project not found", text: `“${c.project}” isn't in ${c.org}, or this account can't read it.`, actions: [{ label: "Choose project…", variant: "primary", command: "ado.chooseProject" }] };
+    case "offline":
+      return { kind: "offline", title: "You're offline", text: "Azure DevOps can't be reached. Trying again every minute.", actions: [{ label: "Retry now", variant: "secondary", command: "ado.refresh" }] };
+    case "error":
+      return { kind: "error", title: "Something went wrong", text: `${c.message} The next refresh tries again.`, actions: [{ label: "Retry", variant: "secondary", command: "ado.refresh" }] };
+  }
+}
+
+export function buildViewModel(input: ViewModelInput): MyWorkViewModel {
+  const { connection, list } = input;
+  if (connection.kind !== "ready") return { viewState: connectionState(connection), groups: [] };
+  const base = `https://dev.azure.com/${encodeURIComponent(connection.connection.org)}/${encodeURIComponent(connection.connection.project)}/_workitems/edit/`;
+  const throttled =
+    input.throttledUntil !== undefined
+      ? {
+          kind: "throttled" as const,
+          title: "Azure DevOps asked to slow down",
+          text: `Refreshing again at ${input.clock(input.throttledUntil)}.`,
+        }
+      : undefined;
+  switch (list.kind) {
+    case "idle":
+    case "loading":
+      return { viewState: { kind: "loading" }, groups: [], itemUrl: base };
+    case "noTeam":
+      return {
+        viewState: {
+          kind: "noTeam",
+          title: "Pick the teams you work with",
+          text: `You aren't a member of any team in ${list.project}. Follow the teams whose sprints you want here.`,
+          actions: [{ label: "Choose teams…", variant: "primary", command: "ado.chooseTeams" }],
+        },
+        groups: [],
+        itemUrl: base,
+      };
+    case "noSprint":
+      return {
+        viewState: {
+          kind: "noSprint",
+          title: "No sprint running",
+          text: `None of the teams you follow has a current sprint: ${list.teams.join(", ")}.`,
+          actions: [{ label: "Choose teams…", variant: "secondary", command: "ado.chooseTeams" }],
+          hint: "Sprints are set per team in Azure DevOps.",
+        },
+        groups: [],
+        itemUrl: base,
+      };
+    case "error":
+      return {
+        viewState: {
+          kind: "error",
+          title: "Something went wrong",
+          text: `${list.message} The next refresh tries again.`,
+          actions: [{ label: "Retry", variant: "secondary", command: "ado.refresh" }],
+        },
+        groups: [],
+        itemUrl: base,
+      };
+    case "ready": {
+      const stale = list.stale
+        ? {
+            kind: "stale" as const,
+            title: "Not up to date",
+            text: `Last refreshed ${input.clock(list.data.loadedAt)}. Trying again.`,
+            actionLabel: "Retry",
+            command: "ado.refresh",
+          }
+        : undefined;
+      const banner = throttled ?? stale;
+      return {
+        ...(banner ? { banner } : {}),
+        groups: groups(list.data.list, list.data.groups, list.data.process, input.today),
+        itemUrl: base,
+      };
+    }
+  }
+}

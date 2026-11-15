@@ -1,0 +1,93 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        margin: 0;
+      }
+      .cv {
+        position: relative;
+        width: 960px;
+        height: 288px;
+        background: var(--bg);
+        overflow: hidden;
+        font-family: var(--font-sans);
+      }
+      .cv svg {
+        position: absolute;
+        left: 0;
+        top: 0;
+      }
+      .name {
+        position: absolute;
+        left: 46px;
+        bottom: 84px;
+        margin: 0;
+        font: 600 76px/0.92 var(--font-sans);
+        letter-spacing: -0.035em;
+        color: var(--fg);
+      }
+      .tag {
+        position: absolute;
+        left: 50px;
+        bottom: 36px;
+        margin: 0;
+        font: 400 14px/20px var(--font-sans);
+        color: var(--fg-muted);
+        max-width: 400px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="cv">
+      <svg width="960" height="288" viewBox="0 0 960 288" aria-hidden="true">
+        <!-- blocks: raised card slab 296x232 (radius-md 8), accent 120x120 (radius-lg 12), accent-soft 176x96, warning 48x48 and success 40x40 (radius-full)
+     arrangement: one card-like slab with satellites stacked to its right, bleeding off the right edge
+     pattern: the StateMarker rings at a 24px pitch: the system's signature -->
+        <rect x="496" y="28" width="296" height="232" rx="8" fill="var(--raised)" />
+        <rect x="808" y="28" width="120" height="120" rx="12" fill="var(--accent)" />
+        <rect x="808" y="164" width="176" height="96" rx="12" fill="var(--accent-soft)" />
+        <circle cx="944" cy="88" r="24" fill="var(--warning)" />
+        <circle cx="760" cy="276" r="20" fill="var(--success)" />
+        <path d="M520 76h248M520 124h248M520 172h248" stroke="var(--hairline-strong)" fill="none" />
+        <circle
+          cx="532"
+          cy="56"
+          r="7"
+          fill="none"
+          stroke="var(--fg-muted)"
+          stroke-width="1.6"
+          stroke-dasharray="2.4 2.2"
+        />
+        <circle cx="532" cy="100" r="7" fill="none" stroke="var(--accent)" stroke-width="1.6" />
+        <path d="M532 100V96a4 4 0 0 1 0 8Z" fill="var(--accent)" />
+        <circle cx="532" cy="148" r="8" fill="var(--success)" />
+        <rect x="552" y="52" width="150" height="8" rx="4" fill="var(--track)" />
+        <rect x="552" y="96" width="186" height="8" rx="4" fill="var(--track)" />
+        <rect x="552" y="144" width="120" height="8" rx="4" fill="var(--track)" />
+        <rect x="520" y="196" width="248" height="4" rx="2" fill="var(--track)" />
+        <rect x="520" y="196" width="104" height="4" rx="2" fill="var(--success)" />
+        <rect x="624" y="196" width="60" height="4" fill="var(--accent)" />
+        <circle
+          cx="868"
+          cy="88"
+          r="22"
+          fill="none"
+          stroke="var(--accent-fg)"
+          stroke-width="3"
+          stroke-dasharray="5 4.2"
+        />
+      </svg>
+      <p class="name">Boards UI</p>
+      <p class="tag">
+        Calm, precise webviews that follow your VS Code theme and speak your project's own process.
+      </p>
+    </div>
+  </body>
+</html>

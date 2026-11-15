@@ -1,0 +1,95 @@
+{
+  "count": 2,
+  "value": [
+    {
+      "id": 61,
+      "rev": 1,
+      "fields": {
+        "System.AreaPath": "My Basic Custom project",
+        "System.TeamProject": "My Basic Custom project",
+        "System.IterationPath": "My Basic Custom project",
+        "System.WorkItemType": "Task",
+        "System.State": "Doing",
+        "System.CreatedDate": "2026-11-14T20:52:08.05Z",
+        "System.CreatedBy": {
+          "displayName": "User 1",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000001",
+          "uniqueName": "user-1@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+          "descriptor": "user.subject-1"
+        },
+        "System.ChangedDate": "2026-11-14T20:52:08.05Z",
+        "System.ChangedBy": {
+          "displayName": "User 1",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000001",
+          "uniqueName": "user-1@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+          "descriptor": "user.subject-1"
+        },
+        "System.CommentCount": 0,
+        "System.Title": "probe Task",
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-11-14T20:52:08.05Z",
+        "Microsoft.VSTS.Common.Priority": 2
+      },
+      "multilineFieldsFormat": {},
+      "url": "https://dev.azure.com/example-org/22d2abf1-7f7f-4b37-8fdd-3ea21d468df8/_apis/wit/workItems/61"
+    },
+    {
+      "id": 62,
+      "rev": 1,
+      "fields": {
+        "System.AreaPath": "My Basic Custom project",
+        "System.TeamProject": "My Basic Custom project",
+        "System.IterationPath": "My Basic Custom project",
+        "System.WorkItemType": "Defect",
+        "System.State": "To do",
+        "System.Reason": "Moved to state To do",
+        "System.CreatedDate": "2026-11-14T20:52:08.383Z",
+        "System.CreatedBy": {
+          "displayName": "User 1",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000001",
+          "uniqueName": "user-1@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+          "descriptor": "user.subject-1"
+        },
+        "System.ChangedDate": "2026-11-14T20:52:08.383Z",
+        "System.ChangedBy": {
+          "displayName": "User 1",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000001",
+          "uniqueName": "user-1@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+          "descriptor": "user.subject-1"
+        },
+        "System.CommentCount": 0,
+        "System.Title": "probe Defect",
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-11-14T20:52:08.383Z"
+      },
+      "multilineFieldsFormat": {},
+      "url": "https://dev.azure.com/example-org/22d2abf1-7f7f-4b37-8fdd-3ea21d468df8/_apis/wit/workItems/62"
+    }
+  ]
+}

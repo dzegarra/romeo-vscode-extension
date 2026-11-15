@@ -1,0 +1,600 @@
+{
+  "count": 12,
+  "value": [
+    {
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Bug",
+      "name": "Bug",
+      "description": "Describes a divergence between required and actual behavior, and tracks the work done to correct the defect and verify the correction.",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Bug",
+      "customization": "system",
+      "color": "CC293D",
+      "icon": "icon_insect",
+      "isDisabled": false,
+      "inherits": null,
+      "states": [
+        {
+          "id": "61dd05d9-c228-4b9b-860f-07e9ec753b02",
+          "name": "Proposed",
+          "color": "b2b2b2",
+          "stateCategory": "Proposed",
+          "order": 1,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Bug/states/61dd05d9-c228-4b9b-860f-07e9ec753b02",
+          "customizationType": "system"
+        },
+        {
+          "id": "284685ca-0a98-40d1-8157-ec5163f967f8",
+          "name": "Active",
+          "color": "007acc",
+          "stateCategory": "InProgress",
+          "order": 2,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Bug/states/284685ca-0a98-40d1-8157-ec5163f967f8",
+          "customizationType": "system"
+        },
+        {
+          "id": "ef12c8f3-344f-4c2d-8b4a-31d7b0ca7425",
+          "name": "Resolved",
+          "color": "ff9d00",
+          "stateCategory": "Resolved",
+          "order": 3,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Bug/states/ef12c8f3-344f-4c2d-8b4a-31d7b0ca7425",
+          "customizationType": "system"
+        },
+        {
+          "id": "abca9013-1865-4602-8330-72b47fe14fe4",
+          "name": "Closed",
+          "color": "339933",
+          "stateCategory": "Completed",
+          "order": 4,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Bug/states/abca9013-1865-4602-8330-72b47fe14fe4",
+          "customizationType": "system"
+        }
+      ],
+      "behaviors": []
+    },
+    {
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Epic",
+      "name": "Epic",
+      "description": "Epics help teams effectively manage and groom their product backlog",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Epic",
+      "customization": "system",
+      "color": "E06C00",
+      "icon": "icon_crown",
+      "isDisabled": false,
+      "inherits": null,
+      "states": [
+        {
+          "id": "61dd05d9-c228-4b9b-860f-07e9ec753b02",
+          "name": "Proposed",
+          "color": "b2b2b2",
+          "stateCategory": "Proposed",
+          "order": 1,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Epic/states/61dd05d9-c228-4b9b-860f-07e9ec753b02",
+          "customizationType": "system"
+        },
+        {
+          "id": "284685ca-0a98-40d1-8157-ec5163f967f8",
+          "name": "Active",
+          "color": "007acc",
+          "stateCategory": "InProgress",
+          "order": 2,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Epic/states/284685ca-0a98-40d1-8157-ec5163f967f8",
+          "customizationType": "system"
+        },
+        {
+          "id": "ef12c8f3-344f-4c2d-8b4a-31d7b0ca7425",
+          "name": "Resolved",
+          "color": "007acc",
+          "stateCategory": "InProgress",
+          "order": 3,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Epic/states/ef12c8f3-344f-4c2d-8b4a-31d7b0ca7425",
+          "customizationType": "system"
+        },
+        {
+          "id": "abca9013-1865-4602-8330-72b47fe14fe4",
+          "name": "Closed",
+          "color": "339933",
+          "stateCategory": "Completed",
+          "order": 4,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Epic/states/abca9013-1865-4602-8330-72b47fe14fe4",
+          "customizationType": "system"
+        }
+      ],
+      "behaviors": [
+        {
+          "behavior": {
+            "id": "Microsoft.VSTS.CMMI.EpicBacklogBehavior",
+            "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/behaviors/Microsoft.VSTS.CMMI.EpicBacklogBehavior"
+          },
+          "isDefault": true,
+          "isLegacyDefault": true,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/behaviors/Microsoft.VSTS.CMMI.EpicBacklogBehavior"
+        }
+      ]
+    },
+    {
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Feature",
+      "name": "Feature",
+      "description": "Tracks a feature that will be released with the product",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Feature",
+      "customization": "system",
+      "color": "773B93",
+      "icon": "icon_trophy",
+      "isDisabled": false,
+      "inherits": null,
+      "states": [
+        {
+          "id": "61dd05d9-c228-4b9b-860f-07e9ec753b02",
+          "name": "Proposed",
+          "color": "b2b2b2",
+          "stateCategory": "Proposed",
+          "order": 1,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Feature/states/61dd05d9-c228-4b9b-860f-07e9ec753b02",
+          "customizationType": "system"
+        },
+        {
+          "id": "284685ca-0a98-40d1-8157-ec5163f967f8",
+          "name": "Active",
+          "color": "007acc",
+          "stateCategory": "InProgress",
+          "order": 2,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Feature/states/284685ca-0a98-40d1-8157-ec5163f967f8",
+          "customizationType": "system"
+        },
+        {
+          "id": "ef12c8f3-344f-4c2d-8b4a-31d7b0ca7425",
+          "name": "Resolved",
+          "color": "007acc",
+          "stateCategory": "InProgress",
+          "order": 3,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Feature/states/ef12c8f3-344f-4c2d-8b4a-31d7b0ca7425",
+          "customizationType": "system"
+        },
+        {
+          "id": "abca9013-1865-4602-8330-72b47fe14fe4",
+          "name": "Closed",
+          "color": "339933",
+          "stateCategory": "Completed",
+          "order": 4,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Feature/states/abca9013-1865-4602-8330-72b47fe14fe4",
+          "customizationType": "system"
+        }
+      ],
+      "behaviors": [
+        {
+          "behavior": {
+            "id": "Microsoft.VSTS.CMMI.FeatureBacklogBehavior",
+            "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/behaviors/Microsoft.VSTS.CMMI.FeatureBacklogBehavior"
+          },
+          "isDefault": true,
+          "isLegacyDefault": true,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/behaviors/Microsoft.VSTS.CMMI.FeatureBacklogBehavior"
+        }
+      ]
+    },
+    {
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Task",
+      "name": "Task",
+      "description": "Includes information to track the task through the MSF for CMMI Process Improvement life cycle.",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Task",
+      "customization": "system",
+      "color": "A4880A",
+      "icon": "icon_clipboard",
+      "isDisabled": false,
+      "inherits": null,
+      "states": [
+        {
+          "id": "61dd05d9-c228-4b9b-860f-07e9ec753b02",
+          "name": "Proposed",
+          "color": "b2b2b2",
+          "stateCategory": "Proposed",
+          "order": 1,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Task/states/61dd05d9-c228-4b9b-860f-07e9ec753b02",
+          "customizationType": "system"
+        },
+        {
+          "id": "284685ca-0a98-40d1-8157-ec5163f967f8",
+          "name": "Active",
+          "color": "007acc",
+          "stateCategory": "InProgress",
+          "order": 2,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Task/states/284685ca-0a98-40d1-8157-ec5163f967f8",
+          "customizationType": "system"
+        },
+        {
+          "id": "ef12c8f3-344f-4c2d-8b4a-31d7b0ca7425",
+          "name": "Resolved",
+          "color": "007acc",
+          "stateCategory": "InProgress",
+          "order": 3,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Task/states/ef12c8f3-344f-4c2d-8b4a-31d7b0ca7425",
+          "customizationType": "system"
+        },
+        {
+          "id": "abca9013-1865-4602-8330-72b47fe14fe4",
+          "name": "Closed",
+          "color": "339933",
+          "stateCategory": "Completed",
+          "order": 4,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Task/states/abca9013-1865-4602-8330-72b47fe14fe4",
+          "customizationType": "system"
+        }
+      ],
+      "behaviors": [
+        {
+          "behavior": {
+            "id": "System.TaskBacklogBehavior",
+            "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/behaviors/System.TaskBacklogBehavior"
+          },
+          "isDefault": true,
+          "isLegacyDefault": true,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/behaviors/System.TaskBacklogBehavior"
+        }
+      ]
+    },
+    {
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Issue",
+      "name": "Issue",
+      "description": "Includes information to track changes through the MSF for CMMI Process Improvement life cycle.",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Issue",
+      "customization": "system",
+      "color": "B4009E",
+      "icon": "icon_traffic_cone",
+      "isDisabled": false,
+      "inherits": null,
+      "states": [
+        {
+          "id": "61dd05d9-c228-4b9b-860f-07e9ec753b02",
+          "name": "Proposed",
+          "color": "b2b2b2",
+          "stateCategory": "Proposed",
+          "order": 1,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Issue/states/61dd05d9-c228-4b9b-860f-07e9ec753b02",
+          "customizationType": "system"
+        },
+        {
+          "id": "284685ca-0a98-40d1-8157-ec5163f967f8",
+          "name": "Active",
+          "color": "007acc",
+          "stateCategory": "InProgress",
+          "order": 2,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Issue/states/284685ca-0a98-40d1-8157-ec5163f967f8",
+          "customizationType": "system"
+        },
+        {
+          "id": "ef12c8f3-344f-4c2d-8b4a-31d7b0ca7425",
+          "name": "Resolved",
+          "color": "ff9d00",
+          "stateCategory": "Resolved",
+          "order": 3,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Issue/states/ef12c8f3-344f-4c2d-8b4a-31d7b0ca7425",
+          "customizationType": "system"
+        },
+        {
+          "id": "abca9013-1865-4602-8330-72b47fe14fe4",
+          "name": "Closed",
+          "color": "339933",
+          "stateCategory": "Completed",
+          "order": 4,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Issue/states/abca9013-1865-4602-8330-72b47fe14fe4",
+          "customizationType": "system"
+        }
+      ],
+      "behaviors": []
+    },
+    {
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.ChangeRequest",
+      "name": "Change Request",
+      "description": "Includes information to track changes through the MSF for CMMI Process Improvement life cycle",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.ChangeRequest",
+      "customization": "system",
+      "color": "B4009E",
+      "icon": "icon_megaphone",
+      "isDisabled": false,
+      "inherits": null,
+      "states": [
+        {
+          "id": "61dd05d9-c228-4b9b-860f-07e9ec753b02",
+          "name": "Proposed",
+          "color": "b2b2b2",
+          "stateCategory": "Proposed",
+          "order": 1,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.ChangeRequest/states/61dd05d9-c228-4b9b-860f-07e9ec753b02",
+          "customizationType": "system"
+        },
+        {
+          "id": "284685ca-0a98-40d1-8157-ec5163f967f8",
+          "name": "Active",
+          "color": "007acc",
+          "stateCategory": "InProgress",
+          "order": 2,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.ChangeRequest/states/284685ca-0a98-40d1-8157-ec5163f967f8",
+          "customizationType": "system"
+        },
+        {
+          "id": "ef12c8f3-344f-4c2d-8b4a-31d7b0ca7425",
+          "name": "Resolved",
+          "color": "ff9d00",
+          "stateCategory": "Resolved",
+          "order": 3,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.ChangeRequest/states/ef12c8f3-344f-4c2d-8b4a-31d7b0ca7425",
+          "customizationType": "system"
+        },
+        {
+          "id": "abca9013-1865-4602-8330-72b47fe14fe4",
+          "name": "Closed",
+          "color": "339933",
+          "stateCategory": "Completed",
+          "order": 4,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.ChangeRequest/states/abca9013-1865-4602-8330-72b47fe14fe4",
+          "customizationType": "system"
+        }
+      ],
+      "behaviors": []
+    },
+    {
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Risk",
+      "name": "Risk",
+      "description": "Includes information to track the work to mitigate a risk.",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Risk",
+      "customization": "system",
+      "color": "B4009E",
+      "icon": "icon_flame",
+      "isDisabled": false,
+      "inherits": null,
+      "states": [
+        {
+          "id": "61dd05d9-c228-4b9b-860f-07e9ec753b02",
+          "name": "Proposed",
+          "color": "b2b2b2",
+          "stateCategory": "Proposed",
+          "order": 1,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Risk/states/61dd05d9-c228-4b9b-860f-07e9ec753b02",
+          "customizationType": "system"
+        },
+        {
+          "id": "284685ca-0a98-40d1-8157-ec5163f967f8",
+          "name": "Active",
+          "color": "007acc",
+          "stateCategory": "InProgress",
+          "order": 2,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Risk/states/284685ca-0a98-40d1-8157-ec5163f967f8",
+          "customizationType": "system"
+        },
+        {
+          "id": "ef12c8f3-344f-4c2d-8b4a-31d7b0ca7425",
+          "name": "Resolved",
+          "color": "ff9d00",
+          "stateCategory": "Resolved",
+          "order": 3,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Risk/states/ef12c8f3-344f-4c2d-8b4a-31d7b0ca7425",
+          "customizationType": "system"
+        },
+        {
+          "id": "abca9013-1865-4602-8330-72b47fe14fe4",
+          "name": "Closed",
+          "color": "339933",
+          "stateCategory": "Completed",
+          "order": 4,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Risk/states/abca9013-1865-4602-8330-72b47fe14fe4",
+          "customizationType": "system"
+        }
+      ],
+      "behaviors": []
+    },
+    {
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Requirement",
+      "name": "Requirement",
+      "description": "Includes information to track the requirement through the MSF for CMMI Process Improvement life cycle",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement",
+      "customization": "system",
+      "color": "0098C7",
+      "icon": "icon_sticky_note",
+      "isDisabled": false,
+      "inherits": null,
+      "states": [
+        {
+          "id": "61dd05d9-c228-4b9b-860f-07e9ec753b02",
+          "name": "Proposed",
+          "color": "b2b2b2",
+          "stateCategory": "Proposed",
+          "order": 1,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/states/61dd05d9-c228-4b9b-860f-07e9ec753b02",
+          "customizationType": "system"
+        },
+        {
+          "id": "284685ca-0a98-40d1-8157-ec5163f967f8",
+          "name": "Active",
+          "color": "007acc",
+          "stateCategory": "InProgress",
+          "order": 2,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/states/284685ca-0a98-40d1-8157-ec5163f967f8",
+          "customizationType": "system"
+        },
+        {
+          "id": "ef12c8f3-344f-4c2d-8b4a-31d7b0ca7425",
+          "name": "Resolved",
+          "color": "007acc",
+          "stateCategory": "InProgress",
+          "order": 3,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/states/ef12c8f3-344f-4c2d-8b4a-31d7b0ca7425",
+          "customizationType": "system"
+        },
+        {
+          "id": "abca9013-1865-4602-8330-72b47fe14fe4",
+          "name": "Closed",
+          "color": "339933",
+          "stateCategory": "Completed",
+          "order": 4,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/states/abca9013-1865-4602-8330-72b47fe14fe4",
+          "customizationType": "system"
+        }
+      ],
+      "behaviors": [
+        {
+          "behavior": {
+            "id": "System.RequirementBacklogBehavior",
+            "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/behaviors/System.RequirementBacklogBehavior"
+          },
+          "isDefault": true,
+          "isLegacyDefault": true,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/behaviors/System.RequirementBacklogBehavior"
+        }
+      ]
+    },
+    {
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Review",
+      "name": "Review",
+      "description": "This work item tracks reviews and the results.",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Review",
+      "customization": "system",
+      "color": "B4009E",
+      "icon": "icon_chat_bubble",
+      "isDisabled": false,
+      "inherits": null,
+      "states": [
+        {
+          "id": "284685ca-0a98-40d1-8157-ec5163f967f8",
+          "name": "Active",
+          "color": "007acc",
+          "stateCategory": "InProgress",
+          "order": 1,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Review/states/284685ca-0a98-40d1-8157-ec5163f967f8",
+          "customizationType": "system"
+        },
+        {
+          "id": "ef12c8f3-344f-4c2d-8b4a-31d7b0ca7425",
+          "name": "Resolved",
+          "color": "ff9d00",
+          "stateCategory": "Resolved",
+          "order": 2,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Review/states/ef12c8f3-344f-4c2d-8b4a-31d7b0ca7425",
+          "customizationType": "system"
+        },
+        {
+          "id": "abca9013-1865-4602-8330-72b47fe14fe4",
+          "name": "Closed",
+          "color": "339933",
+          "stateCategory": "Completed",
+          "order": 3,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Review/states/abca9013-1865-4602-8330-72b47fe14fe4",
+          "customizationType": "system"
+        }
+      ],
+      "behaviors": []
+    },
+    {
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.TestCase",
+      "name": "Test Case",
+      "description": "Server-side data for a set of steps to be tested.",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.TestCase",
+      "customization": "system",
+      "color": "004B50",
+      "icon": "icon_test_case",
+      "isDisabled": false,
+      "inherits": null,
+      "states": [
+        {
+          "id": "06da53fd-81be-4bd8-87fc-77e1897d9d6b",
+          "name": "Design",
+          "color": "b2b2b2",
+          "stateCategory": "Proposed",
+          "order": 1,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.TestCase/states/06da53fd-81be-4bd8-87fc-77e1897d9d6b",
+          "customizationType": "system"
+        },
+        {
+          "id": "16d73a6b-c209-44bc-8b06-43cda66ed307",
+          "name": "Ready",
+          "color": "007acc",
+          "stateCategory": "InProgress",
+          "order": 2,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.TestCase/states/16d73a6b-c209-44bc-8b06-43cda66ed307",
+          "customizationType": "system"
+        },
+        {
+          "id": "abca9013-1865-4602-8330-72b47fe14fe4",
+          "name": "Closed",
+          "color": "339933",
+          "stateCategory": "Completed",
+          "order": 3,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.TestCase/states/abca9013-1865-4602-8330-72b47fe14fe4",
+          "customizationType": "system"
+        }
+      ],
+      "behaviors": []
+    },
+    {
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.TestPlan",
+      "name": "Test Plan",
+      "description": "Tracks test activities for a specific milestone or release.",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.TestPlan",
+      "customization": "system",
+      "color": "004B50",
+      "icon": "icon_test_plan",
+      "isDisabled": false,
+      "inherits": null,
+      "states": [
+        {
+          "id": "284685ca-0a98-40d1-8157-ec5163f967f8",
+          "name": "Active",
+          "color": "007acc",
+          "stateCategory": "InProgress",
+          "order": 1,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.TestPlan/states/284685ca-0a98-40d1-8157-ec5163f967f8",
+          "customizationType": "system"
+        },
+        {
+          "id": "d8e1c2ba-87c7-47d1-8b4c-0e5627762e48",
+          "name": "Inactive",
+          "color": "339933",
+          "stateCategory": "Completed",
+          "order": 2,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.TestPlan/states/d8e1c2ba-87c7-47d1-8b4c-0e5627762e48",
+          "customizationType": "system"
+        }
+      ],
+      "behaviors": []
+    },
+    {
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.TestSuite",
+      "name": "Test Suite",
+      "description": "Tracks test activites for a specific feature, requirement, or user story.",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.TestSuite",
+      "customization": "system",
+      "color": "004B50",
+      "icon": "icon_test_suite",
+      "isDisabled": false,
+      "inherits": null,
+      "states": [
+        {
+          "id": "a08cac47-458f-463c-8444-a33bde5da58f",
+          "name": "In Planning",
+          "color": "007acc",
+          "stateCategory": "InProgress",
+          "order": 1,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.TestSuite/states/a08cac47-458f-463c-8444-a33bde5da58f",
+          "customizationType": "system"
+        },
+        {
+          "id": "6f4fa6b0-2f76-4d46-8f92-fdd5859da3d4",
+          "name": "In Progress",
+          "color": "007acc",
+          "stateCategory": "InProgress",
+          "order": 2,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.TestSuite/states/6f4fa6b0-2f76-4d46-8f92-fdd5859da3d4",
+          "customizationType": "system"
+        },
+        {
+          "id": "d5a84db4-07d9-4926-878f-673008691eba",
+          "name": "Completed",
+          "color": "339933",
+          "stateCategory": "Completed",
+          "order": 3,
+          "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.TestSuite/states/d5a84db4-07d9-4926-878f-673008691eba",
+          "customizationType": "system"
+        }
+      ],
+      "behaviors": []
+    }
+  ]
+}

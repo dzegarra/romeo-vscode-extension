@@ -1,0 +1,7 @@
+{
+  "editor.defaultFormatter": "oxc.oxc-vscode",
+  "editor.formatOnSave": true,
+  // The debugger's experimental network view makes the extension host abort on start
+  // (Node inspector assertion in EnableNetworkTracking); the extension does not need it.
+  "debug.javascript.enableNetworkView": false
+}

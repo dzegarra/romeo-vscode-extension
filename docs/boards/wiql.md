@@ -28,13 +28,13 @@ MODE (Recursive)
 
 ## Operators
 
-| Field type | Operators |
-| --- | --- |
+| Field type                                  | Operators                                                                                                                                                         |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | string, integer, double, dateTime, identity | `=`, `<>`, `>`, `<`, `>=`, `<=`, `IN (…)`, `NOT IN`, `[Field] = [OtherField]`; strings and identities also `CONTAINS`, `NOT CONTAINS`, `IN GROUP`, `NOT IN GROUP` |
-| treePath (Area, Iteration) | `=`, `<>`, `UNDER`, `NOT UNDER`, `IN`, `NOT IN` |
-| html, history | `CONTAINS WORDS`, `NOT CONTAINS WORDS` (and `IS EMPTY` / `IS NOT EMPTY`, docs) |
-| plainText (Tags) | `CONTAINS`, `NOT CONTAINS` |
-| boolean | `=`, `<>` (values `True` / `False`) |
+| treePath (Area, Iteration)                  | `=`, `<>`, `UNDER`, `NOT UNDER`, `IN`, `NOT IN`                                                                                                                   |
+| html, history                               | `CONTAINS WORDS`, `NOT CONTAINS WORDS` (and `IS EMPTY` / `IS NOT EMPTY`, docs)                                                                                    |
+| plainText (Tags)                            | `CONTAINS`, `NOT CONTAINS`                                                                                                                                        |
+| boolean                                     | `=`, `<>` (values `True` / `False`)                                                                                                                               |
 
 The exact list for a field is its `supportedOperations` (API-WI-14).
 
@@ -46,16 +46,16 @@ The exact list for a field is its `supportedOperations` (API-WI-14).
 
 ## Macros (all verified over REST unless marked)
 
-| Macro | Use |
-| --- | --- |
-| `@Me` | identity fields |
-| `@project` | `[System.TeamProject] = @project` |
-| `@Today`, `@Today - n` | dates, local midnight |
-| `@StartOfDay`, `@StartOfWeek`, `@StartOfMonth`, `@StartOfYear`, with `('±n<unit>')` | dates (units y, M, w, d, h, m) |
-| `@CurrentIteration`, `@CurrentIteration('[Project]\Team')`, `± n` | iteration of the URL's team or the named team (API-WIQL-2, -3) |
-| `@TeamAreas('[Project]\Team')` | `[System.AreaPath] IN (@TeamAreas(…))` (API-WIQL-4) |
-| `@Follows`, `@MyRecentActivity`, `@RecentMentions` | `[System.Id] IN (…)`; recent = 30 days |
-| `@RecentProjectActivity` | up to 5,000 ids (docs; not run) |
+| Macro                                                                               | Use                                                            |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `@Me`                                                                               | identity fields                                                |
+| `@project`                                                                          | `[System.TeamProject] = @project`                              |
+| `@Today`, `@Today - n`                                                              | dates, local midnight                                          |
+| `@StartOfDay`, `@StartOfWeek`, `@StartOfMonth`, `@StartOfYear`, with `('±n<unit>')` | dates (units y, M, w, d, h, m)                                 |
+| `@CurrentIteration`, `@CurrentIteration('[Project]\Team')`, `± n`                   | iteration of the URL's team or the named team (API-WIQL-2, -3) |
+| `@TeamAreas('[Project]\Team')`                                                      | `[System.AreaPath] IN (@TeamAreas(…))` (API-WIQL-4)            |
+| `@Follows`, `@MyRecentActivity`, `@RecentMentions`                                  | `[System.Id] IN (…)`; recent = 30 days                         |
+| `@RecentProjectActivity`                                                            | up to 5,000 ids (docs; not run)                                |
 
 ## Link modes
 

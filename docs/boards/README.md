@@ -2,17 +2,17 @@
 
 How Azure Boards works, written for the people (and AI agents) who build this extension. It combines the public Microsoft Learn documentation with what the test organization actually answers.
 
-| File | What it covers |
-| --- | --- |
-| [concepts.md](concepts.md) | The model in one page: organization, project, process, team, area, iteration, backlog, board, sprint, and which items show where |
-| [processes-and-customization.md](processes-and-customization.md) | System and inherited processes, work item types, states and categories, rules, limits |
-| [backlogs-and-boards.md](backlogs-and-boards.md) | Backlogs, backlog order, Kanban boards: columns, split columns, WIP, swimlanes, cards, and how the board fields work |
-| [teams-and-sprints.md](teams-and-sprints.md) | Teams, area and iteration paths, current sprint, capacity, taskboard, burndown |
-| [work-items-fields-links.md](work-items-fields-links.md) | Fields, link types, development links, tags, comments, history, delete and recycle bin |
-| [wiql.md](wiql.md) | The query language, as it really behaves over REST |
-| [rest-api-auth-and-limits.md](rest-api-auth-and-limits.md) | Authentication options and their deprecations, rate limits, batch, update, sync and Analytics APIs |
-| [repos-and-pull-requests.md](repos-and-pull-requests.md) | Branches, pull requests, reviews, policies and PR builds (phase two) |
-| [open-questions.md](open-questions.md) | What is still unknown or contradictory, and how to find out |
+| File                                                             | What it covers                                                                                                                   |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| [concepts.md](concepts.md)                                       | The model in one page: organization, project, process, team, area, iteration, backlog, board, sprint, and which items show where |
+| [processes-and-customization.md](processes-and-customization.md) | System and inherited processes, work item types, states and categories, rules, limits                                            |
+| [backlogs-and-boards.md](backlogs-and-boards.md)                 | Backlogs, backlog order, Kanban boards: columns, split columns, WIP, swimlanes, cards, and how the board fields work             |
+| [teams-and-sprints.md](teams-and-sprints.md)                     | Teams, area and iteration paths, current sprint, capacity, taskboard, burndown                                                   |
+| [work-items-fields-links.md](work-items-fields-links.md)         | Fields, link types, development links, tags, comments, history, delete and recycle bin                                           |
+| [wiql.md](wiql.md)                                               | The query language, as it really behaves over REST                                                                               |
+| [rest-api-auth-and-limits.md](rest-api-auth-and-limits.md)       | Authentication options and their deprecations, rate limits, batch, update, sync and Analytics APIs                               |
+| [repos-and-pull-requests.md](repos-and-pull-requests.md)         | Branches, pull requests, reviews, policies and PR builds (phase two)                                                             |
+| [open-questions.md](open-questions.md)                           | What is still unknown or contradictory, and how to find out                                                                      |
 
 ## How to read it
 

@@ -1,0 +1,45 @@
+.leave,
+.arrive {
+  list-style: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .leave {
+    animation: leave 4s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+    overflow: hidden;
+  }
+  .arrive {
+    animation: arrive 4s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  }
+}
+@keyframes leave {
+  0%,
+  30% {
+    opacity: 1;
+    transform: none;
+    max-height: 160px;
+  }
+  55% {
+    opacity: 0;
+    transform: translateX(8px);
+    max-height: 160px;
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: translateX(8px);
+    max-height: 0;
+    margin-top: -10px;
+  }
+}
+@keyframes arrive {
+  0%,
+  20% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  35%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}

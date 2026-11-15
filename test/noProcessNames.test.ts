@@ -1,0 +1,76 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { describe, expect, it } from "vitest";
+import type { BacklogConfiguration, ListAnswer, ProcessWorkItemType } from "../src/core/answers";
+import { allFixtureFiles, isErrorAnswer, loadFixture, PROJECT_SLUGS } from "./fixtures";
+
+// Constitution I / 002/FR-010: the code names no work item type, state or level, and no
+// process-specific field. Allowed: System.* fields, link type ids, category ids and the
+// five state categories. The names come from the fixtures of all seven processes.
+
+const ROOT = join(import.meta.dirname, "..");
+const STATE_CATEGORIES = new Set(["Proposed", "InProgress", "Resolved", "Completed", "Removed"]);
+
+function forbiddenNames(): Set<string> {
+  const names = new Set<string>();
+  for (const slug of PROJECT_SLUGS) {
+    for (const t of loadFixture<ListAnswer<ProcessWorkItemType>>(
+      `${slug}/process-workitemtypes.json`,
+    ).value) {
+      names.add(t.name);
+      for (const s of t.states ?? []) names.add(s.name);
+    }
+  }
+  for (const file of allFixtureFiles().filter((f) => f.endsWith("backlogconfiguration.json"))) {
+    const bc = loadFixture<BacklogConfiguration>(file);
+    if (isErrorAnswer(bc)) continue;
+    for (const l of [...bc.portfolioBacklogs, bc.requirementBacklog, bc.taskBacklog])
+      names.add(l.name);
+  }
+  for (const c of STATE_CATEGORIES) names.delete(c);
+  return names;
+}
+
+function sources(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) return sources(full);
+    return /\.(ts|tsx)$/.test(name) && !/\.(test|stories)\.tsx?$/.test(name) ? [full] : [];
+  });
+}
+
+// Interface copy that happens to contain a state name of some process ("Open" is a state of one):
+// the words are the action's, not the state's. Add to this list only with that reason.
+const UI_COPY = new Set([
+  '"Open in browser"',
+  '"Open settings"',
+  '"Open the organization once in a browser and sign in with the same account, then refresh."',
+  "`Open ${c.org}`",
+]);
+
+const LITERAL = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+describe("no process names in the code (constitution I, 002/FR-010)", () => {
+  const names = [...forbiddenNames()];
+  const patterns = names.map((n) => ({
+    name: n,
+    re: new RegExp(`(^|[^A-Za-z])${escape(n)}($|[^A-Za-z])`),
+  }));
+
+  it("knows the names of the seven processes", () => {
+    expect(names.length).toBeGreaterThan(30);
+  });
+
+  it.each(sources(join(ROOT, "src")).map((f) => relative(ROOT, f)))("%s", (file) => {
+    const literals = readFileSync(join(ROOT, file), "utf8").match(LITERAL) ?? [];
+    const found = literals
+      .filter((lit) => !UI_COPY.has(lit))
+      .flatMap((lit) => {
+        const hits = patterns.filter((p) => p.re.test(lit)).map((p) => `${p.name} in ${lit}`);
+        if (/Microsoft\.VSTS\./.test(lit)) hits.push(`process field in ${lit}`);
+        return hits;
+      });
+    expect(found).toEqual([]);
+  });
+});

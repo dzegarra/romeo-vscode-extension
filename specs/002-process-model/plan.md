@@ -19,13 +19,13 @@ I: no names in code; a test greps `src/` for the names of docs/process-matrix.md
 
 ## Modules
 
-| Module | Responsibility | Tests (fixtures) |
-| --- | --- | --- |
-| `core/process/processModel.ts` | build `ProcessModel` from the process types answer | Basic, Agile, Scrum, CMMI, Agile Custom, Scrum Custom, Basic Custom |
-| `core/process/teamBacklog.ts` | build `TeamBacklogModel` from backlog configuration + team settings | bug behaviours off/asRequirements/asTasks; custom level; empty custom level (API-PROCX-16) |
-| `core/process/stateCategory.ts` | `category(type, state)` and the predicates of FR-005 | hidden state → Unknown; type with no Proposed |
-| `core/process/fieldRoles.ts` | Effort, Order, Activity, RemainingWork, Team | the four processes |
-| `store/processStore.ts` | fetch, cache (memory 24 h), refresh | |
+| Module                          | Responsibility                                                      | Tests (fixtures)                                                                           |
+| ------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `core/process/processModel.ts`  | build `ProcessModel` from the process types answer                  | Basic, Agile, Scrum, CMMI, Agile Custom, Scrum Custom, Basic Custom                        |
+| `core/process/teamBacklog.ts`   | build `TeamBacklogModel` from backlog configuration + team settings | bug behaviours off/asRequirements/asTasks; custom level; empty custom level (API-PROCX-16) |
+| `core/process/stateCategory.ts` | `category(type, state)` and the predicates of FR-005                | hidden state → Unknown; type with no Proposed                                              |
+| `core/process/fieldRoles.ts`    | Effort, Order, Activity, RemainingWork, Team                        | the four processes                                                                         |
+| `store/processStore.ts`         | fetch, cache (memory 24 h), refresh                                 |                                                                                            |
 
 ## Data model
 

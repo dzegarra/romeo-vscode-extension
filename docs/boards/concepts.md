@@ -6,8 +6,8 @@
 - **Project**: has exactly one **process** (API-ORG-2), its own area and iteration trees, its own tags (API-WI-13), teams, repositories, queries.
 - **Process**: defines work item types, their states (each in a state category), fields, rules, form layout and **backlog levels**. Four system processes (Basic, Agile, Scrum, CMMI) are locked; organizations customize **inherited** copies ([processes-and-customization.md](processes-and-customization.md)).
 - **Team**: a slice of the project. Created with its own backlogs, boards, sprints, dashboards and a security group `[Project]\Team`. Up to 5,000 per project. A new project has a default team named after the project (docs: `organizations/settings/about-teams-and-settings`).
-- **Area path** (`System.AreaPath`): a tree that says *who owns* an item. A team selects areas (each with or without sub-areas).
-- **Iteration path** (`System.IterationPath`): a tree that says *when*. A team selects sprints from it, plus a **backlog iteration** (the root of everything it plans) and a default iteration for new items.
+- **Area path** (`System.AreaPath`): a tree that says _who owns_ an item. A team selects areas (each with or without sub-areas).
+- **Iteration path** (`System.IterationPath`): a tree that says _when_. A team selects sprints from it, plus a **backlog iteration** (the root of everything it plans) and a default iteration for new items.
 
 ## Who sees an item where
 
@@ -18,11 +18,11 @@ An item belongs to a team's views when both hold:
 
 Then (docs: `boards/backlogs/create-your-backlog`; verified API-TEAM-14, 004 story 5):
 
-| View | Shows | Hides |
-| --- | --- | --- |
-| Portfolio and product **backlogs** | the types of the level, ordered by the Order field | `Completed` and `Removed` items; `InProgress` items when "In progress items" is off; closed items not changed for 183 days; more than 999 (or 10,000, see open questions) |
-| **Kanban board** (one per backlog level) | items of the level, in the column mapped to their state | unmapped states; Removed; more than 1,000 cards outside the first and last columns |
-| **Sprint backlog / taskboard** | requirement-level items and their tasks whose iteration is that sprint | parents at the same level (only the leaf of a same-category chain shows) |
+| View                                     | Shows                                                                  | Hides                                                                                                                                                                     |
+| ---------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Portfolio and product **backlogs**       | the types of the level, ordered by the Order field                     | `Completed` and `Removed` items; `InProgress` items when "In progress items" is off; closed items not changed for 183 days; more than 999 (or 10,000, see open questions) |
+| **Kanban board** (one per backlog level) | items of the level, in the column mapped to their state                | unmapped states; Removed; more than 1,000 cards outside the first and last columns                                                                                        |
+| **Sprint backlog / taskboard**           | requirement-level items and their tasks whose iteration is that sprint | parents at the same level (only the leaf of a same-category chain shows)                                                                                                  |
 
 Other rules that hide items: a work item type that is disabled; a parent and child of the same category ("only the leaf node appears"); a parent in a project with another process.
 

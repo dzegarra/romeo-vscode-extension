@@ -1,0 +1,44 @@
+{
+  "backlogIteration": {
+    "id": "d3121ed5-5aeb-446e-8142-16027f0a07ad",
+    "name": "My Agile Project",
+    "path": "",
+    "url": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/wit/classificationNodes/Iterations"
+  },
+  "bugsBehavior": "asTasks",
+  "workingDays": [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday"
+  ],
+  "backlogVisibilities": {
+    "Microsoft.FeatureCategory": true,
+    "Microsoft.EpicCategory": false,
+    "Microsoft.RequirementCategory": true
+  },
+  "defaultIteration": null,
+  "defaultIterationMacro": "@currentIteration",
+  "url": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/7e7c63bb-85e6-4954-8cd8-99f12f43cf7b/_apis/work/teamsettings",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/7e7c63bb-85e6-4954-8cd8-99f12f43cf7b/_apis/work/teamsettings"
+    },
+    "project": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/496508da-24ab-4c2a-8777-ad25669b6129"
+    },
+    "team": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/496508da-24ab-4c2a-8777-ad25669b6129/teams/7e7c63bb-85e6-4954-8cd8-99f12f43cf7b"
+    },
+    "teamIterations": {
+      "href": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/7e7c63bb-85e6-4954-8cd8-99f12f43cf7b/_apis/work/teamsettings/iterations"
+    },
+    "teamFieldValues": {
+      "href": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/7e7c63bb-85e6-4954-8cd8-99f12f43cf7b/_apis/work/teamsettings/teamfieldvalues"
+    },
+    "classificationNode": {
+      "href": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/wit/classificationNodes/Iterations"
+    }
+  }
+}

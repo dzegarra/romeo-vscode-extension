@@ -1,0 +1,53 @@
+{
+  "backlogIteration": {
+    "id": "80fc0e0d-810c-43c0-8426-f7b9c1d5baf3",
+    "name": "My basic project",
+    "path": "",
+    "url": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/_apis/wit/classificationNodes/Iterations"
+  },
+  "bugsBehavior": "off",
+  "workingDays": [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday"
+  ],
+  "backlogVisibilities": {
+    "Microsoft.EpicCategory": true,
+    "Microsoft.RequirementCategory": true
+  },
+  "defaultIteration": {
+    "id": "b8a6801c-9b5f-43b3-815d-5b2556d104cc",
+    "name": "Lone",
+    "path": "\\Lone",
+    "url": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/_apis/wit/classificationNodes/Iterations/Lone"
+  },
+  "defaultIterationMacro": "@currentIteration",
+  "url": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/51c03cf2-c73e-4a36-8242-d5315dc45270/_apis/work/teamsettings",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/51c03cf2-c73e-4a36-8242-d5315dc45270/_apis/work/teamsettings"
+    },
+    "project": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/be0497d2-cf98-4898-8fd9-d901a9d9ac71"
+    },
+    "team": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/be0497d2-cf98-4898-8fd9-d901a9d9ac71/teams/51c03cf2-c73e-4a36-8242-d5315dc45270"
+    },
+    "teamIterations": {
+      "href": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/51c03cf2-c73e-4a36-8242-d5315dc45270/_apis/work/teamsettings/iterations"
+    },
+    "teamFieldValues": {
+      "href": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/51c03cf2-c73e-4a36-8242-d5315dc45270/_apis/work/teamsettings/teamfieldvalues"
+    },
+    "classificationNode": [
+      {
+        "href": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/_apis/wit/classificationNodes/Iterations"
+      },
+      {
+        "href": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/_apis/wit/classificationNodes/Iterations/Lone"
+      }
+    ]
+  }
+}

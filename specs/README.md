@@ -6,14 +6,14 @@ This folder holds the specs of the extension, written before the code (Spec Driv
 
 Phase one is what every later feature needs, and what is the same for any Azure DevOps Boards project, whatever its process: connecting, understanding the process, finding the user's teams and sprints, reading the user's work in those sprints with its hierarchy and links, and doing it with few requests.
 
-| Spec | What it covers |
-| --- | --- |
-| [001-connection-and-sign-in](001-connection-and-sign-in/spec.md) | Which organization and project to use, signing in, telling the user what is wrong |
-| [002-process-model](002-process-model/spec.md) | Backlog levels, work item types, states and their categories, fields with a role, all read from the project |
-| [003-teams-and-sprints](003-teams-and-sprints/spec.md) | The user's teams, their areas and sprints, which sprint is current, days left |
-| [004-my-sprint-work](004-my-sprint-work/spec.md) | The user's work items in the current sprints, grouped and nested the way the team's backlog is |
-| [005-work-item-links](005-work-item-links/spec.md) | Parents and children, predecessors and successors, related items and duplicates |
-| [006-requests-and-freshness](006-requests-and-freshness/spec.md) | How data is read, batched, cached and kept fresh, and the request budget |
+| Spec                                                             | What it covers                                                                                              |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| [001-connection-and-sign-in](001-connection-and-sign-in/spec.md) | Which organization and project to use, signing in, telling the user what is wrong                           |
+| [002-process-model](002-process-model/spec.md)                   | Backlog levels, work item types, states and their categories, fields with a role, all read from the project |
+| [003-teams-and-sprints](003-teams-and-sprints/spec.md)           | The user's teams, their areas and sprints, which sprint is current, days left                               |
+| [004-my-sprint-work](004-my-sprint-work/spec.md)                 | The user's work items in the current sprints, grouped and nested the way the team's backlog is              |
+| [005-work-item-links](005-work-item-links/spec.md)               | Parents and children, predecessors and successors, related items and duplicates                             |
+| [006-requests-and-freshness](006-requests-and-freshness/spec.md) | How data is read, batched, cached and kept fresh, and the request budget                                    |
 
 ### Implementation order (phase one)
 
@@ -23,7 +23,7 @@ Each spec has `plan.md` and `tasks.md`. Across specs, build in this order (task 
 2. **006** Phase 2 (gateway limits, retries, request log, batching): every later request goes through it.
 3. **001** Phases 3–5 (connection, sign-in, choose project): the extension can talk to Azure DevOps.
 4. **002** (process model) and **003** (teams and sprints), in parallel.
-5. **005** (link parsers), then **004** (the sprint list and its tree view).
+5. **005** (link parsers), then **004** (the sprint list: its pure parts first; its webview after the design is agreed).
 6. **006** Phases 3–5 (refresh cycles, throttling banner, usage report).
 7. Polish phases of every spec; F5 checks on the test organization; docs/phase-one-validation.md updated.
 
@@ -31,15 +31,24 @@ The first usable version (a sprint list in the sidebar) is reached at the end of
 
 ## Phase two: branches, pull requests, reviews
 
-| Spec | What it covers |
-| --- | --- |
-| [007-branches-for-work-items](007-branches-for-work-items/spec.md) | Branches linked to items, create and check out a branch from an item, clean up merged branches |
-| [008-pull-requests](008-pull-requests/spec.md) | My pull requests and what blocks them (policies, votes, conflicts, CI), create, publish, complete |
-| [009-reviews](009-reviews/spec.md) | Pull requests waiting for my review, waiting time, review and vote from VS Code |
+| Spec                                                               | What it covers                                                                                    |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| [007-branches-for-work-items](007-branches-for-work-items/spec.md) | Branches linked to items, create and check out a branch from an item, clean up merged branches    |
+| [008-pull-requests](008-pull-requests/spec.md)                     | My pull requests and what blocks them (policies, votes, conflicts, CI), create, publish, complete |
+| [009-reviews](009-reviews/spec.md)                                 | Pull requests waiting for my review, waiting time, review and vote from VS Code                   |
 
 ## Later
 
-Not specified yet: CI of the base branch, test results and coverage, worktrees, boards and timelines (React webviews), planning, opt-in team rules.
+Not specified yet: CI of the base branch, test results and coverage, worktrees, boards and timelines, planning, opt-in team rules.
+
+## Design
+
+Every view is a webview, designed before its code (constitution VIII):
+
+- **Design system "Boards UI"**: tokens (colours mapped to VS Code theme variables, spacing, type, icons) and the phase-one components with their behaviour: <https://claude.ai/artifact/P5bjAEWMJHGj9TurJDdphC> (private to its owner).
+- **Design canvas "Sprint sidebar"**: the sidebar at 260, 300 and 340 px with Agile, Scrum and inherited-process data, every view state, every component state, status sections and motion: <https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL> (private to its owner).
+
+**Status**: the phase-one sidebar design was agreed on 2026-11-15 (canvas version 7, Boards UI version 4). The webview tasks of 004 (T012–T016, T026) and 001 can start from it.
 
 ## Supporting documents
 

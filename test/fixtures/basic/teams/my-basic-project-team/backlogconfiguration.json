@@ -1,0 +1,250 @@
+{
+  "taskBacklog": {
+    "id": "Microsoft.TaskCategory",
+    "name": "Tasks",
+    "rank": 1,
+    "workItemCountLimit": 1000,
+    "addPanelFields": [
+      {
+        "referenceName": "System.Title",
+        "name": "Title",
+        "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.Title"
+      }
+    ],
+    "columnFields": [
+      {
+        "columnFieldReference": {
+          "referenceName": "System.Id",
+          "name": "ID",
+          "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.Id"
+        },
+        "width": 100
+      },
+      {
+        "columnFieldReference": {
+          "referenceName": "System.Title",
+          "name": "Title",
+          "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.Title"
+        },
+        "width": 400
+      },
+      {
+        "columnFieldReference": {
+          "referenceName": "System.AssignedTo",
+          "name": "Assigned To",
+          "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.AssignedTo"
+        },
+        "width": 100
+      },
+      {
+        "columnFieldReference": {
+          "referenceName": "System.State",
+          "name": "State",
+          "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.State"
+        },
+        "width": 100
+      },
+      {
+        "columnFieldReference": {
+          "referenceName": "System.Tags",
+          "name": "Tags",
+          "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.Tags"
+        },
+        "width": 200
+      }
+    ],
+    "workItemTypes": [
+      {
+        "name": "Task",
+        "url": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/_apis/wit/workItemTypes/Task"
+      }
+    ],
+    "defaultWorkItemType": {
+      "name": "Task",
+      "url": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/_apis/wit/workItemTypes/Task"
+    },
+    "color": "FFA4880A",
+    "isHidden": false,
+    "type": "task"
+  },
+  "requirementBacklog": {
+    "id": "Microsoft.RequirementCategory",
+    "name": "Issues",
+    "rank": 2,
+    "workItemCountLimit": 1000,
+    "addPanelFields": [
+      {
+        "referenceName": "System.Title",
+        "name": "Title",
+        "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.Title"
+      }
+    ],
+    "columnFields": [
+      {
+        "columnFieldReference": {
+          "referenceName": "System.Id",
+          "name": "ID",
+          "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.Id"
+        },
+        "width": 100
+      },
+      {
+        "columnFieldReference": {
+          "referenceName": "System.Title",
+          "name": "Title",
+          "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.Title"
+        },
+        "width": 400
+      },
+      {
+        "columnFieldReference": {
+          "referenceName": "System.AssignedTo",
+          "name": "Assigned To",
+          "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.AssignedTo"
+        },
+        "width": 100
+      },
+      {
+        "columnFieldReference": {
+          "referenceName": "System.State",
+          "name": "State",
+          "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.State"
+        },
+        "width": 100
+      },
+      {
+        "columnFieldReference": {
+          "referenceName": "System.Tags",
+          "name": "Tags",
+          "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.Tags"
+        },
+        "width": 200
+      }
+    ],
+    "workItemTypes": [
+      {
+        "name": "Issue",
+        "url": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/_apis/wit/workItemTypes/Issue"
+      }
+    ],
+    "defaultWorkItemType": {
+      "name": "Issue",
+      "url": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/_apis/wit/workItemTypes/Issue"
+    },
+    "color": "FF339947",
+    "isHidden": false,
+    "type": "requirement"
+  },
+  "portfolioBacklogs": [
+    {
+      "id": "Microsoft.EpicCategory",
+      "name": "Epics",
+      "rank": 3,
+      "workItemCountLimit": 1000,
+      "addPanelFields": [
+        {
+          "referenceName": "System.Title",
+          "name": "Title",
+          "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.Title"
+        }
+      ],
+      "columnFields": [
+        {
+          "columnFieldReference": {
+            "referenceName": "System.Id",
+            "name": "ID",
+            "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.Id"
+          },
+          "width": 100
+        },
+        {
+          "columnFieldReference": {
+            "referenceName": "System.Title",
+            "name": "Title",
+            "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.Title"
+          },
+          "width": 400
+        },
+        {
+          "columnFieldReference": {
+            "referenceName": "System.AssignedTo",
+            "name": "Assigned To",
+            "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.AssignedTo"
+          },
+          "width": 100
+        },
+        {
+          "columnFieldReference": {
+            "referenceName": "System.State",
+            "name": "State",
+            "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.State"
+          },
+          "width": 100
+        },
+        {
+          "columnFieldReference": {
+            "referenceName": "System.Tags",
+            "name": "Tags",
+            "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.Tags"
+          },
+          "width": 200
+        }
+      ],
+      "workItemTypes": [
+        {
+          "name": "Epic",
+          "url": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/_apis/wit/workItemTypes/Epic"
+        }
+      ],
+      "defaultWorkItemType": {
+        "name": "Epic",
+        "url": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/_apis/wit/workItemTypes/Epic"
+      },
+      "color": "FFE06C00",
+      "isHidden": false,
+      "type": "portfolio"
+    }
+  ],
+  "workItemTypeMappedStates": [
+    {
+      "workItemTypeName": "Epic",
+      "states": {
+        "To Do": "Proposed",
+        "Doing": "InProgress",
+        "Done": "Completed"
+      }
+    },
+    {
+      "workItemTypeName": "Issue",
+      "states": {
+        "To Do": "Proposed",
+        "Doing": "InProgress",
+        "Done": "Completed"
+      }
+    },
+    {
+      "workItemTypeName": "Task",
+      "states": {
+        "To Do": "Proposed",
+        "Doing": "InProgress",
+        "Done": "Completed"
+      }
+    }
+  ],
+  "backlogFields": {
+    "typeFields": {
+      "Activity": "Microsoft.VSTS.Common.Activity",
+      "Order": "Microsoft.VSTS.Common.StackRank",
+      "ApplicationLaunchInstructions": "Microsoft.VSTS.Feedback.ApplicationLaunchInstructions",
+      "ApplicationStartInformation": "Microsoft.VSTS.Feedback.ApplicationStartInformation",
+      "ApplicationType": "Microsoft.VSTS.Feedback.ApplicationType",
+      "Effort": "Microsoft.VSTS.Scheduling.Effort",
+      "RemainingWork": "Microsoft.VSTS.Scheduling.RemainingWork",
+      "Team": "System.AreaPath"
+    }
+  },
+  "bugsBehavior": "off",
+  "hiddenBacklogs": [],
+  "url": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/ba98d4dd-1aca-4502-8c77-f7a003ae6224/_apis/work/backlogconfiguration",
+  "isBugsBehaviorConfigured": false
+}

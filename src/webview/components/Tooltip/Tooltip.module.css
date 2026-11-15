@@ -1,0 +1,11 @@
+.root {
+  display: inline-block;
+  max-width: 260px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--raised-hover);
+  color: var(--fg);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: var(--shadow-pop);
+  font: 400 11.5px/15px var(--font-sans);
+}

@@ -1,0 +1,53 @@
+{
+  "backlogIteration": {
+    "id": "80fc0e0d-810c-43c0-8426-f7b9c1d5baf3",
+    "name": "My basic project",
+    "path": "",
+    "url": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/_apis/wit/classificationNodes/Iterations"
+  },
+  "bugsBehavior": "off",
+  "workingDays": [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday"
+  ],
+  "backlogVisibilities": {
+    "Microsoft.EpicCategory": true,
+    "Microsoft.RequirementCategory": true
+  },
+  "defaultIteration": {
+    "id": "2827ce4e-7000-4990-8eb5-8e031d54aa47",
+    "name": "Gap A",
+    "path": "\\Gap A",
+    "url": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/_apis/wit/classificationNodes/Iterations/Gap%20A"
+  },
+  "defaultIterationMacro": "@currentIteration",
+  "url": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/14471596-6759-4910-8ab5-72edbb32cb18/_apis/work/teamsettings",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/14471596-6759-4910-8ab5-72edbb32cb18/_apis/work/teamsettings"
+    },
+    "project": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/be0497d2-cf98-4898-8fd9-d901a9d9ac71"
+    },
+    "team": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/be0497d2-cf98-4898-8fd9-d901a9d9ac71/teams/14471596-6759-4910-8ab5-72edbb32cb18"
+    },
+    "teamIterations": {
+      "href": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/14471596-6759-4910-8ab5-72edbb32cb18/_apis/work/teamsettings/iterations"
+    },
+    "teamFieldValues": {
+      "href": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/14471596-6759-4910-8ab5-72edbb32cb18/_apis/work/teamsettings/teamfieldvalues"
+    },
+    "classificationNode": [
+      {
+        "href": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/_apis/wit/classificationNodes/Iterations"
+      },
+      {
+        "href": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/_apis/wit/classificationNodes/Iterations/Gap%20A"
+      }
+    ]
+  }
+}

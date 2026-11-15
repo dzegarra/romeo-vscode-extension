@@ -1,0 +1,15 @@
+{
+  "count": 2,
+  "value": [
+    {
+      "name": "Done",
+      "color": "339933",
+      "category": "Completed"
+    },
+    {
+      "name": "Removed",
+      "color": "ffffff",
+      "category": "Removed"
+    }
+  ]
+}

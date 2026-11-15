@@ -14,13 +14,13 @@ II: unconfigured teams are states, not errors (FR-007). IV: 1 + 3 per team cold,
 
 ## Modules
 
-| Module | Responsibility | Tests |
-| --- | --- | --- |
-| `core/sprints/teamSprints.ts` | current sprint, grouping by path, "ended / starts / no dates" status | Gap, Past, Future, Team B, CMMI overlap, undated |
-| `core/sprints/workingDays.ts` | days left (today included, finish included, team working days) | the spec's scenarios; DST days |
-| `core/sprints/paths.ts` | node path ↔ item path (API-TEAM-8) | nested paths |
-| `store/teamStore.ts` | followed teams (setting), team data cache 1 h, reload on local date change | |
-| `views/chooseTeams.ts` | QuickPick, my teams first | |
+| Module                        | Responsibility                                                             | Tests                                            |
+| ----------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------ |
+| `core/sprints/teamSprints.ts` | current sprint, grouping by path, "ended / starts / no dates" status       | Gap, Past, Future, Team B, CMMI overlap, undated |
+| `core/sprints/workingDays.ts` | days left (today included, finish included, team working days)             | the spec's scenarios; DST days                   |
+| `core/sprints/paths.ts`       | node path ↔ item path (API-TEAM-8)                                         | nested paths                                     |
+| `store/teamStore.ts`          | followed teams (setting), team data cache 1 h, reload on local date change |                                                  |
+| `views/chooseTeams.ts`        | QuickPick, my teams first                                                  |                                                  |
 
 ## Settings
 

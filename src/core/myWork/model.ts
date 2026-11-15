@@ -1,0 +1,86 @@
+import type { Relation } from "../links/model";
+import type { Classified, LevelKind } from "../process/model";
+import type { Sprint } from "../sprints/model";
+
+// The sprint list (004): built by a pure function, drawn by the webview through its view model.
+
+/** A work item as read with the batch (fields, and relations when expanded). */
+export interface WorkItem {
+  id: number;
+  rev?: number;
+  fields: Record<string, unknown>;
+  relations?: Relation[];
+}
+
+export interface Person {
+  id?: string;
+  displayName: string;
+}
+
+export interface Crumb {
+  id: number;
+  type: string;
+  title: string;
+}
+
+export interface TaskRow {
+  id: number;
+  title: string;
+  type: string;
+  state: string;
+  category: Classified;
+  assignee?: Person;
+  mine: boolean;
+  /** 1 under the card, 2 under a task-level item of the card (004 Edge Cases). */
+  depth: 1 | 2;
+}
+
+export interface BoardMarker {
+  area: string;
+  teams: string[];
+  sprint: string;
+}
+
+export interface WorkItemCard {
+  id: number;
+  title: string;
+  type: string;
+  state: string;
+  category: Classified;
+  level: LevelKind | "other";
+  assignee?: Person;
+  /** Shown for context: one of my tasks is inside, the item is not mine (004/FR-004). */
+  notAssignedToMe: boolean;
+  order?: number;
+  areaPath: string;
+  iterationPath: string;
+  breadcrumb: Crumb[];
+  rows: TaskRow[];
+  /** Children in the relations that could not be read (004/FR-005). */
+  unreadableChildren: number;
+  waitingFor: number[];
+  waitingUnknown: number;
+  duplicateOf?: number;
+  duplicates: number[];
+  related: number[];
+  devLinkCount: number;
+  boardMarker?: BoardMarker;
+}
+
+export interface CardList {
+  open: WorkItemCard[];
+  /** Completed and Removed, folded at the end (004/FR-007). */
+  closed: WorkItemCard[];
+}
+
+export interface MyWorkGroup {
+  sprint: Sprint;
+  teams: { id: string; name: string }[];
+  cards: CardList;
+  /** On no backlog level of the item's team: other types, bugs of an `off` team, portfolio items. */
+  other: CardList;
+}
+
+export interface MyWorkList {
+  groups: MyWorkGroup[];
+}

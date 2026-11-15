@@ -1,0 +1,32 @@
+{
+  "value": [
+    {
+      "id": "94c8cf08-e4d9-48f5-8732-177bdbe3e212",
+      "name": "Team C",
+      "url": "https://dev.azure.com/example-org/_apis/projects/496508da-24ab-4c2a-8777-ad25669b6129/teams/94c8cf08-e4d9-48f5-8732-177bdbe3e212",
+      "description": "",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/94c8cf08-e4d9-48f5-8732-177bdbe3e212",
+      "projectName": "My Agile Project",
+      "projectId": "496508da-24ab-4c2a-8777-ad25669b6129"
+    },
+    {
+      "id": "7e7c63bb-85e6-4954-8cd8-99f12f43cf7b",
+      "name": "Team D",
+      "url": "https://dev.azure.com/example-org/_apis/projects/496508da-24ab-4c2a-8777-ad25669b6129/teams/7e7c63bb-85e6-4954-8cd8-99f12f43cf7b",
+      "description": "",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/7e7c63bb-85e6-4954-8cd8-99f12f43cf7b",
+      "projectName": "My Agile Project",
+      "projectId": "496508da-24ab-4c2a-8777-ad25669b6129"
+    },
+    {
+      "id": "2e4caaf3-95de-4b9a-8dde-d964447b410b",
+      "name": "My Agile Project Team",
+      "url": "https://dev.azure.com/example-org/_apis/projects/496508da-24ab-4c2a-8777-ad25669b6129/teams/2e4caaf3-95de-4b9a-8dde-d964447b410b",
+      "description": "The default project team.",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/2e4caaf3-95de-4b9a-8dde-d964447b410b",
+      "projectName": "My Agile Project",
+      "projectId": "496508da-24ab-4c2a-8777-ad25669b6129"
+    }
+  ],
+  "count": 3
+}

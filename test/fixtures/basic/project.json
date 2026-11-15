@@ -1,0 +1,36 @@
+{
+  "id": "be0497d2-cf98-4898-8fd9-d901a9d9ac71",
+  "name": "My basic project",
+  "url": "https://dev.azure.com/example-org/_apis/projects/be0497d2-cf98-4898-8fd9-d901a9d9ac71",
+  "state": "wellFormed",
+  "capabilities": {
+    "processTemplate": {
+      "templateName": "Basic",
+      "templateTypeId": "b8a3a935-7e91-48b8-a94c-606d37c3e9f2"
+    },
+    "versioncontrol": {
+      "sourceControlType": "Git",
+      "gitEnabled": "True",
+      "tfvcEnabled": "False"
+    }
+  },
+  "revision": 65,
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/be0497d2-cf98-4898-8fd9-d901a9d9ac71"
+    },
+    "collection": {
+      "href": "https://dev.azure.com/example-org/_apis/projectCollections/3586c7cc-063e-49ff-8577-1862c841c290"
+    },
+    "web": {
+      "href": "https://dev.azure.com/example-org/My basic project"
+    }
+  },
+  "visibility": "private",
+  "defaultTeam": {
+    "id": "ba98d4dd-1aca-4502-8c77-f7a003ae6224",
+    "name": "My basic project Team",
+    "url": "https://dev.azure.com/example-org/_apis/projects/be0497d2-cf98-4898-8fd9-d901a9d9ac71/teams/ba98d4dd-1aca-4502-8c77-f7a003ae6224"
+  },
+  "lastUpdateTime": "2026-11-14T20:59:42.937Z"
+}

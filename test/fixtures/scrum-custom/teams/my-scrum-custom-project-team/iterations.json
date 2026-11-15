@@ -1,0 +1,71 @@
+{
+  "count": 6,
+  "value": [
+    {
+      "id": "63c23650-b435-4f5e-8e45-d833bf6417e4",
+      "name": "Sprint 1",
+      "path": "My Scrum Custom project\\Sprint 1",
+      "attributes": {
+        "startDate": null,
+        "finishDate": null,
+        "timeFrame": "current"
+      },
+      "url": "https://dev.azure.com/example-org/07813cf5-4e6e-4b8a-899e-29b44da4d726/cbdd09df-713f-471b-87bd-2cee644d4520/_apis/work/teamsettings/iterations/63c23650-b435-4f5e-8e45-d833bf6417e4"
+    },
+    {
+      "id": "9ebd1f0d-b4ea-4ec0-8ce2-01ced9ec4caa",
+      "name": "Sprint 2",
+      "path": "My Scrum Custom project\\Sprint 2",
+      "attributes": {
+        "startDate": null,
+        "finishDate": null,
+        "timeFrame": "future"
+      },
+      "url": "https://dev.azure.com/example-org/07813cf5-4e6e-4b8a-899e-29b44da4d726/cbdd09df-713f-471b-87bd-2cee644d4520/_apis/work/teamsettings/iterations/9ebd1f0d-b4ea-4ec0-8ce2-01ced9ec4caa"
+    },
+    {
+      "id": "731a62d2-0f46-4a24-8262-4d394d72751c",
+      "name": "Sprint 3",
+      "path": "My Scrum Custom project\\Sprint 3",
+      "attributes": {
+        "startDate": null,
+        "finishDate": null,
+        "timeFrame": "future"
+      },
+      "url": "https://dev.azure.com/example-org/07813cf5-4e6e-4b8a-899e-29b44da4d726/cbdd09df-713f-471b-87bd-2cee644d4520/_apis/work/teamsettings/iterations/731a62d2-0f46-4a24-8262-4d394d72751c"
+    },
+    {
+      "id": "5fcf051f-7336-4b00-8769-10c8baf2fe5f",
+      "name": "Sprint 4",
+      "path": "My Scrum Custom project\\Sprint 4",
+      "attributes": {
+        "startDate": null,
+        "finishDate": null,
+        "timeFrame": "future"
+      },
+      "url": "https://dev.azure.com/example-org/07813cf5-4e6e-4b8a-899e-29b44da4d726/cbdd09df-713f-471b-87bd-2cee644d4520/_apis/work/teamsettings/iterations/5fcf051f-7336-4b00-8769-10c8baf2fe5f"
+    },
+    {
+      "id": "20c6720e-69a8-47e7-8530-9dea9b46d46e",
+      "name": "Sprint 5",
+      "path": "My Scrum Custom project\\Sprint 5",
+      "attributes": {
+        "startDate": null,
+        "finishDate": null,
+        "timeFrame": "future"
+      },
+      "url": "https://dev.azure.com/example-org/07813cf5-4e6e-4b8a-899e-29b44da4d726/cbdd09df-713f-471b-87bd-2cee644d4520/_apis/work/teamsettings/iterations/20c6720e-69a8-47e7-8530-9dea9b46d46e"
+    },
+    {
+      "id": "e843ab8b-9bd6-42cd-8fe5-dd5fb06d34d6",
+      "name": "Sprint 6",
+      "path": "My Scrum Custom project\\Sprint 6",
+      "attributes": {
+        "startDate": null,
+        "finishDate": null,
+        "timeFrame": "future"
+      },
+      "url": "https://dev.azure.com/example-org/07813cf5-4e6e-4b8a-899e-29b44da4d726/cbdd09df-713f-471b-87bd-2cee644d4520/_apis/work/teamsettings/iterations/e843ab8b-9bd6-42cd-8fe5-dd5fb06d34d6"
+    }
+  ]
+}

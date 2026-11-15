@@ -1,0 +1,59 @@
+import { Avatar } from "../Avatar/Avatar.tsx";
+import { cx } from "../cx.ts";
+import { StateMarker } from "../StateMarker/StateMarker.tsx";
+import { type Assignee, type StateInfo, type TypeInfo, isClosed } from "../types.ts";
+import s from "./TaskRow.module.css";
+
+export interface TaskRowProps {
+  id: number;
+  title: string;
+  type: TypeInfo;
+  state: StateInfo;
+  /** "You" (no avatar: it is your list), a name, or undefined for unassigned. */
+  assignee?: Assignee;
+  /** 1, or 2 under a task-level item (shown one level indented). */
+  depth?: 1 | 2;
+  level?: number;
+  selected?: boolean;
+  focused?: boolean;
+  hovered?: boolean;
+  onOpen?: () => void;
+}
+
+export function TaskRow({
+  id,
+  title,
+  type,
+  state,
+  assignee,
+  depth = 1,
+  level = 4,
+  selected,
+  focused,
+  hovered,
+  onOpen,
+}: TaskRowProps) {
+  return (
+    <li
+      className={cx(
+        s.root,
+        isClosed(state) && s.closed,
+        depth === 2 && s.deep,
+        selected && s.selected,
+        focused && s.focused,
+        hovered && s.hovered,
+      )}
+      data-id={id}
+      role="treeitem"
+      aria-level={level}
+      aria-selected={selected ?? false}
+      tabIndex={focused ? 0 : -1}
+      aria-label={`${type.name} ${id}, ${title}, ${state.name}, ${assignee ?? "Unassigned"}`}
+      onClick={onOpen}
+    >
+      <StateMarker state={state} ringOnly size="sm" />
+      <span className={s.title}>{title}</span>
+      {assignee === "You" ? null : <Avatar name={assignee} size="sm" />}
+    </li>
+  );
+}

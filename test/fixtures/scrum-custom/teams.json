@@ -1,0 +1,14 @@
+{
+  "value": [
+    {
+      "id": "cbdd09df-713f-471b-87bd-2cee644d4520",
+      "name": "My Scrum Custom project Team",
+      "url": "https://dev.azure.com/example-org/_apis/projects/07813cf5-4e6e-4b8a-899e-29b44da4d726/teams/cbdd09df-713f-471b-87bd-2cee644d4520",
+      "description": "The default project team.",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/cbdd09df-713f-471b-87bd-2cee644d4520",
+      "projectName": "My Scrum Custom project",
+      "projectId": "07813cf5-4e6e-4b8a-899e-29b44da4d726"
+    }
+  ],
+  "count": 1
+}

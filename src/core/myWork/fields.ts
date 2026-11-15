@@ -1,0 +1,27 @@
+import type { Person, WorkItem } from "./model";
+
+// Reading System fields of a batch item (constitution I: only System.* by name).
+
+export const str = (w: WorkItem, field: string): string => {
+  const v = w.fields[field];
+  return typeof v === "string" ? v : "";
+};
+
+export const num = (w: WorkItem, field: string | undefined): number | undefined => {
+  if (!field) return undefined;
+  const v = w.fields[field];
+  return typeof v === "number" && Number.isFinite(v) ? v : undefined;
+};
+
+export const parentOf = (w: WorkItem): number | undefined => num(w, "System.Parent");
+
+export function person(w: WorkItem, field: string): Person | undefined {
+  const v = w.fields[field];
+  if (typeof v !== "object" || v === null) return undefined;
+  const o = v as Record<string, unknown>;
+  const displayName = typeof o["displayName"] === "string" ? o["displayName"] : "";
+  return { ...(typeof o["id"] === "string" ? { id: o["id"] } : {}), displayName };
+}
+
+export const typeOf = (w: WorkItem): string => str(w, "System.WorkItemType");
+export const stateOf = (w: WorkItem): string => str(w, "System.State");

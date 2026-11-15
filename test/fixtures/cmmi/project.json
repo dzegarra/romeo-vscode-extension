@@ -1,0 +1,36 @@
+{
+  "id": "e64cb6ee-ac13-43e2-8051-416edd017534",
+  "name": "My CMMI project",
+  "url": "https://dev.azure.com/example-org/_apis/projects/e64cb6ee-ac13-43e2-8051-416edd017534",
+  "state": "wellFormed",
+  "capabilities": {
+    "processTemplate": {
+      "templateName": "CMMI",
+      "templateTypeId": "27450541-8e31-4150-9947-dc59f998fc01"
+    },
+    "versioncontrol": {
+      "sourceControlType": "Git",
+      "gitEnabled": "True",
+      "tfvcEnabled": "False"
+    }
+  },
+  "revision": 34,
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/e64cb6ee-ac13-43e2-8051-416edd017534"
+    },
+    "collection": {
+      "href": "https://dev.azure.com/example-org/_apis/projectCollections/3586c7cc-063e-49ff-8577-1862c841c290"
+    },
+    "web": {
+      "href": "https://dev.azure.com/example-org/My CMMI project"
+    }
+  },
+  "visibility": "private",
+  "defaultTeam": {
+    "id": "528a874d-bd76-422f-8313-54d6f130cafd",
+    "name": "My CMMI project Team",
+    "url": "https://dev.azure.com/example-org/_apis/projects/e64cb6ee-ac13-43e2-8051-416edd017534/teams/528a874d-bd76-422f-8313-54d6f130cafd"
+  },
+  "lastUpdateTime": "2026-11-14T18:04:36.827Z"
+}

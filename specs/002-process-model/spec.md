@@ -85,14 +85,14 @@ Items of types that are on no backlog (Agile Issue, Scrum Impediment, CMMI Riskâ
 - **FR-003**: The extension MUST know the bug type(s) from the `Microsoft.BugCategory` category (API-PROC-6), even when a bug type is also the requirement type (Basic).
 - **FR-004**: The category of a state MUST be read per type from the metadata (API-PROC-2, API-PROC-8) and MUST NOT be guessed from the state name.
 - **FR-005**: The extension MUST offer these predicates on a (type, state) pair, defined only by categories:
-  - *not started* = `Proposed`;
-  - *in progress* = `InProgress`;
-  - *resolved* = `Resolved`;
-  - *done* = `Completed`;
-  - *removed* = `Removed`;
-  - *closed* = `Completed` or `Removed` (no more work is expected);
-  - *open* = not closed;
-  - *unknown* = the state is not in the type's metadata. Unknown is neither open nor closed for any rule (constitution II).
+  - _not started_ = `Proposed`;
+  - _in progress_ = `InProgress`;
+  - _resolved_ = `Resolved`;
+  - _done_ = `Completed`;
+  - _removed_ = `Removed`;
+  - _closed_ = `Completed` or `Removed` (no more work is expected);
+  - _open_ = not closed;
+  - _unknown_ = the state is not in the type's metadata. Unknown is neither open nor closed for any rule (constitution II).
 - **FR-006**: Display names, colours and icons of types and states MUST come from the metadata (`color`, `icon`, state `color`, API-PROC-8).
 - **FR-007**: The roles Effort, Order, Activity, RemainingWork and Team MUST be resolved from `backlogFields.typeFields` (API-PROC-3). A role the process does not define is "none", and features that need it hide what depends on it.
 - **FR-008**: Types that are in no backlog level and not in `Microsoft.HiddenCategory` MUST be kept as "other types" with their states (API-PROC-7); types of `Microsoft.HiddenCategory` (test, code review, feedback) MUST be ignored by phase-one features.

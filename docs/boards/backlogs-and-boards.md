@@ -32,12 +32,12 @@ Up to 50 per board; a Default lane (unnamed, `name: null`, can't be deleted or h
 
 ### Where the position is stored
 
-| Field | Meaning | Note |
-| --- | --- | --- |
-| `WEF_<id>_Kanban.Column` | the card's column on **that team's** board | one set per team board the item is on (API-BOARD-3); writable: moving a card = writing it |
-| `WEF_<id>_Kanban.Column.Done` | in the Done half of a split column | |
-| `WEF_<id>_Kanban.Lane` | swimlane name; absent in the Default lane | |
-| `System.BoardColumn`, `System.BoardColumnDone`, `System.BoardLane` | the same values for one of the boards only | read-only (`TF401326`); not reliable with several teams (API-BOARD-4) |
+| Field                                                              | Meaning                                    | Note                                                                                      |
+| ------------------------------------------------------------------ | ------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `WEF_<id>_Kanban.Column`                                           | the card's column on **that team's** board | one set per team board the item is on (API-BOARD-3); writable: moving a card = writing it |
+| `WEF_<id>_Kanban.Column.Done`                                      | in the Done half of a split column         |                                                                                           |
+| `WEF_<id>_Kanban.Lane`                                             | swimlane name; absent in the Default lane  |                                                                                           |
+| `System.BoardColumn`, `System.BoardColumnDone`, `System.BoardLane` | the same values for one of the boards only | read-only (`TF401326`); not reliable with several teams (API-BOARD-4)                     |
 
 `System.Board*` follow one team's board, chosen by an unknown rule and updated one save late (API-BOARD-4): never use them when teams share items. Lane writes are ignored silently in the first column and for unknown lanes (API-BOARD-7).
 

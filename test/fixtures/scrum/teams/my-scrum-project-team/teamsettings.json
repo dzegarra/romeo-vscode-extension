@@ -1,0 +1,54 @@
+{
+  "backlogIteration": {
+    "id": "bb70c591-49e9-4eb7-89aa-250a05dff086",
+    "name": "My Scrum project",
+    "path": "",
+    "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/classificationNodes/Iterations"
+  },
+  "bugsBehavior": "asRequirements",
+  "workingDays": [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday"
+  ],
+  "backlogVisibilities": {
+    "Microsoft.FeatureCategory": true,
+    "Microsoft.EpicCategory": false,
+    "Microsoft.RequirementCategory": true
+  },
+  "defaultIteration": {
+    "id": "45da8b68-72b0-4801-805b-840dc8c8dec1",
+    "name": "Sprint 2",
+    "path": "\\Sprint 2",
+    "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/classificationNodes/Iterations/Sprint%202"
+  },
+  "defaultIterationMacro": "@currentIteration",
+  "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/bc617d0c-6496-432f-8c2e-5b087de354f0/_apis/work/teamsettings",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/bc617d0c-6496-432f-8c2e-5b087de354f0/_apis/work/teamsettings"
+    },
+    "project": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/fe634343-2caf-4e9b-8e90-98cc7889a6aa"
+    },
+    "team": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/fe634343-2caf-4e9b-8e90-98cc7889a6aa/teams/bc617d0c-6496-432f-8c2e-5b087de354f0"
+    },
+    "teamIterations": {
+      "href": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/bc617d0c-6496-432f-8c2e-5b087de354f0/_apis/work/teamsettings/iterations"
+    },
+    "teamFieldValues": {
+      "href": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/bc617d0c-6496-432f-8c2e-5b087de354f0/_apis/work/teamsettings/teamfieldvalues"
+    },
+    "classificationNode": [
+      {
+        "href": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/classificationNodes/Iterations"
+      },
+      {
+        "href": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/classificationNodes/Iterations/Sprint%202"
+      }
+    ]
+  }
+}

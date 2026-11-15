@@ -16,12 +16,12 @@ IV is this feature. VII: the record type has no field for headers other than rat
 
 ## Modules
 
-| Module | Responsibility | Tests |
-| --- | --- | --- |
-| `azdo/gateway.ts` | limits, retries, throttling pause, records | 429 + Retry-After, 503 retry, no retry on writes |
-| `core/freshness/schedule.ts` | which cycle runs when (visibility, intervals, throttling, wake from sleep) | fake clock |
-| `core/freshness/watermark.ts` | per query shape, from the server's `asOf` | |
-| `views/usageReport.ts` | **Show Azure DevOps usage**: per feature, per minute, errors, throttling, cost | |
+| Module                        | Responsibility                                                                 | Tests                                            |
+| ----------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------ |
+| `azdo/gateway.ts`             | limits, retries, throttling pause, records                                     | 429 + Retry-After, 503 retry, no retry on writes |
+| `core/freshness/schedule.ts`  | which cycle runs when (visibility, intervals, throttling, wake from sleep)     | fake clock                                       |
+| `core/freshness/watermark.ts` | per query shape, from the server's `asOf`                                      |                                                  |
+| `views/usageReport.ts`        | **Show Azure DevOps usage**: per feature, per minute, errors, throttling, cost |                                                  |
 
 ## Settings
 

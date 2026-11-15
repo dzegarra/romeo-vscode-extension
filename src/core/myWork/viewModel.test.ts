@@ -1,0 +1,139 @@
+import { describe, expect, it } from "vitest";
+import { groupCurrentSprints } from "../sprints/group";
+import { listOf } from "../../../test/support/myWorkFixtures";
+import { processModelOf } from "../../../test/support/processFixtures";
+import { teamOf } from "../../../test/support/teamFixtures";
+import type { ProjectSlug } from "../../../test/fixtures";
+import { buildViewModel, dateRange, type ViewModelInput } from "./viewModel";
+
+const clock = (ms: number) => new Date(ms).toISOString().slice(11, 16);
+const ready = {
+  kind: "ready" as const,
+  connection: { org: "example-org", project: "My Scrum project" },
+};
+
+function input(
+  slug: ProjectSlug,
+  today: string,
+  extra: Partial<ViewModelInput> = {},
+): ViewModelInput {
+  const list = listOf(slug);
+  const groups = groupCurrentSprints([teamOf(slug)]);
+  return {
+    connection: ready,
+    list: {
+      kind: "ready",
+      data: {
+        list,
+        groups,
+        process: processModelOf(slug),
+        loadedAt: Date.UTC(2026, 10, 14, 14, 20),
+      },
+    },
+    today,
+    clock,
+    ...extra,
+  };
+}
+
+describe("buildViewModel (004 T012)", () => {
+  it("splits a sprint into status sections in category order, then the closed fold (FR-016)", () => {
+    const vm = buildViewModel(input("scrum", "2026-11-14"));
+    const g = vm.groups[0]!;
+    expect(g.sections.map((s) => s.category)).toEqual(["InProgress", "Proposed"]);
+    expect(g.sections[0]!.cards.map((c) => c.id)).toEqual(expect.arrayContaining([24]));
+    expect(
+      g.closed.every((c) => c.state.category === "Completed" || c.state.category === "Removed"),
+    ).toBe(true);
+  });
+
+  it("uses the process's names, colours and icons, with # added", () => {
+    const card = buildViewModel(input("scrum", "2026-11-14")).groups[0]!.sections[0]!.cards.find(
+      (c) => c.id === 24,
+    )!;
+    expect(card.type).toEqual({
+      name: "Product Backlog Item",
+      color: "#0098C7",
+      icon: "icon_list",
+    });
+    expect(card.state.name).toBe("Committed");
+    expect(card.state.color).toMatch(/^#[0-9a-f]{6}$/i);
+  });
+
+  it("marks my tasks as 'You', others by name, unassigned with no assignee", () => {
+    const card = buildViewModel(input("scrum", "2026-11-14")).groups[0]!.sections[0]!.cards.find(
+      (c) => c.id === 24,
+    )!;
+    const who = card.tasks!.map((t) => t.assignee);
+    expect(who).toContain("You");
+    expect(who).toContain(undefined);
+  });
+
+  it("says an ended sprint ended, with the next start, and a running one its days left", () => {
+    const ended = buildViewModel(input("scrum", "2026-11-14")).groups[0]!.header;
+    expect(ended.badge).toBe("Ended 13 Nov");
+    expect(ended.subtitle).toBe("2–13 Nov · next starts 16 Nov · My Scrum project Team");
+    const running = buildViewModel(input("agile", "2026-11-16")).groups[0]!.header;
+    expect(running.badgeTone).toBe("accent");
+    expect(running.badge).toMatch(/^\d+ days left$|^Last day$/);
+  });
+
+  it("shows banners: throttled wins over stale (006 story 2)", () => {
+    const base = input("scrum", "2026-11-14");
+    const stale = {
+      ...base,
+      list: {
+        ...(base.list as Extract<ViewModelInput["list"], { kind: "ready" }>),
+        stale: { since: 0, message: "x" },
+      },
+    };
+    expect(buildViewModel(stale).banner).toMatchObject({
+      kind: "stale",
+      text: "Last refreshed 14:20. Trying again.",
+      command: "ado.refresh",
+    });
+    expect(
+      buildViewModel({ ...stale, throttledUntil: Date.UTC(2026, 10, 14, 14, 32) }).banner,
+    ).toMatchObject({ kind: "throttled", text: "Refreshing again at 14:32." });
+  });
+
+  it("covers every connection state of 001 with a view state and its commands", () => {
+    const vs = (connection: ViewModelInput["connection"]) =>
+      buildViewModel({ connection, list: { kind: "idle" }, today: "2026-11-14", clock }).viewState!;
+    expect(vs({ kind: "loading" }).kind).toBe("loading");
+    expect(vs({ kind: "noProject" }).actions?.map((a) => a.command)).toEqual([
+      "ado.chooseProject",
+      "ado.openSettings",
+    ]);
+    expect(vs({ kind: "signIn", org: "example-org" }).actions?.[0]?.command).toBe("ado.signIn");
+    expect(vs({ kind: "patRefused", org: "example-org" }).kind).toBe("patRefused");
+    expect(vs({ kind: "identityNotAccepted", org: "example-org" }).title).toBe(
+      "example-org doesn't know this account yet",
+    );
+    expect(vs({ kind: "projectNotFound", org: "example-org", project: "P" }).kind).toBe(
+      "projectNotFound",
+    );
+    expect(vs({ kind: "offline", org: "example-org" }).kind).toBe("offline");
+    expect(vs({ kind: "error", org: "example-org", message: "TF1." }).text).toBe(
+      "TF1. The next refresh tries again.",
+    );
+  });
+
+  it("covers no team and no sprint", () => {
+    const vm = (list: ViewModelInput["list"]) =>
+      buildViewModel({ connection: ready, list, today: "2026-11-14", clock }).viewState!;
+    expect(vm({ kind: "noTeam", project: "P" }).actions?.[0]?.command).toBe("ado.chooseTeams");
+    expect(vm({ kind: "noSprint", teams: ["A", "B"] }).text).toContain("A, B");
+  });
+
+  it("is plain data (posted to the page)", () => {
+    const vm = buildViewModel(input("agile-custom", "2026-11-14"));
+    expect(JSON.parse(JSON.stringify(vm))).toEqual(vm);
+  });
+
+  it("formats date ranges", () => {
+    expect(dateRange("2026-11-09", "2026-11-20")).toBe("9–20 Nov");
+    expect(dateRange("2026-10-28", "2026-11-08")).toBe("28 Oct–8 Nov");
+    expect(dateRange("2026-12-29", "2027-01-09")).toBe("29 Dec 2026–9 Jan 2027");
+  });
+});

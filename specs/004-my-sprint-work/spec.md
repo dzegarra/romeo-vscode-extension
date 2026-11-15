@@ -24,13 +24,14 @@ The user opens the sidebar and sees, for each current sprint, their requirement-
 
 ### User Story 2: Grouped by sprint, in backlog order (Priority: P1)
 
-Items are grouped by sprint (one group per sprint, with its teams, dates and days left from 003) and, inside a group, in the team's backlog order.
+Items are grouped by sprint (one group per sprint, with its teams, dates and days left from 003), inside a sprint by state category (in progress first), and inside a category in the team's backlog order.
 
 **Acceptance Scenarios**:
 
 1. **Given** the user follows two teams with different current sprints, **When** the list loads, **Then** there are two groups, each listing only its sprint's items.
 2. **Given** items of one sprint, **When** they are listed, **Then** they are sorted by the team's Order field (002/FR-007: `BacklogPriority` in Scrum, `StackRank` in the others), items with no value last, then by id.
 3. **Given** a sprint has no item of mine, **When** the list loads, **Then** its group says "Nothing assigned to you in this sprint" and stays visible.
+4. **Given** Scrum Sprint 2 with #24 and #32 Committed, #28, #33 and #48 New, **When** the list loads, **Then** the group shows "In progress 2" (#24, #32) then "Not started 3" (#28, #33, #48), each in backlog order, then "1 closed".
 
 ### User Story 3: Finished work out of the way (Priority: P2)
 
@@ -40,7 +41,7 @@ Closed items (category `Completed` or `Removed`) are folded at the end of their 
 
 1. **Given** Agile story #19 is Closed, **When** the list loads, **Then** it is under "1 closed" at the end of the Iteration 2 group, unfolded on click.
 2. **Given** Agile bug #20 is Resolved, **When** the list loads, **Then** it is listed with the open items, shown as resolved (category `Resolved`), not as closed.
-3. **Given** a card whose tasks are all closed, **When** it is shown, **Then** the task count says "3 of 3 done".
+3. **Given** a card whose tasks are all closed, **When** it is shown, **Then** the task count says "3 of 3 done" and its tasks are folded until the user unfolds them.
 
 ### User Story 4: Where an item sits in the hierarchy (Priority: P2)
 
@@ -90,11 +91,21 @@ The user is told when one of their items is in a sprint but no team's sprint boa
 - **FR-010**: Everything shown MUST use the names, colours and icons of the process (002/FR-006); state badges MUST also carry the category (002/FR-005) for filters and counts.
 - **FR-011**: The list MUST be built by a pure function from the query result, the work items and the team models, tested with the recorded data of the four test projects (constitution VI).
 - **FR-012**: Opening an item (click) MUST open it in the browser (`_workitems/edit/{id}`) in phase one; a details panel is a later spec.
+- **FR-013**: The list MUST be a webview drawn with the design system's components (WorkItemCard, TaskRow, SprintGroupHeader, StatusSection, ClosedRow, Marker, Breadcrumb, Banner, ViewState) as the design canvas shows them, from a serialisable view model built by a pure module (FR-011).
+- **FR-014** (accessibility): The list MUST be one ARIA `tree` with a single tab stop: ↑/↓ move, → expands or enters, ← collapses or goes to the parent, Home/End, Enter opens the item, Space folds and unfolds, Shift+F10 or the context menu key opens the row's context menu (Copy id, Copy link). Every row MUST have an accessible name that reads like a sentence (type, id, title, state) and its markers as a description; banners MUST be announced (`role="status"`), errors as alerts. Nothing clickable is a bare `div`.
+- **FR-015** (theming): The view MUST take every colour from VS Code theme variables through the design system's tokens and MUST stay legible in dark, light and both high contrast themes: process colours (type, state) only tint icons and dots that sit next to their name, never carry meaning alone, and get a ring so pale colours stay visible. It MUST work from 260 to 340 px wide without horizontal scrolling.
+- **FR-016** (status sections): Inside a sprint group, cards MUST be split by the state category of the item (002/FR-004) into sections in this order: In progress (`InProgress`), Not started (`Proposed`), Resolved (`Resolved`), State not in the process (`Unknown`); then the closed fold (FR-007). Each section shows its count, keeps the order of FR-006 and can be folded (fold state as in FR-007); a section with no card is not drawn. Section labels name the category, never a state of the process.
+- **FR-017** (changed since you last looked): A card MUST show a "changed" dot when the item's revision (`System.Rev`) is higher than the revision the user last saw and its last change (`System.ChangedBy`) was not made by the user. The seen revision of an item is recorded when its card is selected or opened, and when the item first appears in the list (so a first load shows no dots). A command **Mark all as seen** records every listed item. The seen revisions are stored per organization in the extension's global state (006/FR-013) and cost no request.
+- **FR-018** (effort and tags): A card MUST show the value of the item's Effort field (the field with the Effort role, 002/FR-007) as a small pill, and nothing when the process has no such role or the item has no value. It MUST show the item's tags (`System.Tags`), the first two and "+N" for the rest (all of them in the tooltip). Both are read in the batches of SC-002, at no extra request.
+- **FR-019** (waiting): A card with open predecessors (005) MUST show a small clock on its status ring, and the "Waiting for N" marker MUST list each open predecessor with its id, title and state on hover and keyboard focus. Predecessors are already read by the batch of plan step 3.
+- **FR-020** (quick actions): On hover and keyboard focus a card MUST show icon buttons **Open in browser** and **Copy link**. They are pointer shortcuts, outside the tab order and hidden from screen readers, because Enter and the context menu (FR-014) do the same.
+- **FR-021** (motion): Changes brought by a refresh MAY animate, and only those: a changed state turns the ring into its new shape and flashes the card once; a card that leaves fades out before the list closes the gap; a new card fades in. A re-posted view model with nothing new MUST NOT animate, and nothing moves when the user asks for reduced motion.
 
 ### Key Entities
 
 - **SprintGroup**: the sprint (003), my cards, other items, closed count.
-- **WorkItemCard**: the item (id, type, title, state, category, assignee, order value, area, iteration), its level, ancestors, children rows, "not assigned to you", markers.
+- **WorkItemCard**: the item (id, type, title, state, category, assignee, order value, area, iteration, revision, effort, tags), its level, ancestors, children rows, "not assigned to you", markers, open predecessors (id, title, state), changed since last seen.
+- **SeenRevisions**: per organization, item id → the revision the user last saw (FR-017).
 - **TaskRow**: id, type, title, state, category, assignee.
 
 ## Success Criteria
@@ -108,3 +119,4 @@ The user is told when one of their items is in a sprint but no team's sprint boa
 
 - "My work" means assigned to me; items I created, follow or review are later features.
 - Clicking opens the browser until a details panel is specified.
+- Effort values are shown as numbers without a unit; the tooltip says "Effort" (the role), not the field's name, so no extra request is needed for field names.

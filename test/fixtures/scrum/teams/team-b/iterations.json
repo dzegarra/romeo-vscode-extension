@@ -1,0 +1,27 @@
+{
+  "count": 2,
+  "value": [
+    {
+      "id": "0a22cc78-c484-4847-8442-6ee40e467b75",
+      "name": "B Sprint 1",
+      "path": "My Scrum project\\Release 1\\B Sprint 1",
+      "attributes": {
+        "startDate": "2026-11-09T00:00:00Z",
+        "finishDate": "2026-11-20T00:00:00Z",
+        "timeFrame": "current"
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/22d75b48-9ac8-4bbb-876e-614d6404a966/_apis/work/teamsettings/iterations/0a22cc78-c484-4847-8442-6ee40e467b75"
+    },
+    {
+      "id": "ba7de93f-a92a-490d-8ae5-ccd3071424b5",
+      "name": "Sprint 3",
+      "path": "My Scrum project\\Sprint 3",
+      "attributes": {
+        "startDate": "2026-11-16T00:00:00Z",
+        "finishDate": "2026-11-27T00:00:00Z",
+        "timeFrame": "future"
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/22d75b48-9ac8-4bbb-876e-614d6404a966/_apis/work/teamsettings/iterations/ba7de93f-a92a-490d-8ae5-ccd3071424b5"
+    }
+  ]
+}

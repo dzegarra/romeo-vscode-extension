@@ -1,0 +1,97 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 28px 16px 20px;
+}
+.art {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--raised);
+  border: 1px solid var(--hairline-strong);
+  box-shadow:
+    var(--shadow-hover),
+    0 0 0 6px color-mix(in oklab, var(--accent) 7%, transparent),
+    0 0 32px -4px color-mix(in oklab, var(--accent) 35%, transparent);
+  color: var(--fg);
+}
+.error .art {
+  color: var(--danger);
+  box-shadow:
+    var(--shadow-hover),
+    0 0 0 6px color-mix(in oklab, var(--danger) 8%, transparent),
+    0 0 32px -4px color-mix(in oklab, var(--danger) 30%, transparent);
+}
+.title {
+  margin: 0;
+  font: 600 15px/20px var(--font-sans);
+  letter-spacing: -0.015em;
+  color: var(--fg);
+  text-wrap: balance;
+}
+.text {
+  margin: -6px 0 0;
+  font: 400 12.5px/18px var(--font-sans);
+  color: var(--fg-muted);
+  max-width: 30em;
+  text-wrap: pretty;
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 260px;
+}
+.hint {
+  margin: 0;
+  font: 400 11.5px/15px var(--font-sans);
+  color: var(--fg-muted);
+}
+.skel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.skelHead {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 8px 4px;
+}
+.skelCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline);
+  background: var(--raised);
+}
+.line {
+  height: 9px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(
+      100deg,
+      var(--track) 30%,
+      var(--hairline-strong) 50%,
+      var(--track) 70%
+    )
+    0 0/300% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .line {
+    animation: shimmer 1.6s linear infinite;
+  }
+}
+@keyframes shimmer {
+  to {
+    background-position: -300% 0;
+  }
+}

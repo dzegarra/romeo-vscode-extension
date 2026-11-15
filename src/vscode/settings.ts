@@ -1,0 +1,86 @@
+import * as vscode from "vscode";
+import { DEFAULT_DONE_FOR_DEPENDENCIES } from "../core/links/openPredecessors";
+import type { StateCategory } from "../core/process/model";
+import type { ConnectionSettings } from "../core/connection/resolve";
+
+// Reading and writing the extension's settings (section `ado`).
+
+export const SECTION = "ado";
+
+export function config(): vscode.WorkspaceConfiguration {
+  return vscode.workspace.getConfiguration(SECTION);
+}
+
+export function connectionSettings(): ConnectionSettings {
+  const c = config();
+  return {
+    organization: c.get<string>("organization") || undefined,
+    project: c.get<string>("project") || undefined,
+  };
+}
+
+/** Saves the chosen project in the workspace settings (001/FR-005); user settings when no folder is open. */
+export async function saveConnection(org: string, project: string): Promise<void> {
+  const target = vscode.workspace.workspaceFolders?.length
+    ? vscode.ConfigurationTarget.Workspace
+    : vscode.ConfigurationTarget.Global;
+  await config().update("organization", org, target);
+  await config().update("project", project, target);
+}
+
+export function affectsConnection(e: vscode.ConfigurationChangeEvent): boolean {
+  return (
+    e.affectsConfiguration(`${SECTION}.organization`) ||
+    e.affectsConfiguration(`${SECTION}.project`)
+  );
+}
+
+const followedKey = (org: string, project: string): string => `${org}/${project}`.toLowerCase();
+
+/** The followed teams of a project (003/FR-002), or undefined for "my teams". */
+export function followedTeams(org: string, project: string): string[] | undefined {
+  const all = config().get<Record<string, string[]>>("teams.followed") ?? {};
+  const list = all[followedKey(org, project)];
+  return list && list.length > 0 ? list : undefined;
+}
+
+export async function saveFollowedTeams(
+  org: string,
+  project: string,
+  teams: readonly string[],
+): Promise<void> {
+  const all = { ...config().get<Record<string, string[]>>("teams.followed") };
+  all[followedKey(org, project)] = [...teams];
+  await config().update("teams.followed", all, vscode.ConfigurationTarget.Global);
+}
+
+export function countDaysOff(): boolean {
+  return config().get<boolean>("sprints.countDaysOff") ?? false;
+}
+
+export function affectsTeams(e: vscode.ConfigurationChangeEvent): boolean {
+  return (
+    e.affectsConfiguration(`${SECTION}.teams.followed`) ||
+    e.affectsConfiguration(`${SECTION}.sprints.countDaysOff`)
+  );
+}
+
+const CATEGORIES: readonly StateCategory[] = [
+  "Proposed",
+  "InProgress",
+  "Resolved",
+  "Completed",
+  "Removed",
+];
+
+/** 005/FR-004: the categories in which a predecessor counts as done. */
+export function doneForDependencies(): StateCategory[] {
+  const v = config().get<string[]>("dependencies.doneCategories");
+  return Array.isArray(v)
+    ? CATEGORIES.filter((c) => v.includes(c))
+    : [...DEFAULT_DONE_FOR_DEPENDENCIES];
+}
+
+export function boardVisibilityCheck(): boolean {
+  return config().get<boolean>("myWork.boardVisibilityCheck") ?? true;
+}

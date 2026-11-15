@@ -1,20 +1,49 @@
-# Introduction 
-TODO: Give a short introduction of your project. Let this section explain the objectives or the motivation behind this project. 
+# Azure Boards work items for VS Code (working name)
 
-# Getting Started
-TODO: Guide users through getting your code up and running on their own system. In this section you can talk about:
-1.	Installation process
-2.	Software dependencies
-3.	Latest releases
-4.	API references
+A VS Code extension that shows your Azure DevOps Boards work in the editor: the items assigned to you in your teams' current sprints, with their tasks, parents and dependencies.
 
-# Build and Test
-TODO: Describe and show how to build your code and run the tests. 
+It works with **any process**: Basic, Agile, Scrum, CMMI and inherited processes with custom types, states and backlog levels. It learns the process from Azure DevOps and contains no type or state names of its own.
 
-# Contribute
-TODO: Explain how other users and developers can contribute to make your code better. 
+> Status: in development, phase one (Boards foundation). Not published yet.
 
-If you want to learn more about creating good readme files then refer the following [guidelines](https://docs.microsoft.com/en-us/azure/devops/repos/git/create-a-readme?view=azure-devops). You can also seek inspiration from the below readme files:
-- [ASP.NET Core](https://github.com/aspnet/Home)
-- [Visual Studio Code](https://github.com/Microsoft/vscode)
-- [Chakra Core](https://github.com/Microsoft/ChakraCore)
+## Building and running
+
+Requirements: Node 22 (`.nvmrc`), VS Code 1.95 or newer.
+
+```sh
+npm install
+npm run check     # typecheck, tests, lint, format check, build
+```
+
+| Script                    | What it does                                                        |
+| ------------------------- | ------------------------------------------------------------------- |
+| `npm run build`           | Bundles `src/extension.ts` into `dist/extension.js` (Vite 8)        |
+| `npm run watch`           | The same, rebuilding on change                                      |
+| `npm run typecheck`       | TypeScript 7, types only                                            |
+| `npm test`                | Vitest                                                              |
+| `npm run lint`            | Oxlint with type-aware rules                                        |
+| `npm run format`          | oxfmt (`format:check` only checks)                                  |
+| `npm run package`         | Builds a `.vsix`                                                    |
+| `npm run record-fixtures` | Re-records the test fixtures from the test organization (see below) |
+
+**Run it**: open the folder in VS Code and press **F5** (launch configuration "Run Extension"). Install the recommended Oxc extension for lint and format on save.
+
+## How the project works
+
+The extension is built with spec-driven development: every feature has a specification, a plan and a task list before code is written.
+
+- [.specify/memory/constitution.md](.specify/memory/constitution.md): the principles every change follows (any process, unknown means silent, small request budget, secrets stay secret…).
+- [specs/](specs/README.md): the features, in build order, each with `spec.md`, `plan.md` and `tasks.md`.
+- [docs/architecture.md](docs/architecture.md): the stack, the modules and their rules.
+- [docs/azure-devops-api.md](docs/azure-devops-api.md): verified facts about the Azure DevOps REST API, with ids (`API-…`) that specs and code cite.
+- [docs/boards/](docs/boards/README.md): how Azure Boards works, for contributors.
+
+## Tests and fixtures
+
+Pure logic lives in `src/core/` and is tested with real, anonymized answers of a test organization, stored in `test/fixtures/` (one folder per project and process).
+
+To re-record them you need an organization-scoped personal access token with read access to Work Items and Project and Team: copy `.env.example` to `.env` and fill in `AZURE_DEVOPS_EXT_PAT`. `.env` is git-ignored and the recorder never prints the token. It replaces every identity, e-mail and display name with placeholders; `test/fixtures/privacy.test.ts` fails if one is left.
+
+## License
+
+[MIT](LICENSE)

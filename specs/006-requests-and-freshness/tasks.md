@@ -6,12 +6,12 @@
 
 ## Phase 2: Foundations (the gateway, blocking 002–004)
 
-- [ ] T001 [P] Test `src/azdo/gateway.limits.test.ts`: at most 6 requests in flight per organization (FR-004); 429 or `Retry-After` pauses every request to that organization until the time passed (SC-004); `X-RateLimit-Remaining` low → slow down
-- [ ] T002 [P] Test `src/azdo/gateway.retry.test.ts`: a GET answering 5xx is retried once after a short wait; a POST/PATCH write is never retried (FR-010); `wiql` POST counts as a read
-- [ ] T003 [P] Test `src/azdo/requestLog.test.ts`: a record has time, method, URL without query values, status, duration, feature, rate-limit headers and `X-RateLimit-Cost` only; a test feeds a request with a token and a work item title and asserts neither is in the log (SC-003) [FR-001]
-- [ ] T004 Implement the limits, retries, throttling state and request log in `src/azdo/gateway.ts` and `src/azdo/requestLog.ts`
-- [ ] T005 `withFeature(name, fn)` helper: every entry point (view refresh, command, poller) names its feature (FR-002)
-- [ ] T006 [P] Test + implement `src/azdo/batch.ts`: split ids by 200, `errorPolicy: "omit"`, `fields` xor `$expand` (FR-003, API-WI-1, API-WI-2)
+- [x] T001 [P] Test `src/azdo/gateway.limits.test.ts`: at most 6 requests in flight per organization (FR-004); 429 or `Retry-After` pauses every request to that organization until the time passed (SC-004); `X-RateLimit-Remaining` low → slow down
+- [x] T002 [P] Test `src/azdo/gateway.retry.test.ts`: a GET answering 5xx is retried once after a short wait; a POST/PATCH write is never retried (FR-010); `wiql` POST counts as a read
+- [x] T003 [P] Test `src/azdo/requestLog.test.ts`: a record has time, method, URL without query values, status, duration, feature, rate-limit headers and `X-RateLimit-Cost` only; a test feeds a request with a token and a work item title and asserts neither is in the log (SC-003) [FR-001]
+- [x] T004 Implement the limits, retries, throttling state and request log in `src/azdo/gateway.ts` and `src/azdo/requestLog.ts`
+- [x] T005 `withFeature(name, fn)` helper: every entry point (view refresh, command, poller) names its feature (FR-002)
+- [x] T006 [P] Test + implement `src/azdo/batch.ts`: split ids by 200, `errorPolicy: "omit"`, `fields` xor `$expand` (FR-003, API-WI-1, API-WI-2)
 
 ## Phase 3: User Story 1, fresh without hammering the server (P1)
 
@@ -22,12 +22,13 @@
 - [ ] T009 [US1] Implement `watermark.ts`, `schedule.ts` [FR-007]
 - [ ] T010 [US1] `src/core/myWork/query.ts` gains the "changed since" clause (with `timePrecision=true`, API-WIQL-6) — coordinate with 004 T004
 - [ ] T011 [US1] Slow cycle in `src/store/myWorkStore.ts`: ids-only query (items moved, deleted or reassigned, API-DEL-1, API-DEL-3) and relations of the listed items (link-only changes, tag renames, API-WI-5, API-WI-13) [FR-007, FR-009]
+- [ ] T018 [US1] Test: a "changed since" refresh that returns an item changed by someone else marks it changed (004/FR-017) with no extra request; the seen revisions in global state hold only ids and revisions (FR-013) — with 004 T024
 - [ ] T012 [US1] Settings `ado.refresh.intervalSeconds` (120, min 30), `ado.refresh.slowIntervalMinutes` (10)
 
 ## Phase 4: User Story 2, throttling and failures handled quietly (P1)
 
-- [ ] T013 [US2] View banner "Azure DevOps asked to slow down until <time>" while the gateway is paused
-- [ ] T014 [US2] Stale marker on the model after a failed refresh (keep the last data)
+- [ ] T013 [US2] Throttled state in the view model while the gateway is paused, drawn as the `Banner` throttled ("Azure DevOps asked to slow down. Refreshing again at <time>.")
+- [ ] T014 [US2] Stale state on the model after a failed refresh (keep the last data), drawn as the `Banner` stale with Retry
 
 ## Phase 5: User Story 3, see what the extension costs (P2)
 

@@ -13,15 +13,15 @@ Page paths are under `https://learn.microsoft.com/en-us/azure/devops/boards/`.
 
 ## Links
 
-| Name (forward / reverse) | Reference | Topology | Rules |
-| --- | --- | --- | --- |
-| Child / Parent | `System.LinkTypes.Hierarchy-Forward` / `-Reverse` | tree | one parent; no cycles |
-| Successor / Predecessor | `System.LinkTypes.Dependency-Forward` / `-Reverse` | dependency | no cycles; cross-project OK; shown on Delivery Plans |
-| Duplicate / Duplicate Of | `System.LinkTypes.Duplicate-Forward` / `-Reverse` | tree | one original |
-| Related | `System.LinkTypes.Related` | network | |
-| Affects / Affected By (CMMI) | `Microsoft.VSTS.Common.Affects-*` | dependency | |
-| Tested By / Tests | `Microsoft.VSTS.Common.TestedBy-*` | dependency | |
-| Produces For / Consumes From, Remote Related | `System.LinkTypes.Remote.*` | | other organization, same Entra tenant |
+| Name (forward / reverse)                     | Reference                                          | Topology   | Rules                                                |
+| -------------------------------------------- | -------------------------------------------------- | ---------- | ---------------------------------------------------- |
+| Child / Parent                               | `System.LinkTypes.Hierarchy-Forward` / `-Reverse`  | tree       | one parent; no cycles                                |
+| Successor / Predecessor                      | `System.LinkTypes.Dependency-Forward` / `-Reverse` | dependency | no cycles; cross-project OK; shown on Delivery Plans |
+| Duplicate / Duplicate Of                     | `System.LinkTypes.Duplicate-Forward` / `-Reverse`  | tree       | one original                                         |
+| Related                                      | `System.LinkTypes.Related`                         | network    |                                                      |
+| Affects / Affected By (CMMI)                 | `Microsoft.VSTS.Common.Affects-*`                  | dependency |                                                      |
+| Tested By / Tests                            | `Microsoft.VSTS.Common.TestedBy-*`                 | dependency |                                                      |
+| Produces For / Consumes From, Remote Related | `System.LinkTypes.Remote.*`                        |            | other organization, same Entra tenant                |
 
 Verified list: API-PROC-10. Limits: 1,000 links per item. A link change does not change `rev` or `ChangedDate` (API-WI-5); `reporting/workitemlinks` reports it (API-WI-7).
 

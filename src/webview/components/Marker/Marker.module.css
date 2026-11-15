@@ -1,0 +1,52 @@
+.root {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px 0 5px;
+  border-radius: var(--radius-xs);
+  font: 500 11px/1 var(--font-sans);
+  letter-spacing: 0.01em;
+  color: var(--fg);
+  background: var(--sunken);
+  border: 1px solid var(--hairline);
+  white-space: nowrap;
+  max-width: 100%;
+}
+.lead {
+  display: inline-flex;
+  color: var(--fg-muted);
+}
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.id {
+  all: unset;
+  color: var(--link);
+  cursor: pointer;
+  font: 500 10.5px/1 var(--font-mono);
+}
+.id:hover {
+  text-decoration: underline;
+}
+.notAssigned {
+}
+.duplicateOf {
+}
+.hasDuplicates {
+}
+.waiting {
+  background: var(--warning-soft);
+  border-color: color-mix(in oklab, var(--warning) 30%, transparent);
+}
+.waiting .lead {
+  color: var(--warning);
+}
+.notOnBoard {
+  background: var(--info-soft);
+  border-color: color-mix(in oklab, var(--link) 28%, transparent);
+}
+.notOnBoard .lead {
+  color: var(--link);
+}

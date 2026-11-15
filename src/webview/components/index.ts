@@ -1,0 +1,32 @@
+// The design system's components: each one has its page in Boards UI (README + preview), built
+// from the README.md next to it. A component here is the only copy: the canvas mounts it from the
+// Boards UI bundle (see docs/architecture.md, Design).
+export { Avatar, type AvatarProps } from "./Avatar/Avatar.tsx";
+export { Badge, type BadgeProps } from "./Badge/Badge.tsx";
+export { Banner, type BannerProps } from "./Banner/Banner.tsx";
+export { Breadcrumb, type BreadcrumbProps } from "./Breadcrumb/Breadcrumb.tsx";
+export { Button, type ButtonProps } from "./Button/Button.tsx";
+export { ClosedRow, type ClosedRowProps } from "./ClosedRow/ClosedRow.tsx";
+export { Marker, type MarkerProps } from "./Marker/Marker.tsx";
+export { Progress, type ProgressProps } from "./Progress/Progress.tsx";
+export { SidebarView, type SidebarViewProps } from "./SidebarView/SidebarView.tsx";
+export { SprintGroup, type SprintGroupProps } from "./SprintGroup/SprintGroup.tsx";
+export {
+  SprintGroupHeader,
+  type SprintGroupHeaderProps,
+} from "./SprintGroupHeader/SprintGroupHeader.tsx";
+export { SprintTree, type SprintTreeProps } from "./SprintTree/SprintTree.tsx";
+export { StateMarker, type StateMarkerProps } from "./StateMarker/StateMarker.tsx";
+export {
+  StatusSection,
+  type StatusSectionProps,
+  SECTION_ORDER,
+  SECTION_LABELS,
+} from "./StatusSection/StatusSection.tsx";
+export { TaskRow, type TaskRowProps } from "./TaskRow/TaskRow.tsx";
+export { Tooltip, type TooltipProps } from "./Tooltip/Tooltip.tsx";
+export { TypeMarker, type TypeMarkerProps } from "./TypeMarker/TypeMarker.tsx";
+export { ViewState, type ViewStateProps } from "./ViewState/ViewState.tsx";
+export { WaitingTooltip, type WaitingTooltipProps } from "./WaitingTooltip/WaitingTooltip.tsx";
+export { WorkItemCard, type WorkItemCardProps } from "./WorkItemCard/WorkItemCard.tsx";
+export type * from "./types.ts";

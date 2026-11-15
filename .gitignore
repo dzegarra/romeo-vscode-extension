@@ -2,3 +2,12 @@
 .env
 .env.*
 !.env.example
+
+# Build and dependencies
+node_modules/
+dist/
+*.vsix
+.vscode-test/
+
+# Design build output (design/scripts/build.ts)
+design/out/

@@ -1,0 +1,27 @@
+{
+  "count": 2,
+  "value": [
+    {
+      "id": "2827ce4e-7000-4990-8eb5-8e031d54aa47",
+      "name": "Gap A",
+      "path": "My basic project\\Gap A",
+      "attributes": {
+        "startDate": "2026-10-28T00:00:00Z",
+        "finishDate": "2026-11-11T00:00:00Z",
+        "timeFrame": "current"
+      },
+      "url": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/14471596-6759-4910-8ab5-72edbb32cb18/_apis/work/teamsettings/iterations/2827ce4e-7000-4990-8eb5-8e031d54aa47"
+    },
+    {
+      "id": "5e6219e4-c37c-4db1-8565-4df48c7afae3",
+      "name": "Gap B",
+      "path": "My basic project\\Gap B",
+      "attributes": {
+        "startDate": "2026-11-18T00:00:00Z",
+        "finishDate": "2026-12-01T00:00:00Z",
+        "timeFrame": "future"
+      },
+      "url": "https://dev.azure.com/example-org/be0497d2-cf98-4898-8fd9-d901a9d9ac71/14471596-6759-4910-8ab5-72edbb32cb18/_apis/work/teamsettings/iterations/5e6219e4-c37c-4db1-8565-4df48c7afae3"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+# WorkItemCard
+
+A work item at the requirement level (or a task with no requirement above it): status ring, title, parents, meta, chips, and its tasks.
+
+## Props
+
+`id`, `title`, `type` (`{ name, color, icon }`), `state` (`{ name, category, color }`), `assignee?` (shown only when not you), `breadcrumb?`, `tasks?` (TaskRow props), `expanded?`, `markers?` (Marker props), `predecessors?` (`{ id, title, state }[]`, for the waiting tooltip), `effort?`, `tags?`, `devLinkCount?`, `changed`, `changedAt?`, `level` (default 3), `selected`, `focused`, `hovered`; `onOpen`, `onToggle`, `onCopyLink`, `onSelectId`.
+
+## Layout
+
+1. Status ring (with a small clock badge when waiting), title (2 lines, then an ellipsis), the assignee's avatar when it is not you. The title comes first.
+2. Breadcrumb as a quiet line under the title: "in" + parents.
+3. Meta: type tile, `#id`, the state name as text (the ring already shows the category), the effort pill; at the right the task mini-bar ("1/3" with a fold chevron) and the development link count.
+4. Chips: assigned to someone else, waiting for N, duplicates, on no sprint board; then up to two tags and "+N".
+5. Task rows on a `sunken` strip. Folded by default when every task is done.
+
+## States
+
+Rest; hover (lift, spotlight, quick actions); selected (accent soft fill, `accent-line` border, glow); keyboard focus (2 px ring, quick actions); changed since you last looked (6 px accent dot left of the title); closed (transparent, muted title, inside the ClosedRow fold).
+
+## Quick actions
+
+Open in browser and Copy link, as icon buttons at the top right on hover and focus. Pointer shortcuts: not in the tab order and hidden from screen readers, because Enter and the context menu do the same (004/FR-020). "Start a branch" joins them in phase two.
+
+## Motion
+
+When the page bumps `changedAt` (a refresh changed this item), the card flashes the accent tint once (600 ms); the changed dot pops in. Nothing moves with reduced motion (004/FR-021).
+
+## Behaviour
+
+`treeitem` level 3, `aria-expanded` when it has tasks; its name reads "Product Backlog Item 24, Pay with a saved card, Committed", the changed dot is the description "Changed since you last looked". Enter opens it in the browser, Space or → shows the tasks.

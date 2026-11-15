@@ -1,0 +1,139 @@
+{
+  "recordedOn": "2026-11-14",
+  "projects": [
+    {
+      "slug": "basic",
+      "name": "My basic project",
+      "id": "be0497d2-cf98-4898-8fd9-d901a9d9ac71",
+      "templateTypeId": "b8a3a935-7e91-48b8-a94c-606d37c3e9f2",
+      "teams": [
+        {
+          "slug": "past-team",
+          "name": "Past Team",
+          "id": "51c03cf2-c73e-4a36-8242-d5315dc45270",
+          "isDefault": false
+        },
+        {
+          "slug": "future-team",
+          "name": "Future Team",
+          "id": "c136fd7f-3d19-472c-8ea5-729291d67bf7",
+          "isDefault": false
+        },
+        {
+          "slug": "gap-team",
+          "name": "Gap Team",
+          "id": "14471596-6759-4910-8ab5-72edbb32cb18",
+          "isDefault": false
+        },
+        {
+          "slug": "my-basic-project-team",
+          "name": "My basic project Team",
+          "id": "ba98d4dd-1aca-4502-8c77-f7a003ae6224",
+          "isDefault": true
+        }
+      ]
+    },
+    {
+      "slug": "agile",
+      "name": "My Agile Project",
+      "id": "496508da-24ab-4c2a-8777-ad25669b6129",
+      "templateTypeId": "adcc42ab-9882-485e-a3ed-7678f01f66bc",
+      "teams": [
+        {
+          "slug": "team-c",
+          "name": "Team C",
+          "id": "94c8cf08-e4d9-48f5-8732-177bdbe3e212",
+          "isDefault": false
+        },
+        {
+          "slug": "team-d",
+          "name": "Team D",
+          "id": "7e7c63bb-85e6-4954-8cd8-99f12f43cf7b",
+          "isDefault": false
+        },
+        {
+          "slug": "my-agile-project-team",
+          "name": "My Agile Project Team",
+          "id": "2e4caaf3-95de-4b9a-8dde-d964447b410b",
+          "isDefault": true
+        }
+      ]
+    },
+    {
+      "slug": "scrum",
+      "name": "My Scrum project",
+      "id": "fe634343-2caf-4e9b-8e90-98cc7889a6aa",
+      "templateTypeId": "6b724908-ef14-45cf-84f8-768b5384da45",
+      "teams": [
+        {
+          "slug": "team-b",
+          "name": "Team B",
+          "id": "22d75b48-9ac8-4bbb-876e-614d6404a966",
+          "isDefault": false
+        },
+        {
+          "slug": "my-scrum-project-team",
+          "name": "My Scrum project Team",
+          "id": "bc617d0c-6496-432f-8c2e-5b087de354f0",
+          "isDefault": true
+        }
+      ]
+    },
+    {
+      "slug": "cmmi",
+      "name": "My CMMI project",
+      "id": "e64cb6ee-ac13-43e2-8051-416edd017534",
+      "templateTypeId": "27450541-8e31-4150-9947-dc59f998fc01",
+      "teams": [
+        {
+          "slug": "my-cmmi-project-team",
+          "name": "My CMMI project Team",
+          "id": "528a874d-bd76-422f-8313-54d6f130cafd",
+          "isDefault": true
+        }
+      ]
+    },
+    {
+      "slug": "agile-custom",
+      "name": "My Custom project",
+      "id": "7f999a4d-3a82-4028-811d-14a1d3642299",
+      "templateTypeId": "125fc67e-4303-44e2-8f39-82b181a21dc5",
+      "teams": [
+        {
+          "slug": "my-custom-project-team",
+          "name": "My Custom project Team",
+          "id": "9c46afa5-570e-4c8a-8ec5-86d12be0c24c",
+          "isDefault": true
+        }
+      ]
+    },
+    {
+      "slug": "scrum-custom",
+      "name": "My Scrum Custom project",
+      "id": "07813cf5-4e6e-4b8a-899e-29b44da4d726",
+      "templateTypeId": "d2ce6ff7-90fe-40dc-816a-5635054b0959",
+      "teams": [
+        {
+          "slug": "my-scrum-custom-project-team",
+          "name": "My Scrum Custom project Team",
+          "id": "cbdd09df-713f-471b-87bd-2cee644d4520",
+          "isDefault": true
+        }
+      ]
+    },
+    {
+      "slug": "basic-custom",
+      "name": "My Basic Custom project",
+      "id": "22d2abf1-7f7f-4b37-8fdd-3ea21d468df8",
+      "templateTypeId": "d27bfbfe-70aa-445a-87c8-e8471d8db917",
+      "teams": [
+        {
+          "slug": "my-basic-custom-project-team",
+          "name": "My Basic Custom project Team",
+          "id": "d72a4b67-6fa0-4ce8-81d3-53f536726823",
+          "isDefault": true
+        }
+      ]
+    }
+  ]
+}

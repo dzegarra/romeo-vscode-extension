@@ -1,0 +1,14 @@
+{
+  "value": [
+    {
+      "id": "d72a4b67-6fa0-4ce8-81d3-53f536726823",
+      "name": "My Basic Custom project Team",
+      "url": "https://dev.azure.com/example-org/_apis/projects/22d2abf1-7f7f-4b37-8fdd-3ea21d468df8/teams/d72a4b67-6fa0-4ce8-81d3-53f536726823",
+      "description": "The default project team.",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/d72a4b67-6fa0-4ce8-81d3-53f536726823",
+      "projectName": "My Basic Custom project",
+      "projectId": "22d2abf1-7f7f-4b37-8fdd-3ea21d468df8"
+    }
+  ],
+  "count": 1
+}

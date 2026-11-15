@@ -1,0 +1,31 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 244px;
+}
+.title {
+  font: 600 11px/14px var(--font-sans);
+  color: var(--fg-muted);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.id {
+  font: 500 11px/14px var(--font-mono);
+  color: var(--fg-muted);
+}
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.state {
+  color: var(--fg-muted);
+  white-space: nowrap;
+}

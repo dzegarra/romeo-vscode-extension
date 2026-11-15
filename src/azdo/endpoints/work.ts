@@ -1,0 +1,90 @@
+import type { Gateway } from "../gateway";
+import type {
+  BacklogConfiguration,
+  ListAnswer,
+  TeamFieldValues,
+  TeamIteration,
+  TeamSettings,
+} from "../../core/answers";
+
+// Team-level work endpoints (002, 003). `team` is the team name or id.
+
+const enc = encodeURIComponent;
+const teamPath = (project: string, team: string) => `/${enc(project)}/${enc(team)}/_apis/work`;
+
+export function backlogConfiguration(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  team: string,
+): Promise<BacklogConfiguration> {
+  return gateway.json({
+    org,
+    method: "GET",
+    path: `${teamPath(project, team)}/backlogconfiguration`,
+    apiVersion: "7.1",
+  });
+}
+
+export function teamSettings(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  team: string,
+): Promise<TeamSettings> {
+  return gateway.json({
+    org,
+    method: "GET",
+    path: `${teamPath(project, team)}/teamsettings`,
+    apiVersion: "7.1",
+  });
+}
+
+export function teamFieldValues(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  team: string,
+): Promise<TeamFieldValues> {
+  return gateway.json({
+    org,
+    method: "GET",
+    path: `${teamPath(project, team)}/teamsettings/teamfieldvalues`,
+    apiVersion: "7.1",
+  });
+}
+
+/** All sprints the team selected, each with `timeFrame` (API-TEAM-7); no `$timeframe` (API-TEAM-13). */
+export async function teamIterations(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  team: string,
+): Promise<TeamIteration[]> {
+  const a = await gateway.json<ListAnswer<TeamIteration>>({
+    org,
+    method: "GET",
+    path: `${teamPath(project, team)}/teamsettings/iterations`,
+    apiVersion: "7.1",
+  });
+  return a.value;
+}
+
+export interface TeamDaysOff {
+  daysOff: { start: string; end: string }[];
+}
+
+export function teamDaysOff(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  team: string,
+  iterationId: string,
+): Promise<TeamDaysOff> {
+  return gateway.json({
+    org,
+    method: "GET",
+    path: `${teamPath(project, team)}/teamsettings/iterations/${enc(iterationId)}/teamdaysoff`,
+    apiVersion: "7.1",
+  });
+}

@@ -1,0 +1,347 @@
+// Data of the canvas and the previews, taken from the recorded fixtures of the test organization
+// (anonymized: the signed-in user is "You", others are placeholders such as "User 2").
+// Effort values and the "changed" flags are illustrative: the fixtures have no effort values.
+
+import type {
+  MarkerProps,
+  TaskRowProps,
+  WorkItemCardProps,
+} from "../src/webview/components/index.ts";
+import type { CrumbItem, StateInfo, TypeInfo } from "../src/webview/components/types.ts";
+
+// prettier-ignore
+export const T = {
+  Epic: { name: "Epic", color: "#E06C00", icon: "icon_crown" },
+  Feature: { name: "Feature", color: "#773B93", icon: "icon_trophy" },
+  UserStory: { name: "User Story", color: "#0098C7", icon: "icon_book" },
+  Pbi: { name: "Product Backlog Item", color: "#0098C7", icon: "icon_list" },
+  Task: { name: "Task", color: "#A4880A", icon: "icon_clipboard" },
+  Bug: { name: "Bug", color: "#CC293D", icon: "icon_insect" },
+  Spike: { name: "Spike", color: "#f2cb1d", icon: "icon_test_beaker" },
+  Initiative: { name: "Initiative", color: "#5c2d91", icon: "icon_crown" },
+  Issue: { name: "Issue", color: "#B4009E", icon: "icon_traffic_cone" },
+} satisfies Record<string, TypeInfo>;
+
+export const S = (name: string, category: StateInfo["category"], color?: string): StateInfo =>
+  color ? { name, category, color } : { name, category };
+
+export const NEW = S("New", "Proposed", "#b2b2b2");
+export const COMMITTED = S("Committed", "InProgress", "#007acc");
+export const ACTIVE = S("Active", "InProgress", "#007acc");
+export const DONE = S("Done", "Completed", "#339933");
+export const CLOSED = S("Closed", "Completed", "#339933");
+
+const TITLES: Record<number, string> = {
+  10: "Epic: checkout revamp",
+  11: "Feature: one-page checkout",
+  22: "Epic: checkout revamp",
+  23: "Feature: one-page checkout",
+  24: "Pay with a saved card",
+  57: "Initiative: retention",
+  49: "Epic: loyalty program",
+  50: "Feature: points",
+};
+const crumb = (type: TypeInfo, id: number): CrumbItem => ({ id, type, title: TITLES[id] ?? "" });
+
+const task = (
+  id: number,
+  title: string,
+  state: StateInfo,
+  assignee?: string,
+): Omit<TaskRowProps, "level"> => ({
+  id,
+  title,
+  type: T.Task,
+  state,
+  ...(assignee ? { assignee } : {}),
+});
+const ids = (
+  kind: "hasDuplicates" | "duplicateOf" | "waiting",
+  ...list: number[]
+): MarkerProps => ({ kind, ids: list });
+
+export type Card = WorkItemCardProps;
+export interface Group {
+  title: string;
+  badge?: string;
+  badgeTone?: "accent" | "neutral";
+  subtitle?: string;
+  done?: number;
+  inProgress?: number;
+  total?: number;
+  variant?: "sprint" | "other";
+  cards: Card[];
+  closed: Card[];
+}
+export interface Project {
+  title: string;
+  groups: Group[];
+}
+
+// ---- Agile (My Agile Project): Iteration 2, shared by the default team and Team C
+export const AGILE: Project = {
+  title: "My Agile Project",
+  groups: [
+    {
+      title: "Iteration 2",
+      badge: "5 days left",
+      badgeTone: "accent",
+      subtitle: "9–20 Nov · My Agile Project Team, Team C",
+      done: 2,
+      inProgress: 2,
+      total: 4,
+      cards: [
+        {
+          id: 16,
+          title: "[agile] Store cards securely",
+          type: T.UserStory,
+          state: S("Resolved", "InProgress", "#007acc"),
+          effort: 5,
+          changed: true,
+          markers: [ids("hasDuplicates", 17)],
+        },
+        {
+          id: 20,
+          title: "Card picker crashes on empty list",
+          type: T.Bug,
+          state: S("Resolved", "Resolved", "#ff9d00"),
+        },
+      ],
+      closed: [
+        {
+          id: 12,
+          title: "[agile] Pay with a saved card",
+          type: T.UserStory,
+          state: CLOSED,
+          breadcrumb: [crumb(T.Epic, 10), crumb(T.Feature, 11)],
+          devLinkCount: 3,
+          tags: ["payments", "ui"],
+          tasks: [
+            task(13, "Design the card picker", CLOSED, "You"),
+            task(14, "Call the payments API", CLOSED, "You"),
+            task(15, "Write the end-to-end test", S("New", "Proposed", "#b2b2b2")),
+          ],
+        },
+        { id: 19, title: "[agile] Show the card's brand", type: T.UserStory, state: CLOSED },
+      ],
+    },
+  ],
+};
+
+// ---- Scrum (My Scrum project): Sprint 2 (ended yesterday, still current) and Team B's sprint
+export const SCRUM_24: Card = {
+  id: 24,
+  title: "[scrum] Pay with a saved card",
+  type: T.Pbi,
+  state: COMMITTED,
+  effort: 8,
+  tags: ["payments", "ui"],
+  breadcrumb: [crumb(T.Epic, 22), crumb(T.Feature, 23)],
+  markers: [ids("waiting", 28)],
+  predecessors: [{ id: 28, title: "[scrum] Store cards securely", state: NEW }],
+  tasks: [
+    task(25, "Design the card picker", DONE, "You"),
+    task(26, "Call the payments API", S("In Progress", "InProgress", "#007acc"), "You"),
+    task(27, "Write the end-to-end test", S("To Do", "Proposed", "#b2b2b2")),
+  ],
+};
+
+export const SCRUM: Project = {
+  title: "My Scrum project",
+  groups: [
+    {
+      title: "Sprint 2",
+      badge: "Ended 13 Nov",
+      badgeTone: "neutral",
+      subtitle: "2–13 Nov · next starts 16 Nov · My Scrum project Team",
+      done: 1,
+      inProgress: 2,
+      total: 6,
+      cards: [
+        SCRUM_24,
+        {
+          id: 28,
+          title: "[scrum] Store cards securely",
+          type: T.Pbi,
+          state: NEW,
+          effort: 5,
+          markers: [ids("hasDuplicates", 29)],
+        },
+        {
+          id: 32,
+          title: "Card picker crashes on empty list",
+          type: T.Bug,
+          state: COMMITTED,
+          effort: 3,
+          changed: true,
+        },
+        {
+          id: 33,
+          title: "Wrong card brand icon",
+          type: T.Bug,
+          state: NEW,
+          breadcrumb: [crumb(T.Feature, 23), crumb(T.Pbi, 24)],
+        },
+        {
+          id: 48,
+          title: "Team B: misplaced bug (area B, team A sprint)",
+          type: T.Bug,
+          state: NEW,
+          markers: [
+            { kind: "notOnBoard", text: "On no sprint board: Team B did not select Sprint 2" },
+          ],
+        },
+      ],
+      closed: [{ id: 31, title: "[scrum] Show the card brand", type: T.Pbi, state: DONE }],
+    },
+    {
+      title: "B Sprint 1",
+      badge: "5 days left",
+      badgeTone: "accent",
+      subtitle: "9–20 Nov · Team B",
+      done: 0,
+      inProgress: 0,
+      total: 2,
+      cards: [
+        { id: 46, title: "Team B: export orders", type: T.Pbi, state: NEW, effort: 3 },
+        { id: 47, title: "Team B: import orders", type: T.Pbi, state: NEW },
+      ],
+      closed: [],
+    },
+  ],
+};
+
+// ---- Inherited "Agile Custom" (My Custom project): custom state, type and level, hidden state,
+// custom Completed state, disabled type.
+export const CUSTOM: Project = {
+  title: "My Custom project",
+  groups: [
+    {
+      title: "Iteration 1",
+      badge: "5 days left",
+      badgeTone: "accent",
+      subtitle: "9–20 Nov · My Custom project Team",
+      done: 1,
+      inProgress: 2,
+      total: 4,
+      cards: [
+        {
+          id: 51,
+          title: "[custom] Earn points on purchase",
+          type: T.UserStory,
+          state: S("In Review", "InProgress", "#8a2be2"),
+          effort: 5,
+          breadcrumb: [crumb(T.Initiative, 57), crumb(T.Epic, 49), crumb(T.Feature, 50)],
+          tasks: [task(53, "Points table", NEW, "You")],
+        },
+        {
+          id: 56,
+          title: "[custom] Spike: points providers",
+          type: T.Spike,
+          state: NEW,
+          effort: 2,
+          changed: true,
+          breadcrumb: [crumb(T.Epic, 49), crumb(T.Feature, 50)],
+        },
+        {
+          id: 52,
+          title: "[custom] Show points balance (will sit in a hidden state)",
+          type: T.UserStory,
+          state: S("Resolved", "Unknown"),
+        },
+      ],
+      closed: [
+        {
+          id: 54,
+          title: "Points rounding error",
+          type: T.Bug,
+          state: S("Released", "Completed", "#00aa00"),
+        },
+      ],
+    },
+    {
+      title: "Other items",
+      variant: "other",
+      subtitle: "On no backlog of your teams",
+      total: 3,
+      cards: [
+        {
+          id: 49,
+          title: "[custom] Epic: loyalty program",
+          type: T.Epic,
+          state: NEW,
+          breadcrumb: [crumb(T.Initiative, 57)],
+        },
+        {
+          id: 50,
+          title: "[custom] Feature: points",
+          type: T.Feature,
+          state: NEW,
+          breadcrumb: [crumb(T.Initiative, 57), crumb(T.Epic, 49)],
+        },
+      ],
+      closed: [
+        {
+          id: 55,
+          title: "[custom] Legal review pending (type will be disabled)",
+          type: T.Issue,
+          state: CLOSED,
+        },
+      ],
+    },
+  ],
+};
+
+// A parent shown only for context: my task under a story assigned to someone else (004/FR-004).
+export const CONTEXT_CARD: Card = {
+  id: 12,
+  title: "[agile] Pay with a saved card",
+  type: T.UserStory,
+  state: ACTIVE,
+  assignee: "User 2",
+  tags: ["payments", "ui"],
+  breadcrumb: [crumb(T.Epic, 10), crumb(T.Feature, 11)],
+  markers: [{ kind: "notAssigned", assignee: "User 2" }, ids("waiting", 16, 17)],
+  predecessors: [
+    {
+      id: 16,
+      title: "[agile] Store cards securely",
+      state: S("Resolved", "InProgress", "#007acc"),
+    },
+    { id: 17, title: "[agile] Store cards securely (copy)", state: NEW },
+  ],
+  tasks: [
+    task(13, "Design the card picker", CLOSED, "User 2"),
+    task(14, "Call the payments API", ACTIVE, "You"),
+    task(15, "Write the end-to-end test", NEW),
+  ],
+};
+
+export const UNKNOWN_CARD = CUSTOM.groups[0]!.cards[2]!;
+
+// prettier-ignore
+export const VIEW_STATES = {
+  noProject: { title: "Choose a project", text: "This window has no Azure DevOps project yet. Pick one, or set it in the settings.", actions: [{ label: "Choose project…", variant: "primary" }, { label: "Open settings", variant: "secondary" }] },
+  signIn: { title: "Sign in to Azure DevOps", text: "Use your Microsoft account to see your sprint work in example-org.", actions: [{ label: "Sign in", variant: "primary" }, { label: "Use a personal access token", variant: "ghost" }], hint: "Background refreshes never open a sign-in window." },
+  patRefused: { title: "Your access token was refused", text: "Azure DevOps refused the personal access token for example-org, or it has expired.", actions: [{ label: "Replace the token…", variant: "primary" }, { label: "Remove the token", variant: "secondary" }] },
+  identityNotAccepted: { title: "example-org doesn't know this account yet", text: "Open the organization once in a browser and sign in with the same account, then refresh.", actions: [{ label: "Open example-org", variant: "primary" }, { label: "Refresh", variant: "secondary" }, { label: "Use a personal access token", variant: "ghost" }] },
+  projectNotFound: { title: "Project not found", text: "“My Agile Projekt” isn't in example-org, or this account can't read it.", actions: [{ label: "Choose project…", variant: "primary" }] },
+  offline: { title: "You're offline", text: "Azure DevOps can't be reached. Trying again every minute.", actions: [{ label: "Retry now", variant: "secondary" }] },
+  error: { title: "Something went wrong", text: "TF400733: The request has been canceled. The next refresh tries again.", actions: [{ label: "Retry", variant: "secondary" }] },
+  noTeam: { title: "Pick the teams you work with", text: "You aren't a member of any team in My Agile Project. Follow the teams whose sprints you want here.", actions: [{ label: "Choose teams…", variant: "primary" }] },
+  noSprint: { title: "No sprint running", text: "None of the teams you follow has a current sprint: My basic project Team, Gap Team.", actions: [{ label: "Choose teams…", variant: "secondary" }], hint: "Sprints are set per team in Azure DevOps." },
+} as const;
+
+export const BANNERS = {
+  stale: {
+    kind: "stale",
+    title: "Not up to date",
+    text: "Last refreshed 14:20. Trying again.",
+    actionLabel: "Retry",
+  },
+  throttled: {
+    kind: "throttled",
+    title: "Azure DevOps asked to slow down",
+    text: "Refreshing again at 14:32.",
+  },
+} as const;

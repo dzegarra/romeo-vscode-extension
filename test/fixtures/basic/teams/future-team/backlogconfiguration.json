@@ -1,0 +1,12 @@
+{
+  "$status": 500,
+  "$body": {
+    "$id": "1",
+    "innerException": null,
+    "message": "TF400499: You have not set your team field.",
+    "typeName": "Microsoft.TeamFoundation.Server.WebAccess.WorkItemTracking.Common.InvalidTeamSettingsException, Microsoft.TeamFoundation.Server.WebAccess.WorkItemTracking.Common",
+    "typeKey": "InvalidTeamSettingsException",
+    "errorCode": 0,
+    "eventId": 3000
+  }
+}

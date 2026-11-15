@@ -1,0 +1,31 @@
+{
+  "field": {
+    "referenceName": "System.AreaPath",
+    "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.AreaPath"
+  },
+  "defaultValue": "My CMMI project",
+  "values": [
+    {
+      "value": "My CMMI project",
+      "includeChildren": false
+    }
+  ],
+  "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/528a874d-bd76-422f-8313-54d6f130cafd/_apis/work/teamsettings/teamfieldvalues",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/528a874d-bd76-422f-8313-54d6f130cafd/_apis/work/teamsettings/teamfieldvalues"
+    },
+    "project": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/e64cb6ee-ac13-43e2-8051-416edd017534"
+    },
+    "team": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/e64cb6ee-ac13-43e2-8051-416edd017534/teams/528a874d-bd76-422f-8313-54d6f130cafd"
+    },
+    "teamSettings": {
+      "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/528a874d-bd76-422f-8313-54d6f130cafd/_apis/work/teamsettings"
+    },
+    "areaPathClassificationNodes": {
+      "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/wit/classificationNodes/Areas"
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "backlogIteration": {
+    "id": "d84b9cfd-b8a7-4b6b-8bef-b798a438fe71",
+    "name": "My Basic Custom project",
+    "path": "",
+    "url": "https://dev.azure.com/example-org/22d2abf1-7f7f-4b37-8fdd-3ea21d468df8/_apis/wit/classificationNodes/Iterations"
+  },
+  "bugsBehavior": "off",
+  "workingDays": [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday"
+  ],
+  "backlogVisibilities": {
+    "Microsoft.EpicCategory": true,
+    "Microsoft.RequirementCategory": true
+  },
+  "defaultIteration": {
+    "id": "93899b74-b2b0-43e8-8f6d-32f2261cb12e",
+    "name": "Sprint 1",
+    "path": "\\Sprint 1",
+    "url": "https://dev.azure.com/example-org/22d2abf1-7f7f-4b37-8fdd-3ea21d468df8/_apis/wit/classificationNodes/Iterations/Sprint%201"
+  },
+  "defaultIterationMacro": "@currentIteration",
+  "url": "https://dev.azure.com/example-org/22d2abf1-7f7f-4b37-8fdd-3ea21d468df8/d72a4b67-6fa0-4ce8-81d3-53f536726823/_apis/work/teamsettings",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/22d2abf1-7f7f-4b37-8fdd-3ea21d468df8/d72a4b67-6fa0-4ce8-81d3-53f536726823/_apis/work/teamsettings"
+    },
+    "project": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/22d2abf1-7f7f-4b37-8fdd-3ea21d468df8"
+    },
+    "team": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/22d2abf1-7f7f-4b37-8fdd-3ea21d468df8/teams/d72a4b67-6fa0-4ce8-81d3-53f536726823"
+    },
+    "teamIterations": {
+      "href": "https://dev.azure.com/example-org/22d2abf1-7f7f-4b37-8fdd-3ea21d468df8/d72a4b67-6fa0-4ce8-81d3-53f536726823/_apis/work/teamsettings/iterations"
+    },
+    "teamFieldValues": {
+      "href": "https://dev.azure.com/example-org/22d2abf1-7f7f-4b37-8fdd-3ea21d468df8/d72a4b67-6fa0-4ce8-81d3-53f536726823/_apis/work/teamsettings/teamfieldvalues"
+    },
+    "classificationNode": [
+      {
+        "href": "https://dev.azure.com/example-org/22d2abf1-7f7f-4b37-8fdd-3ea21d468df8/_apis/wit/classificationNodes/Iterations"
+      },
+      {
+        "href": "https://dev.azure.com/example-org/22d2abf1-7f7f-4b37-8fdd-3ea21d468df8/_apis/wit/classificationNodes/Iterations/Sprint%201"
+      }
+    ]
+  }
+}

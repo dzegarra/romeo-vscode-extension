@@ -1,0 +1,57 @@
+{
+  "backlogIteration": {
+    "id": "b5e615a0-d5a6-45a0-8a84-ec982184e0d3",
+    "name": "My Scrum Custom project",
+    "path": "",
+    "url": "https://dev.azure.com/example-org/07813cf5-4e6e-4b8a-899e-29b44da4d726/_apis/wit/classificationNodes/Iterations"
+  },
+  "bugsBehavior": "asRequirements",
+  "workingDays": [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday"
+  ],
+  "backlogVisibilities": {
+    "Custom.567089e6-c1b7-4470-86cd-b1e8fe2e058b": false,
+    "Custom.7d215489-6d41-461a-8b44-d7fd11f2236b": false,
+    "Custom.c0e96d2b-7454-4210-893c-8ae5b4e52245": false,
+    "Microsoft.EpicCategory": false,
+    "Microsoft.FeatureCategory": true,
+    "Microsoft.RequirementCategory": true
+  },
+  "defaultIteration": {
+    "id": "63c23650-b435-4f5e-8e45-d833bf6417e4",
+    "name": "Sprint 1",
+    "path": "\\Sprint 1",
+    "url": "https://dev.azure.com/example-org/07813cf5-4e6e-4b8a-899e-29b44da4d726/_apis/wit/classificationNodes/Iterations/Sprint%201"
+  },
+  "defaultIterationMacro": "@currentIteration",
+  "url": "https://dev.azure.com/example-org/07813cf5-4e6e-4b8a-899e-29b44da4d726/cbdd09df-713f-471b-87bd-2cee644d4520/_apis/work/teamsettings",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/07813cf5-4e6e-4b8a-899e-29b44da4d726/cbdd09df-713f-471b-87bd-2cee644d4520/_apis/work/teamsettings"
+    },
+    "project": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/07813cf5-4e6e-4b8a-899e-29b44da4d726"
+    },
+    "team": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/07813cf5-4e6e-4b8a-899e-29b44da4d726/teams/cbdd09df-713f-471b-87bd-2cee644d4520"
+    },
+    "teamIterations": {
+      "href": "https://dev.azure.com/example-org/07813cf5-4e6e-4b8a-899e-29b44da4d726/cbdd09df-713f-471b-87bd-2cee644d4520/_apis/work/teamsettings/iterations"
+    },
+    "teamFieldValues": {
+      "href": "https://dev.azure.com/example-org/07813cf5-4e6e-4b8a-899e-29b44da4d726/cbdd09df-713f-471b-87bd-2cee644d4520/_apis/work/teamsettings/teamfieldvalues"
+    },
+    "classificationNode": [
+      {
+        "href": "https://dev.azure.com/example-org/07813cf5-4e6e-4b8a-899e-29b44da4d726/_apis/wit/classificationNodes/Iterations"
+      },
+      {
+        "href": "https://dev.azure.com/example-org/07813cf5-4e6e-4b8a-899e-29b44da4d726/_apis/wit/classificationNodes/Iterations/Sprint%201"
+      }
+    ]
+  }
+}

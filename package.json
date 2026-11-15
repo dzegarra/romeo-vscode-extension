@@ -1,0 +1,213 @@
+{
+  "name": "ado-vscode-extension",
+  "displayName": "Azure Boards work items (working name)",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Your Azure DevOps Boards work in VS Code, for any process (Basic, Agile, Scrum, CMMI and inherited ones).",
+  "categories": [
+    "Other"
+  ],
+  "license": "MIT",
+  "publisher": "unpublished",
+  "main": "./dist/extension.js",
+  "scripts": {
+    "build": "vite build && vite build -c vite.webview.mts",
+    "watch": "vite build --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "oxlint --type-aware --deny-warnings",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "check": "npm run typecheck && npm run test && npm run lint && npm run format:check && npm run build",
+    "package": "vsce package --no-dependencies",
+    "record-fixtures": "node scripts/record-fixtures.mjs",
+    "design:build": "node design/scripts/build.ts",
+    "design:render": "node design/scripts/render.ts",
+    "watch:webview": "vite build -c vite.webview.mts --watch --mode development"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.0",
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "lucide-react": "1.66.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "~22.19.0",
+    "@types/react": "18.3.31",
+    "@types/react-dom": "18.3.7",
+    "@types/vscode": "~1.95.0",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "oxfmt": "0.78.0",
+    "oxlint": "^1.93.0",
+    "oxlint-tsgolint": "^7.0.2007",
+    "playwright-core": "1.64.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0"
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "ado",
+          "title": "Azure Boards",
+          "icon": "media/boards.svg"
+        }
+      ]
+    },
+    "views": {
+      "ado": [
+        {
+          "id": "ado.myWork",
+          "name": "My sprint work",
+          "type": "webview"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "ado.refresh",
+        "title": "Refresh",
+        "category": "Azure Boards",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "ado.signIn",
+        "title": "Sign in",
+        "category": "Azure Boards"
+      },
+      {
+        "command": "ado.signOut",
+        "title": "Sign out",
+        "category": "Azure Boards"
+      },
+      {
+        "command": "ado.chooseProject",
+        "title": "Choose project…",
+        "category": "Azure Boards"
+      },
+      {
+        "command": "ado.openSettings",
+        "title": "Open settings",
+        "category": "Azure Boards"
+      },
+      {
+        "command": "ado.openOrganization",
+        "title": "Open the organization in the browser",
+        "category": "Azure Boards"
+      },
+      {
+        "command": "ado.usePat",
+        "title": "Use a personal access token…",
+        "category": "Azure Boards"
+      },
+      {
+        "command": "ado.removePat",
+        "title": "Remove personal access token",
+        "category": "Azure Boards"
+      },
+      {
+        "command": "ado.chooseTeams",
+        "title": "Choose teams…",
+        "category": "Azure Boards"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "ado.refresh",
+          "when": "view == ado.myWork",
+          "group": "navigation@9"
+        }
+      ]
+    },
+    "configuration": [
+      {
+        "title": "Connection",
+        "order": 1,
+        "properties": {
+          "ado.organization": {
+            "type": "string",
+            "default": "",
+            "order": 1,
+            "description": "Azure DevOps organization name. Empty: taken from the git remote."
+          },
+          "ado.project": {
+            "type": "string",
+            "default": "",
+            "order": 2,
+            "description": "Project name. Empty: taken from the git remote."
+          }
+        }
+      },
+      {
+        "title": "Teams and sprints",
+        "order": 2,
+        "properties": {
+          "ado.teams.followed": {
+            "type": "object",
+            "default": {},
+            "scope": "application",
+            "order": 1,
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "markdownDescription": "The teams whose current sprints you follow, per `organization/project`. Empty: the teams you are a member of. Set with **Choose teams…**."
+          },
+          "ado.sprints.countDaysOff": {
+            "type": "boolean",
+            "default": false,
+            "scope": "application",
+            "order": 2,
+            "markdownDescription": "Subtract the team's days off (Capacity page) from the days left of a sprint. Costs one request per team and sprint."
+          }
+        }
+      },
+      {
+        "title": "Sprint work",
+        "order": 3,
+        "properties": {
+          "ado.dependencies.doneCategories": {
+            "type": "array",
+            "default": [
+              "Completed",
+              "Removed",
+              "Resolved"
+            ],
+            "order": 1,
+            "scope": "application",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Proposed",
+                "InProgress",
+                "Resolved",
+                "Completed",
+                "Removed"
+              ]
+            },
+            "uniqueItems": true,
+            "markdownDescription": "State categories in which a predecessor no longer blocks: \"Waiting for N\" counts only predecessors outside these."
+          },
+          "ado.myWork.boardVisibilityCheck": {
+            "type": "boolean",
+            "default": true,
+            "order": 2,
+            "scope": "application",
+            "markdownDescription": "Mark items that no team's sprint board shows (their area belongs to a team that did not select their sprint). Reads the areas and sprints of every team of the project, at most once an hour."
+          }
+        }
+      }
+    ]
+  },
+  "activationEvents": [],
+  "extensionDependencies": [],
+  "engines": {
+    "vscode": "^1.95.0"
+  }
+}

@@ -1,0 +1,227 @@
+import { openPredecessors, DEFAULT_DONE_FOR_DEPENDENCIES } from "../links/openPredecessors";
+import { parseRelations } from "../links/parseRelations";
+import type { LevelKind, ProcessModel, StateCategory, TeamBacklogModel } from "../process/model";
+import { classify, isClosed } from "../process/stateCategory";
+import { levelOfType } from "../process/teamBacklog";
+import type { SprintGroup, Team } from "../sprints/model";
+import { pathIsUnder, samePath } from "../sprints/paths";
+import { breadcrumb } from "./breadcrumbs";
+import { num, parentOf, person, stateOf, str, typeOf } from "./fields";
+import type {
+  BoardMarker,
+  CardList,
+  MyWorkGroup,
+  MyWorkList,
+  TaskRow,
+  WorkItem,
+  WorkItemCard,
+} from "./model";
+
+// The sprint list (004/FR-003..FR-008, FR-011): a pure function of the query result, the items
+// read, the sprints (003) and the backlog models (002). No process name appears here
+// (constitution I): levels come from each team's backlog model.
+
+export interface BuildListInput {
+  meId: string;
+  /** The ids the sprint query returned. */
+  mine: readonly number[];
+  /** Every item read: mine, and the parents, children, predecessors, duplicates and ancestors. */
+  items: ReadonlyMap<number, WorkItem>;
+  groups: readonly SprintGroup[];
+  /** Backlog model per team id; undefined for a team without one (no area, API-TEAM-17). */
+  backlogs: ReadonlyMap<string, TeamBacklogModel | undefined>;
+  process: ProcessModel;
+  doneForDependencies?: readonly StateCategory[];
+  /** 004 story 5: computed by boardVisibility.ts; undefined = no marker. */
+  boardMarker?: (item: WorkItem, group: SprintGroup) => BoardMarker | undefined;
+}
+
+type Level = LevelKind | "other";
+
+/** The team whose model classifies an item: the one owning its area, else the first of the sprint. */
+function teamFor(
+  item: WorkItem,
+  group: SprintGroup,
+  backlogs: BuildListInput["backlogs"],
+): TeamBacklogModel | undefined {
+  const area = str(item, "System.AreaPath");
+  const withModel = group.teams.filter((t) => backlogs.get(t.id));
+  const owner: Team | undefined = withModel.find((t) =>
+    t.areas.some((a) => pathIsUnder(area, a.value, a.includeChildren)),
+  );
+  const team = owner ?? withModel[0];
+  return team ? backlogs.get(team.id) : undefined;
+}
+
+function levelOf(item: WorkItem, backlog: TeamBacklogModel | undefined): Level {
+  return (backlog && levelOfType(backlog, typeOf(item))?.kind) ?? "other";
+}
+
+export function buildList(input: BuildListInput): MyWorkList {
+  const { items, process, meId } = input;
+  const done = input.doneForDependencies ?? DEFAULT_DONE_FOR_DEPENDENCIES;
+  const category = (w: WorkItem) => classify(process, typeOf(w), stateOf(w));
+  const mineSet = new Set(input.mine);
+  const isMine = (w: WorkItem) => person(w, "System.AssignedTo")?.id === meId;
+
+  const groups: MyWorkGroup[] = input.groups.map((group) => {
+    // The card id of every item of mine in this sprint, and which of my task-level items go inside.
+    const cardIds = new Map<number, Level>();
+    const myRowsOf = new Map<number, Set<number>>();
+    const backlogOf = new Map<number, TeamBacklogModel | undefined>();
+    const mineHere = input.mine
+      .map((id) => items.get(id))
+      .filter(
+        (w): w is WorkItem =>
+          w !== undefined && samePath(str(w, "System.IterationPath"), group.sprint.path),
+      );
+
+    for (const w of mineHere) {
+      const backlog = teamFor(w, group, input.backlogs);
+      backlogOf.set(w.id, backlog);
+      const level = levelOf(w, backlog);
+      if (level !== "task") {
+        cardIds.set(w.id, level);
+        continue;
+      }
+      // A task-level item goes inside the card of its nearest requirement-level ancestor (FR-003).
+      let ancestor: WorkItem | undefined;
+      const seen = new Set([w.id]);
+      for (let p = parentOf(w); p !== undefined && !seen.has(p);) {
+        seen.add(p);
+        const a = items.get(p);
+        if (!a) break;
+        if (levelOf(a, backlog) === "requirement") {
+          ancestor = a;
+          break;
+        }
+        p = parentOf(a);
+      }
+      if (ancestor) {
+        backlogOf.set(ancestor.id, backlog);
+        cardIds.set(ancestor.id, "requirement");
+        const set = myRowsOf.get(ancestor.id) ?? new Set<number>();
+        set.add(w.id);
+        myRowsOf.set(ancestor.id, set);
+      } else {
+        cardIds.set(w.id, "task");
+      }
+    }
+
+    const cards: WorkItemCard[] = [];
+    const others: WorkItemCard[] = [];
+    for (const [id, level] of cardIds) {
+      const w = items.get(id);
+      if (!w) continue;
+      const backlog = backlogOf.get(id);
+      const card = buildCard(w, level, backlog, myRowsOf.get(id));
+      if (input.boardMarker && mineSet.has(id)) {
+        const marker = input.boardMarker(w, group);
+        if (marker) card.boardMarker = marker;
+      }
+      (level === "portfolio" || level === "other" ? others : cards).push(card);
+    }
+    const sortKey = (c: WorkItemCard) => c.order ?? Number.POSITIVE_INFINITY;
+    const sorted = (list: WorkItemCard[]) =>
+      list.sort((a, b) => sortKey(a) - sortKey(b) || a.id - b.id);
+    return {
+      sprint: group.sprint,
+      teams: group.teams.map((t) => ({ id: t.id, name: t.name })),
+      cards: fold(sorted(cards)),
+      other: fold(sorted(others)),
+    };
+  });
+
+  return { groups };
+
+  function buildCard(
+    w: WorkItem,
+    level: Level,
+    backlog: TeamBacklogModel | undefined,
+    myRows: Set<number> | undefined,
+  ): WorkItemCard {
+    const links = parseRelations(w.relations);
+    const cat = category(w);
+    // Rows: every task-level child of any assignee (FR-005), and their task-level children one level down.
+    const rows: TaskRow[] = [];
+    let unreadable = 0;
+    const addRows = (childIds: readonly number[], depth: 1 | 2) => {
+      for (const cid of childIds) {
+        const c = items.get(cid);
+        if (!c) {
+          unreadable++;
+          continue;
+        }
+        if (levelOf(c, backlog) !== "task") continue; // a requirement child is its own card (Scrum #33)
+        rows.push(taskRow(c, depth));
+        if (depth === 1) addRows(parseRelations(c.relations).children, 2);
+      }
+    };
+    if (w.relations) addRows(links.children, 1);
+    // Without relations (a context card read with fields only), my rows still show.
+    for (const id of myRows ?? []) {
+      if (!rows.some((r) => r.id === id)) {
+        const c = items.get(id);
+        if (c) rows.push(taskRow(c, parentOf(c) === w.id ? 1 : 2));
+      }
+    }
+    rows.sort((a, b) => a.id - b.id);
+
+    const preds = links.predecessors.map((id) => {
+      const p = items.get(id);
+      return p ? { id, category: category(p) } : { id };
+    });
+    const waiting = openPredecessors(preds, cat, done);
+    const assignee = person(w, "System.AssignedTo");
+    const order = num(w, backlog?.fieldRoles.order);
+    return {
+      id: w.id,
+      title: str(w, "System.Title"),
+      type: typeOf(w),
+      state: stateOf(w),
+      category: cat,
+      level,
+      ...(assignee ? { assignee } : {}),
+      notAssignedToMe: !isMine(w),
+      ...(order !== undefined ? { order } : {}),
+      areaPath: str(w, "System.AreaPath"),
+      iterationPath: str(w, "System.IterationPath"),
+      breadcrumb: breadcrumb(w, items),
+      rows,
+      unreadableChildren: unreadable,
+      waitingFor: waiting.open,
+      waitingUnknown: waiting.unknown,
+      ...(links.duplicateOf !== undefined ? { duplicateOf: links.duplicateOf } : {}),
+      duplicates: links.duplicates,
+      related: links.related,
+      devLinkCount: links.development.filter((d) => d.kind !== "other").length,
+    };
+  }
+
+  function taskRow(c: WorkItem, depth: 1 | 2): TaskRow {
+    const assignee = person(c, "System.AssignedTo");
+    return {
+      id: c.id,
+      title: str(c, "System.Title"),
+      type: typeOf(c),
+      state: stateOf(c),
+      category: category(c),
+      ...(assignee ? { assignee } : {}),
+      mine: isMine(c),
+      depth,
+    };
+  }
+}
+
+/** Closed cards (Completed, Removed) are folded at the end; Resolved and Unknown stay open (FR-007). */
+export function fold(cards: readonly WorkItemCard[]): CardList {
+  return {
+    open: cards.filter((c) => !isClosed(c.category)),
+    closed: cards.filter((c) => isClosed(c.category)),
+  };
+}
+
+/** "3 of 4 done": closed rows over all rows. */
+export function taskSummary(card: Pick<WorkItemCard, "rows">): { done: number; total: number } {
+  return { done: card.rows.filter((r) => isClosed(r.category)).length, total: card.rows.length };
+}

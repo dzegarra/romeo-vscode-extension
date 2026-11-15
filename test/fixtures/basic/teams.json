@@ -1,0 +1,41 @@
+{
+  "value": [
+    {
+      "id": "51c03cf2-c73e-4a36-8242-d5315dc45270",
+      "name": "Past Team",
+      "url": "https://dev.azure.com/example-org/_apis/projects/be0497d2-cf98-4898-8fd9-d901a9d9ac71/teams/51c03cf2-c73e-4a36-8242-d5315dc45270",
+      "description": "",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/51c03cf2-c73e-4a36-8242-d5315dc45270",
+      "projectName": "My basic project",
+      "projectId": "be0497d2-cf98-4898-8fd9-d901a9d9ac71"
+    },
+    {
+      "id": "c136fd7f-3d19-472c-8ea5-729291d67bf7",
+      "name": "Future Team",
+      "url": "https://dev.azure.com/example-org/_apis/projects/be0497d2-cf98-4898-8fd9-d901a9d9ac71/teams/c136fd7f-3d19-472c-8ea5-729291d67bf7",
+      "description": "",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/c136fd7f-3d19-472c-8ea5-729291d67bf7",
+      "projectName": "My basic project",
+      "projectId": "be0497d2-cf98-4898-8fd9-d901a9d9ac71"
+    },
+    {
+      "id": "14471596-6759-4910-8ab5-72edbb32cb18",
+      "name": "Gap Team",
+      "url": "https://dev.azure.com/example-org/_apis/projects/be0497d2-cf98-4898-8fd9-d901a9d9ac71/teams/14471596-6759-4910-8ab5-72edbb32cb18",
+      "description": "",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/14471596-6759-4910-8ab5-72edbb32cb18",
+      "projectName": "My basic project",
+      "projectId": "be0497d2-cf98-4898-8fd9-d901a9d9ac71"
+    },
+    {
+      "id": "ba98d4dd-1aca-4502-8c77-f7a003ae6224",
+      "name": "My basic project Team",
+      "url": "https://dev.azure.com/example-org/_apis/projects/be0497d2-cf98-4898-8fd9-d901a9d9ac71/teams/ba98d4dd-1aca-4502-8c77-f7a003ae6224",
+      "description": "The default project team.",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/ba98d4dd-1aca-4502-8c77-f7a003ae6224",
+      "projectName": "My basic project",
+      "projectId": "be0497d2-cf98-4898-8fd9-d901a9d9ac71"
+    }
+  ],
+  "count": 4
+}

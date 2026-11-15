@@ -1,0 +1,35 @@
+import { Children, type ReactNode } from "react";
+import {
+  SprintGroupHeader,
+  type SprintGroupHeaderProps,
+} from "../SprintGroupHeader/SprintGroupHeader.tsx";
+import s from "./SprintGroup.module.css";
+
+export interface SprintGroupProps extends SprintGroupHeaderProps {
+  /** StatusSections, then the ClosedRow. */
+  children?: ReactNode;
+}
+
+/** A sprint (tree level 1): its header, then its sections; an empty sprint says so and stays visible. */
+export function SprintGroup({ children, ...header }: SprintGroupProps) {
+  const empty = Children.toArray(children).length === 0;
+  return (
+    <li
+      className={s.root}
+      role="treeitem"
+      aria-level={1}
+      aria-expanded={!header.collapsed}
+      tabIndex={-1}
+      aria-label={header.title}
+    >
+      <SprintGroupHeader {...header} />
+      {header.collapsed ? null : empty ? (
+        <div className={s.empty}>Nothing assigned to you in this sprint.</div>
+      ) : (
+        <ul className={s.list} role="group">
+          {children}
+        </ul>
+      )}
+    </li>
+  );
+}

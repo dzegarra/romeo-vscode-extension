@@ -1,0 +1,101 @@
+// The raw answers of the Azure DevOps endpoints, as plain data: core/ builds its models from
+// them and azdo/endpoints returns them. Only the parts the extension reads are typed.
+
+export type StateCategory = "Proposed" | "InProgress" | "Resolved" | "Completed" | "Removed";
+
+/** `GET _apis/work/processes/{id}/workitemtypes?$expand=states,behaviors` (API-PROCX-2). */
+export interface ProcessWorkItemType {
+  referenceName: string;
+  name: string;
+  customization: "system" | "inherited" | "custom";
+  color?: string;
+  icon?: string;
+  isDisabled?: boolean;
+  inherits?: string | null;
+  states?: {
+    id: string;
+    name: string;
+    color?: string;
+    stateCategory: string;
+    order?: number;
+    hidden?: boolean;
+    customizationType?: string;
+  }[];
+  behaviors?: { behavior: { id: string }; isDefault?: boolean }[];
+}
+
+/** `GET {project}/_apis/wit/workitemtypes/{type}/states` (API-PROC-8). */
+export interface TypeState {
+  name: string;
+  color?: string;
+  category: string;
+}
+
+/** `GET {project}/_apis/wit/workitemtypecategories` (API-PROC-6). */
+export interface TypeCategory {
+  referenceName: string;
+  name: string;
+  defaultWorkItemType?: { name: string };
+  workItemTypes: { name: string }[];
+}
+
+export interface BacklogLevelAnswer {
+  id: string;
+  name: string;
+  rank: number;
+  type?: "portfolio" | "requirement" | "task";
+  color?: string;
+  isHidden?: boolean;
+  workItemTypes: { name: string }[];
+  defaultWorkItemType?: { name: string };
+}
+
+/** `GET {project}/{team}/_apis/work/backlogconfiguration` (API-PROC-1). */
+export interface BacklogConfiguration {
+  portfolioBacklogs: BacklogLevelAnswer[];
+  requirementBacklog: BacklogLevelAnswer;
+  taskBacklog: BacklogLevelAnswer;
+  workItemTypeMappedStates: { workItemTypeName: string; states: Record<string, string> }[];
+  backlogFields: { typeFields: Record<string, string> };
+  bugsBehavior?: "off" | "asRequirements" | "asTasks";
+  hiddenBacklogs?: string[];
+}
+
+export interface IterationRef {
+  id: string;
+  name: string;
+  path?: string;
+}
+
+/** `GET {project}/{team}/_apis/work/teamsettings` (API-TEAM-4, API-TEAM-5). */
+export interface TeamSettings {
+  backlogIteration?: IterationRef;
+  defaultIteration?: IterationRef | null;
+  bugsBehavior?: "off" | "asRequirements" | "asTasks";
+  workingDays?: string[];
+  backlogVisibilities?: Record<string, boolean>;
+}
+
+/** `GET {project}/{team}/_apis/work/teamsettings/teamfieldvalues` (API-TEAM-6). */
+export interface TeamFieldValues {
+  field: { referenceName: string };
+  defaultValue: string | null;
+  values: { value: string; includeChildren: boolean }[];
+}
+
+/** `GET {project}/{team}/_apis/work/teamsettings/iterations` (API-TEAM-7). */
+export interface TeamIteration {
+  id: string;
+  name: string;
+  path: string;
+  attributes: {
+    startDate?: string | null;
+    finishDate?: string | null;
+    timeFrame?: "past" | "current" | "future";
+  };
+}
+
+export interface ListAnswer<T> {
+  count?: number;
+  value: T[];
+}

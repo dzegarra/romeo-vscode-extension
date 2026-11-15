@@ -1,0 +1,69 @@
+{
+  "count": 7,
+  "value": [
+    {
+      "id": "be0497d2-cf98-4898-8fd9-d901a9d9ac71",
+      "name": "My basic project",
+      "url": "https://dev.azure.com/example-org/_apis/projects/be0497d2-cf98-4898-8fd9-d901a9d9ac71",
+      "state": "wellFormed",
+      "revision": 65,
+      "visibility": "private",
+      "lastUpdateTime": "2026-11-14T20:59:42.937Z"
+    },
+    {
+      "id": "e64cb6ee-ac13-43e2-8051-416edd017534",
+      "name": "My CMMI project",
+      "url": "https://dev.azure.com/example-org/_apis/projects/e64cb6ee-ac13-43e2-8051-416edd017534",
+      "state": "wellFormed",
+      "revision": 34,
+      "visibility": "private",
+      "lastUpdateTime": "2026-11-14T18:04:36.827Z"
+    },
+    {
+      "id": "7f999a4d-3a82-4028-811d-14a1d3642299",
+      "name": "My Custom project",
+      "description": "Inherited process playground",
+      "url": "https://dev.azure.com/example-org/_apis/projects/7f999a4d-3a82-4028-811d-14a1d3642299",
+      "state": "wellFormed",
+      "revision": 44,
+      "visibility": "private",
+      "lastUpdateTime": "2026-11-14T20:23:07.05Z"
+    },
+    {
+      "id": "07813cf5-4e6e-4b8a-899e-29b44da4d726",
+      "name": "My Scrum Custom project",
+      "url": "https://dev.azure.com/example-org/_apis/projects/07813cf5-4e6e-4b8a-899e-29b44da4d726",
+      "state": "wellFormed",
+      "revision": 62,
+      "visibility": "private",
+      "lastUpdateTime": "2026-11-14T20:52:13.25Z"
+    },
+    {
+      "id": "fe634343-2caf-4e9b-8e90-98cc7889a6aa",
+      "name": "My Scrum project",
+      "url": "https://dev.azure.com/example-org/_apis/projects/fe634343-2caf-4e9b-8e90-98cc7889a6aa",
+      "state": "wellFormed",
+      "revision": 35,
+      "visibility": "private",
+      "lastUpdateTime": "2026-11-14T18:22:01.02Z"
+    },
+    {
+      "id": "496508da-24ab-4c2a-8777-ad25669b6129",
+      "name": "My Agile Project",
+      "url": "https://dev.azure.com/example-org/_apis/projects/496508da-24ab-4c2a-8777-ad25669b6129",
+      "state": "wellFormed",
+      "revision": 70,
+      "visibility": "private",
+      "lastUpdateTime": "2026-11-14T21:06:33.38Z"
+    },
+    {
+      "id": "22d2abf1-7f7f-4b37-8fdd-3ea21d468df8",
+      "name": "My Basic Custom project",
+      "url": "https://dev.azure.com/example-org/_apis/projects/22d2abf1-7f7f-4b37-8fdd-3ea21d468df8",
+      "state": "wellFormed",
+      "revision": 54,
+      "visibility": "private",
+      "lastUpdateTime": "2026-11-14T20:52:03.327Z"
+    }
+  ]
+}

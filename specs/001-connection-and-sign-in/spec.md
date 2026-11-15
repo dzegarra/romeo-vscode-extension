@@ -32,6 +32,7 @@ A developer whose code is on GitHub but whose team plans in Azure Boards, or who
 
 1. **Given** no Azure DevOps remote and no settings, **When** a view opens, **Then** it explains that no project is chosen and offers **Choose project…** and **Open settings**, instead of an error and Retry.
 2. **Given** the user typed an organization name, **When** they choose **Choose project…**, **Then** the projects of that organization are listed and the choice is saved in the workspace settings.
+3. **Given** the user is not signed in, **When** they choose **Choose project…** and type an organization, **Then** VS Code asks them to sign in with Microsoft, and after signing in the projects are listed; with a refused personal access token they are offered **Replace the token…** instead.
 
 ### User Story 3: Sign in once, never interrupted (Priority: P1)
 
@@ -86,7 +87,7 @@ A user whose account cannot sign in through VS Code (a guest identity that the o
 - **FR-005**: **Choose project…** MUST list the projects of the organization and save the choice in the workspace settings.
 - **FR-006**: The extension MUST work with one organization and one project per window at a time; work items of other projects are read only when a link points to them (005). [NEEDS CLARIFICATION: confirm one project per window for phase one.]
 - **FR-007**: Requests MUST be authenticated with the VS Code Microsoft authentication provider and the Azure DevOps resource scope (`499b84ac-1321-427f-aa17-267ca6975798/.default`).
-- **FR-008**: Only an explicit user action (the **Sign in** button or command) MAY open a sign-in dialog. Background requests MUST NOT.
+- **FR-008**: Only an explicit user action MAY open a sign-in dialog: the **Sign in** button or command, or **Choose project…** when listing the projects needs a sign-in. Background requests MUST NOT.
 - **FR-009**: The chosen account MUST be remembered (id and name, shared by the windows) and always asked for by name.
 - **FR-010**: A token MUST be kept in memory only, reused until 5 minutes before it expires, and dropped on a 401 followed by one retry.
 - **FR-011**: The extension SHOULD accept a personal access token stored in VS Code's secret storage, used instead of the Microsoft sign-in while it is set.
@@ -103,7 +104,7 @@ A user whose account cannot sign in through VS Code (a guest identity that the o
 ## Success Criteria
 
 - **SC-001**: From a clone of any of the four test projects, the extension shows the project with no setting and no dialog.
-- **SC-002**: Over a day of normal use, no sign-in dialog opens unless the user clicked **Sign in**.
+- **SC-002**: Over a day of normal use, no sign-in dialog opens unless the user asked for it (**Sign in**, or **Choose project…** while signed out).
 - **SC-003**: Every failure of FR-013 shows its own message and action, checked with a stub of each failure.
 
 ## Assumptions

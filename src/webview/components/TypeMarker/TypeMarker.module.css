@@ -1,0 +1,25 @@
+.root {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-xs);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  background: color-mix(in oklab, var(--type) 18%, transparent);
+  color: var(--type);
+}
+.root svg {
+  width: 11px;
+  height: 11px;
+  display: block;
+}
+.md {
+}
+.sm {
+  width: 14px;
+  height: 14px;
+}
+.sm svg {
+  width: 10px;
+  height: 10px;
+}

@@ -1,0 +1,36 @@
+{
+  "id": "fe634343-2caf-4e9b-8e90-98cc7889a6aa",
+  "name": "My Scrum project",
+  "url": "https://dev.azure.com/example-org/_apis/projects/fe634343-2caf-4e9b-8e90-98cc7889a6aa",
+  "state": "wellFormed",
+  "capabilities": {
+    "processTemplate": {
+      "templateName": "Scrum",
+      "templateTypeId": "6b724908-ef14-45cf-84f8-768b5384da45"
+    },
+    "versioncontrol": {
+      "sourceControlType": "Git",
+      "gitEnabled": "True",
+      "tfvcEnabled": "False"
+    }
+  },
+  "revision": 35,
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/fe634343-2caf-4e9b-8e90-98cc7889a6aa"
+    },
+    "collection": {
+      "href": "https://dev.azure.com/example-org/_apis/projectCollections/3586c7cc-063e-49ff-8577-1862c841c290"
+    },
+    "web": {
+      "href": "https://dev.azure.com/example-org/My Scrum project"
+    }
+  },
+  "visibility": "private",
+  "defaultTeam": {
+    "id": "bc617d0c-6496-432f-8c2e-5b087de354f0",
+    "name": "My Scrum project Team",
+    "url": "https://dev.azure.com/example-org/_apis/projects/fe634343-2caf-4e9b-8e90-98cc7889a6aa/teams/bc617d0c-6496-432f-8c2e-5b087de354f0"
+  },
+  "lastUpdateTime": "2026-11-14T18:22:01.02Z"
+}

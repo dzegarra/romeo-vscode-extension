@@ -1,0 +1,41 @@
+{
+  "authenticatedUser": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "descriptor": "user.descriptor-1",
+    "subjectDescriptor": "user.subject-1",
+    "providerDisplayName": "User 1",
+    "isActive": true,
+    "properties": {
+      "Account": {
+        "$type": "System.String",
+        "$value": "user-1@example.test"
+      }
+    },
+    "resourceVersion": 2,
+    "metaTypeId": 255
+  },
+  "authorizedUser": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "descriptor": "user.descriptor-1",
+    "subjectDescriptor": "user.subject-1",
+    "providerDisplayName": "User 1",
+    "isActive": true,
+    "properties": {
+      "Account": {
+        "$type": "System.String",
+        "$value": "user-1@example.test"
+      }
+    },
+    "resourceVersion": 2,
+    "metaTypeId": 255
+  },
+  "instanceId": "3586c7cc-063e-49ff-8577-1862c841c290",
+  "deploymentId": "f833ad7e-321c-49b2-87c1-fbc81869ae60",
+  "deploymentType": "hosted",
+  "locationServiceData": {
+    "serviceOwner": "000bc893-1c0c-49c9-8c17-e99c02415e10",
+    "defaultAccessMappingMoniker": "PublicAccessMapping",
+    "lastChangeId": 578564140,
+    "lastChangeId64": 578564140
+  }
+}

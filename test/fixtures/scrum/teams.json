@@ -1,0 +1,23 @@
+{
+  "value": [
+    {
+      "id": "22d75b48-9ac8-4bbb-876e-614d6404a966",
+      "name": "Team B",
+      "url": "https://dev.azure.com/example-org/_apis/projects/fe634343-2caf-4e9b-8e90-98cc7889a6aa/teams/22d75b48-9ac8-4bbb-876e-614d6404a966",
+      "description": "",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/22d75b48-9ac8-4bbb-876e-614d6404a966",
+      "projectName": "My Scrum project",
+      "projectId": "fe634343-2caf-4e9b-8e90-98cc7889a6aa"
+    },
+    {
+      "id": "bc617d0c-6496-432f-8c2e-5b087de354f0",
+      "name": "My Scrum project Team",
+      "url": "https://dev.azure.com/example-org/_apis/projects/fe634343-2caf-4e9b-8e90-98cc7889a6aa/teams/bc617d0c-6496-432f-8c2e-5b087de354f0",
+      "description": "The default project team.",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/bc617d0c-6496-432f-8c2e-5b087de354f0",
+      "projectName": "My Scrum project",
+      "projectId": "fe634343-2caf-4e9b-8e90-98cc7889a6aa"
+    }
+  ],
+  "count": 2
+}

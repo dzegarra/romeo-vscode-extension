@@ -1,0 +1,54 @@
+{
+  "backlogIteration": {
+    "id": "d3121ed5-5aeb-446e-8142-16027f0a07ad",
+    "name": "My Agile Project",
+    "path": "",
+    "url": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/wit/classificationNodes/Iterations"
+  },
+  "bugsBehavior": "asTasks",
+  "workingDays": [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday"
+  ],
+  "backlogVisibilities": {
+    "Microsoft.FeatureCategory": true,
+    "Microsoft.EpicCategory": false,
+    "Microsoft.RequirementCategory": true
+  },
+  "defaultIteration": {
+    "id": "d07b091b-e575-4b60-84ce-5b2ec3120f60",
+    "name": "Iteration 2",
+    "path": "\\Iteration 2",
+    "url": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/wit/classificationNodes/Iterations/Iteration%202"
+  },
+  "defaultIterationMacro": "@currentIteration",
+  "url": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/94c8cf08-e4d9-48f5-8732-177bdbe3e212/_apis/work/teamsettings",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/94c8cf08-e4d9-48f5-8732-177bdbe3e212/_apis/work/teamsettings"
+    },
+    "project": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/496508da-24ab-4c2a-8777-ad25669b6129"
+    },
+    "team": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/496508da-24ab-4c2a-8777-ad25669b6129/teams/94c8cf08-e4d9-48f5-8732-177bdbe3e212"
+    },
+    "teamIterations": {
+      "href": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/94c8cf08-e4d9-48f5-8732-177bdbe3e212/_apis/work/teamsettings/iterations"
+    },
+    "teamFieldValues": {
+      "href": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/94c8cf08-e4d9-48f5-8732-177bdbe3e212/_apis/work/teamsettings/teamfieldvalues"
+    },
+    "classificationNode": [
+      {
+        "href": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/wit/classificationNodes/Iterations"
+      },
+      {
+        "href": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/wit/classificationNodes/Iterations/Iteration%202"
+      }
+    ]
+  }
+}

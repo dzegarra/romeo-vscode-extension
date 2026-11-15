@@ -1,0 +1,36 @@
+{
+  "id": "496508da-24ab-4c2a-8777-ad25669b6129",
+  "name": "My Agile Project",
+  "url": "https://dev.azure.com/example-org/_apis/projects/496508da-24ab-4c2a-8777-ad25669b6129",
+  "state": "wellFormed",
+  "capabilities": {
+    "processTemplate": {
+      "templateName": "Agile",
+      "templateTypeId": "adcc42ab-9882-485e-a3ed-7678f01f66bc"
+    },
+    "versioncontrol": {
+      "sourceControlType": "Git",
+      "gitEnabled": "True",
+      "tfvcEnabled": "False"
+    }
+  },
+  "revision": 70,
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/496508da-24ab-4c2a-8777-ad25669b6129"
+    },
+    "collection": {
+      "href": "https://dev.azure.com/example-org/_apis/projectCollections/3586c7cc-063e-49ff-8577-1862c841c290"
+    },
+    "web": {
+      "href": "https://dev.azure.com/example-org/My Agile Project"
+    }
+  },
+  "visibility": "private",
+  "defaultTeam": {
+    "id": "2e4caaf3-95de-4b9a-8dde-d964447b410b",
+    "name": "My Agile Project Team",
+    "url": "https://dev.azure.com/example-org/_apis/projects/496508da-24ab-4c2a-8777-ad25669b6129/teams/2e4caaf3-95de-4b9a-8dde-d964447b410b"
+  },
+  "lastUpdateTime": "2026-11-14T21:06:33.38Z"
+}

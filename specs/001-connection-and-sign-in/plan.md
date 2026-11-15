@@ -15,14 +15,14 @@ I (no process names): n/a. II: unknown remote → "no project chosen", never an 
 
 ## Modules
 
-| Module | Responsibility | Tests |
-| --- | --- | --- |
-| `core/connection/remoteUrl.ts` | parse the URL forms of API-ORG-3 → `{ org, project, repo }`, decode names | every form, `DefaultCollection`, user@host, SSH, non-Azure remotes |
-| `core/connection/resolve.ts` | settings > remote > none; choose `origin` first | precedence table |
-| `azdo/auth.ts` | session cache in memory (expiry − 5 min), 401 → drop and retry once, PAT mode | stubbed provider |
-| `azdo/gateway.ts` | `fetch` wrapper: auth header, error classification (FR-013) | 401, 403 "not materialized", 404 project, network error |
-| `views/connectionState.ts` | the "no project", "sign in", "identity not accepted" states of every view | |
-| commands | `Sign in`, `Sign out`, `Choose project…`, `Use a personal access token…`, `Remove personal access token` | |
+| Module                         | Responsibility                                                                                                                                                                                             | Tests                                                              |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `core/connection/remoteUrl.ts` | parse the URL forms of API-ORG-3 → `{ org, project, repo }`, decode names                                                                                                                                  | every form, `DefaultCollection`, user@host, SSH, non-Azure remotes |
+| `core/connection/resolve.ts`   | settings > remote > none; choose `origin` first                                                                                                                                                            | precedence table                                                   |
+| `azdo/auth.ts`                 | session cache in memory (expiry − 5 min), 401 → drop and retry once, PAT mode                                                                                                                              | stubbed provider                                                   |
+| `azdo/gateway.ts`              | `fetch` wrapper: auth header, error classification (FR-013)                                                                                                                                                | 401, 403 "not materialized", 404 project, network error            |
+| `store/connectionStore.ts`     | the connection state (`loading`, `noProject`, `signIn`, `patRefused`, `identityNotAccepted`, `projectNotFound`, `offline`, `error`, `ready`) that every webview turns into its `ViewState` (design system) | every failure class                                                |
+| commands                       | `Sign in`, `Sign out`, `Choose project…`, `Use a personal access token…`, `Remove personal access token`                                                                                                   |                                                                    |
 
 ## Data model
 
