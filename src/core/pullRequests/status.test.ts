@@ -139,3 +139,29 @@ describe("prStatus: order and edge cases (research R5)", () => {
     expect(prStatus(pr({ status: "abandoned" }), []).label).toBe("Abandoned");
   });
 });
+
+describe("approvals (010 track: Review passes once the required approvals are in)", () => {
+  it.each(PR_SLUGS)("%s: waiting while the reviewers policy waits, in when it passes", (slug) => {
+    const r = R1[slug];
+    expect(status(slug, `${r}-ci-pass`).approvals).toBe("waiting");
+    expect(status(slug, `${r}-ship`).approvals).toBe("in");
+  });
+
+  it("not known without the evaluations", () => {
+    expect(prStatus(pr(), undefined).approvals).toBe("unknown");
+  });
+
+  it("without a reviewers policy: an approving vote and no request for changes", () => {
+    const voted = (...votes: number[]) =>
+      prStatus(
+        pr({
+          reviewers: votes.map((vote, i) => ({ id: `r${i}`, displayName: `User ${i}`, vote })),
+        }),
+        [],
+      ).approvals;
+    expect(voted()).toBe("waiting");
+    expect(voted(10)).toBe("in");
+    expect(voted(5)).toBe("in");
+    expect(voted(10, -5)).toBe("waiting");
+  });
+});

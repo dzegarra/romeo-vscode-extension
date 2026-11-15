@@ -49,6 +49,7 @@ export {
   SECTION_ORDER,
   SECTION_LABELS,
 } from "./StatusSection/StatusSection.tsx";
+export { Track, type TrackProps } from "./Track/Track.tsx";
 export { TaskRow, type TaskRowProps } from "./TaskRow/TaskRow.tsx";
 export { Tooltip, type TooltipProps } from "./Tooltip/Tooltip.tsx";
 export { TypeMarker, type TypeMarkerProps } from "./TypeMarker/TypeMarker.tsx";

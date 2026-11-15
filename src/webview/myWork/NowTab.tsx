@@ -59,7 +59,8 @@ export function NowTab({ now, selected, open }: NowTabProps) {
   const onClick = (e: MouseEvent) => {
     const target = e.target as HTMLElement;
     if (target.closest("[data-toggle], button")) return;
-    const card = cardElementOf(target);
+    // "Working on" cards stay Normal: a click opens the item.
+    const card = target.closest("[data-working-on]") ? null : cardElementOf(target);
     const key = card && unfoldKeyOf(card);
     if (card && key) {
       if (card.dataset["density"] === "compact") return toggle(key, true);
@@ -73,7 +74,9 @@ export function NowTab({ now, selected, open }: NowTabProps) {
 
   /** Enter or Space unfolds a compact card; Enter opens an unfolded one, Space folds it. */
   const onKeyDown = (e: KeyboardEvent) => {
-    const card = cardElementOf(e.target as HTMLElement);
+    const card = (e.target as HTMLElement).closest("[data-working-on]")
+      ? null
+      : cardElementOf(e.target as HTMLElement);
     if (card && card === e.target && (e.key === "Enter" || e.key === " ")) {
       const key = unfoldKeyOf(card);
       e.preventDefault();
@@ -93,7 +96,27 @@ export function NowTab({ now, selected, open }: NowTabProps) {
       onClick={onClick}
       onKeyDown={onKeyDown}
     >
-      <NeedsYouQueue missing={now.missing} loading={now.loading ?? false}>
+      <NeedsYouQueue
+        missing={now.missing}
+        loading={now.loading ?? false}
+        workingOn={
+          now.workingOn.length > 0 ? (
+            <NeedsYouGroup verb="workingOn">
+              {now.workingOn.map((c) => (
+                <WorkItemCard
+                  key={c.id}
+                  {...c}
+                  level={2}
+                  density="normal"
+                  selected={selected === c.id}
+                  onOpen={() => open(c.id)}
+                  onCopyLink={() => post({ type: "copyLink", id: c.id })}
+                />
+              ))}
+            </NeedsYouGroup>
+          ) : null
+        }
+      >
         {VERBS.flatMap((verb) => {
           const entries = now.queue.filter((e) => e.verb === verb);
           if (entries.length === 0) return [];

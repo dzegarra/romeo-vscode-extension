@@ -60,6 +60,7 @@ export function toFact(
     unresolvedComments: unresolved,
     nothingBlocks: s.nothingBlocks,
     autoComplete: s.autoComplete,
+    approvals: s.approvals,
     workItemIds: [...workItemIds],
   };
 }

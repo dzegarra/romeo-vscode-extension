@@ -353,3 +353,15 @@
   white-space: nowrap;
   min-width: 0;
 }
+
+/* The track sits under the signals; the Track brings its own 22 px indent. */
+.track {
+  margin-top: 2px;
+  min-width: 0;
+}
+.working {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+  flex: none;
+}

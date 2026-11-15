@@ -7,13 +7,14 @@ import s from "./NeedsYouQueue.module.css";
 // The Now tab's queue (010 story 2): one group per verb, in the order review, unblock, finish,
 // ship, then the clean row; an empty state, and a line for each source that could not be read.
 
-type QueueVerb = Exclude<NeedsYouVerb, "clean">;
+type QueueVerb = Exclude<NeedsYouVerb, "clean"> | "workingOn";
 
 const VERBS: Record<QueueVerb, { label: string; icon: GlyphName }> = {
   review: { label: "Review", icon: "eye" },
   unblock: { label: "Unblock", icon: "alert" },
   finish: { label: "Finish", icon: "check" },
   ship: { label: "Ship", icon: "git-merge" },
+  workingOn: { label: "Working on", icon: "git-branch" },
 };
 
 export const MISSING_TEXT: Record<MissingSource, string> = {
@@ -23,6 +24,7 @@ export const MISSING_TEXT: Record<MissingSource, string> = {
 };
 
 export interface NeedsYouGroupProps {
+  /** `workingOn` is the group under the queue (010 story 3): Normal cards with their track. */
   verb: QueueVerb;
   /** A quiet line after the verb: why these are here ("PR merged · every task closed"). */
   hint?: string;
@@ -64,9 +66,16 @@ export interface NeedsYouQueueProps {
   loading?: boolean;
   /** NeedsYouGroup elements, then the CleanRow. */
   children?: ReactNode;
+  /** The "Working on" group, under the queue and its empty state (010 story 3). */
+  workingOn?: ReactNode;
 }
 
-export function NeedsYouQueue({ missing = [], loading = false, children }: NeedsYouQueueProps) {
+export function NeedsYouQueue({
+  missing = [],
+  loading = false,
+  children,
+  workingOn,
+}: NeedsYouQueueProps) {
   const empty = Children.toArray(children).length === 0;
   return (
     <div className={s.root}>
@@ -102,6 +111,11 @@ export function NeedsYouQueue({ missing = [], loading = false, children }: Needs
           {children}
         </ul>
       )}
+      {workingOn ? (
+        <ul className={cx(s.tree)} role="tree" aria-label="Working on" data-working-on="">
+          {workingOn}
+        </ul>
+      ) : null}
     </div>
   );
 }

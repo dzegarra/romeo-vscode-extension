@@ -4,9 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../tokens.css";
 import "./page.css";
-import { SCRUM, SCRUM_PRS } from "../../../design/data.ts";
+import { SCRUM, SCRUM_PRS, TRACKS, withTrack } from "../../../design/data.ts";
 import { SECTION_ORDER } from "../components/StatusSection/sections.ts";
 import type {
+  CardModel,
   GroupModel,
   NeedsYouEntryModel,
   PullRequestCardModel,
@@ -771,5 +772,94 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
       adoKey: REQ.key,
       preventDefaultContextMenuItems: true,
     });
+  });
+});
+
+// ---- 010 story 3: the track and "Working on" (T060) ----------------------------------------------
+
+const working = (id: number): CardModel =>
+  withTrack(
+    "My Scrum project",
+    SCRUM.groups.flatMap((g) => g.cards).find((c) => c.id === id)!,
+  ) as CardModel;
+const WORKING = [
+  { ...working(24), workingOn: "here" as const },
+  { ...working(33), workingOn: "worktree" as const },
+];
+const trackOf = (card: Element) => card.querySelector<HTMLElement>("[data-track]")!;
+
+describe("Track and Working on (010 T060, story 3)", () => {
+  it("Now: Working on lists Normal cards with their track, this window's first, under an empty queue", async () => {
+    await mount(installHarness(), SLICE_B({ queue: [], workingOn: WORKING }));
+    expect(document.body.textContent).toContain("Nothing needs you right now");
+    const tree = document.querySelector('[aria-label="Working on"][role="tree"]')!;
+    const cards = [...tree.querySelectorAll<HTMLElement>("[data-density]")];
+    expect(cards.map((c) => c.dataset["id"])).toEqual(["24", "33"]);
+    expect(cards.every((c) => c.dataset["density"] === "normal")).toBe(true);
+    expect(cards.every((c) => trackOf(c) !== null)).toBe(true);
+    expect(
+      cards[0]!.querySelector('[aria-label^="Working on, branch checked out here"]'),
+    ).not.toBeNull();
+    expect(
+      cards[1]!.querySelector('[aria-label^="Working on, in another worktree"]'),
+    ).not.toBeNull();
+  });
+
+  it("a click on a Working on card opens the item and does not fold it", async () => {
+    const h = installHarness();
+    await mount(h, SLICE_B({ workingOn: WORKING }));
+    const card = document.querySelector<HTMLElement>('[aria-label="Working on"] [data-id="24"]')!;
+    await act(async () => (card.querySelector("[data-card-head]") as HTMLElement).click());
+    expect(h.posted).toContainEqual({ type: "open", id: 24 });
+    expect(card.dataset["density"]).toBe("normal");
+  });
+
+  it("the station names and states are read out; the station to look at is named in the caption", async () => {
+    await mount(installHarness(), SLICE_B({ workingOn: WORKING }));
+    const card = document.querySelector('[aria-label="Working on"] [data-id="24"]')!;
+    const names = [...trackOf(card).querySelectorAll("[data-station]")].map((e) =>
+      e.getAttribute("aria-label"),
+    );
+    expect(names).toEqual(TRACKS[24]!.stations.map((st) => st.text));
+    expect(names[3]).toBe("Review: in flight, waiting for votes");
+    expect(trackOf(card).querySelector("[data-caption]")!.textContent).toBe(TRACKS[24]!.caption);
+  });
+
+  it("Compact: six segments, each with its tooltip, and no caption", async () => {
+    await mount(
+      installHarness(),
+      SLICE_B({
+        queue: [
+          {
+            verb: "finish",
+            key: "wi:28",
+            reason: "PR merged · every task closed",
+            subject: { kind: "workItem", card: working(28) },
+          },
+        ],
+      }),
+    );
+    const card = document.querySelector<HTMLElement>('[data-verb="finish"] [data-id="28"]')!;
+    expect(card.dataset["density"]).toBe("compact");
+    const segments = [...trackOf(card).querySelectorAll<HTMLElement>("[data-station]")];
+    expect(segments).toHaveLength(6);
+    expect(segments.map((e) => e.title)).toEqual(TRACKS[28]!.stations.map((st) => st.text));
+    expect(trackOf(card).querySelector("[data-caption]")).toBeNull();
+  });
+
+  it("each station state has its own shape, so high contrast does not lose them", async () => {
+    await mount(installHarness(), SLICE_B({ workingOn: WORKING }));
+    // Card 24: passed, passed, passed, in flight, not reached, not reached; 28 has a your move.
+    const shape = (el: Element) => {
+      const node = el.querySelector<HTMLElement>("span")!;
+      const css = getComputedStyle(node);
+      return [css.borderRadius, css.borderTopStyle, css.transform, node.childElementCount].join(
+        "|",
+      );
+    };
+    const card = document.querySelector('[aria-label="Working on"] [data-id="24"]')!;
+    const of = (state: string) => card.querySelector(`[data-state="${state}"]`);
+    const shapes = ["passed", "inFlight", "notReached"].map((st) => shape(of(st)!));
+    expect(new Set(shapes).size).toBe(3);
   });
 });

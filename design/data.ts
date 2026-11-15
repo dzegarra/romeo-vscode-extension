@@ -12,6 +12,7 @@ import type {
   TaskRowProps,
   WorkItemCardProps,
 } from "../src/webview/components/index.ts";
+import type { StationId, StationState, TrackModel } from "../src/webview/protocol.ts";
 import type { CrumbItem, StateInfo, TypeInfo } from "../src/webview/components/types.ts";
 
 // prettier-ignore
@@ -517,7 +518,9 @@ const prsOf = (repo: string, wi: number, ids: number[]): ProjectPrs => {
       pr(repo, author, "Saved cards: checkout step", "Changes requested", "yourMove", {
         workItemIds: [wi],
       }),
-      pr(repo, fail, "Saved card list endpoint", "CI failed", "yourMove", { workItemIds: [wi] }),
+      pr(repo, fail, "Saved card list endpoint", "CI failed", "yourMove", {
+        workItemIds: [wi],
+      }),
       pr(repo, slow, "Empty state of the card picker", "CI running", "inFlight", {
         workItemIds: [wi],
       }),
@@ -558,3 +561,102 @@ export const COMPLETED_PR: PrCard = pr(
     workItemIds: [24, 31, 33],
   },
 );
+
+// ---- Tracks and "Working on" (010 story 3)
+
+const STATION_NAMES: Record<StationId, string> = {
+  branch: "Branch",
+  pullRequest: "Pull request",
+  ci: "CI",
+  review: "Review",
+  readyToMerge: "Ready to merge",
+  finished: "Finished",
+};
+const STATION_IDS = Object.keys(STATION_NAMES) as StationId[];
+const STATE_WORDS: Record<StationState, string> = {
+  passed: "passed",
+  inFlight: "in flight",
+  yourMove: "your move",
+  notReached: "not reached",
+};
+
+/** The stations of a track: a state, or a state with its label; absent means not reached. */
+export type TrackSpec = Partial<Record<StationId, StationState | [StationState, string]>>;
+
+/** A track as the host builds it (core/sidebar/track.ts), from a short spec. */
+export function trackOf(spec: TrackSpec, caption?: string, morePrs?: number): TrackModel {
+  const stations = STATION_IDS.map((id) => {
+    const v = spec[id] ?? "notReached";
+    const [state, label] = Array.isArray(v) ? v : ([v, undefined] as const);
+    return {
+      id,
+      state,
+      ...(label ? { label } : {}),
+      text: `${STATION_NAMES[id]}: ${STATE_WORDS[state]}${label ? `, ${label}` : ""}`,
+    };
+  });
+  const look =
+    stations.find((st) => st.state === "yourMove") ??
+    stations.find((st) => st.state !== "passed") ??
+    stations[5]!;
+  return {
+    stations,
+    lookAt: look.id,
+    caption:
+      caption ??
+      [STATION_NAMES[look.id], look.label ?? (look.state === "yourMove" ? "your move" : undefined)]
+        .filter(Boolean)
+        .join(" · "),
+    ...(morePrs ? { morePrs } : {}),
+  };
+}
+
+const PUSHED = { branch: "passed", pullRequest: "passed" } as const;
+const REVIEWED = { ...PUSHED, ci: "passed", review: "passed" } as const;
+
+/** The track of the design data's cards, by id. */
+export const TRACKS: Record<number, TrackModel> = {
+  // Agile
+  16: trackOf({ ...PUSHED, ci: ["yourMove", "failed"], review: "inFlight" }),
+  20: trackOf({ ...REVIEWED, readyToMerge: "passed", finished: "passed" }),
+  12: trackOf({ ...REVIEWED, readyToMerge: "passed", finished: "passed" }),
+  // Scrum
+  24: trackOf({
+    ...PUSHED,
+    ci: "passed",
+    review: ["inFlight", "waiting for votes"],
+  }),
+  28: trackOf({ ...REVIEWED, readyToMerge: "passed", finished: "yourMove" }),
+  32: trackOf({ branch: "passed", pullRequest: ["inFlight", "draft"] }),
+  33: trackOf({ branch: ["notReached", "local branch"] }, "Branch · local branch"),
+  48: trackOf({}),
+  // Custom
+  51: trackOf({
+    ...REVIEWED,
+    readyToMerge: "passed",
+    finished: ["inFlight", "In Review"],
+  }),
+  56: trackOf({ ...PUSHED, ci: ["inFlight", "running"] }),
+  54: trackOf({ ...REVIEWED, readyToMerge: "passed", finished: "passed" }),
+};
+
+/** The cards being worked on, per project title: this window's branch first. */
+export const WORKING_ON: Record<string, { id: number; mark: "here" | "worktree" }[]> = {
+  "My Agile Project": [{ id: 16, mark: "here" }],
+  "My Scrum project": [
+    { id: 24, mark: "here" },
+    { id: 33, mark: "worktree" },
+  ],
+  "My Custom project": [{ id: 56, mark: "here" }],
+};
+
+/** A card with its track and, when it is being worked on, its mark. */
+export const withTrack = (project: string, card: Card): Card => {
+  const track = TRACKS[card.id];
+  const mark = WORKING_ON[project]?.find((w) => w.id === card.id)?.mark;
+  return {
+    ...card,
+    ...(track ? { track } : {}),
+    ...(mark ? { workingOn: mark } : {}),
+  };
+};

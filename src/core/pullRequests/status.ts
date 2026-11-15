@@ -30,7 +30,11 @@ export interface PrStatus {
   conflicts: boolean;
   nothingBlocks: boolean;
   autoComplete: boolean;
+  /** The required approvals: from the reviewers policy, else from the votes (010 track). */
+  approvals: Approvals;
 }
+
+export type Approvals = "waiting" | "in" | "unknown";
 
 const PASSED = new Set(["approved", "notApplicable"]);
 const CI_LABEL: Partial<Record<CiStatus, string>> = {
@@ -68,6 +72,22 @@ function ciOf(evaluations: readonly PolicyEvaluation[] | undefined): CiStatus {
   return "succeeded";
 }
 
+/** Whether the required approvals are in (010 FR-006), never from a team's convention. */
+function approvalsOf(
+  pr: PullRequestAnswer,
+  evaluations: readonly PolicyEvaluation[] | undefined,
+): Approvals {
+  if (!evaluations) return "unknown";
+  const policies = evaluations.filter(
+    (e) =>
+      e.configuration.isEnabled && e.configuration.type.id.toLowerCase() === MIN_REVIEWERS_POLICY,
+  );
+  if (policies.length > 0) return policies.every((e) => PASSED.has(e.status)) ? "in" : "waiting";
+  // No reviewers policy: someone approved and nobody asked for changes.
+  const votes = (pr.reviewers ?? []).map((r) => r.vote);
+  return votes.some((v) => v >= 5) && votes.every((v) => v > -5) ? "in" : "waiting";
+}
+
 export function prStatus(
   pr: PullRequestAnswer,
   evaluations: readonly PolicyEvaluation[] | undefined,
@@ -76,7 +96,15 @@ export function prStatus(
   const conflicts = pr.mergeStatus === "conflicts";
   const changesRequested = (pr.reviewers ?? []).some((r) => r.vote <= -5);
   const autoComplete = pr.autoCompleteSetBy !== undefined;
-  const base = { ci, changesRequested, conflicts, autoComplete, nothingBlocks: false };
+  const approvals = approvalsOf(pr, evaluations);
+  const base = {
+    ci,
+    changesRequested,
+    conflicts,
+    autoComplete,
+    nothingBlocks: false,
+    approvals,
+  };
 
   if (pr.status === "abandoned") return { ...base, statusId: "abandoned", label: "Abandoned" };
   if (pr.status === "completed") return { ...base, statusId: "completed", label: "Completed" };

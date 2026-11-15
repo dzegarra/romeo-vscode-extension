@@ -50,6 +50,8 @@ const UI_COPY = new Set([
   '"Ready to complete"',
   // 010's Now queue (story 2): the verb "review" of a pull request, not a work item state.
   '"Review"',
+  // 010's track (story 3): the station of a pull request, not a work item state.
+  '"Ready to merge"',
 ]);
 
 const LITERAL = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;

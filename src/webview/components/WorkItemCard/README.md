@@ -20,6 +20,10 @@ A work item at the requirement level (or a task with no requirement above it): s
 - **Compact**: the title on one line, then one line of signals: type tile, `#id`, state, the tasks bar (without its fold chevron) and the development link count. No parents, effort, chips or task rows.
 - The page decides the density of each card: a click on a compact card unfolds it to normal; a click on the top part of a normal card (its title line, `data-card-head`) folds it back. Enter and Space do the same. The unfolded cards are kept by the view.
 
+## Track and working on
+
+`track` draws the Track under the signals line (full in Normal, six segments in Compact; see Track). `workingOn` (`here` or `worktree`) adds a branch icon, or a worktree icon, after the title: the item's branch is checked out in this window, or in another worktree of the open repository (010 FR-007). Both are absent when their facts are not known.
+
 ## States
 
 Rest; hover (lift, spotlight, quick actions); selected (accent soft fill, `accent-line` border, glow); keyboard focus (2 px ring, quick actions); changed since you last looked (6 px accent dot left of the title); closed (transparent, muted title, inside the ClosedRow fold).

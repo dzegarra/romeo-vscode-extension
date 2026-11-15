@@ -11,7 +11,9 @@ import {
   SCRUM,
   SCRUM_PRS,
   filterGroups,
+  WORKING_ON,
   searchHints,
+  withTrack,
   workTabs,
   type PrCard,
   type Project,
@@ -73,15 +75,15 @@ function Screen({ model, ui = {}, width }: ScreenProps) {
   );
 }
 
-const groupsOf = (p: Pick<Project, "groups">): GroupModel[] =>
+const groupsOf = (p: Pick<Project, "groups"> & { title: string }): GroupModel[] =>
   p.groups.map(({ cards, closed, ...header }) => ({
     key: `sprint:${header.title}`,
     header,
     sections: SECTION_ORDER.map((category) => ({
       category,
-      cards: cards.filter((c) => c.state.category === category),
+      cards: cards.filter((c) => c.state.category === category).map((c) => withTrack(p.title, c)),
     })).filter((s) => s.cards.length > 0),
-    closed,
+    closed: closed.map((c) => withTrack(p.title, c)),
   }));
 
 function filtersOf(p: Pick<Project, "groups">, hidden: string[]): FilterPanelModel {
@@ -110,6 +112,15 @@ const prModel = (c: PrCard): PullRequestCardModel => ({
   statusId: c.tone,
   workItemIds: c.workItemIds ?? [],
 });
+
+/** The cards being worked on, as full cards with their track (this window's branch first). */
+const workingOnOf = (p: Project, opts: { none?: boolean } = {}): CardModel[] =>
+  opts.none
+    ? []
+    : (WORKING_ON[p.title] ?? []).flatMap(({ id }) => {
+        const card = p.groups.flatMap((g) => [...g.cards, ...g.closed]).find((c) => c.id === id);
+        return card ? [withTrack(p.title, card) as CardModel] : [];
+      });
 
 /** A card of the project that holds finish in the design data (none in Agile, see data.ts). */
 const FINISH: Map<Project, number> = new Map([
@@ -153,7 +164,10 @@ function sliceOf(p: Project, opts: SliceOpts = {}) {
             verb: "finish" as const,
             key: `wi:${finishCard.id}`,
             reason: "PR merged · every task closed",
-            subject: { kind: "workItem" as const, card: finishCard as CardModel },
+            subject: {
+              kind: "workItem" as const,
+              card: withTrack(p.title, finishCard) as CardModel,
+            },
           },
         ]
       : []),
@@ -203,7 +217,12 @@ function sliceOf(p: Project, opts: SliceOpts = {}) {
         : { failed: failedText };
   return {
     tabs,
-    now: { queue, missing: failed, ...(opts.loading ? { loading: true } : {}), workingOn: [] },
+    now: {
+      queue,
+      missing: failed,
+      ...(opts.loading ? { loading: true } : {}),
+      workingOn: workingOnOf(p),
+    },
     prs: {
       reviews: section(
         "Waiting for your review",
@@ -247,7 +266,7 @@ function modelOf(
     now: slice.now,
     prs: slice.prs,
     work: {
-      groups: groupsOf(shown),
+      groups: groupsOf({ ...shown, title: p.title }),
       filters: filtersOf(p, hidden),
       hiddenByFilters: all - left,
       searchHints: searchHints(p),

@@ -192,6 +192,7 @@ import {
   type PrSlug,
 } from "../../../test/support/pullRequestFixtures";
 import { ME } from "../../../test/support/myWorkFixtures";
+import { allCards } from "../../store/sidebarFacts";
 import type { PullRequestAnswer } from "../answers";
 import { prKey, toFact } from "../pullRequests/facts";
 import { reviewFacts } from "../reviews/reviews";
@@ -395,5 +396,84 @@ describe("overdue reviews follow the user's setting (ado.reviews.overdueAfterDay
   });
   it("0 turns it off", () => {
     expect(reviewsAt(0).overdue).toBe(false);
+  });
+});
+
+describe("the track and Working on in the view model (010 T059, story 3)", () => {
+  const cardsOf = (slug: ProjectSlug) => allCards(listOf(slug));
+  const workCards = (vm: ReturnType<typeof buildSidebarViewModel>) =>
+    vm.work.groups.flatMap((g) => [...g.sections.flatMap((s) => s.cards), ...g.closed]);
+
+  it.each(SLUGS)(
+    "%s: every card of the Work tab has a track once the linked PRs are known",
+    (slug) => {
+      const vm = buildSidebarViewModel({
+        ...sidebarInput(slug),
+        pullRequests: { mine: known([], AS_OF), linked: known({}, AS_OF) },
+        reviews: { waiting: known([], AS_OF) },
+      });
+      const cards = workCards(vm);
+      expect(cards.length).toBeGreaterThan(0);
+      for (const c of cards) expect(c.track?.stations).toHaveLength(6);
+    },
+  );
+
+  it("no track before the first read of the linked PRs", () => {
+    const vm = buildSidebarViewModel(sidebarInput("agile"));
+    expect(workCards(vm).some((c) => c.track)).toBe(false);
+  });
+
+  it.each(SLUGS)("%s: Working on lists this window's items first, then the worktrees'", (slug) => {
+    const [a, b] = cardsOf(slug).filter((c) => !c.notAssignedToMe && c.branchRefs.length === 0);
+    const vm = buildSidebarViewModel({
+      ...sidebarInput(slug),
+      pullRequests: { mine: known([], AS_OF), linked: known({}, AS_OF) },
+      reviews: { waiting: known([], AS_OF) },
+      branches: branchFacts({
+        current: known({ repoId: "repo-1", branch: `bug_${a!.id}` }, AS_OF),
+        worktrees: known([{ repoId: "repo-1", branch: `feature/${b!.id}-x`, path: "/wt" }], AS_OF),
+      }),
+    });
+    expect(vm.now!.workingOn.map((c) => [c.id, c.workingOn])).toEqual([
+      [a!.id, "here"],
+      [b!.id, "worktree"],
+    ]);
+    expect(vm.now!.workingOn.every((c) => c.track !== undefined)).toBe(true);
+    // In the Work tab they stay in place, marked.
+    const marked = workCards(vm).filter((c) => c.workingOn);
+    expect(marked.find((c) => c.id === a!.id)?.workingOn).toBe("here");
+    expect(marked.find((c) => c.id === b!.id)?.workingOn).toBe("worktree");
+    expect(marked).toHaveLength(2);
+  });
+
+  it("no repository open: nothing is being worked on", () => {
+    const vm = buildSidebarViewModel({
+      ...sidebarInput("agile"),
+      pullRequests: { mine: known([], AS_OF), linked: known({}, AS_OF) },
+      reviews: { waiting: known([], AS_OF) },
+      branches: branchFacts(),
+    });
+    expect(vm.now!.workingOn).toEqual([]);
+  });
+
+  it("a category filter does not hide an item being worked on (story 4.5)", () => {
+    const a = cardsOf("agile").find((c) => c.category === "InProgress" && !c.notAssignedToMe)!;
+    const input = {
+      ...sidebarInput("agile"),
+      pullRequests: { mine: known([], AS_OF), linked: known({}, AS_OF) },
+      reviews: { waiting: known([], AS_OF) },
+      branches: branchFacts({
+        current: known({ repoId: "repo-1", branch: `bug_${a.id}` }, AS_OF),
+      }),
+      filters: {
+        hiddenTypes: [],
+        hiddenCategories: ["InProgress" as const],
+        hiddenPrStatuses: [],
+      },
+    };
+    expect(workCards(buildSidebarViewModel(input)).map((c) => c.id)).toContain(a.id);
+    expect(
+      workCards(buildSidebarViewModel({ ...input, branches: branchFacts() })).map((c) => c.id),
+    ).not.toContain(a.id);
   });
 });

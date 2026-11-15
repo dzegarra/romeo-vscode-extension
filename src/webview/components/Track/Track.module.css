@@ -1,0 +1,174 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 22px;
+  min-width: 0;
+  --passed: var(--success);
+  --move: var(--accent);
+  --flight: var(--fg-muted);
+}
+
+.stations {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.station {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 16px;
+}
+/* The line that joins the stations. */
+.station::before {
+  content: "";
+  position: absolute;
+  left: -50%;
+  right: 50%;
+  top: 50%;
+  height: 1px;
+  background: var(--hairline-strong);
+}
+.station:first-child::before {
+  display: none;
+}
+.station[data-state="passed"]::before {
+  background: var(--passed);
+}
+
+.node {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  background: var(--raised);
+  color: var(--bg, var(--raised));
+}
+
+/* passed: a filled circle with a check */
+.station[data-state="passed"] .node {
+  border-radius: 50%;
+  background: var(--passed);
+}
+/* in flight: a ring with a dot */
+.station[data-state="inFlight"] .node {
+  border-radius: 50%;
+  border: 1.5px solid var(--flight);
+}
+.dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--flight);
+}
+/* your move: a filled diamond */
+.station[data-state="yourMove"] .node {
+  width: 11px;
+  height: 11px;
+  transform: rotate(45deg);
+  border-radius: 2px;
+  background: var(--move);
+}
+.arrow {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--raised);
+}
+/* not reached: a small dashed ring */
+.station[data-state="notReached"] .node {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px dashed var(--hairline-strong);
+}
+
+.lookAt .node {
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--move) 28%, transparent);
+}
+
+.caption {
+  font: 400 11px/14px var(--font-sans);
+  color: var(--fg-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Compact: six segments, each with its own shape. */
+.compact .stations {
+  gap: 2px;
+}
+.compact .station {
+  height: 8px;
+}
+.compact .station::before {
+  display: none;
+}
+.compact .node {
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  border: 0;
+  transform: none;
+  background: transparent;
+  box-shadow: none;
+}
+.compact .station[data-state="passed"] .node {
+  background: var(--passed);
+}
+.compact .station[data-state="inFlight"] .node {
+  height: 4px;
+  border: 0;
+  background: repeating-linear-gradient(135deg, var(--flight) 0 2px, transparent 2px 4px);
+}
+.compact .station[data-state="yourMove"] .node {
+  width: 100%;
+  height: 8px;
+  background: var(--move);
+  border-radius: 2px;
+}
+.compact .station[data-state="notReached"] .node {
+  width: 100%;
+  height: 4px;
+  border: 1px dashed var(--hairline-strong);
+  border-radius: 2px;
+}
+
+@media (forced-colors: active) {
+  .station[data-state="passed"] .node,
+  .station[data-state="yourMove"] .node {
+    background: CanvasText;
+    forced-color-adjust: none;
+    color: Canvas;
+  }
+  .station[data-state="inFlight"] .node,
+  .station[data-state="notReached"] .node {
+    border-color: CanvasText;
+  }
+  .dot {
+    background: CanvasText;
+  }
+  .arrow {
+    background: Canvas;
+  }
+  .compact .station[data-state="inFlight"] .node {
+    background: repeating-linear-gradient(135deg, CanvasText 0 2px, transparent 2px 4px);
+  }
+  .station::before {
+    background: CanvasText;
+  }
+  .lookAt .node {
+    outline: 2px solid Highlight;
+  }
+}

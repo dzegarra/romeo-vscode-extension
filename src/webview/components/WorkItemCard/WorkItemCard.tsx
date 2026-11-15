@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { FOLD } from "../../motion.tsx";
+import type { TrackModel } from "../../protocol.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Breadcrumb } from "../Breadcrumb/Breadcrumb.tsx";
 import { Button } from "../Button/Button.tsx";
@@ -9,6 +10,7 @@ import { Glyph } from "../icons.tsx";
 import { Marker, type MarkerProps } from "../Marker/Marker.tsx";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
 import { TaskRow, type TaskRowProps } from "../TaskRow/TaskRow.tsx";
+import { Track } from "../Track/Track.tsx";
 import { TypeMarker } from "../TypeMarker/TypeMarker.tsx";
 import {
   type Assignee,
@@ -44,6 +46,10 @@ export interface WorkItemCardProps {
   effort?: number;
   tags?: string[];
   devLinkCount?: number;
+  /** The six-station track of the item's work (010 story 3); absent until its facts are read. */
+  track?: TrackModel;
+  /** Being worked on: its branch is checked out in this window (`here`) or in another worktree. */
+  workingOn?: "here" | "worktree";
   /** Changed since you last looked (004/FR-017). */
   changed?: boolean;
   /** Bumped by the page when a refresh changed this item: the card flashes once (004/FR-021). */
@@ -126,6 +132,22 @@ export function WorkItemCard(p: WorkItemCardProps) {
             ) : null}
           </span>
           <span className={s.title}>{p.title}</span>
+          {p.workingOn ? (
+            <span
+              className={s.working}
+              role="img"
+              title={
+                p.workingOn === "here" ? "Working on: this branch" : "Working on: another worktree"
+              }
+              aria-label={
+                p.workingOn === "here"
+                  ? "Working on, branch checked out here"
+                  : "Working on, in another worktree"
+              }
+            >
+              <Glyph name={p.workingOn === "here" ? "git-branch" : "folder-git"} size={12} />
+            </span>
+          ) : null}
           {p.assignee && p.assignee !== "You" ? <Avatar name={p.assignee} /> : null}
         </div>
         {!compact && p.breadcrumb?.length ? (
@@ -190,6 +212,11 @@ export function WorkItemCard(p: WorkItemCardProps) {
             </span>
           ) : null}
         </div>
+        {p.track ? (
+          <div className={s.track}>
+            <Track track={p.track} density={compact ? "compact" : "normal"} />
+          </div>
+        ) : null}
         {!compact && (markers.length > 0 || tags.length > 0) ? (
           <div className={s.chips}>
             {markers.map((m) => (

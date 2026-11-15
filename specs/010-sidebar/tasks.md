@@ -257,15 +257,15 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
 
 ### Design
 
-- [ ] T052 [P] [US3] Create `src/webview/components/Track/` (tsx, module.css, README, stories) with its line in `design/previewMeta.ts`.
+- [X] T052 [P] [US3] Create `src/webview/components/Track/` (tsx, module.css, README, stories) with its line in `design/previewMeta.ts`.
   - Full and compact (six segments) variants. Each station state has a distinct shape, not only a colour (FR-015), and an accessible name with its state (FR-014).
   - Stories: every station state; draft; CI failed, running and passed; Finished in flight with a state name; removed; "+N PRs".
-- [ ] T053 [P] [US3] Add `track` and `workingOn` (`"here" | "worktree"`, a branch icon or a worktree icon) props to `src/webview/components/WorkItemCard/WorkItemCard.tsx`, with README and stories for both densities.
-- [ ] T054 [US3] Add "Working on" and the tracks to the Now screens of `design/data.ts` and `design/canvas.ts`. Rebuild, render and get owner approval as in T015.
+- [X] T053 [P] [US3] Add `track` and `workingOn` (`"here" | "worktree"`, a branch icon or a worktree icon) props to `src/webview/components/WorkItemCard/WorkItemCard.tsx`, with README and stories for both densities.
+- [X] T054 [US3] Add "Working on" and the tracks to the Now screens of `design/data.ts` and `design/canvas.ts`. Rebuild, render and get owner approval as in T015.
 
 ### Tests for User Story 3
 
-- [ ] T055 [P] [US3] Test `src/core/sidebar/track.test.ts` against the station table of data-model.md:
+- [X] T055 [P] [US3] Test `src/core/sidebar/track.test.ts` against the station table of data-model.md:
   - **Each station**: every row of the table.
   - **Station to look at**: `lookAt` is the first `yourMove`, else the first not `passed`.
   - **Followed PR**: the PR of the open repository, else the most recent active, else the most recent completed (research R4); "+N PRs" with two or more open.
@@ -274,19 +274,28 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
   - **Unknowns**: an `unknown` input makes its station `notReached` with no caption.
   - **Bug inside a card**: a bug row's PR counts for its card (FR-019).
   - **Someone else's PR**: CI failed, changes requested and "nothing blocks, no auto-complete" on a PR with `mine = false` are `inFlight` with "<author>'s move", never `yourMove`; a context card ("not assigned to you") never has Finished as `yourMove` (spec story 3.6).
-- [ ] T056 [P] [US3] Test `src/core/sidebar/workingOn.test.ts`: the items of `BranchFacts.current` go to `here`, those of `worktrees` (minus `here`) to `worktree`, using 007's branch-to-item rule. No repository open gives an empty list.
+- [X] T056 [P] [US3] Test `src/core/sidebar/workingOn.test.ts`: the items of `BranchFacts.current` go to `here`, those of `worktrees` (minus `here`) to `worktree`, using 007's branch-to-item rule. No repository open gives an empty list.
 
 ### Implementation for User Story 3
 
-- [ ] T057 [US3] Implement `src/core/sidebar/track.ts` (T055), reusing `src/core/sidebar/finish.ts` for the Finished station.
-- [ ] T058 [US3] (Built by 007 T012 as `src/vscode/gitState.ts`, with the parser in `src/vscode/porcelain.ts`: this task only wires it.) Create `src/vscode/worktrees.ts`: this window's branch from the git extension API (`repository.state.HEAD`), and the other worktrees from `git worktree list --porcelain` run with the git extension's `git.path` (unless T037 found an API).
+- [X] T057 [US3] Implement `src/core/sidebar/track.ts` (T055), reusing `src/core/sidebar/finish.ts` for the Finished station.
+- [X] T058 [US3] (Built by 007 T012 as `src/vscode/gitState.ts`, with the parser in `src/vscode/porcelain.ts`: this task only wires it.) Create `src/vscode/worktrees.ts`: this window's branch from the git extension API (`repository.state.HEAD`), and the other worktrees from `git worktree list --porcelain` run with the git extension's `git.path` (unless T037 found an API).
   - Read on start, on a HEAD change, and at most once a minute while the sidebar is visible. Read-only.
   - It hands `{ repoId, branch, path }[]` to `BranchFacts.worktrees`.
   - Test the porcelain parser in `src/vscode/worktrees.test.ts`.
-- [ ] T059 [US3] Implement `src/core/sidebar/workingOn.ts` (T056), and add `track` on every card and `now.workingOn` (Normal cards, `here` first) to `src/core/sidebar/viewModel.ts`. Mark the Work tab's cards that are being worked on with `workingOn`.
-- [ ] T060 [US3] Page: "Working on" under the queue in `src/webview/myWork/NowTab.tsx`, and the Track on cards of every tab. Browser tests in `src/webview/myWork/App.browser.test.tsx`: the station names are read out, the compact segments have their tooltip, and the station states differ in high contrast.
+- [X] T059 [US3] Implement `src/core/sidebar/workingOn.ts` (T056), and add `track` on every card and `now.workingOn` (Normal cards, `here` first) to `src/core/sidebar/viewModel.ts`. Mark the Work tab's cards that are being worked on with `workingOn`.
+- [X] T060 [US3] Page: "Working on" under the queue in `src/webview/myWork/NowTab.tsx`, and the Track on cards of every tab. Browser tests in `src/webview/myWork/App.browser.test.tsx`: the station names are read out, the compact segments have their tooltip, and the station states differ in high contrast.
 
 **Checkpoint**: US1–US4 all work on the seeded data.
+
+**Phase 7 notes (2026-11-15)**:
+
+- Owner review pending (Storybook): Rows/Track (every station state, compact variants), Cards/WorkItemCard `WithTrack`, `WorkingHere`, `WorkingInWorktree`, `FinishYourMove`, `CompactWithTrack`, `CompactWorkingHere`, and the Screens/Sidebar `Now*` stories (Working on under the queue, tracks on Work cards). Design feedback is fixed in a later chat. T054 was done as Screens stories, as in phase 6.
+- T058 needed no new file: 007's `src/vscode/gitState.ts` and `src/store/branchStore.ts` already hand `BranchFacts.current` and `worktrees` to the sidebar, with the porcelain parser tested in `src/vscode/gitState.test.ts`.
+- Review passes on "approvals in", which 008 did not carry: `PullRequestFact.approvals` (`waiting`, `in`, `unknown`) comes from the reviewers policy, else from the votes (an approving vote and no request for changes), in `core/pullRequests/status.ts`.
+- A started item with no PR says "no branch yet", "local branch" (this window's or a worktree's branch belongs to it by 007's rule) or "branch pushed" (a linked branch). With git unknown it says nothing.
+- No track is attached before the first read of the linked PRs (the Now and PRs tabs are loading then); after a failed read the stations that depend on it are not reached, with no caption.
+- Working on cards stay Normal and a click opens the item; the items being worked on pass the category and PR filters (story 4.5).
 
 ---
 

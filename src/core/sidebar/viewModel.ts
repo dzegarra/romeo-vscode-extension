@@ -1,6 +1,7 @@
 import {
   NO_FILTERS,
   type FilterSet,
+  type CardModel,
   type GroupModel,
   type MissingSource,
   type NeedsYouEntryModel,
@@ -25,6 +26,8 @@ import {
 } from "./inputs";
 import { buildStrip } from "./strip";
 import { buildTabs } from "./tabs";
+import { buildTrack } from "./track";
+import { workingOn as workingOnOf } from "./workingOn";
 
 // The sidebar's view model (010, contracts/view-model.md): 004's list as the Work tab, under the
 // sprint strip and the tabs, and the Now and PRs tabs from the facts of 007–009 (slice B). Now and
@@ -83,6 +86,12 @@ const cardsOf = (list: MyWorkList): WorkItemCard[] =>
     ...g.other.closed,
   ]);
 
+/** Ids of the items being worked on, here or in another worktree. */
+const workingSet = (cards: readonly WorkItemCard[], branches: BranchFacts): Set<number> => {
+  const w = workingOnOf(cards, branches);
+  return new Set([...w.here, ...w.worktree]);
+};
+
 const WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday"];
 
 /** The working days of the first followed team (003); Monday to Friday before it is known. */
@@ -99,6 +108,29 @@ function slice(
   branches: BranchFacts,
 ) {
   const cards = cardsOf(list);
+  const working = workingOnOf(cards, branches);
+  // No track before the first read of the linked pull requests: stations "not reached" would
+  // claim more than is known (constitution II).
+  const trackOf = new Map(
+    pullRequests.linked.status === "unknown"
+      ? []
+      : cards.map((c) => [c.id, buildTrack({ card: c, process, pullRequests, branches })]),
+  );
+  /** A card with its track, and its branch or worktree mark (story 3). */
+  const decorate = (m: CardModel): CardModel => {
+    const track = trackOf.get(m.id);
+    const mark = working.here.includes(m.id)
+      ? "here"
+      : working.worktree.includes(m.id)
+        ? "worktree"
+        : undefined;
+    return {
+      ...m,
+      ...(track ? { track } : {}),
+      ...(mark ? { workingOn: mark } : {}),
+    };
+  };
+  const byCardId = new Map(cards.map((c) => [c.id, c]));
   const finishing = cards.filter((c) => isFinish(c, process, pullRequests.linked));
   const queue = buildQueue({
     reviews,
@@ -128,7 +160,10 @@ function slice(
           verb: e.verb,
           key: `wi:${s.id}`,
           reason: e.reason,
-          subject: { kind: "workItem", card: cardModel(card, process) },
+          subject: {
+            kind: "workItem",
+            card: decorate(cardModel(card, process)),
+          },
         });
     } else {
       const review = reviewsByKey.get(s.key);
@@ -157,8 +192,12 @@ function slice(
       queue: entries,
       missing: failed,
       ...(loading ? { loading } : {}),
-      workingOn: [],
+      workingOn: [...working.here, ...working.worktree].flatMap((id) => {
+        const card = byCardId.get(id);
+        return card ? [decorate(cardModel(card, process))] : [];
+      }),
     },
+    decorate,
     prs: prsTab(reviews, pullRequests, ctx),
     // The count stands only when its sources are known; branches feed clean alone (story 2.4).
     queueCount: queue.missing.some((m) => m !== "branches") ? undefined : queue.count,
@@ -183,10 +222,11 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
           process: list.data.process,
           filters: input.filters ?? NO_FILTERS,
           search: input.search ?? "",
+          workingOn: workingSet(cardsOf(list.data.list), input.branches ?? NO_BRANCH_FACTS),
           ...(input.revealId !== undefined ? { revealId: input.revealId } : {}),
         })
       : undefined;
-  const groups = filtered ? pruneGroups(base.groups, filtered.passing) : base.groups;
+  const pruned = filtered ? pruneGroups(base.groups, filtered.passing) : base.groups;
   const pullRequests = input.pullRequests ?? NO_PULL_REQUEST_FACTS;
   const reviews = input.reviews ?? NO_REVIEW_FACTS;
   const sliceB =
@@ -204,6 +244,16 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
           input.branches ?? NO_BRANCH_FACTS,
         )
       : undefined;
+  const groups = sliceB
+    ? pruned.map((g) => ({
+        ...g,
+        sections: g.sections.map((sec) => ({
+          ...sec,
+          cards: sec.cards.map(sliceB.decorate),
+        })),
+        closed: g.closed.map(sliceB.decorate),
+      }))
+    : pruned;
   const tabs = buildTabs({
     workCount: cardCount(groups),
     ...(sliceB?.queueCount !== undefined ? { queueCount: sliceB.queueCount } : {}),

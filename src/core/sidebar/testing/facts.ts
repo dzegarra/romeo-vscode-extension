@@ -42,6 +42,7 @@ export function pullRequest(overrides: Partial<PullRequestFact> = {}): PullReque
     unresolvedComments: 0,
     nothingBlocks: true,
     autoComplete: false,
+    approvals: "in",
     workItemIds: [],
     ...overrides,
   };

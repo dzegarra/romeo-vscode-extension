@@ -79,6 +79,8 @@ export interface PullRequestFact {
   nothingBlocks: boolean;
   /** API-PR-6. */
   autoComplete: boolean;
+  /** The required approvals are in (reviewers policy, else votes); absent: not known. */
+  approvals?: "waiting" | "in" | "unknown";
   workItemIds: number[];
 }
 

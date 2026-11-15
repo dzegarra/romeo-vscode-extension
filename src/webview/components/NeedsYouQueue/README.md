@@ -4,8 +4,8 @@ The Now tab's queue (010 story 2): everything waiting for the user's move, one g
 
 ## Props
 
-- `NeedsYouQueue`: the container. Props: `missing?` (`"reviews" | "pullRequests" | "branches"`: sources that failed), `loading?` (reviews or pull requests not read yet), `children` (the groups, then a CleanRow).
-- `NeedsYouGroup`: one verb. Props: `verb` (`review` | `unblock` | `finish` | `ship`), `hint?` (a quiet line after the count: "PR merged · every task closed", "Nothing blocks"), `children` (compact cards, level 2).
+- `NeedsYouQueue`: the container. Props: `missing?` (`"reviews" | "pullRequests" | "branches"`: sources that failed), `loading?` (reviews or pull requests not read yet), `children` (the groups, then a CleanRow), `workingOn?` (one `NeedsYouGroup` with `verb="workingOn"`, drawn under the queue and its empty state).
+- `NeedsYouGroup`: one verb. Props: `verb` (`review` | `unblock` | `finish` | `ship` | `workingOn`), `hint?` (a quiet line after the count: "PR merged · every task closed", "Nothing blocks"), `children` (compact cards, level 2).
 
 ## Layout
 
@@ -17,6 +17,10 @@ A group is a header (the verb's glyph, the verb, its count, the hint, a hairline
 - **Loading**: "Loading pull requests and reviews…" with a turning glyph (still with reduced motion), and no empty state until the first read.
 - **Empty**: "Nothing needs you right now", with a line on what shows up here.
 - **A source failed or is not known yet**: a warning line per source ("Couldn't load reviews", "Couldn't load your pull requests", "Couldn't load branches") above the groups. The empty state is never shown while a source is missing (constitution II, FR-005): "nothing" would be a guess.
+
+## Working on
+
+Under the queue, even when it is empty, a "Working on" group lists the items of the branch checked out in this window, then those of other worktrees (010 story 3, FR-007). Its cards are Normal, with their track, and are not folded by a click: a click opens the item.
 
 ## Behaviour
 
