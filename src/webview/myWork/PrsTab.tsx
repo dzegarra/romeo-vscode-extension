@@ -53,7 +53,7 @@ export function PrsTab({ prs, ui, setUi }: PrsTabProps) {
       if (card.dataset["density"] === "compact") return setUnfolded(prUnfoldKey(key), true);
       if (target.closest("[data-card-head]")) return setUnfolded(prUnfoldKey(key), false);
     }
-    post({ type: "openPullRequest", key });
+    // A click does not open the pull request: the card's buttons, Enter and the menu do.
   };
 
   const onKeyDown = (e: KeyboardEvent) => {

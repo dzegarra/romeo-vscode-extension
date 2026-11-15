@@ -87,14 +87,14 @@ describe("sidebar page (004 T016)", () => {
     expect(JSON.stringify(h.saved())).toContain("section:");
   });
 
-  it("opens an item on click and marks it selected", async () => {
+  it("selects an item on click and does not open it", async () => {
     const h = installHarness();
     await mount(h);
     const title = [...document.querySelectorAll("[data-id]")].find(
       (el) => el.getAttribute("data-id") === "28",
     )!;
     await act(async () => (title.querySelector("span") as HTMLElement).click());
-    expect(h.posted).toContainEqual({ type: "open", id: 28 });
+    expect(h.posted).not.toContainEqual({ type: "open", id: 28 });
     expect(document.querySelector('[data-id="28"]')?.getAttribute("aria-selected")).toBe("true");
   });
 
@@ -805,12 +805,12 @@ describe("Track and Working on (010 T060, story 3)", () => {
     ).not.toBeNull();
   });
 
-  it("a click on a Working on card opens the item and does not fold it", async () => {
+  it("a click on a Working on card neither opens the item nor folds it", async () => {
     const h = installHarness();
     await mount(h, SLICE_B({ workingOn: WORKING }));
     const card = document.querySelector<HTMLElement>('[aria-label="Working on"] [data-id="24"]')!;
     await act(async () => (card.querySelector("[data-card-head]") as HTMLElement).click());
-    expect(h.posted).toContainEqual({ type: "open", id: 24 });
+    expect(h.posted).not.toContainEqual({ type: "open", id: 24 });
     expect(card.dataset["density"]).toBe("normal");
   });
 

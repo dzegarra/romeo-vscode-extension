@@ -154,7 +154,7 @@ export function WorkTab({ work, ui, setUi, open, flashId, onFlashed }: WorkTabPr
   };
 
   /**
-   * A click on a row opens its item (004/FR-012), unless it hit a fold toggle or a button. In the
+   * A click on a row selects it, unless it hit a fold toggle or a button. In the
    * compact density, a click on a compact card unfolds it, and a click on the title line of an
    * unfolded card folds it back (FR-013).
    */
@@ -167,9 +167,9 @@ export function WorkTab({ work, ui, setUi, open, flashId, onFlashed }: WorkTabPr
       if (c.dataset["density"] === "compact") return setUnfolded(id, true);
       if (target.closest("[data-card-head]")) return setUnfolded(id, false);
     }
-    const row = target.closest<HTMLElement>("[data-id]");
-    const id = Number(row?.dataset["id"]);
-    if (id) open(id);
+    // A click selects the row; it does not open the item (the card's buttons, Enter and the menu do).
+    const id = Number(target.closest<HTMLElement>("[data-id]")?.dataset["id"]);
+    if (id) setUi({ selected: id });
   };
 
   /** Enter or Space unfolds a compact card; Space folds an unfolded one (FR-013). */

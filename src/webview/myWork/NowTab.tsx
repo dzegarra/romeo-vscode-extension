@@ -55,7 +55,7 @@ export function NowTab({ now, selected, open }: NowTabProps) {
     return null;
   };
 
-  /** A compact card unfolds; the title line of an unfolded one folds it; elsewhere it opens. */
+  /** A compact card unfolds; the title line of an unfolded one folds it; elsewhere nothing opens. */
   const onClick = (e: MouseEvent) => {
     const target = e.target as HTMLElement;
     if (target.closest("[data-toggle], button")) return;
@@ -65,11 +65,8 @@ export function NowTab({ now, selected, open }: NowTabProps) {
     if (card && key) {
       if (card.dataset["density"] === "compact") return toggle(key, true);
       if (target.closest("[data-card-head]")) return toggle(key, false);
-      const pr = card.dataset["prKey"];
-      if (pr) return post({ type: "openPullRequest", key: pr });
     }
-    const id = Number(target.closest<HTMLElement>("[data-id]")?.dataset["id"]);
-    if (id) open(id);
+    // A click does not open the item: the card's buttons, Enter and the menu do.
   };
 
   /** Enter or Space unfolds a compact card; Enter opens an unfolded one, Space folds it. */
