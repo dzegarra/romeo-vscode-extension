@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest";
+import { listOf, ME } from "../../../test/support/myWorkFixtures";
+import {
+  prByBranch,
+  recordedEvaluations,
+  recordedThreads,
+} from "../../../test/support/pullRequestFixtures";
+import type { PullRequestAnswer } from "../answers";
+import { fingerprint, linkedPullRequests, toFact } from "./facts";
+
+const details = (pr: PullRequestAnswer) => ({
+  evaluations: recordedEvaluations("scrum", pr.pullRequestId),
+  threads: recordedThreads("scrum", pr.pullRequestId),
+});
+
+describe("toFact (008 data-model, T006)", () => {
+  it("a published PR of mine: key, branch, author, published at its creation (no draft update)", () => {
+    const pr = prByBranch("scrum", "24-ci-fail");
+    const f = toFact(pr, details(pr), ME, [24]);
+    expect(f).toMatchObject({
+      key: `${pr.repository.id}/${pr.pullRequestId}`,
+      repoId: pr.repository.id,
+      repoName: pr.repository.name,
+      id: pr.pullRequestId,
+      sourceBranch: "sidebar/24-ci-fail",
+      mine: true,
+      author: "User 1",
+      isDraft: false,
+      status: "active",
+      publishedAt: pr.creationDate,
+      statusId: "ci",
+      ci: "failed",
+      unresolvedComments: 0,
+      workItemIds: [24],
+    });
+    expect(f.closedAt).toBeUndefined();
+  });
+
+  it("a draft has no publication date", () => {
+    const pr = prByBranch("scrum", "24-draft");
+    expect(toFact(pr, details(pr), ME, []).publishedAt).toBeUndefined();
+  });
+
+  it("someone else's PR waiting for my review is not mine", () => {
+    const pr = prByBranch("scrum", "24-review-required");
+    const f = toFact(pr, details(pr), ME, []);
+    expect([f.mine, f.author]).toEqual([false, "User 2"]);
+  });
+
+  it("a completed PR has its closing date", () => {
+    const pr = prByBranch("scrum", "24-merged-kept");
+    expect(toFact(pr, details(pr), ME, []).closedAt).toBe(pr.closedDate);
+  });
+
+  it("published from a draft: the last IsDraftUpdate thread's date", () => {
+    const pr = prByBranch("scrum", "24-ci-pass");
+    const threads = [
+      {
+        id: 1,
+        publishedDate: "2026-11-15T12:00:00Z",
+        properties: { CodeReviewThreadType: { $value: "IsDraftUpdate" } },
+        comments: [{ commentType: "system" }],
+      },
+    ];
+    expect(toFact(pr, { evaluations: [], threads }, ME, []).publishedAt).toBe(
+      "2026-11-15T12:00:00Z",
+    );
+  });
+
+  it("unresolved comments: text threads active or pending", () => {
+    const pr = prByBranch("scrum", "24-ci-pass");
+    const t = (id: number, status: string, commentType = "text") => ({
+      id,
+      status,
+      comments: [{ commentType }],
+    });
+    const f = toFact(
+      pr,
+      {
+        evaluations: [],
+        threads: [t(1, "active"), t(2, "pending"), t(3, "fixed"), t(4, "active", "system")],
+      },
+      ME,
+      [],
+    );
+    expect(f.unresolvedComments).toBe(2);
+  });
+
+  it("details not read: CI unknown, nothing blocks false, 0 comments", () => {
+    const pr = prByBranch("scrum", "24-ship");
+    const f = toFact(pr, undefined, ME, []);
+    expect([f.ci, f.nothingBlocks, f.unresolvedComments]).toEqual(["unknown", false, 0]);
+  });
+});
+
+describe("fingerprint (research R6)", () => {
+  const base = prByBranch("scrum", "24-ci-pass");
+  it("changes with what can change a status, not with the title", () => {
+    const f = fingerprint(base);
+    expect(fingerprint({ ...base, title: "other" })).toBe(f);
+    for (const changed of [
+      { ...base, isDraft: true },
+      { ...base, status: "completed" as const },
+      { ...base, mergeStatus: "conflicts" },
+      { ...base, lastMergeSourceCommit: { commitId: "new" } },
+      { ...base, autoCompleteSetBy: { id: "me" } },
+      { ...base, reviewers: [{ id: "u2", displayName: "User 2", vote: 10 }] },
+    ])
+      expect(fingerprint(changed)).not.toBe(f);
+  });
+});
+
+describe("linkedPullRequests (cards → PR keys and items)", () => {
+  it("Agile: #16's pull requests !1 and !3, #12's !2; task rows' links count for their card", () => {
+    const linked = linkedPullRequests(
+      listOf("agile").groups.flatMap((g) => [...g.cards.open, ...g.cards.closed]),
+    );
+    const repo = "affcfc60-188a-4dd8-8b10-03927fd354e5";
+    expect(linked.get(`${repo}/1`)).toEqual({ repoId: repo, id: 1, workItemIds: [16] });
+    expect(linked.get(`${repo}/2`)?.workItemIds).toEqual([12]);
+  });
+});

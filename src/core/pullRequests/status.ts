@@ -1,0 +1,111 @@
+import type { PolicyEvaluation, PullRequestAnswer } from "../answers";
+import type { CiStatus } from "../sidebar/inputs";
+
+// The status of a pull request (008 story 1, FR-002, FR-006; research R5): only from what Azure
+// DevOps reports (draft flag, merge status, votes, blocking policy evaluations), never from a
+// team's conventions.
+
+/** The build validation policy type (API-PR-8). */
+export const BUILD_POLICY = "0609b952-1397-4640-95ec-e00a01b2c241";
+/** The minimum number of reviewers policy type (API-PR-8). */
+export const MIN_REVIEWERS_POLICY = "fa4e907d-c16b-4a4c-9dfa-4906e5d171dd";
+
+export type StatusId =
+  | "draft"
+  | "conflicts"
+  | "changesRequested"
+  | "ci"
+  | "approvals"
+  | "policy"
+  | "autoComplete"
+  | "ready"
+  | "completed"
+  | "abandoned";
+
+export interface PrStatus {
+  statusId: StatusId;
+  label: string;
+  ci: CiStatus;
+  changesRequested: boolean;
+  conflicts: boolean;
+  nothingBlocks: boolean;
+  autoComplete: boolean;
+}
+
+const PASSED = new Set(["approved", "notApplicable"]);
+const CI_LABEL: Partial<Record<CiStatus, string>> = {
+  failed: "CI failed",
+  running: "CI running",
+  queued: "CI queued",
+  partial: "CI partly failed",
+};
+
+const isBuild = (e: PolicyEvaluation) => e.configuration.type.id.toLowerCase() === BUILD_POLICY;
+
+/** The CI state from the blocking build evaluations (the worst one wins). */
+function ciOf(evaluations: readonly PolicyEvaluation[] | undefined): CiStatus {
+  if (!evaluations) return "unknown";
+  const builds = evaluations.filter((e) => e.configuration.isEnabled && isBuild(e));
+  if (builds.length === 0) return "none";
+  const states = builds.map((e): CiStatus => {
+    switch (e.status) {
+      case "rejected":
+      case "broken":
+        return "failed";
+      case "running":
+        return "running";
+      case "queued":
+        return e.context?.buildId === undefined ? "queued" : "running";
+      case "approved":
+      case "notApplicable":
+        return "succeeded";
+      default:
+        return "unknown";
+    }
+  });
+  for (const worst of ["failed", "unknown", "running", "queued"] as const)
+    if (states.includes(worst)) return worst;
+  return "succeeded";
+}
+
+export function prStatus(
+  pr: PullRequestAnswer,
+  evaluations: readonly PolicyEvaluation[] | undefined,
+): PrStatus {
+  const ci = ciOf(evaluations);
+  const conflicts = pr.mergeStatus === "conflicts";
+  const changesRequested = (pr.reviewers ?? []).some((r) => r.vote <= -5);
+  const autoComplete = pr.autoCompleteSetBy !== undefined;
+  const base = { ci, changesRequested, conflicts, autoComplete, nothingBlocks: false };
+
+  if (pr.status === "abandoned") return { ...base, statusId: "abandoned", label: "Abandoned" };
+  if (pr.status === "completed") return { ...base, statusId: "completed", label: "Completed" };
+  if (pr.isDraft) return { ...base, statusId: "draft", label: "Draft" };
+  if (conflicts) return { ...base, statusId: "conflicts", label: "Conflicts" };
+  if (changesRequested)
+    return { ...base, statusId: "changesRequested", label: "Changes requested" };
+
+  // The API lists evaluations in no meaningful order, so they are ranked: rejected ones first,
+  // then builds, then the rest (seen on Agile's playground, where a waiting reviewer policy came
+  // before a failed or running build).
+  const rank = (e: PolicyEvaluation) =>
+    e.status === "rejected" || e.status === "broken" ? 0 : isBuild(e) ? 1 : 2;
+  const blocking = (evaluations ?? [])
+    .filter((e) => e.configuration.isEnabled && e.configuration.isBlocking && !PASSED.has(e.status))
+    .sort((a, b) => rank(a) - rank(b));
+  const first = blocking[0];
+  if (first) {
+    if (isBuild(first)) return { ...base, statusId: "ci", label: CI_LABEL[ci] ?? "CI" };
+    if (first.configuration.type.id.toLowerCase() === MIN_REVIEWERS_POLICY)
+      return { ...base, statusId: "approvals", label: "Waiting for approval" };
+    return {
+      ...base,
+      statusId: "policy",
+      label: first.configuration.type.displayName ?? "Policy",
+    };
+  }
+  const nothingBlocks = evaluations !== undefined && pr.mergeStatus === "succeeded";
+  return autoComplete
+    ? { ...base, nothingBlocks, statusId: "autoComplete", label: "Will complete automatically" }
+    : { ...base, nothingBlocks, statusId: "ready", label: "Ready to complete" };
+}

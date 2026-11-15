@@ -127,3 +127,53 @@ export interface PolicyConfiguration {
     buildDefinitionId?: number;
   };
 }
+
+// ---- Pull requests (008)
+
+/** A PR of the project list or read by id (API-PR-7, API-PR-9). */
+export interface PullRequestAnswer {
+  pullRequestId: number;
+  repository: { id: string; name: string; project?: { id: string; name: string } };
+  status: "active" | "completed" | "abandoned";
+  isDraft?: boolean;
+  title: string;
+  createdBy: { id: string; displayName: string };
+  creationDate: string;
+  closedDate?: string;
+  sourceRefName: string;
+  targetRefName: string;
+  mergeStatus?: string;
+  reviewers?: {
+    id: string;
+    displayName: string;
+    vote: number;
+    isRequired?: boolean;
+    hasDeclined?: boolean;
+    isContainer?: boolean;
+  }[];
+  autoCompleteSetBy?: { id: string };
+  lastMergeSourceCommit?: { commitId: string };
+}
+
+/** `policy/evaluations` of a PR (API-PR-3). */
+export interface PolicyEvaluation {
+  evaluationId: string;
+  /** `queued`, `running`, `approved`, `rejected`, `notApplicable`, `broken`. */
+  status: string;
+  configuration: {
+    isEnabled: boolean;
+    isBlocking: boolean;
+    type: { id: string; displayName?: string };
+  };
+  context?: { buildId?: number };
+}
+
+/** One thread of a PR (API-PR-4). */
+export interface PullRequestThread {
+  id: number;
+  status?: string;
+  publishedDate?: string;
+  lastUpdatedDate?: string;
+  properties?: Record<string, { $value?: unknown } | undefined>;
+  comments?: { commentType?: string }[];
+}

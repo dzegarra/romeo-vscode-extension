@@ -46,6 +46,8 @@ const UI_COPY = new Set([
   '"Open settings"',
   '"Open the organization once in a browser and sign in with the same account, then refresh."',
   "`Open ${c.org}`",
+  // 008's pull request status (research R5): a PR's state, not a work item state.
+  '"Ready to complete"',
 ]);
 
 const LITERAL = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;

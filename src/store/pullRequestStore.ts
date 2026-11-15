@@ -1,0 +1,290 @@
+import { withFeature } from "../azdo/feature";
+import type { PullRequestCriteria } from "../azdo/endpoints/pullRequests";
+import type { PolicyEvaluation, PullRequestAnswer, PullRequestThread } from "../core/answers";
+import { Emitter } from "../core/emitter";
+import type { WorkItemCard } from "../core/myWork/model";
+import {
+  fingerprint,
+  linkedPullRequests,
+  prKey,
+  toFact,
+  type PrDetails,
+} from "../core/pullRequests/facts";
+import {
+  known,
+  NO_PULL_REQUEST_FACTS,
+  type Known,
+  type PullRequestFact,
+  type PullRequestFacts,
+} from "../core/sidebar/inputs";
+import { failReason } from "./branchStore";
+
+// The read slice of 008 (PullRequestFacts of specs/010-sidebar/contracts/inputs.md). Per cycle:
+// one list of the project's active PRs (shared with 009, research R2). Every 10 minutes: my PRs
+// closed in the last 14 days. A linked PR missing from the active list: read by id once
+// (completed) or every 10 minutes (abandoned). Evaluations and threads of a shown PR: when it
+// changed, and at most every 60 s while an evaluation runs (FR-003). The store reads only when
+// asked: the sidebar asks while it is visible (010 FR-011).
+
+const FEATURE = "pull requests";
+const COMPLETED_EVERY_MS = 10 * 60_000;
+const COMPLETED_WINDOW_MS = 14 * 24 * 60 * 60_000;
+const ABANDONED_TTL_MS = 10 * 60_000;
+const POLL_RUNNING_MS = 60_000;
+const LIST_TOP = 200;
+
+export interface PullRequestStoreDeps {
+  list: (
+    org: string,
+    project: string,
+    criteria: PullRequestCriteria,
+  ) => Promise<PullRequestAnswer[]>;
+  byId: (org: string, id: number) => Promise<PullRequestAnswer>;
+  evaluations: (
+    org: string,
+    project: string,
+    projectId: string,
+    prId: number,
+  ) => Promise<PolicyEvaluation[]>;
+  threads: (org: string, repoId: string, prId: number) => Promise<PullRequestThread[]>;
+  now?: () => number;
+}
+
+export interface PullRequestStoreInput {
+  connection: { org: string; project: string; projectId: string } | undefined;
+  meId: string;
+  /** 004's cards: their `pullRequestRefs` (010 T007). */
+  cards: readonly Pick<WorkItemCard, "id" | "pullRequestRefs">[];
+}
+
+interface DetailsEntry {
+  fp: string;
+  at: number;
+  value: PrDetails;
+  /** An evaluation was queued or running: read again after 60 s. */
+  pending: boolean;
+}
+
+const PENDING = new Set(["queued", "running"]);
+
+export class PullRequestStore {
+  private facts: PullRequestFacts = NO_PULL_REQUEST_FACTS;
+  private readonly changed = new Emitter<PullRequestFacts>();
+  readonly onDidChange = this.changed.event;
+  private activeList: Known<{ prs: PullRequestAnswer[]; complete: boolean }> = {
+    status: "unknown",
+  };
+  private completedMine: { at: number; prs: PullRequestAnswer[] } | undefined;
+  private readonly closed = new Map<string, { at: number; pr: PullRequestAnswer }>();
+  private readonly details = new Map<string, DetailsEntry>();
+  private watched = new Set<string>();
+  private meId = "";
+  private workItemsOf = new Map<string, number[]>();
+  private projectKey = "";
+
+  constructor(private readonly deps: PullRequestStoreDeps) {}
+
+  get value(): PullRequestFacts {
+    return this.facts;
+  }
+
+  /** The project's active list of the last cycle (009 picks its reviews from it). */
+  get active(): Known<{ prs: PullRequestAnswer[]; complete: boolean }> {
+    return this.activeList;
+  }
+
+  /** PRs whose details 009 needs kept fresh too (keys of `prKey`). */
+  watch(keys: readonly string[]): void {
+    this.watched = new Set(keys.map((k) => k.toLowerCase()));
+  }
+
+  /** A PR of the active list as a fact, with its details when read. */
+  factOf(key: string): PullRequestFact | undefined {
+    if (this.activeList.status !== "known") return undefined;
+    const k = key.toLowerCase();
+    const pr = this.activeList.value.prs.find((p) => prKey(p.repository.id, p.pullRequestId) === k);
+    return pr ? this.toFact(pr) : undefined;
+  }
+
+  clear(): void {
+    this.completedMine = undefined;
+    this.closed.clear();
+    this.details.clear();
+  }
+
+  async refresh(input: PullRequestStoreInput): Promise<PullRequestFacts> {
+    const { connection } = input;
+    if (!connection) {
+      this.activeList = { status: "unknown" };
+      return this.set(NO_PULL_REQUEST_FACTS);
+    }
+    const key = `${connection.org}/${connection.project}`.toLowerCase();
+    if (key !== this.projectKey) {
+      this.projectKey = key;
+      this.clear();
+      this.activeList = { status: "unknown" };
+      this.facts = NO_PULL_REQUEST_FACTS;
+    }
+    this.meId = input.meId;
+    const { org, project } = connection;
+    const now = this.now();
+    const asOf = new Date(now).toISOString();
+
+    // 1. The project's active PRs, every cycle.
+    try {
+      const prs = await withFeature(FEATURE, () =>
+        this.deps.list(org, project, { status: "active", top: LIST_TOP }),
+      );
+      this.activeList = known({ prs, complete: prs.length < LIST_TOP }, asOf);
+    } catch (e) {
+      this.activeList = { status: "failed", reason: failReason(e) };
+    }
+
+    // 2. My completed PRs, every 10 minutes.
+    if (!this.completedMine || now - this.completedMine.at >= COMPLETED_EVERY_MS) {
+      try {
+        const prs = await withFeature(FEATURE, () =>
+          this.deps.list(org, project, {
+            status: "completed",
+            creatorId: input.meId,
+            minTime: new Date(now - COMPLETED_WINDOW_MS).toISOString(),
+            queryTimeRangeType: "closed",
+            top: 100,
+          }),
+        );
+        this.completedMine = { at: now, prs };
+      } catch {
+        // Kept as it was: mine lists the active PRs, and the completed ones of the last read.
+      }
+    }
+
+    // 3. Linked PRs not in the active list, by id.
+    const linked = linkedPullRequests(input.cards);
+    this.workItemsOf = new Map([...linked].map(([k, v]) => [k, v.workItemIds]));
+    const activeByKey = new Map(
+      (this.activeList.status === "known" ? this.activeList.value.prs : []).map((p) => [
+        prKey(p.repository.id, p.pullRequestId),
+        p,
+      ]),
+    );
+    const listKnown = this.activeList.status === "known";
+    await Promise.all(
+      [...linked].map(async ([k, ref]) => {
+        if (activeByKey.has(k) || !listKnown) return;
+        const hit = this.closed.get(k);
+        if (hit && (hit.pr.status === "completed" || now - hit.at < ABANDONED_TTL_MS)) return;
+        try {
+          const pr = await withFeature(FEATURE, () => this.deps.byId(org, ref.id));
+          if (pr.status === "active") activeByKey.set(k, pr);
+          else this.closed.set(k, { at: now, pr });
+        } catch {
+          // Unreadable (another project, no access): it stays absent from `linked`.
+        }
+      }),
+    );
+
+    // 4. Details of the PRs shown: mine, linked and 009's.
+    const shown = [...activeByKey.values()].filter((p) => {
+      const k = prKey(p.repository.id, p.pullRequestId);
+      return p.createdBy.id === input.meId || linked.has(k) || this.watched.has(k);
+    });
+    await Promise.all(shown.map((p) => this.readDetails(connection, p, now)));
+
+    // 5. The facts.
+    const completedPrs = this.completedMine?.prs ?? [];
+    const mine: Known<PullRequestFact[]> =
+      this.activeList.status === "failed"
+        ? this.activeList
+        : this.activeList.status === "known"
+          ? known(
+              [
+                ...this.activeList.value.prs.filter((p) => p.createdBy.id === input.meId),
+                ...completedPrs.filter(
+                  (p) => !activeByKey.has(prKey(p.repository.id, p.pullRequestId)),
+                ),
+              ].map((p) => this.toFact(p)),
+              asOf,
+            )
+          : { status: "unknown" };
+
+    // A failed list keeps the linked PRs of the last read (the cards still show them).
+    const previousLinked = this.facts.linked.status === "known" ? this.facts.linked.value : {};
+    const linkedFacts: Record<string, PullRequestFact> = {};
+    for (const k of linked.keys()) {
+      const pr =
+        activeByKey.get(k) ??
+        this.closed.get(k)?.pr ??
+        completedPrs.find((p) => prKey(p.repository.id, p.pullRequestId) === k);
+      if (pr) linkedFacts[k] = this.toFact(pr);
+      else if (!listKnown && previousLinked[k]) linkedFacts[k] = previousLinked[k];
+    }
+    const linkedKnown: Known<Record<string, PullRequestFact>> =
+      listKnown || Object.keys(linkedFacts).length > 0 || linked.size === 0
+        ? known(linkedFacts, asOf)
+        : this.activeList.status === "failed"
+          ? this.activeList
+          : { status: "unknown" };
+
+    return this.set({ mine, linked: linkedKnown });
+  }
+
+  private toFact(pr: PullRequestAnswer): PullRequestFact {
+    const k = prKey(pr.repository.id, pr.pullRequestId);
+    const d = this.details.get(k);
+    return toFact(
+      pr,
+      d && d.fp === fingerprint(pr) ? d.value : d?.value,
+      this.meId,
+      this.workItemsOf.get(k) ?? [],
+    );
+  }
+
+  private async readDetails(
+    connection: { org: string; project: string; projectId: string },
+    pr: PullRequestAnswer,
+    now: number,
+  ): Promise<void> {
+    const k = prKey(pr.repository.id, pr.pullRequestId);
+    const fp = fingerprint(pr);
+    const d = this.details.get(k);
+    const due = !d || d.fp !== fp || (d.pending && !pr.isDraft && now - d.at >= POLL_RUNNING_MS);
+    if (!due) return;
+    try {
+      const [evaluations, threads] = await withFeature(FEATURE, () =>
+        Promise.all([
+          this.deps.evaluations(
+            connection.org,
+            connection.project,
+            connection.projectId,
+            pr.pullRequestId,
+          ),
+          this.deps.threads(connection.org, pr.repository.id, pr.pullRequestId),
+        ]),
+      );
+      this.details.set(k, {
+        fp,
+        at: now,
+        value: { evaluations, threads },
+        pending: evaluations.some((e) => e.configuration.isEnabled && PENDING.has(e.status)),
+      });
+    } catch {
+      // Kept as it was: the fact says "unknown" CI until a read succeeds.
+    }
+  }
+
+  private now(): number {
+    return (this.deps.now ?? Date.now)();
+  }
+
+  private set(next: PullRequestFacts): PullRequestFacts {
+    if (JSON.stringify(next) !== JSON.stringify(this.facts)) {
+      this.facts = next;
+      this.changed.fire(next);
+    }
+    return this.facts;
+  }
+
+  dispose(): void {
+    this.changed.dispose();
+  }
+}

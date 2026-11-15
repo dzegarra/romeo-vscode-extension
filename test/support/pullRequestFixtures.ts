@@ -1,4 +1,11 @@
-import type { GitRef, GitRepository, ListAnswer } from "../../src/core/answers";
+import type {
+  GitRef,
+  GitRepository,
+  ListAnswer,
+  PolicyEvaluation,
+  PullRequestAnswer,
+  PullRequestThread,
+} from "../../src/core/answers";
 import type { PullRequestFact } from "../../src/core/sidebar/inputs";
 import { pullRequest } from "../../src/core/sidebar/testing/facts";
 import { loadFixture, type ProjectSlug } from "../fixtures";
@@ -67,4 +74,21 @@ export function factOf(pr: RecordedPr, meId: string = ME): PullRequestFact {
     isDraft: pr.isDraft,
     mine: pr.createdBy.id === meId,
   });
+}
+
+/** The recorded PRs as the endpoints type them. */
+export const recordedAnswers = (slug: PrSlug): PullRequestAnswer[] =>
+  loadFixture<ListAnswer<PullRequestAnswer>>(`${dir(slug)}/pullrequests-all.json`).value;
+
+export const recordedEvaluations = (slug: PrSlug, prId: number): PolicyEvaluation[] =>
+  loadFixture<ListAnswer<PolicyEvaluation>>(`${dir(slug)}/${prId}/policy-evaluations.json`).value;
+
+export const recordedThreads = (slug: PrSlug, prId: number): PullRequestThread[] =>
+  loadFixture<ListAnswer<PullRequestThread>>(`${dir(slug)}/${prId}/threads.json`).value;
+
+/** The seeded PR whose source branch ends with `suffix` (`-ci-fail`, `finish-first`…). */
+export function prByBranch(slug: PrSlug, suffix: string): PullRequestAnswer {
+  const pr = recordedAnswers(slug).find((p) => p.sourceRefName.endsWith(suffix));
+  if (!pr) throw new Error(`No seeded PR ending ${suffix} in ${slug}`);
+  return pr;
 }
