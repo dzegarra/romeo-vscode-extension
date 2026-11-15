@@ -822,11 +822,11 @@ describe("Track and Working on (010 T060, story 3)", () => {
     );
     expect(names).toEqual(TRACKS[24]!.stations.map((st) => st.text));
     expect(names[3]).toBe("Review: in flight, waiting for votes");
-    expect(trackOf(card).querySelector("[data-caption]")!.textContent).toBe(TRACKS[24]!.caption);
-    // The caption sits under its own segment: card 24 looks at Review, the 4th, so it ends there.
+    // The caption is the state label only, under its own segment and aligned to its left edge.
+    expect(trackOf(card).querySelector("[data-caption]")!.textContent).toBe("waiting for votes");
     const cap = trackOf(card).querySelector("[data-caption]")!.getBoundingClientRect();
     const seg = trackOf(card).querySelector('[data-station="review"]')!.getBoundingClientRect();
-    expect(Math.abs(cap.right - seg.right)).toBeLessThan(1);
+    expect(Math.abs(cap.left - seg.left)).toBeLessThan(1);
   });
 
   it("Compact: six segments, each with its tooltip, and no caption", async () => {

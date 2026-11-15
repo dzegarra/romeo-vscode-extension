@@ -87,7 +87,7 @@
 }
 .current {
   color: var(--station-color, var(--fg));
-  font-weight: 600;
+  font-weight: 500;
 }
 .more {
   font-family: var(--font-mono);

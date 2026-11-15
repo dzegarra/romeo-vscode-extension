@@ -27,34 +27,39 @@ const SHORT: Record<StationId, string> = {
 
 const MORE = /^\+\d+ PRs?$/;
 
-/** The caption in words: the station to look at (coloured), its label, "+N PRs" (010 story 3). */
+const STATE_WORD: Partial<Record<StationState, string>> = {
+  yourMove: "your move",
+  inFlight: "in flight",
+};
+
+/**
+ * The caption under the segment to look at, aligned to its left edge: the state label only
+ * (failed, draft, a state name), not the station's name again, then "+N PRs" (010 story 3).
+ */
 function Caption({ track }: { track: TrackModel }) {
   const at = track.stations.find((st) => st.id === track.lookAt);
   if (!at || !track.caption) return null;
-  // Under its own segment: it grows to the right from the first three columns, to the left from
-  // the last three, so the text always stays inside the track and points at its segment.
   const index = track.stations.indexOf(at);
-  const right = index >= 3;
-  const place = {
-    gridColumn: right ? `1 / ${index + 2}` : `${index + 1} / 7`,
-    textAlign: right ? ("right" as const) : ("left" as const),
-  };
+  const style = { gridColumn: `${index + 1} / 7` };
   if (at.state === "passed")
     return (
-      <p className={s.caption} style={place}>
+      <p className={s.caption} style={style}>
         Done
       </p>
     );
-  const [name = "", ...rest] = track.caption.split(" · ");
+  const [, ...rest] = track.caption.split(" · ");
   const more = rest.length > 0 && MORE.test(rest[rest.length - 1]!) ? rest.pop() : undefined;
-  // Not reached yet: the next step of the work (a removed item has only its word).
-  const next = at.state === "notReached" && name !== track.caption;
+  const label = rest.join(" · ") || STATE_WORD[at.state];
+  if (!label && !more) return null;
   return (
-    <p className={s.caption} style={place} data-caption="">
-      {next ? "Next: " : null}
-      <span className={cx(s.current, STATE_CLASS[at.state])}>{name}</span>
-      {rest.length > 0 ? ` · ${rest.join(" · ")}` : null}
-      {more ? <span className={s.more}> {more}</span> : null}
+    <p className={s.caption} style={style} data-caption="">
+      {label ? <span className={cx(s.current, STATE_CLASS[at.state])}>{label}</span> : null}
+      {more ? (
+        <span className={s.more}>
+          {label ? " " : ""}
+          {more}
+        </span>
+      ) : null}
     </p>
   );
 }
