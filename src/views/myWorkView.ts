@@ -16,6 +16,9 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
   /** The page posted `ready`: messages posted before that may be lost. */
   private pageReady = false;
   private readonly subscriptions: vscode.Disposable[] = [];
+  private readonly visibility = new vscode.EventEmitter<boolean>();
+  /** Fires when the view is shown or hidden (010 FR-011: facts are read only while shown). */
+  readonly onDidChangeVisible = this.visibility.event;
 
   constructor(
     private readonly extensionUri: vscode.Uri,
@@ -38,12 +41,15 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
       }),
       view.onDidChangeVisibility(() => {
         if (view.visible) this.flush();
+        this.visibility.fire(view.visible);
       }),
       view.onDidDispose(() => {
         this.view = undefined;
         this.pageReady = false;
+        this.visibility.fire(false);
       }),
     );
+    this.visibility.fire(view.visible);
   }
 
   /** Posts the view model now, or when the page is ready. */
@@ -74,6 +80,7 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
   }
 
   dispose(): void {
+    this.visibility.dispose();
     for (const s of this.subscriptions) s.dispose();
   }
 }

@@ -16,6 +16,17 @@ import { buildSidebarViewModel } from "./core/sidebar/viewModel";
 import { localDate } from "./core/sprints/workingDays";
 import { MyWorkStore } from "./store/myWorkStore";
 import { SidebarStore } from "./store/sidebarStore";
+import { BranchStore } from "./store/branchStore";
+import { PullRequestStore } from "./store/pullRequestStore";
+import { allCards, SidebarFacts } from "./store/sidebarFacts";
+import { policyConfigurations, refs as gitRefs, repositories } from "./azdo/endpoints/git";
+import {
+  policyEvaluations,
+  projectPullRequests,
+  pullRequestById,
+  pullRequestThreads,
+} from "./azdo/endpoints/pullRequests";
+import { GitState } from "./vscode/gitState";
 import { registerSidebarCommands } from "./commands/sidebar";
 import { MY_WORK_VIEW, MyWorkView } from "./views/myWorkView";
 import type { PageMessage } from "./webview/protocol";
@@ -74,17 +85,64 @@ export function activate(context: vscode.ExtensionContext): void {
       return ready ? { org: ready.connection.org, project: ready.connection.project } : undefined;
     },
   });
-  context.subscriptions.push(git, sidebar);
+  // The facts of 007–009 (010 T041): read only while the sidebar is shown.
+  const gitState = new GitState();
+  const branches = new BranchStore({
+    refs: (org, repoId) => gitRefs(gateway, org, repoId),
+    repositories: (org, project) => repositories(gateway, org, project),
+    policies: (org, project) => policyConfigurations(gateway, org, project),
+  });
+  const pullRequests = new PullRequestStore({
+    list: (org, project, criteria) => projectPullRequests(gateway, org, project, criteria),
+    byId: (org, id) => pullRequestById(gateway, org, id),
+    evaluations: (org, project, projectId, id) =>
+      policyEvaluations(gateway, org, project, projectId, id),
+    threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
+  });
+  context.subscriptions.push(git, sidebar, gitState, branches, pullRequests);
 
   // The sidebar: the view model is rebuilt from the stores on every change and posted to the page.
   const clock = (ms: number) =>
     new Date(ms).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
   const view = new MyWorkView(context.extensionUri, (m) => void onPageMessage(m));
+  const facts = new SidebarFacts({
+    prs: pullRequests,
+    branches,
+    sidebar,
+    context: () => {
+      const ready = connection.ready;
+      const list = myWork.state;
+      if (!ready || list.kind !== "ready") return undefined;
+      const { org, project, projectId } = ready.connection;
+      return {
+        connection: { org, project, projectId },
+        meId: ready.me.id,
+        cards: allCards(list.data.list),
+        git: gitState.state,
+      };
+    },
+    visible: () => view.visible,
+    every: (fn, ms) => {
+      const handle = setInterval(fn, ms);
+      return { dispose: () => clearInterval(handle) };
+    },
+  });
+  context.subscriptions.push(
+    facts,
+    view.onDidChangeVisible((shown) => {
+      if (shown) void gitState.start();
+      facts.visibilityChanged();
+    }),
+    gitState.onDidChange(() => void facts.gitChanged()),
+    myWork.onDidChange((s) => {
+      if (s.kind === "ready") void facts.refresh();
+    }),
+  );
   const sidebarInputs = () => {
     const i = sidebar.inputs;
+    // The PR and review facts reach the drawn model with slice B (the Now and PRs tabs): until
+    // then their tabs stay hidden rather than drawn empty.
     return {
-      pullRequests: i.pullRequests,
-      reviews: i.reviews,
       filters: i.filters,
       search: i.search,
       ...(i.revealId !== undefined ? { revealId: i.revealId } : {}),
@@ -214,6 +272,8 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("ado.refresh", () => {
       processes.clear();
       teams.clear();
+      branches.clear();
+      pullRequests.clear();
       return connection.refresh();
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
