@@ -4,9 +4,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../tokens.css";
 import "./page.css";
-import { SCRUM } from "../../../design/data.ts";
+import { SCRUM, SCRUM_PRS } from "../../../design/data.ts";
 import { SECTION_ORDER } from "../components/StatusSection/sections.ts";
-import type { GroupModel, SidebarViewModel } from "../protocol.ts";
+import type {
+  GroupModel,
+  NeedsYouEntryModel,
+  PullRequestCardModel,
+  SidebarViewModel,
+} from "../protocol.ts";
 import { installHarness, type Harness } from "../testing/harness.ts";
 import { App } from "./App.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
@@ -202,16 +207,19 @@ describe("sidebar page (004 T016)", () => {
     expect(ctx(document.querySelector('[data-id="24"]'))).toEqual({
       adoKind: "workItem",
       adoId: 24,
+      adoKey: "",
       preventDefaultContextMenuItems: true,
     });
     expect(ctx(document.querySelector('[data-id="25"]'))).toEqual({
       adoKind: "workItem",
       adoId: 25,
+      adoKey: "",
       preventDefaultContextMenuItems: true,
     });
     expect(ctx(document.querySelector('[role="tree"]')!.parentElement)).toEqual({
       adoKind: "none",
       adoId: 0,
+      adoKey: "",
       preventDefaultContextMenuItems: true,
     });
   });
@@ -622,5 +630,146 @@ describe("Work tab toolbar (010 T032, story 4)", () => {
     expect(toolbar.scrollWidth).toBeLessThanOrEqual(toolbar.clientWidth);
     const view = host!.firstElementChild as HTMLElement;
     expect(view.scrollWidth).toBeLessThanOrEqual(view.clientWidth);
+  });
+});
+
+// ---- 010 story 2: the Now and PRs tabs (T051) ------------------------------------------------
+
+const prModel = (c: (typeof SCRUM_PRS.mine)[number]): PullRequestCardModel => ({
+  ...c,
+  statusId: c.tone,
+  workItemIds: c.workItemIds ?? [],
+});
+const [REQ, OPT] = SCRUM_PRS.reviews.map(prModel) as [PullRequestCardModel, PullRequestCardModel];
+const [CHANGES, CI_FAILED, , , READY] = SCRUM_PRS.mine.map(prModel) as PullRequestCardModel[];
+const entry = (
+  verb: NeedsYouEntryModel["verb"],
+  card: PullRequestCardModel,
+): NeedsYouEntryModel => ({
+  verb,
+  key: `pr:${card.key}`,
+  reason: card.statusLabel,
+  subject: { kind: "pr", card },
+});
+const QUEUE: NeedsYouEntryModel[] = [
+  entry("review", REQ),
+  entry("review", OPT),
+  entry("unblock", CHANGES!),
+  entry("unblock", CI_FAILED!),
+  entry("ship", READY!),
+  { verb: "clean", key: "branches", reason: "", subject: { kind: "branches", count: 2 } },
+];
+const SLICE_B = (now: Partial<NonNullable<SidebarViewModel["now"]>> = {}): SidebarViewModel =>
+  sidebar(groups, {
+    tabs: {
+      now: { count: 5, highlight: true, label: "Now, 5 need you" },
+      work: { count: 9, highlight: false, label: "Work, 9 items" },
+      prs: {
+        count: 9,
+        reviews: 2,
+        mine: 7,
+        highlight: true,
+        label: "PRs, 2 to review, 7 of yours",
+      },
+    },
+    now: { queue: QUEUE, missing: [], workingOn: [], ...now },
+    prs: {
+      reviews: { title: "Waiting for your review", cards: [REQ, OPT] },
+      mine: { title: "My pull requests", cards: SCRUM_PRS.mine.map(prModel) },
+    },
+  });
+const queueCards = () => document.querySelectorAll('[role="tree"] [data-density]');
+
+describe("Now and PRs tabs (010 T051, story 2)", () => {
+  it("Now: the queue's cards match the count without clean, under their verbs, all compact", async () => {
+    const h = installHarness();
+    await mount(h, SLICE_B());
+    expect(selectedTab()).toBe("Now, 5 need you");
+    expect(queueCards()).toHaveLength(5);
+    expect(
+      [...document.querySelectorAll("[data-verb]")].map((g) => g.getAttribute("data-verb")),
+    ).toEqual(["review", "unblock", "ship", "clean"]);
+    expect([...queueCards()].every((c) => c.getAttribute("data-density") === "compact")).toBe(true);
+    expect(document.querySelector('[data-verb="clean"]')!.getAttribute("aria-label")).toBe(
+      "Clean up, 2 branches can go",
+    );
+  });
+
+  it("Now: a click unfolds a card, Enter on it opens the pull request; the clean row opens the clean-up", async () => {
+    const h = installHarness();
+    await mount(h, SLICE_B());
+    const card = () => document.querySelector<HTMLElement>(`[data-pr-key="${REQ.key}"]`)!;
+    await act(async () => card().click());
+    expect(card().dataset["density"]).toBe("normal");
+    card().focus();
+    await userEvent.keyboard("{Enter}");
+    expect(h.posted).toContainEqual({ type: "openPullRequest", key: REQ.key });
+    await act(async () =>
+      document.querySelector<HTMLElement>('[data-verb="clean"] [data-toggle]')!.click(),
+    );
+    expect(h.posted).toContainEqual({ type: "openCleanup" });
+  });
+
+  it("Now: a failed source shows its message instead of the empty state", async () => {
+    const h = installHarness();
+    await mount(h, SLICE_B({ queue: [], missing: ["reviews"] }));
+    expect(document.body.textContent).toContain("Couldn't load reviews");
+    expect(document.body.textContent).not.toContain("Nothing needs you right now");
+    await act(async () => root!.unmount());
+    host!.remove();
+    await mount(installHarness(), SLICE_B({ queue: [] }));
+    expect(document.body.textContent).toContain("Nothing needs you right now");
+  });
+
+  it("Now: while loading, no empty state", async () => {
+    await mount(installHarness(), SLICE_B({ queue: [], loading: true }));
+    expect(document.body.textContent).toContain("Loading pull requests and reviews");
+    expect(document.body.textContent).not.toContain("Nothing needs you right now");
+  });
+
+  it("each card is on the page once: only the selected tab is drawn (FR-001)", async () => {
+    const h = installHarness();
+    await mount(h, SLICE_B());
+    expect(document.querySelectorAll(`[data-pr-key="${REQ.key}"]`)).toHaveLength(1);
+    expect(document.querySelector("[data-id]")).toBeNull();
+    await act(async () => document.querySelectorAll<HTMLElement>('[role="tab"]')[2]!.click());
+    expect(document.querySelectorAll(`[data-pr-key="${REQ.key}"]`)).toHaveLength(1);
+    expect(document.querySelector("[data-verb]")).toBeNull();
+  });
+
+  it("PRs: two titled sections with their counts, reviews first", async () => {
+    const h = installHarness("dark", { tab: "prs", folds: {} });
+    await mount(h, SLICE_B());
+    const sections = [...document.querySelectorAll(".prs-section")].map(label);
+    expect(sections).toEqual(["Waiting for your review, 2", "My pull requests, 7"]);
+  });
+
+  it("PRs: a failed section says so; the density toggle makes the cards compact", async () => {
+    const h = installHarness("dark", { tab: "prs", folds: {} });
+    const model = SLICE_B();
+    await mount(h, {
+      ...model,
+      prs: { ...model.prs!, reviews: { failed: "Couldn't load reviews" } },
+    });
+    expect(document.querySelector(".prs-note-failed")!.textContent).toBe("Couldn't load reviews");
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')!,
+    );
+    const cards = [...document.querySelectorAll<HTMLElement>("[data-pr-key]")];
+    expect(cards.every((c) => c.dataset["density"] === "compact")).toBe(true);
+  });
+
+  it("PR cards have the pull request context menu (data-vscode-context)", async () => {
+    const h = installHarness("dark", { tab: "prs", folds: {} });
+    await mount(h, SLICE_B());
+    const ctx = JSON.parse(
+      document.querySelector(`[data-pr-key="${REQ.key}"]`)!.getAttribute("data-vscode-context")!,
+    ) as unknown;
+    expect(ctx).toEqual({
+      adoKind: "pullRequest",
+      adoId: REQ.id,
+      adoKey: REQ.key,
+      preventDefaultContextMenuItems: true,
+    });
   });
 });

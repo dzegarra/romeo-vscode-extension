@@ -81,6 +81,16 @@ export function doneForDependencies(): StateCategory[] {
     : [...DEFAULT_DONE_FOR_DEPENDENCIES];
 }
 
+/** 010: working days after which a review reads as overdue; 0 = never. */
+export function reviewOverdueDays(): number {
+  const v = config().get<number>("reviews.overdueAfterDays");
+  return typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : 2;
+}
+
+export function affectsSidebar(e: vscode.ConfigurationChangeEvent): boolean {
+  return e.affectsConfiguration(`${SECTION}.reviews.overdueAfterDays`);
+}
+
 export function boardVisibilityCheck(): boolean {
   return config().get<boolean>("myWork.boardVisibilityCheck") ?? true;
 }

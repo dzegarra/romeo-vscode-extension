@@ -1,0 +1,154 @@
+import type { PointerEvent } from "react";
+import type { PullRequestTone } from "../../protocol.ts";
+import { Avatar } from "../Avatar/Avatar.tsx";
+import { Button } from "../Button/Button.tsx";
+import { cx } from "../cx.ts";
+import { Glyph, type GlyphName } from "../icons.tsx";
+import s from "./PullRequestCard.module.css";
+
+export interface PullRequestCardProps {
+  id: number;
+  /** `<repoId>/<id>`, written as `data-pr-key` for the page (menus, keyboard). */
+  pullRequestKey?: string;
+  repoName: string;
+  title: string;
+  /** 008's status text: "Changes requested", "CI failed", "Ready to complete"… */
+  statusLabel: string;
+  tone: PullRequestTone;
+  mine: boolean;
+  /** Shown on someone else's pull request (a review). */
+  author?: string;
+  isDraft: boolean;
+  completed: boolean;
+  /** Review cards: required or optional reviewer. */
+  required?: boolean;
+  /** Review cards: working days since publication. */
+  waitedDays?: number;
+  overdue?: boolean;
+  workItemIds?: number[];
+  /** `compact`: the title line and one line of signals (010 FR-013). */
+  density?: "normal" | "compact";
+  level?: number;
+  selected?: boolean;
+  focused?: boolean;
+  hovered?: boolean;
+  onOpen?: () => void;
+  onCopyLink?: () => void;
+}
+
+const MAX_ITEMS = 2;
+
+function iconOf(p: Pick<PullRequestCardProps, "isDraft" | "completed" | "tone">): GlyphName {
+  if (p.completed) return "git-merge";
+  if (p.tone === "done") return "git-pr-closed";
+  if (p.isDraft) return "git-pr-draft";
+  return "git-pr";
+}
+
+export const waitedText = (days: number): string =>
+  days === 0 ? "Published today" : days === 1 ? "Waiting 1 day" : `Waiting ${days} days`;
+
+export function PullRequestCard(p: PullRequestCardProps) {
+  const compact = p.density === "compact";
+  const review = !p.mine;
+  const items = p.workItemIds ?? [];
+  const level = p.level ?? 2;
+
+  const spotlight = (e: PointerEvent<HTMLLIElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--sx", `${e.clientX - r.left}px`);
+    e.currentTarget.style.setProperty("--sy", `${e.clientY - r.top}px`);
+  };
+
+  const who = review && p.author ? `by ${p.author}, ` : "";
+  const role = p.required === undefined ? "" : p.required ? ", required" : ", optional";
+  const waited = p.waitedDays === undefined ? "" : `, ${waitedText(p.waitedDays).toLowerCase()}`;
+
+  return (
+    <li
+      className={cx(
+        s.root,
+        p.completed && s.completed,
+        compact && s.compact,
+        p.selected && s.selected,
+        p.focused && s.focused,
+        p.hovered && s.hovered,
+      )}
+      data-pr={p.id}
+      data-pr-key={p.pullRequestKey}
+      data-tone={p.tone}
+      data-density={compact ? "compact" : "normal"}
+      role="treeitem"
+      aria-level={level}
+      aria-selected={p.selected ?? false}
+      aria-label={`Pull request ${p.id}, ${p.title}, ${who}${p.statusLabel}${role}${waited}`}
+      tabIndex={p.focused ? 0 : -1}
+      onPointerMove={spotlight}
+    >
+      <div className={s.body}>
+        <div className={s.head} data-card-head="">
+          <span className={s.icon}>
+            <Glyph name={iconOf(p)} size={14} />
+          </span>
+          <span className={s.title}>{p.title}</span>
+          {review && p.author ? <Avatar name={p.author} /> : null}
+        </div>
+        <div className={s.meta}>
+          <span className={s.id}>!{p.id}</span>
+          <span className={s.status}>{p.statusLabel}</span>
+          {review && p.waitedDays !== undefined ? (
+            <span className={cx(s.waited, p.overdue && s.overdue)}>
+              <Glyph name="clock" size={11} />
+              {compact ? `${p.waitedDays}d` : waitedText(p.waitedDays)}
+            </span>
+          ) : null}
+        </div>
+        {!compact ? (
+          <div className={s.chips}>
+            {p.required === undefined ? null : (
+              <span className={cx(s.chip, p.required && s.required)}>
+                {p.required ? "Required" : "Optional"}
+              </span>
+            )}
+            {items.slice(0, MAX_ITEMS).map((id) => (
+              <span key={id} className={s.chip}>
+                #{id}
+              </span>
+            ))}
+            {items.length > MAX_ITEMS ? (
+              <span
+                className={s.chip}
+                title={items
+                  .slice(MAX_ITEMS)
+                  .map((i) => `#${i}`)
+                  .join(", ")}
+              >
+                +{items.length - MAX_ITEMS}
+              </span>
+            ) : null}
+            <span className={s.repo} title={`Repository ${p.repoName}`}>
+              {p.repoName}
+            </span>
+          </div>
+        ) : null}
+        {/* Pointer shortcuts: Enter and the context menu do the same (004/FR-020). */}
+        <span className={s.actions} aria-hidden="true">
+          <Button
+            variant="icon"
+            icon="external"
+            label="Open in browser"
+            tabIndex={-1}
+            onClick={p.onOpen}
+          />
+          <Button
+            variant="icon"
+            icon="link"
+            label="Copy link"
+            tabIndex={-1}
+            onClick={p.onCopyLink}
+          />
+        </span>
+      </div>
+    </li>
+  );
+}

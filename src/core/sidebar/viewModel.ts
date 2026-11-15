@@ -2,13 +2,24 @@ import {
   NO_FILTERS,
   type FilterSet,
   type GroupModel,
+  type MissingSource,
+  type NeedsYouEntryModel,
   type SidebarViewModel,
 } from "../../webview/protocol";
+import type { MyWorkList, WorkItemCard } from "../myWork/model";
+import type { ProcessModel } from "../process/model";
+import { prKey } from "../pullRequests/facts";
+import type { SprintGroup } from "../sprints/model";
+import { isFinish } from "./finish";
+import { prCard, prsTab, REVIEW_OVERDUE_DAYS, reviewCard, type PrContext } from "./prs";
+import { buildQueue } from "./queue";
 import { applyFilters, searchHints } from "./filters";
-import { buildViewModel, type ViewModelInput } from "../myWork/viewModel";
+import { buildViewModel, cardModel, type ViewModelInput } from "../myWork/viewModel";
 import {
+  NO_BRANCH_FACTS,
   NO_PULL_REQUEST_FACTS,
   NO_REVIEW_FACTS,
+  type BranchFacts,
   type PullRequestFacts,
   type ReviewFacts,
 } from "./inputs";
@@ -16,14 +27,18 @@ import { buildStrip } from "./strip";
 import { buildTabs } from "./tabs";
 
 // The sidebar's view model (010, contracts/view-model.md): 004's list as the Work tab, under the
-// sprint strip and the tabs. Slice A: Now and PRs stay undefined until 007–009 give their facts,
-// and the page then draws the Work tab alone.
+// sprint strip and the tabs, and the Now and PRs tabs from the facts of 007–009 (slice B). Now and
+// PRs are there whenever the list is: a source not read yet reads as loading, never as empty.
 
 export interface SidebarInput extends ViewModelInput {
   /** 008's facts; unknown until 008 exists. */
   pullRequests?: PullRequestFacts;
   /** 009's facts; unknown until 009 exists. */
   reviews?: ReviewFacts;
+  /** The user's `ado.reviews.overdueAfterDays` (default 2; 0: never). */
+  reviewOverdueDays?: number;
+  /** 007's facts; unknown until 007 exists. */
+  branches?: BranchFacts;
   /** The filter choices of the project (default: nothing hidden). */
   filters?: FilterSet;
   search?: string;
@@ -59,6 +74,97 @@ export const cardCount = (groups: readonly GroupModel[]): number =>
     0,
   );
 
+/** Every card of the list, in backlog order: each group's cards, then its "Other items". */
+const cardsOf = (list: MyWorkList): WorkItemCard[] =>
+  list.groups.flatMap((g) => [
+    ...g.cards.open,
+    ...g.other.open,
+    ...g.cards.closed,
+    ...g.other.closed,
+  ]);
+
+const WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday"];
+
+/** The working days of the first followed team (003); Monday to Friday before it is known. */
+const workingDaysOf = (groups: readonly SprintGroup[]): readonly string[] =>
+  groups[0]?.teams[0]?.workingDays ?? WEEKDAYS;
+
+/** The Now tab and the PRs tab (story 2, FR-012), from the facts of 007–009. */
+function slice(
+  list: MyWorkList,
+  process: ProcessModel,
+  ctx: PrContext,
+  pullRequests: PullRequestFacts,
+  reviews: ReviewFacts,
+  branches: BranchFacts,
+) {
+  const cards = cardsOf(list);
+  const finishing = cards.filter((c) => isFinish(c, process, pullRequests.linked));
+  const queue = buildQueue({
+    reviews,
+    pullRequests,
+    branches,
+    finish: finishing.map((c) => ({
+      id: c.id,
+      prKeys: c.pullRequestRefs.map((r) => prKey(r.repoId, r.id)),
+    })),
+  });
+  const reviewsByKey = new Map(
+    (reviews.waiting.status === "known" ? reviews.waiting.value : []).map((r) => [r.pr.key, r]),
+  );
+  const mineByKey = new Map(
+    (pullRequests.mine.status === "known" ? pullRequests.mine.value : []).map((p) => [p.key, p]),
+  );
+  const byId = new Map(finishing.map((c) => [c.id, c]));
+  const entries: NeedsYouEntryModel[] = [];
+  for (const e of queue.entries) {
+    const s = e.subject;
+    if (s.kind === "branches")
+      entries.push({ verb: e.verb, key: "branches", reason: e.reason, subject: s });
+    else if (s.kind === "workItem") {
+      const card = byId.get(s.id);
+      if (card)
+        entries.push({
+          verb: e.verb,
+          key: `wi:${s.id}`,
+          reason: e.reason,
+          subject: { kind: "workItem", card: cardModel(card, process) },
+        });
+    } else {
+      const review = reviewsByKey.get(s.key);
+      const pr = review ? undefined : mineByKey.get(s.key);
+      const card = review ? reviewCard(review, ctx) : pr ? prCard(pr) : undefined;
+      if (card)
+        entries.push({
+          verb: e.verb,
+          key: `pr:${s.key}`,
+          reason: e.reason,
+          subject: { kind: "pr", card },
+        });
+    }
+  }
+  // Unknown means not read yet, or for branches no repository open: never a "Couldn't load".
+  const failed: MissingSource[] = queue.missing.filter((m) =>
+    m === "reviews"
+      ? reviews.waiting.status === "failed"
+      : m === "branches"
+        ? branches.deletable.status === "failed"
+        : pullRequests.mine.status === "failed" || pullRequests.linked.status === "failed",
+  );
+  const loading = reviews.waiting.status === "unknown" || pullRequests.mine.status === "unknown";
+  return {
+    now: {
+      queue: entries,
+      missing: failed,
+      ...(loading ? { loading } : {}),
+      workingOn: [],
+    },
+    prs: prsTab(reviews, pullRequests, ctx),
+    // The count stands only when its sources are known; branches feed clean alone (story 2.4).
+    queueCount: queue.missing.some((m) => m !== "branches") ? undefined : queue.count,
+  };
+}
+
 export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
   const base = buildViewModel(input);
   const { list } = input;
@@ -81,10 +187,28 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
         })
       : undefined;
   const groups = filtered ? pruneGroups(base.groups, filtered.passing) : base.groups;
+  const pullRequests = input.pullRequests ?? NO_PULL_REQUEST_FACTS;
+  const reviews = input.reviews ?? NO_REVIEW_FACTS;
+  const sliceB =
+    list.kind === "ready" && input.connection.kind === "ready"
+      ? slice(
+          list.data.list,
+          list.data.process,
+          {
+            today: input.today,
+            workingDays: workingDaysOf(list.data.groups),
+            overdueAfterDays: input.reviewOverdueDays ?? REVIEW_OVERDUE_DAYS,
+          },
+          pullRequests,
+          reviews,
+          input.branches ?? NO_BRANCH_FACTS,
+        )
+      : undefined;
   const tabs = buildTabs({
     workCount: cardCount(groups),
-    pullRequests: input.pullRequests ?? NO_PULL_REQUEST_FACTS,
-    reviews: input.reviews ?? NO_REVIEW_FACTS,
+    ...(sliceB?.queueCount !== undefined ? { queueCount: sliceB.queueCount } : {}),
+    pullRequests,
+    reviews,
   });
   return {
     ...(base.viewState ? { viewState: base.viewState } : {}),
@@ -97,6 +221,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
       ...(list.kind === "ready" ? { searchHints: searchHints(list.data.list) } : {}),
       hiddenByFilters: filtered?.hiddenByFilters ?? 0,
     },
+    ...(sliceB ? { now: sliceB.now, prs: sliceB.prs } : {}),
     ...(base.itemUrl ? { itemUrl: base.itemUrl } : {}),
   };
 }

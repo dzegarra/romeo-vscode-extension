@@ -146,6 +146,16 @@
         "category": "Azure Boards"
       },
       {
+        "command": "ado.openPullRequest",
+        "title": "Open in browser",
+        "category": "Azure Boards"
+      },
+      {
+        "command": "ado.copyPullRequestLink",
+        "title": "Copy link",
+        "category": "Azure Boards"
+      },
+      {
         "command": "ado.sidebar.revealWorkItem",
         "title": "Show Work Item in Sidebar",
         "category": "Azure Boards"
@@ -169,11 +179,29 @@
           "command": "ado.copyLink",
           "when": "webviewId == 'ado.myWork' && adoKind == 'workItem'",
           "group": "1_copy@2"
+        },
+        {
+          "command": "ado.openPullRequest",
+          "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest'",
+          "group": "0_open@1"
+        },
+        {
+          "command": "ado.copyPullRequestLink",
+          "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest'",
+          "group": "1_copy@1"
         }
       ],
       "commandPalette": [
         {
           "command": "ado.copyId",
+          "when": "false"
+        },
+        {
+          "command": "ado.openPullRequest",
+          "when": "false"
+        },
+        {
+          "command": "ado.copyPullRequestLink",
           "when": "false"
         },
         {
@@ -271,6 +299,20 @@
             "order": 2,
             "scope": "application",
             "markdownDescription": "Mark items that no team's sprint board shows (their area belongs to a team that did not select their sprint). Reads the areas and sprints of every team of the project, at most once an hour."
+          }
+        }
+      },
+      {
+        "title": "Pull requests",
+        "order": 4,
+        "properties": {
+          "ado.reviews.overdueAfterDays": {
+            "type": "integer",
+            "default": 2,
+            "minimum": 0,
+            "maximum": 30,
+            "scope": "application",
+            "markdownDescription": "A pull request waiting for your review reads as overdue (in amber) after this many working days of your team since it was published. `0`: never."
           }
         }
       }

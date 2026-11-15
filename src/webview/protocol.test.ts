@@ -49,6 +49,7 @@ describe("the sidebar's messages (010 T008, contracts/view-model.md)", () => {
       { type: "resetFilters", clearSearch: true },
       { type: "resetFilters", clearSearch: false },
       { type: "openPullRequest", key: "affcfc60-188a-4dd8-8b10-03927fd354e5/2" },
+      { type: "copyPullRequestLink", key: "affcfc60-188a-4dd8-8b10-03927fd354e5/2" },
       { type: "openCleanup" },
       { type: "command", command: "ado.sidebar.revealWorkItem" },
     ])
@@ -75,6 +76,7 @@ describe("the sidebar's messages (010 T008, contracts/view-model.md)", () => {
       { type: "openPullRequest", key: "repo/0" },
       { type: "openPullRequest", key: "../x/2" },
       { type: "openPullRequest", key: "a/b/2" },
+      { type: "copyPullRequestLink", key: "repo/0" },
     ])
       expect(isPageMessage(m), JSON.stringify(m)).toBe(false);
   });

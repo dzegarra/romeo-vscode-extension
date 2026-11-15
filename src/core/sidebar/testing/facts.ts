@@ -35,6 +35,7 @@ export function pullRequest(overrides: Partial<PullRequestFact> = {}): PullReque
     status: "active",
     publishedAt: "2026-11-12T10:00:00Z",
     statusId: "ready",
+    statusLabel: "Ready to complete",
     ci: "succeeded",
     changesRequested: false,
     conflicts: false,

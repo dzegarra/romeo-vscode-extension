@@ -1,0 +1,124 @@
+import type {
+  PullRequestCardModel,
+  PullRequestSectionModel,
+  PullRequestTone,
+  SidebarViewModel,
+} from "../../webview/protocol";
+import { workingDaysWaited } from "../reviews/waiting";
+import type { Known, PullRequestFact, PullRequestFacts, ReviewFact, ReviewFacts } from "./inputs";
+
+// The pull request cards of the sidebar (010 FR-012): the PRs tab's two sections and the PR
+// entries of the Now queue. The tone is only a reading of 008's status, never a convention.
+
+/**
+ * The default of `ado.reviews.overdueAfterDays`: working days a review may wait before it reads as
+ * overdue. Each user sets their own (Azure DevOps has no such setting); 0 turns it off.
+ */
+export const REVIEW_OVERDUE_DAYS = 2;
+
+const TONES: Record<string, PullRequestTone> = {
+  conflicts: "yourMove",
+  changesRequested: "yourMove",
+  draft: "inFlight",
+  approvals: "inFlight",
+  policy: "inFlight",
+  autoComplete: "auto",
+  ready: "ready",
+  completed: "done",
+  abandoned: "done",
+};
+
+export function toneOf(pr: Pick<PullRequestFact, "statusId" | "ci">): PullRequestTone {
+  if (pr.statusId === "ci")
+    return pr.ci === "failed" || pr.ci === "partial" ? "yourMove" : "inFlight";
+  return TONES[pr.statusId] ?? "inFlight";
+}
+
+export function prCard(pr: PullRequestFact): PullRequestCardModel {
+  return {
+    key: pr.key,
+    id: pr.id,
+    repoName: pr.repoName,
+    title: pr.title,
+    statusId: pr.statusId,
+    statusLabel: pr.statusLabel,
+    tone: toneOf(pr),
+    mine: pr.mine,
+    ...(pr.author ? { author: pr.author } : {}),
+    isDraft: pr.isDraft,
+    completed: pr.status === "completed",
+    workItemIds: pr.workItemIds,
+  };
+}
+
+export interface PrContext {
+  today: string;
+  /** The team's working days (003), for the waiting time (009 FR-003). */
+  workingDays: readonly string[];
+  /** Working days after which a review is overdue; 0: never. */
+  overdueAfterDays: number;
+}
+
+export function reviewCard(r: ReviewFact, ctx: PrContext): PullRequestCardModel {
+  const waitedDays = workingDaysWaited(r.publishedAt, ctx.today, ctx.workingDays);
+  return {
+    ...prCard(r.pr),
+    required: r.required,
+    waitedDays,
+    overdue: ctx.overdueAfterDays > 0 && waitedDays >= ctx.overdueAfterDays,
+  };
+}
+
+const RANK: Record<PullRequestTone, number> = {
+  yourMove: 0,
+  ready: 1,
+  auto: 2,
+  inFlight: 3,
+  done: 4,
+};
+
+/** My pull requests: your move first, then ready, auto, in flight; newest first; completed last. */
+export function mineCards(prs: readonly PullRequestFact[]): PullRequestCardModel[] {
+  return prs
+    .filter((p) => p.status !== "abandoned")
+    .map((p) => ({ p, card: prCard(p) }))
+    .slice()
+    .sort(
+      (a, b) =>
+        RANK[a.card.tone] - RANK[b.card.tone] ||
+        (b.p.closedAt ?? "").localeCompare(a.p.closedAt ?? "") ||
+        b.p.id - a.p.id,
+    )
+    .map((x) => x.card);
+}
+
+const section = <T>(
+  source: Known<T>,
+  failed: string,
+  build: (value: T) => PullRequestSectionModel,
+): PullRequestSectionModel | { failed: string } | { unknown: true } =>
+  source.status === "known"
+    ? build(source.value)
+    : source.status === "failed"
+      ? { failed }
+      : { unknown: true };
+
+export function prsTab(
+  reviews: ReviewFacts,
+  pullRequests: Pick<PullRequestFacts, "mine">,
+  ctx: PrContext,
+): NonNullable<SidebarViewModel["prs"]> {
+  return {
+    reviews: section(reviews.waiting, "Couldn't load reviews", (v) => ({
+      title: "Waiting for your review",
+      cards: v
+        .slice()
+        .sort((a, b) => a.order - b.order)
+        .map((r) => reviewCard(r, ctx)),
+    })),
+    mine: section(pullRequests.mine, "Couldn't load your pull requests", (v) => ({
+      title: "My pull requests",
+      cards: mineCards(v),
+    })),
+  };
+}

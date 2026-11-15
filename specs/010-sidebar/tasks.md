@@ -199,24 +199,24 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
 
 ### Design
 
-- [ ] T042 [P] [US2] Create `src/webview/components/PullRequestCard/` (tsx, module.css, README, stories) with its line in `design/previewMeta.ts`.
+- [X] T042 [P] [US2] Create `src/webview/components/PullRequestCard/` (tsx, module.css, README, stories) with its line in `design/previewMeta.ts`.
   - Mine: draft, waiting, changes requested, conflicts, CI failed, ready, completed (faded).
   - Review: required, optional, overdue.
   - Normal and Compact densities, with the same click and keyboard behaviour as WorkItemCard (FR-013).
-- [ ] T043 [P] [US2] Create `src/webview/components/NeedsYouQueue/` and `src/webview/components/CleanRow/` (tsx, module.css, README, stories each), each with its line in `design/previewMeta.ts`.
+- [X] T043 [P] [US2] Create `src/webview/components/NeedsYouQueue/` and `src/webview/components/CleanRow/` (tsx, module.css, README, stories each), each with its line in `design/previewMeta.ts`.
   - NeedsYouQueue states: each verb alone, all verbs, empty ("Nothing needs you right now"), a failed source ("Couldn't load reviews").
   - CleanRow: "1 branch can go" and "N branches can go".
-- [ ] T044 [US2] Add the screens of the Now and PRs tabs at 260, 300 and 340 px with Agile, Scrum and Custom data to `design/data.ts` and `design/canvas.ts`, including the empty Now tab and a failed source. Rebuild, render and get owner approval as in T015.
+- [X] T044 [US2] Add the screens of the Now and PRs tabs at 260, 300 and 340 px with Agile, Scrum and Custom data to `design/data.ts` and `design/canvas.ts`, including the empty Now tab and a failed source. Rebuild, render and get owner approval as in T015.
 
 ### Tests for User Story 2
 
-- [ ] T045 [P] [US2] Test `src/core/sidebar/finish.test.ts` with the five fixtures and hand-built facts:
+- [X] T045 [P] [US2] Test `src/core/sidebar/finish.test.ts` with the five fixtures and hand-built facts:
   - **Finish holds** when every linked PR is `completed`, every task-level child is `Completed` or `Removed`, and the item is in a `Proposed` state or its type's first `InProgress` state (research R3).
   - **No finish** at a later `InProgress` state: Agile User Story "Resolved", CMMI Requirement "Resolved", Custom "In Review".
   - **A `Resolved` child** (bug inside a card) does not count as closed.
   - **Unknowns**: an unknown PR, child or state order means no finish (FR-005).
   - **Not mine**: a context card (not assigned to the user, 004/FR-004) is never listed under finish.
-- [ ] T046 [P] [US2] Test `src/core/sidebar/queue.test.ts`:
+- [X] T046 [P] [US2] Test `src/core/sidebar/queue.test.ts`:
   - **Order**: verbs in the order review, unblock, finish, ship, clean.
   - **Review**: in 009's order.
   - **Unblock**: only the user's published active PRs with changes requested, conflicts, failed CI or unresolved comments; drafts and completed never.
@@ -228,16 +228,24 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
 
 ### Implementation for User Story 2
 
-- [ ] T047 [US2] Implement `src/core/sidebar/finish.ts` (T045) using `firstInProgressState` of T005.
-- [ ] T048 [US2] Implement `src/core/sidebar/queue.ts` (T046) with NeedsYouEntry of data-model.md: `verb`, `subject` (`pr` key, `workItem` id, or `branches` count), `reason`, `order`.
-- [ ] T049 [US2] Fill `now.queue`, `now.missing` and `prs` (sections "Waiting for your review" and "My pull requests", each a section or `{ failed }`) in `src/core/sidebar/viewModel.ts`, and the Now and PRs counts in `src/core/sidebar/tabs.ts`. Extend `src/core/sidebar/viewModel.test.ts` with the five fixtures plus the recorded pull requests of T036.
-- [ ] T050 [US2] Page: create `src/webview/myWork/NowTab.tsx` (the queue as compact cards that unfold on a click, the clean row posting `openCleanup`, the empty and failed states) and `src/webview/myWork/PrsTab.tsx` (the two sections with the density toggle). Remove the slice A fallback of T020, so all three tabs are drawn.
-- [ ] T051 [US2] Browser tests in `src/webview/myWork/App.browser.test.tsx`:
+- [X] T047 [US2] Implement `src/core/sidebar/finish.ts` (T045) using `firstInProgressState` of T005.
+- [X] T048 [US2] Implement `src/core/sidebar/queue.ts` (T046) with NeedsYouEntry of data-model.md: `verb`, `subject` (`pr` key, `workItem` id, or `branches` count), `reason`, `order`.
+- [X] T049 [US2] Fill `now.queue`, `now.missing` and `prs` (sections "Waiting for your review" and "My pull requests", each a section or `{ failed }`) in `src/core/sidebar/viewModel.ts`, and the Now and PRs counts in `src/core/sidebar/tabs.ts`. Extend `src/core/sidebar/viewModel.test.ts` with the five fixtures plus the recorded pull requests of T036.
+- [X] T050 [US2] Page: create `src/webview/myWork/NowTab.tsx` (the queue as compact cards that unfold on a click, the clean row posting `openCleanup`, the empty and failed states) and `src/webview/myWork/PrsTab.tsx` (the two sections with the density toggle). Remove the slice A fallback of T020, so all three tabs are drawn.
+- [X] T051 [US2] Browser tests in `src/webview/myWork/App.browser.test.tsx`:
   - The Now count matches the queue without clean, and a failed source shows its message instead of the empty state.
   - Each card is on the page once (only the selected tab is drawn, FR-001).
   - PR cards have the `pullRequest` context menu (`data-vscode-context`).
 
 **Checkpoint**: US1, US4 and US2 work. The Now tab answers "what needs me".
+
+**Phase 6 notes (2026-11-15)**:
+
+- Owner review pending: the Screens/Sidebar stories `Now*` and `Prs*`, and Cards/PullRequestCard, Rows/NeedsYouQueue, Rows/CleanRow. Design feedback is fixed in a later chat.
+- T044 was done as Storybook Screens stories, not the canvas (design/README.md).
+- Now and PRs are drawn as soon as the list is: before the first read of 008/009 they show "Loading" and no count, never an empty state. Unknown branches (no repository open) add no line; only a failed read does.
+- Overdue reviews follow the user's `ado.reviews.overdueAfterDays` (FR-022, default 2, 0 = off).
+- Open: the pull request web link `_git/<repoId>/pullrequest/<id>` used by Open and Copy link is not verified yet (constitution V).
 
 ---
 

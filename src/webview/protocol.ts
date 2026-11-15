@@ -128,11 +128,23 @@ export interface PullRequestCardModel {
   author?: string;
   isDraft: boolean;
   completed: boolean;
+  /**
+   * How the status reads (008 FR-006): `yourMove` (changes requested, conflicts, CI failed),
+   * `inFlight` (draft, CI running, waiting for approval or a policy), `ready`, `auto` (will
+   * complete automatically), `done` (completed or abandoned).
+   */
+  tone: PullRequestTone;
   /** Review cards: required or optional reviewer. */
   required?: boolean;
+  /** Review cards: working days since publication (009 FR-003). */
+  waitedDays?: number;
+  /** Review cards: waiting longer than the team's review time. */
+  overdue?: boolean;
   track?: TrackModel;
   workItemIds: number[];
 }
+
+export type PullRequestTone = "yourMove" | "inFlight" | "ready" | "auto" | "done";
 
 export interface PullRequestSectionModel {
   title: string;
@@ -168,7 +180,10 @@ export interface SidebarViewModel {
   /** Undefined until slice B. */
   now?: {
     queue: NeedsYouEntryModel[];
+    /** Sources that failed: a line each (constitution II). */
     missing: MissingSource[];
+    /** Reviews or pull requests not read yet: no empty state until they are. */
+    loading?: boolean;
     workingOn: CardModel[];
   };
   work: {
@@ -180,8 +195,9 @@ export interface SidebarViewModel {
   };
   /** Undefined until slice B. */
   prs?: {
-    reviews: PullRequestSectionModel | { failed: string };
-    mine: PullRequestSectionModel | { failed: string };
+    /** `unknown`: not read yet (never drawn as "nothing", constitution II). */
+    reviews: PullRequestSectionModel | { failed: string } | { unknown: true };
+    mine: PullRequestSectionModel | { failed: string } | { unknown: true };
   };
   itemUrl?: string;
 }
@@ -202,6 +218,7 @@ export type PageMessage =
   | { type: "setFilters"; filters: FilterSet } // the host keeps them (research R7)
   | { type: "resetFilters"; clearSearch: boolean } // Reset to default / Show all
   | { type: "openPullRequest"; key: string } // the browser, until 008's details exist
+  | { type: "copyPullRequestLink"; key: string }
   | { type: "openCleanup" }; // 007 story 4's command
 
 /** The commands a page may ask for (anything else is ignored). */
@@ -252,6 +269,7 @@ export function isPageMessage(m: unknown): m is PageMessage {
     case "resetFilters":
       return typeof o["clearSearch"] === "boolean";
     case "openPullRequest":
+    case "copyPullRequestLink":
       return typeof o["key"] === "string" && /^[^/\s]{1,100}\/[1-9][0-9]{0,9}$/.test(o["key"]);
     case "open":
     case "copyLink":

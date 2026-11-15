@@ -1,0 +1,107 @@
+import { Children, type ReactNode } from "react";
+import type { MissingSource, NeedsYouVerb } from "../../protocol.ts";
+import { cx } from "../cx.ts";
+import { Glyph, type GlyphName } from "../icons.tsx";
+import s from "./NeedsYouQueue.module.css";
+
+// The Now tab's queue (010 story 2): one group per verb, in the order review, unblock, finish,
+// ship, then the clean row; an empty state, and a line for each source that could not be read.
+
+type QueueVerb = Exclude<NeedsYouVerb, "clean">;
+
+const VERBS: Record<QueueVerb, { label: string; icon: GlyphName }> = {
+  review: { label: "Review", icon: "eye" },
+  unblock: { label: "Unblock", icon: "alert" },
+  finish: { label: "Finish", icon: "check" },
+  ship: { label: "Ship", icon: "git-merge" },
+};
+
+export const MISSING_TEXT: Record<MissingSource, string> = {
+  reviews: "Couldn't load reviews",
+  pullRequests: "Couldn't load your pull requests",
+  branches: "Couldn't load branches",
+};
+
+export interface NeedsYouGroupProps {
+  verb: QueueVerb;
+  /** A quiet line after the verb: why these are here ("PR merged · every task closed"). */
+  hint?: string;
+  /** The compact cards of this verb (level 2). */
+  children?: ReactNode;
+}
+
+export function NeedsYouGroup({ verb, hint, children }: NeedsYouGroupProps) {
+  const { label, icon } = VERBS[verb];
+  const count = Children.toArray(children).length;
+  return (
+    <li
+      className={s.group}
+      data-verb={verb}
+      role="treeitem"
+      aria-level={1}
+      aria-expanded
+      tabIndex={-1}
+      aria-label={`${label}, ${count}${hint ? `, ${hint}` : ""}`}
+    >
+      <div className={s.head}>
+        <Glyph name={icon} size={12} className={s.verbIcon} />
+        <span className={s.verb}>{label}</span>
+        <span className={s.count}>{count}</span>
+        {hint ? <span className={s.hint}>{hint}</span> : null}
+        <span className={s.rule} />
+      </div>
+      <ul className={s.list} role="group">
+        {children}
+      </ul>
+    </li>
+  );
+}
+
+export interface NeedsYouQueueProps {
+  /** Sources that failed or are not known yet: a line each, never an empty state (FR-005). */
+  missing?: MissingSource[];
+  /** Reviews or pull requests not read yet: a quiet line, and no empty state. */
+  loading?: boolean;
+  /** NeedsYouGroup elements, then the CleanRow. */
+  children?: ReactNode;
+}
+
+export function NeedsYouQueue({ missing = [], loading = false, children }: NeedsYouQueueProps) {
+  const empty = Children.toArray(children).length === 0;
+  return (
+    <div className={s.root}>
+      {missing.length > 0 ? (
+        <ul className={s.missing} aria-label="Not loaded">
+          {missing.map((m) => (
+            <li key={m} className={s.missingRow}>
+              <Glyph name="alert" size={13} />
+              <span>{MISSING_TEXT[m]}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {loading ? (
+        <div className={s.loading} role="status">
+          <Glyph name="refresh" size={12} className={s.spin} />
+          <span>Loading pull requests and reviews…</span>
+        </div>
+      ) : null}
+      {empty && missing.length === 0 && !loading ? (
+        <div className={s.empty} role="status">
+          <span className={s.emptyIcon}>
+            <Glyph name="check" size={16} />
+          </span>
+          <span className={s.emptyTitle}>Nothing needs you right now</span>
+          <span className={s.emptyText}>
+            Reviews, blocked pull requests and finished work show up here.
+          </span>
+        </div>
+      ) : null}
+      {empty ? null : (
+        <ul className={cx(s.tree)} role="tree" aria-label="Needs you">
+          {children}
+        </ul>
+      )}
+    </div>
+  );
+}

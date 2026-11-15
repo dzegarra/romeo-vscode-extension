@@ -5,6 +5,7 @@
 import type {
   FilterGroup,
   MarkerProps,
+  PullRequestCardProps,
   SidebarTab,
   SprintStripProps,
   StripDay,
@@ -446,3 +447,114 @@ export function searchHints(p: Pick<Project, "groups">): string[] {
   if (!first) return [];
   return [`#${first.id}`, (cards[1] ?? first).title];
 }
+
+// ---- Pull requests (008) and reviews (009): the seeded PRs of each project (010 T035), with
+// readable titles. Reviews come from User 2; "waited" counts the team's working days.
+export type PrCard = PullRequestCardProps & { key: string };
+
+const pr = (
+  repoName: string,
+  id: number,
+  title: string,
+  statusLabel: string,
+  tone: PrCard["tone"],
+  more: Partial<PrCard> = {},
+): PrCard => ({
+  key: `${repoName}/${id}`,
+  id,
+  repoName,
+  title,
+  statusLabel,
+  tone,
+  mine: true,
+  isDraft: false,
+  completed: false,
+  ...more,
+});
+const reviewOf = (
+  repoName: string,
+  id: number,
+  title: string,
+  required: boolean,
+  waitedDays: number,
+  workItemIds: number[],
+): PrCard =>
+  pr(repoName, id, title, "Waiting for approval", "inFlight", {
+    mine: false,
+    author: "User 2",
+    required,
+    waitedDays,
+    overdue: waitedDays >= 2,
+    workItemIds,
+  });
+
+/** One project's pull requests, in the order of the PRs tab (009's order, then 008's). */
+export interface ProjectPrs {
+  reviews: PrCard[];
+  mine: PrCard[];
+  /** Branches that can be deleted (007 story 4). */
+  deletable: number;
+}
+
+const prsOf = (repo: string, wi: number, ids: number[]): ProjectPrs => {
+  const [draft, fail, slow, pass, req, opt, author, ship, auto] = ids as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  return {
+    reviews: [
+      reviewOf(repo, req, "Tokenize cards before saving them", true, 3, [wi]),
+      reviewOf(repo, opt, "Refresh the card brand icons", false, 1, [wi]),
+    ],
+    mine: [
+      pr(repo, author, "Saved cards: checkout step", "Changes requested", "yourMove", {
+        workItemIds: [wi],
+      }),
+      pr(repo, fail, "Saved card list endpoint", "CI failed", "yourMove", { workItemIds: [wi] }),
+      pr(repo, slow, "Empty state of the card picker", "CI running", "inFlight", {
+        workItemIds: [wi],
+      }),
+      pr(repo, pass, "Check the card's expiry date", "Waiting for approval", "inFlight", {
+        workItemIds: [wi],
+      }),
+      pr(repo, ship, "Remember the last card used", "Ready to complete", "ready", {
+        workItemIds: [wi],
+      }),
+      pr(repo, auto, "Detect the card brand", "Will complete automatically", "auto", {
+        workItemIds: [wi],
+      }),
+      pr(repo, draft, "Spike: wallet SDK", "Draft", "inFlight", {
+        isDraft: true,
+        workItemIds: [wi],
+      }),
+    ],
+    deletable: 2,
+  };
+};
+
+export const AGILE_PRS = prsOf("playground", 12, [13, 14, 15, 16, 46, 47, 48, 49, 50]);
+export const SCRUM_PRS = prsOf("My Scrum project", 24, [21, 22, 23, 24, 51, 52, 53, 54, 55]);
+export const CUSTOM_PRS = {
+  ...prsOf("My Custom project", 51, [34, 35, 36, 37, 61, 62, 63, 64, 65]),
+  deletable: 1,
+};
+
+/** A pull request of mine completed this week: faded, at the end of "My pull requests". */
+export const COMPLETED_PR: PrCard = pr(
+  "My Scrum project",
+  18,
+  "Card picker: keyboard support",
+  "Completed",
+  "done",
+  {
+    completed: true,
+    workItemIds: [24, 31, 33],
+  },
+);

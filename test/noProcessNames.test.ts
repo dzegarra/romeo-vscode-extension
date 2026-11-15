@@ -48,6 +48,8 @@ const UI_COPY = new Set([
   "`Open ${c.org}`",
   // 008's pull request status (research R5): a PR's state, not a work item state.
   '"Ready to complete"',
+  // 010's Now queue (story 2): the verb "review" of a pull request, not a work item state.
+  '"Review"',
 ]);
 
 const LITERAL = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;

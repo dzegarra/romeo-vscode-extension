@@ -19,14 +19,14 @@ describe("buildTabs (010 T017, FR-003, FR-014)", () => {
     ).toBe("Work, 1 item");
   });
 
-  it("slice A: Now and PRs are undefined while their sources are unknown", () => {
+  it("before the first read: Now and PRs without a number", () => {
     const t = buildTabs({
       workCount: 3,
       pullRequests: NO_PULL_REQUEST_FACTS,
       reviews: NO_REVIEW_FACTS,
     });
-    expect(t.now).toBeUndefined();
-    expect(t.prs).toBeUndefined();
+    expect(t.now).toEqual({ highlight: false, label: "Now" });
+    expect(t.prs).toEqual({ highlight: false, label: "PRs" });
   });
 
   it("Now: the queue count, highlighted, in words", () => {

@@ -31,14 +31,16 @@ import { registerSidebarCommands } from "./commands/sidebar";
 import { MY_WORK_VIEW, MyWorkView } from "./views/myWorkView";
 import type { PageMessage } from "./webview/protocol";
 import { PAGE_COMMANDS } from "./webview/protocol";
-import { menuTargetId } from "./webview/contextMenu";
+import { menuTargetId, menuTargetKey } from "./webview/contextMenu";
 import { GitRemotes } from "./vscode/gitRemotes";
 import {
   affectsConnection,
+  affectsSidebar,
   affectsTeams,
   connectionSettings,
   doneForDependencies,
   followedTeams,
+  reviewOverdueDays,
 } from "./vscode/settings";
 
 // Activation wires the stores, views and commands together; nothing else lives here.
@@ -140,9 +142,11 @@ export function activate(context: vscode.ExtensionContext): void {
   );
   const sidebarInputs = () => {
     const i = sidebar.inputs;
-    // The PR and review facts reach the drawn model with slice B (the Now and PRs tabs): until
-    // then their tabs stay hidden rather than drawn empty.
     return {
+      pullRequests: i.pullRequests,
+      reviews: i.reviews,
+      reviewOverdueDays: reviewOverdueDays(),
+      branches: i.branches,
       filters: i.filters,
       search: i.search,
       ...(i.revealId !== undefined ? { revealId: i.revealId } : {}),
@@ -199,14 +203,16 @@ export function activate(context: vscode.ExtensionContext): void {
       case "resetFilters":
         await sidebar.resetFilters(m.clearSearch);
         return;
-      case "openPullRequest": {
+      case "openPullRequest":
+      case "copyPullRequestLink": {
         if (!ready) return;
         const { org, project } = ready.connection;
         const [repoId, id] = m.key.split("/");
         // The repository id in the web URL is not verified yet (constitution V): 008's details
         // bring the pull request's own web link and replace this.
         const url = `https://dev.azure.com/${encodeURIComponent(org)}/${encodeURIComponent(project)}/_git/${encodeURIComponent(repoId ?? "")}/pullrequest/${id ?? ""}`;
-        await vscode.env.openExternal(vscode.Uri.parse(url));
+        if (m.type === "openPullRequest") await vscode.env.openExternal(vscode.Uri.parse(url));
+        else await vscode.env.clipboard.writeText(url);
         return;
       }
       case "openCleanup":
@@ -255,6 +261,15 @@ export function activate(context: vscode.ExtensionContext): void {
       const id = menuTargetId(arg);
       if (id !== undefined) await onPageMessage({ type: "copyLink", id });
     }),
+    // The right-click menu of a pull request card (010 T051).
+    vscode.commands.registerCommand("ado.openPullRequest", async (arg: unknown) => {
+      const key = menuTargetKey(arg);
+      if (key !== undefined) await onPageMessage({ type: "openPullRequest", key });
+    }),
+    vscode.commands.registerCommand("ado.copyPullRequestLink", async (arg: unknown) => {
+      const key = menuTargetKey(arg);
+      if (key !== undefined) await onPageMessage({ type: "copyPullRequestLink", key });
+    }),
     // Show Azure DevOps usage (006 story 3): a read-only Markdown preview of the request log.
     vscode.commands.registerCommand("ado.showUsage", async () => {
       const content = usageReport({
@@ -279,6 +294,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (affectsConnection(e)) void connection.refresh();
       else if (affectsTeams(e)) reloadList();
+      else if (affectsSidebar(e)) render();
     }),
     git.onDidChange(() => void connection.refresh()),
     vscode.workspace.onDidChangeWorkspaceFolders(() => void connection.refresh()),

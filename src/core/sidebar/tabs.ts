@@ -3,8 +3,7 @@ import { valueOf, type PullRequestFacts, type ReviewFacts } from "./inputs";
 
 // The tab counts (010 FR-003, FR-014). A count is shown only when its source is known: an
 // unknown or failed source hides its number (never a 0 that claims "nothing waits"). Each tab
-// has an accessible name in words. Now and PRs are not there while all their sources are
-// unknown: slice A draws the Work tab alone.
+// has an accessible name in words.
 
 export interface TabsInput {
   /** The cards of the Work tab after the filters. */
@@ -24,8 +23,6 @@ export function buildTabs(input: TabsInput): SidebarViewModel["tabs"] {
     label: `Work, ${plural(input.workCount, "item", "items")}`,
   };
   const { reviews, pullRequests } = input;
-  const anySource = reviews.waiting.status !== "unknown" || pullRequests.mine.status !== "unknown";
-  if (!anySource) return { work };
 
   const q = input.queueCount;
   const now: TabCount =

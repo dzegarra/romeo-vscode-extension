@@ -1,0 +1,93 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import readme from "./README.md?raw";
+import { SCRUM, SCRUM_PRS } from "../../../../design/data.ts";
+import { CleanRow } from "../CleanRow/CleanRow.tsx";
+import { PullRequestCard } from "../PullRequestCard/PullRequestCard.tsx";
+import { SidebarView } from "../SidebarView/SidebarView.tsx";
+import { WorkItemCard } from "../WorkItemCard/WorkItemCard.tsx";
+import { componentDocs } from "../storyFrames.tsx";
+import { NeedsYouGroup, NeedsYouQueue } from "./NeedsYouQueue.tsx";
+
+const meta = {
+  title: "Rows/NeedsYouQueue",
+  component: NeedsYouQueue,
+  decorators: [
+    (Story) => (
+      <SidebarView>
+        <div style={{ padding: "8px 12px" }}>
+          <Story />
+        </div>
+      </SidebarView>
+    ),
+  ],
+  parameters: {
+    docs: { description: { component: componentDocs(readme) } },
+    boardsUI: { layout: "stack" },
+  },
+} satisfies Meta<typeof NeedsYouQueue>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const [required, optional] = SCRUM_PRS.reviews;
+const [changes, ciFailed, , , ready] = SCRUM_PRS.mine;
+const store = SCRUM.groups[0]!.cards[0]!;
+const compact = { density: "compact" } as const;
+
+const review = (
+  <NeedsYouGroup verb="review">
+    <PullRequestCard {...required!} {...compact} />
+    <PullRequestCard {...optional!} {...compact} />
+  </NeedsYouGroup>
+);
+const unblock = (
+  <NeedsYouGroup verb="unblock">
+    <PullRequestCard {...changes!} {...compact} />
+    <PullRequestCard {...ciFailed!} {...compact} />
+  </NeedsYouGroup>
+);
+const finish = (
+  <NeedsYouGroup verb="finish" hint="PR merged · every task closed">
+    <WorkItemCard {...store} {...compact} level={2} />
+  </NeedsYouGroup>
+);
+const ship = (
+  <NeedsYouGroup verb="ship" hint="Nothing blocks">
+    <PullRequestCard {...ready!} {...compact} />
+  </NeedsYouGroup>
+);
+
+export const AllVerbs: Story = {
+  render: () => (
+    <NeedsYouQueue>
+      {review}
+      {unblock}
+      {finish}
+      {ship}
+      <CleanRow count={2} />
+    </NeedsYouQueue>
+  ),
+};
+export const ReviewOnly: Story = { render: () => <NeedsYouQueue>{review}</NeedsYouQueue> };
+export const UnblockOnly: Story = { render: () => <NeedsYouQueue>{unblock}</NeedsYouQueue> };
+export const FinishOnly: Story = { render: () => <NeedsYouQueue>{finish}</NeedsYouQueue> };
+export const ShipOnly: Story = { render: () => <NeedsYouQueue>{ship}</NeedsYouQueue> };
+export const CleanOnly: Story = {
+  render: () => (
+    <NeedsYouQueue>
+      <CleanRow count={1} />
+    </NeedsYouQueue>
+  ),
+};
+export const Empty: Story = { args: {} };
+export const Loading: Story = { args: { loading: true } };
+export const ReviewsFailed: Story = {
+  render: () => (
+    <NeedsYouQueue missing={["reviews"]}>
+      {unblock}
+      {ship}
+    </NeedsYouQueue>
+  ),
+};
+export const EverythingFailed: Story = {
+  args: { missing: ["reviews", "pullRequests", "branches"] },
+};

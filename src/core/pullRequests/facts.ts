@@ -53,6 +53,7 @@ export function toFact(
     ...(published ? { publishedAt: published } : {}),
     ...(pr.status !== "active" && pr.closedDate ? { closedAt: pr.closedDate } : {}),
     statusId: s.statusId,
+    statusLabel: s.label,
     ci: s.ci,
     changesRequested: s.changesRequested,
     conflicts: s.conflicts,

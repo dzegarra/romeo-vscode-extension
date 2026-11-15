@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { menuTargetId, NO_TARGET, workItemTarget } from "./contextMenu";
+import {
+  menuTargetId,
+  menuTargetKey,
+  NO_TARGET,
+  pullRequestTarget,
+  workItemTarget,
+} from "./contextMenu";
 
 describe("context menu targets (004 T014)", () => {
   it("every key is always written, so a nested row never inherits its parent's", () => {
     expect(Object.keys(NO_TARGET).sort()).toEqual(Object.keys(workItemTarget(1)).sort());
+    expect(Object.keys(NO_TARGET).sort()).toEqual(Object.keys(pullRequestTarget("r/1", 1)).sort());
   });
 
   it("a command acts only on a work item target with a valid id", () => {
@@ -17,5 +24,12 @@ describe("context menu targets (004 T014)", () => {
       { adoKind: "workItem", adoId: -1 },
     ])
       expect(menuTargetId(bad)).toBeUndefined();
+  });
+
+  it("a pull request command acts only on a pull request target with a valid key (010 T051)", () => {
+    expect(menuTargetKey(pullRequestTarget("repo-1/51", 51))).toBe("repo-1/51");
+    expect(menuTargetId(pullRequestTarget("repo-1/51", 51))).toBeUndefined();
+    for (const bad of [NO_TARGET, workItemTarget(24), { adoKind: "pullRequest", adoKey: "../x/2" }])
+      expect(menuTargetKey(bad)).toBeUndefined();
   });
 });

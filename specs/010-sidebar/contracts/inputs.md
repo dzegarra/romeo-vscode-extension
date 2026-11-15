@@ -56,6 +56,8 @@ interface PullRequestFact {
   closedAt?: string;
   /** 008's computed status id, also the filter value of story 4.4. */
   statusId: string;
+  /** 008's status text ("Changes requested", a policy's display name). */
+  statusLabel: string;
   ci: "none" | "queued" | "running" | "failed" | "partial" | "succeeded" | "unknown";
   /** Votes of -5 or -10 still standing (API-PR-2: groups vote through members). */
   changesRequested: boolean;

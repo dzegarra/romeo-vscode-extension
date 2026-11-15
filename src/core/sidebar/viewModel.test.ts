@@ -36,17 +36,20 @@ export function sidebarInput(
   };
 }
 
-describe("buildSidebarViewModel wraps 004's view model (010 T009, slice A)", () => {
-  it.each(SLUGS)("%s: work.groups are 004's groups; Now and PRs are not there yet", (slug) => {
-    const input = sidebarInput(slug);
-    const base = buildViewModel(input);
-    const vm = buildSidebarViewModel(input);
-    expect(vm.work.groups).toEqual(base.groups);
-    expect(vm.now).toBeUndefined();
-    expect(vm.prs).toBeUndefined();
-    expect(vm.itemUrl).toBe(base.itemUrl);
-    expect(vm.work.hiddenByFilters).toBe(0);
-  });
+describe("buildSidebarViewModel wraps 004's view model (010 T009)", () => {
+  it.each(SLUGS)(
+    "%s: work.groups are 004's groups; Now and PRs load before the first read",
+    (slug) => {
+      const input = sidebarInput(slug);
+      const base = buildViewModel(input);
+      const vm = buildSidebarViewModel(input);
+      expect(vm.work.groups).toEqual(base.groups);
+      expect(vm.now).toEqual({ queue: [], missing: [], loading: true, workingOn: [] });
+      expect(vm.prs).toEqual({ reviews: { unknown: true }, mine: { unknown: true } });
+      expect(vm.itemUrl).toBe(base.itemUrl);
+      expect(vm.work.hiddenByFilters).toBe(0);
+    },
+  );
 
   it("viewState passes through unchanged (a connection state)", () => {
     const input = sidebarInput("agile", "2026-11-14", {
@@ -72,8 +75,9 @@ describe("strip and tabs in the sidebar view model (010 T019)", () => {
     const vm = buildSidebarViewModel(sidebarInput("agile"));
     expect(vm.strip).toMatchObject({ name: "Iteration 2", daysLeft: 5 });
     expect(vm.tabs.work).toEqual({ count: 4, highlight: false, label: "Work, 4 items" });
-    expect(vm.tabs.now).toBeUndefined();
-    expect(vm.tabs.prs).toBeUndefined();
+    // Not read yet: the tabs are drawn without a number (FR-003).
+    expect(vm.tabs.now).toEqual({ highlight: false, label: "Now" });
+    expect(vm.tabs.prs).toEqual({ highlight: false, label: "PRs" });
   });
 
   it.each(SLUGS)("%s: Work counts every card listed, closed included", (slug) => {
@@ -175,5 +179,221 @@ describe("search hints in the view model", () => {
     const hints = buildSidebarViewModel(sidebarInput("cmmi")).work.searchHints!;
     expect(hints[0]).toBe("#36");
     expect(hints).toHaveLength(2);
+  });
+});
+
+// ---- Slice B (010 T049): the Now and PRs tabs on the five fixtures and the recorded seed (T036).
+import {
+  PR_SLUGS,
+  R1,
+  recordedAnswers,
+  recordedEvaluations,
+  recordedThreads,
+  type PrSlug,
+} from "../../../test/support/pullRequestFixtures";
+import { ME } from "../../../test/support/myWorkFixtures";
+import type { PullRequestAnswer } from "../answers";
+import { prKey, toFact } from "../pullRequests/facts";
+import { reviewFacts } from "../reviews/reviews";
+import { known, UNKNOWN, type PullRequestFacts, type ReviewFacts } from "./inputs";
+import { AS_OF, branchFacts } from "./testing/facts";
+
+function recordedFacts(slug: PrSlug): { pullRequests: PullRequestFacts; reviews: ReviewFacts } {
+  const all = recordedAnswers(slug);
+  const fact = (pr: PullRequestAnswer) =>
+    toFact(
+      pr,
+      {
+        evaluations: recordedEvaluations(slug, pr.pullRequestId),
+        threads: recordedThreads(slug, pr.pullRequestId),
+      },
+      ME,
+      [],
+    );
+  const active = all.filter((p) => p.status === "active");
+  const byKey = new Map(active.map((p) => [prKey(p.repository.id, p.pullRequestId), fact(p)]));
+  return {
+    pullRequests: {
+      mine: known(all.filter((p) => p.createdBy.id === ME).map(fact), AS_OF),
+      linked: known({}, AS_OF),
+    },
+    reviews: { waiting: reviewFacts(known({ prs: active }, AS_OF), ME, (k) => byKey.get(k)) },
+  };
+}
+
+const branchOf = (title: string, slug: PrSlug) =>
+  recordedAnswers(slug)
+    .find((p) => p.title === title)
+    ?.sourceRefName.replace(`refs/heads/sidebar/${R1[slug]}-`, "");
+
+describe("the Now and PRs tabs (010 T049, story 2, FR-012)", () => {
+  it("not connected or no list: no Now and no PRs", () => {
+    const vm = buildSidebarViewModel({ ...sidebarInput("scrum"), list: { kind: "loading" } });
+    expect(vm.now).toBeUndefined();
+    expect(vm.prs).toBeUndefined();
+  });
+
+  it.each(PR_SLUGS)(
+    "%s: the queue in verb order; reviews required first; drafts and auto-complete never",
+    (slug) => {
+      const vm = buildSidebarViewModel({
+        ...sidebarInput(slug),
+        ...recordedFacts(slug),
+        branches: branchFacts({ deletable: known([{ repoId: "r", branch: "b" }], AS_OF) }),
+      });
+      const queue = vm.now!.queue;
+      const verbs = queue.map((e) => e.verb);
+      const order = ["review", "unblock", "finish", "ship", "clean"];
+      expect(verbs).toEqual(verbs.slice().sort((a, b) => order.indexOf(a) - order.indexOf(b)));
+      const branches = queue.map((e) =>
+        e.subject.kind === "pr" ? [e.verb, branchOf(e.subject.card.title, slug)] : [e.verb],
+      );
+      expect(branches.slice(0, 2)).toEqual([
+        ["review", "review-required"],
+        ["review", "review-optional"],
+      ]);
+      expect(branches).toContainEqual(["unblock", "waiting-author"]);
+      expect(branches).toContainEqual(["unblock", "ci-fail"]);
+      expect(branches).toContainEqual(["ship", "ship"]);
+      expect(branches.map((b) => b[1])).not.toContain("draft");
+      expect(branches.map((b) => b[1])).not.toContain("auto-complete");
+      expect(verbs.at(-1)).toBe("clean");
+      expect(vm.now!.missing).toEqual([]);
+      // The count is the queue without clean (story 2.4).
+      expect(vm.tabs.now!.count).toBe(queue.length - 1);
+      // Each subject once (story 2.6).
+      expect(new Set(queue.map((e) => e.key)).size).toBe(queue.length);
+    },
+  );
+
+  it("scrum: the PRs tab lists the reviews with their waiting time, then mine", () => {
+    const vm = buildSidebarViewModel({
+      ...sidebarInput("scrum", "2026-11-18"),
+      ...recordedFacts("scrum"),
+    });
+    const { reviews, mine } = vm.prs!;
+    if (!("cards" in reviews) || !("cards" in mine)) throw new Error("sections expected");
+    expect(reviews.title).toBe("Waiting for your review");
+    expect(reviews.cards.map((c) => [c.required, c.mine, c.author])).toEqual([
+      [true, false, "User 2"],
+      [false, false, "User 2"],
+    ]);
+    expect(reviews.cards[0]!.waitedDays).toBeGreaterThan(0);
+    expect(mine.title).toBe("My pull requests");
+    expect(mine.cards.every((c) => c.mine)).toBe(true);
+    // Your move first; completed last, faded.
+    expect(mine.cards[0]!.tone).toBe("yourMove");
+    expect(mine.cards.at(-1)!.completed).toBe(true);
+    expect(vm.tabs.prs).toMatchObject({ reviews: 2, highlight: true });
+  });
+
+  it("a failed source: its section says so, the queue lists it as missing, no Now count", () => {
+    const facts = recordedFacts("agile");
+    const vm = buildSidebarViewModel({
+      ...sidebarInput("agile"),
+      ...facts,
+      reviews: { waiting: { status: "failed", reason: "network" } },
+      branches: branchFacts(),
+    });
+    expect(vm.prs!.reviews).toEqual({ failed: "Couldn't load reviews" });
+    expect(vm.now!.missing).toEqual(["reviews"]);
+    expect(vm.now!.queue.some((e) => e.verb === "review")).toBe(false);
+    expect(vm.tabs.now!.count).toBeUndefined();
+  });
+
+  it("unknown branches (no repository open): no clean row, no failure line, the count stands", () => {
+    const vm = buildSidebarViewModel({ ...sidebarInput("cmmi"), ...recordedFacts("cmmi") });
+    expect(vm.now!.missing).toEqual([]);
+    expect(vm.now!.queue.some((e) => e.verb === "clean")).toBe(false);
+    expect(vm.tabs.now!.count).toBe(vm.now!.queue.length);
+  });
+
+  it("finish: my card whose PR is merged and tasks closed is listed with 004's card", () => {
+    const base = sidebarInput("scrum");
+    if (base.list.kind !== "ready") throw new Error("ready");
+    const list = base.list.data.list;
+    const card = list.groups[0]!.cards.open.find((c) => c.category === "Proposed")!;
+    const merged = recordedAnswers("scrum").find((p) => p.sourceRefName.endsWith("finish-first"))!;
+    const key = prKey(merged.repository.id, merged.pullRequestId);
+    const patched = {
+      ...list,
+      groups: list.groups.map((g, i) =>
+        i !== 0
+          ? g
+          : {
+              ...g,
+              cards: {
+                ...g.cards,
+                open: g.cards.open.map((c) =>
+                  c.id === card.id
+                    ? {
+                        ...c,
+                        rows: [],
+                        pullRequestRefs: [
+                          { repoId: merged.repository.id, id: merged.pullRequestId },
+                        ],
+                      }
+                    : c,
+                ),
+              },
+            },
+      ),
+    };
+    const facts = recordedFacts("scrum");
+    const vm = buildSidebarViewModel({
+      ...base,
+      list: { ...base.list, data: { ...base.list.data, list: patched } },
+      ...facts,
+      pullRequests: {
+        ...facts.pullRequests,
+        linked: known({ [key]: toFact(merged, undefined, ME, [card.id]) }, AS_OF),
+      },
+      branches: branchFacts(),
+    });
+    const finish = vm.now!.queue.filter((e) => e.verb === "finish");
+    expect(finish.map((e) => [e.key, e.reason])).toEqual([
+      [`wi:${card.id}`, "PR merged · every task closed"],
+    ]);
+    expect(finish[0]!.subject.kind === "workItem" && finish[0]!.subject.card.title).toBe(
+      card.title,
+    );
+  });
+
+  it("unknown PRs and reviews before their first read: the sections are unknown, not empty", () => {
+    const vm = buildSidebarViewModel({
+      ...sidebarInput("basic"),
+      pullRequests: { mine: UNKNOWN, linked: UNKNOWN },
+      reviews: { waiting: known([], AS_OF) },
+    });
+    expect(vm.prs!.mine).toEqual({ unknown: true });
+    expect(vm.now!.loading).toBe(true);
+    expect(vm.now!.missing).toEqual([]);
+    expect(vm.tabs.now!.count).toBeUndefined();
+  });
+});
+
+describe("overdue reviews follow the user's setting (ado.reviews.overdueAfterDays)", () => {
+  // Scrum's required review was published before the 13th; on the 18th it has waited ≥ 2 days.
+  const reviewsAt = (days: number | undefined) => {
+    const vm = buildSidebarViewModel({
+      ...sidebarInput("scrum", "2026-11-18"),
+      ...recordedFacts("scrum"),
+      ...(days === undefined ? {} : { reviewOverdueDays: days }),
+    });
+    const s = vm.prs!.reviews;
+    if (!("cards" in s)) throw new Error("section expected");
+    return s.cards[0]!;
+  };
+  it("default 2 working days", () => {
+    const c = reviewsAt(undefined);
+    expect(c.overdue).toBe(c.waitedDays! >= 2);
+  });
+  it("a longer threshold than the wait: not overdue; one at the wait: overdue", () => {
+    const waited = reviewsAt(undefined).waitedDays!;
+    expect(reviewsAt(waited + 1).overdue).toBe(false);
+    expect(reviewsAt(waited).overdue).toBe(true);
+  });
+  it("0 turns it off", () => {
+    expect(reviewsAt(0).overdue).toBe(false);
   });
 });

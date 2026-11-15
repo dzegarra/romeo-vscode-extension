@@ -13,6 +13,8 @@ import {
 import type { HostMessage, SidebarViewModel, TabCount } from "../protocol.ts";
 import { DURATION, EASE } from "../motion.tsx";
 import { post, useHostMessages, useVsCodeState } from "../vscode.ts";
+import { NowTab } from "./NowTab.tsx";
+import { PrsTab } from "./PrsTab.tsx";
 import { WorkTab, unfoldFor } from "./WorkTab.tsx";
 
 export type TabId = "now" | "work" | "prs";
@@ -25,7 +27,7 @@ export interface UiState {
   selected?: number;
   /** One density for the Work and PRs tabs (FR-009, FR-013). */
   density?: "normal" | "compact";
-  /** Cards unfolded to normal in the compact density: `wi:<id>`, at most 200. */
+  /** Cards unfolded to normal in the compact density: `wi:<id>` or `pr:<key>`, at most 200. */
   unfolded?: string[];
   filterPanelOpen?: boolean;
   /** The search text, restored after a reload; the host filters. */
@@ -63,8 +65,8 @@ function tabOf(id: TabId, t: TabCount & { reviews?: number; mine?: number }): Si
 
 // The sidebar page (004 T013, 010 T020): the sprint strip, the tabs, and the selected tab only.
 // All data comes from the host; this page keeps only UI state (tab, folds, selection) with
-// setState. Slice A: while Now and PRs are not in the model, the Work tab is drawn alone and a
-// saved `now` or `prs` falls back to `work`.
+// setState. Now and PRs come with the list; until then (and when the view model has no list) the
+// Work tab is drawn alone and a saved `now` or `prs` falls back to `work`.
 
 export function App() {
   const [model, setModel] = useState<SidebarViewModel | undefined>();
@@ -161,6 +163,14 @@ export function App() {
               {...(flashId === undefined ? {} : { flashId })}
               onFlashed={flashed}
             />
+          ) : tab === "now" && model.now ? (
+            <NowTab
+              now={model.now}
+              {...(ui.selected === undefined ? {} : { selected: ui.selected })}
+              open={open}
+            />
+          ) : tab === "prs" && model.prs ? (
+            <PrsTab prs={model.prs} ui={ui} setUi={setUi} />
           ) : null}
         </motion.div>
       </AnimatePresence>

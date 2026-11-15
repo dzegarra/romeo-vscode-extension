@@ -87,7 +87,10 @@ export function WorkTab({ work, ui, setUi, open, flashId, onFlashed }: WorkTabPr
   useEffect(() => {
     if (!ui.unfolded?.length) return;
     const ids = listedIds(groups);
-    const kept = ui.unfolded.filter((k) => ids.has(Number(k.slice(3)))).slice(-MAX_UNFOLDED);
+    // Only work item keys: the PRs tab keeps its own `pr:` keys.
+    const kept = ui.unfolded
+      .filter((k) => !k.startsWith("wi:") || ids.has(Number(k.slice(3))))
+      .slice(-MAX_UNFOLDED);
     if (kept.length !== ui.unfolded.length) setUi({ unfolded: kept });
   }, [groups, ui.unfolded, setUi]);
 

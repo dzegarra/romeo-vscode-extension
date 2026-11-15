@@ -68,6 +68,8 @@ export interface PullRequestFact {
   closedAt?: string;
   /** 008's computed status id, also a filter value (story 4.4). */
   statusId: string;
+  /** 008's status text ("Changes requested", a policy's name…). */
+  statusLabel: string;
   ci: CiStatus;
   /** Votes of -5 or -10 still standing (API-PR-2). */
   changesRequested: boolean;

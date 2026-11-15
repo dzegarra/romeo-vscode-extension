@@ -3,16 +3,30 @@ import { useEffect, useState } from "react";
 import "./page.css";
 import {
   AGILE,
+  AGILE_PRS,
   BANNERS,
+  COMPLETED_PR,
   CUSTOM,
+  CUSTOM_PRS,
   SCRUM,
+  SCRUM_PRS,
   filterGroups,
   searchHints,
   workTabs,
+  type PrCard,
   type Project,
+  type ProjectPrs,
 } from "../../../design/data.ts";
 import { SECTION_ORDER } from "../components/StatusSection/sections.ts";
-import type { FilterPanelModel, GroupModel, SidebarViewModel } from "../protocol.ts";
+import type {
+  CardModel,
+  FilterPanelModel,
+  GroupModel,
+  MissingSource,
+  NeedsYouEntryModel,
+  PullRequestCardModel,
+  SidebarViewModel,
+} from "../protocol.ts";
 import { App, type UiState } from "./App.tsx";
 
 // Screens: the real sidebar page (App), fed a view model built from the recorded design data
@@ -85,10 +99,132 @@ function filtersOf(p: Pick<Project, "groups">, hidden: string[]): FilterPanelMod
   };
 }
 
-/** The sidebar of a project, as the host builds it in slice A (the Work tab alone). */
+const PRS = new Map<Project, ProjectPrs>([
+  [AGILE, AGILE_PRS],
+  [SCRUM, SCRUM_PRS],
+  [CUSTOM, CUSTOM_PRS],
+]);
+
+const prModel = (c: PrCard): PullRequestCardModel => ({
+  ...c,
+  statusId: c.tone,
+  workItemIds: c.workItemIds ?? [],
+});
+
+/** A card of the project that holds finish in the design data (none in Agile, see data.ts). */
+const FINISH: Map<Project, number> = new Map([
+  [SCRUM, 28],
+  [CUSTOM, 56],
+]);
+
+interface SliceOpts {
+  /** Sources that failed. */
+  failed?: MissingSource[];
+  /** Nothing waits: an empty queue, no PRs of mine to fix or ship. */
+  empty?: boolean;
+  loading?: boolean;
+}
+
+/** The Now queue and the PRs tab of a project, as the host builds them (core/sidebar). */
+function sliceOf(p: Project, opts: SliceOpts = {}) {
+  const prs = PRS.get(p)!;
+  const failed = opts.failed ?? [];
+  const reviewsOk = !failed.includes("reviews") && !opts.loading && !opts.empty;
+  const mineOk = !failed.includes("pullRequests") && !opts.loading;
+  const mine = opts.empty ? [] : prs.mine;
+  const pr = (verb: NeedsYouEntryModel["verb"], c: PrCard, reason: string): NeedsYouEntryModel => ({
+    verb,
+    key: `pr:${c.key}`,
+    reason,
+    subject: { kind: "pr", card: prModel(c) },
+  });
+  const finishId = FINISH.get(p);
+  const finishCard = p.groups.flatMap((g) => g.cards).find((c) => c.id === finishId);
+  const queue: NeedsYouEntryModel[] = [
+    ...(reviewsOk
+      ? prs.reviews.map((c) => pr("review", c, c.required ? "Required review" : "Optional review"))
+      : []),
+    ...(mineOk
+      ? mine.filter((c) => c.tone === "yourMove").map((c) => pr("unblock", c, c.statusLabel))
+      : []),
+    ...(mineOk && finishCard && !opts.empty
+      ? [
+          {
+            verb: "finish" as const,
+            key: `wi:${finishCard.id}`,
+            reason: "PR merged · every task closed",
+            subject: { kind: "workItem" as const, card: finishCard as CardModel },
+          },
+        ]
+      : []),
+    ...(mineOk
+      ? mine.filter((c) => c.tone === "ready").map((c) => pr("ship", c, "Nothing blocks"))
+      : []),
+    ...(!opts.empty && !failed.includes("branches") && prs.deletable > 0
+      ? [
+          {
+            verb: "clean" as const,
+            key: "branches",
+            reason: "",
+            subject: { kind: "branches" as const, count: prs.deletable },
+          },
+        ]
+      : []),
+  ];
+  const count = queue.filter((e) => e.verb !== "clean").length;
+  const reviews = reviewsOk ? prs.reviews.length : 0;
+  const active = mineOk ? mine.length : 0;
+  const known = !opts.loading && failed.every((f) => f === "branches");
+  const tabs = {
+    now: known
+      ? {
+          count,
+          highlight: count > 0,
+          label: count
+            ? `Now, ${count} need${count === 1 ? "s" : ""} you`
+            : "Now, nothing needs you",
+        }
+      : { highlight: false, label: "Now" },
+    prs: opts.loading
+      ? { highlight: false, label: "PRs" }
+      : {
+          count: reviews + active,
+          ...(reviews ? { reviews } : {}),
+          ...(active ? { mine: active } : {}),
+          highlight: reviews > 0,
+          label: `PRs, ${[reviews ? `${reviews} to review` : "", active ? `${active} of yours` : ""].filter(Boolean).join(", ") || "nothing open"}`,
+        },
+  };
+  const section = (title: string, ok: boolean, cards: PrCard[], failedText: string) =>
+    opts.loading
+      ? { unknown: true as const }
+      : ok
+        ? { title, cards: cards.map(prModel) }
+        : { failed: failedText };
+  return {
+    tabs,
+    now: { queue, missing: failed, ...(opts.loading ? { loading: true } : {}), workingOn: [] },
+    prs: {
+      reviews: section(
+        "Waiting for your review",
+        reviewsOk || !!opts.empty,
+        opts.empty ? [] : prs.reviews,
+        "Couldn't load reviews",
+      ),
+      mine: section(
+        "My pull requests",
+        mineOk,
+        opts.empty ? [] : [...mine, COMPLETED_PR],
+        "Couldn't load your pull requests",
+      ),
+    },
+  };
+}
+
+/** The sidebar of a project, as the host builds it: the strip, the three tabs and their content. */
 function modelOf(
   p: Project,
-  opts: { hidden?: string[]; banner?: keyof typeof BANNERS } = {},
+  opts: { hidden?: string[]; banner?: keyof typeof BANNERS; slice?: SliceOpts } = {},
 ): SidebarViewModel {
   const hidden = opts.hidden ?? [];
   // A hidden category drops its cards; a group left empty is not drawn (FR-010).
@@ -100,10 +236,16 @@ function modelOf(
   const all = p.groups.reduce((n, g) => n + g.cards.length, 0);
   const left = shown.groups.reduce((n, g) => n + g.cards.length, 0);
   const work = workTabs(shown)[0]!;
+  const slice = sliceOf(p, opts.slice);
   return {
     ...(opts.banner ? { banner: BANNERS[opts.banner] } : {}),
     ...(p.strip ? { strip: p.strip } : {}),
-    tabs: { work: { count: work.count as number, highlight: false, label: work.accessibleLabel } },
+    tabs: {
+      ...slice.tabs,
+      work: { count: work.count as number, highlight: false, label: work.accessibleLabel },
+    },
+    now: slice.now,
+    prs: slice.prs,
     work: {
       groups: groupsOf(shown),
       filters: filtersOf(p, hidden),
@@ -123,7 +265,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// ---- Slice A (010 stories 1 and 4): the strip, the tabs and the Work tab, per process and width.
+// ---- The Work tab (010 stories 1 and 4): the strip, the tabs and the Work tab, per process and width.
 
 export const Agile260: Story = { args: { model: modelOf(AGILE), width: 260 } };
 export const Agile300: Story = { args: { model: modelOf(AGILE), width: 300 } };
@@ -177,4 +319,51 @@ export const StripLoading: Story = {
     },
     width: 300,
   },
+};
+
+// ---- The Now tab (010 story 2): the queue, per process and width.
+
+const now = { tab: "now" as const };
+export const NowAgile260: Story = { args: { model: modelOf(AGILE), width: 260, ui: now } };
+export const NowAgile300: Story = { args: { model: modelOf(AGILE), width: 300, ui: now } };
+export const NowAgile340: Story = { args: { model: modelOf(AGILE), width: 340, ui: now } };
+export const NowScrum260: Story = { args: { model: modelOf(SCRUM), width: 260, ui: now } };
+export const NowScrum300: Story = { args: { model: modelOf(SCRUM), width: 300, ui: now } };
+export const NowScrum340: Story = { args: { model: modelOf(SCRUM), width: 340, ui: now } };
+export const NowCustom260: Story = { args: { model: modelOf(CUSTOM), width: 260, ui: now } };
+export const NowCustom300: Story = { args: { model: modelOf(CUSTOM), width: 300, ui: now } };
+export const NowCustom340: Story = { args: { model: modelOf(CUSTOM), width: 340, ui: now } };
+/** Nothing needs you: the empty state, and a 0-free tab bar. */
+export const NowEmpty: Story = {
+  args: { model: modelOf(SCRUM, { slice: { empty: true } }), width: 300, ui: now },
+};
+/** Reviews failed: the line instead of an empty review group, and no Now count. */
+export const NowReviewsFailed: Story = {
+  args: { model: modelOf(SCRUM, { slice: { failed: ["reviews"] } }), width: 300, ui: now },
+};
+/** Before the first read of 008 and 009. */
+export const NowLoading: Story = {
+  args: { model: modelOf(AGILE, { slice: { loading: true } }), width: 300, ui: now },
+};
+
+// ---- The PRs tab (010 FR-012): reviews, then mine, per process and width.
+
+const prs = { tab: "prs" as const };
+export const PrsAgile260: Story = { args: { model: modelOf(AGILE), width: 260, ui: prs } };
+export const PrsAgile300: Story = { args: { model: modelOf(AGILE), width: 300, ui: prs } };
+export const PrsAgile340: Story = { args: { model: modelOf(AGILE), width: 340, ui: prs } };
+export const PrsScrum260: Story = { args: { model: modelOf(SCRUM), width: 260, ui: prs } };
+export const PrsScrum300: Story = { args: { model: modelOf(SCRUM), width: 300, ui: prs } };
+export const PrsScrum340: Story = { args: { model: modelOf(SCRUM), width: 340, ui: prs } };
+export const PrsCustom260: Story = { args: { model: modelOf(CUSTOM), width: 260, ui: prs } };
+export const PrsCustom300: Story = { args: { model: modelOf(CUSTOM), width: 300, ui: prs } };
+export const PrsCustom340: Story = { args: { model: modelOf(CUSTOM), width: 340, ui: prs } };
+export const PrsCompact: Story = {
+  args: { model: modelOf(SCRUM), width: 300, ui: { ...prs, density: "compact" } },
+};
+export const PrsEmpty: Story = {
+  args: { model: modelOf(SCRUM, { slice: { empty: true } }), width: 300, ui: prs },
+};
+export const PrsReviewsFailed: Story = {
+  args: { model: modelOf(SCRUM, { slice: { failed: ["reviews"] } }), width: 300, ui: prs },
 };
