@@ -1,8 +1,9 @@
 // Where each component's preview sits on its Boards UI page: group and card height (px).
-// The previews themselves are in previews.tsx; a test checks both list every component.
+// The previews are the stories of each component (previews.tsx); a test checks every component
+// is listed here.
 
 export const PREVIEW_META: Record<string, { group: string; height: number; width?: number }> = {
-  Button: { group: "Primitives", height: 160 },
+  Button: { group: "Primitives", height: 230 },
   Badge: { group: "Primitives", height: 70 },
   Avatar: { group: "Primitives", height: 70 },
   Tooltip: { group: "Primitives", height: 70 },

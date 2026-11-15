@@ -2,10 +2,9 @@
 // a screenshot of each to design/out/shots, and the fit check: on every sidebar board the list
 // must end inside the board (16 px to spare).
 //
-// Usage: CHROME_PATH=/path/to/chrome node design/scripts/render.ts [board-name…]
-// CHROME_PATH defaults to Playwright's own Chromium when it is installed.
+// Usage: node design/scripts/render.ts [board-name…] (CHROME_PATH picks the browser)
 
-import { mkdirSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
@@ -20,8 +19,16 @@ const files = readdirSync(LOCAL)
   .filter((f) => only.length === 0 || only.some((o) => f.startsWith(o)));
 
 mkdirSync(SHOTS, { recursive: true });
+// CHROME_PATH, else a Chrome or Chromium in a usual place, else Playwright's own Chromium.
+const executablePath = [
+  process.env["CHROME_PATH"],
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+].find((p) => p !== undefined && existsSync(p));
 const browser = await chromium.launch({
-  executablePath: process.env.CHROME_PATH,
+  ...(executablePath ? { executablePath } : {}),
   args: ["--no-sandbox"],
 });
 const page = await browser.newPage({

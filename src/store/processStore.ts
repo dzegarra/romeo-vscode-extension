@@ -3,7 +3,7 @@ import { processTypes, typeStates } from "../azdo/endpoints/process";
 import type { TeamSettings } from "../core/answers";
 import { backlogConfiguration } from "../azdo/endpoints/work";
 import { typeCategories } from "../azdo/endpoints/wit";
-import { withFeature } from "../azdo/feature";
+import { currentFeature, withFeature } from "../azdo/feature";
 import type { Gateway } from "../azdo/gateway";
 import type { ProcessModel, TeamBacklogModel } from "../core/process/model";
 import { buildProcessModel, fallbackTypeNames } from "../core/process/processModel";
@@ -31,8 +31,9 @@ export class ProcessStore {
     private readonly gateway: Gateway,
     now: () => number = Date.now,
   ) {
-    this.models = new TtlCache(DAY_MS, now);
-    this.backlogs = new TtlCache(DAY_MS, now);
+    const hit = () => gateway.log.cacheHit(currentFeature(), now());
+    this.models = new TtlCache(DAY_MS, now, hit);
+    this.backlogs = new TtlCache(DAY_MS, now, hit);
   }
 
   get cacheHits(): number {

@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import * as Components from "../src/webview/components/index.ts";
@@ -43,13 +43,17 @@ describe("one copy of each component", () => {
     }
   });
 
-  it("every component has its Boards UI page: README with props, rules or behaviour, and a preview", () => {
+  it("every component has its Boards UI page: README with props, rules or behaviour, and stories", () => {
     for (const n of names) {
       const readme = readFileSync(join(COMPONENTS, n, "README.md"), "utf8");
       expect(readme.startsWith(`# ${n}\n`), n).toBe(true);
       expect(readme, n).toContain("## Props");
       expect(PREVIEW_META[n], `${n} in previewMeta.ts`).toBeDefined();
-      expect(Previews[n], `${n} in previews.tsx`).toBeDefined();
+      expect(
+        existsSync(join(COMPONENTS, n, `${n}.stories.tsx`)),
+        `${n}/${n}.stories.tsx (its states, and its Boards UI preview)`,
+      ).toBe(true);
+      expect(Previews[n], `${n} preview`).toBeDefined();
       expect(n in Components, `${n} exported from components/index.ts`).toBe(true);
     }
     expect(Object.keys(PREVIEW_META).sort()).toEqual([...names].sort());

@@ -9,3 +9,24 @@ body {
 body {
   overflow-y: auto;
 }
+
+/* A listed item reached from a #id chip (flash.ts): an accent ring that fades out. */
+[data-flash] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  transition: outline-color 1.4s ease-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-flash] {
+    animation: flash-ring 1.5s ease-out 1;
+  }
+}
+@keyframes flash-ring {
+  0%,
+  30% {
+    outline-color: var(--accent);
+  }
+  100% {
+    outline-color: transparent;
+  }
+}

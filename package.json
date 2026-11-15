@@ -23,26 +23,37 @@
     "record-fixtures": "node scripts/record-fixtures.mjs",
     "design:build": "node design/scripts/build.ts",
     "design:render": "node design/scripts/render.ts",
-    "watch:webview": "vite build -c vite.webview.mts --watch --mode development"
+    "watch:webview": "vite build -c vite.webview.mts --watch --mode development",
+    "storybook": "storybook dev -p 6006 --no-open",
+    "storybook:build": "storybook build -o storybook-static"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.0",
     "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "cacache": "20.0.4",
     "lucide-react": "1.66.0",
+    "motion": "14.9.0",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },
   "devDependencies": {
+    "@storybook/addon-docs": "10.6.7",
+    "@storybook/addon-vitest": "10.6.7",
+    "@storybook/react-vite": "10.6.7",
+    "@types/cacache": "20.0.1",
     "@types/node": "~22.19.0",
     "@types/react": "18.3.31",
     "@types/react-dom": "18.3.7",
     "@types/vscode": "~1.95.0",
+    "@vitest/browser-playwright": "5.1.0",
     "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",
     "oxfmt": "0.78.0",
     "oxlint": "^1.93.0",
     "oxlint-tsgolint": "^7.0.2007",
+    "playwright": "1.64.1",
     "playwright-core": "1.64.1",
+    "storybook": "10.6.7",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vitest": "^5.1.0"
@@ -112,6 +123,26 @@
         "command": "ado.chooseTeams",
         "title": "Choose teams…",
         "category": "Azure Boards"
+      },
+      {
+        "command": "ado.showUsage",
+        "title": "Show Azure DevOps usage",
+        "category": "Azure Boards"
+      },
+      {
+        "command": "ado.clearCache",
+        "title": "Clear the cache of Azure DevOps answers",
+        "category": "Azure Boards"
+      },
+      {
+        "command": "ado.copyId",
+        "title": "Copy id",
+        "category": "Azure Boards"
+      },
+      {
+        "command": "ado.copyLink",
+        "title": "Copy link",
+        "category": "Azure Boards"
       }
     ],
     "menus": {
@@ -120,6 +151,28 @@
           "command": "ado.refresh",
           "when": "view == ado.myWork",
           "group": "navigation@9"
+        }
+      ],
+      "webview/context": [
+        {
+          "command": "ado.copyId",
+          "when": "webviewId == 'ado.myWork' && adoKind == 'workItem'",
+          "group": "1_copy@1"
+        },
+        {
+          "command": "ado.copyLink",
+          "when": "webviewId == 'ado.myWork' && adoKind == 'workItem'",
+          "group": "1_copy@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "ado.copyId",
+          "when": "false"
+        },
+        {
+          "command": "ado.copyLink",
+          "when": "false"
         }
       ]
     },
@@ -139,6 +192,14 @@
             "default": "",
             "order": 2,
             "description": "Project name. Empty: taken from the git remote."
+          },
+          "ado.cache.maxSizeMB": {
+            "type": "number",
+            "default": 100,
+            "minimum": 10,
+            "maximum": 500,
+            "scope": "application",
+            "markdownDescription": "Size of the disk cache of Azure DevOps answers that can no longer change (MB). The oldest entries are removed above it, once a week."
           }
         }
       },

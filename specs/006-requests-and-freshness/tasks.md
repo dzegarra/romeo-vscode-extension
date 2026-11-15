@@ -32,7 +32,7 @@
 
 ## Phase 5: User Story 3, see what the extension costs (P2)
 
-- [ ] T015 [US3] Command `ado.showUsage`: a read-only document (Markdown) with requests per feature, per minute (last hour), failures with status, throttling events, cache hits, total `X-RateLimit-Cost` (FR-012)
+- [x] T015 [US3] Command `ado.showUsage`: a read-only document (Markdown) with requests per feature, per minute (last hour), failures with status, throttling events, cache hits, total `X-RateLimit-Cost` (FR-012)
 
 ## Phase 6: Polish
 
@@ -43,4 +43,4 @@
 
 T004 before any real request in 002–004. T009 → T011. T010 needs 004 T004.
 
-Not built in phase one: FR-005's disk cache (memory caches only, see plan); FR-011 (writes) has nothing to build until a feature writes.
+FR-005's disk cache is built (`src/azdo/diskCache.ts` on cacache, pruned weekly, `ado.clearCache`, setting `ado.cache.maxSizeMB`) but no phase-one read uses it yet: the answers it keeps (histories, closed PRs) come in later phases. FR-011 (writes) has nothing to build until a feature writes.

@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import type * as vscode from "vscode";
-import { Auth, AZURE_DEVOPS_SCOPE, patSecretKey, tokenExpiry } from "./auth";
+import { Auth, AZURE_DEVOPS_SCOPE, patSecretKey, SIGNED_OUT_RETRY_MS, tokenExpiry } from "./auth";
 
 const NOW = 1_700_000_000_000;
+const ACCOUNT = { id: "a", label: "a@example.test" };
 
 function jwt(expMs: number): string {
   const part = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -13,8 +14,10 @@ function setup(
   sessionFor: (
     opts: vscode.AuthenticationGetSessionOptions,
   ) => vscode.AuthenticationSession | undefined,
+  { chosen = true }: { chosen?: boolean } = {},
 ) {
   const store = new Map<string, unknown>();
+  if (chosen) store.set("ado.account", ACCOUNT);
   const secrets = new Map<string, string>();
   let clock = NOW;
   const getSession = vi.fn(
@@ -62,7 +65,10 @@ describe("auth (001/FR-007..FR-011)", () => {
   it("background requests are always silent, never createIfNone", async () => {
     const { auth, getSession } = setup(() => undefined);
     expect(await auth.authorization("o", { refresh: false })).toBeUndefined();
-    expect(getSession).toHaveBeenCalledWith("microsoft", [AZURE_DEVOPS_SCOPE], { silent: true });
+    expect(getSession).toHaveBeenCalledWith("microsoft", [AZURE_DEVOPS_SCOPE], {
+      silent: true,
+      account: ACCOUNT,
+    });
     expect(getSession.mock.calls.every((c) => c[2].createIfNone === undefined)).toBe(true);
   });
 
@@ -86,8 +92,9 @@ describe("auth (001/FR-007..FR-011)", () => {
   });
 
   it("the remembered account is asked by name", async () => {
-    const { auth, getSession } = setup((opts) =>
-      opts.createIfNone ? session("chosen", "t1") : session("chosen", "t2"),
+    const { auth, getSession } = setup(
+      (opts) => (opts.createIfNone ? session("chosen", "t1") : session("chosen", "t2")),
+      { chosen: false },
     );
     await auth.signIn();
     await auth.authorization("o", { refresh: false });
@@ -127,5 +134,57 @@ describe("auth (001/FR-007..FR-011)", () => {
     await auth.signIn();
     await auth.signOut();
     expect(store.get("ado.account")).toBeUndefined();
+  });
+
+  it("never asks VS Code before an account was chosen: another signed-in account could answer (FR-009)", async () => {
+    const { auth, getSession } = setup(() => session("someone-else", "t"), { chosen: false });
+    expect(await auth.authorization("o", { refresh: false })).toBeUndefined();
+    expect(getSession).not.toHaveBeenCalled();
+  });
+
+  it("parallel requests share one silent lookup", async () => {
+    const { auth, getSession } = setup(() => session("a", jwt(NOW + 3_600_000)));
+    const tokens = await Promise.all(
+      [1, 2, 3, 4, 5, 6].map(() => auth.authorization("o", { refresh: false })),
+    );
+    expect(new Set(tokens).size).toBe(1);
+    expect(getSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("a signed-out window asks VS Code at most once a minute, until the sessions change", async () => {
+    const { auth, getSession, tick } = setup(() => undefined);
+    for (let i = 0; i < 5; i++) await auth.authorization("o", { refresh: false });
+    expect(getSession).toHaveBeenCalledTimes(1);
+    tick(SIGNED_OUT_RETRY_MS);
+    await auth.authorization("o", { refresh: false });
+    expect(getSession).toHaveBeenCalledTimes(2);
+    auth.sessionsChanged();
+    await auth.authorization("o", { refresh: false });
+    expect(getSession).toHaveBeenCalledTimes(3);
+  });
+
+  it("several Sign in clicks share one dialog", async () => {
+    let open: (s: vscode.AuthenticationSession) => void = () => undefined;
+    const store = new Map<string, unknown>();
+    const getSession = vi.fn(
+      () => new Promise<vscode.AuthenticationSession | undefined>((r) => (open = r)),
+    );
+    const auth = new Auth({
+      getSession,
+      state: {
+        get: <T>(k: string) => store.get(k) as T,
+        update: (k, v) => (store.set(k, v), Promise.resolve()),
+      },
+      secrets: {
+        get: () => Promise.resolve(undefined),
+        store: () => Promise.resolve(),
+        delete: () => Promise.resolve(),
+      },
+      now: () => NOW,
+    });
+    const clicks = [auth.signIn(), auth.signIn(), auth.signIn()];
+    open(session("a", "t"));
+    await Promise.all(clicks);
+    expect(getSession).toHaveBeenCalledTimes(1);
   });
 });

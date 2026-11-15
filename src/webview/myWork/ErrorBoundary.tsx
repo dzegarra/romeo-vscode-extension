@@ -1,6 +1,6 @@
 import { Component, type ReactNode } from "react";
 import { SidebarView, ViewState } from "../components/index.ts";
-import { post } from "./vscodeApi.ts";
+import { post } from "../vscode.ts";
 
 // A drawing error must never leave an empty sidebar (constitution II): show the error view state,
 // and let Retry draw again.

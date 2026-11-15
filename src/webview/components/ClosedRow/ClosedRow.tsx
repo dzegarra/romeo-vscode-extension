@@ -1,4 +1,6 @@
+import { AnimatePresence, motion } from "motion/react";
 import { Children, type ReactNode } from "react";
+import { FOLD } from "../../motion.tsx";
 import { Glyph } from "../icons.tsx";
 import s from "./ClosedRow.module.css";
 
@@ -26,11 +28,19 @@ export function ClosedRow({ count, expanded = false, children, onToggle }: Close
         <Glyph name="check" size={14} className={s.check} />
         <span>{count} closed</span>
       </div>
-      {expanded && Children.toArray(children).length > 0 ? (
-        <ul className={s.fold} role="group">
-          {children}
-        </ul>
-      ) : null}
+      <AnimatePresence initial={false}>
+        {expanded && Children.toArray(children).length > 0 ? (
+          <motion.ul
+            key="list"
+            className={s.fold}
+            role="group"
+            {...FOLD}
+            style={{ overflow: "hidden" }}
+          >
+            {children}
+          </motion.ul>
+        ) : null}
+      </AnimatePresence>
     </li>
   );
 }

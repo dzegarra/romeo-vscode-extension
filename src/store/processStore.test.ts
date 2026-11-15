@@ -45,7 +45,12 @@ describe("process store (002/FR-011, SC-003)", () => {
     await store.teamBacklog(ref, "Team C", undefined);
     await store.processModel(ref);
     expect(calls).toHaveLength(3);
-    expect(gateway.log.all().every((r) => r.feature === "process model")).toBe(true);
+    expect(
+      gateway.log
+        .all()
+        .filter((r) => !r.fromCache)
+        .every((r) => r.feature === "process model"),
+    ).toBe(true);
     store.clear();
     await store.processModel(ref);
     expect(calls).toHaveLength(5);

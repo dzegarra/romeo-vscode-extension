@@ -56,9 +56,28 @@ describe("team store (003/FR-001, FR-002, FR-010, SC-002)", () => {
     expect(calls).toHaveLength(1 + 3 * 2);
     await Promise.all(refs.map((r) => store.team(key, r, true)));
     expect(calls).toHaveLength(7);
-    expect(gateway.log.all().every((r) => r.feature === "teams and sprints")).toBe(true);
+    expect(
+      gateway.log
+        .all()
+        .filter((r) => !r.fromCache)
+        .every((r) => r.feature === "teams and sprints"),
+    ).toBe(true);
     store.clear();
     await store.team(key, refs[0]!, true);
     expect(calls).toHaveLength(10);
+  });
+});
+
+describe("team days off (API-TEAM-18)", () => {
+  it("an iteration the endpoint does not know (404) means no days off known", async () => {
+    const { TeamStore } = await import("./teamStore");
+    const { makeGateway } = await import("../../test/support/fakeGateway");
+    const { gateway } = makeGateway([
+      { status: 404, body: { typeKey: "IterationNotFoundException", message: "VS1530019" } },
+    ]);
+    const store = new TeamStore(gateway);
+    const key = { org: "example-org", project: "P", projectId: "p" };
+    const team = { id: "t", name: "T" } as Parameters<typeof store.teamDaysOff>[1];
+    expect(await store.teamDaysOff(key, team, "00000000-0000-0000-0000-000000000001")).toEqual([]);
   });
 });

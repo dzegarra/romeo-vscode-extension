@@ -58,16 +58,39 @@ export function shortenUrl(url: string | URL): string {
   return names.length > 0 ? `${u.pathname}?${names.join("&")}` : u.pathname;
 }
 
+/** Counts per feature since the session started (records older than an hour are dropped). */
+export interface FeatureTotals {
+  requests: number;
+  errors: number;
+  fromCache: number;
+  cost: number;
+}
+
+export const isFailure = (r: Pick<RequestRecord, "status">): boolean =>
+  r.status === 0 || r.status >= 400;
+
 export class RequestLog {
   private readonly records: RequestRecord[] = [];
+  private readonly totals = new Map<string, FeatureTotals>();
+  readonly startedAt: number;
 
   constructor(
     private readonly maxRecords = 5000,
     private readonly maxAgeMs = 60 * 60 * 1000,
-  ) {}
+    now: () => number = Date.now,
+  ) {
+    this.startedAt = now();
+  }
 
   add(record: RequestRecord): void {
     this.records.push(record);
+    const t = this.totalsOf(record.feature);
+    if (record.fromCache) t.fromCache++;
+    else {
+      t.requests++;
+      if (isFailure(record)) t.errors++;
+      t.cost += record.cost ?? 0;
+    }
     const oldest = record.time - this.maxAgeMs;
     while (
       this.records.length > this.maxRecords ||
@@ -77,7 +100,35 @@ export class RequestLog {
     }
   }
 
+  /** A request a cache answered instead (006 story 3): counted, nothing sent. */
+  cacheHit(feature: string, time: number = Date.now()): void {
+    this.add({
+      time,
+      method: "",
+      url: "",
+      status: 200,
+      durationMs: 0,
+      feature,
+      rateLimit: {},
+      fromCache: true,
+    });
+  }
+
   all(): readonly RequestRecord[] {
     return this.records;
+  }
+
+  /** Totals per feature since the session started. */
+  sinceStart(): ReadonlyMap<string, FeatureTotals> {
+    return this.totals;
+  }
+
+  private totalsOf(feature: string): FeatureTotals {
+    let t = this.totals.get(feature);
+    if (!t) {
+      t = { requests: 0, errors: 0, fromCache: 0, cost: 0 };
+      this.totals.set(feature, t);
+    }
+    return t;
   }
 }

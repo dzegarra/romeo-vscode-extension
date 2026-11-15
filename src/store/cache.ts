@@ -8,12 +8,15 @@ export class TtlCache<T> {
   constructor(
     private readonly ttlMs: number,
     private readonly now: () => number = Date.now,
+    /** Called on every hit, for the usage report (006 story 3). */
+    private readonly onHit?: () => void,
   ) {}
 
   get(key: string, load: () => Promise<T>): Promise<T> {
     const e = this.entries.get(key);
     if (e && this.now() - e.at < this.ttlMs) {
       this.hits++;
+      this.onHit?.();
       return e.value;
     }
     const value = load();

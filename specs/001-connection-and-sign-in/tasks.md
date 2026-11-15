@@ -63,6 +63,7 @@ Format: `- [ ] ID [P] [Story] Description`. `[P]` = can run in parallel with the
 
 ## Phase 8: Polish
 
+- [x] T033 [US2] Auth hardening (FR-008, FR-009, FR-010): one silent lookup shared by parallel requests; a signed-out window asks VS Code at most once a minute (lifted when the sessions change); several Sign in clicks share one dialog; no account chosen yet = signed out, VS Code not asked (API-ORG-8). Tests in `src/azdo/auth.test.ts`
 - [ ] T031 F5 check against the test organization: Microsoft sign-in with the organization owner's account (spec Assumptions; API-ORG-4); record the result in docs/azure-devops-api.md
 - [ ] T032 Update docs/phase-one-validation.md with SC-001..SC-003 results
 

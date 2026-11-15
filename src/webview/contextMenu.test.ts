@@ -1,0 +1,21 @@
+import { describe, expect, it } from "vitest";
+import { menuTargetId, NO_TARGET, workItemTarget } from "./contextMenu";
+
+describe("context menu targets (004 T014)", () => {
+  it("every key is always written, so a nested row never inherits its parent's", () => {
+    expect(Object.keys(NO_TARGET).sort()).toEqual(Object.keys(workItemTarget(1)).sort());
+  });
+
+  it("a command acts only on a work item target with a valid id", () => {
+    expect(menuTargetId(workItemTarget(24))).toBe(24);
+    for (const bad of [
+      undefined,
+      null,
+      "24",
+      NO_TARGET,
+      { adoKind: "workItem", adoId: "24" },
+      { adoKind: "workItem", adoId: -1 },
+    ])
+      expect(menuTargetId(bad)).toBeUndefined();
+  });
+});

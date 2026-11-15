@@ -11,3 +11,7 @@ dist/
 
 # Design build output (design/scripts/build.ts)
 design/out/
+.vitest/
+
+# Storybook build output (npm run storybook:build)
+storybook-static/

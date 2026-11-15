@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { isPageMessage, type MyWorkViewModel, type PageMessage } from "../webview/protocol";
+import { shellHtml } from "./shell";
 
 // The sidebar webview host (004 T013): the HTML shell with the strict CSP of docs/architecture.md,
 // the latest view model posted on every change, and the page's messages validated before use.
@@ -58,25 +59,7 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
 }
 
 function shell(webview: vscode.Webview, root: vscode.Uri): string {
-  const src = (file: string) => webview.asWebviewUri(vscode.Uri.joinPath(root, file)).toString();
-  const csp = [
-    "default-src 'none'",
-    `script-src ${webview.cspSource}`,
-    `style-src ${webview.cspSource}`,
-    `font-src ${webview.cspSource}`,
-    `img-src ${webview.cspSource} data:`,
-  ].join("; ");
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="${csp}">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="${src("myWork.css")}">
-</head>
-<body>
-<div id="root"></div>
-<script src="${src("myWork.js")}"></script>
-</body>
-</html>`;
+  return shellHtml(webview.cspSource, (file) =>
+    webview.asWebviewUri(vscode.Uri.joinPath(root, file)).toString(),
+  );
 }

@@ -1,4 +1,4 @@
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   Banner,
   ClosedRow,
@@ -10,31 +10,38 @@ import {
   WorkItemCard,
 } from "../components/index.ts";
 import type { CardModel, HostMessage, MyWorkViewModel } from "../protocol.ts";
+import { flashItem } from "../flash.ts";
+import { markMenuTargets, NO_TARGET } from "../contextMenu.ts";
 import { ensureTabStop, onTreeKey } from "./treeKeys.ts";
-import { loadUiState, post, saveUiState, type UiState } from "./vscodeApi.ts";
+import { post, useHostMessages, useVsCodeState } from "../vscode.ts";
+
+interface UiState {
+  /** Fold state by key: `group:<key>`, `section:<group>:<category>`, `closed:<group>`, `card:<id>`. */
+  folds: Record<string, boolean>;
+  selected?: number;
+}
 
 // The sidebar page (004 T013): draws the view model with the design system's components. All
 // data comes from the host; this page keeps only UI state (folds, selection) with setState.
 
 export function App() {
   const [model, setModel] = useState<MyWorkViewModel | undefined>();
-  const [ui, setUi] = useState<UiState>(loadUiState);
+  const [ui, setUi] = useVsCodeState<UiState>({ folds: {} });
   const tree = useRef<HTMLDivElement>(null);
 
+  useHostMessages(
+    useCallback((data: unknown) => {
+      const m = data as HostMessage | undefined;
+      if (m?.type === "state") setModel(m.model);
+    }, []),
+  );
   useEffect(() => {
-    const onMessage = (e: MessageEvent<HostMessage>) => {
-      if (e.data?.type === "state") setModel(e.data.model);
-    };
-    window.addEventListener("message", onMessage);
     post({ type: "ready" });
-    return () => window.removeEventListener("message", onMessage);
   }, []);
-
   useEffect(() => {
-    saveUiState(ui);
-  }, [ui]);
-  useEffect(() => {
-    if (tree.current) ensureTabStop(tree.current);
+    if (!tree.current) return;
+    ensureTabStop(tree.current);
+    markMenuTargets(tree.current);
   });
 
   const folded = (key: string, byDefault: boolean) => ui.folds[key] ?? byDefault;
@@ -63,7 +70,11 @@ export function App() {
         }}
         onOpen={() => open(c.id)}
         onCopyLink={() => post({ type: "copyLink", id: c.id })}
-        onSelectId={(id) => open(id)}
+        onSelectId={(id) => {
+          // Listed: go there and select it; not listed: open it (Marker ids).
+          if (flashItem(id)) setUi((u) => ({ ...u, selected: id }));
+          else open(id);
+        }}
       />
     );
   };
@@ -89,6 +100,7 @@ export function App() {
       ) : (
         <div
           ref={tree}
+          data-vscode-context={JSON.stringify(NO_TARGET)}
           onKeyDown={(e) => tree.current && onTreeKey(e.nativeEvent, tree.current, open)}
           onClick={onClick}
         >

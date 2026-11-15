@@ -1,4 +1,6 @@
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { FOLD } from "../../motion.tsx";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Breadcrumb } from "../Breadcrumb/Breadcrumb.tsx";
 import { Button } from "../Button/Button.tsx";
@@ -213,13 +215,21 @@ export function WorkItemCard(p: WorkItemCardProps) {
           />
         </span>
       </div>
-      {expanded ? (
-        <ul className={s.tasks} role="group">
-          {tasks.map((t) => (
-            <TaskRow key={t.id} {...t} level={level + 1} />
-          ))}
-        </ul>
-      ) : null}
+      <AnimatePresence initial={false}>
+        {expanded ? (
+          <motion.ul
+            key="tasks"
+            className={s.tasks}
+            role="group"
+            {...FOLD}
+            style={{ overflow: "hidden" }}
+          >
+            {tasks.map((t) => (
+              <TaskRow key={t.id} {...t} level={level + 1} />
+            ))}
+          </motion.ul>
+        ) : null}
+      </AnimatePresence>
     </li>
   );
 }

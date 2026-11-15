@@ -40,7 +40,7 @@ export async function readWorkItems(
       apiVersion: "7.1",
       body,
     });
-    // With errorPolicy omit, an unreadable id comes back as null.
+    // With errorPolicy omit an unreadable id is left out (API-WI-2, API-WI-15); null is tolerated too.
     for (const item of answer.value) if (item) out.push(item);
   }
   return out;

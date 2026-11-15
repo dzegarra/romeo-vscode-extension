@@ -1,6 +1,19 @@
+import { existsSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { defineConfig } from "vitest/config";
 import { scopedName } from "./design/scripts/cssNames.ts";
+import { playwright } from "@vitest/browser-playwright";
+import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
+
+// The browser tests use CHROME_PATH, else a Chrome or Chromium installed in a usual place, else
+// Playwright's own Chromium (`npx playwright install chromium`).
+const chrome = [
+  process.env["CHROME_PATH"],
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+].find((p) => p !== undefined && existsSync(p));
 
 // One config for the extension bundle (vite build) and the tests (vitest).
 // The bundle is CommonJS for the Node of VS Code 1.95 (Node 20); `vscode` is
@@ -27,7 +40,49 @@ export default defineConfig(({ mode }) => ({
   },
   css: { modules: { generateScopedName: scopedName } },
   test: {
-    environment: "node",
-    include: ["src/**/*.test.{ts,tsx}", "test/**/*.test.ts", "design/**/*.test.ts"],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "unit",
+          environment: "node",
+          include: ["src/**/*.test.{ts,tsx}", "test/**/*.test.ts", "design/**/*.test.ts"],
+          exclude: ["**/*.browser.test.{ts,tsx}", "**/node_modules/**"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          // The webview pages in a real Chromium (004 T016).
+          name: "browser",
+          include: ["src/webview/**/*.browser.test.tsx"],
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright({
+              launchOptions: chrome ? { executablePath: chrome } : {},
+            }),
+            instances: [{ browser: "chromium" }],
+          },
+        },
+      },
+      {
+        extends: true,
+        // Every story renders in a real Chromium, with the theme of .storybook/preview.tsx (applied by
+        // the add-on), and its play function runs.
+        plugins: [storybookTest({ configDir: ".storybook" })],
+        test: {
+          name: "stories",
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright({
+              launchOptions: chrome ? { executablePath: chrome } : {},
+            }),
+            instances: [{ browser: "chromium" }],
+          },
+        },
+      },
+    ],
   },
 }));

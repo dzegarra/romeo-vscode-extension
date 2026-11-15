@@ -43,7 +43,7 @@ Not specified yet: CI of the base branch, test results and coverage, worktrees, 
 
 ## Design
 
-Every view is a webview, designed before its code (constitution VIII):
+Every view is a webview, designed before its code (constitution VIII). The open reference is **Storybook** (`npm run storybook`): every component in every state, built from the `<Name>.stories.tsx` next to it; a contributor designs a change there. The owner also keeps two private Claude artifacts, built from the same stories and components:
 
 - **Design system "Boards UI"**: tokens (colours mapped to VS Code theme variables, spacing, type, icons) and the phase-one components with their behaviour: <https://claude.ai/artifact/P5bjAEWMJHGj9TurJDdphC> (private to its owner).
 - **Design canvas "Sprint sidebar"**: the sidebar at 260, 300 and 340 px with Agile, Scrum and inherited-process data, every view state, every component state, status sections and motion: <https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL> (private to its owner).

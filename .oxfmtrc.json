@@ -5,6 +5,7 @@
     "test/fixtures/**",
     "package-lock.json",
     "design/out/**",
+    "storybook-static/**",
     "src/webview/tokens.css"
   ]
 }

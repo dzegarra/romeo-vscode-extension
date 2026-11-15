@@ -1,0 +1,26 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import readme from "./README.md?raw";
+import { componentDocs } from "../storyFrames.tsx";
+import { Button } from "./Button.tsx";
+
+const meta = {
+  title: "Primitives/Button",
+  component: Button,
+  parameters: {
+    docs: { description: { component: componentDocs(readme) } },
+    boardsUI: { layout: "column", gap: 8, width: 260 },
+  },
+} satisfies Meta<typeof Button>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Primary: Story = { args: { variant: "primary", block: true, children: "Sign in" } };
+export const Secondary: Story = { args: { block: true, children: "Open settings" } };
+export const Ghost: Story = {
+  args: { variant: "ghost", block: true, children: "Use a personal access token" },
+};
+export const Focused: Story = { args: { variant: "primary", focused: true, children: "Focused" } };
+export const Icon: Story = { args: { variant: "icon", icon: "refresh", label: "Refresh" } };
+export const IconExternal: Story = {
+  args: { variant: "icon", icon: "external", label: "Open in browser" },
+};

@@ -1,4 +1,6 @@
+import { AnimatePresence, motion } from "motion/react";
 import { Children, type ReactNode } from "react";
+import { FOLD } from "../../motion.tsx";
 import { RingSvg } from "../StateMarker/StateMarker.tsx";
 import { SECTION_LABELS, type SectionCategory } from "./sections.ts";
 
@@ -39,11 +41,19 @@ export function StatusSection({
         <span className={s.count}>{count}</span>
         <span className={s.rule} />
       </div>
-      {expanded && Children.toArray(children).length > 0 ? (
-        <ul className={s.list} role="group">
-          {children}
-        </ul>
-      ) : null}
+      <AnimatePresence initial={false}>
+        {expanded && Children.toArray(children).length > 0 ? (
+          <motion.ul
+            key="list"
+            className={s.list}
+            role="group"
+            {...FOLD}
+            style={{ overflow: "hidden" }}
+          >
+            {children}
+          </motion.ul>
+        ) : null}
+      </AnimatePresence>
     </li>
   );
 }

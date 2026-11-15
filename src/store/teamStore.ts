@@ -1,10 +1,11 @@
+import { isAzdoError } from "../azdo/errors";
 import type { TeamSettings } from "../core/answers";
 import type { Team } from "../core/sprints/model";
 import { buildTeam } from "../core/sprints/teamSprints";
 import type { DateRange } from "../core/sprints/workingDays";
 import { myTeams, projectTeams, type TeamRef } from "../azdo/endpoints/teams";
 import { teamDaysOff, teamFieldValues, teamIterations, teamSettings } from "../azdo/endpoints/work";
-import { withFeature } from "../azdo/feature";
+import { currentFeature, withFeature } from "../azdo/feature";
 import type { Gateway } from "../azdo/gateway";
 import { TtlCache } from "./cache";
 
@@ -36,10 +37,11 @@ export class TeamStore {
     private readonly gateway: Gateway,
     now: () => number = Date.now,
   ) {
-    this.mine = new TtlCache(HOUR_MS, now);
-    this.all = new TtlCache(HOUR_MS, now);
-    this.teams = new TtlCache(HOUR_MS, now);
-    this.daysOff = new TtlCache(HOUR_MS, now);
+    const hit = () => gateway.log.cacheHit(currentFeature(), now());
+    this.mine = new TtlCache(HOUR_MS, now, hit);
+    this.all = new TtlCache(HOUR_MS, now, hit);
+    this.teams = new TtlCache(HOUR_MS, now, hit);
+    this.daysOff = new TtlCache(HOUR_MS, now, hit);
   }
 
   get cacheHits(): number {
@@ -93,10 +95,19 @@ export class TeamStore {
   /** Team days off of one sprint (003 story 3, P3): only when the setting asks for it. */
   teamDaysOff(p: ProjectKey, team: Team, sprintId: string): Promise<DateRange[]> {
     return this.daysOff.get(`${p.org}/${p.project}/${team.id}/${sprintId}`.toLowerCase(), () =>
-      withFeature(
-        FEATURE,
-        async () => (await teamDaysOff(this.gateway, p.org, p.project, team.id, sprintId)).daysOff,
-      ),
+      withFeature(FEATURE, async () => {
+        try {
+          return (await teamDaysOff(this.gateway, p.org, p.project, team.id, sprintId)).daysOff;
+        } catch (e) {
+          // An iteration the endpoint does not know answers 404: no days off known (API-TEAM-18).
+          if (
+            isAzdoError(e) &&
+            (e.kind === "projectNotFound" || (e.kind === "http" && e.status === 404))
+          )
+            return [];
+          throw e;
+        }
+      }),
     );
   }
 

@@ -4,3 +4,9 @@ declare module "*.module.css" {
 }
 
 declare module "*.css";
+
+/** A file's text (Vite `?raw`): the stories show each component's README on its docs page. */
+declare module "*.md?raw" {
+  const text: string;
+  export default text;
+}

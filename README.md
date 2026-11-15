@@ -15,16 +15,17 @@ npm install
 npm run check     # typecheck, tests, lint, format check, build
 ```
 
-| Script                    | What it does                                                        |
-| ------------------------- | ------------------------------------------------------------------- |
-| `npm run build`           | Bundles `src/extension.ts` into `dist/extension.js` (Vite 8)        |
-| `npm run watch`           | The same, rebuilding on change                                      |
-| `npm run typecheck`       | TypeScript 7, types only                                            |
-| `npm test`                | Vitest                                                              |
-| `npm run lint`            | Oxlint with type-aware rules                                        |
-| `npm run format`          | oxfmt (`format:check` only checks)                                  |
-| `npm run package`         | Builds a `.vsix`                                                    |
-| `npm run record-fixtures` | Re-records the test fixtures from the test organization (see below) |
+| Script                    | What it does                                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run build`           | Bundles `src/extension.ts` into `dist/extension.js` (Vite 8)                                                                   |
+| `npm run watch`           | The same, rebuilding on change                                                                                                 |
+| `npm run typecheck`       | TypeScript 7, types only                                                                                                       |
+| `npm test`                | Vitest: unit tests, the webview pages and every story, the last two in Chromium                                                |
+| `npm run lint`            | Oxlint with type-aware rules                                                                                                   |
+| `npm run format`          | oxfmt (`format:check` only checks)                                                                                             |
+| `npm run package`         | Builds a `.vsix`                                                                                                               |
+| `npm run record-fixtures` | Re-records the test fixtures from the test organization (see below)                                                            |
+| `npm run storybook`       | Storybook on <http://localhost:6006>: every component and its states, in each VS Code theme (`storybook:build`: a static copy) |
 
 **Run it**: open the folder in VS Code and press **F5** (launch configuration "Run Extension"). Install the recommended Oxc extension for lint and format on save.
 

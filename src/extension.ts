@@ -7,6 +7,10 @@ import { TeamStore } from "./store/teamStore";
 import { registerTeamCommands } from "./commands/teams";
 import { registerConnectionCommands } from "./commands/connection";
 import { readWorkItems } from "./azdo/batch";
+import { usageReport } from "./azdo/usageReport";
+import { DiskCache } from "./azdo/diskCache";
+import { currentFeature } from "./azdo/feature";
+import { registerDiskCache } from "./vscode/diskCacheSetup";
 import { queryIds } from "./azdo/endpoints/wiql";
 import { buildViewModel } from "./core/myWork/viewModel";
 import { localDate } from "./core/sprints/workingDays";
@@ -14,6 +18,7 @@ import { MyWorkStore } from "./store/myWorkStore";
 import { MY_WORK_VIEW, MyWorkView } from "./views/myWorkView";
 import type { PageMessage } from "./webview/protocol";
 import { PAGE_COMMANDS } from "./webview/protocol";
+import { menuTargetId } from "./webview/contextMenu";
 import { GitRemotes } from "./vscode/gitRemotes";
 import {
   affectsConnection,
@@ -35,6 +40,11 @@ export function activate(context: vscode.ExtensionContext): void {
     secrets: context.secrets,
   });
   const gateway = new Gateway({ auth });
+  // Answers that can no longer change, kept between restarts (006/FR-005). No phase-one read uses it
+  // yet: work item histories and pull requests will.
+  const diskCache = new DiskCache(undefined, () => gateway.log.cacheHit(currentFeature()));
+  const disk = registerDiskCache(context, diskCache);
+  context.subscriptions.push(...disk.disposables);
   const git = new GitRemotes();
   const connection = new ConnectionStore({
     settings: connectionSettings,
@@ -127,6 +137,31 @@ export function activate(context: vscode.ExtensionContext): void {
   registerTeamCommands(context, { connection, teams });
   context.subscriptions.push(
     // Refresh reads everything again, the caches of 002 and 003 included (006 story 1).
+    // The right-click menu of a work item row (004 T014): the argument is the row's menu context.
+    vscode.commands.registerCommand("ado.copyId", async (arg: unknown) => {
+      const id = menuTargetId(arg);
+      if (id === undefined) return;
+      await vscode.env.clipboard.writeText(String(id));
+      vscode.window.setStatusBarMessage(`Copied #${id}`, 3000);
+    }),
+    vscode.commands.registerCommand("ado.copyLink", async (arg: unknown) => {
+      const id = menuTargetId(arg);
+      if (id !== undefined) await onPageMessage({ type: "copyLink", id });
+    }),
+    // Show Azure DevOps usage (006 story 3): a read-only Markdown preview of the request log.
+    vscode.commands.registerCommand("ado.showUsage", async () => {
+      const content = usageReport({
+        ...(connection.ready ? { org: connection.ready.connection.org } : {}),
+        now: Date.now(),
+        startedAt: gateway.log.startedAt,
+        records: gateway.log.all(),
+        sinceStart: gateway.log.sinceStart(),
+        clock,
+        ...(await disk.info().then((info) => (info ? { disk: info } : {}))),
+      });
+      const doc = await vscode.workspace.openTextDocument({ content, language: "markdown" });
+      await vscode.commands.executeCommand("markdown.showPreview", doc.uri);
+    }),
     vscode.commands.registerCommand("ado.refresh", () => {
       processes.clear();
       teams.clear();
@@ -143,7 +178,9 @@ export function activate(context: vscode.ExtensionContext): void {
       void connection.refresh();
     }),
     vscode.authentication.onDidChangeSessions((e) => {
-      if (e.provider.id === "microsoft") void connection.refresh({ forgetIdentity: true });
+      if (e.provider.id !== "microsoft") return;
+      auth.sessionsChanged();
+      void connection.refresh({ forgetIdentity: true });
     }),
   );
 
