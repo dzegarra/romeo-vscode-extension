@@ -50,7 +50,7 @@ const preview: Preview = {
     (Story, { globals }) => (
       <MotionRoot>
         <Theme theme={(globals["theme"] as ThemeProps["theme"]) ?? "dark"}>
-          <div style={{ padding: 16, minHeight: "100vh", boxSizing: "border-box" }}>
+          <div style={{ padding: 16, boxSizing: "border-box" }}>
             <Story />
           </div>
         </Theme>
