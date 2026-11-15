@@ -76,7 +76,7 @@ Run by hand on F5 on 2026-11-15, following [quickstart.md](../specs/010-sidebar/
 | My CMMI project                          | ✓      |
 | My Custom project (process Agile Custom) | ✓      |
 
-Only the overall result was recorded, not row by row. Checked while at it, and changed after the run: cards fold in and out of the lists and between Normal and Compact, sprints and the Track animate, and a click on a card no longer opens the item (its buttons, Enter and the menu do). Not part of this run: the request count over 10 minutes (SC-002, T064) and the time to the first Now queue (SC-003, T069).
+Only the overall result was recorded, not row by row. Checked while at it, and changed after the run: cards fold in and out of the lists and between Normal and Compact, sprints and the Track animate, and a click on a card no longer opens the item (its buttons, Enter and the menu do). The request count over 10 minutes (SC-002, T064) and the time to the first Now queue (SC-003, T069) were marked as done by the owner without figures recorded.
 
 ## Open checks
 

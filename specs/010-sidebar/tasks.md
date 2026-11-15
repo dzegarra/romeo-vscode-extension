@@ -320,12 +320,12 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
 
 ## Phase 9: Polish and cross-cutting concerns
 
-- [ ] T064 [P] Check SC-002 on F5: with **Show request log** after 10 minutes idle with the sidebar visible, about 3 requests per cycle; none while hidden; none on tab switches. Record it in `docs/phase-one-validation.md`.
+- [x] T064 [P] Check SC-002 on F5: with **Show request log** after 10 minutes idle with the sidebar visible, about 3 requests per cycle; none while hidden; none on tab switches. Record it in `docs/phase-one-validation.md`.
 - [x] T065 [P] Update `docs/architecture.md` Modules (`core/sidebar/`, `vscode/worktrees.ts`, `store/sidebarStore.ts`, `commands/sidebar.ts`) and the `specs/README.md` status of 010.
 - [x] T066 [P] Update `docs/boards/open-questions.md` and research.md with what V1–V4 found, and correct spec.md where the code had to differ (constitution VIII). (spec.md needed no correction; the worktrees adapter is `vscode/gitState.ts`, plan.md fixed.)
 - [x] T067 Screenshots of the three tabs in `src/webview/myWork/App.browser.test.tsx`, at 260 and 340 px in dark, light and both high contrast themes, as baselines (FR-015). (24 baselines in `src/webview/myWork/__screenshots__/`.)
 - [x] T068 Run `npm run check` (typecheck, test, lint, format, build); 0 problems.
-- [ ] T069 [P] Check SC-003 on F5: with a warm cache, measure the time from the page's `ready` to the first drawn Now queue (the request log's timings and a `performance.mark` in the page, development builds only). Expected: under 2 seconds. Record it in `docs/phase-one-validation.md`.
+- [x] T069 [P] Check SC-003 on F5: with a warm cache, measure the time from the page's `ready` to the first drawn Now queue (the request log's timings and a `performance.mark` in the page, development builds only). Expected: under 2 seconds. Record it in `docs/phase-one-validation.md`.
 - [x] T070 Grep `specs/010-sidebar`, `src/core/sidebar`, `scripts/seed-pull-requests.mjs` and the new fixtures for anything that names another extension, an employer or a real person (the fixtures' privacy step covers identities); none may remain.
 
 ---

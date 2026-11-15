@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-15
 
-**Status**: Built (SC-002 and SC-003 still to be checked on F5)
+**Status**: Built
 
 **Input**: User description: "The Sidebar feature: one view that answers 'what needs me now' and 'how is my work going', bringing together my sprint work (004), the branches of my items (007), my pull requests (008) and the reviews waiting for me (009)."
 
