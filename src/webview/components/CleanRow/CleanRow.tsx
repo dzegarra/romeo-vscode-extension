@@ -1,3 +1,5 @@
+import { motion } from "motion/react";
+import { FOLD } from "../../motion.tsx";
 import { Glyph } from "../icons.tsx";
 import s from "./CleanRow.module.css";
 
@@ -15,7 +17,9 @@ export const cleanText = (count: number): string =>
 /** The last row of the queue: one row for every branch that can be deleted (010 story 2.5). */
 export function CleanRow({ count, focused, onOpen }: CleanRowProps) {
   return (
-    <li
+    <motion.li
+      {...FOLD}
+      style={{ overflow: "hidden" }}
       className={s.root}
       data-verb="clean"
       role="treeitem"
@@ -31,6 +35,6 @@ export function CleanRow({ count, focused, onOpen }: CleanRowProps) {
           <Glyph name="chevron-right" size={12} />
         </span>
       </div>
-    </li>
+    </motion.li>
   );
 }

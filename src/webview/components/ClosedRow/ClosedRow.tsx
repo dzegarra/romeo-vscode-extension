@@ -15,7 +15,9 @@ export interface ClosedRowProps {
 /** "3 closed": the fold that keeps finished work out of the way (004/FR-007). */
 export function ClosedRow({ count, expanded = false, children, onToggle }: ClosedRowProps) {
   return (
-    <li
+    <motion.li
+      {...FOLD}
+      style={{ overflow: "clip", overflowClipMargin: 4 }}
       className={s.root}
       role="treeitem"
       aria-level={2}
@@ -37,10 +39,10 @@ export function ClosedRow({ count, expanded = false, children, onToggle }: Close
             {...FOLD}
             style={{ overflow: "hidden" }}
           >
-            {children}
+            <AnimatePresence initial={false}>{children}</AnimatePresence>
           </motion.ul>
         ) : null}
       </AnimatePresence>
-    </li>
+    </motion.li>
   );
 }

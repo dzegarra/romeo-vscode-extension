@@ -1,4 +1,6 @@
+import { AnimatePresence, motion } from "motion/react";
 import type { PointerEvent } from "react";
+import { FOLD } from "../../motion.tsx";
 import type { PullRequestTone } from "../../protocol.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
@@ -65,7 +67,8 @@ export function PullRequestCard(p: PullRequestCardProps) {
   const waited = p.waitedDays === undefined ? "" : `, ${waitedText(p.waitedDays).toLowerCase()}`;
 
   return (
-    <li
+    <motion.li
+      {...FOLD}
       className={cx(
         s.root,
         p.completed && s.completed,
@@ -103,34 +106,36 @@ export function PullRequestCard(p: PullRequestCardProps) {
             </span>
           ) : null}
         </div>
-        {!compact ? (
-          <div className={s.chips}>
-            {p.required === undefined ? null : (
-              <span className={cx(s.chip, p.required && s.required)}>
-                {p.required ? "Required" : "Optional"}
+        <AnimatePresence initial={false}>
+          {!compact ? (
+            <motion.div key="chips" className={s.chips} {...FOLD} style={{ overflow: "hidden" }}>
+              {p.required === undefined ? null : (
+                <span className={cx(s.chip, p.required && s.required)}>
+                  {p.required ? "Required" : "Optional"}
+                </span>
+              )}
+              {items.slice(0, MAX_ITEMS).map((id) => (
+                <span key={id} className={s.chip}>
+                  #{id}
+                </span>
+              ))}
+              {items.length > MAX_ITEMS ? (
+                <span
+                  className={s.chip}
+                  title={items
+                    .slice(MAX_ITEMS)
+                    .map((i) => `#${i}`)
+                    .join(", ")}
+                >
+                  +{items.length - MAX_ITEMS}
+                </span>
+              ) : null}
+              <span className={s.repo} title={`Repository ${p.repoName}`}>
+                {p.repoName}
               </span>
-            )}
-            {items.slice(0, MAX_ITEMS).map((id) => (
-              <span key={id} className={s.chip}>
-                #{id}
-              </span>
-            ))}
-            {items.length > MAX_ITEMS ? (
-              <span
-                className={s.chip}
-                title={items
-                  .slice(MAX_ITEMS)
-                  .map((i) => `#${i}`)
-                  .join(", ")}
-              >
-                +{items.length - MAX_ITEMS}
-              </span>
-            ) : null}
-            <span className={s.repo} title={`Repository ${p.repoName}`}>
-              {p.repoName}
-            </span>
-          </div>
-        ) : null}
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
         {/* Pointer shortcuts: Enter and the context menu do the same (004/FR-020). */}
         <span className={s.actions} aria-hidden="true">
           <Button
@@ -149,6 +154,6 @@ export function PullRequestCard(p: PullRequestCardProps) {
           />
         </span>
       </div>
-    </li>
+    </motion.li>
   );
 }

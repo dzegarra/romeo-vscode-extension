@@ -1,3 +1,4 @@
+import { AnimatePresence } from "motion/react";
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef } from "react";
 import { DensityToggle } from "../components/index.ts";
 import { Glyph } from "../components/icons.tsx";
@@ -100,13 +101,15 @@ export function PrsTab({ prs, ui, setUi }: PrsTabProps) {
           <div className="prs-note">{EMPTY[id]}</div>
         ) : (
           <ul className="prs-list" role="group">
-            {known.cards.map((c) =>
-              prCardElement(c, {
-                compact: compactMode && !unfolded.includes(prUnfoldKey(c.key)),
-                selected: false,
-                level: 2,
-              }),
-            )}
+            <AnimatePresence initial={false}>
+              {known.cards.map((c) =>
+                prCardElement(c, {
+                  compact: compactMode && !unfolded.includes(prUnfoldKey(c.key)),
+                  selected: false,
+                  level: 2,
+                }),
+              )}
+            </AnimatePresence>
           </ul>
         )}
       </li>

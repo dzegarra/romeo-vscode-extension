@@ -1,3 +1,4 @@
+import { AnimatePresence } from "motion/react";
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import {
   Button,
@@ -236,29 +237,33 @@ export function WorkTab({ work, ui, setUi, open, flashId, onFlashed }: WorkTabPr
               collapsed={folded(`group:${g.key}`, false)}
               onToggle={toggle(`group:${g.key}`, false)}
             >
-              {g.sections.map((s) => {
-                const k = `section:${g.key}:${s.category}`;
-                return (
-                  <StatusSection
-                    key={s.category}
-                    category={s.category}
-                    count={s.cards.length}
-                    expanded={!folded(k, false)}
-                    onToggle={toggle(k, false)}
+              <AnimatePresence initial={false}>
+                {g.sections.map((s) => {
+                  const k = `section:${g.key}:${s.category}`;
+                  return (
+                    <StatusSection
+                      key={s.category}
+                      category={s.category}
+                      count={s.cards.length}
+                      expanded={!folded(k, false)}
+                      onToggle={toggle(k, false)}
+                    >
+                      {s.cards.map((c) => card(c, 3))}
+                    </StatusSection>
+                  );
+                })}
+              </AnimatePresence>
+              <AnimatePresence initial={false}>
+                {g.closed.length > 0 ? (
+                  <ClosedRow
+                    count={g.closed.length}
+                    expanded={!folded(`closed:${g.key}`, true)}
+                    onToggle={toggle(`closed:${g.key}`, true)}
                   >
-                    {s.cards.map((c) => card(c, 3))}
-                  </StatusSection>
-                );
-              })}
-              {g.closed.length > 0 ? (
-                <ClosedRow
-                  count={g.closed.length}
-                  expanded={!folded(`closed:${g.key}`, true)}
-                  onToggle={toggle(`closed:${g.key}`, true)}
-                >
-                  {g.closed.map((c) => card(c, 3))}
-                </ClosedRow>
-              ) : null}
+                    {g.closed.map((c) => card(c, 3))}
+                  </ClosedRow>
+                ) : null}
+              </AnimatePresence>
             </SprintGroup>
           ))}
         </SprintTree>

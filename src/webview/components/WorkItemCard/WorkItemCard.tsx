@@ -97,7 +97,8 @@ export function WorkItemCard(p: WorkItemCardProps) {
   };
 
   return (
-    <li
+    <motion.li
+      {...FOLD}
       className={cx(
         s.root,
         isClosed(p.state) && s.closed,
@@ -150,11 +151,13 @@ export function WorkItemCard(p: WorkItemCardProps) {
           ) : null}
           {p.assignee && p.assignee !== "You" ? <Avatar name={p.assignee} /> : null}
         </div>
-        {!compact && p.breadcrumb?.length ? (
-          <div className={s.crumb}>
-            <Breadcrumb items={p.breadcrumb} />
-          </div>
-        ) : null}
+        <AnimatePresence initial={false}>
+          {!compact && p.breadcrumb?.length ? (
+            <motion.div key="crumb" className={s.crumb} {...FOLD} style={{ overflow: "hidden" }}>
+              <Breadcrumb items={p.breadcrumb} />
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
         <div className={s.meta}>
           <TypeMarker type={p.type} />
           <span className={s.id}>#{p.id}</span>
@@ -217,23 +220,25 @@ export function WorkItemCard(p: WorkItemCardProps) {
             <Track track={p.track} density={compact ? "compact" : "normal"} />
           </div>
         ) : null}
-        {!compact && (markers.length > 0 || tags.length > 0) ? (
-          <div className={s.chips}>
-            {markers.map((m) => (
-              <Marker key={m.kind} {...m} onSelectId={p.onSelectId} />
-            ))}
-            {tags.slice(0, MAX_TAGS).map((t) => (
-              <span key={t} className={s.tag}>
-                {t}
-              </span>
-            ))}
-            {tags.length > MAX_TAGS ? (
-              <span className={s.tag} title={tags.slice(MAX_TAGS).join(", ")}>
-                +{tags.length - MAX_TAGS}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
+        <AnimatePresence initial={false}>
+          {!compact && (markers.length > 0 || tags.length > 0) ? (
+            <motion.div key="chips" className={s.chips} {...FOLD} style={{ overflow: "hidden" }}>
+              {markers.map((m) => (
+                <Marker key={m.kind} {...m} onSelectId={p.onSelectId} />
+              ))}
+              {tags.slice(0, MAX_TAGS).map((t) => (
+                <span key={t} className={s.tag}>
+                  {t}
+                </span>
+              ))}
+              {tags.length > MAX_TAGS ? (
+                <span className={s.tag} title={tags.slice(MAX_TAGS).join(", ")}>
+                  +{tags.length - MAX_TAGS}
+                </span>
+              ) : null}
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
         {/* Pointer shortcuts: Enter and the context menu do the same, so they stay out of the tab order (004/FR-020). */}
         <span className={s.actions} aria-hidden="true">
           <Button
@@ -267,6 +272,6 @@ export function WorkItemCard(p: WorkItemCardProps) {
           </motion.ul>
         ) : null}
       </AnimatePresence>
-    </li>
+    </motion.li>
   );
 }

@@ -1,5 +1,7 @@
+import { AnimatePresence, motion } from "motion/react";
 import { Children, type ReactNode } from "react";
 import type { MissingSource, NeedsYouVerb } from "../../protocol.ts";
+import { FOLD } from "../../motion.tsx";
 import { cx } from "../cx.ts";
 import { Glyph, type GlyphName } from "../icons.tsx";
 import s from "./NeedsYouQueue.module.css";
@@ -36,7 +38,9 @@ export function NeedsYouGroup({ verb, hint, children }: NeedsYouGroupProps) {
   const { label, icon } = VERBS[verb];
   const count = Children.toArray(children).length;
   return (
-    <li
+    <motion.li
+      {...FOLD}
+      style={{ overflow: "hidden" }}
       className={s.group}
       data-verb={verb}
       role="treeitem"
@@ -53,9 +57,9 @@ export function NeedsYouGroup({ verb, hint, children }: NeedsYouGroupProps) {
         <span className={s.rule} />
       </div>
       <ul className={s.list} role="group">
-        {children}
+        <AnimatePresence initial={false}>{children}</AnimatePresence>
       </ul>
-    </li>
+    </motion.li>
   );
 }
 
@@ -108,12 +112,12 @@ export function NeedsYouQueue({
       ) : null}
       {empty ? null : (
         <ul className={cx(s.tree)} role="tree" aria-label="Needs you">
-          {children}
+          <AnimatePresence initial={false}>{children}</AnimatePresence>
         </ul>
       )}
       {workingOn ? (
         <ul className={cx(s.tree)} role="tree" aria-label="Working on" data-working-on="">
-          {workingOn}
+          <AnimatePresence initial={false}>{workingOn}</AnimatePresence>
         </ul>
       ) : null}
     </div>

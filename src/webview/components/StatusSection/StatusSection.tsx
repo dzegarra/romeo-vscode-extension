@@ -25,7 +25,9 @@ export function StatusSection({
 }: StatusSectionProps) {
   const label = SECTION_LABELS[category];
   return (
-    <li
+    <motion.li
+      {...FOLD}
+      style={{ overflow: "clip", overflowClipMargin: 4 }}
       className={s.root}
       role="treeitem"
       aria-level={2}
@@ -50,10 +52,10 @@ export function StatusSection({
             {...FOLD}
             style={{ overflow: "hidden" }}
           >
-            {children}
+            <AnimatePresence initial={false}>{children}</AnimatePresence>
           </motion.ul>
         ) : null}
       </AnimatePresence>
-    </li>
+    </motion.li>
   );
 }
