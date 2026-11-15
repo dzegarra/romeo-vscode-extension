@@ -77,7 +77,7 @@ export class PullRequestStore {
   private completedMine: { at: number; prs: PullRequestAnswer[] } | undefined;
   private readonly closed = new Map<string, { at: number; pr: PullRequestAnswer }>();
   private readonly details = new Map<string, DetailsEntry>();
-  private watched = new Set<string>();
+  private watched: (pr: PullRequestAnswer, meId: string) => boolean = () => false;
   private meId = "";
   private workItemsOf = new Map<string, number[]>();
   private projectKey = "";
@@ -93,9 +93,9 @@ export class PullRequestStore {
     return this.activeList;
   }
 
-  /** PRs whose details 009 needs kept fresh too (keys of `prKey`). */
-  watch(keys: readonly string[]): void {
-    this.watched = new Set(keys.map((k) => k.toLowerCase()));
+  /** Active PRs whose details 009 needs kept fresh too, read in the same cycle. */
+  watch(predicate: (pr: PullRequestAnswer, meId: string) => boolean): void {
+    this.watched = predicate;
   }
 
   /** A PR of the active list as a fact, with its details when read. */
@@ -186,7 +186,7 @@ export class PullRequestStore {
     // 4. Details of the PRs shown: mine, linked and 009's.
     const shown = [...activeByKey.values()].filter((p) => {
       const k = prKey(p.repository.id, p.pullRequestId);
-      return p.createdBy.id === input.meId || linked.has(k) || this.watched.has(k);
+      return p.createdBy.id === input.meId || linked.has(k) || this.watched(p, input.meId);
     });
     await Promise.all(shown.map((p) => this.readDetails(connection, p, now)));
 

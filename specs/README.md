@@ -44,7 +44,7 @@ The sidebar of 010 frames 007–009, so phase two is built around their **read**
 
 1. **010 slice A**: design, then the tabs, sprint strip, search, filters and density on 004's data.
 2. **Seeding**: repositories, pipelines and pull requests on the test projects (010 research R10). The review scenarios use the second identity of the test organization (open question 22).
-3. **007, 008 and 009, read parts only**: 007 stories 1 and 3 and the detection of story 4, 008 story 1, 009 story 1. Each has its own plan, limited to the inputs of [010/contracts/inputs.md](010-sidebar/contracts/inputs.md). The read slices of 007 ([plan](007-branches-for-work-items/plan.md)) and 008 ([plan](008-pull-requests/plan.md)) are planned and built.
+3. **007, 008 and 009, read parts only**: 007 stories 1 and 3 and the detection of story 4, 008 story 1, 009 story 1. Each has its own plan, limited to the inputs of [010/contracts/inputs.md](010-sidebar/contracts/inputs.md). The read slices of 007 ([plan](007-branches-for-work-items/plan.md)), 008 ([plan](008-pull-requests/plan.md)) and 009 ([plan](009-reviews/plan.md)) are planned and built.
 4. **010 slice B**: design, then the Now queue, the track, "Working on" and the PRs tab.
 5. **007, 008 and 009, writes**: create and delete branches, check out, create, publish and complete pull requests, vote.
 

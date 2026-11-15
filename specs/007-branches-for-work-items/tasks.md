@@ -76,7 +76,7 @@ description: "Tasks of 007, read slice: the BranchFacts that 010 consumes"
 
 - [x] T017 [P] Update `docs/architecture.md` Modules (`core/branches/`, `vscode/gitState.ts`, `store/branchStore.ts`, `azdo/endpoints/git.ts`) and `specs/README.md` (007: read slice planned and built).
 - [x] T018 [P] In `specs/010-sidebar/tasks.md`, note on T058 that `src/vscode/gitState.ts` (007 T012) is the worktree reader, so T058 only wires it.
-- [X] T019 Run `npm run check`: 0 problems apart from formatting already present in specs/010.
+- [x] T019 Run `npm run check`: 0 problems apart from formatting already present in specs/010.
 
 ## Dependencies and execution order
 

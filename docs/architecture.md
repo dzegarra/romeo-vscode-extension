@@ -56,6 +56,7 @@ src/
     links/                relation parsing (005)
     branches/             existence of linked branches, branch-to-item rule, branches that can go (007)
     pullRequests/         a pull request's status, CI and blocks from Azure DevOps data (008)
+    reviews/              the pull requests waiting for my review, their order and waiting time (009)
     sidebar/              the sidebar's strip, tabs, filters and their inputs (010)
     freshness/            watermarks, cache policy, budget (006)
   vscode/                 thin adapters to VS Code APIs (git extension: remotes, and gitState.ts for this window's branch and worktrees; settings, secrets, the disk cache folder)

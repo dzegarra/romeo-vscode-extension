@@ -210,7 +210,7 @@ describe("PullRequestStore (008 T008)", () => {
   it("009: the active list is shared, and watched PRs keep their details fresh", async () => {
     const { store, calls } = setup();
     const review = prByBranch("scrum", "24-review-optional");
-    store.watch([`${review.repository.id}/${review.pullRequestId}`]);
+    store.watch((pr) => pr.pullRequestId === review.pullRequestId);
     await store.refresh(input());
     expect(valueOf(store.active)?.prs.length).toBe(active.length);
     expect(calls.evaluations).toContain(review.pullRequestId);

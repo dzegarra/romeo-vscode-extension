@@ -3,7 +3,7 @@
 ## Gives
 
 - **`PullRequestFacts`** (to 010 and 007), the shape of [specs/010-sidebar/contracts/inputs.md](../../010-sidebar/contracts/inputs.md) §3, with `sourceBranch` (added by 007's plan) and `author` filled.
-- **The active list of the project** (to 009): `PullRequestStore.active` is the last answer of the project's active list (`Known`), with each PR's details when read, so 009 picks the PRs where the user is a reviewer without another request. 009 asks the store to keep the details of its PRs fresh (`watch(keys)`), the same way as 008's own.
+- **The active list of the project** (to 009): `PullRequestStore.active` is the last answer of the project's active list (`Known`), with each PR's details when read, so 009 picks the PRs where the user is a reviewer without another request. 009 asks the store to keep the details of its PRs fresh (`watch(predicate)`, a test on the active list's PRs, applied in the same cycle), the same way as 008's own.
 - **`prStatus`** (`core/pullRequests/status.ts`): status id and label, for 010's PR card and filter (statusIds of data-model.md).
 
 ## Takes
