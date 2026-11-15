@@ -13,7 +13,7 @@
 // - A token is never printed: errors show the method, a shortened URL and the status only.
 // - Every write is idempotent, keyed by branch name: a second run changes nothing.
 //
-// This file is the frame (010 T003). The scenarios of part 1 and part 2 are T033 and T035.
+// Part 1 is 010 T033; part 2 (T035) is still to come.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -83,17 +83,28 @@ const shortUrl = (url) =>
 export function client({ auth, dryRun }) {
   let writes = 0;
   /**
-   * One request. GETs always run; writes are only logged with --dry-run. Non-2xx throws an error
-   * naming the method, the short URL and the status, never a header or a body.
+   * One request. GETs (and read-only POSTs, `read: true`) always run; writes are only logged with
+   * --dry-run and return undefined. Non-2xx throws an error naming the method, the short URL, the
+   * status and Azure DevOps' error type (`typeKey`), never a header or a body.
    */
-  async function call(method, path, { body, version = "7.1", allow404 = false } = {}) {
+  async function call(
+    method,
+    path,
+    {
+      body,
+      version = "7.1",
+      allow404 = false,
+      read = false,
+      contentType = "application/json",
+    } = {},
+  ) {
     const url = new URL(path.startsWith("http") ? path : BASE + path);
     if (!url.searchParams.has("api-version")) url.searchParams.set("api-version", version);
     if (!url.href.startsWith(BASE + "/")) throw new Error(`Refusing ${method} ${shortUrl(url)}`);
-    if (method !== "GET") {
+    if (method !== "GET" && !read) {
       writes++;
       if (dryRun) {
-        console.log(`[dry-run] ${method} ${shortUrl(url)}`);
+        console.log(`    [dry-run] ${method} ${shortUrl(url)}`);
         return undefined;
       }
     }
@@ -102,13 +113,21 @@ export function client({ auth, dryRun }) {
       headers: {
         Authorization: auth,
         Accept: "application/json",
-        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(body !== undefined ? { "Content-Type": contentType } : {}),
       },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
     if (allow404 && res.status === 404) return undefined;
-    if (!res.ok) throw new Error(`${method} ${shortUrl(url)} → ${res.status}`);
     const text = await res.text();
+    if (!res.ok) {
+      let typeKey = "";
+      try {
+        typeKey = JSON.parse(text).typeKey ?? "";
+      } catch {
+        // not JSON
+      }
+      throw new Error(`${method} ${shortUrl(url)} → ${res.status}${typeKey ? ` ${typeKey}` : ""}`);
+    }
     return text ? JSON.parse(text) : undefined;
   }
   return { call, writes: () => writes };
@@ -128,9 +147,494 @@ export async function ensure(label, find, create) {
   return create();
 }
 
-async function part1(_owner, _ctx) {
-  // T033: repository, pipeline, policies and the owner's pull requests in each project.
-  throw new Error("Part 1 is not implemented yet (010 T033).");
+// ---------------------------------------------------------------- part 1
+
+const ZERO = "0".repeat(40);
+const enc = encodeURIComponent;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const b64 = (text) => Buffer.from(text, "utf8").toString("base64");
+
+/** The pipeline of the seed: its one step passes, fails or sleeps, as `ci-mode.txt` says. */
+export const PIPELINE_NAME = "sidebar-ci";
+export const PIPELINE_PATH = "/.azuredevops/sidebar-ci.yml";
+export const PIPELINE_YAML = `# Seeded by scripts/seed-pull-requests.mjs (010 research R10). Run by the build validation
+# policy of main; ci-mode.txt of the branch decides: pass, fail or slow.
+trigger: none
+pr: none
+pool:
+  vmImage: ubuntu-latest
+steps:
+  - bash: |
+      mode=$(cat ci-mode.txt 2>/dev/null || echo pass)
+      echo "ci-mode: $mode"
+      case "$mode" in
+        fail) echo "Seeded failure"; exit 1 ;;
+        slow) sleep 3000 ;;
+        *) echo "ok" ;;
+      esac
+    displayName: Seeded check
+`;
+
+/** Policy type ids (Azure DevOps documentation; not verified in docs/azure-devops-api.md yet). */
+const POLICY_BUILD = "0609b952-1397-4640-95ec-e00a01b2c241";
+const POLICY_MIN_REVIEWERS = "fa4e907d-c16b-4a4c-9dfa-4906e5d171dd";
+
+/** R1 of each project (docs/phase-one-validation.md); Custom's in-progress requirement is #51. */
+const R1 = { basic: 2, agile: 12, scrum: 24, cmmi: 36, "agile-custom": 51 };
+/** Agile only: the bug inside #12 (B2), for "a PR on a bug row counts for its card". */
+const AGILE_BUG_IN_CARD = 21;
+
+/** Read helpers bound to one client and project. */
+function api(c, project) {
+  const P = `/${enc(project)}`;
+  return {
+    P,
+    get: (path, opts) => c.call("GET", P + path, opts),
+    post: (path, body, opts) => c.call("POST", P + path, { body, ...opts }),
+    patch: (path, body, opts) => c.call("PATCH", P + path, { body, ...opts }),
+    put: (path, body, opts) => c.call("PUT", P + path, { body, ...opts }),
+  };
+}
+
+async function repositoryOf(a, p) {
+  const repos = (await a.get("/_apis/git/repositories")).value ?? [];
+  const repo = repos.find((r) => r.name === (p.repository ?? p.name));
+  if (!repo) throw new Error(`${p.name}: no repository ${p.repository ?? p.name}`);
+  return repo;
+}
+
+/** The head of a branch, compared exactly (the filter matches by prefix, API-GIT-2). */
+async function headOf(a, repoId, branch) {
+  const refs =
+    (await a.get(`/_apis/git/repositories/${repoId}/refs?filter=${enc(`heads/${branch}`)}`))
+      .value ?? [];
+  return refs.find((r) => r.name === `refs/heads/${branch}`)?.objectId;
+}
+
+/** Pushes one commit adding or editing files on a branch (API-GIT-3). Returns the new head. */
+async function push(a, repoId, branch, oldObjectId, files, comment) {
+  const changes = await Promise.all(
+    Object.entries(files).map(async ([path, content]) => {
+      const exists =
+        oldObjectId !== ZERO &&
+        (await a.get(
+          `/_apis/git/repositories/${repoId}/items?path=${enc(path)}&versionDescriptor.version=${enc(branch)}&versionDescriptor.versionType=branch`,
+          { allow404: true },
+        )) !== undefined;
+      return {
+        changeType: exists ? "edit" : "add",
+        item: { path },
+        newContent: { content: b64(content), contentType: "base64encoded" },
+      };
+    }),
+  );
+  const answer = await a.post(`/_apis/git/repositories/${repoId}/pushes`, {
+    refUpdates: [{ name: `refs/heads/${branch}`, oldObjectId }],
+    commits: [{ comment, changes }],
+  });
+  return answer?.refUpdates?.[0]?.newObjectId;
+}
+
+/**
+ * main exists, with the pipeline file and ci-mode.txt "pass". A protected main refuses pushes
+ * (API-GIT-6): the files then go through a pull request of their own, approved and completed.
+ */
+async function ensureMain(a, repo, { protectedMain, me }) {
+  const itemOnMain = (path) =>
+    a.get(
+      `/_apis/git/repositories/${repo.id}/items?path=${enc(path)}&versionDescriptor.version=main&versionDescriptor.versionType=branch`,
+      { allow404: true },
+    );
+  const head = await headOf(a, repo.id, "main");
+  if (head && (await itemOnMain(PIPELINE_PATH)) !== undefined) {
+    console.log("  = main with the seed pipeline");
+    return head;
+  }
+  const files = {
+    [PIPELINE_PATH]: PIPELINE_YAML,
+    "/ci-mode.txt": "pass\n",
+    ...(head ? {} : { "/README.md": "# Seeded by scripts/seed-pull-requests.mjs\n" }),
+  };
+  if (!head || !protectedMain) {
+    console.log(head ? "  + seed pipeline file on main" : "  + main, first commit");
+    return push(a, repo.id, "main", head ?? ZERO, files, "Seed: sidebar-ci pipeline (010)");
+  }
+  const branch = "sidebar/seed-pipeline";
+  console.log(`  + seed pipeline file through ${branch} (main is protected)`);
+  if (!(await headOf(a, repo.id, branch))) {
+    const changes = [];
+    for (const [path, content] of Object.entries(files))
+      changes.push({
+        changeType: (await itemOnMain(path)) === undefined ? "add" : "edit",
+        item: { path },
+        newContent: { content: b64(content), contentType: "base64encoded" },
+      });
+    const answer = await a.post(`/_apis/git/repositories/${repo.id}/pushes`, {
+      refUpdates: [{ name: `refs/heads/${branch}`, oldObjectId: ZERO }],
+      commits: [{ parents: [head], comment: "Seed: sidebar-ci pipeline (010)", changes }],
+    });
+    if (!answer) return head; // dry run
+  }
+  const pr = await ensurePr(a, repo, branch, {
+    title: "Seed: sidebar-ci pipeline",
+    draft: false,
+    workItems: [],
+  });
+  await completePr(a, repo, pr, me, { deleteSourceBranch: true });
+  return headOf(a, repo.id, "main");
+}
+
+async function ensurePipeline(a, repo) {
+  const all = (await a.get("/_apis/pipelines?$top=200")).value ?? [];
+  const found = all.find((x) => x.name === PIPELINE_NAME);
+  if (found) {
+    console.log(`  = pipeline ${PIPELINE_NAME}`);
+    return found.id;
+  }
+  console.log(`  + pipeline ${PIPELINE_NAME}`);
+  const created = await a.post("/_apis/pipelines", {
+    name: PIPELINE_NAME,
+    configuration: {
+      type: "yaml",
+      path: PIPELINE_PATH,
+      repository: { id: repo.id, type: "azureReposGit" },
+    },
+  });
+  return created?.id;
+}
+
+const mainPolicy = (c, repoId) =>
+  (c.settings?.scope ?? []).some(
+    (s) => s.repositoryId === repoId && s.refName === "refs/heads/main",
+  );
+
+/** Build validation and one required reviewer on main (the creator's vote counts, part 1 alone). */
+async function ensurePolicies(a, repo, pipelineId) {
+  const configs = (await a.get("/_apis/policy/configurations")).value ?? [];
+  const onMain = (c) => mainPolicy(c, repo.id);
+  const scope = [{ repositoryId: repo.id, refName: "refs/heads/main", matchKind: "exact" }];
+  const wanted = [
+    {
+      label: "build validation",
+      typeId: POLICY_BUILD,
+      settings: {
+        buildDefinitionId: pipelineId,
+        displayName: PIPELINE_NAME,
+        manualQueueOnly: false,
+        queueOnSourceUpdateOnly: true,
+        validDuration: 0,
+        scope,
+      },
+    },
+    {
+      label: "minimum reviewers (1, the creator's vote counts)",
+      typeId: POLICY_MIN_REVIEWERS,
+      settings: {
+        minimumApproverCount: 1,
+        creatorVoteCounts: true,
+        allowDownvotes: false,
+        resetOnSourcePush: false,
+        scope,
+      },
+    },
+  ];
+  for (const w of wanted) {
+    // Ours: the build policy of our pipeline; any minimum-reviewers policy on main will do.
+    const ours = (c) =>
+      w.typeId === POLICY_BUILD ? c.settings?.buildDefinitionId === pipelineId : true;
+    if (configs.some((c) => c.type?.id === w.typeId && onMain(c) && ours(c))) {
+      console.log(`  = policy: ${w.label}`);
+      continue;
+    }
+    if (pipelineId === undefined && w.typeId === POLICY_BUILD) {
+      console.log(`  + policy: ${w.label} (after the pipeline exists)`);
+      continue;
+    }
+    console.log(`  + policy: ${w.label}`);
+    await a.post("/_apis/policy/configurations", {
+      isEnabled: true,
+      isBlocking: true,
+      type: { id: w.typeId },
+      settings: w.settings,
+    });
+  }
+}
+
+/** A branch from main with its own file (so its PR has a change) and its ci-mode. */
+async function ensureBranch(a, repo, mainHead, branch, mode) {
+  const head = await headOf(a, repo.id, branch);
+  if (head) {
+    console.log(`  = branch ${branch}`);
+    return head;
+  }
+  console.log(`  + branch ${branch} (ci-mode ${mode})`);
+  if (!mainHead) return undefined;
+  // A new branch is created by the push itself, from main's head.
+  const answer = await a.post(`/_apis/git/repositories/${repo.id}/pushes`, {
+    refUpdates: [{ name: `refs/heads/${branch}`, oldObjectId: ZERO }],
+    commits: [
+      {
+        parents: [mainHead],
+        comment: `Seed: ${branch}`,
+        changes: [
+          {
+            changeType: "add",
+            item: { path: `/seed/${branch.replaceAll("/", "-")}.txt` },
+            newContent: { content: b64(`${branch}\n`), contentType: "base64encoded" },
+          },
+          {
+            changeType: "edit",
+            item: { path: "/ci-mode.txt" },
+            newContent: { content: b64(`${mode}\n`), contentType: "base64encoded" },
+          },
+        ],
+      },
+    ],
+  });
+  return answer?.refUpdates?.[0]?.newObjectId;
+}
+
+async function prOf(a, repo, branch) {
+  const list =
+    (
+      await a.get(
+        `/_apis/git/repositories/${repo.id}/pullrequests?searchCriteria.sourceRefName=${enc(`refs/heads/${branch}`)}&searchCriteria.status=all`,
+      )
+    ).value ?? [];
+  return list.find((p) => p.status !== "abandoned");
+}
+
+async function ensurePr(a, repo, branch, { title, draft, workItems }) {
+  const found = await prOf(a, repo, branch);
+  if (found) {
+    console.log(`  = PR !${found.pullRequestId} ${title}`);
+    return found;
+  }
+  console.log(
+    `  + PR ${title}${draft ? " (draft)" : ""}${workItems.length ? ` → #${workItems.join(", #")}` : ""}`,
+  );
+  return a.post(`/_apis/git/repositories/${repo.id}/pullrequests`, {
+    sourceRefName: `refs/heads/${branch}`,
+    targetRefName: "refs/heads/main",
+    title,
+    description: "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+    isDraft: Boolean(draft),
+    workItemRefs: workItems.map((id) => ({ id: String(id) })),
+  });
+}
+
+/**
+ * Completes a PR: the owner approves (their vote counts), then auto-complete merges it once the
+ * build passes (API-PR-6). Work items are NOT transitioned: the finish scenario needs the item
+ * left in its state. Waits up to 15 minutes.
+ */
+async function completePr(a, repo, pr, me, { deleteSourceBranch }) {
+  if (!pr?.pullRequestId) return;
+  if (pr.status === "completed") {
+    console.log(`  = PR !${pr.pullRequestId} completed`);
+    return;
+  }
+  console.log(`  + complete PR !${pr.pullRequestId} (keep branch: ${!deleteSourceBranch})`);
+  const base = `/_apis/git/repositories/${repo.id}/pullrequests/${pr.pullRequestId}`;
+  await a.put(`${base}/reviewers/${me}`, { vote: 10 });
+  await a.patch(base, {
+    autoCompleteSetBy: { id: me },
+    completionOptions: {
+      mergeStrategy: "squash",
+      deleteSourceBranch,
+      transitionWorkItems: false,
+      mergeCommitMessage: `Seed: ${pr.title}`,
+    },
+  });
+  for (let i = 0; i < 90; i++) {
+    const now = await a.get(base);
+    if (!now || now.status === "completed") return;
+    await sleep(10_000);
+  }
+  console.warn(
+    `  ! PR !${pr.pullRequestId} not completed after 15 min (build queued?); run again later`,
+  );
+}
+
+/** The process of a project: requirement and task types, and their states in process order. */
+async function processOf(a, team) {
+  const bc = await a.get(`/${enc(team)}/_apis/work/backlogconfiguration`);
+  const requirement = bc.requirementBacklog.defaultWorkItemType.name;
+  const task = bc.taskBacklog.defaultWorkItemType.name;
+  const states = async (type) =>
+    (await a.get(`/_apis/wit/workitemtypes/${enc(type)}/states`)).value ?? [];
+  return {
+    requirement,
+    task,
+    reqStates: await states(requirement),
+    taskStates: await states(task),
+  };
+}
+
+async function findByTitle(a, title) {
+  const q = await a.post(
+    "/_apis/wit/wiql",
+    {
+      query: `SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.Title] = '${title.replaceAll("'", "''")}'`,
+    },
+    { read: true },
+  );
+  return q.workItems?.[0]?.id;
+}
+
+/** Creates a work item in its first state, then moves it (a new item starts in its first state). */
+async function ensureItem(a, { title, type, fields, parent, state }) {
+  const existing = await findByTitle(a, title);
+  if (existing) {
+    console.log(`  = #${existing} ${title}`);
+    return existing;
+  }
+  console.log(`  + ${type} "${title}" → ${state}`);
+  const ops = [
+    { op: "add", path: "/fields/System.Title", value: title },
+    ...Object.entries(fields).map(([k, v]) => ({ op: "add", path: `/fields/${k}`, value: v })),
+    ...(parent
+      ? [
+          {
+            op: "add",
+            path: "/relations/-",
+            value: {
+              rel: "System.LinkTypes.Hierarchy-Reverse",
+              url: `${BASE}/_apis/wit/workItems/${parent}`,
+            },
+          },
+        ]
+      : []),
+  ];
+  const created = await a.post(`/_apis/wit/workitems/$${enc(type)}`, ops, {
+    contentType: "application/json-patch+json",
+  });
+  if (!created?.id) return undefined;
+  if (created.fields["System.State"] !== state)
+    await a.patch(
+      `/_apis/wit/workitems/${created.id}`,
+      [{ op: "add", path: "/fields/System.State", value: state }],
+      { contentType: "application/json-patch+json" },
+    );
+  return created.id;
+}
+
+async function seedProject(c, p, me) {
+  console.log(`\n${p.name}`);
+  const a = api(c, p.name);
+  const project = await c.call("GET", `/_apis/projects/${enc(p.name)}`);
+  const team = project.defaultTeam.name;
+  const repo = await repositoryOf(a, p);
+  const r1 = R1[p.slug];
+
+  const existing = (await a.get("/_apis/policy/configurations")).value ?? [];
+  const protectedMain = existing.some((c) => c.isEnabled && mainPolicy(c, repo.id));
+  if (protectedMain)
+    console.log("  ! main already has policies: the seed adds its own beside them");
+  const mainHead = await ensureMain(a, repo, { protectedMain, me });
+  const pipelineId = await ensurePipeline(a, repo);
+  // Policies only block pushes to main (API-GIT-6): they come right after main is set.
+  await ensurePolicies(a, repo, pipelineId);
+
+  const r1Item = await a.get(`/_apis/wit/workitems/${r1}?$expand=relations`);
+  const assignedTo = r1Item.fields["System.AssignedTo"]?.uniqueName;
+  const iteration = r1Item.fields["System.IterationPath"];
+  const area = r1Item.fields["System.AreaPath"];
+  const children = (r1Item.relations ?? [])
+    .filter((r) => r.rel === "System.LinkTypes.Hierarchy-Forward")
+    .map((r) => Number(r.url.split("/").pop()));
+
+  // 1. Draft, CI failed / running / passed, and a completed PR whose branch stays (2.4 clean).
+  const scenarios = [
+    { branch: `sidebar/${r1}-draft`, mode: "pass", title: "Seed: draft", draft: true, items: [r1] },
+    {
+      branch: `sidebar/${r1}-ci-fail`,
+      mode: "fail",
+      title: "Seed: CI fails",
+      items: [children[0] ?? r1],
+    },
+    {
+      branch: `sidebar/${r1}-ci-slow`,
+      mode: "slow",
+      title: "Seed: CI running",
+      items: [children[1] ?? r1],
+    },
+    { branch: `sidebar/${r1}-ci-pass`, mode: "pass", title: "Seed: CI passes", items: [r1] },
+    {
+      branch: `sidebar/${r1}-merged-kept`,
+      mode: "pass",
+      title: "Seed: merged, branch kept",
+      items: [r1],
+      complete: { deleteSourceBranch: false },
+    },
+  ];
+  if (p.slug === "agile")
+    scenarios.push({
+      branch: `sidebar/${AGILE_BUG_IN_CARD}-bug-in-card`,
+      mode: "pass",
+      title: "Seed: PR on a bug inside a card",
+      items: [AGILE_BUG_IN_CARD],
+    });
+
+  // 2. Finish (2.3, 6.2–6.5): an item whose task is closed, its PR completed, the item left in its
+  //    first InProgress state; and a copy in a later InProgress state where the type has one.
+  const proc = await processOf(a, team);
+  const firstIn = proc.reqStates.find((s) => s.category === "InProgress")?.name;
+  const laterIn = proc.reqStates.filter((s) => s.category === "InProgress")[1]?.name;
+  const taskDone = proc.taskStates.find((s) => s.category === "Completed")?.name;
+  const common = {
+    "System.AssignedTo": assignedTo,
+    "System.IterationPath": iteration,
+    "System.AreaPath": area,
+  };
+  const finishItems = [];
+  for (const [suffix, state] of [
+    ["first", firstIn],
+    ["later", laterIn],
+  ]) {
+    if (!state) {
+      console.log(
+        `  - no later InProgress state on ${proc.requirement}: no "${suffix}" finish item`,
+      );
+      continue;
+    }
+    const title = `[seed] Finish me (${suffix} in-progress state)`;
+    const id = await ensureItem(a, { title, type: proc.requirement, fields: common, state });
+    if (id)
+      await ensureItem(a, {
+        title: `[seed] Task of #${id}, closed`,
+        type: proc.task,
+        fields: common,
+        parent: id,
+        state: taskDone,
+      });
+    finishItems.push({ suffix, id });
+  }
+  for (const f of finishItems)
+    scenarios.push({
+      branch: `sidebar/finish-${f.suffix}`,
+      mode: "pass",
+      title: `Seed: finish (${f.suffix})`,
+      items: f.id ? [f.id] : [],
+      complete: { deleteSourceBranch: true },
+    });
+
+  for (const s of scenarios) {
+    await ensureBranch(a, repo, mainHead, s.branch, s.mode);
+    const pr = s.items.length
+      ? await ensurePr(a, repo, s.branch, { title: s.title, draft: s.draft, workItems: s.items })
+      : undefined;
+    if (s.complete) await completePr(a, repo, pr, me, s.complete);
+  }
+}
+
+async function part1(owner, ctx) {
+  const me = (await owner.call("GET", "/_apis/connectionData", { version: "7.1-preview" }))
+    .authenticatedUser.id;
+  for (const p of ctx.projects) await seedProject(owner, p, me);
+  console.log(
+    `\n${owner.writes()} write${owner.writes() === 1 ? "" : "s"}${ctx.dryRun ? " would be sent" : " sent"}.`,
+  );
 }
 
 async function part2(_owner, _reviewer, _ctx) {
