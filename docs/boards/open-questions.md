@@ -40,4 +40,4 @@ What is unknown or contradictory, and how to settle it. Move an item to the righ
 ## Repos and pipelines
 
 21. Why did PR build 2 of `playground` stay `notStarted` for more than 15 minutes while its job was assigned to a hosted agent (API-BLD-2), when a manual run of the same pipeline finished in 20 s? (Free-tier parallelism, a pending approval, or a stuck agent.) And why did the `trigger: main` CI not fire on the first merge (API-BLD-1)?
-22. Phase two needs a **second identity** in the test organization (a reviewer who is not the author) to verify 009 and the vote rules of 008.
+22. ~~Phase two needs a **second identity** in the test organization (a reviewer who is not the author) to verify 009 and the vote rules of 008.~~ **Answered (2026-11-15)**: a second identity is a member of the test organization. Its PAT (`AZURE_DEVOPS_EXT_PAT_2`, git-ignored `.env`) reads every project and repository.

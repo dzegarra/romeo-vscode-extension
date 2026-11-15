@@ -36,6 +36,17 @@ The first usable version (a sprint list in the sidebar) is reached at the end of
 | [007-branches-for-work-items](007-branches-for-work-items/spec.md) | Branches linked to items, create and check out a branch from an item, clean up merged branches    |
 | [008-pull-requests](008-pull-requests/spec.md)                     | My pull requests and what blocks them (policies, votes, conflicts, CI), create, publish, complete |
 | [009-reviews](009-reviews/spec.md)                                 | Pull requests waiting for my review, waiting time, review and vote from VS Code                   |
+| [010-sidebar](010-sidebar/spec.md)                                 | The sidebar's Now / Work / PRs tabs, sprint strip, "Needs you" queue, track, search and filters   |
+
+### Implementation order (phase two)
+
+The sidebar of 010 frames 007–009, so phase two is built around their **read** parts first (010 plan, "Order of work"):
+
+1. **010 slice A**: design, then the tabs, sprint strip, search, filters and density on 004's data.
+2. **Seeding**: repositories, pipelines and pull requests on the test projects (010 research R10). The review scenarios use the second identity of the test organization (open question 22).
+3. **007, 008 and 009, read parts only**: 007 stories 1 and 3 and the detection of story 4, 008 story 1, 009 story 1. Each has its own plan, limited to the inputs of [010/contracts/inputs.md](010-sidebar/contracts/inputs.md).
+4. **010 slice B**: design, then the Now queue, the track, "Working on" and the PRs tab.
+5. **007, 008 and 009, writes**: create and delete branches, check out, create, publish and complete pull requests, vote.
 
 ## Later
 
@@ -88,5 +99,6 @@ The project's own rules for specs and plans (process-agnostic wording, ids, API 
 - **Backlog level**: a rank in the hierarchy, from the top portfolio level (for example Epics) to the task level. Every level has a **category id** that never changes (`Microsoft.RequirementCategory`…) and a name that can.
 - **Requirement level**: the level the team plans sprints with (Issues, User Stories, Product Backlog Items, Requirements, or a custom one).
 - **State category**: `Proposed`, `InProgress`, `Resolved`, `Completed` or `Removed`, the process-independent meaning of a state of a type.
-- **Sprint**: an iteration a team selected, with or without dates. **Current sprint**: the one Azure DevOps says is current for the team.
+- **Iteration**: any node of the project's iteration tree, including grouping nodes such as a release, and the root.
+- **Sprint**: an iteration a team selected, with or without dates. Every sprint is an iteration, but not every iteration is a sprint, and selection is per team. The word holds for every process: Azure Boards calls this hub Sprints in all of them. Only the default node names differ ("Sprint 1" in Basic and Scrum, "Iteration 1" in Agile and CMMI). The views show the iteration's own name and never make up a "Sprint" label. **Current sprint**: the one Azure DevOps says is current for the team.
 - **My work**: work items assigned to the signed-in user.
