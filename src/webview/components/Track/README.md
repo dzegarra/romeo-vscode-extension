@@ -22,7 +22,7 @@ The station to look at (`lookAt`) has a thin outline around its segment.
 ## Variants
 
 - **Normal**: the segments, each with its short name under it and aligned to it (Branch, PR, CI, Review, Merge, Done; the tooltips have the full names), then the caption: the station to look at in its colour, then its label ("draft", "failed", "In Review", "branch pushed"…) and "+N PRs" when two or more pull requests are open. A station not reached yet reads "Next: Branch · no branch yet"; all passed reads "Done". No caption when the station to look at is unknown (constitution II).
-- **Compact**: the six segments smaller, with no caption.
+- **Compact**: the six segments smaller, all the same height (your move is not taller here), with no caption.
 
 ## Behaviour
 

@@ -854,8 +854,7 @@ describe("Track and Working on (010 T060, story 3)", () => {
       expect(getComputedStyle(e).borderRadius).toBe("2px");
     }
     for (const b of bars) expect(b.w).toBeGreaterThanOrEqual(b.h * 1.3);
-    const height = (state: string) => bars.find((b) => b.state === state)!.h;
-    expect(height("yourMove")).toBeGreaterThan(height("passed"));
+    expect(new Set(bars.map((b) => b.h)).size).toBe(1);
   });
 
   it("each station state has its own shape, so high contrast does not lose them", async () => {
