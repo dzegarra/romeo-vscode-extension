@@ -45,6 +45,14 @@ Tokens are never logged, printed, sent anywhere but Azure DevOps, or written to 
 
 A feature starts as a spec in `specs/<nnn>-<name>/spec.md` (user stories, functional requirements with stable ids, acceptance scenarios, success criteria). The plan and the tasks come after the spec is agreed, and the code after them. When the code has to differ from the spec, the spec is corrected in the same change.
 
-**Design first.** A feature that shows something is designed before its view code is written: its components, their states and the tokens as stories (Storybook, open to everyone), its screens drawn with recorded data of several processes. The owner's private design system and canvas are built from those same stories and components; nobody needs them to contribute. The view code then follows the design, with the same component names and props. When building shows the design cannot work as drawn, the design is updated in the same change as the code.
+**Design first.** A feature that shows something names, for each UI piece, its path (new design, port or variant) and its reference before its view code is written (IX). The view code reproduces the reference. Once built, the code and its stories (Storybook, open to everyone) are the source of truth; the owner's private canvas is not kept in sync, and nobody needs it to contribute.
 
-**Version**: 1.2.0 · **Ratified**: 2026-11-14 · **Amended**: 2026-11-15 (VIII: design first; Storybook as the open design reference)
+## IX. UI
+
+- Design tokens only ([docs/design-system.md](../../docs/design-system.md)): no hard-coded colours, spacing, font sizes or radii. Inline styles only for values computed at runtime (a width, a position, a colour from the process passed as a CSS variable).
+- Reuse an approved component before making a new one.
+- Every component and screen handles its relevant states: loading, empty, error, disabled.
+- A new visual pattern needs an approved design before it is implemented.
+- Components are generic: no organization, project, team or workflow of one user built in (I).
+
+**Version**: 1.3.0 · **Ratified**: 2026-11-14 · **Amended**: 2026-11-15 (VIII: design paths and references; IX: UI)

@@ -8,6 +8,7 @@ metadata:
   source: "templates/commands/implement.md"
 user-invocable: true
 disable-model-invocation: false
+model: sonnet
 ---
 
 
@@ -100,6 +101,7 @@ You **MUST** consider the user input before proceeding (if not empty).
    - **IF EXISTS**: Read contracts/ for API specifications and test requirements
    - **IF EXISTS**: Read research.md for technical decisions and constraints
    - **IF EXISTS**: Read .specify/memory/constitution.md for governance constraints
+   - **IF the batch has [UI:…] tasks**: read docs/design-system.md and load the frontend-design skill first. Never start a [UI:new] implementation whose design task is unchecked. Reproduce the named reference; don't reinterpret it. Run the `ui-check` agent on the stories and fix what it reports before presenting the result
    - **IF EXISTS**: Read quickstart.md for integration scenarios
 
 4. **Project Setup Verification**:

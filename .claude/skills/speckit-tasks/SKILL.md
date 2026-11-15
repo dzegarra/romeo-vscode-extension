@@ -8,6 +8,7 @@ metadata:
   source: "templates/commands/tasks.md"
 user-invocable: true
 disable-model-invocation: false
+model: sonnet
 ---
 
 
@@ -163,6 +164,10 @@ Every task MUST strictly follow this format:
    - Foundational phase: NO story label
    - User Story phases: MUST have story label
    - Polish phase: NO story label
+4a. **[UI:…] label**: REQUIRED on every task that writes UI, after the story label: [UI:new], [UI:port] or [UI:variant], taken from the plan's UI table (docs/design-system.md explains the three paths)
+   - [UI:new]: two tasks. The design task (`/ui-design`, Opus, owner approval) and the implementation task, which depends on it
+   - [UI:port]: one task naming the old component, its token mapping and what to generalize
+   - Every UI implementation task names its reference and ends with "Self-check: ui-check"
 5. **Description**: Clear action with exact file path
 
 **Examples**:

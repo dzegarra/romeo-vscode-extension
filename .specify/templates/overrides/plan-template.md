@@ -44,6 +44,8 @@
 
 [Gates determined based on constitution file]
 
+- IX UI: every UI row has a path and a reference; every new design is approved or has a blocking design task.
+
 ## Project Structure
 
 ### Documentation (this feature)
@@ -78,7 +80,11 @@ src/
 
 **Structure Decision**: [the modules this feature adds, and why they sit there]
 
-**Design**: [the components and states this feature adds as stories, and the screens it needs before its view code (constitution VIII)]
+**UI** (constitution VIII, IX; paths in docs/design-system.md): one row per component or screen this feature adds or changes. No UI: write "No UI".
+
+| Component / screen | Path | Reference | States |
+| ------------------ | ---- | --------- | ------ |
+| [Name] | new design / port / variant | [canvas board, old component + screenshot, or approved component] | [loading, empty, error, disabled…] |
 
 ## Complexity Tracking
 

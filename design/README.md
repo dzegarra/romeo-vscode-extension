@@ -24,7 +24,12 @@ A component lives in exactly one place: `src/webview/components/<Name>/` (`<Name
 
 ## Workflow
 
-Designs are reviewed in Storybook, not on the artifacts: the stories of each component and the screens of each page (`src/webview/myWork/Screens.stories.tsx`, the real page fed from `data.ts`). The owner approves there; the view code follows. The artifacts are not republished with each change any more: the steps below are for when the owner asks for them again.
+Every UI piece takes one of three paths ([docs/design-system.md](../docs/design-system.md)):
+
+- **New design** (a new component, pattern, screen or layout). It is drafted on the Sprint sidebar canvas's **Explorations** page (`/ui-design`) and approved there by the owner. Once approved, it moves to its final page on the canvas and is the reference the code reproduces.
+- **Port** and **variant**. These are built in code and reviewed in Storybook: the stories of each component and the screens of each page (`src/webview/myWork/Screens.stories.tsx`, the real page fed from `data.ts`).
+
+The Storybook review is a fidelity check, not a second design review. Once built, the code is the source of truth: the canvas and Boards UI are not republished to follow it. The steps below are for when the owner asks for a full rebuild.
 
 1. Change the component (code, CSS, README, stories) or the data or boards here, and look at it in Storybook (`npm run storybook`). A new component gets its folder with a README (props, rules, behaviour), its stories, its line in `previewMeta.ts` and its export in `components/index.ts`, in the same change.
 2. `npm run design:build -- --canvas-index <canvas.json read from the canvas just before>` (the generator keeps every key of the live index it does not own).
@@ -33,4 +38,4 @@ Designs are reviewed in Storybook, not on the artifacts: the stories of each com
    - Boards UI: read its `project/design-system.json` and the files you replace, then publish `design/out/ds/project/**` (the index last, keeping its live keys).
    - Sprint sidebar: read `project/canvas.json`, then publish `design/out/canvas/project/**` and re-install the design system: copy `project/tokens.json`, `project/components/bundle.js` and `project/components/bundle.css` from Boards UI into `project/ds/boardsui/` and update the `designSystems` record's version.
 
-Explorations: the canvas's Explorations page is for drafts in plain, editable markup. Once agreed, the change goes into the component and the draft is deleted.
+Explorations: the canvas's Explorations page holds new designs while they are drafted (in plain, editable markup, mounting Boards UI components where they exist). Once approved, a design moves to its final page. Once it is built, the component and its stories are the source of truth.
