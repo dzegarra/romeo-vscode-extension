@@ -1,6 +1,6 @@
 # Specs
 
-This folder holds the specs of the extension, written before the code (Spec Driven Development, [Spec Kit](https://github.com/github/spec-kit) layout). The principles they follow are in the [constitution](../.specify/memory/constitution.md).
+This folder holds the specs of the extension, written before the code with [Spec Kit](https://github.com/github/spec-kit) (Spec Driven Development). The principles they follow are in the [constitution](../.specify/memory/constitution.md).
 
 ## Phase one: the Boards foundation
 
@@ -58,11 +58,27 @@ Every view is a webview, designed before its code (constitution VIII). The open 
 - [docs/boards/](../docs/boards/README.md): the Azure Boards knowledge base (concepts, processes, boards, sprints, WIQL, REST API, open questions).
 - [docs/phase-one-validation.md](../docs/phase-one-validation.md): every requirement checked against the four test projects.
 
+## Workflow
+
+Install the [Specify CLI](https://github.github.com/spec-kit/); the project is already initialized (`.specify/`, and the Claude Code skills in `.claude/skills/`; another agent: `specify integration`). A feature goes through the Spec Kit commands, in order:
+
+| Step | Command                           | Writes                                                                                      |
+| ---- | --------------------------------- | ------------------------------------------------------------------------------------------- |
+| 1    | `/speckit-specify <what and why>` | `specs/NNN-name/spec.md` and `checklists/requirements.md` (the number is the next free one) |
+| 2    | `/speckit-clarify`                | answers to the `[NEEDS CLARIFICATION]` markers, in the spec                                 |
+| 3    | `/speckit-plan <technical notes>` | `plan.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md`                    |
+| 4    | `/speckit-checklist` (optional)   | a checklist of the requirements' quality                                                    |
+| 5    | `/speckit-tasks`                  | `tasks.md`, by user story                                                                   |
+| 6    | `/speckit-analyze`                | a consistency report of spec, plan and tasks against the constitution (changes nothing)     |
+| 7    | `/speckit-implement`              | the code, task by task                                                                      |
+
+The project's own rules for specs and plans (process-agnostic wording, ids, API facts cited by id, request budget, components and stories) are in the templates of `.specify/templates/overrides/`, which Spec Kit uses instead of its defaults. The design of a feature that shows something comes before step 7 (constitution VIII). Specs 001–009 were written before the project used the CLI: they follow the same layout, and a later plan for 007–009 goes through steps 3 to 7.
+
 ## Conventions
 
-- One folder per feature, `NNN-short-name/spec.md`; the plan (`plan.md`) and tasks (`tasks.md`) are added in the same folder once the spec is agreed.
+- One folder per feature, `NNN-short-name/` with `spec.md`, then `plan.md` and its companions, then `tasks.md`, each once the step before is agreed.
 - Requirement ids are stable inside a spec (`FR-001`, `SC-001`) and cited from elsewhere with the spec number: `002/FR-004`. An id is never reused for something else; a dropped requirement keeps its id with "Withdrawn".
-- `[NEEDS CLARIFICATION: …]` marks a decision that is still open. A spec with such a marker is not ready for planning on that point.
+- `[NEEDS CLARIFICATION: …]` marks a decision that is still open. A spec with such a marker is not ready for planning on that point (`/speckit-clarify`).
 - A spec says **what** and **why**. Endpoints and payloads are in `docs/azure-devops-api.md` and are cited by id, so a corrected fact is fixed in one place.
 
 ## Glossary

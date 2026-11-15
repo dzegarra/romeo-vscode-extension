@@ -15,3 +15,6 @@ design/out/
 
 # Storybook build output (npm run storybook:build)
 storybook-static/
+
+# Claude Code personal settings
+.claude/settings.local.json

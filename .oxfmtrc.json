@@ -6,6 +6,12 @@
     "package-lock.json",
     "design/out/**",
     "storybook-static/**",
-    "src/webview/tokens.css"
+    "src/webview/tokens.css",
+    ".claude/skills/**",
+    ".specify/templates/**",
+    ".specify/scripts/**",
+    ".specify/workflows/**",
+    ".specify/integrations/**",
+    ".specify/*.json"
   ]
 }
