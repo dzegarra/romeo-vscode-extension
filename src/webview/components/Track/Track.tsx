@@ -31,13 +31,26 @@ const MORE = /^\+\d+ PRs?$/;
 function Caption({ track }: { track: TrackModel }) {
   const at = track.stations.find((st) => st.id === track.lookAt);
   if (!at || !track.caption) return null;
-  if (at.state === "passed") return <p className={s.caption}>Done</p>;
+  // Under its own segment: it grows to the right from the first three columns, to the left from
+  // the last three, so the text always stays inside the track and points at its segment.
+  const index = track.stations.indexOf(at);
+  const right = index >= 3;
+  const place = {
+    gridColumn: right ? `1 / ${index + 2}` : `${index + 1} / 7`,
+    textAlign: right ? ("right" as const) : ("left" as const),
+  };
+  if (at.state === "passed")
+    return (
+      <p className={s.caption} style={place}>
+        Done
+      </p>
+    );
   const [name = "", ...rest] = track.caption.split(" · ");
   const more = rest.length > 0 && MORE.test(rest[rest.length - 1]!) ? rest.pop() : undefined;
   // Not reached yet: the next step of the work (a removed item has only its word).
   const next = at.state === "notReached" && name !== track.caption;
   return (
-    <p className={s.caption} data-caption="">
+    <p className={s.caption} style={place} data-caption="">
       {next ? "Next: " : null}
       <span className={cx(s.current, STATE_CLASS[at.state])}>{name}</span>
       {rest.length > 0 ? ` · ${rest.join(" · ")}` : null}
@@ -81,7 +94,11 @@ export function Track({ track, density }: TrackProps) {
           ))}
         </ol>
       )}
-      {compact ? null : <Caption track={track} />}
+      {compact ? null : (
+        <div className={s.captionRow}>
+          <Caption track={track} />
+        </div>
+      )}
     </div>
   );
 }

@@ -71,6 +71,12 @@
   outline-offset: 1px;
 }
 
+.captionRow {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  column-gap: 3px;
+}
+
 .caption {
   margin: 0;
   overflow: hidden;
