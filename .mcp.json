@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "spectrum-ui": {
+      "command": "npx",
+      "args": ["-y", "@spectrumui/mcp"]
+    },
+    "shadcn": {
+      "command": "npx",
+      "args": ["shadcn@latest", "mcp"]
+    }
+  }
+}
