@@ -17,9 +17,9 @@
 
 **Independent test**: change a state in the web UI; the card updates within the interval; the log shows 1 query + 1 batch, and 1 query per idle cycle.
 
-- [ ] T007 [P] [US1] Test `src/core/freshness/watermark.test.ts`: the next "changed since" uses the server's `asOf` of the previous answer, per query shape; a full refresh resets it
-- [ ] T008 [P] [US1] Test `src/core/freshness/schedule.test.ts` (fake clock): fast cycle only while a view is visible; slow cycle every 10 min; pause while throttled; one refresh on wake, not the missed ones; Refresh runs a full cycle and clears 002/003 caches [FR-006]
-- [ ] T009 [US1] Implement `watermark.ts`, `schedule.ts` [FR-007]
+- [x] T007 [P] [US1] Test `src/core/freshness/watermark.test.ts`: the next "changed since" uses the server's `asOf` of the previous answer, per query shape; a full refresh resets it
+- [x] T008 [P] [US1] Test `src/core/freshness/schedule.test.ts` (fake clock): fast cycle only while a view is visible; slow cycle every 10 min; pause while throttled; one refresh on wake, not the missed ones; Refresh runs a full cycle and clears 002/003 caches [FR-006]
+- [x] T009 [US1] Implement `watermark.ts`, `schedule.ts` [FR-007]
 - [ ] T010 [US1] `src/core/myWork/query.ts` gains the "changed since" clause (with `timePrecision=true`, API-WIQL-6) — coordinate with 004 T004
 - [ ] T011 [US1] Slow cycle in `src/store/myWorkStore.ts`: ids-only query (items moved, deleted or reassigned, API-DEL-1, API-DEL-3) and relations of the listed items (link-only changes, tag renames, API-WI-5, API-WI-13) [FR-007, FR-009]
 - [ ] T018 [US1] Test: a "changed since" refresh that returns an item changed by someone else marks it changed (004/FR-017) with no extra request; the seen revisions in global state hold only ids and revisions (FR-013) — with 004 T024

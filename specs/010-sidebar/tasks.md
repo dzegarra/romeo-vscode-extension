@@ -106,7 +106,7 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
 - [x] T021 [US1] Create `src/commands/sidebar.ts` with `ado.sidebar.revealWorkItem` (id): it reveals the view and posts `reveal { id }`. Register it in `src/extension.ts` and `package.json` (title "Show Work Item in Sidebar", category "Azure Boards", hidden from the palette).
   - The page then switches to Work, sets `revealId` so the item passes every filter until the next filter change, scrolls to the card and flashes it with `src/webview/flash.ts`.
 - [x] T022 [US1] Browser tests in `src/webview/myWork/App.browser.test.tsx`: tablist roles and names; ←/→, Home/End; the tab survives a re-mount from saved state; reveal switches to Work and flashes the card; no animation on a re-posted identical model; nothing moves with reduced motion; 260 and 340 px with no horizontal scroll; dark, light and both high contrast themes.
-- [ ] T023 [US1] Check V4 on F5: select PRs, run **Developer: Reload Window**, and see whether the webview state of `ado.myWork` survives. If not, move `tab` and `density` to `globalState` in `src/store/sidebarStore.ts`. Record the result in research.md R7.
+- [x] T023 [US1] Check V4 on F5: select PRs, run **Developer: Reload Window**, and see whether the webview state of `ado.myWork` survives. If not, move `tab` and `density` to `globalState` in `src/store/sidebarStore.ts`. Record the result in research.md R7.
 
 **Checkpoint**: US1 works alone. The sidebar is 004's list under a strip and a tab bar.
 
