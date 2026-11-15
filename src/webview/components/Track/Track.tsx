@@ -25,6 +25,14 @@ const SHORT: Record<StationId, string> = {
   finished: "Done",
 };
 
+/** The colour of a label: only the colour, none of the segment's fill, stripes or height. */
+const TEXT_CLASS: Record<StationState, string | undefined> = {
+  passed: s.textPassed,
+  inFlight: s.textInFlight,
+  yourMove: s.textYourMove,
+  notReached: undefined,
+};
+
 const MORE = /^\+\d+ PRs?$/;
 
 const STATE_WORD: Partial<Record<StationState, string>> = {
@@ -53,7 +61,7 @@ function Caption({ track }: { track: TrackModel }) {
   if (!label && !more) return null;
   return (
     <p className={s.caption} style={style} data-caption="">
-      {label ? <span className={cx(s.current, STATE_CLASS[at.state])}>{label}</span> : null}
+      {label ? <span className={cx(s.current, TEXT_CLASS[at.state])}>{label}</span> : null}
       {more ? (
         <span className={s.more}>
           {label ? " " : ""}

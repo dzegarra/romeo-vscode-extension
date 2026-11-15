@@ -827,6 +827,12 @@ describe("Track and Working on (010 T060, story 3)", () => {
     const cap = trackOf(card).querySelector("[data-caption]")!.getBoundingClientRect();
     const seg = trackOf(card).querySelector('[data-station="review"]')!.getBoundingClientRect();
     expect(Math.abs(cap.left - seg.left)).toBeLessThan(1);
+    // Only text colour: no fill or stripes from the segment's style behind the words.
+    for (const el of trackOf(card).querySelectorAll("[data-caption] span")) {
+      const css = getComputedStyle(el);
+      expect(css.backgroundImage).toBe("none");
+      expect(css.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    }
   });
 
   it("Compact: six segments, each with its tooltip, and no caption", async () => {

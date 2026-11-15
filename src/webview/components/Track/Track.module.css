@@ -85,8 +85,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.textPassed {
+  color: var(--passed);
+}
+.textInFlight {
+  color: var(--in-flight);
+}
+.textYourMove {
+  color: var(--your-move);
+}
 .current {
-  color: var(--station-color, var(--fg));
   font-weight: 500;
 }
 .more {
