@@ -9,7 +9,8 @@
   --pending: var(--hairline-strong);
 }
 
-.bars {
+.bars,
+.names {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: center;
@@ -17,6 +18,20 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.names {
+  color: var(--fg-muted);
+  font: 400 10px/12px var(--font-sans);
+}
+.names li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nameLookAt {
+  color: var(--fg);
+  font-weight: 600;
 }
 
 .station {

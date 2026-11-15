@@ -1,4 +1,4 @@
-import type { StationState, TrackModel } from "../../protocol.ts";
+import type { StationId, StationState, TrackModel } from "../../protocol.ts";
 import { cx } from "../cx.ts";
 import s from "./Track.module.css";
 
@@ -13,6 +13,16 @@ const STATE_CLASS: Record<StationState, string | undefined> = {
   inFlight: s.inFlight,
   yourMove: s.yourMove,
   notReached: undefined,
+};
+
+/** Short names under the segments: six full names do not fit 260 px (the tooltips have them). */
+const SHORT: Record<StationId, string> = {
+  branch: "Branch",
+  pullRequest: "PR",
+  ci: "CI",
+  review: "Review",
+  readyToMerge: "Merge",
+  finished: "Done",
 };
 
 const MORE = /^\+\d+ PRs?$/;
@@ -62,6 +72,15 @@ export function Track({ track, density }: TrackProps) {
           />
         ))}
       </ol>
+      {compact ? null : (
+        <ol className={s.names} aria-hidden="true">
+          {track.stations.map((st) => (
+            <li key={st.id} className={cx(st.id === track.lookAt && s.nameLookAt)}>
+              {SHORT[st.id]}
+            </li>
+          ))}
+        </ol>
+      )}
       {compact ? null : <Caption track={track} />}
     </div>
   );

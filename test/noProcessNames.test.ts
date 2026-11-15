@@ -52,6 +52,8 @@ const UI_COPY = new Set([
   '"Review"',
   // 010's track (story 3): the station of a pull request, not a work item state.
   '"Ready to merge"',
+  // The short name of the track's last station, not a work item state.
+  '"Done"',
 ]);
 
 const LITERAL = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;
