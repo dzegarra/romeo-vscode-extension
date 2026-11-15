@@ -7,6 +7,18 @@ export { Banner, type BannerProps } from "./Banner/Banner.tsx";
 export { Breadcrumb, type BreadcrumbProps } from "./Breadcrumb/Breadcrumb.tsx";
 export { Button, type ButtonProps } from "./Button/Button.tsx";
 export { ClosedRow, type ClosedRowProps } from "./ClosedRow/ClosedRow.tsx";
+export {
+  DensityToggle,
+  type DensityToggleProps,
+  type Density,
+} from "./DensityToggle/DensityToggle.tsx";
+export { FilterChip, type FilterChipProps } from "./FilterChip/FilterChip.tsx";
+export {
+  FilterPanel,
+  type FilterPanelProps,
+  type FilterGroup,
+  type FilterGroupId,
+} from "./FilterPanel/FilterPanel.tsx";
 export { Marker, type MarkerProps } from "./Marker/Marker.tsx";
 export { Progress, type ProgressProps } from "./Progress/Progress.tsx";
 export {
@@ -16,6 +28,7 @@ export {
   tabElementId,
   panelElementId,
 } from "./SidebarTabs/SidebarTabs.tsx";
+export { SearchBox, type SearchBoxProps } from "./SearchBox/SearchBox.tsx";
 export { SidebarView, type SidebarViewProps } from "./SidebarView/SidebarView.tsx";
 export { SprintGroup, type SprintGroupProps } from "./SprintGroup/SprintGroup.tsx";
 export {

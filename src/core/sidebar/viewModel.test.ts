@@ -100,3 +100,80 @@ describe("strip and tabs in the sidebar view model (010 T019)", () => {
     ).toBeUndefined();
   });
 });
+
+describe("search and filters in the sidebar view model (010 T030, FR-010)", () => {
+  const ids = (vm: ReturnType<typeof buildSidebarViewModel>) =>
+    vm.work.groups
+      .flatMap((g) => [...g.sections.flatMap((s) => s.cards), ...g.closed])
+      .map((c) => c.id);
+
+  it("CMMI: a search on an id leaves one card; the Work count follows", () => {
+    const vm = buildSidebarViewModel({ ...sidebarInput("cmmi"), search: "41" });
+    expect(ids(vm)).toEqual([41]);
+    expect(vm.tabs.work.count).toBe(1);
+    expect(vm.work.groups[0]!.sections.map((s) => s.category)).toEqual(["Proposed"]);
+    expect(vm.work.groups[0]!.header).toEqual(
+      buildViewModel(sidebarInput("cmmi")).groups[0]!.header,
+    );
+  });
+
+  it("CMMI: hiding Proposed: no Not started section, the badge 1, 2 hidden by filters", () => {
+    const vm = buildSidebarViewModel({
+      ...sidebarInput("cmmi"),
+      filters: { hiddenTypes: [], hiddenCategories: ["Proposed"], hiddenPrStatuses: [] },
+    });
+    expect(vm.work.groups[0]!.sections.map((s) => s.category)).not.toContain("Proposed");
+    expect(vm.work.filters?.hiddenInUse).toBe(1);
+    expect(vm.work.hiddenByFilters).toBe(2);
+  });
+
+  it("a search that matches nothing leaves no group", () => {
+    const vm = buildSidebarViewModel({ ...sidebarInput("scrum"), search: "no such thing" });
+    expect(vm.work.groups).toEqual([]);
+    expect(vm.tabs.work.count).toBe(0);
+  });
+
+  it("an empty sprint keeps its group (004), even with a search", () => {
+    const input = sidebarInput("agile");
+    const empty = { ...input.list } as typeof input.list & { kind: "ready" };
+    const list = {
+      ...empty,
+      data: {
+        ...empty.data,
+        list: {
+          groups: empty.data.list.groups.map((g) => ({
+            ...g,
+            cards: { open: [], closed: [] },
+            other: { open: [], closed: [] },
+          })),
+        },
+      },
+    };
+    const vm = buildSidebarViewModel({ ...input, list, search: "x" });
+    expect(vm.work.groups).toHaveLength(1);
+  });
+
+  it("the revealed item passes the filters and the search", () => {
+    const vm = buildSidebarViewModel({
+      ...sidebarInput("cmmi"),
+      search: "zzz",
+      filters: { hiddenTypes: [], hiddenCategories: ["Proposed"], hiddenPrStatuses: [] },
+      revealId: 40,
+    });
+    expect(ids(vm)).toEqual([40]);
+  });
+
+  it.each(SLUGS)("%s: the filter panel offers the values present", (slug) => {
+    const vm = buildSidebarViewModel(sidebarInput(slug));
+    expect(vm.work.filters?.groups.type.length).toBeGreaterThan(0);
+    expect(vm.work.filters?.groups.category.length).toBeGreaterThan(0);
+  });
+});
+
+describe("search hints in the view model", () => {
+  it("CMMI: from the list", () => {
+    const hints = buildSidebarViewModel(sidebarInput("cmmi")).work.searchHints!;
+    expect(hints[0]).toBe("#36");
+    expect(hints).toHaveLength(2);
+  });
+});

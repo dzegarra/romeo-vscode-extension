@@ -1,0 +1,41 @@
+.root {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.root:hover {
+  background: var(--row);
+  color: var(--fg);
+}
+.root:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.on {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--fg);
+}
+.on:hover {
+  background: var(--accent-soft);
+}
+:global(
+    :is(
+      .vscode-high-contrast,
+      .vscode-high-contrast-light,
+      [data-contrast="high"],
+      [data-theme^="hc"]
+    )
+  )
+  .on {
+  border-color: var(--outline);
+  border-style: solid;
+  border-width: 2px;
+}

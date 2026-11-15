@@ -19,6 +19,8 @@ import {
   DONE,
   UNKNOWN_CARD,
   VIEW_STATES,
+  filterGroups,
+  searchHints,
   workTabs,
 } from "./data.ts";
 
@@ -62,6 +64,9 @@ const caption = (text: string) =>
   div({ font: "500 11px/14px var(--font-mono)", color: "var(--fg-muted)" }, text);
 
 interface Look {
+  /** 010: the density of the Work tab's cards; `unfolded` cards stay normal in compact. */
+  density?: "normal" | "compact";
+  unfolded?: number[];
   selected?: number;
   hovered?: number;
   focused?: number;
@@ -73,6 +78,7 @@ const card = (p: Card, look: Look, level = 3) =>
   c("WorkItemCard", {
     ...p,
     level,
+    ...(look.density === "compact" && !look.unfolded?.includes(p.id) ? { density: "compact" } : {}),
     ...(look.selected === p.id ? { selected: true } : {}),
     ...(look.hovered === p.id ? { hovered: true } : {}),
     ...(look.focused === p.id ? { focused: true } : {}),
@@ -123,6 +129,29 @@ const chrome = () =>
     c("Button", { variant: "icon", icon: "more", label: "More actions" }),
   );
 
+/** The Work tab's toolbar (010 story 4): search, density, and the funnel with its panel. */
+function toolbar(
+  p: Pick<Project, "groups">,
+  look: Look,
+  opts: { search?: string; noMatch?: boolean; open?: boolean; hidden?: string[] } = {},
+): Node {
+  const hidden = opts.hidden ?? [];
+  return div(
+    { display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 6, paddingRight: 4 },
+    c("SearchBox", {
+      value: opts.search ?? "",
+      placeholders: searchHints(p),
+      ...(opts.noMatch ? { noMatch: true } : {}),
+    }),
+    c("DensityToggle", { value: look.density ?? "normal" }),
+    c("FilterPanel", {
+      open: Boolean(opts.open),
+      groups: filterGroups(p, hidden),
+      hiddenInUse: hidden.length,
+    }),
+  );
+}
+
 function sidebar(p: Project, width: number, height: number, theme: ThemeId, look: Look = {}): Node {
   const banner = look.banner ? [c("Banner", { ...BANNERS[look.banner] })] : [];
   return c(
@@ -138,6 +167,7 @@ function sidebar(p: Project, width: number, height: number, theme: ThemeId, look
         // 010 story 1: the sprint strip and the tabs above the list (slice A: Work alone).
         ...(p.strip ? [c("SprintStrip", { ...p.strip })] : []),
         ...(p.strip ? [c("SidebarTabs", { tabs: workTabs(p), selected: "work" })] : []),
+        ...(p.strip ? [toolbar(p, look)] : []),
         c("SprintTree", {}, ...p.groups.map((g) => group(g, look))),
       ),
     ),
@@ -189,7 +219,7 @@ const SIDEBARS: [string, string, Project, [number, ThemeId, Look][], number][] =
       [300, "dark", { hovered: 16 }],
       [340, "dark", { selected: 20, expandClosed: true }],
     ],
-    820,
+    880,
   ],
   [
     "scrum",
@@ -248,6 +278,67 @@ export function buildBoards(): { boards: Board[]; notes: Record<string, Note> } 
     }
     y += h + 360;
   }
+
+  notes["row-work"] = {
+    x: 0,
+    y: y - 240,
+    text: "Work tab: search, filters, density",
+    kind: "title1",
+    maxW: 1700,
+  };
+  for (const [i, theme] of (["dark", "light"] as const).entries()) {
+    const [w, h] = [1050, 1120];
+    const view = (...inner: Child[]) =>
+      div(
+        { border: "1px solid var(--hairline)", borderRadius: 8, overflow: "hidden" },
+        c("SidebarView", {}, ...inner),
+      );
+    const col = (title: string, ...inner: Child[]) =>
+      div(
+        { display: "flex", flexDirection: "column", gap: 8, width: 300 },
+        caption(title),
+        view(...inner),
+      );
+    // Not started hidden: B Sprint 1 has only not-started cards, so its group is not drawn (FR-010).
+    const scrumOpen = {
+      ...SCRUM,
+      groups: SCRUM.groups
+        .map((g) => ({ ...g, cards: g.cards.filter((x) => x.state.category !== "Proposed") }))
+        .filter((g) => g.cards.length + g.closed.length > 0),
+    };
+    boards.push({
+      file: `work-${theme}.dc.html`,
+      title: `Work tab · 300 px · ${theme}`,
+      w,
+      h,
+      x: i * (w + 80),
+      y,
+      root: c(
+        "Theme",
+        { theme },
+        div(
+          { padding: 24, display: "flex", gap: 24, alignItems: "flex-start" },
+          col(
+            "filters open, Not started hidden (badge 1)",
+            toolbar(SCRUM, {}, { open: true, hidden: ["Proposed"] }),
+            c("SprintTree", {}, ...scrumOpen.groups.map((g) => group(g, {}))),
+            c("Button", { variant: "ghost", block: true }, "5 hidden by filters"),
+          ),
+          col("a search with no match", toolbar(SCRUM, {}, { search: "refund", noMatch: true })),
+          col(
+            "compact, one card unfolded",
+            toolbar(SCRUM, { density: "compact" }),
+            c(
+              "SprintTree",
+              {},
+              ...SCRUM.groups.map((g) => group(g, { density: "compact", unfolded: [24] })),
+            ),
+          ),
+        ),
+      ),
+    });
+  }
+  y += 1120 + 360;
 
   notes["row-states"] = { x: 0, y: y - 240, text: "View states", kind: "title1", maxW: 1700 };
   for (const theme of ["dark", "light"] as const) {

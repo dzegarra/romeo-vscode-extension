@@ -1,0 +1,114 @@
+.root {
+  display: contents;
+}
+.funnel {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.funnel:hover {
+  background: var(--row);
+  color: var(--fg);
+}
+.funnel:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.open,
+.active {
+  color: var(--fg);
+}
+.open {
+  background: var(--row);
+  border-color: var(--hairline-strong);
+}
+.badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font: 600 10px/15px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.panel {
+  flex-basis: 100%;
+  order: 10;
+}
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 2px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline);
+  background: var(--sunken);
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.title {
+  font: 600 10.5px/14px var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+}
+.summary {
+  flex: 1 1 100%;
+  font: 400 12px/16px var(--font-sans);
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+:global(
+    :is(
+      .vscode-high-contrast,
+      .vscode-high-contrast-light,
+      [data-contrast="high"],
+      [data-theme^="hc"]
+    )
+  )
+  :is(.inner, .open) {
+  border-color: var(--outline);
+}
+:global(
+    :is(
+      .vscode-high-contrast,
+      .vscode-high-contrast-light,
+      [data-contrast="high"],
+      [data-theme^="hc"]
+    )
+  )
+  .badge {
+  box-shadow: 0 0 0 1px var(--outline);
+}

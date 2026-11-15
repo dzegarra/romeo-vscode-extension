@@ -7,7 +7,8 @@ import type { Rolldown } from "vite";
 // project's vite.config.mts builds the extension (SSR, CommonJS) and would not suit a static site.
 const config: StorybookConfig = {
   framework: "@storybook/react-vite",
-  stories: ["../src/webview/components/**/*.stories.tsx"],
+  // Components, then whole screens of the pages (the place a page is reviewed).
+  stories: ["../src/webview/components/**/*.stories.tsx", "../src/webview/myWork/*.stories.tsx"],
   addons: ["@storybook/addon-docs", "@storybook/addon-vitest"],
   core: {
     disableTelemetry: true,

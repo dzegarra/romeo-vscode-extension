@@ -1,0 +1,59 @@
+.root {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--hairline-strong);
+  background: var(--raised);
+  color: var(--fg);
+  font: 500 11.5px/1 var(--font-sans);
+  cursor: pointer;
+}
+.root:hover {
+  background: var(--raised-hover);
+}
+.root:focus-visible,
+.focused {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.swatch {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--c, var(--fg-subtle));
+}
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hidden {
+  background: transparent;
+  border-style: dashed;
+  color: var(--fg-subtle);
+}
+.hidden .label {
+  text-decoration: line-through;
+}
+.hidden .swatch {
+  opacity: 0.4;
+}
+.off {
+  flex: none;
+}
+:global(
+    :is(
+      .vscode-high-contrast,
+      .vscode-high-contrast-light,
+      [data-contrast="high"],
+      [data-theme^="hc"]
+    )
+  )
+  .root {
+  border-color: var(--outline);
+}

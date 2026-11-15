@@ -121,20 +121,20 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
 
 ### Design
 
-- [ ] T024 [P] [US4] Create `src/webview/components/SearchBox/` and `src/webview/components/FilterChip/` (tsx, module.css, README, stories each), each with its line in `design/previewMeta.ts`.
+- [X] T024 [P] [US4] Create `src/webview/components/SearchBox/` and `src/webview/components/FilterChip/` (tsx, module.css, README, stories each), each with its line in `design/previewMeta.ts`.
   - SearchBox states: empty, typed, no match.
   - FilterChip states: shown, hidden (grey and dashed), keyboard focus.
   - Each chip states in its accessible name whether its value is shown or hidden (FR-014).
-- [ ] T025 [P] [US4] Create `src/webview/components/FilterPanel/` (tsx, module.css, README, stories) with its line in `design/previewMeta.ts`.
+- [X] T025 [P] [US4] Create `src/webview/components/FilterPanel/` (tsx, module.css, README, stories) with its line in `design/previewMeta.ts`.
   - Props: the funnel button with its badge, groups Type, State and PR of FilterChips, "N values hidden", **Show all** and **Reset to default**.
   - Stories: closed with a badge, open, values hidden, and a process with no Resolved (Basic data).
-- [ ] T026 [P] [US4] Create `src/webview/components/DensityToggle/` (Normal | Compact, as a two-state radio group) with stories and its line in `design/previewMeta.ts`.
+- [X] T026 [P] [US4] Create `src/webview/components/DensityToggle/` (one "Compact cards" icon toggle button, `aria-pressed`; the owner preferred it to a Normal | Compact switch, which took too much room at 260 px) with stories and its line in `design/previewMeta.ts`.
   - Add a `density` prop to `src/webview/components/WorkItemCard/WorkItemCard.tsx`. Compact is the title line and one line of signals (state, tasks bar). Update its README and stories with Compact and "Compact unfolded".
-- [ ] T027 [US4] Add the screens of the Work tab with the filter panel open, a search with no match and the Compact density to `design/data.ts` and `design/canvas.ts`. Rebuild, render and get owner approval as in T015.
+- [X] T027 [US4] Add the screens of the Work tab with the filter panel open, a search with no match and the Compact density to `design/data.ts` and `design/canvas.ts`. Rebuild, render and get owner approval as in T015.
 
 ### Tests for User Story 4
 
-- [ ] T028 [P] [US4] Test `src/core/sidebar/filters.test.ts` on the five fixtures:
+- [X] T028 [P] [US4] Test `src/core/sidebar/filters.test.ts` on the five fixtures:
   - **Search**: matches id, title or a linked branch name, case-insensitive; empty groups and sections dropped (FR-010).
   - **Values present**: `valuesPresent` lists only types, categories and PR statuses some card has. Basic offers no `Resolved` or `Removed`, Scrum no `Resolved` (FR-020).
   - **Task rows**: never filtered.
@@ -146,12 +146,12 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
 
 ### Implementation for User Story 4
 
-- [ ] T029 [US4] Implement `src/core/sidebar/filters.ts` (T028) with the FilterSet of data-model.md: `hiddenTypes`, `hiddenCategories` (the five categories plus `Unknown` only, never state names), and `hiddenPrStatuses` (008 status ids plus `none`). Until 008's facts exist, every card's PR status is `none`, and the PR group is not shown.
-- [ ] T030 [US4] Wire the filters into `src/core/sidebar/viewModel.ts` (`work.filters`, `work.hiddenByFilters`, filtered `work.groups`) and `src/store/sidebarStore.ts` (`setFilters`, `resetFilters`, search text kept in memory per view).
-- [ ] T031 [US4] Page: create `src/webview/myWork/WorkTab.tsx` toolbar with SearchBox (posts `setSearch` debounced 150 ms), FilterPanel (posts `setFilters` and `resetFilters`), DensityToggle, and the "N hidden by filters" note that opens the panel.
+- [X] T029 [US4] Implement `src/core/sidebar/filters.ts` (T028) with the FilterSet of data-model.md: `hiddenTypes`, `hiddenCategories` (the five categories plus `Unknown` only, never state names), and `hiddenPrStatuses` (008 status ids plus `none`). Until 008's facts exist, every card's PR status is `none`, and the PR group is not shown.
+- [X] T030 [US4] Wire the filters into `src/core/sidebar/viewModel.ts` (`work.filters`, `work.hiddenByFilters`, filtered `work.groups`) and `src/store/sidebarStore.ts` (`setFilters`, `resetFilters`, search text kept in memory per view).
+- [X] T031 [US4] Page: create `src/webview/myWork/WorkTab.tsx` toolbar with SearchBox (posts `setSearch` debounced 150 ms), FilterPanel (posts `setFilters` and `resetFilters`), DensityToggle, and the "N hidden by filters" note that opens the panel.
   - Density, the panel open state and the unfolded cards are kept in webview state (data-model.md SidebarState; unfolded keys pruned to the listed cards, at most 200).
   - A click on a Compact card unfolds it, and a click on the top part of a Normal card folds it; Enter and Space do the same (FR-013).
-- [ ] T032 [US4] Browser tests in `src/webview/myWork/App.browser.test.tsx`: search narrows the list; chips are keyboard operable and announce shown or hidden; the badge and the note match the view model; Show all and Reset post the right message; density and unfolded cards survive a re-mount.
+- [X] T032 [US4] Browser tests in `src/webview/myWork/App.browser.test.tsx`: search narrows the list; chips are keyboard operable and announce shown or hidden; the badge and the note match the view model; Show all and Reset post the right message; density and unfolded cards survive a re-mount.
 
 **Checkpoint (slice A)**: US1 and US4 work on 004's data. This is the first release of 010.
 
@@ -377,6 +377,6 @@ Phase 5 first: the seeding and the read parts of 007–009, each through its own
 
 ## Notes
 
-- Every design task ends with owner approval and both artifacts republished together. The page code of that story waits for it.
+- Every design task ends with the owner's review in Storybook: the components' stories and the page's screens (`Screens/Sidebar`). The page code of that story waits for the approval. The design artifacts are no longer republished per task (design/README.md).
 - Requests: 010 adds none. A test failing on a new gateway call in `src/store/sidebarStore.test.ts` guards that.
 - Commit after each task or logical group, only when asked.

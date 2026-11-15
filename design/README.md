@@ -24,10 +24,12 @@ A component lives in exactly one place: `src/webview/components/<Name>/` (`<Name
 
 ## Workflow
 
+Designs are reviewed in Storybook, not on the artifacts: the stories of each component and the screens of each page (`src/webview/myWork/Screens.stories.tsx`, the real page fed from `data.ts`). The owner approves there; the view code follows. The artifacts are not republished with each change any more: the steps below are for when the owner asks for them again.
+
 1. Change the component (code, CSS, README, stories) or the data or boards here, and look at it in Storybook (`npm run storybook`). A new component gets its folder with a README (props, rules, behaviour), its stories, its line in `previewMeta.ts` and its export in `components/index.ts`, in the same change.
 2. `npm run design:build -- --canvas-index <canvas.json read from the canvas just before>` (the generator keeps every key of the live index it does not own).
-3. `CHROME_PATH=<chrome> npm run design:render`: look at `design/out/shots/`; every sidebar board must fit.
-4. Ask the owner, then publish both artifacts together:
+3. `CHROME_PATH=<chrome> npm run design:render`: a local check before publishing (every sidebar board must fit; `design/out/shots/` shows why when one does not). The shots are not the review.
+4. Publish both artifacts together:
    - Boards UI: read its `project/design-system.json` and the files you replace, then publish `design/out/ds/project/**` (the index last, keeping its live keys).
    - Sprint sidebar: read `project/canvas.json`, then publish `design/out/canvas/project/**` and re-install the design system: copy `project/tokens.json`, `project/components/bundle.js` and `project/components/bundle.css` from Boards UI into `project/ds/boardsui/` and update the `designSystems` record's version.
 

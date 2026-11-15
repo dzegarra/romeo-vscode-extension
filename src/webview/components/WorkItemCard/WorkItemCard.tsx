@@ -30,8 +30,13 @@ export interface WorkItemCardProps {
   assignee?: Assignee;
   breadcrumb?: CrumbItem[];
   tasks?: Omit<TaskRowProps, "level">[];
-  /** Default: folded when every task is done, else unfolded. */
+  /** Default: folded when every task is done, else unfolded. Ignored in the compact density. */
   expanded?: boolean;
+  /**
+   * `compact`: the title line and one line of signals (state, tasks bar); no parents, chips or
+   * tasks (010 FR-013). The page unfolds a compact card to normal on a click.
+   */
+  density?: "normal" | "compact";
   markers?: MarkerProps[];
   /** Open predecessors, for the waiting tooltip (004/FR-019). */
   predecessors?: Predecessor[];
@@ -71,7 +76,8 @@ export function WorkItemCard(p: WorkItemCardProps) {
   const tasks = p.tasks ?? [];
   const done = tasks.filter((t) => isClosed(t.state)).length;
   const allDone = tasks.length > 0 && done === tasks.length;
-  const expanded = tasks.length > 0 && (p.expanded ?? !allDone);
+  const compact = p.density === "compact";
+  const expanded = !compact && tasks.length > 0 && (p.expanded ?? !allDone);
   const markers = p.markers ?? [];
   const waiting = markers.some((m) => m.kind === "waiting");
   const tags = p.tags ?? [];
@@ -89,12 +95,14 @@ export function WorkItemCard(p: WorkItemCardProps) {
       className={cx(
         s.root,
         isClosed(p.state) && s.closed,
+        compact && s.compact,
         p.selected && s.selected,
         p.focused && s.focused,
         p.hovered && s.hovered,
         flash && s.flash,
       )}
       data-id={p.id}
+      data-density={compact ? "compact" : "normal"}
       role="treeitem"
       aria-level={level}
       aria-selected={p.selected ?? false}
@@ -108,7 +116,7 @@ export function WorkItemCard(p: WorkItemCardProps) {
         {p.changed ? (
           <span className={s.dot} title="Changed since you last looked" aria-hidden="true" />
         ) : null}
-        <div className={s.head}>
+        <div className={s.head} data-card-head="">
           <span className={s.ring}>
             <StateMarker state={p.state} ringOnly />
             {waiting ? (
@@ -120,7 +128,7 @@ export function WorkItemCard(p: WorkItemCardProps) {
           <span className={s.title}>{p.title}</span>
           {p.assignee && p.assignee !== "You" ? <Avatar name={p.assignee} /> : null}
         </div>
-        {p.breadcrumb?.length ? (
+        {!compact && p.breadcrumb?.length ? (
           <div className={s.crumb}>
             <Breadcrumb items={p.breadcrumb} />
           </div>
@@ -134,7 +142,7 @@ export function WorkItemCard(p: WorkItemCardProps) {
           >
             {p.state.name}
           </span>
-          {p.effort === undefined ? null : (
+          {compact || p.effort === undefined ? null : (
             <span
               className={s.effort}
               title={`Effort ${p.effort}`}
@@ -148,10 +156,10 @@ export function WorkItemCard(p: WorkItemCardProps) {
           {tasks.length > 0 || p.devLinkCount ? <span className={s.spacer} /> : null}
           {tasks.length > 0 ? (
             <span
-              data-toggle=""
+              {...(compact ? {} : { "data-toggle": "" })}
               className={cx(s.toggle, allDone && s.allDone)}
               title={`${done} of ${tasks.length} tasks done`}
-              onClick={p.onToggle}
+              onClick={compact ? undefined : p.onToggle}
             >
               <span className={s.minibar} aria-hidden="true">
                 {tasks.map((t) => (
@@ -170,7 +178,9 @@ export function WorkItemCard(p: WorkItemCardProps) {
               <span>
                 {done}/{tasks.length}
               </span>
-              <Glyph name={expanded ? "chevron-down" : "chevron-right"} size={12} />
+              {compact ? null : (
+                <Glyph name={expanded ? "chevron-down" : "chevron-right"} size={12} />
+              )}
             </span>
           ) : null}
           {p.devLinkCount ? (
@@ -180,7 +190,7 @@ export function WorkItemCard(p: WorkItemCardProps) {
             </span>
           ) : null}
         </div>
-        {markers.length > 0 || tags.length > 0 ? (
+        {!compact && (markers.length > 0 || tags.length > 0) ? (
           <div className={s.chips}>
             {markers.map((m) => (
               <Marker key={m.kind} {...m} onSelectId={p.onSelectId} />

@@ -30,3 +30,14 @@ body {
     outline-color: transparent;
   }
 }
+
+/* The Work tab's toolbar (010): search, density and the funnel; the filter panel wraps below. */
+.work-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 8px;
+  /* Room for the funnel's badge, which overlaps the button's corner. */
+  padding-right: 4px;
+}

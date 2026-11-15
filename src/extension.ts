@@ -80,14 +80,23 @@ export function activate(context: vscode.ExtensionContext): void {
   const clock = (ms: number) =>
     new Date(ms).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
   const view = new MyWorkView(context.extensionUri, (m) => void onPageMessage(m));
+  const sidebarInputs = () => {
+    const i = sidebar.inputs;
+    return {
+      pullRequests: i.pullRequests,
+      reviews: i.reviews,
+      filters: i.filters,
+      search: i.search,
+      ...(i.revealId !== undefined ? { revealId: i.revealId } : {}),
+    };
+  };
   const render = () => {
     const ready = connection.ready;
     const until = ready ? gateway.throttledUntil(ready.connection.org) : undefined;
     view.update(
       buildSidebarViewModel({
         connection: connection.state,
-        pullRequests: sidebar.inputs.pullRequests,
-        reviews: sidebar.inputs.reviews,
+        ...sidebarInputs(),
         list: myWork.state,
         today: localDate(new Date()),
         ...(until !== undefined ? { throttledUntil: until } : {}),
@@ -174,7 +183,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   registerConnectionCommands(context, { store: connection, auth, gateway });
   registerTeamCommands(context, { connection, teams });
-  registerSidebarCommands(context, { view });
+  registerSidebarCommands(context, { view, sidebar });
   context.subscriptions.push(
     // Refresh reads everything again, the caches of 002 and 003 included (006 story 1).
     // The right-click menu of a work item row (004 T014): the argument is the row's menu context.

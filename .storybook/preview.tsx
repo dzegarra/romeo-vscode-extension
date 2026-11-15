@@ -32,7 +32,18 @@ const preview: Preview = {
     layout: "fullscreen",
     backgrounds: { disable: true },
     options: {
-      storySort: { order: ["Primitives", "Layout", "Rows", "Cards", "Markers", "Feedback"] },
+      storySort: {
+        order: [
+          "Screens",
+          "Primitives",
+          "Layout",
+          "Controls",
+          "Rows",
+          "Cards",
+          "Markers",
+          "Feedback",
+        ],
+      },
     },
   },
   decorators: [

@@ -1,6 +1,6 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../tokens.css";
 import "./page.css";
@@ -97,9 +97,13 @@ describe("sidebar page (004 T016)", () => {
     await mount(h);
     expect(document.querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1);
     expect(document.querySelectorAll('[role="tab"][tabindex="0"]')).toHaveLength(1);
-    // The tab bar is the first tab stop (010), the tree the next one.
+    // The tab bar, then the toolbar (search, density), then the tree (010).
     await userEvent.keyboard("{Tab}");
     expect(document.activeElement?.getAttribute("role")).toBe("tab");
+    await userEvent.keyboard("{Tab}");
+    expect(label(document.activeElement)).toBe("Search work items by id, title or branch");
+    await userEvent.keyboard("{Tab}");
+    expect(label(document.activeElement)).toBe("Compact cards");
     await userEvent.keyboard("{Tab}");
     expect(label(document.activeElement)).toBe("Sprint 2");
     await userEvent.keyboard("{ArrowDown}{ArrowDown}");
@@ -343,13 +347,22 @@ describe("sidebar tabs and strip (010 T022, story 1)", () => {
     expect(document.querySelector('[role="tabpanel"]')).toBe(panel);
   });
 
-  it("with motion skipped (as with reduced motion), a tab switch lands at once", async () => {
+  it("with motion skipped (as with reduced motion), a tab switch lands within a few frames", async () => {
     const h = installHarness();
     await mount(h, THREE_TABS);
     await act(async () => document.querySelectorAll<HTMLElement>('[role="tab"]')[1]!.click());
-    const panel = document.querySelector<HTMLElement>('[role="tabpanel"]')!;
-    expect(getComputedStyle(panel).opacity).toBe("1");
-    expect(["none", "matrix(1, 0, 0, 1, 0, 0)"]).toContain(getComputedStyle(panel).transform);
+    // AnimatePresence "wait" lets the old panel leave first: one frame when motion is skipped.
+    await vi.waitFor(
+      () => {
+        const panels = document.querySelectorAll<HTMLElement>('[role="tabpanel"]');
+        expect(panels).toHaveLength(1);
+        expect(getComputedStyle(panels[0]!).opacity).toBe("1");
+        expect(["none", "matrix(1, 0, 0, 1, 0, 0)"]).toContain(
+          getComputedStyle(panels[0]!).transform,
+        );
+      },
+      { timeout: 200, interval: 10 },
+    );
   });
 
   it.each([260, 340])("no horizontal scroll at %i px", async (px) => {
@@ -383,4 +396,231 @@ describe("sidebar tabs and strip (010 T022, story 1)", () => {
       expect(getComputedStyle(selected).fontWeight).not.toBe(getComputedStyle(other).fontWeight);
     },
   );
+});
+
+// ---- 010 story 4: search, filters, density (T032) ------------------------------------------
+
+const FILTERS = {
+  filters: { hiddenTypes: [], hiddenCategories: ["Proposed" as const], hiddenPrStatuses: [] },
+  groups: {
+    type: [
+      {
+        value: "Product Backlog Item",
+        label: "Product Backlog Item",
+        hidden: false,
+        color: "#0098C7",
+      },
+      { value: "Bug", label: "Bug", hidden: false, color: "#CC293D" },
+    ],
+    category: [
+      { value: "InProgress", label: "In progress", hidden: false },
+      { value: "Proposed", label: "Not started", hidden: true },
+      { value: "Completed", label: "Completed", hidden: false },
+    ],
+  },
+  hiddenInUse: 1,
+};
+const FILTERED = sidebar(groups, {
+  work: {
+    groups,
+    filters: FILTERS,
+    hiddenByFilters: 3,
+    searchHints: ["#24", "[scrum] Pay with a saved card"],
+  },
+});
+const funnel = () => document.querySelector<HTMLButtonElement>('button[aria-label^="Filters"]')!;
+const chip = (name: string) =>
+  document.querySelector<HTMLButtonElement>(`button[aria-label^="${name},"]`)!;
+const search = () =>
+  document.querySelector<HTMLInputElement>(
+    'input[aria-label="Search work items by id, title or branch"]',
+  )!;
+const posted = (h: Harness, type: string) =>
+  h.posted.filter((m) => (m as { type: string }).type === type);
+
+describe("Work tab toolbar (010 T032, story 4)", () => {
+  it("the search posts its text once typing pauses (150 ms), and shows the hints while empty", async () => {
+    const h = installHarness();
+    await mount(h, FILTERED);
+    expect(document.querySelector('[aria-hidden="true"] > span')?.textContent).toBe("#24");
+    await userEvent.click(search());
+    await userEvent.keyboard("store");
+    expect(posted(h, "setSearch")).toEqual([]);
+    await vi.waitFor(
+      () => expect(posted(h, "setSearch")).toEqual([{ type: "setSearch", text: "store" }]),
+      {
+        timeout: 500,
+      },
+    );
+    expect(search().parentElement?.textContent).not.toContain("#24");
+  });
+
+  it("the host's narrower list is drawn; a search that leaves nothing says so", async () => {
+    const h = installHarness();
+    await mount(h, FILTERED);
+    await userEvent.click(search());
+    await userEvent.keyboard("zzz");
+    await act(async () =>
+      h.send({ type: "state", model: sidebar([], { work: { ...FILTERED.work, groups: [] } }) }),
+    );
+    expect(rows()).toBe(0);
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("No card matches “zzz”.");
+  });
+
+  it("the funnel names how many values are hidden, and opens the panel", async () => {
+    const h = installHarness();
+    await mount(h, FILTERED);
+    expect(funnel().getAttribute("aria-label")).toBe("Filters, 1 value hidden");
+    expect(funnel().getAttribute("aria-expanded")).toBe("false");
+    await userEvent.click(funnel());
+    expect(funnel().getAttribute("aria-expanded")).toBe("true");
+    expect(document.getElementById(funnel().getAttribute("aria-controls")!)).not.toBeNull();
+  });
+
+  it("chips are keyboard operable and announce shown or hidden; a toggle posts the new filters", async () => {
+    const h = installHarness();
+    await mount(h, FILTERED);
+    await userEvent.click(funnel());
+    expect(chip("Not started").getAttribute("aria-label")).toBe("Not started, hidden");
+    expect(chip("Not started").getAttribute("aria-pressed")).toBe("false");
+    expect(chip("Bug").getAttribute("aria-label")).toBe("Bug, shown");
+    chip("Bug").focus();
+    await userEvent.keyboard("{Enter}");
+    expect(posted(h, "setFilters").at(-1)).toEqual({
+      type: "setFilters",
+      filters: { hiddenTypes: ["Bug"], hiddenCategories: ["Proposed"], hiddenPrStatuses: [] },
+    });
+    chip("Not started").focus();
+    await userEvent.keyboard(" ");
+    expect(posted(h, "setFilters").at(-1)).toEqual({
+      type: "setFilters",
+      filters: { hiddenTypes: [], hiddenCategories: [], hiddenPrStatuses: [] },
+    });
+  });
+
+  it("Reset to default keeps the search; Show all clears it", async () => {
+    const h = installHarness();
+    await mount(h, FILTERED);
+    await userEvent.click(search());
+    await userEvent.keyboard("store");
+    await userEvent.click(funnel());
+    const button = (text: string) =>
+      [...document.querySelectorAll("button")].find((b) => b.textContent === text)!;
+    await userEvent.click(button("Reset to default"));
+    expect(posted(h, "resetFilters").at(-1)).toEqual({ type: "resetFilters", clearSearch: false });
+    expect(search().value).toBe("store");
+    await userEvent.click(button("Show all"));
+    expect(posted(h, "resetFilters").at(-1)).toEqual({ type: "resetFilters", clearSearch: true });
+    expect(search().value).toBe("");
+  });
+
+  it('"N hidden by filters" matches the model and opens the panel', async () => {
+    const h = installHarness();
+    await mount(h, FILTERED);
+    const note = [...document.querySelectorAll("button")].find(
+      (b) => b.textContent === "3 hidden by filters",
+    )!;
+    expect(note).toBeDefined();
+    await userEvent.click(note);
+    expect(funnel().getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("Compact: cards draw compact; a click unfolds one; a click on its title line folds it back", async () => {
+    const h = installHarness();
+    await mount(h, FILTERED);
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')!,
+    );
+    const card24 = () => document.querySelector<HTMLElement>('[data-id="24"]')!;
+    expect(card24().dataset["density"]).toBe("compact");
+    expect(h.posted).not.toContainEqual({ type: "open", id: 24 });
+    await act(async () =>
+      card24().querySelector<HTMLElement>("[data-card-head] span:last-child")!.click(),
+    );
+    expect(card24().dataset["density"]).toBe("normal");
+    expect(h.posted).not.toContainEqual({ type: "open", id: 24 });
+    await act(async () => card24().querySelector<HTMLElement>("[data-card-head]")!.click());
+    expect(card24().dataset["density"]).toBe("compact");
+  });
+
+  it("Compact: Enter or Space unfolds a card, Space folds it back, Enter on an unfolded card opens it", async () => {
+    const h = installHarness();
+    await mount(h, FILTERED);
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')!,
+    );
+    const card24 = () => document.querySelector<HTMLElement>('[data-id="24"]')!;
+    card24().focus();
+    await userEvent.keyboard("{Enter}");
+    expect(card24().dataset["density"]).toBe("normal");
+    expect(h.posted).not.toContainEqual({ type: "open", id: 24 });
+    await userEvent.keyboard(" ");
+    expect(card24().dataset["density"]).toBe("compact");
+    await userEvent.keyboard(" ");
+    expect(card24().dataset["density"]).toBe("normal");
+    await userEvent.keyboard("{Enter}");
+    expect(h.posted).toContainEqual({ type: "open", id: 24 });
+  });
+
+  it("density, unfolded cards, the open panel and the search survive a re-mount", async () => {
+    const h = installHarness();
+    await mount(h, FILTERED);
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')!,
+    );
+    await act(async () =>
+      document.querySelector<HTMLElement>('[data-id="24"] [data-card-head]')!.click(),
+    );
+    await userEvent.click(funnel());
+    await userEvent.click(search());
+    await userEvent.keyboard("pay");
+    await act(async () => root!.unmount());
+    host!.remove();
+    const again = installHarness("dark", h.saved());
+    await mount(again, FILTERED);
+    expect(document.querySelector<HTMLElement>('[data-id="24"]')!.dataset["density"]).toBe(
+      "normal",
+    );
+    expect(document.querySelector<HTMLElement>('[data-id="28"]')!.dataset["density"]).toBe(
+      "compact",
+    );
+    expect(funnel().getAttribute("aria-expanded")).toBe("true");
+    expect(search().value).toBe("pay");
+    // The host lost the search with the reload: the page gives it back.
+    expect(posted(again, "setSearch")).toContainEqual({ type: "setSearch", text: "pay" });
+  });
+
+  it("switching the density forgets the unfolded cards", async () => {
+    const h = installHarness();
+    await mount(h, FILTERED);
+    const toggleDensity = () =>
+      userEvent.click(
+        document.querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')!,
+      );
+    await toggleDensity();
+    await act(async () =>
+      document.querySelector<HTMLElement>('[data-id="24"] [data-card-head]')!.click(),
+    );
+    await toggleDensity();
+    await toggleDensity();
+    expect(document.querySelector<HTMLElement>('[data-id="24"]')!.dataset["density"]).toBe(
+      "compact",
+    );
+  });
+
+  it.each([260, 340])("the toolbar and the open panel fit at %i px", async (px) => {
+    const h = installHarness();
+    await mount(h, FILTERED);
+    host!.style.width = `${px}px`;
+    await userEvent.click(funnel());
+    const toolbar = document.querySelector<HTMLElement>(".work-toolbar")!;
+    const edge = toolbar.getBoundingClientRect().right;
+    const out = [...toolbar.querySelectorAll<HTMLElement>("*")]
+      .filter((el) => el.getBoundingClientRect().right > edge + 0.5)
+      .map((el) => `${el.tagName}.${el.className} ${el.getBoundingClientRect().right - edge}`);
+    expect(out).toEqual([]);
+    expect(toolbar.scrollWidth).toBeLessThanOrEqual(toolbar.clientWidth);
+    const view = host!.firstElementChild as HTMLElement;
+    expect(view.scrollWidth).toBeLessThanOrEqual(view.clientWidth);
+  });
 });

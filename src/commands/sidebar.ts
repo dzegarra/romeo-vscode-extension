@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import type { SidebarStore } from "../store/sidebarStore";
 import type { MyWorkView } from "../views/myWorkView";
 
 // The sidebar's commands (010). `ado.sidebar.revealWorkItem` (research R8): shows the view and
@@ -9,12 +10,14 @@ export const REVEAL_WORK_ITEM = "ado.sidebar.revealWorkItem";
 
 export function registerSidebarCommands(
   context: vscode.ExtensionContext,
-  deps: { view: Pick<MyWorkView, "reveal"> },
+  deps: { view: Pick<MyWorkView, "reveal">; sidebar: Pick<SidebarStore, "reveal"> },
 ): void {
   context.subscriptions.push(
     vscode.commands.registerCommand(REVEAL_WORK_ITEM, async (arg: unknown) => {
       const id = typeof arg === "number" ? arg : typeof arg === "string" ? Number(arg) : NaN;
       if (!Number.isInteger(id) || id <= 0) return;
+      // The item passes the filters first, so the model the page gets draws it.
+      deps.sidebar.reveal(id);
       await deps.view.reveal(id);
     }),
   );

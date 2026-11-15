@@ -12,9 +12,11 @@ import {
   ExternalLink,
   EyeOff,
   Folder,
+  Funnel,
   GitPullRequest,
   KeyRound,
   Link,
+  ListCollapse,
   LogIn,
   RefreshCw,
   Search,
@@ -22,6 +24,7 @@ import {
   Timer,
   User,
   Users,
+  X,
   type LucideIcon,
 } from "lucide-react";
 
@@ -39,10 +42,12 @@ const GLYPHS = {
   effort: ChartNoAxesColumn,
   external: ExternalLink,
   "eye-off": EyeOff,
+  filter: Funnel,
   folder: Folder,
   "git-pr": GitPullRequest,
   key: KeyRound,
   link: Link,
+  "list-collapse": ListCollapse,
   "log-in": LogIn,
   more: Ellipsis,
   refresh: RefreshCw,
@@ -51,6 +56,7 @@ const GLYPHS = {
   timer: Timer,
   user: User,
   users: Users,
+  x: X,
 } satisfies Record<string, LucideIcon>;
 
 export type GlyphName = keyof typeof GLYPHS;

@@ -3,6 +3,7 @@
 // Effort values and the "changed" flags are illustrative: the fixtures have no effort values.
 
 import type {
+  FilterGroup,
   MarkerProps,
   SidebarTab,
   SprintStripProps,
@@ -398,3 +399,50 @@ export const BANNERS = {
     text: "Refreshing again at 14:32.",
   },
 } as const;
+
+// ---- The Work tab's filters (010 story 4): the values the cards of a project have.
+const CATEGORY_LABELS: Record<string, string> = {
+  InProgress: "In progress",
+  Proposed: "Not started",
+  Resolved: "Resolved",
+  Unknown: "State not in the process",
+  Completed: "Completed",
+  Removed: "Removed",
+};
+const CATEGORY_ORDER = ["InProgress", "Proposed", "Resolved", "Unknown", "Completed", "Removed"];
+
+/** The filter groups of a project's cards, with `hidden` values (type names or category ids). */
+export function filterGroups(p: Pick<Project, "groups">, hidden: string[] = []): FilterGroup[] {
+  const cards = p.groups.flatMap((g) => [...g.cards, ...g.closed]);
+  const types = new Map(cards.map((c) => [c.type.name, c.type.color]));
+  const categories = new Set(cards.map((c) => c.state.category as string));
+  return [
+    {
+      id: "type",
+      title: "Type",
+      values: [...types].map(([name, color]) => ({
+        value: name,
+        label: name,
+        hidden: hidden.includes(name),
+        color,
+      })),
+    },
+    {
+      id: "category",
+      title: "State",
+      values: CATEGORY_ORDER.filter((c) => categories.has(c)).map((c) => ({
+        value: c,
+        label: CATEGORY_LABELS[c] ?? c,
+        hidden: hidden.includes(c),
+      })),
+    },
+  ];
+}
+
+/** The search's rotating examples for a project, as the host builds them (core/sidebar/filters.ts). */
+export function searchHints(p: Pick<Project, "groups">): string[] {
+  const cards = p.groups.flatMap((g) => g.cards);
+  const first = cards[0];
+  if (!first) return [];
+  return [`#${first.id}`, (cards[1] ?? first).title];
+}

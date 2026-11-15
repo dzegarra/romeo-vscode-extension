@@ -23,6 +23,13 @@ export interface UiState {
   /** Fold state by key: `group:<key>`, `section:<group>:<category>`, `closed:<group>`, `card:<id>`. */
   folds: Record<string, boolean>;
   selected?: number;
+  /** One density for the Work and PRs tabs (FR-009, FR-013). */
+  density?: "normal" | "compact";
+  /** Cards unfolded to normal in the compact density: `wi:<id>`, at most 200. */
+  unfolded?: string[];
+  filterPanelOpen?: boolean;
+  /** The search text, restored after a reload; the host filters. */
+  search?: string;
 }
 
 const ID_PREFIX = "sidebar";
@@ -147,7 +154,7 @@ export function App() {
         >
           {tab === "work" ? (
             <WorkTab
-              groups={model.work.groups}
+              work={model.work}
               ui={ui}
               setUi={setUi}
               open={open}

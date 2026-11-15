@@ -43,6 +43,8 @@ export interface SidebarInputs {
   reviews: ReviewFacts;
   filters: FilterSet;
   search: string;
+  /** A revealed work item: it passes every filter until the next filter change (Edge Cases). */
+  revealId?: number;
 }
 
 /** `sidebar.filters:<org>/<project>`, lower case: type names are per project (research R7). */
@@ -56,6 +58,7 @@ export class SidebarStore {
   private pullRequests: PullRequestFacts = NO_PULL_REQUEST_FACTS;
   private reviews: ReviewFacts = NO_REVIEW_FACTS;
   private search = "";
+  private revealId: number | undefined;
   private readonly subscription: { dispose(): void };
 
   constructor(private readonly deps: SidebarDeps) {
@@ -70,6 +73,7 @@ export class SidebarStore {
       reviews: this.reviews,
       filters: this.filters,
       search: this.search,
+      ...(this.revealId !== undefined ? { revealId: this.revealId } : {}),
     };
   }
 
@@ -85,6 +89,7 @@ export class SidebarStore {
     const p = this.deps.project();
     if (!p) return;
     await this.deps.storage.update(filtersKey(p), filters);
+    this.revealId = undefined;
     this.fire();
   }
 
@@ -92,6 +97,7 @@ export class SidebarStore {
   async resetFilters(clearSearch: boolean): Promise<void> {
     const p = this.deps.project();
     if (clearSearch) this.search = "";
+    this.revealId = undefined;
     if (p) await this.deps.storage.update(filtersKey(p), undefined);
     this.fire();
   }
@@ -101,6 +107,12 @@ export class SidebarStore {
     const t = text.trim();
     if (t === this.search) return;
     this.search = t;
+    this.fire();
+  }
+
+  /** Lets a revealed item through the filters and the search (research R8). */
+  reveal(id: number): void {
+    this.revealId = id;
     this.fire();
   }
 

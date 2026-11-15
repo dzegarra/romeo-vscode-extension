@@ -126,3 +126,18 @@ describe("SidebarStore (010 T011)", () => {
     fetchSpy.mockRestore();
   });
 });
+
+describe("SidebarStore: reveal (010 T030, Edge Cases)", () => {
+  it("keeps the revealed id until the next filter change", async () => {
+    const { store } = setup();
+    store.reveal(40);
+    expect(store.inputs.revealId).toBe(40);
+    store.setSearch("x");
+    expect(store.inputs.revealId).toBe(40);
+    await store.setFilters(HIDE_PROPOSED);
+    expect(store.inputs.revealId).toBeUndefined();
+    store.reveal(41);
+    await store.resetFilters(false);
+    expect(store.inputs.revealId).toBeUndefined();
+  });
+});

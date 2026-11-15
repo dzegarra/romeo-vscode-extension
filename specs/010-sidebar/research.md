@@ -154,7 +154,7 @@ Then `npm run record-fixtures` records the answers under `test/fixtures/<project
 | FilterPanel    | closed with badge; open; values hidden; Show all and Reset to default; one process with no `Resolved`               |
 | SearchBox      | empty, typed, no match                                                                                              |
 | FilterChip     | shown, hidden, keyboard focus                                                                                       |
-| DensityToggle  | Normal, Compact                                                                                                     |
+| DensityToggle  | Normal, Compact (one icon toggle button, "Compact cards", pressed when compact; decided in the design review)        |
 | PullRequestCard | mine: draft, waiting, changes requested, conflicts, CI failed, ready, completed; review: required, optional, overdue; Normal and Compact |
 
 `WorkItemCard` gets a `density` prop, a `track` prop and a working-on icon (here or worktree). The canvas "Sprint sidebar" gets screens of the three tabs at 260, 300 and 340 px with Agile, Scrum and Custom data (`design/data.ts`), in dark and light.

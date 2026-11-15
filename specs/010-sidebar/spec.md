@@ -85,7 +85,7 @@ Every requirement-level card shows a **track**: six stations its work goes throu
 
 ### User Story 4 - Find and filter my work items (Priority: P2)
 
-The Work tab has a search box and a filter panel, folded behind a funnel button. The search finds cards by id, title or branch name. The filters hide cards by work item type, by state category and by the status of their main pull request. The funnel's badge counts the values that are hidden. A Normal | Compact toggle sets the density of the cards.
+The Work tab has a search box and a filter panel, folded behind a funnel button. The search finds cards by id, title or branch name. The filters hide cards by work item type, by state category and by the status of their main pull request. The funnel's badge counts the values that are hidden. A "Compact cards" toggle button sets the density of the cards. While the search is empty, its placeholder rotates through examples of what to type, taken from the user's own list: a card's id, another card's title, and a linked branch when one exists.
 
 **Why this priority**: with several sprints and closed items, the list grows past one screen. Searching and filtering is how users get back to one item.
 

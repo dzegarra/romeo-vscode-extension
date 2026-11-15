@@ -4,7 +4,7 @@ A work item at the requirement level (or a task with no requirement above it): s
 
 ## Props
 
-`id`, `title`, `type` (`{ name, color, icon }`), `state` (`{ name, category, color }`), `assignee?` (shown only when not you), `breadcrumb?`, `tasks?` (TaskRow props), `expanded?`, `markers?` (Marker props), `predecessors?` (`{ id, title, state }[]`, for the waiting tooltip), `effort?`, `tags?`, `devLinkCount?`, `changed`, `changedAt?`, `level` (default 3), `selected`, `focused`, `hovered`; `onOpen`, `onToggle`, `onCopyLink`, `onSelectId`.
+`id`, `title`, `type` (`{ name, color, icon }`), `state` (`{ name, category, color }`), `assignee?` (shown only when not you), `breadcrumb?`, `tasks?` (TaskRow props), `expanded?`, `markers?` (Marker props), `predecessors?` (`{ id, title, state }[]`, for the waiting tooltip), `effort?`, `tags?`, `devLinkCount?`, `changed`, `changedAt?`, `density` (`normal` | `compact`, default normal), `level` (default 3), `selected`, `focused`, `hovered`; `onOpen`, `onToggle`, `onCopyLink`, `onSelectId`.
 
 ## Layout
 
@@ -13,6 +13,12 @@ A work item at the requirement level (or a task with no requirement above it): s
 3. Meta: type tile, `#id`, the state name as text (the ring already shows the category), the effort pill; at the right the task mini-bar ("1/3" with a fold chevron) and the development link count.
 4. Chips: assigned to someone else, waiting for N, duplicates, on no sprint board; then up to two tags and "+N".
 5. Task rows on a `sunken` strip. Folded by default when every task is done.
+
+## Density (010 FR-013)
+
+- **Normal**: everything above.
+- **Compact**: the title on one line, then one line of signals: type tile, `#id`, state, the tasks bar (without its fold chevron) and the development link count. No parents, effort, chips or task rows.
+- The page decides the density of each card: a click on a compact card unfolds it to normal; a click on the top part of a normal card (its title line, `data-card-head`) folds it back. Enter and Space do the same. The unfolded cards are kept by the view.
 
 ## States
 

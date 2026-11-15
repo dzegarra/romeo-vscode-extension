@@ -175,6 +175,8 @@ export interface SidebarViewModel {
     groups: GroupModel[];
     filters?: FilterPanelModel;
     hiddenByFilters: number;
+    /** The search's rotating placeholders, from the user's list (an id, a branch). */
+    searchHints?: string[];
   };
   /** Undefined until slice B. */
   prs?: {

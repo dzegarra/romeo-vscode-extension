@@ -334,3 +334,22 @@
   background: var(--ring);
   box-shadow: none;
 }
+
+/* Compact density (010 FR-013): the title line and one line of signals. */
+.compact .body {
+  gap: 3px;
+  padding: 7px 10px;
+}
+.compact .title {
+  -webkit-line-clamp: 1;
+}
+.compact .meta {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+.compact .state {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}

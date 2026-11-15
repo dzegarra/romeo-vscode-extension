@@ -21,3 +21,8 @@ export const WithTasks: Story = { args: SCRUM_24 };
 export const ContextSelected: Story = { args: { ...CONTEXT_CARD, selected: true } };
 export const Bug: Story = { args: SCRUM.groups[0]!.cards[2]! };
 export const UnknownStateHovered: Story = { args: { ...UNKNOWN_CARD, hovered: true } };
+export const Compact: Story = { args: { ...SCRUM_24, density: "compact" } };
+export const CompactUnfolded: Story = { args: { ...SCRUM_24, density: "normal", selected: true } };
+export const CompactBug: Story = {
+  args: { ...SCRUM.groups[0]!.cards[2]!, density: "compact" },
+};

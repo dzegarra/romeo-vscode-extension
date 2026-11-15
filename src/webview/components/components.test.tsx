@@ -1,7 +1,15 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CONTEXT_CARD, DONE, SCRUM_24 } from "../../../design/data.ts";
-import { Avatar, ClosedRow, StatusSection, TaskRow, ViewState, WorkItemCard } from "./index.ts";
+import {
+  Avatar,
+  ClosedRow,
+  SearchBox,
+  StatusSection,
+  TaskRow,
+  ViewState,
+  WorkItemCard,
+} from "./index.ts";
 
 const html = (el: React.ReactElement) => renderToStaticMarkup(el);
 
@@ -83,5 +91,26 @@ describe("primitives and states", () => {
     expect(html(<ViewState kind="offline" title="You're offline" />)).toContain('role="alert"');
     expect(html(<ViewState kind="signIn" title="Sign in" />)).not.toContain('role="alert"');
     expect(html(<ViewState kind="loading" />)).toContain('aria-busy="true"');
+  });
+});
+
+describe("SearchBox (010 story 4)", () => {
+  it("shows its first hint while empty, hidden from screen readers; the field keeps its name", () => {
+    const out = renderToStaticMarkup(
+      <SearchBox value="" placeholders={["#36", "Pay with a saved card"]} />,
+    );
+    expect(out).toMatch(/aria-hidden="true"><span[^>]*>#36</);
+    expect(out).not.toContain("Pay with a saved card");
+    expect(out).toContain('aria-label="Search work items by id, title or branch"');
+  });
+
+  it("no examples: no hint at all", () => {
+    expect(renderToStaticMarkup(<SearchBox value="" />)).not.toMatch(/bu-SearchBox__hint/);
+  });
+
+  it("shows no hint once something is typed, and offers to clear it", () => {
+    const out = renderToStaticMarkup(<SearchBox value="41" placeholders={["#36"]} />);
+    expect(out).not.toContain("#36");
+    expect(out).toContain('aria-label="Clear the search"');
   });
 });
