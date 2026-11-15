@@ -36,11 +36,27 @@
 
 ## Phase 6: Polish
 
-- [ ] T016 Measure SC-001 and SC-002 on the test organization with two followed teams; write the numbers in docs/phase-one-validation.md [FR-008]
-- [ ] T017 [NEEDS CLARIFICATION: one poller per window, or shared between windows?] Decide before T009 is merged; record the decision in the spec
+- [ ] T016 Measure SC-001, SC-002 and SC-005 (two worktree windows) on the test organization with two followed teams; write the numbers in docs/phase-one-validation.md [FR-008]
+- [x] T017 Decided: windows share one fetch per interval through a shared record and a lock (FR-014..FR-017, Phase 7). Each window keeps its own `RefreshSchedule`.
+
+## Phase 7: User Story 4, windows of one project share the fetch (P1)
+
+Model for this phase: Opus (`/model opus`); cross-process file and lock handling is where the mistakes are. One phase per chat.
+
+**Independent test**: open two windows on worktrees of the same project, both with the sidebar visible; the request log of both together shows 1 query per interval, not 2; close the window that fetched and the other fetches at the next interval.
+
+- [ ] T019 [P] [US4] Test `src/core/freshness/sharedRecord.test.ts` (fake file system): write then read returns the record; the write is atomic (temp file and rename; a failed write leaves the old record); a corrupt file, an older format version or a missing file is a miss; fresh means written less than one interval ago on the local clock; records of other organizations or projects are separate [FR-014]
+- [ ] T020 [P] [US4] Test `src/core/freshness/sharedFetch.test.ts` (fake file system, lock and clock): fresh record → no fetch; stale → lock, fetch, write, unlock; lock held → wait, then use the new record; no record after the wait → fetch alone; a lock of a crashed window expires; no shared folder or a failing lock → fetch alone, never an error; Refresh ignores the record's age [FR-014, FR-015, FR-017]
+- [ ] T021 [US4] Pick and add the lock dependency: check `proper-lockfile`'s current version and maintenance, add it exact-pinned with its types, and write the choice in plan.md; if it is unmaintained, write a small lock (`mkdir` + mtime) instead and test the same cases
+- [ ] T022 [US4] Implement `sharedRecord.ts` and `sharedFetch.ts` in `src/core/freshness/` (no `vscode` import; the file system, lock and clock are injected) [FR-014, FR-015]
+- [ ] T023 [US4] Implement `src/vscode/sharedRecordStore.ts`: the folder under `context.globalStorageUri`, the real lock and the atomic write; **Clear cache** (`ado.clearCache`) removes the record [FR-017]
+- [ ] T024 [P] [US4] Test + implement the file watcher: a newer record written by another window reaches this window at once, once (no echo of its own write) [FR-017]
+- [ ] T025 [P] [US4] Test + implement the shared throttling state: a 429 or `Retry-After` in one window is written to the record, and the others pause until that time (`throttledUntil` of `RefreshSchedule`, the pause of `gateway.ts`) [FR-016, SC-004]
+- [ ] T026 [US4] Wire the cycles of `src/store/myWorkStore.ts` through `sharedFetch` (the watermark of T007 also comes from the record); update the comment of `schedule.ts` — depends on T011
+- [ ] T027 [US4] F5 check with two worktree windows on the test organization: the log shows one query per interval for both together; closing the fetching window hands the fetch to the other; record the numbers (SC-005) in docs/phase-one-validation.md
 
 ## Dependencies
 
-T004 before any real request in 002–004. T009 → T011. T010 needs 004 T004.
+T004 before any real request in 002–004. T009 → T011. T010 needs 004 T004. Phase 7: T019, T020 can start now; T022 needs T019–T021; T023 and T025 need T022; T026 needs T011 and T022–T025; T027 is last.
 
 FR-005's disk cache is built (`src/azdo/diskCache.ts` on cacache, pruned weekly, `ado.clearCache`, setting `ado.cache.maxSizeMB`) but no phase-one read uses it yet: the answers it keeps (histories, closed PRs) come in later phases. FR-011 (writes) has nothing to build until a feature writes.
