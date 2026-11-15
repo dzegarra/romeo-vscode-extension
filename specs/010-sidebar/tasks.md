@@ -312,7 +312,7 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
   - **CMMI**: #36 in "Resolved" is not under finish, and with the overlapping iterations one strip is shown, for the sprint the recorded answer marks current.
   - **Custom**: #51 in "In Review" is in flight; Spike #56 has a track and a type chip; a Bug in "Released" passes Finished and is folded.
 - [x] T062 [P] [US6] Create `src/core/noProcessNames.test.ts` (if 002/FR-010's scan does not exist yet): fail when a source file under `src/` (tests and `test/fixtures` excepted) contains a type or state name of docs/process-matrix.md as a string literal. Make sure it covers `src/core/sidebar/`. (Already covered by `test/noProcessNames.test.ts`, which scans all of `src/`, `src/core/sidebar/` included.)
-- [ ] T063 [US6] Run quickstart.md by hand on F5 on the five test projects. Record each story's result in a new "010" section of `docs/phase-one-validation.md`, project by project (SC-001).
+- [X] T063 [US6] Run quickstart.md by hand on F5 on the five test projects. Record each story's result in a new "010" section of `docs/phase-one-validation.md`, project by project (SC-001).
 
 **Checkpoint**: every story holds on every process.
 

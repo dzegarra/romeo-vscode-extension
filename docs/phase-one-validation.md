@@ -64,6 +64,20 @@ Customizations: custom state "In Review" (InProgress) on User Story, inherited "
 
 The cold-start counts do not include the team list (1 request for all projects) and the states of types outside the backlogs (none were needed).
 
+## 010: the sidebar on the five projects
+
+Run by hand on F5 on 2026-11-15, following [quickstart.md](../specs/010-sidebar/quickstart.md), on Basic, Agile, Scrum, CMMI and the inherited process (SC-001). The owner's result: every story holds on every project.
+
+| Project                                  | Result |
+| ---------------------------------------- | ------ |
+| My Basic project                         | ✓      |
+| My Agile project                         | ✓      |
+| My Scrum project                         | ✓      |
+| My CMMI project                          | ✓      |
+| My Custom project (process Agile Custom) | ✓      |
+
+Only the overall result was recorded, not row by row. Checked while at it, and changed after the run: cards fold in and out of the lists and between Normal and Compact, sprints and the Track animate, and a click on a card no longer opens the item (its buttons, Enter and the menu do). Not part of this run: the request count over 10 minutes (SC-002, T064) and the time to the first Now queue (SC-003, T069).
+
 ## Open checks
 
 Things the specs depend on that the test organization could not show yet:
