@@ -56,12 +56,12 @@
 }
 
 /* passed: a filled circle with a check */
-.station[data-state="passed"] .node {
+.root:not(.compact) .station[data-state="passed"] .node {
   border-radius: 50%;
   background: var(--passed);
 }
 /* in flight: a ring with a dot */
-.station[data-state="inFlight"] .node {
+.root:not(.compact) .station[data-state="inFlight"] .node {
   border-radius: 50%;
   border: 1.5px solid var(--flight);
 }
@@ -72,7 +72,7 @@
   background: var(--flight);
 }
 /* your move: a filled diamond */
-.station[data-state="yourMove"] .node {
+.root:not(.compact) .station[data-state="yourMove"] .node {
   width: 11px;
   height: 11px;
   transform: rotate(45deg);
@@ -86,14 +86,14 @@
   background: var(--raised);
 }
 /* not reached: a small dashed ring */
-.station[data-state="notReached"] .node {
+.root:not(.compact) .station[data-state="notReached"] .node {
   width: 10px;
   height: 10px;
   border-radius: 50%;
   border: 1.5px dashed var(--hairline-strong);
 }
 
-.lookAt .node {
+.root:not(.compact) .lookAt .node {
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--move) 28%, transparent);
 }
 

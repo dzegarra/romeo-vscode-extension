@@ -845,6 +845,20 @@ describe("Track and Working on (010 T060, story 3)", () => {
     expect(segments).toHaveLength(6);
     expect(segments.map((e) => e.title)).toEqual(TRACKS[28]!.stations.map((st) => st.text));
     expect(trackOf(card).querySelector("[data-caption]")).toBeNull();
+    // Each segment is a flat bar: no circle, no rotated diamond (the full shapes do not leak).
+    const bars = segments.map((e) => {
+      const node = e.querySelector("span")!;
+      const box = node.getBoundingClientRect();
+      return { state: e.dataset["state"], w: box.width, h: box.height };
+    });
+    for (const e of segments) {
+      const css = getComputedStyle(e.querySelector("span")!);
+      expect(css.transform).toBe("none");
+      expect(css.borderRadius).toBe("2px");
+    }
+    for (const b of bars) expect(b.w).toBeGreaterThan(b.h * 2);
+    const height = (state: string) => bars.find((b) => b.state === state)!.h;
+    expect(height("yourMove")).toBeGreaterThan(height("passed"));
   });
 
   it("each station state has its own shape, so high contrast does not lose them", async () => {
