@@ -20,6 +20,11 @@
   list-style: none;
 }
 
+.below {
+  display: grid;
+  gap: 3px;
+}
+
 .names {
   color: var(--fg-muted);
   font: 400 10px/12px var(--font-sans);

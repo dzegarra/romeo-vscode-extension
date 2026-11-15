@@ -1,3 +1,5 @@
+import { AnimatePresence, motion } from "motion/react";
+import { FOLD } from "../../motion.tsx";
 import type { StationId, StationState, TrackModel } from "../../protocol.ts";
 import { cx } from "../cx.ts";
 import s from "./Track.module.css";
@@ -84,8 +86,9 @@ export function Track({ track, density }: TrackProps) {
     <div className={cx(s.root, compact && s.compact)} data-track="" data-look-at={track.lookAt}>
       <ol className={s.bars} aria-label="Track">
         {track.stations.map((st) => (
-          <li
+          <motion.li
             key={st.id}
+            layout
             className={cx(
               s.station,
               STATE_CLASS[st.state],
@@ -98,20 +101,22 @@ export function Track({ track, density }: TrackProps) {
           />
         ))}
       </ol>
-      {compact ? null : (
-        <ol className={s.names} aria-hidden="true">
-          {track.stations.map((st) => (
-            <li key={st.id} className={cx(st.id === track.lookAt && s.nameLookAt)}>
-              {SHORT[st.id]}
-            </li>
-          ))}
-        </ol>
-      )}
-      {compact ? null : (
-        <div className={s.captionRow}>
-          <Caption track={track} />
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {compact ? null : (
+          <motion.div key="more" className={s.below} {...FOLD} style={{ overflow: "hidden" }}>
+            <ol className={s.names} aria-hidden="true">
+              {track.stations.map((st) => (
+                <li key={st.id} className={cx(st.id === track.lookAt && s.nameLookAt)}>
+                  {SHORT[st.id]}
+                </li>
+              ))}
+            </ol>
+            <div className={s.captionRow}>
+              <Caption track={track} />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
