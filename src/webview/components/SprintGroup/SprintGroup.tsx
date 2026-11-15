@@ -1,4 +1,6 @@
+import { AnimatePresence, motion } from "motion/react";
 import { Children, type ReactNode } from "react";
+import { FOLD } from "../../motion.tsx";
 import {
   SprintGroupHeader,
   type SprintGroupHeaderProps,
@@ -23,13 +25,19 @@ export function SprintGroup({ children, ...header }: SprintGroupProps) {
       aria-label={header.title}
     >
       <SprintGroupHeader {...header} />
-      {header.collapsed ? null : empty ? (
-        <div className={s.empty}>Nothing assigned to you in this sprint.</div>
-      ) : (
-        <ul className={s.list} role="group">
-          {children}
-        </ul>
-      )}
+      <AnimatePresence initial={false}>
+        {header.collapsed ? null : (
+          <motion.div key="body" {...FOLD} style={{ overflow: "clip", overflowClipMargin: 4 }}>
+            {empty ? (
+              <div className={s.empty}>Nothing assigned to you in this sprint.</div>
+            ) : (
+              <ul className={s.list} role="group">
+                {children}
+              </ul>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </li>
   );
 }
