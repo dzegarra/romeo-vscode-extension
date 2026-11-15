@@ -161,7 +161,7 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
 
 **Purpose**: the data US2, US3 and US6 need. These tasks block Phases 6–8.
 
-- [ ] T033 Implement part 1 of `scripts/seed-pull-requests.mjs` (research R10), in each of the five projects (Basic, Agile, Scrum, CMMI, Custom):
+- [X] T033 Implement part 1 of `scripts/seed-pull-requests.mjs` (research R10), in each of the five projects (Basic, Agile, Scrum, CMMI, Custom):
   - Initialise the default repository with a commit on `main`. In Agile reuse `playground`.
   - Add a YAML pipeline whose step passes, fails or sleeps depending on a file of the branch (API-BLD-1).
   - Add a build validation policy and a minimum-reviewers policy (1) on `main`.
@@ -173,15 +173,15 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
     - a completed PR whose branch still exists;
     - in Agile, a PR linked to bug #21 inside #12.
   - Run it with `--dry-run` first, then for real.
-- [ ] T034 Check V2 with the seeded data: does one paged list of a project's active pull requests (`searchCriteria.status=active`) carry the fields of `PullRequestFact` for pull requests the user did not create, so linked pull requests need no read per id? Write the verified answer to `docs/azure-devops-api.md` as API-PR-7, with the date and projects, and update research.md R4.
-- [ ] T035 Implement part 2 of `scripts/seed-pull-requests.mjs` with `AZURE_DEVOPS_EXT_PAT_2`, per project:
+- [X] T034 Check V2 with the seeded data: does one paged list of a project's active pull requests (`searchCriteria.status=active`) carry the fields of `PullRequestFact` for pull requests the user did not create, so linked pull requests need no read per id? Write the verified answer to `docs/azure-devops-api.md` as API-PR-7, with the date and projects, and update research.md R4.
+- [X] T035 Implement part 2 of `scripts/seed-pull-requests.mjs` with `AZURE_DEVOPS_EXT_PAT_2`, per project:
   - a PR authored by the second identity with the owner as required reviewer and no vote;
   - the same with the owner as optional reviewer;
   - the owner's PR with a "waiting for author" (-5) vote by the second identity;
   - the owner's PR approved (10) by the second identity, without auto-complete;
   - the same with auto-complete set (API-PR-6).
-- [ ] T036 Extend `scripts/record-fixtures.mjs` to record, per project, the pull request lists, policy evaluations (API-PR-3), PR builds (API-BLD-2) and refs (API-GIT-2) the read slices of 007–009 use, into `test/fixtures/<project>/pullRequests/`. Anonymise them with the existing privacy step, then run `npx vitest run test/fixtures/privacy.test.ts`.
-- [ ] T037 Check V3: whether the git extension API of the current VS Code lists worktrees. Record the answer in research.md R5. If it does not, keep `git worktree list --porcelain` with the git extension's `git.path`.
+- [X] T036 Extend `scripts/record-fixtures.mjs` to record, per project, the pull request lists, policy evaluations (API-PR-3), PR builds (API-BLD-2) and refs (API-GIT-2) the read slices of 007–009 use, into `test/fixtures/<project>/pullRequests/`. Anonymise them with the existing privacy step, then run `npx vitest run test/fixtures/privacy.test.ts`.
+- [X] T037 Check V3: whether the git extension API of the current VS Code lists worktrees. Record the answer in research.md R5. If it does not, keep `git worktree list --porcelain` with the git extension's `git.path`.
 - [ ] T038 [P] Run `/speckit-plan` for `specs/007-branches-for-work-items/`, limited to story 1, story 3 and the detection of story 4, producing `BranchFacts` of contracts/inputs.md. Then `/speckit-tasks` and `/speckit-implement` for that scope.
 - [ ] T039 [P] Run `/speckit-plan` for `specs/008-pull-requests/`, limited to story 1 and linked pull requests (API-PR-7 from T034), producing `PullRequestFacts`. Then `/speckit-tasks` and `/speckit-implement` for that scope.
 - [ ] T040 [P] Run `/speckit-plan` for `specs/009-reviews/`, limited to story 1, producing `ReviewFacts`. Then `/speckit-tasks` and `/speckit-implement` for that scope.

@@ -1,0 +1,585 @@
+{
+  "value": [
+    {
+      "repository": {
+        "id": "70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "name": "My Scrum project",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "project": {
+          "id": "fe634343-2caf-4e9b-8e90-98cc7889a6aa",
+          "name": "My Scrum project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 55,
+      "codeReviewId": 55,
+      "status": "active",
+      "createdBy": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+        "descriptor": "user.subject-1"
+      },
+      "creationDate": "2026-11-15T19:02:11.7202059Z",
+      "title": "Seed: auto-complete set",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/24-auto-complete",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": false,
+      "mergeId": "72530634-1a7a-4209-801b-9344a2c8376b",
+      "lastMergeSourceCommit": {
+        "commitId": "ac9063d16f89a325b481e61d6e725cbd58ef15c3",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/ac9063d16f89a325b481e61d6e725cbd58ef15c3"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "e29469b01efda1bd7e1ecbcd6b6406d48b88e680",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/e29469b01efda1bd7e1ecbcd6b6406d48b88e680"
+      },
+      "lastMergeCommit": {
+        "commitId": "cd2125f48df57e82115d8693b4cc351df5a3c386",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/cd2125f48df57e82115d8693b4cc351df5a3c386"
+      },
+      "reviewers": [
+        {
+          "reviewerUrl": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/pullRequests/55/reviewers/00000000-0000-4000-8000-000000000002",
+          "vote": 10,
+          "hasDeclined": false,
+          "isFlagged": false,
+          "displayName": "User 2",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000002",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-2"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000002",
+          "uniqueName": "user-2@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000002"
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/pullRequests/55",
+      "completionOptions": {
+        "squashMerge": true,
+        "mergeStrategy": "squash"
+      },
+      "supportsIterations": true,
+      "autoCompleteSetBy": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+        "descriptor": "user.subject-1"
+      }
+    },
+    {
+      "repository": {
+        "id": "70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "name": "My Scrum project",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "project": {
+          "id": "fe634343-2caf-4e9b-8e90-98cc7889a6aa",
+          "name": "My Scrum project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 54,
+      "codeReviewId": 54,
+      "status": "active",
+      "createdBy": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+        "descriptor": "user.subject-1"
+      },
+      "creationDate": "2026-11-15T19:02:10.8962143Z",
+      "title": "Seed: ready to ship",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/24-ship",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": false,
+      "mergeId": "61dd9ba0-ed6d-4f82-867e-80df56d2fd09",
+      "lastMergeSourceCommit": {
+        "commitId": "ebb0f8af674cc04a3fecbde0feec434b0916e8b6",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/ebb0f8af674cc04a3fecbde0feec434b0916e8b6"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "e29469b01efda1bd7e1ecbcd6b6406d48b88e680",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/e29469b01efda1bd7e1ecbcd6b6406d48b88e680"
+      },
+      "lastMergeCommit": {
+        "commitId": "461aa217c309ad2ecfe3d059552b543c2917e861",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/461aa217c309ad2ecfe3d059552b543c2917e861"
+      },
+      "reviewers": [
+        {
+          "reviewerUrl": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/pullRequests/54/reviewers/00000000-0000-4000-8000-000000000002",
+          "vote": 10,
+          "hasDeclined": false,
+          "isFlagged": false,
+          "displayName": "User 2",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000002",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-2"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000002",
+          "uniqueName": "user-2@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000002"
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/pullRequests/54",
+      "supportsIterations": true
+    },
+    {
+      "repository": {
+        "id": "70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "name": "My Scrum project",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "project": {
+          "id": "fe634343-2caf-4e9b-8e90-98cc7889a6aa",
+          "name": "My Scrum project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 53,
+      "codeReviewId": 53,
+      "status": "active",
+      "createdBy": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+        "descriptor": "user.subject-1"
+      },
+      "creationDate": "2026-11-15T19:02:09.8305486Z",
+      "title": "Seed: changes requested",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/24-waiting-author",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": false,
+      "mergeId": "83b7e50f-3aeb-4632-8d34-9262036d5a42",
+      "lastMergeSourceCommit": {
+        "commitId": "92d46155e38d2df4a6d7bca1a30704bb78733eeb",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/92d46155e38d2df4a6d7bca1a30704bb78733eeb"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "e29469b01efda1bd7e1ecbcd6b6406d48b88e680",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/e29469b01efda1bd7e1ecbcd6b6406d48b88e680"
+      },
+      "lastMergeCommit": {
+        "commitId": "91b9f4e9a88b6dc60def665896e35ffefed867dd",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/91b9f4e9a88b6dc60def665896e35ffefed867dd"
+      },
+      "reviewers": [
+        {
+          "reviewerUrl": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/pullRequests/53/reviewers/00000000-0000-4000-8000-000000000002",
+          "vote": -5,
+          "hasDeclined": false,
+          "isFlagged": false,
+          "displayName": "User 2",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000002",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-2"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000002",
+          "uniqueName": "user-2@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000002"
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/pullRequests/53",
+      "supportsIterations": true
+    },
+    {
+      "repository": {
+        "id": "70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "name": "My Scrum project",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "project": {
+          "id": "fe634343-2caf-4e9b-8e90-98cc7889a6aa",
+          "name": "My Scrum project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 52,
+      "codeReviewId": 52,
+      "status": "active",
+      "createdBy": {
+        "displayName": "User 2",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000002",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-2"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000002",
+        "uniqueName": "user-2@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000002",
+        "descriptor": "user.descriptor-2"
+      },
+      "creationDate": "2026-11-15T19:02:08.9072346Z",
+      "title": "Seed: review (optional)",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/24-review-optional",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": false,
+      "mergeId": "a1b72912-4365-41bf-8dad-5b092b5d5ec2",
+      "lastMergeSourceCommit": {
+        "commitId": "4f137df22de41a6d64d47da8cc341d2f5d1dc894",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/4f137df22de41a6d64d47da8cc341d2f5d1dc894"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "e29469b01efda1bd7e1ecbcd6b6406d48b88e680",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/e29469b01efda1bd7e1ecbcd6b6406d48b88e680"
+      },
+      "lastMergeCommit": {
+        "commitId": "038bd633146d1b1c0c09a9465128ba79f547b482",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/038bd633146d1b1c0c09a9465128ba79f547b482"
+      },
+      "reviewers": [
+        {
+          "reviewerUrl": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/pullRequests/52/reviewers/00000000-0000-4000-8000-000000000001",
+          "vote": 0,
+          "hasDeclined": false,
+          "isFlagged": false,
+          "displayName": "User 1",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000001",
+          "uniqueName": "user-1@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001"
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/pullRequests/52",
+      "supportsIterations": true
+    },
+    {
+      "repository": {
+        "id": "70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "name": "My Scrum project",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "project": {
+          "id": "fe634343-2caf-4e9b-8e90-98cc7889a6aa",
+          "name": "My Scrum project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 51,
+      "codeReviewId": 51,
+      "status": "active",
+      "createdBy": {
+        "displayName": "User 2",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000002",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-2"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000002",
+        "uniqueName": "user-2@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000002",
+        "descriptor": "user.descriptor-2"
+      },
+      "creationDate": "2026-11-15T19:02:07.6542085Z",
+      "title": "Seed: review (required)",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/24-review-required",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": false,
+      "mergeId": "5ce00739-4ffd-478b-842e-d1c66cabf19f",
+      "lastMergeSourceCommit": {
+        "commitId": "8af61dac02fa914fdabaae7f92d1215bc873add3",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/8af61dac02fa914fdabaae7f92d1215bc873add3"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "e29469b01efda1bd7e1ecbcd6b6406d48b88e680",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/e29469b01efda1bd7e1ecbcd6b6406d48b88e680"
+      },
+      "lastMergeCommit": {
+        "commitId": "d09b54bbfdac2267398fea3004826fd5e7796086",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/d09b54bbfdac2267398fea3004826fd5e7796086"
+      },
+      "reviewers": [
+        {
+          "reviewerUrl": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/pullRequests/51/reviewers/00000000-0000-4000-8000-000000000001",
+          "vote": 0,
+          "hasDeclined": false,
+          "isRequired": true,
+          "isFlagged": false,
+          "displayName": "User 1",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000001",
+          "uniqueName": "user-1@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001"
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/pullRequests/51",
+      "supportsIterations": true
+    },
+    {
+      "repository": {
+        "id": "70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "name": "My Scrum project",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "project": {
+          "id": "fe634343-2caf-4e9b-8e90-98cc7889a6aa",
+          "name": "My Scrum project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 24,
+      "codeReviewId": 24,
+      "status": "active",
+      "createdBy": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+        "descriptor": "user.subject-1"
+      },
+      "creationDate": "2026-11-15T18:56:36.1318612Z",
+      "title": "Seed: CI passes",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/24-ci-pass",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": false,
+      "mergeId": "cd394f44-97c7-449e-8157-d6878eb69fcc",
+      "lastMergeSourceCommit": {
+        "commitId": "6b7a1a5bb3e53f59e08097e8bfb37693a7fd06b2",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/6b7a1a5bb3e53f59e08097e8bfb37693a7fd06b2"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "8504ff2a0761f835f8de19acfa2a640d0be139f9",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/8504ff2a0761f835f8de19acfa2a640d0be139f9"
+      },
+      "lastMergeCommit": {
+        "commitId": "45cd3aa1ee9ec08ce1e344e3fc799a6a5b183ee1",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/45cd3aa1ee9ec08ce1e344e3fc799a6a5b183ee1"
+      },
+      "reviewers": [],
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/pullRequests/24",
+      "supportsIterations": true
+    },
+    {
+      "repository": {
+        "id": "70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "name": "My Scrum project",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "project": {
+          "id": "fe634343-2caf-4e9b-8e90-98cc7889a6aa",
+          "name": "My Scrum project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 23,
+      "codeReviewId": 23,
+      "status": "active",
+      "createdBy": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+        "descriptor": "user.subject-1"
+      },
+      "creationDate": "2026-11-15T18:56:35.1906551Z",
+      "title": "Seed: CI running",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/24-ci-slow",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": false,
+      "mergeId": "80f96e1e-99f0-4aca-8c14-923e7ef3f57f",
+      "lastMergeSourceCommit": {
+        "commitId": "b57a66a3fa5e13a03b4de3b465f9a74dd52658aa",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/b57a66a3fa5e13a03b4de3b465f9a74dd52658aa"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "8504ff2a0761f835f8de19acfa2a640d0be139f9",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/8504ff2a0761f835f8de19acfa2a640d0be139f9"
+      },
+      "lastMergeCommit": {
+        "commitId": "90c6870e7644da14854ee47e99025e8aec0c2990",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/90c6870e7644da14854ee47e99025e8aec0c2990"
+      },
+      "reviewers": [],
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/pullRequests/23",
+      "supportsIterations": true
+    },
+    {
+      "repository": {
+        "id": "70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "name": "My Scrum project",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "project": {
+          "id": "fe634343-2caf-4e9b-8e90-98cc7889a6aa",
+          "name": "My Scrum project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 22,
+      "codeReviewId": 22,
+      "status": "active",
+      "createdBy": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+        "descriptor": "user.subject-1"
+      },
+      "creationDate": "2026-11-15T18:56:34.155059Z",
+      "title": "Seed: CI fails",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/24-ci-fail",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": false,
+      "mergeId": "0caa52bb-c18f-4b75-84ef-4af752ec9a1d",
+      "lastMergeSourceCommit": {
+        "commitId": "e728c13f9c949878664eda6f31d54a3f36ca0a03",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/e728c13f9c949878664eda6f31d54a3f36ca0a03"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "8504ff2a0761f835f8de19acfa2a640d0be139f9",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/8504ff2a0761f835f8de19acfa2a640d0be139f9"
+      },
+      "lastMergeCommit": {
+        "commitId": "f6f2f7463a00c072aa2e86f72ef5a67c27fb53b8",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/f6f2f7463a00c072aa2e86f72ef5a67c27fb53b8"
+      },
+      "reviewers": [],
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/pullRequests/22",
+      "supportsIterations": true
+    },
+    {
+      "repository": {
+        "id": "70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "name": "My Scrum project",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "project": {
+          "id": "fe634343-2caf-4e9b-8e90-98cc7889a6aa",
+          "name": "My Scrum project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 21,
+      "codeReviewId": 21,
+      "status": "active",
+      "createdBy": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+        "descriptor": "user.subject-1"
+      },
+      "creationDate": "2026-11-15T18:56:33.0717829Z",
+      "title": "Seed: draft",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/24-draft",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": true,
+      "mergeId": "ca0a97e4-b352-4da5-8544-0f3e449643b6",
+      "lastMergeSourceCommit": {
+        "commitId": "648b8117434810aa88f8f6d6e2e97ed9bf9d3059",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/648b8117434810aa88f8f6d6e2e97ed9bf9d3059"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "8504ff2a0761f835f8de19acfa2a640d0be139f9",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/8504ff2a0761f835f8de19acfa2a640d0be139f9"
+      },
+      "lastMergeCommit": {
+        "commitId": "3752ccacce4273cdba21bd6eb2381a372b1b32da",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/commits/3752ccacce4273cdba21bd6eb2381a372b1b32da"
+      },
+      "reviewers": [],
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/git/repositories/70a36a81-5239-4ed0-87ee-3935e3f7221c/pullRequests/21",
+      "supportsIterations": true
+    }
+  ],
+  "count": 9
+}

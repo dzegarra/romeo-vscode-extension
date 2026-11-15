@@ -1,0 +1,148 @@
+{
+  "count": 1,
+  "value": [
+    {
+      "_links": {
+        "self": {
+          "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/build/Builds/70"
+        },
+        "web": {
+          "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_build/results?buildId=70"
+        },
+        "sourceVersionDisplayUri": {
+          "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/build/builds/70/sources"
+        },
+        "timeline": {
+          "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/build/builds/70/Timeline"
+        },
+        "badge": {
+          "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/build/status/5"
+        }
+      },
+      "properties": {},
+      "tags": [],
+      "validationResults": [],
+      "plans": [
+        {
+          "planId": "d460d534-85ab-40a3-8f20-f2e9c389d421"
+        }
+      ],
+      "triggerInfo": {
+        "pr.number": "60",
+        "pr.isFork": "False",
+        "pr.triggerRepository": "000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "pr.triggerRepository.Type": "TfsGit"
+      },
+      "id": 70,
+      "buildNumber": "20261115.11",
+      "status": "inProgress",
+      "queueTime": "2026-11-15T19:02:17.7491966Z",
+      "startTime": "2026-11-15T19:02:20.6072607Z",
+      "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/build/Builds/70",
+      "definition": {
+        "drafts": [],
+        "id": 5,
+        "name": "sidebar-ci",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/build/Definitions/5?revision=1",
+        "uri": "vstfs:///Build/Definition/5",
+        "path": "\\",
+        "type": "build",
+        "queueStatus": "enabled",
+        "revision": 1,
+        "project": {
+          "id": "e64cb6ee-ac13-43e2-8051-416edd017534",
+          "name": "My CMMI project",
+          "url": "https://dev.azure.com/example-org/_apis/projects/e64cb6ee-ac13-43e2-8051-416edd017534",
+          "state": "wellFormed",
+          "revision": 34,
+          "visibility": "private",
+          "lastUpdateTime": "2026-11-14T18:04:36.827Z"
+        }
+      },
+      "buildNumberRevision": 11,
+      "project": {
+        "id": "e64cb6ee-ac13-43e2-8051-416edd017534",
+        "name": "My CMMI project",
+        "url": "https://dev.azure.com/example-org/_apis/projects/e64cb6ee-ac13-43e2-8051-416edd017534",
+        "state": "wellFormed",
+        "revision": 34,
+        "visibility": "private",
+        "lastUpdateTime": "2026-11-14T18:04:36.827Z"
+      },
+      "uri": "vstfs:///Build/Build/70",
+      "sourceBranch": "refs/pull/60/merge",
+      "sourceVersion": "c69ab55a991aed53894c3617b406777ad9856748",
+      "queue": {
+        "id": 40,
+        "name": "Azure Pipelines",
+        "pool": {
+          "id": 10,
+          "name": "Azure Pipelines",
+          "isHosted": true
+        }
+      },
+      "priority": "normal",
+      "reason": "pullRequest",
+      "requestedFor": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "requestedBy": {
+        "displayName": "User 3",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000003",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000003",
+        "uniqueName": "user-3@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3",
+        "descriptor": "user.descriptor-3"
+      },
+      "lastChangedDate": "2026-11-15T19:02:20.613Z",
+      "lastChangedBy": {
+        "displayName": "User 3",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000003",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000003",
+        "uniqueName": "user-3@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3",
+        "descriptor": "user.descriptor-3"
+      },
+      "parameters": "{\"system.pullRequest.pullRequestId\":\"60\",\"system.pullRequest.sourceBranch\":\"refs/heads/sidebar/36-auto-complete\",\"system.pullRequest.targetBranch\":\"refs/heads/main\",\"system.pullRequest.targetBranchName\":\"main\",\"system.pullRequest.sourceCommitId\":\"6c801df5eda54ab4ef70b3957769185412485562\",\"system.pullRequest.sourceRepositoryUri\":\"https://someone@example.test/example-org/My%20CMMI%20project/_git/My%20CMMI%20project\",\"system.pullRequest.pullRequestIteration\":\"1\"}",
+      "orchestrationPlan": {
+        "planId": "d460d534-85ab-40a3-8f20-f2e9c389d421"
+      },
+      "logs": {
+        "id": 0,
+        "type": "Container",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/build/builds/70/logs"
+      },
+      "repository": {
+        "id": "000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "type": "TfsGit",
+        "name": "My CMMI project",
+        "url": "https://dev.azure.com/example-org/My%20CMMI%20project/_git/My%20CMMI%20project",
+        "clean": null,
+        "checkoutSubmodules": false
+      },
+      "retainedByRelease": false,
+      "triggeredByBuild": null,
+      "appendCommitMessageToRunName": true
+    }
+  ]
+}

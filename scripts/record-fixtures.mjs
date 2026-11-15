@@ -3,6 +3,7 @@
 // identity, e-mail and display name replaced by a placeholder.
 //
 //   npm run record-fixtures
+//   npm run record-fixtures -- --pull-requests   (only test/fixtures/<project>/pullRequests/)
 //
 // Reads AZURE_DEVOPS_EXT_PAT (and optionally AZURE_DEVOPS_ORG, default the test
 // organization) from .env. The token is only placed in the Authorization header:
@@ -177,7 +178,78 @@ async function recordProject(p) {
   return { slug: p.slug, name: p.name, id: project.id, templateTypeId, teams: teamEntries };
 }
 
+// ---------------------------------------------------------------- pull requests (010 T036)
+
+/** The projects whose repositories the seed of 010 fills (scripts/seed-pull-requests.mjs). */
+const PR_PROJECTS = ["basic", "agile", "scrum", "cmmi", "agile-custom"];
+
+/**
+ * Per repository: every pull request (any status), and per pull request what the read slices of
+ * 007–009 use: linked work items, policy evaluations (API-PR-3), its builds (API-BLD-2) and
+ * threads (009/FR-002); plus the branches (API-GIT-2).
+ */
+async function recordPullRequests(p) {
+  const P = `/${enc(p.name)}`;
+  const project = await get(`/_apis/projects/${enc(p.name)}`);
+  const repos = (await get(`${P}/_apis/git/repositories`)).value ?? [];
+  for (const repo of repos) {
+    const dir = `${p.slug}/pullRequests/${slugify(repo.name)}`;
+    const R = `${P}/_apis/git/repositories/${repo.id}`;
+    files.set(`${dir}/refs.json`, await get(`${R}/refs?filter=heads/`));
+    const all = await get(`${R}/pullrequests?searchCriteria.status=all&$top=200`);
+    files.set(`${dir}/pullrequests-all.json`, all);
+    files.set(
+      `${dir}/pullrequests-active.json`,
+      await get(`${R}/pullrequests?searchCriteria.status=active&$top=200`),
+    );
+    for (const pr of all.value ?? []) {
+      const id = pr.pullRequestId;
+      const base = `${dir}/${id}`;
+      files.set(`${base}/workitems.json`, await get(`${R}/pullrequests/${id}/workitems`));
+      files.set(`${base}/threads.json`, await get(`${R}/pullrequests/${id}/threads`));
+      files.set(
+        `${base}/policy-evaluations.json`,
+        await get(
+          `${P}/_apis/policy/evaluations?artifactId=${enc(`vstfs:///CodeReview/CodeReviewId/${project.id}/${id}`)}`,
+          { version: "7.1-preview.1" },
+        ),
+      );
+      files.set(
+        `${base}/builds.json`,
+        await get(`${P}/_apis/build/builds?branchName=${enc(`refs/pull/${id}/merge`)}`),
+      );
+    }
+  }
+}
+
+async function recordPullRequestsOnly() {
+  console.log(`Recording pull requests from ${ORG} (the token is not shown).`);
+  // Read first, so the signed-in user is "User 1" here as in the full recording.
+  files.set(
+    "_org/connectionData.json",
+    await get("/_apis/connectionData", { version: "7.1-preview" }),
+  );
+  for (const p of PROJECTS.filter((x) => PR_PROJECTS.includes(x.slug))) {
+    console.log(`- ${p.name}`);
+    await recordPullRequests(p);
+  }
+  files.delete("_org/connectionData.json"); // only read for the identity order
+  const anonymize = buildAnonymizer([
+    await get("/_apis/connectionData", { version: "7.1-preview" }),
+    ...files.values(),
+  ]);
+  for (const p of PR_PROJECTS)
+    rmSync(join(OUT, p, "pullRequests"), { recursive: true, force: true });
+  for (const [rel, value] of files) {
+    const path = join(OUT, rel);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, anonymize(JSON.stringify(value, null, 2)) + "\n");
+  }
+  console.log(`Done: ${files.size} files, ${requests} requests.`);
+}
+
 async function main() {
+  if (process.argv.includes("--pull-requests")) return recordPullRequestsOnly();
   console.log(`Recording fixtures from ${ORG} (the token is not shown).`);
   files.set(
     "_org/connectionData.json",
@@ -194,6 +266,7 @@ async function main() {
   for (const p of PROJECTS) {
     console.log(`- ${p.name}`);
     manifest.projects.push(await recordProject(p));
+    if (PR_PROJECTS.includes(p.slug)) await recordPullRequests(p);
   }
   files.set("manifest.json", manifest);
 

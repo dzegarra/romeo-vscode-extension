@@ -1,0 +1,295 @@
+{
+  "count": 2,
+  "value": [
+    {
+      "_links": {
+        "self": {
+          "href": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/build/Builds/19"
+        },
+        "web": {
+          "href": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_build/results?buildId=19"
+        },
+        "sourceVersionDisplayUri": {
+          "href": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/build/builds/19/sources"
+        },
+        "timeline": {
+          "href": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/build/builds/19/Timeline"
+        },
+        "badge": {
+          "href": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/build/status/3"
+        }
+      },
+      "properties": {},
+      "tags": [],
+      "validationResults": [],
+      "plans": [
+        {
+          "planId": "195b5432-b5b6-4c28-8585-473e27b08018"
+        }
+      ],
+      "triggerInfo": {
+        "pr.number": "17",
+        "pr.isFork": "False",
+        "pr.triggerRepository": "affcfc60-188a-4dd8-8b10-03927fd354e5",
+        "pr.triggerRepository.Type": "TfsGit"
+      },
+      "id": 19,
+      "buildNumber": "20261115.4",
+      "status": "completed",
+      "result": "succeeded",
+      "queueTime": "2026-11-15T18:53:12.8349664Z",
+      "startTime": "2026-11-15T18:54:30.5803259Z",
+      "finishTime": "2026-11-15T18:54:39.0950443Z",
+      "url": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/build/Builds/19",
+      "definition": {
+        "drafts": [],
+        "id": 3,
+        "name": "sidebar-ci",
+        "url": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/build/Definitions/3?revision=1",
+        "uri": "vstfs:///Build/Definition/3",
+        "path": "\\",
+        "type": "build",
+        "queueStatus": "enabled",
+        "revision": 1,
+        "project": {
+          "id": "496508da-24ab-4c2a-8777-ad25669b6129",
+          "name": "My Agile Project",
+          "url": "https://dev.azure.com/example-org/_apis/projects/496508da-24ab-4c2a-8777-ad25669b6129",
+          "state": "wellFormed",
+          "revision": 70,
+          "visibility": "private",
+          "lastUpdateTime": "2026-11-14T21:06:33.38Z"
+        }
+      },
+      "buildNumberRevision": 4,
+      "project": {
+        "id": "496508da-24ab-4c2a-8777-ad25669b6129",
+        "name": "My Agile Project",
+        "url": "https://dev.azure.com/example-org/_apis/projects/496508da-24ab-4c2a-8777-ad25669b6129",
+        "state": "wellFormed",
+        "revision": 70,
+        "visibility": "private",
+        "lastUpdateTime": "2026-11-14T21:06:33.38Z"
+      },
+      "uri": "vstfs:///Build/Build/19",
+      "sourceBranch": "refs/pull/17/merge",
+      "sourceVersion": "548ea88bf3286f772d1501495c700684d2756e2e",
+      "queue": {
+        "id": 10,
+        "name": "Azure Pipelines",
+        "pool": {
+          "id": 10,
+          "name": "Azure Pipelines",
+          "isHosted": true
+        }
+      },
+      "priority": "normal",
+      "reason": "pullRequest",
+      "requestedFor": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "requestedBy": {
+        "displayName": "User 3",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000003",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000003",
+        "uniqueName": "user-3@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3",
+        "descriptor": "user.descriptor-3"
+      },
+      "lastChangedDate": "2026-11-15T18:54:39.323Z",
+      "lastChangedBy": {
+        "displayName": "User 3",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000003",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000003",
+        "uniqueName": "user-3@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3",
+        "descriptor": "user.descriptor-3"
+      },
+      "parameters": "{\"system.pullRequest.pullRequestId\":\"17\",\"system.pullRequest.sourceBranch\":\"refs/heads/sidebar/12-merged-kept\",\"system.pullRequest.targetBranch\":\"refs/heads/main\",\"system.pullRequest.targetBranchName\":\"main\",\"system.pullRequest.sourceCommitId\":\"a7ce6592270b2b86be0e27e0e45385a8a72e2ebb\",\"system.pullRequest.sourceRepositoryUri\":\"https://someone@example.test/example-org/My%20Agile%20Project/_git/playground\",\"system.pullRequest.pullRequestIteration\":\"1\"}",
+      "orchestrationPlan": {
+        "planId": "195b5432-b5b6-4c28-8585-473e27b08018"
+      },
+      "logs": {
+        "id": 0,
+        "type": "Container",
+        "url": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/build/builds/19/logs"
+      },
+      "repository": {
+        "id": "affcfc60-188a-4dd8-8b10-03927fd354e5",
+        "type": "TfsGit",
+        "name": "playground",
+        "url": "https://dev.azure.com/example-org/My%20Agile%20Project/_git/playground",
+        "clean": null,
+        "checkoutSubmodules": false
+      },
+      "retainedByRelease": false,
+      "triggeredByBuild": null,
+      "appendCommitMessageToRunName": true
+    },
+    {
+      "_links": {
+        "self": {
+          "href": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/build/Builds/18"
+        },
+        "web": {
+          "href": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_build/results?buildId=18"
+        },
+        "sourceVersionDisplayUri": {
+          "href": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/build/builds/18/sources"
+        },
+        "timeline": {
+          "href": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/build/builds/18/Timeline"
+        },
+        "badge": {
+          "href": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/build/status/1"
+        }
+      },
+      "properties": {},
+      "tags": [],
+      "validationResults": [],
+      "plans": [
+        {
+          "planId": "c69e01d2-bca1-448f-82d7-3a841b7fe064"
+        }
+      ],
+      "triggerInfo": {
+        "pr.number": "17",
+        "pr.isFork": "False",
+        "pr.triggerRepository": "affcfc60-188a-4dd8-8b10-03927fd354e5",
+        "pr.triggerRepository.Type": "TfsGit"
+      },
+      "id": 18,
+      "buildNumber": "20261115.6",
+      "status": "completed",
+      "result": "succeeded",
+      "queueTime": "2026-11-15T18:53:12.2699149Z",
+      "startTime": "2026-11-15T18:54:05.8757492Z",
+      "finishTime": "2026-11-15T18:54:13.1210376Z",
+      "url": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/build/Builds/18",
+      "definition": {
+        "drafts": [],
+        "id": 1,
+        "name": "playground-ci",
+        "url": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/build/Definitions/1?revision=1",
+        "uri": "vstfs:///Build/Definition/1",
+        "path": "\\",
+        "type": "build",
+        "queueStatus": "enabled",
+        "revision": 1,
+        "project": {
+          "id": "496508da-24ab-4c2a-8777-ad25669b6129",
+          "name": "My Agile Project",
+          "url": "https://dev.azure.com/example-org/_apis/projects/496508da-24ab-4c2a-8777-ad25669b6129",
+          "state": "wellFormed",
+          "revision": 70,
+          "visibility": "private",
+          "lastUpdateTime": "2026-11-14T21:06:33.38Z"
+        }
+      },
+      "buildNumberRevision": 6,
+      "project": {
+        "id": "496508da-24ab-4c2a-8777-ad25669b6129",
+        "name": "My Agile Project",
+        "url": "https://dev.azure.com/example-org/_apis/projects/496508da-24ab-4c2a-8777-ad25669b6129",
+        "state": "wellFormed",
+        "revision": 70,
+        "visibility": "private",
+        "lastUpdateTime": "2026-11-14T21:06:33.38Z"
+      },
+      "uri": "vstfs:///Build/Build/18",
+      "sourceBranch": "refs/pull/17/merge",
+      "sourceVersion": "548ea88bf3286f772d1501495c700684d2756e2e",
+      "queue": {
+        "id": 10,
+        "name": "Azure Pipelines",
+        "pool": {
+          "id": 10,
+          "name": "Azure Pipelines",
+          "isHosted": true
+        }
+      },
+      "priority": "normal",
+      "reason": "pullRequest",
+      "requestedFor": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "requestedBy": {
+        "displayName": "User 3",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000003",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000003",
+        "uniqueName": "user-3@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3",
+        "descriptor": "user.descriptor-3"
+      },
+      "lastChangedDate": "2026-11-15T18:54:13.337Z",
+      "lastChangedBy": {
+        "displayName": "User 3",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000003",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000003",
+        "uniqueName": "user-3@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3",
+        "descriptor": "user.descriptor-3"
+      },
+      "parameters": "{\"system.pullRequest.pullRequestId\":\"17\",\"system.pullRequest.sourceBranch\":\"refs/heads/sidebar/12-merged-kept\",\"system.pullRequest.targetBranch\":\"refs/heads/main\",\"system.pullRequest.targetBranchName\":\"main\",\"system.pullRequest.sourceCommitId\":\"a7ce6592270b2b86be0e27e0e45385a8a72e2ebb\",\"system.pullRequest.sourceRepositoryUri\":\"https://someone@example.test/example-org/My%20Agile%20Project/_git/playground\",\"system.pullRequest.pullRequestIteration\":\"1\"}",
+      "orchestrationPlan": {
+        "planId": "c69e01d2-bca1-448f-82d7-3a841b7fe064"
+      },
+      "logs": {
+        "id": 0,
+        "type": "Container",
+        "url": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/build/builds/18/logs"
+      },
+      "repository": {
+        "id": "affcfc60-188a-4dd8-8b10-03927fd354e5",
+        "type": "TfsGit",
+        "name": "playground",
+        "url": "https://dev.azure.com/example-org/My%20Agile%20Project/_git/playground",
+        "clean": null,
+        "checkoutSubmodules": false
+      },
+      "retainedByRelease": false,
+      "triggeredByBuild": null,
+      "appendCommitMessageToRunName": true
+    }
+  ]
+}

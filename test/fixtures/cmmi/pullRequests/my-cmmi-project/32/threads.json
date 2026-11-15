@@ -1,0 +1,369 @@
+{
+  "value": [
+    {
+      "pullRequestThreadContext": null,
+      "id": 57,
+      "publishedDate": "2026-11-15T18:58:30.433Z",
+      "lastUpdatedDate": "2026-11-15T18:58:30.433Z",
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "displayName": "User 3",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000003",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000003",
+            "uniqueName": "",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3",
+            "descriptor": "user.descriptor-3"
+          },
+          "content": "User 1 joined as a reviewer",
+          "publishedDate": "2026-11-15T18:58:30.433Z",
+          "lastUpdatedDate": "2026-11-15T18:58:30.433Z",
+          "lastContentUpdatedDate": "2026-11-15T18:58:30.433Z",
+          "commentType": "system",
+          "usersLiked": [],
+          "_links": {
+            "self": {
+              "href": "https://dev.azure.com/example-org/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/32/threads/57/comments/1"
+            },
+            "repository": {
+              "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe"
+            },
+            "threads": {
+              "href": "https://dev.azure.com/example-org/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/32/threads/57"
+            },
+            "pullRequests": {
+              "href": "https://dev.azure.com/example-org/_apis/git/pullRequests/32"
+            }
+          }
+        }
+      ],
+      "threadContext": null,
+      "properties": {
+        "CodeReviewThreadType": {
+          "$type": "System.String",
+          "$value": "ReviewersUpdate"
+        },
+        "CodeReviewReviewersUpdatedNumAdded": {
+          "$type": "System.Int32",
+          "$value": 1
+        },
+        "CodeReviewReviewersUpdatedNumChanged": {
+          "$type": "System.Int32",
+          "$value": 0
+        },
+        "CodeReviewReviewersUpdatedNumDeclined": {
+          "$type": "System.Int32",
+          "$value": 0
+        },
+        "CodeReviewReviewersUpdatedNumRemoved": {
+          "$type": "System.Int32",
+          "$value": 0
+        },
+        "CodeReviewReviewersUpdatedByIdentity": {
+          "$type": "System.String",
+          "$value": "1"
+        },
+        "CodeReviewReviewersUpdatedAddedIdentity": {
+          "$type": "System.String",
+          "$value": "1"
+        }
+      },
+      "identities": {
+        "1": {
+          "displayName": "User 1",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000001",
+          "uniqueName": "user-1@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+          "descriptor": "user.subject-1"
+        }
+      },
+      "isDeleted": false,
+      "_links": {
+        "self": {
+          "href": "https://dev.azure.com/example-org/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/32/threads/57"
+        },
+        "repository": {
+          "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe"
+        }
+      }
+    },
+    {
+      "pullRequestThreadContext": null,
+      "id": 58,
+      "publishedDate": "2026-11-15T18:58:30.437Z",
+      "lastUpdatedDate": "2026-11-15T18:58:30.437Z",
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "displayName": "User 1",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000001",
+            "uniqueName": "user-1@example.test",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+            "descriptor": "user.subject-1"
+          },
+          "content": "User 1 voted 10",
+          "publishedDate": "2026-11-15T18:58:30.437Z",
+          "lastUpdatedDate": "2026-11-15T18:58:30.437Z",
+          "lastContentUpdatedDate": "2026-11-15T18:58:30.437Z",
+          "commentType": "system",
+          "usersLiked": [],
+          "_links": {
+            "self": {
+              "href": "https://dev.azure.com/example-org/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/32/threads/58/comments/1"
+            },
+            "repository": {
+              "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe"
+            },
+            "threads": {
+              "href": "https://dev.azure.com/example-org/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/32/threads/58"
+            },
+            "pullRequests": {
+              "href": "https://dev.azure.com/example-org/_apis/git/pullRequests/32"
+            }
+          }
+        }
+      ],
+      "threadContext": null,
+      "properties": {
+        "CodeReviewThreadType": {
+          "$type": "System.String",
+          "$value": "VoteUpdate"
+        },
+        "CodeReviewVoteResult": {
+          "$type": "System.String",
+          "$value": "10"
+        },
+        "CodeReviewVotedByInitiatorIdentity": {
+          "$type": "System.String",
+          "$value": "1"
+        },
+        "CodeReviewVotedByIdentity": {
+          "$type": "System.String",
+          "$value": "1"
+        }
+      },
+      "identities": {
+        "1": {
+          "displayName": "User 1",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000001",
+          "uniqueName": "user-1@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+          "descriptor": "user.subject-1"
+        }
+      },
+      "isDeleted": false,
+      "_links": {
+        "self": {
+          "href": "https://dev.azure.com/example-org/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/32/threads/58"
+        },
+        "repository": {
+          "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe"
+        }
+      }
+    },
+    {
+      "pullRequestThreadContext": null,
+      "id": 59,
+      "publishedDate": "2026-11-15T18:58:30.627Z",
+      "lastUpdatedDate": "2026-11-15T18:58:30.627Z",
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "displayName": "User 3",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000003",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000003",
+            "uniqueName": "",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3",
+            "descriptor": "user.descriptor-3"
+          },
+          "content": "User 1 set auto-complete",
+          "publishedDate": "2026-11-15T18:58:30.627Z",
+          "lastUpdatedDate": "2026-11-15T18:58:30.627Z",
+          "lastContentUpdatedDate": "2026-11-15T18:58:30.627Z",
+          "commentType": "system",
+          "usersLiked": [],
+          "_links": {
+            "self": {
+              "href": "https://dev.azure.com/example-org/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/32/threads/59/comments/1"
+            },
+            "repository": {
+              "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe"
+            },
+            "threads": {
+              "href": "https://dev.azure.com/example-org/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/32/threads/59"
+            },
+            "pullRequests": {
+              "href": "https://dev.azure.com/example-org/_apis/git/pullRequests/32"
+            }
+          }
+        }
+      ],
+      "threadContext": null,
+      "properties": {
+        "CodeReviewThreadType": {
+          "$type": "System.String",
+          "$value": "AutoCompleteUpdate"
+        },
+        "CodeReviewAutoCompleteNowSet": {
+          "$type": "System.String",
+          "$value": "1"
+        },
+        "CodeReviewAutoCompleteUpdatedByIdentity": {
+          "$type": "System.String",
+          "$value": "1"
+        }
+      },
+      "identities": {
+        "1": {
+          "displayName": "User 1",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000001",
+          "uniqueName": "user-1@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+          "descriptor": "user.subject-1"
+        }
+      },
+      "isDeleted": false,
+      "_links": {
+        "self": {
+          "href": "https://dev.azure.com/example-org/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/32/threads/59"
+        },
+        "repository": {
+          "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe"
+        }
+      }
+    },
+    {
+      "pullRequestThreadContext": null,
+      "id": 60,
+      "publishedDate": "2026-11-15T18:58:46.063Z",
+      "lastUpdatedDate": "2026-11-15T18:58:46.063Z",
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "displayName": "User 1",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000001",
+            "uniqueName": "user-1@example.test",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+            "descriptor": "user.subject-1"
+          },
+          "content": "User 1 updated the pull request status to Completed",
+          "publishedDate": "2026-11-15T18:58:46.063Z",
+          "lastUpdatedDate": "2026-11-15T18:58:46.063Z",
+          "lastContentUpdatedDate": "2026-11-15T18:58:46.063Z",
+          "commentType": "system",
+          "usersLiked": [],
+          "_links": {
+            "self": {
+              "href": "https://dev.azure.com/example-org/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/32/threads/60/comments/1"
+            },
+            "repository": {
+              "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe"
+            },
+            "threads": {
+              "href": "https://dev.azure.com/example-org/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/32/threads/60"
+            },
+            "pullRequests": {
+              "href": "https://dev.azure.com/example-org/_apis/git/pullRequests/32"
+            }
+          }
+        }
+      ],
+      "threadContext": null,
+      "properties": {
+        "CodeReviewThreadType": {
+          "$type": "System.String",
+          "$value": "StatusUpdate"
+        },
+        "BypassPolicy": {
+          "$type": "System.String",
+          "$value": "False"
+        },
+        "CodeReviewStatus": {
+          "$type": "System.String",
+          "$value": "Completed"
+        },
+        "CodeReviewStatusUpdateAssociatedCommit": {
+          "$type": "System.String",
+          "$value": "43473f8d37bc04806265ba53674172d5c327ea9b"
+        },
+        "CodeReviewStatusUpdatedByIdentity": {
+          "$type": "System.String",
+          "$value": "1"
+        }
+      },
+      "identities": {
+        "1": {
+          "displayName": "User 1",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000001",
+          "uniqueName": "user-1@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+          "descriptor": "user.subject-1"
+        }
+      },
+      "isDeleted": false,
+      "_links": {
+        "self": {
+          "href": "https://dev.azure.com/example-org/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/32/threads/60"
+        },
+        "repository": {
+          "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe"
+        }
+      }
+    }
+  ],
+  "count": 4
+}

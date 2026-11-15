@@ -1,0 +1,136 @@
+{
+  "value": [
+    {
+      "configuration": {
+        "createdBy": {
+          "displayName": "User 1",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000001",
+          "uniqueName": "user-1@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+          "descriptor": "user.subject-1"
+        },
+        "createdDate": "2026-11-15T18:57:41.6601861Z",
+        "isEnabled": true,
+        "isBlocking": true,
+        "isDeleted": false,
+        "settings": {
+          "buildDefinitionId": 5,
+          "queueOnSourceUpdateOnly": true,
+          "manualQueueOnly": false,
+          "displayName": "sidebar-ci",
+          "validDuration": 0,
+          "scope": [
+            {
+              "refName": "refs/heads/main",
+              "matchKind": "Exact",
+              "repositoryId": "000c7f15-d868-4d47-84e0-134ee2695dbe"
+            }
+          ]
+        },
+        "isEnterpriseManaged": false,
+        "_links": {
+          "self": {
+            "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/policy/configurations/9"
+          },
+          "policyType": {
+            "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/policy/types/0609b952-1397-4640-95ec-e00a01b2c241"
+          }
+        },
+        "revision": 1,
+        "id": 9,
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/policy/configurations/9",
+        "type": {
+          "id": "0609b952-1397-4640-95ec-e00a01b2c241",
+          "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/policy/types/0609b952-1397-4640-95ec-e00a01b2c241",
+          "displayName": "Build"
+        }
+      },
+      "artifactId": "vstfs:///CodeReview/CodeReviewId/e64cb6ee-ac13-43e2-8051-416edd017534%2f32",
+      "evaluationId": "dd4499c3-40bc-420a-85f8-522e9d121476",
+      "startedDate": "2026-11-15T18:58:31.3183165Z",
+      "completedDate": "2026-11-15T18:58:45.7154747Z",
+      "status": "approved",
+      "context": {
+        "lastMergeCommitId": "573475c28f0655c77e23609101b43d460ac26bb2",
+        "lastMergeSourceCommitId": "9defd09dcb7f9bc0fae499e7271e0d59dbce3b2a",
+        "lastMergeTargetCommitId": "01185083d2d8965b0d5f8342316f0e0da36c4080",
+        "buildId": 38,
+        "buildDefinitionId": 5,
+        "buildDefinitionName": "sidebar-ci",
+        "buildIsNotCurrent": false,
+        "buildStartedUtc": "2026-11-15T18:58:31.3016998Z",
+        "isExpired": false,
+        "buildAfterMerge": false,
+        "wasAutoRequeued": false,
+        "buildOutputPreview": null
+      }
+    },
+    {
+      "configuration": {
+        "createdBy": {
+          "displayName": "User 1",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000001",
+          "uniqueName": "user-1@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+          "descriptor": "user.subject-1"
+        },
+        "createdDate": "2026-11-15T18:57:41.7178078Z",
+        "isEnabled": true,
+        "isBlocking": true,
+        "isDeleted": false,
+        "settings": {
+          "minimumApproverCount": 1,
+          "creatorVoteCounts": true,
+          "allowDownvotes": false,
+          "resetOnSourcePush": false,
+          "requireVoteOnLastIteration": false,
+          "resetRejectionsOnSourcePush": false,
+          "blockLastPusherVote": false,
+          "requireVoteOnEachIteration": false,
+          "scope": [
+            {
+              "refName": "refs/heads/main",
+              "matchKind": "Exact",
+              "repositoryId": "000c7f15-d868-4d47-84e0-134ee2695dbe"
+            }
+          ]
+        },
+        "isEnterpriseManaged": false,
+        "_links": {
+          "self": {
+            "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/policy/configurations/10"
+          },
+          "policyType": {
+            "href": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/policy/types/fa4e907d-c16b-4a4c-9dfa-4906e5d171dd"
+          }
+        },
+        "revision": 1,
+        "id": 10,
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/policy/configurations/10",
+        "type": {
+          "id": "fa4e907d-c16b-4a4c-9dfa-4906e5d171dd",
+          "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/policy/types/fa4e907d-c16b-4a4c-9dfa-4906e5d171dd",
+          "displayName": "Minimum number of reviewers"
+        }
+      },
+      "artifactId": "vstfs:///CodeReview/CodeReviewId/e64cb6ee-ac13-43e2-8051-416edd017534%2f32",
+      "evaluationId": "de31b0dc-168b-48e3-801a-c09219757a4e",
+      "startedDate": "2026-11-15T18:58:30.1802607Z",
+      "completedDate": "2026-11-15T18:58:30.3593851Z",
+      "status": "approved"
+    }
+  ],
+  "count": 2
+}

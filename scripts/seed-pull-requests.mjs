@@ -13,8 +13,9 @@
 // - A token is never printed: errors show the method, a shortened URL and the status only.
 // - Every write is idempotent, keyed by branch name: a second run changes nothing.
 //
-// Part 1 is 010 T033; part 2 (T035) is still to come.
+// Part 1 is 010 T033, part 2 is T035.
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -157,22 +158,35 @@ const b64 = (text) => Buffer.from(text, "utf8").toString("base64");
 /** The pipeline of the seed: its one step passes, fails or sleeps, as `ci-mode.txt` says. */
 export const PIPELINE_NAME = "sidebar-ci";
 export const PIPELINE_PATH = "/.azuredevops/sidebar-ci.yml";
+const SLOW =
+  "or(contains(variables['System.PullRequest.SourceBranch'], '-ci-slow'), contains(variables['System.PullRequest.SourceBranch'], '-auto-complete'))";
 export const PIPELINE_YAML = `# Seeded by scripts/seed-pull-requests.mjs (010 research R10). Run by the build validation
-# policy of main; ci-mode.txt of the branch decides: pass, fail or slow.
+# policy of main. Branches named *-ci-slow or *-auto-complete wait 50 minutes in an agentless job
+# (no hosted agent held: the organization has one); the others pass or fail as ci-mode.txt says.
 trigger: none
 pr: none
-pool:
-  vmImage: ubuntu-latest
-steps:
-  - bash: |
-      mode=$(cat ci-mode.txt 2>/dev/null || echo pass)
-      echo "ci-mode: $mode"
-      case "$mode" in
-        fail) echo "Seeded failure"; exit 1 ;;
-        slow) sleep 3000 ;;
-        *) echo "ok" ;;
-      esac
+jobs:
+  - job: wait
+    displayName: Seeded wait (agentless)
+    pool: server
+    timeoutInMinutes: 60
+    condition: ${SLOW}
+    steps:
+      - task: Delay@1
+        inputs:
+          delayForMinutes: "50"
+  - job: check
     displayName: Seeded check
+    condition: not(${SLOW})
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+      - bash: |
+          mode=$(cat ci-mode.txt 2>/dev/null || echo pass)
+          echo "ci-mode: $mode"
+          if [ "$mode" = "fail" ]; then echo "Seeded failure"; exit 1; fi
+          echo "ok"
+        displayName: Seeded check
 `;
 
 /** Policy type ids (Azure DevOps documentation; not verified in docs/azure-devops-api.md yet). */
@@ -246,20 +260,36 @@ async function ensureMain(a, repo, { protectedMain, me }) {
       { allow404: true },
     );
   const head = await headOf(a, repo.id, "main");
-  if (head && (await itemOnMain(PIPELINE_PATH)) !== undefined) {
+  const current = head
+    ? await a.get(
+        `/_apis/git/repositories/${repo.id}/items?path=${enc(PIPELINE_PATH)}&versionDescriptor.version=main&versionDescriptor.versionType=branch&includeContent=true`,
+        { allow404: true },
+      )
+    : undefined;
+  if (current?.content === PIPELINE_YAML) {
     console.log("  = main with the seed pipeline");
     return head;
   }
   const files = {
     [PIPELINE_PATH]: PIPELINE_YAML,
-    "/ci-mode.txt": "pass\n",
+    ...(head && (await itemOnMain("/ci-mode.txt")) !== undefined
+      ? {}
+      : { "/ci-mode.txt": "pass\n" }),
     ...(head ? {} : { "/README.md": "# Seeded by scripts/seed-pull-requests.mjs\n" }),
   };
   if (!head || !protectedMain) {
-    console.log(head ? "  + seed pipeline file on main" : "  + main, first commit");
+    console.log(
+      !head
+        ? "  + main, first commit"
+        : current
+          ? "  ~ seed pipeline file updated on main"
+          : "  + seed pipeline file on main",
+    );
     return push(a, repo.id, "main", head ?? ZERO, files, "Seed: sidebar-ci pipeline (010)");
   }
-  const branch = "sidebar/seed-pipeline";
+  // One branch per version of the file, so a rerun after an update makes a new pull request.
+  const version = createHash("sha1").update(PIPELINE_YAML).digest("hex").slice(0, 7);
+  const branch = `sidebar/seed-pipeline-${version}`;
   console.log(`  + seed pipeline file through ${branch} (main is protected)`);
   if (!(await headOf(a, repo.id, branch))) {
     const changes = [];
@@ -394,6 +424,34 @@ async function ensureBranch(a, repo, mainHead, branch, mode) {
   return answer?.refUpdates?.[0]?.newObjectId;
 }
 
+/**
+ * Queues the PR's build again when its last one was cancelled (the policy evaluation is
+ * re-queued; not verified in docs/azure-devops-api.md yet).
+ */
+async function ensureBuild(a, projectId, pr) {
+  if (!pr?.pullRequestId || pr.isDraft || pr.status !== "active") return;
+  const builds =
+    (
+      await a.get(
+        `/_apis/build/builds?branchName=${enc(`refs/pull/${pr.pullRequestId}/merge`)}&$top=1`,
+      )
+    ).value ?? [];
+  if (builds[0]?.result !== "canceled") return;
+  const evaluations =
+    (
+      await a.get(
+        `/_apis/policy/evaluations?artifactId=${enc(`vstfs:///CodeReview/CodeReviewId/${projectId}/${pr.pullRequestId}`)}`,
+        { version: "7.1-preview.1" },
+      )
+    ).value ?? [];
+  const build = evaluations.find((e) => e.configuration?.type?.id === POLICY_BUILD);
+  if (!build) return;
+  console.log(`  ~ re-queue the cancelled build of !${pr.pullRequestId}`);
+  await a.patch(`/_apis/policy/evaluations/${build.evaluationId}`, undefined, {
+    version: "7.1-preview.1",
+  });
+}
+
 async function prOf(a, repo, branch) {
   const list =
     (
@@ -404,7 +462,7 @@ async function prOf(a, repo, branch) {
   return list.find((p) => p.status !== "abandoned");
 }
 
-async function ensurePr(a, repo, branch, { title, draft, workItems }) {
+async function ensurePr(a, repo, branch, { title, draft, workItems, reviewers = [] }) {
   const found = await prOf(a, repo, branch);
   if (found) {
     console.log(`  = PR !${found.pullRequestId} ${title}`);
@@ -420,6 +478,7 @@ async function ensurePr(a, repo, branch, { title, draft, workItems }) {
     description: "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
     isDraft: Boolean(draft),
     workItemRefs: workItems.map((id) => ({ id: String(id) })),
+    reviewers,
   });
 }
 
@@ -482,11 +541,43 @@ async function findByTitle(a, title) {
   return q.workItems?.[0]?.id;
 }
 
-/** Creates a work item in its first state, then moves it (a new item starts in its first state). */
-async function ensureItem(a, { title, type, fields, parent, state }) {
+/**
+ * Moves an item to a state. A process rule can require fields for that state (API-PROCX-8: the
+ * Custom "Squad" for "In Review"): refused, it retries with the custom fields of `template`.
+ */
+async function setState(a, id, state, template) {
+  const current = await a.get(`/_apis/wit/workitems/${id}`);
+  if (!current || current.fields["System.State"] === state) return;
+  console.log(`  ~ #${id} → ${state}`);
+  const patch = (extra) =>
+    a.patch(
+      `/_apis/wit/workitems/${id}`,
+      [
+        { op: "add", path: "/fields/System.State", value: state },
+        ...Object.entries(extra).map(([k, v]) => ({ op: "add", path: `/fields/${k}`, value: v })),
+      ],
+      { contentType: "application/json-patch+json" },
+    );
+  try {
+    await patch({});
+  } catch (e) {
+    if (!/RuleValidationException/.test(String(e))) throw e;
+    const custom = Object.fromEntries(
+      Object.entries(template.fields).filter(([k]) => k.startsWith("Custom.")),
+    );
+    console.log(
+      `    a rule refused it; again with ${Object.keys(custom).join(", ") || "no custom field"}`,
+    );
+    await patch(custom);
+  }
+}
+
+/** Creates a work item in its first state (a new item starts there), then moves it. */
+async function ensureItem(a, { title, type, fields, parent, state, template }) {
   const existing = await findByTitle(a, title);
   if (existing) {
     console.log(`  = #${existing} ${title}`);
+    await setState(a, existing, state, template);
     return existing;
   }
   console.log(`  + ${type} "${title}" → ${state}`);
@@ -510,12 +601,7 @@ async function ensureItem(a, { title, type, fields, parent, state }) {
     contentType: "application/json-patch+json",
   });
   if (!created?.id) return undefined;
-  if (created.fields["System.State"] !== state)
-    await a.patch(
-      `/_apis/wit/workitems/${created.id}`,
-      [{ op: "add", path: "/fields/System.State", value: state }],
-      { contentType: "application/json-patch+json" },
-    );
+  await setState(a, created.id, state, template);
   return created.id;
 }
 
@@ -599,7 +685,13 @@ async function seedProject(c, p, me) {
       continue;
     }
     const title = `[seed] Finish me (${suffix} in-progress state)`;
-    const id = await ensureItem(a, { title, type: proc.requirement, fields: common, state });
+    const id = await ensureItem(a, {
+      title,
+      type: proc.requirement,
+      fields: common,
+      state,
+      template: r1Item,
+    });
     if (id)
       await ensureItem(a, {
         title: `[seed] Task of #${id}, closed`,
@@ -607,6 +699,7 @@ async function seedProject(c, p, me) {
         fields: common,
         parent: id,
         state: taskDone,
+        template: r1Item,
       });
     finishItems.push({ suffix, id });
   }
@@ -620,10 +713,12 @@ async function seedProject(c, p, me) {
     });
 
   for (const s of scenarios) {
-    await ensureBranch(a, repo, mainHead, s.branch, s.mode);
+    // A completed PR may have deleted its branch: the PR is the key then, not the branch.
+    if (!(await prOf(a, repo, s.branch))) await ensureBranch(a, repo, mainHead, s.branch, s.mode);
     const pr = s.items.length
       ? await ensurePr(a, repo, s.branch, { title: s.title, draft: s.draft, workItems: s.items })
       : undefined;
+    await ensureBuild(a, project.id, pr);
     if (s.complete) await completePr(a, repo, pr, me, s.complete);
   }
 }
@@ -637,9 +732,101 @@ async function part1(owner, ctx) {
   );
 }
 
-async function part2(_owner, _reviewer, _ctx) {
-  // T035: the reviewer's pull requests and votes in each project.
-  throw new Error("Part 2 is not implemented yet (010 T035).");
+// ---------------------------------------------------------------- part 2
+
+/** Sets a reviewer's vote once (the reviewer's own client: a vote is the voter's write). */
+async function ensureVote(a, repo, pr, voterId, vote) {
+  if (!pr?.pullRequestId) return;
+  const base = `/_apis/git/repositories/${repo.id}/pullrequests/${pr.pullRequestId}`;
+  const current = (await a.get(`${base}/reviewers`)).value?.find((r) => r.id === voterId);
+  if (current?.vote === vote) {
+    console.log(`  = vote ${vote} on !${pr.pullRequestId}`);
+    return;
+  }
+  console.log(`  + vote ${vote} on !${pr.pullRequestId}`);
+  await a.put(`${base}/reviewers/${voterId}`, { vote });
+}
+
+/** Sets auto-complete on a PR, without transitioning its work items (API-PR-6). */
+async function ensureAutoComplete(a, repo, pr, setById) {
+  if (!pr?.pullRequestId) return;
+  if (pr.autoCompleteSetBy) {
+    console.log(`  = auto-complete on !${pr.pullRequestId}`);
+    return;
+  }
+  console.log(`  + auto-complete on !${pr.pullRequestId}`);
+  await a.patch(`/_apis/git/repositories/${repo.id}/pullrequests/${pr.pullRequestId}`, {
+    autoCompleteSetBy: { id: setById },
+    completionOptions: {
+      mergeStrategy: "squash",
+      deleteSourceBranch: false,
+      transitionWorkItems: false,
+    },
+  });
+}
+
+async function seedReviews(owner, reviewer, p, ids) {
+  console.log(`\n${p.name}`);
+  const a = api(owner, p.name);
+  const b = api(reviewer, p.name);
+  const repo = await repositoryOf(a, p);
+  const mainHead = await headOf(a, repo.id, "main");
+  if (!mainHead) {
+    console.log("  ! no main yet: run part 1 first");
+    return;
+  }
+  const r1 = R1[p.slug];
+
+  // Waiting for the owner's review: authored by the second identity (branch pushed by them too).
+  for (const [kind, isRequired] of [
+    ["required", true],
+    ["optional", false],
+  ]) {
+    const branch = `sidebar/${r1}-review-${kind}`;
+    await ensureBranch(b, repo, mainHead, branch, "pass");
+    await ensurePr(b, repo, branch, {
+      title: `Seed: review (${kind})`,
+      workItems: [r1],
+      reviewers: [{ id: ids.owner, isRequired }],
+    });
+  }
+
+  // The owner's PRs that the second identity votes on.
+  const waiting = `sidebar/${r1}-waiting-author`;
+  await ensureBranch(a, repo, mainHead, waiting, "pass");
+  const waitingPr = await ensurePr(a, repo, waiting, {
+    title: "Seed: changes requested",
+    workItems: [r1],
+  });
+  await ensureVote(b, repo, waitingPr, ids.reviewer, -5);
+
+  const ship = `sidebar/${r1}-ship`;
+  await ensureBranch(a, repo, mainHead, ship, "pass");
+  const shipPr = await ensurePr(a, repo, ship, { title: "Seed: ready to ship", workItems: [r1] });
+  await ensureVote(b, repo, shipPr, ids.reviewer, 10);
+
+  // Auto-complete set, held back by its slow build so that it stays in flight (API-PR-6).
+  const auto = `sidebar/${r1}-auto-complete`;
+  await ensureBranch(a, repo, mainHead, auto, "slow");
+  const autoPr = await ensurePr(a, repo, auto, {
+    title: "Seed: auto-complete set",
+    workItems: [r1],
+  });
+  await ensureVote(b, repo, autoPr, ids.reviewer, 10);
+  await ensureAutoComplete(a, repo, autoPr, ids.owner);
+}
+
+async function part2(owner, reviewer, ctx) {
+  const idOf = async (c) =>
+    (await c.call("GET", "/_apis/connectionData", { version: "7.1-preview" })).authenticatedUser.id;
+  const ids = { owner: await idOf(owner), reviewer: await idOf(reviewer) };
+  if (ids.owner === ids.reviewer)
+    throw new Error(
+      "AZURE_DEVOPS_EXT_PAT_2 belongs to the same identity: part 2 needs another one.",
+    );
+  for (const p of ctx.projects) await seedReviews(owner, reviewer, p, ids);
+  const n = owner.writes() + reviewer.writes();
+  console.log(`\n${n} write${n === 1 ? "" : "s"}${ctx.dryRun ? " would be sent" : " sent"}.`);
 }
 
 async function main() {

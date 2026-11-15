@@ -1,0 +1,148 @@
+{
+  "count": 1,
+  "value": [
+    {
+      "_links": {
+        "self": {
+          "href": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/build/Builds/65"
+        },
+        "web": {
+          "href": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_build/results?buildId=65"
+        },
+        "sourceVersionDisplayUri": {
+          "href": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/build/builds/65/sources"
+        },
+        "timeline": {
+          "href": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/build/builds/65/Timeline"
+        },
+        "badge": {
+          "href": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/build/status/4"
+        }
+      },
+      "properties": {},
+      "tags": [],
+      "validationResults": [],
+      "plans": [
+        {
+          "planId": "b37e7afb-2708-40f1-8146-f5cf0e93c1e2"
+        }
+      ],
+      "triggerInfo": {
+        "pr.number": "55",
+        "pr.isFork": "False",
+        "pr.triggerRepository": "70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "pr.triggerRepository.Type": "TfsGit"
+      },
+      "id": 65,
+      "buildNumber": "20261115.10",
+      "status": "inProgress",
+      "queueTime": "2026-11-15T19:02:12.3257847Z",
+      "startTime": "2026-11-15T19:02:15.2295647Z",
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/build/Builds/65",
+      "definition": {
+        "drafts": [],
+        "id": 4,
+        "name": "sidebar-ci",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/build/Definitions/4?revision=1",
+        "uri": "vstfs:///Build/Definition/4",
+        "path": "\\",
+        "type": "build",
+        "queueStatus": "enabled",
+        "revision": 1,
+        "project": {
+          "id": "fe634343-2caf-4e9b-8e90-98cc7889a6aa",
+          "name": "My Scrum project",
+          "url": "https://dev.azure.com/example-org/_apis/projects/fe634343-2caf-4e9b-8e90-98cc7889a6aa",
+          "state": "wellFormed",
+          "revision": 35,
+          "visibility": "private",
+          "lastUpdateTime": "2026-11-14T18:22:01.02Z"
+        }
+      },
+      "buildNumberRevision": 10,
+      "project": {
+        "id": "fe634343-2caf-4e9b-8e90-98cc7889a6aa",
+        "name": "My Scrum project",
+        "url": "https://dev.azure.com/example-org/_apis/projects/fe634343-2caf-4e9b-8e90-98cc7889a6aa",
+        "state": "wellFormed",
+        "revision": 35,
+        "visibility": "private",
+        "lastUpdateTime": "2026-11-14T18:22:01.02Z"
+      },
+      "uri": "vstfs:///Build/Build/65",
+      "sourceBranch": "refs/pull/55/merge",
+      "sourceVersion": "cd2125f48df57e82115d8693b4cc351df5a3c386",
+      "queue": {
+        "id": 20,
+        "name": "Azure Pipelines",
+        "pool": {
+          "id": 10,
+          "name": "Azure Pipelines",
+          "isHosted": true
+        }
+      },
+      "priority": "normal",
+      "reason": "pullRequest",
+      "requestedFor": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "requestedBy": {
+        "displayName": "User 3",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000003",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000003",
+        "uniqueName": "user-3@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3",
+        "descriptor": "user.descriptor-3"
+      },
+      "lastChangedDate": "2026-11-15T19:02:15.24Z",
+      "lastChangedBy": {
+        "displayName": "User 3",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000003",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000003",
+        "uniqueName": "user-3@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3",
+        "descriptor": "user.descriptor-3"
+      },
+      "parameters": "{\"system.pullRequest.pullRequestId\":\"55\",\"system.pullRequest.sourceBranch\":\"refs/heads/sidebar/24-auto-complete\",\"system.pullRequest.targetBranch\":\"refs/heads/main\",\"system.pullRequest.targetBranchName\":\"main\",\"system.pullRequest.sourceCommitId\":\"ac9063d16f89a325b481e61d6e725cbd58ef15c3\",\"system.pullRequest.sourceRepositoryUri\":\"https://someone@example.test/example-org/My%20Scrum%20project/_git/My%20Scrum%20project\",\"system.pullRequest.pullRequestIteration\":\"1\"}",
+      "orchestrationPlan": {
+        "planId": "b37e7afb-2708-40f1-8146-f5cf0e93c1e2"
+      },
+      "logs": {
+        "id": 0,
+        "type": "Container",
+        "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/build/builds/65/logs"
+      },
+      "repository": {
+        "id": "70a36a81-5239-4ed0-87ee-3935e3f7221c",
+        "type": "TfsGit",
+        "name": "My Scrum project",
+        "url": "https://dev.azure.com/example-org/My%20Scrum%20project/_git/My%20Scrum%20project",
+        "clean": null,
+        "checkoutSubmodules": false
+      },
+      "retainedByRelease": false,
+      "triggeredByBuild": null,
+      "appendCommitMessageToRunName": true
+    }
+  ]
+}

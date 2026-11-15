@@ -1,0 +1,821 @@
+{
+  "value": [
+    {
+      "repository": {
+        "id": "000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "name": "My CMMI project",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "project": {
+          "id": "e64cb6ee-ac13-43e2-8051-416edd017534",
+          "name": "My CMMI project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 60,
+      "codeReviewId": 60,
+      "status": "active",
+      "createdBy": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+        "descriptor": "user.subject-1"
+      },
+      "creationDate": "2026-11-15T19:02:16.9125602Z",
+      "title": "Seed: auto-complete set",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/36-auto-complete",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": false,
+      "mergeId": "113a7535-93ea-47a6-84f5-2d9b021b2947",
+      "lastMergeSourceCommit": {
+        "commitId": "6c801df5eda54ab4ef70b3957769185412485562",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/6c801df5eda54ab4ef70b3957769185412485562"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "fa61882e4d4f86acd82b90a75b9d079777f99a71",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/fa61882e4d4f86acd82b90a75b9d079777f99a71"
+      },
+      "lastMergeCommit": {
+        "commitId": "c69ab55a991aed53894c3617b406777ad9856748",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/c69ab55a991aed53894c3617b406777ad9856748"
+      },
+      "reviewers": [
+        {
+          "reviewerUrl": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/60/reviewers/00000000-0000-4000-8000-000000000002",
+          "vote": 10,
+          "hasDeclined": false,
+          "isFlagged": false,
+          "displayName": "User 2",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000002",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-2"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000002",
+          "uniqueName": "user-2@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000002"
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/60",
+      "completionOptions": {
+        "squashMerge": true,
+        "mergeStrategy": "squash"
+      },
+      "supportsIterations": true,
+      "autoCompleteSetBy": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+        "descriptor": "user.subject-1"
+      }
+    },
+    {
+      "repository": {
+        "id": "000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "name": "My CMMI project",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "project": {
+          "id": "e64cb6ee-ac13-43e2-8051-416edd017534",
+          "name": "My CMMI project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 59,
+      "codeReviewId": 59,
+      "status": "active",
+      "createdBy": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+        "descriptor": "user.subject-1"
+      },
+      "creationDate": "2026-11-15T19:02:15.8924245Z",
+      "title": "Seed: ready to ship",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/36-ship",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": false,
+      "mergeId": "e02c42ee-15b5-4eb3-8dbe-078c693f81a9",
+      "lastMergeSourceCommit": {
+        "commitId": "8163cfbd9dc0eccadad8932bb49a0e68eaafbbf5",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/8163cfbd9dc0eccadad8932bb49a0e68eaafbbf5"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "fa61882e4d4f86acd82b90a75b9d079777f99a71",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/fa61882e4d4f86acd82b90a75b9d079777f99a71"
+      },
+      "lastMergeCommit": {
+        "commitId": "099c30cfad8fff2894fe08f6d6d3f4154eca2055",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/099c30cfad8fff2894fe08f6d6d3f4154eca2055"
+      },
+      "reviewers": [
+        {
+          "reviewerUrl": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/59/reviewers/00000000-0000-4000-8000-000000000002",
+          "vote": 10,
+          "hasDeclined": false,
+          "isFlagged": false,
+          "displayName": "User 2",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000002",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-2"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000002",
+          "uniqueName": "user-2@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000002"
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/59",
+      "supportsIterations": true
+    },
+    {
+      "repository": {
+        "id": "000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "name": "My CMMI project",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "project": {
+          "id": "e64cb6ee-ac13-43e2-8051-416edd017534",
+          "name": "My CMMI project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 58,
+      "codeReviewId": 58,
+      "status": "active",
+      "createdBy": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+        "descriptor": "user.subject-1"
+      },
+      "creationDate": "2026-11-15T19:02:14.8223527Z",
+      "title": "Seed: changes requested",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/36-waiting-author",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": false,
+      "mergeId": "239f7b0d-3def-461a-87d2-67f07f38d955",
+      "lastMergeSourceCommit": {
+        "commitId": "33a711ad7e55d33af682bfa00f9991828c080347",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/33a711ad7e55d33af682bfa00f9991828c080347"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "fa61882e4d4f86acd82b90a75b9d079777f99a71",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/fa61882e4d4f86acd82b90a75b9d079777f99a71"
+      },
+      "lastMergeCommit": {
+        "commitId": "ac58300afebe1eb71a5b5c20ecad6ee4817384e5",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/ac58300afebe1eb71a5b5c20ecad6ee4817384e5"
+      },
+      "reviewers": [
+        {
+          "reviewerUrl": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/58/reviewers/00000000-0000-4000-8000-000000000002",
+          "vote": -5,
+          "hasDeclined": false,
+          "isFlagged": false,
+          "displayName": "User 2",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000002",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-2"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000002",
+          "uniqueName": "user-2@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000002"
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/58",
+      "supportsIterations": true
+    },
+    {
+      "repository": {
+        "id": "000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "name": "My CMMI project",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "project": {
+          "id": "e64cb6ee-ac13-43e2-8051-416edd017534",
+          "name": "My CMMI project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 57,
+      "codeReviewId": 57,
+      "status": "active",
+      "createdBy": {
+        "displayName": "User 2",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000002",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-2"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000002",
+        "uniqueName": "user-2@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000002",
+        "descriptor": "user.descriptor-2"
+      },
+      "creationDate": "2026-11-15T19:02:14.0097868Z",
+      "title": "Seed: review (optional)",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/36-review-optional",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": false,
+      "mergeId": "6531e658-0362-4a8f-8499-c91cb35caae0",
+      "lastMergeSourceCommit": {
+        "commitId": "2387f5ed5be94250aa78cc8f3e87c2de41f96eb2",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/2387f5ed5be94250aa78cc8f3e87c2de41f96eb2"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "fa61882e4d4f86acd82b90a75b9d079777f99a71",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/fa61882e4d4f86acd82b90a75b9d079777f99a71"
+      },
+      "lastMergeCommit": {
+        "commitId": "9066e8191f217a67b542ff17a6c8ae13c3ee0f79",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/9066e8191f217a67b542ff17a6c8ae13c3ee0f79"
+      },
+      "reviewers": [
+        {
+          "reviewerUrl": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/57/reviewers/00000000-0000-4000-8000-000000000001",
+          "vote": 0,
+          "hasDeclined": false,
+          "isFlagged": false,
+          "displayName": "User 1",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000001",
+          "uniqueName": "user-1@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001"
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/57",
+      "supportsIterations": true
+    },
+    {
+      "repository": {
+        "id": "000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "name": "My CMMI project",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "project": {
+          "id": "e64cb6ee-ac13-43e2-8051-416edd017534",
+          "name": "My CMMI project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 56,
+      "codeReviewId": 56,
+      "status": "active",
+      "createdBy": {
+        "displayName": "User 2",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000002",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-2"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000002",
+        "uniqueName": "user-2@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000002",
+        "descriptor": "user.descriptor-2"
+      },
+      "creationDate": "2026-11-15T19:02:13.0742746Z",
+      "title": "Seed: review (required)",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/36-review-required",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": false,
+      "mergeId": "8937bb51-bcb2-434d-87ff-16ae20e2b371",
+      "lastMergeSourceCommit": {
+        "commitId": "9abcbdfb0b6333f5d9fec5863d835763be2571cb",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/9abcbdfb0b6333f5d9fec5863d835763be2571cb"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "fa61882e4d4f86acd82b90a75b9d079777f99a71",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/fa61882e4d4f86acd82b90a75b9d079777f99a71"
+      },
+      "lastMergeCommit": {
+        "commitId": "59ba1fc4b7eb5509fa163116619b954ef9e6d614",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/59ba1fc4b7eb5509fa163116619b954ef9e6d614"
+      },
+      "reviewers": [
+        {
+          "reviewerUrl": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/56/reviewers/00000000-0000-4000-8000-000000000001",
+          "vote": 0,
+          "hasDeclined": false,
+          "isRequired": true,
+          "isFlagged": false,
+          "displayName": "User 1",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000001",
+          "uniqueName": "user-1@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001"
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/56",
+      "supportsIterations": true
+    },
+    {
+      "repository": {
+        "id": "000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "name": "My CMMI project",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "project": {
+          "id": "e64cb6ee-ac13-43e2-8051-416edd017534",
+          "name": "My CMMI project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 33,
+      "codeReviewId": 33,
+      "status": "completed",
+      "createdBy": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+        "descriptor": "user.subject-1"
+      },
+      "creationDate": "2026-11-15T18:58:52.0911082Z",
+      "closedDate": "2026-11-15T18:59:08.6309637Z",
+      "title": "Seed: finish (later)",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/finish-later",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": false,
+      "mergeId": "bb0a5e50-09b3-401b-8b9a-3fa877d7be5c",
+      "lastMergeSourceCommit": {
+        "commitId": "0cac927a50ffc06290d65b2b661fae8d506f5c31",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/0cac927a50ffc06290d65b2b661fae8d506f5c31"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "43473f8d37bc04806265ba53674172d5c327ea9b",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/43473f8d37bc04806265ba53674172d5c327ea9b"
+      },
+      "lastMergeCommit": {
+        "commitId": "fa61882e4d4f86acd82b90a75b9d079777f99a71",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/fa61882e4d4f86acd82b90a75b9d079777f99a71"
+      },
+      "reviewers": [
+        {
+          "reviewerUrl": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/33/reviewers/00000000-0000-4000-8000-000000000001",
+          "vote": 10,
+          "hasDeclined": false,
+          "isFlagged": false,
+          "displayName": "User 1",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000001",
+          "uniqueName": "user-1@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001"
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/33",
+      "completionOptions": {
+        "mergeCommitMessage": "Seed: Seed: finish (later)",
+        "deleteSourceBranch": true,
+        "squashMerge": true,
+        "mergeStrategy": "squash",
+        "triggeredByAutoComplete": true
+      },
+      "supportsIterations": true,
+      "completionQueueTime": "2026-11-15T18:59:07.4550728Z"
+    },
+    {
+      "repository": {
+        "id": "000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "name": "My CMMI project",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "project": {
+          "id": "e64cb6ee-ac13-43e2-8051-416edd017534",
+          "name": "My CMMI project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 32,
+      "codeReviewId": 32,
+      "status": "completed",
+      "createdBy": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+        "descriptor": "user.subject-1"
+      },
+      "creationDate": "2026-11-15T18:58:29.993928Z",
+      "closedDate": "2026-11-15T18:58:45.7212665Z",
+      "title": "Seed: finish (first)",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/finish-first",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": false,
+      "mergeId": "87b7cdea-8f34-4dcd-8dc6-638f1223c076",
+      "lastMergeSourceCommit": {
+        "commitId": "9defd09dcb7f9bc0fae499e7271e0d59dbce3b2a",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/9defd09dcb7f9bc0fae499e7271e0d59dbce3b2a"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "01185083d2d8965b0d5f8342316f0e0da36c4080",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/01185083d2d8965b0d5f8342316f0e0da36c4080"
+      },
+      "lastMergeCommit": {
+        "commitId": "43473f8d37bc04806265ba53674172d5c327ea9b",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/43473f8d37bc04806265ba53674172d5c327ea9b"
+      },
+      "reviewers": [
+        {
+          "reviewerUrl": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/32/reviewers/00000000-0000-4000-8000-000000000001",
+          "vote": 10,
+          "hasDeclined": false,
+          "isFlagged": false,
+          "displayName": "User 1",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000001",
+          "uniqueName": "user-1@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001"
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/32",
+      "completionOptions": {
+        "mergeCommitMessage": "Seed: Seed: finish (first)",
+        "deleteSourceBranch": true,
+        "squashMerge": true,
+        "mergeStrategy": "squash",
+        "triggeredByAutoComplete": true
+      },
+      "supportsIterations": true,
+      "completionQueueTime": "2026-11-15T18:58:44.7555385Z"
+    },
+    {
+      "repository": {
+        "id": "000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "name": "My CMMI project",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "project": {
+          "id": "e64cb6ee-ac13-43e2-8051-416edd017534",
+          "name": "My CMMI project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 31,
+      "codeReviewId": 31,
+      "status": "completed",
+      "createdBy": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+        "descriptor": "user.subject-1"
+      },
+      "creationDate": "2026-11-15T18:57:47.6951214Z",
+      "closedDate": "2026-11-15T18:58:28.6913138Z",
+      "title": "Seed: merged, branch kept",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/36-merged-kept",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": false,
+      "mergeId": "c1c58b28-a065-4e6f-8de1-f66a28598a28",
+      "lastMergeSourceCommit": {
+        "commitId": "e05f12fb8578f35f98ade7b1eb970118e6ad382d",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/e05f12fb8578f35f98ade7b1eb970118e6ad382d"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "211b413f96353ea9ff34479b04b9db7c0ea00c41",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/211b413f96353ea9ff34479b04b9db7c0ea00c41"
+      },
+      "lastMergeCommit": {
+        "commitId": "01185083d2d8965b0d5f8342316f0e0da36c4080",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/01185083d2d8965b0d5f8342316f0e0da36c4080"
+      },
+      "reviewers": [
+        {
+          "reviewerUrl": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/31/reviewers/00000000-0000-4000-8000-000000000001",
+          "vote": 10,
+          "hasDeclined": false,
+          "isFlagged": false,
+          "displayName": "User 1",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+            }
+          },
+          "id": "00000000-0000-4000-8000-000000000001",
+          "uniqueName": "user-1@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001"
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/31",
+      "completionOptions": {
+        "mergeCommitMessage": "Seed: Seed: merged, branch kept",
+        "squashMerge": true,
+        "mergeStrategy": "squash",
+        "triggeredByAutoComplete": true
+      },
+      "supportsIterations": true,
+      "completionQueueTime": "2026-11-15T18:58:27.7994504Z"
+    },
+    {
+      "repository": {
+        "id": "000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "name": "My CMMI project",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "project": {
+          "id": "e64cb6ee-ac13-43e2-8051-416edd017534",
+          "name": "My CMMI project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 30,
+      "codeReviewId": 30,
+      "status": "active",
+      "createdBy": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+        "descriptor": "user.subject-1"
+      },
+      "creationDate": "2026-11-15T18:57:46.912375Z",
+      "title": "Seed: CI passes",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/36-ci-pass",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": false,
+      "mergeId": "6adb67d3-0a9d-4d7c-8b3a-28061536f89c",
+      "lastMergeSourceCommit": {
+        "commitId": "bf3483dd96971c2f4d93db28e19a15bf1cc4c654",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/bf3483dd96971c2f4d93db28e19a15bf1cc4c654"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "211b413f96353ea9ff34479b04b9db7c0ea00c41",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/211b413f96353ea9ff34479b04b9db7c0ea00c41"
+      },
+      "lastMergeCommit": {
+        "commitId": "e4aec509d231ed126248cd9d5eb8dda9ae2e89a4",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/e4aec509d231ed126248cd9d5eb8dda9ae2e89a4"
+      },
+      "reviewers": [],
+      "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/30",
+      "supportsIterations": true
+    },
+    {
+      "repository": {
+        "id": "000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "name": "My CMMI project",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "project": {
+          "id": "e64cb6ee-ac13-43e2-8051-416edd017534",
+          "name": "My CMMI project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 29,
+      "codeReviewId": 29,
+      "status": "active",
+      "createdBy": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+        "descriptor": "user.subject-1"
+      },
+      "creationDate": "2026-11-15T18:57:46.1520597Z",
+      "title": "Seed: CI running",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/36-ci-slow",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": false,
+      "mergeId": "25f4be92-60c2-4a16-88c1-b95843d12e2d",
+      "lastMergeSourceCommit": {
+        "commitId": "34e92a271de39f211c0e3341c5b7ce4b7b17421f",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/34e92a271de39f211c0e3341c5b7ce4b7b17421f"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "211b413f96353ea9ff34479b04b9db7c0ea00c41",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/211b413f96353ea9ff34479b04b9db7c0ea00c41"
+      },
+      "lastMergeCommit": {
+        "commitId": "683dde588de2cd95a6deb6f7ddbaead29e41593a",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/683dde588de2cd95a6deb6f7ddbaead29e41593a"
+      },
+      "reviewers": [],
+      "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/29",
+      "supportsIterations": true
+    },
+    {
+      "repository": {
+        "id": "000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "name": "My CMMI project",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "project": {
+          "id": "e64cb6ee-ac13-43e2-8051-416edd017534",
+          "name": "My CMMI project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 28,
+      "codeReviewId": 28,
+      "status": "active",
+      "createdBy": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+        "descriptor": "user.subject-1"
+      },
+      "creationDate": "2026-11-15T18:57:45.236574Z",
+      "title": "Seed: CI fails",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/36-ci-fail",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": false,
+      "mergeId": "a99a0ad7-a357-4619-8737-1e01388fea22",
+      "lastMergeSourceCommit": {
+        "commitId": "17ba3941f7b928daeec697698f2954a12c1f5bcb",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/17ba3941f7b928daeec697698f2954a12c1f5bcb"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "211b413f96353ea9ff34479b04b9db7c0ea00c41",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/211b413f96353ea9ff34479b04b9db7c0ea00c41"
+      },
+      "lastMergeCommit": {
+        "commitId": "2d7107cf5ff6be189ec224e66891d57255651afc",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/2d7107cf5ff6be189ec224e66891d57255651afc"
+      },
+      "reviewers": [],
+      "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/28",
+      "supportsIterations": true
+    },
+    {
+      "repository": {
+        "id": "000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "name": "My CMMI project",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe",
+        "project": {
+          "id": "e64cb6ee-ac13-43e2-8051-416edd017534",
+          "name": "My CMMI project",
+          "state": "unchanged",
+          "visibility": "unchanged",
+          "lastUpdateTime": "0001-01-01T00:00:00"
+        }
+      },
+      "pullRequestId": 27,
+      "codeReviewId": 27,
+      "status": "active",
+      "createdBy": {
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_api/_common/identityImage?id=00000000-0000-4000-8000-000000000001",
+        "descriptor": "user.subject-1"
+      },
+      "creationDate": "2026-11-15T18:57:44.2782351Z",
+      "title": "Seed: draft",
+      "description": "Seeded by scripts/seed-pull-requests.mjs (010 research R10).",
+      "sourceRefName": "refs/heads/sidebar/36-draft",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "isDraft": true,
+      "mergeId": "b5843d60-4601-476f-87f0-20d198f26566",
+      "lastMergeSourceCommit": {
+        "commitId": "619b50ed82a036939ab61e894745247eb53cbc61",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/619b50ed82a036939ab61e894745247eb53cbc61"
+      },
+      "lastMergeTargetCommit": {
+        "commitId": "211b413f96353ea9ff34479b04b9db7c0ea00c41",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/211b413f96353ea9ff34479b04b9db7c0ea00c41"
+      },
+      "lastMergeCommit": {
+        "commitId": "d277a27ae8a7efcddf3a1e563f1cf0aef6d4aa92",
+        "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/commits/d277a27ae8a7efcddf3a1e563f1cf0aef6d4aa92"
+      },
+      "reviewers": [],
+      "url": "https://dev.azure.com/example-org/e64cb6ee-ac13-43e2-8051-416edd017534/_apis/git/repositories/000c7f15-d868-4d47-84e0-134ee2695dbe/pullRequests/27",
+      "supportsIterations": true
+    }
+  ],
+  "count": 12
+}

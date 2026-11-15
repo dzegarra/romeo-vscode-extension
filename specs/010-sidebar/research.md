@@ -58,6 +58,8 @@ Each entry is a decision the plan relies on, why it was taken, and what else was
 
 **Open for 008's plan (not verified yet)**: reading the status of pull requests linked to my items that I did not create. 008/FR-001 lists only mine. The candidate is one list of the project's active pull requests (`searchCriteria.status=active`, paged), matched by id, instead of one read per pull request. It is verified during seeding (plan check V2), and the fact goes to docs/azure-devops-api.md as API-PR-7. Until then, the card shows "PR !N" without stations, which constitution II allows.
 
+**V2 result (2026-11-15, API-PR-7)**: holds for what the list carries. One paged list of a project's active pull requests returns everyone's, with title, author, draft flag, status, merge status, reviewers' votes (required or not) and auto-complete: enough for the Pull request and Review stations and "changes requested" of a linked PR, in one request per project and cycle. The CI, the policy states (Ready to merge) and the unresolved comments need per-PR reads, the same as for the user's own PRs, and completed PRs a second list (`status=completed`, in 008's slow cycle). 008's plan takes it from there.
+
 ## R5. Worktrees for "Working on"
 
 **Decision**:
@@ -70,6 +72,8 @@ Each entry is a decision the plan relies on, why it was taken, and what else was
 **Alternatives considered**: raising the minimum VS Code version to one whose git API lists worktrees. Not verified which version does, and that is a decision for docs/architecture.md, not for a feature.
 
 **Not verified yet**: whether a newer git extension API exposes worktrees (plan check V3). If it does, the plan switches and docs/architecture.md says so.
+
+**V3 result (2026-11-15)**: a newer git extension API does expose them. In VS Code 1.142 (git extension 10.0.0), `getAPI(1)` repositories have `state.worktrees`: `{ name, path, ref, detached, main }[]`, with `ref` a full ref name (`refs/heads/feature/x`) or a commit when `detached`, the main worktree included (`main: true`). The extension reads them from the `.git` files (`worktrees/*/HEAD` and `gitdir`), not by running git, and refreshes them with the repository state. When the API exposes them is not known, and the minimum version is 1.95, so `vscode/worktrees.ts` (T058) reads `state.worktrees` when it exists and falls back to `git worktree list --porcelain` with the git extension's `git.path` otherwise. Raising the minimum VS Code version would remove the fallback; that stays a decision for docs/architecture.md.
 
 ## R6. Tabs: own component, no new dependency
 
@@ -135,6 +139,14 @@ Slow cycles add the full id query of 006/FR-007 (every 10 min), the completed pu
 | 3.5 auto-complete                           | as ship, with auto-complete set (API-PR-6)                                                                              | **yes**                 |
 
 Then `npm run record-fixtures` records the answers under `test/fixtures/<project>/pullRequests/`, anonymised by the existing privacy step.
+
+**Seeded (2026-11-15)**: parts 1 and 2 ran on the five projects (PRs !5–!65). What the run taught:
+
+- The organization runs **one agent job at a time** (API-BLD-3). A "running" build that sleeps on an agent blocks every other PR build of the organization, so the slow scenarios (`*-ci-slow`, `*-auto-complete`) wait in an agentless `Delay@1` job instead; the others take about 10 s each.
+- `main` of Agile's `playground` already had policies, so the seed's pipeline file reached it through its own PR; the seed's build policy sits beside the existing one.
+- Custom's "In Review" requires the custom field Squad (API-PROCX-8): the script copies the custom fields of R1 when a rule refuses a state.
+- The "[seed] Finish me" items are mine and in the current sprint: a full re-recording of the fixtures changes 004's lists, so pull requests are recorded alone (`npm run record-fixtures -- --pull-requests`).
+- The "running" and "auto-complete" builds finish after 50 minutes; re-recording later shows them succeeded (and the auto-complete PRs completed). Rerunning the seed is safe: it skips what exists.
 
 **Rationale**: SC-001 and constitution V, since the scenarios hold only when they hold on the test projects. The owner's identity can author and complete pull requests alone, so the rows without a second identity can be seeded now.
 
