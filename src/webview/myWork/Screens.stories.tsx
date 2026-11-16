@@ -128,7 +128,55 @@ const FINISH: Map<Project, number> = new Map([
   [CUSTOM, 56],
 ]);
 
+/** "Reviewed recently" (009 story 3): what I voted on, as the host builds it (core/sidebar/prs.ts). */
+const REVIEWED: PrCard[] = [
+  {
+    key: "My Scrum project/41",
+    id: 41,
+    repoName: "My Scrum project",
+    title: "Tokenize cards before saving them",
+    statusLabel: "Waiting for approval",
+    tone: "inFlight",
+    mine: false,
+    author: "User 2",
+    isDraft: false,
+    completed: false,
+    workItemIds: [24],
+    vote: { label: "You are waiting for the author", kind: "wait" },
+  },
+  {
+    key: "My Scrum project/39",
+    id: 39,
+    repoName: "My Scrum project",
+    title: "Card picker: keyboard support",
+    statusLabel: "Completed",
+    tone: "done",
+    mine: false,
+    author: "User 3",
+    isDraft: false,
+    completed: true,
+    workItemIds: [31],
+    vote: { label: "You approved", kind: "approve" },
+  },
+  {
+    key: "My Scrum project/37",
+    id: 37,
+    repoName: "My Scrum project",
+    title: "Drop the legacy checkout flow",
+    statusLabel: "Completed",
+    tone: "done",
+    mine: false,
+    author: "User 2",
+    isDraft: false,
+    completed: true,
+    workItemIds: [],
+    vote: { label: "You rejected it", kind: "reject" },
+  },
+];
+
 interface SliceOpts {
+  /** The "Reviewed recently" section at the end of the PRs tab. */
+  reviewed?: boolean;
   /** Sources that failed. */
   failed?: MissingSource[];
   /** Nothing waits: an empty queue, no PRs of mine to fix or ship. */
@@ -236,6 +284,9 @@ function sliceOf(p: Project, opts: SliceOpts = {}) {
         opts.empty ? [] : [...mine, COMPLETED_PR],
         "Couldn't load your pull requests",
       ),
+      ...(opts.reviewed
+        ? { reviewed: { title: "Reviewed recently", cards: REVIEWED.map(prModel) } }
+        : {}),
     },
   };
 }
@@ -379,6 +430,50 @@ export const PrsCustom300: Story = { args: { model: modelOf(CUSTOM), width: 300,
 export const PrsCustom340: Story = { args: { model: modelOf(CUSTOM), width: 340, ui: prs } };
 export const PrsCompact: Story = {
   args: { model: modelOf(SCRUM), width: 300, ui: { ...prs, density: "compact" } },
+};
+
+// ---- "Reviewed recently" (009 story 3): folded at the end of the PRs tab, with my vote.
+const reviewedSlice = { slice: { reviewed: true } };
+export const PrsReviewedFolded: Story = {
+  args: { model: modelOf(SCRUM, reviewedSlice), width: 300, ui: prs },
+};
+export const PrsReviewedOpen: Story = {
+  args: {
+    model: modelOf(SCRUM, reviewedSlice),
+    width: 300,
+    ui: { ...prs, folds: { "prs:reviewed": false } },
+  },
+};
+export const PrsReviewedOpen260: Story = {
+  args: {
+    model: modelOf(SCRUM, reviewedSlice),
+    width: 260,
+    ui: { ...prs, folds: { "prs:reviewed": false } },
+  },
+};
+export const PrsReviewedCompact: Story = {
+  args: {
+    model: modelOf(SCRUM, reviewedSlice),
+    width: 300,
+    ui: { ...prs, density: "compact", folds: { "prs:reviewed": false } },
+  },
+};
+export const PrsReviewedEmpty: Story = {
+  args: {
+    model: (() => {
+      const m = modelOf(SCRUM, reviewedSlice);
+      return { ...m, prs: { ...m.prs!, reviewed: { title: "Reviewed recently", cards: [] } } };
+    })(),
+    width: 300,
+    ui: { ...prs, folds: { "prs:reviewed": false } },
+  },
+};
+export const PrsReviewedCompact260: Story = {
+  args: {
+    model: modelOf(SCRUM, reviewedSlice),
+    width: 260,
+    ui: { ...prs, density: "compact", folds: { "prs:reviewed": false } },
+  },
 };
 export const PrsEmpty: Story = {
   args: { model: modelOf(SCRUM, { slice: { empty: true } }), width: 300, ui: prs },

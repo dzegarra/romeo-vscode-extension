@@ -41,7 +41,39 @@ export const ReviewToday: Story = { args: { ...optional!, waitedDays: 0, overdue
 export const ReviewHovered: Story = { args: { ...required!, hovered: true } };
 export const Selected: Story = { args: { ...ciFailed!, selected: true } };
 
+// ---- Scenario 4 and the history (009)
+export const ReviewUpdatedSinceVote: Story = {
+  args: { ...required!, waitedDays: 3, updatedSinceVote: true },
+};
+const reviewed = {
+  ...optional!,
+  required: undefined,
+  waitedDays: undefined,
+  overdue: undefined,
+};
+export const ReviewedApproved: Story = {
+  args: { ...reviewed, vote: { label: "You approved", kind: "approve" } },
+};
+export const ReviewedWaiting: Story = {
+  args: { ...reviewed, vote: { label: "You are waiting for the author", kind: "wait" } },
+};
+export const ReviewedRejectedCompleted: Story = {
+  args: {
+    ...reviewed,
+    statusLabel: "Completed",
+    tone: "done",
+    completed: true,
+    vote: { label: "You rejected it", kind: "reject" },
+  },
+};
+
 // ---- Compact (010 FR-013)
 export const CompactMine: Story = { args: { ...ciFailed!, density: "compact" } };
 export const CompactReview: Story = { args: { ...required!, density: "compact" } };
+export const CompactUpdatedSinceVote: Story = {
+  args: { ...required!, updatedSinceVote: true, density: "compact" },
+};
+export const CompactReviewed: Story = {
+  args: { ...reviewed, vote: { label: "You approved", kind: "approve" }, density: "compact" },
+};
 export const CompactCompleted: Story = { args: { ...COMPLETED_PR, density: "compact" } };

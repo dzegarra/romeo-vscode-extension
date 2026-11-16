@@ -135,15 +135,24 @@ export function PullRequestCard(p: PullRequestCardProps) {
           <span className={s.id}>!{p.id}</span>
           <span className={s.status}>{p.statusLabel}</span>
           {p.updatedSinceVote ? (
-            <span className={s.updated}>
+            <span
+              className={s.updated}
+              title="Updated since your vote"
+              {...(compact ? { role: "img", "aria-label": "Updated since your vote" } : {})}
+            >
               <Glyph name="refresh" size={11} />
-              {compact ? "Updated" : "Updated since your vote"}
+              {compact ? null : "Updated since your vote"}
             </span>
           ) : null}
           {p.vote ? (
-            <span className={s.vote} data-vote={p.vote.kind}>
+            <span
+              className={s.vote}
+              data-vote={p.vote.kind}
+              title={p.vote.label}
+              {...(compact ? { role: "img", "aria-label": p.vote.label } : {})}
+            >
               <Glyph name={VOTE_GLYPH[p.vote.kind]} size={11} />
-              {p.vote.label}
+              {compact ? null : p.vote.label}
             </span>
           ) : null}
           {review && p.waitedDays !== undefined ? (

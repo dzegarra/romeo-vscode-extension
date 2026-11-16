@@ -130,7 +130,14 @@
   font-weight: 500;
 }
 .updated {
-  color: var(--accent);
+  color: var(--link);
+}
+.updated svg,
+.vote svg {
+  flex: none;
+}
+.vote {
+  min-width: 0;
 }
 .vote {
   color: var(--fg-muted);

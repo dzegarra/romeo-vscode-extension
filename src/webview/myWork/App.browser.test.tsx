@@ -766,6 +766,87 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
     expect(sections).toEqual(["Waiting for your review, 2", "My pull requests, 7"]);
   });
 
+  describe("Reviewed recently (009 story 3, T014)", () => {
+    const VOTED = {
+      ...prModel(SCRUM_PRS.reviews[1]!),
+      key: "r9/39",
+      id: 39,
+      statusLabel: "Completed",
+      tone: "done" as const,
+      completed: true,
+      vote: { label: "You approved", kind: "approve" as const },
+    };
+    const OPEN = {
+      ...prModel(SCRUM_PRS.reviews[1]!),
+      key: "r9/41",
+      id: 41,
+      vote: { label: "You are waiting for the author", kind: "wait" as const },
+    };
+    const withReviewed = (): SidebarViewModel => {
+      const model = SLICE_B();
+      return {
+        ...model,
+        prs: { ...model.prs!, reviewed: { title: "Reviewed recently", cards: [OPEN, VOTED] } },
+      };
+    };
+
+    it("is the last section, folded: its title and count, no cards", async () => {
+      const h = installHarness("dark", { tab: "prs", folds: {} });
+      await mount(h, withReviewed());
+      const sections = [...document.querySelectorAll(".prs-section")];
+      expect(sections.map(label).at(-1)).toBe("Reviewed recently, 2");
+      expect(sections.at(-1)!.getAttribute("aria-expanded")).toBe("false");
+      expect(document.querySelector('[data-pr-key="r9/39"]')).toBeNull();
+    });
+
+    it("a click opens it with my vote on each card, and a second click folds it again", async () => {
+      const h = installHarness("dark", { tab: "prs", folds: {} });
+      await mount(h, withReviewed());
+      const head = () =>
+        document.querySelector<HTMLElement>(".prs-section:last-child [data-toggle]")!;
+      await act(async () => head().click());
+      expect(document.querySelector(".prs-section:last-child")!.getAttribute("aria-expanded")).toBe(
+        "true",
+      );
+      expect(document.querySelector('[data-pr-key="r9/39"]')!.textContent).toContain(
+        "You approved",
+      );
+      expect(document.querySelector('[data-pr-key="r9/41"]')!.textContent).toContain(
+        "You are waiting for the author",
+      );
+      await act(async () => head().click());
+      expect(document.querySelector('[data-pr-key="r9/39"]')).toBeNull();
+    });
+
+    it("Enter on the section row folds and unfolds it from the keyboard", async () => {
+      const h = installHarness("dark", { tab: "prs", folds: {} });
+      await mount(h, withReviewed());
+      const row = document.querySelector<HTMLElement>(".prs-section:last-child")!;
+      row.focus();
+      await userEvent.keyboard("{Enter}");
+      expect(row.getAttribute("aria-expanded")).toBe("true");
+    });
+
+    it("the menu of a voted PR: Review and Vote while it is open, neither once it is closed", async () => {
+      const h = installHarness("dark", { tab: "prs", folds: { "prs:reviewed": false } });
+      await mount(h, withReviewed());
+      const flag = (key: string) =>
+        (
+          JSON.parse(
+            document.querySelector(`[data-pr-key="${key}"]`)!.getAttribute("data-vscode-context")!,
+          ) as { adoPrReview: boolean }
+        ).adoPrReview;
+      expect(flag("r9/41")).toBe(true);
+      expect(flag("r9/39")).toBe(false);
+    });
+
+    it("no section when the host sends none", async () => {
+      const h = installHarness("dark", { tab: "prs", folds: {} });
+      await mount(h, SLICE_B());
+      expect(document.body.textContent).not.toContain("Reviewed recently");
+    });
+  });
+
   it("PRs: a failed section says so; the density toggle makes the cards compact", async () => {
     const h = installHarness("dark", { tab: "prs", folds: {} });
     const model = SLICE_B();

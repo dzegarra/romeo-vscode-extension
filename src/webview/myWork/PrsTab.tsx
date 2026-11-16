@@ -10,12 +10,15 @@ import { cardElementOf, prCardElement, prUnfoldKey } from "./prCards.tsx";
 import { ensureTabStop, onTreeKey } from "./treeKeys.ts";
 
 // The PRs tab (010 T050, FR-012): "Waiting for your review" (009), then "My pull requests"
-// (008), as plain titled sections with their counts, and the density toggle of the Work tab.
+// (008), as plain titled sections with their counts, and the density toggle of the Work tab. A
+// third section, "Reviewed recently" (009 story 3), comes last and is folded until opened.
 
 const MAX_UNFOLDED = 200;
+const REVIEWED_FOLD = "prs:reviewed";
 type Section = NonNullable<SidebarViewModel["prs"]>["reviews"];
 
-const EMPTY: Record<"reviews" | "mine", string> = {
+const EMPTY: Record<"reviews" | "mine" | "reviewed", string> = {
+  reviewed: "Nothing reviewed lately.",
   reviews: "Nothing waits for your review.",
   mine: "You have no open pull requests.",
 };
@@ -70,25 +73,35 @@ export function PrsTab({ prs, ui, setUi }: PrsTabProps) {
     if (root.current) onTreeKey(e.nativeEvent, root.current, () => undefined);
   };
 
-  const section = (id: "reviews" | "mine", s: Section, fallbackTitle: string) => {
+  const folded = ui.folds[REVIEWED_FOLD] ?? true;
+  const toggleReviewed = () =>
+    setUi((u) => ({ folds: { ...u.folds, [REVIEWED_FOLD]: !(u.folds[REVIEWED_FOLD] ?? true) } }));
+
+  const section = (id: "reviews" | "mine" | "reviewed", s: Section, fallbackTitle: string) => {
     const known = "cards" in s ? (s as PullRequestSectionModel) : undefined;
     const title = known?.title ?? fallbackTitle;
+    const foldable = id === "reviewed";
+    const open = !foldable || !folded;
     return (
       <li
         key={id}
         className="prs-section"
         role="treeitem"
         aria-level={1}
-        aria-expanded
+        aria-expanded={open}
         tabIndex={-1}
         aria-label={known ? `${title}, ${known.cards.length}` : title}
       >
-        <div className="prs-section-head">
+        <div
+          className={foldable ? "prs-section-head prs-section-fold" : "prs-section-head"}
+          {...(foldable ? { "data-toggle": "", onClick: toggleReviewed } : {})}
+        >
           <span className="prs-section-title">{title}</span>
           {known ? <span className="prs-section-count">{known.cards.length}</span> : null}
           <span className="prs-section-rule" />
+          {foldable ? <Glyph name={open ? "chevron-down" : "chevron-right"} size={14} /> : null}
         </div>
-        {"failed" in s ? (
+        {!open ? null : "failed" in s ? (
           <div className="prs-note prs-note-failed" role="status">
             <Glyph name="alert" size={13} />
             <span>{s.failed}</span>
@@ -133,6 +146,7 @@ export function PrsTab({ prs, ui, setUi }: PrsTabProps) {
         <ul className="prs-tree" role="tree" aria-label="Pull requests">
           {section("reviews", prs.reviews, "Waiting for your review")}
           {section("mine", prs.mine, "My pull requests")}
+          {prs.reviewed ? section("reviewed", prs.reviewed, "Reviewed recently") : null}
         </ul>
       </div>
     </>

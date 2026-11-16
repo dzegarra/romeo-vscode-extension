@@ -81,6 +81,12 @@ body {
   font: 500 11px/14px var(--font-sans);
   letter-spacing: 0.01em;
 }
+.prs-section-fold {
+  cursor: pointer;
+}
+.prs-section-fold:hover .prs-section-title {
+  text-decoration: underline;
+}
 .prs-section-title {
   color: var(--fg);
 }
