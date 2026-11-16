@@ -21,9 +21,9 @@ description: "Tasks of 011: status bar item of the current branch"
 
 **Purpose**: settings and the empty area.
 
-- [ ] T001 Add the settings to `package.json` (section `ado`): `ado.statusBar.enabled` (boolean, default `true`), `ado.statusBar.label` (enum `"id"` | `"idAndTitle"`, default `"id"`), `ado.statusBar.maxItems` (integer, `minimum` 1, default `3`); and the command `ado.statusBar.open` with `commandPalette` entry `when: false` (contracts/status-bar.md).
-- [ ] T002 [P] Add `statusBarSettings()` and `affectsStatusBar(e)` to `src/vscode/settings.ts`, with `statusBarSettings()` returning `{ enabled, label, maxItems }` where a `maxItems` that is not an integer ≥ 1 is `3` and an unknown `label` is `"id"` (FR-006, research R8). Add the pure normalizing part as a function with a test in `src/vscode/settings.test.ts` (create it if absent; keep `vscode` out of the tested function).
-- [ ] T003 [P] Create `src/core/statusBar/inputs.ts` with the types of data-model.md and contracts/status-bar.md: `BranchItem` (`via`: `"link" | "name" | "pr"`), `Distance`, `StatusBarEntry`, `TooltipItem`, `RemoteItem`, `StatusBarInputs`. Plain data only; no import of `vscode` or `src/azdo` (the lint rule of docs/architecture.md).
+- [X] T001 Add the settings to `package.json` (section `ado`): `ado.statusBar.enabled` (boolean, default `true`), `ado.statusBar.label` (enum `"id"` | `"idAndTitle"`, default `"id"`), `ado.statusBar.maxItems` (integer, `minimum` 1, default `3`); and the command `ado.statusBar.open` with `commandPalette` entry `when: false` (contracts/status-bar.md).
+- [X] T002 [P] Add `statusBarSettings()` and `affectsStatusBar(e)` to `src/vscode/settings.ts`, with `statusBarSettings()` returning `{ enabled, label, maxItems }` where a `maxItems` that is not an integer ≥ 1 is `3` and an unknown `label` is `"id"` (FR-006, research R8). Add the pure normalizing part as a function with a test in `src/vscode/settings.test.ts` (create it if absent; keep `vscode` out of the tested function).
+- [X] T003 [P] Create `src/core/statusBar/inputs.ts` with the types of data-model.md and contracts/status-bar.md: `BranchItem` (`via`: `"link" | "name" | "pr"`), `Distance`, `StatusBarEntry`, `TooltipItem`, `RemoteItem`, `StatusBarInputs`. Plain data only; no import of `vscode` or `src/azdo` (the lint rule of docs/architecture.md).
 
 ---
 
@@ -31,11 +31,11 @@ description: "Tasks of 011: status bar item of the current branch"
 
 **Purpose**: pure pieces every story uses, and the repository choice.
 
-- [ ] T004 [P] Test `src/core/statusBar/icons.test.ts`: the fixed set of type icon ids of Azure DevOps (`icon_book`, `icon_insect`, `icon_clipboard`, `icon_crown`, `icon_trophy`, `icon_list`, `icon_test_beaker`, `icon_traffic_cone`, `icon_chat_bubble`, `icon_check_box`, `icon_gift`, `icon_diamond`, `icon_star`, `icon_review`) map to codicons; an unknown or missing id gives `issues`. On the fixtures of basic, agile, scrum and cmmi (`test/fixtures/<project>/process-workitemtypes.json`) every type resolves to a codicon with no type name read.
-- [ ] T005 Implement `src/core/statusBar/icons.ts` (T004): `codiconOf(iconId?: string): string`, keyed on the icon id only (constitution I; research R3).
-- [ ] T006 [P] Test `src/core/branches/pickRepository.test.ts`, on plain paths: the repository of the active editor's file wins; else the repository of the first workspace folder when it has a branch (today's rule); else the first repository with a branch; none gives `undefined`; the deepest root wins when roots nest; paths compare case-insensitively with trailing separators ignored (as `samePath` in `src/vscode/gitState.ts`).
-- [ ] T007 Implement `src/core/branches/pickRepository.ts` (T006), pure, over `{ root: string; hasBranch: boolean }[]`, the active file path and the first folder path (research R2).
-- [ ] T008 Change `src/vscode/gitState.ts` to choose its repository with `pickRepository` and to listen to `window.onDidChangeActiveTextEditor` (research R2), keeping `folderRepository` behaviour when no editor is active. Extend `src/vscode/gitState.test.ts` with the active-editor case; the existing tests (010 "Working on") MUST still pass.
+- [X] T004 [P] Test `src/core/statusBar/icons.test.ts`: the fixed set of type icon ids of Azure DevOps (`icon_book`, `icon_insect`, `icon_clipboard`, `icon_crown`, `icon_trophy`, `icon_list`, `icon_test_beaker`, `icon_traffic_cone`, `icon_chat_bubble`, `icon_check_box`, `icon_gift`, `icon_diamond`, `icon_star`, `icon_review`) map to codicons; an unknown or missing id gives `issues`. On the fixtures of basic, agile, scrum and cmmi (`test/fixtures/<project>/process-workitemtypes.json`) every type resolves to a codicon with no type name read.
+- [X] T005 Implement `src/core/statusBar/icons.ts` (T004): `codiconOf(iconId?: string): string`, keyed on the icon id only (constitution I; research R3).
+- [X] T006 [P] Test `src/core/branches/pickRepository.test.ts`, on plain paths: the repository of the active editor's file wins; else the repository of the first workspace folder when it has a branch (today's rule); else the first repository with a branch; none gives `undefined`; the deepest root wins when roots nest; paths compare case-insensitively with trailing separators ignored (as `samePath` in `src/vscode/gitState.ts`).
+- [X] T007 Implement `src/core/branches/pickRepository.ts` (T006), pure, over `{ root: string; hasBranch: boolean }[]`, the active file path and the first folder path (research R2).
+- [X] T008 Change `src/vscode/gitState.ts` to choose its repository with `pickRepository` and to listen to `window.onDidChangeActiveTextEditor` (research R2), keeping `folderRepository` behaviour when no editor is active. Extend `src/vscode/gitState.test.ts` with the active-editor case; the existing tests (010 "Working on") MUST still pass.
 
 **Checkpoint**: settings exist, the pure helpers and the repository choice are ready.
 

@@ -4,6 +4,10 @@ import type { StateCategory } from "../core/process/model";
 import type { ConnectionSettings } from "../core/connection/resolve";
 import { DEFAULT_NAME_TEMPLATE } from "../core/branches/name";
 import { refreshIntervals } from "../core/freshness/intervals";
+import {
+  normalizeStatusBarSettings,
+  type StatusBarSettings,
+} from "../core/statusBar/settings";
 
 // Reading and writing the extension's settings (section `ado`).
 
@@ -22,7 +26,10 @@ export function connectionSettings(): ConnectionSettings {
 }
 
 /** Saves the chosen project in the workspace settings (001/FR-005); user settings when no folder is open. */
-export async function saveConnection(org: string, project: string): Promise<void> {
+export async function saveConnection(
+  org: string,
+  project: string,
+): Promise<void> {
   const target = vscode.workspace.workspaceFolders?.length
     ? vscode.ConfigurationTarget.Workspace
     : vscode.ConfigurationTarget.Global;
@@ -37,10 +44,14 @@ export function affectsConnection(e: vscode.ConfigurationChangeEvent): boolean {
   );
 }
 
-const followedKey = (org: string, project: string): string => `${org}/${project}`.toLowerCase();
+const followedKey = (org: string, project: string): string =>
+  `${org}/${project}`.toLowerCase();
 
 /** The followed teams of a project (003/FR-002), or undefined for "my teams". */
-export function followedTeams(org: string, project: string): string[] | undefined {
+export function followedTeams(
+  org: string,
+  project: string,
+): string[] | undefined {
   const all = config().get<Record<string, string[]>>("teams.followed") ?? {};
   const list = all[followedKey(org, project)];
   return list && list.length > 0 ? list : undefined;
@@ -53,7 +64,11 @@ export async function saveFollowedTeams(
 ): Promise<void> {
   const all = { ...config().get<Record<string, string[]>>("teams.followed") };
   all[followedKey(org, project)] = [...teams];
-  await config().update("teams.followed", all, vscode.ConfigurationTarget.Global);
+  await config().update(
+    "teams.followed",
+    all,
+    vscode.ConfigurationTarget.Global,
+  );
 }
 
 export function countDaysOff(): boolean {
@@ -101,7 +116,10 @@ export function boardVisibilityCheck(): boolean {
 /** 006 T012: the fast and slow refresh intervals, checked by `refreshIntervals`. */
 export function refreshSettings(): { fastMs: number; slowMs: number } {
   const c = config();
-  return refreshIntervals(c.get("refresh.intervalSeconds"), c.get("refresh.slowIntervalMinutes"));
+  return refreshIntervals(
+    c.get("refresh.intervalSeconds"),
+    c.get("refresh.slowIntervalMinutes"),
+  );
 }
 
 export function affectsRefresh(e: vscode.ConfigurationChangeEvent): boolean {
@@ -117,4 +135,18 @@ export function branchNameTemplate(): string {
 /** 008 FR-004: a new pull request starts as a draft unless the setting says otherwise. */
 export function createAsDraft(): boolean {
   return config().get<boolean>("pullRequests.createAsDraft") !== false;
+}
+
+/** 011: the status bar item's settings, invalid values replaced by the defaults. */
+export function statusBarSettings(): StatusBarSettings {
+  const c = config();
+  return normalizeStatusBarSettings({
+    enabled: c.get("statusBar.enabled"),
+    label: c.get("statusBar.label"),
+    maxItems: c.get("statusBar.maxItems"),
+  });
+}
+
+export function affectsStatusBar(e: vscode.ConfigurationChangeEvent): boolean {
+  return e.affectsConfiguration(`${SECTION}.statusBar`);
 }

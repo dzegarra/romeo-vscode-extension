@@ -81,6 +81,11 @@
     },
     "commands": [
       {
+        "command": "ado.statusBar.open",
+        "title": "Open the work item of the branch",
+        "category": "Azure Boards"
+      },
+      {
         "command": "ado.refresh",
         "title": "Refresh",
         "category": "Azure Boards",
@@ -313,6 +318,10 @@
         {
           "command": "ado.sidebar.revealWorkItem",
           "when": "false"
+        },
+        {
+          "command": "ado.statusBar.open",
+          "when": "false"
         }
       ]
     },
@@ -438,6 +447,42 @@
             "scope": "application",
             "order": 1,
             "markdownDescription": "The proposed name of a branch made from a work item. `{id}`, `{title}`, `{type}` and `{user}` are filled in (lower case, dashes instead of other characters; at most 50 characters). You can still change the name before it is created."
+          }
+        }
+      },
+      {
+        "title": "Status bar",
+        "order": 7,
+        "properties": {
+          "ado.statusBar.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 1,
+            "markdownDescription": "Show the work items of the branch you have checked out in the status bar."
+          },
+          "ado.statusBar.label": {
+            "type": "string",
+            "enum": [
+              "id",
+              "idAndTitle"
+            ],
+            "enumDescriptions": [
+              "Icon and id only.",
+              "Icon, id and the title of the first item."
+            ],
+            "default": "id",
+            "scope": "application",
+            "order": 2,
+            "markdownDescription": "What the status bar item shows for the first work item."
+          },
+          "ado.statusBar.maxItems": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 3,
+            "scope": "application",
+            "order": 3,
+            "markdownDescription": "The most work items shown in the status bar; the others show as `+N`."
           }
         }
       },
