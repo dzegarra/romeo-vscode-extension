@@ -52,9 +52,7 @@ const REF_HEAD = 0;
 const PORCELAIN_EVERY_MS = 60_000;
 
 export async function gitApi(): Promise<ApiGit | undefined> {
-  const ext = vscode.extensions.getExtension<{ getAPI(v: 1): ApiGit }>(
-    "vscode.git",
-  );
+  const ext = vscode.extensions.getExtension<{ getAPI(v: 1): ApiGit }>("vscode.git");
   if (!ext) return undefined;
   try {
     return (ext.isActive ? ext.exports : await ext.activate()).getAPI(1);
@@ -90,8 +88,7 @@ export function windowRepository(api: ApiGit): ApiRepository | undefined {
 }
 
 const samePath = (a: string, b: string) =>
-  a.replace(/[\\/]+$/, "").toLowerCase() ===
-  b.replace(/[\\/]+$/, "").toLowerCase();
+  a.replace(/[\\/]+$/, "").toLowerCase() === b.replace(/[\\/]+$/, "").toLowerCase();
 
 export class GitState implements vscode.Disposable {
   private readonly changed = new vscode.EventEmitter<GitWindowState>();
@@ -100,8 +97,7 @@ export class GitState implements vscode.Disposable {
   private readonly watched = new Set<ApiRepository>();
   private api: ApiGit | undefined;
   private current: GitWindowState = { kind: "unknown" };
-  private porcelain:
-    { root: string; at: number; entries: WorktreeEntry[] } | undefined;
+  private porcelain: { root: string; at: number; entries: WorktreeEntry[] } | undefined;
   private started = false;
 
   get state(): GitWindowState {
@@ -166,10 +162,7 @@ export class GitState implements vscode.Disposable {
     return this.current;
   }
 
-  private async worktrees(
-    api: ApiGit,
-    repo: ApiRepository,
-  ): Promise<WorktreeEntry[]> {
+  private async worktrees(api: ApiGit, repo: ApiRepository): Promise<WorktreeEntry[]> {
     const fromApi = repo.state.worktrees;
     if (Array.isArray(fromApi))
       return fromApi.map((w) =>
@@ -179,11 +172,7 @@ export class GitState implements vscode.Disposable {
       );
     const root = repo.rootUri.fsPath;
     const cached = this.porcelain;
-    if (
-      cached &&
-      cached.root === root &&
-      Date.now() - cached.at < PORCELAIN_EVERY_MS
-    )
+    if (cached && cached.root === root && Date.now() - cached.at < PORCELAIN_EVERY_MS)
       return cached.entries;
     const git = api.git?.path ?? "git";
     const entries = await new Promise<WorktreeEntry[]>((resolve) =>

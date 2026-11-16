@@ -30,9 +30,7 @@ describe("pickRepository (011 T006)", () => {
   it("the deepest root wins when roots nest", () => {
     const outer: RepositoryRoot = { root: "/w", hasBranch: true };
     const inner: RepositoryRoot = { root: "/w/sub", hasBranch: true };
-    expect(pickRepository([outer, inner], "/w/sub/x.ts", undefined)).toBe(
-      inner,
-    );
+    expect(pickRepository([outer, inner], "/w/sub/x.ts", undefined)).toBe(inner);
     expect(pickRepository([outer, inner], undefined, "/w/sub")).toBe(inner);
   });
 
@@ -45,11 +43,7 @@ describe("pickRepository (011 T006)", () => {
   it("a sibling with a common prefix is not inside", () => {
     expect(pickRepository([a], "/w/ab/x.ts", undefined)).toBe(a); // falls to first with a branch
     expect(
-      pickRepository(
-        [{ root: "/w/a", hasBranch: false }],
-        "/w/ab/x.ts",
-        undefined,
-      ),
+      pickRepository([{ root: "/w/a", hasBranch: false }], "/w/ab/x.ts", undefined),
     ).toBeUndefined();
   });
 });

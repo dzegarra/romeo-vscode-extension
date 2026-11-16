@@ -7,6 +7,10 @@ import type { BranchRef } from "../sidebar/inputs";
 
 const sameRepo = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
+/** The whole numbers of a branch name: a number with no letter or digit next to it (`12-pay`, `bug_12`; not `v12x`, not `120`). */
+export const numbersInBranch = (branch: string): Set<number> =>
+  new Set((branch.match(/(?<![A-Za-z0-9])\d+(?![A-Za-z0-9])/g) ?? []).map(Number));
+
 export function itemsOfBranch(
   ref: BranchRef,
   cards: readonly Pick<WorkItemCard, "id" | "branchRefs">[],
@@ -17,9 +21,6 @@ export function itemsOfBranch(
     )
     .map((c) => c.id);
   if (linked.length) return [...new Set(linked)];
-  // A number with no letter or digit next to it: `12-pay`, `bug_12`; not `v12x`, not `120`.
-  const numbers = new Set(
-    (ref.branch.match(/(?<![A-Za-z0-9])\d+(?![A-Za-z0-9])/g) ?? []).map(Number),
-  );
+  const numbers = numbersInBranch(ref.branch);
   return [...new Set(cards.filter((c) => numbers.has(c.id)).map((c) => c.id))];
 }

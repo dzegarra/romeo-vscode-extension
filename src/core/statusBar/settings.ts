@@ -20,9 +20,7 @@ export function normalizeStatusBarSettings(raw: {
     enabled: enabled !== false,
     label: label === "idAndTitle" ? "idAndTitle" : "id",
     maxItems:
-      typeof maxItems === "number" &&
-      Number.isInteger(maxItems) &&
-      maxItems >= 1
+      typeof maxItems === "number" && Number.isInteger(maxItems) && maxItems >= 1
         ? maxItems
         : DEFAULT_MAX_ITEMS,
   };

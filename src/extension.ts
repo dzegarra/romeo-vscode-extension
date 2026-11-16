@@ -33,6 +33,8 @@ import {
   pullRequestThreads,
 } from "./azdo/endpoints/pullRequests";
 import { GitState } from "./vscode/gitState";
+import { StatusBarStore } from "./store/statusBarStore";
+import { registerStatusBarCommand, WorkItemStatusBarItem } from "./vscode/statusBarItem";
 import { registerBranchCommands } from "./commands/branches";
 import { registerPullRequestCommands } from "./commands/pullRequests";
 import { registerReviewCommands } from "./commands/reviews";
@@ -46,6 +48,7 @@ import {
   affectsConnection,
   affectsRefresh,
   affectsSidebar,
+  affectsStatusBar,
   affectsTeams,
   boardVisibilityCheck,
   connectionSettings,
@@ -53,6 +56,7 @@ import {
   followedTeams,
   refreshSettings,
   reviewOverdueDays,
+  statusBarSettings,
 } from "./vscode/settings";
 
 // Activation wires the stores, views and commands together; nothing else lives here.
@@ -197,6 +201,46 @@ export function activate(context: vscode.ExtensionContext): void {
       if (s.kind === "ready") void facts.refresh();
     }),
   );
+  // The status bar item of the branch's work items (011): git starts at activation, not when the
+  // sidebar is first shown, and the item reads nothing from Azure DevOps beyond 007's cached
+  // repositories list.
+  const statusBar = new StatusBarStore({
+    git: gitState,
+    myWork,
+    settings: statusBarSettings,
+    currentBranch: (g) => {
+      const ready = connection.ready;
+      return branches.currentBranch(
+        ready ? { org: ready.connection.org, project: ready.connection.project } : undefined,
+        g,
+      );
+    },
+  });
+  const statusBarItem = new WorkItemStatusBarItem();
+  context.subscriptions.push(
+    statusBar,
+    statusBarItem,
+    statusBar.onDidChange((e) => statusBarItem.update(e)),
+    connection.onDidChange(() => statusBar.refresh()),
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (!affectsStatusBar(e)) return;
+      if (statusBarSettings().enabled) void gitState.start();
+      statusBar.settingsChanged();
+    }),
+  );
+  registerStatusBarCommand(context, {
+    entry: () => statusBar.entry,
+    web: (id) => {
+      const ready = connection.ready;
+      return ready
+        ? `https://dev.azure.com/${encodeURIComponent(ready.connection.org)}/${encodeURIComponent(ready.connection.project)}/_workitems/edit/${id}`
+        : undefined;
+    },
+  });
+  if (statusBarSettings().enabled) {
+    void gitState.start();
+    statusBar.start();
+  }
   const sidebarInputs = () => {
     const i = sidebar.inputs;
     return {

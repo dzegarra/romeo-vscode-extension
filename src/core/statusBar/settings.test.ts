@@ -26,10 +26,7 @@ describe("normalizeStatusBarSettings (011 T002)", () => {
 
   it("a maxItems that is not an integer >= 1 is 3", () => {
     for (const bad of [0, -2, 2.5, "4", null, NaN, Infinity])
-      expect(
-        normalizeStatusBarSettings({ maxItems: bad }).maxItems,
-        String(bad),
-      ).toBe(3);
+      expect(normalizeStatusBarSettings({ maxItems: bad }).maxItems, String(bad)).toBe(3);
   });
 
   it("an unknown label is id", () => {

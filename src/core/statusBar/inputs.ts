@@ -59,6 +59,8 @@ export interface StatusBarEntry {
   /** `min(items.length, maxItems)` (FR-006). */
   shown: number;
   text: string;
+  /** "Items of branch <branch>: #12, #13". */
+  accessibilityLabel: string;
   color?: string;
   tooltip: { lines: TooltipItem[]; branch?: string };
   owner?: string;

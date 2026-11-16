@@ -12,6 +12,7 @@ import {
   type BranchFacts,
   type FailReason,
   type Known,
+  type BranchRef,
   type PullRequestFact,
 } from "../core/sidebar/inputs";
 import type { GitWindowState } from "../vscode/gitState";
@@ -94,6 +95,37 @@ export class BranchStore {
   /** Forgets what is cached of one repository, after a write (007 T027); the next update reads it again. */
   forgetRepository(repoId: string): void {
     this.refsCache.delete(repoId.toLowerCase());
+  }
+
+  /**
+   * This window's branch with its repository id, for the status bar (011 R9): the repository of
+   * the git remote by name, from the project's repositories (cached an hour, shared with `update`).
+   * null: no repository of this project or no branch; undefined: not known (unread, or failed).
+   */
+  async currentBranch(
+    connection: { org: string; project: string } | undefined,
+    git: GitWindowState,
+  ): Promise<BranchRef | null | undefined> {
+    if (git.kind === "unknown") return undefined;
+    if (
+      !connection ||
+      git.kind === "none" ||
+      !git.remote ||
+      !git.branch ||
+      !sameText(git.remote.org, connection.org) ||
+      !sameText(git.remote.project, connection.project)
+    )
+      return null;
+    const remote = git.remote;
+    const repositories = await this.project(
+      this.repoCache,
+      connection.org,
+      connection.project,
+      this.deps.repositories,
+    );
+    if (repositories.status !== "known") return undefined;
+    const repo = repositories.value.find((r) => sameText(r.name, remote.repo));
+    return repo ? { repoId: repo.id, branch: git.branch } : null;
   }
 
   async update(input: BranchStoreInput): Promise<BranchFacts> {

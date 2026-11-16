@@ -16,7 +16,7 @@ A change of `label` or `maxItems` redraws from the last entry; `enabled` starts 
 
 ## Status bar item
 
-`createStatusBarItem("ado.statusBar.workItems", Left, <priority>)`, `name` "Azure DevOps: work items of the branch", `accessibilityInformation.label` "Work items of <branch>: #12, #13". Text, colour, tooltip from `StatusBarEntry` ([data-model.md](../data-model.md)).
+`createStatusBarItem("ado.statusBar.workItems", Left, <priority>)`, `name` "Azure DevOps: work items of the branch", `accessibilityInformation.label` "Items of branch <branch>: #12, #13" (the name "Work items" is a level name of one process: constitution I). Text, colour, tooltip from `StatusBarEntry` ([data-model.md](../data-model.md)).
 
 ## Inputs (`core/statusBar` takes plain data)
 

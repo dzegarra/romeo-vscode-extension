@@ -7,8 +7,7 @@ export interface RepositoryRoot {
   hasBranch: boolean;
 }
 
-const norm = (p: string) =>
-  p.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+const norm = (p: string) => p.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
 
 const contains = (root: string, path: string) => {
   const r = norm(root);
@@ -17,10 +16,7 @@ const contains = (root: string, path: string) => {
 };
 
 /** The deepest repository whose root holds `path`, or one inside `path` when it is a folder. */
-function deepestAround(
-  repos: readonly RepositoryRoot[],
-  path: string,
-): RepositoryRoot | undefined {
+function deepestAround(repos: readonly RepositoryRoot[], path: string): RepositoryRoot | undefined {
   return repos
     .filter((r) => contains(r.root, path) || contains(path, r.root))
     .sort((a, b) => norm(b.root).length - norm(a.root).length)[0];
@@ -33,9 +29,7 @@ export function pickRepository(
 ): RepositoryRoot | undefined {
   if (activeFile) {
     const hit = repos.filter((r) => contains(r.root, activeFile));
-    const deepest = hit.sort(
-      (a, b) => norm(b.root).length - norm(a.root).length,
-    )[0];
+    const deepest = hit.sort((a, b) => norm(b.root).length - norm(a.root).length)[0];
     if (deepest) return deepest;
   }
   if (firstFolder) {

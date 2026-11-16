@@ -21,8 +21,7 @@ const FIXED_SET = [
 
 describe("codiconOf (011 T004)", () => {
   it("maps the fixed set of type icon ids to a codicon", () => {
-    for (const id of FIXED_SET)
-      expect(codiconOf(id), id).not.toBe(UNKNOWN_CODICON);
+    for (const id of FIXED_SET) expect(codiconOf(id), id).not.toBe(UNKNOWN_CODICON);
     expect(codiconOf("icon_insect")).toBe("bug");
   });
 
@@ -42,9 +41,7 @@ describe("codiconOf (011 T004)", () => {
       }>(`${slug}/process-workitemtypes.json`);
       expect(value.length).toBeGreaterThan(0);
       for (const t of value)
-        expect(codiconOf(t.icon), `${slug}/${t.name}`).not.toBe(
-          UNKNOWN_CODICON,
-        );
+        expect(codiconOf(t.icon), `${slug}/${t.name}`).not.toBe(UNKNOWN_CODICON);
     },
   );
 });
