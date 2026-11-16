@@ -12,6 +12,7 @@ import { DiskCache } from "./azdo/diskCache";
 import { currentFeature } from "./azdo/feature";
 import { registerDiskCache } from "./vscode/diskCacheSetup";
 import { SharedRecordStore } from "./vscode/sharedRecordStore";
+import { RefreshSchedule } from "./core/freshness/schedule";
 import { queryIds } from "./azdo/endpoints/wiql";
 import { buildSidebarViewModel } from "./core/sidebar/viewModel";
 import { localDate } from "./core/sprints/workingDays";
@@ -47,6 +48,9 @@ import {
 // Activation wires the stores, views and commands together; nothing else lives here.
 
 const OFFLINE_RETRY_MS = 60_000;
+/** The fast and slow cycles of 006 (FR-006, FR-007); settings come with 006 T012. */
+const FAST_CYCLE_MS = 120_000;
+const SLOW_CYCLE_MS = 10 * 60_000;
 /** The clean-up command of 007 story 4 (not built yet). */
 const CLEANUP_COMMAND = "ado.branches.cleanUp";
 
@@ -78,7 +82,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const myWork = new MyWorkStore({
     teams,
     processes,
-    query: (org, project, wiql) => queryIds(gateway, org, project, wiql),
+    query: (org, project, wiql, options) => queryIds(gateway, org, project, wiql, options),
     read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
     followed: followedTeams,
     doneForDependencies,
@@ -133,11 +137,30 @@ export function activate(context: vscode.ExtensionContext): void {
       return { dispose: () => clearInterval(handle) };
     },
   });
+  // Keeps the list fresh while the sidebar is shown (006 story 1): "changed since" every 2 minutes,
+  // the full ids query every 10. Paused while Azure DevOps throttles the organization.
+  const schedule = new RefreshSchedule({
+    fastMs: FAST_CYCLE_MS,
+    slowMs: SLOW_CYCLE_MS,
+    run: async (kind) => {
+      if (kind === "full") reloadList();
+      else await myWork.cycle(kind);
+    },
+    clearCaches: () => undefined, // the Refresh command clears them itself
+    now: Date.now,
+    throttledUntil: () => {
+      const ready = connection.ready;
+      return ready ? gateway.throttledUntil(ready.connection.org) : undefined;
+    },
+  });
+  schedule.start();
   context.subscriptions.push(
     facts,
+    { dispose: () => schedule.stop() },
     view.onDidChangeVisible((shown) => {
       if (shown) void gitState.start();
       facts.visibilityChanged();
+      schedule.setVisible(shown);
     }),
     gitState.onDidChange(() => void facts.gitChanged()),
     myWork.onDidChange((s) => {
