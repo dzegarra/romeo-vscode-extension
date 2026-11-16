@@ -40,8 +40,7 @@ export function Marker(props: MarkerProps & { onSelectId?: (id: number) => void 
       lead = <Glyph name="clock" size={12} />;
       text = (
         <>
-          Waiting for {props.ids.length + (props.unreadable ?? 0)}:{" "}
-          <Ids ids={props.ids} onSelectId={onSelectId} />
+          Waiting for <Ids ids={props.ids} onSelectId={onSelectId} />
           {props.unreadable ? ` and ${props.unreadable} you cannot read` : ""}
         </>
       );
