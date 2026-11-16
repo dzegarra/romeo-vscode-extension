@@ -242,8 +242,32 @@
         }
       },
       {
-        "title": "Teams and sprints",
+        "title": "Refresh",
         "order": 2,
+        "properties": {
+          "ado.refresh.intervalSeconds": {
+            "type": "integer",
+            "default": 120,
+            "minimum": 30,
+            "maximum": 3600,
+            "order": 1,
+            "scope": "application",
+            "markdownDescription": "Seconds between two refreshes of the sprint list while the sidebar is visible. Each one asks only for what changed: 1 request when nothing did."
+          },
+          "ado.refresh.slowIntervalMinutes": {
+            "type": "integer",
+            "default": 10,
+            "minimum": 1,
+            "maximum": 120,
+            "order": 2,
+            "scope": "application",
+            "markdownDescription": "Minutes between two full reads of the sprint list, which find items moved, deleted or reassigned and changes of links and tags. Never shorter than `#ado.refresh.intervalSeconds#`."
+          }
+        }
+      },
+      {
+        "title": "Teams and sprints",
+        "order": 3,
         "properties": {
           "ado.teams.followed": {
             "type": "object",
@@ -269,7 +293,7 @@
       },
       {
         "title": "Sprint work",
-        "order": 3,
+        "order": 4,
         "properties": {
           "ado.dependencies.doneCategories": {
             "type": "array",
@@ -304,7 +328,7 @@
       },
       {
         "title": "Pull requests",
-        "order": 4,
+        "order": 5,
         "properties": {
           "ado.reviews.overdueAfterDays": {
             "type": "integer",

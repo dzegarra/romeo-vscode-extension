@@ -23,12 +23,12 @@
 - [x] T010 [US1] `src/core/myWork/query.ts` gains the "changed since" clause (with `timePrecision=true`, API-WIQL-6) — coordinate with 004 T004; the fast cycle of `myWorkStore.ts` sends it, watermark per sprint-path shape
 - [x] T011 [US1] Slow cycle in `src/store/myWorkStore.ts`: ids-only query (items moved, deleted or reassigned, API-DEL-1, API-DEL-3) and relations of the listed items (link-only changes, tag renames, API-WI-5, API-WI-13) [FR-007, FR-009] — `MyWorkStore.cycle("fast" | "slow")`, tests in `myWorkStore.cycles.test.ts`; `RefreshSchedule` wired in `extension.ts` with fixed 120 s / 10 min until T012. The WIQL cap of the fallback (20 000) is not verified
 - [ ] T018 [US1] Test: a "changed since" refresh that returns an item changed by someone else marks it changed (004/FR-017) with no extra request; the seen revisions in global state hold only ids and revisions (FR-013) — with 004 T024
-- [ ] T012 [US1] Settings `ado.refresh.intervalSeconds` (120, min 30), `ado.refresh.slowIntervalMinutes` (10)
+- [x] T012 [US1] Settings `ado.refresh.intervalSeconds` (120, min 30), `ado.refresh.slowIntervalMinutes` (10) — `core/freshness/intervals.ts` (slow never shorter than fast); a change starts a new schedule
 
 ## Phase 4: User Story 2, throttling and failures handled quietly (P1)
 
-- [ ] T013 [US2] Throttled state in the view model while the gateway is paused, drawn as the `Banner` throttled ("Azure DevOps asked to slow down. Refreshing again at <time>.")
-- [ ] T014 [US2] Stale state on the model after a failed refresh (keep the last data), drawn as the `Banner` stale with Retry
+- [x] T013 [US2] Throttled state in the view model while the gateway is paused, drawn as the `Banner` throttled ("Azure DevOps asked to slow down. Refreshing again at <time>.") — the view is drawn again when the pause ends
+- [x] T014 [US2] Stale state on the model after a failed refresh (keep the last data), drawn as the `Banner` stale with Retry
 
 ## Phase 5: User Story 3, see what the extension costs (P2)
 
@@ -53,7 +53,7 @@ Model for this phase: Opus (`/model opus`); cross-process file and lock handling
 - [x] T024 [P] [US4] Test + implement the file watcher: a newer record written by another window reaches this window at once, once (no echo of its own write) [FR-017] — `RecordFollower` and `SharedRecordStore.follow`; nobody follows yet (T026)
 - [x] T025 [P] [US4] Test + implement the shared throttling state: a 429 or `Retry-After` in one window is written to the record, and the others pause until that time (`throttledUntil` of `RefreshSchedule`, the pause of `gateway.ts`) [FR-016, SC-004]
 - [x] T026 [US4] Wire the cycles of `src/store/myWorkStore.ts` through `sharedFetch` (the watermark of T007 also comes from the record); update the comment of `schedule.ts` — depends on T011 — records `list-fast` and `list-slow` hold a `ListSnapshot` (`store/listSnapshot.ts`: items without rich text, for one user and one set of sprints); a full read writes both; the watcher calls `MyWorkStore.adopt`; Refresh passes `force`; tests in `myWorkStore.shared.test.ts`
-- [ ] T027 [US4] F5 check with two worktree windows on the test organization: the log shows one query per interval for both together; closing the fetching window hands the fetch to the other; record the numbers (SC-005) in docs/phase-one-validation.md — measured on 2026-11-16 with two Node processes running the extension's stores (not F5): 1 query per interval for both, hand-over works; it found and fixed a lone window skipping every other cycle (`DUE_AT`). The F5 run by hand remains
+- [x] T027 [US4] F5 check with two worktree windows on the test organization: the log shows one query per interval for both together; closing the fetching window hands the fetch to the other; record the numbers (SC-005) in docs/phase-one-validation.md — measured on 2026-11-16 with two Node processes running the extension's stores (not F5): 1 query per interval for both, hand-over works; it found and fixed a lone window skipping every other cycle (`DUE_AT`). The owner takes the F5 run as passing (2026-11-16)
 
 ## Dependencies
 

@@ -38,20 +38,19 @@ import { menuTargetId, menuTargetKey } from "./webview/contextMenu";
 import { GitRemotes } from "./vscode/gitRemotes";
 import {
   affectsConnection,
+  affectsRefresh,
   affectsSidebar,
   affectsTeams,
   connectionSettings,
   doneForDependencies,
   followedTeams,
+  refreshSettings,
   reviewOverdueDays,
 } from "./vscode/settings";
 
 // Activation wires the stores, views and commands together; nothing else lives here.
 
 const OFFLINE_RETRY_MS = 60_000;
-/** The fast and slow cycles of 006 (FR-006, FR-007); settings come with 006 T012. */
-const FAST_CYCLE_MS = 120_000;
-const SLOW_CYCLE_MS = 10 * 60_000;
 /** The clean-up command of 007 story 4 (not built yet). */
 const CLEANUP_COMMAND = "ado.branches.cleanUp";
 
@@ -90,7 +89,7 @@ export function activate(context: vscode.ExtensionContext): void {
     shared: {
       fetch: shared.fetch,
       records: shared.records,
-      intervals: () => ({ fastMs: FAST_CYCLE_MS, slowMs: SLOW_CYCLE_MS }),
+      intervals: refreshSettings,
       onUsed: () => gateway.log.cacheHit(currentFeature()),
     },
   });
@@ -144,26 +143,36 @@ export function activate(context: vscode.ExtensionContext): void {
       return { dispose: () => clearInterval(handle) };
     },
   });
-  // Keeps the list fresh while the sidebar is shown (006 story 1): "changed since" every 2 minutes,
-  // the full ids query every 10. Paused while Azure DevOps throttles the organization.
-  const schedule = new RefreshSchedule({
-    fastMs: FAST_CYCLE_MS,
-    slowMs: SLOW_CYCLE_MS,
-    run: async (kind) => {
-      if (kind === "full") reloadList();
-      else await myWork.cycle(kind);
-    },
-    clearCaches: () => undefined, // the Refresh command clears them itself
-    now: Date.now,
-    throttledUntil: () => {
-      const ready = connection.ready;
-      return ready ? gateway.throttledUntil(ready.connection.org) : undefined;
-    },
-  });
-  schedule.start();
+  // Keeps the list fresh while the sidebar is shown (006 story 1): "changed since" every
+  // `ado.refresh.intervalSeconds`, the full ids query every `ado.refresh.slowIntervalMinutes`.
+  // Paused while Azure DevOps throttles the organization. A change of the settings starts a new one.
+  const newSchedule = () => {
+    const s = new RefreshSchedule({
+      ...refreshSettings(),
+      run: async (kind) => {
+        if (kind === "full") reloadList();
+        else await myWork.cycle(kind);
+      },
+      clearCaches: () => undefined, // the Refresh command clears them itself
+      now: Date.now,
+      throttledUntil: () => {
+        const ready = connection.ready;
+        return ready ? gateway.throttledUntil(ready.connection.org) : undefined;
+      },
+    });
+    s.start();
+    s.setVisible(view.visible);
+    return s;
+  };
+  let schedule = newSchedule();
   context.subscriptions.push(
     facts,
     { dispose: () => schedule.stop() },
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (!affectsRefresh(e)) return;
+      schedule.stop();
+      schedule = newSchedule();
+    }),
     view.onDidChangeVisible((shown) => {
       if (shown) void gitState.start();
       facts.visibilityChanged();
@@ -290,12 +299,20 @@ export function activate(context: vscode.ExtensionContext): void {
   });
   // The sidebar store fires on every change of the list, the facts, the filters and the search.
   const onList = sidebar.onDidChange(render);
-  const offThrottle = gateway.onThrottleChange(render);
+  // The throttled banner (006 T013) shows while the pause lasts and goes when it ends: the gateway
+  // says when a pause starts, not when it is over.
+  let pauseEnd: NodeJS.Timeout | undefined;
+  const offThrottle = gateway.onThrottleChange(({ until }) => {
+    render();
+    clearTimeout(pauseEnd);
+    if (until !== undefined) pauseEnd = setTimeout(render, Math.max(0, until - Date.now()) + 100);
+  });
   context.subscriptions.push(vscode.window.registerWebviewViewProvider(MY_WORK_VIEW, view), view, {
     dispose: () => {
       onState.dispose();
       onList.dispose();
       offThrottle();
+      clearTimeout(pauseEnd);
       clearTimeout(offlineTimer);
       followed?.stop.dispose();
     },
