@@ -81,6 +81,8 @@ export interface PullRequestFact {
   autoComplete: boolean;
   /** The required approvals are in (reviewers policy, else votes); absent: not known. */
   approvals?: "waiting" | "in" | "unknown";
+  /** The head of the source branch the last merge used (`lastMergeSourceCommit`): 007 deletes a branch only while it is still here. */
+  sourceCommit?: string;
   workItemIds: number[];
 }
 

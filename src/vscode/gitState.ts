@@ -8,7 +8,7 @@ import { parsePorcelain, type WorktreeEntry } from "./porcelain";
 // 1.142, 010 research R5), else `git worktree list --porcelain` run with the extension's own git,
 // at most once a minute. Read-only; no request to Azure DevOps.
 
-interface ApiRepository {
+export interface ApiRepository {
   rootUri: vscode.Uri;
   state: {
     HEAD?: { name?: string; type?: number };
@@ -18,7 +18,7 @@ interface ApiRepository {
   };
 }
 
-interface ApiGit {
+export interface ApiGit {
   state: "uninitialized" | "initialized";
   onDidChangeState: vscode.Event<"uninitialized" | "initialized">;
   repositories: ApiRepository[];
@@ -45,7 +45,7 @@ export type GitWindowState =
 const REF_HEAD = 0;
 const PORCELAIN_EVERY_MS = 60_000;
 
-async function gitApi(): Promise<ApiGit | undefined> {
+export async function gitApi(): Promise<ApiGit | undefined> {
   const ext = vscode.extensions.getExtension<{ getAPI(v: 1): ApiGit }>("vscode.git");
   if (!ext) return undefined;
   try {
@@ -55,7 +55,7 @@ async function gitApi(): Promise<ApiGit | undefined> {
   }
 }
 
-function folderRepository(api: ApiGit): ApiRepository | undefined {
+export function folderRepository(api: ApiGit): ApiRepository | undefined {
   const folder = vscode.workspace.workspaceFolders?.[0];
   if (!folder) return undefined;
   return api.repositories

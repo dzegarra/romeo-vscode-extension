@@ -61,6 +61,7 @@ export function toFact(
     nothingBlocks: s.nothingBlocks,
     autoComplete: s.autoComplete,
     approvals: s.approvals,
+    ...(pr.lastMergeSourceCommit ? { sourceCommit: pr.lastMergeSourceCommit.commitId } : {}),
     workItemIds: [...workItemIds],
   };
 }

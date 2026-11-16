@@ -1,0 +1,415 @@
+import { withFeature } from "../azdo/feature";
+import type { GitRef, GitRepository } from "../core/answers";
+import { headsName } from "../core/branches/key";
+import { branchLinkUrl } from "../core/branches/linkUrl";
+import { branchName, refNameProblem } from "../core/branches/name";
+import type { BranchRef, Known, PullRequestFact } from "../core/sidebar/inputs";
+
+// The write slice of 007 (stories 2 and 4): create a branch from a work item and link it, check it
+// out, delete the branches of finished pull requests. The flows speak to VS Code through the
+// ports below (no `vscode` import here), so they are tested with fakes; `branchUi.ts` is the real
+// implementation. Every write is asked for (constitution III); nothing is ever discarded or forced.
+
+const FEATURE = "branches";
+
+export const LINK_AND_CHECK_OUT = "Link and check out";
+export const LINK_ONLY = "Link only";
+export const CHECK_OUT = "Check out";
+export const NOT_NOW = "Not now";
+export const STASH_AND_SWITCH = "Stash and switch";
+export const BRING_THE_CHANGES = "Bring the changes";
+export const DELETE = "Delete";
+
+export interface BranchContext {
+  org: string;
+  project: string;
+  projectId: string;
+  userName: string;
+  /** The listed work items a branch can be made for. */
+  cards: readonly { id: number; title: string; type: string }[];
+  /** 007's deletable branches (detection of the read slice). */
+  deletable: Known<BranchRef[]>;
+  /** 008's pull requests, for the head a branch had when its pull request merged. */
+  pullRequests: Known<PullRequestFact[]>;
+  /** The repository of this window, when it is an Azure Repos one. */
+  windowRepo?: { org: string; project: string; repo: string };
+}
+
+export interface BranchApi {
+  repositories(org: string, project: string): Promise<GitRepository[]>;
+  refs(org: string, repoId: string): Promise<{ refs: GitRef[]; complete: boolean }>;
+  refHead(org: string, repoId: string, branch: string): Promise<string | undefined>;
+  createRef(
+    org: string,
+    repoId: string,
+    branch: string,
+    commitId: string,
+  ): Promise<{ created: boolean; status: string }>;
+  deleteRef(
+    org: string,
+    repoId: string,
+    branch: string,
+    head: string,
+  ): Promise<{ deleted: boolean; status: string }>;
+  addArtifactLink(
+    org: string,
+    project: string,
+    workItemId: number,
+    url: string,
+    name: string,
+  ): Promise<{ linked: boolean }>;
+}
+
+export interface Validation {
+  message: string;
+  severity: "error" | "info";
+}
+
+export interface BranchUi {
+  /** The input box of the new branch: its title is read again after each `changeBase`. */
+  inputBranchName(o: {
+    title: () => string;
+    value: string;
+    validate: (name: string) => Validation | undefined;
+    changeBase: () => Promise<void>;
+  }): Promise<string | undefined>;
+  pickWorkItem(
+    items: readonly { id: number; title: string; type: string }[],
+  ): Promise<number | undefined>;
+  pickRepository(repos: readonly GitRepository[]): Promise<GitRepository | undefined>;
+  pickBranch(names: readonly string[], current: string | undefined): Promise<string | undefined>;
+  pickMany(
+    items: readonly { key: string; label: string; description: string }[],
+  ): Promise<string[]>;
+  /** A modal; resolves to the button pressed, undefined on Cancel or Escape. */
+  modal(o: {
+    message: string;
+    detail?: string;
+    buttons: readonly string[];
+  }): Promise<string | undefined>;
+  /** A notification with buttons; undefined when dismissed. */
+  info(message: string, ...buttons: string[]): Promise<string | undefined>;
+  warn(message: string): Promise<void>;
+  error(message: string): Promise<void>;
+}
+
+/** A clone of the repository in this window. */
+export interface LocalRepo {
+  currentBranch(): string | undefined;
+  hasChanges(): boolean;
+  fetch(): Promise<void>;
+  hasLocalBranch(name: string): Promise<boolean>;
+  /** Switches to the branch, making it from the remote one when there is no local branch. */
+  checkout(name: string): Promise<void>;
+  /** Stashes the uncommitted changes (untracked files included). */
+  stash(): Promise<void>;
+  /** Deletes the local branch without force. */
+  deleteBranch(name: string): Promise<void>;
+}
+
+export interface BranchDeps {
+  context(): BranchContext | undefined;
+  /** `ado.branches.nameTemplate`. */
+  template(): string;
+  api: BranchApi;
+  ui: BranchUi;
+  /** The clone of `repo` of this window, if any. */
+  local(remote: { org: string; project: string; repo: string }): Promise<LocalRepo | undefined>;
+  /** After a write: forget the repository's cached refs and refresh the sidebar. */
+  changed(repoIds: readonly string[]): void;
+}
+
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+const why = (e: unknown) => (e instanceof Error ? e.message : "Unknown error.");
+const feature = <T>(fn: () => Promise<T>) => withFeature(FEATURE, fn);
+
+/** The repository a branch goes to: this window's, else the only one, else the user's pick. */
+async function chooseRepository(
+  deps: BranchDeps,
+  ctx: BranchContext,
+  repos: readonly GitRepository[],
+): Promise<GitRepository | undefined> {
+  const w = ctx.windowRepo;
+  const mine =
+    w && same(w.org, ctx.org) && same(w.project, ctx.project)
+      ? repos.find((r) => same(r.name, w.repo))
+      : undefined;
+  if (mine) return mine;
+  const usable = repos;
+  if (usable.length === 1) return usable[0];
+  if (usable.length === 0) {
+    await deps.ui.error("This project has no repository.");
+    return undefined;
+  }
+  return deps.ui.pickRepository(usable);
+}
+
+/** `ado.createBranch` (story 2, FR-003..FR-005, SC-001: two confirmations at most). */
+export async function createBranch(deps: BranchDeps, workItemId?: number): Promise<void> {
+  const { ui, api } = deps;
+  const ctx = deps.context();
+  if (!ctx) return ui.error("Connect to an Azure DevOps project first.");
+  const id = workItemId ?? (await ui.pickWorkItem(ctx.cards));
+  if (id === undefined) return;
+  const card = ctx.cards.find((c) => c.id === id);
+  if (!card) return ui.error(`#${id} is not in the list. Refresh it and try again.`);
+
+  let repos: GitRepository[];
+  let refs: GitRef[];
+  let repo: GitRepository | undefined;
+  try {
+    repos = await feature(() => api.repositories(ctx.org, ctx.project));
+    repo = await chooseRepository(deps, ctx, repos);
+    if (!repo) return;
+    refs = (await feature(() => api.refs(ctx.org, repo!.id))).refs;
+  } catch (e) {
+    return ui.error(`The repositories could not be read: ${why(e)}`);
+  }
+  const target = repo;
+  const heads = new Map<string, string>();
+  for (const r of refs) {
+    const n = headsName(r.name);
+    if (n !== undefined) heads.set(n, r.objectId);
+  }
+  let base = (target.defaultBranch ? headsName(target.defaultBranch) : undefined) ?? "";
+  if (!heads.has(base)) {
+    const picked = await ui.pickBranch([...heads.keys()], undefined);
+    if (!picked) return;
+    base = picked;
+  }
+
+  const name = await ui.inputBranchName({
+    title: () => `Branch for #${id} in ${target.name}, from ${base}`,
+    value: branchName(deps.template(), {
+      id,
+      title: card.title,
+      type: card.type,
+      user: ctx.userName,
+    }),
+    validate: (n) => {
+      const problem = refNameProblem(n);
+      if (problem) return { message: problem, severity: "error" };
+      if (heads.has(n))
+        return { message: "This branch exists: it will be linked instead.", severity: "info" };
+      return undefined;
+    },
+    changeBase: async () => {
+      const picked = await ui.pickBranch([...heads.keys()], base);
+      if (picked) base = picked;
+    },
+  });
+  if (name === undefined) return;
+
+  let exists = heads.has(name);
+  let checkOutAfter: boolean;
+  if (exists) {
+    const choice = await ui.modal({
+      message: `${name} already exists in ${target.name}. Link it to #${id}?`,
+      buttons: [LINK_AND_CHECK_OUT, LINK_ONLY],
+    });
+    if (choice === undefined) return;
+    checkOutAfter = choice === LINK_AND_CHECK_OUT;
+  } else {
+    const baseHead = heads.get(base);
+    if (!baseHead) return ui.error(`${base} was not found in ${target.name}.`);
+    try {
+      const made = await feature(() => api.createRef(ctx.org, target.id, name, baseHead));
+      if (made.created) checkOutAfter = false;
+      else if (made.status === "staleOldObjectId") {
+        exists = true; // made by someone between the read and now
+        checkOutAfter = false;
+      } else return ui.error(`The branch was not created (${made.status}).`);
+    } catch (e) {
+      return ui.error(`The branch ${name} was not created: ${why(e)}`);
+    }
+  }
+
+  try {
+    await feature(() =>
+      api.addArtifactLink(
+        ctx.org,
+        ctx.project,
+        id,
+        branchLinkUrl(ctx.projectId, target.id, name),
+        "Branch",
+      ),
+    );
+  } catch (e) {
+    deps.changed([target.id]);
+    // FR-003: the branch stays; say it plainly.
+    return ui.error(
+      `The branch ${name} exists in ${target.name}, but it could not be linked to #${id}: ${why(e)}`,
+    );
+  }
+  deps.changed([target.id]);
+
+  if (!checkOutAfter) {
+    const message = exists
+      ? `${name} is linked to #${id}.`
+      : `Created ${name} from ${base} and linked it to #${id}.`;
+    if ((await ui.info(message, CHECK_OUT, NOT_NOW)) !== CHECK_OUT) return;
+  }
+  await checkOutBranch(deps, target, name);
+}
+
+/** Check out (FR-005): fetch, then switch; uncommitted changes are asked about, never discarded. */
+export async function checkOutBranch(
+  deps: BranchDeps,
+  repo: Pick<GitRepository, "name">,
+  branch: string,
+): Promise<void> {
+  const { ui } = deps;
+  const ctx = deps.context();
+  if (!ctx) return;
+  const local = await deps.local({ org: ctx.org, project: ctx.project, repo: repo.name });
+  if (!local) {
+    await ui.info(`To check out ${branch}, open a clone of ${repo.name} in this window.`);
+    return;
+  }
+  if (local.currentBranch() === branch) {
+    await ui.info(`${branch} is already checked out.`);
+    return;
+  }
+  try {
+    await local.fetch();
+  } catch (e) {
+    return ui.error(`The branch could not be fetched, so it was not checked out: ${why(e)}`);
+  }
+  let stash = false;
+  if (local.hasChanges()) {
+    const choice = await ui.modal({
+      message: `Switch to ${branch}?`,
+      detail:
+        "You have uncommitted changes. Stash them and switch, or bring them to the new branch. Nothing is discarded.",
+      buttons: [STASH_AND_SWITCH, BRING_THE_CHANGES],
+    });
+    if (choice === undefined) return;
+    stash = choice === STASH_AND_SWITCH;
+  }
+  try {
+    if (stash) await local.stash();
+  } catch (e) {
+    return ui.error(`The changes could not be stashed, so nothing was switched: ${why(e)}`);
+  }
+  try {
+    await local.checkout(branch);
+  } catch (e) {
+    return ui.error(
+      `Could not switch to ${branch}: ${why(e)} ${stash ? "Your changes are in the stash (git stash pop)." : "Your changes are untouched."}`,
+    );
+  }
+  await ui.info(
+    stash
+      ? `Switched to ${branch}. Your changes are in the stash (git stash pop brings them back).`
+      : `Switched to ${branch}.`,
+  );
+}
+
+/** What 008 says the head of the branch was when its pull request merged. */
+function mergedHead(
+  prs: readonly PullRequestFact[],
+  repoId: string,
+  branch: string,
+): string | undefined {
+  return prs
+    .filter(
+      (p) =>
+        p.mine &&
+        p.status === "completed" &&
+        same(p.repoId, repoId) &&
+        p.sourceBranch === branch &&
+        p.sourceCommit,
+    )
+    .sort((a, b) => (b.closedAt ?? "").localeCompare(a.closedAt ?? ""))[0]?.sourceCommit;
+}
+
+/** `ado.deleteBranches` (story 4, FR-006, SC-003). */
+export async function deleteBranches(deps: BranchDeps): Promise<void> {
+  const { ui, api } = deps;
+  const ctx = deps.context();
+  if (!ctx) return ui.error("Connect to an Azure DevOps project first.");
+  if (ctx.deletable.status !== "known") {
+    await ui.info("The branches that can be deleted are not known yet. Refresh and try again.");
+    return;
+  }
+  const candidates = ctx.deletable.value;
+  if (candidates.length === 0) {
+    await ui.info("No branch of your finished pull requests is left to delete.");
+    return;
+  }
+  let repos: GitRepository[];
+  try {
+    repos = await feature(() => api.repositories(ctx.org, ctx.project));
+  } catch (e) {
+    return ui.error(`The repositories could not be read: ${why(e)}`);
+  }
+  const nameOf = (repoId: string) => repos.find((r) => same(r.id, repoId))?.name ?? repoId;
+  const key = (b: BranchRef) => `${b.repoId.toLowerCase()}\n${b.branch}`;
+  const keys = await ui.pickMany(
+    candidates.map((b) => ({ key: key(b), label: b.branch, description: nameOf(b.repoId) })),
+  );
+  const chosen = candidates.filter((b) => keys.includes(key(b)));
+  if (chosen.length === 0) return;
+
+  const ok = await ui.modal({
+    message:
+      chosen.length === 1
+        ? `Delete ${chosen[0]!.branch} on the server and locally?`
+        : `Delete ${chosen.length} branches on the server and locally?`,
+    detail: `${chosen.map((b) => `${nameOf(b.repoId)}: ${b.branch}`).join("\n")}\n\nA branch that moved since its pull request merged is kept.`,
+    buttons: [DELETE],
+  });
+  if (ok !== DELETE) return;
+
+  const prs = ctx.pullRequests.status === "known" ? ctx.pullRequests.value : [];
+  const done: string[] = [];
+  const kept: string[] = [];
+  for (const b of chosen) {
+    const label = `${nameOf(b.repoId)}: ${b.branch}`;
+    try {
+      // The server ignores oldObjectId (API-GIT-4): the head is read right before, and compared.
+      const head = await feature(() => api.refHead(ctx.org, b.repoId, b.branch));
+      if (head === undefined) {
+        kept.push(`${label} (not on the server any more)`);
+        continue;
+      }
+      const merged = mergedHead(prs, b.repoId, b.branch);
+      if (!merged || !same(merged, head)) {
+        kept.push(
+          merged
+            ? `${label} (it moved since its pull request merged)`
+            : `${label} (its merged head is not known)`,
+        );
+        continue;
+      }
+      const r = await feature(() => api.deleteRef(ctx.org, b.repoId, b.branch, head));
+      if (!r.deleted) {
+        kept.push(`${label} (the server answered ${r.status})`);
+        continue;
+      }
+      done.push(label);
+    } catch (e) {
+      kept.push(`${label} (${why(e)})`);
+      continue;
+    }
+    const local = await deps.local({
+      org: ctx.org,
+      project: ctx.project,
+      repo: nameOf(b.repoId),
+    });
+    if (!local) continue;
+    try {
+      if (local.currentBranch() === b.branch) kept.push(`${label} locally (it is checked out)`);
+      else if (await local.hasLocalBranch(b.branch)) await local.deleteBranch(b.branch);
+    } catch (e) {
+      kept.push(`${label} locally (${why(e)})`);
+    }
+  }
+  deps.changed([...new Set(chosen.map((b) => b.repoId.toLowerCase()))]);
+  const lines = [
+    done.length > 0 ? `Deleted: ${done.join("; ")}.` : "",
+    kept.length > 0 ? `Kept: ${kept.join("; ")}.` : "",
+  ].filter(Boolean);
+  if (kept.length > 0) await ui.warn(lines.join(" "));
+  else await ui.info(lines.join(" "));
+}

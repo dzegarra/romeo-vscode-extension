@@ -165,6 +165,16 @@
         "command": "ado.sidebar.revealWorkItem",
         "title": "Show Work Item in Sidebar",
         "category": "Azure Boards"
+      },
+      {
+        "command": "ado.createBranch",
+        "title": "Create branch for work item…",
+        "category": "Azure Boards"
+      },
+      {
+        "command": "ado.deleteBranches",
+        "title": "Delete branches of finished pull requests…",
+        "category": "Azure Boards"
       }
     ],
     "menus": {
@@ -190,6 +200,11 @@
           "command": "ado.copyLink",
           "when": "webviewId == 'ado.myWork' && adoKind == 'workItem'",
           "group": "1_copy@2"
+        },
+        {
+          "command": "ado.createBranch",
+          "when": "webviewId == 'ado.myWork' && adoKind == 'workItem'",
+          "group": "2_branch@1"
         },
         {
           "command": "ado.openPullRequest",
@@ -334,6 +349,19 @@
             "order": 2,
             "scope": "application",
             "markdownDescription": "Mark items that no team's sprint board shows (their area belongs to a team that did not select their sprint). Reads the areas and sprints of every team of the project, at most once an hour."
+          }
+        }
+      },
+      {
+        "title": "Branches",
+        "order": 6,
+        "properties": {
+          "ado.branches.nameTemplate": {
+            "type": "string",
+            "default": "{id}-{title}",
+            "scope": "application",
+            "order": 1,
+            "markdownDescription": "The proposed name of a branch made from a work item. `{id}`, `{title}`, `{type}` and `{user}` are filled in (lower case, dashes instead of other characters; at most 50 characters). You can still change the name before it is created."
           }
         }
       },

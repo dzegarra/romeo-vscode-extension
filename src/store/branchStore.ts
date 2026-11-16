@@ -91,6 +91,11 @@ export class BranchStore {
     this.policyCache.clear();
   }
 
+  /** Forgets what is cached of one repository, after a write (007 T027); the next update reads it again. */
+  forgetRepository(repoId: string): void {
+    this.refsCache.delete(repoId.toLowerCase());
+  }
+
   async update(input: BranchStoreInput): Promise<BranchFacts> {
     const { connection } = input;
     if (!connection) return this.set(NO_BRANCH_FACTS);

@@ -32,6 +32,7 @@ import {
   pullRequestThreads,
 } from "./azdo/endpoints/pullRequests";
 import { GitState } from "./vscode/gitState";
+import { registerBranchCommands } from "./commands/branches";
 import { registerSidebarCommands } from "./commands/sidebar";
 import { MY_WORK_VIEW, MyWorkView } from "./views/myWorkView";
 import type { PageMessage } from "./webview/protocol";
@@ -54,8 +55,6 @@ import {
 // Activation wires the stores, views and commands together; nothing else lives here.
 
 const OFFLINE_RETRY_MS = 60_000;
-/** The clean-up command of 007 story 4 (not built yet). */
-const CLEANUP_COMMAND = "ado.branches.cleanUp";
 
 export function activate(context: vscode.ExtensionContext): void {
   const auth = new Auth({
@@ -294,9 +293,7 @@ export function activate(context: vscode.ExtensionContext): void {
         return;
       }
       case "openCleanup":
-        // 007 story 4's command, once that spec registers it; ignored until then.
-        if ((await vscode.commands.getCommands(true)).includes(CLEANUP_COMMAND))
-          await vscode.commands.executeCommand(CLEANUP_COMMAND);
+        await vscode.commands.executeCommand("ado.deleteBranches");
         return;
       case "ready":
         return;
@@ -339,6 +336,15 @@ export function activate(context: vscode.ExtensionContext): void {
   registerConnectionCommands(context, { store: connection, auth, gateway });
   registerTeamCommands(context, { connection, teams });
   registerSidebarCommands(context, { view, sidebar });
+  registerBranchCommands(context, {
+    gateway,
+    connection,
+    myWork,
+    sidebar,
+    branches,
+    gitState,
+    refreshFacts: () => facts.refresh(),
+  });
   context.subscriptions.push(
     // Refresh reads everything again, the caches of 002 and 003 included (006 story 1).
     // The right-click menu of a work item row (004 T014): the argument is the row's menu context.

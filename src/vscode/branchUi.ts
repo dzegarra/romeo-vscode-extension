@@ -1,0 +1,197 @@
+import { execFile } from "node:child_process";
+import * as vscode from "vscode";
+import { parseRemoteUrl } from "../core/connection/remoteUrl";
+import type { BranchUi, LocalRepo, Validation } from "./branchActions";
+import { folderRepository, gitApi, type ApiGit, type ApiRepository } from "./gitState";
+
+// The VS Code side of 007's write slice: the input box with its Change base… button, quick picks,
+// modals, and the clone of this window through the built-in git extension. Thin by design; the
+// flows are in branchActions.ts and are tested there with fakes.
+
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+export const branchUi: BranchUi = {
+  inputBranchName(o) {
+    return new Promise((resolve) => {
+      const box = vscode.window.createInputBox();
+      box.title = o.title();
+      box.value = o.value;
+      box.prompt = "Branch name";
+      box.ignoreFocusOut = true;
+      box.buttons = [{ iconPath: new vscode.ThemeIcon("git-branch"), tooltip: "Change base…" }];
+      let changingBase = false;
+      let done = false;
+      const finish = (value: string | undefined) => {
+        if (done) return;
+        done = true;
+        resolve(value);
+        box.dispose();
+      };
+      const show = (v: Validation | undefined) => {
+        box.validationMessage = v
+          ? {
+              message: v.message,
+              severity:
+                v.severity === "error"
+                  ? vscode.InputBoxValidationSeverity.Error
+                  : vscode.InputBoxValidationSeverity.Info,
+            }
+          : undefined;
+      };
+      show(o.validate(box.value));
+      box.onDidChangeValue((v) => show(o.validate(v)));
+      box.onDidAccept(() => {
+        const v = o.validate(box.value);
+        if (v?.severity === "error") return show(v);
+        finish(box.value);
+      });
+      box.onDidTriggerButton(async () => {
+        changingBase = true;
+        box.hide();
+        await o.changeBase();
+        box.title = o.title();
+        changingBase = false;
+        box.show();
+      });
+      box.onDidHide(() => {
+        if (!changingBase) finish(undefined);
+      });
+      box.show();
+    });
+  },
+
+  async pickWorkItem(items) {
+    const picked = await vscode.window.showQuickPick(
+      items.map((i) => ({ label: `#${i.id} ${i.title}`, description: i.type, id: i.id })),
+      { title: "Create a branch for…", matchOnDescription: true, placeHolder: "Work item" },
+    );
+    return picked?.id;
+  },
+
+  async pickRepository(repos) {
+    const picked = await vscode.window.showQuickPick(
+      repos.map((r) => ({ label: r.name, repo: r })),
+      { title: "Repository", placeHolder: "Where is the branch created?" },
+    );
+    return picked?.repo;
+  },
+
+  async pickBranch(names, current) {
+    const picked = await vscode.window.showQuickPick(
+      [...names]
+        .sort((a, b) => a.localeCompare(b))
+        .map((n) => ({ label: n, description: n === current ? "current base" : "" })),
+      { title: "Base branch", placeHolder: "The new branch starts at the head of…" },
+    );
+    return picked?.label;
+  },
+
+  async pickMany(items) {
+    const picked = await vscode.window.showQuickPick(
+      items.map((i) => ({ label: i.label, description: i.description, key: i.key })),
+      {
+        title: "Delete branches of your finished pull requests",
+        canPickMany: true,
+        placeHolder: "Select the branches to delete",
+      },
+    );
+    return (picked ?? []).map((p) => p.key);
+  },
+
+  modal: ({ message, detail, buttons }) =>
+    Promise.resolve(
+      vscode.window.showWarningMessage(
+        message,
+        { modal: true, ...(detail ? { detail } : {}) },
+        ...buttons,
+      ),
+    ),
+  info: (message, ...buttons) =>
+    Promise.resolve(vscode.window.showInformationMessage(message, ...buttons)),
+  warn: async (message) => void (await vscode.window.showWarningMessage(message)),
+  error: async (message) => void (await vscode.window.showErrorMessage(message)),
+};
+
+interface FullRepository extends ApiRepository {
+  state: ApiRepository["state"] & {
+    workingTreeChanges: unknown[];
+    indexChanges: unknown[];
+    mergeChanges: unknown[];
+  };
+  fetch(options?: { remote?: string }): Promise<void>;
+  checkout(treeish: string): Promise<void>;
+  createBranch(name: string, checkout: boolean, ref?: string): Promise<void>;
+  getBranch(name: string): Promise<unknown>;
+  deleteBranch(name: string, force?: boolean): Promise<void>;
+}
+
+function run(git: string, cwd: string, args: string[]): Promise<void> {
+  return new Promise((resolve, reject) =>
+    execFile(git, args, { cwd, timeout: 60_000 }, (err, _out, stderr) =>
+      err ? reject(new Error(stderr.trim() || err.message)) : resolve(),
+    ),
+  );
+}
+
+function wrap(api: ApiGit, repo: FullRepository, remoteName: string): LocalRepo {
+  const head = () => repo.state.HEAD;
+  return {
+    currentBranch: () => (head()?.type === 0 ? head()?.name : undefined),
+    // Untracked files are left out: a switch carries them along and never overwrites them silently.
+    hasChanges: () =>
+      repo.state.workingTreeChanges.length +
+        repo.state.indexChanges.length +
+        repo.state.mergeChanges.length >
+      0,
+    fetch: () => repo.fetch({ remote: remoteName }),
+    hasLocalBranch: async (name) => {
+      try {
+        await repo.getBranch(name);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    checkout: async (name) => {
+      const local = await repo.getBranch(name).then(
+        () => true,
+        () => false,
+      );
+      // No local branch yet: make one from the remote branch. Never a forced switch.
+      if (local) await repo.checkout(name);
+      else await repo.createBranch(name, true, `${remoteName}/${name}`);
+    },
+    stash: () =>
+      run(api.git?.path ?? "git", repo.rootUri.fsPath, [
+        "stash",
+        "push",
+        "--include-untracked",
+        "-m",
+        "Azure Boards: before switching branch",
+      ]),
+    deleteBranch: (name) => repo.deleteBranch(name, false),
+  };
+}
+
+/** The clone of `target` open in this window, through the git extension; undefined when none. */
+export async function openLocalRepo(target: {
+  org: string;
+  project: string;
+  repo: string;
+}): Promise<LocalRepo | undefined> {
+  const api = await gitApi();
+  if (!api || api.state !== "initialized") return undefined;
+  const repo = folderRepository(api) as FullRepository | undefined;
+  if (!repo) return undefined;
+  for (const r of repo.state.remotes) {
+    const t = parseRemoteUrl(r.fetchUrl ?? r.pushUrl ?? "");
+    if (
+      t &&
+      same(t.org, target.org) &&
+      same(t.project, target.project) &&
+      same(t.repo, target.repo)
+    )
+      return wrap(api, repo, r.name);
+  }
+  return undefined;
+}

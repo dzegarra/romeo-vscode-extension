@@ -36,6 +36,16 @@ describe("toFact (008 data-model, T006)", () => {
     expect(f.closedAt).toBeUndefined();
   });
 
+  it("keeps the source head of the last merge for 007's delete (FR-006)", () => {
+    const pr = {
+      ...prByBranch("scrum", "24-merged-kept"),
+      lastMergeSourceCommit: { commitId: "abc123" },
+    };
+    expect(toFact(pr, undefined, ME, []).sourceCommit).toBe("abc123");
+    const { lastMergeSourceCommit: _, ...bare } = pr;
+    expect(toFact(bare, undefined, ME, []).sourceCommit).toBeUndefined();
+  });
+
   it("a draft has no publication date", () => {
     const pr = prByBranch("scrum", "24-draft");
     expect(toFact(pr, details(pr), ME, []).publishedAt).toBeUndefined();

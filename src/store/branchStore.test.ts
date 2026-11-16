@@ -136,6 +136,14 @@ describe("BranchStore: existence (007 US1, T008)", () => {
     await store.update(input({ cards: linked("x") }));
     expect(calls.refs).toHaveLength(2);
   });
+
+  it("forgetRepository() makes the next update read that repository again (after a write, T027)", async () => {
+    const { store, calls } = setup();
+    await store.update(input({ cards: linked("x") }));
+    store.forgetRepository(AGILE.id.toUpperCase());
+    await store.update(input({ cards: linked("x") }));
+    expect(calls.refs).toHaveLength(2);
+  });
 });
 
 const repoState = (

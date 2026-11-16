@@ -1,0 +1,398 @@
+import { describe, expect, it, vi } from "vitest";
+import type { GitRepository } from "../core/answers";
+import type { PullRequestFact } from "../core/sidebar/inputs";
+import {
+  BRING_THE_CHANGES,
+  CHECK_OUT,
+  checkOutBranch,
+  createBranch,
+  DELETE,
+  deleteBranches,
+  LINK_AND_CHECK_OUT,
+  NOT_NOW,
+  STASH_AND_SWITCH,
+  type BranchContext,
+  type BranchDeps,
+  type LocalRepo,
+  type Validation,
+} from "./branchActions";
+
+const REPO: GitRepository = {
+  id: "r1",
+  name: "playground",
+  defaultBranch: "refs/heads/main",
+} as GitRepository;
+const CTX: BranchContext = {
+  org: "o",
+  project: "My Agile Project",
+  projectId: "p1",
+  userName: "Dani Z",
+  cards: [{ id: 16, title: "Store cards securely", type: "User Story" }],
+  deletable: { status: "known", value: [], asOf: "t" },
+  pullRequests: { status: "known", value: [], asOf: "t" },
+  windowRepo: { org: "o", project: "My Agile Project", repo: "playground" },
+};
+
+function localRepo(over: Partial<LocalRepo> = {}) {
+  const calls: string[] = [];
+  const repo: LocalRepo = {
+    currentBranch: () => "main",
+    hasChanges: () => false,
+    fetch: async () => void calls.push("fetch"),
+    hasLocalBranch: async () => true,
+    checkout: async (n) => void calls.push(`checkout ${n}`),
+    stash: async () => void calls.push("stash"),
+    deleteBranch: async (n) => void calls.push(`delete local ${n}`),
+    ...over,
+  };
+  return { repo, calls };
+}
+
+function make(
+  opts: {
+    ctx?: Partial<BranchContext>;
+    local?: Partial<LocalRepo>;
+    refs?: Record<string, string>;
+  } = {},
+) {
+  const log: string[] = [];
+  const messages: string[] = [];
+  const validations: (Validation | undefined)[] = [];
+  const answers = { info: [] as (string | undefined)[], modal: [] as (string | undefined)[] };
+  const refs = opts.refs ?? { "refs/heads/main": "aaa" };
+  const { repo, calls } = localRepo(opts.local);
+  const api = {
+    repositories: vi.fn(async () => [REPO]),
+    refs: vi.fn(async () => ({
+      refs: Object.entries(refs).map(([name, objectId]) => ({ name, objectId })),
+      complete: true,
+    })),
+    refHead: vi.fn(async (_o: string, _r: string, b: string) => refs[`refs/heads/${b}`]),
+    createRef: vi.fn(async () => ({ created: true, status: "succeeded" })),
+    deleteRef: vi.fn(async () => ({ deleted: true, status: "succeeded" })),
+    addArtifactLink: vi.fn(async () => ({ linked: true })),
+  };
+  let typed: string | undefined;
+  const ui = {
+    inputBranchName: vi.fn(
+      async (
+        o: Parameters<BranchDeps["ui"]["inputBranchName"]>[0],
+      ): Promise<string | undefined> => {
+        messages.push(`title: ${o.title()}`, `value: ${o.value}`);
+        validations.push(o.validate(o.value));
+        return typed ?? o.value;
+      },
+    ),
+    pickWorkItem: vi.fn(async () => 16),
+    pickRepository: vi.fn(async () => REPO),
+    pickBranch: vi.fn(async () => undefined),
+    pickMany: vi.fn(async (items: readonly { key: string }[]) => items.map((i) => i.key)),
+    modal: vi.fn(async (_o: { message: string; detail?: string; buttons: readonly string[] }) =>
+      answers.modal.shift(),
+    ),
+    info: vi.fn(async (m: string) => {
+      messages.push(`info: ${m}`);
+      return answers.info.shift();
+    }),
+    warn: vi.fn(async (m: string) => void messages.push(`warn: ${m}`)),
+    error: vi.fn(async (m: string) => void messages.push(`error: ${m}`)),
+  };
+  const deps: BranchDeps = {
+    context: () => ({ ...CTX, ...opts.ctx }),
+    template: () => "{id}-{title}",
+    api,
+    ui,
+    local: async () => repo,
+    changed: (ids) => void log.push(`changed ${ids.join(",")}`),
+  };
+  return {
+    deps,
+    api,
+    ui,
+    log,
+    messages,
+    validations,
+    answers,
+    calls,
+    type: (n: string) => (typed = n),
+  };
+}
+
+describe("createBranch (story 2)", () => {
+  it("proposes the template name, creates at the base head, links, then checks out on request", async () => {
+    const t = make();
+    t.answers.info.push(CHECK_OUT);
+    await createBranch(t.deps, 16);
+    expect(t.messages).toContain("title: Branch for #16 in playground, from main");
+    expect(t.messages).toContain("value: 16-store-cards-securely");
+    expect(t.api.createRef).toHaveBeenCalledWith("o", "r1", "16-store-cards-securely", "aaa");
+    expect(t.api.addArtifactLink).toHaveBeenCalledWith(
+      "o",
+      "My Agile Project",
+      16,
+      "vstfs:///Git/Ref/p1%2Fr1%2FGB16-store-cards-securely",
+      "Branch",
+    );
+    expect(t.log).toEqual(["changed r1"]);
+    expect(t.calls).toEqual(["fetch", "checkout 16-store-cards-securely"]);
+  });
+
+  it("Not now leaves the checkout alone", async () => {
+    const t = make();
+    t.answers.info.push(NOT_NOW);
+    await createBranch(t.deps, 16);
+    expect(t.calls).toEqual([]);
+    expect(t.ui.modal).not.toHaveBeenCalled();
+  });
+
+  it("asks two things: the name, then Check out / Not now; no modal (SC-001)", async () => {
+    const t = make();
+    t.answers.info.push(CHECK_OUT);
+    await createBranch(t.deps, 16);
+    expect(t.ui.inputBranchName).toHaveBeenCalledTimes(1);
+    expect(t.ui.info.mock.calls[0]).toEqual([expect.any(String), CHECK_OUT, NOT_NOW]);
+    expect(t.ui.modal).not.toHaveBeenCalled();
+  });
+
+  it("picks the item from the list when called from the palette", async () => {
+    const t = make();
+    await createBranch(t.deps);
+    expect(t.ui.pickWorkItem).toHaveBeenCalled();
+    expect(t.api.createRef).toHaveBeenCalled();
+  });
+
+  it("a cancelled name writes nothing", async () => {
+    const t = make();
+    t.ui.inputBranchName.mockResolvedValueOnce(undefined);
+    await createBranch(t.deps, 16);
+    expect(t.api.createRef).not.toHaveBeenCalled();
+    expect(t.api.addArtifactLink).not.toHaveBeenCalled();
+  });
+
+  it("validates as typed: git rules are errors, an existing name is only information", async () => {
+    const t = make({
+      refs: { "refs/heads/main": "aaa", "refs/heads/16-store-cards-securely": "bbb" },
+    });
+    t.answers.modal.push(undefined);
+    await createBranch(t.deps, 16);
+    expect(t.validations[0]).toMatchObject({ severity: "info" });
+    const t2 = make();
+    await createBranch(t2.deps, 16);
+    expect(t2.validations[0]).toBeUndefined();
+  });
+
+  it("a name that exists: Link and check out, no new branch", async () => {
+    const t = make({
+      refs: { "refs/heads/main": "aaa", "refs/heads/16-store-cards-securely": "bbb" },
+    });
+    t.answers.modal.push(LINK_AND_CHECK_OUT);
+    await createBranch(t.deps, 16);
+    expect(t.api.createRef).not.toHaveBeenCalled();
+    expect(t.api.addArtifactLink).toHaveBeenCalled();
+    expect(t.calls).toEqual(["fetch", "checkout 16-store-cards-securely"]);
+  });
+
+  it("a failed link is reported and the branch stays (FR-003)", async () => {
+    const t = make();
+    t.api.addArtifactLink.mockRejectedValueOnce(new Error("Azure DevOps answered 403."));
+    await createBranch(t.deps, 16);
+    expect(t.messages.find((m) => m.startsWith("error:"))).toMatch(
+      /exists in playground, but it could not be linked to #16/,
+    );
+    expect(t.log).toEqual(["changed r1"]);
+    expect(t.calls).toEqual([]);
+  });
+
+  it("a branch that appeared meanwhile (staleOldObjectId) is linked, not an error", async () => {
+    const t = make();
+    t.api.createRef.mockResolvedValueOnce({ created: false, status: "staleOldObjectId" });
+    t.answers.info.push(NOT_NOW);
+    await createBranch(t.deps, 16);
+    expect(t.api.addArtifactLink).toHaveBeenCalled();
+    expect(t.messages.some((m) => m.startsWith("error:"))).toBe(false);
+  });
+
+  it("not connected: says so, writes nothing", async () => {
+    const t = make();
+    t.deps.context = () => undefined;
+    await createBranch(t.deps, 16);
+    expect(t.api.createRef).not.toHaveBeenCalled();
+    expect(t.ui.error).toHaveBeenCalled();
+  });
+
+  it("an item that is not listed is refused", async () => {
+    const t = make();
+    await createBranch(t.deps, 99);
+    expect(t.api.createRef).not.toHaveBeenCalled();
+  });
+});
+
+describe("checkOutBranch (FR-005)", () => {
+  it("fetches, then switches", async () => {
+    const t = make();
+    await checkOutBranch(t.deps, REPO, "x");
+    expect(t.calls).toEqual(["fetch", "checkout x"]);
+  });
+
+  it("with changes: Stash and switch stashes first", async () => {
+    const t = make({ local: { hasChanges: () => true } });
+    t.answers.modal.push(STASH_AND_SWITCH);
+    await checkOutBranch(t.deps, REPO, "x");
+    expect(t.calls).toEqual(["fetch", "stash", "checkout x"]);
+    expect(t.messages.at(-1)).toMatch(/stash/);
+  });
+
+  it("with changes: Bring the changes switches without stashing", async () => {
+    const t = make({ local: { hasChanges: () => true } });
+    t.answers.modal.push(BRING_THE_CHANGES);
+    await checkOutBranch(t.deps, REPO, "x");
+    expect(t.calls).toEqual(["fetch", "checkout x"]);
+  });
+
+  it("with changes: Cancel does nothing more", async () => {
+    const t = make({ local: { hasChanges: () => true } });
+    t.answers.modal.push(undefined);
+    await checkOutBranch(t.deps, REPO, "x");
+    expect(t.calls).toEqual(["fetch"]);
+  });
+
+  it("a refused switch keeps the changes and says so", async () => {
+    const t = make({
+      local: {
+        hasChanges: () => true,
+        checkout: async () => {
+          throw new Error("would be overwritten");
+        },
+      },
+    });
+    t.answers.modal.push(BRING_THE_CHANGES);
+    await checkOutBranch(t.deps, REPO, "x");
+    expect(t.messages.at(-1)).toMatch(/untouched/);
+  });
+
+  it("no clone in this window: says where to open one", async () => {
+    const t = make();
+    t.deps.local = async () => undefined;
+    await checkOutBranch(t.deps, REPO, "x");
+    expect(t.messages.at(-1)).toMatch(/open a clone of playground/);
+  });
+
+  it("a failed fetch stops before touching the working tree", async () => {
+    const t = make({
+      local: {
+        fetch: async () => {
+          throw new Error("offline");
+        },
+      },
+    });
+    await checkOutBranch(t.deps, REPO, "x");
+    expect(t.calls).toEqual([]);
+  });
+});
+
+const pr = (branch: string, commit?: string): PullRequestFact =>
+  ({
+    key: "r1/1",
+    repoId: "R1",
+    repoName: "playground",
+    id: 1,
+    sourceBranch: branch,
+    mine: true,
+    status: "completed",
+    closedAt: "2026-11-15T10:00:00Z",
+    ...(commit ? { sourceCommit: commit } : {}),
+  }) as PullRequestFact;
+
+describe("deleteBranches (story 4, FR-006)", () => {
+  const known = <T>(value: T) => ({ status: "known" as const, value, asOf: "t" });
+  const branches = [
+    { repoId: "r1", branch: "a" },
+    { repoId: "r1", branch: "b" },
+  ];
+
+  it("deletes on the server, then locally, after one modal naming the branches", async () => {
+    const t = make({
+      ctx: { deletable: known(branches), pullRequests: known([pr("a", "h-a"), pr("b", "h-b")]) },
+      refs: { "refs/heads/a": "h-a", "refs/heads/b": "h-b" },
+    });
+    t.answers.modal.push(DELETE);
+    await deleteBranches(t.deps);
+    const modal = t.ui.modal.mock.calls[0]![0];
+    expect(modal.message).toMatch(/Delete 2 branches on the server and locally/);
+    expect(modal.detail).toContain("playground: a");
+    expect(t.api.deleteRef).toHaveBeenCalledTimes(2);
+    expect(t.api.deleteRef).toHaveBeenCalledWith("o", "r1", "a", "h-a");
+    expect(t.calls).toEqual(["delete local a", "delete local b"]);
+    expect(t.log).toEqual(["changed r1"]);
+  });
+
+  it("skips a branch that moved since its pull request merged", async () => {
+    const t = make({
+      ctx: { deletable: known(branches), pullRequests: known([pr("a", "h-a"), pr("b", "old")]) },
+      refs: { "refs/heads/a": "h-a", "refs/heads/b": "new" },
+    });
+    t.answers.modal.push(DELETE);
+    await deleteBranches(t.deps);
+    expect(t.api.deleteRef).toHaveBeenCalledTimes(1);
+    expect(t.calls).toEqual(["delete local a"]);
+    expect(t.messages.at(-1)).toMatch(
+      /warn: Deleted: playground: a\. Kept: playground: b \(it moved/,
+    );
+  });
+
+  it("without the merged head it cannot tell, so it keeps the branch", async () => {
+    const t = make({
+      ctx: { deletable: known([branches[0]!]), pullRequests: known([pr("a")]) },
+      refs: { "refs/heads/a": "h-a" },
+    });
+    t.answers.modal.push(DELETE);
+    await deleteBranches(t.deps);
+    expect(t.api.deleteRef).not.toHaveBeenCalled();
+  });
+
+  it("never deletes the checked out branch locally", async () => {
+    const t = make({
+      ctx: { deletable: known([branches[0]!]), pullRequests: known([pr("a", "h")]) },
+      refs: { "refs/heads/a": "h" },
+      local: { currentBranch: () => "a" },
+    });
+    t.answers.modal.push(DELETE);
+    await deleteBranches(t.deps);
+    expect(t.api.deleteRef).toHaveBeenCalled();
+    expect(t.calls).toEqual([]);
+    expect(t.messages.at(-1)).toMatch(/checked out/);
+  });
+
+  it("a local branch that git refuses to delete is reported, not forced", async () => {
+    const t = make({
+      ctx: { deletable: known([branches[0]!]), pullRequests: known([pr("a", "h")]) },
+      refs: { "refs/heads/a": "h" },
+      local: {
+        deleteBranch: async () => {
+          throw new Error("not fully merged");
+        },
+      },
+    });
+    t.answers.modal.push(DELETE);
+    await deleteBranches(t.deps);
+    expect(t.messages.at(-1)).toMatch(/not fully merged/);
+  });
+
+  it("Cancel on the modal deletes nothing", async () => {
+    const t = make({ ctx: { deletable: known(branches) } });
+    t.answers.modal.push(undefined);
+    await deleteBranches(t.deps);
+    expect(t.api.refHead).not.toHaveBeenCalled();
+    expect(t.api.deleteRef).not.toHaveBeenCalled();
+  });
+
+  it("nothing to delete, or not known yet: says so", async () => {
+    const empty = make();
+    await deleteBranches(empty.deps);
+    expect(empty.messages.at(-1)).toMatch(/No branch/);
+    const unknown = make({ ctx: { deletable: { status: "unknown" } } });
+    await deleteBranches(unknown.deps);
+    expect(unknown.messages.at(-1)).toMatch(/not known yet/);
+    expect(unknown.api.deleteRef).not.toHaveBeenCalled();
+  });
+});

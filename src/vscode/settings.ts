@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { DEFAULT_DONE_FOR_DEPENDENCIES } from "../core/links/openPredecessors";
 import type { StateCategory } from "../core/process/model";
 import type { ConnectionSettings } from "../core/connection/resolve";
+import { DEFAULT_NAME_TEMPLATE } from "../core/branches/name";
 import { refreshIntervals } from "../core/freshness/intervals";
 
 // Reading and writing the extension's settings (section `ado`).
@@ -105,4 +106,10 @@ export function refreshSettings(): { fastMs: number; slowMs: number } {
 
 export function affectsRefresh(e: vscode.ConfigurationChangeEvent): boolean {
   return e.affectsConfiguration(`${SECTION}.refresh`);
+}
+
+/** 007 FR-004: the template of a proposed branch name. */
+export function branchNameTemplate(): string {
+  const v = config().get<string>("branches.nameTemplate");
+  return typeof v === "string" && v.trim() !== "" ? v : DEFAULT_NAME_TEMPLATE;
 }
