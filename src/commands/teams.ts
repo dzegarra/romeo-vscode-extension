@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { isAzdoError } from "../azdo/errors";
 import { withFeature } from "../azdo/feature";
+import { notSetUp } from "../core/sprints/problems";
 import type { ConnectionStore } from "../store/connectionStore";
 import type { TeamStore } from "../store/teamStore";
 import { followedTeams, saveFollowedTeams } from "../vscode/settings";
@@ -23,7 +24,7 @@ export function registerTeamCommands(
       let lists;
       try {
         lists = await withFeature("choose teams", () =>
-          Promise.all([deps.teams.allTeams(key), deps.teams.myTeams(key)]),
+          Promise.all([deps.teams.everyTeam(key), deps.teams.myTeams(key)]),
         );
       } catch (e) {
         void vscode.window.showWarningMessage(
@@ -35,16 +36,22 @@ export function registerTeamCommands(
       const mineIds = new Set(mine.map((t) => t.id));
       const saved = followedTeams(org, project);
       const followed = new Set((saved ?? mine.map((t) => t.name)).map((n) => n.toLowerCase()));
+      // A team that is not set up is listed with what is missing, never as an error (003 FR-007).
       const items = [...all]
         .sort(
           (a, b) =>
-            Number(mineIds.has(b.id)) - Number(mineIds.has(a.id)) || a.name.localeCompare(b.name),
+            Number(mineIds.has(b.ref.id)) - Number(mineIds.has(a.ref.id)) ||
+            a.ref.name.localeCompare(b.ref.name),
         )
-        .map((t) => ({
-          label: t.name,
-          description: mineIds.has(t.id) ? "your team" : undefined,
-          picked: followed.has(t.name.toLowerCase()),
-        }));
+        .map((t) => {
+          const problem = notSetUp(t.loaded?.team);
+          return {
+            label: t.ref.name,
+            description: mineIds.has(t.ref.id) ? "your team" : undefined,
+            ...(problem ? { detail: problem } : {}),
+            picked: followed.has(t.ref.name.toLowerCase()),
+          };
+        });
       const picked = await vscode.window.showQuickPick(items, {
         title: `Teams to follow in ${project}`,
         placeHolder: "The current sprints of these teams are shown",

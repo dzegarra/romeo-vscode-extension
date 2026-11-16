@@ -32,7 +32,7 @@
 
 ## Phase 6: User Story 4, teams not fully set up (P2)
 
-- [ ] T013 [US4] Show `TeamProblem`s in the team list and skip those teams where they matter (004 board visibility), never as errors (FR-007)
+- [x] T013 [US4] Show `TeamProblem`s in the team list and skip those teams where they matter (004 board visibility), never as errors (FR-007)
 
 ## Dependencies
 
