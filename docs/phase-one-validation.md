@@ -107,6 +107,19 @@ At 60:03 each fetching window also re-read teams and sprints (8 requests): the h
 
 **Open, for the owner to decide**: SC-001 is over by one request. The two extra are the second team-list call (`$mine`, used to pick the default team) and the fourth process call (the backlog configuration read twice, once per team); the spec budgets 1 and 3. Either the budget becomes 16, or one of the two calls goes.
 
+## 007: write slice (T027, stories 2 and 4)
+
+Run on 2026-11-16 on `playground` of `My Agile Project`, item 16, with a Node harness that bundles the real flows (`src/vscode/branchActions.ts`) and the real endpoint functions through the real gateway (PAT, Basic auth). Only the VS Code window and the clone are faked (input box, picks, modals, the git extension), so what ran against Azure DevOps is the API half; throwaway branches `tmp/t027-*` and their links were deleted afterwards.
+
+| Step                                                                       | Result                                                                                                                             |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `createBranch` for #16, name accepted as proposed                          | `POST refs` created it at the head of `main`; the item got the ArtifactLink "Branch" (API-DEV-4); two confirmations only           |
+| `createBranch` again with the same name                                    | Taken as an existing branch: "Link and check out" modal, link already there (400 `RelationAlreadyExistsException`) is not an error |
+| `deleteBranches` with two candidates, one whose head differs from the PR's | The first deleted on the server; the second **kept** ("it moved since its pull request merged"), still on the server               |
+| Deleting a linked branch                                                   | Its link left the item at once (API-DEV-5)                                                                                         |
+
+**Not checked live** (no way to drive the VS Code UI from here; covered by unit tests on fakes of the window and the git extension): the input box with its **Change base…** button and its inline validation, the quick picks, the modals and notifications, the git extension's fetch, checkout and local delete, **Stash and switch** (`git stash push --include-untracked`) and **Bring the changes**, the card's right-click entry, the palette entries and the clean row opening `ado.deleteBranches`. These need an F5 run on a clone of `playground`.
+
 ## Open checks
 
 Things the specs depend on that the test organization could not show yet:
