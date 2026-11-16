@@ -41,19 +41,31 @@ function machine() {
 }
 
 describe("MyWorkStore shared between windows (006 T026)", () => {
-  it("a cold start uses the list another window read less than a fast interval ago", async () => {
+  it("a cold start uses the list another window read less than 90% of a fast interval ago", async () => {
     const m = machine();
     const a = m.window("a");
     const b = m.window("b");
     const listA = ready(await a.store.refresh(connection(), me));
     const cost = m.requests();
-    m.clock.now += FAST - 1;
+    m.clock.now += FAST * 0.9 - 1;
     const listB = ready(await b.store.refresh(connection(), me));
     expect(m.requests()).toBe(cost);
     expect(b.used).toHaveBeenCalledTimes(1);
     expect(cards(listB.data.list).map((c) => c.id)).toEqual(
       cards(listA.data.list).map((c) => c.id),
     );
+  });
+
+  it("a window alone reads on every cycle: its own record is due one interval after it was due", async () => {
+    // Found by 006 T027: the record is written when the read ends, so one timer period later it
+    // was a little younger than the interval and the window skipped every other cycle.
+    const m = machine();
+    const a = m.window("a");
+    await a.store.refresh(connection(), me);
+    m.clock.now += FAST - 500; // the timer period, less the time the read took
+    m.srv.reset();
+    await a.store.cycle("fast");
+    expect(m.srv.log.queries).toHaveLength(1);
   });
 
   it("one fast cycle for both windows per interval, with the other's change in it", async () => {

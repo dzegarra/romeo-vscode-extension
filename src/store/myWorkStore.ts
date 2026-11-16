@@ -48,6 +48,12 @@ const ANCESTOR_FIELDS = ["System.Title", "System.WorkItemType", "System.State", 
  * A "changed since" answer that reaches it may have lost ids: read everything again instead.
  */
 export const WIQL_CAP = 20_000;
+/**
+ * A record is due a little before one full interval (006 T027). It is written when the read ends,
+ * and the next timer fires one period after the previous one: without this margin a window alone
+ * found its own record a fraction of a second too young and skipped every other cycle.
+ */
+const DUE_AT = 0.9;
 
 export interface MyWorkData {
   list: MyWorkList;
@@ -536,7 +542,7 @@ export class MyWorkStore {
       org,
       project,
       kind: LIST_KINDS[kind],
-      intervalMs: kind === "fast" ? fastMs : slowMs,
+      intervalMs: (kind === "fast" ? fastMs : slowMs) * DUE_AT,
       ...(o.force ? { force: true } : {}),
       valid: snapshotFor(me.id, context.shape),
       fetch: async () => {

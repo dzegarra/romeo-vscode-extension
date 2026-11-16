@@ -78,6 +78,21 @@ Run by hand on F5 on 2026-11-15, following [quickstart.md](../specs/010-sidebar/
 
 Only the overall result was recorded, not row by row. Checked while at it, and changed after the run: cards fold in and out of the lists and between Normal and Compact, sprints and the Track animate, and a click on a card no longer opens the item (its buttons, Enter and the menu do). The request count over 10 minutes (SC-002, T064) and the time to the first Now queue (SC-003, T069) were marked as done by the owner without figures recorded.
 
+## 006: two windows share the fetch (T027, SC-005)
+
+Run on 2026-11-16 on `My Agile Project` (1 current sprint) with a PAT. **Not an F5 run**: each "window" was a Node process running the extension's own gateway, team, process and sprint-list stores, `SharedRecordStore` and `RefreshSchedule` (sidebar taken as visible), both on one real shared folder; only the VS Code shell was missing. Intervals shortened to 30 s (fast) and 2 min (slow), so 5 minutes stand for 20 minutes at the default 120 s / 10 min. Window B started 2 s after A; after 300 s the window that had sent the last query was closed, and the other ran 150 s alone.
+
+| Measure                                                               | First run                        | After the fix                                                                                          |
+| --------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Queries per 30 s interval, both windows together, while both are open | at most 1 (some intervals 0)     | exactly 1, all 10 intervals                                                                            |
+| Sprint-list requests of the second window while both are open         | 3 queries, 2 batches             | 0 (its cold start used the record)                                                                     |
+| Cold start of each window, besides the sprint list                    | 4 teams + 3 process + 1 identity | same                                                                                                   |
+| Window alone after the other closed                                   | 1 query per **60 s**             | 1 query per 30 s                                                                                       |
+| Hand-over after the fetching window closed                            | next interval                    | 16 s late: the closed window had just taken the lock; the other waited 15 s (FR-015) and fetched alone |
+| Failures                                                              | 0 of 33                          | 0 of 39                                                                                                |
+
+The first run found a bug: a record is written when its read ends, so one timer period later it was a fraction of a second younger than the interval, and a window alone skipped every other cycle. A record is now due at 90% of the interval (`DUE_AT` in `myWorkStore.ts`, test in `myWorkStore.shared.test.ts`). At the default intervals this makes two windows cost one window: 30 queries an hour plus the slow cycles, plus each window's cold start. Three windows (SC-005 as written) were not run. Still to do by hand: the same check on F5 with two worktree windows, which also covers the view and the watcher inside VS Code.
+
 ## Open checks
 
 Things the specs depend on that the test organization could not show yet:
