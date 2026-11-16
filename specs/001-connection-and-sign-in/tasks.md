@@ -54,7 +54,7 @@ Format: `- [ ] ID [P] [Story] Description`. `[P]` = can run in parallel with the
 ## Phase 6: User Story 4, understand why it cannot connect (P2)
 
 - [x] T027 [US4] One connection state per error class of T015, each with its `ViewState` texts and actions in the design system (FR-013); "identity not accepted" opens the organization URL in the browser (`ado.openOrganization`)
-- [ ] T028 [US4] Offline: keep the last model, mark it stale, retry on the next cycle (with 006)
+- [x] T028 [US4] Offline: keep the last model, mark it stale, retry on the next cycle (with 006)
 
 ## Phase 7: User Story 5, personal access token (P3)
 

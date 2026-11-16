@@ -121,6 +121,23 @@ describe("MyWorkStore cycles (006 T010, T011)", () => {
     expect(ready(await store.cycle("fast")).stale).toBeUndefined();
   });
 
+  it("offline: every failed cycle keeps the same list on screen, never an error, and the next one retries (001 T028)", async () => {
+    const { store, failNext, log, first } = await loaded();
+    failNext();
+    const a = ready(await store.cycle("fast"));
+    const b = ready(await store.cycle("slow"));
+    const c = ready(await store.cycle("fast"));
+    expect(a.data).toBe(first.data);
+    expect(b.data).toBe(first.data);
+    expect(c.data).toBe(first.data);
+    expect(c.stale?.since).toBe(a.stale?.since);
+    const before = log.queries.length;
+    failNext(false);
+    const d = ready(await store.cycle("fast"));
+    expect(log.queries.length).toBe(before + 1);
+    expect(d.stale).toBeUndefined();
+  });
+
   it("a cycle while another load runs does nothing", async () => {
     const { store, log, hold } = await loaded();
     const open = hold();
