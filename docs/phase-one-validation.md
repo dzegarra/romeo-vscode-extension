@@ -93,6 +93,20 @@ Run on 2026-11-16 on `My Agile Project` (1 current sprint) with a PAT. **Not an 
 
 The first run found a bug: a record is written when its read ends, so one timer period later it was a fraction of a second younger than the interval, and a window alone skipped every other cycle. A record is now due at 90% of the interval (`DUE_AT` in `myWorkStore.ts`, test in `myWorkStore.shared.test.ts`). At the default intervals this makes two windows cost one window: 30 queries an hour plus the slow cycles, plus each window's cold start. Three windows (SC-005 as written) were not run. Still to do by hand: the same check on F5 with two worktree windows, which also covers the view and the watcher inside VS Code.
 
+## 006: an hour of requests (T016, SC-001, SC-002, SC-005)
+
+Run on 2026-11-16 with the same harness as T027, at the **default intervals** (120 s fast, 10 min slow), following two teams (My Agile Project Team, Team C), no edits during the hour. One window alone on its own folder; three windows A, B, C on one shared folder, started 20 s apart. Each process ran 60 min. The request log keeps one hour, so the cold starts were counted separately at the start of the run.
+
+| Criterion                                 | Budget                              | Measured                                                                                                                                                                         |
+| ----------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SC-001 cold start, two followed teams     | ≤ 15                                | **16**: team lists 2 (the project's teams and `$mine`), per team 3 × 2, process model 4 (categories, types, backlog configuration × 2), query 1, batches 3. Over by 1, see below |
+| SC-002 one window, one hour, no change    | ≤ 30 + the slow cycle               | 30 queries (one every 120–121 s), 24 fast cycles × 1 + 6 slow cycles × 3 (query + 2 batches) = 42; all 200                                                                       |
+| SC-005 three windows, one hour, no change | as one window, plus each cold start | A: 42, as the lone window; B and C: 0 after their cold start, each a cold start of 12 (the list came from A's record: no query, no batch)                                        |
+
+At 60:03 each fetching window also re-read teams and sprints (8 requests): the hour-long team cache running out, the start of the next hour rather than this one.
+
+**Open, for the owner to decide**: SC-001 is over by one request. The two extra are the second team-list call (`$mine`, used to pick the default team) and the fourth process call (the backlog configuration read twice, once per team); the spec budgets 1 and 3. Either the budget becomes 16, or one of the two calls goes.
+
 ## Open checks
 
 Things the specs depend on that the test organization could not show yet:

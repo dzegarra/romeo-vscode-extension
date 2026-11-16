@@ -36,7 +36,7 @@
 
 ## Phase 6: Polish
 
-- [ ] T016 Measure SC-001, SC-002 and SC-005 (two worktree windows) on the test organization with two followed teams; write the numbers in docs/phase-one-validation.md [FR-008]
+- [x] T016 Measure SC-001, SC-002 and SC-005 (two worktree windows) on the test organization with two followed teams; write the numbers in docs/phase-one-validation.md [FR-008]
 - [x] T017 Decided: windows share one fetch per interval through a shared record and a lock (FR-014..FR-017, Phase 7). Each window keeps its own `RefreshSchedule`.
 
 ## Phase 7: User Story 4, windows of one project share the fetch (P1)
