@@ -48,9 +48,45 @@ The sidebar of 010 frames 007–009, so phase two is built around their **read**
 4. **010 slice B**: design, then the Now queue, the track, "Working on" and the PRs tab.
 5. **007, 008 and 009, writes**: create and delete branches, check out, create, publish and complete pull requests, vote.
 
-## Later
+## Phase three: features to migrate from the old project
 
-Not specified yet: CI of the base branch, test results and coverage, worktrees, boards and timelines, planning, opt-in team rules.
+Decided 2026-11-16. These come from the old project (located in `vscode-azdo-workitems/`, see its README and the port classes in [docs/design-system.md](../docs/design-system.md)). Each one gets its own spec, plan and tasks, in its own chat. None is specified yet. The old project's design canvas (private to its owner) is at#page-d5ed57b4c88e>: look there for how each feature looked. Take the old component classes (port as-is, generalize, redesign, don't bring over) from design-system.md, and the old README section named below for what the feature did.
+
+| Feature                      | Old README section                                   | Status              |
+| ---------------------------- | ---------------------------------------------------- | ------------------- |
+| Work item details panel      | 3. Work Item Details panel                           | to specify          |
+| Track board                  | 4. Track board                                       | to specify          |
+| Sprint timeline              | 5. Sprint timeline                                   | to specify          |
+| Release planner              | Settings: Release planner                            | to specify          |
+| Status bar and notifications | 7. Status bar & notifications                        | to specify          |
+| Worktrees                    | General rules: Worktrees                             | to specify          |
+| CI and coverage              | General rules: CI pipelines; Settings: CI & Coverage | to specify          |
+
+Left out on purpose: team rules and the other extras (alerts, "Fun", diagnostics, skills editor).
+
+Decisions so far (2026-11-16):
+
+- **Dependencies** (old section 6: open-predecessor badge, planning warnings, filter): configurable. By default it shows only inside other features (a Dependencies box in the Details panel, the links in the Release planner). A setting adds the badge and the filter to the sidebar cards.
+- **Whole team** (Track board and Sprint timeline): the extension reads the members of each team. The user chooses whose work to see by team (one or more teams, a live list: who joins or leaves the team later follows), or picks the exact people by hand when no team matches. The hand-picked people are stored in the extension's settings.
+- **Release planner**: shows and edits plans (Edit plan, moves, date sync), not read-only. The writes are checked on the test organization.
+- **Status bar and notifications**: three parts: the status bar item of the current branch, pull request notifications, and the alert when the base branch is broken. The base branch is not hard-coded (the old project used `develop`): the user sets it, and without a setting it is the repository's default branch. The base-branch alert goes with CI and coverage.
+- **Worktrees** and **CI and coverage**: both in phase three. The timeline's DEVELOP lane comes with CI and coverage.
+
+### Implementation order (phase three)
+
+One spec at a time, in this order:
+
+1. **Status bar item** of the current branch (builds on 007 story 3).
+2. **Work item details panel**: the other features open it.
+3. **Worktrees**: adds Open and Remove worktree to the panel's Checkout.
+4. **Track board**, the user's own work and reviews only.
+5. **Sprint timeline**, first slice: the user's items in the current sprint, state bars and PR phases.
+6. **Whole team**, shared by the board and the timeline, then the timeline's later slice (past sprints, days off).
+7. **CI and coverage**, with the base-branch alert and the timeline's DEVELOP lane.
+8. **Pull request notifications**.
+9. **Release planner**, with its edits.
+
+Every migrated feature follows the constitution: no process, team or company specifics carried over (constitution I; the open-source hygiene rules in design-system.md).
 
 ## Design
 
