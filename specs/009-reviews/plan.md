@@ -72,3 +72,27 @@ src/
 ## Complexity Tracking
 
 No violations to justify.
+
+## Write slice (phase two, step 5)
+
+Planned 2026-11-16. Covers **story 2** (Review, Vote), **scenario 4** of story 1 ("updated since your vote", research R3, once verified on the seed) and **story 3** (review history). Still out: reviews through a group (the spec's open question, research R4) and the notification of FR-005 (phase three, status bar and notifications).
+
+**UI**: VS Code's own UI for the actions; the history is a section of the existing PRs tab built from the existing PR card ([UI:variant] of `PullRequestCard`, docs/design-system.md), checked with the `ui-check` agent. Entry points: the review card's right-click menu (`adoKind == 'pullRequest'` with a context key `review`), and palette commands with a pick of the waiting reviews.
+
+- **Review** (`ado.reviewPullRequest`, SC-002: one command): a quick pick **Check out here** / **Open in a worktree**. Here: 007's checkout (fetch, the same stash / bring / cancel modal, never losing changes). Worktree: `git worktree add` in a sibling folder `<repo>.worktrees/<branch>` (git of the git extension, `execFile`), then open it in a new window; an existing worktree of that branch is reused. Then the linked work items open in the browser (the Details panel of phase three will take this over); acceptance criteria first is the panel's job.
+- **Vote** (`ado.votePullRequest`): a quick pick of the four votes (API-PR-2: 10 approve, 5 approve with suggestions, -5 wait for author, -10 reject) plus **Reset vote** when I voted, then an optional comment input box (Escape skips it). `PUT …/reviewers/{me} { vote }`, then the comment as a new thread when given. Explicit action, its effect named in the pick's detail (FR-004).
+- **Updated since your vote** (scenario 4): listed again when my vote is -5 and a push iteration (API-PR-5) is later than my last `VoteUpdate` thread (API-PR-4). Only the PRs where my vote is -5 need the iterations, read with their threads when they change (008's watch).
+- **History** (story 3): the PRs I voted on in the last 14 days, active or completed, with my vote, from the lists 008's store already reads (active list each cycle, completed list every 10 minutes) plus, if the completed list does not include other people's PRs, one `reviewerId` + closed-window request every 10 minutes. A folded "Reviewed recently" section at the end of the PRs tab.
+
+Modules:
+
+```text
+src/core/reviews/reviews.ts        # CHANGED: scenario 4
+src/core/reviews/history.ts        # NEW, pure: the PRs I voted on, newest first
+src/core/reviews/vote.ts           # NEW, pure: vote values, labels, the pick's items
+src/azdo/endpoints/pullRequests.ts # CHANGED: setVote, addComment, iterations
+src/vscode/reviewActions.ts        # NEW: Review, Vote, the worktree
+src/webview/myWork/PrsTab.tsx      # CHANGED: the "Reviewed recently" section
+```
+
+To check first and record (constitution V), with the second identity of the test organization: a push after a -5 vote and how iterations and the `VoteUpdate` thread show it; `PUT reviewers/{me}` for a reviewer not yet on the PR; whether the completed list by `reviewerId` returns other people's PRs.

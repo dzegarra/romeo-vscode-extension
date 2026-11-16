@@ -97,3 +97,16 @@ Task: "T014 Test src/core/branches/deletable.test.ts"
 ## Implementation strategy
 
 US1 first (existence: the smallest fact, used by 010's Branch station), then US3, then US4. Each is testable alone on the recorded data.
+
+## Write slice (phase two, step 5)
+
+See plan.md, "Write slice". Tests first; the test organization `dzegarra` may be written to (the `playground` repository of `My Agile Project` is for throwaway branches).
+
+- [ ] T020 Verify on the test organization and record in docs/azure-devops-api.md (API-DEV-4…): adding a branch ArtifactLink to a work item by `PATCH` (`add /relations/-`, `rel: ArtifactLink`, `attributes.name: Branch`), and what a second identical link answers
+- [ ] T021 [P] [US2] Test + implement `src/core/branches/name.ts`: `{id}`, `{title}`, `{type}`, `{user}`; lower case, non-alphanumerics to `-`, no leading/trailing/double `-`, at most 50 characters, slashes of the template kept; `validRefName(name)` with git's rules (no `..`, `~^:?*[\`, space, control characters, `@{`, leading `-` or `/`, trailing `.` `/` `.lock`) [FR-004]
+- [ ] T022 [P] [US2] Test + implement `src/core/branches/linkUrl.ts`: the branch ArtifactLink URL of API-DEV-1, inverse of 005's parser (round trip test with it)
+- [ ] T023 [US2] Endpoints: `createRef`, `deleteRef`, `refHead(repo, branch)` (exact compare of API-GIT-2) in `src/azdo/endpoints/git.ts`; `addArtifactLink` for work items; tests with the fake gateway
+- [ ] T024 [US2] `src/vscode/branchActions.ts`: `ado.createBranch` (input box, **Change base…**, create, link, **Check out** / **Not now**, existing name → **Link and check out**); setting `ado.branches.nameTemplate` (default `{id}-{title}`); menu entry on the work item card and palette pick [FR-003, SC-001]
+- [ ] T025 [US2] Check out through the git extension: fetch, checkout; uncommitted changes → **Stash and switch** / **Bring the changes** / **Cancel**, never discarding [FR-005]
+- [ ] T026 [US4] `ado.deleteBranches`: multi-select pick of `deletable`, modal naming the branches, fresh head check per branch (skip and say so when it moved), server ref then local branch (not the current one, no force); the clean row's `openCleanup` runs it [FR-006, SC-003]
+- [ ] T027 After each write: clear the branch store's caches of that repository and refresh; F5 or harness check on `playground`: create, link, check out, delete; record in docs/phase-one-validation.md

@@ -46,3 +46,17 @@ description: "Tasks of 008, read slice: the PullRequestFacts that 010 consumes"
 ## Dependencies
 
 T001–T003 in parallel; then T004/T006/T008 tests (in parallel), each before its implementation; T009 after T005 and T007; polish last. Wiring the store is 010 T041.
+
+## Write slice (phase two, step 5)
+
+See plan.md, "Write slice". Tests first. The test organization may be written to; throwaway PRs in `playground` of `My Agile Project`.
+
+- [ ] T012 Verify on the test organization and record in docs/azure-devops-api.md: the merge-strategy policy (type id, `settings.allowSquash`…), complete with a stale `lastMergeSourceCommit` (the error), cancel auto-complete (`autoCompleteSetBy: null`?), the build timeline and log line range (`…/logs/{id}?startLine&endLine`)
+- [ ] T013 [P] [US2] Test + implement `src/core/pullRequests/create.ts`: title from the linked item (the first linked card), else the branch name; target the default branch; work items linked to the branch; draft from the setting
+- [ ] T014 [P] [US3] Test + implement `src/core/pullRequests/complete.ts`: allowed strategies from the policies (none → all four), defaults, the open-children warning from the sprint list, the effects text
+- [ ] T015 [P] [US4] Test + implement `src/core/pullRequests/ciLog.ts` on a recorded failed timeline and log of the seed (record them in `test/fixtures/` if missing)
+- [ ] T016 [US2] Endpoints create and update in `src/azdo/endpoints/pullRequests.ts`; timeline and log in a builds endpoint; tests with the fake gateway
+- [ ] T017 [US2] `src/vscode/pullRequestActions.ts`: `ado.createPullRequest` (push when needed, title input, confirmation pick, setting `ado.pullRequests.createAsDraft`), `ado.publishPullRequest` (modal); menu entries with context keys on the PR card [FR-004]
+- [ ] T018 [US3] `ado.completePullRequest` and `ado.autoCompletePullRequest` as the three-step quick pick of plan.md; `ado.cancelAutoComplete`; the last merge source commit the user saw is sent [FR-004]
+- [ ] T019 [US4] `ado.showCiFailure`: read-only `ado-ci:` document, **Open run in browser** [FR-005]
+- [ ] T020 After each write the PR store re-reads the PR and the sidebar refreshes; check on `playground`: create draft, publish, complete with squash and delete source, auto-complete, a failed CI log; record in docs/phase-one-validation.md

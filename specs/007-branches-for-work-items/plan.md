@@ -85,3 +85,25 @@ src/
 ## Complexity Tracking
 
 No violations to justify.
+
+## Write slice (phase two, step 5)
+
+Planned 2026-11-16. Covers **story 2** (create a branch from an item, check it out) and the **delete action of story 4**. Still out: the status bar of story 3 (phase three, first item), the card's branch list (needs its design), GitHub branches (open question).
+
+**UI**: VS Code's own UI only, no new webview component. Entry points: the card's right-click menu (`webview/context`, `adoKind == 'workItem'`), the command palette (an item pick from the listed cards), and the Now tab's clean row, which already posts `openCleanup`.
+
+- **Create branch** (`ado.createBranch`, SC-001: at most two confirmations): an input box with the proposed name (template `ado.branches.nameTemplate`, default `{id}-{title}`), validated as it is typed by the pure git name rules; its title names the repository and the base; an input box button **Change base…** opens a quick pick of the repository's branches (from the cached refs). Then `POST refs` at the base's head (API-GIT-3), the development link on the item (`PATCH` work item, `add /relations/-` ArtifactLink "Branch", API-DEV-1), and a notification **Check out** / **Not now**. A name that exists: **Link and check out** instead. A failed link is reported, the branch stays (FR-003).
+- **Check out** (FR-005): through the git extension API: fetch, then checkout. With uncommitted changes a modal asks **Stash and switch**, **Bring the changes**, **Cancel**; nothing is ever discarded (no force).
+- **Delete branches** (`ado.deleteBranches`, from the clean row or the palette): a multi-select quick pick of `deletable`; a modal confirmation that names each branch and "on the server and locally"; for each branch, re-read its head (`refs?filter=`, exact) right before deleting and skip it when it moved since the PR's `lastMergeSourceCommit` (FR-006, API-GIT-4); delete the server ref, then the local branch through the git API (never the current branch, never forced). The default branch and policy branches are never candidates (detection already excludes them).
+
+Modules:
+
+```text
+src/core/branches/name.ts        # NEW, pure: template → name, sanitizing, git ref-name validation
+src/core/branches/linkUrl.ts     # NEW, pure: the ArtifactLink URL of a branch (API-DEV-1)
+src/azdo/endpoints/git.ts        # CHANGED: createRef, deleteRef, refHead (exact)
+src/azdo/endpoints/workItems.ts  # CHANGED (or new): addArtifactLink
+src/vscode/branchActions.ts      # NEW: the commands, input box, quick picks, modals, git API calls
+```
+
+Writes go through the gateway with feature "branches"; after each write the branch store's caches for that repository are cleared and the sidebar refreshed. Facts not yet in docs/azure-devops-api.md (the work item `PATCH` adding an ArtifactLink; the git extension's checkout with local changes) are checked on the test organization first and recorded (constitution V).
