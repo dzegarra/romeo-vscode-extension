@@ -16,6 +16,7 @@ import { LIST_KINDS } from "./store/listSnapshot";
 import { RefreshSchedule } from "./core/freshness/schedule";
 import { queryIds } from "./azdo/endpoints/wiql";
 import { buildSidebarViewModel } from "./core/sidebar/viewModel";
+import { teamPlan } from "./core/myWork/boardVisibility";
 import { localDate } from "./core/sprints/workingDays";
 import { MyWorkStore } from "./store/myWorkStore";
 import { SidebarStore } from "./store/sidebarStore";
@@ -42,6 +43,7 @@ import {
   affectsRefresh,
   affectsSidebar,
   affectsTeams,
+  boardVisibilityCheck,
   connectionSettings,
   doneForDependencies,
   followedTeams,
@@ -87,6 +89,11 @@ export function activate(context: vscode.ExtensionContext): void {
     read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
     followed: followedTeams,
     doneForDependencies,
+    boardVisibility: {
+      enabled: boardVisibilityCheck,
+      plans: async (key) =>
+        (await teams.everyTeam(key)).flatMap((t) => teamPlan(t.ref.name, t.loaded?.team) ?? []),
+    },
     shared: {
       fetch: shared.fetch,
       records: shared.records,

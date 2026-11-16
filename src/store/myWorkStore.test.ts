@@ -5,6 +5,7 @@ import { str } from "../core/myWork/fields";
 import type { WorkItem } from "../core/myWork/model";
 import type { Team } from "../core/sprints/model";
 import { projectAnswer, projectFixture, type ProjectSlug } from "../../test/fixtures";
+import { teamPlan } from "../core/myWork/boardVisibility";
 import { listOf, ME, shape } from "../../test/support/myWorkFixtures";
 import { processModelOf, teamBacklogOf } from "../../test/support/processFixtures";
 import { teamOf } from "../../test/support/teamFixtures";
@@ -26,12 +27,19 @@ function connectionOf(slug: ProjectSlug): Connection {
 }
 
 /** A store over the recorded answers of one project, counting the work item requests. */
-function storeOf(slug: ProjectSlug, opts: { followed?: string[]; failQuery?: boolean } = {}) {
+function storeOf(
+  slug: ProjectSlug,
+  opts: {
+    followed?: string[];
+    failQuery?: boolean;
+    board?: { enabled: boolean; fail?: boolean };
+  } = {},
+) {
   const p = projectFixture(slug);
   const all = projectAnswer<{ value: WorkItem[] }>(slug, "workitems.json").value;
   const byId = new Map(all.map((w) => [w.id, w]));
   const defaultTeam = p.teams.find((t) => t.isDefault)!;
-  const calls = { query: 0, batches: [] as { ids: number[]; shape: BatchShape }[] };
+  const calls = { plans: 0, query: 0, batches: [] as { ids: number[]; shape: BatchShape }[] };
   let failQuery = opts.failQuery ?? false;
   const teamRef = (t: (typeof p.teams)[number]) => ({ id: t.id, name: t.name });
   const deps: MyWorkDeps = {
@@ -76,6 +84,18 @@ function storeOf(slug: ProjectSlug, opts: { followed?: string[]; failQuery?: boo
     },
     followed: () => opts.followed,
     doneForDependencies: () => ["Completed", "Removed", "Resolved"],
+    ...(opts.board
+      ? {
+          boardVisibility: {
+            enabled: () => opts.board!.enabled,
+            plans: async () => {
+              calls.plans++;
+              if (opts.board!.fail) throw new Error("offline");
+              return p.teams.flatMap((t) => teamPlan(t.name, teamOf(slug, t.name)) ?? []);
+            },
+          },
+        }
+      : {}),
     now: () => 1_000,
   };
   return { store: new MyWorkStore(deps), calls, failNext: () => (failQuery = true) };
@@ -141,5 +161,34 @@ describe("MyWorkStore (004 T009)", () => {
   it("reports an error when the first load fails", async () => {
     const { store } = storeOf("scrum", { failQuery: true });
     expect((await store.refresh(connectionOf("scrum"), me)).kind).toBe("error");
+  });
+
+  describe("board visibility (004 T020, FR-009)", () => {
+    const markers = async (opts: Parameters<typeof storeOf>[1]) => {
+      const { store, calls } = storeOf("scrum", {
+        followed: ["My Scrum project Team", "Team B"],
+        ...opts,
+      });
+      const state = await store.refresh(connectionOf("scrum"), me);
+      const cards =
+        state.kind === "ready" ? state.data.list.groups.flatMap((g) => g.cards.open) : [];
+      return { store, calls, marked: cards.filter((c) => c.boardMarker).map((c) => c.id) };
+    };
+    it("marks Scrum #48 when the check is on", async () => {
+      expect((await markers({ board: { enabled: true } })).marked).toEqual([48]);
+    });
+    it("reads nothing and marks nothing when the setting is off", async () => {
+      const r = await markers({ board: { enabled: false } });
+      expect(r.marked).toEqual([]);
+      expect(r.calls.plans).toBe(0);
+    });
+    it("a failed read of the teams is silent: no marker, no error", async () => {
+      expect((await markers({ board: { enabled: true, fail: true } })).marked).toEqual([]);
+    });
+    it("the fast cycle does not read the teams again", async () => {
+      const r = await markers({ board: { enabled: true } });
+      await r.store.cycle("fast");
+      expect(r.calls.plans).toBe(1);
+    });
   });
 });

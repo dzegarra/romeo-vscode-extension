@@ -92,6 +92,21 @@ export class TeamStore {
     );
   }
 
+  /**
+   * Every team of the project, loaded (003 FR-007, 004 FR-009): the same cached reads as the
+   * followed teams, so at most once an hour. A team that cannot be read is `undefined`, never an error.
+   */
+  async everyTeam(p: ProjectKey): Promise<{ ref: TeamRef; loaded: LoadedTeam | undefined }[]> {
+    const [all, mine] = await Promise.all([this.allTeams(p), this.myTeams(p)]);
+    const mineIds = new Set(mine.map((t) => t.id));
+    return Promise.all(
+      all.map(async (ref) => ({
+        ref,
+        loaded: await this.team(p, ref, mineIds.has(ref.id)).catch(() => undefined),
+      })),
+    );
+  }
+
   /** Team days off of one sprint (003 story 3, P3): only when the setting asks for it. */
   teamDaysOff(p: ProjectKey, team: Team, sprintId: string): Promise<DateRange[]> {
     return this.daysOff.get(`${p.org}/${p.project}/${team.id}/${sprintId}`.toLowerCase(), () =>

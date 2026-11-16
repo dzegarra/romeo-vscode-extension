@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { listOf } from "../../../test/support/myWorkFixtures";
-import { boardMarker, type TeamPlan } from "./boardVisibility";
+import { teamOf } from "../../../test/support/teamFixtures";
+import { boardMarker, teamPlan, type TeamPlan } from "./boardVisibility";
 
 const area = (value: string, includeChildren = false) => ({ value, includeChildren });
 
@@ -38,5 +39,20 @@ describe("boardMarker (004 story 5, FR-009)", () => {
       teams: ["B"],
       sprint: "S2",
     });
+  });
+});
+
+describe("teamPlan (003 FR-007)", () => {
+  it("a team that could not be read stays in the plans with unknown areas (silent)", () => {
+    expect(teamPlan("X", undefined)).toEqual({ name: "X" });
+  });
+  it("a team with no area or no sprints is skipped", () => {
+    expect(teamPlan("Gap Team", teamOf("basic", "Gap Team"))).toBeUndefined();
+  });
+  it("a set up team gives its areas and sprint paths", () => {
+    const team = teamOf("scrum", "Team B");
+    const plan = teamPlan(team.name, team)!;
+    expect(plan.areas).toEqual(team.areas);
+    expect(plan.sprintPaths).toEqual(team.sprints.map((s) => s.path));
   });
 });

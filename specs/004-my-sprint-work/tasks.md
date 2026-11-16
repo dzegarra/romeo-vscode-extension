@@ -51,7 +51,7 @@ Covered by T015, T016 (fold rules in the builder and view model; fold state in t
 ## Phase 8: User Story 5, items no sprint board shows (P3)
 
 - [x] T019 [P] [US5] Test `src/core/myWork/boardVisibility.test.ts`: Scrum #48 marked; covered by a team that selected the sprint → no marker; any team's plan unknown → no marker; area without covering team → no marker (FR-009)
-- [ ] T020 [US5] Implement `boardVisibility.ts`; read areas and sprints of **all** project teams at most once an hour (003 store); setting `ado.myWork.boardVisibilityCheck` (default on)
+- [x] T020 [US5] Implement `boardVisibility.ts`; read areas and sprints of **all** project teams at most once an hour (003 store); setting `ado.myWork.boardVisibilityCheck` (default on)
 
 ## Phase 9: Polish
 

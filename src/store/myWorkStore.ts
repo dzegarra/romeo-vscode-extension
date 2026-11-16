@@ -7,7 +7,7 @@ import { Emitter } from "../core/emitter";
 import { parseRelations } from "../core/links/parseRelations";
 import { missingAncestors } from "../core/myWork/breadcrumbs";
 import { buildList } from "../core/myWork/buildList";
-import { parentOf } from "../core/myWork/fields";
+import { parentOf, str } from "../core/myWork/fields";
 import type { MyWorkList, WorkItem } from "../core/myWork/model";
 import { myWorkQuery, needsTimePrecision } from "../core/myWork/query";
 import { Watermarks } from "../core/freshness/watermark";
@@ -17,6 +17,7 @@ import type { SprintGroup, Team } from "../core/sprints/model";
 import type { ProcessStore } from "./processStore";
 import type { Connection, Me } from "./connectionStore";
 import type { TeamStore } from "./teamStore";
+import { boardMarker, type TeamPlan } from "../core/myWork/boardVisibility";
 import type { SharedFetch } from "../core/freshness/sharedFetch";
 import type { SharedRecord, SharedRecords } from "../core/freshness/sharedRecord";
 import { LIST_KINDS, leanItem, snapshotFor, type ListSnapshot } from "./listSnapshot";
@@ -88,6 +89,15 @@ export interface MyWorkDeps {
   /** The team names saved for this project (003/FR-002), undefined = my teams. */
   followed: (org: string, project: string) => readonly string[] | undefined;
   doneForDependencies: () => readonly StateCategory[];
+  /**
+   * Story 5 (FR-009): the plans of every team of the project, for the "not on any sprint board"
+   * marker. Read with the context (cold load and slow cycle, never the fast one); the team store
+   * keeps them an hour. Without it, or switched off, no marker.
+   */
+  boardVisibility?: {
+    enabled: () => boolean;
+    plans: (key: { org: string; project: string; projectId: string }) => Promise<TeamPlan[]>;
+  };
   now?: () => number;
   /** The fetch shared by the windows of the project (006 T026); without it, each reads alone. */
   shared?: {
@@ -237,6 +247,8 @@ interface ListContext {
   backlogs: Map<string, TeamBacklogModel | undefined>;
   /** The sprint paths: the "query shape" of the watermark (006 T007). */
   shape: string;
+  /** Every project team's areas and sprints; undefined = not asked or not readable (silent). */
+  plans?: TeamPlan[];
 }
 
 /** What the next cycle starts from: the last list that was read without failing. */
@@ -400,7 +412,19 @@ export class MyWorkStore {
       .map((g) => g.sprint.path.toLowerCase())
       .sort()
       .join("\n");
-    return { groups, process, backlogs, shape };
+    const plans = await this.boardPlans(key);
+    return { groups, process, backlogs, shape, ...(plans ? { plans } : {}) };
+  }
+
+  private async boardPlans(key: {
+    org: string;
+    project: string;
+    projectId: string;
+  }): Promise<TeamPlan[] | undefined> {
+    const bv = this.deps.boardVisibility;
+    if (!bv?.enabled()) return undefined;
+    // Unknown means silent (constitution II): a failed read shows no marker, never an error.
+    return bv.plans(key).catch(() => undefined);
   }
 
   private async queryMine(
@@ -593,7 +617,7 @@ export class MyWorkStore {
 
   private ready(basis: Basis, fresh = false): ListOutcome {
     const asOf = basis.asOf;
-    const { groups, process, backlogs } = basis.context;
+    const { groups, process, backlogs, plans } = basis.context;
     const list = buildList({
       meId: basis.me.id,
       mine: basis.mine,
@@ -602,6 +626,17 @@ export class MyWorkStore {
       backlogs,
       process,
       doneForDependencies: this.deps.doneForDependencies(),
+      ...(plans
+        ? {
+            boardMarker: (w: WorkItem, g: SprintGroup) =>
+              boardMarker(
+                str(w, "System.AreaPath"),
+                str(w, "System.IterationPath"),
+                g.sprint.name,
+                plans,
+              ),
+          }
+        : {}),
     });
     return {
       basis,

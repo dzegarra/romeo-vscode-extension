@@ -62,7 +62,8 @@ export function countDaysOff(): boolean {
 export function affectsTeams(e: vscode.ConfigurationChangeEvent): boolean {
   return (
     e.affectsConfiguration(`${SECTION}.teams.followed`) ||
-    e.affectsConfiguration(`${SECTION}.sprints.countDaysOff`)
+    e.affectsConfiguration(`${SECTION}.sprints.countDaysOff`) ||
+    e.affectsConfiguration(`${SECTION}.myWork.boardVisibilityCheck`)
   );
 }
 

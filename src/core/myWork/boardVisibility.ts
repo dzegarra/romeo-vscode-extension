@@ -1,4 +1,4 @@
-import type { AreaValue } from "../sprints/model";
+import type { AreaValue, Team } from "../sprints/model";
 import { pathIsUnder, samePath } from "../sprints/paths";
 import type { BoardMarker } from "./model";
 
@@ -29,4 +29,15 @@ export function boardMarker(
   if (covering.some((t) => (t.sprintPaths ?? []).some((p) => samePath(p, iterationPath))))
     return undefined;
   return { area: areaPath, teams: covering.map((t) => t.name), sprint: sprintName };
+}
+
+/**
+ * What the board check knows of one project team (003 story 4, FR-007). `undefined` team = its
+ * settings could not be read: the plan has no areas, so the check stays silent. A team with no
+ * sprints or no area shows no item on any board, so it is left out (never a false marker).
+ */
+export function teamPlan(name: string, team: Team | undefined): TeamPlan | undefined {
+  if (!team) return { name };
+  if (team.problems.includes("noSprints") || team.problems.includes("noArea")) return undefined;
+  return { name: team.name, areas: team.areas, sprintPaths: team.sprints.map((s) => s.path) };
 }
