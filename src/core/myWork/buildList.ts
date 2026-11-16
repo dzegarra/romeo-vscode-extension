@@ -180,7 +180,9 @@ export function buildList(input: BuildListInput): MyWorkList {
     const effort = num(w, backlog?.fieldRoles.effort);
     const waitingOn = waiting.open.flatMap((id) => {
       const p = items.get(id);
-      return p ? [{ id, title: str(p, "System.Title"), state: stateOf(p) }] : [];
+      return p
+        ? [{ id, title: str(p, "System.Title"), state: stateOf(p), category: category(p) }]
+        : [];
     });
     return {
       id: w.id,

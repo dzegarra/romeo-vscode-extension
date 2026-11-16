@@ -185,6 +185,9 @@
 }
 .p {
 }
+.waitTrigger {
+  display: inline-flex;
+}
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -242,7 +245,20 @@
     background: color-mix(in oklab, var(--raised) 70%, var(--accent-soft));
   }
 }
+@keyframes turn {
+  from {
+    transform: rotate(-120deg) scale(0.6);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
+  .turn {
+    animation: turn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 1;
+  }
   .flash {
     animation: flash 0.6s ease-in-out 1;
   }

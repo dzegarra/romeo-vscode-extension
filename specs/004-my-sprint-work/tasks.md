@@ -37,7 +37,7 @@
 - [x] T023 [P] [US2] Test + implement `src/core/myWork/sections.ts`: the status sections of FR-016 on the fixtures (Scrum Sprint 2: In progress #24, #32; Not started #28, #33, #48); Unknown section for Custom #52; empty sections dropped
 - [x] T024 [P] [US1] Test + implement `src/core/myWork/seen.ts` and `src/store/seenStore.ts`: first load records without dots; a higher revision by someone else → dot; by me → no dot; `seen { id }` and **Mark all as seen** (`ado.myWork.markAllSeen`) clear it; entries of items no longer listed are pruned [FR-017] — done with 006 T018: the page posts `seen { id }` when a card is selected; the dot is the approved `changed` of `WorkItemCard`; **Mark all as seen** is in the view's `…` menu
 - [x] T025 [P] [US1] Batch fields: `System.Rev`, `System.ChangedBy`, `System.Tags` and the Effort role's field in the reads of T009, predecessors' title and state in its step 3; tests that no request is added (SC-002) [FR-018, FR-019]
-- [ ] T026 [US1] Page: quick actions (FR-020), waiting tooltip with Radix (FR-019), motion of FR-021 (diff by id and revision; nothing on an identical model; reduced motion), with browser-mode tests
+- [x] T026 [US1] Page: quick actions (FR-020), waiting tooltip with Radix (FR-019), motion of FR-021 (diff by id and revision; nothing on an identical model; reduced motion), with browser-mode tests
 
 ## Phase 6: User Story 3, finished work out of the way (P2)
 

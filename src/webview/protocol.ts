@@ -22,7 +22,10 @@ export type CardModel = Omit<
   | "level"
   | "expanded"
   | "changedAt"
->;
+> & {
+  /** `System.Rev`: the page animates a card whose revision went up on a refresh (004/FR-021). */
+  rev?: number;
+};
 
 export interface SectionModel {
   category: SectionCategory;

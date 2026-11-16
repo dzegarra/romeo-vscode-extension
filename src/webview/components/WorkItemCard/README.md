@@ -34,7 +34,11 @@ Open in browser and Copy link, as icon buttons at the top right on hover and foc
 
 ## Motion
 
-When the page bumps `changedAt` (a refresh changed this item), the card flashes the accent tint once (600 ms); the changed dot pops in. Nothing moves with reduced motion (004/FR-021).
+When the page bumps `changedAt` (a refresh raised this item's revision), the card flashes the accent tint once (600 ms); the changed dot pops in; when the state changed too, the ring turns into its new shape (400 ms). Nothing moves with reduced motion (004/FR-021).
+
+## Waiting tooltip
+
+The "Waiting for N" chip opens a WaitingTooltip (a Radix tooltip) on hover, and while the card has keyboard focus; Escape closes it. Needs `predecessors`.
 
 ## Behaviour
 

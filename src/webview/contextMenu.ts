@@ -79,25 +79,32 @@ export const pullRequestTarget = (
  * attributes it does not own alone.
  */
 export function markMenuTargets(root: ParentNode): void {
+  // Writes only a value that differs: an identical refresh leaves the DOM untouched (004/FR-021).
+  const set = (el: HTMLElement, value: string) => {
+    if (el.dataset["vscodeContext"] !== value) el.dataset["vscodeContext"] = value;
+  };
   for (const el of root.querySelectorAll<HTMLElement>("[data-id]")) {
     const id = Number(el.dataset["id"]);
-    if (id) el.dataset["vscodeContext"] = JSON.stringify(workItemTarget(id));
+    if (id) set(el, JSON.stringify(workItemTarget(id)));
   }
   for (const el of root.querySelectorAll<HTMLElement>("[data-pr-key]")) {
     const key = el.dataset["prKey"] ?? "";
     const id = Number(el.dataset["pr"]);
     const on = (name: string) => el.dataset[name] === "1";
     if (key && id)
-      el.dataset["vscodeContext"] = JSON.stringify(
-        pullRequestTarget(key, id, {
-          open: on("prOpen"),
-          draft: on("prDraft"),
-          mine: on("prMine"),
-          ready: on("prReady"),
-          auto: on("prAuto"),
-          ciFailed: on("prCiFailed"),
-          review: on("prReview"),
-        }),
+      set(
+        el,
+        JSON.stringify(
+          pullRequestTarget(key, id, {
+            open: on("prOpen"),
+            draft: on("prDraft"),
+            mine: on("prMine"),
+            ready: on("prReady"),
+            auto: on("prAuto"),
+            ciFailed: on("prCiFailed"),
+            review: on("prReview"),
+          }),
+        ),
       );
   }
 }

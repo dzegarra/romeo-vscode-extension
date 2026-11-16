@@ -218,7 +218,7 @@ describe("card fields read with the batches (004 T025, FR-018, FR-019)", () => {
 
   it("the open predecessors carry their title and state, from the items already read", () => {
     expect(card(listOf("scrum"), 24).waitingOn).toEqual([
-      { id: 28, title: "[scrum] Store cards securely", state: "New" },
+      { id: 28, title: "[scrum] Store cards securely", state: "New", category: "Proposed" },
     ]);
   });
 });

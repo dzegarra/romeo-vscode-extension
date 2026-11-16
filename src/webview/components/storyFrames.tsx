@@ -39,5 +39,14 @@ export const width = (px: number) => (Story: Story) => (
   </div>
 );
 
+/** Room above a story for a popover that opens upward; goes inside `inList` (stories only). */
+export const withRoomAbove = (px: number) => (Story: Story) => (
+  <li role="presentation" style={{ listStyle: "none", paddingTop: px }}>
+    <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+      <Story />
+    </ul>
+  </li>
+);
+
 /** A component's README for its Storybook docs page, without its title (the page has one). */
 export const componentDocs = (readme: string): string => readme.replace(/^# .*\n+/, "");

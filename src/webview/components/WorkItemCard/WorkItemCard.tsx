@@ -1,5 +1,6 @@
+import * as RadixTooltip from "@radix-ui/react-tooltip";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { FOLD } from "../../motion.tsx";
 import type { TrackModel } from "../../protocol.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
@@ -12,6 +13,7 @@ import { StateMarker } from "../StateMarker/StateMarker.tsx";
 import { TaskRow, type TaskRowProps } from "../TaskRow/TaskRow.tsx";
 import { Track } from "../Track/Track.tsx";
 import { TypeMarker } from "../TypeMarker/TypeMarker.tsx";
+import { WaitingTooltip } from "../WaitingTooltip/WaitingTooltip.tsx";
 import {
   type Assignee,
   type CrumbItem,
@@ -76,7 +78,66 @@ function useFlash(changedAt: number | undefined): boolean {
   return flash;
 }
 
+/** Counts the times `state` changed after the first render: the ring turns into its new shape (004/FR-021). */
+function useTurns(state: string): number {
+  const first = useRef(state);
+  const [turns, setTurns] = useState(0);
+  useEffect(() => {
+    if (state !== first.current) setTurns((n) => n + 1);
+  }, [state]);
+  return turns;
+}
+
 const MAX_TAGS = 2;
+const TOOLTIP_DELAY_MS = 250;
+
+/**
+ * The waiting chip with what the card waits for (004/FR-019): a Radix tooltip that opens on hover
+ * and while the card has keyboard focus (the chip itself is outside the tab order).
+ */
+function WaitingChip({
+  predecessors,
+  cardFocused,
+  children,
+}: {
+  predecessors: Predecessor[];
+  cardFocused: boolean;
+  children: ReactNode;
+}) {
+  const [hover, setHover] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  // The bubble is portalled; its tokens come from the nearest themed ancestor (Storybook scopes
+  // them to a theme wrapper; the webview has them on the page root, so the body then).
+  const [themed, setThemed] = useState<HTMLElement | null>(null);
+  useEffect(() => setDismissed(false), [cardFocused]);
+  const open = hover || (cardFocused && !dismissed);
+  return (
+    <RadixTooltip.Provider delayDuration={TOOLTIP_DELAY_MS} disableHoverableContent>
+      <RadixTooltip.Root
+        open={open}
+        onOpenChange={(next) => {
+          setHover(next);
+          if (!next) setDismissed(true);
+        }}
+      >
+        <RadixTooltip.Trigger asChild>
+          <span
+            className={s.waitTrigger}
+            data-waiting-trigger=""
+            ref={(el) => setThemed(el?.closest<HTMLElement>('[class*="bu-theme-"]') ?? null)}
+          >
+            {children}
+          </span>
+        </RadixTooltip.Trigger>
+        <RadixTooltip.Portal {...(themed ? { container: themed } : {})}>
+          <RadixTooltip.Content side="top" align="start" sideOffset={4} collisionPadding={8}>
+            <WaitingTooltip predecessors={predecessors} />
+          </RadixTooltip.Content>
+        </RadixTooltip.Portal>
+      </RadixTooltip.Root>
+    </RadixTooltip.Provider>
+  );
+}
 
 export function WorkItemCard(p: WorkItemCardProps) {
   const tasks = p.tasks ?? [];
@@ -89,6 +150,8 @@ export function WorkItemCard(p: WorkItemCardProps) {
   const tags = p.tags ?? [];
   const level = p.level ?? 3;
   const flash = useFlash(p.changedAt);
+  const turns = useTurns(p.state.name);
+  const [keyboardFocus, setKeyboardFocus] = useState(false);
 
   const spotlight = (e: PointerEvent<HTMLLIElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -109,6 +172,7 @@ export function WorkItemCard(p: WorkItemCardProps) {
         flash && s.flash,
       )}
       data-id={p.id}
+      data-updated={flash ? "" : undefined}
       data-density={compact ? "compact" : "normal"}
       role="treeitem"
       aria-level={level}
@@ -118,13 +182,21 @@ export function WorkItemCard(p: WorkItemCardProps) {
       aria-description={p.changed ? "Changed since you last looked." : undefined}
       tabIndex={p.focused ? 0 : -1}
       onPointerMove={spotlight}
+      onFocus={(e) =>
+        setKeyboardFocus(e.target === e.currentTarget && e.target.matches(":focus-visible"))
+      }
+      onBlur={(e) => e.target === e.currentTarget && setKeyboardFocus(false)}
     >
       <div className={s.body}>
         {p.changed ? (
           <span className={s.dot} title="Changed since you last looked" aria-hidden="true" />
         ) : null}
         <div className={s.head} data-card-head="">
-          <span className={s.ring}>
+          <span
+            key={turns}
+            className={cx(s.ring, turns > 0 && s.turn)}
+            data-turned={turns > 0 ? "" : undefined}
+          >
             <StateMarker state={p.state} ringOnly />
             {waiting ? (
               <span className={s.badge} aria-hidden="true">
@@ -223,9 +295,19 @@ export function WorkItemCard(p: WorkItemCardProps) {
         <AnimatePresence initial={false}>
           {!compact && (markers.length > 0 || tags.length > 0) ? (
             <motion.div key="chips" className={s.chips} {...FOLD} style={{ overflow: "hidden" }}>
-              {markers.map((m) => (
-                <Marker key={m.kind} {...m} onSelectId={p.onSelectId} />
-              ))}
+              {markers.map((m) =>
+                m.kind === "waiting" && p.predecessors?.length ? (
+                  <WaitingChip
+                    key={m.kind}
+                    predecessors={p.predecessors}
+                    cardFocused={keyboardFocus || (p.focused ?? false)}
+                  >
+                    <Marker {...m} onSelectId={p.onSelectId} />
+                  </WaitingChip>
+                ) : (
+                  <Marker key={m.kind} {...m} onSelectId={p.onSelectId} />
+                ),
+              )}
               {tags.slice(0, MAX_TAGS).map((t) => (
                 <span key={t} className={s.tag}>
                   {t}

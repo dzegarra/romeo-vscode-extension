@@ -47,6 +47,20 @@ describe("buildViewModel (004 T012)", () => {
     ).toBe(true);
   });
 
+  it("a waiting card carries its open predecessors for the tooltip, and its revision (FR-019, FR-021)", () => {
+    const card = buildViewModel(input("scrum", "2026-11-14"))
+      .groups[0]!.sections.flatMap((s) => s.cards)
+      .find((c) => c.id === 24)!;
+    expect(card.predecessors).toEqual([
+      {
+        id: 28,
+        title: "[scrum] Store cards securely",
+        state: expect.objectContaining({ name: "New", category: "Proposed" }),
+      },
+    ]);
+    expect(typeof card.rev).toBe("number");
+  });
+
   it("uses the process's names, colours and icons, with # added", () => {
     const card = buildViewModel(input("scrum", "2026-11-14")).groups[0]!.sections[0]!.cards.find(
       (c) => c.id === 24,

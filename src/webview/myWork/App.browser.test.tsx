@@ -991,6 +991,203 @@ describe("Track and Working on (010 T060, story 3)", () => {
   });
 });
 
+// ---- 004 T026: quick actions (FR-020), waiting tooltip (FR-019), motion (FR-021) -------------
+
+const card24 = () => document.querySelector<HTMLElement>('[role="treeitem"][data-id="24"]')!;
+const actionsOf = (el: Element) =>
+  el.querySelector<HTMLElement>('span[aria-hidden="true"]:has(button)')!;
+/** Keyboard focus on card 24: the tab bar, search, density, the list's tab stop, two arrows down. */
+async function focusCard24() {
+  for (let i = 0; i < 4; i++) await userEvent.keyboard("{Tab}");
+  await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+}
+/** The pointer stays where a test left it: park it away from the page so later screenshots are at rest. */
+async function parkPointer() {
+  const spot = document.createElement("div");
+  spot.style.cssText = "position:fixed;right:0;bottom:0;width:4px;height:4px";
+  document.body.append(spot);
+  await userEvent.hover(spot);
+  spot.remove();
+}
+const withRevs = (gs: GroupModel[], revs: Record<number, number>): GroupModel[] =>
+  gs.map((g) => ({
+    ...g,
+    sections: g.sections.map((sec) => ({
+      ...sec,
+      cards: sec.cards.map((c) => (revs[c.id] === undefined ? c : { ...c, rev: revs[c.id]! })),
+    })),
+  }));
+
+describe("quick actions (004 T026, FR-020)", () => {
+  afterEach(parkPointer);
+  it("Open in browser and Copy link: out of the tab order and hidden from screen readers", async () => {
+    await mount(installHarness());
+    const box = actionsOf(card24());
+    expect(box.getAttribute("aria-hidden")).toBe("true");
+    const buttons = [...box.querySelectorAll("button")];
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Open in browser",
+      "Copy link",
+    ]);
+    expect(buttons.every((b) => b.tabIndex === -1)).toBe(true);
+  });
+
+  it("appear on hover and on keyboard focus only", async () => {
+    await mount(installHarness());
+    const box = actionsOf(card24());
+    expect(getComputedStyle(box).display).toBe("none");
+    await userEvent.hover(card24());
+    expect(getComputedStyle(box).display).toBe("flex");
+    await userEvent.unhover(card24());
+    expect(getComputedStyle(box).display).toBe("none");
+    await focusCard24();
+    expect(document.activeElement).toBe(card24());
+    expect(getComputedStyle(box).display).toBe("flex");
+  });
+
+  it("post the open and copyLink messages of the card", async () => {
+    const h = installHarness();
+    await mount(h);
+    const [open, copy] = [...actionsOf(card24()).querySelectorAll("button")];
+    await act(async () => open!.click());
+    await act(async () => copy!.click());
+    expect(h.posted).toContainEqual({ type: "open", id: 24 });
+    expect(h.posted).toContainEqual({ type: "copyLink", id: 24 });
+  });
+});
+
+describe("waiting tooltip (004 T026, FR-019)", () => {
+  afterEach(parkPointer);
+  const trigger = () => card24().querySelector<HTMLElement>("[data-waiting-trigger]")!;
+  const tip = () => document.querySelector<HTMLElement>('[role="tooltip"]');
+
+  it("lists each open predecessor with its id, title and state on hover, and closes on leave", async () => {
+    await mount(installHarness());
+    expect(tip()).toBeNull();
+    await userEvent.hover(trigger());
+    await vi.waitFor(() => expect(tip()).not.toBeNull());
+    expect(tip()!.textContent).toContain("Waiting for");
+    expect(tip()!.textContent).toContain("#28");
+    expect(tip()!.textContent).toContain("[scrum] Store cards securely");
+    expect(tip()!.textContent).toContain("New");
+    await userEvent.unhover(trigger());
+    await vi.waitFor(() => expect(tip()).toBeNull());
+  });
+
+  it("opens when the card has keyboard focus, and Escape closes it", async () => {
+    await mount(installHarness());
+    await focusCard24();
+    await vi.waitFor(() => expect(tip()).not.toBeNull());
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(tip()).toBeNull());
+  });
+
+  it("a card that waits on nothing readable has no tooltip trigger", async () => {
+    await mount(installHarness());
+    const other = [...document.querySelectorAll('[role="treeitem"][data-id]')].find(
+      (el) => !el.querySelector("[data-waiting-trigger]"),
+    );
+    expect(other).toBeDefined();
+  });
+});
+
+describe("motion of a refresh (004 T026, FR-021)", () => {
+  const updated = () =>
+    [...document.querySelectorAll("[data-updated]")].map((e) => e.getAttribute("data-id"));
+
+  it("an identical model re-posted changes nothing in the DOM and animates nothing", async () => {
+    const h = installHarness();
+    const model = sidebar(withRevs(groups, { 24: 3, 28: 5 }));
+    await mount(h, model);
+    const tree = document.querySelector('[role="tree"]')!;
+    const seen: MutationRecord[] = [];
+    const obs = new MutationObserver((r) => seen.push(...r));
+    obs.observe(tree, { subtree: true, childList: true, attributes: true, characterData: true });
+    await act(async () => h.send({ type: "state", model: structuredClone(model) }));
+    await new Promise((r) => setTimeout(r, 50));
+    obs.disconnect();
+    expect(
+      seen.map(
+        (r) => `${r.type} ${(r.target as HTMLElement).className ?? ""} ${r.attributeName ?? ""}`,
+      ),
+    ).toEqual([]);
+    expect(updated()).toEqual([]);
+  });
+
+  it("the first model animates nothing", async () => {
+    await mount(installHarness(), sidebar(withRevs(groups, { 24: 3 })));
+    expect(updated()).toEqual([]);
+  });
+
+  it("only the card whose revision went up flashes, and its ring turns when the state changed", async () => {
+    const h = installHarness();
+    await mount(h, sidebar(withRevs(groups, { 24: 3, 28: 5 })));
+    const next = withRevs(groups, { 24: 4, 28: 5 }).map((g) => ({
+      ...g,
+      sections: g.sections.map((sec) => ({
+        ...sec,
+        cards: sec.cards.map((c) =>
+          c.id === 24
+            ? { ...c, state: { name: "Done", category: "Completed" as const, color: "#339933" } }
+            : c,
+        ),
+      })),
+    }));
+    await act(async () => h.send({ type: "state", model: sidebar(next) }));
+    await vi.waitFor(() => expect(updated()).toEqual(["24"]));
+    expect(card24().querySelector("[data-turned]")).not.toBeNull();
+    expect(document.querySelector('[data-id="28"] [data-turned]')).toBeNull();
+  });
+
+  it("a revision that goes up on a refresh with the same state flashes without turning the ring", async () => {
+    const h = installHarness();
+    await mount(h, sidebar(withRevs(groups, { 24: 3 })));
+    await act(async () => h.send({ type: "state", model: sidebar(withRevs(groups, { 24: 4 })) }));
+    await vi.waitFor(() => expect(updated()).toEqual(["24"]));
+    expect(card24().querySelector("[data-turned]")).toBeNull();
+  });
+
+  it("a card that leaves is gone and a new one is drawn; the others do not flash", async () => {
+    const h = installHarness();
+    await mount(h, sidebar(withRevs(groups, { 24: 3, 28: 5 })));
+    const ids = (g: GroupModel[]) =>
+      g.flatMap((x) => x.sections.flatMap((sec) => sec.cards.map((c) => c.id)));
+    const gone = ids(groups).find((id) => id !== 24 && id !== 28)!;
+    const next = withRevs(groups, { 24: 3, 28: 5 }).map((g) => ({
+      ...g,
+      sections: g.sections.map((sec) => ({
+        ...sec,
+        cards: sec.cards.filter((c) => c.id !== gone),
+      })),
+    }));
+    await act(async () => h.send({ type: "state", model: sidebar(next) }));
+    await vi.waitFor(() => expect(document.querySelector(`[data-id="${gone}"]`)).toBeNull());
+    expect(updated()).toEqual([]);
+  });
+
+  it("with reduced motion nothing moves: the flash and the turn are only declared for 'no-preference'", () => {
+    const animated = (rule: CSSRule): boolean =>
+      rule instanceof CSSStyleRule &&
+      /__(flash|turn)\b/.test(rule.selectorText) &&
+      rule.style.animationName !== "";
+    const top: CSSRule[] = [];
+    for (const sheet of document.styleSheets) for (const rule of sheet.cssRules) top.push(rule);
+    expect(top.filter(animated).map((r) => (r as CSSStyleRule).selectorText)).toEqual([]);
+    const guarded = top
+      .filter((r): r is CSSMediaRule => r instanceof CSSMediaRule)
+      .filter((r) => r.conditionText.includes("no-preference"))
+      .flatMap((r) => [...r.cssRules])
+      .filter(animated);
+    expect(
+      guarded.length,
+      `${top.length} rules, ${top
+        .filter((r) => r instanceof CSSMediaRule)
+        .map((r) => (r as CSSMediaRule).conditionText)
+        .join(" / ")}`,
+    ).toBeGreaterThanOrEqual(2);
+  });
+});
+
 // ---- 010 T067 (FR-015): the three tabs as screenshot baselines ------------------------------
 // At 260 and 340 px, in the four default themes. The baselines live in `__screenshots__` next to
 // this file; refresh them on purpose with `npx vitest run --project browser -u`.

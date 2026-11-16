@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { CONTEXT_CARD, SCRUM, SCRUM_24, TRACKS, UNKNOWN_CARD } from "../../../../design/data.ts";
-import { inList, inTree } from "../storyFrames.tsx";
+import { inList, inTree, withRoomAbove } from "../storyFrames.tsx";
 import { WorkItemCard } from "./WorkItemCard.tsx";
 
 const meta = {
@@ -19,6 +19,11 @@ type Story = StoryObj<typeof meta>;
 
 export const WithTasks: Story = { args: SCRUM_24 };
 export const ContextSelected: Story = { args: { ...CONTEXT_CARD, selected: true } };
+/** Keyboard focus: the quick actions and the waiting tooltip (004/FR-019, FR-020). */
+export const WaitingFocused: Story = {
+  args: { ...CONTEXT_CARD, focused: true },
+  decorators: [withRoomAbove(96)],
+};
 export const Bug: Story = { args: SCRUM.groups[0]!.cards[2]! };
 export const UnknownStateHovered: Story = { args: { ...UNKNOWN_CARD, hovered: true } };
 export const Compact: Story = { args: { ...SCRUM_24, density: "compact" } };

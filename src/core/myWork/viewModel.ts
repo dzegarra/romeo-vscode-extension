@@ -136,6 +136,16 @@ export function cardModel(card: WorkItemCard, process: ProcessModel): CardModel 
         }
       : {}),
     ...(ms.length ? { markers: ms } : {}),
+    ...(card.waitingOn.length
+      ? {
+          predecessors: card.waitingOn.map((w) => ({
+            id: w.id,
+            title: w.title,
+            state: stateOf(process, card.type, w.state, w.category),
+          })),
+        }
+      : {}),
+    ...(card.rev !== undefined ? { rev: card.rev } : {}),
     ...(card.devLinkCount ? { devLinkCount: card.devLinkCount } : {}),
   };
 }

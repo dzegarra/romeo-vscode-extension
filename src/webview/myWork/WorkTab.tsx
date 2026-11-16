@@ -63,6 +63,25 @@ const listedIds = (groups: readonly GroupModel[]): Set<number> =>
     groups.flatMap((g) => [...g.sections.flatMap((s) => s.cards), ...g.closed]).map((c) => c.id),
   );
 
+/**
+ * The cards a refresh changed (004/FR-021): by id and revision, against the last model drawn. The
+ * first model, an identical one and a card seen for the first time give nothing, so nothing
+ * animates. Each changed card gets a new stamp, which the card turns into one flash.
+ */
+function useChangedAt(groups: readonly GroupModel[]): ReadonlyMap<number, number> {
+  const revs = useRef(new Map<number, number>());
+  const stamps = useRef(new Map<number, number>());
+  const clock = useRef(0);
+  for (const g of groups)
+    for (const c of [...g.sections.flatMap((s) => s.cards), ...g.closed]) {
+      if (c.rev === undefined) continue;
+      const before = revs.current.get(c.id);
+      if (before !== undefined && before !== c.rev) stamps.current.set(c.id, ++clock.current);
+      revs.current.set(c.id, c.rev);
+    }
+  return stamps.current;
+}
+
 export function WorkTab({ work, ui, setUi, open, flashId, onFlashed }: WorkTabProps) {
   const { groups } = work;
   const tree = useRef<HTMLDivElement>(null);
@@ -70,6 +89,7 @@ export function WorkTab({ work, ui, setUi, open, flashId, onFlashed }: WorkTabPr
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const compactMode = ui.density === "compact";
   const unfolded = ui.unfolded ?? [];
+  const changedAt = useChangedAt(groups);
 
   useEffect(() => {
     if (!tree.current) return;
@@ -119,13 +139,15 @@ export function WorkTab({ work, ui, setUi, open, flashId, onFlashed }: WorkTabPr
       return { unfolded: on ? [...rest, cardKey(id)].slice(-MAX_UNFOLDED) : rest };
     });
 
-  const card = (c: CardModel, level: number) => {
+  const card = ({ rev: _rev, ...c }: CardModel, level: number) => {
     const key = `card:${c.id}`;
+    const stamp = changedAt.get(c.id);
     const expanded = ui.folds[key] === undefined ? undefined : !ui.folds[key];
     return (
       <WorkItemCard
         key={c.id}
         {...c}
+        {...(stamp === undefined ? {} : { changedAt: stamp })}
         level={level}
         density={isCompact(c.id) ? "compact" : "normal"}
         {...(expanded === undefined ? {} : { expanded })}
