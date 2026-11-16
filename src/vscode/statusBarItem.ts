@@ -86,7 +86,7 @@ export function registerStatusBarCommand(
       if (entry.items.length > 1) {
         const picked = await vscode.window.showQuickPick(pickItems(entry), {
           title: `Items of branch ${entry.branch}`,
-          placeHolder: "Open an item",
+          placeHolder: "Pick an item",
           matchOnDescription: true,
         });
         target = picked?.item;
