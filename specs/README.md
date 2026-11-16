@@ -52,15 +52,15 @@ The sidebar of 010 frames 007–009, so phase two is built around their **read**
 
 Decided 2026-11-16. These come from the old project (located in `vscode-azdo-workitems/`, see its README and the port classes in [docs/design-system.md](../docs/design-system.md)). Each one gets its own spec, plan and tasks, in its own chat. None is specified yet. The old project's design canvas (private to its owner) is at#page-d5ed57b4c88e>: look there for how each feature looked. Take the old component classes (port as-is, generalize, redesign, don't bring over) from design-system.md, and the old README section named below for what the feature did.
 
-| Feature                      | Old README section                                   | Status              |
-| ---------------------------- | ---------------------------------------------------- | ------------------- |
-| Work item details panel      | 3. Work Item Details panel                           | to specify          |
-| Track board                  | 4. Track board                                       | to specify          |
-| Sprint timeline              | 5. Sprint timeline                                   | to specify          |
-| Release planner              | Settings: Release planner                            | to specify          |
-| Status bar and notifications | 7. Status bar & notifications                        | to specify          |
-| Worktrees                    | General rules: Worktrees                             | to specify          |
-| CI and coverage              | General rules: CI pipelines; Settings: CI & Coverage | to specify          |
+| Feature                      | Old README section                                   | Status                                                                       |
+| ---------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Work item details panel      | 3. Work Item Details panel                           | to specify                                                                   |
+| Track board                  | 4. Track board                                       | to specify                                                                   |
+| Sprint timeline              | 5. Sprint timeline                                   | to specify                                                                   |
+| Release planner              | Settings: Release planner                            | to specify                                                                   |
+| Status bar and notifications | 7. Status bar & notifications                        | item: [011](011-status-bar-item/spec.md) specified; notifications to specify |
+| Worktrees                    | General rules: Worktrees                             | to specify                                                                   |
+| CI and coverage              | General rules: CI pipelines; Settings: CI & Coverage | to specify                                                                   |
 
 Left out on purpose: team rules and the other extras (alerts, "Fun", diagnostics, skills editor).
 
