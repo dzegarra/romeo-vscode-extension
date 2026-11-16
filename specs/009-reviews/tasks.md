@@ -34,7 +34,7 @@ description: "Tasks of 009, read slice: the ReviewFacts that 010 consumes"
 
 See plan.md, "Write slice". Tests first. The test organization may be written to; the second identity makes the PRs to review.
 
-- [ ] T008 Verify on the test organization with the second identity and record in docs/azure-devops-api.md: a push after my -5 vote (iterations vs the `VoteUpdate` thread), `PUT reviewers/{me}` when I am not a reviewer yet, a text comment thread, the completed list with `reviewerId`; record the new answers in `test/fixtures/`
+- [x] T008 Verify on the test organization with the second identity and record in docs/azure-devops-api.md: a push after my -5 vote (iterations vs the `VoteUpdate` thread), `PUT reviewers/{me}` when I am not a reviewer yet, a text comment thread, the completed list with `reviewerId`; record the new answers in `test/fixtures/`
 - [ ] T009 [P] [US2] Test + implement `src/core/reviews/vote.ts`: the four votes and **Reset vote**, labels and effects
 - [ ] T010 [P] [US1] Scenario 4 in `src/core/reviews/reviews.ts`: a -5 vote with a later push is listed as "updated since your vote" (tests on the fixtures of T008); 008's store reads the iterations of those PRs only
 - [ ] T011 [US2] Endpoints `setVote`, `addComment`, `iterations` in `src/azdo/endpoints/pullRequests.ts`, tests with the fake gateway

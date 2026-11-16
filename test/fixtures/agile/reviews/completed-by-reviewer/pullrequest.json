@@ -1,0 +1,25 @@
+{
+  "pullRequestId": 72,
+  "status": "completed",
+  "isDraft": false,
+  "title": "T009 t009-b",
+  "creationDate": "2026-11-16T02:49:14.4992156Z",
+  "closedDate": "2026-11-16T02:49:24.1953501Z",
+  "createdBy": {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "displayName": "User 2"
+  },
+  "repository": {
+    "id": "00000000-0000-4000-8000-0000000000a1",
+    "name": "playground"
+  },
+  "sourceRefName": "refs/heads/t009-b",
+  "targetRefName": "refs/heads/t009-target",
+  "reviewers": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "displayName": "User 1",
+      "vote": 10
+    }
+  ]
+}

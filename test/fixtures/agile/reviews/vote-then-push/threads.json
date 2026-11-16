@@ -1,0 +1,71 @@
+{
+  "count": 3,
+  "value": [
+    {
+      "id": 135,
+      "publishedDate": "2026-11-16T02:49:14.947Z",
+      "lastUpdatedDate": "2026-11-16T02:49:14.947Z",
+      "status": "unknown",
+      "properties": {
+        "CodeReviewThreadType": {
+          "$value": "VoteUpdate"
+        }
+      },
+      "comments": [
+        {
+          "id": 1,
+          "author": {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "displayName": "User 1"
+          },
+          "content": "User 1 voted -5",
+          "commentType": "system"
+        }
+      ]
+    },
+    {
+      "id": 136,
+      "publishedDate": "2026-11-16T02:49:15.327Z",
+      "lastUpdatedDate": "2026-11-16T02:49:15.327Z",
+      "status": "unknown",
+      "properties": {
+        "CodeReviewThreadType": {
+          "$value": "ReviewersUpdate"
+        }
+      },
+      "comments": [
+        {
+          "id": 1,
+          "author": {
+            "id": "00000000-0000-4000-8000-000000000009",
+            "displayName": "System"
+          },
+          "content": "User 1 is changed to be an optional reviewer",
+          "commentType": "system"
+        }
+      ]
+    },
+    {
+      "id": 137,
+      "publishedDate": "2026-11-16T02:49:19.53Z",
+      "lastUpdatedDate": "2026-11-16T02:49:19.53Z",
+      "status": "unknown",
+      "properties": {
+        "CodeReviewThreadType": {
+          "$value": "RefUpdate"
+        }
+      },
+      "comments": [
+        {
+          "id": 1,
+          "author": {
+            "id": "00000000-0000-4000-8000-000000000009",
+            "displayName": "System"
+          },
+          "content": "The reference refs/heads/t009-a was updated.",
+          "commentType": "system"
+        }
+      ]
+    }
+  ]
+}
