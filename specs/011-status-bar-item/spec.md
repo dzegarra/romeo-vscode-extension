@@ -107,7 +107,7 @@ When I check out someone else's branch (to review their pull request), its items
 ### Request cost (006)
 
 - Stories 1 and 2: **0 requests**; the cards of 004, the branch links of 007 and the PRs of 008/009 already loaded.
-- Story 3, on a branch change and then at the slow cycle while it stays checked out: at most **3 requests**: the branch's ref with its creator (API-GIT-2, cached for the branch), the active PR of the branch when it is not in 008/009's lists (API-PR-9), and one batch of its items (API-WI-1). The creator of a branch never changes, so it is read once.
+- Story 3, on a branch change: at most **4 requests**: the branch's ref with its creator (API-GIT-2, cached for the branch), the project's active PR list when 009 has not loaded it (API-PR-9), the PR's work items (API-DEV-2), and one batch of its items (API-WI-1). The creator of a branch never changes, so it is read once; each slow cycle while the branch stays checked out costs at most **3** (corrected by the plan, research R5).
 
 ### Key Entities
 
@@ -121,7 +121,7 @@ When I check out someone else's branch (to review their pull request), its items
 - **SC-001**: On each of the four test projects, a branch linked to one of the user's items shows that item within 2 seconds of the checkout, with no request.
 - **SC-002**: On the default branch and on a branch whose number is not an item, nothing is shown (no false item) on all four projects.
 - **SC-003**: The ordering of story 2 holds on recorded data of the four processes (pure tests).
-- **SC-004**: A colleague's branch with an active PR shows its items with at most 3 requests at checkout and none between slow cycles.
+- **SC-004**: A colleague's branch with an active PR shows its items with at most 4 requests at checkout, at most 3 per slow cycle and none between.
 
 ## Assumptions
 

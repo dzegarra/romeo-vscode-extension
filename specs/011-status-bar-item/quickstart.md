@@ -1,0 +1,21 @@
+# Quickstart: check the status bar item
+
+**Prerequisites**: the test organization ([docs/phase-one-validation.md](../../docs/phase-one-validation.md)), signed in as the first identity; the second identity for story 3. `npm run build`, then F5 (Extension Development Host) on a clone of each test project's repository.
+
+**Automated**: `npm test -- src/core/statusBar src/core/branches/pickRepository src/store/statusBarStore` (pure rules on the four processes' fixtures; request counts with a fake gateway).
+
+| #   | Do                                                                                                           | Expect                                                                                                                                                        |
+| --- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Agile: check out the branch linked to story #12                                                              | within 2 s: story icon, `#12`, story colour; tooltip type, assignee, title, state, "current sprint"; Show Azure DevOps usage: no `statusBar` request (SC-001) |
+| 2   | Check out `main`, then detach HEAD                                                                           | item hidden (SC-002)                                                                                                                                          |
+| 3   | Create local `bug_12` (no link)                                                                              | `#12` shown (007's number rule)                                                                                                                               |
+| 4   | Local `release/2026`                                                                                         | nothing (SC-002)                                                                                                                                              |
+| 5   | Set `ado.statusBar.label` to `idAndTitle`, then `maxItems` to 1 on a branch with 3 items                     | title after the first id; then `#a +2`                                                                                                                        |
+| 6   | Scrum: one branch linked to a current-sprint backlog item, a next-sprint bug and a task of that backlog item | `book #a`, `bug #b`, not the task; click: pick list in that order; pick → card revealed in the sidebar                                                        |
+| 7   | Second identity pushes a branch linked to #16, opens a PR; first identity checks it out                      | `$(eye) <icon> #16 · <second identity>`; usage report: ≤ 4 `statusBar` requests, none until the slow cycle (SC-004)                                           |
+| 8   | A colleague's `bug_16` with no PR, #16 not linking it                                                        | nothing; link it, wait a slow cycle                                                                                                                           | `#16` with the eye |
+| 9   | Two repositories in one window; switch editors between them                                                  | the item follows the active editor's repository                                                                                                               |
+| 10  | `ado.statusBar.enabled: false`                                                                               | hidden; no request at the slow cycle                                                                                                                          |
+| 11  | Repeat 1–4 on Basic and CMMI                                                                                 | same results (constitution V)                                                                                                                                 |
+
+A new API fact met on the way (for example the shape of the PR work items answer) goes into [docs/azure-devops-api.md](../../docs/azure-devops-api.md) with its date.
