@@ -28,6 +28,7 @@ IV is this feature. VII: the record type has no field for headers other than rat
 | `core/freshness/dirLock.ts`      | the `mkdir` lock: take, held, stale after 30 s, touched while held                             | fake fs, fake timers                             |
 | `core/freshness/sharedFetch.ts`  | fresh → use; stale → lock, fetch, write; lock held → wait; no folder → alone                   | fake fs and lock                                 |
 | `core/freshness/follow.ts`       | another window's newer record passed on once; the shared throttling pause                      | fake fs, fake gateway                            |
+| `store/listSnapshot.ts`          | the sprint list in the record: items without rich text, for one user and one set of sprints    | via `myWorkStore.shared.test.ts`                 |
 | `vscode/sharedRecordStore.ts`    | the real folder, lock and watchers (`globalStorageUri`), Clear cache                           | temp folder; F5 with two windows                 |
 | `views/usageReport.ts`           | **Show Azure DevOps usage**: per feature, per minute, errors, throttling, cost                 |                                                  |
 

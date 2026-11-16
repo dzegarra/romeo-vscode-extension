@@ -17,6 +17,9 @@ import type { SprintGroup, Team } from "../core/sprints/model";
 import type { ProcessStore } from "./processStore";
 import type { Connection, Me } from "./connectionStore";
 import type { TeamStore } from "./teamStore";
+import type { SharedFetch } from "../core/freshness/sharedFetch";
+import type { SharedRecord, SharedRecords } from "../core/freshness/sharedRecord";
+import { LIST_KINDS, leanItem, snapshotFor, type ListSnapshot } from "./listSnapshot";
 
 // The sprint list of the connected project (004 T009, SC-002). A cold load costs, on top of the
 // team (003) and process (002) data: 1 query, 1 batch of my items with relations, 1 batch of the
@@ -30,6 +33,11 @@ import type { TeamStore } from "./teamStore";
 //   API-DEL-1, API-DEL-3), and one read of every listed item with its relations, which finds the
 //   link-only changes and tag renames that "changed since" cannot see (API-WI-5, API-WI-13).
 //   It also takes the team and process data again from their caches: a new sprint shows up here.
+//
+// With `shared`, the windows of one project share these reads (006 FR-014..FR-017): each cycle
+// first looks at the record another window wrote, uses it when it is fresh, and writes its own
+// answer otherwise. A record is used only when it is newer than this window's list, and only for
+// the same user and the same sprints. Refresh (`force`) always reads.
 
 const FEATURE = "sprint list";
 /** Breadcrumbs stop after this many levels of parents (a cycle or a very deep tree). */
@@ -75,6 +83,14 @@ export interface MyWorkDeps {
   followed: (org: string, project: string) => readonly string[] | undefined;
   doneForDependencies: () => readonly StateCategory[];
   now?: () => number;
+  /** The fetch shared by the windows of the project (006 T026); without it, each reads alone. */
+  shared?: {
+    fetch: Pick<SharedFetch, "run">;
+    records: Pick<SharedRecords, "read" | "write">;
+    intervals: () => { fastMs: number; slowMs: number };
+    /** Another window's answer was used: the requests it saved, for the usage report. */
+    onUsed?: () => void;
+  };
 }
 
 const toItem = (b: BatchItem): WorkItem => ({
@@ -107,6 +123,29 @@ class ItemSet {
 
   get expandedIds(): number[] {
     return [...this.expanded].sort(byId);
+  }
+
+  /** For the shared record: the items without their rich text. */
+  snapshot(meId: string, shape: string, mine: readonly number[]): ListSnapshot {
+    return {
+      meId,
+      shape,
+      mine: [...mine],
+      items: [...this.items.values()].map(leanItem),
+      expanded: this.expandedIds,
+      unreadable: [...this.unreadable].sort(byId),
+    };
+  }
+
+  static fromSnapshot(
+    read: (ids: readonly number[], shape: BatchShape) => Promise<BatchItem[]>,
+    s: ListSnapshot,
+  ): ItemSet {
+    const set = new ItemSet(read);
+    for (const w of s.items) set.items.set(w.id, w);
+    for (const id of s.expanded) set.expanded.add(id);
+    for (const id of s.unreadable) set.unreadable.add(id);
+    return set;
   }
 
   /** Reads the ids not read yet in that shape; `force` reads them again (they changed). */
@@ -201,6 +240,10 @@ interface Basis {
   context: ListContext;
   items: ItemSet;
   mine: number[];
+  /** The server time of the answer the items come from. */
+  asOf: string;
+  /** When the items were read, by this window or another (epoch ms, local clock). */
+  writtenAt: number;
 }
 
 interface Outcome {
@@ -209,6 +252,10 @@ interface Outcome {
   /** The server time of the answer; `fresh`: a full read, which starts the watermark again. */
   watermark?: { asOf: string; fresh: boolean };
 }
+
+type ListOutcome = Outcome & { basis: Basis; watermark: { asOf: string; fresh: boolean } };
+
+type CycleKind = keyof typeof LIST_KINDS;
 
 export class MyWorkStore {
   private current: MyWorkState = { kind: "idle" };
@@ -238,9 +285,37 @@ export class MyWorkStore {
     this.set({ kind: "idle" });
   }
 
-  /** Loads the list again in full. Later calls win; a failure keeps the last list, marked stale. */
-  async refresh(connection: Connection, me: Me): Promise<MyWorkState> {
-    return this.runLoad(connection, () => this.full(connection, me));
+  /**
+   * Loads the list again in full. Later calls win; a failure keeps the last list, marked stale.
+   * `force` (the Refresh command, 006 story 1.3) reads even when another window just did.
+   */
+  async refresh(
+    connection: Connection,
+    me: Me,
+    options: { force?: boolean } = {},
+  ): Promise<MyWorkState> {
+    return this.runLoad(connection, () => this.full(connection, me, options.force ?? false));
+  }
+
+  /** Another window wrote a newer list (the watcher, 006 FR-017): show it now. */
+  adopt(record: SharedRecord<unknown>): void {
+    const basis = this.basis;
+    if (!basis || this.inFlight > 0 || record.writtenAt <= basis.writtenAt) return;
+    const { org, project } = basis.connection;
+    if (
+      record.org.toLowerCase() !== org.toLowerCase() ||
+      record.project.toLowerCase() !== project.toLowerCase() ||
+      !snapshotFor(basis.me.id, basis.context.shape)(record.answer)
+    )
+      return;
+    this.run++;
+    this.commit(
+      this.fromRecord(basis.connection, basis.me, basis.context, {
+        answer: record.answer,
+        asOf: record.asOf ?? "",
+        writtenAt: record.writtenAt,
+      }),
+    );
   }
 
   /**
@@ -266,13 +341,7 @@ export class MyWorkStore {
     try {
       const next = await withFeature(FEATURE, load);
       // Only the run that wins moves the watermark: a dropped answer's asOf would skip changes.
-      if (run === this.run) {
-        this.basis = next.basis;
-        if (!next.basis || next.watermark?.fresh) this.watermarks.reset();
-        if (next.basis && next.watermark?.asOf)
-          this.watermarks.record(next.basis.context.shape, next.watermark.asOf);
-        this.set(next.state);
-      }
+      if (run === this.run) this.commit(next);
     } catch (e) {
       if (run !== this.run) return this.current;
       const message = isAzdoError(e) ? e.message : e instanceof Error ? e.message : String(e);
@@ -287,6 +356,14 @@ export class MyWorkStore {
       this.inFlight--;
     }
     return this.current;
+  }
+
+  private commit(next: Outcome): void {
+    this.basis = next.basis;
+    if (!next.basis || next.watermark?.fresh) this.watermarks.reset();
+    if (next.basis && next.watermark?.asOf)
+      this.watermarks.record(next.basis.context.shape, next.watermark.asOf);
+    this.set(next.state);
   }
 
   private async context(connection: Connection): Promise<ListContext | MyWorkState> {
@@ -342,10 +419,18 @@ export class MyWorkStore {
   }
 
   /** The cold load, and the Refresh command (006 story 1.3). */
-  private async full(connection: Connection, me: Me): Promise<Outcome> {
+  private async full(connection: Connection, me: Me, force: boolean): Promise<Outcome> {
     const context = await this.context(connection);
     if (!("shape" in context)) return { state: context };
-    return this.fromScratch(connection, me, context, []);
+    // A cold start may use a list another window read less than a fast interval ago.
+    return this.viaShared(
+      connection,
+      me,
+      context,
+      force ? "slow" : "fast",
+      { force, full: true },
+      () => this.fromScratch(connection, me, context, []),
+    );
   }
 
   /** Reads my items (and `alsoExpand`, with relations) into a new set, then what the cards show. */
@@ -354,36 +439,154 @@ export class MyWorkStore {
     me: Me,
     context: ListContext,
     alsoExpand: readonly number[],
-  ): Promise<Outcome> {
+  ): Promise<ListOutcome> {
     const answer = await this.queryMine(connection, context);
     const items = new ItemSet(this.readerFor(connection));
     await items.fetch(union(answer.ids, alsoExpand), { expand: "relations" });
     await items.complete(answer.ids);
-    return this.ready({ connection, me, context, items, mine: answer.ids }, answer.asOf, true);
+    return this.ready(
+      { connection, me, context, items, mine: answer.ids, asOf: answer.asOf, writtenAt: 0 },
+      true,
+    );
   }
 
-  private async fast(basis: Basis): Promise<Outcome> {
-    const since = this.watermarks.get(basis.context.shape);
-    if (since === undefined) return this.full(basis.connection, basis.me);
-    const answer = await this.queryMine(basis.connection, basis.context, since);
-    if (answer.ids.length >= WIQL_CAP) return this.full(basis.connection, basis.me);
+  private fast(basis: Basis): Promise<Outcome> {
+    return this.viaShared(
+      basis.connection,
+      basis.me,
+      basis.context,
+      "fast",
+      { basis },
+      async () => {
+        // A record too old to use may still be newer than this list: start from it and its asOf.
+        const newer = await this.newerRecord(basis);
+        return newer ? this.ownFast(newer, newer.asOf) : this.ownFast(basis);
+      },
+    );
+  }
+
+  private async newerRecord(basis: Basis): Promise<Basis | undefined> {
+    const shared = this.deps.shared;
+    if (!shared) return undefined;
+    const { connection, me, context } = basis;
+    const r = await shared.records
+      .read(connection.org, connection.project, LIST_KINDS.fast, snapshotFor(me.id, context.shape))
+      .catch(() => undefined);
+    if (!r?.asOf || r.writtenAt <= basis.writtenAt) return undefined;
+    return this.fromRecord(connection, me, context, { ...r, asOf: r.asOf }).basis;
+  }
+
+  private async ownFast(
+    basis: Basis,
+    since = this.watermarks.get(basis.context.shape),
+  ): Promise<ListOutcome> {
+    const { connection, me, context } = basis;
+    if (since === undefined) return this.fromScratch(connection, me, context, []);
+    const answer = await this.queryMine(connection, context, since);
+    if (answer.ids.length >= WIQL_CAP) return this.fromScratch(connection, me, context, []);
     const mine = union(basis.mine, answer.ids);
-    if (answer.ids.length === 0) return this.ready({ ...basis, mine }, answer.asOf); // 1 request
-    const items = new ItemSet(this.readerFor(basis.connection), basis.items);
+    const next = { ...basis, mine, asOf: answer.asOf };
+    if (answer.ids.length === 0) return this.ready(next); // 1 request
+    const items = new ItemSet(this.readerFor(connection), basis.items);
     await items.fetch(answer.ids, { expand: "relations" }, true);
     await items.complete(mine);
-    return this.ready({ ...basis, items, mine }, answer.asOf);
+    return this.ready({ ...next, items });
   }
 
   private async slow(basis: Basis): Promise<Outcome> {
     const context = await this.context(basis.connection);
     if (!("shape" in context)) return { state: context };
+    const same = context.shape === basis.context.shape;
     // Every item a card showed is read again with its relations, in the same batch as mine.
-    const shown = context.shape === basis.context.shape ? basis.items.expandedIds : [];
-    return this.fromScratch(basis.connection, basis.me, context, shown);
+    const shown = same ? basis.items.expandedIds : [];
+    return this.viaShared(
+      basis.connection,
+      basis.me,
+      context,
+      "slow",
+      { full: true, ...(same ? { basis } : {}) },
+      () => this.fromScratch(basis.connection, basis.me, context, shown),
+    );
   }
 
-  private ready(basis: Basis, asOf: string, fresh = false): Outcome {
+  /**
+   * Runs `own` through the shared fetch, or uses the record of another window. A record not newer
+   * than `basis` changes nothing; a full read also refreshes the record of the other cycle, so a
+   * window does not read fast what another has just read in full.
+   */
+  private async viaShared(
+    connection: Connection,
+    me: Me,
+    context: ListContext,
+    kind: CycleKind,
+    o: { force?: boolean; full?: boolean; basis?: Basis },
+    own: () => Promise<ListOutcome>,
+  ): Promise<Outcome> {
+    const shared = this.deps.shared;
+    const now = this.deps.now ?? Date.now;
+    if (!shared) {
+      const outcome = await own();
+      outcome.basis.writtenAt = now();
+      return outcome;
+    }
+    const { org, project } = connection;
+    const { fastMs, slowMs } = shared.intervals();
+    let outcome: ListOutcome | undefined;
+    const got = await shared.fetch.run<ListSnapshot>({
+      org,
+      project,
+      kind: LIST_KINDS[kind],
+      intervalMs: kind === "fast" ? fastMs : slowMs,
+      ...(o.force ? { force: true } : {}),
+      valid: snapshotFor(me.id, context.shape),
+      fetch: async () => {
+        outcome = await own();
+        const b = outcome.basis;
+        return { answer: b.items.snapshot(me.id, context.shape, b.mine), asOf: b.asOf };
+      },
+    });
+    if (got.source === "fetched" && outcome) {
+      outcome.basis.writtenAt = got.writtenAt;
+      if (o.full) {
+        const other = LIST_KINDS[kind === "fast" ? "slow" : "fast"];
+        void shared.records
+          .write({
+            org,
+            project,
+            kind: other,
+            writtenAt: got.writtenAt,
+            answer: got.answer,
+            asOf: got.asOf ?? "",
+          })
+          .catch(() => undefined);
+      }
+      return outcome;
+    }
+    shared.onUsed?.();
+    if (o.basis && got.writtenAt <= o.basis.writtenAt) return this.ready(o.basis);
+    return this.fromRecord(connection, me, context, {
+      answer: got.answer,
+      asOf: got.asOf ?? "",
+      writtenAt: got.writtenAt,
+    });
+  }
+
+  /** The list of another window's record; its asOf is this window's watermark from now on (T007). */
+  private fromRecord(
+    connection: Connection,
+    me: Me,
+    context: ListContext,
+    r: { answer: ListSnapshot; asOf: string; writtenAt: number },
+  ): ListOutcome {
+    const items = ItemSet.fromSnapshot(this.readerFor(connection), r.answer);
+    return this.ready(
+      { connection, me, context, items, mine: r.answer.mine, asOf: r.asOf, writtenAt: r.writtenAt },
+      true,
+    );
+  }
+
+  private ready(basis: Basis, fresh = false): ListOutcome {
+    const asOf = basis.asOf;
     const { groups, process, backlogs } = basis.context;
     const list = buildList({
       meId: basis.me.id,

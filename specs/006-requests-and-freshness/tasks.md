@@ -52,7 +52,7 @@ Model for this phase: Opus (`/model opus`); cross-process file and lock handling
 - [x] T023 [US4] Implement `src/vscode/sharedRecordStore.ts`: the folder under `context.globalStorageUri`, the real lock and the atomic write; **Clear cache** (`ado.clearCache`) removes the record [FR-017]
 - [x] T024 [P] [US4] Test + implement the file watcher: a newer record written by another window reaches this window at once, once (no echo of its own write) [FR-017] — `RecordFollower` and `SharedRecordStore.follow`; nobody follows yet (T026)
 - [x] T025 [P] [US4] Test + implement the shared throttling state: a 429 or `Retry-After` in one window is written to the record, and the others pause until that time (`throttledUntil` of `RefreshSchedule`, the pause of `gateway.ts`) [FR-016, SC-004]
-- [ ] T026 [US4] Wire the cycles of `src/store/myWorkStore.ts` through `sharedFetch` (the watermark of T007 also comes from the record); update the comment of `schedule.ts` — depends on T011
+- [x] T026 [US4] Wire the cycles of `src/store/myWorkStore.ts` through `sharedFetch` (the watermark of T007 also comes from the record); update the comment of `schedule.ts` — depends on T011 — records `list-fast` and `list-slow` hold a `ListSnapshot` (`store/listSnapshot.ts`: items without rich text, for one user and one set of sprints); a full read writes both; the watcher calls `MyWorkStore.adopt`; Refresh passes `force`; tests in `myWorkStore.shared.test.ts`
 - [ ] T027 [US4] F5 check with two worktree windows on the test organization: the log shows one query per interval for both together; closing the fetching window hands the fetch to the other; record the numbers (SC-005) in docs/phase-one-validation.md
 
 ## Dependencies

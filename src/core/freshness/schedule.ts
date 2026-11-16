@@ -1,6 +1,8 @@
 // Which refresh cycle runs when (006 FR-006, FR-007). Pure: the clock and the throttling
-// state are injected, so it is tested with fake timers. One schedule per window; what the
-// windows of a project share is the fetch itself (006 FR-014, T017), not the timers.
+// state are injected, so it is tested with fake timers. One schedule per window, never shared:
+// what the windows of a project share is the fetch behind `run` (006 FR-014, T017, T026). The
+// store's cycle reads another window's fresh record and sends nothing, so two schedules firing
+// in the same interval cost one fetch.
 
 export type CycleKind = "fast" | "slow" | "full";
 

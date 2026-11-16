@@ -12,6 +12,7 @@ import { DiskCache } from "./azdo/diskCache";
 import { currentFeature } from "./azdo/feature";
 import { registerDiskCache } from "./vscode/diskCacheSetup";
 import { SharedRecordStore } from "./vscode/sharedRecordStore";
+import { LIST_KINDS } from "./store/listSnapshot";
 import { RefreshSchedule } from "./core/freshness/schedule";
 import { queryIds } from "./azdo/endpoints/wiql";
 import { buildSidebarViewModel } from "./core/sidebar/viewModel";
@@ -66,7 +67,7 @@ export function activate(context: vscode.ExtensionContext): void {
   // yet: work item histories and pull requests will.
   const diskCache = new DiskCache(undefined, () => gateway.log.cacheHit(currentFeature()));
   // What the windows of a project share (006 FR-014..FR-017): the answer of a cycle and the pause
-  // of a throttled organization. The cycles go through `shared.fetch` once 006 T026 wires them.
+  // of a throttled organization. The sprint list's cycles go through `shared.fetch` (006 T026).
   const shared = new SharedRecordStore(context.globalStorageUri.fsPath, gateway);
   const disk = registerDiskCache(context, diskCache, () => shared.clear());
   context.subscriptions.push(shared, ...disk.disposables);
@@ -86,6 +87,12 @@ export function activate(context: vscode.ExtensionContext): void {
     read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
     followed: followedTeams,
     doneForDependencies,
+    shared: {
+      fetch: shared.fetch,
+      records: shared.records,
+      intervals: () => ({ fastMs: FAST_CYCLE_MS, slowMs: SLOW_CYCLE_MS }),
+      onUsed: () => gateway.log.cacheHit(currentFeature()),
+    },
   });
   const sidebar = new SidebarStore({
     myWork,
@@ -193,10 +200,29 @@ export function activate(context: vscode.ExtensionContext): void {
       }),
     );
   };
+  /** Set by the Refresh command: the next load reads even if another window just did. */
+  let forceList = false;
   const reloadList = () => {
     const ready = connection.ready;
-    if (ready) void myWork.refresh(ready.connection, ready.me);
+    const force = forceList;
+    forceList = false;
+    if (ready) void myWork.refresh(ready.connection, ready.me, { force });
     else myWork.reset();
+  };
+  // Another window's newer list shows at once (006 FR-017), for the project of this connection.
+  let followed: { key: string; stop: vscode.Disposable } | undefined;
+  const follow = () => {
+    const ready = connection.ready;
+    const key = ready ? `${ready.connection.org}\n${ready.connection.project}`.toLowerCase() : "";
+    if (followed?.key === key) return;
+    followed?.stop.dispose();
+    followed = undefined;
+    if (!ready) return;
+    const { org, project } = ready.connection;
+    followed = {
+      key,
+      stop: shared.follow({ org, project, kind: LIST_KINDS.fast }, (r) => myWork.adopt(r)),
+    };
   };
 
   async function onPageMessage(m: PageMessage): Promise<void> {
@@ -256,6 +282,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const onState = connection.onDidChange((s) => {
     clearTimeout(offlineTimer);
     shared.watchOrg(connection.ready?.connection.org);
+    follow();
     if (s.kind === "offline")
       offlineTimer = setTimeout(() => void connection.refresh(), OFFLINE_RETRY_MS);
     if (s.kind !== "loading") reloadList();
@@ -270,6 +297,7 @@ export function activate(context: vscode.ExtensionContext): void {
       onList.dispose();
       offThrottle();
       clearTimeout(offlineTimer);
+      followed?.stop.dispose();
     },
   });
 
@@ -313,6 +341,7 @@ export function activate(context: vscode.ExtensionContext): void {
       await vscode.commands.executeCommand("markdown.showPreview", doc.uri);
     }),
     vscode.commands.registerCommand("ado.refresh", () => {
+      forceList = true;
       processes.clear();
       teams.clear();
       branches.clear();
