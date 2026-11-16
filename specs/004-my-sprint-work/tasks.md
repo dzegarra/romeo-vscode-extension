@@ -55,7 +55,7 @@ Covered by T015, T016 (fold rules in the builder and view model; fold state in t
 
 ## Phase 9: Polish
 
-- [ ] T021 End-to-end test with the fixtures of the seven projects: the built lists equal docs/phase-one-validation.md (SC-001, SC-004) [FR-011]
+- [x] T021 End-to-end test with the fixtures of the seven projects: the built lists equal docs/phase-one-validation.md (SC-001, SC-004) [FR-011]
 - [ ] T022 F5 on the test organization: count requests of a cold load and of an idle refresh (SC-002, SC-003); record in docs/phase-one-validation.md
 
 ## Dependencies
