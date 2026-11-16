@@ -7,6 +7,7 @@ import {
   completePullRequest,
   createPullRequest,
   publishPullRequest,
+  pullRequestWorkItemIds,
   setAutoComplete,
 } from "./pullRequests";
 
@@ -34,6 +35,16 @@ describe("createPullRequest and publish (API-PR-1, API-PR-3)", () => {
     expect(calls[0]!.init.method).toBe("PATCH");
     expect(calls[0]!.url.pathname).toBe("/o/_apis/git/repositories/r1/pullrequests/7");
     expect(sentBody(calls[0]!.init)).toEqual({ isDraft: false });
+  });
+});
+
+describe("pullRequestWorkItemIds (API-DEV-2)", () => {
+  it("turns the string ids into numbers", async () => {
+    const { gateway, calls } = makeGateway([
+      { body: { count: 2, value: [{ id: "81" }, { id: "12" }] } },
+    ]);
+    expect(await pullRequestWorkItemIds(gateway, "o", "r1", 7)).toEqual([81, 12]);
+    expect(calls[0]!.url.pathname).toBe("/o/_apis/git/repositories/r1/pullrequests/7/workitems");
   });
 });
 

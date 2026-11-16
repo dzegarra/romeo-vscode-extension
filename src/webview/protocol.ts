@@ -128,6 +128,10 @@ export interface PullRequestCardModel {
   author?: string;
   isDraft: boolean;
   completed: boolean;
+  /** Auto-complete is set (008 FR-004). Absent: not set. */
+  autoComplete?: boolean;
+  /** CI failed (008 FR-005). Absent: not. */
+  ciFailed?: boolean;
   /**
    * How the status reads (008 FR-006): `yourMove` (changes requested, conflicts, CI failed),
    * `inFlight` (draft, CI running, waiting for approval or a policy), `ready`, `auto` (will

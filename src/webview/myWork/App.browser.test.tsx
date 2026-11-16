@@ -209,18 +209,36 @@ describe("sidebar page (004 T016)", () => {
       adoKind: "workItem",
       adoId: 24,
       adoKey: "",
+      adoPrOpen: false,
+      adoPrDraft: false,
+      adoPrMine: false,
+      adoPrReady: false,
+      adoPrAuto: false,
+      adoPrCiFailed: false,
       preventDefaultContextMenuItems: true,
     });
     expect(ctx(document.querySelector('[data-id="25"]'))).toEqual({
       adoKind: "workItem",
       adoId: 25,
       adoKey: "",
+      adoPrOpen: false,
+      adoPrDraft: false,
+      adoPrMine: false,
+      adoPrReady: false,
+      adoPrAuto: false,
+      adoPrCiFailed: false,
       preventDefaultContextMenuItems: true,
     });
     expect(ctx(document.querySelector('[role="tree"]')!.parentElement)).toEqual({
       adoKind: "none",
       adoId: 0,
       adoKey: "",
+      adoPrOpen: false,
+      adoPrDraft: false,
+      adoPrMine: false,
+      adoPrReady: false,
+      adoPrAuto: false,
+      adoPrCiFailed: false,
       preventDefaultContextMenuItems: true,
     });
   });
@@ -770,6 +788,12 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
       adoKind: "pullRequest",
       adoId: REQ.id,
       adoKey: REQ.key,
+      adoPrOpen: true,
+      adoPrDraft: false,
+      adoPrMine: false,
+      adoPrReady: false,
+      adoPrAuto: false,
+      adoPrCiFailed: false,
       preventDefaultContextMenuItems: true,
     });
   });

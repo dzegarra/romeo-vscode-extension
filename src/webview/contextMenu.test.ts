@@ -13,6 +13,23 @@ describe("context menu targets (004 T014)", () => {
     expect(Object.keys(NO_TARGET).sort()).toEqual(Object.keys(pullRequestTarget("r/1", 1)).sort());
   });
 
+  it("a pull request target carries what its menu needs (008 FR-004)", () => {
+    expect(pullRequestTarget("r/1", 1)).toMatchObject({
+      adoPrOpen: false,
+      adoPrDraft: false,
+      adoPrMine: false,
+      adoPrReady: false,
+      adoPrAuto: false,
+      adoPrCiFailed: false,
+    });
+    expect(pullRequestTarget("r/1", 1, { open: true, mine: true, ciFailed: true })).toMatchObject({
+      adoPrOpen: true,
+      adoPrMine: true,
+      adoPrCiFailed: true,
+      adoPrDraft: false,
+    });
+  });
+
   it("a command acts only on a work item target with a valid id", () => {
     expect(menuTargetId(workItemTarget(24))).toBe(24);
     for (const bad of [

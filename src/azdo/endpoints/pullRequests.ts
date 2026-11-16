@@ -59,6 +59,22 @@ export function pullRequestById(
   });
 }
 
+/** The ids of the work items linked to a PR (API-DEV-2, API-PR-10: the ids are strings). */
+export async function pullRequestWorkItemIds(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  prId: number,
+): Promise<number[]> {
+  const a = await gateway.json<ListAnswer<{ id: string }>>({
+    org,
+    method: "GET",
+    path: `/_apis/git/repositories/${enc(repoId)}/pullrequests/${prId}/workitems`,
+    apiVersion: "7.1",
+  });
+  return a.value.map((w) => Number(w.id)).filter((n) => Number.isInteger(n) && n > 0);
+}
+
 /** The policy evaluations of a PR (API-PR-3: preview version only). */
 export async function policyEvaluations(
   gateway: Gateway,

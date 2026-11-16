@@ -1,0 +1,140 @@
+import * as vscode from "vscode";
+import {
+  cancelAutoComplete,
+  completePullRequest,
+  createPullRequest,
+  publishPullRequest,
+  setAutoComplete,
+  pullRequestWorkItemIds,
+  policyEvaluations,
+  pullRequestById,
+} from "../azdo/endpoints/pullRequests";
+import { buildLogLineCount, buildLogLines, buildTimeline } from "../azdo/endpoints/builds";
+import {
+  policyConfigurations,
+  refHead,
+  refs as gitRefs,
+  repositories,
+} from "../azdo/endpoints/git";
+import type { Gateway } from "../azdo/gateway";
+import type { BranchStore } from "../store/branchStore";
+import type { ConnectionStore } from "../store/connectionStore";
+import type { MyWorkStore } from "../store/myWorkStore";
+import type { PullRequestStore } from "../store/pullRequestStore";
+import { allCards } from "../store/sidebarFacts";
+import type { SidebarStore } from "../store/sidebarStore";
+import { menuTargetKey } from "../webview/contextMenu";
+import { openPushRepo } from "../vscode/branchUi";
+import { CI_SCHEME, CiLogProvider } from "../vscode/ciLogProvider";
+import type { GitState } from "../vscode/gitState";
+import {
+  cancelAutoComplete as cancelAutoCompleteFlow,
+  completePullRequest as completeFlow,
+  createPullRequest as createFlow,
+  publishPullRequest as publishFlow,
+  showCiFailure,
+  type PullRequestDeps,
+} from "../vscode/pullRequestActions";
+import { pullRequestUi } from "../vscode/pullRequestUi";
+import { createAsDraft } from "../vscode/settings";
+
+// 008's write slice: `ado.createPullRequest`, `ado.publishPullRequest`,
+// `ado.completePullRequest`, `ado.autoCompletePullRequest`, `ado.cancelAutoComplete` and
+// `ado.showCiFailure` (the right-click menu of a pull request card and the palette). The flows
+// are in vscode/pullRequestActions.ts.
+
+const enc = encodeURIComponent;
+
+export function registerPullRequestCommands(
+  context: vscode.ExtensionContext,
+  d: {
+    gateway: Gateway;
+    connection: Pick<ConnectionStore, "ready">;
+    myWork: Pick<MyWorkStore, "state">;
+    sidebar: Pick<SidebarStore, "inputs">;
+    pullRequests: Pick<PullRequestStore, "invalidate">;
+    branches: Pick<BranchStore, "forgetRepository">;
+    gitState: Pick<GitState, "state">;
+    refreshFacts: () => Promise<void>;
+  },
+): void {
+  const ci = new CiLogProvider();
+  const g = d.gateway;
+  const deps: PullRequestDeps = {
+    context: () => {
+      const ready = d.connection.ready;
+      const list = d.myWork.state;
+      if (!ready || list.kind !== "ready") return undefined;
+      const { org, project, projectId } = ready.connection;
+      const seen = new Set<number>();
+      const cards = allCards(list.data.list).filter((c) => !seen.has(c.id) && seen.add(c.id));
+      const git = d.gitState.state;
+      return {
+        org,
+        project,
+        projectId,
+        meId: ready.me.id,
+        cards,
+        mine: d.sidebar.inputs.pullRequests.mine,
+        ...(git.kind === "repository" && git.remote ? { windowRepo: git.remote } : {}),
+        ...(git.kind === "repository" && git.branch ? { currentBranch: git.branch } : {}),
+      };
+    },
+    createAsDraft,
+    api: {
+      repositories: (org, project) => repositories(g, org, project),
+      refs: (org, repoId) => gitRefs(g, org, repoId),
+      refHead: (org, repoId, branch) => refHead(g, org, repoId, branch),
+      policies: (org, project) => policyConfigurations(g, org, project),
+      pullRequest: (org, id) => pullRequestById(g, org, id),
+      workItemIds: (org, repoId, id) => pullRequestWorkItemIds(g, org, repoId, id),
+      evaluations: (org, project, projectId, id) =>
+        policyEvaluations(g, org, project, projectId, id),
+      create: (org, repoId, body) => createPullRequest(g, org, repoId, body),
+      publish: (org, repoId, id) => publishPullRequest(g, org, repoId, id),
+      complete: (org, repoId, id, seen, options) =>
+        completePullRequest(g, org, repoId, id, seen, options),
+      setAutoComplete: (org, repoId, id, meId, options) =>
+        setAutoComplete(g, org, repoId, id, meId, options),
+      cancelAutoComplete: (org, repoId, id) => cancelAutoComplete(g, org, repoId, id),
+      timeline: (org, project, buildId) => buildTimeline(g, org, project, buildId),
+      logLineCount: (org, project, buildId, logId) =>
+        buildLogLineCount(g, org, project, buildId, logId),
+      logLines: (org, project, buildId, logId, start, end) =>
+        buildLogLines(g, org, project, buildId, logId, start, end),
+    },
+    ui: pullRequestUi(ci),
+    local: openPushRepo,
+    // The closed PRs and the branches of the repository are read again, then the sidebar refreshes.
+    changed: (repoIds) => {
+      d.pullRequests.invalidate();
+      for (const id of repoIds) d.branches.forgetRepository(id);
+      void d.refreshFacts();
+    },
+    pullRequestUrl: (c, repoName, id) =>
+      `https://dev.azure.com/${enc(c.org)}/${enc(c.project)}/_git/${enc(repoName)}/pullrequest/${id}`,
+    buildUrl: (c, buildId) =>
+      `https://dev.azure.com/${enc(c.org)}/${enc(c.project)}/_build/results?buildId=${buildId}`,
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  };
+  context.subscriptions.push(
+    ci,
+    vscode.workspace.registerTextDocumentContentProvider(CI_SCHEME, ci),
+    vscode.commands.registerCommand("ado.createPullRequest", () => createFlow(deps)),
+    vscode.commands.registerCommand("ado.publishPullRequest", (arg?: unknown) =>
+      publishFlow(deps, menuTargetKey(arg)),
+    ),
+    vscode.commands.registerCommand("ado.completePullRequest", (arg?: unknown) =>
+      completeFlow(deps, menuTargetKey(arg), false),
+    ),
+    vscode.commands.registerCommand("ado.autoCompletePullRequest", (arg?: unknown) =>
+      completeFlow(deps, menuTargetKey(arg), true),
+    ),
+    vscode.commands.registerCommand("ado.cancelAutoComplete", (arg?: unknown) =>
+      cancelAutoCompleteFlow(deps, menuTargetKey(arg)),
+    ),
+    vscode.commands.registerCommand("ado.showCiFailure", (arg?: unknown) =>
+      showCiFailure(deps, menuTargetKey(arg)),
+    ),
+  );
+}

@@ -113,3 +113,8 @@ export function branchNameTemplate(): string {
   const v = config().get<string>("branches.nameTemplate");
   return typeof v === "string" && v.trim() !== "" ? v : DEFAULT_NAME_TEMPLATE;
 }
+
+/** 008 FR-004: a new pull request starts as a draft unless the setting says otherwise. */
+export function createAsDraft(): boolean {
+  return config().get<boolean>("pullRequests.createAsDraft") !== false;
+}

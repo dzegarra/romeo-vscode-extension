@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import * as vscode from "vscode";
 import { parseRemoteUrl } from "../core/connection/remoteUrl";
 import type { BranchUi, LocalRepo, Validation } from "./branchActions";
+import type { PushRepo } from "./pullRequestActions";
 import { folderRepository, gitApi, type ApiGit, type ApiRepository } from "./gitState";
 
 // The VS Code side of 007's write slice: the input box with its Change base… button, quick picks,
@@ -123,6 +124,7 @@ interface FullRepository extends ApiRepository {
   createBranch(name: string, checkout: boolean, ref?: string): Promise<void>;
   getBranch(name: string): Promise<unknown>;
   deleteBranch(name: string, force?: boolean): Promise<void>;
+  push(remoteName?: string, branch?: string, setUpstream?: boolean): Promise<void>;
 }
 
 function run(git: string, cwd: string, args: string[]): Promise<void> {
@@ -173,12 +175,11 @@ function wrap(api: ApiGit, repo: FullRepository, remoteName: string): LocalRepo 
   };
 }
 
-/** The clone of `target` open in this window, through the git extension; undefined when none. */
-export async function openLocalRepo(target: {
+async function findClone(target: {
   org: string;
   project: string;
   repo: string;
-}): Promise<LocalRepo | undefined> {
+}): Promise<{ api: ApiGit; repo: FullRepository; remoteName: string } | undefined> {
   const api = await gitApi();
   if (!api || api.state !== "initialized") return undefined;
   const repo = folderRepository(api) as FullRepository | undefined;
@@ -191,7 +192,27 @@ export async function openLocalRepo(target: {
       same(t.project, target.project) &&
       same(t.repo, target.repo)
     )
-      return wrap(api, repo, r.name);
+      return { api, repo, remoteName: r.name };
   }
   return undefined;
+}
+
+/** The clone of `target` open in this window, through the git extension; undefined when none. */
+export async function openLocalRepo(target: {
+  org: string;
+  project: string;
+  repo: string;
+}): Promise<LocalRepo | undefined> {
+  const found = await findClone(target);
+  return found ? wrap(found.api, found.repo, found.remoteName) : undefined;
+}
+
+/** The same clone, for pushing a branch the server does not have (008 story 2). */
+export async function openPushRepo(target: {
+  org: string;
+  project: string;
+  repo: string;
+}): Promise<PushRepo | undefined> {
+  const found = await findClone(target);
+  return found ? { push: (branch) => found.repo.push(found.remoteName, branch, true) } : undefined;
 }

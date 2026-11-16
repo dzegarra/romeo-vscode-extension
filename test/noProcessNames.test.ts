@@ -43,6 +43,8 @@ function sources(dir: string): string[] {
 // the words are the action's, not the state's. Add to this list only with that reason.
 const UI_COPY = new Set([
   '"Open in browser"',
+  // 008's notification button (FR-005): the action, not a state.
+  '"Open run in browser"',
   '"Open settings"',
   '"Open the organization once in a browser and sign in with the same account, then refresh."',
   "`Open ${c.org}`",

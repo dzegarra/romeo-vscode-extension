@@ -33,6 +33,7 @@ import {
 } from "./azdo/endpoints/pullRequests";
 import { GitState } from "./vscode/gitState";
 import { registerBranchCommands } from "./commands/branches";
+import { registerPullRequestCommands } from "./commands/pullRequests";
 import { registerSidebarCommands } from "./commands/sidebar";
 import { MY_WORK_VIEW, MyWorkView } from "./views/myWorkView";
 import type { PageMessage } from "./webview/protocol";
@@ -341,6 +342,16 @@ export function activate(context: vscode.ExtensionContext): void {
     connection,
     myWork,
     sidebar,
+    branches,
+    gitState,
+    refreshFacts: () => facts.refresh(),
+  });
+  registerPullRequestCommands(context, {
+    gateway,
+    connection,
+    myWork,
+    sidebar,
+    pullRequests,
     branches,
     gitState,
     refreshFacts: () => facts.refresh(),

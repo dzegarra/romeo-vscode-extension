@@ -22,6 +22,10 @@ export interface PullRequestCardProps {
   author?: string;
   isDraft: boolean;
   completed: boolean;
+  /** Auto-complete is set (008 FR-004: the menu offers to cancel it). */
+  autoComplete?: boolean;
+  /** CI failed (008 FR-005: the menu offers the reason). */
+  ciFailed?: boolean;
   /** Review cards: required or optional reviewer. */
   required?: boolean;
   /** Review cards: working days since publication. */
@@ -46,6 +50,19 @@ function iconOf(p: Pick<PullRequestCardProps, "isDraft" | "completed" | "tone">)
   if (p.isDraft) return "git-pr-draft";
   return "git-pr";
 }
+
+/**
+ * What the right-click menu needs to offer only what applies (008 FR-004): `data-pr-*` flags,
+ * read by `markMenuTargets`. "ready" is the tone of a pull request nothing blocks.
+ */
+const flags = (p: PullRequestCardProps) => ({
+  "data-pr-open": p.tone !== "done" ? "1" : "0",
+  "data-pr-draft": p.isDraft ? "1" : "0",
+  "data-pr-mine": p.mine ? "1" : "0",
+  "data-pr-ready": p.tone === "ready" ? "1" : "0",
+  "data-pr-auto": p.autoComplete ? "1" : "0",
+  "data-pr-ci-failed": p.ciFailed ? "1" : "0",
+});
 
 export const waitedText = (days: number): string =>
   days === 0 ? "Published today" : days === 1 ? "Waiting 1 day" : `Waiting ${days} days`;
@@ -79,6 +96,7 @@ export function PullRequestCard(p: PullRequestCardProps) {
       )}
       data-pr={p.id}
       data-pr-key={p.pullRequestKey}
+      {...flags(p)}
       data-tone={p.tone}
       data-density={compact ? "compact" : "normal"}
       role="treeitem"

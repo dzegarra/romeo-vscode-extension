@@ -10,13 +10,38 @@ export interface MenuContext {
   adoId: number;
   /** A pull request's `<repoId>/<id>`; empty otherwise. */
   adoKey: string;
+  /** A pull request's state, for the `when` of its menu (008 FR-004); false elsewhere. */
+  adoPrOpen: boolean;
+  adoPrDraft: boolean;
+  adoPrMine: boolean;
+  /** Nothing blocks completing it now. */
+  adoPrReady: boolean;
+  /** Auto-complete is set. */
+  adoPrAuto: boolean;
+  adoPrCiFailed: boolean;
   preventDefaultContextMenuItems: true;
+}
+
+/** What a pull request card says about itself (`data-pr-*` on the card). */
+export interface PullRequestFlags {
+  open: boolean;
+  draft: boolean;
+  mine: boolean;
+  ready: boolean;
+  auto: boolean;
+  ciFailed: boolean;
 }
 
 export const NO_TARGET: MenuContext = {
   adoKind: "none",
   adoId: 0,
   adoKey: "",
+  adoPrOpen: false,
+  adoPrDraft: false,
+  adoPrMine: false,
+  adoPrReady: false,
+  adoPrAuto: false,
+  adoPrCiFailed: false,
   preventDefaultContextMenuItems: true,
 };
 
@@ -26,11 +51,21 @@ export const workItemTarget = (id: number): MenuContext => ({
   adoId: id,
 });
 
-export const pullRequestTarget = (key: string, id: number): MenuContext => ({
+export const pullRequestTarget = (
+  key: string,
+  id: number,
+  f?: Partial<PullRequestFlags>,
+): MenuContext => ({
   ...NO_TARGET,
   adoKind: "pullRequest",
   adoId: id,
   adoKey: key,
+  adoPrOpen: f?.open === true,
+  adoPrDraft: f?.draft === true,
+  adoPrMine: f?.mine === true,
+  adoPrReady: f?.ready === true,
+  adoPrAuto: f?.auto === true,
+  adoPrCiFailed: f?.ciFailed === true,
 });
 
 /**
@@ -46,7 +81,18 @@ export function markMenuTargets(root: ParentNode): void {
   for (const el of root.querySelectorAll<HTMLElement>("[data-pr-key]")) {
     const key = el.dataset["prKey"] ?? "";
     const id = Number(el.dataset["pr"]);
-    if (key && id) el.dataset["vscodeContext"] = JSON.stringify(pullRequestTarget(key, id));
+    const on = (name: string) => el.dataset[name] === "1";
+    if (key && id)
+      el.dataset["vscodeContext"] = JSON.stringify(
+        pullRequestTarget(key, id, {
+          open: on("prOpen"),
+          draft: on("prDraft"),
+          mine: on("prMine"),
+          ready: on("prReady"),
+          auto: on("prAuto"),
+          ciFailed: on("prCiFailed"),
+        }),
+      );
   }
 }
 

@@ -149,6 +149,15 @@ describe("PullRequestStore (008 T008)", () => {
     expect(calls.completed).toBe(2);
   });
 
+  it("invalidate (after a write of the user): the closed PRs are read at the next cycle", async () => {
+    const { store, calls, tick } = setup();
+    await store.refresh(input());
+    tick(60_000);
+    store.invalidate();
+    await store.refresh(input());
+    expect(calls.completed).toBe(2);
+  });
+
   it("linked PRs: someone else's active PR from the list, with its details; a closed one read by id once", async () => {
     const { store, calls, tick } = setup();
     const review = prByBranch("scrum", "24-review-required");

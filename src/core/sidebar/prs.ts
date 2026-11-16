@@ -47,6 +47,8 @@ export function prCard(pr: PullRequestFact): PullRequestCardModel {
     ...(pr.author ? { author: pr.author } : {}),
     isDraft: pr.isDraft,
     completed: pr.status === "completed",
+    ...(pr.autoComplete ? { autoComplete: true as const } : {}),
+    ...(pr.ci === "failed" ? { ciFailed: true as const } : {}),
     workItemIds: pr.workItemIds,
   };
 }

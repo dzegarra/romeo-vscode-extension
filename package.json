@@ -175,6 +175,36 @@
         "command": "ado.deleteBranches",
         "title": "Delete branches of finished pull requests…",
         "category": "Azure Boards"
+      },
+      {
+        "command": "ado.createPullRequest",
+        "title": "Create pull request for the current branch…",
+        "category": "Azure Boards"
+      },
+      {
+        "command": "ado.publishPullRequest",
+        "title": "Publish pull request…",
+        "category": "Azure Boards"
+      },
+      {
+        "command": "ado.completePullRequest",
+        "title": "Complete pull request…",
+        "category": "Azure Boards"
+      },
+      {
+        "command": "ado.autoCompletePullRequest",
+        "title": "Complete pull request when policies pass…",
+        "category": "Azure Boards"
+      },
+      {
+        "command": "ado.cancelAutoComplete",
+        "title": "Cancel auto-complete…",
+        "category": "Azure Boards"
+      },
+      {
+        "command": "ado.showCiFailure",
+        "title": "Why did the CI fail?",
+        "category": "Azure Boards"
       }
     ],
     "menus": {
@@ -215,6 +245,31 @@
           "command": "ado.copyPullRequestLink",
           "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest'",
           "group": "1_copy@1"
+        },
+        {
+          "command": "ado.publishPullRequest",
+          "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && adoPrDraft",
+          "group": "2_write@1"
+        },
+        {
+          "command": "ado.completePullRequest",
+          "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && !adoPrDraft && adoPrReady && !adoPrAuto",
+          "group": "2_write@2"
+        },
+        {
+          "command": "ado.autoCompletePullRequest",
+          "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && !adoPrDraft && !adoPrReady && !adoPrAuto",
+          "group": "2_write@3"
+        },
+        {
+          "command": "ado.cancelAutoComplete",
+          "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && adoPrAuto",
+          "group": "2_write@4"
+        },
+        {
+          "command": "ado.showCiFailure",
+          "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrCiFailed",
+          "group": "3_ci@1"
         }
       ],
       "commandPalette": [
@@ -369,6 +424,13 @@
         "title": "Pull requests",
         "order": 5,
         "properties": {
+          "ado.pullRequests.createAsDraft": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 1,
+            "markdownDescription": "Offer **Create as draft** first when you create a pull request: reviewers are not asked and policies do not run until you publish it. You still choose each time."
+          },
           "ado.reviews.overdueAfterDays": {
             "type": "integer",
             "default": 2,

@@ -106,6 +106,16 @@ export class PullRequestStore {
     return pr ? this.toFact(pr) : undefined;
   }
 
+  /**
+   * After a write of the user (008 write slice): the closed PRs are read again at the next cycle,
+   * not after 10 minutes, so a completed PR does not vanish from "mine". The active list is read
+   * every cycle anyway, and a PR whose status changed gets its details read again (fingerprint).
+   */
+  invalidate(): void {
+    this.completedMine = undefined;
+    this.closed.clear();
+  }
+
   clear(): void {
     this.completedMine = undefined;
     this.closed.clear();
