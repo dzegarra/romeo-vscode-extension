@@ -25,3 +25,11 @@ export function person(w: WorkItem, field: string): Person | undefined {
 
 export const typeOf = (w: WorkItem): string => str(w, "System.WorkItemType");
 export const stateOf = (w: WorkItem): string => str(w, "System.State");
+
+/** `System.Tags` is one string, "a; b": the tags in order, trimmed, without empties. */
+export function tagsOf(w: WorkItem): string[] {
+  return str(w, "System.Tags")
+    .split(";")
+    .map((t) => t.trim())
+    .filter((t) => t !== "");
+}

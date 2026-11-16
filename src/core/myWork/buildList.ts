@@ -6,7 +6,7 @@ import { levelOfType } from "../process/teamBacklog";
 import type { SprintGroup, Team } from "../sprints/model";
 import { pathIsUnder, samePath } from "../sprints/paths";
 import { breadcrumb } from "./breadcrumbs";
-import { num, parentOf, person, stateOf, str, typeOf } from "./fields";
+import { num, parentOf, person, stateOf, str, tagsOf, typeOf } from "./fields";
 import type {
   BoardMarker,
   BranchRef,
@@ -177,6 +177,11 @@ export function buildList(input: BuildListInput): MyWorkList {
     const assignee = person(w, "System.AssignedTo");
     const changedBy = person(w, "System.ChangedBy")?.id;
     const order = num(w, backlog?.fieldRoles.order);
+    const effort = num(w, backlog?.fieldRoles.effort);
+    const waitingOn = waiting.open.flatMap((id) => {
+      const p = items.get(id);
+      return p ? [{ id, title: str(p, "System.Title"), state: stateOf(p) }] : [];
+    });
     return {
       id: w.id,
       title: str(w, "System.Title"),
@@ -195,6 +200,9 @@ export function buildList(input: BuildListInput): MyWorkList {
       rows,
       unreadableChildren: unreadable,
       waitingFor: waiting.open,
+      waitingOn,
+      tags: tagsOf(w),
+      ...(effort !== undefined ? { effort } : {}),
       waitingUnknown: waiting.unknown,
       ...(links.duplicateOf !== undefined ? { duplicateOf: links.duplicateOf } : {}),
       duplicates: links.duplicates,

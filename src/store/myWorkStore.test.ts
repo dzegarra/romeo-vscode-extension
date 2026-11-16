@@ -103,6 +103,24 @@ describe("MyWorkStore (004 T009)", () => {
     expect(calls.batches.length).toBeLessThanOrEqual(3 + 8);
   });
 
+  it("tags, revision and waiting-for details arrive with the same requests, with no extra one (SC-002, 004 T025)", async () => {
+    const { store, calls } = storeOf("scrum");
+    const state = await store.refresh(connectionOf("scrum"), me);
+    const cards =
+      state.kind === "ready"
+        ? state.data.list.groups.flatMap((g) => [...g.cards.open, ...g.cards.closed])
+        : [];
+    const c24 = cards.find((c) => c.id === 24)!;
+    expect(c24.tags).toEqual(["payments", "ui"]);
+    expect(c24.rev).toBeTypeOf("number");
+    expect(c24.waitingOn.map((w) => w.id)).toEqual([28]);
+    expect(calls.query).toBe(1);
+    // Only the ancestor levels are read with a list of fields; everything else with the relations.
+    const withRelations = calls.batches.filter((b) => "expand" in b.shape);
+    expect(withRelations.length).toBeLessThanOrEqual(3);
+    expect(calls.batches.length).toBeLessThanOrEqual(3 + 8);
+  });
+
   it("says when no team is followed or no followed team has a current sprint", async () => {
     const none = storeOf("agile", { followed: ["No such team"] });
     expect((await none.store.refresh(connectionOf("agile"), me)).kind).toBe("noTeam");

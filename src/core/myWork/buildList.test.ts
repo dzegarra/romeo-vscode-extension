@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { listOf, shape } from "../../../test/support/myWorkFixtures";
+import { teamBacklogOf } from "../../../test/support/processFixtures";
 import { fold, taskSummary } from "./buildList";
 import type { WorkItemCard } from "./model";
 
@@ -193,5 +194,31 @@ describe("branch and pull request refs on cards (010 T006, API-DEV-1, FR-019)", 
     const c = card(listOf("basic"), 6);
     expect(c.branchRefs).toEqual([]);
     expect(c.pullRequestRefs).toEqual([]);
+  });
+});
+
+describe("card fields read with the batches (004 T025, FR-018, FR-019)", () => {
+  it("tags are split in order; an item without tags has none", () => {
+    const list = listOf("scrum");
+    expect(card(list, 24).tags).toEqual(["payments", "ui"]);
+    expect(card(list, 28).tags).toEqual([]);
+  });
+
+  it("effort comes from the field of the Effort role of the team's process, never a fixed name", () => {
+    const role = teamBacklogOf("scrum", "My Scrum project Team").fieldRoles.effort!;
+    const list = listOf("scrum", undefined, {
+      edit: (items) => {
+        items.get(24)!.fields[role] = 8;
+        items.get(28)!.fields["Some.Other.Effort"] = 5;
+      },
+    });
+    expect(card(list, 24).effort).toBe(8);
+    expect(card(list, 28).effort).toBeUndefined();
+  });
+
+  it("the open predecessors carry their title and state, from the items already read", () => {
+    expect(card(listOf("scrum"), 24).waitingOn).toEqual([
+      { id: 28, title: "[scrum] Store cards securely", state: "New" },
+    ]);
   });
 });

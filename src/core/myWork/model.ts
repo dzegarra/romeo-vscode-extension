@@ -74,6 +74,12 @@ export interface WorkItemCard {
   /** Children in the relations that could not be read (004/FR-005). */
   unreadableChildren: number;
   waitingFor: number[];
+  /** The open predecessors with the title and state for the hover (FR-019): read at no request. */
+  waitingOn: { id: number; title: string; state: string }[];
+  /** `System.Tags`, in the order the item has them (FR-018). */
+  tags: string[];
+  /** The value of the Effort role's field (002/FR-007), when the process has one and the item a value. */
+  effort?: number;
   waitingUnknown: number;
   duplicateOf?: number;
   duplicates: number[];
