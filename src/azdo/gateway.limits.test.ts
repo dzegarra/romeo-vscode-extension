@@ -54,6 +54,18 @@ describe("gateway: limits and throttling (006/FR-004, SC-004, API-LIM-1)", () =>
     expect(changes).toEqual([t0 + 20_000]);
   });
 
+  it("a pause from another window (006 FR-016) holds the requests until that time", async () => {
+    const { gateway, sleeps, now } = makeGateway([{ body: {} }]);
+    const changes: (number | undefined)[] = [];
+    gateway.onThrottleChange((s) => changes.push(s.until));
+    gateway.pauseUntil("example-org", now() - 1); // already passed: nothing
+    expect(gateway.throttledUntil("example-org")).toBeUndefined();
+    gateway.pauseUntil("example-org", now() + 15_000);
+    await gateway.json(get());
+    expect(sleeps).toEqual([15_000]);
+    expect(changes).toEqual([expect.any(Number)]);
+  });
+
   it("429 without Retry-After backs off 30 s, then retries the read once", async () => {
     const { gateway, sleeps, calls } = makeGateway([{ status: 429 }, { body: { ok: true } }]);
     await expect(gateway.json(get())).resolves.toEqual({ ok: true });

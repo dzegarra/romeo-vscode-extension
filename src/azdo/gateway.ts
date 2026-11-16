@@ -116,6 +116,11 @@ export class Gateway {
     return () => this.throttleListeners.delete(listener);
   }
 
+  /** A pause another window was given (006 FR-016): this one waits as long. */
+  pauseUntil(org: string, until: number): void {
+    if (until > this.now()) this.pause(org, until);
+  }
+
   throttledUntil(org: string): number | undefined {
     const until = this.pausedUntil.get(org.toLowerCase());
     return until !== undefined && until > this.now() ? until : undefined;

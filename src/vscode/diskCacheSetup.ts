@@ -5,7 +5,8 @@ import type { DiskCache } from "../azdo/diskCache";
 import { config } from "./settings";
 
 // Turns the disk cache on (006/FR-005) in the extension's global storage, shared by the windows:
-// pruned at most once a week, after the startup reads, and emptied by "Clear the cache".
+// pruned at most once a week, after the startup reads, and emptied by "Clear the cache", which also
+// removes the records the windows share (006 FR-017, `alsoClear`).
 
 const PRUNED_KEY = "ado.diskCachePrunedAt";
 const PRUNE_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
@@ -14,6 +15,7 @@ const PRUNE_DELAY_MS = 60 * 1000;
 export function registerDiskCache(
   context: vscode.ExtensionContext,
   cache: DiskCache,
+  alsoClear: () => Promise<void> = async () => undefined,
 ): { info(): Promise<CacheInfo | undefined>; disposables: vscode.Disposable[] } {
   const store = new CacacheStore(path.join(context.globalStorageUri.fsPath, "azdo-cache"), () =>
     cacheLimitBytes(config().get<number>("cache.maxSizeMB")),
@@ -36,7 +38,7 @@ export function registerDiskCache(
       { dispose: () => cache.setStore(undefined) },
       vscode.commands.registerCommand("ado.clearCache", async () => {
         try {
-          await store.clear();
+          await Promise.all([store.clear(), alsoClear()]);
           void vscode.window.showInformationMessage(
             "The cache of Azure DevOps answers was cleared.",
           );

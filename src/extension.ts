@@ -11,6 +11,7 @@ import { usageReport } from "./azdo/usageReport";
 import { DiskCache } from "./azdo/diskCache";
 import { currentFeature } from "./azdo/feature";
 import { registerDiskCache } from "./vscode/diskCacheSetup";
+import { SharedRecordStore } from "./vscode/sharedRecordStore";
 import { queryIds } from "./azdo/endpoints/wiql";
 import { buildSidebarViewModel } from "./core/sidebar/viewModel";
 import { localDate } from "./core/sprints/workingDays";
@@ -60,8 +61,11 @@ export function activate(context: vscode.ExtensionContext): void {
   // Answers that can no longer change, kept between restarts (006/FR-005). No phase-one read uses it
   // yet: work item histories and pull requests will.
   const diskCache = new DiskCache(undefined, () => gateway.log.cacheHit(currentFeature()));
-  const disk = registerDiskCache(context, diskCache);
-  context.subscriptions.push(...disk.disposables);
+  // What the windows of a project share (006 FR-014..FR-017): the answer of a cycle and the pause
+  // of a throttled organization. The cycles go through `shared.fetch` once 006 T026 wires them.
+  const shared = new SharedRecordStore(context.globalStorageUri.fsPath, gateway);
+  const disk = registerDiskCache(context, diskCache, () => shared.clear());
+  context.subscriptions.push(shared, ...disk.disposables);
   const git = new GitRemotes();
   const connection = new ConnectionStore({
     settings: connectionSettings,
@@ -228,6 +232,7 @@ export function activate(context: vscode.ExtensionContext): void {
   let offlineTimer: NodeJS.Timeout | undefined;
   const onState = connection.onDidChange((s) => {
     clearTimeout(offlineTimer);
+    shared.watchOrg(connection.ready?.connection.org);
     if (s.kind === "offline")
       offlineTimer = setTimeout(() => void connection.refresh(), OFFLINE_RETRY_MS);
     if (s.kind !== "loading") reloadList();

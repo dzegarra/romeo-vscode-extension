@@ -10,8 +10,8 @@
   - **slow** (default 10 min): ids-only query (items that left or were moved/deleted, API-DEL-1, API-DEL-3) and relations of the listed items (link-only changes, tag renames: API-WI-5, API-WI-13).
 - Caches in memory only in phase one (process 24 h, teams 1 h); a disk cache for immutable answers is deferred until a feature reads history.
 
-- **Shared fetch between windows** (FR-014..FR-017): worktrees mean several windows, each its own extension host process, on one project. Each window keeps its own `RefreshSchedule`; the `run` of a cycle goes through `sharedFetch`, which reads the **shared record** (a JSON file in `context.globalStorageUri`, atomic write by rename), and fetches under a `proper-lockfile` lock only when the record is older than one interval. A file watcher brings other windows' answers in at once. No leader election. The existing cacache disk cache is not used: it keeps answers that cannot change, and this record is a live answer that lives for one interval.
-- New dependency: `proper-lockfile` (exact version, with its types), the only one. Chosen over `broadcast-channel` (leader election and messaging we do not need) and over a hand-written lock (stale-lock handling is easy to get wrong). Check version and maintenance before adding it.
+- **Shared fetch between windows** (FR-014..FR-017): worktrees mean several windows, each its own extension host process, on one project. Each window keeps its own `RefreshSchedule`; the `run` of a cycle goes through `sharedFetch`, which reads the **shared record** (a JSON file in `context.globalStorageUri`, atomic write by rename), and fetches under a lock only when the record is older than one interval. One record file per organization, project and cycle kind; the throttling pause is one file per organization, since throttling is per organization (API-LIM-1). A file watcher brings other windows' answers in at once. No leader election. The existing cacache disk cache is not used: it keeps answers that cannot change, and this record is a live answer that lives for one interval.
+- Lock (T021, checked 2026-11-16): `proper-lockfile` 4.1.2 has had no release since January 2021, so no new dependency. `core/freshness/dirLock.ts` is a `mkdir` lock: the holder touches it every 10 s, a lock untouched for 30 s is stale and taken over. `broadcast-channel` was rejected earlier (leader election and messaging we do not need). Known gap: two windows that find the same stale lock at once may both fetch once.
 
 ## Constitution check
 
@@ -25,8 +25,10 @@ IV is this feature. VII: the record type has no field for headers other than rat
 | `core/freshness/schedule.ts`     | which cycle runs when (visibility, intervals, throttling, wake from sleep)                     | fake clock                                       |
 | `core/freshness/watermark.ts`    | per query shape, from the server's `asOf`                                                      |                                                  |
 | `core/freshness/sharedRecord.ts` | the record's shape, version, freshness test, atomic read/write through an injected file system | corrupt, old version, stale, fresh               |
+| `core/freshness/dirLock.ts`      | the `mkdir` lock: take, held, stale after 30 s, touched while held                             | fake fs, fake timers                             |
 | `core/freshness/sharedFetch.ts`  | fresh → use; stale → lock, fetch, write; lock held → wait; no folder → alone                   | fake fs and lock                                 |
-| `vscode/sharedRecordStore.ts`    | the real folder, lock and watcher (`globalStorageUri`)                                         | F5 with two windows                              |
+| `core/freshness/follow.ts`       | another window's newer record passed on once; the shared throttling pause                      | fake fs, fake gateway                            |
+| `vscode/sharedRecordStore.ts`    | the real folder, lock and watchers (`globalStorageUri`), Clear cache                           | temp folder; F5 with two windows                 |
 | `views/usageReport.ts`           | **Show Azure DevOps usage**: per feature, per minute, errors, throttling, cost                 |                                                  |
 
 ## Settings
