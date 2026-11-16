@@ -34,7 +34,7 @@ function ready(): MyWorkState {
   };
 }
 
-function setup(branch = "16-pay") {
+function setup(branch = "16-pay", remote?: unknown) {
   const git = new Emitter<GitWindowState>();
   const work = new Emitter<MyWorkState>();
   let gitState = repoState(branch);
@@ -59,6 +59,7 @@ function setup(branch = "16-pay") {
       onDidChange: work.event,
     },
     settings: () => settings,
+    ...(remote ? { remote } : {}),
     currentBranch,
     now: () => new Date(2026, 10, 12, 9),
   });
@@ -163,5 +164,165 @@ describe("StatusBarStore (011 T015)", () => {
     release({ repoId: REPO, branch: "16-pay" }); // late answer for the first switch
     await vi.advanceTimersByTimeAsync(0);
     expect(t.store.entry?.text).toMatch(/#20$/);
+  });
+});
+
+describe("StatusBarStore, a colleague's branch (011 T026, SC-004)", () => {
+  const colleagueItem = (over: Record<string, unknown> = {}) => ({
+    id: 99,
+    fields: {
+      "System.Title": "Theirs",
+      "System.State": "Active",
+      "System.WorkItemType": "User Story",
+      "System.AssignedTo": { id: "u2", displayName: "User 2" },
+      "System.IterationPath": "My Agile Project\\Iteration 2",
+      ...over,
+    },
+    relations: [],
+  });
+
+  function remoteSetup(branch = "feat") {
+    const calls = { list: 0, prItems: 0, batch: 0, creator: 0 };
+    const script = {
+      pr: true,
+      fail: false,
+      items: [colleagueItem()] as ReturnType<typeof colleagueItem>[],
+      release: undefined as undefined | (() => void),
+    };
+    let tick: () => void = () => undefined;
+    const disposed = vi.fn();
+    const remote = {
+      connection: () => ({ org: "o", project: "p" }),
+      activePrs: () => undefined,
+      listActive: async () => {
+        calls.list++;
+        if (script.fail) throw new Error("down");
+        return script.pr
+          ? [
+              {
+                pullRequestId: 7,
+                repository: { id: REPO, name: "r" },
+                sourceRefName: `refs/heads/${branch}`,
+              } as never,
+            ]
+          : [];
+      },
+      prWorkItems: async () => {
+        calls.prItems++;
+        return [99];
+      },
+      readItems: async () => {
+        calls.batch++;
+        return script.items;
+      },
+      creator: async () => {
+        calls.creator++;
+        return "User 9";
+      },
+      canRead: () => true,
+      focused: () => true,
+      slowIntervalMs: () => 600_000,
+      every: (fn: () => void) => {
+        tick = fn;
+        return { dispose: disposed };
+      },
+    };
+    const t = setup(branch, remote);
+    return {
+      ...t,
+      calls,
+      script,
+      disposed,
+      tick: () => tick(),
+      total: () => Object.values(calls).reduce((a, b) => a + b, 0),
+    };
+  }
+
+  it("checkout costs at most 4 requests and shows the eye, the item and the creator", async () => {
+    const t = remoteSetup();
+    t.store.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.calls).toEqual({ list: 1, prItems: 1, batch: 1, creator: 1 });
+    expect(t.store.entry?.text).toMatch(/^\$\(eye\) \$\([a-z-]+\) #99 · User 9$/);
+    await vi.advanceTimersByTimeAsync(3_600_000); // no timer of its own between cycles
+    expect(t.total()).toBe(4);
+  });
+
+  it("a slow cycle costs at most 3 and never reads the creator again", async () => {
+    const t = remoteSetup();
+    t.store.start();
+    await vi.advanceTimersByTimeAsync(0);
+    t.tick();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.calls).toEqual({ list: 2, prItems: 2, batch: 2, creator: 1 });
+  });
+
+  it("a branch with no active pull request and no named item reads nothing more and shows nothing", async () => {
+    const t = remoteSetup();
+    t.script.pr = false;
+    t.store.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.calls).toEqual({ list: 1, prItems: 0, batch: 0, creator: 0 });
+    expect(t.store.entry).toBeUndefined();
+  });
+
+  it("a number alone in the name shows nothing: the item does not link the branch (FR-011)", async () => {
+    const t = remoteSetup("release/2026");
+    t.script.pr = false;
+    t.script.items = [colleagueItem({}) as never];
+    (t.script.items[0] as { id: number }).id = 2026;
+    t.store.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.store.entry).toBeUndefined();
+  });
+
+  it("a failed read shows nothing and is tried again at the next slow cycle", async () => {
+    const t = remoteSetup();
+    t.script.fail = true;
+    t.store.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.store.entry).toBeUndefined();
+    t.script.fail = false;
+    t.tick();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.store.entry?.text).toContain("#99");
+  });
+
+  it("a branch with listed items makes no story 3 read", async () => {
+    const t = remoteSetup("16-pay");
+    t.store.start();
+    await vi.advanceTimersByTimeAsync(0);
+    t.tick();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.total()).toBe(0);
+    expect(t.store.entry?.text).toMatch(/#16$/);
+  });
+
+  it("a switch of branch while reading: the late answer is ignored", async () => {
+    const t = remoteSetup();
+    let release!: () => void;
+    t.script.release = undefined;
+    const gate = new Promise<void>((r) => (release = r));
+    const read = t.calls;
+    t.store.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(read.list).toBe(1);
+    t.switchTo("16-pay");
+    await vi.advanceTimersByTimeAsync(300);
+    release();
+    await gate;
+    expect(t.store.entry?.text).toMatch(/^\$\([a-z-]+\) #16$/);
+  });
+
+  it("enabled: false stops the timer and makes no read", async () => {
+    const t = remoteSetup();
+    t.store.start();
+    await vi.advanceTimersByTimeAsync(0);
+    t.setSettings({ enabled: false });
+    expect(t.disposed).toHaveBeenCalled();
+    t.tick();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.total()).toBe(4);
+    expect(t.store.entry).toBeUndefined();
   });
 });

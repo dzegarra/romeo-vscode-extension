@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { ProjectSlug } from "../../../test/fixtures";
 import { inputsOf, link, REPO } from "./testing";
-import { listedItems } from "./items";
+import { listedItems, remoteItems } from "./items";
 import type { WorkItemCard } from "../myWork/model";
 import type { PullRequestFact } from "../sidebar/inputs";
+import type { RemoteItem } from "./inputs";
 import { pullRequest } from "../sidebar/testing/facts";
 
 const byId = (cards: WorkItemCard[], id: number) => cards.find((c) => c.id === id);
@@ -144,5 +145,65 @@ describe("listedItems: pull request and task level (011 T019)", () => {
       link(byId(cards, 20), "feat");
     });
     expect(listedItems(j).map((x) => x.id)).toEqual([20]);
+  });
+});
+
+describe("remoteItems (011 T024)", () => {
+  const remote = (over: Partial<RemoteItem> = {}): RemoteItem => ({
+    id: 16,
+    title: "Pay",
+    state: "Active",
+    type: "User Story",
+    assignee: { id: "u2", displayName: "User 2" },
+    iterationPath: "P\\Now",
+    inPr: true,
+    branchLinks: [],
+    ...over,
+  });
+  const inputs = (items: RemoteItem[], branch = "feat"): Parameters<typeof remoteItems>[0] => ({
+    branch: { repoId: REPO, branch },
+    remote: { items },
+    process: inputsOf("agile", "x").process,
+    taskTypes: ["Task", "Bug"],
+    meId: "me",
+  });
+
+  it("PR items are kept; mine is the assignee id against the user's", () => {
+    const got = remoteItems(
+      inputs([remote(), remote({ id: 17, assignee: { id: "me", displayName: "Me" } })]),
+    );
+    expect(got.map((x) => [x.id, x.mine, x.via, x.listed])).toEqual([
+      [16, false, "pr", false],
+      [17, true, "pr", false],
+    ]);
+    expect(got[0]!.icon).not.toBe("issues");
+  });
+
+  it("the item named in the branch is kept only when it links the branch (case-insensitive)", () => {
+    const named = remote({ id: 2026, inPr: false });
+    expect(remoteItems(inputs([named], "release/2026"))).toEqual([]);
+    const linked = remote({
+      id: 2026,
+      inPr: false,
+      branchLinks: [`${REPO.toUpperCase()}/release/2026`],
+    });
+    expect(remoteItems(inputs([linked], "release/2026"))).toMatchObject([
+      { id: 2026, via: "link", named: true },
+    ]);
+    expect(
+      remoteItems(inputs([remote({ id: 5, inPr: false, branchLinks: [`${REPO}/feat`] })])),
+    ).toEqual([]);
+  });
+
+  it("a task-level item is dropped when its parent is shown; kept when it is not", () => {
+    const parent = remote({ id: 16, type: "User Story" });
+    const child = remote({ id: 17, type: "Task", parentId: 16 });
+    expect(remoteItems(inputs([parent, child])).map((x) => x.id)).toEqual([16]);
+    expect(remoteItems(inputs([child])).map((x) => x.id)).toEqual([17]);
+  });
+
+  it("no remote read or no branch gives nothing", () => {
+    expect(remoteItems({ ...inputs([]), remote: undefined })).toEqual([]);
+    expect(remoteItems({ ...inputs([remote()]), branch: null })).toEqual([]);
   });
 });

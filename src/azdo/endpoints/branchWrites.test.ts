@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeGateway, sentBody } from "../../../test/support/fakeGateway";
-import { createRef, deleteRef, refHead } from "./git";
+import { createRef, deleteRef, refCreator, refHead } from "./git";
+import { pullRequestWorkItemIds } from "./pullRequests";
 import { addArtifactLink } from "./wit";
 
 const ZEROS = "0".repeat(40);
@@ -108,5 +109,45 @@ describe("addArtifactLink (API-DEV-4)", () => {
     await expect(addArtifactLink(gateway, "o", "p", 16, "u", "Branch")).rejects.toMatchObject({
       status: 403,
     });
+  });
+});
+
+describe("refCreator (011 T023)", () => {
+  it("reads the creator of the exact branch (API-GIT-2)", async () => {
+    const { gateway, calls } = makeGateway([
+      {
+        body: {
+          value: [
+            { name: "refs/heads/feat-extra", objectId: "b", creator: { displayName: "User 3" } },
+            { name: "refs/heads/feat", objectId: "a", creator: { displayName: "User 2" } },
+          ],
+        },
+      },
+    ]);
+    expect(await refCreator(gateway, "o", "r1", "feat")).toBe("User 2");
+    expect(calls[0]!.url.pathname).toBe("/o/_apis/git/repositories/r1/refs");
+    expect(calls[0]!.url.searchParams.get("filter")).toBe("heads/feat");
+  });
+  it("is undefined when only a longer branch matches or the ref has no creator", async () => {
+    const { gateway } = makeGateway([
+      {
+        body: {
+          value: [{ name: "refs/heads/feat-extra", objectId: "b", creator: { displayName: "x" } }],
+        },
+      },
+    ]);
+    expect(await refCreator(gateway, "o", "r1", "feat")).toBeUndefined();
+    const second = makeGateway([{ body: { value: [{ name: "refs/heads/feat", objectId: "a" }] } }]);
+    expect(await refCreator(second.gateway, "o", "r1", "feat")).toBeUndefined();
+  });
+});
+
+describe("pullRequestWorkItemIds (011 T023)", () => {
+  it("reads GET …/pullrequests/{id}/workitems; ids are strings (API-DEV-2, API-PR-11)", async () => {
+    const { gateway, calls } = makeGateway([
+      { body: { value: [{ id: "16" }, { id: "x" }, { id: "12" }] } },
+    ]);
+    expect(await pullRequestWorkItemIds(gateway, "o", "r1", 7)).toEqual([16, 12]);
+    expect(calls[0]!.url.pathname).toBe("/o/_apis/git/repositories/r1/pullrequests/7/workitems");
   });
 });

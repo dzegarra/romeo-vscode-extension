@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ProjectSlug } from "../../../test/fixtures";
 import { buildEntry } from "./entry";
+import type { RemoteItem } from "./inputs";
 import { inputsOf, link } from "./testing";
 
 describe("buildEntry, one item (011 T011)", () => {
@@ -153,5 +154,66 @@ describe("buildEntry, several items (011 T018, SC-003)", () => {
     const e = buildEntry(many("basic"))!;
     expect(e.color).toBe(e.items[0]!.color);
     expect(e.items.map((x) => x.id)).toHaveLength(3);
+  });
+});
+
+describe("buildEntry, a colleague's items (011 T025, FR-009)", () => {
+  const colleague = (over: Partial<RemoteItem> = {}): RemoteItem => ({
+    id: 16,
+    title: "Pay",
+    state: "Active",
+    type: "User Story",
+    assignee: { id: "u2", displayName: "User 2" },
+    iterationPath: "My Agile Project\\Iteration 2",
+    inPr: true,
+    branchLinks: [],
+    ...over,
+  });
+  const remoteInputs = (items: RemoteItem[], creator?: string) => {
+    const i = inputsOf("agile", "feat", (cards) => cards.splice(0, cards.length));
+    i.remote = { items, ...(creator ? { creator } : {}) };
+    i.meId = "me";
+    return i;
+  };
+
+  it("the eye, the item and the branch creator after the dot", () => {
+    const e = buildEntry(remoteInputs([colleague()], "User 9"))!;
+    expect(e.text).toMatch(/^\$\(eye\) \$\([a-z-]+\) #16 · User 9$/);
+    expect(e.owner).toBe("User 9");
+    expect(e.tooltip.branch).toBe("feat");
+  });
+
+  it("a branch not on the server: the assignee is the owner", () => {
+    const e = buildEntry(remoteInputs([colleague()]))!;
+    expect(e.text.endsWith(" · User 2")).toBe(true);
+  });
+
+  it("an unassigned item has no eye and no name", () => {
+    const e = buildEntry(remoteInputs([colleague({ assignee: undefined })], "User 9"))!;
+    expect(e.text).toMatch(/^\$\([a-z-]+\) #16$/);
+    expect(e.owner).toBeUndefined();
+  });
+
+  it("an item of mine on the branch has no eye even when read remotely", () => {
+    const e = buildEntry(
+      remoteInputs([colleague({ assignee: { id: "me", displayName: "Me" } })], "User 9"),
+    )!;
+    expect(e.text).not.toContain("eye");
+  });
+
+  it("a listed card not assigned to me: the creator from 007's refs, else the assignee; no branch in the tooltip", () => {
+    const base = inputsOf("agile", "16-x", (cards) => {
+      cards.find((c) => c.id === 16)!.notAssignedToMe = true;
+    });
+    expect(buildEntry({ ...base, creatorOf: "User 9" })!.text.endsWith(" · User 9")).toBe(true);
+    const e = buildEntry(base)!;
+    expect(e.text).toMatch(/^\$\(eye\) .* · User 1$/);
+    expect(e.tooltip.branch).toBeUndefined();
+  });
+
+  it("with several shown items the eye is single and the owner once", () => {
+    const e = buildEntry(remoteInputs([colleague(), colleague({ id: 17 })], "User 9"))!;
+    expect((e.text.match(/\$\(eye\)/g) ?? []).length).toBe(1);
+    expect((e.text.match(/User 9/g) ?? []).length).toBe(1);
   });
 });

@@ -1,6 +1,6 @@
 import { distanceOf, distanceText } from "./distance";
 import type { BranchItemWithDistance, Distance, StatusBarEntry, StatusBarInputs } from "./inputs";
-import { listedItems } from "./items";
+import { listedItems, remoteItems } from "./items";
 
 // The status bar item as data (011 data-model.md): text, colour, tooltip. `undefined` hides it
 // (FR-012: no connection, list not ready, no branch, no item).
@@ -34,7 +34,8 @@ export function compareItems(a: BranchItemWithDistance, b: BranchItemWithDistanc
 
 export function buildEntry(inputs: StatusBarInputs): StatusBarEntry | undefined {
   if (!inputs.connected || !inputs.branch || !inputs.cards) return undefined;
-  const items: BranchItemWithDistance[] = listedItems(inputs)
+  const listed = listedItems(inputs);
+  const items: BranchItemWithDistance[] = (listed.length > 0 ? listed : remoteItems(inputs))
     .map((i) => ({ ...i, distance: distanceOf(i.iterationPath, inputs.sprints, inputs.today) }))
     .sort(compareItems);
   const first = items[0];
@@ -44,14 +45,22 @@ export function buildEntry(inputs: StatusBarInputs): StatusBarEntry | undefined 
     const title = n === 0 && inputs.settings.label === "idAndTitle" ? ` ${cut(i.title)}` : "";
     return `$(${i.icon}) #${i.id}${title}`;
   });
+  // FR-009: an item that is not mine and has an assignee starts the text with an eye and ends it
+  // with the branch owner: the creator on the server, else that assignee.
+  const others = items.slice(0, shown).filter((i) => !i.mine && i.assignee);
+  const owner = others.length
+    ? (inputs.remote?.creator ?? inputs.creatorOf ?? others[0]!.assignee!.displayName)
+    : undefined;
   const more = items.length > shown ? ` +${items.length - shown}` : "";
   return {
     items,
     shown,
-    text: parts.join(" ") + more,
+    ...(owner ? { owner } : {}),
+    text: `${owner ? "$(eye) " : ""}${parts.join(" ")}${more}${owner ? ` · ${owner}` : ""}`,
     accessibilityLabel: `Items of branch ${inputs.branch.branch}: ${items.map((i) => `#${i.id}`).join(", ")}`,
     ...(first.color ? { color: first.color } : {}),
     tooltip: {
+      ...(items.some((i) => !i.listed) ? { branch: inputs.branch.branch } : {}),
       lines: items.map((i) => ({
         id: i.id,
         typeName: i.typeName,

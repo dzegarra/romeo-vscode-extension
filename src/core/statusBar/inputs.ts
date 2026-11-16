@@ -76,6 +76,8 @@ export interface RemoteItem {
   assignee?: { id?: string; displayName: string };
   iterationPath: string;
   parentId?: number;
+  /** Linked to the branch's active pull request. */
+  inPr: boolean;
   /** Branch links of the item's relations (API-DEV-1, `ArtifactLink`), as `repoId/branch`. */
   branchLinks: string[];
 }

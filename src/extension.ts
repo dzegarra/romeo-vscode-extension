@@ -24,13 +24,20 @@ import { SeenStore } from "./store/seenStore";
 import { BranchStore } from "./store/branchStore";
 import { PullRequestStore } from "./store/pullRequestStore";
 import { allCards, SidebarFacts } from "./store/sidebarFacts";
-import { policyConfigurations, refs as gitRefs, repositories } from "./azdo/endpoints/git";
+import {
+  policyConfigurations,
+  refCreator,
+  refs as gitRefs,
+  repositories,
+} from "./azdo/endpoints/git";
+import { withFeature } from "./azdo/feature";
 import {
   policyEvaluations,
   projectPullRequests,
   pullRequestById,
   pullRequestIterations,
   pullRequestThreads,
+  pullRequestWorkItemIds,
 } from "./azdo/endpoints/pullRequests";
 import { GitState } from "./vscode/gitState";
 import { StatusBarStore } from "./store/statusBarStore";
@@ -218,6 +225,36 @@ export function activate(context: vscode.ExtensionContext): void {
       onDidChange: sidebar.onDidChange,
     },
     settings: statusBarSettings,
+    remote: {
+      connection: () => {
+        const ready = connection.ready;
+        return ready ? { org: ready.connection.org, project: ready.connection.project } : undefined;
+      },
+      activePrs: () => {
+        const a = pullRequests.active;
+        return a.status === "known" ? a.value.prs : undefined;
+      },
+      listActive: (org, project) =>
+        withFeature("statusBar", () =>
+          projectPullRequests(gateway, org, project, { status: "active", top: 200 }),
+        ),
+      prWorkItems: (org, repoId, id) =>
+        withFeature("statusBar", () => pullRequestWorkItemIds(gateway, org, repoId, id)),
+      readItems: (org, ids) =>
+        withFeature("statusBar", () => readWorkItems(gateway, org, ids, { expand: "relations" })),
+      creator: (org, repoId, branch) =>
+        withFeature("statusBar", () => refCreator(gateway, org, repoId, branch)),
+      canRead: () => {
+        const ready = connection.ready;
+        return !ready || gateway.throttledUntil(ready.connection.org) === undefined;
+      },
+      focused: () => vscode.window.state.focused,
+      slowIntervalMs: () => refreshSettings().slowMs,
+      every: (fn, ms) => {
+        const handle = setInterval(fn, ms);
+        return { dispose: () => clearInterval(handle) };
+      },
+    },
     currentBranch: (g) => {
       const ready = connection.ready;
       return branches.currentBranch(

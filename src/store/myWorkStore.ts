@@ -64,6 +64,8 @@ export interface MyWorkData {
   asOf: string;
   /** When this list was loaded (epoch ms): "Last refreshed" of the stale banner. */
   loadedAt: number;
+  /** The types of the task level of the followed teams' backlogs (002), for 011's parent rule. */
+  taskTypes?: string[];
   me: Me;
   connection: Connection;
 }
@@ -649,6 +651,13 @@ export class MyWorkStore {
           process,
           asOf,
           loadedAt: (this.deps.now ?? Date.now)(),
+          taskTypes: [
+            ...new Set(
+              [...backlogs.values()].flatMap((b) =>
+                (b?.levels ?? []).filter((l) => l.kind === "task").flatMap((l) => l.types),
+              ),
+            ),
+          ],
           me: basis.me,
           connection: basis.connection,
         },

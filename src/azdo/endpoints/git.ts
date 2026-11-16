@@ -80,6 +80,26 @@ export async function refHead(
   return a.value.find((r) => r.name === `refs/heads/${branch}`)?.objectId;
 }
 
+/**
+ * The display name of the creator of one branch (API-GIT-2), compared exactly like `refHead`;
+ * undefined when the branch is not on the server or the answer has no creator.
+ */
+export async function refCreator(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  branch: string,
+): Promise<string | undefined> {
+  const a = await gateway.json<ListAnswer<GitRef & { creator?: { displayName?: string } }>>({
+    org,
+    method: "GET",
+    path: `/_apis/git/repositories/${enc(repoId)}/refs`,
+    query: { filter: `heads/${branch}` },
+    apiVersion: "7.1",
+  });
+  return a.value.find((r) => r.name === `refs/heads/${branch}`)?.creator?.displayName;
+}
+
 interface RefUpdateAnswer {
   value: { success?: boolean; updateStatus?: string }[];
 }
