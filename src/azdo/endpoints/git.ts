@@ -57,3 +57,73 @@ export async function policyConfigurations(
   });
   return a.value;
 }
+
+const NO_OBJECT = "0".repeat(40);
+
+/**
+ * The head of one branch, compared exactly (the `filter` of API-GIT-2 matches by prefix);
+ * undefined when the branch does not exist.
+ */
+export async function refHead(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  branch: string,
+): Promise<string | undefined> {
+  const a = await gateway.json<ListAnswer<GitRef>>({
+    org,
+    method: "GET",
+    path: `/_apis/git/repositories/${enc(repoId)}/refs`,
+    query: { filter: `heads/${branch}` },
+    apiVersion: "7.1",
+  });
+  return a.value.find((r) => r.name === `refs/heads/${branch}`)?.objectId;
+}
+
+interface RefUpdateAnswer {
+  value: { success?: boolean; updateStatus?: string }[];
+}
+
+/**
+ * Creates a branch at a commit (API-GIT-3, API-GIT-7). A name that already exists answers 200
+ * with `success: false`, `staleOldObjectId`: `created: false`, nothing changed.
+ */
+export async function createRef(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  branch: string,
+  commitId: string,
+): Promise<{ created: boolean; status: string }> {
+  const a = await gateway.json<RefUpdateAnswer>({
+    org,
+    method: "POST",
+    path: `/_apis/git/repositories/${enc(repoId)}/refs`,
+    body: [{ name: `refs/heads/${branch}`, oldObjectId: NO_OBJECT, newObjectId: commitId }],
+    apiVersion: "7.1",
+  });
+  const r = a.value[0];
+  return { created: r?.success === true, status: r?.updateStatus ?? "unknown" };
+}
+
+/**
+ * Deletes a branch (API-GIT-4: the server ignores `oldObjectId`, so the caller reads the head
+ * itself right before). `deleted: false` when the answer is not a success.
+ */
+export async function deleteRef(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  branch: string,
+  head: string,
+): Promise<{ deleted: boolean; status: string }> {
+  const a = await gateway.json<RefUpdateAnswer>({
+    org,
+    method: "POST",
+    path: `/_apis/git/repositories/${enc(repoId)}/refs`,
+    body: [{ name: `refs/heads/${branch}`, oldObjectId: head, newObjectId: NO_OBJECT }],
+    apiVersion: "7.1",
+  });
+  const r = a.value[0];
+  return { deleted: r?.success === true, status: r?.updateStatus ?? "unknown" };
+}
