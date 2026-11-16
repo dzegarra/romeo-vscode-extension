@@ -1,0 +1,127 @@
+import { describe, expect, it } from "vitest";
+import { makeGateway, sentBody } from "../../../test/support/fakeGateway";
+import { buildLogLineCount, buildLogLines, buildTimeline } from "./builds";
+import {
+  NO_IDENTITY,
+  cancelAutoComplete,
+  completePullRequest,
+  createPullRequest,
+  publishPullRequest,
+  setAutoComplete,
+} from "./pullRequests";
+
+const OPTIONS = { mergeStrategy: "squash", deleteSourceBranch: true, transitionWorkItems: false };
+
+describe("createPullRequest and publish (API-PR-1, API-PR-3)", () => {
+  it("posts to the repository by id", async () => {
+    const { gateway, calls } = makeGateway([{ status: 201, body: { pullRequestId: 7 } }]);
+    const body = {
+      sourceRefName: "refs/heads/a",
+      targetRefName: "refs/heads/main",
+      title: "t",
+      isDraft: true,
+      workItemRefs: [{ id: "12" }],
+    };
+    const pr = await createPullRequest(gateway, "o", "r1", body);
+    expect(pr.pullRequestId).toBe(7);
+    expect(calls[0]!.init.method).toBe("POST");
+    expect(calls[0]!.url.pathname).toBe("/o/_apis/git/repositories/r1/pullrequests");
+    expect(sentBody(calls[0]!.init)).toEqual(body);
+  });
+  it("publishes with isDraft false", async () => {
+    const { gateway, calls } = makeGateway([{ body: { pullRequestId: 7, isDraft: false } }]);
+    await publishPullRequest(gateway, "o", "r1", 7);
+    expect(calls[0]!.init.method).toBe("PATCH");
+    expect(calls[0]!.url.pathname).toBe("/o/_apis/git/repositories/r1/pullrequests/7");
+    expect(sentBody(calls[0]!.init)).toEqual({ isDraft: false });
+  });
+});
+
+describe("completePullRequest (API-PR-10)", () => {
+  it("sends the commit the user saw and the options", async () => {
+    const { gateway, calls } = makeGateway([
+      { body: { pullRequestId: 7, status: "active", mergeStatus: "queued" } },
+    ]);
+    const r = await completePullRequest(gateway, "o", "r1", 7, "abc", OPTIONS);
+    expect(r.stale).toBe(false);
+    expect(sentBody(calls[0]!.init)).toEqual({
+      status: "completed",
+      lastMergeSourceCommit: { commitId: "abc" },
+      completionOptions: OPTIONS,
+    });
+  });
+  it("409 GitPullRequestStaleException is stale, not an error", async () => {
+    const { gateway } = makeGateway([
+      {
+        status: 409,
+        body: {
+          message: "TF401192: The source branch has been modified since the last merge attempt.",
+          typeKey: "GitPullRequestStaleException",
+        },
+      },
+    ]);
+    expect(await completePullRequest(gateway, "o", "r1", 7, "abc", OPTIONS)).toEqual({
+      stale: true,
+    });
+  });
+  it("any other refusal throws with the server's message", async () => {
+    const { gateway } = makeGateway([
+      {
+        status: 403,
+        body: {
+          message:
+            "Unable to complete the pull request. The chosen merge type is forbidden by policy.",
+          typeKey: "GitPullRequestUpdateRejectedByPolicyException",
+        },
+      },
+    ]);
+    await expect(completePullRequest(gateway, "o", "r1", 7, "abc", OPTIONS)).rejects.toThrow(
+      /forbidden by policy/,
+    );
+  });
+});
+
+describe("auto-complete (API-PR-6, API-PR-10)", () => {
+  it("sets it for the user with the options", async () => {
+    const { gateway, calls } = makeGateway([{ body: { pullRequestId: 7 } }]);
+    await setAutoComplete(gateway, "o", "r1", 7, "me", OPTIONS);
+    expect(sentBody(calls[0]!.init)).toEqual({
+      autoCompleteSetBy: { id: "me" },
+      completionOptions: OPTIONS,
+    });
+  });
+  it("cancels with the empty identity (null does nothing)", async () => {
+    const { gateway, calls } = makeGateway([{ body: { pullRequestId: 7 } }]);
+    await cancelAutoComplete(gateway, "o", "r1", 7);
+    expect(sentBody(calls[0]!.init)).toEqual({ autoCompleteSetBy: { id: NO_IDENTITY } });
+  });
+});
+
+describe("builds (API-BLD-5, API-BLD-6)", () => {
+  it("reads the timeline records of a project's build", async () => {
+    const { gateway, calls } = makeGateway([{ body: { records: [{ id: "a" }] } }]);
+    expect(await buildTimeline(gateway, "o", "My Project", 13)).toEqual([{ id: "a" }]);
+    expect(calls[0]!.url.pathname).toBe("/o/My%20Project/_apis/build/builds/13/timeline");
+  });
+  it("asks for a range of lines and gets the text", async () => {
+    const { gateway, calls } = makeGateway([{ body: "line 2\nline 3\n" }]);
+    expect(await buildLogLines(gateway, "o", "p", 13, 6, 2, 3)).toBe("line 2\nline 3\n");
+    expect(calls[0]!.url.pathname).toBe("/o/p/_apis/build/builds/13/logs/6");
+    expect(calls[0]!.url.searchParams.get("startLine")).toBe("2");
+    expect(calls[0]!.url.searchParams.get("endLine")).toBe("3");
+  });
+  it("reads the line count of one log", async () => {
+    const { gateway } = makeGateway([
+      {
+        body: {
+          count: 2,
+          value: [
+            { id: 1, lineCount: 34 },
+            { id: 6, lineCount: 18 },
+          ],
+        },
+      },
+    ]);
+    expect(await buildLogLineCount(gateway, "o", "p", 13, 6)).toBe(18);
+  });
+});

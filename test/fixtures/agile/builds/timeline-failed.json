@@ -1,0 +1,153 @@
+{
+  "records": [
+    {
+      "id": "3577d225-3e80-4d19-8bf7-a350db88e045",
+      "parentId": "da521cba-3328-41ad-883c-444f313f6d95",
+      "type": "Task",
+      "name": "Finalize Job",
+      "order": 5,
+      "state": "completed",
+      "result": "succeeded",
+      "errorCount": 0,
+      "log": {
+        "id": 8
+      },
+      "issues": []
+    },
+    {
+      "id": "d5416d8b-f090-4e11-88ec-74aca4520365",
+      "parentId": "da521cba-3328-41ad-883c-444f313f6d95",
+      "type": "Task",
+      "name": "Post-job: Checkout playground@refs/pull/14/merge to s",
+      "order": 4,
+      "state": "completed",
+      "result": "succeeded",
+      "errorCount": 0,
+      "log": {
+        "id": 7
+      },
+      "issues": []
+    },
+    {
+      "id": "473c4b49-3602-4b4b-83e9-358cec698e48",
+      "parentId": "da521cba-3328-41ad-883c-444f313f6d95",
+      "type": "Task",
+      "name": "Checkout playground@refs/pull/14/merge to s",
+      "order": 2,
+      "state": "completed",
+      "result": "succeeded",
+      "errorCount": 0,
+      "log": {
+        "id": 5
+      },
+      "issues": []
+    },
+    {
+      "id": "69e72166-29eb-4ad5-88d4-48c7d1eff8b3",
+      "parentId": "a4ee0bdd-35dd-4c87-84da-822345f1b84c",
+      "type": "Checkpoint",
+      "name": "Checkpoint",
+      "order": null,
+      "state": "completed",
+      "result": "succeeded",
+      "errorCount": 0,
+      "log": null,
+      "issues": []
+    },
+    {
+      "id": "ba99df8c-17a7-4de0-8bfb-794614378ee7",
+      "parentId": "a4ee0bdd-35dd-4c87-84da-822345f1b84c",
+      "type": "Phase",
+      "name": "Seeded wait (agentless)",
+      "order": 1,
+      "state": "completed",
+      "result": "skipped",
+      "errorCount": 0,
+      "log": null,
+      "issues": []
+    },
+    {
+      "id": "5d5f7cbe-d2b8-4b80-8d4f-28e9e6fde2ca",
+      "parentId": "a4ee0bdd-35dd-4c87-84da-822345f1b84c",
+      "type": "Phase",
+      "name": "Seeded check",
+      "order": 2,
+      "state": "completed",
+      "result": "failed",
+      "errorCount": 0,
+      "log": {
+        "id": 3
+      },
+      "issues": []
+    },
+    {
+      "id": "91a65ccf-eb99-48d1-89f0-898da1abd92a",
+      "parentId": "da521cba-3328-41ad-883c-444f313f6d95",
+      "type": "Task",
+      "name": "Initialize job",
+      "order": 1,
+      "state": "completed",
+      "result": "succeeded",
+      "errorCount": 0,
+      "log": {
+        "id": 4
+      },
+      "issues": []
+    },
+    {
+      "id": "c201e9c0-4c55-408d-8a9a-f6e13c364b12",
+      "parentId": "da521cba-3328-41ad-883c-444f313f6d95",
+      "type": "Task",
+      "name": "Seeded check",
+      "order": 3,
+      "state": "completed",
+      "result": "failed",
+      "errorCount": 1,
+      "log": {
+        "id": 6
+      },
+      "issues": [
+        {
+          "type": "error",
+          "message": "Bash exited with code '1'.",
+          "data": {
+            "type": "error",
+            "source": "TaskInternal",
+            "logFileLineNumber": "16"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a4ee0bdd-35dd-4c87-84da-822345f1b84c",
+      "parentId": null,
+      "type": "Stage",
+      "name": "__default",
+      "order": 1,
+      "state": "completed",
+      "result": "failed",
+      "errorCount": 0,
+      "log": null,
+      "issues": []
+    },
+    {
+      "id": "da521cba-3328-41ad-883c-444f313f6d95",
+      "parentId": "5d5f7cbe-d2b8-4b80-8d4f-28e9e6fde2ca",
+      "type": "Job",
+      "name": "Seeded check",
+      "order": 1,
+      "state": "completed",
+      "result": "failed",
+      "errorCount": 0,
+      "log": {
+        "id": 9
+      },
+      "issues": [
+        {
+          "type": "warning",
+          "message": "Remote machine provider issue: \"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+        }
+      ]
+    }
+  ]
+}

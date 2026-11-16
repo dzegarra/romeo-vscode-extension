@@ -125,6 +125,11 @@ export interface PolicyConfiguration {
   settings: {
     scope?: { repositoryId?: string | null; refName?: string; matchKind?: string }[];
     buildDefinitionId?: number;
+    /** "Require a merge strategy" (API-PR-10): a strategy not named is not allowed. */
+    allowNoFastForward?: boolean;
+    allowSquash?: boolean;
+    allowRebase?: boolean;
+    allowRebaseMerge?: boolean;
   };
 }
 
@@ -153,6 +158,12 @@ export interface PullRequestAnswer {
   }[];
   autoCompleteSetBy?: { id: string };
   lastMergeSourceCommit?: { commitId: string };
+  /** What completion will do, once set (API-PR-6, API-PR-10). */
+  completionOptions?: {
+    mergeStrategy?: string;
+    deleteSourceBranch?: boolean;
+    transitionWorkItems?: boolean;
+  };
 }
 
 /** `policy/evaluations` of a PR (API-PR-3). */

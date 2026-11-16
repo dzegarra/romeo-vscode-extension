@@ -4,6 +4,7 @@ import type {
   PullRequestAnswer,
   PullRequestThread,
 } from "../../core/answers";
+import { isAzdoError } from "../errors";
 import type { Gateway } from "../gateway";
 
 // Pull request endpoints (008), no logic.
@@ -90,4 +91,117 @@ export async function pullRequestThreads(
     apiVersion: "7.1",
   });
   return a.value;
+}
+
+// ---- Writes (008 write slice). Each one is asked for by the user (constitution III).
+
+/** The body of `POST …/pullrequests` (API-PR-1). */
+export interface CreatePullRequestBody {
+  sourceRefName: string;
+  targetRefName: string;
+  title: string;
+  isDraft: boolean;
+  workItemRefs: { id: string }[];
+}
+
+/** Creates a PR (API-PR-1). `mergeStatus` starts `queued`. */
+export function createPullRequest(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  body: CreatePullRequestBody,
+): Promise<PullRequestAnswer> {
+  return gateway.json<PullRequestAnswer>({
+    org,
+    method: "POST",
+    path: `/_apis/git/repositories/${enc(repoId)}/pullrequests`,
+    body,
+    apiVersion: "7.1",
+  });
+}
+
+/** Publishes a draft (API-PR-3). */
+export function publishPullRequest(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  prId: number,
+): Promise<PullRequestAnswer> {
+  return patch(gateway, org, repoId, prId, { isDraft: false });
+}
+
+export interface CompletionOptionsBody {
+  mergeStrategy: string;
+  deleteSourceBranch: boolean;
+  transitionWorkItems: boolean;
+}
+
+/**
+ * Completes a PR with the commit the user saw (API-PR-10). The answer is 200 with the PR still
+ * `active` and `mergeStatus: queued`: the merge happens a few seconds later, so the caller reads
+ * the PR again. `stale: true` when the source branch moved (409, `GitPullRequestStaleException`);
+ * any other refusal throws with the server's message.
+ */
+export async function completePullRequest(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  prId: number,
+  seenCommit: string,
+  options: CompletionOptionsBody,
+): Promise<{ stale: false; pr: PullRequestAnswer } | { stale: true }> {
+  try {
+    const pr = await patch(gateway, org, repoId, prId, {
+      status: "completed",
+      lastMergeSourceCommit: { commitId: seenCommit },
+      completionOptions: options,
+    });
+    return { stale: false, pr };
+  } catch (e) {
+    if (isAzdoError(e) && e.typeKey === "GitPullRequestStaleException") return { stale: true };
+    throw e;
+  }
+}
+
+/** Sets auto-complete for the user with the same options (API-PR-6). */
+export function setAutoComplete(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  prId: number,
+  meId: string,
+  options: CompletionOptionsBody,
+): Promise<PullRequestAnswer> {
+  return patch(gateway, org, repoId, prId, {
+    autoCompleteSetBy: { id: meId },
+    completionOptions: options,
+  });
+}
+
+/** The empty identity: `autoCompleteSetBy` with it cancels auto-complete (API-PR-10; `null` does nothing). */
+export const NO_IDENTITY = "00000000-0000-0000-0000-000000000000";
+
+export function cancelAutoComplete(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  prId: number,
+): Promise<PullRequestAnswer> {
+  return patch(gateway, org, repoId, prId, { autoCompleteSetBy: { id: NO_IDENTITY } });
+}
+
+function patch(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  prId: number,
+  body: unknown,
+): Promise<PullRequestAnswer> {
+  return gateway.json<PullRequestAnswer>({
+    org,
+    method: "PATCH",
+    path: `/_apis/git/repositories/${enc(repoId)}/pullrequests/${prId}`,
+    body,
+    apiVersion: "7.1",
+  });
 }

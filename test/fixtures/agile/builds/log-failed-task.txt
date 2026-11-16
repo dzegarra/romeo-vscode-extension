@@ -1,0 +1,17 @@
+2026-11-15T18:53:33.6772919Z ##[section]Starting: Seeded check
+2026-11-15T18:53:33.6791389Z ==============================================================================
+2026-11-15T18:53:33.6791784Z Task         : Bash
+2026-11-15T18:53:33.6792008Z Description  : Run a Bash script on macOS, Linux, or Windows
+2026-11-15T18:53:33.6792309Z Version      : 3.282.0
+2026-11-15T18:53:33.6792541Z Author       : Microsoft Corporation
+2026-11-15T18:53:33.6792791Z Help         : https://docs.microsoft.com/azure/devops/pipelines/tasks/utility/bash
+2026-11-15T18:53:33.6793364Z ==============================================================================
+2026-11-15T18:53:33.8318190Z [Host] Selected Node version: Node24 (Strategy: Node24Strategy)
+2026-11-15T18:53:33.9024976Z Generating script.
+2026-11-15T18:53:33.9034662Z ========================== Starting Command Output ===========================
+2026-11-15T18:53:33.9044576Z [command]/usr/bin/bash /home/runner/work/_temp/b38b1624-8adf-46e1-87ee-be8ddd8f4379.sh
+2026-11-15T18:53:33.9129316Z ci-mode: fail
+2026-11-15T18:53:33.9130857Z Seeded failure
+2026-11-15T18:53:33.9143813Z 
+2026-11-15T18:53:33.9187017Z ##[error]Bash exited with code '1'.
+2026-11-15T18:53:33.9238924Z ##[section]Finishing: Seeded check
