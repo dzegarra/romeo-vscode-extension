@@ -89,7 +89,7 @@ For an item of the user's list (004), the panel shows its **track**: branch, pul
 
 ### User Story 4 - What keeps it from being completed, and its dependencies (Priority: P2)
 
-The side column shows **Before completion**: one list of what is in the way, its open predecessors first (with their assignee, click one to open it), then the empty fields the process requires for the item's state, then the fields and tags the user listed in a setting (off by default, constitution I), or _Nothing in the way_. Below it, **Dependencies**: predecessors and successors with their state and sprint, a risk mark when a predecessor is not completed and its sprint ends after this item's sprint starts.
+The side column shows **Before completion**: one list of what is in the way, its open predecessors first (with their assignee, click one to open it), then the empty fields the process requires to complete it, then the fields and tags the user listed in a setting (off by default, constitution I), or _Nothing in the way_. Below it, **Dependencies**: predecessors and successors with their state and sprint, a risk mark when a predecessor is not completed and its sprint ends after this item's sprint starts.
 
 **Why this priority**: it answers "can I close this?" without leaving VS Code; it is the place the Dependencies decision of specs/README.md puts dependencies by default.
 
@@ -159,14 +159,14 @@ For an item of the requirement level or the bug category, the panel lists its **
 - **FR-004**: The state bar MUST list the states of the item's type in process order (API-PROC-9), coloured from the metadata (002/FR-006), with the current one marked; Removed-category states only when the item is in one.
 - **FR-005**: The main column MUST show the item's rich-text fields that have a value (fields of type `html`, API-WI-14), description first; the content is sanitized (no script, no remote style).
 - **FR-006**: The Details box MUST list the item's fields with a value: area, iteration, the role fields of 002/FR-007, created and changed (by whom, when), then the other non-rich-text fields of the item.
-- **FR-007**: Clicking a state MUST (after the confirmation of FR-019, when asked) move the item with one write that carries a revision test (constitution III); a refused write MUST show Azure DevOps' message and change nothing in the panel. [Fact to verify on the test organization: the revision test of a state write, and the refusal message of a rule; plan research.]
+- **FR-007**: Clicking a state MUST (after the confirmation of FR-019, when asked) move the item with one write that carries a revision test (constitution III); a refused write MUST show Azure DevOps' message and change nothing in the panel. (API-WI-16; refusals: API-WI-17).
 - **FR-008**: After a successful write, the panel, the sidebar card and the status bar item MUST show the new state without waiting for the next refresh.
 - **FR-009**: For an item of the user's list, the panel MUST show the track and the next-step actions of story 3, built from 007, 008 and 009 data, and MUST run their existing flows (create branch, create, publish and open PR, checkout, delete branch).
 - **FR-010**: For an item not in the user's list, the panel MUST NOT show the track, and MUST list linked branches from its relations (API-DEV-1) by name only.
 - **FR-011**: Before completion MUST list the open predecessors (005), then the empty fields of FR-012, or _Nothing in the way_.
-- **FR-012**: The empty fields counted MUST be (a) the fields the type's metadata marks as required for the item's current state, and (b) the fields and tags named in an opt-in setting, empty by default: a listed field counts when empty, a listed tag when missing. [Fact to verify: where the type's metadata says a field is required, per state; plan research. Unknown means none is listed, constitution II.]
+- **FR-012**: The empty fields counted MUST be (a) the fields the process requires to reach a Completed-category state: always-required fields, and fields a process rule makes required when the state is one of the Completed category, except fields the process fills itself (API-PROCX-20; plan research R3), and (b) the fields and tags named in an opt-in setting, empty by default: a listed field counts when empty, a listed tag when missing. Rules that cannot be read leave (a) to the always-required fields only, silently (constitution II).
 - **FR-013**: Dependencies MUST list predecessors and successors with state and sprint, and mark a predecessor as a risk only when both sprints are known and the predecessor's ends after this item's starts. A setting of the Dependencies decision (specs/README.md) is not needed here: the box is always in the panel.
-- **FR-014**: Requirement-level and bug-category items MUST list their tasks with a clickable state badge (the write of FR-007) and Add task (story 5, scenario 2). [Fact to verify: creating a child with its parent link in one write; plan research.]
+- **FR-014**: Requirement-level and bug-category items MUST list their tasks with a clickable state badge (the write of FR-007) and Add task (story 5, scenario 2). (API-WI-18).
 - **FR-015**: The activity MUST be read only when scrolled into view, MUST list state changes, PRs created and completed, pushes, votes and CI runs, and MUST cache what is in the past (constitution IV).
 - **FR-016**: While visible, the panel MUST refresh at the sidebar's cycle (006/FR-006) and on Reload; hidden, it MUST NOT request anything.
 - **FR-017**: Every section MUST have its loading, empty and error states (constitution IX); an input that cannot be read hides its part silently (constitution II).
@@ -178,7 +178,8 @@ For an item of the requirement level or the bug category, the panel lists its **
 
 - Opening an item of the user's list: **1 request**, a batch of the item with its relations and its parent, children and linked items not already loaded (API-WI-1, API-WI-3; one more per 200 ids).
 - Opening another item: at most **2**: the item with its relations, then its linked items in one batch; plus the process model of another project, once (002/FR-011).
-- A state move or Add task: **1** write, then **1** read of the item.
+- A state move or Add task: **1** write; its answer is the item, so no read follows (corrected by the plan, research R1–R2).
+- Required fields of FR-012 (a): **1** request per type and process the first time, then cached with the process model (research R3).
 - The activity, when scrolled to: **1** for the item's updates (API-WI-6) and up to **3 per PR** (iterations, threads, builds: API-PR-5, API-PR-4, API-BLD-2); completed PRs and past updates are cached and never read again.
 - Each refresh cycle while visible: **1** batch for the items of every visible panel (reused and pinned together) and their linked items, only when the sidebar's cycle did not already bring them.
 

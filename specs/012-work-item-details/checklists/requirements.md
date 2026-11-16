@@ -33,4 +33,4 @@
 
 - API facts are cited by id, as the project's spec template asks; endpoints stay in docs/azure-devops-api.md.
 - Open questions answered 2026-11-16 (see Clarifications); panel reuse took the default, to confirm at clarify.
-- Three facts (state write revision test, child creation with parent link, required fields per state) to verify on the test organization in plan research: the revision test of a state write, and creating a child with its parent link in one write.
+- The three write and metadata facts were verified on 2026-11-16 (API-WI-16 to API-WI-19, API-PROCX-20).
