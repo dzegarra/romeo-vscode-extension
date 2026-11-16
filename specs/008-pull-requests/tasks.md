@@ -59,4 +59,4 @@ See plan.md, "Write slice". Tests first. The test organization may be written to
 - [x] T017 [US2] `src/vscode/pullRequestActions.ts`: `ado.createPullRequest` (push when needed, title input, confirmation pick, setting `ado.pullRequests.createAsDraft`), `ado.publishPullRequest` (modal); menu entries with context keys on the PR card [FR-004]
 - [x] T018 [US3] `ado.completePullRequest` and `ado.autoCompletePullRequest` as the three-step quick pick of plan.md; `ado.cancelAutoComplete`; the last merge source commit the user saw is sent [FR-004]
 - [x] T019 [US4] `ado.showCiFailure`: read-only `ado-ci:` document, **Open run in browser** [FR-005]
-- [ ] T020 After each write the PR store re-reads the PR and the sidebar refreshes; check on `playground`: create draft, publish, complete with squash and delete source, auto-complete, a failed CI log; record in docs/phase-one-validation.md
+- [x] T020 After each write the PR store re-reads the PR and the sidebar refreshes; check on `playground`: create draft, publish, complete with squash and delete source, auto-complete, a failed CI log; record in docs/phase-one-validation.md

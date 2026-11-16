@@ -114,9 +114,9 @@ describe("builds (API-BLD-5, API-BLD-6)", () => {
     expect(await buildTimeline(gateway, "o", "My Project", 13)).toEqual([{ id: "a" }]);
     expect(calls[0]!.url.pathname).toBe("/o/My%20Project/_apis/build/builds/13/timeline");
   });
-  it("asks for a range of lines and gets the text", async () => {
-    const { gateway, calls } = makeGateway([{ body: "line 2\nline 3\n" }]);
-    expect(await buildLogLines(gateway, "o", "p", 13, 6, 2, 3)).toBe("line 2\nline 3\n");
+  it("asks for a range of lines and gets them as a list (the gateway asks for JSON)", async () => {
+    const { gateway, calls } = makeGateway([{ body: { count: 2, value: ["line 2", "line 3"] } }]);
+    expect(await buildLogLines(gateway, "o", "p", 13, 6, 2, 3)).toBe("line 2\nline 3");
     expect(calls[0]!.url.pathname).toBe("/o/p/_apis/build/builds/13/logs/6");
     expect(calls[0]!.url.searchParams.get("startLine")).toBe("2");
     expect(calls[0]!.url.searchParams.get("endLine")).toBe("3");

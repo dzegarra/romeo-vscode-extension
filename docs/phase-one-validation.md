@@ -120,6 +120,22 @@ Run on 2026-11-16 on `playground` of `My Agile Project`, item 16, with a Node ha
 
 **Not checked live** (no way to drive the VS Code UI from here; covered by unit tests on fakes of the window and the git extension): the input box with its **Change base…** button and its inline validation, the quick picks, the modals and notifications, the git extension's fetch, checkout and local delete, **Stash and switch** (`git stash push --include-untracked`) and **Bring the changes**, the card's right-click entry, the palette entries and the clean row opening `ado.deleteBranches`. These need an F5 run on a clone of `playground`.
 
+## 008: write slice (T020, stories 2, 3 and 4)
+
+Run on 2026-11-16 on `playground` of `My Agile Project` with a Node harness that bundles the real flows (`src/vscode/pullRequestActions.ts`) and the real endpoint functions through the real gateway (PAT, Basic auth). Only the VS Code window is faked (the input box, quick picks, the steps of the completion, modals; the push of the clone is made with the pushes API). Throwaway branches, a throwaway story with a child task, and a merge-strategy policy (squash, semi-linear) and a reviewers policy scoped to a throwaway target branch; everything was removed afterwards (PRs completed or abandoned, branches, policies and items deleted).
+
+| Step                                                                                  | Result                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createPullRequest`, branch not on the server                                         | Push offered (modal), then the title box (the story's title), then the confirmation naming source, target, `Links #82.` and the draft effect; PR created as a draft, item linked |
+| `createPullRequest` again for the same branch                                         | The server's refusal shown as it is (`TF401179`, API-PR-11); nothing else changed                                                                                                |
+| `publishPullRequest`                                                                  | Modal naming the effect; `isDraft` false afterwards                                                                                                                              |
+| `autoCompletePullRequest` (three steps, reviewers policy unmet), `cancelAutoComplete` | Steps offered squash and semi-linear only (the policy); auto-complete set by me with the options; cancelled with the empty identity (API-PR-10), `autoCompleteSetBy` gone        |
+| `completePullRequest`, someone pushes before the confirmation                         | 409 `GitPullRequestStaleException`: "Someone pushed…", PR still active, nothing merged                                                                                           |
+| `completePullRequest` again, with a back from step 3 to step 2                        | Step 2 showed "#N has 1 open task; Azure DevOps will close it anyway" while the linked-items option was picked; completed (squash), source branch deleted, story Closed          |
+| `showCiFailure` on the seed PR with a failed CI                                       | The failed build named by its evaluation, the failed step of its timeline, 16 log lines up to its error, no timestamps; the run URL                                              |
+
+**Not checked live** (no way to drive the VS Code UI from here; unit tests on fakes cover them): the real quick pick (one instance reused between steps, the back button, the warning items), the notifications, the `ado-ci:` document opening in an editor, the card's right-click menu with its context keys, and the `git push` of the clone.
+
 ## Open checks
 
 Things the specs depend on that the test organization could not show yet:

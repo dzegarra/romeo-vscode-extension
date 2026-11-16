@@ -39,8 +39,12 @@ export async function buildLogLineCount(
   return a.value.find((l) => l.id === logId)?.lineCount;
 }
 
-/** Lines `startLine` to `endLine` of a log, both inclusive and 1-based, as plain text (API-BLD-6). */
-export function buildLogLines(
+/**
+ * Lines `startLine` to `endLine` of a log, both inclusive and 1-based, joined by newlines
+ * (API-BLD-6). The gateway asks for JSON, and then the server answers `{ count, value: [line] }`
+ * (without it, plain text); a range past the end is an empty list.
+ */
+export async function buildLogLines(
   gateway: Gateway,
   org: string,
   project: string,
@@ -49,11 +53,12 @@ export function buildLogLines(
   startLine: number,
   endLine: number,
 ): Promise<string> {
-  return gateway.send({
+  const a = await gateway.json<ListAnswer<string>>({
     org,
     method: "GET",
     path: `/${enc(project)}/_apis/build/builds/${buildId}/logs/${logId}`,
     query: { startLine, endLine },
     apiVersion: "7.1",
   });
+  return a.value.join("\n");
 }
