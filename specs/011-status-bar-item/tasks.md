@@ -115,7 +115,7 @@ description: "Tasks of 011: status bar item of the current branch"
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T033 Run the checks of [quickstart.md](quickstart.md) rows 1–11 on the test projects (F5, then each of Basic, Agile, Scrum, CMMI), and tick the result in quickstart.md. Rows 7–8 need the second identity.
+- [x] T033 Run the checks of [quickstart.md](quickstart.md) rows 1–11 on the test projects (F5, then each of Basic, Agile, Scrum, CMMI), and tick the result in quickstart.md. Rows 7–8 need the second identity.
 - [x] T034 [P] Record any new API fact met on the way (for example the shape of the PR work items answer) in `docs/azure-devops-api.md` with the date and the projects it was checked on (constitution V).
 - [x] T035 [P] Update `specs/README.md` (phase three, step 1 status) and, if the spec's Request cost or SC-004 still read "3", correct them to "at most 4 at checkout, at most 3 per slow cycle" (research R5; constitution VIII).
 - [x] T036 Run `npm test`, `npm run build`, the linter and the type check; confirm no `vscode` or `src/azdo` import in `src/core/statusBar/` and `src/core/branches/pickRepository.ts`, and no type, state or level name in them (constitution I, VI).
