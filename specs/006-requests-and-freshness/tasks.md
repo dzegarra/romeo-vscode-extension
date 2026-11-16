@@ -22,7 +22,7 @@
 - [x] T009 [US1] Implement `watermark.ts`, `schedule.ts` [FR-007]
 - [x] T010 [US1] `src/core/myWork/query.ts` gains the "changed since" clause (with `timePrecision=true`, API-WIQL-6) — coordinate with 004 T004; the fast cycle of `myWorkStore.ts` sends it, watermark per sprint-path shape
 - [x] T011 [US1] Slow cycle in `src/store/myWorkStore.ts`: ids-only query (items moved, deleted or reassigned, API-DEL-1, API-DEL-3) and relations of the listed items (link-only changes, tag renames, API-WI-5, API-WI-13) [FR-007, FR-009] — `MyWorkStore.cycle("fast" | "slow")`, tests in `myWorkStore.cycles.test.ts`; `RefreshSchedule` wired in `extension.ts` with fixed 120 s / 10 min until T012. The WIQL cap of the fallback (20 000) is not verified
-- [ ] T018 [US1] Test: a "changed since" refresh that returns an item changed by someone else marks it changed (004/FR-017) with no extra request; the seen revisions in global state hold only ids and revisions (FR-013) — with 004 T024
+- [x] T018 [US1] Test: a "changed since" refresh that returns an item changed by someone else marks it changed (004/FR-017) with no extra request; the seen revisions in global state hold only ids and revisions (FR-013) — with 004 T024
 - [x] T012 [US1] Settings `ado.refresh.intervalSeconds` (120, min 30), `ado.refresh.slowIntervalMinutes` (10) — `core/freshness/intervals.ts` (slow never shorter than fast); a change starts a new schedule
 
 ## Phase 4: User Story 2, throttling and failures handled quietly (P1)

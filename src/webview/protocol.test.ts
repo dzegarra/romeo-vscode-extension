@@ -8,6 +8,7 @@ describe("page messages are validated by the host (004 T014)", () => {
       { type: "refresh" },
       { type: "open", id: 24 },
       { type: "copyLink", id: 24 },
+      { type: "seen", id: 24 },
       { type: "command", command: "ado.signIn" },
     ])
       expect(isPageMessage(m), JSON.stringify(m)).toBe(true);
@@ -21,6 +22,7 @@ describe("page messages are validated by the host (004 T014)", () => {
       { type: "open", id: "24" },
       { type: "open", id: -1 },
       { type: "open", id: 1.5 },
+      { type: "seen", id: 0 },
       { type: "command", command: "workbench.action.terminal.new" },
       { type: "command", command: "ado.signOut" },
       { type: "eval", code: "x" },

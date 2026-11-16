@@ -19,6 +19,7 @@ import { buildSidebarViewModel } from "./core/sidebar/viewModel";
 import { localDate } from "./core/sprints/workingDays";
 import { MyWorkStore } from "./store/myWorkStore";
 import { SidebarStore } from "./store/sidebarStore";
+import { SeenStore } from "./store/seenStore";
 import { BranchStore } from "./store/branchStore";
 import { PullRequestStore } from "./store/pullRequestStore";
 import { allCards, SidebarFacts } from "./store/sidebarFacts";
@@ -101,6 +102,9 @@ export function activate(context: vscode.ExtensionContext): void {
       return ready ? { org: ready.connection.org, project: ready.connection.project } : undefined;
     },
   });
+  // The "changed" dots (004/FR-017): the revisions seen, from the lists the cycles read.
+  const seen = new SeenStore({ myWork, storage: context.globalState });
+  context.subscriptions.push(seen);
   // The facts of 007–009 (010 T041): read only while the sidebar is shown.
   const gitState = new GitState();
   const branches = new BranchStore({
@@ -202,6 +206,7 @@ export function activate(context: vscode.ExtensionContext): void {
       buildSidebarViewModel({
         connection: connection.state,
         ...sidebarInputs(),
+        changed: seen.changed,
         list: myWork.state,
         today: localDate(new Date()),
         ...(until !== undefined ? { throttledUntil: until } : {}),
@@ -237,9 +242,13 @@ export function activate(context: vscode.ExtensionContext): void {
   async function onPageMessage(m: PageMessage): Promise<void> {
     const ready = connection.ready;
     switch (m.type) {
+      case "seen":
+        seen.seen(m.id);
+        return;
       case "open":
       case "copyLink": {
         if (!ready) return;
+        if (m.type === "open") seen.seen(m.id);
         const { org, project } = ready.connection;
         const url = `https://dev.azure.com/${encodeURIComponent(org)}/${encodeURIComponent(project)}/_workitems/edit/${m.id}`;
         if (m.type === "open") await vscode.env.openExternal(vscode.Uri.parse(url));
@@ -299,6 +308,7 @@ export function activate(context: vscode.ExtensionContext): void {
   });
   // The sidebar store fires on every change of the list, the facts, the filters and the search.
   const onList = sidebar.onDidChange(render);
+  const onSeen = seen.onDidChange(render);
   // The throttled banner (006 T013) shows while the pause lasts and goes when it ends: the gateway
   // says when a pause starts, not when it is over.
   let pauseEnd: NodeJS.Timeout | undefined;
@@ -311,6 +321,7 @@ export function activate(context: vscode.ExtensionContext): void {
     dispose: () => {
       onState.dispose();
       onList.dispose();
+      onSeen.dispose();
       offThrottle();
       clearTimeout(pauseEnd);
       clearTimeout(offlineTimer);
@@ -357,6 +368,7 @@ export function activate(context: vscode.ExtensionContext): void {
       const doc = await vscode.workspace.openTextDocument({ content, language: "markdown" });
       await vscode.commands.executeCommand("markdown.showPreview", doc.uri);
     }),
+    vscode.commands.registerCommand("ado.myWork.markAllSeen", () => seen.markAll()),
     vscode.commands.registerCommand("ado.refresh", () => {
       forceList = true;
       processes.clear();

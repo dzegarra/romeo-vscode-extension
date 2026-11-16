@@ -61,6 +61,9 @@ export interface WorkItemCard {
   category: Classified;
   level: LevelKind | "other";
   assignee?: Person;
+  /** `System.Rev` and who made the last change (`System.ChangedBy`): the "changed" dot (FR-017). */
+  rev?: number;
+  changedById?: string;
   /** Shown for context: one of my tasks is inside, the item is not mine (004/FR-004). */
   notAssignedToMe: boolean;
   order?: number;

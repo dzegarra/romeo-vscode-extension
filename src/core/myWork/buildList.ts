@@ -175,6 +175,7 @@ export function buildList(input: BuildListInput): MyWorkList {
     });
     const waiting = openPredecessors(preds, cat, done);
     const assignee = person(w, "System.AssignedTo");
+    const changedBy = person(w, "System.ChangedBy")?.id;
     const order = num(w, backlog?.fieldRoles.order);
     return {
       id: w.id,
@@ -184,6 +185,8 @@ export function buildList(input: BuildListInput): MyWorkList {
       category: cat,
       level,
       ...(assignee ? { assignee } : {}),
+      ...(w.rev !== undefined ? { rev: w.rev } : {}),
+      ...(changedBy !== undefined ? { changedById: changedBy } : {}),
       notAssignedToMe: !isMine(w),
       ...(order !== undefined ? { order } : {}),
       areaPath: str(w, "System.AreaPath"),

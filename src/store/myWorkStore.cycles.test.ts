@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SeenStore } from "./seenStore";
 import {
   card,
   cards,
@@ -42,6 +43,30 @@ describe("MyWorkStore cycles (006 T010, T011)", () => {
     expect(card(s, mineCard.id)?.title).toBe("Renamed in the web UI");
     expect(log.queries).toHaveLength(1);
     expect(log.batches).toEqual([{ ids: [mineCard.id], shape: { expand: "relations" } }]);
+  });
+
+  it("someone else's change found by a fast cycle gets the dot, at no extra request (006 T018)", async () => {
+    const { store, log, edit, mineCard } = await loaded();
+    const data = new Map<string, unknown>();
+    const seen = new SeenStore({
+      myWork: store,
+      storage: {
+        get: <T>(k: string) => data.get(k) as T,
+        update: async (k, v) => void data.set(k, v),
+      },
+    });
+    expect(seen.changed.size).toBe(0); // first list: everything recorded as seen
+    edit(mineCard.id, (w) => {
+      w.fields["System.State"] = "Active";
+      w.fields["System.ChangedBy"] = { id: "someone-else", displayName: "B" };
+    });
+    await store.cycle("fast");
+    expect([...seen.changed]).toEqual([mineCard.id]);
+    expect(log.queries).toHaveLength(1);
+    expect(log.batches).toHaveLength(1);
+    // Only id → revision is kept (FR-013).
+    const kept = [...data.values()][0] as Record<string, unknown>;
+    expect(Object.values(kept).every((v) => typeof v === "number")).toBe(true);
   });
 
   it("a fast cycle keeps the rest of the list as it was", async () => {

@@ -47,6 +47,8 @@ export interface SidebarInput extends ViewModelInput {
   search?: string;
   /** A revealed item passes every filter until the next filter change. */
   revealId?: number;
+  /** The cards with a "changed" dot (004/FR-017, from the seen revisions). */
+  changed?: ReadonlySet<number>;
 }
 
 /**
@@ -106,6 +108,7 @@ function slice(
   pullRequests: PullRequestFacts,
   reviews: ReviewFacts,
   branches: BranchFacts,
+  changed: ReadonlySet<number> | undefined,
 ) {
   const cards = cardsOf(list);
   const working = workingOnOf(cards, branches);
@@ -128,6 +131,7 @@ function slice(
       ...m,
       ...(track ? { track } : {}),
       ...(mark ? { workingOn: mark } : {}),
+      ...(changed?.has(m.id) ? { changed: true } : {}),
     };
   };
   const byCardId = new Map(cards.map((c) => [c.id, c]));
@@ -242,6 +246,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
           pullRequests,
           reviews,
           input.branches ?? NO_BRANCH_FACTS,
+          input.changed,
         )
       : undefined;
   const groups = sliceB

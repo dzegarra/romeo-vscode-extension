@@ -86,6 +86,12 @@
         "icon": "$(refresh)"
       },
       {
+        "command": "ado.myWork.markAllSeen",
+        "title": "Mark all as seen",
+        "category": "Azure Boards",
+        "icon": "$(check-all)"
+      },
+      {
         "command": "ado.signIn",
         "title": "Sign in",
         "category": "Azure Boards"
@@ -167,6 +173,11 @@
           "command": "ado.refresh",
           "when": "view == ado.myWork",
           "group": "navigation@9"
+        },
+        {
+          "command": "ado.myWork.markAllSeen",
+          "when": "view == ado.myWork",
+          "group": "1_list@1"
         }
       ],
       "webview/context": [

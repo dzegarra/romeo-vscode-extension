@@ -51,6 +51,17 @@ describe("buildSidebarViewModel wraps 004's view model (010 T009)", () => {
     },
   );
 
+  it("a card with a higher revision by someone else carries the changed dot (004/FR-017)", () => {
+    const input = sidebarInput("agile");
+    const first = buildSidebarViewModel(input).work.groups[0]!.sections[0]!.cards[0]!;
+    const vm = buildSidebarViewModel({ ...input, changed: new Set([first.id]) });
+    const cards = vm.work.groups.flatMap((g) => [
+      ...g.sections.flatMap((x) => x.cards),
+      ...g.closed,
+    ]);
+    expect(cards.filter((c) => c.changed).map((c) => c.id)).toEqual([first.id]);
+  });
+
   it("viewState passes through unchanged (a connection state)", () => {
     const input = sidebarInput("agile", "2026-11-14", {
       connection: { kind: "signIn", org: "example-org" },

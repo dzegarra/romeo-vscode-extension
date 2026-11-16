@@ -212,6 +212,7 @@ export type PageMessage =
   | { type: "ready" }
   | { type: "open"; id: number }
   | { type: "copyLink"; id: number }
+  | { type: "seen"; id: number } // a card was selected or opened (004/FR-017)
   | { type: "refresh" }
   | { type: "command"; command: string }
   | { type: "setSearch"; text: string } // debounced 150 ms by the page
@@ -231,6 +232,7 @@ export const PAGE_COMMANDS = [
   "ado.openSettings",
   "ado.openOrganization",
   "ado.refresh",
+  "ado.myWork.markAllSeen",
   "ado.sidebar.revealWorkItem",
 ] as const;
 
@@ -273,6 +275,7 @@ export function isPageMessage(m: unknown): m is PageMessage {
       return typeof o["key"] === "string" && /^[^/\s]{1,100}\/[1-9][0-9]{0,9}$/.test(o["key"]);
     case "open":
     case "copyLink":
+    case "seen":
       return typeof o["id"] === "number" && Number.isInteger(o["id"]) && o["id"] > 0;
     case "command":
       return (

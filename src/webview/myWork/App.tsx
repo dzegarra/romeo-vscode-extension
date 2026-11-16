@@ -98,6 +98,10 @@ export function App() {
   useEffect(() => {
     post({ type: "ready" });
   }, []);
+  // A selected card is seen: its "changed" dot goes (004/FR-017).
+  useEffect(() => {
+    if (ui.selected !== undefined) post({ type: "seen", id: ui.selected });
+  }, [ui.selected]);
 
   const open = (id: number) => {
     setUi({ selected: id });
