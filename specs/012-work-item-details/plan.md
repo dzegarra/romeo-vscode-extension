@@ -26,7 +26,7 @@ Approach: a pure area `core/details/` turns plain inputs (the item and its linke
 
 **Performance Goals**: opening a listed item: 1 request (0 when the item and every linked item are already in the store); another item: at most 2, plus its project's process model once; a write: 1 (its answer is the item, research R1); activity: 1 + up to 3 per PR, cached; a cycle: 1 batch for every visible panel together, skipped when the sidebar's cycle brought the items. Panel drawn within 1 s of the click (SC-001).
 
-**Constraints**: strict webview CSP (rich text without inline styles or scripts, remote images not loaded: research R6); every request through `src/azdo/gateway.ts`, feature `details`; `src/core` imports neither `vscode` nor `src/azdo`; levels by category id, states by category, fields by role or metadata (constitution I).
+**Constraints**: strict webview CSP (rich text without inline styles or scripts, organization images embedded as `data:` URIs by the host, no remote image loaded: research R6); every request through `src/azdo/gateway.ts`, feature `details`; `src/core` imports neither `vscode` nor `src/azdo`; levels by category id, states by category, fields by role or metadata (constitution I).
 
 **Scale/Scope**: one item with up to a few hundred linked items (batches of 200); up to ~10 pinned tabs; an activity of a few hundred events (a year-long item).
 
@@ -42,7 +42,7 @@ _GATE: Must pass before Phase 0 research. Re-checked after Phase 1 design: still
 | IV. A small request budget                   | Batches of 200, cache of the store shared with the sidebar, activity read only when scrolled into view and cached on disk once past, hidden panels read nothing, one batch per cycle for every visible panel.                                            | Pass   |
 | V. Verified facts only                       | Facts checked on the test organization on 2026-11-16 and added to docs/azure-devops-api.md (research R1–R4); nothing unverified is used.                                                                                                                 | Pass   |
 | VI. Pure logic, tested on the four processes | `core/details/` is pure, tested with recorded data of the four projects; the host and the store are thin.                                                                                                                                                | Pass   |
-| VII. Secrets stay secret                     | Nothing beyond the gateway; rich text never loads remote resources.                                                                                                                                                                                      | Pass   |
+| VII. Secrets stay secret                     | Nothing beyond the gateway; the host downloads organization images with the token, the page never sees it; no token to another host.                                                                                                                     | Pass   |
 | VIII. Specs first, design first              | Every UI row below has a path and a reference; the new designs are drafted on the canvas and approved before their code (Steps 3).                                                                                                                       | Pass   |
 | IX. UI                                       | Tokens only; existing components reused (Breadcrumb, Badge, TypeMarker, StateMarker, Avatar, Track, TaskRow, FilterChip, Button, ViewState, Banner, Tooltip); every new component has loading, empty, error and disabled states as stories.              | Pass   |
 
@@ -69,7 +69,8 @@ src/
 ├── core/details/                        # NEW, pure, each with *.test.ts
 │   ├── stateBar.ts                      # states in order, Removed rule, confirmation rule (FR-004, FR-019)
 │   ├── header.ts                        # breadcrumb, badges from card settings, sprint, design links (FR-002, FR-003)
-│   ├── richText.ts                      # allow-list sanitizer, remote images to links (FR-005, R6)
+│   ├── richText.ts                      # allow-list sanitizer, image sources (FR-005, R6)
+│   ├── images.ts                        # organization image sources, replace by data URIs (R6)
 │   ├── fields.ts                        # Details box: area, iteration, roles, created/changed, the rest (FR-006)
 │   ├── beforeCompletion.ts              # open predecessors, required empty fields, opt-in list (FR-011, FR-012)
 │   ├── dependencies.ts                  # predecessors, successors, risk rule (FR-013)
@@ -79,7 +80,7 @@ src/
 │   └── viewModel.ts                     # DetailsViewModel
 ├── core/links/openPredecessors.ts       # REUSED (005)
 ├── core/sidebar/track.ts                # REUSED (010): buildTrack for one item
-├── azdo/endpoints/wit.ts                # CHANGED: updateState (test /rev), createChild, workItemUpdates, typeFields
+├── azdo/endpoints/wit.ts                # CHANGED: updateState (test /rev), createChild, workItemUpdates, typeFields, imageAsDataUri (binary answer through the gateway)
 ├── azdo/endpoints/work.ts               # CHANGED: cardSettings (API-BOARD-9)
 ├── azdo/endpoints/builds.ts             # CHANGED: prBuilds (API-BLD-2), if 008 does not already read them
 ├── store/detailsStore.ts                # NEW: reads, caches, writes (optimistic), visible-panel refresh, activity

@@ -157,7 +157,7 @@ For an item of the requirement level or the bug category, the panel lists its **
 - **FR-002**: The header MUST show the parent (breadcrumb, clickable), the type (`TypeMarker`) and id, the title, the sprint (iteration name, 003's sprint when it is one), the assignee (`Avatar`), the tags, the badges of the fields the team's board card shows for the type (API-BOARD-9), See in Azure DevOps, and the design links of FR-003.
 - **FR-003**: Design links MUST be the links of the description whose host is in a setting (default `figma.com`).
 - **FR-004**: The state bar MUST list the states of the item's type in process order (API-PROC-9), coloured from the metadata (002/FR-006), with the current one marked; Removed-category states only when the item is in one.
-- **FR-005**: The main column MUST show the item's rich-text fields that have a value (fields of type `html`, API-WI-14), description first; the content is sanitized (no script, no remote style).
+- **FR-005**: The main column MUST show the item's rich-text fields that have a value (fields of type `html`, API-WI-14), description first; the content is sanitized (no script, no remote style); its images hosted by the organization are shown (downloaded by the extension, never by the page), others as links.
 - **FR-006**: The Details box MUST list the item's fields with a value: area, iteration, the role fields of 002/FR-007, created and changed (by whom, when), then the other non-rich-text fields of the item.
 - **FR-007**: Clicking a state MUST (after the confirmation of FR-019, when asked) move the item with one write that carries a revision test (constitution III); a refused write MUST show Azure DevOps' message and change nothing in the panel. (API-WI-16; refusals: API-WI-17).
 - **FR-008**: After a successful write, the panel, the sidebar card and the status bar item MUST show the new state without waiting for the next refresh.
@@ -180,6 +180,7 @@ For an item of the requirement level or the bug category, the panel lists its **
 - Opening another item: at most **2**: the item with its relations, then its linked items in one batch; plus the process model of another project, once (002/FR-011).
 - A state move or Add task: **1** write; its answer is the item, so no read follows (corrected by the plan, research R1–R2).
 - Required fields of FR-012 (a): **1** request per type and process the first time, then cached with the process model (research R3).
+- Images of the rich text: **1** request per image of the organization, once (cached by URL, research R6).
 - The activity, when scrolled to: **1** for the item's updates (API-WI-6) and up to **3 per PR** (iterations, threads, builds: API-PR-5, API-PR-4, API-BLD-2); completed PRs and past updates are cached and never read again.
 - Each refresh cycle while visible: **1** batch for the items of every visible panel (reused and pinned together) and their linked items, only when the sidebar's cycle did not already bring them.
 

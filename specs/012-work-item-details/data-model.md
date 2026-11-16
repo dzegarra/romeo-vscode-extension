@@ -26,7 +26,7 @@ Plain data only. Inputs are what the store gathers; the view model is what the p
 - `status`: `loading` | `ready` | `unreadable` | `signedOut`.
 - `header`: `breadcrumb` (parent: id, type marker, title), `type` (name, colour, icon), `id`, `title`, `badges` (label, value), `tags`, `sprint` (name, "current" mark), `assignee` (name, avatar), `webUrl`, `designLinks` (label, url).
 - `stateBar`: `states[]` (name, category, colour, `current`, `confirm` (bool from FR-019), `tooltip`), `writing?` (state name), `refused?` (message).
-- `richText[]`: `label`, sanitized `html` (R6); the description first.
+- `richText[]`: `label`, sanitized `html` (R6), organization images as `data:` URIs once downloaded; the description first.
 - `track?` (listed items only): 010's `TrackModel`.
 - `actions`: `primary?` (`createBranch` | `createPullRequest` | `publish` | `openPullRequest` with PR id), `checkout?` (branch, `menu: ["deleteBranch"]`), `more[]` (`reload`, `openWeb`, and the primary's leftovers once a PR is published).
 - `branches[]`: name, repository, `checkedOut`, `ahead`, `behind`; for not-listed items name only.
