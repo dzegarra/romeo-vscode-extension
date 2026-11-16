@@ -207,6 +207,16 @@ export function activate(context: vscode.ExtensionContext): void {
   const statusBar = new StatusBarStore({
     git: gitState,
     myWork,
+    prs: {
+      facts: () => {
+        const { mine, linked } = sidebar.inputs.pullRequests;
+        return [
+          ...(mine.status === "known" ? mine.value : []),
+          ...(linked.status === "known" ? Object.values(linked.value) : []),
+        ];
+      },
+      onDidChange: sidebar.onDidChange,
+    },
     settings: statusBarSettings,
     currentBranch: (g) => {
       const ready = connection.ready;

@@ -2,7 +2,7 @@ import { Emitter } from "../core/emitter";
 import { buildEntry } from "../core/statusBar/entry";
 import type { StatusBarEntry } from "../core/statusBar/inputs";
 import type { StatusBarSettings } from "../core/statusBar/settings";
-import type { BranchRef } from "../core/sidebar/inputs";
+import type { BranchRef, PullRequestFact } from "../core/sidebar/inputs";
 import type { GitWindowState } from "../vscode/gitState";
 import type { MyWorkState } from "./myWorkStore";
 import { allCards } from "./sidebarFacts";
@@ -17,6 +17,8 @@ type Listen<T> = (l: (v: T) => void) => { dispose(): void };
 export interface StatusBarStoreDeps {
   git: { readonly state: GitWindowState; onDidChange: Listen<GitWindowState> };
   myWork: { readonly state: MyWorkState; onDidChange: Listen<MyWorkState> };
+  /** 008's pull request facts, when the sidebar has read them (no request here). */
+  prs?: { facts: () => PullRequestFact[]; onDidChange: Listen<unknown> };
   settings: () => StatusBarSettings;
   /** This window's branch with its repository id (007); null: none; undefined: not known yet. */
   currentBranch: (git: GitWindowState) => Promise<BranchRef | null | undefined>;
@@ -50,6 +52,7 @@ export class StatusBarStore {
     this.subscriptions = [
       this.deps.git.onDidChange(() => this.gitChanged()),
       this.deps.myWork.onDidChange(() => this.redraw()),
+      ...(this.deps.prs ? [this.deps.prs.onDidChange(() => this.redraw())] : []),
     ];
     this.gitChanged(0);
   }
@@ -106,7 +109,7 @@ export class StatusBarStore {
       buildEntry({
         branch: this.branch,
         cards: allCards(data.list),
-        prs: [],
+        prs: this.deps.prs?.facts() ?? [],
         process: data.process,
         taskTypes: [],
         sprints: [

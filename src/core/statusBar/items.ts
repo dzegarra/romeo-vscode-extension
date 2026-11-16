@@ -41,19 +41,38 @@ function itemOfCard(
   };
 }
 
-/** The cards of the list that belong to the branch, as items; [] without a branch or a list. */
+/**
+ * The cards of the list that belong to the branch, as items: 007's rule, plus the cards linked to
+ * the branch's active pull request (R1); [] without a branch or a list. An item of the task level
+ * whose parent is also listed is left out (FR-005).
+ */
 export function listedItems(
-  inputs: Pick<StatusBarInputs, "branch" | "cards" | "process">,
+  inputs: Pick<StatusBarInputs, "branch" | "cards" | "process" | "prs">,
 ): BranchItem[] {
-  const { branch, cards, process } = inputs;
+  const { branch, cards, process, prs } = inputs;
   if (!branch || !cards) return [];
-  const ids = new Set(itemsOfBranch(branch, cards));
+  const sameRepo = (repoId: string) => repoId.toLowerCase() === branch.repoId.toLowerCase();
   const numbers = numbersInBranch(branch.branch);
   const linked = (c: WorkItemCard) =>
-    c.branchRefs.some(
-      (b) => b.repoId.toLowerCase() === branch.repoId.toLowerCase() && b.branch === branch.branch,
+    c.branchRefs.some((b) => sameRepo(b.repoId) && b.branch === branch.branch);
+  const byRule = new Set(itemsOfBranch(branch, cards));
+  const byPr = new Set(
+    prs
+      .filter(
+        (p) => p.status === "active" && sameRepo(p.repoId) && p.sourceBranch === branch.branch,
+      )
+      .flatMap((p) => p.workItemIds),
+  );
+  const chosen = cards.filter((c) => byRule.has(c.id) || byPr.has(c.id));
+  const ids = new Set(chosen.map((c) => c.id));
+  return chosen
+    .filter((c) => !(c.level === "task" && ids.has(c.breadcrumb.at(-1)?.id ?? -1)))
+    .map((c) =>
+      itemOfCard(
+        c,
+        process,
+        numbers.has(c.id),
+        byRule.has(c.id) ? (linked(c) ? "link" : "name") : "pr",
+      ),
     );
-  return cards
-    .filter((c) => ids.has(c.id))
-    .map((c) => itemOfCard(c, process, numbers.has(c.id), linked(c) ? "link" : "name"));
 }

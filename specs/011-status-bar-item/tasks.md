@@ -74,14 +74,14 @@ description: "Tasks of 011: status bar item of the current branch"
 
 ### Tests for User Story 2
 
-- [ ] T018 [P] [US2] Extend `src/core/statusBar/entry.test.ts` (SC-003, on the four processes): current sprint first, then by days to the sprint's dates (future before past at equal distance), then no sprint (scenario 1); in the same sprint the item named in the branch, then the lower id (scenario 2); `maxItems` 3 over 5 items shows 3 then `+2`, with `idAndTitle` only the first has its title (scenario 4); the colour is the first item's (scenario 5); `items` keeps all of them in order for the pick list.
-- [ ] T019 [P] [US2] Extend `src/core/statusBar/items.test.ts`: the listed cards linked to the branch's active pull request are added (`PullRequestFacts.mine` and `.linked`, matched on `repoId` and `sourceBranch`, `via: "pr"`); an item reached twice (listed and through the PR) appears once, as listed; a task-level card and its parent both linked give only the parent, a task whose parent is not listed is kept (scenario 3, FR-005). `taskTypes` comes from the team backlog (002), never a type name.
+- [X] T018 [P] [US2] Extend `src/core/statusBar/entry.test.ts` (SC-003, on the four processes): current sprint first, then by days to the sprint's dates (future before past at equal distance), then no sprint (scenario 1); in the same sprint the item named in the branch, then the lower id (scenario 2); `maxItems` 3 over 5 items shows 3 then `+2`, with `idAndTitle` only the first has its title (scenario 4); the colour is the first item's (scenario 5); `items` keeps all of them in order for the pick list.
+- [X] T019 [P] [US2] Extend `src/core/statusBar/items.test.ts`: the listed cards linked to the branch's active pull request are added (`PullRequestFacts.mine` and `.linked`, matched on `repoId` and `sourceBranch`, `via: "pr"`); an item reached twice (listed and through the PR) appears once, as listed; a task-level card and its parent both linked give only the parent, a task whose parent is not listed is kept (scenario 3, FR-005). `taskTypes` comes from the team backlog (002), never a type name.
 
 ### Implementation for User Story 2
 
-- [ ] T020 [US2] Extend `src/core/statusBar/items.ts` (T019): PR-linked listed cards, deduplication, the task-level drop (research R1). Depends on T013.
-- [ ] T021 [US2] Extend `src/core/statusBar/entry.ts` (T018): ordering (FR-004), `shown = min(items.length, maxItems)`, ` +N`, title only on the first, colour of the first. Depends on T014, T020.
-- [ ] T022 [US2] [UI:port] Extend `src/vscode/statusBarItem.ts`: with several items `ado.statusBar.open` shows a QuickPick in the entry's order (label `$(icon) #id title`, description the state, detail the assignee and the distance text, title naming the branch), then runs the same action as for one item. Reference: the old `branchPickItems` QuickPick. Self-check: quickstart rows 5 and 6 (no story, ui-check not applicable).
+- [X] T020 [US2] Extend `src/core/statusBar/items.ts` (T019): PR-linked listed cards, deduplication, the task-level drop (research R1). Depends on T013.
+- [X] T021 [US2] Extend `src/core/statusBar/entry.ts` (T018): ordering (FR-004), `shown = min(items.length, maxItems)`, ` +N`, title only on the first, colour of the first. Depends on T014, T020.
+- [X] T022 [US2] [UI:port] Extend `src/vscode/statusBarItem.ts`: with several items `ado.statusBar.open` shows a QuickPick in the entry's order (label `$(icon) #id title`, description the state, detail the assignee and the distance text, title naming the branch), then runs the same action as for one item. Reference: the old `branchPickItems` QuickPick. Self-check: quickstart rows 5 and 6 (no story, ui-check not applicable).
 
 **Checkpoint**: stories 1 and 2 work with 0 requests; SC-003 holds on the four processes.
 

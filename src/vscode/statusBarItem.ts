@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { REVEAL_WORK_ITEM } from "../commands/sidebar";
-import type { StatusBarEntry } from "../core/statusBar/inputs";
+import { distanceText } from "../core/statusBar/distance";
+import type { BranchItem, StatusBarEntry } from "../core/statusBar/inputs";
 
 // The native status bar item of the current branch's work items (011 T016). It draws only what
 // `StatusBarEntry` says: text, colour, tooltip. The click is `ado.statusBar.open`.
@@ -59,6 +60,16 @@ export class WorkItemStatusBarItem implements vscode.Disposable {
   }
 }
 
+/** The pick list's rows, in the entry's order (R7). */
+export function pickItems(entry: StatusBarEntry): (vscode.QuickPickItem & { item: BranchItem })[] {
+  return entry.items.map((item) => ({
+    label: `$(${item.icon}) #${item.id} ${item.title}`,
+    description: item.state,
+    detail: [item.assignee?.displayName ?? "unassigned", distanceText(item.distance)].join(" · "),
+    item,
+  }));
+}
+
 /** Registers `ado.statusBar.open` (hidden from the palette): reveal the card, else the web page. */
 export function registerStatusBarCommand(
   context: vscode.ExtensionContext,
@@ -69,13 +80,23 @@ export function registerStatusBarCommand(
 ): void {
   context.subscriptions.push(
     vscode.commands.registerCommand(OPEN_STATUS_BAR, async () => {
-      const first = deps.entry()?.items[0];
-      if (!first) return;
-      if (first.listed) {
-        await vscode.commands.executeCommand(REVEAL_WORK_ITEM, first.id);
+      const entry = deps.entry();
+      if (!entry?.items[0]) return;
+      let target: BranchItem | undefined = entry.items[0];
+      if (entry.items.length > 1) {
+        const picked = await vscode.window.showQuickPick(pickItems(entry), {
+          title: `Items of branch ${entry.branch}`,
+          placeHolder: "Open an item",
+          matchOnDescription: true,
+        });
+        target = picked?.item;
+      }
+      if (!target) return;
+      if (target.listed) {
+        await vscode.commands.executeCommand(REVEAL_WORK_ITEM, target.id);
         return;
       }
-      const url = deps.web(first.id);
+      const url = deps.web(target.id);
       if (url) await vscode.env.openExternal(vscode.Uri.parse(url));
     }),
   );

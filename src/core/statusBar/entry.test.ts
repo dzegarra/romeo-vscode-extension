@@ -66,3 +66,92 @@ describe("buildEntry, one item (011 T011)", () => {
     expect(buildEntry(inputsOf("agile", "main"))).toBeUndefined();
   });
 });
+
+describe("buildEntry, several items (011 T018, SC-003)", () => {
+  const SLUGS: ProjectSlug[] = ["basic", "agile", "scrum", "cmmi"];
+  const sprint = (name: string, start: string, finish: string) => ({
+    id: name,
+    name,
+    path: `P\\${name}`,
+    start,
+    finish,
+  });
+  // Today is 2026-11-12: Now is current; Soon starts in 4 days; Past ended 5 days ago; Far starts in 20.
+  const SPRINTS = [
+    sprint("Now", "2026-11-09", "2026-11-20"),
+    sprint("Soon", "2026-11-16", "2026-11-27"),
+    sprint("Past", "2026-10-26", "2026-11-07"),
+    sprint("Far", "2026-12-02", "2026-12-13"),
+  ];
+
+  /** Every card of the project on one branch, the first four on the sprints above, the rest on none. */
+  function many(slug: ProjectSlug, name = "work") {
+    const i = inputsOf(slug, name, (cards) =>
+      cards.forEach((c, n) => {
+        link(c, name);
+        c.iterationPath = ["P\\Far", "P\\Now", "P\\Past", "P\\Soon"][n] ?? "P\\Elsewhere";
+        c.level = "requirement"; // no parent logic here
+      }),
+    );
+    i.sprints = SPRINTS;
+    return i;
+  }
+
+  it.each(SLUGS)(
+    "%s: current first, then by distance, future before past, then no sprint",
+    (slug) => {
+      const i = many(slug);
+      const e = buildEntry(i)!;
+      const rank = (path: string) =>
+        ["P\\Now", "P\\Soon", "P\\Past", "P\\Far", "P\\Elsewhere"].indexOf(path);
+      const paths = e.items.map((x) => x.iterationPath);
+      expect(paths.map(rank)).toEqual(paths.map(rank).sort((a, b) => a - b));
+      expect(paths[0]).toBe("P\\Now");
+      expect(e.items).toHaveLength(i.cards!.length);
+    },
+  );
+
+  it("future before past at equal distance", () => {
+    const i = many("agile");
+    i.sprints = [sprint("A", "2026-11-17", "2026-11-18"), sprint("B", "2026-11-05", "2026-11-07")];
+    i.cards![0]!.iterationPath = "P\\B"; // ended 5 days ago
+    i.cards![1]!.iterationPath = "P\\A"; // starts in 5 days
+    const first = buildEntry(i)!
+      .items.slice(0, 2)
+      .map((x) => x.iterationPath);
+    expect(first).toEqual(["P\\A", "P\\B"]);
+  });
+
+  it("in one sprint, the item named in the branch first, then the lower id", () => {
+    const i = inputsOf("agile", "20-x", (cards) => {
+      cards.forEach((c) => link(c, "20-x"));
+      cards.forEach((c) => (c.level = "requirement"));
+    });
+    expect(buildEntry(i)!.items.map((x) => x.id)).toEqual([20, 12, 16, 19]);
+  });
+
+  it("maxItems 3 over 5 items shows 3 then +2; only the first has its title", () => {
+    const i = many("scrum"); // 6 cards
+    i.settings = { label: "idAndTitle", maxItems: 3 };
+    const e = buildEntry(i)!;
+    const per = e.text.split(" #").length - 1;
+    expect(per).toBe(3);
+    expect(e.shown).toBe(3);
+    expect(e.text.endsWith(` +${i.cards!.length - 3}`)).toBe(true);
+    expect((e.text.match(/\$\(/g) ?? []).length).toBe(3);
+    const titled = e.text.replace(/\$\([a-z-]+\) #\d+/g, "").replace(/ \+\d+$/, "");
+    expect(titled.trim()).toBe(e.items[0]!.title.slice(0, 40).trim());
+  });
+
+  it("maxItems larger than the items shows them all, no +N", () => {
+    const i = many("agile");
+    i.settings = { label: "id", maxItems: 9 };
+    expect(buildEntry(i)!.text).not.toContain("+");
+  });
+
+  it("the colour is the first item's; items keeps all in order for the pick list", () => {
+    const e = buildEntry(many("basic"))!;
+    expect(e.color).toBe(e.items[0]!.color);
+    expect(e.items.map((x) => x.id)).toHaveLength(3);
+  });
+});
