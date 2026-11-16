@@ -208,7 +208,7 @@ import type { PullRequestAnswer } from "../answers";
 import { prKey, toFact } from "../pullRequests/facts";
 import { reviewFacts } from "../reviews/reviews";
 import { known, UNKNOWN, type PullRequestFacts, type ReviewFacts } from "./inputs";
-import { AS_OF, branchFacts } from "./testing/facts";
+import { AS_OF, branchFacts, pullRequest, review } from "./testing/facts";
 
 function recordedFacts(slug: PrSlug): { pullRequests: PullRequestFacts; reviews: ReviewFacts } {
   const all = recordedAnswers(slug);
@@ -486,5 +486,63 @@ describe("the track and Working on in the view model (010 T059, story 3)", () =>
     expect(
       workCards(buildSidebarViewModel({ ...input, branches: branchFacts() })).map((c) => c.id),
     ).not.toContain(a.id);
+  });
+});
+
+describe("009's write slice in the sidebar: updated since your vote, reviewed recently", () => {
+  const T = "2026-11-16T12:00:00Z";
+
+  it("a review updated since my vote says so on its card and in the queue", () => {
+    const pr = pullRequest({ mine: false, author: "User 2", id: 100 });
+    const vm = buildSidebarViewModel({
+      ...sidebarInput("scrum"),
+      ...recordedFacts("scrum"),
+      reviews: { waiting: known([review({ pr, required: false, updatedSinceVote: true })], T) },
+    });
+    const section = vm.prs!.reviews;
+    if (!("cards" in section)) throw new Error("known");
+    expect(section.cards[0]).toMatchObject({ updatedSinceVote: true });
+    expect(vm.now!.queue[0]!.reason).toBe("Updated since your vote");
+  });
+
+  it("the history: a folded section at the end, my vote said after the fact, newest first", () => {
+    const done = pullRequest({ mine: false, author: "User 2", id: 7, status: "completed" });
+    const open = pullRequest({ mine: false, author: "User 2", id: 8 });
+    const vm = buildSidebarViewModel({
+      ...sidebarInput("scrum"),
+      ...recordedFacts("scrum"),
+      reviews: {
+        waiting: known([], T),
+        reviewed: known(
+          [
+            { pr: done, vote: 10, at: "2026-11-14T00:00:00Z" },
+            { pr: open, vote: -5, at: "2026-11-15T00:00:00Z" },
+          ],
+          T,
+        ),
+      },
+    });
+    const section = vm.prs!.reviewed;
+    expect(section?.title).toBe("Reviewed recently");
+    expect(section?.cards.map((c) => [c.id, c.vote])).toEqual([
+      [8, { label: "You are waiting for the author", kind: "wait" }],
+      [7, { label: "You approved", kind: "approve" }],
+    ]);
+  });
+
+  it("unknown, failed or empty history: no section at all (constitution II)", () => {
+    for (const reviewed of [
+      undefined,
+      { status: "unknown" } as const,
+      { status: "failed", reason: "network" } as const,
+      known([], T),
+    ]) {
+      const vm = buildSidebarViewModel({
+        ...sidebarInput("scrum"),
+        ...recordedFacts("scrum"),
+        reviews: { waiting: known([], T), ...(reviewed ? { reviewed } : {}) },
+      });
+      expect(vm.prs!.reviewed).toBeUndefined();
+    }
   });
 });

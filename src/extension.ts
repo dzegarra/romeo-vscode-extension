@@ -35,6 +35,7 @@ import {
 import { GitState } from "./vscode/gitState";
 import { registerBranchCommands } from "./commands/branches";
 import { registerPullRequestCommands } from "./commands/pullRequests";
+import { registerReviewCommands } from "./commands/reviews";
 import { registerSidebarCommands } from "./commands/sidebar";
 import { MY_WORK_VIEW, MyWorkView } from "./views/myWorkView";
 import type { PageMessage } from "./webview/protocol";
@@ -340,6 +341,15 @@ export function activate(context: vscode.ExtensionContext): void {
   registerTeamCommands(context, { connection, teams });
   registerSidebarCommands(context, { view, sidebar });
   registerBranchCommands(context, {
+    gateway,
+    connection,
+    myWork,
+    sidebar,
+    branches,
+    gitState,
+    refreshFacts: () => facts.refresh(),
+  });
+  registerReviewCommands(context, {
     gateway,
     connection,
     myWork,

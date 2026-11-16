@@ -19,6 +19,8 @@ export interface MenuContext {
   /** Auto-complete is set. */
   adoPrAuto: boolean;
   adoPrCiFailed: boolean;
+  /** Someone else's open pull request that I review: the menu offers Review and Vote (009). */
+  adoPrReview: boolean;
   preventDefaultContextMenuItems: true;
 }
 
@@ -30,6 +32,7 @@ export interface PullRequestFlags {
   ready: boolean;
   auto: boolean;
   ciFailed: boolean;
+  review: boolean;
 }
 
 export const NO_TARGET: MenuContext = {
@@ -42,6 +45,7 @@ export const NO_TARGET: MenuContext = {
   adoPrReady: false,
   adoPrAuto: false,
   adoPrCiFailed: false,
+  adoPrReview: false,
   preventDefaultContextMenuItems: true,
 };
 
@@ -66,6 +70,7 @@ export const pullRequestTarget = (
   adoPrReady: f?.ready === true,
   adoPrAuto: f?.auto === true,
   adoPrCiFailed: f?.ciFailed === true,
+  adoPrReview: f?.review === true,
 });
 
 /**
@@ -91,6 +96,7 @@ export function markMenuTargets(root: ParentNode): void {
           ready: on("prReady"),
           auto: on("prAuto"),
           ciFailed: on("prCiFailed"),
+          review: on("prReview"),
         }),
       );
   }

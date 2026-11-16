@@ -88,7 +88,11 @@ export function buildQueue(input: QueueInput): Queue {
       add(
         "review",
         { kind: "pr", key: r.pr.key },
-        r.required ? "Required review" : "Optional review",
+        r.updatedSinceVote
+          ? "Updated since your vote"
+          : r.required
+            ? "Required review"
+            : "Optional review",
       );
   } else missing.push("reviews");
 

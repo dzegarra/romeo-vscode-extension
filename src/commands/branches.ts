@@ -23,19 +23,19 @@ import { branchNameTemplate } from "../vscode/settings";
 // `ado.deleteBranches` (the palette, the clean row of the Now tab). The flows are in
 // vscode/branchActions.ts.
 
-export function registerBranchCommands(
-  context: vscode.ExtensionContext,
-  d: {
-    gateway: Gateway;
-    connection: Pick<ConnectionStore, "ready">;
-    myWork: Pick<MyWorkStore, "state">;
-    sidebar: Pick<SidebarStore, "inputs">;
-    branches: Pick<BranchStore, "facts" | "forgetRepository">;
-    gitState: Pick<GitState, "state">;
-    refreshFacts: () => Promise<void>;
-  },
-): void {
-  const deps: BranchDeps = {
+export interface BranchCommandDeps {
+  gateway: Gateway;
+  connection: Pick<ConnectionStore, "ready">;
+  myWork: Pick<MyWorkStore, "state">;
+  sidebar: Pick<SidebarStore, "inputs">;
+  branches: Pick<BranchStore, "facts" | "forgetRepository">;
+  gitState: Pick<GitState, "state">;
+  refreshFacts: () => Promise<void>;
+}
+
+/** The ports of 007's flows; 009's Review reuses its checkout. */
+export function branchDeps(d: BranchCommandDeps): BranchDeps {
+  return {
     context: () => {
       const ready = d.connection.ready;
       const list = d.myWork.state;
@@ -75,6 +75,13 @@ export function registerBranchCommands(
       void d.refreshFacts();
     },
   };
+}
+
+export function registerBranchCommands(
+  context: vscode.ExtensionContext,
+  d: BranchCommandDeps,
+): void {
+  const deps = branchDeps(d);
   context.subscriptions.push(
     vscode.commands.registerCommand("ado.createBranch", (arg?: unknown) =>
       createBranch(deps, menuTargetId(arg)),

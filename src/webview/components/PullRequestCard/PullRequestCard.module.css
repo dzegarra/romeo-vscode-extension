@@ -122,6 +122,28 @@
   gap: 3px;
   font-variant-numeric: tabular-nums;
 }
+.updated,
+.vote {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 500;
+}
+.updated {
+  color: var(--accent);
+}
+.vote {
+  color: var(--fg-muted);
+}
+.vote[data-vote="approve"] {
+  color: var(--success);
+}
+.vote[data-vote="wait"] {
+  color: var(--warning);
+}
+.vote[data-vote="reject"] {
+  color: var(--danger);
+}
 .overdue {
   color: var(--warning);
   font-weight: 500;

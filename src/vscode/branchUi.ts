@@ -127,10 +127,10 @@ interface FullRepository extends ApiRepository {
   push(remoteName?: string, branch?: string, setUpstream?: boolean): Promise<void>;
 }
 
-function run(git: string, cwd: string, args: string[]): Promise<void> {
+export function run(git: string, cwd: string, args: string[]): Promise<string> {
   return new Promise((resolve, reject) =>
-    execFile(git, args, { cwd, timeout: 60_000 }, (err, _out, stderr) =>
-      err ? reject(new Error(stderr.trim() || err.message)) : resolve(),
+    execFile(git, args, { cwd, timeout: 60_000 }, (err, out, stderr) =>
+      err ? reject(new Error(stderr.trim() || err.message)) : resolve(out),
     ),
   );
 }
@@ -163,19 +163,20 @@ function wrap(api: ApiGit, repo: FullRepository, remoteName: string): LocalRepo 
       if (local) await repo.checkout(name);
       else await repo.createBranch(name, true, `${remoteName}/${name}`);
     },
-    stash: () =>
-      run(api.git?.path ?? "git", repo.rootUri.fsPath, [
+    stash: async () => {
+      await run(api.git?.path ?? "git", repo.rootUri.fsPath, [
         "stash",
         "push",
         "--include-untracked",
         "-m",
         "Azure Boards: before switching branch",
-      ]),
+      ]);
+    },
     deleteBranch: (name) => repo.deleteBranch(name, false),
   };
 }
 
-async function findClone(target: {
+export async function findClone(target: {
   org: string;
   project: string;
   repo: string;

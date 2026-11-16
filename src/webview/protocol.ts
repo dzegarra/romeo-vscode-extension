@@ -144,6 +144,10 @@ export interface PullRequestCardModel {
   waitedDays?: number;
   /** Review cards: waiting longer than the team's review time. */
   overdue?: boolean;
+  /** Review cards: my vote is -5 and the author pushed since (009 scenario 4). */
+  updatedSinceVote?: boolean;
+  /** The "Reviewed recently" cards: my vote, said after the fact (009 story 3). */
+  vote?: { label: string; kind: "approve" | "wait" | "reject" };
   track?: TrackModel;
   workItemIds: number[];
 }
@@ -202,6 +206,8 @@ export interface SidebarViewModel {
     /** `unknown`: not read yet (never drawn as "nothing", constitution II). */
     reviews: PullRequestSectionModel | { failed: string } | { unknown: true };
     mine: PullRequestSectionModel | { failed: string } | { unknown: true };
+    /** The PRs I voted on in the last 14 days, folded at the end. Absent: nothing to show. */
+    reviewed?: PullRequestSectionModel;
   };
   itemUrl?: string;
 }

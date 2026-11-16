@@ -4,8 +4,16 @@ import type {
   PullRequestTone,
   SidebarViewModel,
 } from "../../webview/protocol";
+import { voteKind, votedText } from "../reviews/vote";
 import { workingDaysWaited } from "../reviews/waiting";
-import type { Known, PullRequestFact, PullRequestFacts, ReviewFact, ReviewFacts } from "./inputs";
+import type {
+  Known,
+  PullRequestFact,
+  PullRequestFacts,
+  ReviewedFact,
+  ReviewFact,
+  ReviewFacts,
+} from "./inputs";
 
 // The pull request cards of the sidebar (010 FR-012): the PRs tab's two sections and the PR
 // entries of the Now queue. The tone is only a reading of 008's status, never a convention.
@@ -68,6 +76,17 @@ export function reviewCard(r: ReviewFact, ctx: PrContext): PullRequestCardModel 
     required: r.required,
     waitedDays,
     overdue: ctx.overdueAfterDays > 0 && waitedDays >= ctx.overdueAfterDays,
+    ...(r.updatedSinceVote ? { updatedSinceVote: true } : {}),
+  };
+}
+
+/** A card of "Reviewed recently": the PR with my vote said after the fact (009 story 3). */
+export function reviewedCard(r: ReviewedFact): PullRequestCardModel {
+  const label = votedText(r.vote);
+  const kind = voteKind(r.vote);
+  return {
+    ...prCard(r.pr),
+    ...(label !== undefined && kind !== undefined ? { vote: { label, kind } } : {}),
   };
 }
 
@@ -105,6 +124,19 @@ const section = <T>(
       ? { failed }
       : { unknown: true };
 
+/** Folded at the end of the tab; absent while unknown, failed or empty (constitution II). */
+function reviewedSection(reviews: ReviewFacts): PullRequestSectionModel | undefined {
+  const r = reviews.reviewed;
+  if (r?.status !== "known" || r.value.length === 0) return undefined;
+  return {
+    title: "Reviewed recently",
+    cards: r.value
+      .slice()
+      .sort((a, b) => b.at.localeCompare(a.at) || b.pr.id - a.pr.id)
+      .map(reviewedCard),
+  };
+}
+
 export function prsTab(
   reviews: ReviewFacts,
   pullRequests: Pick<PullRequestFacts, "mine">,
@@ -122,5 +154,6 @@ export function prsTab(
       title: "My pull requests",
       cards: mineCards(v),
     })),
+    ...(reviewedSection(reviews) ? { reviewed: reviewedSection(reviews)! } : {}),
   };
 }

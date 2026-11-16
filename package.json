@@ -205,6 +205,16 @@
         "command": "ado.showCiFailure",
         "title": "Why did the CI fail?",
         "category": "Azure Boards"
+      },
+      {
+        "command": "ado.reviewPullRequest",
+        "title": "Review pull request…",
+        "category": "Azure Boards"
+      },
+      {
+        "command": "ado.votePullRequest",
+        "title": "Vote on pull request…",
+        "category": "Azure Boards"
       }
     ],
     "menus": {
@@ -270,6 +280,16 @@
           "command": "ado.showCiFailure",
           "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrCiFailed",
           "group": "3_ci@1"
+        },
+        {
+          "command": "ado.reviewPullRequest",
+          "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest' && adoPrReview",
+          "group": "4_review@1"
+        },
+        {
+          "command": "ado.votePullRequest",
+          "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest' && adoPrReview",
+          "group": "4_review@2"
         }
       ],
       "commandPalette": [

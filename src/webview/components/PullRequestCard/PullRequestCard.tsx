@@ -31,6 +31,10 @@ export interface PullRequestCardProps {
   /** Review cards: working days since publication. */
   waitedDays?: number;
   overdue?: boolean;
+  /** Review cards: the author pushed after my -5 vote (009 scenario 4). */
+  updatedSinceVote?: boolean;
+  /** The history of reviews: my vote, said after the fact ("You approved"). */
+  vote?: { label: string; kind: "approve" | "wait" | "reject" };
   workItemIds?: number[];
   /** `compact`: the title line and one line of signals (010 FR-013). */
   density?: "normal" | "compact";
@@ -62,7 +66,18 @@ const flags = (p: PullRequestCardProps) => ({
   "data-pr-ready": p.tone === "ready" ? "1" : "0",
   "data-pr-auto": p.autoComplete ? "1" : "0",
   "data-pr-ci-failed": p.ciFailed ? "1" : "0",
+  // A review card (someone else's, with its role or my vote): Review and Vote apply (009).
+  "data-pr-review":
+    !p.mine && p.tone !== "done" && !p.isDraft && (p.required !== undefined || p.vote !== undefined)
+      ? "1"
+      : "0",
 });
+
+const VOTE_GLYPH: Record<NonNullable<PullRequestCardProps["vote"]>["kind"], GlyphName> = {
+  approve: "check",
+  wait: "alert",
+  reject: "x",
+};
 
 export const waitedText = (days: number): string =>
   days === 0 ? "Published today" : days === 1 ? "Waiting 1 day" : `Waiting ${days} days`;
@@ -82,6 +97,8 @@ export function PullRequestCard(p: PullRequestCardProps) {
   const who = review && p.author ? `by ${p.author}, ` : "";
   const role = p.required === undefined ? "" : p.required ? ", required" : ", optional";
   const waited = p.waitedDays === undefined ? "" : `, ${waitedText(p.waitedDays).toLowerCase()}`;
+  const updated = p.updatedSinceVote ? ", updated since your vote" : "";
+  const voted = p.vote ? `, ${p.vote.label.toLowerCase()}` : "";
 
   return (
     <motion.li
@@ -102,7 +119,7 @@ export function PullRequestCard(p: PullRequestCardProps) {
       role="treeitem"
       aria-level={level}
       aria-selected={p.selected ?? false}
-      aria-label={`Pull request ${p.id}, ${p.title}, ${who}${p.statusLabel}${role}${waited}`}
+      aria-label={`Pull request ${p.id}, ${p.title}, ${who}${p.statusLabel}${role}${waited}${updated}${voted}`}
       tabIndex={p.focused ? 0 : -1}
       onPointerMove={spotlight}
     >
@@ -117,6 +134,18 @@ export function PullRequestCard(p: PullRequestCardProps) {
         <div className={s.meta}>
           <span className={s.id}>!{p.id}</span>
           <span className={s.status}>{p.statusLabel}</span>
+          {p.updatedSinceVote ? (
+            <span className={s.updated}>
+              <Glyph name="refresh" size={11} />
+              {compact ? "Updated" : "Updated since your vote"}
+            </span>
+          ) : null}
+          {p.vote ? (
+            <span className={s.vote} data-vote={p.vote.kind}>
+              <Glyph name={VOTE_GLYPH[p.vote.kind]} size={11} />
+              {p.vote.label}
+            </span>
+          ) : null}
           {review && p.waitedDays !== undefined ? (
             <span className={cx(s.waited, p.overdue && s.overdue)}>
               <Glyph name="clock" size={11} />

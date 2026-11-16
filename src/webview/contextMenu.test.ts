@@ -21,6 +21,10 @@ describe("context menu targets (004 T014)", () => {
       adoPrReady: false,
       adoPrAuto: false,
       adoPrCiFailed: false,
+      adoPrReview: false,
+    });
+    expect(pullRequestTarget("r/1", 1, { open: true, review: true })).toMatchObject({
+      adoPrReview: true,
     });
     expect(pullRequestTarget("r/1", 1, { open: true, mine: true, ciFailed: true })).toMatchObject({
       adoPrOpen: true,

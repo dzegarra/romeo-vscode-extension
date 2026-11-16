@@ -252,28 +252,32 @@ export async function createBranch(deps: BranchDeps, workItemId?: number): Promi
   await checkOutBranch(deps, target, name);
 }
 
-/** Check out (FR-005): fetch, then switch; uncommitted changes are asked about, never discarded. */
+/**
+ * Check out (FR-005): fetch, then switch; uncommitted changes are asked about, never discarded.
+ * True when the branch is checked out at the end (switched or already there), false otherwise.
+ */
 export async function checkOutBranch(
   deps: BranchDeps,
   repo: Pick<GitRepository, "name">,
   branch: string,
-): Promise<void> {
+): Promise<boolean> {
   const { ui } = deps;
   const ctx = deps.context();
-  if (!ctx) return;
+  if (!ctx) return false;
   const local = await deps.local({ org: ctx.org, project: ctx.project, repo: repo.name });
   if (!local) {
     await ui.info(`To check out ${branch}, open a clone of ${repo.name} in this window.`);
-    return;
+    return false;
   }
   if (local.currentBranch() === branch) {
     await ui.info(`${branch} is already checked out.`);
-    return;
+    return true;
   }
   try {
     await local.fetch();
   } catch (e) {
-    return ui.error(`The branch could not be fetched, so it was not checked out: ${why(e)}`);
+    await ui.error(`The branch could not be fetched, so it was not checked out: ${why(e)}`);
+    return false;
   }
   let stash = false;
   if (local.hasChanges()) {
@@ -283,26 +287,29 @@ export async function checkOutBranch(
         "You have uncommitted changes. Stash them and switch, or bring them to the new branch. Nothing is discarded.",
       buttons: [STASH_AND_SWITCH, BRING_THE_CHANGES],
     });
-    if (choice === undefined) return;
+    if (choice === undefined) return false;
     stash = choice === STASH_AND_SWITCH;
   }
   try {
     if (stash) await local.stash();
   } catch (e) {
-    return ui.error(`The changes could not be stashed, so nothing was switched: ${why(e)}`);
+    await ui.error(`The changes could not be stashed, so nothing was switched: ${why(e)}`);
+    return false;
   }
   try {
     await local.checkout(branch);
   } catch (e) {
-    return ui.error(
+    await ui.error(
       `Could not switch to ${branch}: ${why(e)} ${stash ? "Your changes are in the stash (git stash pop)." : "Your changes are untouched."}`,
     );
+    return false;
   }
   await ui.info(
     stash
       ? `Switched to ${branch}. Your changes are in the stash (git stash pop brings them back).`
       : `Switched to ${branch}.`,
   );
+  return true;
 }
 
 /** What 008 says the head of the branch was when its pull request merged. */

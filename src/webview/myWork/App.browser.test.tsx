@@ -215,6 +215,7 @@ describe("sidebar page (004 T016)", () => {
       adoPrReady: false,
       adoPrAuto: false,
       adoPrCiFailed: false,
+      adoPrReview: false,
       preventDefaultContextMenuItems: true,
     });
     expect(ctx(document.querySelector('[data-id="25"]'))).toEqual({
@@ -227,6 +228,7 @@ describe("sidebar page (004 T016)", () => {
       adoPrReady: false,
       adoPrAuto: false,
       adoPrCiFailed: false,
+      adoPrReview: false,
       preventDefaultContextMenuItems: true,
     });
     expect(ctx(document.querySelector('[role="tree"]')!.parentElement)).toEqual({
@@ -239,6 +241,7 @@ describe("sidebar page (004 T016)", () => {
       adoPrReady: false,
       adoPrAuto: false,
       adoPrCiFailed: false,
+      adoPrReview: false,
       preventDefaultContextMenuItems: true,
     });
   });
@@ -794,6 +797,8 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
       adoPrReady: false,
       adoPrAuto: false,
       adoPrCiFailed: false,
+      // A review card (it has its role): Review and Vote apply (009).
+      adoPrReview: true,
       preventDefaultContextMenuItems: true,
     });
   });
