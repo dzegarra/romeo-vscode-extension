@@ -54,7 +54,7 @@ Decided 2026-11-16. These come from the old project (located in `vscode-azdo-wor
 
 | Feature                      | Old README section                                   | Status                                                                                             |
 | ---------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Work item details panel      | 3. Work Item Details panel                           | to specify                                                                                         |
+| Work item details panel      | 3. Work Item Details panel                           | [012](012-work-item-details/spec.md) specified                                                     |
 | Track board                  | 4. Track board                                       | to specify                                                                                         |
 | Sprint timeline              | 5. Sprint timeline                                   | to specify                                                                                         |
 | Release planner              | Settings: Release planner                            | to specify                                                                                         |
