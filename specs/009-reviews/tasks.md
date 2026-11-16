@@ -41,4 +41,4 @@ See plan.md, "Write slice". Tests first. The test organization may be written to
 - [x] T012 [US2] `src/vscode/reviewActions.ts`: `ado.votePullRequest` (pick, optional comment); `ado.reviewPullRequest` (check out here with 007's checkout, or a worktree in `<repo>.worktrees/<branch>` opened in a new window, then the linked items in the browser); menu entries on the review card [FR-004, SC-002]
 - [x] T013 [P] [US3] Test + implement `src/core/reviews/history.ts` from 008's lists (and one extra 10-minute request only if T008 shows it is needed)
 - [x] T014 [US3] [UI:variant] of PullRequestCard: a folded "Reviewed recently" section at the end of the PRs tab, with the vote; stories and browser-mode tests; `ui-check` agent
-- [ ] T015 Check on the test organization: vote with a comment, review here and in a worktree, scenario 4; record in docs/phase-one-validation.md
+- [x] T015 Check on the test organization: vote with a comment, review here and in a worktree, scenario 4; record in docs/phase-one-validation.md

@@ -136,6 +136,22 @@ Run on 2026-11-16 on `playground` of `My Agile Project` with a Node harness that
 
 **Not checked live** (no way to drive the VS Code UI from here; unit tests on fakes cover them): the real quick pick (one instance reused between steps, the back button, the warning items), the notifications, the `ado-ci:` document opening in an editor, the card's right-click menu with its context keys, and the `git push` of the clone.
 
+## 009: write slice (T015, stories 2 and 3, scenario 4)
+
+Checked on 2026-11-16 in `playground` of `My Agile Project`, with the real flows (`votePullRequest`, `reviewPullRequest`), the real endpoints and 008's store, a fake UI answering the picks, and a real clone of `playground` in a temporary folder. User 2 made the PR (required reviewer: User 1); the PR, its branches and the clone were removed afterwards.
+
+| Step                                | Result                                                                                                                                                                                |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The PR, vote 0                      | In "waiting", required, not "updated"                                                                                                                                                 |
+| `votePullRequest` -5 with a comment | The pick offered the four votes (no Reset vote); `PUT` kept `isRequired` (API-PR-12); the comment is a text thread (API-PR-14); the PR left "waiting" and entered the history with -5 |
+| User 2 pushes                       | The store read the iterations (-5 only): listed again as "updated since your vote", and not twice in the history (API-PR-13)                                                          |
+| `reviewPullRequest`, worktree       | `<repo>.worktrees/<branch>` made with `git worktree add --track -b`, the pushed file in it; a second review found it by `git worktree list --porcelain` and made no second one        |
+| Check out here                      | The branch made from the remote one and checked out in the clone                                                                                                                      |
+| `votePullRequest` 10, Reset vote, 5 | Each saved with the role kept; the pick offered Reset vote once I had voted; approved moved from "waiting" to the history; the reset put it back as a reviewer with no vote           |
+| The author completes it             | After `invalidate`, the history kept it as completed with my vote 5, from the `reviewerId` list (API-PR-15)                                                                           |
+
+**Not checked live** (no way to drive VS Code from here; unit tests on fakes cover them): the real quick picks and input box, the card's right-click menu and its `adoPrReview` key, `vscode.openFolder` into a new window, the git extension's `fetch`/`checkout` (the same git commands were run through the CLI), and the opening of the linked work items in the browser (the test PR had none).
+
 ## Open checks
 
 Things the specs depend on that the test organization could not show yet:
