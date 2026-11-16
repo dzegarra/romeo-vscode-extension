@@ -5,7 +5,6 @@ import type {
   SectionModel,
   ViewStateModel,
 } from "../../webview/protocol";
-import { SECTION_ORDER } from "../../webview/components/StatusSection/sections";
 import type { CrumbItem, StateInfo as StateProps, TypeInfo } from "../../webview/components/types";
 import type { MarkerProps } from "../../webview/components/Marker/Marker";
 import { typeInfo } from "../process/processModel";
@@ -15,6 +14,7 @@ import type { Classified, ProcessModel } from "../process/model";
 import type { SprintGroup } from "../sprints/model";
 import { sprintStatus } from "../sprints/teamSprints";
 import type { MyWorkGroup, MyWorkList, WorkItemCard } from "./model";
+import { statusSections } from "./sections";
 
 // The sidebar's view model (004 T012, FR-010, FR-013): everything the page draws, as the
 // components' props. Names, colours and icons come from the process (002/FR-006); texts here
@@ -141,10 +141,10 @@ export function cardModel(card: WorkItemCard, process: ProcessModel): CardModel 
 }
 
 function sections(cards: readonly WorkItemCard[], process: ProcessModel): SectionModel[] {
-  return SECTION_ORDER.map((category) => ({
-    category,
-    cards: cards.filter((c) => c.category === category).map((c) => cardModel(c, process)),
-  })).filter((s) => s.cards.length > 0);
+  return statusSections(cards).map((s) => ({
+    category: s.category,
+    cards: s.cards.map((c) => cardModel(c, process)),
+  }));
 }
 
 function sprintHeader(
