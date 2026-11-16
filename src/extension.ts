@@ -29,6 +29,7 @@ import {
   policyEvaluations,
   projectPullRequests,
   pullRequestById,
+  pullRequestIterations,
   pullRequestThreads,
 } from "./azdo/endpoints/pullRequests";
 import { GitState } from "./vscode/gitState";
@@ -125,6 +126,7 @@ export function activate(context: vscode.ExtensionContext): void {
     evaluations: (org, project, projectId, id) =>
       policyEvaluations(gateway, org, project, projectId, id),
     threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
+    iterations: (org, repoId, id) => pullRequestIterations(gateway, org, repoId, id),
   });
   context.subscriptions.push(git, sidebar, gitState, branches, pullRequests);
 

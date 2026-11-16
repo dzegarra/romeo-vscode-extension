@@ -88,10 +88,21 @@ interface ReviewFact {
   publishedAt: string; // from system threads (009/FR-002)
   /** 009's urgency order; the queue keeps it (story 2.1). */
   order: number;
+  /** My vote is -5 and the author pushed since (009 scenario 4). */
+  updatedSinceVote?: true;
+}
+
+/** 009 story 3: a PR I voted on in the last 14 days. */
+interface ReviewedFact {
+  pr: PullRequestFact;
+  vote: number; // never 0
+  at: string; // closing date, else creation date
 }
 
 interface ReviewFacts {
   waiting: Known<ReviewFact[]>;
+  /** Absent: not read. */
+  reviewed?: Known<ReviewedFact[]>;
 }
 ```
 

@@ -1,6 +1,11 @@
 import { withFeature } from "../azdo/feature";
 import type { PullRequestCriteria } from "../azdo/endpoints/pullRequests";
-import type { PolicyEvaluation, PullRequestAnswer, PullRequestThread } from "../core/answers";
+import type {
+  PolicyEvaluation,
+  PullRequestAnswer,
+  PullRequestIteration,
+  PullRequestThread,
+} from "../core/answers";
 import { Emitter } from "../core/emitter";
 import type { WorkItemCard } from "../core/myWork/model";
 import {
@@ -17,14 +22,16 @@ import {
   type PullRequestFact,
   type PullRequestFacts,
 } from "../core/sidebar/inputs";
+import { votedWaitForAuthor, type ReviewInputs } from "../core/reviews/reviews";
 import { failReason } from "./branchStore";
 
 // The read slice of 008 (PullRequestFacts of specs/010-sidebar/contracts/inputs.md). Per cycle:
 // one list of the project's active PRs (shared with 009, research R2). Every 10 minutes: my PRs
 // closed in the last 14 days. A linked PR missing from the active list: read by id once
 // (completed) or every 10 minutes (abandoned). Evaluations and threads of a shown PR: when it
-// changed, and at most every 60 s while an evaluation runs (FR-003). The store reads only when
-// asked: the sidebar asks while it is visible (010 FR-011).
+// changed, and at most every 60 s while an evaluation runs (FR-003). For 009: every 10 minutes
+// the PRs closed in the last 14 days that I reviewed (API-PR-15), and the iterations of an active
+// PR where my vote is -5, when it changed (API-PR-13). The store reads only when asked: the sidebar asks while it is visible (010 FR-011).
 
 const FEATURE = "pull requests";
 const COMPLETED_EVERY_MS = 10 * 60_000;
@@ -47,6 +54,8 @@ export interface PullRequestStoreDeps {
     prId: number,
   ) => Promise<PolicyEvaluation[]>;
   threads: (org: string, repoId: string, prId: number) => Promise<PullRequestThread[]>;
+  /** The pushes of a PR (API-PR-5); read only for the PRs where my vote is -5. */
+  iterations: (org: string, repoId: string, prId: number) => Promise<PullRequestIteration[]>;
   now?: () => number;
 }
 
@@ -75,6 +84,8 @@ export class PullRequestStore {
     status: "unknown",
   };
   private completedMine: { at: number; prs: PullRequestAnswer[] } | undefined;
+  private completedReviewed: { at: number; prs: PullRequestAnswer[] } | undefined;
+  private readonly iterations = new Map<string, { fp: string; value: PullRequestIteration[] }>();
   private readonly closed = new Map<string, { at: number; pr: PullRequestAnswer }>();
   private readonly details = new Map<string, DetailsEntry>();
   private watched: (pr: PullRequestAnswer, meId: string) => boolean = () => false;
@@ -98,6 +109,26 @@ export class PullRequestStore {
     this.watched = predicate;
   }
 
+  /** The PRs closed in the last 14 days that I reviewed (009 story 3); unknown until first read. */
+  get reviewedClosed(): Known<PullRequestAnswer[]> {
+    return this.completedReviewed
+      ? known(this.completedReviewed.prs, new Date(this.completedReviewed.at).toISOString())
+      : { status: "unknown" };
+  }
+
+  /** What 009's scenario 4 reads for a PR of the active list; undefined until both were read. */
+  reviewInputs(key: string): ReviewInputs | undefined {
+    const k = key.toLowerCase();
+    const d = this.details.get(k);
+    const i = this.iterations.get(k);
+    return d && i ? { threads: d.value.threads, iterations: i.value } : undefined;
+  }
+
+  /** Any PR answer as a fact (a closed one has no details): for 009's history. */
+  factOfAnswer(pr: PullRequestAnswer): PullRequestFact {
+    return this.toFact(pr);
+  }
+
   /** A PR of the active list as a fact, with its details when read. */
   factOf(key: string): PullRequestFact | undefined {
     if (this.activeList.status !== "known") return undefined;
@@ -113,13 +144,16 @@ export class PullRequestStore {
    */
   invalidate(): void {
     this.completedMine = undefined;
+    this.completedReviewed = undefined;
     this.closed.clear();
   }
 
   clear(): void {
     this.completedMine = undefined;
+    this.completedReviewed = undefined;
     this.closed.clear();
     this.details.clear();
+    this.iterations.clear();
   }
 
   async refresh(input: PullRequestStoreInput): Promise<PullRequestFacts> {
@@ -168,6 +202,24 @@ export class PullRequestStore {
       }
     }
 
+    // 2b. The PRs I reviewed that closed in the last 14 days, every 10 minutes (009 story 3).
+    if (!this.completedReviewed || now - this.completedReviewed.at >= COMPLETED_EVERY_MS) {
+      try {
+        const prs = await withFeature(FEATURE, () =>
+          this.deps.list(org, project, {
+            status: "completed",
+            reviewerId: input.meId,
+            minTime: new Date(now - COMPLETED_WINDOW_MS).toISOString(),
+            queryTimeRangeType: "closed",
+            top: 100,
+          }),
+        );
+        this.completedReviewed = { at: now, prs };
+      } catch {
+        // Kept as it was: the history shows what was read last, or only the active PRs.
+      }
+    }
+
     // 3. Linked PRs not in the active list, by id.
     const linked = linkedPullRequests(input.cards);
     this.workItemsOf = new Map([...linked].map(([k, v]) => [k, v.workItemIds]));
@@ -199,6 +251,12 @@ export class PullRequestStore {
       return p.createdBy.id === input.meId || linked.has(k) || this.watched(p, input.meId);
     });
     await Promise.all(shown.map((p) => this.readDetails(connection, p, now)));
+    // 4b. The pushes of the PRs where my vote is -5, when the PR changed (009 scenario 4).
+    await Promise.all(
+      shown
+        .filter((p) => votedWaitForAuthor(p, input.meId))
+        .map((p) => this.readIterations(org, p)),
+    );
 
     // 5. The facts.
     const completedPrs = this.completedMine?.prs ?? [];
@@ -279,6 +337,20 @@ export class PullRequestStore {
       });
     } catch {
       // Kept as it was: the fact says "unknown" CI until a read succeeds.
+    }
+  }
+
+  private async readIterations(org: string, pr: PullRequestAnswer): Promise<void> {
+    const k = prKey(pr.repository.id, pr.pullRequestId);
+    const fp = fingerprint(pr);
+    if (this.iterations.get(k)?.fp === fp) return;
+    try {
+      const value = await withFeature(FEATURE, () =>
+        this.deps.iterations(org, pr.repository.id, pr.pullRequestId),
+      );
+      this.iterations.set(k, { fp, value });
+    } catch {
+      // Kept as it was: without iterations the PR is not listed as updated (constitution II).
     }
   }
 

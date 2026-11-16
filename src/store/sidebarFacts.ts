@@ -1,5 +1,6 @@
 import type { MyWorkList, WorkItemCard } from "../core/myWork/model";
-import { isWaitingForMe, reviewFacts } from "../core/reviews/reviews";
+import { reviewedRecently } from "../core/reviews/history";
+import { isWaitingForMe, reviewFacts, votedWaitForAuthor } from "../core/reviews/reviews";
 import { NO_BRANCH_FACTS, NO_PULL_REQUEST_FACTS, NO_REVIEW_FACTS } from "../core/sidebar/inputs";
 import type { GitWindowState } from "../vscode/gitState";
 import type { BranchStore } from "./branchStore";
@@ -21,10 +22,15 @@ export interface FactsContext {
 }
 
 export interface SidebarFactsDeps {
-  prs: Pick<PullRequestStore, "refresh" | "active" | "factOf"> &
+  prs: Pick<
+    PullRequestStore,
+    "refresh" | "active" | "factOf" | "factOfAnswer" | "reviewInputs" | "reviewedClosed"
+  > &
     Partial<Pick<PullRequestStore, "watch">>;
   branches: Pick<BranchStore, "update">;
   sidebar: Pick<SidebarStore, "setPullRequestFacts" | "setReviewFacts" | "setBranchFacts">;
+  /** For the age of the history. */
+  now?: () => number;
   /** What the facts are about now; undefined when not connected. */
   context: () => FactsContext | undefined;
   visible: () => boolean;
@@ -38,8 +44,9 @@ export class SidebarFacts {
   private again = false;
 
   constructor(private readonly deps: SidebarFactsDeps) {
-    // 009's PRs get their details read with 008's, in the same cycle.
-    deps.prs.watch?.(isWaitingForMe);
+    // 009's PRs get their details read with 008's, in the same cycle: those waiting for me, and
+    // those where my vote is -5 (their threads say when I voted; scenario 4).
+    deps.prs.watch?.((pr, me) => isWaitingForMe(pr, me) || votedWaitForAuthor(pr, me));
   }
 
   /** Reads 008 (and so 009), then 007. Runs one at a time; a call during a run runs once after. */
@@ -94,8 +101,25 @@ export class SidebarFacts {
     const prFacts = await this.deps.prs.refresh(ctx);
     this.lastMine = { mine: prFacts.mine };
     sidebar.setPullRequestFacts(prFacts);
+    const { prs } = this.deps;
+    const waiting = reviewFacts(
+      prs.active,
+      ctx.meId,
+      (k) => prs.factOf(k),
+      (k) => prs.reviewInputs(k),
+    );
     sidebar.setReviewFacts({
-      waiting: reviewFacts(this.deps.prs.active, ctx.meId, (k) => this.deps.prs.factOf(k)),
+      waiting,
+      reviewed: reviewedRecently({
+        active: prs.active,
+        closed: prs.reviewedClosed,
+        meId: ctx.meId,
+        now: (this.deps.now ?? Date.now)(),
+        waitingKeys: new Set(
+          waiting.status === "known" ? waiting.value.map((r) => r.pr.key.toLowerCase()) : [],
+        ),
+        factOf: (pr) => prs.factOfAnswer(pr),
+      }),
     });
     sidebar.setBranchFacts(await this.deps.branches.update({ ...ctx, mine: prFacts.mine }));
   }

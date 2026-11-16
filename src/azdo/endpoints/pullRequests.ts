@@ -2,6 +2,7 @@ import type {
   ListAnswer,
   PolicyEvaluation,
   PullRequestAnswer,
+  PullRequestIteration,
   PullRequestThread,
 } from "../../core/answers";
 import { isAzdoError } from "../errors";
@@ -104,6 +105,22 @@ export async function pullRequestThreads(
     org,
     method: "GET",
     path: `/_apis/git/repositories/${enc(repoId)}/pullrequests/${prId}/threads`,
+    apiVersion: "7.1",
+  });
+  return a.value;
+}
+
+/** The pushes of a PR (API-PR-5, API-PR-13). */
+export async function pullRequestIterations(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  prId: number,
+): Promise<PullRequestIteration[]> {
+  const a = await gateway.json<ListAnswer<PullRequestIteration>>({
+    org,
+    method: "GET",
+    path: `/_apis/git/repositories/${enc(repoId)}/pullrequests/${prId}/iterations`,
     apiVersion: "7.1",
   });
   return a.value;
@@ -218,6 +235,47 @@ function patch(
     method: "PATCH",
     path: `/_apis/git/repositories/${enc(repoId)}/pullrequests/${prId}`,
     body,
+    apiVersion: "7.1",
+  });
+}
+
+// ---- Writes (009 write slice). Each one is asked for by the user (constitution III).
+
+/**
+ * My vote (API-PR-12): 10, 5, -5, -10, or 0 to reset. `isRequired` is sent as read: without it
+ * the server makes a required reviewer optional. A user who is not a reviewer yet becomes one.
+ */
+export function setVote(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  prId: number,
+  meId: string,
+  vote: number,
+  isRequired?: boolean,
+): Promise<{ vote: number; isRequired?: boolean }> {
+  return gateway.json({
+    org,
+    method: "PUT",
+    path: `/_apis/git/repositories/${enc(repoId)}/pullrequests/${prId}/reviewers/${enc(meId)}`,
+    body: { vote, ...(isRequired === undefined ? {} : { isRequired }) },
+    apiVersion: "7.1",
+  });
+}
+
+/** A comment on the PR as a new active thread, with no file or line (API-PR-14). */
+export function addComment(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  prId: number,
+  content: string,
+): Promise<PullRequestThread> {
+  return gateway.json<PullRequestThread>({
+    org,
+    method: "POST",
+    path: `/_apis/git/repositories/${enc(repoId)}/pullrequests/${prId}/threads`,
+    body: { comments: [{ parentCommentId: 0, content, commentType: 1 }], status: 1 },
     apiVersion: "7.1",
   });
 }

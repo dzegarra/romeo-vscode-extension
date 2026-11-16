@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { AzdoError } from "../azdo/errors";
-import type { PullRequestAnswer } from "../core/answers";
+import type { PullRequestAnswer, PullRequestIteration, PullRequestThread } from "../core/answers";
 import type { WorkItemCard } from "../core/myWork/model";
 import { valueOf } from "../core/sidebar/inputs";
+import { loadFixture } from "../../test/fixtures";
 import { ME } from "../../test/support/myWorkFixtures";
 import {
   prByBranch,
@@ -26,6 +27,8 @@ function setup(over: Partial<PullRequestStoreDeps> = {}) {
     byId: [] as number[],
     evaluations: [] as number[],
     threads: [] as number[],
+    iterations: [] as number[],
+    reviewed: 0,
   };
   let list = active;
   const deps: PullRequestStoreDeps = {
@@ -33,6 +36,10 @@ function setup(over: Partial<PullRequestStoreDeps> = {}) {
       if (c.status === "active") {
         calls.active++;
         return list;
+      }
+      if (c.reviewerId) {
+        calls.reviewed++;
+        return [];
       }
       calls.completed++;
       return completed.filter((p) => p.createdBy.id === c.creatorId);
@@ -50,6 +57,10 @@ function setup(over: Partial<PullRequestStoreDeps> = {}) {
     threads: async (_o, _r, id) => {
       calls.threads.push(id);
       return recordedThreads("scrum", id);
+    },
+    iterations: async (_o, _r, id) => {
+      calls.iterations.push(id);
+      return [];
     },
     now: () => clock,
     ...over,
@@ -226,6 +237,65 @@ describe("PullRequestStore (008 T008)", () => {
     expect(store.factOf(`${review.repository.id}/${review.pullRequestId}`)?.statusId).toBe(
       "approvals",
     );
+  });
+
+  it("009 story 3: the PRs I reviewed that closed are read every 10 minutes, one request", async () => {
+    const reviewedPr = loadFixture<PullRequestAnswer>(
+      "agile/reviews/completed-by-reviewer/pullrequest.json",
+    );
+    let reviewedReads = 0;
+    const { store, tick } = setup({
+      list: async (_o, _p, c) => {
+        if (c.reviewerId) {
+          reviewedReads++;
+          return [reviewedPr];
+        }
+        return c.status === "active" ? active : [];
+      },
+    });
+    expect(store.reviewedClosed.status).toBe("unknown");
+    await store.refresh(input());
+    expect(valueOf(store.reviewedClosed)?.map((p) => p.pullRequestId)).toEqual([
+      reviewedPr.pullRequestId,
+    ]);
+    tick(5 * 60_000);
+    await store.refresh(input());
+    expect(reviewedReads).toBe(1);
+    tick(6 * 60_000);
+    await store.refresh(input());
+    expect(reviewedReads).toBe(2);
+    store.invalidate();
+    expect(store.reviewedClosed.status).toBe("unknown");
+  });
+
+  it("009 scenario 4: iterations are read only where my vote is -5, and again only when it changed", async () => {
+    const REV = "agile/reviews/vote-then-push";
+    const voted = loadFixture<PullRequestAnswer>(`${REV}/pullrequest.json`);
+    const threads = loadFixture<{ value: PullRequestThread[] }>(`${REV}/threads.json`).value;
+    const iterations = loadFixture<{ value: PullRequestIteration[] }>(
+      `${REV}/iterations.json`,
+    ).value;
+    let pushed = voted;
+    const { store, calls } = setup({
+      list: async (_o, _p, c) => (c.status === "active" ? [...active, pushed] : []),
+      evaluations: async () => [],
+      threads: async () => threads,
+      iterations: async (_o, _r, id) => {
+        calls.iterations.push(id);
+        return iterations;
+      },
+    });
+    store.watch((pr) => pr.pullRequestId === voted.pullRequestId || pr.createdBy.id !== ME);
+    const key = `${voted.repository.id}/${voted.pullRequestId}`;
+    expect(store.reviewInputs(key)).toBeUndefined();
+    await store.refresh(input());
+    expect(calls.iterations).toEqual([voted.pullRequestId]);
+    expect(store.reviewInputs(key)).toEqual({ threads, iterations });
+    await store.refresh(input());
+    expect(calls.iterations).toHaveLength(1);
+    pushed = { ...voted, lastMergeSourceCommit: { commitId: "abc" } };
+    await store.refresh(input());
+    expect(calls.iterations).toHaveLength(2);
   });
 
   it("not connected: unknown, no request", async () => {

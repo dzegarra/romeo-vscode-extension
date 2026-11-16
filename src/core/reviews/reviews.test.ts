@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { ME } from "../../../test/support/myWorkFixtures";
 import { PR_SLUGS, R1, recordedAnswers } from "../../../test/support/pullRequestFixtures";
-import type { PullRequestAnswer } from "../answers";
+import { loadFixture } from "../../../test/fixtures";
+import type {
+  ListAnswer,
+  PullRequestAnswer,
+  PullRequestIteration,
+  PullRequestThread,
+} from "../answers";
 import { toFact } from "../pullRequests/facts";
 import { known } from "../sidebar/inputs";
-import { isWaitingForMe, reviewFacts } from "./reviews";
+import { isWaitingForMe, reviewFacts, updatedSinceMyVote } from "./reviews";
 
 const T = "2026-11-15T20:00:00Z";
 const activeOf = (slug: (typeof PR_SLUGS)[number]) =>
@@ -96,5 +102,95 @@ describe("order (research R2)", () => {
     ];
     const out = reviewFacts(known({ prs, complete: true }, T), ME, factOf(prs));
     expect(out.status === "known" ? out.value.map((r) => r.pr.id) : []).toEqual([3, 4, 2, 5, 1]);
+  });
+});
+
+// ---- Scenario 4 (T010): "updated since your vote", on the recorded vote-then-push case (T008).
+const REV = "agile/reviews/vote-then-push";
+const recorded = () => ({
+  pr: loadFixture<PullRequestAnswer>(`${REV}/pullrequest.json`),
+  before: {
+    threads: loadFixture<ListAnswer<PullRequestThread>>(`${REV}/threads-before-push.json`).value,
+    iterations: loadFixture<ListAnswer<PullRequestIteration>>(`${REV}/iterations-before-push.json`)
+      .value,
+  },
+  after: {
+    threads: loadFixture<ListAnswer<PullRequestThread>>(`${REV}/threads.json`).value,
+    iterations: loadFixture<ListAnswer<PullRequestIteration>>(`${REV}/iterations.json`).value,
+  },
+});
+
+describe("updatedSinceMyVote (API-PR-13)", () => {
+  it("the author pushed after my -5 vote: updated", () => {
+    const r = recorded();
+    expect(updatedSinceMyVote(r.pr, ME, r.after)).toBe(true);
+  });
+
+  it("no push since my vote: not updated", () => {
+    const r = recorded();
+    expect(updatedSinceMyVote(r.pr, ME, r.before)).toBe(false);
+  });
+
+  it("only a -5 vote counts", () => {
+    const r = recorded();
+    const pr = { ...r.pr, reviewers: [{ ...r.pr.reviewers![0]!, vote: 10 }] };
+    expect(updatedSinceMyVote(pr, ME, r.after)).toBe(false);
+  });
+
+  it("my vote is newer than the push: not updated", () => {
+    const r = recorded();
+    const later = r.after.threads.map((t) =>
+      t.properties?.["CodeReviewThreadType"]?.$value === "VoteUpdate"
+        ? { ...t, publishedDate: "2026-11-16T03:00:00Z" }
+        : t,
+    );
+    expect(updatedSinceMyVote(r.pr, ME, { ...r.after, threads: later })).toBe(false);
+  });
+
+  it("unknown means silent: no VoteUpdate thread of mine, or only other reasons", () => {
+    const r = recorded();
+    expect(updatedSinceMyVote(r.pr, ME, { ...r.after, threads: [] })).toBe(false);
+    const other = r.after.iterations.map((i) => ({ ...i, reason: "refresh" }));
+    expect(updatedSinceMyVote(r.pr, ME, { ...r.after, iterations: other })).toBe(false);
+    const someoneElse = r.after.threads.map((t) => ({
+      ...t,
+      comments: t.comments?.map((c) => ({ ...c, author: { id: "other" } })),
+    }));
+    expect(updatedSinceMyVote(r.pr, ME, { ...r.after, threads: someoneElse })).toBe(false);
+  });
+
+  it("a draft, mine or closed PR is never listed again", () => {
+    const r = recorded();
+    expect(updatedSinceMyVote({ ...r.pr, isDraft: true }, ME, r.after)).toBe(false);
+    expect(updatedSinceMyVote({ ...r.pr, status: "completed" }, ME, r.after)).toBe(false);
+    expect(
+      updatedSinceMyVote({ ...r.pr, createdBy: { id: ME, displayName: "User 1" } }, ME, r.after),
+    ).toBe(false);
+  });
+});
+
+describe("reviewFacts with scenario 4", () => {
+  it("lists the updated PR with its flag, after the required waiting one (same order rule)", () => {
+    const r = recorded();
+    const waiting = base({ pullRequestId: 8, creationDate: "2026-11-16T01:00:00Z" });
+    const prs = [r.pr, waiting];
+    const inputs = (key: string) => (key.endsWith(`/${r.pr.pullRequestId}`) ? r.after : undefined);
+    const out = reviewFacts(known({ prs, complete: true }, T), ME, factOf(prs), inputs);
+    const rows = out.status === "known" ? out.value : [];
+    expect(rows.map((x) => [x.pr.id, x.updatedSinceVote === true])).toEqual([
+      [8, false],
+      [r.pr.pullRequestId, true],
+    ]);
+  });
+
+  it("the iterations are not read yet: the PR stays out", () => {
+    const r = recorded();
+    const out = reviewFacts(
+      known({ prs: [r.pr], complete: true }, T),
+      ME,
+      factOf([r.pr]),
+      () => undefined,
+    );
+    expect(out.status === "known" ? out.value : null).toEqual([]);
   });
 });

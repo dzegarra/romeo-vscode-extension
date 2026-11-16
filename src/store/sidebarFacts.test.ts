@@ -21,6 +21,11 @@ function setup(visible = true) {
       },
       active: known({ prs: [], complete: true }, T),
       factOf: () => undefined,
+      factOfAnswer: () => {
+        throw new Error("no PR in this test");
+      },
+      reviewInputs: () => undefined,
+      reviewedClosed: known([], T),
     },
     branches: {
       update: async () => {
@@ -61,7 +66,10 @@ describe("SidebarFacts (010 T041, FR-011)", () => {
     await facts.refresh();
     expect(calls).toEqual({ prs: 1, branches: 1 });
     expect(sidebar.setPullRequestFacts).toHaveBeenCalledOnce();
-    expect(sidebar.setReviewFacts).toHaveBeenCalledWith({ waiting: known([], T) });
+    expect(sidebar.setReviewFacts).toHaveBeenCalledWith({
+      waiting: known([], T),
+      reviewed: known([], T),
+    });
     expect(sidebar.setBranchFacts).toHaveBeenCalledOnce();
   });
 

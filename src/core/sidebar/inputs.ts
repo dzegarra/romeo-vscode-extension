@@ -102,10 +102,23 @@ export interface ReviewFact {
   publishedAt: string;
   /** 009's urgency order; the queue keeps it (story 2.1). */
   order: number;
+  /** My vote is -5 and the author pushed since (009 scenario 4). Absent: waiting, no vote yet. */
+  updatedSinceVote?: true;
+}
+
+/** 009: a pull request I voted on, in the last 14 days (story 3). */
+export interface ReviewedFact {
+  pr: PullRequestFact;
+  /** My vote (API-PR-2); never 0. */
+  vote: number;
+  /** When it was closed, else when it was created: how "recent" is judged and ordered. */
+  at: string;
 }
 
 export interface ReviewFacts {
   waiting: Known<ReviewFact[]>;
+  /** Absent: not read (story 3). */
+  reviewed?: Known<ReviewedFact[]>;
 }
 
 /** Every fact source unknown: slice A, before 007–009 exist. */

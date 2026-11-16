@@ -186,5 +186,13 @@ export interface PullRequestThread {
   publishedDate?: string;
   lastUpdatedDate?: string;
   properties?: Record<string, { $value?: unknown } | undefined>;
-  comments?: { commentType?: string }[];
+  comments?: { commentType?: string; content?: string; author?: { id?: string } }[];
+}
+
+/** One push (or other update) of a PR (API-PR-5, API-PR-13). */
+export interface PullRequestIteration {
+  id: number;
+  createdDate: string;
+  /** `push` was seen; others (`forcePush`, `refresh`…) are not verified. */
+  reason?: string;
 }
