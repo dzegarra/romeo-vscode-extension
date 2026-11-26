@@ -1,0 +1,217 @@
+---
+description: "Tasks of 012: work item details panel"
+---
+
+# Tasks: Work item details panel
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/messages.md](contracts/messages.md), [contracts/settings.md](contracts/settings.md), [quickstart.md](quickstart.md)
+
+**Tests**: included. Constitution VI asks for pure logic tested on the four processes; SC-001, SC-003 and SC-004 are test criteria. A test task comes before its implementation and must fail first.
+
+**Organization**: by user story. US1 (open and read) is the MVP; US2 (state move) is the second P1. US3 and US4 are P2, US5 is P3.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependency on an unfinished task)
+- **[Story]**: US1 … US5
+- **[UI:new] / [UI:port] / [UI:variant]**: the path from the plan's UI table. Per docs/design-system.md every path, port and variant included, is drafted on the canvas and approved by the owner before its code: **T006 blocks every UI task**. Each UI task loads the `frontend-design` skill, reads docs/design-system.md, names its reference, uses tokens only, writes stories for every state of the plan's UI table, and ends with "Self-check: ui-check".
+- Paths are from the repository root. Tests sit next to their module (`*.test.ts`, `*.test.tsx`).
+- Code never names a type, state, level or process-specific field (constitution I): levels by category id, states by category, fields by role or metadata.
+- Commit at the end of each phase (solo project, on `main`).
+
+---
+
+## Phase 1: Setup
+
+**Purpose**: settings, commands, the new page's entry and the shared types.
+
+- [ ] T001 Add to `package.json`: the commands `ado.details.open` ("Azure DevOps: Open work item…"), `ado.details.openCard` and `ado.details.pin` (both `commandPalette` `when: false`); the `webview/context` menu entry Open on sidebar cards (`ado.details.openCard`, `when` on the card's `data-vscode-context` key); and the settings `ado.details.designLinkHosts` (string[], default `["figma.com"]`), `ado.details.beforeCompletion.fields` (string[], default `[]`), `ado.details.beforeCompletion.tags` (string[], default `[]`), `ado.details.confirmStateMove` (enum `"never"` | `"completedOrRemoved"` | `"always"`, default `"completedOrRemoved"`) (contracts/settings.md).
+- [ ] T002 [P] Add `detailsSettings()` and `affectsDetails(e)` to `src/vscode/settings.ts`. Keep the normalizing part pure and tested in `src/vscode/settings.test.ts`: an unknown `confirmStateMove` is `"completedOrRemoved"`; hosts are lower-cased, a leading `www.` dropped, empty entries removed; non-string entries of the lists are dropped.
+- [ ] T003 [P] Create `src/core/details/inputs.ts` with the plain types of data-model.md: `DetailsInputs` (every field of its table, `activity?`, `pending?` as `{ kind: "state", to } | { kind: "addTask" }`, `error?` as `{ kind: "conflict" } | { kind: "refused", message }`) and `DetailsSettings`. No import of `vscode` or `src/azdo`.
+- [ ] T004 [P] Create `src/webview/detailsProtocol.ts`: `DetailsViewModel` and its parts exactly as data-model.md lists them (`status`, `header`, `stateBar`, `richText[]`, `track?`, `actions`, `branches[]`, `children`, `beforeCompletion`, `dependencies`, `fields[]`, `activity`, `nav`), the host → page `state` message, and the page → host union of contracts/messages.md (`ready`, `open`, `back`, `pin`, `moveState { to, rev }`, `addTask { title, type? }`, `action`, `openWeb { id? }`, `openLink { url }`, `reload`, `activityVisible`) with a validator `parseDetailsMessage(raw): DetailsMessage | undefined`. Test it in `src/webview/detailsProtocol.test.ts` (unknown type, missing or wrong-typed payload, a non-integer `id` or `rev` → `undefined`), as `src/webview/protocol.test.ts` does for the sidebar.
+- [ ] T005 [P] Add the input `details` (`src/webview/details/main.tsx`) to `vite.webview.mts`, and a placeholder `main.tsx` that renders nothing, so the build passes.
+
+---
+
+## Phase 2: Foundational (blocks every story)
+
+**Purpose**: the designs, the fixtures, and the pure assembly every story extends.
+
+- [ ] T006 Design the panel on the canvas's **Explorations** page with `/ui-design`, **with Opus** (a sub-agent doing it runs with `model: opus`), at 640 and 1100 px and in the four themes, with generic data (no organization, team or process names of the old project). It covers every row of the plan's UI table: `DetailsLayout` (two columns, one column when narrow, pinned), `DetailsHeader`, `StateBar` (current, hover tooltip, confirming, writing, refused, unknown state, Removed), `RichText` (folded long text, image placeholder, image as link), `ActionBar` (each next step, Checkout menu, ⋯), `Track` wide, `BranchList` (port of old `BranchRows`), `TaskRow` with a state button and the Add task row, `ActivityList` with kind chips, `BeforeCompletion`, `DependencyList`, `FieldList`, `WorkItemCard` (id link, hover Open icon), and the loading, unreadable and signed-out states. References: the old canvas's Details page (docs/design-system.md, Old project), the sidebar canvas (Track, TaskRow, WorkItemCard), the approved components. The owner approves explicitly; record here the board names, their page and the canvas link. **No UI task starts before this approval.**
+- [ ] T007 [P] Extend `scripts/record-fixtures.mjs` (GET only) and record, for basic, agile, scrum and cmmi: the updates of one item with a state change and a PR link (`test/fixtures/<project>/workitem-updates.json`, API-WI-19); the card settings of the first team's requirement board (`teams/<team>/cardsettings.json`, API-BOARD-9); the fields of the requirement type and of the bug type with `$expand=all` and their process rules (`type-fields/<type>.json`, `type-rules/<type>.json`, API-PROCX-20); one item with a description holding an organization image, the item's parent, children and a predecessor link (in `workitems.json` if already there). Add hand-written answers taken from API-WI-16/17/18 in `test/fixtures/_org/writes/`: a 200 state move, a 412 `TestPatchOperationFailedException`, a 400 `RuleValidationException` with `RuleValidationErrors`, a 200 child creation. Update `test/fixtures/manifest.json` and `test/fixtures/index.ts`; `test/fixtures/privacy.test.ts` must pass (no personal data).
+- [ ] T008 [P] Test `src/core/details/viewModel.test.ts`: `buildDetailsViewModel(inputs)` on a recorded item of each of the four projects gives `status: "ready"`; no `item` with a signed-out connection gives `signedOut`; an item that cannot be read gives `unreadable` and no other part (US1 scenario 8); `nav` comes from the host's flags. Parts not built yet are empty, and later tasks extend this test.
+- [ ] T009 Implement `src/core/details/viewModel.ts` (T008): the assembly, calling one builder per part (T011–T017 and later stories plug in here). Pure.
+
+**Checkpoint**: designs approved, fixtures recorded, an empty view model builds on the four projects.
+
+---
+
+## Phase 3: User Story 1 - Open an item and read it (Priority: P1) 🎯 MVP
+
+**Goal**: from a card's id, its hover Open icon, its context menu Open, the status bar item, a link in the panel or "Open work item…", the panel shows the header, the state bar (read only), the rich text, the children and the Details box. Back and Pin work. A listed item costs at most 1 request.
+
+**Independent Test**: quickstart rows 1–3 on the four projects.
+
+### Tests for User Story 1
+
+- [ ] T010 [P] [US1] Test `src/core/details/stateBar.test.ts` on the four processes: the type's states in metadata order (API-PROC-9; Basic: To Do, Doing, Done); Removed-category states left out unless the item is in one (scenario 4); a state not in the metadata is listed by name with no colour and no warning (scenario 5); `current` marks the item's state; `tooltip` is "Move #12 from Active to Resolved" (names come from the data, not the code).
+- [ ] T011 [P] [US1] Test `src/core/details/header.test.ts`: breadcrumb from the parent (none with no parent or an unreadable one); type name, colour and icon from 002; badges from `cardSettings` for the item's type in card order, skipping the fields the header already shows (`System.Id`, `System.Title`, `System.AssignedTo`, `System.Tags`, `System.State`) and fields with no value; no card settings → no badges, tags only; sprint name with `current` from 003's sprints; design links = links of the description whose host is a `designLinkHosts` entry or one of its subdomains (`www.figma.com` matches `figma.com`, `notfigma.com` does not), labelled by their text, deduplicated (FR-002, FR-003).
+- [ ] T012 [P] [US1] Test `src/core/details/richText.test.ts` (research R6): keeps exactly the allow-list (`p`, `div`, `br`, `b`, `strong`, `i`, `em`, `u`, `s`, `code`, `pre`, `ul`, `ol`, `li`, `h1`–`h6`, `blockquote`, `table`, `thead`, `tbody`, `tr`, `th`, `td`, `a[href]`, `img[src]`); `a` only with http, https or mailto (`javascript:` dropped, its text kept); `script`, `style`, `iframe`, `object` removed with their content; every `style`, `class`, `id`, `on*` attribute removed; nested lists, entities, unclosed tags and an empty field (→ hidden) handled; no regex over the whole document.
+- [ ] T013 [P] [US1] Test `src/core/details/images.test.ts`: `imageSources(html, orgHost)` lists the `img` sources on the organization's host (`dev.azure.com/{org}` and `{org}.visualstudio.com`); `embedImages(html, dataUris)` puts the data URI in place of each downloaded source, and replaces every other image (another host, a failed download) by a link to its URL; nothing else changes.
+- [ ] T014 [P] [US1] Test `src/core/details/fields.test.ts` (FR-006): area, iteration, the role fields of 002/FR-007 present on the type, created and changed (by whom, when), then the other non-rich-text fields with a value, labelled from field metadata (API-WI-14); a role field the process lacks is left out (edge case); `html` fields are never listed here.
+- [ ] T015 [P] [US1] Test `src/core/details/children.test.ts` (children mode only; tasks mode is T052): rows from the child links (`System.LinkTypes.Hierarchy-Forward`) with type, title, state colour and assignee, in id order; unreadable children left out silently; an Epic lists its children of the next level on the four processes (Independent Test).
+
+### Implementation for User Story 1
+
+- [ ] T016 [US1] Implement `src/core/details/stateBar.ts` (T010), `header.ts` (T011), `richText.ts` (T012), `images.ts` (T013), `fields.ts` (T014) and `children.ts` (T015), and plug them into `viewModel.ts`. Pure; one module per file, in that order if done by one agent.
+- [ ] T017 [US1] Add to `src/azdo/endpoints/work.ts` `cardSettings(gateway, project, team, board)` (API-BOARD-9) and to `src/azdo/endpoints/wit.ts` `imageAsDataUri(gateway, url)`: a GET through the gateway (feature `details`) of a binary answer, refused unless `Content-Type` is `image/*` and the body is at most 10 MB, returned as `data:<type>;base64,…`; add binary answer support to `src/azdo/gateway.ts` if it has none, keeping its logging rules (constitution VII). Request tests with a fake transport next to the existing ones.
+- [ ] T018 [US1] Create `src/store/detailsStore.ts` with `src/store/detailsStore.test.ts` (research R5): `open(id)` takes the item and its linked items from `MyWorkStore` first, then reads the missing ids in **one** batch (`readWorkItems` of `src/azdo/batch.ts`, `$expand: relations`, `errorPolicy: "omit"`, 200 per request); the process model of another project once through `processStore` (002/FR-011); card settings and field metadata per project and team for one hour; organization images after the first draw, kept in the disk cache by URL (006/FR-005); `refresh(visibleIds)` reads in one batch the visible items and their linked items that the sidebar's cycle did not bring, and nothing when none is visible (FR-016); emits `DetailsInputs` per id. Tests with a fake gateway count requests: a listed item with all its linked items in the sidebar → **0**; a listed item → at most **1** (SC-001); another item → at most **2** plus one process model; a hidden panel → 0 at a cycle; a deleted item → `unreadable` at the next refresh.
+- [ ] T019 [US1] Create `src/views/detailsPanels.ts` with `src/views/detailsPanels.test.ts` (research R9, data-model PanelSet): one reused `WebviewPanel` (`ViewColumn.Active`, `retainContextWhenHidden: false`, the strict CSP of `src/views/shell.ts`) with a history (open pushes, Back pops); Pin moves the current item to a new pinned panel and the reused one goes back in its history or closes when empty; opening a pinned id reveals its panel; closing a pinned panel forgets it; links of a pinned panel open in the reused one; visible ids from `onDidChangeViewState`; no serializer (nothing restored at start-up). Validates page messages with `parseDetailsMessage` and routes `ready`, `open`, `back`, `pin`, `reload`, `openWeb`, `openLink` (http/https only, `vscode.env.openExternal`). Tests with a fake panel factory for the reuse, Back and Pin rules.
+- [ ] T020 [US1] Create `src/commands/details.ts`: `ado.details.open` (an `id` argument, or an input box accepting digits only), `ado.details.openCard` (the id from the card's context), `ado.details.pin`; any item, whoever it is assigned to (scenario 3).
+- [ ] T021 [US1] Sidebar opens the panel (FR-001, 004/FR-012 change): add `openDetails { id }` to `src/webview/protocol.ts` (with its test in `protocol.test.ts`) and route it in `src/views/myWorkView.ts` / `src/commands/sidebar.ts` to `ado.details.open`; the existing `open` (browser) stays for See in Azure DevOps.
+- [ ] T022 [US1] Status bar click opens the panel (011/FR-008 step-2 switch): in `src/vscode/statusBarItem.ts`, `ado.statusBar.open` for one item runs `ado.details.open <id>` instead of revealing or opening the browser; the pick list's choice does the same. Update its tests.
+- [ ] T023 [US1] Wire in `src/extension.ts`: create the details store, the panel set and the commands, dispose them, connect the store to the sidebar's refresh cycle (006/FR-006) and to `affectsDetails`; signed out → the panels show `signedOut` (edge case).
+- [ ] T024 [P] [US1] [UI:new] Implement `DetailsLayout` in `src/webview/components/DetailsLayout/` (main column, side column, one column under the board's breakpoint, pinned mark, Back) and the page states with `ViewState`/`Banner` (loading, unreadable, signed out). Reference: T006's Details page board. Self-check: ui-check
+- [ ] T025 [P] [US1] [UI:new] Implement `DetailsHeader` in `src/webview/components/DetailsHeader/` from `Breadcrumb`, `TypeMarker`, `Badge`, `Avatar`, `Button` (no parent, no assignee, no badges, design links, long title). Reference: T006's header board. Self-check: ui-check
+- [ ] T026 [P] [US1] [UI:new] Implement `StateBar` in `src/webview/components/StateBar/` with `StateMarker` and `Tooltip`, in its read states (current, hover tooltip, unknown state, Removed); a click posts `moveState` but the interaction states come in T036. Reference: T006's state bar board. Self-check: ui-check
+- [ ] T027 [P] [US1] [UI:new] Implement `RichText` in `src/webview/components/RichText/`: renders the sanitized HTML into a container, styles its elements with tokens only, folds long text, shows a placeholder of the image's size until its data URI arrives, sends link clicks as `openLink`; hidden when empty. Reference: T006's rich text board. Self-check: ui-check
+- [ ] T028 [P] [US1] [UI:new] Implement `FieldList` in `src/webview/components/FieldList/` (the Details box; empty → hidden). Reference: T006's side column board. Self-check: ui-check
+- [ ] T029 [P] [US1] [UI:variant] Add to `WorkItemCard` in `src/webview/components/WorkItemCard/`: the id as a link (`openDetails`), an Open icon on hover and focus, and `data-vscode-context` for the context menu Open; a click elsewhere keeps 010's unfold (scenario 1). Reference: T006's card board and the approved `WorkItemCard` stories. Self-check: ui-check
+- [ ] T030 [US1] Create the page `src/webview/details/`: `main.tsx`, `App.tsx` (draws the view model, posts `ready`, saves scroll and folds with `vscode.setState`), `page.css` (tokens only), `Screens.stories.tsx` at 640 and 1100 px with Agile, Scrum and custom-process data, and `App.browser.test.tsx` (renders each status, a link posts `open`, Back posts `back`). Add the new components and the panel's data to `design/previewMeta.ts` and `design/data.ts`. `src/webview/csp.test.ts` must pass. Depends on T024–T028. Reference: T006's Details page board. Self-check: ui-check
+
+**Checkpoint**: quickstart rows 1–3 pass on the four projects; the request log shows at most 1 request for a listed item. MVP.
+
+---
+
+## Phase 4: User Story 2 - Move the state (Priority: P1)
+
+**Goal**: a click on a state moves the item (with the FR-019 confirmation), with a revision test; refusals show Azure DevOps' message; the sidebar and status bar follow at once.
+
+**Independent Test**: quickstart row 4 on Scrum.
+
+### Tests for User Story 2
+
+- [ ] T031 [P] [US2] Extend `src/core/details/stateBar.test.ts` (FR-019): `confirm` is false for every state with `never`; true only for Completed and Removed categories with `completedOrRemoved`; true for every state but the current with `always`; `writing` and `refused` come from `pending` and `error`; the current state is not clickable.
+- [ ] T032 [P] [US2] Test `updateState(gateway, project, id, rev, to)` in `src/azdo/endpoints/witWrites.test.ts` on T007's write fixtures (API-WI-16/17): the patch is exactly `[test /rev, replace /fields/System.State]` and nothing else (FR-020); 200 → the item; 412 → `{ kind: "conflict" }`; 400 `RuleValidationException` → the first `RuleValidationErrors[].errorMessage`, else `message`; 403 → Azure DevOps' message (scenario 6).
+
+### Implementation for User Story 2
+
+- [ ] T033 [US2] Add the confirmation rule to `src/core/details/stateBar.ts` (T031) and `updateState` to `src/azdo/endpoints/wit.ts` (T032), feature `details`.
+- [ ] T034 [US2] Add `moveState(id, to, rev)` to `src/store/detailsStore.ts` with tests: optimistic (applies the state, emits, writes once); the answer becomes the item (no read after, research R1); on refusal restores the previous item and sets `error`; a second move while one is in flight is ignored (scenario 5); success updates `MyWorkStore`'s copy so the sidebar card and the status bar item follow without waiting (FR-008); the reused panel and a pinned tab on the same id both update (edge case).
+- [ ] T035 [US2] Route `moveState` in `src/views/detailsPanels.ts` to the store with the `rev` the page sent; a conflict shows Reload, which posts `reload`.
+- [ ] T036 [US2] [UI:new] Add to `StateBar` its interaction states: inline confirmation "Move #12 to Done?" with Confirm and Cancel (Cancel writes nothing), writing, refused (Azure DevOps' message in a `Banner`), conflict with Reload; stories for each. Reference: T006's state bar board. Self-check: ui-check
+
+**Checkpoint**: quickstart row 4 passes on Scrum with each `confirmStateMove` value.
+
+---
+
+## Phase 5: User Story 3 - Track and the next step (Priority: P2)
+
+**Goal**: a listed item shows its track, the highlighted next step, Checkout with its menu, ⋯, and its branches; the buttons run 007 and 008's flows. A not-listed item shows branch names only.
+
+**Independent Test**: quickstart row 5 on Agile.
+
+### Tests for User Story 3
+
+- [ ] T037 [P] [US3] Test `src/core/details/actions.test.ts` (research R8), reading 010's `TrackModel` from `buildTrack`: no linked branch → `createBranch`; a branch not checked out and no PR → `checkout` primary; checked out and no PR → `createPullRequest`; a draft → `publish`; a published PR → `openPullRequest` with its id and the others in `more`; several PRs → 010's `followedPullRequest`; `checkout.menu` is `["deleteBranch"]` when a branch exists; `more` always has `reload` and `openWeb`; not listed → no track and no primary.
+- [ ] T038 [P] [US3] Test the branch part in `src/core/details/branches.test.ts`: a listed item's branches from 007 `BranchFacts` (name, repository, checked out, ahead, behind); a not-listed item's from its relations (API-DEV-1, `parseArtifactLink`) by name only (FR-010).
+
+### Implementation for User Story 3
+
+- [ ] T039 [US3] Implement `src/core/details/actions.ts` (T037) and `src/core/details/branches.ts` (T038); plug `track`, `actions` and `branches` into `viewModel.ts` (track via `buildTrack` of `src/core/sidebar/track.ts`, not copied).
+- [ ] T040 [US3] Give `deleteBranches` in `src/vscode/branchActions.ts` an optional branch to narrow it to one branch, keeping its checks (research R7); extend `branchActions.test.ts`.
+- [ ] T041 [US3] Route `action` in `src/views/detailsPanels.ts` (research R7): `createBranch` → `createBranch(deps, id)`; `checkout` → `checkOutBranch` with the item's branch; `createPullRequest` → `createPullRequest(deps)`; `publish` → `publishPullRequest(deps, key)`; `openPullRequest` → the PR's web page; `deleteBranch` → the narrowed `deleteBranches`. The panel refreshes from the stores after each flow.
+- [ ] T042 [P] [US3] [UI:variant] Add a wide density to `Track` in `src/webview/components/Track/`. Reference: T006's board and the approved `Track` stories. Self-check: ui-check
+- [ ] T043 [P] [US3] [UI:variant] Create `ActionBar` in `src/webview/components/ActionBar/` from `Button`: the highlighted next step, Checkout with its menu, ⋯ (each next step, PR published, running, disabled). Reference: T006's action bar board, `Button` stories. Self-check: ui-check
+- [ ] T044 [P] [US3] [UI:port] Port old `BranchRows` as `BranchList` in `src/webview/components/BranchList/` (old project `src/webview-shared/components/` or `src/views/*/webview/`, docs/design-system.md): its values mapped to tokens; generalize away fixed stations, branch naming rules and repository names; states none, checked out, ahead/behind, name only. Reference: T006's branch list board (redrawn port). Self-check: ui-check
+- [ ] T045 [US3] Add the track, action bar and branches to `src/webview/details/App.tsx` and the Screens stories. Self-check: ui-check
+
+**Checkpoint**: quickstart row 5 passes on Agile; SC-005.
+
+---
+
+## Phase 6: User Story 4 - Before completion and dependencies (Priority: P2)
+
+**Goal**: the side column lists what keeps the item from being completed, and its dependencies with a risk mark.
+
+**Independent Test**: quickstart row 6 on CMMI.
+
+### Tests for User Story 4
+
+- [ ] T046 [P] [US4] Test `src/core/details/beforeCompletion.test.ts` on the four processes: open predecessors from 005's `openPredecessors` (not Completed or Removed) with their assignee, first; then the empty required fields of research R3 (`alwaysRequired`, or a `makeRequired` rule under `when System.State = S` with S of the Completed category, minus fields a copy rule fills under the same conditions: ClosedDate, ClosedBy on the recorded rules); then the empty fields of `beforeCompletion.fields` (a field the type lacks is ignored) and the missing tags of `beforeCompletion.tags`; rules unknown → `alwaysRequired` only, silently; nothing → empty list (_Nothing in the way_).
+- [ ] T047 [P] [US4] Test `src/core/details/dependencies.test.ts` (FR-013): predecessors and successors with state and sprint; `risk` only when the predecessor is not Completed or Removed, both sprints are known and the predecessor's sprint ends after this item's starts; no sprint on either → no mark; unreadable linked items left out (scenario 4).
+
+### Implementation for User Story 4
+
+- [ ] T048 [US4] Implement `src/core/details/beforeCompletion.ts` (T046) and `src/core/details/dependencies.ts` (T047); plug them into `viewModel.ts`.
+- [ ] T049 [US4] Add `typeFields(gateway, project, type)` (`$expand=all`) and `typeRules(gateway, processId, witRefName)` (API-PROCX-20) to `src/azdo/endpoints/wit.ts` / `process.ts` with request tests; the store reads them once per type and process and caches them with the process model (24 h, 002/FR-011); the process id is `processTemplate.templateTypeId` (API-ORG-2); a refused read → rules unknown, silently.
+- [ ] T050 [P] [US4] [UI:new] Implement `BeforeCompletion` and `DependencyList` in `src/webview/components/BeforeCompletion/` and `src/webview/components/DependencyList/` (nothing in the way, items, risk mark, empty; a click opens the item). Reference: T006's side column board. Self-check: ui-check
+- [ ] T051 [US4] Add them to the side column of `src/webview/details/App.tsx` and the Screens stories. Self-check: ui-check
+
+**Checkpoint**: quickstart row 6 passes on CMMI.
+
+---
+
+## Phase 7: User Story 5 - History and tasks (Priority: P3)
+
+**Goal**: requirement-level and bug items list their tasks with a state button and Add task; the activity is read when scrolled to, five events then Show all, with kind chips.
+
+**Independent Test**: quickstart row 7 on Basic.
+
+### Tests for User Story 5
+
+- [ ] T052 [P] [US5] Extend `src/core/details/children.test.ts`: tasks mode when the type is at the requirement level (`Microsoft.RequirementCategory`) or in `Microsoft.BugCategory` and the team's task level is known, else children (scenario 1, edge case); each task's state button with the FR-019 rule of T033; `canAddTask` and `taskTypes` from `taskBacklog.workItemTypes` (002), several → listed.
+- [ ] T053 [P] [US5] Test `createChild(gateway, project, type, fields, parentUrl)` in `src/azdo/endpoints/witWrites.test.ts` (API-WI-18): title, the user's `uniqueName` as assignee, the parent's iteration and area, the `Hierarchy-Reverse` link, in one POST.
+- [ ] T054 [P] [US5] Test `src/core/details/activity.test.ts` on T007's updates of the four projects and the recorded PRs (research R4, R10): state changes from `System.State` (date `System.ChangedDate`, the `9999-…` `revisedDate` ignored); PRs created and completed; pushes from iterations; votes from `VoteUpdate` threads; CI runs with result and duration; newest first; five then `showAll`; `kinds[]` with counts and `selectedKind` filtering; year marks when events span two calendar years; an unreadable PR or build left out (scenario 5).
+
+### Implementation for User Story 5
+
+- [ ] T055 [US5] Implement the tasks mode in `src/core/details/children.ts` (T052), `createChild` in `src/azdo/endpoints/wit.ts` (T053) and `src/core/details/activity.ts` (T054); plug them into `viewModel.ts`.
+- [ ] T056 [US5] Add `workItemUpdates(gateway, project, id)` (API-WI-6, paged by `$top`/`$skip` over 200) to `src/azdo/endpoints/wit.ts`, and `prBuilds` (API-BLD-2) to `src/azdo/endpoints/builds.ts` unless 008 already reads them (reuse `pullRequestIterations` and `pullRequestThreads` of `pullRequests.ts`). Request tests.
+- [ ] T057 [US5] Extend `src/store/detailsStore.ts` with tests: `addTask(id, title, type?)` writes once and adds the answer to the parent's children itself (the parent's `rev` does not change, API-WI-18); a task's state move uses `moveState`; `loadActivity(id)` on the first `activityVisible` only (nothing read before, scenario 3): 1 request for the updates and up to 3 per PR; past updates and completed PRs' answers go to the disk cache and are never read again; an active PR's answers stay in memory until the next cycle.
+- [ ] T058 [US5] Route `addTask` and `activityVisible` in `src/views/detailsPanels.ts`; several task types → a QuickPick before the write (research R2).
+- [ ] T059 [P] [US5] [UI:variant] Add to `TaskRow` in `src/webview/components/TaskRow/` a state badge button (with the inline confirmation of T036) and an Add task row with an inline title input (writing, refused, adding, add refused). Reference: T006's board and the approved `TaskRow` stories. Self-check: ui-check
+- [ ] T060 [P] [US5] [UI:new] Implement `ActivityList` in `src/webview/components/ActivityList/` with `FilterChip` per kind (loading, empty, five then Show all, filtered, year marks, day of the week on a date's hover). Reference: T006's activity board. Self-check: ui-check
+- [ ] T061 [US5] Add the tasks and the activity to `src/webview/details/App.tsx` (an `IntersectionObserver` posts `activityVisible` once) and the Screens stories; extend `App.browser.test.tsx`. Self-check: ui-check
+
+**Checkpoint**: quickstart row 7 passes on Basic.
+
+---
+
+## Phase 8: Polish & cross-cutting
+
+- [ ] T062 [P] Make sure `test/noProcessNames.test.ts` scans `src/core/details/`, `src/store/detailsStore.ts`, `src/views/detailsPanels.ts` and `src/webview/details/` (SC-003).
+- [ ] T063 [P] A silence test in `src/core/details/viewModel.test.ts` (SC-004): on each of the four projects, an item linking a deleted item and a PR of an unreadable repository builds with those parts left out and no error or warning anywhere in the view model.
+- [ ] T064 [P] Docs: README status of the details panel; the 004/FR-012 and 011/FR-008 notes ("open the panel"); phase three step 2 marked done in `specs/README.md`; `docs/architecture.md` if the new area or store changes its data flow.
+- [ ] T065 Run the `ui-check` agent on every new or changed component and on `Screens/Details` against T006's boards; fix what it reports; then the owner's Storybook fidelity check.
+- [ ] T066 `npm run check` passes; then the owner runs [quickstart.md](quickstart.md) rows 1–9 on the four test projects (F5) and the results are recorded here.
+
+---
+
+## Dependencies & execution order
+
+- **Setup (T001–T005)**: none.
+- **Foundational (T006–T009)**: after Setup. **T006 (design approval) blocks every `[UI:…]` task and every page task**; the non-UI tasks of the stories can start once T007–T009 are done, before T006 is approved.
+- **US1 (T010–T030)**: after Foundational. Everything else builds on its store, host and page.
+- **US2 (T031–T036)**: after US1.
+- **US3 (T037–T045)** and **US4 (T046–T051)**: after US1; independent of each other and of US2.
+- **US5 (T052–T061)**: after US1 and US2 (the task state button reuses the confirmation rule T033 and `moveState` T034, and the inline confirmation T036).
+- **Polish (T062–T066)**: after the stories that are in scope.
+
+Within a story: tests before implementation (they must fail first); core before store before host before page; a component before the page task that uses it.
+
+## Parallel examples
+
+- **US1 tests**: T010, T011, T012, T013, T014, T015 (one file each).
+- **US1 components** (after T006): T024, T025, T026, T027, T028, T029, while T017–T023 go on.
+- **US3 and US4** can run side by side after US1: T037/T038 with T046/T047, then T042–T044 with T050.
+
+## Implementation strategy
+
+1. Setup and Foundational; get T006 approved early, because it is the long pole. Meanwhile T007–T009, then the pure modules and the store of US1 (T010–T023).
+2. US1's components and page (T024–T030), then **stop and validate** quickstart rows 1–3 on the four projects: MVP.
+3. US2 (the second P1), validate row 4.
+4. US3 and US4, validate rows 5 and 6; then US5, row 7.
+5. Polish.
+
+A few tasks per session, not the whole list (CLAUDE.md). Implementation goes to Sonnet sub-agents; the main chat reviews and runs `npm run check`.
