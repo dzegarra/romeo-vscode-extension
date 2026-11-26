@@ -1,0 +1,269 @@
+import { Emitter } from "../core/emitter";
+import {
+  parseDetailsMessage,
+  type DetailsHostMessage,
+  type DetailsMessage,
+  type DetailsViewModel,
+} from "../webview/detailsProtocol";
+
+// The details panels (012, research R9, data-model PanelSet): one reused panel with a history
+// (open pushes, Back pops) and one panel per pinned item. Nothing is persisted or restored. The
+// set does not import `vscode` (it is unit-tested in Node) and does not know the store: what it
+// needs comes in through `DetailsPanelsDeps`; `detailsPanelHost.ts` supplies the real panels.
+
+export interface Disposable {
+  dispose(): void;
+}
+
+type Event<T> = (listener: (value: T) => void) => Disposable;
+
+/** The part of `vscode.WebviewPanel` the set uses. */
+export interface PanelLike {
+  title: string;
+  readonly visible: boolean;
+  readonly webview: {
+    postMessage(message: DetailsHostMessage): PromiseLike<boolean> | boolean;
+    onDidReceiveMessage: Event<unknown>;
+  };
+  onDidChangeViewState: Event<unknown>;
+  onDidDispose: Event<void>;
+  /** Brings the panel forward (in its own column). */
+  reveal(): void;
+  dispose(): void;
+}
+
+export interface DetailsPanelsDeps {
+  /** A new webview panel (in the active editor column, `retainContextWhenHidden: false`, the strict shell). */
+  createPanel: (title: string) => PanelLike;
+  /** What the page draws for an id (its `nav` is filled in by the set). */
+  model: (id: number) => DetailsViewModel;
+  /** The page is shown for an id: the store reads it. Also called again on Reload. */
+  opened: (id: number) => void;
+  reload: (id: number) => void;
+  /** The web page of the item (`undefined` id of the message: the panel's own item). */
+  openWeb: (id: number) => void;
+  /** `vscode.env.openExternal`, called with http or https URLs only. */
+  openExternal: (url: string) => void;
+  /** The messages of later stories (`moveState`, `addTask`, `action`, `activityVisible`) with the panel's item. */
+  onMessage?: (id: number, message: DetailsMessage) => void;
+}
+
+interface Entry {
+  readonly panel: PanelLike;
+  readonly pinned: boolean;
+  id: number;
+  history: number[];
+  ready: boolean;
+  closing: boolean;
+  readonly subscriptions: Disposable[];
+}
+
+export function isWebUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === "http:" || u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export class DetailsPanels implements Disposable {
+  private reused: Entry | undefined;
+  private readonly pinned = new Map<number, Entry>();
+  private readonly visibleEmitter = new Emitter<number[]>();
+  private lastVisible = "";
+  /** Fires with the ids of the visible panels when they change; the store reads only those. */
+  readonly onDidChangeVisibleIds = this.visibleEmitter.event;
+
+  constructor(private readonly deps: DetailsPanelsDeps) {}
+
+  /** The ids the visible panels show. */
+  visibleIds(): number[] {
+    return this.entries()
+      .filter((e) => e.panel.visible)
+      .map((e) => e.id);
+  }
+
+  /** The ids of every open panel (visible or not). */
+  openIds(): number[] {
+    return this.entries().map((e) => e.id);
+  }
+
+  /** The item the reused panel shows. */
+  get currentId(): number | undefined {
+    return this.reused?.id;
+  }
+
+  /** Shows an item: its pinned panel when it has one, else the reused panel (pushes history). */
+  open(id: number): void {
+    const pinned = this.pinned.get(id);
+    if (pinned) {
+      pinned.panel.reveal();
+      this.changed();
+      return;
+    }
+    const reused = this.reused;
+    if (!reused) {
+      this.reused = this.create(id, false);
+      return;
+    }
+    if (reused.id !== id) {
+      reused.history.push(reused.id);
+      reused.id = id;
+      this.refresh(reused);
+      this.deps.opened(id);
+    }
+    reused.panel.reveal();
+    this.changed();
+  }
+
+  /** Back in the reused panel: the previous item. */
+  back(): void {
+    const reused = this.reused;
+    const previous = reused?.history.pop();
+    if (!reused || previous === undefined) return;
+    reused.id = previous;
+    this.refresh(reused);
+    this.deps.opened(previous);
+    this.changed();
+  }
+
+  /** Moves the reused panel's item to a panel of its own; the reused one goes back or closes. */
+  pin(): void {
+    const reused = this.reused;
+    if (!reused) return;
+    const id = reused.id;
+    const existing = this.pinned.get(id);
+    if (existing) existing.panel.reveal();
+    else this.create(id, true);
+    const previous = reused.history.pop();
+    if (previous === undefined) {
+      this.reused = undefined;
+      this.close(reused);
+    } else {
+      reused.id = previous;
+      this.refresh(reused);
+      this.deps.opened(previous);
+    }
+    this.changed();
+  }
+
+  /** The facts of these ids changed (or the store read them): posts the model to their panels. */
+  update(ids?: readonly number[]): void {
+    for (const e of this.entries()) {
+      if (ids === undefined || ids.includes(e.id)) this.send(e);
+    }
+  }
+
+  dispose(): void {
+    for (const e of this.entries()) this.close(e);
+    this.reused = undefined;
+    this.pinned.clear();
+    this.visibleEmitter.dispose();
+  }
+
+  private entries(): Entry[] {
+    return [...(this.reused ? [this.reused] : []), ...this.pinned.values()];
+  }
+
+  private create(id: number, pinned: boolean): Entry {
+    const panel = this.deps.createPanel(titleOf(id));
+    const entry: Entry = {
+      panel,
+      pinned,
+      id,
+      history: [],
+      ready: false,
+      closing: false,
+      subscriptions: [],
+    };
+    if (pinned) this.pinned.set(id, entry);
+    entry.subscriptions.push(
+      panel.webview.onDidReceiveMessage((raw) => this.receive(entry, raw)),
+      panel.onDidChangeViewState(() => {
+        // A hidden page is destroyed (no retained context): its `ready` comes again when shown.
+        if (!panel.visible) entry.ready = false;
+        this.changed();
+      }),
+      panel.onDidDispose(() => {
+        if (entry.closing) return;
+        entry.closing = true;
+        if (this.reused === entry) this.reused = undefined;
+        if (this.pinned.get(entry.id) === entry) this.pinned.delete(entry.id);
+        for (const s of entry.subscriptions) s.dispose();
+        this.changed();
+      }),
+    );
+    this.deps.opened(id);
+    this.changed();
+    return entry;
+  }
+
+  private close(entry: Entry): void {
+    if (entry.closing) return;
+    entry.closing = true;
+    if (entry.pinned && this.pinned.get(entry.id) === entry) this.pinned.delete(entry.id);
+    for (const s of entry.subscriptions) s.dispose();
+    entry.panel.dispose();
+  }
+
+  /** The reused panel changed item: its page is told as soon as the model is there. */
+  private refresh(entry: Entry): void {
+    this.send(entry);
+  }
+
+  private send(entry: Entry): void {
+    if (entry.closing) return;
+    const base = this.deps.model(entry.id);
+    const model: DetailsViewModel = {
+      ...base,
+      nav: { canGoBack: !entry.pinned && entry.history.length > 0, pinned: entry.pinned },
+    };
+    entry.panel.title = base.header ? `#${entry.id} ${base.header.title}` : titleOf(entry.id);
+    if (!entry.ready || !entry.panel.visible) return;
+    void entry.panel.webview.postMessage({ type: "state", model });
+  }
+
+  private receive(entry: Entry, raw: unknown): void {
+    const m = parseDetailsMessage(raw);
+    if (!m) return;
+    switch (m.type) {
+      case "ready":
+        entry.ready = true;
+        this.send(entry);
+        return;
+      case "open":
+        this.open(m.id);
+        return;
+      case "back":
+        if (!entry.pinned) this.back();
+        return;
+      case "pin":
+        if (!entry.pinned) this.pin();
+        return;
+      case "reload":
+        this.deps.reload(entry.id);
+        return;
+      case "openWeb":
+        this.deps.openWeb(m.id ?? entry.id);
+        return;
+      case "openLink":
+        if (isWebUrl(m.url)) this.deps.openExternal(m.url);
+        return;
+      default:
+        this.deps.onMessage?.(entry.id, m);
+    }
+  }
+
+  private changed(): void {
+    const ids = this.visibleIds();
+    const key = ids.join(",");
+    if (key === this.lastVisible) return;
+    this.lastVisible = key;
+    this.visibleEmitter.fire(ids);
+  }
+}
+
+function titleOf(id: number): string {
+  return `#${id}`;
+}

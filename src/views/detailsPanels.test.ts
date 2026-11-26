@@ -1,0 +1,252 @@
+import { describe, expect, it, vi } from "vitest";
+import type { DetailsMessage, DetailsViewModel } from "../webview/detailsProtocol";
+import { DetailsPanels, isWebUrl, type PanelLike } from "./detailsPanels";
+
+class FakePanel implements PanelLike {
+  title: string;
+  visible = true;
+  disposed = false;
+  revealed = 0;
+  posted: { type: "state"; model: DetailsViewModel }[] = [];
+  private received: ((m: unknown) => void)[] = [];
+  private viewState: ((v: unknown) => void)[] = [];
+  private disposeListeners: (() => void)[] = [];
+  readonly webview = {
+    postMessage: (m: { type: "state"; model: DetailsViewModel }) => {
+      this.posted.push(m);
+      return true;
+    },
+    onDidReceiveMessage: (l: (m: unknown) => void) => {
+      this.received.push(l);
+      return { dispose: () => undefined };
+    },
+  };
+  constructor(title: string) {
+    this.title = title;
+  }
+  onDidChangeViewState = (l: (v: unknown) => void) => {
+    this.viewState.push(l);
+    return { dispose: () => undefined };
+  };
+  onDidDispose = (l: () => void) => {
+    this.disposeListeners.push(l);
+    return { dispose: () => undefined };
+  };
+  reveal(): void {
+    this.revealed++;
+  }
+  dispose(): void {
+    this.disposed = true;
+    for (const l of this.disposeListeners) l();
+  }
+  post(m: unknown): void {
+    for (const l of this.received) l(m);
+  }
+  show(visible: boolean): void {
+    this.visible = visible;
+    for (const l of this.viewState) l(undefined);
+  }
+  get last(): DetailsViewModel | undefined {
+    return this.posted.at(-1)?.model;
+  }
+}
+
+const base = (id: number): DetailsViewModel =>
+  ({
+    status: "ready",
+    header: { id, title: `T${id}`, type: { name: "Task" }, badges: [], tags: [], designLinks: [] },
+    richText: [],
+    actions: { more: [] },
+    branches: [],
+    children: { mode: "children", rows: [], canAddTask: false, taskTypes: [] },
+    beforeCompletion: { items: [] },
+    dependencies: { predecessors: [], successors: [] },
+    fields: [],
+    activity: { state: "notLoaded", events: [], kinds: [], showAll: false },
+    nav: { canGoBack: false, pinned: false },
+  }) as DetailsViewModel;
+
+function make() {
+  const panels: FakePanel[] = [];
+  const deps = {
+    createPanel: vi.fn((title: string) => {
+      const p = new FakePanel(title);
+      panels.push(p);
+      return p;
+    }),
+    model: vi.fn(base),
+    opened: vi.fn(),
+    reload: vi.fn(),
+    openWeb: vi.fn(),
+    openExternal: vi.fn(),
+    onMessage: vi.fn<(id: number, m: DetailsMessage) => void>(),
+  };
+  const set = new DetailsPanels(deps);
+  const ready = (p: FakePanel) => p.post({ type: "ready" });
+  return { set, deps, panels, ready };
+}
+
+describe("DetailsPanels", () => {
+  it("reuses one panel, pushes history and goes Back", () => {
+    const { set, deps, panels, ready } = make();
+    set.open(1);
+    set.open(2);
+    expect(panels).toHaveLength(1);
+    expect(deps.opened.mock.calls.map((c) => c[0])).toEqual([1, 2]);
+    ready(panels[0]!);
+    expect(panels[0]!.last?.nav).toEqual({ canGoBack: true, pinned: false });
+    expect(panels[0]!.last?.header?.id).toBe(2);
+    panels[0]!.post({ type: "back" });
+    expect(set.currentId).toBe(1);
+    expect(panels[0]!.last?.header?.id).toBe(1);
+    expect(panels[0]!.last?.nav.canGoBack).toBe(false);
+    set.back();
+    expect(set.currentId).toBe(1);
+  });
+
+  it("opening the shown item pushes nothing", () => {
+    const { set, panels } = make();
+    set.open(1);
+    set.open(1);
+    expect(panels).toHaveLength(1);
+    expect(panels[0]!.revealed).toBe(1);
+    set.back();
+    expect(set.currentId).toBe(1);
+  });
+
+  it("Pin moves the item to a new panel and the reused one goes back in its history", () => {
+    const { set, panels, ready } = make();
+    set.open(1);
+    set.open(2);
+    set.pin();
+    expect(panels).toHaveLength(2);
+    expect(set.currentId).toBe(1);
+    ready(panels[1]!);
+    expect(panels[1]!.last?.header?.id).toBe(2);
+    expect(panels[1]!.last?.nav).toEqual({ canGoBack: false, pinned: true });
+    expect(set.openIds().sort((a, b) => a - b)).toEqual([1, 2]);
+  });
+
+  it("Pin closes the reused panel when its history is empty", () => {
+    const { set, panels } = make();
+    set.open(5);
+    set.pin();
+    expect(panels[0]!.disposed).toBe(true);
+    expect(set.currentId).toBeUndefined();
+    expect(set.openIds()).toEqual([5]);
+    set.open(6);
+    expect(panels).toHaveLength(3);
+    expect(set.currentId).toBe(6);
+  });
+
+  it("opening a pinned id reveals its panel; its links open in the reused panel", () => {
+    const { set, panels, ready } = make();
+    set.open(5);
+    set.pin();
+    const pinned = panels[1]!;
+    set.open(5);
+    expect(pinned.revealed).toBe(1);
+    expect(panels).toHaveLength(2);
+    ready(pinned);
+    pinned.post({ type: "open", id: 9 });
+    expect(set.currentId).toBe(9);
+    expect(pinned.last?.header?.id).toBe(5);
+    expect(panels).toHaveLength(3);
+    pinned.post({ type: "back" });
+    pinned.post({ type: "pin" });
+    expect(panels).toHaveLength(3);
+  });
+
+  it("closing a pinned panel forgets it", () => {
+    const { set, panels } = make();
+    set.open(5);
+    set.pin();
+    panels[1]!.dispose();
+    expect(set.openIds()).toEqual([]);
+    set.open(5);
+    expect(set.currentId).toBe(5);
+    expect(panels).toHaveLength(3);
+  });
+
+  it("closing the reused panel forgets its history", () => {
+    const { set, panels } = make();
+    set.open(1);
+    set.open(2);
+    panels[0]!.dispose();
+    expect(set.currentId).toBeUndefined();
+    set.open(3);
+    expect(panels).toHaveLength(2);
+    set.back();
+    expect(set.currentId).toBe(3);
+  });
+
+  it("tracks visible ids from the view state", () => {
+    const { set, panels } = make();
+    const seen: number[][] = [];
+    set.onDidChangeVisibleIds((ids) => seen.push(ids));
+    set.open(1);
+    set.open(2);
+    set.pin();
+    expect(set.visibleIds().sort((a, b) => a - b)).toEqual([1, 2]);
+    panels[1]!.show(false);
+    expect(set.visibleIds()).toEqual([1]);
+    panels[1]!.show(true);
+    expect(set.visibleIds().sort((a, b) => a - b)).toEqual([1, 2]);
+    expect(seen.at(-1)?.sort((a, b) => a - b)).toEqual([1, 2]);
+    expect(seen).toContainEqual([1]);
+  });
+
+  it("posts only to a ready, visible page, and again when it is shown", () => {
+    const { set, panels, ready } = make();
+    set.open(1);
+    set.update();
+    expect(panels[0]!.posted).toHaveLength(0);
+    ready(panels[0]!);
+    expect(panels[0]!.posted).toHaveLength(1);
+    set.update([1]);
+    set.update([2]);
+    expect(panels[0]!.posted).toHaveLength(2);
+    panels[0]!.show(false);
+    set.update();
+    expect(panels[0]!.posted).toHaveLength(2);
+    panels[0]!.show(true);
+    ready(panels[0]!);
+    expect(panels[0]!.posted).toHaveLength(3);
+    expect(panels[0]!.title).toBe("#1 T1");
+  });
+
+  it("routes reload, openWeb and openLink; drops invalid messages and other schemes", () => {
+    const { set, deps, panels } = make();
+    set.open(7);
+    const p = panels[0]!;
+    p.post({ type: "reload" });
+    expect(deps.reload).toHaveBeenCalledWith(7);
+    p.post({ type: "openWeb" });
+    p.post({ type: "openWeb", id: 8 });
+    expect(deps.openWeb.mock.calls).toEqual([[7], [8]]);
+    p.post({ type: "openLink", url: "https://figma.com/x" });
+    p.post({ type: "openLink", url: "javascript:alert(1)" });
+    p.post({ type: "openLink", url: "file:///etc/passwd" });
+    p.post({ type: "open", id: -1 });
+    p.post("nonsense");
+    expect(deps.openExternal.mock.calls).toEqual([["https://figma.com/x"]]);
+    expect(set.currentId).toBe(7);
+    p.post({ type: "moveState", to: "Done", rev: 3 });
+    expect(deps.onMessage).toHaveBeenCalledWith(7, { type: "moveState", to: "Done", rev: 3 });
+  });
+
+  it("isWebUrl accepts http and https only", () => {
+    expect(isWebUrl("http://a.b")).toBe(true);
+    expect(isWebUrl("mailto:a@b.c")).toBe(false);
+    expect(isWebUrl("not a url")).toBe(false);
+  });
+
+  it("dispose closes every panel", () => {
+    const { set, panels } = make();
+    set.open(1);
+    set.pin();
+    set.open(2);
+    set.dispose();
+    expect(panels.every((p) => p.disposed)).toBe(true);
+  });
+});

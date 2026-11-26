@@ -1,8 +1,15 @@
 // The HTML shell of the sidebar webview (pure, so the CSP test can read it): the strict policy of
 // docs/architecture.md (Webviews), one stylesheet and one script from the extension, nothing inline.
 
-/** `cspSource` is the webview's; `src` turns a file of dist/webview into its webview URI. */
-export function shellHtml(cspSource: string, src: (file: string) => string): string {
+/**
+ * `cspSource` is the webview's; `src` turns a file of dist/webview into its webview URI; `page` is
+ * the bundle's name (`myWork` for the sidebar, `details` for the details panel).
+ */
+export function shellHtml(
+  cspSource: string,
+  src: (file: string) => string,
+  page = "myWork",
+): string {
   const csp = [
     "default-src 'none'",
     `script-src ${cspSource}`,
@@ -16,11 +23,11 @@ export function shellHtml(cspSource: string, src: (file: string) => string): str
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="${src("myWork.css")}">
+<link rel="stylesheet" href="${src(`${page}.css`)}">
 </head>
 <body>
 <div id="root"></div>
-<script src="${src("myWork.js")}"></script>
+<script src="${src(`${page}.js`)}"></script>
 </body>
 </html>`;
 }

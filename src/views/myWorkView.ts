@@ -37,6 +37,9 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
         if (m.type === "ready") {
           this.pageReady = true;
           this.flush();
+        } else if (m.type === "openDetails") {
+          // 012 FR-001: the details panel (the command opens or reveals it).
+          void vscode.commands.executeCommand("ado.details.open", m.id);
         } else this.onMessage(m);
       }),
       view.onDidChangeVisibility(() => {

@@ -1,5 +1,4 @@
 import * as vscode from "vscode";
-import { REVEAL_WORK_ITEM } from "../commands/sidebar";
 import { distanceText } from "../core/statusBar/distance";
 import type { BranchItem, StatusBarEntry } from "../core/statusBar/inputs";
 
@@ -7,6 +6,7 @@ import type { BranchItem, StatusBarEntry } from "../core/statusBar/inputs";
 // `StatusBarEntry` says: text, colour, tooltip. The click is `ado.statusBar.open`.
 
 export const OPEN_STATUS_BAR = "ado.statusBar.open";
+export const OPEN_DETAILS = "ado.details.open";
 
 const ESCAPE = /[\\`*_{}[\]()#+\-.!|<>~$&]/g;
 export const escapeMarkdown = (text: string): string => text.replace(ESCAPE, "\\$&");
@@ -70,12 +70,11 @@ export function pickItems(entry: StatusBarEntry): (vscode.QuickPickItem & { item
   }));
 }
 
-/** Registers `ado.statusBar.open` (hidden from the palette): reveal the card, else the web page. */
+/** Registers `ado.statusBar.open` (hidden from the palette): opens the item's details panel (012 T022). */
 export function registerStatusBarCommand(
   context: vscode.ExtensionContext,
   deps: {
     entry: () => StatusBarEntry | undefined;
-    web: (id: number) => string | undefined;
   },
 ): void {
   context.subscriptions.push(
@@ -92,12 +91,7 @@ export function registerStatusBarCommand(
         target = picked?.item;
       }
       if (!target) return;
-      if (target.listed) {
-        await vscode.commands.executeCommand(REVEAL_WORK_ITEM, target.id);
-        return;
-      }
-      const url = deps.web(target.id);
-      if (url) await vscode.env.openExternal(vscode.Uri.parse(url));
+      await vscode.commands.executeCommand(OPEN_DETAILS, target.id);
     }),
   );
 }

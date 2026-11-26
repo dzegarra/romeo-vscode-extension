@@ -7,6 +7,14 @@ import { TeamStore } from "./store/teamStore";
 import { registerTeamCommands } from "./commands/teams";
 import { registerConnectionCommands } from "./commands/connection";
 import { readWorkItems } from "./azdo/batch";
+import { project as readProject } from "./azdo/endpoints/core";
+import { cardSettings as readCardSettings } from "./azdo/endpoints/work";
+import { imageAsDataUri, projectFields as readProjectFields } from "./azdo/endpoints/wit";
+import { DetailsStore } from "./store/detailsStore";
+import { DetailsPanels } from "./views/detailsPanels";
+import { createDetailsPanel, openExternal } from "./views/detailsPanelHost";
+import { ImageRequests, detailsModel, workItemUrl } from "./views/detailsWiring";
+import { registerDetailsCommands } from "./commands/details";
 import { usageReport } from "./azdo/usageReport";
 import { DiskCache } from "./azdo/diskCache";
 import { currentFeature } from "./azdo/feature";
@@ -53,12 +61,14 @@ import { menuTargetId, menuTargetKey } from "./webview/contextMenu";
 import { GitRemotes } from "./vscode/gitRemotes";
 import {
   affectsConnection,
+  affectsDetails,
   affectsRefresh,
   affectsSidebar,
   affectsStatusBar,
   affectsTeams,
   boardVisibilityCheck,
   connectionSettings,
+  detailsSettings,
   doneForDependencies,
   followedTeams,
   refreshSettings,
@@ -275,15 +285,102 @@ export function activate(context: vscode.ExtensionContext): void {
       statusBar.settingsChanged();
     }),
   );
-  registerStatusBarCommand(context, {
-    entry: () => statusBar.entry,
-    web: (id) => {
-      const ready = connection.ready;
-      return ready
-        ? `https://dev.azure.com/${encodeURIComponent(ready.connection.org)}/${encodeURIComponent(ready.connection.project)}/_workitems/edit/${id}`
-        : undefined;
+  registerStatusBarCommand(context, { entry: () => statusBar.entry });
+  // The details panel (012): one store, read only for the visible panels (006/FR-006).
+  const detailsStore = new DetailsStore({
+    connection: () => connection.ready?.connection,
+    read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
+    held: (id) => myWork.heldItem(id),
+    card: (id) => {
+      const list = myWork.state;
+      return list.kind === "ready" ? allCards(list.data.list).find((c) => c.id === id) : undefined;
     },
+    sprints: () => {
+      const list = myWork.state;
+      return list.kind === "ready" ? list.data.groups.map((g) => g.sprint) : [];
+    },
+    settings: detailsSettings,
+    processes,
+    projectRef: async (org, project) => {
+      const own = connection.ready?.connection;
+      if (own && own.org === org && own.project.toLowerCase() === project.toLowerCase())
+        return { org, project: own.project, templateTypeId: own.templateTypeId };
+      const p = await withFeature("details", () => readProject(gateway, org, project));
+      return {
+        org,
+        project,
+        templateTypeId: p.capabilities?.processTemplate?.templateTypeId ?? "",
+      };
+    },
+    followedTeam: async (c, project) => {
+      const key = { org: c.org, project, projectId: project === c.project ? c.projectId : "" };
+      const [ref] = await teams.followedTeams(key, followedTeams(c.org, project));
+      if (!ref) return undefined;
+      const mine = (await teams.myTeams(key)).some((t) => t.id === ref.id);
+      const loaded = await teams.team(key, ref, mine);
+      const backlog = await processes.teamBacklog(
+        { org: c.org, project, templateTypeId: c.templateTypeId },
+        ref.name,
+        loaded.settings,
+      );
+      return { team: ref.name, ...(backlog ? { backlog } : {}) };
+    },
+    cardSettings: (org, project, team, boardId) =>
+      withFeature("details", () => readCardSettings(gateway, org, project, team, boardId)),
+    projectFields: (org, project) =>
+      withFeature("details", () => readProjectFields(gateway, org, project)),
+    image: (org, url) => withFeature("details", () => imageAsDataUri(gateway, org, url)),
+    disk: diskCache,
   });
+  const detailsPanels = new DetailsPanels({
+    createPanel: createDetailsPanel(context.extensionUri),
+    model: (id) => {
+      const inputs = detailsStore.inputs(id);
+      // The settings are read again at each draw: a change needs no new read (affectsDetails).
+      return detailsModel(
+        inputs && { ...inputs, settings: detailsSettings() },
+        connection.ready?.connection,
+        detailsSettings(),
+      );
+    },
+    opened: (id) => {
+      seen.seen(id);
+      void detailsStore.open(id);
+    },
+    reload: (id) => void detailsStore.refresh([id]),
+    openWeb: (id) => {
+      const c = connection.ready?.connection;
+      const project = detailsStore.inputs(id)?.item?.project ?? c?.project;
+      if (c && project)
+        void vscode.env.openExternal(vscode.Uri.parse(workItemUrl(c.org, project, id)));
+    },
+    openExternal,
+  });
+  // Organization images come after the first draw, once per id and URL.
+  const imageRequests = new ImageRequests();
+  context.subscriptions.push(
+    detailsPanels,
+    detailsStore.onDidChange(({ id }) => {
+      detailsPanels.update([id]);
+      const org = connection.ready?.connection.org;
+      if (!org) return;
+      const urls = imageRequests.next(
+        id,
+        detailsModel(detailsStore.inputs(id), undefined, detailsSettings()),
+        org,
+      );
+      if (urls.length > 0) void detailsStore.loadImages(id, urls);
+    }),
+    detailsPanels.onDidChangeVisibleIds((ids) => void detailsStore.refresh(ids)),
+    // The sidebar's cycle ended: the visible panels read again (nothing when none is visible).
+    myWork.onDidChange((s) => {
+      if (s.kind === "ready") void detailsStore.refresh(detailsPanels.visibleIds());
+    }),
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (affectsDetails(e)) detailsPanels.update();
+    }),
+  );
+  registerDetailsCommands(context, { panels: detailsPanels });
   if (statusBarSettings().enabled) {
     void gitState.start();
     statusBar.start();
@@ -402,7 +499,13 @@ export function activate(context: vscode.ExtensionContext): void {
     follow();
     if (s.kind === "offline")
       offlineTimer = setTimeout(() => void connection.refresh(), OFFLINE_RETRY_MS);
-    if (s.kind !== "loading") reloadList();
+    if (s.kind !== "loading") {
+      reloadList();
+      // Signed in or out: what the store kept is stale; the visible panels say so or read again.
+      detailsStore.clear();
+      imageRequests.forget();
+      void detailsStore.refresh(detailsPanels.visibleIds());
+    }
     render();
   });
   // The sidebar store fires on every change of the list, the facts, the filters and the search.
@@ -498,6 +601,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("ado.myWork.markAllSeen", () => seen.markAll()),
     vscode.commands.registerCommand("ado.refresh", () => {
       forceList = true;
+      detailsStore.clear();
       processes.clear();
       teams.clear();
       branches.clear();
