@@ -34,7 +34,7 @@ A component taken from either library must:
 - live once in `src/webview/components/<Name>/` with its `.tsx`, `.module.css`, `README.md` and stories, plus its line in `design/previewMeta.ts`, like any other component ([Design](#design));
 - use CSS Modules and the design tokens over VS Code's theme variables, with no Tailwind classes (adding Tailwind would need its own architecture decision);
 - pass the strict webview CSP: no inline `<style>`, no `style="…"` attributes, no inline handlers (Motion's CSSOM styles are fine);
-- work in dark, light and both high contrast themes, from 260 to 340 px wide, and do nothing with reduced motion;
+- work in dark and light themes (high contrast is not supported, docs/design-system.md), from 260 to 340 px wide, and do nothing with reduced motion;
 - be used sparingly: a narrow sidebar suits few effects.
 
 ## Modules

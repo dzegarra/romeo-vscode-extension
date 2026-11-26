@@ -1,10 +1,10 @@
 // Screenshots of Storybook stories, for the ui-check self-check (docs/design-system.md).
 //
-//   node scripts/shoot-stories.mjs [--build] [--themes dark,light,hc-dark,hc-light] [--widths 260,300,340] <story-id>...
+//   node scripts/shoot-stories.mjs [--build] [--themes dark,light] [--widths 260,300,340] <story-id>...
 //
 // Story ids are Storybook's: "rows-track--default", "screens-sidebar--work-tab". Reads storybook-static/
 // (--build runs `npm run storybook:build` first), writes .cache/shots/<id>-<theme>-<width>.png and prints the paths.
-// Defaults: themes dark, light, hc-dark; width 300 (the content width; the story's own 16 px padding comes on top).
+// Defaults: themes dark and light (the supported ones; hc-dark and hc-light still work if asked); width 300 (the content width; the story's own 16 px padding comes on top).
 import { execSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -23,7 +23,7 @@ const option = (name, fallback) => {
   return value.split(",");
 };
 const build = args.includes("--build");
-const themes = option("themes", ["dark", "light", "hc-dark"]);
+const themes = option("themes", ["dark", "light"]);
 const widths = option("widths", ["300"]); // the sidebar's default width; screens: 260,300,340
 const ids = args.filter((a) => a !== "--build");
 

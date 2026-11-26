@@ -1,6 +1,6 @@
 # Boards UI
 
-The design system of the extension's webviews. Calm, precise and quick to scan, while it **follows the user's VS Code theme**: the colours of any theme, light, dark or high contrast, with our own shapes, depth, type and motion on top. It is built from the extension's specs: what a view must show (specs 002 to 006) decides the components.
+The design system of the extension's webviews. Calm, precise and quick to scan, while it **follows the user's VS Code theme**: the colours of any light or dark theme (high contrast is not supported), with our own shapes, depth, type and motion on top. It is built from the extension's specs: what a view must show (specs 002 to 006) decides the components.
 
 **One copy of each component.** Every component here is the extension's own React component, built into this system's bundle. The previews and the design canvas mount that bundle, so what you see is what ships. A change to a component is made in the extension's code and both this system and the canvas are republished together.
 
@@ -20,7 +20,7 @@ The design system of the extension's webviews. Calm, precise and quick to scan, 
 - **Status at a glance.** A ring that fills by category: dashed (not started), half (in progress), most (resolved), full with a check (done), full with a cross (removed), dotted with a question mark (state no longer in the process). It takes the state colour of the process; the state name is next to it or in the meta line. Inside a sprint, cards are grouped by category under quiet section headers.
 - **Type tiles.** A 16 px rounded tile with the type icon in the type colour on an 18% tint of it.
 - **Accent, rarely.** The theme's button colour marks the selected card (soft fill, `accent-line` border, a 3 px glow), the primary button, the days-left badge and the 6 px "changed since you last looked" dot.
-- **High contrast.** Mixes collapse to the background; borders become `outline`; hover is a dashed `ring` outline, selection a solid one; no shadows.
+- **High contrast** is not supported (dark and light only). The rules already in the code (mixes collapse to the background, borders become `outline`, no shadows) stay until removed; new components add none.
 
 ### Base colours
 
@@ -56,7 +56,7 @@ The design system of the extension's webviews. Calm, precise and quick to scan, 
 
 - **One tab stop.** The list is an ARIA `tree`: sprint groups (level 1), status sections and the closed row (level 2), cards (level 3), task rows (level 4), with a roving `tabindex`.
 - **Keys**: ↑/↓ previous/next row; → unfold or enter; ← fold or go to the parent; Home/End; Enter opens the item in the browser; Space folds; Shift+F10 or the context menu key opens VS Code's context menu for the row (Copy id, Copy link).
-- **States of a row**: hover (lift, spotlight, quick actions), selected (accent soft fill, border and glow), keyboard focus (2 px `ring`), each also in high contrast.
+- **States of a row**: hover (lift, spotlight, quick actions), selected (accent soft fill, border and glow), keyboard focus (2 px `ring`).
 - **Names** read as a sentence: "Product Backlog Item 24, Pay with a saved card, Committed"; chips are the description. Banners are `role="status"`, error states `role="alert"`, loading `aria-busy`.
 
 ## Components

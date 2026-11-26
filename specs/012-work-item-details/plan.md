@@ -125,7 +125,7 @@ docs/azure-devops-api.md                 # CHANGED: the facts of research R1–R
 
 1. **Facts and fixtures** (research R1–R4): add the verified facts to docs/azure-devops-api.md; record the new fixtures of the four projects.
 2. **Pure** `core/details/*` with tests on the four processes; endpoints with request tests.
-3. **Design** (blocking every UI task): draft the panel and its new components on the canvas's Explorations page with `/ui-design` (Opus), in two widths and the four themes; the owner approves before any component code.
+3. **Design** (blocking every UI task): draft the panel and its new components on the canvas's Explorations page with `/ui-design` (Opus), in two widths and the dark and light themes; the owner approves before any component code.
 4. **Story 1**: store reads, panel host (reuse, Back, Pin), page, components, sidebar Open, status bar click, command by id.
 5. **Story 2**: state write, confirmation setting, optimistic update and rollback, refusal messages.
 6. **Story 3**: track, actions calling 007/008's flows, branches.

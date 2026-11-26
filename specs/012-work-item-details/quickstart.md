@@ -10,4 +10,4 @@ Prerequisites: `npm run build`, F5 (Extension Development Host), signed in to th
 6. **Before completion and Dependencies (story 4)**: on CMMI, A predecessor of B, both in the current sprint, A active → B lists A and the risk mark. Add a field to `ado.details.beforeCompletion.fields` and leave it empty → listed. Complete A → cleared at the next refresh.
 7. **Tasks and activity (story 5)**: on Basic, an Issue with tasks → task list with state buttons; Add task → created under the Issue, assigned to you, same iteration and area. Scroll to the activity → its requests appear in the log only then; scroll again later → no new request for completed PRs.
 8. **Silence**: open an item linking a deleted item and a PR of a repository you cannot read → no warning, those parts left out (SC-004).
-9. **Fidelity**: `npm run storybook`, the panel's Screens and every new component's stories in the four themes; run the `ui-check` agent against the approved canvas boards.
+9. **Fidelity**: `npm run storybook`, the panel's Screens and every new component's stories in the dark and light themes; run the `ui-check` agent against the approved canvas boards.
