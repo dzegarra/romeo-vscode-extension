@@ -41,6 +41,8 @@ export interface ViewStateProps {
   hint?: string;
   /** The first button takes focus when the state follows a user action. */
   focusFirst?: boolean;
+  /** The accessible name of the loading skeleton. */
+  loadingLabel?: string;
   onAction?: (action: ViewStateAction) => void;
 }
 
@@ -52,11 +54,12 @@ export function ViewState({
   actions = [],
   hint,
   focusFirst,
+  loadingLabel = "Loading your sprint work",
   onAction,
 }: ViewStateProps) {
   if (kind === "loading")
     return (
-      <div className={s.skel} role="status" aria-busy="true" aria-label="Loading your sprint work">
+      <div className={s.skel} role="status" aria-busy="true" aria-label={loadingLabel}>
         <div className={s.skelHead}>
           <div className={s.line} style={{ width: "45%", height: 11 }} />
           <div className={s.line} style={{ width: "100%", height: 4 }} />

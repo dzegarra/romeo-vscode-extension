@@ -35,7 +35,7 @@ Plain data only. Inputs are what the store gathers; the view model is what the p
 - `dependencies`: `predecessors[]`, `successors[]` (id, title, state, sprint, `risk`).
 - `fields[]`: label, value (text), in FR-006's order.
 - `activity`: `state` (`notLoaded` | `loading` | `ready`), `events[]` (date, kind, text, who, link), `kinds[]` with counts, `selectedKind?`, `showAll`.
-- `nav`: `canGoBack`, `pinned`.
+- `nav`: `canGoBack`, `pinned`, `backTo?` (the id Back returns to: "Back to #23").
 
 ## Messages (page → host)
 

@@ -1,2 +1,15 @@
-// The details panel's page (012). Placeholder until the first UI task: renders nothing.
-export {};
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "../tokens.css";
+import "./page.css";
+import { createRoot } from "react-dom/client";
+import { MotionRoot } from "../motion.tsx";
+import { App } from "./App.tsx";
+
+const root = document.getElementById("root");
+if (root)
+  createRoot(root).render(
+    <MotionRoot>
+      <App />
+    </MotionRoot>,
+  );

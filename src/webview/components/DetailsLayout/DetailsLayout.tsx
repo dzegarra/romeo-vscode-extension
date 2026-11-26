@@ -122,7 +122,7 @@ export function DetailsPageState({ status, id, onAction, ...bar }: DetailsPageSt
       <div className={s.state}>
         <div className={s.stateBox}>
           {status === "loading" ? (
-            <ViewState kind="loading" />
+            <ViewState kind="loading" loadingLabel="Loading the work item" />
           ) : status === "unreadable" ? (
             <ViewState
               kind="error"

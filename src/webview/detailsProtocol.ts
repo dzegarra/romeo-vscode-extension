@@ -86,6 +86,11 @@ export interface ChildRowModel {
   title: string;
   state: string;
   stateColor?: string;
+  /** The state's category (`Proposed`…`Removed`) from the process: draws the ring. */
+  category?: string;
+  /** The type's colour (`#rrggbb`) and icon id from the process: draws the type tile. */
+  typeColor?: string;
+  typeIcon?: string;
   assignee?: string;
 }
 
@@ -142,7 +147,9 @@ export interface DetailsViewModel {
   dependencies: { predecessors: DependencyRow[]; successors: DependencyRow[] };
   fields: { label: string; value: string }[];
   activity: ActivityModel;
-  nav: { canGoBack: boolean; pinned: boolean };
+  nav: { canGoBack: boolean; pinned: boolean; /** The id Back returns to. */ backTo?: number };
+  /** The id the panel shows, set by the panel set (known even when the item can't be read). */
+  id?: number;
   /** The revision the page shows; `moveState` carries it back. */
   rev?: number;
 }
@@ -162,6 +169,7 @@ export type DetailsMessage =
   | { type: "openWeb"; id?: number }
   | { type: "openLink"; url: string }
   | { type: "reload" }
+  | { type: "signIn" }
   | { type: "activityVisible" };
 
 const MAX_TEXT = 1000;
@@ -181,6 +189,7 @@ export function parseDetailsMessage(raw: unknown): DetailsMessage | undefined {
     case "back":
     case "pin":
     case "reload":
+    case "signIn":
     case "activityVisible":
       return { type: o["type"] };
     case "open":

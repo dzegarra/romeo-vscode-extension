@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PROJECT_SLUGS } from "../../../test/fixtures";
 import { detailsInputsOf, itemsOf } from "../../../test/support/detailsFixtures";
+import { typeInfo } from "../process/processModel";
 import { stateInfo } from "../process/stateCategory";
 import { buildChildren } from "./children";
 
@@ -28,6 +29,10 @@ describe("buildChildren, children mode (012)", () => {
           expect(r).toMatchObject({ type: c.type, title: c.title, state: c.state });
           const color = stateInfo(i.process!, c.type, c.state)?.color;
           expect(r.stateColor).toBe(color ? `#${color}` : undefined);
+          expect(r.category).toBe(stateInfo(i.process!, c.type, c.state)?.category);
+          const t = typeInfo(i.process!, c.type);
+          expect(r.typeColor).toBe(t?.color ? `#${t.color.replace(/^#/, "")}` : undefined);
+          expect(r.typeIcon).toBe(t?.icon || undefined);
         }
       }
     },

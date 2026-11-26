@@ -24,6 +24,21 @@ export const WaitingFocused: Story = {
   args: { ...CONTEXT_CARD, focused: true },
   decorators: [withRoomAbove(96)],
 };
+const OPEN_DETAILS = { onOpenDetails: () => undefined };
+/** 012: on hover the id is a link to the details panel (underlined, link colour). */
+export const IdLinkHovered: Story = {
+  args: { ...SCRUM_24, hovered: true, ...OPEN_DETAILS },
+};
+/** 012: on hover the Open icon is the first quick action. */
+export const OpenIconOnHover: Story = {
+  args: { ...SCRUM_24, hovered: true, ...OPEN_DETAILS },
+  decorators: [withRoomAbove(96)],
+};
+/** 012: on keyboard focus the quick actions, with the Open icon, show too. */
+export const OpenIconOnFocus: Story = {
+  args: { ...SCRUM_24, focused: true, ...OPEN_DETAILS },
+  decorators: [withRoomAbove(96)],
+};
 export const Bug: Story = { args: SCRUM.groups[0]!.cards[2]! };
 export const UnknownStateHovered: Story = { args: { ...UNKNOWN_CARD, hovered: true } };
 export const Compact: Story = { args: { ...SCRUM_24, density: "compact" } };

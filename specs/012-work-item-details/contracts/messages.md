@@ -22,6 +22,7 @@ Typed in `src/webview/detailsProtocol.ts`, a discriminated union validated by th
 | `openWeb`         | `id?`                                                                                                   | the item's (or a linked item's) web page                                                                           |
 | `openLink`        | `url`                                                                                                   | a design link or a link of the rich text, through `vscode.env.openExternal` after a scheme check (http/https only) |
 | `reload`          | —                                                                                                       | re-reads the item and its linked items                                                                             |
+| `signIn`          | —                                                                                                       | starts the sign-in (`ado.signIn`); the page's Sign in button                                                       |
 | `activityVisible` | —                                                                                                       | the activity section scrolled into view: read it once                                                              |
 
 ## Sidebar page → host (changed)

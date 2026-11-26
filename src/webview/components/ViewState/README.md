@@ -4,7 +4,7 @@ The whole view when there is nothing to list: loading, every connection state of
 
 ## Props
 
-`kind`: `loading` | `noProject` | `signIn` | `patRefused` | `identityNotAccepted` | `projectNotFound` | `offline` | `error` | `noTeam` | `noSprint`; `title`, `text`, `actions` (`{ label, variant, command? }[]`), `hint?`, `focusFirst`; `onAction`.
+`kind`: `loading` | `noProject` | `signIn` | `patRefused` | `identityNotAccepted` | `projectNotFound` | `offline` | `error` | `noTeam` | `noSprint`; `title`, `text`, `actions` (`{ label, variant, command? }[]`), `hint?`, `focusFirst`, `loadingLabel?` (the loading skeleton's accessible name, default "Loading your sprint work"); `onAction`.
 
 ## Actions
 

@@ -49,6 +49,7 @@ export function NowTab({ now, selected, open }: NowTabProps) {
           density={compact ? "compact" : "normal"}
           selected={selected === s.card.id}
           onOpen={() => open(s.card.id)}
+          onOpenDetails={(id) => post({ type: "openDetails", id })}
           onCopyLink={() => post({ type: "copyLink", id: s.card.id })}
         />
       );
@@ -107,6 +108,7 @@ export function NowTab({ now, selected, open }: NowTabProps) {
                   density="normal"
                   selected={selected === c.id}
                   onOpen={() => open(c.id)}
+                  onOpenDetails={(id) => post({ type: "openDetails", id })}
                   onCopyLink={() => post({ type: "copyLink", id: c.id })}
                 />
               ))}

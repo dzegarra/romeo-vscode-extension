@@ -48,6 +48,15 @@ describe("WorkItemCard", () => {
     );
   });
 
+  it("draws the id as a link and the Open icon only with onOpenDetails (012)", () => {
+    const off = html(<WorkItemCard {...SCRUM_24} />);
+    expect(off).not.toContain("data-id-link");
+    expect(off).not.toContain('aria-label="Open details"');
+    const on = html(<WorkItemCard {...SCRUM_24} onOpenDetails={() => undefined} />);
+    expect(on).toMatch(/<button[^>]*data-id-link=""[^>]*tabindex="-1"[^>]*>#24<\/button>/);
+    expect(on).toMatch(/aria-hidden="true"><button[^>]*aria-label="Open details"/);
+  });
+
   it("shows effort, two tags and +N", () => {
     const out = html(<WorkItemCard {...SCRUM_24} tags={["a", "b", "c", "d"]} />);
     expect(out).toContain('aria-label="Effort 8"');

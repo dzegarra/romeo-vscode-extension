@@ -76,7 +76,9 @@ function make() {
     }),
     model: vi.fn(base),
     opened: vi.fn(),
+    closed: vi.fn<(ids: number[]) => void>(),
     reload: vi.fn(),
+    signIn: vi.fn(),
     openWeb: vi.fn(),
     openExternal: vi.fn(),
     onMessage: vi.fn<(id: number, m: DetailsMessage) => void>(),
@@ -94,8 +96,9 @@ describe("DetailsPanels", () => {
     expect(panels).toHaveLength(1);
     expect(deps.opened.mock.calls.map((c) => c[0])).toEqual([1, 2]);
     ready(panels[0]!);
-    expect(panels[0]!.last?.nav).toEqual({ canGoBack: true, pinned: false });
+    expect(panels[0]!.last?.nav).toEqual({ canGoBack: true, pinned: false, backTo: 1 });
     expect(panels[0]!.last?.header?.id).toBe(2);
+    expect(panels[0]!.last?.id).toBe(2);
     panels[0]!.post({ type: "back" });
     expect(set.currentId).toBe(1);
     expect(panels[0]!.last?.header?.id).toBe(1);
@@ -180,6 +183,53 @@ describe("DetailsPanels", () => {
     expect(set.currentId).toBe(3);
   });
 
+  it("reports an id closed when no panel shows it nor keeps it in its history (T023b)", () => {
+    const { set, deps, panels } = make();
+    set.open(1);
+    set.open(2);
+    set.pin(); // 2 pinned, reused back on 1
+    deps.closed.mockClear();
+    panels[1]!.dispose(); // closing the pinned panel of 2
+    expect(deps.closed).toHaveBeenCalledWith([2]);
+  });
+
+  it("does not report a pinned id the reused panel keeps in its Back history", () => {
+    const { set, deps, panels } = make();
+    set.open(1);
+    set.open(2);
+    set.open(1); // history [1, 2]
+    set.pin(); // pinned 1; reused back on 2, history [1]
+    expect(set.currentId).toBe(2);
+    deps.closed.mockClear();
+    panels[1]!.dispose(); // pinned 1 closes; Back may still come to 1
+    expect(deps.closed).not.toHaveBeenCalled();
+  });
+
+  it("reports the id Back pops past", () => {
+    const { set, deps } = make();
+    set.open(1);
+    set.open(2);
+    deps.closed.mockClear();
+    set.back();
+    expect(deps.closed).toHaveBeenCalledWith([2]);
+  });
+
+  it("reports all the history of a closed reused panel except what a pinned panel shows", () => {
+    const { set, deps, panels } = make();
+    set.open(1);
+    set.open(2);
+    set.pin(); // pinned 2, reused 1
+    set.open(3);
+    set.open(4); // reused [1, 3] -> 4
+    deps.closed.mockClear();
+    panels[0]!.dispose();
+    expect(deps.closed).toHaveBeenCalledTimes(1);
+    expect([...deps.closed.mock.calls[0]![0]].sort((a, b) => a - b)).toEqual([1, 3, 4]);
+    deps.closed.mockClear();
+    panels[1]!.dispose();
+    expect(deps.closed).toHaveBeenCalledWith([2]);
+  });
+
   it("tracks visible ids from the view state", () => {
     const { set, panels } = make();
     const seen: number[][] = [];
@@ -219,6 +269,8 @@ describe("DetailsPanels", () => {
     const { set, deps, panels } = make();
     set.open(7);
     const p = panels[0]!;
+    p.post({ type: "signIn" });
+    expect(deps.signIn).toHaveBeenCalledTimes(1);
     p.post({ type: "reload" });
     expect(deps.reload).toHaveBeenCalledWith(7);
     p.post({ type: "openWeb" });

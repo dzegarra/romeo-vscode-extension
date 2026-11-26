@@ -40,10 +40,17 @@ export interface DetailsPanelsDeps {
   /** The page is shown for an id: the store reads it. Also called again on Reload. */
   opened: (id: number) => void;
   reload: (id: number) => void;
+  /** The page's Sign in: starts the sign-in. */
+  signIn?: () => void;
   /** The web page of the item (`undefined` id of the message: the panel's own item). */
   openWeb: (id: number) => void;
   /** `vscode.env.openExternal`, called with http or https URLs only. */
   openExternal: (url: string) => void;
+  /**
+   * Ids no panel shows any more (not as an item, not in the reused panel's Back history): what is
+   * kept for them can be forgotten.
+   */
+  closed?: (ids: number[]) => void;
   /** The messages of later stories (`moveState`, `addTask`, `action`, `activityVisible`) with the panel's item. */
   onMessage?: (id: number, message: DetailsMessage) => void;
 }
@@ -72,6 +79,7 @@ export class DetailsPanels implements Disposable {
   private readonly pinned = new Map<number, Entry>();
   private readonly visibleEmitter = new Emitter<number[]>();
   private lastVisible = "";
+  private disposing = false;
   /** Fires with the ids of the visible panels when they change; the store reads only those. */
   readonly onDidChangeVisibleIds = this.visibleEmitter.event;
 
@@ -122,9 +130,11 @@ export class DetailsPanels implements Disposable {
     const reused = this.reused;
     const previous = reused?.history.pop();
     if (!reused || previous === undefined) return;
+    const left = reused.id;
     reused.id = previous;
     this.refresh(reused);
     this.deps.opened(previous);
+    this.reportClosed([left]);
     this.changed();
   }
 
@@ -156,6 +166,7 @@ export class DetailsPanels implements Disposable {
   }
 
   dispose(): void {
+    this.disposing = true;
     for (const e of this.entries()) this.close(e);
     this.reused = undefined;
     this.pinned.clear();
@@ -191,6 +202,7 @@ export class DetailsPanels implements Disposable {
         if (this.reused === entry) this.reused = undefined;
         if (this.pinned.get(entry.id) === entry) this.pinned.delete(entry.id);
         for (const s of entry.subscriptions) s.dispose();
+        this.reportClosed([entry.id, ...entry.history]);
         this.changed();
       }),
     );
@@ -205,6 +217,19 @@ export class DetailsPanels implements Disposable {
     if (entry.pinned && this.pinned.get(entry.id) === entry) this.pinned.delete(entry.id);
     for (const s of entry.subscriptions) s.dispose();
     entry.panel.dispose();
+    this.reportClosed([entry.id, ...entry.history]);
+  }
+
+  /** Reports the candidates no panel shows nor keeps in a Back history. */
+  private reportClosed(candidates: readonly number[]): void {
+    if (this.disposing || !this.deps.closed) return;
+    const shown = new Set<number>();
+    for (const e of this.entries()) {
+      shown.add(e.id);
+      for (const h of e.history) shown.add(h);
+    }
+    const ids = [...new Set(candidates)].filter((id) => !shown.has(id));
+    if (ids.length > 0) this.deps.closed(ids);
   }
 
   /** The reused panel changed item: its page is told as soon as the model is there. */
@@ -215,9 +240,15 @@ export class DetailsPanels implements Disposable {
   private send(entry: Entry): void {
     if (entry.closing) return;
     const base = this.deps.model(entry.id);
+    const backTo = entry.pinned ? undefined : entry.history.at(-1);
     const model: DetailsViewModel = {
       ...base,
-      nav: { canGoBack: !entry.pinned && entry.history.length > 0, pinned: entry.pinned },
+      id: entry.id,
+      nav: {
+        canGoBack: backTo !== undefined,
+        pinned: entry.pinned,
+        ...(backTo !== undefined ? { backTo } : {}),
+      },
     };
     entry.panel.title = base.header ? `#${entry.id} ${base.header.title}` : titleOf(entry.id);
     if (!entry.ready || !entry.panel.visible) return;
@@ -243,6 +274,9 @@ export class DetailsPanels implements Disposable {
         return;
       case "reload":
         this.deps.reload(entry.id);
+        return;
+      case "signIn":
+        this.deps.signIn?.();
         return;
       case "openWeb":
         this.deps.openWeb(m.id ?? entry.id);

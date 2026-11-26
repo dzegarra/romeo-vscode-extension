@@ -1,0 +1,175 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  Avatar,
+  DetailsHeader,
+  DetailsLayout,
+  DetailsPageState,
+  FieldList,
+  RichText,
+  StateBar,
+  StateMarker,
+  TypeMarker,
+} from "../components/index.ts";
+import type { Category } from "../components/types.ts";
+import type { DetailsHostMessage, DetailsMessage, DetailsViewModel } from "../detailsProtocol.ts";
+import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
+
+/** What the page keeps while it is hidden: where it was scrolled and which texts were unfolded. */
+export interface UiState {
+  scroll: number;
+  /** Unfolded rich texts by label. */
+  folds: Record<string, boolean>;
+}
+
+const send = (m: DetailsMessage): void => vsCodeApi().postMessage(m);
+
+// The details page (012): it draws the view model the host posts and keeps only what the reader
+// did with the page (scroll, folds) in the webview state. The parts of the later stories (track,
+// actions, branches, before completion, dependencies, activity) are drawn when their models fill in.
+
+export function App() {
+  const [model, setModel] = useState<DetailsViewModel | undefined>();
+  const [ui, setUi] = useVsCodeState<UiState>({ scroll: 0, folds: {} });
+  const restored = useRef(false);
+
+  useHostMessages(
+    useCallback((data: unknown) => {
+      const m = data as DetailsHostMessage | undefined;
+      if (m?.type === "state") setModel(m.model);
+    }, []),
+  );
+  useEffect(() => {
+    send({ type: "ready" });
+  }, []);
+
+  const drawn = model?.status === "ready" && model.header !== undefined;
+
+  // The saved scroll comes back once, when the item is first drawn.
+  useLayoutEffect(() => {
+    if (!drawn || restored.current) return;
+    restored.current = true;
+    window.scrollTo(0, ui.scroll);
+  }, [drawn, ui.scroll]);
+  useEffect(() => {
+    if (!drawn) return;
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => setUi({ scroll: Math.round(window.scrollY) }));
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [drawn, setUi]);
+
+  const open = (id: number) => send({ type: "open", id });
+  const openLink = (url: string) => send({ type: "openLink", url });
+  const nav = model?.nav ?? { canGoBack: false, pinned: false };
+  const bar = {
+    canGoBack: nav.canGoBack,
+    backLabel: nav.backTo !== undefined ? `Back to #${nav.backTo}` : "Back",
+    onBack: () => send({ type: "back" }),
+  };
+
+  if (!model || !drawn || !model.header)
+    return (
+      <DetailsPageState
+        status={model && model.status !== "ready" ? model.status : "loading"}
+        {...(model?.id !== undefined
+          ? { id: model.id }
+          : model?.header
+            ? { id: model.header.id }
+            : {})}
+        {...bar}
+        onAction={(a) => send({ type: a.command === "signIn" ? "signIn" : "reload" })}
+      />
+    );
+
+  const { header, stateBar, richText, children, fields } = model;
+  return (
+    <DetailsLayout
+      {...bar}
+      pinned={nav.pinned}
+      pinLabel={
+        nav.pinned
+          ? `Pinned: #${header.id} has its own tab`
+          : `Pin: keep #${header.id} in its own tab`
+      }
+      onPin={() => {
+        if (!nav.pinned) send({ type: "pin" });
+      }}
+      header={
+        <div className="head-stack">
+          <DetailsHeader
+            header={header}
+            onOpen={open}
+            onOpenWeb={() => send({ type: "openWeb" })}
+            onOpenLink={openLink}
+          />
+          {stateBar ? (
+            <StateBar
+              states={stateBar.states}
+              onMove={(to) => {
+                if (model.rev !== undefined) send({ type: "moveState", to, rev: model.rev });
+              }}
+            />
+          ) : null}
+        </div>
+      }
+      side={fields.length > 0 ? <FieldList fields={fields} /> : undefined}
+    >
+      <div className="main-stack">
+        {richText.map((r) => (
+          <RichText
+            key={r.label}
+            {...r}
+            initiallyExpanded={ui.folds[r.label] === true}
+            onExpandedChange={(open) => setUi((u) => ({ folds: { ...u.folds, [r.label]: open } }))}
+            onOpenLink={openLink}
+          />
+        ))}
+        {children.rows.length > 0 ? (
+          <section className="children" aria-labelledby="details-children-heading">
+            <h2 id="details-children-heading" className="children-h2">
+              Children
+              <span className="children-count">{children.rows.length}</span>
+            </h2>
+            <ul className="children-list">
+              {children.rows.map((c) => (
+                <li key={c.id} className="children-row">
+                  <TypeMarker
+                    type={{
+                      name: c.type,
+                      color: c.typeColor ?? "var(--fg-muted)",
+                      icon: c.typeIcon ?? "",
+                    }}
+                    size="sm"
+                  />
+                  <span className="children-id">#{c.id}</span>
+                  <button type="button" className="children-title" onClick={() => open(c.id)}>
+                    {c.title}
+                  </button>
+                  {c.assignee ? <Avatar name={c.assignee} size="sm" /> : null}
+                  <span className="children-state">
+                    <StateMarker
+                      ringOnly
+                      size="sm"
+                      state={{
+                        name: c.state,
+                        category: (c.category as Category | undefined) ?? "Unknown",
+                        ...(c.stateColor ? { color: c.stateColor } : {}),
+                      }}
+                    />
+                    {c.state}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+      </div>
+    </DetailsLayout>
+  );
+}

@@ -159,6 +159,7 @@ export function WorkTab({ work, ui, setUi, open, flashId, onFlashed }: WorkTabPr
           toggle(key, allDone)();
         }}
         onOpen={() => open(c.id)}
+        onOpenDetails={(id) => post({ type: "openDetails", id })}
         onCopyLink={() => post({ type: "copyLink", id: c.id })}
         onSelectId={(id) => {
           // Listed: go there and select it; not listed: open it (Marker ids).

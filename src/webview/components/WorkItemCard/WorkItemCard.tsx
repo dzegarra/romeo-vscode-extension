@@ -61,6 +61,8 @@ export interface WorkItemCardProps {
   focused?: boolean;
   hovered?: boolean;
   onOpen?: () => void;
+  /** Opens the details panel (012): the id is a link and an Open icon joins the quick actions. */
+  onOpenDetails?: (id: number) => void;
   onToggle?: () => void;
   onCopyLink?: () => void;
   onSelectId?: (id: number) => void;
@@ -232,7 +234,20 @@ export function WorkItemCard(p: WorkItemCardProps) {
         </AnimatePresence>
         <div className={s.meta}>
           <TypeMarker type={p.type} />
-          <span className={s.id}>#{p.id}</span>
+          {p.onOpenDetails ? (
+            <button
+              type="button"
+              className={cx(s.id, s.idLink)}
+              data-id-link=""
+              tabIndex={-1}
+              title="Open details"
+              onClick={() => p.onOpenDetails?.(p.id)}
+            >
+              #{p.id}
+            </button>
+          ) : (
+            <span className={s.id}>#{p.id}</span>
+          )}
           <span
             className={cx(s.state, isUnknown(p.state) && s.unknown)}
             title={isUnknown(p.state) ? "This state is no longer in the process" : undefined}
@@ -323,6 +338,15 @@ export function WorkItemCard(p: WorkItemCardProps) {
         </AnimatePresence>
         {/* Pointer shortcuts: Enter and the context menu do the same, so they stay out of the tab order (004/FR-020). */}
         <span className={s.actions} aria-hidden="true">
+          {p.onOpenDetails ? (
+            <Button
+              variant="icon"
+              icon="panel-right"
+              label="Open details"
+              tabIndex={-1}
+              onClick={() => p.onOpenDetails?.(p.id)}
+            />
+          ) : null}
           <Button
             variant="icon"
             icon="external"

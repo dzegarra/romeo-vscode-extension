@@ -8,6 +8,7 @@ describe("page messages of the details panel are validated by the host (012 T004
       { type: "back" },
       { type: "pin" },
       { type: "reload" },
+      { type: "signIn" },
       { type: "activityVisible" },
       { type: "open", id: 24 },
       { type: "moveState", to: "Active", rev: 7 },

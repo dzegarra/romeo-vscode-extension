@@ -4,7 +4,7 @@ A work item at the requirement level (or a task with no requirement above it): s
 
 ## Props
 
-`id`, `title`, `type` (`{ name, color, icon }`), `state` (`{ name, category, color }`), `assignee?` (shown only when not you), `breadcrumb?`, `tasks?` (TaskRow props), `expanded?`, `markers?` (Marker props), `predecessors?` (`{ id, title, state }[]`, for the waiting tooltip), `effort?`, `tags?`, `devLinkCount?`, `changed`, `changedAt?`, `density` (`normal` | `compact`, default normal), `level` (default 3), `selected`, `focused`, `hovered`; `onOpen`, `onToggle`, `onCopyLink`, `onSelectId`.
+`id`, `title`, `type` (`{ name, color, icon }`), `state` (`{ name, category, color }`), `assignee?` (shown only when not you), `breadcrumb?`, `tasks?` (TaskRow props), `expanded?`, `markers?` (Marker props), `predecessors?` (`{ id, title, state }[]`, for the waiting tooltip), `effort?`, `tags?`, `devLinkCount?`, `changed`, `changedAt?`, `density` (`normal` | `compact`, default normal), `level` (default 3), `selected`, `focused`, `hovered`; `onOpen`, `onOpenDetails?` (id), `onToggle`, `onCopyLink`, `onSelectId`.
 
 ## Layout
 
@@ -30,7 +30,7 @@ Rest; hover (lift, spotlight, quick actions); selected (accent soft fill, `accen
 
 ## Quick actions
 
-Open in browser and Copy link, as icon buttons at the top right on hover and focus. Pointer shortcuts: not in the tab order and hidden from screen readers, because Enter and the context menu do the same (004/FR-020). "Start a branch" joins them in phase two.
+Open details (only with `onOpenDetails`), Open in browser and Copy link, as icon buttons at the top right on hover and focus. Pointer shortcuts: not in the tab order and hidden from screen readers, because Enter and the context menu do the same (004/FR-020). Open details is the first one (012). With `onOpenDetails`, the `#id` is also a link (a button out of the tab order, underlined in the link colour while the card is hovered) that calls it; a click on it neither unfolds nor selects the card. The context menu entry Open comes from the page (`data-vscode-context` with `adoKind: workItem`, set on `[data-id]` by `markMenuTargets`). "Start a branch" joins them in phase two.
 
 ## Motion
 

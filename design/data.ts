@@ -12,6 +12,11 @@ import type {
   TaskRowProps,
   WorkItemCardProps,
 } from "../src/webview/components/index.ts";
+import type {
+  ChildrenModel,
+  DetailsViewModel,
+  StateOption,
+} from "../src/webview/detailsProtocol.ts";
 import type { StationId, StationState, TrackModel } from "../src/webview/protocol.ts";
 import type { CrumbItem, StateInfo, TypeInfo } from "../src/webview/components/types.ts";
 
@@ -660,3 +665,241 @@ export const withTrack = (project: string, card: Card): Card => {
     ...(mark ? { workingOn: mark } : {}),
   };
 };
+
+// ---- The details panel (012): view models of one listed item per process, as the host builds them.
+
+const OPTIONS = (names: [string, string, string][], current: string, from: string): StateOption[] =>
+  names.map(([name, category, color]) => ({
+    name,
+    category,
+    color,
+    current: name === current,
+    confirm: false,
+    tooltip: name === current ? "Current state" : `Move #24 from ${from} to ${name}`,
+  }));
+
+const DESCRIPTION = {
+  label: "Description",
+  html: "<p>Returning customers pick one of their saved cards at checkout instead of typing the number again. The card list comes from the payments service; the default card is selected first.</p><ul><li>Show the last four digits, the brand and the expiry date.</li><li>An expired card is listed but cannot be picked.</li><li>“Use another card” opens today’s form.</li></ul>",
+};
+const CRITERIA = {
+  label: "Acceptance Criteria",
+  html: "<ol><li>Given a customer with two saved cards, the default one is selected.</li><li>Given an expired card, it is shown greyed with “Expired 08/26”.</li></ol>",
+};
+const WEB = "https://dev.azure.com/example-org/example/_workitems/edit/24";
+const LINKS = [
+  { label: "Checkout flow", url: "https://figma.com/file/example-1" },
+  { label: "Saved cards: empty state", url: "https://figma.com/file/example-2" },
+];
+const TYPE_COLOR = T.Task.color;
+const TYPE_ICON = T.Task.icon;
+const TASKS = (type: string): ChildrenModel => ({
+  mode: "tasks",
+  canAddTask: false,
+  taskTypes: [],
+  rows: [
+    {
+      id: 25,
+      type,
+      title: "Design the card picker",
+      state: "Done",
+      stateColor: "#339933",
+      category: "Completed",
+      typeColor: TYPE_COLOR,
+      typeIcon: TYPE_ICON,
+      assignee: "You",
+    },
+    {
+      id: 26,
+      type,
+      title: "Call the payments API",
+      state: "In Progress",
+      stateColor: "#007acc",
+      category: "InProgress",
+      typeColor: TYPE_COLOR,
+      typeIcon: TYPE_ICON,
+      assignee: "You",
+    },
+    {
+      id: 27,
+      type,
+      title: "Write the end-to-end test",
+      state: "To Do",
+      stateColor: "#b2b2b2",
+      category: "Proposed",
+      typeColor: TYPE_COLOR,
+      typeIcon: TYPE_ICON,
+    },
+  ],
+});
+const EMPTY_PARTS = {
+  actions: { more: [] },
+  branches: [],
+  beforeCompletion: { items: [] },
+  dependencies: { predecessors: [], successors: [] },
+  activity: { state: "notLoaded", events: [], kinds: [], showAll: false },
+} satisfies Partial<DetailsViewModel>;
+
+const SCRUM_DETAILS: DetailsViewModel = {
+  status: "ready",
+  header: {
+    breadcrumb: { id: 23, type: T.Feature, title: "One-page checkout" },
+    type: T.Pbi,
+    id: 24,
+    title: "Pay with a saved card",
+    badges: [
+      { label: "Effort", value: "8" },
+      { label: "Business Value", value: "200" },
+    ],
+    tags: ["payments", "ui"],
+    sprint: { name: "Sprint 3", current: true },
+    assignee: { name: "You" },
+    webUrl: WEB,
+    designLinks: LINKS,
+  },
+  stateBar: {
+    states: OPTIONS(
+      [
+        ["New", "Proposed", "#b2b2b2"],
+        ["Approved", "Proposed", "#b2b2b2"],
+        ["Committed", "InProgress", "#007acc"],
+        ["Done", "Completed", "#339933"],
+      ],
+      "Committed",
+      "Committed",
+    ),
+  },
+  richText: [DESCRIPTION, CRITERIA],
+  children: TASKS("Task"),
+  fields: [
+    { label: "Area", value: "My Scrum project\\Payments" },
+    { label: "Iteration", value: "My Scrum project\\Sprint 3" },
+    { label: "Effort", value: "8" },
+    { label: "Business Value", value: "200" },
+    { label: "Value Area", value: "Business" },
+    { label: "Reason", value: "Commitment made by the team" },
+    { label: "Created", value: "9 Nov 2026 by User 2" },
+    { label: "Changed", value: "Today, 10:42 by You" },
+  ],
+  nav: { canGoBack: true, pinned: false, backTo: 23 },
+  rev: 7,
+  ...EMPTY_PARTS,
+};
+
+const AGILE_DETAILS: DetailsViewModel = {
+  ...SCRUM_DETAILS,
+  header: {
+    ...SCRUM_DETAILS.header!,
+    type: T.UserStory,
+    badges: [
+      { label: "Story Points", value: "5" },
+      { label: "Priority", value: "2" },
+    ],
+    sprint: { name: "Iteration 2", current: true },
+  },
+  stateBar: {
+    states: OPTIONS(
+      [
+        ["New", "Proposed", "#b2b2b2"],
+        ["Active", "InProgress", "#007acc"],
+        ["Resolved", "InProgress", "#007acc"],
+        ["Closed", "Completed", "#339933"],
+      ],
+      "Active",
+      "Active",
+    ),
+  },
+  richText: [DESCRIPTION, { ...CRITERIA, label: "Acceptance Criteria" }],
+  children: TASKS("Task"),
+  fields: [
+    { label: "Area", value: "My Agile Project\\Payments" },
+    { label: "Iteration", value: "My Agile Project\\Iteration 2" },
+    { label: "Story Points", value: "5" },
+    { label: "Priority", value: "2" },
+    { label: "Value Area", value: "Business" },
+    { label: "Created", value: "9 Nov 2026 by User 2" },
+    { label: "Changed", value: "Today, 10:42 by You" },
+  ],
+  nav: { canGoBack: false, pinned: false },
+};
+
+/** A custom process: its own states, a children list of other items, no parent, a pinned tab. */
+const CUSTOM_DETAILS: DetailsViewModel = {
+  ...SCRUM_DETAILS,
+  header: {
+    ...SCRUM_DETAILS.header!,
+    breadcrumb: undefined,
+    type: T.Spike,
+    id: 56,
+    title: "Spike: points providers",
+    badges: [{ label: "Effort", value: "2" }],
+    tags: [],
+    sprint: { name: "Iteration 1", current: true },
+    assignee: undefined,
+    designLinks: [],
+  },
+  stateBar: {
+    states: OPTIONS(
+      [
+        ["New", "Proposed", "#b2b2b2"],
+        ["In Review", "InProgress", "#8a2be2"],
+        ["Approved", "InProgress", "#007acc"],
+        ["Shipped", "Completed", "#339933"],
+      ],
+      "In Review",
+      "In Review",
+    ),
+  },
+  richText: [{ ...DESCRIPTION, html: DESCRIPTION.html.replace(/<ul>.*<\/ul>/, "") }],
+  children: {
+    mode: "children",
+    canAddTask: false,
+    taskTypes: [],
+    rows: [
+      {
+        id: 58,
+        type: "Issue",
+        title: "Compare two providers",
+        state: "New",
+        stateColor: "#b2b2b2",
+        category: "Proposed",
+        typeColor: T.Issue.color,
+        typeIcon: T.Issue.icon,
+        assignee: "User 2",
+      },
+      {
+        id: 59,
+        type: "Issue",
+        title: "Write the findings",
+        state: "New",
+        stateColor: "#b2b2b2",
+        category: "Proposed",
+        typeColor: T.Issue.color,
+        typeIcon: T.Issue.icon,
+      },
+    ],
+  },
+  fields: [
+    { label: "Area", value: "My Custom project\\Loyalty" },
+    { label: "Iteration", value: "My Custom project\\Iteration 1" },
+    { label: "Effort", value: "2" },
+    { label: "Created", value: "9 Nov 2026 by You" },
+  ],
+  nav: { canGoBack: true, pinned: true },
+};
+
+export const DETAILS = { agile: AGILE_DETAILS, scrum: SCRUM_DETAILS, custom: CUSTOM_DETAILS };
+
+/** A page with nothing to read (loading, the item can't be read, signed out). */
+export const detailsStatus = (
+  status: Exclude<DetailsViewModel["status"], "ready">,
+): DetailsViewModel => ({
+  ...SCRUM_DETAILS,
+  status,
+  id: 99,
+  header: undefined,
+  stateBar: undefined,
+  richText: [],
+  children: { mode: "children", rows: [], canAddTask: false, taskTypes: [] },
+  fields: [],
+});

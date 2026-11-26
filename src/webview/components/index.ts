@@ -78,3 +78,5 @@ export {
 } from "./DetailsLayout/DetailsLayout.tsx";
 export { DetailsHeader, type DetailsHeaderProps } from "./DetailsHeader/DetailsHeader.tsx";
 export { StateBar, type StateBarProps } from "./StateBar/StateBar.tsx";
+export { RichText, type RichTextProps } from "./RichText/RichText.tsx";
+export { FieldList } from "./FieldList/FieldList.tsx";

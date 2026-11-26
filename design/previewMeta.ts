@@ -31,6 +31,8 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   DetailsLayout: { group: "Details", height: 700, width: 1100 },
   DetailsHeader: { group: "Details", height: 260, width: 1100 },
   StateBar: { group: "Details", height: 200, width: 800 },
+  RichText: { group: "Details", height: 520, width: 800 },
+  FieldList: { group: "Details", height: 360, width: 360 },
   Marker: { group: "Markers", height: 160 },
   WaitingTooltip: { group: "Markers", height: 100 },
   Breadcrumb: { group: "Rows", height: 80 },

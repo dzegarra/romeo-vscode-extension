@@ -1,5 +1,6 @@
 import type { ChildRowModel, ChildrenModel } from "../../webview/detailsProtocol";
 import { parseRelations } from "../links/parseRelations";
+import { typeInfo } from "../process/processModel";
 import { stateInfo } from "../process/stateCategory";
 import type { DetailsInputs } from "./inputs";
 
@@ -17,15 +18,19 @@ export function buildChildren(item: Item, inputs: DetailsInputs): ChildrenModel 
   for (const id of ids) {
     const c = linked.get(id);
     if (!c) continue;
-    const color = inputs.process
-      ? hex(stateInfo(inputs.process, c.type, c.state)?.color)
-      : undefined;
+    const st = inputs.process ? stateInfo(inputs.process, c.type, c.state) : undefined;
+    const ti = inputs.process ? typeInfo(inputs.process, c.type) : undefined;
+    const color = hex(st?.color);
+    const typeColor = hex(ti?.color);
     rows.push({
       id,
       type: c.type,
       title: c.title,
       state: c.state,
       ...(color ? { stateColor: color } : {}),
+      ...(st ? { category: st.category } : {}),
+      ...(typeColor ? { typeColor } : {}),
+      ...(ti?.icon ? { typeIcon: ti.icon } : {}),
       ...(c.assignee?.displayName ? { assignee: c.assignee.displayName } : {}),
     });
   }

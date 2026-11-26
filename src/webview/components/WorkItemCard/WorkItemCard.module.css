@@ -128,6 +128,19 @@
   font-variant-numeric: tabular-nums;
   margin-left: -2px;
 }
+.idLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-decoration: none;
+}
+.root:hover .idLink,
+.hovered .idLink,
+.idLink:hover {
+  color: var(--link);
+  text-decoration: underline;
+}
 .state {
   color: var(--fg-muted);
 }

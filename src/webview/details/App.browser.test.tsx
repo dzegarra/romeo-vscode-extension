@@ -1,0 +1,139 @@
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
+import "../tokens.css";
+import "./page.css";
+import { DETAILS, detailsStatus } from "../../../design/data.ts";
+import type { DetailsViewModel } from "../detailsProtocol.ts";
+import { installHarness, type Harness } from "../testing/harness.ts";
+import { App } from "./App.tsx";
+
+// The details page in a real browser (012 T030): each status, the links that post, Back and Pin.
+
+let root: Root | undefined;
+let host: HTMLDivElement | undefined;
+
+async function mount(h: Harness, model?: DetailsViewModel) {
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => root!.render(<App />));
+  if (model) await act(async () => h.send({ type: "state", model }));
+}
+
+afterEach(async () => {
+  await act(async () => root?.unmount());
+  host?.remove();
+});
+
+const text = () => host?.textContent ?? "";
+
+describe("details page (012 T030)", () => {
+  it("says it is ready and shows loading until the model comes", async () => {
+    const h = installHarness();
+    await mount(h);
+    expect(h.posted[0]).toEqual({ type: "ready" });
+    expect(host?.querySelector('[aria-label="Loading the work item"]')).not.toBeNull();
+  });
+
+  it("draws a ready item: header, state bar, texts, tasks and fields", async () => {
+    const h = installHarness();
+    await mount(h, DETAILS.scrum);
+    expect(host?.querySelector("h1")?.textContent).toBe("Pay with a saved card");
+    expect(host?.querySelector('[aria-label="State"]')).not.toBeNull();
+    expect(text()).toContain("Acceptance Criteria");
+    expect(text()).toContain("Children");
+    expect(text()).toContain("Call the payments API");
+    expect(text()).toContain("Business Value");
+  });
+
+  it("draws the other processes' items", async () => {
+    const h = installHarness();
+    await mount(h, DETAILS.custom);
+    expect(host?.querySelector("h1")?.textContent).toBe("Spike: points providers");
+    expect(text()).toContain("Children");
+    expect(text()).toContain("In Review");
+  });
+
+  it("an item that can't be read says so and retries with a reload", async () => {
+    const h = installHarness();
+    await mount(h, detailsStatus("unreadable"));
+    expect(host?.querySelector('[role="alert"]')).not.toBeNull();
+    expect(host?.textContent).toContain("#99 can’t be read");
+    const retry = [...host!.querySelectorAll<HTMLElement>("button")].find(
+      (b) => b.textContent === "Retry",
+    )!;
+    await userEvent.click(retry);
+    expect(h.posted).toContainEqual({ type: "reload" });
+  });
+
+  it("signed out asks to sign in", async () => {
+    const h = installHarness();
+    await mount(h, detailsStatus("signedOut"));
+    expect(text()).toContain("Sign in");
+    const b = [...host!.querySelectorAll<HTMLElement>("button")].find(
+      (x) => x.textContent === "Sign in",
+    )!;
+    await userEvent.click(b);
+    expect(h.posted).toContainEqual({ type: "signIn" });
+  });
+
+  it("a status without a header is not drawn as an item", async () => {
+    const h = installHarness();
+    await mount(h, detailsStatus("loading"));
+    expect(host?.querySelector("h1")).toBeNull();
+  });
+
+  it("a breadcrumb or child link posts open with its id", async () => {
+    const h = installHarness();
+    await mount(h, DETAILS.scrum);
+    await userEvent.click(host!.querySelector<HTMLElement>('a[href="#23"]')!);
+    expect(h.posted).toContainEqual({ type: "open", id: 23 });
+    const child = [...host!.querySelectorAll<HTMLElement>("button")].find(
+      (b) => b.textContent === "Call the payments API",
+    )!;
+    await userEvent.click(child);
+    expect(h.posted).toContainEqual({ type: "open", id: 26 });
+  });
+
+  it("a child row draws the type tile and the state ring", async () => {
+    const h = installHarness();
+    await mount(h, DETAILS.scrum);
+    const row = host!.querySelector<HTMLElement>(".children-row")!;
+    expect(row.querySelector('[role="img"][aria-label="Task"]')).not.toBeNull();
+    expect(row.querySelector('.children-state [role="img"][aria-label="Done"]')).not.toBeNull();
+  });
+
+  it("Back reads Back to the item it returns to", async () => {
+    const h = installHarness();
+    await mount(h, DETAILS.scrum);
+    expect(host!.querySelector('button[aria-label="Back to #23"]')).not.toBeNull();
+  });
+
+  it("Back and Pin post, and a pinned page does not pin again", async () => {
+    const h = installHarness();
+    await mount(h, DETAILS.scrum);
+    await userEvent.click(host!.querySelector<HTMLElement>('button[aria-label="Back to #23"]')!);
+    expect(h.posted).toContainEqual({ type: "back" });
+    await userEvent.click(host!.querySelector<HTMLElement>('button[aria-label^="Pin"]')!);
+    expect(h.posted).toContainEqual({ type: "pin" });
+  });
+
+  it("a click on another state posts moveState with the revision", async () => {
+    const h = installHarness();
+    await mount(h, DETAILS.scrum);
+    const done = [...host!.querySelectorAll<HTMLElement>('[aria-label="State"] button')].find((b) =>
+      b.textContent?.includes("Done"),
+    )!;
+    await userEvent.click(done);
+    expect(h.posted).toContainEqual({ type: "moveState", to: "Done", rev: 7 });
+  });
+
+  it("keeps what the reader unfolded in the saved state", async () => {
+    const h = installHarness("dark", { scroll: 0, folds: { Description: true } });
+    await mount(h, DETAILS.scrum);
+    await act(async () => h.send({ type: "state", model: DETAILS.scrum }));
+    expect(h.saved()).toMatchObject({ folds: { Description: true } });
+  });
+});

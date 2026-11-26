@@ -332,6 +332,7 @@ export function activate(context: vscode.ExtensionContext): void {
     image: (org, url) => withFeature("details", () => imageAsDataUri(gateway, org, url)),
     disk: diskCache,
   });
+  const imageRequests = new ImageRequests();
   const detailsPanels = new DetailsPanels({
     createPanel: createDetailsPanel(context.extensionUri),
     model: (id) => {
@@ -348,6 +349,7 @@ export function activate(context: vscode.ExtensionContext): void {
       void detailsStore.open(id);
     },
     reload: (id) => void detailsStore.refresh([id]),
+    signIn: () => void vscode.commands.executeCommand("ado.signIn"),
     openWeb: (id) => {
       const c = connection.ready?.connection;
       const project = detailsStore.inputs(id)?.item?.project ?? c?.project;
@@ -355,9 +357,15 @@ export function activate(context: vscode.ExtensionContext): void {
         void vscode.env.openExternal(vscode.Uri.parse(workItemUrl(c.org, project, id)));
     },
     openExternal,
+    // A closed panel's data is forgotten (T023b); the images come again if it is opened again.
+    closed: (ids) => {
+      for (const id of ids) {
+        detailsStore.forget(id);
+        imageRequests.forget(id);
+      }
+    },
   });
   // Organization images come after the first draw, once per id and URL.
-  const imageRequests = new ImageRequests();
   context.subscriptions.push(
     detailsPanels,
     detailsStore.onDidChange(({ id }) => {

@@ -8,7 +8,11 @@ import type { Rolldown } from "vite";
 const config: StorybookConfig = {
   framework: "@storybook/react-vite",
   // Components, then whole screens of the pages (the place a page is reviewed).
-  stories: ["../src/webview/components/**/*.stories.tsx", "../src/webview/myWork/*.stories.tsx"],
+  stories: [
+    "../src/webview/components/**/*.stories.tsx",
+    "../src/webview/myWork/*.stories.tsx",
+    "../src/webview/details/*.stories.tsx",
+  ],
   addons: ["@storybook/addon-docs", "@storybook/addon-vitest"],
   core: {
     disableTelemetry: true,
