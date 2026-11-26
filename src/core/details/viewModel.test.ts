@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { projectAnswer, type ProjectSlug } from "../../../test/fixtures";
+import type { WorkItem } from "../myWork/model";
+import { DEFAULT_DETAILS_SETTINGS, type DetailsInputs } from "./inputs";
+import { buildDetailsViewModel } from "./viewModel";
+
+const SLUGS: ProjectSlug[] = ["basic", "agile", "scrum", "cmmi"];
+
+function inputsOf(slug: ProjectSlug, extra: Partial<DetailsInputs> = {}): DetailsInputs {
+  const w = projectAnswer<{ value: WorkItem[] }>(slug, "workitems.json").value[0]!;
+  const fields = w.fields;
+  return {
+    item: {
+      ...w,
+      project: String(fields["System.TeamProject"]),
+      type: String(fields["System.WorkItemType"]),
+      state: String(fields["System.State"]),
+    },
+    linked: [],
+    sprints: [],
+    fieldMeta: [],
+    settings: DEFAULT_DETAILS_SETTINGS,
+    ...extra,
+  };
+}
+
+const empty = {
+  richText: [],
+  branches: [],
+  fields: [],
+  beforeCompletion: { items: [] },
+  dependencies: { predecessors: [], successors: [] },
+  activity: { state: "notLoaded", events: [], kinds: [], showAll: false },
+};
+
+describe("buildDetailsViewModel", () => {
+  it.each(SLUGS)("an item of %s is ready, with the parts not built yet empty", (slug) => {
+    const m = buildDetailsViewModel(inputsOf(slug));
+    expect(m.status).toBe("ready");
+    expect(m).toMatchObject(empty);
+    expect(m.header).toBeUndefined();
+    expect(m.track).toBeUndefined();
+    expect(m.children.rows).toEqual([]);
+    expect(m.rev).toBe(inputsOf(slug).item!.rev);
+  });
+
+  it("no item on a signed-out connection is signedOut", () => {
+    const { item: _item, ...rest } = inputsOf("agile");
+    const m = buildDetailsViewModel({ ...rest, signedOut: true });
+    expect(m.status).toBe("signedOut");
+    expect(m).toMatchObject(empty);
+  });
+
+  it("an item that cannot be read is unreadable and has no other part", () => {
+    const { item: _item, ...rest } = inputsOf("agile");
+    const m = buildDetailsViewModel(rest);
+    expect(m.status).toBe("unreadable");
+    expect(m).toMatchObject(empty);
+    expect(m.header).toBeUndefined();
+    expect(m.stateBar).toBeUndefined();
+    expect(m.rev).toBeUndefined();
+  });
+
+  it("nav comes from the host's flags", () => {
+    expect(
+      buildDetailsViewModel(inputsOf("basic", { nav: { canGoBack: true, pinned: true } })).nav,
+    ).toEqual({
+      canGoBack: true,
+      pinned: true,
+    });
+    expect(buildDetailsViewModel(inputsOf("basic")).nav).toEqual({
+      canGoBack: false,
+      pinned: false,
+    });
+  });
+});
