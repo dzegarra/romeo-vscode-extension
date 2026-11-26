@@ -1,0 +1,328 @@
+import { describe, expect, it, vi } from "vitest";
+import { makeGateway } from "../../test/support/fakeGateway";
+import { readWorkItems } from "../azdo/batch";
+import { DiskCache, type DiskStore } from "../azdo/diskCache";
+import { imageAsDataUri, projectFields } from "../azdo/endpoints/wit";
+import { cardSettings } from "../azdo/endpoints/work";
+import { DEFAULT_DETAILS_SETTINGS, type DetailsInputs } from "../core/details/inputs";
+import type { WorkItem } from "../core/myWork/model";
+import type { TeamBacklogModel } from "../core/process/model";
+import type { Connection } from "./connectionStore";
+import { DetailsStore, type DetailsDeps } from "./detailsStore";
+
+// Request counts of the details panel's data (012 T018, SC-001, FR-016), through the real
+// endpoints and a fake gateway that serves a small organization.
+
+const ORG = "o";
+const connection: Connection = {
+  org: ORG,
+  project: "P",
+  projectId: "pid",
+  templateTypeId: "tpl",
+  source: "settings",
+  auth: "pat",
+};
+
+const rel = (rel: string, id: number) => ({
+  rel,
+  url: `https://dev.azure.com/${ORG}/_apis/wit/workItems/${id}`,
+});
+
+function wi(
+  id: number,
+  fields: Record<string, unknown> = {},
+  relations: { rel: string; url: string }[] = [],
+) {
+  return {
+    id,
+    rev: 1,
+    url: "",
+    fields: {
+      "System.TeamProject": "P",
+      "System.WorkItemType": "Story",
+      "System.State": "Active",
+      "System.Title": `Item ${id}`,
+      ...fields,
+    },
+    relations,
+  };
+}
+
+// 1 has parent 10 and child 2; 3 is a task of nothing; 99 does not exist (deleted later).
+const world = new Map<number, ReturnType<typeof wi>>([
+  [
+    1,
+    wi(1, {}, [
+      rel("System.LinkTypes.Hierarchy-Reverse", 10),
+      rel("System.LinkTypes.Hierarchy-Forward", 2),
+    ]),
+  ],
+  [2, wi(2, { "System.Parent": 1 })],
+  [3, wi(3, {}, [rel("System.LinkTypes.Hierarchy-Reverse", 4)])],
+  [4, wi(4)],
+  [10, wi(10, { "System.WorkItemType": "Feature" })],
+]);
+
+const png = new Uint8Array([137, 80, 78, 71]);
+const own = `https://dev.azure.com/${ORG}/P/_apis/wit/attachments/abc?fileName=a.png`;
+
+function setup(
+  held: Record<number, { expanded: boolean }> = {},
+  extra: Partial<DetailsDeps> = {},
+  disk?: DiskStore,
+) {
+  const { gateway, calls, advance, now } = makeGateway((url, init) => {
+    const path = url.pathname;
+    if (path.endsWith("/workitemsbatch")) {
+      const ids = (JSON.parse(init.body as string) as { ids: number[] }).ids;
+      return { body: { value: ids.flatMap((i) => world.get(i) ?? []) } };
+    }
+    if (path.endsWith("/cardsettings"))
+      return {
+        body: { cards: { Story: [{ fieldIdentifier: "Microsoft.VSTS.Common.Priority" }] } },
+      };
+    if (path.endsWith("/wit/fields"))
+      return {
+        body: {
+          value: [{ referenceName: "System.Description", name: "Description", type: "html" }],
+        },
+      };
+    if (path.includes("/attachments/"))
+      return { body: png, headers: { "content-type": "image/png" } };
+    throw new Error(`unexpected ${path}`);
+  });
+  const count = (re: RegExp) => calls.filter((c) => re.test(c.url.pathname)).length;
+  const processModel = vi.fn(() => Promise.resolve({ types: [], bugTypes: [], hiddenTypes: [] }));
+  const backlog = {
+    levels: [{ id: "Microsoft.RequirementCategory", types: ["Story"] }],
+  } as unknown as TeamBacklogModel;
+  const deps: DetailsDeps = {
+    connection: () => connection,
+    read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
+    held: (id) => {
+      const h = held[id];
+      const item = world.get(id);
+      return h && item ? { item: item as WorkItem, expanded: h.expanded } : undefined;
+    },
+    card: () => undefined,
+    sprints: () => [],
+    settings: () => DEFAULT_DETAILS_SETTINGS,
+    processes: { processModel },
+    projectRef: (org, project) => Promise.resolve({ org, project, templateTypeId: "tpl" }),
+    followedTeam: () => Promise.resolve({ team: "T", backlog }),
+    cardSettings: (org, project, team, board) => cardSettings(gateway, org, project, team, board),
+    projectFields: (org, project) => projectFields(gateway, org, project),
+    image: (org, url) => imageAsDataUri(gateway, org, url),
+    ...(disk ? { disk: new DiskCache(disk) } : {}),
+    now,
+    ...extra,
+  };
+  const store = new DetailsStore(deps);
+  return {
+    store,
+    gateway,
+    calls,
+    count,
+    advance,
+    processModel,
+    batches: () => count(/workitemsbatch/),
+  };
+}
+
+const listed = { 1: { expanded: true }, 2: { expanded: false }, 10: { expanded: false } };
+
+describe("DetailsStore.open (R5, SC-001)", () => {
+  it("a listed item with all its linked items in the sidebar costs 0 item reads", async () => {
+    const t = setup(listed);
+    const inputs = await t.store.open(1);
+    expect(t.batches()).toBe(0);
+    expect(inputs.item?.id).toBe(1);
+    expect(inputs.item?.project).toBe("P");
+    expect(inputs.linked.map((l) => l.id)).toEqual([2, 10]);
+    expect(inputs.linked[0]).toMatchObject({ type: "Story", title: "Item 2", parent: 1 });
+  });
+
+  it("a listed item with a linked item the sidebar lacks costs 1 batch (SC-001)", async () => {
+    const t = setup({ 1: { expanded: true }, 2: { expanded: false } });
+    const inputs = await t.store.open(1);
+    expect(t.batches()).toBe(1);
+    expect(inputs.linked.map((l) => l.id)).toEqual([2, 10]);
+  });
+
+  it("another item costs 2 batches at most, and one process model", async () => {
+    const t = setup(listed);
+    const inputs = await t.store.open(3);
+    expect(t.batches()).toBe(2); // the item, then its parent
+    expect(inputs.linked.map((l) => l.id)).toEqual([4]);
+    expect(t.processModel).toHaveBeenCalledTimes(1);
+    expect(inputs.process).toBeDefined();
+  });
+
+  it("card settings and field metadata: one request each, cached for an hour", async () => {
+    const t = setup(listed);
+    const first = await t.store.open(1);
+    await t.store.open(1);
+    expect(t.count(/cardsettings/)).toBe(1);
+    expect(t.count(/\/wit\/fields$/)).toBe(1);
+    expect(first.cardSettings).toMatchObject({
+      status: "known",
+      value: ["Microsoft.VSTS.Common.Priority"],
+    });
+    expect(first.fieldMeta).toEqual([
+      { referenceName: "System.Description", name: "Description", type: "html" },
+    ]);
+    t.advance(61 * 60 * 1000);
+    await t.store.open(1);
+    expect(t.count(/cardsettings/)).toBe(2);
+    expect(t.count(/\/wit\/fields$/)).toBe(2);
+  });
+
+  it("no followed team, or no level for the type: no card settings, tags only", async () => {
+    const noTeam = setup(listed, { followedTeam: () => Promise.resolve(undefined) });
+    expect((await noTeam.store.open(1)).cardSettings).toBeUndefined();
+    expect(noTeam.count(/cardsettings/)).toBe(0);
+    const noLevel = setup(listed, {
+      followedTeam: () => Promise.resolve({ team: "T", backlog: { levels: [] } as never }),
+    });
+    expect((await noLevel.store.open(1)).cardSettings).toBeUndefined();
+    expect(noLevel.count(/cardsettings/)).toBe(0);
+  });
+
+  it("a signed-out connection gives signedOut and no request", async () => {
+    const t = setup(listed, { connection: () => undefined });
+    const inputs = await t.store.open(1);
+    expect(inputs.signedOut).toBe(true);
+    expect(t.calls).toHaveLength(0);
+  });
+
+  it("an item that cannot be read gives inputs without item", async () => {
+    const t = setup({});
+    expect((await t.store.open(99)).item).toBeUndefined();
+  });
+
+  it("emits the inputs it gathers", async () => {
+    const t = setup(listed);
+    const seen: number[] = [];
+    t.store.onDidChange((u) => seen.push(u.id));
+    await t.store.open(1);
+    expect(seen).toEqual([1]);
+  });
+});
+
+describe("DetailsStore.refresh (FR-016)", () => {
+  it("a hidden panel costs nothing at a cycle", async () => {
+    const t = setup({});
+    await t.store.open(3);
+    const before = t.calls.length;
+    await t.store.refresh([]);
+    expect(t.calls).toHaveLength(before);
+  });
+
+  it("reads the visible items and their linked items in one batch", async () => {
+    const t = setup({});
+    await t.store.open(3); // 2 batches
+    const before = t.batches();
+    await t.store.refresh([3]);
+    expect(t.batches() - before).toBe(1);
+  });
+
+  it("a listed item with its linked items in the sidebar costs nothing", async () => {
+    const t = setup(listed);
+    await t.store.open(1);
+    await t.store.refresh([1]);
+    expect(t.batches()).toBe(0);
+  });
+
+  it("a deleted item is unreadable at the next refresh", async () => {
+    const t = setup({});
+    expect((await t.store.open(3)).item?.id).toBe(3);
+    world.delete(3);
+    try {
+      const seen: DetailsInputs[] = [];
+      t.store.onDidChange((u) => seen.push(u.inputs));
+      await t.store.refresh([3]);
+      expect(seen).toHaveLength(1);
+      expect(seen[0]!.item).toBeUndefined();
+      expect(t.store.inputs(3)?.item).toBeUndefined();
+    } finally {
+      world.set(3, wi(3, {}, [rel("System.LinkTypes.Hierarchy-Reverse", 4)]));
+    }
+  });
+
+  it("a failed refresh keeps what is on screen and emits nothing", async () => {
+    let fail = false;
+    const inner = setup({});
+    const t = setup(
+      {},
+      {
+        read: (org, ids, shape) =>
+          fail
+            ? Promise.reject(new Error("offline"))
+            : readWorkItems(inner.gateway, org, ids, shape),
+      },
+    );
+    await t.store.open(3);
+    fail = true;
+    const seen: number[] = [];
+    t.store.onDidChange((u) => seen.push(u.id));
+    await t.store.refresh([3]);
+    expect(seen).toEqual([]);
+    expect(t.store.inputs(3)?.item?.id).toBe(3);
+  });
+});
+
+describe("DetailsStore.loadImages (R6, 006/FR-005)", () => {
+  const memory = (): DiskStore & { puts: number } => {
+    const m = new Map<string, { data: unknown; metadata: Record<string, never> }>();
+    return {
+      puts: 0,
+      get: (k) => Promise.resolve(m.get(k)),
+      put(k, data) {
+        this.puts++;
+        m.set(k, { data, metadata: {} });
+        return Promise.resolve();
+      },
+    };
+  };
+
+  it("downloads an organization image once, keeps it on disk, and emits it", async () => {
+    const disk = memory();
+    const t = setup(listed, {}, disk);
+    await t.store.open(1);
+    const seen: DetailsInputs[] = [];
+    t.store.onDidChange((u) => seen.push(u.inputs));
+    await t.store.loadImages(1, [own]);
+    expect(t.count(/attachments/)).toBe(1);
+    expect(seen[0]!.images?.[own]).toMatch(/^data:image\/png;base64,/);
+    // A second open (a new store, as after a restart) finds it on disk: 0 requests.
+    const again = setup(listed, {}, disk);
+    await again.store.open(1);
+    await again.store.loadImages(1, [own]);
+    expect(again.count(/attachments/)).toBe(0);
+    expect(again.store.inputs(1)?.images?.[own]).toMatch(/^data:image\/png/);
+  });
+
+  it("the same store does not download an image twice", async () => {
+    const t = setup(listed);
+    await t.store.open(1);
+    await t.store.loadImages(1, [own, own]);
+    await t.store.loadImages(1, [own]);
+    expect(t.count(/attachments/)).toBe(1);
+  });
+
+  it("an image of another host sends no request and is left out", async () => {
+    const t = setup(listed);
+    await t.store.open(1);
+    await t.store.loadImages(1, ["https://example.com/a.png"]);
+    expect(t.count(/attachments/)).toBe(0);
+    expect(t.calls.some((c) => c.url.host === "example.com")).toBe(false);
+    expect(t.store.inputs(1)?.images ?? {}).toEqual({});
+  });
+
+  it("a failed download is left out, never thrown", async () => {
+    const t = setup(listed, { image: () => Promise.reject(new Error("offline")) });
+    await t.store.open(1);
+    await expect(t.store.loadImages(1, [own])).resolves.toBeUndefined();
+    expect(t.store.inputs(1)?.images ?? {}).toEqual({});
+  });
+});

@@ -88,3 +88,37 @@ export function teamDaysOff(
     apiVersion: "7.1",
   });
 }
+
+/** Card settings of a backlog level's board: field reference names shown on a card, per type name. */
+export type CardSettings = Record<string, string[]>;
+
+interface CardSettingsAnswer {
+  cards?: Record<string, { fieldIdentifier?: unknown }[]>;
+}
+
+/**
+ * Fields shown on the cards of a team's board (API-BOARD-9). `boardId` is the id of the backlog
+ * level (`Microsoft.RequirementCategory`…) from the backlog configuration, never a level name
+ * (constitution I). Returns the field reference names per work item type name, in card order.
+ */
+export async function cardSettings(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  team: string,
+  boardId: string,
+): Promise<CardSettings> {
+  const a = await gateway.json<CardSettingsAnswer>({
+    org,
+    method: "GET",
+    path: `/${enc(project)}/${enc(team)}/_apis/work/boards/${enc(boardId)}/cardsettings`,
+    apiVersion: "7.1",
+  });
+  const out: CardSettings = {};
+  for (const [type, fields] of Object.entries(a?.cards ?? {})) {
+    out[type] = (Array.isArray(fields) ? fields : [])
+      .map((f) => f.fieldIdentifier)
+      .filter((n): n is string => typeof n === "string" && n !== "");
+  }
+  return out;
+}

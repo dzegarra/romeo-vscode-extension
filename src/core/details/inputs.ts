@@ -84,6 +84,8 @@ export interface DetailsInputs {
   activity?: ActivityInputs;
   pending?: PendingWrite;
   error?: DetailsError;
+  /** Organization images downloaded so far: source URL (as in the html) to `data:` URI (R6). */
+  images?: Record<string, string>;
   /** The host's navigation flags. */
   nav?: { canGoBack: boolean; pinned: boolean };
 }

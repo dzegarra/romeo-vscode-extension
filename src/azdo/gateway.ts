@@ -27,7 +27,22 @@ export interface GatewayRequest {
   read?: boolean;
   /** An absolute host instead of `https://dev.azure.com/{org}` (vssps, almsearch…). */
   baseUrl?: string;
+  /**
+   * A binary answer (an image): read with `Gateway.binary`, not `json`/`send`. The answer is
+   * refused, before its body is read, when its `Content-Type` does not start with `contentTypePrefix`
+   * or it is larger than `maxBytes`.
+   */
+  binary?: { contentTypePrefix: string; maxBytes: number };
 }
+
+/** What `Gateway.binary` gives: the bytes, or why the answer was refused (nothing is kept then). */
+export type BinaryAnswer =
+  | { kind: "ok"; bytes: Uint8Array; contentType: string }
+  | { kind: "refused"; reason: "contentType" | "tooLarge" };
+
+type Outcome =
+  | { ok: true; text: string; binary?: BinaryAnswer }
+  | { ok: false; status: number; text: string };
 
 export interface ThrottleState {
   org: string;
@@ -94,6 +109,25 @@ function parseErrorBody(text: string): ErrorBody {
   return {};
 }
 
+async function readBinary(
+  res: Response,
+  limits: { contentTypePrefix: string; maxBytes: number },
+): Promise<BinaryAnswer> {
+  const contentType = (res.headers.get("content-type") ?? "").trim();
+  const declared = Number.parseInt(res.headers.get("content-length") ?? "", 10);
+  const refuse = async (reason: "contentType" | "tooLarge"): Promise<BinaryAnswer> => {
+    await res.body?.cancel().catch(() => undefined);
+    return { kind: "refused", reason };
+  };
+  if (!contentType.toLowerCase().startsWith(limits.contentTypePrefix.toLowerCase())) {
+    return refuse("contentType");
+  }
+  if (Number.isFinite(declared) && declared > limits.maxBytes) return refuse("tooLarge");
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if (bytes.byteLength > limits.maxBytes) return { kind: "refused", reason: "tooLarge" };
+  return { kind: "ok", bytes, contentType };
+}
+
 export class Gateway {
   private readonly fetchFn: typeof fetch;
   private readonly now: () => number;
@@ -133,12 +167,25 @@ export class Gateway {
 
   /** Sends the request and returns the body text of a 2xx answer; throws `AzdoError` otherwise. */
   async send(req: GatewayRequest): Promise<string> {
+    return (await this.run(req)).text;
+  }
+
+  /**
+   * A GET whose answer is binary (`req.binary` is required). Same auth, throttling, retry and
+   * request record as `send`; the bytes are never logged. Throws `AzdoError` on a failure status.
+   */
+  async binary(req: GatewayRequest): Promise<BinaryAnswer> {
+    const o = await this.run(req);
+    return o.binary ?? { kind: "refused", reason: "contentType" };
+  }
+
+  private async run(req: GatewayRequest): Promise<Extract<Outcome, { ok: true }>> {
     const isRead = req.method === "GET" || req.read === true;
     let refreshed = false;
     let retried = false;
     for (;;) {
       const outcome = await this.attempt(req, refreshed);
-      if (outcome.ok) return outcome.text;
+      if (outcome.ok) return outcome;
       const { status } = outcome;
       if (status === 401 && !refreshed) {
         refreshed = true; // one retry with a fresh token
@@ -189,10 +236,7 @@ export class Gateway {
     return url;
   }
 
-  private async attempt(
-    req: GatewayRequest,
-    refresh: boolean,
-  ): Promise<{ ok: true; text: string } | { ok: false; status: number; text: string }> {
+  private async attempt(req: GatewayRequest, refresh: boolean): Promise<Outcome> {
     const authorization = await this.options.auth.authorization(req.org, { refresh });
     if (authorization === undefined) {
       throw new AzdoError("signInRequired", `Sign in to ${req.org} to continue.`);
@@ -220,7 +264,7 @@ export class Gateway {
           method: req.method,
           headers: {
             Authorization: authorization,
-            Accept: "application/json",
+            Accept: req.binary ? "*/*" : "application/json",
             ...(req.body !== undefined
               ? { "Content-Type": req.contentType ?? "application/json" }
               : {}),
@@ -230,7 +274,9 @@ export class Gateway {
       } catch {
         throw new AzdoError("offline", `Azure DevOps (${req.org}) cannot be reached.`);
       }
-      const text = await res.text();
+      const binary =
+        req.binary && res.ok && res.status !== 203 ? await readBinary(res, req.binary) : undefined;
+      const text = binary ? "" : await res.text();
       record.status = res.status;
       const { rateLimit, cost } = readRateLimitHeaders(res.headers);
       record.rateLimit = rateLimit;
@@ -238,7 +284,7 @@ export class Gateway {
       this.applyThrottleHeaders(req.org, res.status, rateLimit);
       // 203 is the HTML sign-in page Azure DevOps answers for a refused PAT.
       if (res.status === 203) return { ok: false, status: 401, text: "" };
-      if (res.ok) return { ok: true, text };
+      if (res.ok) return { ok: true, text, binary };
       return { ok: false, status: res.status, text };
     } finally {
       record.durationMs = this.now() - start;

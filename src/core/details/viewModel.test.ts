@@ -27,7 +27,6 @@ function inputsOf(slug: ProjectSlug, extra: Partial<DetailsInputs> = {}): Detail
 const empty = {
   richText: [],
   branches: [],
-  fields: [],
   beforeCompletion: { items: [] },
   dependencies: { predecessors: [], successors: [] },
   activity: { state: "notLoaded", events: [], kinds: [], showAll: false },
@@ -38,9 +37,11 @@ describe("buildDetailsViewModel", () => {
     const m = buildDetailsViewModel(inputsOf(slug));
     expect(m.status).toBe("ready");
     expect(m).toMatchObject(empty);
-    expect(m.header).toBeUndefined();
     expect(m.track).toBeUndefined();
-    expect(m.children.rows).toEqual([]);
+    expect(m.header).toMatchObject({ id: inputsOf(slug).item!.id });
+    expect(m.stateBar?.states.some((s) => s.current)).toBe(true);
+    expect(m.fields.map((f) => f.label)).toEqual(["Area", "Iteration", "Created", "Changed"]);
+    expect(m.children.mode).toBe("children");
     expect(m.rev).toBe(inputsOf(slug).item!.rev);
   });
 
@@ -48,14 +49,14 @@ describe("buildDetailsViewModel", () => {
     const { item: _item, ...rest } = inputsOf("agile");
     const m = buildDetailsViewModel({ ...rest, signedOut: true });
     expect(m.status).toBe("signedOut");
-    expect(m).toMatchObject(empty);
+    expect(m).toMatchObject({ ...empty, fields: [] });
   });
 
   it("an item that cannot be read is unreadable and has no other part", () => {
     const { item: _item, ...rest } = inputsOf("agile");
     const m = buildDetailsViewModel(rest);
     expect(m.status).toBe("unreadable");
-    expect(m).toMatchObject(empty);
+    expect(m).toMatchObject({ ...empty, fields: [] });
     expect(m.header).toBeUndefined();
     expect(m.stateBar).toBeUndefined();
     expect(m.rev).toBeUndefined();

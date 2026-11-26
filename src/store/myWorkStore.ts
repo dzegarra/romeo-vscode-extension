@@ -143,6 +143,11 @@ class ItemSet {
     return [...this.expanded].sort(byId);
   }
 
+  held(id: number): { item: WorkItem; expanded: boolean } | undefined {
+    const item = this.items.get(id);
+    return item ? { item, expanded: this.expanded.has(id) } : undefined;
+  }
+
   /** For the shared record: the items without their rich text. */
   snapshot(meId: string, shape: string, mine: readonly number[]): ListSnapshot {
     return {
@@ -295,6 +300,14 @@ export class MyWorkStore {
   private set(state: MyWorkState): void {
     this.current = state;
     this.changed.fire(state);
+  }
+
+  /**
+   * A work item the current list holds, for the details panel (012 R5): `expanded` tells whether it
+   * was read with its relations. Undefined before a list, or when the list does not hold it.
+   */
+  heldItem(id: number): { item: WorkItem; expanded: boolean } | undefined {
+    return this.basis?.items.held(id);
   }
 
   /** Nothing to load: the connection is not ready. */

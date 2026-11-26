@@ -51,3 +51,93 @@ export async function addArtifactLink(
     throw e;
   }
 }
+
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
+/**
+ * The organization's own base URL and path of `url`, or `undefined` when it is another host
+ * (constitution VII: the token never goes anywhere else). Accepts `https://dev.azure.com/{org}/…`
+ * and `https://{org}.visualstudio.com/…`; no port, no credentials.
+ */
+function ownUrl(org: string, url: string): { baseUrl: string; path: string; u: URL } | undefined {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return undefined;
+  }
+  if (u.protocol !== "https:" || u.port !== "" || u.username !== "" || u.password !== "") {
+    return undefined;
+  }
+  const host = u.hostname.toLowerCase();
+  const o = org.toLowerCase();
+  if (host === "dev.azure.com") {
+    const prefix = `/${encodeURIComponent(org).toLowerCase()}/`;
+    if (!u.pathname.toLowerCase().startsWith(prefix)) return undefined;
+    return {
+      baseUrl: `https://dev.azure.com/${encodeURIComponent(org)}`,
+      path: u.pathname.slice(prefix.length - 1),
+      u,
+    };
+  }
+  if (host === `${o}.visualstudio.com`) {
+    return { baseUrl: `https://${host}`, path: u.pathname, u };
+  }
+  return undefined;
+}
+
+/**
+ * Downloads an image of the organization (an attachment of a description) through the gateway
+ * and returns it as `data:<type>;base64,…` (research R6). Returns `undefined`, never throws for a
+ * refusal: a URL of another host (no request is sent), a non-`image/*` answer, or one over 10 MB.
+ * A failed request (offline, 404, signed out) throws `AzdoError`, like the other endpoints.
+ */
+export async function imageAsDataUri(
+  gateway: Gateway,
+  org: string,
+  url: string,
+): Promise<string | undefined> {
+  const own = ownUrl(org, url);
+  if (!own) return undefined;
+  const query: Record<string, string> = {};
+  own.u.searchParams.forEach((v, k) => {
+    if (k !== "api-version") query[k] = v;
+  });
+  const answer = await gateway.binary({
+    org,
+    method: "GET",
+    path: own.path,
+    baseUrl: own.baseUrl,
+    query,
+    apiVersion: "7.1",
+    binary: { contentTypePrefix: "image/", maxBytes: MAX_IMAGE_BYTES },
+  });
+  if (answer.kind !== "ok") return undefined;
+  const type = answer.contentType.split(";")[0]!.trim();
+  return `data:${type};base64,${Buffer.from(answer.bytes).toString("base64")}`;
+}
+
+/** A field of the project (API-WI-14): its reference name, label and kind (`html`, `history`…). */
+export interface ProjectField {
+  referenceName: string;
+  name: string;
+  type: string;
+}
+
+export async function projectFields(
+  gateway: Gateway,
+  org: string,
+  project: string,
+): Promise<ProjectField[]> {
+  const a = await gateway.json<{ value?: Partial<ProjectField>[] }>({
+    org,
+    method: "GET",
+    path: `/${enc(project)}/_apis/wit/fields`,
+    apiVersion: "7.1",
+  });
+  return (a?.value ?? []).flatMap((f) =>
+    typeof f.referenceName === "string" && typeof f.name === "string"
+      ? [{ referenceName: f.referenceName, name: f.name, type: String(f.type ?? "string") }]
+      : [],
+  );
+}

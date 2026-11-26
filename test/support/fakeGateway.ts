@@ -39,11 +39,11 @@ export function makeGateway(
     const body =
       step.body === undefined
         ? ""
-        : typeof step.body === "string"
+        : step.body instanceof Uint8Array || typeof step.body === "string"
           ? step.body
           : JSON.stringify(step.body);
     return Promise.resolve(
-      new Response(body, { status: step.status ?? 200, headers: step.headers }),
+      new Response(body as BodyInit, { status: step.status ?? 200, headers: step.headers }),
     );
   });
   const auth: AuthProvider & { refreshes: number } = {
