@@ -14,7 +14,7 @@ description: "Tasks of 012: work item details panel"
 
 - **[P]**: can run in parallel (different files, no dependency on an unfinished task)
 - **[Story]**: US1 … US5
-- **[UI:new] / [UI:port] / [UI:variant]**: the path from the plan's UI table. Per docs/design-system.md every path, port and variant included, is drafted on the canvas and approved by the owner before its code: **T006 blocks every UI task**. Each UI task loads the `frontend-design` skill, reads docs/design-system.md, names its reference, uses tokens only, writes stories for every state of the plan's UI table, and ends with "Self-check: ui-check".
+- **[UI:new] / [UI:port] / [UI:variant]**: the path from the plan's UI table. Per docs/design-system.md every path, port and variant included, is drafted on the canvas and approved by the owner before its code: **T006 blocks every UI task**. Wherever a state's name is written next to its ring (state bar, task badge and its menu, activity, side column), `StateMarker` is mounted with `ringOnly`, or the name shows twice. Each UI task loads the `frontend-design` skill, reads docs/design-system.md, names its reference, uses tokens only, writes stories for every state of the plan's UI table, and ends with "Self-check: ui-check".
 - Paths are from the repository root. Tests sit next to their module (`*.test.ts`, `*.test.tsx`).
 - Code never names a type, state, level or process-specific field (constitution I): levels by category id, states by category, fields by role or metadata.
 - Commit at the end of each phase (solo project, on `main`).
