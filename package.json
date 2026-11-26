@@ -11,7 +11,7 @@
   "publisher": "unpublished",
   "main": "./dist/extension.js",
   "scripts": {
-    "build": "vite build && vite build -c vite.webview.mts",
+    "build": "vite build && vite build -c vite.webview.mts && vite build -c vite.webview.details.mts",
     "watch": "vite build --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -221,6 +221,20 @@
         "command": "ado.votePullRequest",
         "title": "Vote on pull request…",
         "category": "Azure Boards"
+      },
+      {
+        "command": "ado.details.open",
+        "title": "Azure DevOps: Open work item…"
+      },
+      {
+        "command": "ado.details.openCard",
+        "title": "Open",
+        "category": "Azure Boards"
+      },
+      {
+        "command": "ado.details.pin",
+        "title": "Pin",
+        "category": "Azure Boards"
       }
     ],
     "menus": {
@@ -296,6 +310,11 @@
           "command": "ado.votePullRequest",
           "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest' && adoPrReview",
           "group": "4_review@2"
+        },
+        {
+          "command": "ado.details.openCard",
+          "when": "webviewId == 'ado.myWork' && adoKind == 'workItem'",
+          "group": "0_open@1"
         }
       ],
       "commandPalette": [
@@ -321,6 +340,14 @@
         },
         {
           "command": "ado.statusBar.open",
+          "when": "false"
+        },
+        {
+          "command": "ado.details.openCard",
+          "when": "false"
+        },
+        {
+          "command": "ado.details.pin",
           "when": "false"
         }
       ]
@@ -504,6 +531,61 @@
             "maximum": 30,
             "scope": "application",
             "markdownDescription": "A pull request waiting for your review reads as overdue (in amber) after this many working days of your team since it was published. `0`: never."
+          }
+        }
+      },
+      {
+        "title": "Work item details",
+        "order": 8,
+        "properties": {
+          "ado.details.designLinkHosts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [
+              "figma.com"
+            ],
+            "scope": "application",
+            "order": 1,
+            "markdownDescription": "Hosts whose links in a work item's description show as design links in the details panel. A host also matches its subdomains."
+          },
+          "ado.details.beforeCompletion.fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "scope": "application",
+            "order": 2,
+            "markdownDescription": "Field reference names that are listed under **Before completion** while they are empty."
+          },
+          "ado.details.beforeCompletion.tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "scope": "application",
+            "order": 3,
+            "markdownDescription": "Tags that are listed under **Before completion** while the item has them."
+          },
+          "ado.details.confirmStateMove": {
+            "type": "string",
+            "enum": [
+              "never",
+              "completedOrRemoved",
+              "always"
+            ],
+            "enumDescriptions": [
+              "Never ask.",
+              "Ask before a move to a completed or removed state.",
+              "Ask before every move."
+            ],
+            "default": "completedOrRemoved",
+            "scope": "application",
+            "order": 4,
+            "markdownDescription": "When the details panel asks you to confirm a state move."
           }
         }
       }

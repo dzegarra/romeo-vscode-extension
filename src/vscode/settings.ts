@@ -4,6 +4,8 @@ import type { StateCategory } from "../core/process/model";
 import type { ConnectionSettings } from "../core/connection/resolve";
 import { DEFAULT_NAME_TEMPLATE } from "../core/branches/name";
 import { refreshIntervals } from "../core/freshness/intervals";
+import { normalizeDetailsSettings } from "../core/details/settings";
+import type { DetailsSettings } from "../core/details/inputs";
 import { normalizeStatusBarSettings, type StatusBarSettings } from "../core/statusBar/settings";
 
 // Reading and writing the extension's settings (section `ado`).
@@ -132,4 +134,19 @@ export function statusBarSettings(): StatusBarSettings {
 
 export function affectsStatusBar(e: vscode.ConfigurationChangeEvent): boolean {
   return e.affectsConfiguration(`${SECTION}.statusBar`);
+}
+
+/** 012: the details panel's settings, invalid values replaced by the defaults. */
+export function detailsSettings(): DetailsSettings {
+  const c = config();
+  return normalizeDetailsSettings({
+    designLinkHosts: c.get("details.designLinkHosts"),
+    beforeCompletionFields: c.get("details.beforeCompletion.fields"),
+    beforeCompletionTags: c.get("details.beforeCompletion.tags"),
+    confirmStateMove: c.get("details.confirmStateMove"),
+  });
+}
+
+export function affectsDetails(e: vscode.ConfigurationChangeEvent): boolean {
+  return e.affectsConfiguration(`${SECTION}.details`);
 }
