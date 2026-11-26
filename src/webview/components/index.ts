@@ -70,3 +70,11 @@ export {
   type PullRequestCardProps,
   waitedText,
 } from "./PullRequestCard/PullRequestCard.tsx";
+export {
+  DetailsLayout,
+  DetailsPageState,
+  type DetailsLayoutProps,
+  type DetailsPageStateProps,
+} from "./DetailsLayout/DetailsLayout.tsx";
+export { DetailsHeader, type DetailsHeaderProps } from "./DetailsHeader/DetailsHeader.tsx";
+export { StateBar, type StateBarProps } from "./StateBar/StateBar.tsx";

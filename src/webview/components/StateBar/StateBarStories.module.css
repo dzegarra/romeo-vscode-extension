@@ -1,0 +1,4 @@
+/* Room under the bar for the tooltip that opens below it. */
+.roomBelow {
+  padding-bottom: calc(2 * var(--space-6) + var(--space-2));
+}

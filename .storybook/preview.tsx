@@ -40,6 +40,7 @@ const preview: Preview = {
           "Controls",
           "Rows",
           "Cards",
+          "Details",
           "Markers",
           "Feedback",
         ],
