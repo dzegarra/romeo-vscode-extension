@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-16
 
-**Status**: Draft
+**Status**: Planned
 
 **Input**: User description: "Work item details panel, migrated from the old project (README section '3. Work Item Details panel'; phase three step 2 in specs/README.md). A webview panel that opens a single work item: header, state bar, track, buttons that follow the work, branches, history and tasks (or children), Before completion, Dependencies and Details. Everything process-agnostic (constitution I). Worktree actions come later with the Worktrees spec."
 
@@ -75,13 +75,13 @@ For an item of the user's list (004), the panel shows its **track**: branch, pul
 
 **Why this priority**: it turns the panel into the place where the work of one item moves forward, but story 1 and 2 already beat the browser.
 
-**Independent Test**: on the Agile test project, open a story of the sidebar with no branch: Create branch is highlighted. Create it from the panel: the track's first station passes and Create pull request becomes the next step. Create the PR: the PR station shows it and Open PR appears.
+**Independent Test**: on the Agile test project, open a story of the sidebar with no branch: Create branch is highlighted. Create it from the panel and check it out (007's "Link and check out"): the track's first station passes and Create pull request becomes the next step. Create the PR: the PR station shows it and Open PR appears.
 
 **Acceptance Scenarios**:
 
 1. **Given** an item of the user's list, **When** shown, **Then** the track is built from the data the sidebar already holds (007, 008, 009), with no request.
 2. **Given** no linked branch, **When** shown, **Then** Create branch is the highlighted action and runs 007's create flow for this item.
-3. **Given** a branch and no PR, **When** shown, **Then** Create pull request is highlighted (008's create flow); with a draft PR, Publish; with a published PR, Open PR #N, and the others move to ⋯.
+3. **Given** a branch and no PR, **When** shown, **Then** Checkout is highlighted when the branch is not checked out in this window, and Create pull request (008's create flow, which works from the checked-out branch) when it is; with a draft PR, Publish; with a published PR, Open PR #N, and the others move to ⋯.
 4. **Given** a linked branch not checked out, **When** the user clicks Checkout, **Then** 007's checkout runs; its menu offers Delete branch (007's delete flow, with its checks).
 5. **Given** an item not in the user's list, **When** shown, **Then** the track is not shown and Branches lists the linked branches by name only (constitution II: what is not known is not shown).
 
@@ -206,7 +206,7 @@ For an item of the requirement level or the bug category, the panel lists its **
 ## Assumptions
 
 - The panel is a webview in the editor area; its view code follows design-system.md and the designs approved for this spec.
-- 007's create, checkout and delete flows and 008's create, publish and open flows exist and take an item id; the panel calls them, it does not duplicate them.
+- 007's create flow takes an item id, its checkout and delete flows a branch; 008's create flow works from the checked-out branch, and its publish and open flows take the PR (research R7). The panel calls them, it does not duplicate them.
 - "Open" in 004/FR-012 and 011/FR-008 switches to the panel; See in Azure DevOps stays available.
 - Badges come from the team's card settings (API-BOARD-9), so priority, severity or effort show only when the team shows them on its cards; with no card settings readable, only the tags.
 - The design-link setting names tool hosts, not anything of a process, so a default of `figma.com` is not a process specific.

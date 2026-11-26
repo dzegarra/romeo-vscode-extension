@@ -34,17 +34,17 @@ Approach: a pure area `core/details/` turns plain inputs (the item and its linke
 
 _GATE: Must pass before Phase 0 research. Re-checked after Phase 1 design: still passes._
 
-| Principle                                    | How the plan meets it                                                                                                                                                                                                                                    | Status |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| I. Any process, no configuration             | States from the type's metadata in process order (API-PROC-9), task level and bug category by category id, badges from the team's card settings, required fields from metadata, design hosts and the "in the way" list from settings (empty by default). | Pass   |
-| II. Unknown means silent                     | Unreadable linked items, PRs or builds are omitted; a predecessor or this item with no sprint has no risk mark; no card settings → only tags; unknown required fields → none listed; not-listed items have no track.                                     | Pass   |
-| III. Read first, write on purpose            | Writes only on a click: state moves with `test /rev` (research R1) and the FR-019 confirmation, Add task, and 007/008's existing flows. Refusals change nothing and show Azure DevOps' message.                                                          | Pass   |
-| IV. A small request budget                   | Batches of 200, cache of the store shared with the sidebar, activity read only when scrolled into view and cached on disk once past, hidden panels read nothing, one batch per cycle for every visible panel.                                            | Pass   |
-| V. Verified facts only                       | Facts checked on the test organization on 2026-11-16 and added to docs/azure-devops-api.md (research R1–R4); nothing unverified is used.                                                                                                                 | Pass   |
-| VI. Pure logic, tested on the four processes | `core/details/` is pure, tested with recorded data of the four projects; the host and the store are thin.                                                                                                                                                | Pass   |
-| VII. Secrets stay secret                     | Nothing beyond the gateway; the host downloads organization images with the token, the page never sees it; no token to another host.                                                                                                                     | Pass   |
-| VIII. Specs first, design first              | Every UI row below has a path and a reference; the new designs are drafted on the canvas and approved before their code (Steps 3).                                                                                                                       | Pass   |
-| IX. UI                                       | Tokens only; existing components reused (Breadcrumb, Badge, TypeMarker, StateMarker, Avatar, Track, TaskRow, FilterChip, Button, ViewState, Banner, Tooltip); every new component has loading, empty, error and disabled states as stories.              | Pass   |
+| Principle                                    | How the plan meets it                                                                                                                                                                                                                                           | Status |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| I. Any process, no configuration             | States from the type's metadata in process order (API-PROC-9), task level and bug category by category id, badges from the team's card settings, required fields from metadata, design hosts and the "in the way" list from settings (empty by default).        | Pass   |
+| II. Unknown means silent                     | Unreadable linked items, PRs or builds are omitted; a predecessor or this item with no sprint has no risk mark; no card settings → only tags; unknown required fields → none listed; not-listed items have no track.                                            | Pass   |
+| III. Read first, write on purpose            | Writes only on a click: state moves with `test /rev` (research R1) and the FR-019 confirmation, Add task, and 007/008's existing flows. Refusals change nothing and show Azure DevOps' message.                                                                 | Pass   |
+| IV. A small request budget                   | Batches of 200, cache of the store shared with the sidebar, activity read only when scrolled into view and cached on disk once past, hidden panels read nothing, one batch per cycle for every visible panel.                                                   | Pass   |
+| V. Verified facts only                       | Facts checked on the test organization on 2026-11-16 and added to docs/azure-devops-api.md (research R1–R4); card settings (API-BOARD-9, verified on Agile only) are checked on the four projects when their fixtures are recorded; nothing unverified is used. | Pass   |
+| VI. Pure logic, tested on the four processes | `core/details/` is pure, tested with recorded data of the four projects; the host and the store are thin.                                                                                                                                                       | Pass   |
+| VII. Secrets stay secret                     | Nothing beyond the gateway; the host downloads organization images with the token, the page never sees it; no token to another host.                                                                                                                            | Pass   |
+| VIII. Specs first, design first              | Every UI row below has a path and a reference; the new designs are drafted on the canvas and approved before their code (Steps 3).                                                                                                                              | Pass   |
+| IX. UI                                       | Tokens only; existing components reused (Breadcrumb, Badge, TypeMarker, StateMarker, Avatar, Track, TaskRow, FilterChip, Button, ViewState, Banner, Tooltip); every new component has loading, empty, error and disabled states as stories.                     | Pass   |
 
 ## Project Structure
 
@@ -67,6 +67,7 @@ specs/012-work-item-details/
 ```text
 src/
 ├── core/details/                        # NEW, pure, each with *.test.ts
+│   ├── inputs.ts                        # DetailsInputs, DetailsSettings (data-model)
 │   ├── stateBar.ts                      # states in order, Removed rule, confirmation rule (FR-004, FR-019)
 │   ├── header.ts                        # breadcrumb, badges from card settings, sprint, design links (FR-002, FR-003)
 │   ├── richText.ts                      # allow-list sanitizer, image sources (FR-005, R6)
@@ -76,16 +77,18 @@ src/
 │   ├── dependencies.ts                  # predecessors, successors, risk rule (FR-013)
 │   ├── children.ts                      # tasks (task level) or children; Add task type choice (FR-014)
 │   ├── actions.ts                       # next step and menus from the track (story 3, FR-009)
+│   ├── branches.ts                      # branches from 007's facts, or names from relations (FR-010)
 │   ├── activity.ts                      # events from updates, PR iterations/threads, builds; kinds, top 5 (FR-015)
 │   └── viewModel.ts                     # DetailsViewModel
 ├── core/links/openPredecessors.ts       # REUSED (005)
 ├── core/sidebar/track.ts                # REUSED (010): buildTrack for one item
-├── azdo/endpoints/wit.ts                # CHANGED: updateState (test /rev), createChild, workItemUpdates, typeFields, imageAsDataUri (binary answer through the gateway)
-├── azdo/endpoints/work.ts               # CHANGED: cardSettings (API-BOARD-9)
+├── azdo/endpoints/wit.ts                # CHANGED: updateState (test /rev), createChild, workItemUpdates, typeFields, imageAsDataUri (binary answer through the gateway, organization hosts only); writes tested in witWrites.test.ts
+├── azdo/endpoints/process.ts            # CHANGED: typeRules (API-PROCX-20)
+├── azdo/endpoints/work.ts               # CHANGED: cardSettings (API-BOARD-9), board named by the backlog level's id from the team's backlog configuration
 ├── azdo/endpoints/builds.ts             # CHANGED: prBuilds (API-BLD-2), if 008 does not already read them
 ├── store/detailsStore.ts                # NEW: reads, caches, writes (optimistic), visible-panel refresh, activity
 ├── views/detailsPanels.ts               # NEW: the reused panel and pinned tabs, history (Back), visibility
-├── commands/details.ts                  # NEW: ado.details.open (id or arg), pin, back, reload
+├── commands/details.ts                  # NEW: ado.details.open (id or arg), openCard, pin (Back and Reload are page messages)
 ├── commands/sidebar.ts                  # CHANGED: the card's Open (id, hover icon, context menu) opens the panel
 ├── vscode/statusBarItem.ts              # CHANGED: a click opens the panel (011/FR-008)
 ├── vscode/settings.ts                   # CHANGED: detailsSettings()
