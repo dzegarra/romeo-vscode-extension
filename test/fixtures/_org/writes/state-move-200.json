@@ -1,0 +1,27 @@
+{
+  "id": 12,
+  "rev": 4,
+  "fields": {
+    "System.AreaPath": "Example project",
+    "System.TeamProject": "Example project",
+    "System.IterationPath": "Example project\\Sprint 1",
+    "System.WorkItemType": "Task",
+    "System.State": "Done",
+    "System.Reason": "Work finished",
+    "System.AssignedTo": {
+      "displayName": "User 1",
+      "uniqueName": "user-1@example.test",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "descriptor": "user.descriptor-1"
+    },
+    "System.CreatedDate": "2026-11-10T09:00:00.000Z",
+    "System.ChangedDate": "2026-11-16T10:30:00.000Z",
+    "System.Title": "Example item",
+    "Microsoft.VSTS.Common.StateChangeDate": "2026-11-16T10:30:00.000Z"
+  },
+  "_links": {
+    "self": { "href": "https://dev.azure.com/example-org/00000000-0000-4000-8000-0000000000a1/_apis/wit/workItems/12" },
+    "html": { "href": "https://example-org.visualstudio.com/web/wi.aspx?pcguid=0&id=12" }
+  },
+  "url": "https://dev.azure.com/example-org/00000000-0000-4000-8000-0000000000a1/_apis/wit/workItems/12"
+}

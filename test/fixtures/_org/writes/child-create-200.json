@@ -1,0 +1,31 @@
+{
+  "id": 13,
+  "rev": 1,
+  "fields": {
+    "System.AreaPath": "Example project",
+    "System.TeamProject": "Example project",
+    "System.IterationPath": "Example project\\Sprint 1",
+    "System.WorkItemType": "Task",
+    "System.State": "To Do",
+    "System.Reason": "Added to backlog",
+    "System.AssignedTo": {
+      "displayName": "User 1",
+      "uniqueName": "user-1@example.test",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "descriptor": "user.descriptor-1"
+    },
+    "System.CreatedDate": "2026-11-16T10:40:00.000Z",
+    "System.ChangedDate": "2026-11-16T10:40:00.000Z",
+    "System.Parent": 12,
+    "System.Title": "Example child task"
+  },
+  "relations": [
+    {
+      "rel": "System.LinkTypes.Hierarchy-Reverse",
+      "url": "https://dev.azure.com/example-org/00000000-0000-4000-8000-0000000000a1/_apis/wit/workItems/12",
+      "attributes": { "isLocked": false, "name": "Parent" }
+    }
+  ],
+  "_links": { "self": { "href": "https://dev.azure.com/example-org/00000000-0000-4000-8000-0000000000a1/_apis/wit/workItems/13" } },
+  "url": "https://dev.azure.com/example-org/00000000-0000-4000-8000-0000000000a1/_apis/wit/workItems/13"
+}

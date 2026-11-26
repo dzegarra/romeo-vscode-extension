@@ -1,0 +1,12 @@
+{
+  "$status": 412,
+  "$body": {
+    "$id": "1",
+    "innerException": null,
+    "message": "VS403351: Test Operation for path /rev failed, value 3 was not equal to test value 2.",
+    "typeName": "Microsoft.TeamFoundation.WorkItemTracking.Server.TestPatchOperationFailedException, Microsoft.TeamFoundation.WorkItemTracking.Server",
+    "typeKey": "TestPatchOperationFailedException",
+    "errorCode": 0,
+    "eventId": 3200
+  }
+}

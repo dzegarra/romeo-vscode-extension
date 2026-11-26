@@ -4,6 +4,8 @@
 //
 //   npm run record-fixtures
 //   npm run record-fixtures -- --pull-requests   (only test/fixtures/<project>/pullRequests/)
+//   npm run record-fixtures -- --details         (only what spec 012 reads: item updates, card
+//                                                 settings, type fields and rules)
 //
 // Reads AZURE_DEVOPS_EXT_PAT (and optionally AZURE_DEVOPS_ORG, default the test
 // organization) from .env. The token is only placed in the Authorization header:
@@ -248,8 +250,121 @@ async function recordPullRequestsOnly() {
   console.log(`Done: ${files.size} files, ${requests} requests.`);
 }
 
+// ---------------------------------------------------------------- work item details (012 T007)
+
+/** The projects the details panel is checked on (the four system processes). */
+const DETAILS_PROJECTS = ["basic", "agile", "scrum", "cmmi"];
+
+const hasPrLink = (u) =>
+  (u.relations?.added ?? []).some((r) => String(r.url ?? "").includes("PullRequestId"));
+const hasStateChange = (u) => Boolean(u.fields?.["System.State"]);
+
+/**
+ * Per project (GET only): the updates of one item with a state change and a pull request link
+ * (else the item with most updates), the card settings of the first followed team's boards of
+ * the requirement level and of one portfolio level (the board is the backlog level's id), and
+ * the fields and process rules of the requirement type and of the bug type (by category).
+ */
+async function recordDetails(p, myTeams, report) {
+  const P = `/${enc(p.name)}`;
+  const project = await get(`/_apis/projects/${enc(p.name)}?includeCapabilities=true`);
+  const processId = project.capabilities?.processTemplate?.templateTypeId;
+
+  // Updates: look at every item of the project (a handful).
+  const all = await call("POST", `${P}/_apis/wit/wiql?timePrecision=true`, {
+    body: {
+      query:
+        "SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project ORDER BY [System.Id]",
+    },
+  });
+  let best = null;
+  for (const w of all.workItems ?? []) {
+    const ups = (await get(`${P}/_apis/wit/workItems/${w.id}/updates?$top=200`)).value ?? [];
+    const both = ups.some(hasPrLink) && ups.some(hasStateChange);
+    const score = (both ? 1000 : 0) + ups.length;
+    if (!best || score > best.score) best = { id: w.id, ups, both, score };
+  }
+  if (best) {
+    files.set(`${p.slug}/workitem-updates.json`, { count: best.ups.length, value: best.ups });
+    report.push(
+      `${p.slug}: updates of item ${best.id}` +
+        (best.both ? " (state change and PR link)" : " (NO item has both: most updates)"),
+    );
+  }
+
+  // Card settings: the first followed team of the project.
+  const mine = myTeams.filter((t) => t.projectName === p.name || t.projectId === project.id);
+  const team = mine[0] ?? (await get(`/_apis/projects/${enc(p.name)}/teams?$top=1`)).value?.[0];
+  if (team) {
+    const T = `${P}/${enc(team.name)}`;
+    const dir = `${p.slug}/teams/${slugify(team.name)}`;
+    const config = await get(`${T}/_apis/work/backlogconfiguration`);
+    const levels = [config.requirementBacklog, config.portfolioBacklogs?.[0]].filter(Boolean);
+    for (const level of levels) {
+      let ans = await get(`${T}/_apis/work/boards/${enc(level.id)}/cardsettings`);
+      let used = "id";
+      if (ans.$status) {
+        const byName = await get(`${T}/_apis/work/boards/${enc(level.name)}/cardsettings`);
+        if (!byName.$status) {
+          ans = byName;
+          used = "name";
+        }
+      }
+      files.set(`${dir}/cardsettings-${level.id}.json`, ans);
+      report.push(
+        `${p.slug}: board ${level.id} -> ` +
+          (ans.$status ? `FAILED ${ans.$status}` : `ok by ${used}`),
+      );
+    }
+  }
+
+  // Types by category: the requirement type and the bug type (none when Basic's bug is its issue).
+  const cats = (await get(`${P}/_apis/wit/workitemtypecategories`)).value ?? [];
+  const firstOf = (ref) => cats.find((c) => c.referenceName === ref)?.workItemTypes?.[0]?.name;
+  const requirement = firstOf("Microsoft.RequirementCategory");
+  const bug = firstOf("Microsoft.BugCategory");
+  const types = [requirement, bug && bug !== requirement ? bug : undefined].filter(Boolean);
+  const processTypes = (await get(`/_apis/work/processes/${processId}/workitemtypes`)).value ?? [];
+  for (const name of types) {
+    files.set(
+      `${p.slug}/type-fields/${slugify(name)}.json`,
+      await get(`${P}/_apis/wit/workitemtypes/${enc(name)}/fields?$expand=all`),
+    );
+    const ref = processTypes.find((t) => t.name === name)?.referenceName;
+    if (ref) {
+      files.set(
+        `${p.slug}/type-rules/${slugify(name)}.json`,
+        await get(`/_apis/work/processes/${processId}/workitemtypes/${enc(ref)}/rules`),
+      );
+    }
+  }
+  report.push(`${p.slug}: types ${types.join(", ")}`);
+}
+
+async function recordDetailsOnly() {
+  console.log(`Recording work item details from ${ORG} (the token is not shown).`);
+  // Read first, so the signed-in user is "User 1" here as in the full recording.
+  const connection = await get("/_apis/connectionData", { version: "7.1-preview" });
+  const myTeams =
+    (await get("/_apis/teams?$mine=true&$top=200", { version: "7.1-preview.3" })).value ?? [];
+  const report = [];
+  for (const p of PROJECTS.filter((x) => DETAILS_PROJECTS.includes(x.slug))) {
+    console.log(`- ${p.name}`);
+    await recordDetails(p, myTeams, report);
+  }
+  const anonymize = buildAnonymizer([connection, ...files.values()]);
+  for (const [rel, value] of files) {
+    const path = join(OUT, rel);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, anonymize(JSON.stringify(value, null, 2)) + "\n");
+  }
+  console.log(report.join("\n"));
+  console.log(`Done: ${files.size} files, ${requests} requests.`);
+}
+
 async function main() {
   if (process.argv.includes("--pull-requests")) return recordPullRequestsOnly();
+  if (process.argv.includes("--details")) return recordDetailsOnly();
   console.log(`Recording fixtures from ${ORG} (the token is not shown).`);
   files.set(
     "_org/connectionData.json",

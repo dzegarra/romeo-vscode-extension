@@ -135,5 +135,57 @@
         }
       ]
     }
-  ]
+  ],
+  "details": {
+    "recordedOn": "2026-11-26",
+    "projects": {
+      "basic": {
+        "updatesItemId": 2,
+        "teamSlug": "my-basic-project-team",
+        "boards": [
+          "Microsoft.EpicCategory",
+          "Microsoft.RequirementCategory"
+        ],
+        "types": [
+          "issue"
+        ]
+      },
+      "agile": {
+        "updatesItemId": 12,
+        "teamSlug": "my-agile-project-team",
+        "boards": [
+          "Microsoft.FeatureCategory",
+          "Microsoft.RequirementCategory"
+        ],
+        "types": [
+          "bug",
+          "user-story"
+        ]
+      },
+      "scrum": {
+        "updatesItemId": 24,
+        "teamSlug": "my-scrum-project-team",
+        "boards": [
+          "Microsoft.FeatureCategory",
+          "Microsoft.RequirementCategory"
+        ],
+        "types": [
+          "bug",
+          "product-backlog-item"
+        ]
+      },
+      "cmmi": {
+        "updatesItemId": 36,
+        "teamSlug": "my-cmmi-project-team",
+        "boards": [
+          "Microsoft.FeatureCategory",
+          "Microsoft.RequirementCategory"
+        ],
+        "types": [
+          "bug",
+          "requirement"
+        ]
+      }
+    }
+  }
 }

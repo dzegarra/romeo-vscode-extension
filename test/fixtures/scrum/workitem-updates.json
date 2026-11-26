@@ -1,0 +1,1425 @@
+{
+  "count": 23,
+  "value": [
+    {
+      "id": 1,
+      "workItemId": 24,
+      "rev": 1,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-14T18:24:56.89Z",
+      "fields": {
+        "System.Id": {
+          "newValue": 24
+        },
+        "System.AreaId": {
+          "newValue": 8
+        },
+        "System.NodeName": {
+          "newValue": "My Scrum project"
+        },
+        "System.AreaLevel1": {
+          "newValue": "My Scrum project"
+        },
+        "System.Rev": {
+          "newValue": 1
+        },
+        "System.AuthorizedDate": {
+          "newValue": "2026-11-14T18:24:54.163Z"
+        },
+        "System.RevisedDate": {
+          "newValue": "2026-11-14T18:24:56.89Z"
+        },
+        "System.IterationId": {
+          "newValue": 9
+        },
+        "System.IterationLevel1": {
+          "newValue": "My Scrum project"
+        },
+        "System.IterationLevel2": {
+          "newValue": "Sprint 1"
+        },
+        "System.WorkItemType": {
+          "newValue": "Product Backlog Item"
+        },
+        "System.State": {
+          "newValue": "New"
+        },
+        "System.Reason": {
+          "newValue": "New backlog item"
+        },
+        "System.AssignedTo": {
+          "newValue": {
+            "displayName": "User 1",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000001",
+            "uniqueName": "user-1@example.test",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+            "descriptor": "user.subject-1"
+          }
+        },
+        "System.CreatedDate": {
+          "newValue": "2026-11-14T18:24:54.163Z"
+        },
+        "System.CreatedBy": {
+          "newValue": {
+            "displayName": "User 1",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000001",
+            "uniqueName": "user-1@example.test",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+            "descriptor": "user.subject-1"
+          }
+        },
+        "System.ChangedDate": {
+          "newValue": "2026-11-14T18:24:54.163Z"
+        },
+        "System.ChangedBy": {
+          "newValue": {
+            "displayName": "User 1",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000001",
+            "uniqueName": "user-1@example.test",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+            "descriptor": "user.subject-1"
+          }
+        },
+        "System.AuthorizedAs": {
+          "newValue": {
+            "displayName": "User 1",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000001",
+            "uniqueName": "user-1@example.test",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+            "descriptor": "user.subject-1"
+          }
+        },
+        "System.PersonId": {
+          "newValue": 94272823
+        },
+        "System.Watermark": {
+          "newValue": 39
+        },
+        "System.IsDeleted": {
+          "newValue": false
+        },
+        "System.CommentCount": {
+          "newValue": 0
+        },
+        "System.TeamProject": {
+          "newValue": "My Scrum project"
+        },
+        "System.AreaPath": {
+          "newValue": "My Scrum project"
+        },
+        "System.IterationPath": {
+          "newValue": "My Scrum project\\Sprint 1"
+        },
+        "System.Title": {
+          "newValue": "[scrum] Pay with a saved card"
+        },
+        "Microsoft.VSTS.Common.Priority": {
+          "newValue": 2
+        },
+        "Microsoft.VSTS.Common.ValueArea": {
+          "newValue": "Business"
+        },
+        "Microsoft.VSTS.Common.StateChangeDate": {
+          "newValue": "2026-11-14T18:24:54.163Z"
+        },
+        "System.Tags": {
+          "newValue": "payments; ui"
+        },
+        "System.Parent": {
+          "newValue": 23
+        }
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/1"
+    },
+    {
+      "id": 2,
+      "workItemId": 24,
+      "rev": 1,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-14T18:24:55.6Z",
+      "relations": {
+        "added": [
+          {
+            "rel": "System.LinkTypes.Hierarchy-Reverse",
+            "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/23",
+            "attributes": {
+              "isLocked": false,
+              "name": "Parent"
+            }
+          }
+        ]
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/2"
+    },
+    {
+      "id": 3,
+      "workItemId": 24,
+      "rev": 2,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-14T18:24:58.093Z",
+      "fields": {
+        "System.Rev": {
+          "oldValue": 1,
+          "newValue": 2
+        },
+        "System.AuthorizedDate": {
+          "oldValue": "2026-11-14T18:24:54.163Z",
+          "newValue": "2026-11-14T18:24:56.89Z"
+        },
+        "System.RevisedDate": {
+          "oldValue": "2026-11-14T18:24:56.89Z",
+          "newValue": "2026-11-14T18:24:58.093Z"
+        },
+        "System.IterationId": {
+          "oldValue": 9,
+          "newValue": 10
+        },
+        "System.IterationLevel2": {
+          "oldValue": "Sprint 1",
+          "newValue": "Sprint 2"
+        },
+        "System.ChangedDate": {
+          "oldValue": "2026-11-14T18:24:54.163Z",
+          "newValue": "2026-11-14T18:24:56.89Z"
+        },
+        "System.Watermark": {
+          "oldValue": 39,
+          "newValue": 40
+        },
+        "System.IterationPath": {
+          "oldValue": "My Scrum project\\Sprint 1",
+          "newValue": "My Scrum project\\Sprint 2"
+        }
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/3"
+    },
+    {
+      "id": 4,
+      "workItemId": 24,
+      "rev": 3,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-14T19:58:37.3Z",
+      "fields": {
+        "System.Rev": {
+          "oldValue": 2,
+          "newValue": 3
+        },
+        "System.AuthorizedDate": {
+          "oldValue": "2026-11-14T18:24:56.89Z",
+          "newValue": "2026-11-14T18:24:58.093Z"
+        },
+        "System.RevisedDate": {
+          "oldValue": "2026-11-14T18:24:58.093Z",
+          "newValue": "2026-11-14T19:58:37.3Z"
+        },
+        "System.State": {
+          "oldValue": "New",
+          "newValue": "Committed"
+        },
+        "System.Reason": {
+          "oldValue": "New backlog item",
+          "newValue": "Commitment made by the team"
+        },
+        "System.ChangedDate": {
+          "oldValue": "2026-11-14T18:24:56.89Z",
+          "newValue": "2026-11-14T18:24:58.093Z"
+        },
+        "System.Watermark": {
+          "oldValue": 40,
+          "newValue": 41
+        },
+        "Microsoft.VSTS.Common.StateChangeDate": {
+          "oldValue": "2026-11-14T18:24:54.163Z",
+          "newValue": "2026-11-14T18:24:58.093Z"
+        },
+        "Microsoft.VSTS.Common.ActivatedDate": {
+          "newValue": "2026-11-14T18:24:58.093Z"
+        },
+        "Microsoft.VSTS.Common.ActivatedBy": {
+          "newValue": {
+            "displayName": "User 1",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000001",
+            "uniqueName": "user-1@example.test",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+            "descriptor": "user.subject-1"
+          }
+        }
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/4"
+    },
+    {
+      "id": 5,
+      "workItemId": 24,
+      "rev": 3,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-14T18:25:00.68Z",
+      "relations": {
+        "added": [
+          {
+            "rel": "System.LinkTypes.Hierarchy-Forward",
+            "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/25",
+            "attributes": {
+              "isLocked": false,
+              "name": "Child"
+            }
+          }
+        ]
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/5"
+    },
+    {
+      "id": 6,
+      "workItemId": 24,
+      "rev": 3,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-14T18:25:05.65Z",
+      "relations": {
+        "added": [
+          {
+            "rel": "System.LinkTypes.Hierarchy-Forward",
+            "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/26",
+            "attributes": {
+              "isLocked": false,
+              "name": "Child"
+            }
+          }
+        ]
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/6"
+    },
+    {
+      "id": 7,
+      "workItemId": 24,
+      "rev": 3,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-14T18:25:09.443Z",
+      "relations": {
+        "added": [
+          {
+            "rel": "System.LinkTypes.Hierarchy-Forward",
+            "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/27",
+            "attributes": {
+              "isLocked": false,
+              "name": "Child"
+            }
+          }
+        ]
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/7"
+    },
+    {
+      "id": 8,
+      "workItemId": 24,
+      "rev": 3,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-14T18:25:12.16Z",
+      "relations": {
+        "added": [
+          {
+            "rel": "System.LinkTypes.Dependency-Reverse",
+            "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/28",
+            "attributes": {
+              "isLocked": false,
+              "name": "Predecessor"
+            }
+          }
+        ]
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/8"
+    },
+    {
+      "id": 9,
+      "workItemId": 24,
+      "rev": 3,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-14T18:25:22.087Z",
+      "relations": {
+        "added": [
+          {
+            "rel": "System.LinkTypes.Related",
+            "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/32",
+            "attributes": {
+              "isLocked": false,
+              "name": "Related"
+            }
+          }
+        ]
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/9"
+    },
+    {
+      "id": 10,
+      "workItemId": 24,
+      "rev": 3,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-14T18:25:25.907Z",
+      "relations": {
+        "added": [
+          {
+            "rel": "System.LinkTypes.Hierarchy-Forward",
+            "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/33",
+            "attributes": {
+              "isLocked": false,
+              "name": "Child"
+            }
+          }
+        ]
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/10"
+    },
+    {
+      "id": 11,
+      "workItemId": 24,
+      "rev": 4,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-15T18:56:33.14Z",
+      "fields": {
+        "System.Rev": {
+          "oldValue": 3,
+          "newValue": 4
+        },
+        "System.AuthorizedDate": {
+          "oldValue": "2026-11-14T18:24:58.093Z",
+          "newValue": "2026-11-14T19:58:37.3Z"
+        },
+        "System.RevisedDate": {
+          "oldValue": "2026-11-14T19:58:37.3Z",
+          "newValue": "2026-11-15T18:56:33.14Z"
+        },
+        "System.AuthorizedAs": {
+          "oldValue": {
+            "displayName": "User 1",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000001",
+            "uniqueName": "user-1@example.test",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+            "descriptor": "user.subject-1"
+          },
+          "newValue": {
+            "displayName": "User 2",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000002",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-2"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000002",
+            "uniqueName": "user-2@example.test",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-2",
+            "descriptor": "user.descriptor-2"
+          }
+        },
+        "System.PersonId": {
+          "oldValue": 94272823,
+          "newValue": 93027332
+        },
+        "System.Watermark": {
+          "oldValue": 41,
+          "newValue": 90
+        },
+        "System.BoardColumn": {
+          "newValue": "Committed"
+        },
+        "System.BoardColumnDone": {
+          "newValue": false
+        },
+        "WEF_F165D5C00428433C82DE79DC00AFE4DC_System.ExtensionMarker": {
+          "newValue": true
+        },
+        "WEF_F165D5C00428433C82DE79DC00AFE4DC_Kanban.Column": {
+          "newValue": "Committed"
+        },
+        "WEF_F165D5C00428433C82DE79DC00AFE4DC_Kanban.Column.Done": {
+          "newValue": false
+        }
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/11"
+    },
+    {
+      "id": 12,
+      "workItemId": 24,
+      "rev": 4,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-15T09:16:13.37Z",
+      "relations": {
+        "removed": [
+          {
+            "rel": "System.LinkTypes.Hierarchy-Forward",
+            "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/27",
+            "attributes": {
+              "isLocked": false,
+              "name": "Child"
+            }
+          }
+        ]
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/12"
+    },
+    {
+      "id": 13,
+      "workItemId": 24,
+      "rev": 4,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-15T09:16:16.06Z",
+      "relations": {
+        "added": [
+          {
+            "rel": "System.LinkTypes.Hierarchy-Forward",
+            "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/27",
+            "attributes": {
+              "isLocked": false,
+              "name": "Child"
+            }
+          }
+        ]
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/13"
+    },
+    {
+      "id": 14,
+      "workItemId": 24,
+      "rev": 5,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-15T18:56:36.237Z",
+      "fields": {
+        "System.Rev": {
+          "oldValue": 4,
+          "newValue": 5
+        },
+        "System.AuthorizedDate": {
+          "oldValue": "2026-11-14T19:58:37.3Z",
+          "newValue": "2026-11-15T18:56:33.14Z"
+        },
+        "System.RevisedDate": {
+          "oldValue": "2026-11-15T18:56:33.14Z",
+          "newValue": "2026-11-15T18:56:36.237Z"
+        },
+        "System.ChangedDate": {
+          "oldValue": "2026-11-14T18:24:58.093Z",
+          "newValue": "2026-11-15T18:56:33.14Z"
+        },
+        "System.AuthorizedAs": {
+          "oldValue": {
+            "displayName": "User 2",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000002",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-2"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000002",
+            "uniqueName": "user-2@example.test",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-2",
+            "descriptor": "user.descriptor-2"
+          },
+          "newValue": {
+            "displayName": "User 1",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000001",
+            "uniqueName": "user-1@example.test",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+            "descriptor": "user.subject-1"
+          }
+        },
+        "System.PersonId": {
+          "oldValue": 93027332,
+          "newValue": 94272823
+        },
+        "System.Watermark": {
+          "oldValue": 90,
+          "newValue": 196
+        }
+      },
+      "relations": {
+        "added": [
+          {
+            "rel": "ArtifactLink",
+            "url": "vstfs:///Git/PullRequestId/fe634343-2caf-4e9b-8e90-98cc7889a6aa%2f70a36a81-5239-4ed0-87ee-3935e3f7221c%2f21",
+            "attributes": {
+              "authorizedDate": "2026-11-15T18:56:33.14Z",
+              "id": 17116494,
+              "resourceCreatedDate": "2026-11-15T18:56:33.14Z",
+              "resourceModifiedDate": "2026-11-15T18:56:33.14Z",
+              "revisedDate": "9999-01-01T00:00:00Z",
+              "name": "Pull Request"
+            }
+          }
+        ]
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/14"
+    },
+    {
+      "id": 15,
+      "workItemId": 24,
+      "rev": 6,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-15T18:56:37.08Z",
+      "fields": {
+        "System.Rev": {
+          "oldValue": 5,
+          "newValue": 6
+        },
+        "System.AuthorizedDate": {
+          "oldValue": "2026-11-15T18:56:33.14Z",
+          "newValue": "2026-11-15T18:56:36.237Z"
+        },
+        "System.RevisedDate": {
+          "oldValue": "2026-11-15T18:56:36.237Z",
+          "newValue": "2026-11-15T18:56:37.08Z"
+        },
+        "System.ChangedDate": {
+          "oldValue": "2026-11-15T18:56:33.14Z",
+          "newValue": "2026-11-15T18:56:36.237Z"
+        },
+        "System.Watermark": {
+          "oldValue": 196,
+          "newValue": 199
+        }
+      },
+      "relations": {
+        "added": [
+          {
+            "rel": "ArtifactLink",
+            "url": "vstfs:///Git/PullRequestId/fe634343-2caf-4e9b-8e90-98cc7889a6aa%2f70a36a81-5239-4ed0-87ee-3935e3f7221c%2f24",
+            "attributes": {
+              "authorizedDate": "2026-11-15T18:56:36.237Z",
+              "id": 17116497,
+              "resourceCreatedDate": "2026-11-15T18:56:36.237Z",
+              "resourceModifiedDate": "2026-11-15T18:56:36.237Z",
+              "revisedDate": "9999-01-01T00:00:00Z",
+              "name": "Pull Request"
+            }
+          }
+        ]
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/15"
+    },
+    {
+      "id": 16,
+      "workItemId": 24,
+      "rev": 7,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-15T18:57:13.933Z",
+      "fields": {
+        "System.Rev": {
+          "oldValue": 6,
+          "newValue": 7
+        },
+        "System.AuthorizedDate": {
+          "oldValue": "2026-11-15T18:56:36.237Z",
+          "newValue": "2026-11-15T18:56:37.08Z"
+        },
+        "System.RevisedDate": {
+          "oldValue": "2026-11-15T18:56:37.08Z",
+          "newValue": "2026-11-15T18:57:13.933Z"
+        },
+        "System.ChangedDate": {
+          "oldValue": "2026-11-15T18:56:36.237Z",
+          "newValue": "2026-11-15T18:56:37.08Z"
+        },
+        "System.Watermark": {
+          "oldValue": 199,
+          "newValue": 200
+        }
+      },
+      "relations": {
+        "added": [
+          {
+            "rel": "ArtifactLink",
+            "url": "vstfs:///Git/PullRequestId/fe634343-2caf-4e9b-8e90-98cc7889a6aa%2f70a36a81-5239-4ed0-87ee-3935e3f7221c%2f25",
+            "attributes": {
+              "authorizedDate": "2026-11-15T18:56:37.08Z",
+              "id": 17116498,
+              "resourceCreatedDate": "2026-11-15T18:56:37.08Z",
+              "resourceModifiedDate": "2026-11-15T18:56:37.08Z",
+              "revisedDate": "9999-01-01T00:00:00Z",
+              "name": "Pull Request"
+            }
+          }
+        ]
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/16"
+    },
+    {
+      "id": 17,
+      "workItemId": 24,
+      "rev": 8,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-15T19:02:07.74Z",
+      "fields": {
+        "System.Rev": {
+          "oldValue": 7,
+          "newValue": 8
+        },
+        "System.AuthorizedDate": {
+          "oldValue": "2026-11-15T18:56:37.08Z",
+          "newValue": "2026-11-15T18:57:13.933Z"
+        },
+        "System.RevisedDate": {
+          "oldValue": "2026-11-15T18:57:13.933Z",
+          "newValue": "2026-11-15T19:02:07.74Z"
+        },
+        "System.ChangedDate": {
+          "oldValue": "2026-11-15T18:56:37.08Z",
+          "newValue": "2026-11-15T18:57:13.933Z"
+        },
+        "System.Watermark": {
+          "oldValue": 200,
+          "newValue": 201
+        }
+      },
+      "relations": {
+        "added": [
+          {
+            "rel": "ArtifactLink",
+            "url": "vstfs:///Git/Commit/fe634343-2caf-4e9b-8e90-98cc7889a6aa%2f70a36a81-5239-4ed0-87ee-3935e3f7221c%2f4aee4ad3b215cdf83dc518a788760bced7f314c6",
+            "attributes": {
+              "authorizedDate": "2026-11-15T18:57:13.933Z",
+              "id": 17116499,
+              "resourceCreatedDate": "2026-11-15T18:57:13.933Z",
+              "resourceModifiedDate": "2026-11-15T18:57:13.933Z",
+              "revisedDate": "9999-01-01T00:00:00Z",
+              "name": "Fixed in Commit"
+            }
+          }
+        ]
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/17"
+    },
+    {
+      "id": 18,
+      "workItemId": 24,
+      "rev": 9,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "name": "User 3 <user-3@example.test>",
+        "displayName": "User 3",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000003",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3"
+          }
+        },
+        "uniqueName": "user-3@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3",
+        "descriptor": "user.descriptor-3"
+      },
+      "revisedDate": "2026-11-15T19:02:08.97Z",
+      "fields": {
+        "System.Rev": {
+          "oldValue": 8,
+          "newValue": 9
+        },
+        "System.AuthorizedDate": {
+          "oldValue": "2026-11-15T18:57:13.933Z",
+          "newValue": "2026-11-15T19:02:07.74Z"
+        },
+        "System.RevisedDate": {
+          "oldValue": "2026-11-15T19:02:07.74Z",
+          "newValue": "2026-11-15T19:02:08.97Z"
+        },
+        "System.ChangedDate": {
+          "oldValue": "2026-11-15T18:57:13.933Z",
+          "newValue": "2026-11-15T19:02:07.74Z"
+        },
+        "System.ChangedBy": {
+          "oldValue": {
+            "displayName": "User 1",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000001",
+            "uniqueName": "user-1@example.test",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+            "descriptor": "user.subject-1"
+          },
+          "newValue": {
+            "displayName": "User 3",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000003",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000003",
+            "uniqueName": "user-3@example.test",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3",
+            "descriptor": "user.descriptor-3"
+          }
+        },
+        "System.AuthorizedAs": {
+          "oldValue": {
+            "displayName": "User 1",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000001",
+            "uniqueName": "user-1@example.test",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+            "descriptor": "user.subject-1"
+          },
+          "newValue": {
+            "displayName": "User 3",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000003",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000003",
+            "uniqueName": "user-3@example.test",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3",
+            "descriptor": "user.descriptor-3"
+          }
+        },
+        "System.PersonId": {
+          "oldValue": 94272823,
+          "newValue": 100240492
+        },
+        "System.Watermark": {
+          "oldValue": 201,
+          "newValue": 250
+        }
+      },
+      "relations": {
+        "added": [
+          {
+            "rel": "ArtifactLink",
+            "url": "vstfs:///Git/PullRequestId/fe634343-2caf-4e9b-8e90-98cc7889a6aa%2f70a36a81-5239-4ed0-87ee-3935e3f7221c%2f51",
+            "attributes": {
+              "authorizedDate": "2026-11-15T19:02:07.74Z",
+              "id": 17116533,
+              "resourceCreatedDate": "2026-11-15T19:02:07.74Z",
+              "resourceModifiedDate": "2026-11-15T19:02:07.74Z",
+              "revisedDate": "9999-01-01T00:00:00Z",
+              "name": "Pull Request"
+            }
+          }
+        ]
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/18"
+    },
+    {
+      "id": 19,
+      "workItemId": 24,
+      "rev": 10,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "name": "User 3 <user-3@example.test>",
+        "displayName": "User 3",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000003",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3"
+          }
+        },
+        "uniqueName": "user-3@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3",
+        "descriptor": "user.descriptor-3"
+      },
+      "revisedDate": "2026-11-15T19:02:09.91Z",
+      "fields": {
+        "System.Rev": {
+          "oldValue": 9,
+          "newValue": 10
+        },
+        "System.AuthorizedDate": {
+          "oldValue": "2026-11-15T19:02:07.74Z",
+          "newValue": "2026-11-15T19:02:08.97Z"
+        },
+        "System.RevisedDate": {
+          "oldValue": "2026-11-15T19:02:08.97Z",
+          "newValue": "2026-11-15T19:02:09.91Z"
+        },
+        "System.ChangedDate": {
+          "oldValue": "2026-11-15T19:02:07.74Z",
+          "newValue": "2026-11-15T19:02:08.97Z"
+        },
+        "System.Watermark": {
+          "oldValue": 250,
+          "newValue": 251
+        }
+      },
+      "relations": {
+        "added": [
+          {
+            "rel": "ArtifactLink",
+            "url": "vstfs:///Git/PullRequestId/fe634343-2caf-4e9b-8e90-98cc7889a6aa%2f70a36a81-5239-4ed0-87ee-3935e3f7221c%2f52",
+            "attributes": {
+              "authorizedDate": "2026-11-15T19:02:08.97Z",
+              "id": 17116534,
+              "resourceCreatedDate": "2026-11-15T19:02:08.97Z",
+              "resourceModifiedDate": "2026-11-15T19:02:08.97Z",
+              "revisedDate": "9999-01-01T00:00:00Z",
+              "name": "Pull Request"
+            }
+          }
+        ]
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/19"
+    },
+    {
+      "id": 20,
+      "workItemId": 24,
+      "rev": 11,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-15T19:02:10.947Z",
+      "fields": {
+        "System.Rev": {
+          "oldValue": 10,
+          "newValue": 11
+        },
+        "System.AuthorizedDate": {
+          "oldValue": "2026-11-15T19:02:08.97Z",
+          "newValue": "2026-11-15T19:02:09.91Z"
+        },
+        "System.RevisedDate": {
+          "oldValue": "2026-11-15T19:02:09.91Z",
+          "newValue": "2026-11-15T19:02:10.947Z"
+        },
+        "System.ChangedDate": {
+          "oldValue": "2026-11-15T19:02:08.97Z",
+          "newValue": "2026-11-15T19:02:09.91Z"
+        },
+        "System.ChangedBy": {
+          "oldValue": {
+            "displayName": "User 3",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000003",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000003",
+            "uniqueName": "user-3@example.test",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3",
+            "descriptor": "user.descriptor-3"
+          },
+          "newValue": {
+            "displayName": "User 1",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000001",
+            "uniqueName": "user-1@example.test",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+            "descriptor": "user.subject-1"
+          }
+        },
+        "System.AuthorizedAs": {
+          "oldValue": {
+            "displayName": "User 3",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000003",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000003",
+            "uniqueName": "user-3@example.test",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.descriptor-3",
+            "descriptor": "user.descriptor-3"
+          },
+          "newValue": {
+            "displayName": "User 1",
+            "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+              }
+            },
+            "id": "00000000-0000-4000-8000-000000000001",
+            "uniqueName": "user-1@example.test",
+            "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+            "descriptor": "user.subject-1"
+          }
+        },
+        "System.PersonId": {
+          "oldValue": 100240492,
+          "newValue": 94272823
+        },
+        "System.Watermark": {
+          "oldValue": 251,
+          "newValue": 252
+        }
+      },
+      "relations": {
+        "added": [
+          {
+            "rel": "ArtifactLink",
+            "url": "vstfs:///Git/PullRequestId/fe634343-2caf-4e9b-8e90-98cc7889a6aa%2f70a36a81-5239-4ed0-87ee-3935e3f7221c%2f53",
+            "attributes": {
+              "authorizedDate": "2026-11-15T19:02:09.91Z",
+              "id": 17116535,
+              "resourceCreatedDate": "2026-11-15T19:02:09.91Z",
+              "resourceModifiedDate": "2026-11-15T19:02:09.91Z",
+              "revisedDate": "9999-01-01T00:00:00Z",
+              "name": "Pull Request"
+            }
+          }
+        ]
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/20"
+    },
+    {
+      "id": 21,
+      "workItemId": 24,
+      "rev": 12,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-15T19:02:11.767Z",
+      "fields": {
+        "System.Rev": {
+          "oldValue": 11,
+          "newValue": 12
+        },
+        "System.AuthorizedDate": {
+          "oldValue": "2026-11-15T19:02:09.91Z",
+          "newValue": "2026-11-15T19:02:10.947Z"
+        },
+        "System.RevisedDate": {
+          "oldValue": "2026-11-15T19:02:10.947Z",
+          "newValue": "2026-11-15T19:02:11.767Z"
+        },
+        "System.ChangedDate": {
+          "oldValue": "2026-11-15T19:02:09.91Z",
+          "newValue": "2026-11-15T19:02:10.947Z"
+        },
+        "System.Watermark": {
+          "oldValue": 252,
+          "newValue": 253
+        }
+      },
+      "relations": {
+        "added": [
+          {
+            "rel": "ArtifactLink",
+            "url": "vstfs:///Git/PullRequestId/fe634343-2caf-4e9b-8e90-98cc7889a6aa%2f70a36a81-5239-4ed0-87ee-3935e3f7221c%2f54",
+            "attributes": {
+              "authorizedDate": "2026-11-15T19:02:10.947Z",
+              "id": 17116536,
+              "resourceCreatedDate": "2026-11-15T19:02:10.947Z",
+              "resourceModifiedDate": "2026-11-15T19:02:10.947Z",
+              "revisedDate": "9999-01-01T00:00:00Z",
+              "name": "Pull Request"
+            }
+          }
+        ]
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/21"
+    },
+    {
+      "id": 22,
+      "workItemId": 24,
+      "rev": 13,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "2026-11-15T19:52:17.87Z",
+      "fields": {
+        "System.Rev": {
+          "oldValue": 12,
+          "newValue": 13
+        },
+        "System.AuthorizedDate": {
+          "oldValue": "2026-11-15T19:02:10.947Z",
+          "newValue": "2026-11-15T19:02:11.767Z"
+        },
+        "System.RevisedDate": {
+          "oldValue": "2026-11-15T19:02:11.767Z",
+          "newValue": "2026-11-15T19:52:17.87Z"
+        },
+        "System.ChangedDate": {
+          "oldValue": "2026-11-15T19:02:10.947Z",
+          "newValue": "2026-11-15T19:02:11.767Z"
+        },
+        "System.Watermark": {
+          "oldValue": 253,
+          "newValue": 254
+        }
+      },
+      "relations": {
+        "added": [
+          {
+            "rel": "ArtifactLink",
+            "url": "vstfs:///Git/PullRequestId/fe634343-2caf-4e9b-8e90-98cc7889a6aa%2f70a36a81-5239-4ed0-87ee-3935e3f7221c%2f55",
+            "attributes": {
+              "authorizedDate": "2026-11-15T19:02:11.767Z",
+              "id": 17116537,
+              "resourceCreatedDate": "2026-11-15T19:02:11.767Z",
+              "resourceModifiedDate": "2026-11-15T19:02:11.767Z",
+              "revisedDate": "9999-01-01T00:00:00Z",
+              "name": "Pull Request"
+            }
+          }
+        ]
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/22"
+    },
+    {
+      "id": 23,
+      "workItemId": 24,
+      "rev": 14,
+      "revisedBy": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "User 1 <user-1@example.test>",
+        "displayName": "User 1",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A1ba6dd1c-c7e3-4e4b-8d4e-5142df22ed9a/_apis/Identities/00000000-0000-4000-8000-000000000001",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1"
+          }
+        },
+        "uniqueName": "user-1@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/user.subject-1",
+        "descriptor": "user.subject-1"
+      },
+      "revisedDate": "9999-01-01T00:00:00Z",
+      "fields": {
+        "System.Rev": {
+          "oldValue": 13,
+          "newValue": 14
+        },
+        "System.AuthorizedDate": {
+          "oldValue": "2026-11-15T19:02:11.767Z",
+          "newValue": "2026-11-15T19:52:17.87Z"
+        },
+        "System.RevisedDate": {
+          "oldValue": "2026-11-15T19:52:17.87Z",
+          "newValue": "9999-01-01T00:00:00Z"
+        },
+        "System.ChangedDate": {
+          "oldValue": "2026-11-15T19:02:11.767Z",
+          "newValue": "2026-11-15T19:52:17.87Z"
+        },
+        "System.Watermark": {
+          "oldValue": 254,
+          "newValue": 268
+        }
+      },
+      "relations": {
+        "added": [
+          {
+            "rel": "ArtifactLink",
+            "url": "vstfs:///Git/Commit/fe634343-2caf-4e9b-8e90-98cc7889a6aa%2f70a36a81-5239-4ed0-87ee-3935e3f7221c%2f701335e961cc810c92b26a0ecde90e488a08659e",
+            "attributes": {
+              "authorizedDate": "2026-11-15T19:52:17.87Z",
+              "id": 17116568,
+              "resourceCreatedDate": "2026-11-15T19:52:17.87Z",
+              "resourceModifiedDate": "2026-11-15T19:52:17.87Z",
+              "revisedDate": "9999-01-01T00:00:00Z",
+              "name": "Fixed in Commit"
+            }
+          }
+        ]
+      },
+      "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/_apis/wit/workItems/24/updates/23"
+    }
+  ]
+}

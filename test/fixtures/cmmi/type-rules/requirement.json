@@ -1,0 +1,1753 @@
+{
+  "count": 83,
+  "value": [
+    {
+      "id": "0ccf5c28-5620-40d2-82a5-9cc93e38e589",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/0ccf5c28-5620-40d2-82a5-9cc93e38e589",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenNotChanged",
+          "field": "System.State",
+          "value": null
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeReadOnly",
+          "targetField": "System.Reason",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "6c2bdc50-108b-4c09-8c69-f866aa47c0a6",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/6c2bdc50-108b-4c09-8c69-f866aa47c0a6",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Resolved"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Closed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyValue",
+          "targetField": "System.Reason",
+          "value": "Validation Test Passed"
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "e5662aec-9d4c-4258-8027-940dc92c4599",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/e5662aec-9d4c-4258-8027-940dc92c4599",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Resolved"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Closed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "System.Reason",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "e1898fdc-09b1-4ab4-8c5b-a99673d0be73",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/e1898fdc-09b1-4ab4-8c5b-a99673d0be73",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Resolved"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Active"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyValue",
+          "targetField": "System.Reason",
+          "value": "Validation Test Failed"
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "1f13a617-6b16-4b14-8b4e-501f9c9caf06",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/1f13a617-6b16-4b14-8b4e-501f9c9caf06",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Resolved"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Active"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "System.Reason",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "5acb5ee0-3acf-4de8-8028-3b112c05c0b6",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/5acb5ee0-3acf-4de8-8028-3b112c05c0b6",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Active"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Closed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyValue",
+          "targetField": "System.Reason",
+          "value": "Split"
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "cbb8d97a-d178-4c56-8b02-4a4640a030c8",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/cbb8d97a-d178-4c56-8b02-4a4640a030c8",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Active"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Closed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "System.Reason",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "d64b172e-8410-48d4-847a-7fde9b213ea6",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/d64b172e-8410-48d4-847a-7fde9b213ea6",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Active"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Resolved"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyValue",
+          "targetField": "System.Reason",
+          "value": "Code Complete and System Test Passed"
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "9d817123-0794-43ce-864d-87a7cb020ad0",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/9d817123-0794-43ce-864d-87a7cb020ad0",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Active"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Resolved"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "System.Reason",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "69463178-6f22-4952-8310-ff044de158b6",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/69463178-6f22-4952-8310-ff044de158b6",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Active"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Proposed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyValue",
+          "targetField": "System.Reason",
+          "value": "Investigation Complete"
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "eb9676b3-55e7-4c72-8210-b65b40af99c6",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/eb9676b3-55e7-4c72-8210-b65b40af99c6",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Active"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Proposed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "System.Reason",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "945c1c42-859a-4282-8e2b-fc03014831b5",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/945c1c42-859a-4282-8e2b-fc03014831b5",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Proposed"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Closed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyValue",
+          "targetField": "System.Reason",
+          "value": "Rejected"
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "da0e2edb-1494-4b9a-89e5-ec1924ca6fd6",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/da0e2edb-1494-4b9a-89e5-ec1924ca6fd6",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Proposed"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Closed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "System.Reason",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "9cde04bc-f5d6-4d4a-8529-7e57a5d970bc",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/9cde04bc-f5d6-4d4a-8529-7e57a5d970bc",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Proposed"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Active"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyValue",
+          "targetField": "System.Reason",
+          "value": "Accepted"
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "dc45b695-7cdd-40dc-8120-2546cb008fe9",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/dc45b695-7cdd-40dc-8120-2546cb008fe9",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Proposed"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Active"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "System.Reason",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "176dbeec-ae26-46c4-8e15-e390f1fc2ba2",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/176dbeec-ae26-46c4-8e15-e390f1fc2ba2",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Closed"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Active"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyValue",
+          "targetField": "System.Reason",
+          "value": "Closed in Error"
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "97ee10cc-22e5-4649-81e8-0f850d46dce6",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/97ee10cc-22e5-4649-81e8-0f850d46dce6",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Closed"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Active"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "System.Reason",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "9036da26-8eb5-4027-8826-a213a7136607",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/9036da26-8eb5-4027-8826-a213a7136607",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": ""
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Proposed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyValue",
+          "targetField": "System.Reason",
+          "value": "New"
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "e370f9ea-6b30-45ec-8caf-7021db4d076e",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/e370f9ea-6b30-45ec-8caf-7021db4d076e",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": ""
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Proposed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "System.Reason",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "e47a8054-88fd-4b99-8f4c-1c4c688b3c55",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/e47a8054-88fd-4b99-8f4c-1c4c688b3c55",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.CreatedBy",
+          "value": ""
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "setDefaultFromCurrentUser",
+          "targetField": "System.CreatedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "421abcd0-d27c-4af2-8aa4-6f95caeddf3c",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/421abcd0-d27c-4af2-8aa4-6f95caeddf3c",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "makeReadOnly",
+          "targetField": "System.CreatedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "a92de89d-1c42-409d-8328-8afb727d34bf",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/a92de89d-1c42-409d-8328-8afb727d34bf",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.ChangedBy",
+          "value": ""
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "setDefaultFromCurrentUser",
+          "targetField": "System.ChangedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "c4a0f54b-c3e8-48cd-8e17-9cc4516e5b84",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/c4a0f54b-c3e8-48cd-8e17-9cc4516e5b84",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "System.WorkItemType",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "b497f926-3f23-4930-86de-d7d1c960f83c",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/b497f926-3f23-4930-86de-d7d1c960f83c",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "setDefaultValue",
+          "targetField": "Microsoft.VSTS.CMMI.UserAcceptanceTest",
+          "value": "Not Ready"
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "ce39c133-ee31-4a77-872e-8dd53f3e5780",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/ce39c133-ee31-4a77-872e-8dd53f3e5780",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "Microsoft.VSTS.CMMI.UserAcceptanceTest",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "e406c892-a258-460c-8b78-598db777a6d7",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/e406c892-a258-460c-8b78-598db777a6d7",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "setDefaultValue",
+          "targetField": "Microsoft.VSTS.CMMI.Committed",
+          "value": "No"
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "a042b7e9-8dc9-4326-8262-ec33d905b4c3",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/a042b7e9-8dc9-4326-8262-ec33d905b4c3",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "Microsoft.VSTS.CMMI.Committed",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "7d7ab60c-b06f-4f14-8dcc-5578165341f9",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/7d7ab60c-b06f-4f14-8dcc-5578165341f9",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "setDefaultValue",
+          "targetField": "Microsoft.VSTS.CMMI.RequirementType",
+          "value": "Functional"
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "9fe987eb-ad9e-4d02-8b43-656f6cdfcdab",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/9fe987eb-ad9e-4d02-8b43-656f6cdfcdab",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "Microsoft.VSTS.CMMI.RequirementType",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "c1754f1e-8e50-426e-8da0-c9bc9c74c005",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/c1754f1e-8e50-426e-8da0-c9bc9c74c005",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "setDefaultValue",
+          "targetField": "Microsoft.VSTS.CMMI.Blocked",
+          "value": "No"
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "ea97bd7e-97ea-4139-8a09-c0054ca51afd",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/ea97bd7e-97ea-4139-8a09-c0054ca51afd",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "setDefaultValue",
+          "targetField": "Microsoft.VSTS.Common.Triage",
+          "value": "Pending"
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "e018eeae-15e2-425f-893b-7c6f61aaf9bd",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/e018eeae-15e2-425f-893b-7c6f61aaf9bd",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "Microsoft.VSTS.Common.Triage",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "8c1939a5-affc-44d5-82e2-b181014385cf",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/8c1939a5-affc-44d5-82e2-b181014385cf",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "System.Title",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "63f2237d-eaa9-47e0-89f6-c314c1fa9129",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/63f2237d-eaa9-47e0-89f6-c314c1fa9129",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "System.State",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "ff1c397e-991b-4b14-81ce-f6f98d017d2e",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/ff1c397e-991b-4b14-81ce-f6f98d017d2e",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "setDefaultValue",
+          "targetField": "System.State",
+          "value": "Proposed"
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "23a6542d-40a0-4090-8832-940be20a490c",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/23a6542d-40a0-4090-8832-940be20a490c",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Resolved"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "System.AssignedTo",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "e62b56a0-73ca-4634-881d-950f150a3da6",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/e62b56a0-73ca-4634-881d-950f150a3da6",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Active"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "System.AssignedTo",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "8f25ff08-7f13-42c1-8b03-6d787565dab4",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/8f25ff08-7f13-42c1-8b03-6d787565dab4",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": ""
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Proposed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "setDefaultFromCurrentUser",
+          "targetField": "System.AssignedTo",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "380dbf5b-dc42-42d1-8d67-114eded212fa",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/380dbf5b-dc42-42d1-8d67-114eded212fa",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "Microsoft.VSTS.Common.Priority",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "fd4c854e-5c2c-424c-8315-396ec5c4f26e",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/fd4c854e-5c2c-424c-8315-396ec5c4f26e",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "setDefaultValue",
+          "targetField": "Microsoft.VSTS.Common.Priority",
+          "value": "2"
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "4a8c27f6-434c-4fb3-803f-2567dbb00021",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/4a8c27f6-434c-4fb3-803f-2567dbb00021",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "Microsoft.VSTS.Common.ValueArea",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "961f7a92-8fe3-44a7-8cc5-10790225b655",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/961f7a92-8fe3-44a7-8cc5-10790225b655",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "setDefaultValue",
+          "targetField": "Microsoft.VSTS.Common.ValueArea",
+          "value": "Business"
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "e4219454-86fc-4063-8967-947d02d518e7",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/e4219454-86fc-4063-8967-947d02d518e7",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenNotChanged",
+          "field": "System.State",
+          "value": null
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeReadOnly",
+          "targetField": "Microsoft.VSTS.Common.StateChangeDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "cac321e2-641b-4511-8ad9-264bf115e129",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/cac321e2-641b-4511-8ad9-264bf115e129",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenChanged",
+          "field": "System.State",
+          "value": null
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyFromServerClock",
+          "targetField": "Microsoft.VSTS.Common.StateChangeDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "52a0a992-27dc-4bd0-8985-a2232d346269",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/52a0a992-27dc-4bd0-8985-a2232d346269",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenNotChanged",
+          "field": "System.State",
+          "value": null
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeReadOnly",
+          "targetField": "Microsoft.VSTS.Common.ActivatedDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "64fe8bdc-8209-41cc-8855-77b2691b5887",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/64fe8bdc-8209-41cc-8855-77b2691b5887",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Proposed"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Closed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyFromServerClock",
+          "targetField": "Microsoft.VSTS.Common.ActivatedDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "ee4d5839-a81c-4f06-8259-49703989e108",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/ee4d5839-a81c-4f06-8259-49703989e108",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Active"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyFromServerClock",
+          "targetField": "Microsoft.VSTS.Common.ActivatedDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "0a7b353a-d9da-465c-8e67-82d6cd3ef42d",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/0a7b353a-d9da-465c-8e67-82d6cd3ef42d",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Active"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "Microsoft.VSTS.Common.ActivatedDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "e3209a61-c8f9-451e-8cfc-5d8f4a570a97",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/e3209a61-c8f9-451e-8cfc-5d8f4a570a97",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Proposed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "setValueToEmpty",
+          "targetField": "Microsoft.VSTS.Common.ActivatedDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "7381ead1-fd01-4407-8999-6d0215bd0214",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/7381ead1-fd01-4407-8999-6d0215bd0214",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenNotChanged",
+          "field": "System.State",
+          "value": null
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeReadOnly",
+          "targetField": "Microsoft.VSTS.Common.ActivatedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "86d062b7-6c04-47f6-8c0a-d40b0b60ea91",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/86d062b7-6c04-47f6-8c0a-d40b0b60ea91",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Proposed"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Closed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyFromServerCurrentUser",
+          "targetField": "Microsoft.VSTS.Common.ActivatedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "495c05ed-6682-424c-85bc-22c59002ef64",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/495c05ed-6682-424c-85bc-22c59002ef64",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Active"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyFromCurrentUser",
+          "targetField": "Microsoft.VSTS.Common.ActivatedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "ab28c66c-e27a-47d6-80aa-e5a09e42955e",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/ab28c66c-e27a-47d6-80aa-e5a09e42955e",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Active"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "Microsoft.VSTS.Common.ActivatedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "10d14a21-ffbf-49d9-8066-76ac4e20c2e1",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/10d14a21-ffbf-49d9-8066-76ac4e20c2e1",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Proposed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "setValueToEmpty",
+          "targetField": "Microsoft.VSTS.Common.ActivatedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "d5d30951-de36-4442-8329-26008e87a23d",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/d5d30951-de36-4442-8329-26008e87a23d",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenNotChanged",
+          "field": "System.State",
+          "value": null
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeReadOnly",
+          "targetField": "Microsoft.VSTS.Common.ResolvedDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "7d980d6d-eb18-4d80-8687-8ba787fde016",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/7d980d6d-eb18-4d80-8687-8ba787fde016",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Active"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Closed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyFromServerClock",
+          "targetField": "Microsoft.VSTS.Common.ResolvedDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "0db16145-8aad-4f34-836c-14918c144781",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/0db16145-8aad-4f34-836c-14918c144781",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Proposed"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Closed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyFromServerClock",
+          "targetField": "Microsoft.VSTS.Common.ResolvedDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "4f0974b6-f5ae-45f5-88af-e0859e928e8e",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/4f0974b6-f5ae-45f5-88af-e0859e928e8e",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Resolved"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyFromServerClock",
+          "targetField": "Microsoft.VSTS.Common.ResolvedDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "c69116c4-8518-463d-824a-76b3aed1b726",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/c69116c4-8518-463d-824a-76b3aed1b726",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Resolved"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "Microsoft.VSTS.Common.ResolvedDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "6b48d5d5-eb9d-4456-88f4-e406239af449",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/6b48d5d5-eb9d-4456-88f4-e406239af449",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Active"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "setValueToEmpty",
+          "targetField": "Microsoft.VSTS.Common.ResolvedDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "a97477b3-6404-470c-8122-fff21a8578d3",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/a97477b3-6404-470c-8122-fff21a8578d3",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Proposed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "setValueToEmpty",
+          "targetField": "Microsoft.VSTS.Common.ResolvedDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "6942ee21-667d-42c8-808e-2b14cb4b9424",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/6942ee21-667d-42c8-808e-2b14cb4b9424",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenNotChanged",
+          "field": "System.State",
+          "value": null
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeReadOnly",
+          "targetField": "Microsoft.VSTS.Common.ResolvedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "5995d516-820a-4348-876e-9cae02ae09e7",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/5995d516-820a-4348-876e-9cae02ae09e7",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Active"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Closed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyFromServerCurrentUser",
+          "targetField": "Microsoft.VSTS.Common.ResolvedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "89416444-cab6-4891-81bf-1c86389fe35e",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/89416444-cab6-4891-81bf-1c86389fe35e",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenWas",
+          "field": "System.State",
+          "value": "Proposed"
+        },
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Closed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyFromServerCurrentUser",
+          "targetField": "Microsoft.VSTS.Common.ResolvedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "c034c28f-a733-4c32-8694-dc7203e491b0",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/c034c28f-a733-4c32-8694-dc7203e491b0",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Resolved"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyFromCurrentUser",
+          "targetField": "Microsoft.VSTS.Common.ResolvedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "79f6184e-d492-4eb3-8ca7-db879e769673",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/79f6184e-d492-4eb3-8ca7-db879e769673",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Resolved"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "Microsoft.VSTS.Common.ResolvedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "24b2b803-e445-4cb0-8d72-3a6f461121b8",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/24b2b803-e445-4cb0-8d72-3a6f461121b8",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Active"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "setValueToEmpty",
+          "targetField": "Microsoft.VSTS.Common.ResolvedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "65fb84f1-5fc0-4ce6-8436-1bd437783cb0",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/65fb84f1-5fc0-4ce6-8436-1bd437783cb0",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Proposed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "setValueToEmpty",
+          "targetField": "Microsoft.VSTS.Common.ResolvedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "976a8e12-aff2-44a8-8df3-bc19e4590a46",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/976a8e12-aff2-44a8-8df3-bc19e4590a46",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenNotChanged",
+          "field": "System.State",
+          "value": null
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeReadOnly",
+          "targetField": "Microsoft.VSTS.Common.ClosedDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "ddc064b8-8d79-4856-8d77-db45e0c668fe",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/ddc064b8-8d79-4856-8d77-db45e0c668fe",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Closed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyFromServerClock",
+          "targetField": "Microsoft.VSTS.Common.ClosedDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "c6240b06-f80d-44c2-8ec8-42ddb3955aa5",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/c6240b06-f80d-44c2-8ec8-42ddb3955aa5",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Closed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "Microsoft.VSTS.Common.ClosedDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "9b010e29-126e-4a79-847c-0c9c69065ec2",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/9b010e29-126e-4a79-847c-0c9c69065ec2",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Resolved"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "setValueToEmpty",
+          "targetField": "Microsoft.VSTS.Common.ClosedDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "eef06030-be72-4c1a-83df-38fc18bb002a",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/eef06030-be72-4c1a-83df-38fc18bb002a",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Active"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "setValueToEmpty",
+          "targetField": "Microsoft.VSTS.Common.ClosedDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "14ac5016-1575-4d32-8a05-ff06073cde8f",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/14ac5016-1575-4d32-8a05-ff06073cde8f",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Proposed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "setValueToEmpty",
+          "targetField": "Microsoft.VSTS.Common.ClosedDate",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "0b751ff1-b3d3-46c0-87c5-dc8d4d8a48ac",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/0b751ff1-b3d3-46c0-87c5-dc8d4d8a48ac",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "whenNotChanged",
+          "field": "System.State",
+          "value": null
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeReadOnly",
+          "targetField": "Microsoft.VSTS.Common.ClosedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "b8c3f54a-a7a8-422a-826d-f1a12502b3cc",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/b8c3f54a-a7a8-422a-826d-f1a12502b3cc",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Closed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "copyFromCurrentUser",
+          "targetField": "Microsoft.VSTS.Common.ClosedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "a8bc4d48-df8a-4c43-8608-eb9fdda3ef04",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/a8bc4d48-df8a-4c43-8608-eb9fdda3ef04",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Closed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "Microsoft.VSTS.Common.ClosedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "bd38a020-7eec-4e38-810d-a75891b3cd63",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/bd38a020-7eec-4e38-810d-a75891b3cd63",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Resolved"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "setValueToEmpty",
+          "targetField": "Microsoft.VSTS.Common.ClosedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "f9afb7df-d09e-4a05-833c-6f87a3a95b8b",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/f9afb7df-d09e-4a05-833c-6f87a3a95b8b",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Active"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "setValueToEmpty",
+          "targetField": "Microsoft.VSTS.Common.ClosedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "a5cf8ab3-f5e6-43d8-8e82-a0cd396f92df",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/a5cf8ab3-f5e6-43d8-8e82-a0cd396f92df",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Proposed"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "setValueToEmpty",
+          "targetField": "Microsoft.VSTS.Common.ClosedBy",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "d1256e36-15db-420a-8be3-f2cd1b6a4712",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/d1256e36-15db-420a-8be3-f2cd1b6a4712",
+      "name": null,
+      "conditions": [
+        {
+          "conditionType": "when",
+          "field": "System.State",
+          "value": "Active"
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "setValueToEmpty",
+          "targetField": "Microsoft.VSTS.Common.ResolvedReason",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "f555efcb-3f53-4614-83d1-fb2af3c7d7cf",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/f555efcb-3f53-4614-83d1-fb2af3c7d7cf",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "System.AreaId",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    },
+    {
+      "id": "01bff8ea-9491-4003-8104-bc69ff21aa52",
+      "customizationType": "system",
+      "url": "https://dev.azure.com/example-org/_apis/work/processes/27450541-8e31-4150-9947-dc59f998fc01/workItemTypes/Microsoft.VSTS.WorkItemTypes.Requirement/rules/01bff8ea-9491-4003-8104-bc69ff21aa52",
+      "name": null,
+      "conditions": [],
+      "actions": [
+        {
+          "actionType": "makeRequired",
+          "targetField": "System.IterationId",
+          "value": null
+        }
+      ],
+      "isDisabled": false
+    }
+  ]
+}
