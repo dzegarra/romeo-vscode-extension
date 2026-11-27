@@ -86,6 +86,14 @@ export class ConnectionStore {
       return this.current;
     }
     const { org, project, source } = resolved;
+    // A project switch shows its loading state at once, not the old project's data.
+    const ready = this.ready;
+    if (
+      ready &&
+      (ready.connection.org.toLowerCase() !== org.toLowerCase() ||
+        ready.connection.project.toLowerCase() !== project.toLowerCase())
+    )
+      this.set({ kind: "loading" });
     const next = await withFeature("connection", () => this.connect(org, project, source));
     if (run === this.run) this.set(next);
     return this.current;

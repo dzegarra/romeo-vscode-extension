@@ -94,11 +94,11 @@ export function App() {
       pinned={nav.pinned}
       pinLabel={
         nav.pinned
-          ? `Pinned: #${header.id} has its own tab`
+          ? `Unpin: let #${header.id} follow what is opened`
           : `Pin: keep #${header.id} in its own tab`
       }
       onPin={() => {
-        if (!nav.pinned) send({ type: "pin" });
+        send({ type: nav.pinned ? "unpin" : "pin" });
       }}
       header={
         <div className="head-stack">

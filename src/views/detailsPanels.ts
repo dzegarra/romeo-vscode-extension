@@ -57,7 +57,7 @@ export interface DetailsPanelsDeps {
 
 interface Entry {
   readonly panel: PanelLike;
-  readonly pinned: boolean;
+  pinned: boolean;
   id: number;
   history: number[];
   ready: boolean;
@@ -155,6 +155,36 @@ export class DetailsPanels implements Disposable {
       this.refresh(reused);
       this.deps.opened(previous);
     }
+    this.changed();
+  }
+
+  /**
+   * Unpin on a pinned tab: its item returns to the reused panel. Without a reused panel the tab
+   * becomes the reused panel in place; with one, the item opens there (history pushed) and the
+   * pinned tab closes.
+   */
+  private unpin(entry: Entry): void {
+    if (!entry.pinned || this.pinned.get(entry.id) !== entry) return;
+    const id = entry.id;
+    this.pinned.delete(id);
+    const reused = this.reused;
+    if (!reused) {
+      entry.pinned = false;
+      entry.history = [];
+      this.reused = entry;
+      this.send(entry);
+      this.changed();
+      return;
+    }
+    entry.pinned = false;
+    if (reused.id !== id) {
+      reused.history.push(reused.id);
+      reused.id = id;
+      this.refresh(reused);
+      this.deps.opened(id);
+    }
+    reused.panel.reveal();
+    this.close(entry);
     this.changed();
   }
 
@@ -271,6 +301,9 @@ export class DetailsPanels implements Disposable {
         return;
       case "pin":
         if (!entry.pinned) this.pin();
+        return;
+      case "unpin":
+        this.unpin(entry);
         return;
       case "reload":
         this.deps.reload(entry.id);

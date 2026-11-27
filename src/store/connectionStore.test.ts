@@ -12,10 +12,15 @@ const ME = {
 const PROJECT = {
   id: "p1",
   name: "My Agile Project",
-  capabilities: { processTemplate: { templateTypeId: "adcc42ab-9882-485e-a3ed-7678f01f66bc" } },
+  capabilities: {
+    processTemplate: { templateTypeId: "adcc42ab-9882-485e-a3ed-7678f01f66bc" },
+  },
 };
 const origin = [
-  { name: "origin", fetchUrl: "https://dev.azure.com/example-org/My%20Agile%20Project/_git/r" },
+  {
+    name: "origin",
+    fetchUrl: "https://dev.azure.com/example-org/My%20Agile%20Project/_git/r",
+  },
 ];
 
 function store(
@@ -49,8 +54,35 @@ describe("connection store (001)", () => {
         source: "remote",
         auth: "microsoft",
       },
-      me: { id: "u1", displayName: "User 1", uniqueName: "user-1@example.test" },
+      me: {
+        id: "u1",
+        displayName: "User 1",
+        uniqueName: "user-1@example.test",
+      },
     });
+  });
+
+  it("a project switch sets loading before connecting; the same project does not", async () => {
+    const g = makeGateway([{ body: ME }, { body: PROJECT }, { body: PROJECT }, { body: PROJECT }]);
+    let settings: object = {
+      organization: "example-org",
+      project: "My Agile Project",
+    };
+    const s = new ConnectionStore({
+      settings: () => settings,
+      remotes: () => Promise.resolve([]),
+      gateway: g.gateway,
+      auth: { usesPat: () => Promise.resolve(false) },
+    });
+    await s.refresh();
+    const kinds: string[] = [];
+    s.onDidChange((st) => kinds.push(st.kind));
+    await s.refresh();
+    expect(kinds).toEqual(["ready"]);
+    kinds.length = 0;
+    settings = { organization: "EXAMPLE-ORG", project: "other project" };
+    await s.refresh();
+    expect(kinds).toEqual(["loading", "ready"]);
   });
 
   it("complete settings: git is not asked", async () => {
@@ -82,14 +114,22 @@ describe("connection store (001)", () => {
     [[{ status: 401 }, { status: 401 }], false, "signIn"],
     [[{ status: 401 }, { status: 401 }], true, "patRefused"],
     [
-      [{ status: 403, body: { typeKey: "AadUserStateException", message: "x" } }],
+      [
+        {
+          status: 403,
+          body: { typeKey: "AadUserStateException", message: "x" },
+        },
+      ],
       false,
       "identityNotAccepted",
     ],
     [
       [
         { body: ME },
-        { status: 404, body: { message: "TF200016: The following project does not exist" } },
+        {
+          status: 404,
+          body: { message: "TF200016: The following project does not exist" },
+        },
       ],
       false,
       "projectNotFound",

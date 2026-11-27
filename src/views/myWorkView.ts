@@ -13,6 +13,8 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
   private model: SidebarViewModel | undefined;
   /** A reveal asked for before the page was ready: posted after the next state. */
   private pendingReveal: number | undefined;
+  /** The project name shown as the view's title; undefined while the connection is not ready. */
+  private project: string | undefined;
   /** The page posted `ready`: messages posted before that may be lost. */
   private pageReady = false;
   private readonly subscriptions: vscode.Disposable[] = [];
@@ -28,6 +30,7 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
   resolveWebviewView(view: vscode.WebviewView): void {
     this.view = view;
     this.pageReady = false;
+    this.applyTitle();
     const root = vscode.Uri.joinPath(this.extensionUri, "dist", "webview");
     view.webview.options = { enableScripts: true, localResourceRoots: [root] };
     view.webview.html = shell(view.webview, root);
@@ -55,6 +58,16 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
     this.visibility.fire(view.visible);
   }
 
+  /** The view's title: the project name when the connection is ready, else the view's name. */
+  setProject(project: string | undefined): void {
+    this.project = project;
+    this.applyTitle();
+  }
+
+  private applyTitle(): void {
+    if (this.view) this.view.title = this.project ?? "My sprint work";
+  }
+
   /** Posts the view model now, or when the page is ready. */
   update(model: SidebarViewModel): void {
     this.model = model;
@@ -77,7 +90,10 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
     if (!this.view || !this.model) return;
     void this.view.webview.postMessage({ type: "state", model: this.model });
     if (this.pendingReveal !== undefined && this.pageReady && this.view.visible) {
-      void this.view.webview.postMessage({ type: "reveal", id: this.pendingReveal });
+      void this.view.webview.postMessage({
+        type: "reveal",
+        id: this.pendingReveal,
+      });
       this.pendingReveal = undefined;
     }
   }

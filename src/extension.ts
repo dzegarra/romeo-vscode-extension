@@ -154,7 +154,10 @@ export function activate(context: vscode.ExtensionContext): void {
 
   // The sidebar: the view model is rebuilt from the stores on every change and posted to the page.
   const clock = (ms: number) =>
-    new Date(ms).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    new Date(ms).toLocaleTimeString(undefined, {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   const view = new MyWorkView(context.extensionUri, (m) => void onPageMessage(m));
   const facts = new SidebarFacts({
     prs: pullRequests,
@@ -246,7 +249,10 @@ export function activate(context: vscode.ExtensionContext): void {
       },
       listActive: (org, project) =>
         withFeature("statusBar", () =>
-          projectPullRequests(gateway, org, project, { status: "active", top: 200 }),
+          projectPullRequests(gateway, org, project, {
+            status: "active",
+            top: 200,
+          }),
         ),
       prWorkItems: (org, repoId, id) =>
         withFeature("statusBar", () => pullRequestWorkItemIds(gateway, org, repoId, id)),
@@ -304,7 +310,11 @@ export function activate(context: vscode.ExtensionContext): void {
     projectRef: async (org, project) => {
       const own = connection.ready?.connection;
       if (own && own.org === org && own.project.toLowerCase() === project.toLowerCase())
-        return { org, project: own.project, templateTypeId: own.templateTypeId };
+        return {
+          org,
+          project: own.project,
+          templateTypeId: own.templateTypeId,
+        };
       const p = await withFeature("details", () => readProject(gateway, org, project));
       return {
         org,
@@ -313,7 +323,11 @@ export function activate(context: vscode.ExtensionContext): void {
       };
     },
     followedTeam: async (c, project) => {
-      const key = { org: c.org, project, projectId: project === c.project ? c.projectId : "" };
+      const key = {
+        org: c.org,
+        project,
+        projectId: project === c.project ? c.projectId : "",
+      };
       const [ref] = await teams.followedTeams(key, followedTeams(c.org, project));
       if (!ref) return undefined;
       const mine = (await teams.myTeams(key)).some((t) => t.id === ref.id);
@@ -408,6 +422,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const render = () => {
     const ready = connection.ready;
     const until = ready ? gateway.throttledUntil(ready.connection.org) : undefined;
+    view.setProject(ready?.connection.project);
     view.update(
       buildSidebarViewModel({
         connection: connection.state,
@@ -507,6 +522,8 @@ export function activate(context: vscode.ExtensionContext): void {
     follow();
     if (s.kind === "offline")
       offlineTimer = setTimeout(() => void connection.refresh(), OFFLINE_RETRY_MS);
+    // A project switch: the old project's list goes, so the sidebar shows its first-load state.
+    if (s.kind === "loading") myWork.reset();
     if (s.kind !== "loading") {
       reloadList();
       // Signed in or out: what the store kept is stale; the visible panels say so or read again.
@@ -603,7 +620,10 @@ export function activate(context: vscode.ExtensionContext): void {
         clock,
         ...(await disk.info().then((info) => (info ? { disk: info } : {}))),
       });
-      const doc = await vscode.workspace.openTextDocument({ content, language: "markdown" });
+      const doc = await vscode.workspace.openTextDocument({
+        content,
+        language: "markdown",
+      });
       await vscode.commands.executeCommand("markdown.showPreview", doc.uri);
     }),
     vscode.commands.registerCommand("ado.myWork.markAllSeen", () => seen.markAll()),

@@ -67,7 +67,10 @@ export const DETAILS_ACTIONS: readonly DetailsActionName[] = [
 ];
 
 export interface ActionsModel {
-  primary?: { action: Exclude<DetailsActionName, "checkout" | "deleteBranch">; prId?: number };
+  primary?: {
+    action: Exclude<DetailsActionName, "checkout" | "deleteBranch">;
+    prId?: number;
+  };
   checkout?: { branch: string; menu: "deleteBranch"[] };
   more: ("reload" | "openWeb" | DetailsActionName)[];
 }
@@ -147,7 +150,11 @@ export interface DetailsViewModel {
   dependencies: { predecessors: DependencyRow[]; successors: DependencyRow[] };
   fields: { label: string; value: string }[];
   activity: ActivityModel;
-  nav: { canGoBack: boolean; pinned: boolean; /** The id Back returns to. */ backTo?: number };
+  nav: {
+    canGoBack: boolean;
+    pinned: boolean;
+    /** The id Back returns to. */ backTo?: number;
+  };
   /** The id the panel shows, set by the panel set (known even when the item can't be read). */
   id?: number;
   /** The revision the page shows; `moveState` carries it back. */
@@ -163,6 +170,7 @@ export type DetailsMessage =
   | { type: "open"; id: number }
   | { type: "back" }
   | { type: "pin" }
+  | { type: "unpin" }
   | { type: "moveState"; to: string; rev: number }
   | { type: "addTask"; title: string; taskType?: string }
   | { type: "action"; action: DetailsActionName }
@@ -188,6 +196,7 @@ export function parseDetailsMessage(raw: unknown): DetailsMessage | undefined {
     case "ready":
     case "back":
     case "pin":
+    case "unpin":
     case "reload":
     case "signIn":
     case "activityVisible":

@@ -37,7 +37,10 @@ export function registerConnectionCommands(
 
   const readProjects = (org: string) =>
     vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Notification, title: `Reading the projects of ${org}…` },
+      {
+        location: vscode.ProgressLocation.Notification,
+        title: `Reading the projects of ${org}…`,
+      },
       () => withFeature("choose project", () => projects(gateway, org)),
     );
 
@@ -103,13 +106,40 @@ export function registerConnectionCommands(
         );
     }),
     vscode.commands.registerCommand("ado.chooseProject", async () => {
-      const org = await askOrg(store);
+      const known = orgOf(store);
+      let org = known ?? (await askOrg(store));
       if (!org) return;
-      const list = await listProjects(org);
+      let list = await listProjects(org);
       if (!list) return;
+      if (known) {
+        // The organization is known: its projects are listed at once, with a way to another one.
+        const other = "Another organization…";
+        const items: vscode.QuickPickItem[] = [
+          ...list.map((p) => ({ label: p.name })).sort((a, b) => a.label.localeCompare(b.label)),
+          { label: "", kind: vscode.QuickPickItemKind.Separator },
+          { label: other },
+        ];
+        const choice = await vscode.window.showQuickPick(items, {
+          title: `Project in ${org}`,
+          placeHolder: "Choose the project of this window",
+        });
+        if (!choice) return;
+        if (choice.label !== other) {
+          await saveConnection(org, choice.label);
+          return;
+        }
+        const asked = await askOrg(store);
+        if (!asked) return;
+        org = asked;
+        list = await listProjects(org);
+        if (!list) return;
+      }
       const picked = await vscode.window.showQuickPick(
         list.map((p) => ({ label: p.name })).sort((a, b) => a.label.localeCompare(b.label)),
-        { title: `Project in ${org}`, placeHolder: "Choose the project of this window" },
+        {
+          title: `Project in ${org}`,
+          placeHolder: "Choose the project of this window",
+        },
       );
       if (!picked) return;
       await saveConnection(org, picked.label);

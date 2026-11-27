@@ -54,7 +54,14 @@ class FakePanel implements PanelLike {
 const base = (id: number): DetailsViewModel =>
   ({
     status: "ready",
-    header: { id, title: `T${id}`, type: { name: "Task" }, badges: [], tags: [], designLinks: [] },
+    header: {
+      id,
+      title: `T${id}`,
+      type: { name: "Task" },
+      badges: [],
+      tags: [],
+      designLinks: [],
+    },
     richText: [],
     actions: { more: [] },
     branches: [],
@@ -96,7 +103,11 @@ describe("DetailsPanels", () => {
     expect(panels).toHaveLength(1);
     expect(deps.opened.mock.calls.map((c) => c[0])).toEqual([1, 2]);
     ready(panels[0]!);
-    expect(panels[0]!.last?.nav).toEqual({ canGoBack: true, pinned: false, backTo: 1 });
+    expect(panels[0]!.last?.nav).toEqual({
+      canGoBack: true,
+      pinned: false,
+      backTo: 1,
+    });
     expect(panels[0]!.last?.header?.id).toBe(2);
     expect(panels[0]!.last?.id).toBe(2);
     panels[0]!.post({ type: "back" });
@@ -169,6 +180,40 @@ describe("DetailsPanels", () => {
     set.open(5);
     expect(set.currentId).toBe(5);
     expect(panels).toHaveLength(3);
+  });
+
+  it("Unpin without a reused panel: the pinned tab becomes the reused panel in place", () => {
+    const { set, deps, panels, ready } = make();
+    set.open(5);
+    set.pin(); // pinned 5, no reused panel
+    deps.closed.mockClear();
+    ready(panels[1]!);
+    panels[1]!.post({ type: "unpin" });
+    expect(panels).toHaveLength(2);
+    expect(panels[1]!.disposed).toBe(false);
+    expect(set.currentId).toBe(5);
+    expect(panels[1]!.last?.nav).toEqual({ canGoBack: false, pinned: false });
+    expect(deps.closed).not.toHaveBeenCalled();
+    set.open(6); // now follows what is opened
+    expect(panels).toHaveLength(2);
+    expect(set.currentId).toBe(6);
+  });
+
+  it("Unpin with a reused panel: the item opens there and the pinned tab closes", () => {
+    const { set, deps, panels } = make();
+    set.open(1);
+    set.open(2);
+    set.pin(); // pinned 2, reused back on 1
+    deps.closed.mockClear();
+    panels[1]!.post({ type: "unpin" });
+    expect(panels[1]!.disposed).toBe(true);
+    expect(panels[0]!.disposed).toBe(false);
+    expect(panels[0]!.revealed).toBeGreaterThan(0);
+    expect(set.currentId).toBe(2);
+    expect(set.openIds()).toEqual([2]);
+    expect(deps.closed).not.toHaveBeenCalled();
+    set.back();
+    expect(set.currentId).toBe(1);
   });
 
   it("closing the reused panel forgets its history", () => {
@@ -284,7 +329,11 @@ describe("DetailsPanels", () => {
     expect(deps.openExternal.mock.calls).toEqual([["https://figma.com/x"]]);
     expect(set.currentId).toBe(7);
     p.post({ type: "moveState", to: "Done", rev: 3 });
-    expect(deps.onMessage).toHaveBeenCalledWith(7, { type: "moveState", to: "Done", rev: 3 });
+    expect(deps.onMessage).toHaveBeenCalledWith(7, {
+      type: "moveState",
+      to: "Done",
+      rev: 3,
+    });
   });
 
   it("isWebUrl accepts http and https only", () => {

@@ -111,13 +111,30 @@ describe("details page (012 T030)", () => {
     expect(host!.querySelector('button[aria-label="Back to #23"]')).not.toBeNull();
   });
 
-  it("Back and Pin post, and a pinned page does not pin again", async () => {
+  it("Back and Pin post", async () => {
     const h = installHarness();
     await mount(h, DETAILS.scrum);
     await userEvent.click(host!.querySelector<HTMLElement>('button[aria-label="Back to #23"]')!);
     expect(h.posted).toContainEqual({ type: "back" });
     await userEvent.click(host!.querySelector<HTMLElement>('button[aria-label^="Pin"]')!);
     expect(h.posted).toContainEqual({ type: "pin" });
+  });
+
+  it("a pinned page offers Unpin and posts unpin", async () => {
+    const h = installHarness();
+    const pinned = {
+      ...DETAILS.scrum,
+      nav: { canGoBack: false, pinned: true },
+    };
+    await mount(h, pinned);
+    const btn = host!.querySelector<HTMLElement>('button[aria-label^="Unpin"]')!;
+    expect(btn.getAttribute("aria-label")).toBe(
+      `Unpin: let #${pinned.header!.id} follow what is opened`,
+    );
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    await userEvent.click(btn);
+    expect(h.posted).toContainEqual({ type: "unpin" });
+    expect(h.posted).not.toContainEqual({ type: "pin" });
   });
 
   it("a click on another state posts moveState with the revision", async () => {
@@ -131,7 +148,10 @@ describe("details page (012 T030)", () => {
   });
 
   it("keeps what the reader unfolded in the saved state", async () => {
-    const h = installHarness("dark", { scroll: 0, folds: { Description: true } });
+    const h = installHarness("dark", {
+      scroll: 0,
+      folds: { Description: true },
+    });
     await mount(h, DETAILS.scrum);
     await act(async () => h.send({ type: "state", model: DETAILS.scrum }));
     expect(h.saved()).toMatchObject({ folds: { Description: true } });
