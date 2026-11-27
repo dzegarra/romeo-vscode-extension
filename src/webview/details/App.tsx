@@ -2,7 +2,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import {
   ActionBar,
   Avatar,
+  BeforeCompletion,
   BranchList,
+  DependencyList,
   DetailsHeader,
   DetailsLayout,
   DetailsPageState,
@@ -176,13 +178,21 @@ export function App() {
         </div>
       }
       side={
-        fields.groups.length > 0 || fields.more.length > 0 ? (
-          <FieldList
-            fields={fields}
-            expanded={ui.moreFields === true}
-            onExpandedChange={(moreFields) => setUi({ moreFields })}
+        <>
+          <BeforeCompletion items={model.beforeCompletion.items} onOpen={open} />
+          <DependencyList
+            predecessors={model.dependencies.predecessors}
+            successors={model.dependencies.successors}
+            onOpen={open}
           />
-        ) : undefined
+          {fields.groups.length > 0 || fields.more.length > 0 ? (
+            <FieldList
+              fields={fields}
+              expanded={ui.moreFields === true}
+              onExpandedChange={(moreFields) => setUi({ moreFields })}
+            />
+          ) : null}
+        </>
       }
     >
       <div className="main-stack">

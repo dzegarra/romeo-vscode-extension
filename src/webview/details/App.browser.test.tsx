@@ -99,6 +99,44 @@ describe("details page (012 T030)", () => {
     expect(h.posted).toContainEqual({ type: "open", id: 26 });
   });
 
+  it("the side column draws Before completion, Dependencies, Details in that order", async () => {
+    const h = installHarness();
+    await mount(h, DETAILS.scrum);
+    const heads = [...host!.querySelectorAll("aside h2")].map((e) => e.textContent ?? "");
+    expect(heads[0]).toContain("Before completion");
+    expect(heads[1]).toBe("Dependencies");
+    expect(heads[2]).toBe("Details");
+    expect(text()).toContain("risk");
+    expect(text()).toContain("Acceptance Criteria is empty");
+  });
+
+  it("an item with nothing in the way says so", async () => {
+    const h = installHarness();
+    await mount(h, DETAILS.agile);
+    expect(text()).toContain("Nothing in the way");
+    expect(text()).toContain("No predecessors or successors.");
+  });
+
+  it("a click on a predecessor posts open", async () => {
+    const h = installHarness();
+    await mount(h, DETAILS.scrum);
+    const before = host!.querySelector<HTMLElement>('[aria-labelledby="details-before-heading"]')!;
+    await userEvent.click(
+      [...before.querySelectorAll<HTMLElement>("button")].find((b) =>
+        b.textContent?.startsWith("#28"),
+      )!,
+    );
+    expect(h.posted).toContainEqual({ type: "open", id: 28 });
+    h.posted.length = 0;
+    const deps = host!.querySelector<HTMLElement>('[aria-labelledby="details-deps-heading"]')!;
+    await userEvent.click(
+      [...deps.querySelectorAll<HTMLElement>("button")].find((b) =>
+        b.textContent?.startsWith("#31"),
+      )!,
+    );
+    expect(h.posted).toContainEqual({ type: "open", id: 31 });
+  });
+
   it("the Details box folds the other fields, keeps the fold in the page state and unfolds back", async () => {
     const h = installHarness();
     await mount(h, DETAILS.scrum);

@@ -12,7 +12,10 @@ const withFields = (i: DetailsInputs, fields: Record<string, unknown>): DetailsI
   item: { ...i.item!, fields: { ...i.item!.fields, ...fields } },
 });
 const head = (i: DetailsInputs) => buildHeader(i.item!, i);
-const settings = (hosts: string[]) => ({ ...DEFAULT_DETAILS_SETTINGS, designLinkHosts: hosts });
+const settings = (hosts: string[]) => ({
+  ...DEFAULT_DETAILS_SETTINGS,
+  designLinkHosts: hosts,
+});
 
 describe("buildHeader (012/FR-002)", () => {
   it.each(PROJECT_SLUGS.filter((s) => !s.endsWith("custom")))(
@@ -24,10 +27,16 @@ describe("buildHeader (012/FR-002)", () => {
       const info = typeInfo(i.process!, i.item!.type)!;
       expect(h.id).toBe(id);
       expect(h.title).toBe(String(i.item!.fields["System.Title"]));
-      expect(h.type).toMatchObject({ name: info.name, color: `#${info.color}` });
+      expect(h.type).toMatchObject({
+        name: info.name,
+        color: `#${info.color}`,
+      });
       const parent = i.linked.find((l) => l.id === i.item!.fields["System.Parent"])!;
       expect(h.breadcrumb).toHaveLength(1);
-      expect(h.breadcrumb[0]).toMatchObject({ id: parent.id, title: parent.title });
+      expect(h.breadcrumb[0]).toMatchObject({
+        id: parent.id,
+        title: parent.title,
+      });
       expect(h.breadcrumb[0]!.type.name).toBe(parent.type);
     },
   );
@@ -56,7 +65,10 @@ describe("buildHeader (012/FR-002)", () => {
         ancestors: [li(7, 3), li(3)],
       });
       expect(h.breadcrumb.map((c) => c.id)).toEqual([3, 7, 12]);
-      expect(h.breadcrumb[0]).toMatchObject({ title: "T3", type: { name: "Feature" } });
+      expect(h.breadcrumb[0]).toMatchObject({
+        title: "T3",
+        type: { name: "Feature" },
+      });
     });
 
     it("stops silently at an ancestor that could not be read", () => {
@@ -79,9 +91,16 @@ describe("buildHeader (012/FR-002)", () => {
     });
     expect(head(i)).toMatchObject({
       area: { name: "Web", path: "Proj\\Team A\\Web" },
-      iteration: { name: "Sprint 4", path: "Proj\\Release 1\\Sprint 4", current: false },
+      iteration: {
+        name: "Sprint 4",
+        path: "Proj\\Release 1\\Sprint 4",
+        current: false,
+      },
     });
-    const noPaths = withFields(i, { "System.AreaPath": "", "System.IterationPath": undefined });
+    const noPaths = withFields(i, {
+      "System.AreaPath": "",
+      "System.IterationPath": undefined,
+    });
     const h = head(noPaths);
     expect(h.area).toBeUndefined();
     expect(h.iteration).toBeUndefined();
@@ -94,11 +113,11 @@ describe("buildHeader (012/FR-002)", () => {
   it("badges: the card's fields for the type in card order, skipping the header's own and empty ones", () => {
     const i = detailsInputsOf("agile", 12);
     const d = detailsFixture("agile");
-    const answer = cardSettingsAnswer<{ cards: Record<string, { fieldIdentifier: string }[]> }>(
-      "agile",
-      d.teamSlug,
-      "Microsoft.RequirementCategory",
-    ) as { cards: Record<string, { fieldIdentifier: string }[]> };
+    const answer = cardSettingsAnswer<{
+      cards: Record<string, { fieldIdentifier: string }[]>;
+    }>("agile", d.teamSlug, "Microsoft.RequirementCategory") as {
+      cards: Record<string, { fieldIdentifier: string }[]>;
+    };
     const refs = Object.values(answer.cards)[0]!.map((f) => f.fieldIdentifier);
     const meta: FieldMeta[] = [
       {
@@ -107,24 +126,38 @@ describe("buildHeader (012/FR-002)", () => {
         type: "double",
       },
     ];
-    const withPoints = withFields(i, { "Microsoft.VSTS.Scheduling.StoryPoints": 8 });
-    const h = head({ ...withPoints, fieldMeta: meta, cardSettings: known(refs, "now") });
+    const withPoints = withFields(i, {
+      "Microsoft.VSTS.Scheduling.StoryPoints": 8,
+    });
+    const h = head({
+      ...withPoints,
+      fieldMeta: meta,
+      cardSettings: known(refs, "now"),
+    });
     expect(h.badges).toEqual([{ label: "Story Points", value: "8" }]);
     // The same list without a value: no badge.
     expect(head({ ...i, cardSettings: known(refs, "now") }).badges).toEqual([]);
   });
 
   it("badges follow the card order", () => {
-    const i = withFields(detailsInputsOf("agile", 12), { A: "a", B: "b", "System.State": "x" });
+    const i = withFields(detailsInputsOf("agile", 12), {
+      A: "a",
+      B: "b",
+      "System.State": "x",
+    });
     expect(
-      head({ ...i, cardSettings: known(["B", "System.State", "A", "System.Id"], "n") }).badges.map(
-        (b) => b.value,
-      ),
+      head({
+        ...i,
+        cardSettings: known(["B", "System.State", "A", "System.Id"], "n"),
+      }).badges.map((b) => b.value),
     ).toEqual(["b", "a"]);
   });
 
   it("no card settings: no badges, tags only", () => {
-    const i = withFields(detailsInputsOf("agile", 12), { "System.Tags": "one; two", A: "a" });
+    const i = withFields(detailsInputsOf("agile", 12), {
+      "System.Tags": "one; two",
+      A: "a",
+    });
     expect(head(i)).toMatchObject({ badges: [], tags: ["one", "two"] });
     expect(head({ ...i, cardSettings: { status: "unknown" } }).badges).toEqual([]);
   });
@@ -134,20 +167,35 @@ describe("buildHeader (012/FR-002)", () => {
     const path = "My Agile Project\\Sprint 1";
     const w = withFields(i, { "System.IterationPath": path });
     const sprints = [{ id: "s", name: "Sprint 1", path, timeFrame: "current" as const }];
-    expect(head({ ...w, sprints }).iteration).toEqual({ name: "Sprint 1", path, current: true });
+    expect(head({ ...w, sprints }).iteration).toEqual({
+      name: "Sprint 1",
+      path,
+      current: true,
+    });
     expect(
       head({ ...w, sprints: [{ ...sprints[0]!, timeFrame: "past" }] }).iteration?.current,
     ).toBe(false);
-    expect(head(w).iteration).toEqual({ name: "Sprint 1", path, current: false });
+    expect(head(w).iteration).toEqual({
+      name: "Sprint 1",
+      path,
+      current: false,
+    });
   });
 
   it("assignee with avatar", () => {
     const i = withFields(detailsInputsOf("agile", 12), {
       "System.AssignedTo": { displayName: "Ana", imageUrl: "https://x/y.png" },
     });
-    expect(head(i).assignee).toEqual({ name: "Ana", avatar: "https://x/y.png" });
+    expect(head(i).assignee).toEqual({
+      name: "Ana",
+      avatar: "https://x/y.png",
+    });
     expect(
-      head(withFields(detailsInputsOf("agile", 12), { "System.AssignedTo": undefined })).assignee,
+      head(
+        withFields(detailsInputsOf("agile", 12), {
+          "System.AssignedTo": undefined,
+        }),
+      ).assignee,
     ).toBeUndefined();
   });
 

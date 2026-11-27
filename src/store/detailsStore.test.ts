@@ -5,9 +5,11 @@ import { DiskCache, type DiskStore } from "../azdo/diskCache";
 import {
   imageAsDataUri,
   projectFields,
+  typeFields,
   typeXmlForm,
   type UpdateStateResult,
 } from "../azdo/endpoints/wit";
+import { typeRules } from "../azdo/endpoints/process";
 import { cardSettings } from "../azdo/endpoints/work";
 import { DEFAULT_DETAILS_SETTINGS, type DetailsInputs } from "../core/details/inputs";
 import type { WorkItem } from "../core/myWork/model";
@@ -91,12 +93,47 @@ function setup(
     }
     if (path.endsWith("/cardsettings"))
       return {
-        body: { cards: { Story: [{ fieldIdentifier: "Microsoft.VSTS.Common.Priority" }] } },
+        body: {
+          cards: {
+            Story: [{ fieldIdentifier: "Microsoft.VSTS.Common.Priority" }],
+          },
+        },
       };
     if (path.endsWith("/wit/fields"))
       return {
         body: {
-          value: [{ referenceName: "System.Description", name: "Description", type: "html" }],
+          value: [
+            {
+              referenceName: "System.Description",
+              name: "Description",
+              type: "html",
+            },
+          ],
+        },
+      };
+    if (path.endsWith("/fields") && path.includes("/wit/workitemtypes/"))
+      return {
+        body: {
+          value: [
+            { referenceName: "System.Title", alwaysRequired: true },
+            { referenceName: "System.Description", alwaysRequired: false },
+          ],
+        },
+      };
+    if (path.endsWith("/rules"))
+      return {
+        body: {
+          value: [
+            {
+              conditions: [{ conditionType: "when", field: "System.State", value: "Done" }],
+              actions: [
+                {
+                  actionType: "makeRequired",
+                  targetField: "System.Description",
+                },
+              ],
+            },
+          ],
         },
       };
     if (path.includes("/wit/workitemtypes/")) {
@@ -108,7 +145,21 @@ function setup(
     throw new Error(`unexpected ${path}`);
   });
   const count = (re: RegExp) => calls.filter((c) => re.test(c.url.pathname)).length;
-  const processModel = vi.fn(() => Promise.resolve({ types: [], bugTypes: [], hiddenTypes: [] }));
+  const processModel = vi.fn(() =>
+    Promise.resolve({
+      types: [
+        {
+          name: "Story",
+          referenceName: "Proc.Story",
+          disabled: false,
+          states: [],
+        },
+        { name: "Epic", disabled: false, states: [] },
+      ],
+      bugTypes: [],
+      hiddenTypes: [],
+    }),
+  );
   const backlog = {
     levels: [{ id: "Microsoft.RequirementCategory", types: ["Story"] }],
   } as unknown as TeamBacklogModel;
@@ -129,6 +180,8 @@ function setup(
     cardSettings: (org, project, team, board) => cardSettings(gateway, org, project, team, board),
     projectFields: (org, project) => projectFields(gateway, org, project),
     typeForm: (org, project, type) => typeXmlForm(gateway, org, project, type),
+    typeFields: (org, project, type) => typeFields(gateway, org, project, type),
+    typeRules: (org, processId, ref) => typeRules(gateway, org, processId, ref),
     image: (org, url) => imageAsDataUri(gateway, org, url),
     writeState: () => Promise.reject(new Error("unexpected write")),
     ...(disk ? { disk: new DiskCache(disk) } : {}),
@@ -148,7 +201,11 @@ function setup(
   };
 }
 
-const listed = { 1: { expanded: true }, 2: { expanded: false }, 10: { expanded: false } };
+const listed = {
+  1: { expanded: true },
+  2: { expanded: false },
+  10: { expanded: false },
+};
 
 describe("DetailsStore.open (R5, SC-001)", () => {
   it("a listed item with all its linked items in the sidebar costs 0 item reads", async () => {
@@ -158,7 +215,11 @@ describe("DetailsStore.open (R5, SC-001)", () => {
     expect(inputs.item?.id).toBe(1);
     expect(inputs.item?.project).toBe("P");
     expect(inputs.linked.map((l) => l.id)).toEqual([2, 10]);
-    expect(inputs.linked[0]).toMatchObject({ type: "Story", title: "Item 2", parent: 1 });
+    expect(inputs.linked[0]).toMatchObject({
+      type: "Story",
+      title: "Item 2",
+      parent: 1,
+    });
   });
 
   it("a listed item with a linked item the sidebar lacks costs 1 batch (SC-001)", async () => {
@@ -188,7 +249,11 @@ describe("DetailsStore.open (R5, SC-001)", () => {
       value: ["Microsoft.VSTS.Common.Priority"],
     });
     expect(first.fieldMeta).toEqual([
-      { referenceName: "System.Description", name: "Description", type: "html" },
+      {
+        referenceName: "System.Description",
+        name: "Description",
+        type: "html",
+      },
     ]);
     t.advance(61 * 60 * 1000);
     await t.store.open(1);
@@ -197,7 +262,9 @@ describe("DetailsStore.open (R5, SC-001)", () => {
   });
 
   it("no followed team, or no level for the type: no card settings, tags only", async () => {
-    const noTeam = setup(listed, { followedTeam: () => Promise.resolve(undefined) });
+    const noTeam = setup(listed, {
+      followedTeam: () => Promise.resolve(undefined),
+    });
     expect((await noTeam.store.open(1)).cardSettings).toBeUndefined();
     expect(noTeam.count(/cardsettings/)).toBe(0);
     const noLevel = setup(listed, {
@@ -339,7 +406,9 @@ describe("DetailsStore.loadImages (R6, 006/FR-005)", () => {
   });
 
   it("a failed download is left out, never thrown", async () => {
-    const t = setup(listed, { image: () => Promise.reject(new Error("offline")) });
+    const t = setup(listed, {
+      image: () => Promise.reject(new Error("offline")),
+    });
     await t.store.open(1);
     await expect(t.store.loadImages(1, [own])).resolves.toBeUndefined();
     expect(t.store.inputs(1)?.images ?? {}).toEqual({});
@@ -359,7 +428,11 @@ describe("DetailsStore ancestors (FR-002)", () => {
   });
 
   it("an ancestor the sidebar holds costs nothing", async () => {
-    const t = setup({ 51: { expanded: false }, 52: { expanded: false }, 53: { expanded: false } });
+    const t = setup({
+      51: { expanded: false },
+      52: { expanded: false },
+      53: { expanded: false },
+    });
     world.set(53, wi(53, { "System.WorkItemType": "Epic" }));
     try {
       await t.store.open(50);
@@ -411,10 +484,10 @@ describe("DetailsStore type form (FR-006, API-PROCX-22)", () => {
     });
     await t.store.open(2);
     await t.store.open(1);
-    expect(t.count(/workitemtypes/)).toBe(1);
+    expect(t.count(/workitemtypes\/[^/]+$/)).toBe(1);
     t.advance(2 * 60 * 60 * 1000);
     await t.store.open(1);
-    expect(t.count(/workitemtypes/)).toBe(2);
+    expect(t.count(/workitemtypes\/[^/]+$/)).toBe(2);
   });
 
   it("an unreadable form leaves the plain list, and is not asked again at once", async () => {
@@ -423,10 +496,10 @@ describe("DetailsStore type form (FR-006, API-PROCX-22)", () => {
     expect(a.item?.id).toBe(60);
     expect(a.form).toBeUndefined();
     await t.store.open(60);
-    expect(t.count(/workitemtypes/)).toBe(1);
+    expect(t.count(/workitemtypes\/[^/]+$/)).toBe(1);
     t.advance(2 * 60 * 1000);
     await t.store.open(60);
-    expect(t.count(/workitemtypes/)).toBe(2);
+    expect(t.count(/workitemtypes\/[^/]+$/)).toBe(2);
   });
 
   it("an answer that is not a form leaves the plain list", async () => {
@@ -440,10 +513,64 @@ describe("DetailsStore type form (FR-006, API-PROCX-22)", () => {
   });
 });
 
+describe("DetailsStore requirements (012 T049, R3)", () => {
+  it("carries alwaysRequired, the type's fields and the process rules", async () => {
+    const t = setup(listed);
+    const r = (await t.store.open(1)).requirements;
+    expect(r?.alwaysRequired).toEqual(["System.Title"]);
+    expect(r?.typeFields).toEqual(["System.Title", "System.Description"]);
+    expect(r?.rules).toHaveLength(1);
+    expect(t.count(/\/rules$/)).toBe(1);
+    expect(t.calls.find((c) => c.url.pathname.endsWith("/rules"))!.url.pathname).toBe(
+      "/o/_apis/work/processes/tpl/workitemtypes/Proc.Story/rules",
+    );
+  });
+
+  it("the second open of the same type reads nothing more; a day later it reads again", async () => {
+    const t = setup(listed);
+    await t.store.open(1);
+    await t.store.open(2);
+    expect(t.count(/workitemtypes\/[^/]+\/fields$/)).toBe(1);
+    expect(t.count(/\/rules$/)).toBe(1);
+    t.advance(24 * 60 * 60 * 1000 + 1);
+    await t.store.open(1);
+    expect(t.count(/workitemtypes\/[^/]+\/fields$/)).toBe(2);
+    expect(t.count(/\/rules$/)).toBe(2);
+  });
+
+  it("a refused rules read still gives alwaysRequired, without rules", async () => {
+    const t = setup(listed, {
+      typeRules: () => Promise.reject(new Error("403")),
+    });
+    const r = (await t.store.open(1)).requirements;
+    expect(r?.alwaysRequired).toEqual(["System.Title"]);
+    expect(r?.rules).toBeUndefined();
+  });
+
+  it("a type the process model has no reference name for reads no rules", async () => {
+    const t = setup({ ...listed, 10: { expanded: true } }, {});
+    const r = (await t.store.open(10)).requirements;
+    expect(r?.rules).toBeUndefined();
+    expect(t.count(/\/rules$/)).toBe(0);
+  });
+
+  it("a failed fields read leaves requirements absent", async () => {
+    const t = setup(listed, {
+      typeFields: () => Promise.reject(new Error("500")),
+    });
+    expect((await t.store.open(1)).requirements).toBeUndefined();
+  });
+});
+
 describe("DetailsStore.moveState (012 US2, FR-019, R1)", () => {
   const answer = (state: string): UpdateStateResult => ({
     ok: true,
-    item: { id: 1, rev: 2, url: "", fields: { ...world.get(1)!.fields, "System.State": state } },
+    item: {
+      id: 1,
+      rev: 2,
+      url: "",
+      fields: { ...world.get(1)!.fields, "System.State": state },
+    },
   });
   const stateOf = (i: DetailsInputs | undefined) => i?.item?.fields["System.State"];
 
@@ -514,7 +641,10 @@ describe("DetailsStore.moveState (012 US2, FR-019, R1)", () => {
     await t.store.open(1);
     await t.store.moveState(1, "Closed", 1);
     expect(stateOf(t.store.inputs(1))).toBe("Active");
-    expect(t.store.inputs(1)?.error).toEqual({ kind: "refused", message: "offline" });
+    expect(t.store.inputs(1)?.error).toEqual({
+      kind: "refused",
+      message: "offline",
+    });
     expect(t.store.inputs(1)?.pending).toBeUndefined();
   });
 
@@ -553,10 +683,18 @@ describe("DetailsStore.moveState (012 US2, FR-019, R1)", () => {
 });
 
 describe("DetailsStore facts of the sidebar (012 US3)", () => {
-  const card = { id: 1, title: "One", branchRefs: [], pullRequestRefs: [] } as never;
+  const card = {
+    id: 1,
+    title: "One",
+    branchRefs: [],
+    pullRequestRefs: [],
+  } as never;
   const mk = (n: number) => ({
     branchFacts: { exists: { status: "unknown" }, n } as never,
-    prFacts: { mine: { status: "unknown" }, linked: { status: "unknown" } } as never,
+    prFacts: {
+      mine: { status: "unknown" },
+      linked: { status: "unknown" },
+    } as never,
   });
 
   it("a listed item carries the card, the branch facts and the PR facts; another item none", async () => {

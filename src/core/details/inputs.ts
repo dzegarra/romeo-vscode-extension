@@ -48,6 +48,31 @@ export interface FieldMeta {
   requiredInStates?: string[];
 }
 
+/** A process rule of the item's type (API-PROCX-20), as read; only what research R3 needs. */
+export interface TypeRule {
+  conditions: {
+    conditionType: string;
+    field?: string;
+    value?: string | null;
+  }[];
+  actions: {
+    actionType: string;
+    targetField?: string;
+    value?: string | null;
+  }[];
+  isDisabled?: boolean;
+}
+
+/** What makes a field required to complete the item (FR-012 a, research R3). */
+export interface TypeRequirements {
+  /** Reference names of the type's fields with `alwaysRequired` (`$expand=all`). */
+  alwaysRequired: string[];
+  /** Every field reference name the type has: a listed field it lacks is ignored (FR-012 b). */
+  typeFields: string[];
+  /** The type's process rules; absent: they could not be read (only `alwaysRequired` counts). */
+  rules?: TypeRule[];
+}
+
 /** The update events of the activity section, as the store found them (API-WI-6 and others). */
 export interface ActivityInputs {
   events: {
@@ -86,6 +111,8 @@ export interface DetailsInputs {
   /** Field reference names shown on cards for the item's type (API-BOARD-9); unknown: none. */
   cardSettings?: Known<string[]>;
   fieldMeta: FieldMeta[];
+  /** The type's required fields and rules (R3); absent: not read yet or refused. */
+  requirements?: TypeRequirements;
   settings: DetailsSettings;
   /** Only once the activity section scrolled into view. */
   activity?: ActivityInputs;

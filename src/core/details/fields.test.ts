@@ -31,7 +31,10 @@ const FORM: TypeForm = {
         { ref: "Microsoft.VSTS.Common.Risk", label: "Risk" },
       ],
     },
-    { label: "Classification", fields: [{ ref: "Microsoft.VSTS.Common.ValueArea", label: "" }] },
+    {
+      label: "Classification",
+      fields: [{ ref: "Microsoft.VSTS.Common.ValueArea", label: "" }],
+    },
   ],
 };
 
@@ -66,7 +69,9 @@ describe("buildFields (012/FR-006)", () => {
   });
 
   it("a group with no value is dropped", () => {
-    const m = fieldsOf(base(), { "Microsoft.VSTS.Common.ValueArea": "Business" });
+    const m = fieldsOf(base(), {
+      "Microsoft.VSTS.Common.ValueArea": "Business",
+    });
     expect(m.groups.map((g) => g.label)).toEqual(["Classification", "History"]);
   });
 
@@ -80,7 +85,11 @@ describe("buildFields (012/FR-006)", () => {
     });
     const history = m.groups.find((g) => g.label === "History")!;
     const created = history.rows.find((r) => r.label === "Created")!.value;
-    expect(created).toMatchObject({ kind: "person", name: "Ana", avatar: "https://x/a.png" });
+    expect(created).toMatchObject({
+      kind: "person",
+      name: "Ana",
+      avatar: "https://x/a.png",
+    });
     expect(created).toHaveProperty("dateText");
     expect(created).toHaveProperty("dateFull");
     // 12 minutes before `now` (12:00 UTC).

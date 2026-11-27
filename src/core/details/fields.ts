@@ -113,7 +113,11 @@ export function buildFields(item: Item, inputs: DetailsInputs): Fields {
     else if (date) {
       history.push({
         label: name,
-        value: { kind: "date", text: shortDate(date, now), full: fullDate(date) },
+        value: {
+          kind: "date",
+          text: shortDate(date, now),
+          full: fullDate(date),
+        },
       });
     }
   }

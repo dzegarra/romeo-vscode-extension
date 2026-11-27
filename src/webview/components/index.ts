@@ -83,3 +83,8 @@ export { RichText, type RichTextProps } from "./RichText/RichText.tsx";
 export { FieldList } from "./FieldList/FieldList.tsx";
 export { ActionBar, type ActionBarProps, type ActionBarName } from "./ActionBar/ActionBar.tsx";
 export { BranchList, type BranchListProps, aheadBehindText } from "./BranchList/BranchList.tsx";
+export {
+  BeforeCompletion,
+  type BeforeCompletionProps,
+} from "./BeforeCompletion/BeforeCompletion.tsx";
+export { DependencyList, type DependencyListProps } from "./DependencyList/DependencyList.tsx";

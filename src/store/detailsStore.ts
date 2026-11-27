@@ -11,6 +11,8 @@ import type {
   DetailsSettings,
   FieldMeta,
   LinkedItem,
+  TypeRequirements,
+  TypeRule,
 } from "../core/details/inputs";
 import { parseForm, type TypeForm } from "../core/details/form";
 import { parseRelations } from "../core/links/parseRelations";
@@ -39,6 +41,8 @@ import type { ProjectRef } from "./processStore";
 
 const FEATURE = "details";
 const HOUR_MS = 60 * 60 * 1000;
+/** The process model's lifetime (002/FR-011): the type's required fields and rules live as long. */
+const DAY_MS = 24 * HOUR_MS;
 /** A copy this store read is used again without reading for this long (a re-open, a fast click). */
 const OWN_FRESH_MS = 60 * 1000;
 const IMAGES_IN_FLIGHT = 4;
@@ -77,6 +81,14 @@ export interface DetailsDeps {
   projectFields: (org: string, project: string) => Promise<ProjectField[]>;
   /** The `xmlForm` of one type of the project (API-PROCX-22); undefined: it has none. */
   typeForm: (org: string, project: string, type: string) => Promise<string | undefined>;
+  /** The fields of one type with `alwaysRequired` (API-PROCX-20). */
+  typeFields: (
+    org: string,
+    project: string,
+    type: string,
+  ) => Promise<{ referenceName: string; alwaysRequired: boolean }[]>;
+  /** The process rules of one type (API-PROCX-20); refused: rejects. */
+  typeRules: (org: string, processId: string, witRefName: string) => Promise<TypeRule[]>;
   /** `imageAsDataUri` of the gateway: undefined = refused (the image becomes a link). */
   image: (org: string, url: string) => Promise<string | undefined>;
   /** The state write (API-WI-16/17), tested on the revision: `updateState` of the gateway. */
@@ -171,6 +183,10 @@ export class DetailsStore {
   /** The parsed form per org/project/type; `null`: the form is not usable (plain list). */
   private readonly formCache: TtlCache<TypeForm | null>;
   private readonly formFailed = new Map<string, number>();
+  private readonly fieldsOfTypeCache: TtlCache<
+    { referenceName: string; alwaysRequired: boolean }[]
+  >;
+  private readonly rulesCache: TtlCache<TypeRule[]>;
   private readonly now: () => number;
 
   constructor(private readonly deps: DetailsDeps) {
@@ -178,6 +194,8 @@ export class DetailsStore {
     this.cardCache = new TtlCache(HOUR_MS, this.now);
     this.fieldCache = new TtlCache(HOUR_MS, this.now);
     this.formCache = new TtlCache(HOUR_MS, this.now);
+    this.fieldsOfTypeCache = new TtlCache(DAY_MS, this.now);
+    this.rulesCache = new TtlCache(DAY_MS, this.now);
   }
 
   /** The last inputs of an id, if it was opened. */
@@ -290,7 +308,10 @@ export class DetailsStore {
       } catch (e) {
         result = {
           ok: false,
-          error: { kind: "refused", message: e instanceof Error ? e.message : String(e) },
+          error: {
+            kind: "refused",
+            message: e instanceof Error ? e.message : String(e),
+          },
         };
       }
       this.pending.delete(id);
@@ -504,6 +525,7 @@ export class DetailsStore {
       this.formOf(connection.org, project, type),
     ]);
     const cardSettings = await this.cardSettingsOf(connection.org, project, type, followed);
+    const requirements = await this.requirementsOf(connection.org, project, type, process);
     const linked = linkedIds(w).flatMap((l) => {
       const c = this.copy(l, false);
       return c ? [toLinked(c)] : [];
@@ -516,6 +538,7 @@ export class DetailsStore {
       ...(ancestors.length > 0 ? { ancestors } : {}),
       ...(form ? { form } : {}),
       fieldMeta,
+      ...(requirements ? { requirements } : {}),
       ...(process ? { process } : {}),
       ...(followed?.backlog ? { team: followed.backlog } : {}),
       ...(card ? { card, ...this.factsOf() } : {}),
@@ -556,6 +579,68 @@ export class DetailsStore {
       return form ?? undefined;
     } catch {
       this.formFailed.set(key, this.now());
+      return undefined;
+    }
+  }
+
+  /**
+   * The type's required fields and rules (research R3): each read once per project and type
+   * (fields) and per process and type (rules), kept as long as the process model. A failed fields
+   * read: none; a refused rules read: `rules` absent, silently.
+   */
+  private async requirementsOf(
+    org: string,
+    project: string,
+    type: string,
+    process: ProcessModel | undefined,
+  ): Promise<TypeRequirements | undefined> {
+    if (type === "") return undefined;
+    const fkey = `${org}/${project}/${type}`.toLowerCase();
+    const fieldsFailed = this.formFailed.get(`fields:${fkey}`);
+    if (fieldsFailed !== undefined && this.now() - fieldsFailed < FORM_RETRY_MS) return undefined;
+    let list: { referenceName: string; alwaysRequired: boolean }[];
+    try {
+      list = await this.fieldsOfTypeCache.get(fkey, () => this.deps.typeFields(org, project, type));
+      this.formFailed.delete(`fields:${fkey}`);
+    } catch {
+      this.formFailed.set(`fields:${fkey}`, this.now());
+      return undefined;
+    }
+    const rules = await this.rulesOf(org, project, type, process);
+    return {
+      alwaysRequired: list.filter((f) => f.alwaysRequired).map((f) => f.referenceName),
+      typeFields: list.map((f) => f.referenceName),
+      ...(rules ? { rules } : {}),
+    };
+  }
+
+  private async rulesOf(
+    org: string,
+    project: string,
+    type: string,
+    process: ProcessModel | undefined,
+  ): Promise<TypeRule[] | undefined> {
+    const witRefName = process?.types.find(
+      (t) => t.name.toLowerCase() === type.toLowerCase(),
+    )?.referenceName;
+    if (!witRefName) return undefined;
+    try {
+      const processId = (await this.deps.projectRef(org, project)).templateTypeId;
+      if (!processId) return undefined;
+      const key = `${org}/${processId}/${witRefName}`.toLowerCase();
+      const failed = this.formFailed.get(`rules:${key}`);
+      if (failed !== undefined && this.now() - failed < FORM_RETRY_MS) return undefined;
+      try {
+        const rules = await this.rulesCache.get(key, () =>
+          this.deps.typeRules(org, processId, witRefName),
+        );
+        this.formFailed.delete(`rules:${key}`);
+        return rules;
+      } catch {
+        this.formFailed.set(`rules:${key}`, this.now());
+        return undefined;
+      }
+    } catch {
       return undefined;
     }
   }

@@ -128,9 +128,18 @@ describe("buildStateBar (012/FR-004)", () => {
     const done = info.states.find((s) => s.category === "Completed")!;
     const m = buildStateBar(
       { ...i.item!, state: done.name },
-      { ...i, settings: { ...DEFAULT_DETAILS_SETTINGS, confirmStateMove: "completedOrRemoved" } },
+      {
+        ...i,
+        settings: {
+          ...DEFAULT_DETAILS_SETTINGS,
+          confirmStateMove: "completedOrRemoved",
+        },
+      },
     );
-    expect(m.states.find((s) => s.current)).toMatchObject({ name: done.name, confirm: false });
+    expect(m.states.find((s) => s.current)).toMatchObject({
+      name: done.name,
+      confirm: false,
+    });
   });
 
   it("no write, no refusal: writing, refused and conflict are absent", () => {
@@ -141,7 +150,9 @@ describe("buildStateBar (012/FR-004)", () => {
   });
 
   it("a refusal carries Azure DevOps' message and no conflict", () => {
-    const i = detailsInputsOf("agile", 12, { error: { kind: "refused", message: "Nope" } });
+    const i = detailsInputsOf("agile", 12, {
+      error: { kind: "refused", message: "Nope" },
+    });
     const m = buildStateBar(i.item!, i);
     expect(m.refused).toBe("Nope");
     expect(m.conflict).toBeUndefined();
@@ -159,7 +170,10 @@ describe("buildStateBar (012/FR-004)", () => {
       pending: { kind: "state", to: "Resolved" },
       error: { kind: "refused", message: "Nope" },
     });
-    expect(buildStateBar(i.item!, i)).toMatchObject({ writing: "Resolved", refused: "Nope" });
+    expect(buildStateBar(i.item!, i)).toMatchObject({
+      writing: "Resolved",
+      refused: "Nope",
+    });
   });
 
   it("no process model: only the current state", () => {

@@ -46,7 +46,13 @@ const HEADER_FIELDS = new Set(
   ].map((n) => n.toLowerCase()),
 );
 
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+const ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+};
 
 function decode(s: string): string {
   return s.replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (all, e: string) => {
@@ -203,7 +209,10 @@ export function parseForm(xml: string): TypeForm | undefined {
           order.push(parentGroup);
         }
         if (!g.fields.some((f) => f.ref.toLowerCase() === ref.toLowerCase())) {
-          g.fields.push({ ref, label: stripAccelerator(tag.attrs.get("label") ?? "") });
+          g.fields.push({
+            ref,
+            label: stripAccelerator(tag.attrs.get("label") ?? ""),
+          });
         }
       }
     }

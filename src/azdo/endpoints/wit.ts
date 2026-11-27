@@ -177,7 +177,13 @@ export async function projectFields(
   });
   return (a?.value ?? []).flatMap((f) =>
     typeof f.referenceName === "string" && typeof f.name === "string"
-      ? [{ referenceName: f.referenceName, name: f.name, type: String(f.type ?? "string") }]
+      ? [
+          {
+            referenceName: f.referenceName,
+            name: f.name,
+            type: String(f.type ?? "string"),
+          },
+        ]
       : [],
   );
 }
@@ -201,4 +207,30 @@ export async function typeXmlForm(
     apiVersion: "7.1",
   });
   return typeof a?.xmlForm === "string" && a.xmlForm !== "" ? a.xmlForm : undefined;
+}
+
+/** One field of a type as `$expand=all` gives it (API-PROCX-20); only what the panel needs. */
+export interface TypeFieldInfo {
+  referenceName: string;
+  alwaysRequired: boolean;
+}
+
+/** The fields of one type of the project with `alwaysRequired` (API-PROCX-20). */
+export async function typeFields(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  type: string,
+): Promise<TypeFieldInfo[]> {
+  const a = await gateway.json<ListAnswer<TypeFieldInfo>>({
+    org,
+    method: "GET",
+    path: `/${enc(project)}/_apis/wit/workitemtypes/${enc(type)}/fields`,
+    query: { $expand: "all" },
+    apiVersion: "7.1",
+  });
+  return a.value.map((f) => ({
+    referenceName: f.referenceName,
+    alwaysRequired: f.alwaysRequired === true,
+  }));
 }

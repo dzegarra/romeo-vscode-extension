@@ -22,7 +22,10 @@ describe("parseForm (012/FR-006, API-PROCX-24, 25)", () => {
         fields: [
           { ref: "Microsoft.VSTS.Common.Priority", label: "Priority" },
           { ref: "Microsoft.VSTS.Scheduling.Effort", label: "Effort" },
-          { ref: "Microsoft.VSTS.Common.BusinessValue", label: "Business Value" },
+          {
+            ref: "Microsoft.VSTS.Common.BusinessValue",
+            label: "Business Value",
+          },
           { ref: "Microsoft.VSTS.Common.ValueArea", label: "Value area" },
         ],
       },
@@ -96,7 +99,10 @@ describe("parseForm (012/FR-006, API-PROCX-24, 25)", () => {
   it("strips the & accelerator and decodes entities", () => {
     const xml = `<FORM><Layout><TabGroup><Tab Label="Details"><Group Label="Pla&amp;nning &amp;&amp; more"><Column><Control Label="Sto&amp;ry Points" FieldName="A.B" Type="FieldControl"/></Column></Group></Tab></TabGroup></Layout></FORM>`;
     expect(parseForm(xml)?.groups).toEqual([
-      { label: "Planning & more", fields: [{ ref: "A.B", label: "Story Points" }] },
+      {
+        label: "Planning & more",
+        fields: [{ ref: "A.B", label: "Story Points" }],
+      },
     ]);
   });
 

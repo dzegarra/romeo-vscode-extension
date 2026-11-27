@@ -5,7 +5,9 @@ import { trackOf } from "../../../design/data.ts";
 import {
   ActionBar,
   Avatar,
+  BeforeCompletion,
   BranchList,
+  DependencyList,
   Track,
   ClosedRow,
   SearchBox,
@@ -195,5 +197,48 @@ describe("BranchList (012)", () => {
   });
   it("says none when empty", () => {
     expect(html(<BranchList branches={[]} />)).toContain("No branch linked");
+  });
+});
+
+describe("BeforeCompletion (012)", () => {
+  it("says nothing is in the way when empty", () => {
+    expect(html(<BeforeCompletion items={[]} />)).toContain("Nothing in the way");
+  });
+  it("lists predecessors, required and listed fields and tags", () => {
+    const out = html(
+      <BeforeCompletion
+        items={[
+          { kind: "predecessor", id: 28, title: "Store", assignee: "User 2" },
+          { kind: "predecessor", id: 29, title: "Other" },
+          { kind: "requiredField", name: "Acceptance Criteria" },
+          { kind: "listedField", name: "Due Date" },
+          { kind: "listedTag", name: "reviewed" },
+        ]}
+      />,
+    );
+    expect(out).toContain("open predecessor, User 2");
+    expect(out).toContain("Acceptance Criteria is empty");
+    expect(out).toContain("Due Date is empty");
+    expect(out).toContain("reviewed is missing");
+  });
+});
+
+describe("DependencyList (012)", () => {
+  it("shows the sprint, 'no sprint' and the risk mark", () => {
+    const out = html(
+      <DependencyList
+        predecessors={[{ id: 28, title: "A", state: "New", sprint: "Sprint 4", risk: true }]}
+        successors={[{ id: 31, title: "B", state: "New", risk: false }]}
+      />,
+    );
+    expect(out).toContain("New, Sprint 4");
+    expect(out).toContain("New, no sprint");
+    expect(out).toContain("risk");
+    expect(out).toContain("Successors");
+  });
+  it("says none when empty", () => {
+    expect(html(<DependencyList predecessors={[]} successors={[]} />)).toContain(
+      "No predecessors or successors.",
+    );
   });
 });

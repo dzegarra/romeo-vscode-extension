@@ -43,7 +43,10 @@ describe("normalizeDetailsSettings (012 T002)", () => {
   });
 
   it("a list that is not an array is the default", () => {
-    const s = normalizeDetailsSettings({ designLinkHosts: "figma.com", beforeCompletionTags: 3 });
+    const s = normalizeDetailsSettings({
+      designLinkHosts: "figma.com",
+      beforeCompletionTags: 3,
+    });
     expect(s.designLinkHosts).toEqual(["figma.com"]);
     expect(s.beforeCompletionTags).toEqual([]);
   });

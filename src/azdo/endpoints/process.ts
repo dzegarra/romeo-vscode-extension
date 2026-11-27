@@ -1,4 +1,5 @@
 import type { Gateway } from "../gateway";
+import type { TypeRule } from "../../core/details/inputs";
 import type { ListAnswer, ProcessWorkItemType, TypeState } from "../../core/answers";
 
 const enc = encodeURIComponent;
@@ -33,4 +34,24 @@ export async function typeStates(
     apiVersion: "7.1",
   });
   return a.value;
+}
+
+/** The rules of one type of a process (API-PROCX-20); `witRefName` is the type's reference name. */
+export async function typeRules(
+  gateway: Gateway,
+  org: string,
+  processId: string,
+  witRefName: string,
+): Promise<TypeRule[]> {
+  const a = await gateway.json<ListAnswer<TypeRule>>({
+    org,
+    method: "GET",
+    path: `/_apis/work/processes/${enc(processId)}/workitemtypes/${enc(witRefName)}/rules`,
+    apiVersion: "7.1",
+  });
+  return a.value.map((r) => ({
+    conditions: r.conditions ?? [],
+    actions: r.actions ?? [],
+    ...(r.isDisabled !== undefined ? { isDisabled: r.isDisabled } : {}),
+  }));
 }

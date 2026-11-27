@@ -864,10 +864,50 @@ const SCRUM_DETAILS: DetailsViewModel = {
   nav: { canGoBack: true, pinned: false, backTo: 23 },
   rev: 7,
   ...EMPTY_PARTS,
+  // One open predecessor and a required field in the way; a predecessor that ends after the sprint
+  // starts (risk) and a successor that does not.
+  beforeCompletion: {
+    items: [
+      {
+        kind: "predecessor",
+        id: 28,
+        title: "Store cards securely",
+        assignee: "User 2",
+        state: S("Committed", "InProgress", "#007acc"),
+      },
+      { kind: "requiredField", name: "Acceptance Criteria" },
+    ],
+  },
+  dependencies: {
+    predecessors: [
+      {
+        id: 28,
+        title: "Store cards securely",
+        state: "Committed",
+        category: "InProgress",
+        stateColor: "#007acc",
+        sprint: "Sprint 4",
+        risk: true,
+      },
+    ],
+    successors: [
+      {
+        id: 31,
+        title: "Show saved cards in the app",
+        state: "New",
+        category: "Proposed",
+        stateColor: "#b2b2b2",
+        sprint: "Sprint 5",
+        risk: false,
+      },
+    ],
+  },
 };
 
 const AGILE_DETAILS: DetailsViewModel = {
   ...SCRUM_DETAILS,
+  beforeCompletion: { items: [] },
+  dependencies: { predecessors: [], successors: [] },
   header: {
     ...SCRUM_DETAILS.header!,
     type: T.UserStory,
@@ -941,6 +981,8 @@ const AGILE_DETAILS: DetailsViewModel = {
 /** A custom process: its own states, a children list of other items, no parent, a pinned tab. */
 const CUSTOM_DETAILS: DetailsViewModel = {
   ...SCRUM_DETAILS,
+  beforeCompletion: { items: [] },
+  dependencies: { predecessors: [], successors: [] },
   header: {
     ...SCRUM_DETAILS.header!,
     breadcrumb: [],

@@ -26,7 +26,11 @@ describe("buildChildren, children mode (012)", () => {
         expect(m.rows.map((r) => r.id)).toEqual(expected);
         for (const r of m.rows) {
           const c = i.linked.find((l) => l.id === r.id)!;
-          expect(r).toMatchObject({ type: c.type, title: c.title, state: c.state });
+          expect(r).toMatchObject({
+            type: c.type,
+            title: c.title,
+            state: c.state,
+          });
           const color = stateInfo(i.process!, c.type, c.state)?.color;
           expect(r.stateColor).toBe(color ? `#${color}` : undefined);
           expect(r.category).toBe(stateInfo(i.process!, c.type, c.state)?.category);
@@ -53,7 +57,10 @@ describe("buildChildren, children mode (012)", () => {
 
   it("unreadable children are left out silently", () => {
     const i = detailsInputsOf("agile", 12);
-    const m = buildChildren(i.item!, { ...i, linked: i.linked.filter((l) => l.id !== 13) });
+    const m = buildChildren(i.item!, {
+      ...i,
+      linked: i.linked.filter((l) => l.id !== 13),
+    });
     expect(m.rows.map((r) => r.id)).toEqual([14, 15, 21]);
   });
 

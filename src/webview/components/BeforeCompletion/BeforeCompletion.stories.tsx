@@ -1,0 +1,77 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import readme from "./README.md?raw";
+import { COMMITTED } from "../../../../design/data.ts";
+import { componentDocs, width } from "../storyFrames.tsx";
+import { BeforeCompletion } from "./BeforeCompletion.tsx";
+
+const meta = {
+  title: "Details/BeforeCompletion",
+  component: BeforeCompletion,
+  decorators: [width(320)],
+  parameters: {
+    docs: { description: { component: componentDocs(readme) } },
+    boardsUI: { layout: "stack" },
+  },
+} satisfies Meta<typeof BeforeCompletion>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Nothing stands in the way: a green check. */
+export const NothingInTheWay: Story = { args: { items: [] } };
+/** An open predecessor with its assignee, and a required field that is empty. */
+export const PredecessorAndRequiredField: Story = {
+  args: {
+    items: [
+      {
+        kind: "predecessor",
+        id: 28,
+        title: "Store cards securely",
+        assignee: "User 2",
+        state: COMMITTED,
+      },
+      { kind: "requiredField", name: "Acceptance Criteria" },
+    ],
+  },
+};
+/** A predecessor nobody is assigned to: no avatar. */
+export const PredecessorUnassigned: Story = {
+  args: {
+    items: [
+      {
+        kind: "predecessor",
+        id: 28,
+        title: "Store cards securely",
+        state: COMMITTED,
+      },
+    ],
+  },
+};
+/** A listed field and a listed tag, after the open predecessors. */
+export const ListedFieldAndTag: Story = {
+  args: {
+    items: [
+      {
+        kind: "predecessor",
+        id: 28,
+        title: "Store cards securely",
+        assignee: "You",
+      },
+      { kind: "listedField", name: "Due Date" },
+      { kind: "listedTag", name: "reviewed" },
+    ],
+  },
+};
+export const LongTitle: Story = {
+  args: {
+    items: [
+      {
+        kind: "predecessor",
+        id: 128,
+        title:
+          "Store cards securely with regional providers and wallet integration on every platform",
+        assignee: "User 2",
+        state: COMMITTED,
+      },
+    ],
+  },
+};

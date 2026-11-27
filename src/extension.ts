@@ -8,10 +8,12 @@ import { registerTeamCommands } from "./commands/teams";
 import { registerConnectionCommands } from "./commands/connection";
 import { readWorkItems } from "./azdo/batch";
 import { project as readProject } from "./azdo/endpoints/core";
+import { typeRules as readTypeRules } from "./azdo/endpoints/process";
 import { cardSettings as readCardSettings } from "./azdo/endpoints/work";
 import {
   imageAsDataUri,
   projectFields as readProjectFields,
+  typeFields as readTypeFields,
   typeXmlForm,
   updateState,
 } from "./azdo/endpoints/wit";
@@ -367,6 +369,10 @@ export function activate(context: vscode.ExtensionContext): void {
       withFeature("details", () => readProjectFields(gateway, org, project)),
     typeForm: (org, project, type) =>
       withFeature("details", () => typeXmlForm(gateway, org, project, type)),
+    typeFields: (org, project, type) =>
+      withFeature("details", () => readTypeFields(gateway, org, project, type)),
+    typeRules: (org, processId, witRefName) =>
+      withFeature("details", () => readTypeRules(gateway, org, processId, witRefName)),
     image: (org, url) => withFeature("details", () => imageAsDataUri(gateway, org, url)),
     writeState: (org, project, id, rev, to) =>
       withFeature("details", () => updateState(gateway, org, project, id, rev, to)),

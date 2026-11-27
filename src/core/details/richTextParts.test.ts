@@ -9,7 +9,11 @@ const meta = [
   },
   { referenceName: "System.Title", name: "Title", type: "string" },
   { referenceName: "System.Description", name: "Description", type: "html" },
-  { referenceName: "Microsoft.VSTS.TCM.ReproSteps", name: "Repro Steps", type: "html" },
+  {
+    referenceName: "Microsoft.VSTS.TCM.ReproSteps",
+    name: "Repro Steps",
+    type: "html",
+  },
 ];
 
 describe("buildRichText", () => {

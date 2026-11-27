@@ -1,6 +1,7 @@
 // The contract between the extension host and the details panel's page (012, contracts/messages.md
 // and data-model.md, DetailsViewModel). Plain data only; the host validates every page message.
 
+import type { Category, StateInfo } from "./components/types.ts";
 import type { TrackModel } from "./protocol.ts";
 
 export type DetailsStatus = "loading" | "ready" | "unreadable" | "signedOut";
@@ -118,7 +119,14 @@ export interface ChildrenModel {
 }
 
 export type BeforeCompletionItem =
-  | { kind: "predecessor"; id: number; title: string; assignee?: string }
+  | {
+      kind: "predecessor";
+      id: number;
+      title: string;
+      assignee?: string;
+      /** Draws the ring; absent when the state is not known. */
+      state?: StateInfo;
+    }
   | { kind: "requiredField"; name: string }
   | { kind: "listedField"; name: string }
   | { kind: "listedTag"; name: string };
@@ -127,6 +135,9 @@ export interface DependencyRow {
   id: number;
   title: string;
   state: string;
+  /** The state's category and colour from the process: draw the ring. */
+  category?: Category;
+  stateColor?: string;
   sprint?: string;
   /** FR-013. */
   risk: boolean;

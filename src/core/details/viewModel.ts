@@ -3,8 +3,10 @@ import type { TrackModel } from "../../webview/protocol";
 import { NO_BRANCH_FACTS, NO_PULL_REQUEST_FACTS } from "../sidebar/inputs";
 import { buildTrack as buildCardTrack } from "../sidebar/track";
 import { buildActions } from "./actions";
+import { buildBeforeCompletion } from "./beforeCompletion";
 import { buildBranches } from "./branches";
 import { buildChildren } from "./children";
+import { buildDependencies } from "./dependencies";
 import { buildFields } from "./fields";
 import { buildHeader } from "./header";
 import type { DetailsInputs } from "./inputs";
@@ -28,13 +30,6 @@ const buildTrack = (inputs: DetailsInputs): TrackModel | undefined =>
         branches: inputs.branchFacts ?? NO_BRANCH_FACTS,
       })
     : undefined;
-const buildBeforeCompletion = (_item: Item, _inputs: DetailsInputs) => ({
-  items: [] as DetailsViewModel["beforeCompletion"]["items"],
-});
-const buildDependencies = (
-  _item: Item,
-  _inputs: DetailsInputs,
-): DetailsViewModel["dependencies"] => ({ predecessors: [], successors: [] });
 const buildActivity = (_item: Item, _inputs: DetailsInputs): ActivityModel => ({
   state: "notLoaded",
   events: [],

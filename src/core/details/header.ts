@@ -23,7 +23,11 @@ const NOT_BADGES = new Set(
 function marker(inputs: DetailsInputs, type: string): TypeMarker {
   const info = inputs.process ? typeInfo(inputs.process, type) : undefined;
   const color = hex(info?.color);
-  return { name: type, ...(color ? { color } : {}), ...(info?.icon ? { icon: info.icon } : {}) };
+  return {
+    name: type,
+    ...(color ? { color } : {}),
+    ...(info?.icon ? { icon: info.icon } : {}),
+  };
 }
 
 // A small tag tokenizer for the description's links: no pattern over the whole document.
@@ -187,14 +191,20 @@ export function buildHeader(item: Item, inputs: DetailsInputs): HeaderModel {
   const iteration = place(iterationPath);
   if (iteration && iterationPath) {
     const sprint = inputs.sprints.find((s) => samePath(s.path, iterationPath));
-    header.iteration = { ...iteration, current: sprint?.timeFrame === "current" };
+    header.iteration = {
+      ...iteration,
+      current: sprint?.timeFrame === "current",
+    };
   }
 
   const who = item.fields["System.AssignedTo"];
   const name = fieldText(who);
   if (name) {
     const image = (who as Record<string, unknown>)["imageUrl"];
-    header.assignee = { name, ...(typeof image === "string" && image ? { avatar: image } : {}) };
+    header.assignee = {
+      name,
+      ...(typeof image === "string" && image ? { avatar: image } : {}),
+    };
   }
 
   const description = item.fields["System.Description"];
