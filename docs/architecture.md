@@ -58,16 +58,17 @@ src/
     pullRequests/         a pull request's status, CI and blocks from Azure DevOps data (008)
     reviews/              the pull requests waiting for my review, their order and waiting time, updated since my vote, the votes, the history of reviewed PRs, the worktree path (009)
     sidebar/              the sidebar's strip, tabs, filters and their inputs (010)
+    details/              the details panel's parts: header, state bar, tasks, activity, before completion, dependencies, fields (012)
     freshness/            watermarks, cache policy, budget (006)
   vscode/                 thin adapters to VS Code APIs (git extension: remotes, and gitState.ts for this window's branch and worktrees; settings, secrets, the disk cache folder)
-  store/                  in-memory state + caches; emits change events (branchStore.ts: 007's facts; pullRequestStore.ts: 008's, and the project's active PR list for 009; sidebarStore.ts: 010's inputs)
+  store/                  in-memory state + caches; emits change events (branchStore.ts: 007's facts; pullRequestStore.ts: 008's, and the project's active PR list for 009; sidebarStore.ts: 010's inputs; detailsStore.ts: 012's items, looking up `MyWorkStore` first and reading only what it lacks)
   commands/               command handlers (QuickPick, input boxes, notifications; sidebar.ts: `ado.sidebar.revealWorkItem`, 010)
-  views/                  webview hosts: HTML shell, CSP, message wiring; they draw nothing (myWorkView.ts)
+  views/                  webview hosts: HTML shell, CSP, message wiring; they draw nothing (myWorkView.ts; detailsPanels.ts: the reused panel and the pinned tabs, 012)
   webview/                browser code, bundled separately
     components/           one folder per design-system component: <Name>.tsx, <Name>.module.css, README.md (its docs page), <Name>.stories.tsx (its states); the only copy
     tokens.css            the design tokens over VS Code's theme variables (GENERATED from design/tokens.ts)
     <view>/               the page of one view: mounts components from the view model, posts messages
-    protocol.ts           the typed messages between host and page
+    protocol.ts           the typed messages between host and page (detailsProtocol.ts for the details panel)
     vscode.ts             the webview API as hooks (useVsCodeState, useHostMessages, post); motion.tsx: Motion presets and root; flash.ts; contextMenu.ts (data-vscode-context)
     testing/              the browser-test harness
 design/                   the source of the design artifacts: tokens, canvas data and boards, previews, the bundle build (design/README.md)

@@ -81,7 +81,19 @@ describe("no process names in the code (constitution I, 002/FR-010)", () => {
     expect(names.length).toBeGreaterThan(30);
   });
 
-  it.each(sources(join(ROOT, "src")).map((f) => relative(ROOT, f)))("%s", (file) => {
+  const scanned = sources(join(ROOT, "src")).map((f) => relative(ROOT, f));
+
+  // 012/SC-003: the details panel's code is in the scan.
+  it.each([
+    "src/core/details/",
+    "src/store/detailsStore.ts",
+    "src/views/detailsPanels.ts",
+    "src/webview/details/",
+  ])("scans %s", (path) => {
+    expect(scanned.some((f) => f.split("\\").join("/").startsWith(path))).toBe(true);
+  });
+
+  it.each(scanned)("%s", (file) => {
     const literals = readFileSync(join(ROOT, file), "utf8").match(LITERAL) ?? [];
     const found = literals
       .filter((lit) => !UI_COPY.has(lit))

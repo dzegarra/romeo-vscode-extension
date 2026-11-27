@@ -4,7 +4,7 @@ A VS Code extension that shows your Azure DevOps Boards work in the editor: the 
 
 It works with **any process**: Basic, Agile, Scrum, CMMI and inherited processes with custom types, states and backlog levels. It learns the process from Azure DevOps and contains no type or state names of its own.
 
-> Status: in development, phase one (Boards foundation). Not published yet.
+> Status: in development, phase three (features from the old project). The work item details panel (012) is built; its manual check on the four test projects is pending. Not published yet.
 
 ## Building and running
 

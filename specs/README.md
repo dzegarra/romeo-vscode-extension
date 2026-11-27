@@ -54,7 +54,7 @@ Decided 2026-11-16. These come from the old project (located in `vscode-azdo-wor
 
 | Feature                      | Old README section                                   | Status                                                                                             |
 | ---------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Work item details panel      | 3. Work Item Details panel                           | [012](012-work-item-details/spec.md) specified                                                     |
+| Work item details panel      | 3. Work Item Details panel                           | [012](012-work-item-details/spec.md) implemented; the owner's quickstart is pending                |
 | Track board                  | 4. Track board                                       | to specify                                                                                         |
 | Sprint timeline              | 5. Sprint timeline                                   | to specify                                                                                         |
 | Release planner              | Settings: Release planner                            | to specify                                                                                         |
@@ -77,7 +77,7 @@ Decisions so far (2026-11-16):
 One spec at a time, in this order:
 
 1. **Status bar item** of the current branch (builds on 007 story 3).
-2. **Work item details panel**: the other features open it.
+2. **Work item details panel**: the other features open it. _Implemented (012, 2026-11-27); the owner's quickstart is pending._
 3. **Worktrees**: adds Open and Remove worktree to the panel's Checkout.
 4. **Track board**, the user's own work and reviews only.
 5. **Sprint timeline**, first slice: the user's items in the current sprint, state bars and PR phases.

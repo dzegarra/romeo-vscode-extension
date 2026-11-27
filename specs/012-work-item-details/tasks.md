@@ -192,9 +192,9 @@ Unpin, choose a project without the organization prompt, the project name as the
 
 ## Phase 8: Polish & cross-cutting
 
-- [ ] T062 [P] Make sure `test/noProcessNames.test.ts` scans `src/core/details/`, `src/store/detailsStore.ts`, `src/views/detailsPanels.ts` and `src/webview/details/` (SC-003).
-- [ ] T063 [P] A silence test in `src/core/details/viewModel.test.ts` (SC-004): on each of the four projects, an item linking a deleted item and a PR of an unreadable repository builds with those parts left out and no error or warning anywhere in the view model.
-- [ ] T064 [P] Docs: README status of the details panel; the 004/FR-012 and 011/FR-008 notes ("open the panel"); phase three step 2 marked done in `specs/README.md`; `docs/architecture.md` if the new area or store changes its data flow.
+- [x] T062 [P] Make sure `test/noProcessNames.test.ts` scans `src/core/details/`, `src/store/detailsStore.ts`, `src/views/detailsPanels.ts` and `src/webview/details/` (SC-003). _Done 2026-11-27. The test already scanned all of `src/`; it now also fails if any of these paths drops out of the scan._
+- [x] T063 [P] A silence test in `src/core/details/viewModel.test.ts` (SC-004): on each of the four projects, an item linking a deleted item and a PR of an unreadable repository builds with those parts left out and no error or warning anywhere in the view model. _Done 2026-11-27. A deleted child, predecessor and successor and a PR left out of the activity: the model is `ready`, none of those ids appear, no text speaks of an error, and nothing goes to the console._
+- [x] T064 [P] Docs: README status of the details panel; the 004/FR-012 and 011/FR-008 notes ("open the panel"); phase three step 2 marked done in `specs/README.md`; `docs/architecture.md` if the new area or store changes its data flow. _Done 2026-11-27. README status, 004/FR-012 and 011/FR-008 notes, `specs/README.md` (table and step 2, quickstart pending), `docs/architecture.md` (core/details, detailsStore, detailsPanels, detailsProtocol)._
 - [ ] T065 Run the `ui-check` agent on every new or changed component and on `Screens/Details` against T006's boards; fix what it reports; then the owner's Storybook fidelity check.
 - [ ] T066 `npm run check` passes; then the owner runs [quickstart.md](quickstart.md) rows 1–9 on the four test projects (F5) and the results are recorded here.
 

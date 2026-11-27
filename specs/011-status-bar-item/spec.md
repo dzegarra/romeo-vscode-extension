@@ -98,7 +98,7 @@ When I check out someone else's branch (to review their pull request), its items
 - **FR-005**: An item of the task level MUST be hidden when its parent is also listed.
 - **FR-006**: A setting MUST set the maximum shown (default 3, at least 1); the rest MUST show as `+N`.
 - **FR-007**: The tooltip MUST give, per item: type, assignee, title, state and iteration distance; for story 3 items also the branch.
-- **FR-008**: A click MUST open the item, or with several a pick list in the same order. Until the Details panel exists (phase three, step 2) a click reveals the item's card in the sidebar, or opens its Azure DevOps web page when it is not listed; step 2 switches the click to the panel.
+- **FR-008**: A click MUST open the item, or with several a pick list in the same order. Until the Details panel exists (phase three, step 2) a click reveals the item's card in the sidebar, or opens its Azure DevOps web page when it is not listed; step 2 switches the click to the panel. _Done with 012 (2026-11-27): a click opens the details panel._
 - **FR-009**: An item not assigned to the user MUST start with an eye and end with the branch owner's name (the branch creator on the server, API-GIT-2; when not pushed, the assignee). An unassigned item has no eye.
 - **FR-010**: A setting MUST turn the item off; when off, no request is made for it.
 - **FR-011**: For a branch whose items are not in the user's list, the extension MUST read the items linked to its active pull request in one batch (API-WI-1, `errorPolicy: "omit"`, API-WI-2), and the item whose id is in the branch name only when that item links the branch (in the same batch), so a number such as `release/2026` never shows an unrelated item (constitution II).
