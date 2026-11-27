@@ -14,6 +14,7 @@ import {
   type BranchContext,
   type BranchDeps,
   type LocalRepo,
+  type PickerRepository,
   type Validation,
 } from "./branchActions";
 
@@ -84,7 +85,9 @@ function make(
       },
     ),
     pickWorkItem: vi.fn(async () => 16),
-    pickRepository: vi.fn(async () => REPO),
+    pickRepository: vi.fn(
+      async (_repos: readonly PickerRepository[]): Promise<PickerRepository | undefined> => REPO,
+    ),
     pickBranch: vi.fn(async () => undefined),
     pickMany: vi.fn(async (items: readonly { key: string }[]) => items.map((i) => i.key)),
     modal: vi.fn(async (_o: { message: string; detail?: string; buttons: readonly string[] }) =>
@@ -117,6 +120,84 @@ function make(
     type: (n: string) => (typed = n),
   };
 }
+
+const OTHER: GitRepository = {
+  id: "r2",
+  name: "docs",
+  defaultBranch: "refs/heads/main",
+} as GitRepository;
+const WS = [{ org: "o", project: "My Agile Project", repo: "playground" }];
+
+describe("createBranch with the panel's option (013)", () => {
+  it("without the option, one repository is not asked (007 unchanged)", async () => {
+    const t = make();
+    await createBranch(t.deps, 16);
+    expect(t.ui.pickRepository).not.toHaveBeenCalled();
+  });
+
+  it("with the option, the picker is shown even for one repository, ordered", async () => {
+    const t = make();
+    await createBranch(t.deps, 16, { pick: "always", workspace: WS });
+    expect(t.ui.pickRepository).toHaveBeenCalledWith([
+      expect.objectContaining({ name: "playground", inWorkspace: true, preselected: true }),
+    ]);
+  });
+
+  it("lists the workspace repositories first and marks the others", async () => {
+    const t = make();
+    t.api.repositories.mockResolvedValueOnce([OTHER, REPO]);
+    await createBranch(t.deps, 16, { pick: "always", workspace: WS });
+    expect(t.ui.pickRepository.mock.calls[0]![0].map((r) => [r.name, r.inWorkspace])).toEqual([
+      ["playground", true],
+      ["docs", false],
+    ]);
+  });
+
+  it("outside the workspace: a warning, a link-only modal, no Check out button", async () => {
+    const t = make();
+    t.api.repositories.mockResolvedValueOnce([OTHER]);
+    t.ui.pickRepository.mockResolvedValueOnce({ ...OTHER, inWorkspace: false } as PickerRepository);
+    await createBranch(t.deps, 16, { pick: "always", workspace: WS });
+    expect(t.validations[0]).toEqual({
+      message: "docs is not in this workspace: you can't check this branch out here.",
+      severity: "info",
+    });
+    expect(t.messages).toContain("title: Branch for #16 in docs, from main");
+    expect(t.ui.info).toHaveBeenCalledTimes(1);
+    expect(t.ui.info.mock.calls[0]).toEqual([
+      "Created 16-store-cards-securely in docs from main and linked it to #16. It is on the server; open a clone of docs to check it out.",
+    ]);
+    expect(t.calls).toEqual([]);
+  });
+
+  it("outside the workspace, an existing branch offers Link only", async () => {
+    const t = make({
+      refs: { "refs/heads/main": "aaa", "refs/heads/16-store-cards-securely": "bbb" },
+    });
+    t.api.repositories.mockResolvedValueOnce([OTHER]);
+    t.ui.pickRepository.mockResolvedValueOnce({ ...OTHER, inWorkspace: false } as PickerRepository);
+    t.answers.modal.push("Link only");
+    await createBranch(t.deps, 16, { pick: "always", workspace: WS });
+    expect(t.ui.modal.mock.calls[0]![0].buttons).toEqual(["Link only"]);
+    expect(t.api.addArtifactLink).toHaveBeenCalled();
+  });
+
+  it("a branch already linked to the item is not linked twice", async () => {
+    const t = make({
+      refs: { "refs/heads/main": "aaa", "refs/heads/16-store-cards-securely": "bbb" },
+    });
+    t.answers.info.push(NOT_NOW);
+    await createBranch(t.deps, 16, {
+      pick: "always",
+      workspace: WS,
+      linked: [{ repoId: "R1", branch: "16-store-cards-securely" }],
+    });
+    expect(t.api.addArtifactLink).not.toHaveBeenCalled();
+    expect(t.api.createRef).not.toHaveBeenCalled();
+    expect(t.ui.modal).not.toHaveBeenCalled();
+    expect(t.messages).toContain("info: 16-store-cards-securely is already linked to #16.");
+  });
+});
 
 describe("createBranch (story 2)", () => {
   it("proposes the template name, creates at the base head, links, then checks out on request", async () => {

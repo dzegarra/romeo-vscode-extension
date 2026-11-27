@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import type { GitRemote } from "../core/connection/resolve";
+import { parseRemoteUrl, type RemoteTarget } from "../core/connection/remoteUrl";
 
 // The remotes of the first workspace folder, from the built-in git extension (001/FR-003).
 // Waits until git has opened the repository and read its remotes, 30 s at most.
@@ -81,6 +82,31 @@ export class GitRemotes implements vscode.Disposable {
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
     return toRemotes(firstFolderRepo(api));
+  }
+
+  /**
+   * The Azure Repos repositories of every repository git has open (013 R2), from their fetch and
+   * push URLs, listed once. Returns what is known now (no wait); undefined when git is not ready.
+   */
+  async workspaceRepos(): Promise<RemoteTarget[] | undefined> {
+    this.api ??= await gitApi();
+    const api = this.api;
+    if (!api || api.state !== "initialized") return undefined;
+    const seen = new Set<string>();
+    const found: RemoteTarget[] = [];
+    for (const repo of api.repositories) {
+      for (const r of repo.state.remotes) {
+        for (const url of [r.fetchUrl, r.pushUrl]) {
+          const t = url ? parseRemoteUrl(url) : undefined;
+          if (!t) continue;
+          const key = [t.org, t.project, t.repo].join("\n").toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          found.push(t);
+        }
+      }
+    }
+    return found;
   }
 
   private watch(api: GitApi): void {

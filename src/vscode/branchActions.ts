@@ -3,6 +3,7 @@ import type { GitRef, GitRepository } from "../core/answers";
 import { headsName } from "../core/branches/key";
 import { branchLinkUrl } from "../core/branches/linkUrl";
 import { branchName, refNameProblem } from "../core/branches/name";
+import { orderForPicker, type WorkspaceTarget } from "../core/branches/workspace";
 import type { BranchRef, Known, PullRequestFact } from "../core/sidebar/inputs";
 
 // The write slice of 007 (stories 2 and 4): create a branch from a work item and link it, check it
@@ -65,6 +66,22 @@ export interface Validation {
   severity: "error" | "info";
 }
 
+/** A repository as the picker gets it: `inWorkspace` is undefined when git is not ready (013 R2). */
+export type PickerRepository = GitRepository & {
+  inWorkspace?: boolean | undefined;
+  preselected?: boolean;
+  isWindow?: boolean;
+};
+
+/** 013: the details panel's way in: always pick the repository, and know the item's branches. */
+export interface CreateBranchOptions {
+  pick: "always";
+  /** The repositories the git extension has open; undefined when that is not known. */
+  workspace: readonly WorkspaceTarget[] | undefined;
+  /** The branches already linked to the item, to never link one twice. */
+  linked?: readonly BranchRef[];
+}
+
 export interface BranchUi {
   /** The input box of the new branch: its title is read again after each `changeBase`. */
   inputBranchName(o: {
@@ -76,7 +93,7 @@ export interface BranchUi {
   pickWorkItem(
     items: readonly { id: number; title: string; type: string }[],
   ): Promise<number | undefined>;
-  pickRepository(repos: readonly GitRepository[]): Promise<GitRepository | undefined>;
+  pickRepository(repos: readonly PickerRepository[]): Promise<PickerRepository | undefined>;
   pickBranch(names: readonly string[], current: string | undefined): Promise<string | undefined>;
   pickMany(
     items: readonly { key: string; label: string; description: string }[],
@@ -128,24 +145,38 @@ async function chooseRepository(
   deps: BranchDeps,
   ctx: BranchContext,
   repos: readonly GitRepository[],
-): Promise<GitRepository | undefined> {
+  opts?: CreateBranchOptions,
+): Promise<PickerRepository | undefined> {
+  if (repos.length === 0) {
+    await deps.ui.error("This project has no repository.");
+    return undefined;
+  }
+  if (opts?.pick === "always") {
+    // 013: the picker is always shown, workspace repositories first, the window's preselected.
+    const ordered = orderForPicker(
+      repos,
+      { org: ctx.org, project: ctx.project },
+      opts.workspace,
+      ctx.windowRepo,
+    );
+    return deps.ui.pickRepository(ordered);
+  }
   const w = ctx.windowRepo;
   const mine =
     w && same(w.org, ctx.org) && same(w.project, ctx.project)
       ? repos.find((r) => same(r.name, w.repo))
       : undefined;
   if (mine) return mine;
-  const usable = repos;
-  if (usable.length === 1) return usable[0];
-  if (usable.length === 0) {
-    await deps.ui.error("This project has no repository.");
-    return undefined;
-  }
-  return deps.ui.pickRepository(usable);
+  if (repos.length === 1) return repos[0];
+  return deps.ui.pickRepository(repos);
 }
 
 /** `ado.createBranch` (story 2, FR-003..FR-005, SC-001: two confirmations at most). */
-export async function createBranch(deps: BranchDeps, workItemId?: number): Promise<void> {
+export async function createBranch(
+  deps: BranchDeps,
+  workItemId?: number,
+  opts?: CreateBranchOptions,
+): Promise<void> {
   const { ui, api } = deps;
   const ctx = deps.context();
   if (!ctx) return ui.error("Connect to an Azure DevOps project first.");
@@ -156,16 +187,17 @@ export async function createBranch(deps: BranchDeps, workItemId?: number): Promi
 
   let repos: GitRepository[];
   let refs: GitRef[];
-  let repo: GitRepository | undefined;
+  let repo: PickerRepository | undefined;
   try {
     repos = await feature(() => api.repositories(ctx.org, ctx.project));
-    repo = await chooseRepository(deps, ctx, repos);
+    repo = await chooseRepository(deps, ctx, repos, opts);
     if (!repo) return;
     refs = (await feature(() => api.refs(ctx.org, repo!.id))).refs;
   } catch (e) {
     return ui.error(`The repositories could not be read: ${why(e)}`);
   }
   const target = repo;
+  const outside = target.inWorkspace === false;
   const heads = new Map<string, string>();
   for (const r of refs) {
     const n = headsName(r.name);
@@ -189,8 +221,15 @@ export async function createBranch(deps: BranchDeps, workItemId?: number): Promi
     validate: (n) => {
       const problem = refNameProblem(n);
       if (problem) return { message: problem, severity: "error" };
+      const sign = outside
+        ? ` ${target.name} is not in this workspace: you can't check this branch out here.`
+        : "";
       if (heads.has(n))
-        return { message: "This branch exists: it will be linked instead.", severity: "info" };
+        return {
+          message: `This branch exists: it will be linked instead.${sign}`,
+          severity: "info",
+        };
+      if (outside) return { message: sign.trim(), severity: "info" };
       return undefined;
     },
     changeBase: async () => {
@@ -201,11 +240,18 @@ export async function createBranch(deps: BranchDeps, workItemId?: number): Promi
   if (name === undefined) return;
 
   let exists = heads.has(name);
+  // Story 2, scenario 3: a branch already linked to the item is never linked twice.
+  const alreadyLinked = (opts?.linked ?? []).some(
+    (b) => same(b.repoId, target.id) && b.branch === name,
+  );
   let checkOutAfter: boolean;
-  if (exists) {
+  if (exists && alreadyLinked) {
+    checkOutAfter = false;
+  } else if (exists) {
     const choice = await ui.modal({
       message: `${name} already exists in ${target.name}. Link it to #${id}?`,
-      buttons: [LINK_AND_CHECK_OUT, LINK_ONLY],
+      // Outside the workspace there is no clone to check out in: link only.
+      buttons: outside ? [LINK_ONLY] : [LINK_AND_CHECK_OUT, LINK_ONLY],
     });
     if (choice === undefined) return;
     checkOutAfter = choice === LINK_AND_CHECK_OUT;
@@ -225,15 +271,16 @@ export async function createBranch(deps: BranchDeps, workItemId?: number): Promi
   }
 
   try {
-    await feature(() =>
-      api.addArtifactLink(
-        ctx.org,
-        ctx.project,
-        id,
-        branchLinkUrl(ctx.projectId, target.id, name),
-        "Branch",
-      ),
-    );
+    if (!alreadyLinked)
+      await feature(() =>
+        api.addArtifactLink(
+          ctx.org,
+          ctx.project,
+          id,
+          branchLinkUrl(ctx.projectId, target.id, name),
+          "Branch",
+        ),
+      );
   } catch (e) {
     deps.changed([target.id]);
     // FR-003: the branch stays; say it plainly.
@@ -244,9 +291,20 @@ export async function createBranch(deps: BranchDeps, workItemId?: number): Promi
   deps.changed([target.id]);
 
   if (!checkOutAfter) {
-    const message = exists
-      ? `${name} is linked to #${id}.`
-      : `Created ${name} from ${base} and linked it to #${id}.`;
+    const here = outside
+      ? ` It is on the server; open a clone of ${target.name} to check it out.`
+      : "";
+    const message = alreadyLinked
+      ? exists
+        ? `${name} is already linked to #${id}.${here}`
+        : `Created ${name} in ${target.name} from ${base}; it was already linked to #${id}.${here}`
+      : exists
+        ? `${name} is linked to #${id}.${here}`
+        : `Created ${name} in ${target.name} from ${base} and linked it to #${id}.${here}`;
+    if (outside) {
+      await ui.info(message);
+      return;
+    }
     if ((await ui.info(message, CHECK_OUT, NOT_NOW)) !== CHECK_OUT) return;
   }
   await checkOutBranch(deps, target, name);

@@ -404,7 +404,16 @@ export function activate(context: vscode.ExtensionContext): void {
   const detailsPanels = new DetailsPanels({
     flows: createDetailsFlows({
       inputs: (id) => detailsStore.inputs(id),
-      createBranch: (id) => flowDeps.branch && createBranchFlow(flowDeps.branch, id),
+      createBranch: async (id) => {
+        if (!flowDeps.branch) return;
+        // 013: the panel always picks the repository, and knows where the item's branches are.
+        const linked = detailsStore.inputs(id)?.card?.branchRefs ?? [];
+        await createBranchFlow(flowDeps.branch, id, {
+          pick: "always",
+          workspace: await git.workspaceRepos(),
+          linked,
+        });
+      },
       checkOut: async (b) => {
         const deps = flowDeps.branch;
         const c = connection.ready?.connection;

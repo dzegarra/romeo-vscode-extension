@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import * as vscode from "vscode";
+import { pickerEntries } from "../core/branches/workspace";
 import { parseRemoteUrl } from "../core/connection/remoteUrl";
 import type { BranchUi, LocalRepo, Validation } from "./branchActions";
 import type { PushRepo } from "./pullRequestActions";
@@ -69,12 +70,40 @@ export const branchUi: BranchUi = {
     return picked?.id;
   },
 
-  async pickRepository(repos) {
-    const picked = await vscode.window.showQuickPick(
-      repos.map((r) => ({ label: r.name, repo: r })),
-      { title: "Repository", placeHolder: "Where is the branch created?" },
+  pickRepository(repos) {
+    const entries = pickerEntries(repos);
+    type Row = vscode.QuickPickItem & { repoIndex?: number };
+    const rows: Row[] = entries.map((e) =>
+      e.kind === "separator"
+        ? { label: e.label, kind: vscode.QuickPickItemKind.Separator }
+        : {
+            label: e.label,
+            ...(e.description ? { description: e.description } : {}),
+            ...(e.repoIndex !== undefined ? { repoIndex: e.repoIndex } : {}),
+          },
     );
-    return picked?.repo;
+    const pre = repos.findIndex((r) => r.preselected);
+    const active = rows.find((r) => pre >= 0 && r.repoIndex === pre);
+    return new Promise((resolve) => {
+      const pick = vscode.window.createQuickPick<Row>();
+      pick.title = "Repository";
+      pick.placeholder = "Where is the branch created?";
+      pick.items = rows;
+      if (active) pick.activeItems = [active];
+      let done = false;
+      const finish = (repo: (typeof repos)[number] | undefined) => {
+        if (done) return;
+        done = true;
+        resolve(repo);
+        pick.dispose();
+      };
+      pick.onDidAccept(() => {
+        const i = pick.selectedItems[0]?.repoIndex;
+        finish(i === undefined ? undefined : repos[i]);
+      });
+      pick.onDidHide(() => finish(undefined));
+      pick.show();
+    });
   },
 
   async pickBranch(names, current) {
