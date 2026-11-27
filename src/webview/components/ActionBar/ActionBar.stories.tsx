@@ -17,7 +17,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const MORE = ["reload", "openWeb"] as const;
+const MORE = ["reload"] as const;
 
 export const CreateBranch: Story = {
   args: { actions: { primary: { action: "createBranch" }, more: [...MORE] } },

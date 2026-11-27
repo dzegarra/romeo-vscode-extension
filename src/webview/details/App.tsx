@@ -28,6 +28,7 @@ import type {
   DetailsMessage,
   DetailsViewModel,
 } from "../detailsProtocol.ts";
+import { useNarrow } from "../useNarrow.ts";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
 
 /** What the page keeps while it is hidden: where it was scrolled and which texts were unfolded. */
@@ -51,6 +52,8 @@ export function App() {
   const [model, setModel] = useState<DetailsViewModel | undefined>();
   const [ui, setUi] = useVsCodeState<UiState>({ scroll: 0, folds: {} });
   const restored = useRef(false);
+  // The panel's width decides which action buttons stay in the header (013 FR-002).
+  const [panelRef, narrow] = useNarrow();
   // The action in progress: it stays until the host posts the next state.
   const [running, setRunning] = useState<DetailsActionName | undefined>();
 
@@ -167,12 +170,25 @@ export function App() {
       {...bar}
       {...pin}
       header={
-        <div className="head-stack">
+        <div className="head-stack" ref={panelRef}>
           <DetailsHeader
             header={header}
             onOpen={open}
             onOpenWeb={() => send({ type: "openWeb" })}
             onOpenLink={openLink}
+            {...(hasActions
+              ? {
+                  actions: (
+                    <ActionBar
+                      actions={actions}
+                      narrow={narrow}
+                      {...(running ? { running } : {})}
+                      {...(branches.some((b) => b.checkedOut) ? { checkedOut: true } : {})}
+                      onAction={act}
+                    />
+                  ),
+                }
+              : {})}
           />
           {stateBar ? (
             <StateBar
@@ -198,22 +214,7 @@ export function App() {
               <div className="track-compact">
                 <Track track={track} density="compact" />
               </div>
-              {hasActions ? (
-                <div className="next-box-actions">
-                  <ActionBar
-                    actions={actions}
-                    {...(running ? { running } : {})}
-                    {...(branches.some((b) => b.checkedOut) ? { checkedOut: true } : {})}
-                    onAction={act}
-                  />
-                </div>
-              ) : null}
             </section>
-          ) : hasActions ? (
-            // Not listed: no track, only the ⋯ menu (Reload, See in Azure DevOps).
-            <div className="next-bar">
-              <ActionBar actions={actions} onAction={act} />
-            </div>
           ) : null}
         </div>
       }

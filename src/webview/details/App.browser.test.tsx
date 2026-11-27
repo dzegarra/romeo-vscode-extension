@@ -1,6 +1,6 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../tokens.css";
 import "./page.css";
@@ -413,10 +413,17 @@ describe("details page (012 T030)", () => {
     expect(host?.querySelector('[aria-label="Track"]')).not.toBeNull();
     expect(host?.querySelector('[aria-label="Branches"]')?.children.length).toBe(2);
     expect(text()).toContain("checked out");
-    const b = [...host!.querySelectorAll<HTMLElement>("button")].find(
-      (x) => x.textContent === "Create pull request",
-    )!;
-    await userEvent.click(b);
+    // The buttons are in the header, none in the body.
+    const head = host!.querySelector("header")!;
+    const find = (scope: Element) =>
+      [...scope.querySelectorAll<HTMLElement>("button")].filter(
+        (x) => x.textContent === "Create pull request",
+      );
+    expect(find(host!).length).toBe(1);
+    expect(find(head).length).toBe(1);
+    expect(host!.querySelector(".next-box")?.querySelector("button")).toBeNull();
+    expect(head.querySelector('[aria-label="Actions"]')).not.toBeNull();
+    await userEvent.click(find(head)[0]!);
     expect(h.posted).toContainEqual({
       type: "action",
       action: "createPullRequest",
@@ -456,10 +463,36 @@ describe("details page (012 T030)", () => {
     expect(h.posted).toContainEqual({ type: "reload" });
   });
 
+  it("narrow panel: only the highlighted button stays in the header, the rest is first in ⋯", async () => {
+    const h = installHarness();
+    host = document.createElement("div");
+    host.style.width = "400px";
+    document.body.append(host);
+    root = createRoot(host);
+    await act(async () => root!.render(<App />));
+    await act(async () => h.send({ type: "state", model: NEXT_STEPS.createPullRequest }));
+    const head = host.querySelector("header")!;
+    await vi.waitFor(() => expect(head.querySelector('[aria-label="Branch actions"]')).toBeNull());
+    expect(text()).toContain("Create pull request");
+    await userEvent.click(head.querySelector('[aria-label="More actions"]')!);
+    const items = [...host.querySelectorAll<HTMLElement>('[role="menuitem"]')].map(
+      (x) => x.textContent,
+    );
+    expect(items[0]).toMatch(/^Checked out: /);
+    expect(items.slice(1, 3)).toEqual(["Delete branch…", "Reload"]);
+    host.style.width = "800px";
+    await vi.waitFor(() =>
+      expect(head.querySelector('[aria-label="Branch actions"]')).not.toBeNull(),
+    );
+  });
+
   it("an item not listed: no track; the more menu has Reload only (the header opens the web)", async () => {
     const h = installHarness();
     await mount(h, NEXT_STEPS.notListed);
     expect(host?.querySelector('[aria-label="Track"]')).toBeNull();
+    expect(
+      host?.querySelector("header")?.querySelector('[aria-label="More actions"]'),
+    ).not.toBeNull();
     await userEvent.click(host!.querySelector('[aria-label="More actions"]')!);
     const items = [...host!.querySelectorAll<HTMLElement>('[role="menuitem"]')].map(
       (x) => x.textContent,

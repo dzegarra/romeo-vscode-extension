@@ -17,6 +17,24 @@
 .grow {
   flex: 1;
 }
+/* A narrow panel (the container is the DetailsLayout root, as page.css): the type line keeps
+   See in Azure DevOps and the action buttons on one line, right-aligned; the type name is dropped (the board's narrow row: marker and id).
+   Below 500 px they do not fit side by side and the line wraps again (nothing scrolls sideways). */
+@container (min-width: 500px) and (max-width: 559px) {
+  .top {
+    flex-wrap: nowrap;
+  }
+  .top > * {
+    flex: none;
+  }
+  .top > .meta {
+    display: none;
+  }
+  .top > .grow {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
 .meta {
   font: 400 12px/16px var(--font-sans);
   color: var(--fg-muted);

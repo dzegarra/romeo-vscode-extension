@@ -8,7 +8,8 @@ import { itemBranch } from "./targets";
 // The next step of a listed item (012, research R7 and R8). It reads 010's track, so the track
 // and the buttons never disagree: the followed pull request is the track's. Pure.
 
-const BASE: ActionsModel["more"] = ["reload", "openWeb"];
+// See in Azure DevOps is the header's own button: ⋯ does not repeat it (013 board).
+const BASE: ActionsModel["more"] = ["reload"];
 
 function followedFact(inputs: DetailsInputs, track: TrackModel): PullRequestFact | undefined {
   if (!track.followed || !inputs.prFacts) return undefined;

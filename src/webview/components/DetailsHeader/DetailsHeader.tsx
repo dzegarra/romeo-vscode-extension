@@ -25,10 +25,18 @@ export interface DetailsHeaderProps {
   onOpenWeb?: () => void;
   /** A design link: the page posts `openLink` with its url. */
   onOpenLink?: (url: string) => void;
+  /** The action buttons (013 FR-001): on the type line after See in Azure DevOps, same gap, wrapping with the line. */
+  actions?: ReactNode;
 }
 
 /** The top of the details page: parent, type and id, title, then who, iteration, area, badges, tags and design links. */
-export function DetailsHeader({ header, onOpen, onOpenWeb, onOpenLink }: DetailsHeaderProps) {
+export function DetailsHeader({
+  header,
+  onOpen,
+  onOpenWeb,
+  onOpenLink,
+  actions,
+}: DetailsHeaderProps) {
   const { breadcrumb, type, id, title, badges, tags, area, iteration, assignee, designLinks } =
     header;
 
@@ -115,6 +123,7 @@ export function DetailsHeader({ header, onOpen, onOpenWeb, onOpenLink }: Details
             See in Azure DevOps
           </Button>
         ) : null}
+        {actions}
       </div>
       <h1 className={s.title}>{title}</h1>
       <div className={s.facts}>

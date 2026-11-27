@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { headerOverflow } from "../../../core/details/actions.ts";
 import type { ActionsModel, DetailsActionName } from "../../detailsProtocol.ts";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
@@ -16,6 +17,8 @@ export interface ActionBarProps {
   disabled?: boolean;
   /** The branch is checked out in this window: "Checked out" instead of the Checkout button. */
   checkedOut?: boolean;
+  /** A narrow panel (below 560 px): only the highlighted button stays, the rest goes into ⋯ (013 FR-002). */
+  narrow?: boolean;
   /** Which menu starts open (stories only). */
   defaultOpen?: "checkout" | "more";
   onAction?: (name: ActionBarName) => void;
@@ -65,6 +68,8 @@ interface MenuItem {
   name: ActionBarName;
   text: string;
   danger?: boolean;
+  /** The state the item reports (Checked out): marked, and it does nothing. */
+  checked?: boolean;
 }
 
 function Menu({
@@ -106,11 +111,13 @@ function Menu({
           <button
             type="button"
             role="menuitem"
-            className={cx(s.item, it.danger && s.danger)}
-            onClick={() => onPick(it.name)}
+            className={cx(s.item, it.danger && s.danger, it.checked && s.checked)}
+            aria-disabled={it.checked || undefined}
+            onClick={() => (it.checked ? onClose() : onPick(it.name))}
           >
             {it.danger ? <Glyph name="trash" size={14} /> : null}
-            {it.text}
+            {it.checked ? <Glyph name="check" size={14} /> : null}
+            <span className={s.itemText}>{it.text}</span>
           </button>
         </div>
       ))}
@@ -119,8 +126,9 @@ function Menu({
 }
 
 /**
- * The buttons of the details panel (012 story 3): the next step highlighted, Checkout with its
- * menu (Delete branch), and ⋯ (Reload, See in Azure DevOps and what did not fit). The host
+ * The buttons of the details panel, drawn in the header after See in Azure DevOps (012 story 3,
+ * 013 FR-001): the next step highlighted, Checkout with its menu (Delete branch), and ⋯ (Reload and
+ * what did not fit: in a narrow panel only the highlighted button stays). The host
  * decides what the next step is (`actions.primary`, or `actions.checkout.primary`); the bar
  * only draws it and reports `onAction(name)`.
  */
@@ -129,6 +137,7 @@ export function ActionBar({
   running,
   disabled,
   checkedOut,
+  narrow = false,
   defaultOpen,
   onAction,
 }: ActionBarProps) {
@@ -149,7 +158,14 @@ export function ActionBar({
       ? { action: "openPullRequest" as const, prId: primary.prId }
       : undefined;
 
+  // Narrow: what no longer fits beside See in Azure DevOps comes first in ⋯ (headerOverflow).
+  const { overflow } = headerOverflow(actions, narrow);
   const moreItems: MenuItem[] = [];
+  for (const m of overflow) {
+    if (m === "checkout" && checkedOut && checkout)
+      moreItems.push({ name: m, text: `Checked out: ${checkout.branch}`, checked: true });
+    else moreItems.push({ name: m, text: label(m), danger: m === "deleteBranch" });
+  }
   for (const m of actions.more) {
     if (m === "reload" || m === "openWeb") continue;
     if (m === secondary?.action) continue;
@@ -157,10 +173,6 @@ export function ActionBar({
     if (m === primary?.action) continue;
     moreItems.push({ name: m, text: label(m, primary?.prId) });
   }
-  if (checkout && !checkoutIsPrimary && !checkedOut)
-    moreItems.push({ name: "checkout", text: label("checkout") });
-  if (checkout && !checkoutIsPrimary)
-    for (const m of checkout.menu) moreItems.push({ name: m, text: label(m), danger: false });
   if (actions.more.includes("reload")) moreItems.push({ name: "reload", text: "Reload" });
   if (actions.more.includes("openWeb"))
     moreItems.push({ name: "openWeb", text: "See in Azure DevOps" });
@@ -169,6 +181,54 @@ export function ActionBar({
     <span className={s.busy} aria-busy="true" role="status">
       <Spinner />
       {RUNNING[name]}
+    </span>
+  );
+
+  // Checkout with its menu: the accent split when it is the next step, a quiet one beside the
+  // next step otherwise ("Checked out" once the branch is here).
+  const split = (c: NonNullable<ActionsModel["checkout"]>, accent: boolean) => (
+    <span className={cx(s.split, !accent && !idle && s.wait)}>
+      {!accent && checkedOut ? (
+        <span className={cx(s.splitMain, s.quiet, c.menu.length === 0 && s.splitAlone)}>
+          <Glyph name="check" size={14} />
+          Checked out
+        </span>
+      ) : (
+        <button
+          type="button"
+          className={cx(s.splitMain, !accent && s.quiet, c.menu.length === 0 && s.splitAlone)}
+          tabIndex={idle ? undefined : -1}
+          onClick={() => fire("checkout")}
+        >
+          <Glyph name="git-branch" size={14} />
+          Checkout
+        </button>
+      )}
+      {c.menu.length > 0 ? (
+        <span className={s.anchor}>
+          <button
+            type="button"
+            className={cx(s.splitMenu, !accent && s.quiet)}
+            aria-label="Branch actions"
+            aria-haspopup="menu"
+            aria-expanded={open === "checkout"}
+            aria-controls={`${id}-co`}
+            tabIndex={idle ? undefined : -1}
+            onClick={() => setOpen(open === "checkout" ? undefined : "checkout")}
+          >
+            <Glyph name="chevron-down" size={12} />
+          </button>
+          {open === "checkout" && idle ? (
+            <div id={`${id}-co`} className={s.pop}>
+              <Menu
+                items={c.menu.map((m) => ({ name: m, text: label(m), danger: true }))}
+                onPick={fire}
+                onClose={close}
+              />
+            </div>
+          ) : null}
+        </span>
+      ) : null}
     </span>
   );
 
@@ -189,48 +249,10 @@ export function ActionBar({
     running === "checkout" ? (
       busy("checkout")
     ) : (
-      <span className={s.split}>
-        <button
-          type="button"
-          className={cx(s.splitMain, checkout.menu.length === 0 && s.splitAlone)}
-          tabIndex={idle ? undefined : -1}
-          onClick={() => fire("checkout")}
-        >
-          <Glyph name="git-branch" size={14} />
-          Checkout
-        </button>
-        {checkout.menu.length > 0 ? (
-          <span className={s.anchor}>
-            <button
-              type="button"
-              className={s.splitMenu}
-              aria-label="Branch actions"
-              aria-haspopup="menu"
-              aria-expanded={open === "checkout"}
-              aria-controls={`${id}-co`}
-              tabIndex={idle ? undefined : -1}
-              onClick={() => setOpen(open === "checkout" ? undefined : "checkout")}
-            >
-              <Glyph name="chevron-down" size={12} />
-            </button>
-            {open === "checkout" && idle ? (
-              <div id={`${id}-co`} className={s.pop}>
-                <Menu
-                  items={checkout.menu.map((m) => ({
-                    name: m,
-                    text: label(m),
-                    danger: true,
-                  }))}
-                  onPick={fire}
-                  onClose={close}
-                />
-              </div>
-            ) : null}
-          </span>
-        ) : null}
-      </span>
+      split(checkout, true)
     )
   ) : null;
+  const quietCheckout = !narrow && checkout && !checkoutIsPrimary ? split(checkout, false) : null;
 
   return (
     <div
@@ -250,10 +272,9 @@ export function ActionBar({
           {label("openPullRequest", secondary.prId)}
         </Button>
       ) : null}
-      {checkedOut && !checkoutIsPrimary ? <span className={s.state}>Checked out</span> : null}
-      <span className={s.fill} />
+      {quietCheckout}
       {moreItems.length > 0 ? (
-        <span className={s.anchor}>
+        <span className={cx(s.anchor, !idle && s.wait)}>
           <Button
             variant="icon"
             icon="more"

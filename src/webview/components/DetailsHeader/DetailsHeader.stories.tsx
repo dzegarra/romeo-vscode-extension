@@ -3,6 +3,8 @@ import readme from "./README.md?raw";
 import { componentDocs, width } from "../storyFrames.tsx";
 import { T } from "../../../../design/data.ts";
 import type { HeaderModel } from "../../detailsProtocol.ts";
+import type { ActionsModel } from "../../detailsProtocol.ts";
+import { ActionBar } from "../ActionBar/ActionBar.tsx";
 import { DetailsHeader } from "./DetailsHeader.tsx";
 
 const meta = {
@@ -111,4 +113,49 @@ export const LongTitle: Story = {
     },
   },
   decorators: [width(420)],
+};
+
+// The action buttons in the header (013 FR-001): the `actions` slot takes the ActionBar.
+const LISTED: ActionsModel = {
+  primary: { action: "createPullRequest" },
+  checkout: { branch: "feature/24-pay-with-saved-card", menu: ["deleteBranch"] },
+  more: ["reload"],
+};
+const NO_CRUMBS = { ...FULL, breadcrumb: [] };
+/** Create pull request is the next step, the branch is checked out: Checked out and ⋯ follow. */
+export const ActionsListed: Story = {
+  args: {
+    header: NO_CRUMBS,
+    actions: <ActionBar actions={LISTED} checkedOut />,
+  },
+};
+/** Not in my list: See in Azure DevOps and ⋯ (Reload) only. */
+export const ActionsNotListed: Story = {
+  args: {
+    header: NO_CRUMBS,
+    actions: <ActionBar actions={{ more: ["reload"] }} />,
+  },
+};
+/** Narrow: only the highlighted button stays; Checkout, Delete branch… and Reload are in ⋯ (open). */
+export const ActionsNarrow: Story = {
+  args: {
+    header: NO_CRUMBS,
+    actions: <ActionBar actions={LISTED} checkedOut narrow defaultOpen="more" />,
+  },
+  decorators: [
+    // The panel as DetailsLayout draws it: the container, with the page's side padding. The
+    // header's narrow rule reads the container's width.
+    (S) => (
+      <div style={{ width: 500, containerType: "inline-size", minHeight: 232 }}>
+        <div style={{ padding: "0 calc(2 * var(--space-4))" }}>{S()}</div>
+      </div>
+    ),
+  ],
+};
+/** A flow is running: its button says so, the others wait. */
+export const ActionsRunning: Story = {
+  args: {
+    header: NO_CRUMBS,
+    actions: <ActionBar actions={LISTED} checkedOut running="createPullRequest" />,
+  },
 };

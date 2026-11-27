@@ -999,7 +999,7 @@ const SCRUM_DETAILS: DetailsViewModel = {
       branch: "feature/24-pay-with-saved-card",
       menu: ["deleteBranch"],
     },
-    more: ["createPullRequest", "checkout", "deleteBranch", "reload", "openWeb"],
+    more: ["reload"],
   },
   activity: READY_ACTIVITY,
   branches: {
@@ -1258,7 +1258,7 @@ const withNext = (
   const { track: _base, ...rest } = SCRUM_DETAILS;
   return { ...rest, ...next };
 };
-const MORE = ["reload", "openWeb"] as const;
+const MORE = ["reload"] as const;
 
 export const NEXT_STEPS = {
   createBranch: withNext({
@@ -1285,7 +1285,7 @@ export const NEXT_STEPS = {
     actions: {
       primary: { action: "createPullRequest" },
       checkout: { branch: BRANCH, menu: ["deleteBranch"] },
-      more: ["createPullRequest", "checkout", "deleteBranch", ...MORE],
+      more: [...MORE],
     },
     branches: { rows: LINKED, canNewBranch: false },
   }),
@@ -1294,7 +1294,7 @@ export const NEXT_STEPS = {
     actions: {
       primary: { action: "publish", prId: 57 },
       checkout: { branch: BRANCH, menu: ["deleteBranch"] },
-      more: ["openPullRequest", "checkout", "deleteBranch", ...MORE],
+      more: ["openPullRequest", ...MORE],
     },
     branches: { rows: LINKED, canNewBranch: false },
   }),
@@ -1303,7 +1303,7 @@ export const NEXT_STEPS = {
     actions: {
       primary: { action: "openPullRequest", prId: 57 },
       checkout: { branch: BRANCH, menu: ["deleteBranch"] },
-      more: ["checkout", "deleteBranch", ...MORE],
+      more: [...MORE],
     },
     branches: { rows: LINKED, canNewBranch: false },
   }),

@@ -92,14 +92,14 @@ describe.each(SLUGS)("buildActions (%s)", (slug) => {
       prs: [pullRequest({ id: 7, isDraft: true })],
     });
     expect(a.primary).toEqual({ action: "publish", prId: 7 });
-    expect(a.more).toEqual(["openPullRequest", "reload", "openWeb"]);
+    expect(a.more).toEqual(["openPullRequest", "reload"]);
   });
 
   it("a published PR: Open PR with its id", () => {
     const a = run(slug, { branch: true, prs: [pullRequest({ id: 8 })] });
     expect(a.primary).toEqual({ action: "openPullRequest", prId: 8 });
     expect(a.checkout?.primary).toBeUndefined();
-    expect(a.more).toEqual(["reload", "openWeb"]);
+    expect(a.more).toEqual(["reload"]);
   });
 
   it("several PRs: the followed one of 010", () => {
@@ -137,9 +137,10 @@ describe.each(SLUGS)("buildActions (%s)", (slug) => {
     });
   });
 
-  it("a listed item's more always has reload and openWeb", () => {
+  it("a listed item's more has reload, never openWeb (See in Azure DevOps is the header's, 013)", () => {
     for (const o of [{}, { branch: true }, { checkedOut: true }]) {
-      expect(run(slug, o).more).toEqual(expect.arrayContaining(["reload", "openWeb"]));
+      expect(run(slug, o).more).toContain("reload");
+      expect(run(slug, o).more).not.toContain("openWeb");
     }
   });
 });

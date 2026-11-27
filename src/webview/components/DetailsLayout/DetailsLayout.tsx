@@ -91,7 +91,7 @@ function Bar({
 /** The details page: a bar (Back, pin), the header, then the main and the side column. */
 export function DetailsLayout({ header, children, side, ...bar }: DetailsLayoutProps) {
   return (
-    <div className={s.root}>
+    <div className={s.root} data-panel="">
       <Bar {...bar} />
       <div className={s.page}>
         {header}

@@ -116,6 +116,13 @@ export const CreatePullRequest1100: Story = {
 export const CreatePullRequest640: Story = {
   args: { model: NEXT_STEPS.createPullRequest, width: 640 },
 };
+/** Below 560 px the header keeps only the highlighted button; Checkout and the rest are in ⋯. */
+export const CreatePullRequest500: Story = {
+  args: { model: NEXT_STEPS.createPullRequest, width: 500 },
+};
+export const Checkout500: Story = {
+  args: { model: NEXT_STEPS.checkout, width: 500 },
+};
 export const DraftPullRequest1100: Story = {
   args: { model: NEXT_STEPS.draftPullRequest, width: 1100 },
 };
