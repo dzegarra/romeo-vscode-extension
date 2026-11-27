@@ -24,7 +24,7 @@ Approach: a pure area `core/details/` turns plain inputs (the item and its linke
 
 **Project Type**: VS Code extension (extension host + webviews)
 
-**Performance Goals**: opening a listed item: 1 request (0 when the item and every linked item are already in the store); another item: at most 2, plus its project's process model once; a write: 1 (its answer is the item, research R1); activity: 1 + up to 3 per PR, cached; a cycle: 1 batch for every visible panel together, skipped when the sidebar's cycle brought the items. Panel drawn within 1 s of the click (SC-001).
+**Performance Goals**: opening a listed item: 1 request (0 when the item and every linked item are already in the store); another item: at most 2, plus its project's process model once; a write: 1 (its answer is the item, research R1); activity: 1 + 4 per PR, cached; a cycle: 1 batch for every visible panel together, skipped when the sidebar's cycle brought the items. Panel drawn within 1 s of the click (SC-001).
 
 **Constraints**: strict webview CSP (rich text without inline styles or scripts, organization images embedded as `data:` URIs by the host, no remote image loaded: research R6); every request through `src/azdo/gateway.ts`, feature `details`; `src/core` imports neither `vscode` nor `src/azdo`; levels by category id, states by category, fields by role or metadata (constitution I).
 

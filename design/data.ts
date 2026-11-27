@@ -13,6 +13,8 @@ import type {
   WorkItemCardProps,
 } from "../src/webview/components/index.ts";
 import type {
+  ActivityEvent,
+  ActivityModel,
   ChildrenModel,
   DetailsViewModel,
   StateOption,
@@ -727,11 +729,29 @@ const LINKS = [
 ];
 const TYPE_COLOR = T.Task.color;
 const TYPE_ICON = T.Task.icon;
+const TASK_STATES = (current: string, id: number): StateOption[] =>
+  (
+    [
+      ["To Do", "Proposed", "#b2b2b2"],
+      ["In Progress", "InProgress", "#007acc"],
+      ["Done", "Completed", "#339933"],
+    ] as [string, string, string][]
+  ).map(([name, category, color]) => ({
+    name,
+    category,
+    color,
+    current: name === current,
+    confirm: name === "Done",
+    tooltip: name === current ? "Current state" : `Move #${id} from ${current} to ${name}`,
+  }));
+const withStates = (rows: ChildrenModel["rows"]): ChildrenModel["rows"] =>
+  rows.map((r) => ({ ...r, rev: 3, states: TASK_STATES(r.state, r.id) }));
 const TASKS = (type: string): ChildrenModel => ({
   mode: "tasks",
-  canAddTask: false,
+  canAddTask: true,
   taskTypes: [],
-  rows: [
+  taskType: { name: type, color: TYPE_COLOR, icon: TYPE_ICON },
+  rows: withStates([
     {
       id: 25,
       type,
@@ -764,14 +784,105 @@ const TASKS = (type: string): ChildrenModel => ({
       typeColor: TYPE_COLOR,
       typeIcon: TYPE_ICON,
     },
-  ],
+  ]),
 });
+const ACT = (
+  dateText: string,
+  day: string,
+  kind: ActivityEvent["kind"],
+  group: ActivityEvent["group"],
+  text: string,
+  more: Partial<ActivityEvent> = {},
+): ActivityEvent => ({ date: dateText, dateText, day, year: 2026, kind, group, text, ...more });
+/** A ready activity for the details screens (14 events, newest first). */
+const READY_ACTIVITY: ActivityModel = (() => {
+  const events: ActivityEvent[] = [
+    ACT("Today, 09:02", "Friday", "state", "states", "moved it from Approved to Committed", {
+      who: "You",
+      state: COMMITTED,
+    }),
+    ACT("26 Nov, 16:40", "Thursday", "ci", "ci", "failed on PR !57 in 4 min: 2 tests", {
+      who: "CI",
+      result: "failed",
+      link: "https://dev.azure.com/example-org/example/_build/results?buildId=57",
+    }),
+    ACT(
+      "26 Nov, 15:12",
+      "Thursday",
+      "push",
+      "pullRequests",
+      "pushed 2 commits to feature/24-saved-cards",
+      {
+        who: "You",
+      },
+    ),
+    ACT("26 Nov, 14:30", "Thursday", "prCreated", "pullRequests", "created PR !57 into main", {
+      who: "You",
+      link: "https://dev.azure.com/example-org/example/_git/app/pullrequest/57",
+    }),
+    ACT("25 Nov, 11:05", "Wednesday", "vote", "reviews", "approved PR !57", {
+      who: "User 2",
+      vote: 10,
+    }),
+    ACT(
+      "24 Nov, 10:15",
+      "Tuesday",
+      "push",
+      "pullRequests",
+      "pushed 3 commits to feature/24-saved-cards",
+      {
+        who: "You",
+      },
+    ),
+    ACT("23 Nov, 09:48", "Monday", "ci", "ci", "passed on PR !55 in 3 min", {
+      who: "CI",
+      result: "succeeded",
+    }),
+    ACT("20 Nov, 17:20", "Friday", "prCompleted", "pullRequests", "completed PR !55", {
+      who: "User 2",
+    }),
+    ACT("20 Nov, 16:02", "Friday", "vote", "reviews", "approved PR !55", {
+      who: "User 3",
+      vote: 10,
+    }),
+    ACT("19 Nov, 13:44", "Thursday", "state", "states", "moved it from New to Approved", {
+      who: "User 3",
+      state: { name: "Approved", category: "Proposed", color: "#b2b2b2" },
+    }),
+    ACT("18 Nov, 15:30", "Wednesday", "prCreated", "pullRequests", "created PR !55 into main", {
+      who: "You",
+    }),
+    ACT("17 Nov, 10:10", "Tuesday", "ci", "ci", "failed on PR !54 in 2 min", {
+      who: "CI",
+      result: "failed",
+    }),
+    ACT("16 Nov, 09:30", "Monday", "push", "pullRequests", "pushed to feature/24-saved-cards", {
+      who: "You",
+    }),
+    ACT("16 Nov, 09:02", "Monday", "state", "states", "created it in New", {
+      who: "User 3",
+      state: NEW,
+    }),
+  ];
+  const count = (g: ActivityEvent["group"]) => events.filter((e) => e.group === g).length;
+  return {
+    state: "ready",
+    events,
+    kinds: [
+      { kind: "states", label: "States", count: count("states") },
+      { kind: "pullRequests", label: "Pull requests", count: count("pullRequests") },
+      { kind: "reviews", label: "Reviews", count: count("reviews") },
+      { kind: "ci", label: "CI", count: count("ci") },
+    ],
+    spansYears: false,
+  };
+})();
 const EMPTY_PARTS = {
   actions: { more: [] },
   branches: [],
   beforeCompletion: { items: [] },
   dependencies: { predecessors: [], successors: [] },
-  activity: { state: "notLoaded", events: [], kinds: [], showAll: false },
+  activity: { state: "notLoaded", events: [], kinds: [], spansYears: false },
 } satisfies Partial<DetailsViewModel>;
 
 const SCRUM_DETAILS: DetailsViewModel = {
@@ -864,6 +975,11 @@ const SCRUM_DETAILS: DetailsViewModel = {
   nav: { canGoBack: true, pinned: false, backTo: 23 },
   rev: 7,
   ...EMPTY_PARTS,
+  activity: READY_ACTIVITY,
+  branches: [
+    { name: "feature/24-pay-with-saved-card", repository: "payments-web", checkedOut: true },
+    { name: "feature/24-card-list-api", repository: "payments-api" },
+  ],
   // One open predecessor and a required field in the way; a predecessor that ends after the sprint
   // starts (risk) and a successor that does not.
   beforeCompletion: {

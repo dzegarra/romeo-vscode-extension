@@ -10,18 +10,22 @@ type Item = NonNullable<DetailsInputs["item"]>;
 
 const hex = (c: string | undefined) => (c ? (c.startsWith("#") ? c : `#${c}`) : undefined);
 
-export function buildStateBar(item: Item, inputs: DetailsInputs): StateBarModel {
-  const known = inputs.process ? (typeInfo(inputs.process, item.type)?.states ?? []) : [];
-  const own = known.find((s) => sameName(s.name, item.state));
+/** The states of a type in process order with FR-019's `confirm`, for the item `{ id, type, state }`; shared by the bar and the tasks' state buttons. */
+export function stateOptions(
+  target: { id: number; type: string; state: string },
+  inputs: DetailsInputs,
+): StateOption[] {
+  const known = inputs.process ? (typeInfo(inputs.process, target.type)?.states ?? []) : [];
+  const own = known.find((s) => sameName(s.name, target.state));
   // Removed states are offered only when the item is in one (scenario 4).
   const listed: { name: string; category: string; color?: string }[] = known.filter(
     (s) => s.category !== "Removed" || own?.category === "Removed",
   );
   // A state the metadata does not know: listed by name, no colour (scenario 5).
-  if (!own) listed.push({ name: item.state, category: "Unknown" });
+  if (!own) listed.push({ name: target.state, category: "Unknown" });
   const mode = inputs.settings.confirmStateMove;
-  const states: StateOption[] = listed.map((s) => {
-    const current = sameName(s.name, item.state);
+  return listed.map((s) => {
+    const current = sameName(s.name, target.state);
     const color = hex(s.color);
     return {
       name: s.name,
@@ -34,10 +38,14 @@ export function buildStateBar(item: Item, inputs: DetailsInputs): StateBarModel 
           (mode === "completedOrRemoved" &&
             (s.category === "Completed" || s.category === "Removed"))),
       tooltip: current
-        ? `#${item.id} is in ${s.name}`
-        : `Move #${item.id} from ${item.state} to ${s.name}`,
+        ? `#${target.id} is in ${s.name}`
+        : `Move #${target.id} from ${target.state} to ${s.name}`,
     };
   });
+}
+
+export function buildStateBar(item: Item, inputs: DetailsInputs): StateBarModel {
+  const states = stateOptions(item, inputs);
   const bar: StateBarModel = { states };
   if (inputs.pending?.kind === "state") bar.writing = inputs.pending.to;
   if (inputs.error?.kind === "refused") bar.refused = inputs.error.message;

@@ -108,6 +108,14 @@ export interface ChildRowModel {
   typeColor?: string;
   typeIcon?: string;
   assignee?: string;
+  /** Tasks mode: the revision `moveState` carries back. */
+  rev?: number;
+  /** Tasks mode: the task type's states in process order, with FR-019's `confirm` (the state badge's menu). */
+  states?: StateOption[];
+  /** Tasks mode: the state being written. */
+  writing?: string;
+  /** Tasks mode: Azure DevOps' message of the last refused move. */
+  refused?: string;
 }
 
 export interface ChildrenModel {
@@ -116,6 +124,12 @@ export interface ChildrenModel {
   canAddTask: boolean;
   /** When several task types can be created. */
   taskTypes: string[];
+  /** The type marker of the task level's (first) type, for the Add task row. */
+  taskType?: TypeMarker;
+  /** The title of the task being added. */
+  adding?: string;
+  /** The last Add task refusal: its title (Try again) and Azure DevOps' message. */
+  addRefused?: { title: string; message: string };
 }
 
 export type BeforeCompletionItem =
@@ -143,20 +157,42 @@ export interface DependencyRow {
   risk: boolean;
 }
 
+export type ActivityEventKind = "state" | "prCreated" | "prCompleted" | "push" | "vote" | "ci";
+
+/** The chips (research R10): states; PRs with their pushes; reviews (votes); CI runs. */
+export type ActivityKind = "states" | "pullRequests" | "reviews" | "ci";
+
 export interface ActivityEvent {
+  /** ISO moment: the order and the key. */
   date: string;
-  kind: string;
-  text: string;
+  /** FR-021's short text ("16 Nov, 09:02") and the day of the week for its hover ("Monday"). */
+  dateText: string;
+  day: string;
+  /** The local calendar year: the page draws a year mark where it changes. */
+  year: number;
+  kind: ActivityEventKind;
+  group: ActivityKind;
+  /** Bold before the text ("You", "User 2", "CI"). */
   who?: string;
+  /** After `who`: "moved it from <state> to <state>", "created PR !57 into main"… */
+  text: string;
+  /** `state`: the new state, for the ring. */
+  state?: StateInfo;
+  /** `ci`: the run's result; `vote`: Azure DevOps' vote (10, 5, 0, -5, -10). */
+  result?: "succeeded" | "failed" | "other";
+  vote?: number;
+  /** A web link (the PR, the build). */
   link?: string;
 }
 
 export interface ActivityModel {
   state: "notLoaded" | "loading" | "ready";
+  /** Every event, newest first; the page keeps the chosen chip and Show all (page state). */
   events: ActivityEvent[];
-  kinds: { kind: string; count: number }[];
-  selectedKind?: string;
-  showAll: boolean;
+  /** Kinds with at least one event, in the order of `ActivityKind`. */
+  kinds: { kind: ActivityKind; label: string; count: number }[];
+  /** The events span more than one calendar year: year marks are drawn. */
+  spansYears: boolean;
 }
 
 /** A value of the Details box (FR-006, FR-021); the host computes every text, the page has no clock. */
@@ -225,7 +261,8 @@ export type DetailsMessage =
   | { type: "back" }
   | { type: "pin" }
   | { type: "unpin" }
-  | { type: "moveState"; to: string; rev: number }
+  /** `id`: a task of the panel's item (FR-014); absent: the panel's item. */
+  | { type: "moveState"; to: string; rev: number; id?: number }
   | { type: "addTask"; title: string; taskType?: string }
   | { type: "action"; action: DetailsActionName }
   | { type: "openWeb"; id?: number }
@@ -258,8 +295,10 @@ export function parseDetailsMessage(raw: unknown): DetailsMessage | undefined {
     case "open":
       return isId(o["id"]) ? { type: "open", id: o["id"] } : undefined;
     case "moveState":
-      return isText(o["to"]) && isRev(o["rev"])
-        ? { type: "moveState", to: o["to"], rev: o["rev"] }
+      if (!isText(o["to"]) || !isRev(o["rev"])) return undefined;
+      if (o["id"] === undefined) return { type: "moveState", to: o["to"], rev: o["rev"] };
+      return isId(o["id"])
+        ? { type: "moveState", to: o["to"], rev: o["rev"], id: o["id"] }
         : undefined;
     case "addTask": {
       if (!isText(o["title"])) return undefined;

@@ -19,7 +19,7 @@ const CATEGORIES: readonly string[] = [
 ];
 
 /** A category the ring does not know, or a state with no colour, is drawn as unknown. */
-function toInfo(o: StateOption): StateInfo {
+export function toInfo(o: StateOption): StateInfo {
   const known = CATEGORIES.includes(o.category) && o.color !== undefined;
   const category: Category = known ? (o.category as Category) : "Unknown";
   return o.color === undefined || !known

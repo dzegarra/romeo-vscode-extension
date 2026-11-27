@@ -184,6 +184,28 @@ describe("MyWorkStore (004 T009)", () => {
     expect(fired).toBe(1);
   });
 
+  it("applyChild adds a created child and the parent's relation without a request (012 US5)", async () => {
+    const { store, calls } = storeOf("scrum");
+    await store.refresh(connectionOf("scrum"), me);
+    const parent = store.heldItem(24)!;
+    const before = calls.batches.length;
+    let fired = 0;
+    store.onDidChange(() => fired++);
+    const relations = [
+      ...(parent.item.relations ?? []),
+      { rel: "System.LinkTypes.Hierarchy-Forward", url: "https://x/_apis/wit/workItems/987654" },
+    ];
+    const child = { id: 987654, rev: 1, fields: { "System.Title": "New task" } };
+    store.applyChild({ ...parent.item, relations }, child);
+    expect(fired).toBe(1);
+    expect(calls.batches).toHaveLength(before);
+    expect(store.heldItem(987654)?.item.fields["System.Title"]).toBe("New task");
+    expect(store.heldItem(24)?.item.relations).toEqual(relations);
+    store.applyChild({ id: 999999, fields: {} }, { id: 888888, fields: {} }); // parent not held: nothing
+    expect(fired).toBe(1);
+    expect(store.heldItem(888888)).toBeUndefined();
+  });
+
   describe("board visibility (004 T020, FR-009)", () => {
     const markers = async (opts: Parameters<typeof storeOf>[1]) => {
       const { store, calls } = storeOf("scrum", {

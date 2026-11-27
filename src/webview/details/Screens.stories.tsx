@@ -63,6 +63,25 @@ export const Custom1100: Story = {
 };
 export const Custom640: Story = { args: { model: DETAILS.custom, width: 640 } };
 
+export const Scrum1100ActivityLoading: Story = {
+  args: {
+    model: {
+      ...DETAILS.scrum,
+      activity: { state: "loading", events: [], kinds: [], spansYears: false },
+    },
+    width: 1100,
+  },
+};
+export const Scrum1100TasksOnly: Story = {
+  args: {
+    model: {
+      ...DETAILS.scrum,
+      children: { ...DETAILS.scrum.children, rows: [] },
+    },
+    width: 1100,
+  },
+};
+
 export const Unreadable640: Story = {
   args: { model: detailsStatus("unreadable"), width: 640 },
 };

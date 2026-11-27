@@ -32,7 +32,7 @@ const empty = {
   branches: [],
   beforeCompletion: { items: [] },
   dependencies: { predecessors: [], successors: [] },
-  activity: { state: "notLoaded", events: [], kinds: [], showAll: false },
+  activity: { state: "notLoaded", events: [], kinds: [], spansYears: false },
 };
 
 describe("buildDetailsViewModel", () => {

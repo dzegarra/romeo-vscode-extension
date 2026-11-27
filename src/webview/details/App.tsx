@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ActionBar,
+  ActivityList,
+  AddTaskRow,
   Avatar,
   BeforeCompletion,
   BranchList,
@@ -8,14 +10,17 @@ import {
   DetailsHeader,
   DetailsLayout,
   DetailsPageState,
+  DetailsTaskRow,
   FieldList,
   RichText,
   StateBar,
   StateMarker,
+  TaskList,
   Track,
   TypeMarker,
 } from "../components/index.ts";
 import type { ActionBarName } from "../components/ActionBar/ActionBar.tsx";
+import type { ActivityFilter } from "../components/index.ts";
 import type { Category } from "../components/types.ts";
 import type {
   DetailsActionName,
@@ -32,6 +37,8 @@ export interface UiState {
   folds: Record<string, boolean>;
   /** "Show N more fields" of the Details box is unfolded. */
   moreFields?: boolean;
+  /** The Activity chip and Show all, for the item `id` (another item starts from All and five). */
+  activity?: { id: number; kind: ActivityFilter; all: boolean };
 }
 
 const send = (m: DetailsMessage): void => vsCodeApi().postMessage(m);
@@ -61,6 +68,25 @@ export function App() {
   }, []);
 
   const drawn = model?.status === "ready" && model.header !== undefined;
+
+  // The activity is read when its section scrolls into view: one `activityVisible` per item.
+  const activityBox = useRef<HTMLElement>(null);
+  const askedFor = useRef<number | undefined>(undefined);
+  const itemId = model?.header?.id;
+  const activityState = model?.activity.state;
+  useEffect(() => {
+    const box = activityBox.current;
+    if (!drawn || itemId === undefined || activityState !== "notLoaded" || !box) return;
+    if (askedFor.current === itemId) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      askedFor.current = itemId;
+      send({ type: "activityVisible" });
+      observer.disconnect();
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [drawn, itemId, activityState]);
 
   // The saved scroll comes back once, when the item is first drawn.
   useLayoutEffect(() => {
@@ -119,7 +145,13 @@ export function App() {
       />
     );
 
-  const { header, stateBar, richText, children, fields, track, actions, branches } = model;
+  const { header, stateBar, richText, children, fields, track, actions, branches, activity } =
+    model;
+  const mine = ui.activity?.id === header.id ? ui.activity : undefined;
+  const taskRows = children.mode === "tasks" ? children.rows : [];
+  const taskDone = taskRows.filter((r) => r.category === "Completed").length;
+  // One write at a time: the other task rows and the Add task row wait.
+  const taskBusy = taskRows.some((r) => r.writing !== undefined) || children.adding !== undefined;
   const act = (name: ActionBarName) => {
     if (name === "reload") send({ type: "reload" });
     else if (name === "openWeb") send({ type: "openWeb" });
@@ -214,7 +246,58 @@ export function App() {
             <BranchList branches={branches} />
           </section>
         ) : null}
-        {children.rows.length > 0 ? (
+        {children.mode === "tasks" && (taskRows.length > 0 || children.canAddTask) ? (
+          <section className="children" aria-labelledby="details-tasks-heading">
+            <h2 id="details-tasks-heading" className="children-h2">
+              Tasks
+              {taskRows.length > 0 ? (
+                <span className="children-count">
+                  {taskDone} of {taskRows.length} done
+                </span>
+              ) : null}
+            </h2>
+            <TaskList>
+              {taskRows.map((r) => (
+                <DetailsTaskRow
+                  key={r.id}
+                  id={r.id}
+                  title={r.title}
+                  type={{
+                    name: r.type,
+                    color: r.typeColor ?? "var(--fg-muted)",
+                    icon: r.typeIcon ?? "",
+                  }}
+                  {...(r.assignee ? { assignee: r.assignee } : {})}
+                  states={r.states ?? []}
+                  {...(r.writing !== undefined ? { writing: r.writing } : {})}
+                  {...(r.refused !== undefined ? { refused: r.refused } : {})}
+                  disabled={taskBusy}
+                  onOpen={() => open(r.id)}
+                  onMove={(to) => {
+                    if (r.rev !== undefined) send({ type: "moveState", to, rev: r.rev, id: r.id });
+                  }}
+                />
+              ))}
+              {children.canAddTask ? (
+                <AddTaskRow
+                  {...(children.taskType
+                    ? {
+                        taskType: {
+                          name: children.taskType.name,
+                          color: children.taskType.color ?? "var(--fg-muted)",
+                          icon: children.taskType.icon ?? "",
+                        },
+                      }
+                    : {})}
+                  {...(children.adding !== undefined ? { adding: children.adding } : {})}
+                  {...(children.addRefused ? { refused: children.addRefused } : {})}
+                  onAdd={(title) => send({ type: "addTask", title })}
+                />
+              ) : null}
+            </TaskList>
+          </section>
+        ) : null}
+        {children.mode === "children" && children.rows.length > 0 ? (
           <section className="children" aria-labelledby="details-children-heading">
             <h2 id="details-children-heading" className="children-h2">
               Children
@@ -253,6 +336,32 @@ export function App() {
             </ul>
           </section>
         ) : null}
+        <section
+          ref={activityBox}
+          className="children activity"
+          aria-labelledby="details-activity-heading"
+        >
+          <h2 id="details-activity-heading" className="children-h2">
+            Activity
+            {activity.state === "ready" ? (
+              <span className="children-count">
+                {activity.events.length} {activity.events.length === 1 ? "event" : "events"}
+              </span>
+            ) : null}
+          </h2>
+          <ActivityList
+            activity={activity}
+            selectedKind={mine?.kind ?? "all"}
+            onSelectKind={(kind) =>
+              setUi({ activity: { id: header.id, kind, all: mine?.all ?? false } })
+            }
+            showAll={mine?.all ?? false}
+            onShowAll={() =>
+              setUi({ activity: { id: header.id, kind: mine?.kind ?? "all", all: true } })
+            }
+            onOpenLink={openLink}
+          />
+        </section>
       </div>
     </DetailsLayout>
   );

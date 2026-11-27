@@ -57,6 +57,12 @@ export interface DetailsPanelsDeps {
   reload: (id: number) => void;
   /** The page's state move: the item of the panel, the state and the revision the page showed. */
   moveState?: (id: number, to: string, rev: number) => void;
+  /** The page's Add task under the item: the title and the chosen task type (absent: the default). */
+  addTask?: (id: number, title: string, taskType?: string) => void;
+  /** Asks which of the task types to add (a QuickPick); undefined: cancelled, nothing is written. */
+  pickTaskType?: (types: readonly string[]) => PromiseLike<string | undefined>;
+  /** The page's activity section was scrolled into view: the store reads it (once per item). */
+  activityVisible?: (id: number) => void;
   /** The page's Sign in: starts the sign-in. */
   signIn?: () => void;
   /** The web page of the item (`undefined` id of the message: the panel's own item). */
@@ -328,7 +334,14 @@ export class DetailsPanels implements Disposable {
         this.deps.reload(entry.id);
         return;
       case "moveState":
-        this.deps.moveState?.(entry.id, m.to, m.rev);
+        // `id`: a task of the panel's item; without it, the item itself.
+        this.deps.moveState?.(m.id ?? entry.id, m.to, m.rev);
+        return;
+      case "addTask":
+        void this.addTask(entry.id, m.title, m.taskType);
+        return;
+      case "activityVisible":
+        this.deps.activityVisible?.(entry.id);
         return;
       case "signIn":
         this.deps.signIn?.();
@@ -345,6 +358,21 @@ export class DetailsPanels implements Disposable {
       default:
         this.deps.onMessage?.(entry.id, m);
     }
+  }
+
+  /** Several task types and none chosen by the page: ask first; cancelled writes nothing. */
+  private async addTask(id: number, title: string, taskType: string | undefined): Promise<void> {
+    let type = taskType;
+    const types = this.deps.model(id).children.taskTypes;
+    if (type === undefined && types.length > 1 && this.deps.pickTaskType) {
+      try {
+        type = await this.deps.pickTaskType(types);
+      } catch {
+        return;
+      }
+      if (type === undefined) return;
+    }
+    if (!this.disposing) this.deps.addTask?.(id, title, type);
   }
 
   /** Runs the flow of an action for an item, then draws its panels again (the stores moved). */

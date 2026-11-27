@@ -92,6 +92,93 @@ export async function updateState(
   }
 }
 
+/** The fields of a new child (API-WI-18): the user's `uniqueName`, the parent's iteration and area. */
+export interface ChildFields {
+  title: string;
+  assignedTo: string;
+  iterationPath: string;
+  areaPath: string;
+}
+
+export type CreateChildResult = { ok: true; item: BatchItem } | { ok: false; error: DetailsError };
+
+/**
+ * Creates a child of the item at `parentUrl` in one POST (API-WI-18): title, assignee, the
+ * parent's iteration and area, and the `Hierarchy-Reverse` link; nothing else. A refusal of the
+ * server (rule error, no right) is `refused` with Azure DevOps' own message; sign-in, offline
+ * and throttling failures throw.
+ */
+export async function createChild(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  type: string,
+  fields: ChildFields,
+  parentUrl: string,
+): Promise<CreateChildResult> {
+  try {
+    const item = await gateway.json<BatchItem>({
+      org,
+      method: "POST",
+      path: `/${enc(project)}/_apis/wit/workitems/$${enc(type)}`,
+      contentType: "application/json-patch+json",
+      body: [
+        { op: "add", path: "/fields/System.Title", value: fields.title },
+        { op: "add", path: "/fields/System.AssignedTo", value: fields.assignedTo },
+        { op: "add", path: "/fields/System.IterationPath", value: fields.iterationPath },
+        { op: "add", path: "/fields/System.AreaPath", value: fields.areaPath },
+        {
+          op: "add",
+          path: "/relations/-",
+          value: { rel: "System.LinkTypes.Hierarchy-Reverse", url: parentUrl },
+        },
+      ],
+      apiVersion: "7.1",
+    });
+    return { ok: true, item };
+  } catch (e) {
+    if (isAzdoError(e, "http"))
+      return { ok: false, error: { kind: "refused", message: e.message } };
+    throw e;
+  }
+}
+
+/** One update of an item (API-WI-6, API-WI-19). */
+export interface WorkItemUpdate {
+  id: number;
+  rev: number;
+  revisedBy?: { displayName?: string; uniqueName?: string };
+  revisedDate?: string;
+  fields?: Record<string, { oldValue?: unknown; newValue?: unknown }>;
+  relations?: {
+    added?: { rel: string; url: string; attributes?: Record<string, unknown> }[];
+    removed?: { rel: string; url: string; attributes?: Record<string, unknown> }[];
+  };
+}
+
+export const UPDATES_PAGE = 200;
+
+/** Every update of an item (API-WI-6), paged by `$top`/`$skip` while a page is full. */
+export async function workItemUpdates(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  id: number,
+): Promise<WorkItemUpdate[]> {
+  const all: WorkItemUpdate[] = [];
+  for (;;) {
+    const a = await gateway.json<ListAnswer<WorkItemUpdate>>({
+      org,
+      method: "GET",
+      path: `/${enc(project)}/_apis/wit/workItems/${id}/updates`,
+      query: { $top: UPDATES_PAGE, $skip: all.length },
+      apiVersion: "7.1",
+    });
+    all.push(...a.value);
+    if (a.value.length < UPDATES_PAGE) return all;
+  }
+}
+
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 /**

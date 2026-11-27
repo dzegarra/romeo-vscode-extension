@@ -70,7 +70,7 @@ const base = (id: number): DetailsViewModel =>
     beforeCompletion: { items: [] },
     dependencies: { predecessors: [], successors: [] },
     fields: { groups: [], more: [] },
-    activity: { state: "notLoaded", events: [], kinds: [], showAll: false },
+    activity: { state: "notLoaded", events: [], kinds: [], spansYears: false },
     nav: { canGoBack: false, pinned: false },
   }) as DetailsViewModel;
 
@@ -87,6 +87,9 @@ function make() {
     closed: vi.fn<(ids: number[]) => void>(),
     reload: vi.fn(),
     moveState: vi.fn<(id: number, to: string, rev: number) => void>(),
+    addTask: vi.fn<(id: number, title: string, taskType?: string) => void>(),
+    pickTaskType: vi.fn<(types: readonly string[]) => Promise<string | undefined>>(),
+    activityVisible: vi.fn<(id: number) => void>(),
     signIn: vi.fn(),
     openWeb: vi.fn(),
     openExternal: vi.fn(),
@@ -356,6 +359,57 @@ describe("DetailsPanels", () => {
     expect(deps.reload).toHaveBeenLastCalledWith(2);
     panels[0]!.post({ type: "moveState", to: 3, rev: 5 }); // not valid: dropped
     expect(deps.moveState).toHaveBeenCalledTimes(2);
+  });
+
+  it("a task's state move goes with the task's id (012 US5)", () => {
+    const { set, deps, panels } = make();
+    set.open(7);
+    panels[0]!.post({ type: "moveState", id: 31, to: "Done", rev: 4 });
+    expect(deps.moveState).toHaveBeenLastCalledWith(31, "Done", 4);
+    panels[0]!.post({ type: "moveState", to: "Done", rev: 4 });
+    expect(deps.moveState).toHaveBeenLastCalledWith(7, "Done", 4);
+  });
+
+  it("addTask goes to the store at once with one task type, or with the page's own", () => {
+    const { set, deps, panels } = make();
+    set.open(7);
+    panels[0]!.post({ type: "addTask", title: "Write it" });
+    panels[0]!.post({ type: "addTask", title: "Fix it", taskType: "Bug task" });
+    expect(deps.pickTaskType).not.toHaveBeenCalled();
+    expect(deps.addTask.mock.calls).toEqual([
+      [7, "Write it", undefined],
+      [7, "Fix it", "Bug task"],
+    ]);
+  });
+
+  it("addTask with several task types asks first; cancelled writes nothing", async () => {
+    const { set, deps, panels } = make();
+    deps.model.mockImplementation((id: number) => ({
+      ...base(id),
+      children: {
+        mode: "tasks",
+        rows: [],
+        canAddTask: true,
+        taskTypes: ["Task", "Chore"],
+      } as never,
+    }));
+    set.open(7);
+    deps.pickTaskType.mockResolvedValueOnce("Chore").mockResolvedValueOnce(undefined);
+    panels[0]!.post({ type: "addTask", title: "One" });
+    await vi.waitFor(() => expect(deps.addTask).toHaveBeenCalledWith(7, "One", "Chore"));
+    expect(deps.pickTaskType).toHaveBeenCalledWith(["Task", "Chore"]);
+    panels[0]!.post({ type: "addTask", title: "Two" });
+    await vi.waitFor(() => expect(deps.pickTaskType).toHaveBeenCalledTimes(2));
+    await Promise.resolve();
+    expect(deps.addTask).toHaveBeenCalledTimes(1);
+  });
+
+  it("activityVisible reaches the store with the panel's item", () => {
+    const { set, deps, panels } = make();
+    set.open(7);
+    panels[0]!.post({ type: "activityVisible" });
+    expect(deps.activityVisible).toHaveBeenCalledWith(7);
+    expect(deps.onMessage).not.toHaveBeenCalled();
   });
 
   it("isWebUrl accepts http and https only", () => {

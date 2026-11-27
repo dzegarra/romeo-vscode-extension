@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { isErrorAnswer, writeAnswer } from "../../../test/fixtures";
+import { isErrorAnswer, workItemUpdatesAnswer, writeAnswer } from "../../../test/fixtures";
 import { makeGateway, sentBody } from "../../../test/support/fakeGateway";
-import { updateState } from "./wit";
+import { createChild, updateState, workItemUpdates, type WorkItemUpdate } from "./wit";
 
 // Writes of spec 012 on the recorded answers (API-WI-16/17).
 
@@ -110,5 +110,110 @@ describe("updateState (API-WI-16)", () => {
   it("offline and sign-in failures still throw", async () => {
     const { gateway } = makeGateway([{ networkError: true }]);
     await expect(updateState(gateway, "o", "p", 12, 3, "Done")).rejects.toThrow();
+  });
+});
+
+describe("createChild (API-WI-18)", () => {
+  const fields = {
+    title: "New task",
+    assignedTo: "user-1@example.test",
+    iterationPath: "Example project\\Sprint 1",
+    areaPath: "Example project",
+  };
+  const parentUrl = "https://dev.azure.com/o/p-id/_apis/wit/workItems/12";
+
+  it("posts title, assignee, iteration, area and the parent link, nothing else", async () => {
+    const { gateway, calls } = makeGateway([fixture("child-create-200")]);
+    await createChild(gateway, "o", "My Project", "Task", fields, parentUrl);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.init.method).toBe("POST");
+    expect(calls[0]!.url.pathname).toBe("/o/My%20Project/_apis/wit/workitems/$Task");
+    expect((calls[0]!.init.headers as Record<string, string>)["Content-Type"]).toBe(
+      "application/json-patch+json",
+    );
+    expect(sentBody(calls[0]!.init)).toEqual([
+      { op: "add", path: "/fields/System.Title", value: "New task" },
+      { op: "add", path: "/fields/System.AssignedTo", value: "user-1@example.test" },
+      { op: "add", path: "/fields/System.IterationPath", value: "Example project\\Sprint 1" },
+      { op: "add", path: "/fields/System.AreaPath", value: "Example project" },
+      {
+        op: "add",
+        path: "/relations/-",
+        value: { rel: "System.LinkTypes.Hierarchy-Reverse", url: parentUrl },
+      },
+    ]);
+  });
+
+  it("200 answers the new item", async () => {
+    const { gateway } = makeGateway([fixture("child-create-200")]);
+    const r = await createChild(gateway, "o", "p", "Task", fields, parentUrl);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.item.id).toBe(13);
+      expect(r.item.rev).toBe(1);
+    }
+  });
+
+  it("400 RuleValidationException is refused with the first rule error", async () => {
+    const { gateway } = makeGateway([fixture("rule-validation-400")]);
+    expect(await createChild(gateway, "o", "p", "Task", fields, parentUrl)).toEqual({
+      ok: false,
+      error: {
+        kind: "refused",
+        message: "TF401320: Rule Error for field Due Date. Error code: Required, InvalidEmpty.",
+      },
+    });
+  });
+
+  it("403 is refused with Azure DevOps' message", async () => {
+    const { gateway } = makeGateway([
+      { status: 403, body: { message: "TF400813: The user is not authorized." } },
+    ]);
+    expect(await createChild(gateway, "o", "p", "Task", fields, parentUrl)).toEqual({
+      ok: false,
+      error: { kind: "refused", message: "TF400813: The user is not authorized." },
+    });
+  });
+
+  it("offline failures still throw", async () => {
+    const { gateway } = makeGateway([{ networkError: true }]);
+    await expect(createChild(gateway, "o", "p", "Task", fields, parentUrl)).rejects.toThrow();
+  });
+});
+
+describe("workItemUpdates (API-WI-6)", () => {
+  const page = (from: number, n: number): WorkItemUpdate[] =>
+    Array.from({ length: n }, (_, i) => ({ id: from + i, rev: from + i }));
+
+  it("reads the recorded updates in one request when the page is not full", async () => {
+    const recorded = workItemUpdatesAnswer<{ value: WorkItemUpdate[] }>("agile");
+    const { gateway, calls } = makeGateway([{ body: recorded }]);
+    const out = await workItemUpdates(gateway, "o", "My Project", 75);
+    expect(out).toEqual(recorded.value);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.init.method).toBe("GET");
+    expect(calls[0]!.url.pathname).toBe("/o/My%20Project/_apis/wit/workItems/75/updates");
+    expect(calls[0]!.url.searchParams.get("$top")).toBe("200");
+    expect(calls[0]!.url.searchParams.get("$skip")).toBe("0");
+  });
+
+  it("pages with $skip while a page is full", async () => {
+    const { gateway, calls } = makeGateway([
+      { body: { count: 200, value: page(1, 200) } },
+      { body: { count: 5, value: page(201, 5) } },
+    ]);
+    const out = await workItemUpdates(gateway, "o", "p", 75);
+    expect(out).toHaveLength(205);
+    expect(calls).toHaveLength(2);
+    expect(calls[1]!.url.searchParams.get("$skip")).toBe("200");
+  });
+
+  it("asks once more after an exactly full last page and stops on an empty one", async () => {
+    const { gateway, calls } = makeGateway([
+      { body: { count: 200, value: page(1, 200) } },
+      { body: { count: 0, value: [] } },
+    ]);
+    expect(await workItemUpdates(gateway, "o", "p", 75)).toHaveLength(200);
+    expect(calls).toHaveLength(2);
   });
 });

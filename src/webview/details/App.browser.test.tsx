@@ -43,7 +43,7 @@ describe("details page (012 T030)", () => {
     expect(host?.querySelector("h1")?.textContent).toBe("Pay with a saved card");
     expect(host?.querySelector('[aria-label="State"]')).not.toBeNull();
     expect(text()).toContain("Acceptance Criteria");
-    expect(text()).toContain("Children");
+    expect(text()).toContain("Tasks");
     expect(text()).toContain("Call the payments API");
     expect(text()).toContain("Business Value");
   });
@@ -144,7 +144,7 @@ describe("details page (012 T030)", () => {
     expect(text()).not.toContain("Backlog Priority");
     const more = () =>
       [...host!.querySelectorAll<HTMLElement>("button")].find((b) =>
-        b.textContent?.startsWith("Show "),
+        /^Show (\d|fewer)/.test(b.textContent ?? ""),
       )!;
     await userEvent.click(more());
     expect(text()).toContain("Not on the form");
@@ -162,10 +162,147 @@ describe("details page (012 T030)", () => {
 
   it("a child row draws the type tile and the state ring", async () => {
     const h = installHarness();
-    await mount(h, DETAILS.scrum);
+    await mount(h, DETAILS.custom);
     const row = host!.querySelector<HTMLElement>(".children-row")!;
-    expect(row.querySelector('[role="img"][aria-label="Task"]')).not.toBeNull();
-    expect(row.querySelector('.children-state [role="img"][aria-label="Done"]')).not.toBeNull();
+    expect(row.querySelector('[role="img"]')).not.toBeNull();
+    expect(row.querySelector('.children-state [role="img"]')).not.toBeNull();
+  });
+
+  const task = (id: number) => host!.querySelector<HTMLElement>(`li[data-id="${id}"]`)!;
+
+  it("the tasks section counts the Completed ones and lists a row per task", async () => {
+    const h = installHarness();
+    await mount(h, DETAILS.scrum);
+    const section = host!.querySelector<HTMLElement>('[aria-labelledby="details-tasks-heading"]')!;
+    expect(section.querySelector("h2")?.textContent).toBe("Tasks1 of 3 done");
+    expect(section.querySelectorAll("li[data-id]").length).toBe(3);
+    expect(section.textContent).toContain("Add task");
+    // Branches, then Tasks, then Activity in the main column.
+    const heads = [...host!.querySelectorAll("main h2, section h2")].map((e) => e.id);
+    expect(heads.indexOf("details-tasks-heading")).toBeLessThan(
+      heads.indexOf("details-activity-heading"),
+    );
+  });
+
+  it("a task state without confirmation posts moveState with the task's id and revision", async () => {
+    const h = installHarness();
+    await mount(h, DETAILS.scrum);
+    await userEvent.click(task(27).querySelector<HTMLElement>('button[aria-haspopup="menu"]')!);
+    const item = [...host!.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((b) =>
+      b.textContent?.startsWith("In Progress"),
+    )!;
+    await userEvent.click(item);
+    expect(h.posted).toContainEqual({ type: "moveState", to: "In Progress", rev: 3, id: 27 });
+  });
+
+  it("a task title posts open", async () => {
+    const h = installHarness();
+    await mount(h, DETAILS.scrum);
+    await userEvent.click(task(27).querySelector<HTMLElement>("button")!);
+    expect(h.posted).toContainEqual({ type: "open", id: 27 });
+  });
+
+  it("Add task: Enter posts addTask with the title and no type", async () => {
+    const h = installHarness();
+    await mount(h, DETAILS.scrum);
+    await userEvent.click(button("Add task"));
+    await userEvent.keyboard("Wire the card list{Enter}");
+    expect(h.posted).toContainEqual({ type: "addTask", title: "Wire the card list" });
+  });
+
+  it("another task's write disables the state pills", async () => {
+    const h = installHarness();
+    const rows = DETAILS.scrum.children.rows.map((r) =>
+      r.id === 26 ? { ...r, writing: "Done" } : r,
+    );
+    await mount(h, { ...DETAILS.scrum, children: { ...DETAILS.scrum.children, rows } });
+    expect(
+      task(27).querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')?.disabled,
+    ).toBe(true);
+  });
+
+  it("the activity shows its heading with the count, and the chips filter", async () => {
+    const h = installHarness();
+    await mount(h, DETAILS.scrum);
+    const section = host!.querySelector<HTMLElement>(
+      '[aria-labelledby="details-activity-heading"]',
+    )!;
+    expect(section.querySelector("h2")?.textContent).toBe("Activity14 events");
+    const chip = (label: string) =>
+      [...section.querySelectorAll<HTMLElement>("button")].find((b) =>
+        b.textContent?.startsWith(label),
+      )!;
+    expect(chip("All").getAttribute("aria-pressed")).toBe("true");
+    expect(section.querySelectorAll("li").length).toBe(5);
+    await userEvent.click(chip("CI"));
+    expect(chip("CI").getAttribute("aria-pressed")).toBe("true");
+    expect(section.textContent).toContain("failed on PR !57");
+    expect(section.textContent).not.toContain("approved PR !57");
+    await userEvent.click(chip("All"));
+    await userEvent.click(
+      [...section.querySelectorAll<HTMLElement>("button")].find((b) =>
+        b.textContent?.startsWith("Show all"),
+      )!,
+    );
+    expect(section.querySelectorAll("li").length).toBe(14);
+    expect(h.saved()).toMatchObject({ activity: { kind: "all", all: true } });
+  });
+
+  it("a loading activity has no count; it is asked for once when it scrolls into view", async () => {
+    const h = installHarness();
+    const real = globalThis.IntersectionObserver;
+    const watching: { callback: IntersectionObserverCallback; target: Element; gone: boolean }[] =
+      [];
+    globalThis.IntersectionObserver = class {
+      private entry: (typeof watching)[number] | undefined;
+      constructor(private readonly callback: IntersectionObserverCallback) {}
+      observe(target: Element) {
+        this.entry = { callback: this.callback, target, gone: false };
+        watching.push(this.entry);
+      }
+      disconnect() {
+        if (this.entry) this.entry.gone = true;
+      }
+      unobserve() {}
+      takeRecords() {
+        return [];
+      }
+    } as unknown as typeof IntersectionObserver;
+    try {
+      const model = {
+        ...DETAILS.scrum,
+        activity: { state: "notLoaded", events: [], kinds: [], spansYears: false },
+      } as DetailsViewModel;
+      await mount(h, model);
+      const asked = () =>
+        h.posted.filter((m) => (m as { type: string }).type === "activityVisible");
+      expect(asked().length).toBe(0);
+      const live = watching.filter((w) => !w.gone);
+      expect(live.length).toBe(1);
+      const heading = host!.querySelector("#details-activity-heading")!;
+      expect(heading.textContent).toBe("Activity");
+      await act(async () => {
+        live[0]!.callback(
+          [{ isIntersecting: false, target: live[0]!.target } as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        );
+      });
+      expect(asked().length).toBe(0);
+      await act(async () => {
+        live[0]!.callback(
+          [{ isIntersecting: true, target: live[0]!.target } as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        );
+      });
+      expect(asked().length).toBe(1);
+      expect(live[0]!.gone).toBe(true);
+      // The same item sent again (still not loaded) is not asked for twice.
+      await act(async () => h.send({ type: "state", model }));
+      expect(watching.filter((w) => !w.gone).length).toBe(0);
+      expect(asked().length).toBe(1);
+    } finally {
+      globalThis.IntersectionObserver = real;
+    }
   });
 
   it("Back reads Back to the item it returns to", async () => {

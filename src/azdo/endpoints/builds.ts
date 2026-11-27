@@ -6,6 +6,38 @@ import type { Gateway } from "../gateway";
 
 const enc = encodeURIComponent;
 
+/** A build as the PR activity needs it (API-BLD-2). */
+export interface PrBuild {
+  id: number;
+  buildNumber?: string;
+  status?: string;
+  result?: string;
+  reason?: string;
+  queueTime?: string;
+  startTime?: string;
+  finishTime?: string;
+  sourceVersion?: string;
+  definition?: { id: number; name: string };
+  _links?: { web?: { href: string } };
+}
+
+/** The builds of a PR's merge ref (API-BLD-2), as the server answers. */
+export async function prBuilds(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  prId: number,
+): Promise<PrBuild[]> {
+  const a = await gateway.json<ListAnswer<PrBuild>>({
+    org,
+    method: "GET",
+    path: `/${enc(project)}/_apis/build/builds`,
+    query: { branchName: `refs/pull/${prId}/merge` },
+    apiVersion: "7.1",
+  });
+  return a.value;
+}
+
 /** The timeline of a build (API-BLD-5). */
 export async function buildTimeline(
   gateway: Gateway,

@@ -73,18 +73,29 @@ export interface TypeRequirements {
   rules?: TypeRule[];
 }
 
-/** The update events of the activity section, as the store found them (API-WI-6 and others). */
-export interface ActivityInputs {
-  events: {
-    date: string;
-    kind: string;
-    text: string;
-    who?: string;
-    link?: string;
-  }[];
+/** A PR linked to the item, with what the activity reads of it (research R10); a part that could not be read is absent. */
+export interface ActivityPullRequest {
+  /** The PR answer (API-PR-1 shape: pullRequestId, status, createdBy, creationDate, closedDate, targetRefName, sourceRefName…). */
+  pr: Record<string, unknown>;
+  /** API-PR-5: `value` of the iterations answer. */
+  iterations?: Record<string, unknown>[];
+  /** API-PR-4: `value` of the threads answer. */
+  threads?: Record<string, unknown>[];
+  /** API-BLD-2: `value` of the PR builds answer. */
+  builds?: Record<string, unknown>[];
 }
 
-export type PendingWrite = { kind: "state"; to: string } | { kind: "addTask" };
+/** What the activity section reads once scrolled into view (research R4, R10). */
+export interface ActivityInputs {
+  /** `loading`: the reads are in flight. */
+  state: "loading" | "ready";
+  /** API-WI-6 `value`, every page. */
+  updates: Record<string, unknown>[];
+  /** Unreadable PRs are left out (scenario 5). */
+  pullRequests: ActivityPullRequest[];
+}
+
+export type PendingWrite = { kind: "state"; to: string } | { kind: "addTask"; title: string };
 
 export type DetailsError = { kind: "conflict" } | { kind: "refused"; message: string };
 
@@ -118,6 +129,13 @@ export interface DetailsInputs {
   activity?: ActivityInputs;
   pending?: PendingWrite;
   error?: DetailsError;
+  /** Tasks mode: a task's state move in flight (task id → state) and its last refusal (task id → message). */
+  taskPending?: Record<number, string>;
+  taskRefused?: Record<number, string>;
+  /** The last Add task refusal (FR-014). */
+  addRefused?: { title: string; message: string };
+  /** The signed-in user: "You" in the activity (001). */
+  me?: { id?: string; uniqueName?: string; displayName?: string };
   /** Organization images downloaded so far: source URL (as in the html) to `data:` URI (R6). */
   images?: Record<string, string>;
   /** The host's navigation flags. */

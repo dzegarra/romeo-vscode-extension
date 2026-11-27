@@ -1,8 +1,9 @@
-import type { ActivityModel, DetailsViewModel } from "../../webview/detailsProtocol";
+import type { DetailsViewModel } from "../../webview/detailsProtocol";
 import type { TrackModel } from "../../webview/protocol";
 import { NO_BRANCH_FACTS, NO_PULL_REQUEST_FACTS } from "../sidebar/inputs";
 import { buildTrack as buildCardTrack } from "../sidebar/track";
 import { buildActions } from "./actions";
+import { buildActivity } from "./activity";
 import { buildBeforeCompletion } from "./beforeCompletion";
 import { buildBranches } from "./branches";
 import { buildChildren } from "./children";
@@ -16,8 +17,6 @@ import { buildStateBar } from "./stateBar";
 // The details panel's view model (012, data-model.md): one builder per part. Pure. The parts
 // not built yet are empty until the tasks of each story fill them in.
 
-type Item = NonNullable<DetailsInputs["item"]>;
-
 const NAV = { canGoBack: false, pinned: false };
 
 /** 010's track of the listed card, not copied; absent when the item is not listed. */
@@ -30,12 +29,6 @@ const buildTrack = (inputs: DetailsInputs): TrackModel | undefined =>
         branches: inputs.branchFacts ?? NO_BRANCH_FACTS,
       })
     : undefined;
-const buildActivity = (_item: Item, _inputs: DetailsInputs): ActivityModel => ({
-  state: "notLoaded",
-  events: [],
-  kinds: [],
-  showAll: false,
-});
 
 /** Everything but `status` and `nav` is empty: used when there is no item to show. */
 function emptyModel(
@@ -51,7 +44,7 @@ function emptyModel(
     beforeCompletion: { items: [] },
     dependencies: { predecessors: [], successors: [] },
     fields: { groups: [], more: [] },
-    activity: { state: "notLoaded", events: [], kinds: [], showAll: false },
+    activity: { state: "notLoaded", events: [], kinds: [], spansYears: false },
     nav,
   };
 }

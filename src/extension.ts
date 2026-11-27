@@ -16,7 +16,10 @@ import {
   typeFields as readTypeFields,
   typeXmlForm,
   updateState,
+  createChild,
+  workItemUpdates,
 } from "./azdo/endpoints/wit";
+import { prBuilds } from "./azdo/endpoints/builds";
 import { DetailsStore } from "./store/detailsStore";
 import { DetailsPanels } from "./views/detailsPanels";
 import { createDetailsPanel, openExternal } from "./views/detailsPanelHost";
@@ -377,6 +380,21 @@ export function activate(context: vscode.ExtensionContext): void {
     writeState: (org, project, id, rev, to) =>
       withFeature("details", () => updateState(gateway, org, project, id, rev, to)),
     written: (item) => myWork.applyItem(item),
+    createChild: (org, project, type, fields, parentUrl) =>
+      withFeature("details", () => createChild(gateway, org, project, type, fields, parentUrl)),
+    childAdded: (parent, child) => myWork.applyChild(parent, child),
+    me: () => connection.ready?.me,
+    activity: {
+      updates: (org, project, id) =>
+        withFeature("details", () => workItemUpdates(gateway, org, project, id)),
+      pullRequest: (org, prId) => withFeature("details", () => pullRequestById(gateway, org, prId)),
+      iterations: (org, repoId, prId) =>
+        withFeature("details", () => pullRequestIterations(gateway, org, repoId, prId)),
+      threads: (org, repoId, prId) =>
+        withFeature("details", () => pullRequestThreads(gateway, org, repoId, prId)),
+      builds: (org, project, prId) =>
+        withFeature("details", () => prBuilds(gateway, org, project, prId)),
+    },
     disk: diskCache,
   });
   const imageRequests = new ImageRequests();
@@ -421,6 +439,10 @@ export function activate(context: vscode.ExtensionContext): void {
     },
     reload: (id) => void detailsStore.refresh([id]),
     moveState: (id, to, rev) => void detailsStore.moveState(id, to, rev),
+    addTask: (id, title, taskType) => void detailsStore.addTask(id, title, taskType),
+    pickTaskType: (types) =>
+      vscode.window.showQuickPick([...types], { placeHolder: "Type of the new task" }),
+    activityVisible: (id) => void detailsStore.loadActivity(id),
     signIn: () => void vscode.commands.executeCommand("ado.signIn"),
     openWeb: (id) => {
       const c = connection.ready?.connection;

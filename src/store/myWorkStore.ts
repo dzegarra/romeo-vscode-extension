@@ -160,6 +160,14 @@ class ItemSet {
     return true;
   }
 
+  /**
+   * Adds an item the list did not hold (a task just created under a held parent, 012 US5); it is
+   * not read with relations. Kept when the list already holds it.
+   */
+  add(item: WorkItem): void {
+    if (!this.items.has(item.id)) this.items.set(item.id, item);
+  }
+
   /** For the shared record: the items without their rich text. */
   snapshot(meId: string, shape: string, mine: readonly number[]): ListSnapshot {
     return {
@@ -330,6 +338,19 @@ export class MyWorkStore {
   applyItem(item: WorkItem): void {
     const basis = this.basis;
     if (!basis || !basis.items.replace(item)) return;
+    this.set(this.ready(basis).state);
+  }
+
+  /**
+   * A child was created under `parent` by this window (012 US5): the list's copy of the parent
+   * takes its new relation and the child joins the list, so the parent's task rows show it at
+   * once, without a request. Nothing when the list does not hold the parent.
+   */
+  applyChild(parent: WorkItem, child: WorkItem): void {
+    const basis = this.basis;
+    if (!basis || !basis.items.held(parent.id)) return;
+    basis.items.add(child);
+    basis.items.replace(parent);
     this.set(this.ready(basis).state);
   }
 

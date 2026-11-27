@@ -7,10 +7,19 @@ import {
   projectFields,
   typeFields,
   typeXmlForm,
+  createChild,
+  workItemUpdates,
   type UpdateStateResult,
 } from "../azdo/endpoints/wit";
+import { prBuilds } from "../azdo/endpoints/builds";
+import {
+  pullRequestById,
+  pullRequestIterations,
+  pullRequestThreads,
+} from "../azdo/endpoints/pullRequests";
 import { typeRules } from "../azdo/endpoints/process";
 import { cardSettings } from "../azdo/endpoints/work";
+import type { CreateChildResult } from "../azdo/endpoints/wit";
 import { DEFAULT_DETAILS_SETTINGS, type DetailsInputs } from "../core/details/inputs";
 import type { WorkItem } from "../core/myWork/model";
 import type { TeamBacklogModel } from "../core/process/model";
@@ -73,6 +82,18 @@ const world = new Map<number, ReturnType<typeof wi>>([
   [51, wi(51, { "System.Parent": 52, "System.WorkItemType": "Feature" })],
   [52, wi(52, { "System.Parent": 53, "System.WorkItemType": "Epic" })],
   [60, wi(60, { "System.WorkItemType": "Broken" })],
+  // 70 links three PRs: 5 completed, 6 active, 7 unreadable.
+  [
+    70,
+    wi(
+      70,
+      { "System.IterationPath": "P\\S1", "System.AreaPath": "P\\A" },
+      [5, 6, 7].map((n) => ({
+        rel: "ArtifactLink",
+        url: `vstfs:///Git/PullRequestId/pid%2Frepo1%2F${n}`,
+      })),
+    ),
+  ],
 ]);
 
 const FORM_XML = `<FORM><Layout><TabGroup><Tab Label="Details"><Group Label="Planning"><Control FieldName="Microsoft.VSTS.Common.Priority" Label="Prio&amp;rity" Type="FieldControl"/></Group></Tab></TabGroup></Layout></FORM>`;
@@ -140,6 +161,37 @@ function setup(
       if (path.endsWith("/Broken")) return { status: 404, body: { message: "gone" } };
       return { body: { name: "Story", xmlForm: FORM_XML } };
     }
+    if (path.endsWith("/updates")) return { body: { value: [{ id: 70, rev: 1, fields: {} }] } };
+    if (path.endsWith("/_apis/build/builds")) return { body: { value: [{ id: 1 }] } };
+    if (path.endsWith("/iterations") || path.endsWith("/threads")) return { body: { value: [] } };
+    if (/\/_apis\/git\/pullrequests\/\d+$/.test(path)) {
+      const n = Number(path.split("/").at(-1));
+      if (n === 7) return { status: 404, body: { message: "gone" } };
+      return {
+        body: {
+          pullRequestId: n,
+          status: n === 5 ? "completed" : "active",
+          repository: { id: "repo1", project: { name: "P" } },
+        },
+      };
+    }
+    if (path.endsWith("/workitems/$Task")) {
+      const body = JSON.parse(init.body as string) as { path: string; value: unknown }[];
+      const f = (n: string) => body.find((b) => b.path === `/fields/${n}`)?.value;
+      return {
+        body: {
+          id: 500,
+          rev: 1,
+          url: "",
+          fields: {
+            "System.TeamProject": "P",
+            "System.WorkItemType": "Task",
+            "System.State": "To Do",
+            "System.Title": f("System.Title"),
+          },
+        },
+      };
+    }
     if (path.includes("/attachments/"))
       return { body: png, headers: { "content-type": "image/png" } };
     throw new Error(`unexpected ${path}`);
@@ -184,6 +236,16 @@ function setup(
     typeRules: (org, processId, ref) => typeRules(gateway, org, processId, ref),
     image: (org, url) => imageAsDataUri(gateway, org, url),
     writeState: () => Promise.reject(new Error("unexpected write")),
+    createChild: (org, project, type, fields, parentUrl) =>
+      createChild(gateway, org, project, type, fields, parentUrl),
+    me: () => ({ id: "me", displayName: "Me", uniqueName: "me@x" }),
+    activity: {
+      updates: (org, project, id) => workItemUpdates(gateway, org, project, id),
+      pullRequest: (org, id) => pullRequestById(gateway, org, id),
+      iterations: (org, repo, id) => pullRequestIterations(gateway, org, repo, id),
+      threads: (org, repo, id) => pullRequestThreads(gateway, org, repo, id),
+      builds: (org, project, id) => prBuilds(gateway, org, project, id),
+    },
     ...(disk ? { disk: new DiskCache(disk) } : {}),
     now,
     ...extra,
@@ -725,5 +787,251 @@ describe("DetailsStore facts of the sidebar (012 US3)", () => {
     t.store.factsChanged();
     expect(seen).toEqual([facts.branchFacts]);
     expect(t.store.inputs(1)?.branchFacts).toBe(facts.branchFacts);
+  });
+});
+
+describe("DetailsStore.addTask (012 US5, FR-014, API-WI-18)", () => {
+  const backlog = {
+    levels: [
+      { id: "Microsoft.RequirementCategory", kind: "requirement", types: ["Story"] },
+      { id: "Microsoft.TaskCategory", kind: "task", types: ["Task", "Chore"] },
+    ],
+  } as unknown as TeamBacklogModel;
+  const team = { followedTeam: () => Promise.resolve({ team: "T", backlog }) };
+  const writes = (t: ReturnType<typeof setup>) =>
+    t.calls.filter((c) => c.init.method === "POST" && /workitems\/\$/.test(c.url.pathname));
+
+  it("writes once, shows it pending, then adds the answer to the parent's children and the sidebar", async () => {
+    const childAdded = vi.fn<(p: WorkItem, c: WorkItem) => void>();
+    const t = setup(listed, { ...team, childAdded });
+    await t.store.open(1);
+    const reads = t.batches();
+    const seen: DetailsInputs[] = [];
+    t.store.onDidChange((u) => seen.push(u.inputs));
+    await t.store.addTask(1, "  Write docs ");
+    expect(seen[0]!.pending).toEqual({ kind: "addTask", title: "Write docs" });
+    expect(seen[0]!.item?.fields["System.State"]).toBe("Active"); // the state is not touched
+    expect(writes(t)).toHaveLength(1);
+    const call = writes(t)[0]!;
+    expect(call.url.pathname).toMatch(/\/\$Task$/); // the first task-level type
+    const body = JSON.parse(call.init.body as string) as { path: string; value: unknown }[];
+    expect(body.find((b) => b.path === "/fields/System.AssignedTo")?.value).toBe("me@x");
+    expect(body.find((b) => b.path === "/fields/System.Title")?.value).toBe("Write docs");
+    const last = t.store.inputs(1)!;
+    expect(last.pending).toBeUndefined();
+    expect(last.addRefused).toBeUndefined();
+    expect(last.item?.rev).toBe(1); // the parent's revision does not change
+    expect(last.linked.map((l) => l.id)).toEqual([2, 10, 500]);
+    expect(last.linked.find((l) => l.id === 500)).toMatchObject({
+      title: "Write docs",
+      type: "Task",
+    });
+    expect(t.batches()).toBe(reads); // no read after
+    expect(childAdded).toHaveBeenCalledTimes(1);
+    const [parent, child] = childAdded.mock.calls[0]!;
+    expect(parent.id).toBe(1);
+    expect(parent.relations?.some((r) => r.url.endsWith("/workItems/500"))).toBe(true);
+    expect(child.id).toBe(500);
+  });
+
+  it("uses the task type the page chose", async () => {
+    const t = setup(listed, team);
+    await t.store.open(1);
+    await t.store.addTask(1, "x", "Chore");
+    expect(writes(t)[0]!.url.pathname).toMatch(/\/\$Chore$/);
+  });
+
+  it("a refusal sets addRefused and the next attempt clears it", async () => {
+    let answer: CreateChildResult = { ok: false, error: { kind: "refused", message: "Rule x" } };
+    const t = setup(listed, { ...team, createChild: () => Promise.resolve(answer) });
+    await t.store.open(1);
+    await t.store.addTask(1, "Try");
+    expect(t.store.inputs(1)?.addRefused).toEqual({ title: "Try", message: "Rule x" });
+    expect(t.store.inputs(1)?.pending).toBeUndefined();
+    expect(t.store.inputs(1)?.linked.map((l) => l.id)).toEqual([2, 10]);
+    const seen: DetailsInputs[] = [];
+    t.store.onDidChange((u) => seen.push(u.inputs));
+    answer = { ok: false, error: { kind: "refused", message: "Rule y" } };
+    await t.store.addTask(1, "Try");
+    expect(seen[0]!.addRefused).toBeUndefined();
+    expect(t.store.inputs(1)?.addRefused?.message).toBe("Rule y");
+  });
+
+  it("a thrown failure is a refusal too", async () => {
+    const t = setup(listed, { ...team, createChild: () => Promise.reject(new Error("offline")) });
+    await t.store.open(1);
+    await t.store.addTask(1, "Try");
+    expect(t.store.inputs(1)?.addRefused).toEqual({ title: "Try", message: "offline" });
+  });
+
+  it("a second add while one is in flight is ignored", async () => {
+    let finish!: (r: CreateChildResult) => void;
+    const create = vi.fn(() => new Promise<CreateChildResult>((res) => (finish = res)));
+    const t = setup(listed, { ...team, createChild: create });
+    await t.store.open(1);
+    const first = t.store.addTask(1, "One");
+    await vi.waitFor(() => expect(create).toHaveBeenCalled());
+    await t.store.addTask(1, "Two");
+    finish({ ok: false, error: { kind: "refused", message: "no" } });
+    await first;
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing when signed out or the item is not held", async () => {
+    const create = vi.fn();
+    const t = setup(listed, { ...team, createChild: create });
+    await t.store.addTask(99, "x");
+    const out = setup(listed, { ...team, createChild: create, connection: () => undefined });
+    await out.store.addTask(1, "x");
+    expect(create).not.toHaveBeenCalled();
+  });
+});
+
+describe("DetailsStore: a task's state move in its parent's panel (012 US5)", () => {
+  const answer: UpdateStateResult = {
+    ok: true,
+    item: { id: 2, rev: 2, url: "", fields: { ...world.get(2)!.fields, "System.State": "Closed" } },
+  };
+
+  it("the parent's inputs carry taskPending, then the task's new state; the write goes once", async () => {
+    let finish!: (r: UpdateStateResult) => void;
+    const writeState = vi.fn(() => new Promise<UpdateStateResult>((res) => (finish = res)));
+    const written = vi.fn();
+    const t = setup(listed, { writeState, written });
+    await t.store.open(1);
+    const seen: DetailsInputs[] = [];
+    t.store.onDidChange((u) => u.id === 1 && seen.push(u.inputs));
+    const done = t.store.moveState(2, "Closed", 1);
+    await vi.waitFor(() => expect(writeState).toHaveBeenCalled());
+    expect(seen.at(-1)?.taskPending).toEqual({ 2: "Closed" });
+    expect(t.store.inputs(2)).toBeUndefined(); // the task has no panel: nothing emitted for it
+    finish(answer);
+    await done;
+    expect(writeState).toHaveBeenCalledWith(ORG, "P", 2, 1, "Closed");
+    expect(seen.at(-1)?.taskPending).toBeUndefined();
+    expect(seen.at(-1)?.linked.find((l) => l.id === 2)?.rev).toBe(2);
+    expect(written).toHaveBeenCalledTimes(1);
+  });
+
+  it("a refusal shows taskRefused on the parent until its next read", async () => {
+    const writeState = vi.fn(() =>
+      Promise.resolve<UpdateStateResult>({ ok: false, error: { kind: "refused", message: "No" } }),
+    );
+    const t = setup(listed, { writeState });
+    await t.store.open(1);
+    await t.store.moveState(2, "Closed", 1);
+    expect(t.store.inputs(1)?.taskRefused).toEqual({ 2: "No" });
+    await t.store.refresh([1]);
+    expect(t.store.inputs(1)?.taskRefused).toBeUndefined();
+  });
+});
+
+describe("DetailsStore.loadActivity (012 US5, FR-015, R10)", () => {
+  const memory = (): DiskStore => {
+    const m = new Map<string, { data: unknown; metadata: Record<string, never> }>();
+    return {
+      get: (k) => Promise.resolve(m.get(k)),
+      put(k, data, metadata) {
+        m.set(k, { data, metadata: metadata as Record<string, never> });
+        return Promise.resolve();
+      },
+    };
+  };
+  const sinceOpen = (t: ReturnType<typeof setup>, before: number) => t.calls.slice(before);
+  const paths = (cs: { url: URL }[]) => cs.map((c) => c.url.pathname);
+
+  it("reads nothing before the first activityVisible (scenario 3)", async () => {
+    const t = setup({ 70: { expanded: true } });
+    const inputs = await t.store.open(70);
+    expect(inputs.activity).toBeUndefined();
+    expect(paths(t.calls).some((p) => /updates|pullrequests|builds/.test(p))).toBe(false);
+  });
+
+  it("loading first, then 1 request for the updates and 4 per readable PR; an unreadable PR is left out", async () => {
+    const t = setup({ 70: { expanded: true } });
+    await t.store.open(70);
+    const before = t.calls.length;
+    const seen: DetailsInputs[] = [];
+    t.store.onDidChange((u) => seen.push(u.inputs));
+    await t.store.loadActivity(70);
+    expect(seen[0]!.activity).toEqual({ state: "loading", updates: [], pullRequests: [] });
+    const ps = paths(sinceOpen(t, before));
+    expect(ps.filter((p) => p.endsWith("/updates"))).toHaveLength(1);
+    // PR 5 and 6: the PR + iterations + threads + builds; PR 7: the PR only (404).
+    expect(ps).toHaveLength(1 + 4 + 4 + 1);
+    const a = t.store.inputs(70)!.activity!;
+    expect(a.state).toBe("ready");
+    expect(a.updates).toHaveLength(1);
+    expect(a.pullRequests.map((p) => p.pr["pullRequestId"])).toEqual([5, 6]);
+    expect(a.pullRequests[0]).toMatchObject({ iterations: [], threads: [], builds: [{ id: 1 }] });
+    expect(t.store.inputs(70)!.me).toMatchObject({ uniqueName: "me@x" });
+  });
+
+  it("is read once per item: a second activityVisible costs nothing", async () => {
+    const t = setup({ 70: { expanded: true } });
+    await t.store.open(70);
+    await t.store.loadActivity(70);
+    const n = t.calls.length;
+    await t.store.loadActivity(70);
+    expect(t.calls.length).toBe(n);
+  });
+
+  it("a part that cannot be read leaves that part out (builds refused)", async () => {
+    const t = setup(
+      { 70: { expanded: true } },
+      {
+        activity: {
+          updates: () => Promise.reject(new Error("no")),
+          pullRequest: (_o, id) =>
+            Promise.resolve({ pullRequestId: id, status: "active", repository: { id: "r" } }),
+          iterations: () => Promise.resolve([]),
+          threads: () => Promise.reject(new Error("no")),
+          builds: () => Promise.reject(new Error("no")),
+        },
+      },
+    );
+    await t.store.open(70);
+    await t.store.loadActivity(70);
+    const a = t.store.inputs(70)!.activity!;
+    expect(a.updates).toEqual([]);
+    expect(a.pullRequests[0]).toEqual({
+      pr: { pullRequestId: 5, status: "active", repository: { id: "r" } },
+      iterations: [],
+    });
+  });
+
+  it("past updates and a completed PR's answers go to disk and are never read again; an active PR is read again after a cycle", async () => {
+    const disk = memory();
+    const first = setup({ 70: { expanded: true } }, {}, disk);
+    await first.store.open(70);
+    await first.store.loadActivity(70);
+    await new Promise((r) => setTimeout(r, 0)); // writes are not awaited
+    // A new store (a restart): only the active PR 6 and the unreadable PR 7 are asked.
+    const again = setup({ 70: { expanded: true } }, {}, disk);
+    await again.store.open(70);
+    const before = again.calls.length;
+    await again.store.loadActivity(70);
+    const ps = paths(sinceOpen(again, before));
+    expect(ps.some((p) => p.endsWith("/updates"))).toBe(false);
+    expect(ps.filter((p) => p.endsWith("/pullrequests/5"))).toHaveLength(0);
+    expect(ps.filter((p) => p.includes("/pullrequests/5/"))).toHaveLength(0);
+    expect(ps.filter((p) => p.includes("pullrequests/6"))).toHaveLength(3); // PR + iterations + threads
+    expect(ps.filter((p) => p.endsWith("/_apis/build/builds"))).toHaveLength(1);
+    expect(again.store.inputs(70)!.activity!.pullRequests).toHaveLength(2);
+  });
+
+  it("an active PR's answers stay in memory until the next cycle (refresh) and are then read again", async () => {
+    const t = setup({ 70: { expanded: true } });
+    await t.store.open(70);
+    await t.store.loadActivity(70);
+    const prReads = () => paths(t.calls).filter((p) => p.endsWith("/pullrequests/6")).length;
+    expect(prReads()).toBe(1);
+    t.store.forget(70);
+    await t.store.open(70);
+    await t.store.loadActivity(70); // the same cycle: from memory
+    expect(prReads()).toBe(1);
+    await t.store.refresh([70]); // a new cycle: the activity that was read is read again
+    expect(prReads()).toBe(2);
+    expect(t.store.inputs(70)!.activity!.state).toBe("ready");
   });
 });

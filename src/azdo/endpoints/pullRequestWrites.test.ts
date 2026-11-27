@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { makeGateway, sentBody } from "../../../test/support/fakeGateway";
-import { buildLogLineCount, buildLogLines, buildTimeline } from "./builds";
+import { buildLogLineCount, buildLogLines, buildTimeline, prBuilds } from "./builds";
 import {
   NO_IDENTITY,
   cancelAutoComplete,
   completePullRequest,
   createPullRequest,
   publishPullRequest,
+  pullRequestById,
+  pullRequestThreads,
   pullRequestWorkItemIds,
   setAutoComplete,
 } from "./pullRequests";
@@ -134,5 +136,31 @@ describe("builds (API-BLD-5, API-BLD-6)", () => {
       },
     ]);
     expect(await buildLogLineCount(gateway, "o", "p", 13, 6)).toBe(18);
+  });
+});
+
+describe("prBuilds (API-BLD-2)", () => {
+  it("asks for the builds of the PR's merge ref", async () => {
+    const { gateway, calls } = makeGateway([
+      { body: { count: 1, value: [{ id: 9, reason: "pullRequest", result: "succeeded" }] } },
+    ]);
+    const out = await prBuilds(gateway, "o", "My Project", 4);
+    expect(out).toEqual([{ id: 9, reason: "pullRequest", result: "succeeded" }]);
+    expect(calls[0]!.init.method).toBe("GET");
+    expect(calls[0]!.url.pathname).toBe("/o/My%20Project/_apis/build/builds");
+    expect(calls[0]!.url.searchParams.get("branchName")).toBe("refs/pull/4/merge");
+  });
+});
+
+describe("pullRequestById and pullRequestThreads (API-PR-9, API-PR-4)", () => {
+  it("reads one PR by id at organization level", async () => {
+    const { gateway, calls } = makeGateway([{ body: { pullRequestId: 4 } }]);
+    expect(await pullRequestById(gateway, "o", 4)).toEqual({ pullRequestId: 4 });
+    expect(calls[0]!.url.pathname).toBe("/o/_apis/git/pullrequests/4");
+  });
+  it("reads the threads of a PR", async () => {
+    const { gateway, calls } = makeGateway([{ body: { count: 1, value: [{ id: 1 }] } }]);
+    expect(await pullRequestThreads(gateway, "o", "r1", 4)).toEqual([{ id: 1 }]);
+    expect(calls[0]!.url.pathname).toBe("/o/_apis/git/repositories/r1/pullrequests/4/threads");
   });
 });

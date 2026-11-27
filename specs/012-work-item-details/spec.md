@@ -184,7 +184,7 @@ For an item of the requirement level or the bug category, the panel lists its **
 - Ancestors of FR-002: **1** batch per level not already held (the sidebar holds most), as 004/FR-008.
 - Required fields of FR-012 (a): **1** request per type and process the first time, then cached with the process model (research R3).
 - Images of the rich text: **1** request per image of the organization, once (cached by URL, research R6).
-- The activity, when scrolled to: **1** for the item's updates (API-WI-6) and up to **3 per PR** (iterations, threads, builds: API-PR-5, API-PR-4, API-BLD-2); completed PRs and past updates are cached and never read again.
+- The activity, when scrolled to: **1** for the item's updates (API-WI-6) and **4 per PR** (the PR, its iterations, threads and builds: API-PR-9, API-PR-5, API-PR-4, API-BLD-2); completed PRs and past updates are cached and never read again.
 - Each refresh cycle while visible: **1** batch for the items of every visible panel (reused and pinned together) and their linked items, only when the sidebar's cycle did not already bring them.
 
 ### Key Entities

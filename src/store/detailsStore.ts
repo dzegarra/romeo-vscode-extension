@@ -1,16 +1,24 @@
 import { mapLimit } from "../azdo/concurrency";
 import type { BatchItem, BatchShape } from "../azdo/batch";
 import { diskKey, type DiskCache } from "../azdo/diskCache";
-import type { ProjectField, UpdateStateResult } from "../azdo/endpoints/wit";
+import type {
+  ChildFields,
+  CreateChildResult,
+  ProjectField,
+  UpdateStateResult,
+} from "../azdo/endpoints/wit";
 import type { CardSettings } from "../azdo/endpoints/work";
 import { withFeature } from "../azdo/feature";
 import { Emitter } from "../core/emitter";
 import type {
+  ActivityInputs,
+  ActivityPullRequest,
   DetailsError,
   DetailsInputs,
   DetailsSettings,
   FieldMeta,
   LinkedItem,
+  PendingWrite,
   TypeRequirements,
   TypeRule,
 } from "../core/details/inputs";
@@ -22,7 +30,7 @@ import type { ProcessModel, TeamBacklogModel } from "../core/process/model";
 import { known, UNKNOWN, type BranchFacts, type PullRequestFacts } from "../core/sidebar/inputs";
 import type { Sprint } from "../core/sprints/model";
 import { TtlCache } from "./cache";
-import type { Connection } from "./connectionStore";
+import type { Connection, Me } from "./connectionStore";
 import type { ProjectRef } from "./processStore";
 
 // The details panel's data (012, research R5): per item id, what `DetailsInputs` needs. It takes
@@ -101,6 +109,31 @@ export interface DetailsDeps {
   ) => Promise<UpdateStateResult>;
   /** A write succeeded: the sidebar's copy of the item follows at once (`MyWorkStore.applyItem`). */
   written?: (item: WorkItem) => void;
+  /** Creates a child (API-WI-18): `createChild` of the gateway. */
+  createChild?: (
+    org: string,
+    project: string,
+    type: string,
+    fields: ChildFields,
+    parentUrl: string,
+  ) => Promise<CreateChildResult>;
+  /** A child was created: the sidebar's parent and list follow at once (`MyWorkStore.applyChild`). */
+  childAdded?: (parent: WorkItem, child: WorkItem) => void;
+  /** The signed-in user ("You" in the activity, the new task's assignee). */
+  me?: () => Me | undefined;
+  /** The reads of the activity (012 US5, research R10); each one request, answers as the server's. */
+  activity?: {
+    /** API-WI-6, every page. */
+    updates: (org: string, project: string, id: number) => Promise<readonly unknown[]>;
+    /** API-PR-9. */
+    pullRequest: (org: string, prId: number) => Promise<unknown>;
+    /** API-PR-5. */
+    iterations: (org: string, repoId: string, prId: number) => Promise<readonly unknown[]>;
+    /** API-PR-4. */
+    threads: (org: string, repoId: string, prId: number) => Promise<readonly unknown[]>;
+    /** API-BLD-2. */
+    builds: (org: string, project: string, prId: number) => Promise<readonly unknown[]>;
+  };
   disk?: Pick<DiskCache, "readThrough">;
   now?: () => number;
 }
@@ -173,7 +206,15 @@ export class DetailsStore {
   private readonly images = new Map<number, Record<string, string>>();
   private readonly known = new Map<number, DetailsInputs>();
   /** Writes in flight: the state shown while the request runs (optimistic, FR-019). */
-  private readonly pending = new Map<number, { kind: "state"; to: string }>();
+  private readonly pending = new Map<number, PendingWrite>();
+  /** Parents whose own copy gained a child (same revision, API-WI-18): it beats an older held copy. */
+  private readonly withNewChild = new Set<number>();
+  /** The last Add task refusal per parent. */
+  private readonly addRefused = new Map<number, { title: string; message: string }>();
+  /** The activity per item: set by the first `activityVisible`, never read before (scenario 3). */
+  private readonly activities = new Map<number, ActivityInputs>();
+  /** Answers of active pull requests, kept until the next cycle (R10). */
+  private readonly prMemory = new Map<string, Promise<unknown>>();
   /** The last refusal of a write, shown until the item is read again. */
   private readonly errors = new Map<number, DetailsError>();
   private readonly changed = new Emitter<DetailsUpdate>();
@@ -235,6 +276,9 @@ export class DetailsStore {
     this.images.delete(id);
     this.known.delete(id);
     this.errors.delete(id);
+    this.addRefused.delete(id);
+    this.activities.delete(id);
+    this.withNewChild.delete(id);
   }
 
   /** Reload and Refresh: the cached card settings and field metadata are read again. */
@@ -245,6 +289,7 @@ export class DetailsStore {
     this.fieldCache.clear();
     this.formCache.clear();
     this.formFailed.clear();
+    this.prMemory.clear();
   }
 
   /** Gathers the inputs of an item, from the sidebar first, and emits them. Never throws. */
@@ -254,6 +299,8 @@ export class DetailsStore {
       if (!connection) return this.emit(id, this.signedOut());
       this.unreadable.delete(id);
       this.errors.delete(id);
+      this.addRefused.delete(id);
+      this.clearTaskErrors(id);
       try {
         await this.load([id], connection, {});
       } catch {
@@ -277,14 +324,28 @@ export class DetailsStore {
         for (const id of ids) this.emit(id, this.signedOut());
         return;
       }
-      for (const id of ids) this.errors.delete(id);
+      for (const id of ids) {
+        this.errors.delete(id);
+        this.addRefused.delete(id);
+        this.clearTaskErrors(id);
+      }
+      this.prMemory.clear(); // a new cycle: active pull requests are read again
       try {
         await this.load(ids, connection, { force: true });
       } catch {
         return; // a failed refresh keeps what is on screen (006 story 2)
       }
       for (const id of ids) this.emit(id, await this.compose(id, connection));
+      // An activity that was read is read again (the updates by revision, closed PRs from disk).
+      await Promise.all(
+        ids.filter((id) => this.activities.has(id)).map((id) => this.readActivity(id, connection)),
+      );
     });
+  }
+
+  private clearTaskErrors(parent: number): void {
+    const w = this.copy(parent, true);
+    if (w) for (const c of parseRelations(w.relations).children) this.errors.delete(c);
   }
 
   /**
@@ -296,12 +357,15 @@ export class DetailsStore {
   moveState(id: number, to: string, rev: number): Promise<void> {
     return withFeature(FEATURE, async () => {
       const connection = this.deps.connection();
-      const before = this.unreadable.has(id) ? undefined : this.copy(id, true);
+      // A task shown in its parent's panel is held without relations: its fields are enough.
+      const before = this.unreadable.has(id)
+        ? undefined
+        : (this.copy(id, true) ?? this.copy(id, false));
       if (!connection || !before || this.pending.has(id)) return;
       const project = str(before, "System.TeamProject") || connection.project;
       this.errors.delete(id);
       this.pending.set(id, { kind: "state", to });
-      this.emit(id, await this.compose(id, connection));
+      await this.emitWithParents(id, connection);
       let result: UpdateStateResult;
       try {
         result = await this.deps.writeState(connection.org, project, id, rev, to);
@@ -324,8 +388,238 @@ export class DetailsStore {
       } else {
         this.errors.set(id, result.error);
       }
+      await this.emitWithParents(id, connection);
+    });
+  }
+
+  /**
+   * Emits an item when a panel has it, then the known parents that list it as a child (a task's
+   * state move shows in its parent's rows, 012 US5).
+   */
+  private async emitWithParents(id: number, connection: Connection): Promise<void> {
+    if (this.known.has(id)) this.emit(id, await this.compose(id, connection));
+    for (const pid of this.known.keys()) {
+      if (pid === id) continue;
+      const w = this.copy(pid, true);
+      if (w && parseRelations(w.relations).children.includes(id))
+        this.emit(pid, await this.compose(pid, connection));
+    }
+  }
+
+  /**
+   * Adds a task under the item (012 US5, FR-014): one `createChild` write, the user as assignee,
+   * the parent's iteration and area. The page shows it at once (`pending` addTask); the answer is
+   * added to the parent's children here (the parent's revision does not change, API-WI-18) and to
+   * the sidebar's list. A refusal sets `addRefused`. A second add while one is in flight is
+   * ignored. Never throws.
+   */
+  addTask(id: number, title: string, taskType?: string): Promise<void> {
+    return withFeature(FEATURE, async () => {
+      const connection = this.deps.connection();
+      const parent = this.unreadable.has(id) ? undefined : this.copy(id, true);
+      const create = this.deps.createChild;
+      const name = title.trim();
+      if (!connection || !parent || !create || name === "" || this.pending.has(id)) return;
+      const project = str(parent, "System.TeamProject") || connection.project;
+      const uniqueName = this.deps.me?.()?.uniqueName ?? "";
+      this.addRefused.delete(id);
+      this.pending.set(id, { kind: "addTask", title: name });
+      let type = taskType;
+      if (type === undefined) {
+        const followed = await this.deps.followedTeam(connection, project).catch(() => undefined);
+        type = followed?.backlog?.levels.find((l) => l.kind === "task")?.types[0];
+      }
+      if (type === undefined) {
+        this.pending.delete(id);
+        return;
+      }
+      this.emit(id, await this.compose(id, connection));
+      const fields: ChildFields = {
+        title: name,
+        assignedTo: uniqueName,
+        iterationPath: str(parent, "System.IterationPath"),
+        areaPath: str(parent, "System.AreaPath"),
+      };
+      const parentUrl = `https://dev.azure.com/${encodeURIComponent(connection.org)}/_apis/wit/workItems/${id}`;
+      let result: CreateChildResult;
+      try {
+        result = await create(connection.org, project, type, fields, parentUrl);
+      } catch (e) {
+        result = {
+          ok: false,
+          error: { kind: "refused", message: e instanceof Error ? e.message : String(e) },
+        };
+      }
+      this.pending.delete(id);
+      if (result.ok) {
+        const child = toItem(result.item);
+        const next: WorkItem = {
+          ...parent,
+          relations: [
+            ...(parent.relations ?? []),
+            {
+              rel: "System.LinkTypes.Hierarchy-Forward",
+              url: `https://dev.azure.com/${encodeURIComponent(connection.org)}/_apis/wit/workItems/${child.id}`,
+            },
+          ],
+        };
+        this.own.set(child.id, { item: child, at: this.now() });
+        this.own.set(id, { item: next, at: this.now() });
+        this.withNewChild.add(id);
+        this.deps.childAdded?.(next, child);
+      } else {
+        this.addRefused.set(id, {
+          title: name,
+          message: result.error.kind === "refused" ? result.error.message : "Changed meanwhile",
+        });
+      }
       this.emit(id, await this.compose(id, connection));
     });
+  }
+
+  /**
+   * The activity of an item (012 US5, research R10), read on the page's first `activityVisible`
+   * only: 1 request for the updates (more past 200) and, for each linked pull request, the
+   * pull request itself plus its iterations, threads and builds (4 per PR). The updates up to a
+   * revision and the answers of a closed PR are kept on disk and never read again; an active
+   * PR's stay in memory until the next cycle. A part that cannot be read is left out silently.
+   */
+  loadActivity(id: number): Promise<void> {
+    return withFeature(FEATURE, async () => {
+      const connection = this.deps.connection();
+      if (!connection || this.activities.has(id) || !this.deps.activity) return;
+      if (this.unreadable.has(id) || !this.copy(id, true)) return;
+      this.activities.set(id, { state: "loading", updates: [], pullRequests: [] });
+      this.emit(id, await this.compose(id, connection));
+      await this.readActivity(id, connection);
+    });
+  }
+
+  private async readActivity(id: number, connection: Connection): Promise<void> {
+    const item = this.copy(id, true);
+    const reads = this.deps.activity;
+    if (!item || !reads) return;
+    const { org } = connection;
+    const project = str(item, "System.TeamProject") || connection.project;
+    const [updates, prs] = await Promise.all([
+      this.updatesOf(org, project, item),
+      mapLimit(this.pullRequestIds(item), 2, (prId) => this.pullRequestOf(org, project, prId)),
+    ]);
+    const pullRequests = prs.flatMap((r) => (r.status === "fulfilled" && r.value ? [r.value] : []));
+    if (!this.activities.has(id)) return; // forgotten meanwhile
+    this.activities.set(id, { state: "ready", updates, pullRequests });
+    this.emit(id, await this.compose(id, connection));
+  }
+
+  private pullRequestIds(item: WorkItem): number[] {
+    const ids = parseRelations(item.relations).development.flatMap((d) =>
+      d.kind === "pullRequest" ? [d.pullRequestId] : [],
+    );
+    return [...new Set(ids)].sort((a, b) => a - b);
+  }
+
+  /** The updates up to the item's revision: kept on disk by revision, so a past one is never re-read. */
+  private async updatesOf(
+    org: string,
+    project: string,
+    item: WorkItem,
+  ): Promise<Record<string, unknown>[]> {
+    const read = async () => {
+      try {
+        return [
+          ...((await this.deps.activity!.updates(org, project, item.id)) as Record<
+            string,
+            unknown
+          >[]),
+        ];
+      } catch {
+        return undefined;
+      }
+    };
+    const rev = item.rev;
+    const disk = this.deps.disk;
+    if (!disk || rev === undefined) return (await read()) ?? [];
+    const got = await disk.readThrough<Record<string, unknown>[] | undefined>({
+      key: diskKey(org, project, "updates", item.id),
+      accept: (m) => m["rev"] === rev,
+      read,
+      keep: (v) => (v === undefined ? undefined : { rev }),
+    });
+    return got ?? [];
+  }
+
+  /** One linked PR and its three reads; undefined: the PR itself cannot be read (left out). */
+  private async pullRequestOf(
+    org: string,
+    project: string,
+    prId: number,
+  ): Promise<ActivityPullRequest | undefined> {
+    const reads = this.deps.activity!;
+    const prKey = `pr:${prId}`;
+    const pr = (await this.memo(
+      prKey,
+      org,
+      project,
+      "pr",
+      prId,
+      (v) => isFinalPr(v),
+      () => reads.pullRequest(org, prId),
+    )) as Record<string, unknown> | undefined;
+    if (!pr) return undefined;
+    const final = isFinalPr(pr);
+    const repo = pr["repository"] as { id?: unknown; project?: { name?: unknown } } | undefined;
+    const repoId = typeof repo?.id === "string" ? repo.id : undefined;
+    const prProject = typeof repo?.project?.name === "string" ? repo.project.name : project;
+    const part = (kind: string, read: () => Promise<readonly unknown[]>) =>
+      this.memo(`${kind}:${prId}`, org, project, kind, prId, () => final, read) as Promise<
+        Record<string, unknown>[] | undefined
+      >;
+    const [iterations, threads, builds] = await Promise.all([
+      repoId ? part("prIterations", () => reads.iterations(org, repoId, prId)) : undefined,
+      repoId ? part("prThreads", () => reads.threads(org, repoId, prId)) : undefined,
+      part("prBuilds", () => reads.builds(org, prProject, prId)),
+    ]);
+    return {
+      pr,
+      ...(iterations ? { iterations } : {}),
+      ...(threads ? { threads } : {}),
+      ...(builds ? { builds } : {}),
+    };
+  }
+
+  /**
+   * One read of a pull request's data: from memory when asked this cycle; a final answer (closed
+   * PR) is kept on disk and never read again. A failure gives undefined and is not remembered.
+   */
+  private memo(
+    key: string,
+    org: string,
+    project: string,
+    kind: string,
+    prId: number,
+    isFinal: (v: unknown) => boolean,
+    read: () => Promise<unknown>,
+  ): Promise<unknown> {
+    const mem = this.prMemory.get(key);
+    if (mem) return mem;
+    const disk = this.deps.disk;
+    const run = async (): Promise<unknown> => {
+      try {
+        if (!disk) return await read();
+        return await disk.readThrough<unknown>({
+          key: diskKey(org, project, kind, prId),
+          accept: (m) => m["final"] === true,
+          read,
+          keep: (v) => (isFinal(v) ? { final: true } : undefined),
+        });
+      } catch {
+        this.prMemory.delete(key);
+        return undefined;
+      }
+    };
+    const p = run();
+    this.prMemory.set(key, p);
+    return p;
   }
 
   /**
@@ -388,7 +682,9 @@ export class DetailsStore {
     const held = this.deps.held(id);
     const own = this.own.get(id);
     if (held && (held.expanded || !needRelations)) {
-      if (!own || (held.item.rev ?? 0) >= (own.item.rev ?? 0)) return held.item;
+      const newer =
+        own && (held.item.rev ?? 0) === (own.item.rev ?? 0) && this.withNewChild.has(id);
+      if (!newer && (!own || (held.item.rev ?? 0) >= (own.item.rev ?? 0))) return held.item;
     }
     return own?.item;
   }
@@ -494,6 +790,7 @@ export class DetailsStore {
       out.set(b.id, w);
       this.unreadable.delete(b.id);
       this.own.set(b.id, { item: w, at: this.now() });
+      this.withNewChild.delete(b.id);
     }
     return out;
   }
@@ -510,9 +807,10 @@ export class DetailsStore {
     if (!shown) return base;
     const pending = this.pending.get(id);
     const error = this.errors.get(id);
-    const w: WorkItem = pending
-      ? { ...shown, fields: { ...shown.fields, "System.State": pending.to } }
-      : shown;
+    const w: WorkItem =
+      pending?.kind === "state"
+        ? { ...shown, fields: { ...shown.fields, "System.State": pending.to } }
+        : shown;
     const project = str(w, "System.TeamProject") || connection.project;
     const type = str(w, "System.WorkItemType");
     const item = { ...w, project, type, state: str(w, "System.State") };
@@ -531,7 +829,23 @@ export class DetailsStore {
       return c ? [toLinked(c)] : [];
     });
     const ancestors = this.ancestorsOf(w, new Set(linked.map((l) => l.id)));
+    const taskPending: Record<number, string> = {};
+    const taskRefused: Record<number, string> = {};
+    for (const l of linked) {
+      const p = this.pending.get(l.id);
+      if (p?.kind === "state") taskPending[l.id] = p.to;
+      const e = this.errors.get(l.id);
+      if (e) taskRefused[l.id] = e.kind === "refused" ? e.message : "Changed meanwhile";
+    }
+    const addRefused = this.addRefused.get(id);
+    const activity = this.activities.get(id);
+    const me = this.deps.me?.();
     return {
+      ...(Object.keys(taskPending).length > 0 ? { taskPending } : {}),
+      ...(Object.keys(taskRefused).length > 0 ? { taskRefused } : {}),
+      ...(addRefused ? { addRefused } : {}),
+      ...(activity ? { activity } : {}),
+      ...(me ? { me } : {}),
       ...base,
       item,
       linked,
@@ -689,4 +1003,11 @@ export class DetailsStore {
       return UNKNOWN;
     }
   }
+}
+
+/** A closed or abandoned pull request no longer changes: its answers are final (R10). */
+function isFinalPr(v: unknown): boolean {
+  const status =
+    typeof v === "object" && v !== null ? (v as { status?: unknown }).status : undefined;
+  return status === "completed" || status === "abandoned";
 }

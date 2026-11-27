@@ -51,6 +51,8 @@ export {
 } from "./StatusSection/StatusSection.tsx";
 export { Track, type TrackProps } from "./Track/Track.tsx";
 export { TaskRow, type TaskRowProps } from "./TaskRow/TaskRow.tsx";
+export { DetailsTaskRow, TaskList, type DetailsTaskRowProps } from "./TaskRow/DetailsTaskRow.tsx";
+export { AddTaskRow, type AddTaskRowProps } from "./TaskRow/AddTaskRow.tsx";
 export { Tooltip, type TooltipProps } from "./Tooltip/Tooltip.tsx";
 export { Hint, type HintProps } from "./Tooltip/Hint.tsx";
 export { TypeMarker, type TypeMarkerProps } from "./TypeMarker/TypeMarker.tsx";
@@ -88,3 +90,5 @@ export {
   type BeforeCompletionProps,
 } from "./BeforeCompletion/BeforeCompletion.tsx";
 export { DependencyList, type DependencyListProps } from "./DependencyList/DependencyList.tsx";
+export { ActivityList, type ActivityListProps } from "./ActivityList/ActivityList.tsx";
+export type { ActivityFilter } from "./ActivityList/activityRows.ts";
