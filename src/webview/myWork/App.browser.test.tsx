@@ -1020,12 +1020,13 @@ const withRevs = (gs: GroupModel[], revs: Record<number, number>): GroupModel[] 
 
 describe("quick actions (004 T026, FR-020)", () => {
   afterEach(parkPointer);
-  it("Open in browser and Copy link: out of the tab order and hidden from screen readers", async () => {
+  it("Open details, Open in browser and Copy link: out of the tab order and hidden from screen readers", async () => {
     await mount(installHarness());
     const box = actionsOf(card24());
     expect(box.getAttribute("aria-hidden")).toBe("true");
     const buttons = [...box.querySelectorAll("button")];
     expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Open details",
       "Open in browser",
       "Copy link",
     ]);
@@ -1048,7 +1049,7 @@ describe("quick actions (004 T026, FR-020)", () => {
   it("post the open and copyLink messages of the card", async () => {
     const h = installHarness();
     await mount(h);
-    const [open, copy] = [...actionsOf(card24()).querySelectorAll("button")];
+    const [, open, copy] = [...actionsOf(card24()).querySelectorAll("button")];
     await act(async () => open!.click());
     await act(async () => copy!.click());
     expect(h.posted).toContainEqual({ type: "open", id: 24 });

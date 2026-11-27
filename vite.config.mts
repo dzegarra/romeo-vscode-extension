@@ -62,7 +62,7 @@ export default defineConfig(({ mode }) => ({
             provider: playwright({
               launchOptions: chrome ? { executablePath: chrome } : {},
             }),
-            instances: [{ browser: "chromium" }],
+            instances: [{ browser: "chromium", maxWorkers: 2 }],
           },
         },
       },
@@ -79,7 +79,7 @@ export default defineConfig(({ mode }) => ({
             provider: playwright({
               launchOptions: chrome ? { executablePath: chrome } : {},
             }),
-            instances: [{ browser: "chromium" }],
+            instances: [{ browser: "chromium", maxWorkers: 2 }],
           },
         },
       },
