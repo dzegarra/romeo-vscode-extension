@@ -91,6 +91,14 @@ function make() {
     openWeb: vi.fn(),
     openExternal: vi.fn(),
     onMessage: vi.fn<(id: number, m: DetailsMessage) => void>(),
+    flows: {
+      createBranch: vi.fn<(id: number) => void>(),
+      checkout: vi.fn<(id: number) => void>(),
+      createPullRequest: vi.fn<(id: number) => void>(),
+      publish: vi.fn<(id: number) => void>(),
+      openPullRequest: vi.fn<(id: number) => void>(),
+      deleteBranch: vi.fn<(id: number) => void>(),
+    },
   };
   const set = new DetailsPanels(deps);
   const ready = (p: FakePanel) => p.post({ type: "ready" });
@@ -363,5 +371,40 @@ describe("DetailsPanels", () => {
     set.open(2);
     set.dispose();
     expect(panels.every((p) => p.disposed)).toBe(true);
+  });
+
+  it("routes the page's action to the flow of the panel's item, then draws again", async () => {
+    const { set, deps, panels, ready } = make();
+    set.open(7);
+    const p = panels[0]!;
+    ready(p);
+    const names = [
+      "createBranch",
+      "checkout",
+      "createPullRequest",
+      "publish",
+      "openPullRequest",
+      "deleteBranch",
+    ] as const;
+    for (const action of names) {
+      const before = p.posted.length;
+      p.post({ type: "action", action });
+      expect(deps.flows[action]).toHaveBeenCalledWith(7);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(p.posted.length).toBeGreaterThan(before);
+    }
+    expect(deps.onMessage).not.toHaveBeenCalled();
+  });
+
+  it("an action whose flow fails still draws again, and never throws", async () => {
+    const { set, deps, panels, ready } = make();
+    set.open(7);
+    ready(panels[0]!);
+    deps.flows.publish.mockRejectedValue(new Error("boom"));
+    const before = panels[0]!.posted.length;
+    panels[0]!.post({ type: "action", action: "publish" });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(panels[0]!.posted.length).toBeGreaterThan(before);
   });
 });

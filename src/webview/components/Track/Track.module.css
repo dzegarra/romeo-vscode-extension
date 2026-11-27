@@ -117,6 +117,86 @@
   border-radius: 2px;
 }
 
+/* Wide: markers on a line, the full names and a note each. */
+.wide {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+  --passed: var(--success);
+  --in-flight: var(--accent);
+  --your-move: var(--warning);
+  --pending: var(--hairline-strong);
+}
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.rail {
+  display: flex;
+  align-items: center;
+}
+.mark {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-full);
+  color: var(--bg);
+}
+.markPassed {
+  background: var(--passed);
+}
+.markYourMove {
+  background: var(--your-move);
+}
+.markInFlight {
+  border: 2px solid var(--in-flight);
+  background: linear-gradient(90deg, var(--in-flight) 50%, transparent 50%);
+}
+.markNotReached {
+  border: 1.5px dashed var(--pending);
+}
+.bang {
+  width: 2px;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--bg);
+}
+.line {
+  flex: 1;
+  height: 2px;
+  margin: 0 var(--space-1\.5);
+  border-radius: 1px;
+  background: var(--hairline);
+}
+.linePassed {
+  background: var(--passed);
+}
+.stepName {
+  color: var(--fg);
+  font: 500 11px/14px var(--font-sans);
+}
+.nameOff {
+  color: var(--fg-muted);
+}
+.nameYourMove {
+  color: var(--your-move);
+}
+.note {
+  color: var(--fg-muted);
+  font: 400 12px/16px var(--font-sans);
+  padding-right: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
 @media (forced-colors: active) {
   .station {
     border-color: CanvasText;

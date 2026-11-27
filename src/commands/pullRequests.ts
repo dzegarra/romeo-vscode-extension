@@ -41,7 +41,7 @@ import { createAsDraft } from "../vscode/settings";
 // 008's write slice: `ado.createPullRequest`, `ado.publishPullRequest`,
 // `ado.completePullRequest`, `ado.autoCompletePullRequest`, `ado.cancelAutoComplete` and
 // `ado.showCiFailure` (the right-click menu of a pull request card and the palette). The flows
-// are in vscode/pullRequestActions.ts.
+// are in vscode/pullRequestActions.ts. The ports are returned: 012's details panel runs the same flows.
 
 const enc = encodeURIComponent;
 
@@ -57,7 +57,7 @@ export function registerPullRequestCommands(
     gitState: Pick<GitState, "state">;
     refreshFacts: () => Promise<void>;
   },
-): void {
+): PullRequestDeps {
   const ci = new CiLogProvider();
   const g = d.gateway;
   const deps: PullRequestDeps = {
@@ -137,4 +137,5 @@ export function registerPullRequestCommands(
       showCiFailure(deps, menuTargetKey(arg)),
     ),
   );
+  return deps;
 }

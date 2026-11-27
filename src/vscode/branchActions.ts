@@ -330,8 +330,11 @@ function mergedHead(
     .sort((a, b) => (b.closedAt ?? "").localeCompare(a.closedAt ?? ""))[0]?.sourceCommit;
 }
 
-/** `ado.deleteBranches` (story 4, FR-006, SC-003). */
-export async function deleteBranches(deps: BranchDeps): Promise<void> {
+/**
+ * `ado.deleteBranches` (story 4, FR-006, SC-003). With `only` (012's details panel) it is narrowed
+ * to that one branch: no picker, every other check and the confirmation stay.
+ */
+export async function deleteBranches(deps: BranchDeps, only?: BranchRef): Promise<void> {
   const { ui, api } = deps;
   const ctx = deps.context();
   if (!ctx) return ui.error("Connect to an Azure DevOps project first.");
@@ -339,7 +342,14 @@ export async function deleteBranches(deps: BranchDeps): Promise<void> {
     await ui.info("The branches that can be deleted are not known yet. Refresh and try again.");
     return;
   }
-  const candidates = ctx.deletable.value;
+  const all = ctx.deletable.value;
+  const candidates = only
+    ? all.filter((b) => same(b.repoId, only.repoId) && b.branch === only.branch)
+    : all;
+  if (only && candidates.length === 0) {
+    await ui.info(`${only.branch} is not a branch that can be deleted (yet).`);
+    return;
+  }
   if (candidates.length === 0) {
     await ui.info("No branch of your finished pull requests is left to delete.");
     return;
@@ -352,9 +362,11 @@ export async function deleteBranches(deps: BranchDeps): Promise<void> {
   }
   const nameOf = (repoId: string) => repos.find((r) => same(r.id, repoId))?.name ?? repoId;
   const key = (b: BranchRef) => `${b.repoId.toLowerCase()}\n${b.branch}`;
-  const keys = await ui.pickMany(
-    candidates.map((b) => ({ key: key(b), label: b.branch, description: nameOf(b.repoId) })),
-  );
+  const keys = only
+    ? candidates.map(key)
+    : await ui.pickMany(
+        candidates.map((b) => ({ key: key(b), label: b.branch, description: nameOf(b.repoId) })),
+      );
   const chosen = candidates.filter((b) => keys.includes(key(b)));
   if (chosen.length === 0) return;
 

@@ -82,7 +82,8 @@ export interface ActionsModel {
     action: Exclude<DetailsActionName, "checkout" | "deleteBranch">;
     prId?: number;
   };
-  checkout?: { branch: string; menu: "deleteBranch"[] };
+  /** `primary`: Checkout is the highlighted next step (the branch is not checked out here, no PR). */
+  checkout?: { branch: string; menu: "deleteBranch"[]; primary?: true };
   more: ("reload" | "openWeb" | DetailsActionName)[];
 }
 

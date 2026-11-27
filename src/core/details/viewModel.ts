@@ -1,10 +1,9 @@
-import type {
-  ActionsModel,
-  ActivityModel,
-  BranchRowModel,
-  DetailsViewModel,
-} from "../../webview/detailsProtocol";
+import type { ActivityModel, DetailsViewModel } from "../../webview/detailsProtocol";
 import type { TrackModel } from "../../webview/protocol";
+import { NO_BRANCH_FACTS, NO_PULL_REQUEST_FACTS } from "../sidebar/inputs";
+import { buildTrack as buildCardTrack } from "../sidebar/track";
+import { buildActions } from "./actions";
+import { buildBranches } from "./branches";
 import { buildChildren } from "./children";
 import { buildFields } from "./fields";
 import { buildHeader } from "./header";
@@ -19,9 +18,16 @@ type Item = NonNullable<DetailsInputs["item"]>;
 
 const NAV = { canGoBack: false, pinned: false };
 
-const buildTrack = (_item: Item, _inputs: DetailsInputs): TrackModel | undefined => undefined;
-const buildActions = (_item: Item, _inputs: DetailsInputs): ActionsModel => ({ more: [] });
-const buildBranches = (_item: Item, _inputs: DetailsInputs): BranchRowModel[] => [];
+/** 010's track of the listed card, not copied; absent when the item is not listed. */
+const buildTrack = (inputs: DetailsInputs): TrackModel | undefined =>
+  inputs.card
+    ? buildCardTrack({
+        card: inputs.card,
+        process: inputs.process ?? { types: [] },
+        pullRequests: inputs.prFacts ?? NO_PULL_REQUEST_FACTS,
+        branches: inputs.branchFacts ?? NO_BRANCH_FACTS,
+      })
+    : undefined;
 const buildBeforeCompletion = (_item: Item, _inputs: DetailsInputs) => ({
   items: [] as DetailsViewModel["beforeCompletion"]["items"],
 });
@@ -59,11 +65,12 @@ export function buildDetailsViewModel(inputs: DetailsInputs): DetailsViewModel {
   const nav = inputs.nav ?? NAV;
   const item = inputs.item;
   if (!item) return emptyModel(inputs.signedOut ? "signedOut" : "unreadable", nav);
+  const track = buildTrack(inputs);
   const model: DetailsViewModel = {
     ...emptyModel("ready", nav),
     richText: buildRichText(item.fields, inputs.fieldMeta, inputs.images),
-    actions: buildActions(item, inputs),
-    branches: buildBranches(item, inputs),
+    actions: buildActions(inputs, track),
+    branches: buildBranches(inputs),
     children: buildChildren(item, inputs),
     beforeCompletion: buildBeforeCompletion(item, inputs),
     dependencies: buildDependencies(item, inputs),
@@ -74,7 +81,6 @@ export function buildDetailsViewModel(inputs: DetailsInputs): DetailsViewModel {
   if (header) model.header = header;
   const stateBar = buildStateBar(item, inputs);
   if (stateBar) model.stateBar = stateBar;
-  const track = buildTrack(item, inputs);
   if (track) model.track = track;
   if (item.rev !== undefined) model.rev = item.rev;
   return model;

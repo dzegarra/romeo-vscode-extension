@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { trackOf } from "../../../../design/data.ts";
 import readme from "./README.md?raw";
-import { componentDocs, inList } from "../storyFrames.tsx";
+import { componentDocs, inList, width } from "../storyFrames.tsx";
 import { Track } from "./Track.tsx";
 
 const meta = {
@@ -143,4 +143,44 @@ export const CompactAllPassed: Story = {
 };
 export const CompactNothingYet: Story = {
   args: { ...NothingYet.args!, density: "compact" },
+};
+
+const wide = { density: "wide" } as const;
+const wideAt = [width(900)];
+
+export const WideNothingYet: Story = {
+  args: { track: make({ branch: "yourMove" }, "Branch · no branch yet"), ...wide },
+  decorators: wideAt,
+};
+export const WideDraft: Story = {
+  args: {
+    track: make({ branch: ["passed", "feature/24-example"], pullRequest: ["inFlight", "draft"] }),
+    ...wide,
+  },
+  decorators: wideAt,
+};
+export const WideCiRunning: Story = {
+  args: { ...CiRunning.args!, ...wide },
+  decorators: wideAt,
+};
+export const WideCiFailed: Story = {
+  args: {
+    track: make({
+      branch: "passed",
+      pullRequest: ["passed", "!57, published 24 Nov"],
+      ci: ["yourMove", "failed: 2 tests"],
+      review: ["inFlight", "1 of 2, waiting for User 3"],
+    }),
+    ...wide,
+  },
+  decorators: wideAt,
+};
+export const WideReview: Story = { args: { ...CiPassed.args!, ...wide }, decorators: wideAt };
+export const WideReadyToMerge: Story = {
+  args: { ...ReadyToMerge.args!, ...wide },
+  decorators: wideAt,
+};
+export const WideAllPassed: Story = {
+  args: { ...AllPassed.args!, ...wide },
+  decorators: wideAt,
 };

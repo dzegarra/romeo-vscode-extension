@@ -1,6 +1,7 @@
 import { Emitter } from "../core/emitter";
 import {
   parseDetailsMessage,
+  type DetailsActionName,
   type DetailsHostMessage,
   type DetailsMessage,
   type DetailsViewModel,
@@ -32,6 +33,20 @@ export interface PanelLike {
   dispose(): void;
 }
 
+/**
+ * The flows the page's `action` message starts (012, research R7), each for the panel's item. The
+ * rules (which branch, which pull request, the confirmations) are the flows' own: the set only
+ * routes, then draws the panel again from the stores.
+ */
+export interface DetailsFlows {
+  createBranch(id: number): void | Promise<void>;
+  checkout(id: number): void | Promise<void>;
+  createPullRequest(id: number): void | Promise<void>;
+  publish(id: number): void | Promise<void>;
+  openPullRequest(id: number): void | Promise<void>;
+  deleteBranch(id: number): void | Promise<void>;
+}
+
 export interface DetailsPanelsDeps {
   /** A new webview panel (in the active editor column, `retainContextWhenHidden: false`, the strict shell). */
   createPanel: (title: string) => PanelLike;
@@ -53,7 +68,9 @@ export interface DetailsPanelsDeps {
    * kept for them can be forgotten.
    */
   closed?: (ids: number[]) => void;
-  /** The messages of later stories (`addTask`, `action`, `activityVisible`) with the panel's item. */
+  /** The flows of the page's `action` message. */
+  flows?: DetailsFlows;
+  /** The messages of later stories (`addTask`, `activityVisible`) with the panel's item. */
   onMessage?: (id: number, message: DetailsMessage) => void;
 }
 
@@ -322,9 +339,25 @@ export class DetailsPanels implements Disposable {
       case "openLink":
         if (isWebUrl(m.url)) this.deps.openExternal(m.url);
         return;
+      case "action":
+        void this.act(entry.id, m.action);
+        return;
       default:
         this.deps.onMessage?.(entry.id, m);
     }
+  }
+
+  /** Runs the flow of an action for an item, then draws its panels again (the stores moved). */
+  private async act(id: number, action: DetailsActionName): Promise<void> {
+    const flows = this.deps.flows;
+    if (!flows) return;
+    try {
+      await flows[action](id);
+    } catch {
+      // The flows tell the user about their own failures (constitution III); a throw is a bug
+      // that must not leave the page without its next draw.
+    }
+    if (!this.disposing) this.update([id]);
   }
 
   private changed(): void {

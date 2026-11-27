@@ -23,6 +23,8 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   PullRequestCard: { group: "Cards", height: 1400 },
   NeedsYouQueue: { group: "Rows", height: 900 },
   CleanRow: { group: "Rows", height: 160 },
+  ActionBar: { group: "Controls", height: 1100, width: 520 },
+  BranchList: { group: "Rows", height: 300, width: 520 },
   Track: { group: "Rows", height: 1300 },
   TaskRow: { group: "Rows", height: 130 },
   ClosedRow: { group: "Rows", height: 220 },

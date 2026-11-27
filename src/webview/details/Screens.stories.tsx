@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import "./page.css";
-import { DETAILS, detailsStatus } from "../../../design/data.ts";
+import { DETAILS, NEXT_STEPS, detailsStatus } from "../../../design/data.ts";
 import type { DetailsViewModel } from "../detailsProtocol.ts";
 import { App, type UiState } from "./App.tsx";
 
@@ -19,7 +19,10 @@ interface ScreenProps {
 /** A stand-in for VS Code's webview API holding `ui` as the saved state, before the page mounts. */
 function installApi(ui: Partial<UiState>): void {
   let saved: unknown = { scroll: 0, folds: {}, ...ui };
-  const g = globalThis as { acquireVsCodeApi?: () => unknown; __vscodeApi?: unknown };
+  const g = globalThis as {
+    acquireVsCodeApi?: () => unknown;
+    __vscodeApi?: unknown;
+  };
   g.acquireVsCodeApi = () => ({
     postMessage: () => undefined,
     getState: () => saved,
@@ -55,13 +58,60 @@ export const Scrum1100: Story = { args: { model: DETAILS.scrum, width: 1100 } };
 export const Scrum640: Story = { args: { model: DETAILS.scrum, width: 640 } };
 export const Agile1100: Story = { args: { model: DETAILS.agile, width: 1100 } };
 export const Agile640: Story = { args: { model: DETAILS.agile, width: 640 } };
-export const Custom1100: Story = { args: { model: DETAILS.custom, width: 1100 } };
+export const Custom1100: Story = {
+  args: { model: DETAILS.custom, width: 1100 },
+};
 export const Custom640: Story = { args: { model: DETAILS.custom, width: 640 } };
 
-export const Unreadable640: Story = { args: { model: detailsStatus("unreadable"), width: 640 } };
-export const SignedOut640: Story = { args: { model: detailsStatus("signedOut"), width: 640 } };
+export const Unreadable640: Story = {
+  args: { model: detailsStatus("unreadable"), width: 640 },
+};
+export const SignedOut640: Story = {
+  args: { model: detailsStatus("signedOut"), width: 640 },
+};
 export const Scrum1100MoreFields: Story = {
   args: { model: DETAILS.scrum, width: 1100, ui: { moreFields: true } },
 };
-export const Loading1100: Story = { args: { model: detailsStatus("loading"), width: 1100 } };
-export const Loading640: Story = { args: { model: detailsStatus("loading"), width: 640 } };
+export const Loading1100: Story = {
+  args: { model: detailsStatus("loading"), width: 1100 },
+};
+export const Loading640: Story = {
+  args: { model: detailsStatus("loading"), width: 640 },
+};
+
+export const CreateBranch1100: Story = {
+  args: { model: NEXT_STEPS.createBranch, width: 1100 },
+};
+export const CreateBranch640: Story = {
+  args: { model: NEXT_STEPS.createBranch, width: 640 },
+};
+export const Checkout1100: Story = {
+  args: { model: NEXT_STEPS.checkout, width: 1100 },
+};
+export const Checkout640: Story = {
+  args: { model: NEXT_STEPS.checkout, width: 640 },
+};
+export const CreatePullRequest1100: Story = {
+  args: { model: NEXT_STEPS.createPullRequest, width: 1100 },
+};
+export const CreatePullRequest640: Story = {
+  args: { model: NEXT_STEPS.createPullRequest, width: 640 },
+};
+export const DraftPullRequest1100: Story = {
+  args: { model: NEXT_STEPS.draftPullRequest, width: 1100 },
+};
+export const DraftPullRequest640: Story = {
+  args: { model: NEXT_STEPS.draftPullRequest, width: 640 },
+};
+export const PublishedPullRequest1100: Story = {
+  args: { model: NEXT_STEPS.publishedPullRequest, width: 1100 },
+};
+export const PublishedPullRequest640: Story = {
+  args: { model: NEXT_STEPS.publishedPullRequest, width: 640 },
+};
+export const NotListed1100: Story = {
+  args: { model: NEXT_STEPS.notListed, width: 1100 },
+};
+export const NotListed640: Story = {
+  args: { model: NEXT_STEPS.notListed, width: 640 },
+};

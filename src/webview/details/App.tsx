@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
+  ActionBar,
   Avatar,
+  BranchList,
   DetailsHeader,
   DetailsLayout,
   DetailsPageState,
@@ -8,10 +10,17 @@ import {
   RichText,
   StateBar,
   StateMarker,
+  Track,
   TypeMarker,
 } from "../components/index.ts";
+import type { ActionBarName } from "../components/ActionBar/ActionBar.tsx";
 import type { Category } from "../components/types.ts";
-import type { DetailsHostMessage, DetailsMessage, DetailsViewModel } from "../detailsProtocol.ts";
+import type {
+  DetailsActionName,
+  DetailsHostMessage,
+  DetailsMessage,
+  DetailsViewModel,
+} from "../detailsProtocol.ts";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
 
 /** What the page keeps while it is hidden: where it was scrolled and which texts were unfolded. */
@@ -33,11 +42,16 @@ export function App() {
   const [model, setModel] = useState<DetailsViewModel | undefined>();
   const [ui, setUi] = useVsCodeState<UiState>({ scroll: 0, folds: {} });
   const restored = useRef(false);
+  // The action in progress: it stays until the host posts the next state.
+  const [running, setRunning] = useState<DetailsActionName | undefined>();
 
   useHostMessages(
     useCallback((data: unknown) => {
       const m = data as DetailsHostMessage | undefined;
-      if (m?.type === "state") setModel(m.model);
+      if (m?.type === "state") {
+        setModel(m.model);
+        setRunning(undefined);
+      }
     }, []),
   );
   useEffect(() => {
@@ -103,7 +117,17 @@ export function App() {
       />
     );
 
-  const { header, stateBar, richText, children, fields } = model;
+  const { header, stateBar, richText, children, fields, track, actions, branches } = model;
+  const act = (name: ActionBarName) => {
+    if (name === "reload") send({ type: "reload" });
+    else if (name === "openWeb") send({ type: "openWeb" });
+    else {
+      setRunning(name);
+      send({ type: "action", action: name });
+    }
+  };
+  const hasActions =
+    actions.primary !== undefined || actions.checkout !== undefined || actions.more.length > 0;
   return (
     <DetailsLayout
       {...bar}
@@ -129,6 +153,21 @@ export function App() {
               }}
             />
           ) : null}
+          {track ? (
+            <section className="next-box" aria-label="Next step">
+              <Track track={track} density="wide" />
+              {hasActions ? (
+                <div className="next-box-actions">
+                  <ActionBar
+                    actions={actions}
+                    {...(running ? { running } : {})}
+                    {...(branches.some((b) => b.checkedOut) ? { checkedOut: true } : {})}
+                    onAction={act}
+                  />
+                </div>
+              ) : null}
+            </section>
+          ) : null}
         </div>
       }
       side={
@@ -151,6 +190,15 @@ export function App() {
             onOpenLink={openLink}
           />
         ))}
+        {branches.length > 0 ? (
+          <section className="children" aria-labelledby="details-branches-heading">
+            <h2 id="details-branches-heading" className="children-h2">
+              Branches
+              <span className="children-count">{branches.length}</span>
+            </h2>
+            <BranchList branches={branches} />
+          </section>
+        ) : null}
         {children.rows.length > 0 ? (
           <section className="children" aria-labelledby="details-children-heading">
             <h2 id="details-children-heading" className="children-h2">

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../tokens.css";
 import "./page.css";
-import { DETAILS, detailsStatus } from "../../../design/data.ts";
+import { DETAILS, NEXT_STEPS, detailsStatus } from "../../../design/data.ts";
 import type { DetailsViewModel } from "../detailsProtocol.ts";
 import { installHarness, type Harness } from "../testing/harness.ts";
 import { App } from "./App.tsx";
@@ -213,7 +213,10 @@ describe("details page (012 T030)", () => {
 
   it("a conflict offers Reload, which posts reload", async () => {
     const h = installHarness();
-    const model = { ...DETAILS.scrum, stateBar: { ...DETAILS.scrum.stateBar!, conflict: true } };
+    const model = {
+      ...DETAILS.scrum,
+      stateBar: { ...DETAILS.scrum.stateBar!, conflict: true },
+    };
     await mount(h, model);
     await userEvent.click(button("Reload"));
     expect(h.posted).toContainEqual({ type: "reload" });
@@ -227,5 +230,39 @@ describe("details page (012 T030)", () => {
     await mount(h, DETAILS.scrum);
     await act(async () => h.send({ type: "state", model: DETAILS.scrum }));
     expect(h.saved()).toMatchObject({ folds: { Description: true } });
+  });
+
+  it("next steps: the track, the highlighted action and the linked branches", async () => {
+    const h = installHarness();
+    await mount(h, NEXT_STEPS.createPullRequest);
+    expect(host?.querySelector('[aria-label="Track"]')).not.toBeNull();
+    expect(host?.querySelector('[aria-label="Branches"]')?.children.length).toBe(2);
+    expect(text()).toContain("checked out");
+    const b = [...host!.querySelectorAll<HTMLElement>("button")].find(
+      (x) => x.textContent === "Create pull request",
+    )!;
+    await userEvent.click(b);
+    expect(h.posted).toContainEqual({
+      type: "action",
+      action: "createPullRequest",
+    });
+  });
+
+  it("Reload in the more menu posts reload", async () => {
+    const h = installHarness();
+    await mount(h, NEXT_STEPS.createPullRequest);
+    await userEvent.click(host!.querySelector('[aria-label="More actions"]')!);
+    const r = [...host!.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+      (x) => x.textContent === "Reload",
+    )!;
+    await userEvent.click(r);
+    expect(h.posted).toContainEqual({ type: "reload" });
+  });
+
+  it("no branch section when none is linked", async () => {
+    const h = installHarness();
+    await mount(h, NEXT_STEPS.createBranch);
+    expect(text()).not.toContain("Branches");
+    expect(host?.querySelector('[aria-label="Branches"]')).toBeNull();
   });
 });

@@ -80,7 +80,7 @@ export function branchDeps(d: BranchCommandDeps): BranchDeps {
 export function registerBranchCommands(
   context: vscode.ExtensionContext,
   d: BranchCommandDeps,
-): void {
+): BranchDeps {
   const deps = branchDeps(d);
   context.subscriptions.push(
     vscode.commands.registerCommand("ado.createBranch", (arg?: unknown) =>
@@ -88,4 +88,5 @@ export function registerBranchCommands(
     ),
     vscode.commands.registerCommand("ado.deleteBranches", () => deleteBranches(deps)),
   );
+  return deps;
 }

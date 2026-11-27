@@ -63,6 +63,8 @@ const UI_COPY = new Set([
   '"Ready to merge"',
   // The short name of the track's last station, not a work item state.
   '"Done"',
+  // 012's action bar: the verb "open" of a pull request, not a work item state.
+  "`Open PR${pr}`",
 ]);
 
 const LITERAL = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;

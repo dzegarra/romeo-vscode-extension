@@ -386,6 +386,35 @@ describe("deleteBranches (story 4, FR-006)", () => {
     expect(t.api.deleteRef).not.toHaveBeenCalled();
   });
 
+  it("narrowed to one branch: no picker, the same checks, one modal", async () => {
+    const t = make({
+      ctx: { deletable: known(branches), pullRequests: known([pr("a", "h-a"), pr("b", "h-b")]) },
+      refs: { "refs/heads/a": "h-a", "refs/heads/b": "h-b" },
+    });
+    t.answers.modal.push(DELETE);
+    await deleteBranches(t.deps, { repoId: "R1", branch: "b" });
+    expect(t.ui.pickMany).not.toHaveBeenCalled();
+    expect(t.ui.modal.mock.calls[0]![0].message).toMatch(/Delete b on the server and locally/);
+    expect(t.api.deleteRef).toHaveBeenCalledTimes(1);
+    expect(t.api.deleteRef).toHaveBeenCalledWith("o", "r1", "b", "h-b");
+    expect(t.calls).toEqual(["delete local b"]);
+  });
+
+  it("narrowed to a branch that is not deletable: says so, deletes nothing", async () => {
+    const t = make({ ctx: { deletable: known(branches) } });
+    await deleteBranches(t.deps, { repoId: "r1", branch: "main" });
+    expect(t.messages.at(-1)).toMatch(/main is not a branch that can be deleted/);
+    expect(t.ui.modal).not.toHaveBeenCalled();
+    expect(t.api.deleteRef).not.toHaveBeenCalled();
+  });
+
+  it("narrowed, Cancel on the modal deletes nothing", async () => {
+    const t = make({ ctx: { deletable: known(branches), pullRequests: known([pr("a", "h")]) } });
+    t.answers.modal.push(undefined);
+    await deleteBranches(t.deps, { repoId: "r1", branch: "a" });
+    expect(t.api.deleteRef).not.toHaveBeenCalled();
+  });
+
   it("nothing to delete, or not known yet: says so", async () => {
     const empty = make();
     await deleteBranches(empty.deps);

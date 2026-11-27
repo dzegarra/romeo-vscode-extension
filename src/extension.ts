@@ -20,6 +20,18 @@ import { DetailsPanels } from "./views/detailsPanels";
 import { createDetailsPanel, openExternal } from "./views/detailsPanelHost";
 import { ImageRequests, detailsModel, workItemUrl } from "./views/detailsWiring";
 import { registerDetailsCommands } from "./commands/details";
+import { createDetailsFlows } from "./views/detailsTargets";
+import {
+  checkOutBranch,
+  createBranch as createBranchFlow,
+  deleteBranches as deleteBranchesFlow,
+  type BranchDeps,
+} from "./vscode/branchActions";
+import {
+  createPullRequest as createPullRequestFlow,
+  publishPullRequest as publishPullRequestFlow,
+  type PullRequestDeps,
+} from "./vscode/pullRequestActions";
 import { usageReport } from "./azdo/usageReport";
 import { DiskCache } from "./azdo/diskCache";
 import { currentFeature } from "./azdo/feature";
@@ -306,6 +318,11 @@ export function activate(context: vscode.ExtensionContext): void {
       const list = myWork.state;
       return list.kind === "ready" ? allCards(list.data.list).find((c) => c.id === id) : undefined;
     },
+    // The sidebar's facts of 007 and 008, as they are (no request of its own).
+    facts: () => ({
+      branchFacts: sidebar.inputs.branches,
+      prFacts: sidebar.inputs.pullRequests,
+    }),
     sprints: () => {
       const list = myWork.state;
       return list.kind === "ready" ? list.data.groups.map((g) => g.sprint) : [];
@@ -357,7 +374,31 @@ export function activate(context: vscode.ExtensionContext): void {
     disk: diskCache,
   });
   const imageRequests = new ImageRequests();
+  // The ports of 007's and 008's flows are made by their commands (below); the page's action
+  // buttons run the same flows (012, research R7).
+  const flowDeps: { branch?: BranchDeps; pr?: PullRequestDeps } = {};
   const detailsPanels = new DetailsPanels({
+    flows: createDetailsFlows({
+      inputs: (id) => detailsStore.inputs(id),
+      createBranch: (id) => flowDeps.branch && createBranchFlow(flowDeps.branch, id),
+      checkOut: async (b) => {
+        const deps = flowDeps.branch;
+        const c = connection.ready?.connection;
+        if (!deps || !c) return;
+        const repos = await deps.api.repositories(c.org, c.project).catch(() => []);
+        const repo = repos.find((r) => r.id.toLowerCase() === b.repoId.toLowerCase());
+        if (repo) await checkOutBranch(deps, repo, b.branch);
+      },
+      deleteBranch: (b) => flowDeps.branch && deleteBranchesFlow(flowDeps.branch, b),
+      createPullRequest: () => flowDeps.pr && createPullRequestFlow(flowDeps.pr),
+      publish: (key) => flowDeps.pr && publishPullRequestFlow(flowDeps.pr, key),
+      openPullRequest: (pr) => {
+        const c = connection.ready?.connection;
+        if (!c) return;
+        const url = `https://dev.azure.com/${encodeURIComponent(c.org)}/${encodeURIComponent(c.project)}/_git/${encodeURIComponent(pr.repoName)}/pullrequest/${pr.id}`;
+        return void vscode.env.openExternal(vscode.Uri.parse(url));
+      },
+    }),
     createPanel: createDetailsPanel(context.extensionUri),
     model: (id) => {
       const inputs = detailsStore.inputs(id);
@@ -405,6 +446,8 @@ export function activate(context: vscode.ExtensionContext): void {
       if (urls.length > 0) void detailsStore.loadImages(id, urls);
     }),
     detailsPanels.onDidChangeVisibleIds((ids) => void detailsStore.refresh(ids)),
+    // The sidebar's facts or list changed: the open items take them (the panels draw again).
+    sidebar.onDidChange(() => detailsStore.factsChanged()),
     // The sidebar's cycle ended: the visible panels read again (nothing when none is visible).
     myWork.onDidChange((s) => {
       if (s.kind === "ready") void detailsStore.refresh(detailsPanels.visibleIds());
@@ -570,7 +613,7 @@ export function activate(context: vscode.ExtensionContext): void {
   registerConnectionCommands(context, { store: connection, auth, gateway });
   registerTeamCommands(context, { connection, teams });
   registerSidebarCommands(context, { view, sidebar });
-  registerBranchCommands(context, {
+  flowDeps.branch = registerBranchCommands(context, {
     gateway,
     connection,
     myWork,
@@ -588,7 +631,7 @@ export function activate(context: vscode.ExtensionContext): void {
     gitState,
     refreshFacts: () => facts.refresh(),
   });
-  registerPullRequestCommands(context, {
+  flowDeps.pr = registerPullRequestCommands(context, {
     gateway,
     connection,
     myWork,

@@ -551,3 +551,41 @@ describe("DetailsStore.moveState (012 US2, FR-019, R1)", () => {
     expect(w.writeState).not.toHaveBeenCalled();
   });
 });
+
+describe("DetailsStore facts of the sidebar (012 US3)", () => {
+  const card = { id: 1, title: "One", branchRefs: [], pullRequestRefs: [] } as never;
+  const mk = (n: number) => ({
+    branchFacts: { exists: { status: "unknown" }, n } as never,
+    prFacts: { mine: { status: "unknown" }, linked: { status: "unknown" } } as never,
+  });
+
+  it("a listed item carries the card, the branch facts and the PR facts; another item none", async () => {
+    let facts = mk(1);
+    const t = setup(listed, {
+      card: (id: number) => (id === 1 ? card : undefined),
+      facts: () => facts,
+    });
+    const listedInputs = await t.store.open(1);
+    expect(listedInputs.card).toBe(card);
+    expect(listedInputs.branchFacts).toBe(facts.branchFacts);
+    expect(listedInputs.prFacts).toBe(facts.prFacts);
+    expect((await t.store.open(3)).branchFacts).toBeUndefined();
+  });
+
+  it("factsChanged emits again only when the facts are other objects", async () => {
+    let facts = mk(1);
+    const t = setup(listed, {
+      card: (id: number) => (id === 1 ? card : undefined),
+      facts: () => facts,
+    });
+    await t.store.open(1);
+    const seen: unknown[] = [];
+    t.store.onDidChange((u) => seen.push(u.inputs.branchFacts));
+    t.store.factsChanged();
+    expect(seen).toHaveLength(0);
+    facts = mk(2);
+    t.store.factsChanged();
+    expect(seen).toEqual([facts.branchFacts]);
+    expect(t.store.inputs(1)?.branchFacts).toBe(facts.branchFacts);
+  });
+});

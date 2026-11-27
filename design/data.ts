@@ -52,7 +52,11 @@ const TITLES: Record<number, string> = {
   49: "Epic: loyalty program",
   50: "Feature: points",
 };
-const crumb = (type: TypeInfo, id: number): CrumbItem => ({ id, type, title: TITLES[id] ?? "" });
+const crumb = (type: TypeInfo, id: number): CrumbItem => ({
+  id,
+  type,
+  title: TITLES[id] ?? "",
+});
 
 const task = (
   id: number,
@@ -101,7 +105,13 @@ const days = (past: number, today: 0 | 1, left: number): StripDay[] => [
 export const workTabs = (p: Pick<Project, "groups">): SidebarTab[] => {
   const count = p.groups.reduce((n, g) => n + g.cards.length + g.closed.length, 0);
   return [
-    { id: "work", label: "Work", count, highlight: false, accessibleLabel: `Work, ${count} items` },
+    {
+      id: "work",
+      label: "Work",
+      count,
+      highlight: false,
+      accessibleLabel: `Work, ${count} items`,
+    },
   ];
 };
 
@@ -160,7 +170,12 @@ export const AGILE: Project = {
             task(15, "Write the end-to-end test", S("New", "Proposed", "#b2b2b2")),
           ],
         },
-        { id: 19, title: "[agile] Show the card's brand", type: T.UserStory, state: CLOSED },
+        {
+          id: 19,
+          title: "[agile] Show the card's brand",
+          type: T.UserStory,
+          state: CLOSED,
+        },
       ],
     },
   ],
@@ -239,11 +254,21 @@ export const SCRUM: Project = {
           type: T.Bug,
           state: NEW,
           markers: [
-            { kind: "notOnBoard", text: "On no sprint board: Team B did not select Sprint 2" },
+            {
+              kind: "notOnBoard",
+              text: "On no sprint board: Team B did not select Sprint 2",
+            },
           ],
         },
       ],
-      closed: [{ id: 31, title: "[scrum] Show the card brand", type: T.Pbi, state: DONE }],
+      closed: [
+        {
+          id: 31,
+          title: "[scrum] Show the card brand",
+          type: T.Pbi,
+          state: DONE,
+        },
+      ],
     },
     {
       title: "B Sprint 1",
@@ -254,7 +279,13 @@ export const SCRUM: Project = {
       inProgress: 0,
       total: 2,
       cards: [
-        { id: 46, title: "Team B: export orders", type: T.Pbi, state: NEW, effort: 3 },
+        {
+          id: 46,
+          title: "Team B: export orders",
+          type: T.Pbi,
+          state: NEW,
+          effort: 3,
+        },
         { id: 47, title: "Team B: import orders", type: T.Pbi, state: NEW },
       ],
       closed: [],
@@ -689,7 +720,10 @@ const CRITERIA = {
 const WEB = "https://dev.azure.com/example-org/example/_workitems/edit/24";
 const LINKS = [
   { label: "Checkout flow", url: "https://figma.com/file/example-1" },
-  { label: "Saved cards: empty state", url: "https://figma.com/file/example-2" },
+  {
+    label: "Saved cards: empty state",
+    url: "https://figma.com/file/example-2",
+  },
 ];
 const TYPE_COLOR = T.Task.color;
 const TYPE_ICON = T.Task.icon;
@@ -753,7 +787,11 @@ const SCRUM_DETAILS: DetailsViewModel = {
     ],
     tags: ["payments", "ui"],
     area: { name: "Payments", path: "My Scrum project\\Payments" },
-    iteration: { name: "Sprint 3", path: "My Scrum project\\Sprint 3", current: true },
+    iteration: {
+      name: "Sprint 3",
+      path: "My Scrum project\\Sprint 3",
+      current: true,
+    },
     assignee: { name: "You" },
     webUrl: WEB,
     designLinks: LINKS,
@@ -813,7 +851,11 @@ const SCRUM_DETAILS: DetailsViewModel = {
       { label: "Board Column Done", value: { kind: "text", text: "No" } },
       {
         label: "State Change Date",
-        value: { kind: "date", text: "Mon, 09:02", full: "Monday 23 November 2026, 09:02:14" },
+        value: {
+          kind: "date",
+          text: "Mon, 09:02",
+          full: "Monday 23 November 2026, 09:02:14",
+        },
       },
       { label: "Authorized As", value: { kind: "person", name: "You" } },
       { label: "Comment Count", value: { kind: "text", text: "2" } },
@@ -834,7 +876,11 @@ const AGILE_DETAILS: DetailsViewModel = {
       { label: "Priority", value: "2" },
     ],
     area: { name: "Payments", path: "My Agile Project\\Payments" },
-    iteration: { name: "Iteration 2", path: "My Agile Project\\Iteration 2", current: true },
+    iteration: {
+      name: "Iteration 2",
+      path: "My Agile Project\\Iteration 2",
+      current: true,
+    },
   },
   stateBar: {
     states: OPTIONS(
@@ -904,7 +950,11 @@ const CUSTOM_DETAILS: DetailsViewModel = {
     badges: [{ label: "Effort", value: "2" }],
     tags: [],
     area: { name: "Loyalty", path: "My Custom project\\Loyalty" },
-    iteration: { name: "Iteration 1", path: "My Custom project\\Iteration 1", current: true },
+    iteration: {
+      name: "Iteration 1",
+      path: "My Custom project\\Iteration 1",
+      current: true,
+    },
     assignee: undefined,
     designLinks: [],
   },
@@ -972,7 +1022,11 @@ const CUSTOM_DETAILS: DetailsViewModel = {
   nav: { canGoBack: true, pinned: true },
 };
 
-export const DETAILS = { agile: AGILE_DETAILS, scrum: SCRUM_DETAILS, custom: CUSTOM_DETAILS };
+export const DETAILS = {
+  agile: AGILE_DETAILS,
+  scrum: SCRUM_DETAILS,
+  custom: CUSTOM_DETAILS,
+};
 
 /** A page with nothing to read (loading, the item can't be read, signed out). */
 export const detailsStatus = (
@@ -987,3 +1041,81 @@ export const detailsStatus = (
   children: { mode: "children", rows: [], canAddTask: false, taskTypes: [] },
   fields: { groups: [], more: [] },
 });
+
+// The next steps of a listed item (012 story 3): the track, the action bar and the branches.
+const BRANCH = "feature/24-pay-with-saved-card";
+const LINKED = [
+  {
+    name: BRANCH,
+    repository: "payments-web",
+    checkedOut: true,
+    ahead: 3,
+    behind: 0,
+  },
+  {
+    name: "feature/24-card-list-api",
+    repository: "payments-api",
+    ahead: 1,
+    behind: 2,
+  },
+];
+const withNext = (
+  next: Pick<DetailsViewModel, "actions" | "branches"> & {
+    track?: DetailsViewModel["track"];
+  },
+): DetailsViewModel => ({ ...SCRUM_DETAILS, ...next });
+const MORE = ["reload", "openWeb"] as const;
+
+export const NEXT_STEPS = {
+  createBranch: withNext({
+    track: trackOf({}, "Branch · your move"),
+    actions: { primary: { action: "createBranch" }, more: [...MORE] },
+    branches: [],
+  }),
+  checkout: withNext({
+    track: trackOf({ branch: ["yourMove", "not checked out"] }),
+    actions: {
+      checkout: { branch: BRANCH, menu: ["deleteBranch"], primary: true },
+      more: [...MORE],
+    },
+    branches: [{ name: BRANCH, repository: "payments-web", ahead: 3, behind: 0 }],
+  }),
+  createPullRequest: withNext({
+    track: trackOf({
+      branch: "passed",
+      pullRequest: ["yourMove", "no pull request yet"],
+    }),
+    actions: {
+      primary: { action: "createPullRequest" },
+      checkout: { branch: BRANCH, menu: ["deleteBranch"] },
+      more: ["createPullRequest", "checkout", "deleteBranch", ...MORE],
+    },
+    branches: LINKED,
+  }),
+  draftPullRequest: withNext({
+    track: trackOf({ branch: "passed", pullRequest: ["inFlight", "draft"] }),
+    actions: {
+      primary: { action: "publish", prId: 57 },
+      checkout: { branch: BRANCH, menu: ["deleteBranch"] },
+      more: ["openPullRequest", "checkout", "deleteBranch", ...MORE],
+    },
+    branches: LINKED,
+  }),
+  publishedPullRequest: withNext({
+    track: TRACKS[24]!,
+    actions: {
+      primary: { action: "openPullRequest", prId: 57 },
+      checkout: { branch: BRANCH, menu: ["deleteBranch"] },
+      more: ["checkout", "deleteBranch", ...MORE],
+    },
+    branches: LINKED,
+  }),
+  /** Not in the user's list: no track, the branch names only. */
+  notListed: withNext({
+    actions: { more: [...MORE] },
+    branches: [
+      { name: BRANCH, repository: "payments-web" },
+      { name: "feature/24-card-list-api", repository: "payments-api" },
+    ],
+  }),
+};

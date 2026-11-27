@@ -81,3 +81,5 @@ export { DetailsHeader, type DetailsHeaderProps } from "./DetailsHeader/DetailsH
 export { StateBar, type StateBarProps } from "./StateBar/StateBar.tsx";
 export { RichText, type RichTextProps } from "./RichText/RichText.tsx";
 export { FieldList } from "./FieldList/FieldList.tsx";
+export { ActionBar, type ActionBarProps, type ActionBarName } from "./ActionBar/ActionBar.tsx";
+export { BranchList, type BranchListProps, aheadBehindText } from "./BranchList/BranchList.tsx";

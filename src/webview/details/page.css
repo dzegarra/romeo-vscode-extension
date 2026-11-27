@@ -111,3 +111,23 @@ a:hover {
   font: 500 11px/14px var(--font-sans);
   white-space: nowrap;
 }
+
+/* The track and the action bar: one raised box under the state bar (the page board's track box). */
+.next-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  box-shadow: var(--shadow-card);
+}
+.next-box-actions {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--hairline);
+}
+.next-box-actions:first-child {
+  padding-top: 0;
+  border-top: 0;
+}

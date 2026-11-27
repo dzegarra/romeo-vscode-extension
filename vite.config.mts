@@ -55,6 +55,8 @@ export default defineConfig(({ mode }) => ({
         test: {
           // The webview pages in a real Chromium (004 T016).
           name: "browser",
+          // Its own group: its worker count differs from the unit project's (vitest refuses otherwise).
+          sequence: { groupOrder: 1 },
           include: ["src/webview/**/*.browser.test.tsx"],
           browser: {
             enabled: true,
@@ -73,6 +75,7 @@ export default defineConfig(({ mode }) => ({
         plugins: [storybookTest({ configDir: ".storybook" })],
         test: {
           name: "stories",
+          sequence: { groupOrder: 2 },
           browser: {
             enabled: true,
             headless: true,

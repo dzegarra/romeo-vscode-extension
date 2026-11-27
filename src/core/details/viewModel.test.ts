@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { projectAnswer, type ProjectSlug } from "../../../test/fixtures";
+import { listOf } from "../../../test/support/myWorkFixtures";
+import { allCards } from "../../store/sidebarFacts";
 import type { WorkItem } from "../myWork/model";
 import { DEFAULT_DETAILS_SETTINGS, type DetailsInputs } from "./inputs";
 import { buildDetailsViewModel } from "./viewModel";
@@ -48,6 +50,23 @@ describe("buildDetailsViewModel", () => {
     expect(m.fields.more).toEqual([]);
     expect(m.children.mode).toBe("children");
     expect(m.rev).toBe(inputsOf(slug).item!.rev);
+  });
+
+  it("a listed item has the track and actions of 010's rules; a not-listed one has neither", () => {
+    const listed = buildDetailsViewModel(
+      inputsOf("agile", {
+        card: {
+          ...allCards(listOf("agile"))[0]!,
+          branchRefs: [],
+          pullRequestRefs: [],
+        },
+      }),
+    );
+    expect(listed.track?.stations).toHaveLength(6);
+    expect(listed.actions.primary).toEqual({ action: "createBranch" });
+    const plain = buildDetailsViewModel(inputsOf("agile"));
+    expect(plain.track).toBeUndefined();
+    expect(plain.actions).toEqual({ more: ["reload", "openWeb"] });
   });
 
   it("no item on a signed-out connection is signedOut", () => {

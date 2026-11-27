@@ -17,7 +17,7 @@ import { parseRelations } from "../core/links/parseRelations";
 import { parentOf, str } from "../core/myWork/fields";
 import type { WorkItem, WorkItemCard } from "../core/myWork/model";
 import type { ProcessModel, TeamBacklogModel } from "../core/process/model";
-import { known, UNKNOWN } from "../core/sidebar/inputs";
+import { known, UNKNOWN, type BranchFacts, type PullRequestFacts } from "../core/sidebar/inputs";
 import type { Sprint } from "../core/sprints/model";
 import { TtlCache } from "./cache";
 import type { Connection } from "./connectionStore";
@@ -56,6 +56,8 @@ export interface DetailsDeps {
   held: (id: number) => { item: WorkItem; expanded: boolean } | undefined;
   /** The listed card of an item (004), when it is listed. */
   card: (id: number) => WorkItemCard | undefined;
+  /** The sidebar's facts of 007 and 008 (no request): a listed item's track and actions read them. */
+  facts?: () => { branchFacts?: BranchFacts; prFacts?: PullRequestFacts };
   sprints: () => Sprint[];
   settings: () => DetailsSettings;
   processes: { processModel: (p: ProjectRef) => Promise<ProcessModel> };
@@ -181,6 +183,31 @@ export class DetailsStore {
   /** The last inputs of an id, if it was opened. */
   inputs(id: number): DetailsInputs | undefined {
     return this.known.get(id);
+  }
+
+  private factsOf(): { branchFacts?: BranchFacts; prFacts?: PullRequestFacts } {
+    return this.deps.facts?.() ?? {};
+  }
+
+  /**
+   * The sidebar's list or facts changed: the listed items kept here take the new card and facts,
+   * and are emitted again when one of them is a different object (nothing otherwise).
+   */
+  factsChanged(): void {
+    const facts = this.factsOf();
+    for (const [id, last] of this.known) {
+      if (!last.item) continue;
+      const card = this.deps.card(id);
+      if (!card) continue;
+      if (
+        last.card === card &&
+        last.branchFacts === facts.branchFacts &&
+        last.prFacts === facts.prFacts
+      )
+        continue;
+      const { branchFacts: _b, prFacts: _p, ...rest } = last;
+      this.emit(id, { ...rest, card, ...facts });
+    }
   }
 
   /** Forgets what is kept for an id (a closed panel). */
@@ -491,7 +518,7 @@ export class DetailsStore {
       fieldMeta,
       ...(process ? { process } : {}),
       ...(followed?.backlog ? { team: followed.backlog } : {}),
-      ...(card ? { card } : {}),
+      ...(card ? { card, ...this.factsOf() } : {}),
       ...(cardSettings ? { cardSettings } : {}),
       ...(images ? { images } : {}),
       ...(pending ? { pending } : {}),

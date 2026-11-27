@@ -1,8 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CONTEXT_CARD, DONE, SCRUM_24 } from "../../../design/data.ts";
+import { trackOf } from "../../../design/data.ts";
 import {
+  ActionBar,
   Avatar,
+  BranchList,
+  Track,
   ClosedRow,
   SearchBox,
   StatusSection,
@@ -121,5 +125,75 @@ describe("SearchBox (010 story 4)", () => {
     const out = renderToStaticMarkup(<SearchBox value="41" placeholders={["#36"]} />);
     expect(out).not.toContain("#36");
     expect(out).toContain('aria-label="Clear the search"');
+  });
+});
+
+describe("Track, wide (012)", () => {
+  it("names every station in full with its note", () => {
+    const out = html(
+      <Track
+        density="wide"
+        track={trackOf({
+          branch: "passed",
+          pullRequest: "passed",
+          ci: ["yourMove", "failed: 2 tests"],
+        })}
+      />,
+    );
+    for (const name of ["Branch", "Pull request", "CI", "Review", "Ready to merge", "Completed"])
+      expect(out).toContain(`>${name}</span>`);
+    expect(out).toContain("failed: 2 tests");
+    expect(out.match(/<li /g)).toHaveLength(6);
+  });
+});
+
+describe("ActionBar (012)", () => {
+  const more = ["reload", "openWeb"] as ("reload" | "openWeb")[];
+  it("highlights the primary step and keeps the rest in the menu", () => {
+    const out = html(
+      <ActionBar
+        actions={{ primary: { action: "openPullRequest", prId: 57 }, more }}
+        defaultOpen="more"
+      />,
+    );
+    expect(out).toContain("Open PR !57");
+    expect(out).toContain("See in Azure DevOps");
+  });
+  it("makes Checkout the highlighted step when marked, with its menu", () => {
+    const out = html(
+      <ActionBar
+        actions={{ checkout: { branch: "b", menu: ["deleteBranch"], primary: true }, more }}
+        defaultOpen="checkout"
+      />,
+    );
+    expect(out).toContain("Checkout");
+    expect(out).toContain("Delete branch…");
+  });
+  it("says what the running step does", () => {
+    const out = html(
+      <ActionBar actions={{ primary: { action: "createBranch" }, more }} running="createBranch" />,
+    );
+    expect(out).toContain("Creating branch…");
+    expect(out).toContain('aria-busy="true"');
+  });
+});
+
+describe("BranchList (012)", () => {
+  it("shows checked out, ahead and behind", () => {
+    const out = html(
+      <BranchList
+        branches={[{ name: "feature/x", repository: "r", checkedOut: true, ahead: 3, behind: 0 }]}
+      />,
+    );
+    expect(out).toContain("checked out");
+    expect(out).toContain("3 ahead, 0 behind");
+  });
+  it("shows the name only for a branch that is not tracked", () => {
+    const out = html(<BranchList branches={[{ name: "feature/y" }]} />);
+    expect(out).toContain("feature/y");
+    expect(out).not.toContain("ahead");
+  });
+  it("says none when empty", () => {
+    expect(html(<BranchList branches={[]} />)).toContain("No branch linked");
   });
 });
