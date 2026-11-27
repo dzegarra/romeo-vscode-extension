@@ -50,6 +50,8 @@ export interface StateBarModel {
   writing?: string;
   /** Azure DevOps' message of the last refusal, or `conflict`'s own text. */
   refused?: string;
+  /** The write met a newer revision (412); the page offers Reload. */
+  conflict?: boolean;
 }
 
 export interface RichTextModel {

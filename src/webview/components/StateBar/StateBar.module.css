@@ -1,3 +1,8 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
 .rail {
   display: flex;
   flex-wrap: wrap;
@@ -41,4 +46,93 @@
 }
 .cur:hover {
   background: var(--raised);
+}
+.pend {
+  border-color: var(--hairline-strong);
+}
+.seg:disabled {
+  cursor: default;
+}
+.dim {
+  opacity: 0.45;
+}
+.seg:disabled.cur,
+.seg:disabled:not(.dim) {
+  color: var(--fg);
+}
+.spin {
+  flex: none;
+  stroke: var(--accent);
+  stroke-width: 2px;
+  stroke-linecap: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spin {
+    animation: spin 1.2s linear infinite;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 10px;
+  border-radius: var(--radius-sm);
+  color: var(--fg);
+  font: 400 12px/16px var(--font-sans);
+}
+.strip button:not(.dismiss) {
+  height: 24px;
+  padding: 0 10px;
+  font-size: 12px;
+  box-shadow: none;
+}
+/* The board's Move: a flat accent fill, no edge. */
+.plain .msg + button {
+  border-color: transparent;
+}
+.plain {
+  background: var(--sunken);
+  border: 1px solid var(--hairline);
+}
+.warn {
+  background: var(--warning-soft);
+}
+.msg {
+  flex: 1;
+  min-width: 0;
+}
+.msg b {
+  font-weight: 600;
+}
+.glyph {
+  flex: none;
+  display: grid;
+}
+.errGlyph {
+  color: var(--danger);
+}
+.warnGlyph {
+  color: var(--warning);
+}
+.dismiss {
+  flex: none;
+  display: grid;
+  padding: var(--space-1);
+  margin: calc(-1 * var(--space-1));
+  border: 0;
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.dismiss:hover {
+  color: var(--fg);
+}
+.dismiss:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
 }

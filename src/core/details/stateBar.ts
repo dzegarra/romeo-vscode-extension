@@ -41,5 +41,6 @@ export function buildStateBar(item: Item, inputs: DetailsInputs): StateBarModel 
   const bar: StateBarModel = { states };
   if (inputs.pending?.kind === "state") bar.writing = inputs.pending.to;
   if (inputs.error?.kind === "refused") bar.refused = inputs.error.message;
+  if (inputs.error?.kind === "conflict") bar.conflict = true;
   return bar;
 }

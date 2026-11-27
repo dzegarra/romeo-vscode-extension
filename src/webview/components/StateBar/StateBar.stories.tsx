@@ -101,3 +101,43 @@ export const Wide1100: Story = {
   decorators: [width(1036)],
   args: { states: AGILE("Active", [st("Removed", "Removed", "#ffffff", "Active", true)]) },
 };
+export const Confirming: Story = {
+  decorators: [width(520)],
+  args: { id: 24, states: SCRUM("Committed"), confirming: "Done" },
+};
+export const Writing: Story = {
+  decorators: [width(520)],
+  args: { id: 24, states: SCRUM("Committed"), writing: "Done" },
+};
+export const Refused: Story = {
+  decorators: [width(520)],
+  args: {
+    id: 24,
+    states: SCRUM("Committed"),
+    refused: "Rule Error for field Due Date. Error code: Required, InvalidEmpty.",
+  },
+};
+export const Conflict: Story = {
+  decorators: [width(520)],
+  args: { id: 24, states: SCRUM("Committed"), conflict: true },
+};
+export const RefusedNarrow: Story = {
+  decorators: [width(280)],
+  args: {
+    id: 24,
+    states: SCRUM("Committed"),
+    refused: "Rule Error for field Due Date. Error code: Required, InvalidEmpty.",
+  },
+};
+export const WritingNarrow: Story = {
+  decorators: [width(280)],
+  args: { id: 24, states: SCRUM("Committed"), writing: "Done" },
+};
+export const ConflictNarrow: Story = {
+  decorators: [width(280)],
+  args: { id: 24, states: SCRUM("Committed"), conflict: true },
+};
+export const ConfirmingNarrow: Story = {
+  decorators: [width(280)],
+  args: { id: 24, states: SCRUM("Committed"), confirming: "Done" },
+};

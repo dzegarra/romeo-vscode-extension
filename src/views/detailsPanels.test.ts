@@ -86,6 +86,7 @@ function make() {
     opened: vi.fn(),
     closed: vi.fn<(ids: number[]) => void>(),
     reload: vi.fn(),
+    moveState: vi.fn<(id: number, to: string, rev: number) => void>(),
     signIn: vi.fn(),
     openWeb: vi.fn(),
     openExternal: vi.fn(),
@@ -330,11 +331,23 @@ describe("DetailsPanels", () => {
     expect(deps.openExternal.mock.calls).toEqual([["https://figma.com/x"]]);
     expect(set.currentId).toBe(7);
     p.post({ type: "moveState", to: "Done", rev: 3 });
-    expect(deps.onMessage).toHaveBeenCalledWith(7, {
-      type: "moveState",
-      to: "Done",
-      rev: 3,
-    });
+    expect(deps.moveState).toHaveBeenCalledWith(7, "Done", 3);
+    expect(deps.onMessage).not.toHaveBeenCalled();
+  });
+
+  it("moveState goes with the panel's own item, and Reload asks the store again", () => {
+    const { set, deps, panels } = make();
+    set.open(1);
+    set.open(2);
+    panels[0]!.post({ type: "moveState", to: "Closed", rev: 5 });
+    expect(deps.moveState).toHaveBeenLastCalledWith(2, "Closed", 5);
+    set.pin();
+    panels[1]!.post({ type: "moveState", to: "Active", rev: 6 });
+    expect(deps.moveState).toHaveBeenLastCalledWith(2, "Active", 6);
+    panels[1]!.post({ type: "reload" });
+    expect(deps.reload).toHaveBeenLastCalledWith(2);
+    panels[0]!.post({ type: "moveState", to: 3, rev: 5 }); // not valid: dropped
+    expect(deps.moveState).toHaveBeenCalledTimes(2);
   });
 
   it("isWebUrl accepts http and https only", () => {

@@ -1,0 +1,114 @@
+import { describe, expect, it } from "vitest";
+import { isErrorAnswer, writeAnswer } from "../../../test/fixtures";
+import { makeGateway, sentBody } from "../../../test/support/fakeGateway";
+import { updateState } from "./wit";
+
+// Writes of spec 012 on the recorded answers (API-WI-16/17).
+
+const fixture = (name: Parameters<typeof writeAnswer>[0]) => {
+  const a = writeAnswer<Record<string, unknown>>(name);
+  if (!isErrorAnswer(a)) return { status: 200, body: a };
+  return { status: a.$status, body: a.$body };
+};
+
+describe("updateState (API-WI-16)", () => {
+  it("patches exactly a test of the rev and a replace of the state (FR-020)", async () => {
+    const { gateway, calls } = makeGateway([fixture("state-move-200")]);
+    await updateState(gateway, "o", "My Project", 12, 3, "Done");
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.init.method).toBe("PATCH");
+    expect(calls[0]!.url.pathname).toBe("/o/My%20Project/_apis/wit/workitems/12");
+    expect((calls[0]!.init.headers as Record<string, string>)["Content-Type"]).toBe(
+      "application/json-patch+json",
+    );
+    expect(sentBody(calls[0]!.init)).toEqual([
+      { op: "test", path: "/rev", value: 3 },
+      { op: "replace", path: "/fields/System.State", value: "Done" },
+    ]);
+  });
+
+  it("200 answers the item", async () => {
+    const { gateway } = makeGateway([fixture("state-move-200")]);
+    const r = await updateState(gateway, "o", "p", 12, 3, "Done");
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.item.id).toBe(12);
+      expect(r.item.rev).toBe(4);
+      expect(r.item.fields["System.State"]).toBe("Done");
+    }
+  });
+
+  it("412 is a conflict", async () => {
+    const { gateway } = makeGateway([fixture("state-move-412")]);
+    expect(await updateState(gateway, "o", "p", 12, 2, "Done")).toEqual({
+      ok: false,
+      error: { kind: "conflict" },
+    });
+  });
+
+  it("400 RuleValidationException is refused with the first rule error", async () => {
+    const { gateway } = makeGateway([fixture("rule-validation-400")]);
+    expect(await updateState(gateway, "o", "p", 12, 3, "Done")).toEqual({
+      ok: false,
+      error: {
+        kind: "refused",
+        message: "TF401320: Rule Error for field Due Date. Error code: Required, InvalidEmpty.",
+      },
+    });
+  });
+
+  it("takes the first of several rule errors", async () => {
+    const { gateway } = makeGateway([
+      {
+        status: 400,
+        body: {
+          message: "General",
+          typeKey: "RuleValidationException",
+          customProperties: {
+            RuleValidationErrors: [{ errorMessage: "First" }, { errorMessage: "Second" }],
+          },
+        },
+      },
+    ]);
+    const r = await updateState(gateway, "o", "p", 12, 3, "Done");
+    expect(r).toEqual({ ok: false, error: { kind: "refused", message: "First" } });
+  });
+
+  it("a 400 without rule errors is refused with the body's message", async () => {
+    const { gateway } = makeGateway([
+      {
+        status: 400,
+        body: {
+          message: "The field 'State' contains the value 'Bogus'",
+          typeKey: "RuleValidationException",
+        },
+      },
+    ]);
+    const r = await updateState(gateway, "o", "p", 12, 3, "Bogus");
+    expect(r).toEqual({
+      ok: false,
+      error: { kind: "refused", message: "The field 'State' contains the value 'Bogus'" },
+    });
+  });
+
+  it("403 is refused with Azure DevOps' message", async () => {
+    const { gateway } = makeGateway([
+      {
+        status: 403,
+        body: { message: "TF400813: The user is not authorized to access this resource." },
+      },
+    ]);
+    expect(await updateState(gateway, "o", "p", 12, 3, "Done")).toEqual({
+      ok: false,
+      error: {
+        kind: "refused",
+        message: "TF400813: The user is not authorized to access this resource.",
+      },
+    });
+  });
+
+  it("offline and sign-in failures still throw", async () => {
+    const { gateway } = makeGateway([{ networkError: true }]);
+    await expect(updateState(gateway, "o", "p", 12, 3, "Done")).rejects.toThrow();
+  });
+});

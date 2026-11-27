@@ -172,6 +172,53 @@ describe("details page (012 T030)", () => {
     expect(h.posted).toContainEqual({ type: "moveState", to: "Done", rev: 7 });
   });
 
+  const segment = (name: string) =>
+    [...host!.querySelectorAll<HTMLElement>('[aria-label="State"] button')].find((b) =>
+      b.textContent?.includes(name),
+    )!;
+  const button = (label: string) =>
+    [...host!.querySelectorAll<HTMLElement>("button")].find((b) => b.textContent === label)!;
+
+  const confirmDone = {
+    ...DETAILS.scrum,
+    stateBar: {
+      ...DETAILS.scrum.stateBar!,
+      states: DETAILS.scrum.stateBar!.states.map((o) =>
+        o.name === "Done" ? { ...o, confirm: true } : o,
+      ),
+    },
+  };
+
+  it("a state that asks to confirm posts moveState only after Move", async () => {
+    const h = installHarness();
+    await mount(h, confirmDone);
+    await userEvent.click(segment("Done"));
+    expect(host!.querySelector('[role="alertdialog"]')?.textContent).toContain("to Done?");
+    expect(h.posted.some((m) => (m as { type: string }).type === "moveState")).toBe(false);
+    await userEvent.click(button("Move"));
+    expect(h.posted).toContainEqual({ type: "moveState", to: "Done", rev: 7 });
+  });
+
+  it("Cancel and Escape write nothing", async () => {
+    const h = installHarness();
+    await mount(h, confirmDone);
+    await userEvent.click(segment("Done"));
+    await userEvent.click(button("Cancel"));
+    expect(host!.querySelector('[role="alertdialog"]')).toBeNull();
+    await userEvent.click(segment("Done"));
+    await userEvent.keyboard("{Escape}");
+    expect(host!.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(h.posted.some((m) => (m as { type: string }).type === "moveState")).toBe(false);
+  });
+
+  it("a conflict offers Reload, which posts reload", async () => {
+    const h = installHarness();
+    const model = { ...DETAILS.scrum, stateBar: { ...DETAILS.scrum.stateBar!, conflict: true } };
+    await mount(h, model);
+    await userEvent.click(button("Reload"));
+    expect(h.posted).toContainEqual({ type: "reload" });
+  });
+
   it("keeps what the reader unfolded in the saved state", async () => {
     const h = installHarness("dark", {
       scroll: 0,

@@ -119,6 +119,11 @@ export function App() {
           {stateBar ? (
             <StateBar
               states={stateBar.states}
+              {...(header ? { id: header.id } : {})}
+              {...(stateBar.writing !== undefined ? { writing: stateBar.writing } : {})}
+              {...(stateBar.refused !== undefined ? { refused: stateBar.refused } : {})}
+              {...(stateBar.conflict ? { conflict: true } : {})}
+              onReload={() => send({ type: "reload" })}
               onMove={(to) => {
                 if (model.rev !== undefined) send({ type: "moveState", to, rev: model.rev });
               }}

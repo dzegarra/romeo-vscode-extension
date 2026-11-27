@@ -13,6 +13,7 @@ import {
   imageAsDataUri,
   projectFields as readProjectFields,
   typeXmlForm,
+  updateState,
 } from "./azdo/endpoints/wit";
 import { DetailsStore } from "./store/detailsStore";
 import { DetailsPanels } from "./views/detailsPanels";
@@ -350,6 +351,9 @@ export function activate(context: vscode.ExtensionContext): void {
     typeForm: (org, project, type) =>
       withFeature("details", () => typeXmlForm(gateway, org, project, type)),
     image: (org, url) => withFeature("details", () => imageAsDataUri(gateway, org, url)),
+    writeState: (org, project, id, rev, to) =>
+      withFeature("details", () => updateState(gateway, org, project, id, rev, to)),
+    written: (item) => myWork.applyItem(item),
     disk: diskCache,
   });
   const imageRequests = new ImageRequests();
@@ -369,6 +373,7 @@ export function activate(context: vscode.ExtensionContext): void {
       void detailsStore.open(id);
     },
     reload: (id) => void detailsStore.refresh([id]),
+    moveState: (id, to, rev) => void detailsStore.moveState(id, to, rev),
     signIn: () => void vscode.commands.executeCommand("ado.signIn"),
     openWeb: (id) => {
       const c = connection.ready?.connection;

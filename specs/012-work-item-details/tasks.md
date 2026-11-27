@@ -103,15 +103,15 @@ Unpin, choose a project without the organization prompt, the project name as the
 
 ### Tests for User Story 2
 
-- [ ] T031 [P] [US2] Extend `src/core/details/stateBar.test.ts` (FR-019): `confirm` is false for every state with `never`; true only for Completed and Removed categories with `completedOrRemoved`; true for every state but the current with `always`; `writing` and `refused` come from `pending` and `error`; the current state is not clickable.
-- [ ] T032 [P] [US2] Test `updateState(gateway, project, id, rev, to)` in `src/azdo/endpoints/witWrites.test.ts` on T007's write fixtures (API-WI-16/17): the patch is exactly `[test /rev, replace /fields/System.State]` and nothing else (FR-020); 200 → the item; 412 → `{ kind: "conflict" }`; 400 `RuleValidationException` → the first `RuleValidationErrors[].errorMessage`, else `message`; 403 → Azure DevOps' message (scenario 6).
+- [x] T031 [P] [US2] Extend `src/core/details/stateBar.test.ts` (FR-019): `confirm` is false for every state with `never`; true only for Completed and Removed categories with `completedOrRemoved`; true for every state but the current with `always`; `writing` and `refused` come from `pending` and `error`; the current state is not clickable.
+- [x] T032 [P] [US2] Test `updateState(gateway, project, id, rev, to)` in `src/azdo/endpoints/witWrites.test.ts` on T007's write fixtures (API-WI-16/17): the patch is exactly `[test /rev, replace /fields/System.State]` and nothing else (FR-020); 200 → the item; 412 → `{ kind: "conflict" }`; 400 `RuleValidationException` → the first `RuleValidationErrors[].errorMessage`, else `message`; 403 → Azure DevOps' message (scenario 6).
 
 ### Implementation for User Story 2
 
-- [ ] T033 [US2] Add the confirmation rule to `src/core/details/stateBar.ts` (T031) and `updateState` to `src/azdo/endpoints/wit.ts` (T032), feature `details`.
-- [ ] T034 [US2] Add `moveState(id, to, rev)` to `src/store/detailsStore.ts` with tests: optimistic (applies the state, emits, writes once); the answer becomes the item (no read after, research R1); on refusal restores the previous item and sets `error`; a second move while one is in flight is ignored (scenario 5); success updates `MyWorkStore`'s copy so the sidebar card and the status bar item follow without waiting (FR-008); the reused panel and a pinned tab on the same id both update (edge case).
-- [ ] T035 [US2] Route `moveState` in `src/views/detailsPanels.ts` to the store with the `rev` the page sent; a conflict shows Reload, which posts `reload`.
-- [ ] T036 [US2] [UI:new] Add to `StateBar` its interaction states: inline confirmation "Move #12 to Done?" with Confirm and Cancel (Cancel writes nothing), writing, refused (Azure DevOps' message in a `Banner`), conflict with Reload; stories for each. Reference: T006's state bar board. Self-check: ui-check
+- [x] T033 [US2] Add the confirmation rule to `src/core/details/stateBar.ts` (T031) and `updateState` to `src/azdo/endpoints/wit.ts` (T032), feature `details`.
+- [x] T034 [US2] Add `moveState(id, to, rev)` to `src/store/detailsStore.ts` with tests: optimistic (applies the state, emits, writes once); the answer becomes the item (no read after, research R1); on refusal restores the previous item and sets `error`; a second move while one is in flight is ignored (scenario 5); success updates `MyWorkStore`'s copy so the sidebar card and the status bar item follow without waiting (FR-008); the reused panel and a pinned tab on the same id both update (edge case).
+- [x] T035 [US2] Route `moveState` in `src/views/detailsPanels.ts` to the store with the `rev` the page sent; a conflict shows Reload, which posts `reload`.
+- [x] T036 [US2] [UI:new] Add to `StateBar` its interaction states: inline confirmation "Move #12 to Done?" with Confirm and Cancel (Cancel writes nothing), writing, refused (Azure DevOps' message in a `Banner`), conflict with Reload; stories for each. Reference: T006's state bar board. Self-check: ui-check _Done 2026-11-27. As the board draws them: refused and conflict are inline strips (not `Banner`), the confirm button says Move, a refusal has Dismiss. The refusal text does not name the target state (the model carries the message only)._
 
 **Checkpoint**: quickstart row 4 passes on Scrum with each `confirmStateMove` value.
 

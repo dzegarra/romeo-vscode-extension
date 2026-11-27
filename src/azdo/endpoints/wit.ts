@@ -1,6 +1,8 @@
 import { isAzdoError } from "../errors";
 import type { Gateway } from "../gateway";
 import type { ListAnswer, TypeCategory } from "../../core/answers";
+import type { DetailsError } from "../../core/details/inputs";
+import type { BatchItem } from "../batch";
 
 const enc = encodeURIComponent;
 
@@ -48,6 +50,44 @@ export async function addArtifactLink(
     return { linked: true };
   } catch (e) {
     if (isAzdoError(e) && e.typeKey === "RelationAlreadyExistsException") return { linked: false };
+    throw e;
+  }
+}
+
+export type UpdateStateResult = { ok: true; item: BatchItem } | { ok: false; error: DetailsError };
+
+/**
+ * Moves a work item to `to` (API-WI-16/17): the revision the page showed is tested first, so a
+ * newer one writes nothing (412 → `conflict`). A refusal of the server (rule error, no right)
+ * is `refused` with Azure DevOps' own message. Nothing else is in the patch (FR-020). Sign-in,
+ * offline and throttling failures throw.
+ */
+export async function updateState(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  id: number,
+  rev: number,
+  to: string,
+): Promise<UpdateStateResult> {
+  try {
+    const item = await gateway.json<BatchItem>({
+      org,
+      method: "PATCH",
+      path: `/${enc(project)}/_apis/wit/workitems/${id}`,
+      contentType: "application/json-patch+json",
+      body: [
+        { op: "test", path: "/rev", value: rev },
+        { op: "replace", path: "/fields/System.State", value: to },
+      ],
+      apiVersion: "7.1",
+    });
+    return { ok: true, item };
+  } catch (e) {
+    if (isAzdoError(e, "http")) {
+      if (e.status === 412) return { ok: false, error: { kind: "conflict" } };
+      return { ok: false, error: { kind: "refused", message: e.message } };
+    }
     throw e;
   }
 }

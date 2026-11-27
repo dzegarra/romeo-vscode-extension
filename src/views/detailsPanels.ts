@@ -40,6 +40,8 @@ export interface DetailsPanelsDeps {
   /** The page is shown for an id: the store reads it. Also called again on Reload. */
   opened: (id: number) => void;
   reload: (id: number) => void;
+  /** The page's state move: the item of the panel, the state and the revision the page showed. */
+  moveState?: (id: number, to: string, rev: number) => void;
   /** The page's Sign in: starts the sign-in. */
   signIn?: () => void;
   /** The web page of the item (`undefined` id of the message: the panel's own item). */
@@ -51,7 +53,7 @@ export interface DetailsPanelsDeps {
    * kept for them can be forgotten.
    */
   closed?: (ids: number[]) => void;
-  /** The messages of later stories (`moveState`, `addTask`, `action`, `activityVisible`) with the panel's item. */
+  /** The messages of later stories (`addTask`, `action`, `activityVisible`) with the panel's item. */
   onMessage?: (id: number, message: DetailsMessage) => void;
 }
 
@@ -307,6 +309,9 @@ export class DetailsPanels implements Disposable {
         return;
       case "reload":
         this.deps.reload(entry.id);
+        return;
+      case "moveState":
+        this.deps.moveState?.(entry.id, m.to, m.rev);
         return;
       case "signIn":
         this.deps.signIn?.();

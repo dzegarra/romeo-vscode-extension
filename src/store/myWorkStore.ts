@@ -148,6 +148,18 @@ class ItemSet {
     return item ? { item, expanded: this.expanded.has(id) } : undefined;
   }
 
+  /**
+   * Replaces the copy of an item the list holds (after a write): relations the answer lacks are
+   * kept, and so is how the item was read. False when the list does not hold it.
+   */
+  replace(item: WorkItem): boolean {
+    const old = this.items.get(item.id);
+    if (!old) return false;
+    const relations = item.relations ?? old.relations;
+    this.items.set(item.id, { ...item, ...(relations ? { relations } : {}) });
+    return true;
+  }
+
   /** For the shared record: the items without their rich text. */
   snapshot(meId: string, shape: string, mine: readonly number[]): ListSnapshot {
     return {
@@ -308,6 +320,17 @@ export class MyWorkStore {
    */
   heldItem(id: number): { item: WorkItem; expanded: boolean } | undefined {
     return this.basis?.items.held(id);
+  }
+
+  /**
+   * An item was written by this window (012 US2): the list's copy is replaced and the cards are
+   * built again, without a request. Nothing when the list does not hold the item. The next cycle
+   * reads the change anyway (it is newer than the watermark), so nothing else is kept.
+   */
+  applyItem(item: WorkItem): void {
+    const basis = this.basis;
+    if (!basis || !basis.items.replace(item)) return;
+    this.set(this.ready(basis).state);
   }
 
   /** Nothing to load: the connection is not ready. */

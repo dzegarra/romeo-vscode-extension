@@ -163,6 +163,27 @@ describe("MyWorkStore (004 T009)", () => {
     expect((await store.refresh(connectionOf("scrum"), me)).kind).toBe("error");
   });
 
+  it("applyItem replaces a held item without a request and tells the listeners (012 FR-008)", async () => {
+    const { store, calls } = storeOf("scrum");
+    await store.refresh(connectionOf("scrum"), me);
+    const id = 24;
+    const held = store.heldItem(id)!;
+    const before = calls.batches.length;
+    let fired = 0;
+    store.onDidChange(() => fired++);
+    const rev = (held.item.rev ?? 1) + 1;
+    store.applyItem({ id, rev, fields: { ...held.item.fields, "System.State": "Changed" } });
+    expect(fired).toBe(1);
+    expect(calls.batches).toHaveLength(before);
+    const now = store.heldItem(id)!;
+    expect(now.item.rev).toBe(rev);
+    expect(str(now.item, "System.State")).toBe("Changed");
+    expect(now.item.relations).toEqual(held.item.relations); // kept when the answer has none
+    expect(now.expanded).toBe(held.expanded);
+    store.applyItem({ id: 999999, fields: {} }); // not held: nothing
+    expect(fired).toBe(1);
+  });
+
   describe("board visibility (004 T020, FR-009)", () => {
     const markers = async (opts: Parameters<typeof storeOf>[1]) => {
       const { store, calls } = storeOf("scrum", {

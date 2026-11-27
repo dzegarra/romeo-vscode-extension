@@ -1,11 +1,17 @@
 import { mapLimit } from "../azdo/concurrency";
 import type { BatchItem, BatchShape } from "../azdo/batch";
 import { diskKey, type DiskCache } from "../azdo/diskCache";
-import type { ProjectField } from "../azdo/endpoints/wit";
+import type { ProjectField, UpdateStateResult } from "../azdo/endpoints/wit";
 import type { CardSettings } from "../azdo/endpoints/work";
 import { withFeature } from "../azdo/feature";
 import { Emitter } from "../core/emitter";
-import type { DetailsInputs, DetailsSettings, FieldMeta, LinkedItem } from "../core/details/inputs";
+import type {
+  DetailsError,
+  DetailsInputs,
+  DetailsSettings,
+  FieldMeta,
+  LinkedItem,
+} from "../core/details/inputs";
 import { parseForm, type TypeForm } from "../core/details/form";
 import { parseRelations } from "../core/links/parseRelations";
 import { parentOf, str } from "../core/myWork/fields";
@@ -71,6 +77,16 @@ export interface DetailsDeps {
   typeForm: (org: string, project: string, type: string) => Promise<string | undefined>;
   /** `imageAsDataUri` of the gateway: undefined = refused (the image becomes a link). */
   image: (org: string, url: string) => Promise<string | undefined>;
+  /** The state write (API-WI-16/17), tested on the revision: `updateState` of the gateway. */
+  writeState: (
+    org: string,
+    project: string,
+    id: number,
+    rev: number,
+    to: string,
+  ) => Promise<UpdateStateResult>;
+  /** A write succeeded: the sidebar's copy of the item follows at once (`MyWorkStore.applyItem`). */
+  written?: (item: WorkItem) => void;
   disk?: Pick<DiskCache, "readThrough">;
   now?: () => number;
 }
@@ -142,6 +158,10 @@ export class DetailsStore {
   private readonly unreadable = new Set<number>();
   private readonly images = new Map<number, Record<string, string>>();
   private readonly known = new Map<number, DetailsInputs>();
+  /** Writes in flight: the state shown while the request runs (optimistic, FR-019). */
+  private readonly pending = new Map<number, { kind: "state"; to: string }>();
+  /** The last refusal of a write, shown until the item is read again. */
+  private readonly errors = new Map<number, DetailsError>();
   private readonly changed = new Emitter<DetailsUpdate>();
   readonly onDidChange = this.changed.event;
   private readonly cardCache: TtlCache<CardSettings>;
@@ -169,6 +189,7 @@ export class DetailsStore {
     this.unreadable.delete(id);
     this.images.delete(id);
     this.known.delete(id);
+    this.errors.delete(id);
   }
 
   /** Reload and Refresh: the cached card settings and field metadata are read again. */
@@ -187,6 +208,7 @@ export class DetailsStore {
       const connection = this.deps.connection();
       if (!connection) return this.emit(id, this.signedOut());
       this.unreadable.delete(id);
+      this.errors.delete(id);
       try {
         await this.load([id], connection, {});
       } catch {
@@ -210,12 +232,51 @@ export class DetailsStore {
         for (const id of ids) this.emit(id, this.signedOut());
         return;
       }
+      for (const id of ids) this.errors.delete(id);
       try {
         await this.load(ids, connection, { force: true });
       } catch {
         return; // a failed refresh keeps what is on screen (006 story 2)
       }
       for (const id of ids) this.emit(id, await this.compose(id, connection));
+    });
+  }
+
+  /**
+   * Moves an item to the state `to` (012 US2): the page shows it at once (`pending`), the write
+   * tests the revision `rev` the page showed. The answer becomes the item (no read after, R1); a
+   * refusal or a failure shows the previous item again with `error`. A second move of the same id
+   * while one is in flight is ignored. Never throws.
+   */
+  moveState(id: number, to: string, rev: number): Promise<void> {
+    return withFeature(FEATURE, async () => {
+      const connection = this.deps.connection();
+      const before = this.unreadable.has(id) ? undefined : this.copy(id, true);
+      if (!connection || !before || this.pending.has(id)) return;
+      const project = str(before, "System.TeamProject") || connection.project;
+      this.errors.delete(id);
+      this.pending.set(id, { kind: "state", to });
+      this.emit(id, await this.compose(id, connection));
+      let result: UpdateStateResult;
+      try {
+        result = await this.deps.writeState(connection.org, project, id, rev, to);
+      } catch (e) {
+        result = {
+          ok: false,
+          error: { kind: "refused", message: e instanceof Error ? e.message : String(e) },
+        };
+      }
+      this.pending.delete(id);
+      if (result.ok) {
+        const answer = toItem(result.item);
+        const item = answer.relations ? answer : { ...answer, relations: before.relations };
+        if (item.relations === undefined) delete item.relations;
+        this.own.set(id, { item, at: this.now() });
+        this.deps.written?.(item);
+      } else {
+        this.errors.set(id, result.error);
+      }
+      this.emit(id, await this.compose(id, connection));
     });
   }
 
@@ -397,8 +458,13 @@ export class DetailsStore {
       settings: this.deps.settings(),
       now: this.now(),
     };
-    const w = this.unreadable.has(id) ? undefined : this.copy(id, true);
-    if (!w) return base;
+    const shown = this.unreadable.has(id) ? undefined : this.copy(id, true);
+    if (!shown) return base;
+    const pending = this.pending.get(id);
+    const error = this.errors.get(id);
+    const w: WorkItem = pending
+      ? { ...shown, fields: { ...shown.fields, "System.State": pending.to } }
+      : shown;
     const project = str(w, "System.TeamProject") || connection.project;
     const type = str(w, "System.WorkItemType");
     const item = { ...w, project, type, state: str(w, "System.State") };
@@ -428,6 +494,8 @@ export class DetailsStore {
       ...(card ? { card } : {}),
       ...(cardSettings ? { cardSettings } : {}),
       ...(images ? { images } : {}),
+      ...(pending ? { pending } : {}),
+      ...(error ? { error } : {}),
     };
   }
 

@@ -98,8 +98,19 @@ function parseErrorBody(text: string): ErrorBody {
     const value: unknown = JSON.parse(text);
     if (typeof value === "object" && value !== null) {
       const v = value as Record<string, unknown>;
+      // A rule refusal (API-WI-17) names the field in its first rule error: that is the message.
+      const props = v["customProperties"] as { RuleValidationErrors?: unknown } | undefined;
+      const errors = props?.RuleValidationErrors;
+      const rule = Array.isArray(errors)
+        ? (errors[0] as { errorMessage?: unknown } | undefined)?.errorMessage
+        : undefined;
       return {
-        message: typeof v["message"] === "string" ? v["message"] : undefined,
+        message:
+          typeof rule === "string" && rule
+            ? rule
+            : typeof v["message"] === "string"
+              ? v["message"]
+              : undefined,
         typeKey: typeof v["typeKey"] === "string" ? v["typeKey"] : undefined,
       };
     }

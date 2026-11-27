@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import { makeGateway } from "../../test/support/fakeGateway";
 import { readWorkItems } from "../azdo/batch";
 import { DiskCache, type DiskStore } from "../azdo/diskCache";
-import { imageAsDataUri, projectFields, typeXmlForm } from "../azdo/endpoints/wit";
+import {
+  imageAsDataUri,
+  projectFields,
+  typeXmlForm,
+  type UpdateStateResult,
+} from "../azdo/endpoints/wit";
 import { cardSettings } from "../azdo/endpoints/work";
 import { DEFAULT_DETAILS_SETTINGS, type DetailsInputs } from "../core/details/inputs";
 import type { WorkItem } from "../core/myWork/model";
@@ -125,6 +130,7 @@ function setup(
     projectFields: (org, project) => projectFields(gateway, org, project),
     typeForm: (org, project, type) => typeXmlForm(gateway, org, project, type),
     image: (org, url) => imageAsDataUri(gateway, org, url),
+    writeState: () => Promise.reject(new Error("unexpected write")),
     ...(disk ? { disk: new DiskCache(disk) } : {}),
     now,
     ...extra,
@@ -431,5 +437,117 @@ describe("DetailsStore type form (FR-006, API-PROCX-22)", () => {
   it("the inputs carry the clock the dates are relative to", async () => {
     const t = setup(listed);
     expect((await t.store.open(1)).now).toBe(t.now());
+  });
+});
+
+describe("DetailsStore.moveState (012 US2, FR-019, R1)", () => {
+  const answer = (state: string): UpdateStateResult => ({
+    ok: true,
+    item: { id: 1, rev: 2, url: "", fields: { ...world.get(1)!.fields, "System.State": state } },
+  });
+  const stateOf = (i: DetailsInputs | undefined) => i?.item?.fields["System.State"];
+
+  function writer(result: () => Promise<UpdateStateResult>) {
+    const writeState = vi.fn<NonNullable<DetailsDeps["writeState"]>>(result);
+    const written = vi.fn<(item: WorkItem) => void>();
+    return { writeState, written };
+  }
+
+  it("shows the state at once, writes once, and the answer becomes the item without a read", async () => {
+    let finish!: (r: UpdateStateResult) => void;
+    const w = writer(() => new Promise((res) => (finish = res)));
+    const t = setup(listed, w);
+    await t.store.open(1);
+    const reads = t.batches();
+    const seen: DetailsInputs[] = [];
+    t.store.onDidChange((u) => seen.push(u.inputs));
+    const done = t.store.moveState(1, "Closed", 1);
+    await vi.waitFor(() => expect(w.writeState).toHaveBeenCalled());
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.pending).toEqual({ kind: "state", to: "Closed" });
+    expect(stateOf(seen[0])).toBe("Closed");
+    expect(seen[0]!.error).toBeUndefined();
+    finish(answer("Closed"));
+    await done;
+    expect(w.writeState).toHaveBeenCalledTimes(1);
+    expect(w.writeState).toHaveBeenCalledWith(ORG, "P", 1, 1, "Closed");
+    expect(seen).toHaveLength(2);
+    expect(seen[1]!.pending).toBeUndefined();
+    expect(seen[1]!.item?.rev).toBe(2);
+    expect(stateOf(seen[1])).toBe("Closed");
+    expect(seen[1]!.linked.map((l) => l.id)).toEqual([2, 10]); // relations kept
+    expect(t.batches()).toBe(reads);
+    expect(w.written).toHaveBeenCalledTimes(1);
+    expect(w.written.mock.calls[0]![0]).toMatchObject({ id: 1, rev: 2 });
+  });
+
+  it("a refusal restores the previous item and sets the error", async () => {
+    const w = writer(() =>
+      Promise.resolve({ ok: false, error: { kind: "refused", message: "no" } }),
+    );
+    const t = setup(listed, w);
+    await t.store.open(1);
+    await t.store.moveState(1, "Closed", 1);
+    const now = t.store.inputs(1);
+    expect(stateOf(now)).toBe("Active");
+    expect(now?.pending).toBeUndefined();
+    expect(now?.error).toEqual({ kind: "refused", message: "no" });
+    expect(w.written).not.toHaveBeenCalled();
+  });
+
+  it("a conflict restores the item; a Reload (refresh) clears the error", async () => {
+    const w = writer(() => Promise.resolve({ ok: false, error: { kind: "conflict" } }));
+    const t = setup(listed, w);
+    await t.store.open(1);
+    await t.store.moveState(1, "Closed", 1);
+    expect(t.store.inputs(1)?.error).toEqual({ kind: "conflict" });
+    await t.store.refresh([1]);
+    expect(t.store.inputs(1)?.error).toBeUndefined();
+    await t.store.moveState(1, "Closed", 1);
+    await t.store.open(1);
+    expect(t.store.inputs(1)?.error).toBeUndefined();
+  });
+
+  it("a thrown failure restores the item and says it was refused", async () => {
+    const w = writer(() => Promise.reject(new Error("offline")));
+    const t = setup(listed, w);
+    await t.store.open(1);
+    await t.store.moveState(1, "Closed", 1);
+    expect(stateOf(t.store.inputs(1))).toBe("Active");
+    expect(t.store.inputs(1)?.error).toEqual({ kind: "refused", message: "offline" });
+    expect(t.store.inputs(1)?.pending).toBeUndefined();
+  });
+
+  it("a second move while one is in flight is ignored", async () => {
+    let finish!: (r: UpdateStateResult) => void;
+    const w = writer(() => new Promise((res) => (finish = res)));
+    const t = setup(listed, w);
+    await t.store.open(1);
+    const first = t.store.moveState(1, "Closed", 1);
+    await vi.waitFor(() => expect(w.writeState).toHaveBeenCalled());
+    await t.store.moveState(1, "Resolved", 1);
+    finish(answer("Closed"));
+    await first;
+    expect(w.writeState).toHaveBeenCalledTimes(1);
+    expect(stateOf(t.store.inputs(1))).toBe("Closed");
+  });
+
+  it("every change carries the id, so each panel on it draws again", async () => {
+    const w = writer(() => Promise.resolve(answer("Closed")));
+    const t = setup(listed, w);
+    await t.store.open(1);
+    const ids: number[] = [];
+    t.store.onDidChange((u) => ids.push(u.id));
+    await t.store.moveState(1, "Closed", 1);
+    expect(ids).toEqual([1, 1]);
+  });
+
+  it("does nothing for an item it does not hold, or when signed out", async () => {
+    const w = writer(() => Promise.resolve(answer("Closed")));
+    const t = setup(listed, w);
+    await t.store.moveState(99, "Closed", 1);
+    const out = setup(listed, { ...w, connection: () => undefined });
+    await out.store.moveState(1, "Closed", 1);
+    expect(w.writeState).not.toHaveBeenCalled();
   });
 });
