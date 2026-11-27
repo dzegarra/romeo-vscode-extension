@@ -53,11 +53,5 @@ export const AllTitlesLong: Story = {
 };
 export const AllTitlesNarrow: Story = {
   args: { items: SHORT, titles: "all", onOpen: () => {} },
-  decorators: [
-    (S) => (
-      <div style={{ width: 400 }}>
-        <S />
-      </div>
-    ),
-  ],
+  parameters: { boardsUI: { width: 400 } },
 };

@@ -41,7 +41,9 @@ describe("buildRichText", () => {
       { [org]: "data:image/png;base64,AAA=" },
     );
     expect(part!.html).toContain('src="data:image/png;base64,AAA="');
-    expect(part!.html).toContain(`<a href="${other}">`);
+    expect(part!.html).toContain(
+      `<a href="${other}" data-external-image="">Image: example.com/b.png</a>`,
+    );
     expect(part!.html).not.toContain(`src="${other}"`);
   });
 

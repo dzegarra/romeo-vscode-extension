@@ -97,7 +97,7 @@ export interface ActivityInputs {
 
 export type PendingWrite = { kind: "state"; to: string } | { kind: "addTask"; title: string };
 
-export type DetailsError = { kind: "conflict" } | { kind: "refused"; message: string };
+export type DetailsError = { kind: "conflict" } | { kind: "refused"; message: string; to?: string };
 
 export interface DetailsInputs {
   /** Absent: the item could not be read (or the connection is signed out). */

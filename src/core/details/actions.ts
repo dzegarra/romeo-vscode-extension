@@ -20,7 +20,8 @@ function followedFact(inputs: DetailsInputs, track: TrackModel): PullRequestFact
 
 export function buildActions(inputs: DetailsInputs, track: TrackModel | undefined): ActionsModel {
   const card = inputs.card;
-  if (!card || !track) return { more: [...BASE] };
+  // Not listed: See in Azure DevOps is the header's button alone (owner, 2026-11-27).
+  if (!card || !track) return { more: ["reload"] };
 
   const current = inputs.branchFacts ? valueOf(inputs.branchFacts.current) : undefined;
   const here = (b: { repoId: string; branch: string }) =>

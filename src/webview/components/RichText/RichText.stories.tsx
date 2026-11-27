@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
+import { embedImages } from "../../../core/details/images.ts";
 import readme from "./README.md?raw";
 import { componentDocs, width } from "../storyFrames.tsx";
 import { RichText } from "./RichText.tsx";
@@ -86,7 +87,7 @@ export const ImageAsLink: Story = {
   decorators: [width(560)],
   args: {
     label: "Description",
-    html: `${INTRO}<p><a href="https://example.com/mockup.png">https://example.com/mockup.png</a></p>`,
+    html: embedImages(`${INTRO}<p><img src="https://example.com/mockup.png"></p>`, {}),
   },
 };
 export const WithoutLabel: Story = {

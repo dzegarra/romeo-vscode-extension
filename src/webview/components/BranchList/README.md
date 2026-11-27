@@ -11,6 +11,6 @@ The branches linked to a work item, in the details panel (012 story 3). Ported f
 - **Checked out**: an accent "checked out" badge.
 - **Ahead / behind**: "3 ahead, 0 behind", only when a count is known.
 - **Name only**: a branch that is not in the user's list: the name and its repository, nothing else.
-- **None**: one muted row, "No branch linked". The page hides the section instead when it has no branch.
+- **None**: nothing is rendered; the page hides the section.
 
 The name is monospace and is cut with an ellipsis when it does not fit (the full name is its tooltip).

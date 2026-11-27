@@ -3,6 +3,7 @@ import type { ActionsModel, DetailsActionName } from "../../detailsProtocol.ts";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { Glyph, type GlyphName } from "../icons.tsx";
+import { Spinner } from "../StateBar/StateBar.tsx";
 import s from "./ActionBar.module.css";
 
 export type ActionBarName = DetailsActionName | "reload" | "openWeb";
@@ -162,7 +163,7 @@ export function ActionBar({
 
   const busy = (name: DetailsActionName) => (
     <span className={s.busy} aria-busy="true" role="status">
-      <Glyph name="refresh" size={14} className={s.spin} />
+      <Spinner />
       {RUNNING[name]}
     </span>
   );

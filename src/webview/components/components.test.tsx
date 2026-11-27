@@ -195,8 +195,8 @@ describe("BranchList (012)", () => {
     expect(out).toContain("feature/y");
     expect(out).not.toContain("ahead");
   });
-  it("says none when empty", () => {
-    expect(html(<BranchList branches={[]} />)).toContain("No branch linked");
+  it("renders nothing when empty", () => {
+    expect(html(<BranchList branches={[]} />)).toBe("");
   });
 });
 
@@ -219,7 +219,7 @@ describe("BeforeCompletion (012)", () => {
     expect(out).toContain("open predecessor, User 2");
     expect(out).toContain("Acceptance Criteria is empty");
     expect(out).toContain("Due Date is empty");
-    expect(out).toContain("reviewed is missing");
+    expect(out).toContain("Tag reviewed is missing");
   });
 });
 

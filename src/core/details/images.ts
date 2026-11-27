@@ -59,10 +59,20 @@ export function imageSources(html: string, org: string): string[] {
   return [...seen];
 }
 
+/** "Image: example.com/mockup.png": the host and path of the source, no scheme. */
+export function imageLabel(src: string): string {
+  try {
+    const u = new URL(src);
+    return `Image: ${u.host}${u.pathname === "/" ? "" : u.pathname}`;
+  } catch {
+    return `Image: ${src.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "")}`;
+  }
+}
+
 /**
  * Each `img` whose source has a data URI in `dataUris` (keyed by the source `imageSources`
  * returned) gets it; every other image (other host, failed download) becomes
- * `<a href="url">url</a>`. Nothing else changes.
+ * a link, `<a href="url" data-external-image>Image: host/path</a>`. Nothing else changes.
  */
 export function embedImages(
   html: string,
@@ -82,7 +92,7 @@ export function embedImages(
     out +=
       data !== undefined && data.startsWith("data:image/")
         ? `${IMG_OPEN}${escapeAttr(data)}">`
-        : `<a href="${escapeAttr(src)}">${escapeText(src)}</a>`;
+        : `<a href="${escapeAttr(src)}" data-external-image="">${escapeText(imageLabel(src))}</a>`;
     at = end;
   }
   return out + html.slice(at);

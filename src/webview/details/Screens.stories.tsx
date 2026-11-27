@@ -39,7 +39,7 @@ function Screen({ model, ui = {}, width }: ScreenProps) {
     window.dispatchEvent(new MessageEvent("message", { data: { type: "state", model } }));
   }, [model]);
   return (
-    <div style={{ width, border: "1px solid var(--hairline)", borderRadius: 4 }}>
+    <div style={{ width, maxWidth: "100%", border: "1px solid var(--hairline)", borderRadius: 4 }}>
       <App />
     </div>
   );
@@ -72,7 +72,7 @@ export const Scrum1100ActivityLoading: Story = {
     width: 1100,
   },
 };
-export const Scrum1100TasksOnly: Story = {
+export const Scrum1100NoTasks: Story = {
   args: {
     model: {
       ...DETAILS.scrum,
@@ -130,6 +130,22 @@ export const PublishedPullRequest640: Story = {
 };
 export const NotListed1100: Story = {
   args: { model: NEXT_STEPS.notListed, width: 1100 },
+};
+/** At a narrow panel the page reflows: nothing scrolls sideways. */
+export const Scrum300: Story = {
+  args: { model: DETAILS.scrum, width: 300 },
+  play: async ({ canvasElement }) => {
+    await new Promise((r) => setTimeout(r, 100));
+    const root = document.documentElement;
+    if (root.scrollWidth > root.clientWidth) throw new Error("horizontal scroll at 300 px");
+    // One track at a time: the compact one, the wide one is display:none.
+    const shown = [...canvasElement.querySelectorAll<HTMLElement>('[aria-label="Track"]')].filter(
+      (t) => t.offsetParent !== null,
+    );
+    if (shown.length !== 1) throw new Error(`${shown.length} tracks shown at 300 px`);
+    const bar = canvasElement.querySelector<HTMLElement>('[aria-label="Actions"]');
+    if (bar && bar.scrollWidth > bar.clientWidth) throw new Error("action bar overflows at 300 px");
+  },
 };
 export const NotListed640: Story = {
   args: { model: NEXT_STEPS.notListed, width: 640 },

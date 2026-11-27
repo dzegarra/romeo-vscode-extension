@@ -1,6 +1,7 @@
 .root {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-2);
   min-width: 0;
 }
@@ -19,7 +20,7 @@
   display: inline-flex;
   align-items: center;
   height: var(--control);
-  padding: 0 var(--space-3);
+  padding: 0 10px; /* board: padding 0 10px */
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-sm);
   color: var(--fg-muted);
@@ -43,7 +44,7 @@
 }
 .splitMain {
   gap: var(--space-1\.5);
-  padding: 0 var(--space-3);
+  padding: 0 10px; /* board: padding 0 10px */
   border-radius: var(--radius-sm) 0 0 var(--radius-sm);
   font: 500 12.5px/16px var(--font-sans);
 }
@@ -71,25 +72,13 @@
   align-items: center;
   gap: var(--space-1\.5);
   height: var(--control);
-  padding: 0 var(--space-3);
+  padding: 0 10px; /* board: padding 0 10px */
+  --spin-stroke: currentColor;
   border-radius: var(--radius-sm);
   background: var(--accent);
   color: var(--accent-fg);
   opacity: 0.7;
   font: 500 12.5px/16px var(--font-sans);
-}
-.spin {
-  animation: spin 0.9s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .spin {
-    animation: none;
-  }
 }
 
 .pop {
@@ -106,12 +95,15 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  min-width: 200px;
+  min-width: 200px; /* board: the Checkout split menu is 200px */
   padding: var(--space-1);
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-sm);
   background: var(--raised);
   box-shadow: var(--shadow-pop);
+}
+.popEnd .menu {
+  min-width: 220px; /* board: the ⋯ menu is 220px */
 }
 .item {
   display: flex;

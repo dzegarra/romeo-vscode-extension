@@ -115,6 +115,7 @@ export const Refused: Story = {
     id: 24,
     states: SCRUM("Committed"),
     refused: "Rule Error for field Due Date. Error code: Required, InvalidEmpty.",
+    refusedTo: "Done",
   },
 };
 export const Conflict: Story = {
@@ -127,6 +128,7 @@ export const RefusedNarrow: Story = {
     id: 24,
     states: SCRUM("Committed"),
     refused: "Rule Error for field Due Date. Error code: Required, InvalidEmpty.",
+    refusedTo: "Done",
   },
 };
 export const WritingNarrow: Story = {

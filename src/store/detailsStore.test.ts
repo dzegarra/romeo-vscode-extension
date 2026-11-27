@@ -680,7 +680,7 @@ describe("DetailsStore.moveState (012 US2, FR-019, R1)", () => {
     const now = t.store.inputs(1);
     expect(stateOf(now)).toBe("Active");
     expect(now?.pending).toBeUndefined();
-    expect(now?.error).toEqual({ kind: "refused", message: "no" });
+    expect(now?.error).toEqual({ kind: "refused", message: "no", to: "Closed" });
     expect(w.written).not.toHaveBeenCalled();
   });
 
@@ -706,6 +706,7 @@ describe("DetailsStore.moveState (012 US2, FR-019, R1)", () => {
     expect(t.store.inputs(1)?.error).toEqual({
       kind: "refused",
       message: "offline",
+      to: "Closed",
     });
     expect(t.store.inputs(1)?.pending).toBeUndefined();
   });

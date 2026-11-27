@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { embedImages, imageSources, isOrganizationImage } from "./images";
+import { embedImages, imageLabel, imageSources, isOrganizationImage } from "./images";
 
 const A = "https://dev.azure.com/contoso/proj/_apis/wit/attachments/1?fileName=a.png";
 const B = "https://contoso.visualstudio.com/proj/_apis/wit/attachments/2?fileName=b.png";
@@ -47,7 +47,7 @@ describe("embedImages", () => {
   it("puts the data URI in place of each downloaded source and links the rest", () => {
     const uri = "data:image/png;base64,AAAA";
     expect(embedImages(html, new Map([[A, uri]]))).toBe(
-      `<p>a</p><img src="${uri}"><b>x</b><a href="${OTHER}">${OTHER}</a><a href="${B}">${B}</a>`,
+      `<p>a</p><img src="${uri}"><b>x</b><a href="${OTHER}" data-external-image="">Image: example.com/c.png</a><a href="${B}" data-external-image="">${imageLabel(B)}</a>`,
     );
   });
   it("accepts a record", () => {
@@ -62,7 +62,14 @@ describe("embedImages", () => {
         `<img src="https://example.com/a?x=1&amp;y=2">`,
         new Map([[u, "data:text/html,x"]]),
       ),
-    ).toBe(`<a href="https://example.com/a?x=1&amp;y=2">https://example.com/a?x=1&amp;y=2</a>`);
+    ).toBe(
+      `<a href="https://example.com/a?x=1&amp;y=2" data-external-image="">Image: example.com/a</a>`,
+    );
+  });
+  it("labels a link with the host and path, no scheme", () => {
+    expect(imageLabel("https://example.com/mockup.png?x=1")).toBe("Image: example.com/mockup.png");
+    expect(imageLabel("https://example.com/")).toBe("Image: example.com");
+    expect(imageLabel("not a url")).toBe("Image: not a url");
   });
   it("changes nothing without images", () => {
     expect(embedImages("<p>a</p>", new Map())).toBe("<p>a</p>");

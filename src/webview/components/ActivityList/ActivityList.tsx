@@ -72,14 +72,18 @@ function Event({
         <Icon event={event} />
       </span>
       <span className={s.text}>
-        {event.who ? <b className={s.who}>{event.who}</b> : null}
-        {event.who ? " " : null}
         {link ? (
           <button type="button" className={s.linkText} onClick={() => onOpenLink?.(link)}>
+            {event.who ? <b className={s.who}>{event.who}</b> : null}
+            {event.who ? " " : null}
             {event.text}
           </button>
         ) : (
-          event.text
+          <>
+            {event.who ? <b className={s.who}>{event.who}</b> : null}
+            {event.who ? " " : null}
+            {event.text}
+          </>
         )}
       </span>
     </li>

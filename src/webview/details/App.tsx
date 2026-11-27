@@ -180,6 +180,7 @@ export function App() {
               {...(header ? { id: header.id } : {})}
               {...(stateBar.writing !== undefined ? { writing: stateBar.writing } : {})}
               {...(stateBar.refused !== undefined ? { refused: stateBar.refused } : {})}
+              {...(stateBar.refusedTo !== undefined ? { refusedTo: stateBar.refusedTo } : {})}
               {...(stateBar.conflict ? { conflict: true } : {})}
               onReload={() => send({ type: "reload" })}
               onMove={(to) => {
@@ -189,7 +190,14 @@ export function App() {
           ) : null}
           {track ? (
             <section className="next-box" aria-label="Next step">
-              <Track track={track} density="wide" />
+              {/* Both densities are drawn; page.css shows one by the panel's width (display:none
+                  keeps the other out of the accessibility tree). */}
+              <div className="track-wide">
+                <Track track={track} density="wide" />
+              </div>
+              <div className="track-compact">
+                <Track track={track} density="compact" />
+              </div>
               {hasActions ? (
                 <div className="next-box-actions">
                   <ActionBar

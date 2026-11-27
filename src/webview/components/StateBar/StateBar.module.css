@@ -62,7 +62,7 @@
 }
 .spin {
   flex: none;
-  stroke: var(--accent);
+  stroke: var(--spin-stroke, var(--accent));
   stroke-width: 2px;
   stroke-linecap: round;
 }

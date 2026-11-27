@@ -49,7 +49,7 @@ function Item({ item, onOpen }: { item: BeforeCompletionItem; onOpen?: (id: numb
     <li className={s.item}>
       <Dashed />
       <span className={s.text}>
-        {item.name} {item.kind === "listedTag" ? "is missing" : "is empty"}
+        {item.kind === "listedTag" ? `Tag ${item.name} is missing` : `${item.name} is empty`}
         <br />
         <span className={s.meta}>{required ? "required to complete" : "on your list"}</span>
       </span>

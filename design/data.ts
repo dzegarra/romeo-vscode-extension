@@ -975,6 +975,13 @@ const SCRUM_DETAILS: DetailsViewModel = {
   nav: { canGoBack: true, pinned: false, backTo: 23 },
   rev: 7,
   ...EMPTY_PARTS,
+  // As the board draws a listed item: the track and the action bar, the PR is the next step.
+  track: trackOf({ branch: "passed", pullRequest: ["yourMove", "no pull request yet"] }),
+  actions: {
+    primary: { action: "createPullRequest" },
+    checkout: { branch: "feature/24-pay-with-saved-card", menu: ["deleteBranch"] },
+    more: ["createPullRequest", "checkout", "deleteBranch", "reload", "openWeb"],
+  },
   activity: READY_ACTIVITY,
   branches: [
     { name: "feature/24-pay-with-saved-card", repository: "payments-web", checkedOut: true },
@@ -1221,7 +1228,10 @@ const withNext = (
   next: Pick<DetailsViewModel, "actions" | "branches"> & {
     track?: DetailsViewModel["track"];
   },
-): DetailsViewModel => ({ ...SCRUM_DETAILS, ...next });
+): DetailsViewModel => {
+  const { track: _base, ...rest } = SCRUM_DETAILS;
+  return { ...rest, ...next };
+};
 const MORE = ["reload", "openWeb"] as const;
 
 export const NEXT_STEPS = {
@@ -1270,7 +1280,7 @@ export const NEXT_STEPS = {
   }),
   /** Not in the user's list: no track, the branch names only. */
   notListed: withNext({
-    actions: { more: [...MORE] },
+    actions: { more: ["reload"] },
     branches: [
       { name: BRANCH, repository: "payments-web" },
       { name: "feature/24-card-list-api", repository: "payments-api" },

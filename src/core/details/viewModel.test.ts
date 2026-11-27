@@ -67,7 +67,7 @@ describe("buildDetailsViewModel", () => {
     expect(listed.actions.primary).toEqual({ action: "createBranch" });
     const plain = buildDetailsViewModel(inputsOf("agile"));
     expect(plain.track).toBeUndefined();
-    expect(plain.actions).toEqual({ more: ["reload", "openWeb"] });
+    expect(plain.actions).toEqual({ more: ["reload"] });
   });
 
   it("no item on a signed-out connection is signedOut", () => {

@@ -13,7 +13,7 @@
     background 0.15s,
     border-color 0.15s,
     box-shadow 0.15s;
-  --card-bg: var(--raised-hover);
+  --card-bg: var(--raised);
 }
 .body {
   position: relative;
@@ -25,6 +25,7 @@
 .root:hover,
 .hovered {
   background: var(--raised-hover);
+  --card-bg: var(--raised-hover);
   border-color: var(--hairline-strong);
   box-shadow: var(--shadow-hover);
 }

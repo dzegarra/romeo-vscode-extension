@@ -130,13 +130,13 @@ describe.each(SLUGS)("buildActions (%s)", (slug) => {
     expect(buildActions(inputs, track).primary).toBeUndefined();
   });
 
-  it("not listed: no primary, no checkout, only reload and openWeb", () => {
+  it("not listed: no primary, no checkout, only reload (See in Azure DevOps is the header's)", () => {
     expect(run(slug, { listed: false })).toEqual({
-      more: ["reload", "openWeb"],
+      more: ["reload"],
     });
   });
 
-  it("more always has reload and openWeb", () => {
+  it("a listed item's more always has reload and openWeb", () => {
     for (const o of [{}, { branch: true }, { checkedOut: true }]) {
       expect(run(slug, o).more).toEqual(expect.arrayContaining(["reload", "openWeb"]));
     }

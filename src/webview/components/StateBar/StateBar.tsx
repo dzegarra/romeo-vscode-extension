@@ -27,9 +27,25 @@ export function toInfo(o: StateOption): StateInfo {
     : { name: o.name, category, color: o.color };
 }
 
+/** The arc spinner of the board (stroke 2, round caps); the stroke is `--spin-stroke`, the accent by default. Shared with ActionBar. */
+export function Spinner() {
+  return (
+    <svg
+      className={s.spin}
+      width="14"
+      height="14"
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path d="M8 2a6 6 0 1 1-6 6" />
+    </svg>
+  );
+}
+
 export interface StateBarProps extends Pick<
   StateBarModel,
-  "states" | "writing" | "refused" | "conflict"
+  "states" | "writing" | "refused" | "refusedTo" | "conflict"
 > {
   /** The item's id, for "Move #<id> to <state>?". */
   id?: number;
@@ -48,6 +64,7 @@ export function StateBar({
   id,
   writing,
   refused,
+  refusedTo,
   conflict,
   onMove,
   onReload,
@@ -124,7 +141,7 @@ export function StateBar({
                     data-state={o.name}
                     className={cx(
                       s.seg,
-                      (o.current || isWriting) && s.cur,
+                      (isWriting || (o.current && !writing)) && s.cur,
                       (hovered === o.name || asking === o.name) && s.hov,
                       asking === o.name && s.pend,
                       busy && !isWriting && !o.current && s.dim,
@@ -134,20 +151,7 @@ export function StateBar({
                     disabled={busy && !isWriting}
                     onClick={o.current || isWriting ? undefined : () => click(o)}
                   >
-                    {isWriting ? (
-                      <svg
-                        className={s.spin}
-                        width="14"
-                        height="14"
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        aria-hidden="true"
-                      >
-                        <path d="M8 2a6 6 0 1 1-6 6" />
-                      </svg>
-                    ) : (
-                      <StateMarker state={toInfo(o)} ringOnly size="sm" />
-                    )}
+                    {isWriting ? <Spinner /> : <StateMarker state={toInfo(o)} ringOnly size="sm" />}
                     {o.name}
                   </button>
                 </RadixTooltip.Trigger>
@@ -209,7 +213,10 @@ export function StateBar({
             <span className={cx(s.glyph, s.errGlyph)}>
               <Glyph name="alert" size={14} />
             </span>
-            <span className={s.msg}>Azure DevOps refused the move: “{refused}”</span>
+            <span className={s.msg}>
+              Azure DevOps refused the move{refusedTo === undefined ? "" : ` to ${refusedTo}`}: “
+              {refused}”
+            </span>
             <button
               type="button"
               className={s.dismiss}

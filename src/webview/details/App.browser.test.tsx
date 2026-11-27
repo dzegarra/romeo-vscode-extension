@@ -423,6 +423,28 @@ describe("details page (012 T030)", () => {
     });
   });
 
+  it("one track at a time: wide from 560 px of panel, compact below, the other out of the a11y tree", async () => {
+    const h = installHarness();
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    await act(async () => root!.render(<App />));
+    await act(async () => h.send({ type: "state", model: NEXT_STEPS.createPullRequest }));
+    const visible = () =>
+      [...host!.querySelectorAll<HTMLElement>('[aria-label="Track"]')].filter(
+        (t) => t.offsetParent !== null,
+      ).length;
+    const box = host!.firstElementChild as HTMLElement;
+    host.style.width = "300px";
+    expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+    expect(visible()).toBe(1);
+    const narrow = host.querySelector<HTMLElement>(".track-compact")!;
+    expect(getComputedStyle(narrow).display).not.toBe("none");
+    host.style.width = "800px";
+    expect(getComputedStyle(narrow).display).toBe("none");
+    expect(visible()).toBe(1);
+  });
+
   it("Reload in the more menu posts reload", async () => {
     const h = installHarness();
     await mount(h, NEXT_STEPS.createPullRequest);
@@ -434,16 +456,15 @@ describe("details page (012 T030)", () => {
     expect(h.posted).toContainEqual({ type: "reload" });
   });
 
-  it("an item not listed: no track, the more menu still opens the item on the web", async () => {
+  it("an item not listed: no track; the more menu has Reload only (the header opens the web)", async () => {
     const h = installHarness();
     await mount(h, NEXT_STEPS.notListed);
     expect(host?.querySelector('[aria-label="Track"]')).toBeNull();
     await userEvent.click(host!.querySelector('[aria-label="More actions"]')!);
-    const w = [...host!.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
-      (x) => x.textContent === "See in Azure DevOps",
-    )!;
-    await userEvent.click(w);
-    expect(h.posted.some((m) => (m as { type: string }).type === "openWeb")).toBe(true);
+    const items = [...host!.querySelectorAll<HTMLElement>('[role="menuitem"]')].map(
+      (x) => x.textContent,
+    );
+    expect(items).toEqual(["Reload"]);
   });
 
   it("no branch section when none is linked", async () => {

@@ -158,6 +158,16 @@ describe("buildStateBar (012/FR-004)", () => {
     expect(m.conflict).toBeUndefined();
   });
 
+  it("a refusal carries the target state of the move when known", () => {
+    const i = detailsInputsOf("agile", 12, {
+      error: { kind: "refused", message: "Nope", to: "Done" },
+    });
+    const m = buildStateBar(i.item!, i);
+    expect(m.refusedTo).toBe("Done");
+    const j = detailsInputsOf("agile", 12, { error: { kind: "refused", message: "Nope" } });
+    expect(buildStateBar(j.item!, j).refusedTo).toBeUndefined();
+  });
+
   it("a newer revision is a conflict, not a refusal", () => {
     const i = detailsInputsOf("agile", 12, { error: { kind: "conflict" } });
     const m = buildStateBar(i.item!, i);

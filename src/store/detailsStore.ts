@@ -379,6 +379,7 @@ export class DetailsStore {
         };
       }
       this.pending.delete(id);
+      if (!result.ok && result.error.kind === "refused") result.error = { ...result.error, to };
       if (result.ok) {
         const answer = toItem(result.item);
         const item = answer.relations ? answer : { ...answer, relations: before.relations };

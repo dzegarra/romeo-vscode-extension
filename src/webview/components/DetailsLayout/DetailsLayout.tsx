@@ -114,16 +114,16 @@ export interface DetailsPageStateProps extends Omit<
   onAction?: (action: ViewStateAction) => void;
 }
 
-/** A bar of the skeleton: width and height are the board's, passed as CSS variables. */
-function Sk({ w, h, round }: { w?: string; h: number; round?: "xs" | "full" }) {
+/** A bar of the skeleton: its width and height are classes of the board's sizes (no inline style). */
+function Sk({ w, h, round }: { w?: string; h: number; round?: "full" }) {
   return (
     <span
-      className={cx(s.sk, round === "full" && s.skFull)}
-      style={{
-        ...(w ? { width: w } : {}),
-        height: h,
-        ...(round === "xs" ? { borderRadius: "var(--radius-xs)" } : {}),
-      }}
+      className={cx(
+        s.sk,
+        w && s[`w${w.replace("%", "p").replace("px", "")}`],
+        s[`h${h}`],
+        round && s.skFull,
+      )}
     />
   );
 }
