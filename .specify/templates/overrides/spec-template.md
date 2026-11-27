@@ -25,6 +25,10 @@
   - Count the requests a story costs (specs/006-requests-and-freshness, the request budget).
   - A story that shows something names the components it needs (src/webview/components) and
     the states to add as stories (constitution VIII).
+  - Aim for 10 KB at most. Say each rule once: in an FR, not again in the scenarios, edge cases
+    and assumptions. Edge cases are one line each. Drop a section that adds nothing.
+  - Ask the clarification questions during specify (at most 5, with a recommended answer each)
+    instead of leaving [NEEDS CLARIFICATION] for a separate clarify run.
 -->
 
 ## User Scenarios & Testing *(mandatory)*

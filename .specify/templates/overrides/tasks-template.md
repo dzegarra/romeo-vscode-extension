@@ -7,7 +7,7 @@ description: "Task list template for feature implementation"
 
 **Input**: Design documents from `/specs/[###-feature-name]/`
 
-**Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/
+**Prerequisites**: plan.md (required), spec.md (required for user stories)
 
 **Tests**: The examples below include test tasks. Tests are OPTIONAL - only include them if explicitly requested in the feature specification.
 
@@ -20,6 +20,9 @@ description: "Task list template for feature implementation"
 - **[UI:new] / [UI:port] / [UI:variant]**: required on every task that writes UI, after [Story]; the path comes from the plan's UI table (docs/design-system.md)
 - Every UI implementation task names its reference and ends with "Self-check: ui-check"
 - Include exact file paths in descriptions
+- One task is one to three lines. Cite the spec and plan (FR-003, plan Decisions) instead of restating them
+- Aim for 12 KB at most for the whole file
+- Leave out generic sections: no parallel examples, no team strategy, no notes
 
 ## Path Conventions
 
@@ -35,8 +38,7 @@ description: "Task list template for feature implementation"
   The /speckit-tasks command MUST replace these with actual tasks based on:
   - User stories from spec.md (with their priorities P1, P2, P3...)
   - Feature requirements from plan.md
-  - Entities from data-model.md
-  - Endpoints from contracts/
+  - The Data and Messages sections of plan.md
 
   Tasks MUST be organized by user story so each story can be:
   - Implemented independently
@@ -100,7 +102,7 @@ Examples of foundational tasks (adjust based on your project):
 
 ### UI for User Story 1
 
-- [ ] T018 [US1] [UI:new] Design [Name] on the canvas with `/ui-design` (Opus); owner approves; record the board, its page and the canvas link here
+- [ ] T018 [US1] [UI:new] Design [Name] on the canvas with `/ui-design` (the `ui-designer` agent, Opus); owner approves; record the board, its page and the canvas link here
 - [ ] T019 [US1] [UI:new] Implement [Name] in src/webview/components/[Name]/ to match T018's board (depends on T018). Reference: [board]. Self-check: ui-check
 - [ ] T020 [P] [US1] [UI:port] Port [Old] from the old project as [Name] in src/webview/components/[Name]/: map its values to tokens, generalize [props tied to the old project], stories with generic data for every state. Reference: [old screenshot, kept outside the repo]. Self-check: ui-check
 - [ ] T021 [P] [US1] [UI:variant] Add [variant] to [Approved] in src/webview/components/[Approved]/. Reference: [Approved] stories. Self-check: ui-check
@@ -165,7 +167,7 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] TXXX Performance optimization across all stories
 - [ ] TXXX [P] Additional unit tests (if requested) in tests/unit/
 - [ ] TXXX Security hardening
-- [ ] TXXX Run quickstart.md validation
+- [ ] TXXX Run the Checks of plan.md
 
 ---
 
@@ -197,66 +199,8 @@ Examples of foundational tasks (adjust based on your project):
 
 ### Parallel Opportunities
 
-- All Setup tasks marked [P] can run in parallel
-- All Foundational tasks marked [P] can run in parallel (within Phase 2)
-- Once Foundational phase completes, all user stories can start in parallel (if team capacity allows)
-- All tests for a user story marked [P] can run in parallel
-- Models within a story marked [P] can run in parallel
-- Different user stories can be worked on in parallel by different team members
-
----
-
-## Parallel Example: User Story 1
-
-```bash
-# Launch all tests for User Story 1 together (if tests requested):
-Task: "Contract test for [endpoint] in tests/contract/test_[name].py"
-Task: "Integration test for [user journey] in tests/integration/test_[name].py"
-
-# Launch all models for User Story 1 together:
-Task: "Create [Entity1] model in src/models/[entity1].py"
-Task: "Create [Entity2] model in src/models/[entity2].py"
-```
-
----
+- [Which tasks can run together, one line each]
 
 ## Implementation Strategy
 
-### MVP First (User Story 1 Only)
-
-1. Complete Phase 1: Setup
-2. Complete Phase 2: Foundational (CRITICAL - blocks all stories)
-3. Complete Phase 3: User Story 1
-4. **STOP and VALIDATE**: Test User Story 1 independently
-5. Deploy/demo if ready
-
-### Incremental Delivery
-
-1. Complete Setup + Foundational → Foundation ready
-2. Add User Story 1 → Test independently → Deploy/Demo (MVP!)
-3. Add User Story 2 → Test independently → Deploy/Demo
-4. Add User Story 3 → Test independently → Deploy/Demo
-5. Each story adds value without breaking previous stories
-
-### Parallel Team Strategy
-
-With multiple developers:
-
-1. Team completes Setup + Foundational together
-2. Once Foundational is done:
-   - Developer A: User Story 1
-   - Developer B: User Story 2
-   - Developer C: User Story 3
-3. Stories complete and integrate independently
-
----
-
-## Notes
-
-- [P] tasks = different files, no dependencies
-- [Story] label maps task to specific user story for traceability
-- Each user story should be independently completable and testable
-- Verify tests fail before implementing
-- Commit after each task or logical group
-- Stop at any checkpoint to validate story independently
-- Avoid: vague tasks, same file conflicts, cross-story dependencies that break independence
+[MVP scope and the order of the stories, in two or three lines]

@@ -6,6 +6,13 @@
 
 **Note**: This template is filled in by the `/speckit-plan` command; its definition describes the execution workflow.
 
+<!--
+  PROJECT CONVENTIONS (this repository; they override the /speckit-plan workflow; keep this comment out of the finished plan)
+  - Write plan.md only. No research.md, data-model.md, quickstart.md or contracts/: their content
+    goes in the short sections below (Decisions, Data, Messages), and only when the feature has it.
+  - Aim for 8 KB at most. Say each thing once; cite the spec (FR-003) instead of restating it.
+-->
+
 ## Summary
 
 [Extract from feature spec: primary requirement + technical approach from research]
@@ -22,7 +29,7 @@
 
 **Language/Version**: TypeScript 7 (strict); extension host on the Node of VS Code 1.95 (Node 20)
 
-**Primary Dependencies**: VS Code API 1.95; webviews in React 18 with CSS Modules, Motion, lucide-react; no new runtime dependency without a reason in research.md
+**Primary Dependencies**: VS Code API 1.95; webviews in React 18 with CSS Modules, Motion, lucide-react; no new runtime dependency without a reason in Decisions
 
 **Storage**: memory caches in the stores; the disk cache (006/FR-005) only for answers that can no longer change; settings and webview state
 
@@ -40,7 +47,7 @@
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+*GATE: Must pass before the Decisions. Re-check after Data and Messages.*
 
 [Gates determined based on constitution file]
 
@@ -52,12 +59,9 @@
 
 ```text
 specs/[###-feature]/
-├── plan.md              # This file (/speckit-plan command output)
-├── research.md          # Phase 0 output (/speckit-plan command)
-├── data-model.md        # Phase 1 output (/speckit-plan command)
-├── quickstart.md        # Phase 1 output (/speckit-plan command)
-├── contracts/           # Phase 1 output (/speckit-plan command)
-└── tasks.md             # Phase 2 output (/speckit-tasks command - NOT created by /speckit-plan)
+├── spec.md              # /speckit-specify
+├── plan.md              # This file (/speckit-plan); the only file it writes
+└── tasks.md             # /speckit-tasks
 ```
 
 ### Source Code (repository root)
@@ -85,6 +89,25 @@ src/
 | Component / screen | Path | Reference | States |
 | ------------------ | ---- | --------- | ------ |
 | [Name] | new design / port / variant | [canvas board, old component + screenshot, or approved component] | [loading, empty, error, disabled…] |
+
+## Decisions
+
+<!-- Replaces research.md. One bullet per open question of the spec: the decision, why, and the alternative rejected, in one or two lines. Cite docs/azure-devops-api.md facts by id. -->
+
+- [Decision]: [why]; rejected [alternative] because [reason]
+
+## Data
+
+<!-- Replaces data-model.md. Only the types this feature adds or changes, as a short list or a TypeScript sketch. Omit the section if none. -->
+
+## Messages
+
+<!-- Replaces contracts/. Only new webview ↔ host messages, commands or settings, one line each. Omit the section if none. -->
+
+## Checks
+
+<!-- Replaces quickstart.md. The manual checks of the finished feature on the test organization, at most 6 numbered lines. -->
+
 
 ## Complexity Tracking
 
