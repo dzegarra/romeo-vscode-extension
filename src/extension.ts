@@ -448,7 +448,12 @@ export function activate(context: vscode.ExtensionContext): void {
       seen.seen(id);
       void detailsStore.open(id);
     },
-    reload: (id) => void detailsStore.refresh([id]),
+    reload: (id) => {
+      // The cached branches and closed PRs are read again too: a branch just linked may be new.
+      branches.clear();
+      pullRequests.invalidate();
+      void detailsStore.reload(id).then(() => facts.refresh({ asked: true }));
+    },
     moveState: (id, to, rev) => void detailsStore.moveState(id, to, rev),
     addTask: (id, title, taskType) => void detailsStore.addTask(id, title, taskType),
     pickTaskType: (types) =>

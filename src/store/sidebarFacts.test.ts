@@ -79,6 +79,13 @@ describe("SidebarFacts (010 T041, FR-011)", () => {
     expect(calls).toEqual({ prs: 0, branches: 0 });
   });
 
+  it("hidden but asked for (the details panel's Reload): read once", async () => {
+    const { facts, calls } = setup(false);
+    await facts.refresh({ asked: true });
+    await facts.refresh();
+    expect(calls).toEqual({ prs: 1, branches: 1 });
+  });
+
   it("not connected: the facts are reset, nothing is read", async () => {
     const { facts, calls, sidebar } = setup();
     (facts as unknown as { deps: SidebarFactsDeps }).deps.context = () => undefined;

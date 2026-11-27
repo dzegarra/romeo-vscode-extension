@@ -42,6 +42,7 @@ export class SidebarFacts {
   private timer: { dispose(): void } | undefined;
   private running: Promise<void> | undefined;
   private again = false;
+  private asked = false;
 
   constructor(private readonly deps: SidebarFactsDeps) {
     // 009's PRs get their details read with 008's, in the same cycle: those waiting for me, and
@@ -49,8 +50,12 @@ export class SidebarFacts {
     deps.prs.watch?.((pr, me) => isWaitingForMe(pr, me) || votedWaitForAuthor(pr, me));
   }
 
-  /** Reads 008 (and so 009), then 007. Runs one at a time; a call during a run runs once after. */
-  refresh(): Promise<void> {
+  /**
+   * Reads 008 (and so 009), then 007. Runs one at a time; a call during a run runs once after.
+   * `asked` (the details panel's Reload): the next cycle reads even while the sidebar is hidden.
+   */
+  refresh(options: { asked?: boolean } = {}): Promise<void> {
+    if (options.asked) this.asked = true;
     if (this.running) {
       this.again = true;
       return this.running;
@@ -58,7 +63,9 @@ export class SidebarFacts {
     this.running = (async () => {
       do {
         this.again = false;
-        await this.cycle();
+        const asked = this.asked;
+        this.asked = false;
+        await this.cycle(asked);
       } while (this.again);
     })().finally(() => {
       this.running = undefined;
@@ -88,7 +95,7 @@ export class SidebarFacts {
 
   private lastMine: { mine: (typeof NO_PULL_REQUEST_FACTS)["mine"] } | undefined;
 
-  private async cycle(): Promise<void> {
+  private async cycle(asked: boolean): Promise<void> {
     const { sidebar } = this.deps;
     const ctx = this.deps.context();
     if (!ctx) {
@@ -97,7 +104,7 @@ export class SidebarFacts {
       sidebar.setBranchFacts(NO_BRANCH_FACTS);
       return;
     }
-    if (!this.deps.visible()) return;
+    if (!asked && !this.deps.visible()) return;
     const prFacts = await this.deps.prs.refresh(ctx);
     this.lastMine = { mine: prFacts.mine };
     sidebar.setPullRequestFacts(prFacts);

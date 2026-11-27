@@ -428,6 +428,46 @@ describe("DetailsStore.refresh (FR-016)", () => {
   });
 });
 
+describe("DetailsStore.reload (012 FR-016)", () => {
+  const held = { 1: { expanded: true }, 2: { expanded: false }, 10: { expanded: false } };
+
+  it("reads a listed item and its linked items again, in one batch", async () => {
+    const t = setup(held);
+    await t.store.open(1);
+    const before = t.calls.length;
+    await t.store.reload(1);
+    const reads = t.calls.slice(before).filter((c) => c.url.pathname.endsWith("/workitemsbatch"));
+    expect(reads).toHaveLength(1);
+  });
+
+  it("gives the sidebar a held item that changed, and shows its new links", async () => {
+    const written = vi.fn<(item: WorkItem) => void>();
+    // The sidebar keeps its own copy: a change in Azure DevOps does not reach it by itself.
+    const listed = new Map([1, 2, 10].map((id) => [id, world.get(id) as WorkItem]));
+    const t = setup(held, {
+      written,
+      held: (id) => {
+        const item = listed.get(id);
+        return item && { item, expanded: id === 1 };
+      },
+    });
+    await t.store.open(1);
+    await t.store.reload(1);
+    expect(written).not.toHaveBeenCalled();
+    const old = world.get(1)!;
+    const link = { rel: "ArtifactLink", url: "vstfs:///Git/Ref/pid%2Frepo1%2FGBfeature%2Fnew" };
+    world.set(1, { ...old, rev: 2, relations: [...old.relations, link] });
+    try {
+      await t.store.reload(1);
+    } finally {
+      world.set(1, old);
+    }
+    expect(written).toHaveBeenCalledTimes(1);
+    expect(written.mock.calls[0]![0]).toMatchObject({ id: 1, rev: 2 });
+    expect(t.store.inputs(1)?.item?.relations).toContainEqual(link);
+  });
+});
+
 describe("DetailsStore.loadImages (R6, 006/FR-005)", () => {
   const memory = (): DiskStore & { puts: number } => {
     const m = new Map<string, { data: unknown; metadata: Record<string, never> }>();

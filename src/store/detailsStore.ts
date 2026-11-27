@@ -144,6 +144,11 @@ export interface DetailsUpdate {
   inputs: DetailsInputs;
 }
 
+interface LoadOptions {
+  force?: boolean;
+  all?: boolean;
+}
+
 interface Own {
   item: WorkItem;
   at: number;
@@ -313,11 +318,24 @@ export class DetailsStore {
   }
 
   /**
-   * The sidebar's cycle ended (006 FR-006), or Reload: reads, in one batch, the visible items and
+   * Reload (012 FR-016), asked by the user: reads the item, its tasks and its linked items again,
+   * those the sidebar holds too. A held item that changed goes to the sidebar (`written`), so its
+   * card (the linked branches and pull requests) follows. Never throws.
+   */
+  reload(id: number): Promise<void> {
+    return this.readAgain([id], { all: true });
+  }
+
+  /**
+   * The sidebar's cycle ended (006 FR-006): reads, in one batch, the visible items and
    * their linked items that the sidebar does not hold, then emits each visible id. Nothing when no
    * panel is visible (FR-016). An item the batch does not return is unreadable from now on.
    */
   refresh(visibleIds: readonly number[]): Promise<void> {
+    return this.readAgain(visibleIds, { force: true });
+  }
+
+  private readAgain(visibleIds: readonly number[], how: LoadOptions): Promise<void> {
     const ids = [...new Set(visibleIds)];
     if (ids.length === 0) return Promise.resolve();
     return withFeature(FEATURE, async () => {
@@ -333,7 +351,7 @@ export class DetailsStore {
       }
       this.prMemory.clear(); // a new cycle: active pull requests are read again
       try {
-        await this.load(ids, connection, { force: true });
+        await this.load(ids, connection, how);
       } catch {
         return; // a failed refresh keeps what is on screen (006 story 2)
       }
@@ -698,22 +716,27 @@ export class DetailsStore {
     return own !== undefined && this.now() - own.at < OWN_FRESH_MS;
   }
 
+  /** An item read again (Reload) is newer than the sidebar's copy: the sidebar takes it. */
+  private follow(item: WorkItem): void {
+    const held = this.deps.held(item.id);
+    if (held && (item.rev ?? 0) > (held.item.rev ?? 0)) this.deps.written?.(item);
+  }
+
   /**
    * Makes sure `ids` (read with relations) and their linked items are in the sidebar or in our
    * copies. `force`: read what the sidebar does not hold even when our copy is recent, which is
-   * what a cycle wants.
+   * what a cycle wants. `all`: read every one, held by the sidebar or not (Reload).
    */
   private async load(
     ids: readonly number[],
     connection: Connection,
-    o: { force?: boolean },
+    o: LoadOptions,
   ): Promise<void> {
-    const need = (id: number, relations: boolean) =>
-      this.deps.held(id)?.expanded || (!relations && this.deps.held(id))
-        ? false
-        : o.force
-          ? true
-          : !this.fresh(id, relations);
+    const need = (id: number, relations: boolean) => {
+      if (o.all) return true;
+      if (this.deps.held(id)?.expanded || (!relations && this.deps.held(id))) return false;
+      return o.force ? true : !this.fresh(id, relations);
+    };
     const items = ids.filter((id) => need(id, true));
     // Tasks of an item in tasks mode: read with their relations (013 R6), in the same batch.
     const taskIds = new Set<number>();
@@ -728,6 +751,7 @@ export class DetailsStore {
     );
     const first = [...items, ...taskReads, ...linked];
     const got = await this.read(connection.org, first);
+    if (o.all) for (const w of got.values()) this.follow(w);
     for (const id of items) if (!got.has(id)) this.dropped(id);
     const asked = new Set(first);
     for (const id of got.keys()) asked.delete(id);
@@ -749,6 +773,7 @@ export class DetailsStore {
     if (more.length > 0) {
       const gotMore = await this.read(connection.org, more);
       for (const id of more) if (!gotMore.has(id)) asked.add(id);
+      if (o.all) for (const w of gotMore.values()) this.follow(w);
     }
     await this.loadAncestors(ids, connection, asked);
   }
