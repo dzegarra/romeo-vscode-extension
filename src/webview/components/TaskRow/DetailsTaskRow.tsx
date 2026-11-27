@@ -4,6 +4,7 @@ import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
+import { Hint } from "../Tooltip/Hint.tsx";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
 import { toInfo } from "../StateBar/StateBar.tsx";
 import { TypeMarker } from "../TypeMarker/TypeMarker.tsx";
@@ -30,6 +31,45 @@ export function Spinner({ size }: { size: number }) {
   );
 }
 
+/** A 14 px icon that names what is linked; hover or focus opens the list. It opens nothing. */
+function LinkIcon({
+  kind,
+  glyph,
+  heading,
+  lines,
+  open,
+}: {
+  kind: "branches" | "pullRequests";
+  glyph: "git-branch" | "git-pr";
+  heading: string;
+  lines: string[];
+  open: boolean;
+}) {
+  return (
+    <Hint
+      open={open}
+      text={
+        <>
+          <span className={s.tipLine}>{heading}</span>
+          {lines.map((l, i) => (
+            <span key={i} className={s.tipLine}>
+              {l}
+            </span>
+          ))}
+        </>
+      }
+    >
+      <span
+        className={cx(s.link, kind === "pullRequests" ? s.linkPr : s.linkBranch)}
+        tabIndex={0}
+        aria-label={`${heading}: ${lines.join(", ")}`}
+      >
+        <Glyph name={glyph} size={14} />
+      </span>
+    </Hint>
+  );
+}
+
 export interface DetailsTaskRowProps {
   id: number;
   title: string;
@@ -42,6 +82,12 @@ export interface DetailsTaskRowProps {
   writing?: string;
   /** Azure DevOps' message of the last refused move. */
   refused?: string;
+  /** Branches linked to the task, already formatted ("repo: branch"); an icon names them. */
+  branches?: string[];
+  /** Pull requests linked to the task; an icon names them. */
+  pullRequests?: { id: number; title?: string }[];
+  /** Draws one of the icons' tooltips open (stories). */
+  tipOpen?: "branches" | "pullRequests";
   /** Another write is in flight: the pill waits. */
   disabled?: boolean;
   /** Opens the task in its own panel. */
@@ -67,6 +113,9 @@ export function DetailsTaskRow({
   states,
   writing,
   refused,
+  branches,
+  pullRequests,
+  tipOpen,
   disabled,
   onOpen,
   onMove,
@@ -144,6 +193,24 @@ export function DetailsTaskRow({
       <button type="button" className={s.title} onClick={onOpen}>
         {title}
       </button>
+      {branches && branches.length > 0 ? (
+        <LinkIcon
+          kind="branches"
+          glyph="git-branch"
+          heading="Branches"
+          lines={branches}
+          open={tipOpen === "branches"}
+        />
+      ) : null}
+      {pullRequests && pullRequests.length > 0 ? (
+        <LinkIcon
+          kind="pullRequests"
+          glyph="git-pr"
+          heading="Pull requests"
+          lines={pullRequests.map((p) => (p.title ? `!${p.id} ${p.title}` : `!${p.id}`))}
+          open={tipOpen === "pullRequests"}
+        />
+      ) : null}
       {assignee === undefined ? null : <Avatar name={assignee} size="sm" />}
       {busy ? (
         <span className={cx(s.pill, s.busy)} role="status">

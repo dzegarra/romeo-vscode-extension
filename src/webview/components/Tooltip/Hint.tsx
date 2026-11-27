@@ -1,12 +1,12 @@
 import * as RadixTooltip from "@radix-ui/react-tooltip";
-import { useState, type ReactElement } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { Tooltip } from "./Tooltip.tsx";
 
 const TOOLTIP_DELAY_MS = 250;
 
 export interface HintProps {
   /** What the bubble says. */
-  text: string;
+  text: ReactNode;
   /** The one element that opens it on hover and focus (it must be focusable to reach a keyboard). */
   children: ReactElement;
   /** Draws the bubble open (stories, canvas). */

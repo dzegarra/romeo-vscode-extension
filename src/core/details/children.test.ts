@@ -3,6 +3,9 @@ import { PROJECT_SLUGS } from "../../../test/fixtures";
 import { detailsInputsOf, itemsOf } from "../../../test/support/detailsFixtures";
 import { typeInfo } from "../process/processModel";
 import { stateInfo } from "../process/stateCategory";
+import type { Relation } from "../links/model";
+import { known } from "../sidebar/inputs";
+import { AS_OF, pullRequest } from "../sidebar/testing/facts";
 import { buildChildren } from "./children";
 
 const rows = (slug: Parameters<typeof detailsInputsOf>[0], id: number) => {
@@ -181,5 +184,76 @@ describe("buildChildren, tasks mode (012/FR-014)", () => {
       addRefused: { title: "New one", message: "Refused" },
     });
     expect(refused.addRefused).toEqual({ title: "New one", message: "Refused" });
+  });
+});
+
+describe("buildChildren, task branches and pull requests (013 R6, FR-009)", () => {
+  const link = (tail: string) => ({
+    rel: "ArtifactLink",
+    url: `vstfs:///Git/${tail}`,
+    attributes: { name: "x" },
+  });
+  const branch = (repo: string, name: string) =>
+    link(`Ref/proj%2F${repo}%2FGB${encodeURIComponent(name)}`);
+  const pr = (repo: string, id: number) => link(`PullRequestId/proj%2F${repo}%2F${id}`);
+  const withRelations = (id: number, relations: Relation[] | undefined, extra = {}) => {
+    const i = detailsInputsOf("agile", 12, extra);
+    const t = i.linked.find((l) => l.id === id)!;
+    if (relations) t.relations = relations;
+    return i;
+  };
+  const row = (i: ReturnType<typeof detailsInputsOf>, id: number) =>
+    buildChildren(i.item!, i).rows.find((r) => r.id === id)!;
+  const facts = {
+    prFacts: {
+      mine: known(
+        [pullRequest({ repoId: "repo-1", repoName: "playground", id: 7, title: "Fix it" })],
+        AS_OF,
+      ),
+      linked: known({}, AS_OF),
+    },
+  };
+
+  it("branches use repo: branch when the repo name is known, else the branch", () => {
+    const i = withRelations(
+      13,
+      [branch("repo-1", "feature/a"), branch("repo-9", "feature/b")],
+      facts,
+    );
+    expect(row(i, 13).branches).toEqual(["playground: feature/a", "feature/b"]);
+  });
+
+  it("pull requests carry the title when the PR facts hold it", () => {
+    const i = withRelations(13, [pr("repo-1", 7), pr("repo-1", 8)], facts);
+    expect(row(i, 13).pullRequests).toEqual([{ id: 7, title: "Fix it" }, { id: 8 }]);
+  });
+
+  it("repeated links are listed once", () => {
+    const i = withRelations(13, [
+      branch("repo-1", "feature/a"),
+      branch("repo-1", "feature/a"),
+      pr("repo-1", 8),
+      pr("repo-1", 8),
+    ]);
+    expect(row(i, 13).branches).toEqual(["feature/a"]);
+    expect(row(i, 13).pullRequests).toEqual([{ id: 8 }]);
+  });
+
+  it("no such relations, or no relations loaded: neither field", () => {
+    const none = withRelations(13, [{ rel: "System.LinkTypes.Hierarchy-Reverse", url: "x" }]);
+    expect(row(none, 13)).not.toHaveProperty("branches");
+    expect(row(none, 13)).not.toHaveProperty("pullRequests");
+    const unloaded = withRelations(14, undefined);
+    expect(row(unloaded, 14)).not.toHaveProperty("branches");
+    expect(row(unloaded, 14)).not.toHaveProperty("pullRequests");
+  });
+
+  it("children mode: neither field", () => {
+    const i = detailsInputsOf("agile", 10);
+    for (const l of i.linked) l.relations = [branch("repo-1", "feature/a"), pr("repo-1", 8)];
+    for (const r of buildChildren(i.item!, i).rows) {
+      expect(r).not.toHaveProperty("branches");
+      expect(r).not.toHaveProperty("pullRequests");
+    }
   });
 });

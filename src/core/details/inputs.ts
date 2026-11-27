@@ -1,5 +1,6 @@
 import type { Known } from "../sidebar/inputs";
 import type { BranchFacts, PullRequestFacts, ReviewFacts } from "../sidebar/inputs";
+import type { Relation } from "../links/model";
 import type { WorkItem, WorkItemCard } from "../myWork/model";
 import type { ProcessModel, TeamBacklogModel } from "../process/model";
 import type { Sprint } from "../sprints/model";
@@ -37,6 +38,8 @@ export interface LinkedItem {
   assignee?: { id?: string; displayName: string };
   iterationPath?: string;
   parent?: number;
+  /** Read with relations (013, R6); absent: not loaded. */
+  relations?: Relation[];
 }
 
 /** A field of the item's type: name, kind (`html`…), required per state where readable (R3). */

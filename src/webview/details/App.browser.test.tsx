@@ -221,6 +221,30 @@ describe("details page (012 T030)", () => {
     ).toBe(true);
   });
 
+  it("a task's branch and PR icons are labelled when linked, absent otherwise (013)", async () => {
+    const h = installHarness();
+    const rows = DETAILS.scrum.children.rows.map((r) =>
+      r.id === 26
+        ? {
+            ...r,
+            branches: ["payments-web: 25-card-picker"],
+            pullRequests: [{ id: 59, title: "Call the payments API" }, { id: 62 }],
+          }
+        : r,
+    );
+    await mount(h, { ...DETAILS.scrum, children: { ...DETAILS.scrum.children, rows } });
+    const linked = task(26);
+    const b = linked.querySelector<HTMLElement>('[aria-label^="Branches"]')!;
+    const p = linked.querySelector<HTMLElement>('[aria-label^="Pull requests"]')!;
+    expect(b.getAttribute("aria-label")).toBe("Branches: payments-web: 25-card-picker");
+    expect(p.getAttribute("aria-label")).toBe("Pull requests: !59 Call the payments API, !62");
+    expect(b.tabIndex).toBe(0);
+    expect(b.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      task(27).querySelector('[aria-label^="Branches"], [aria-label^="Pull requests"]'),
+    ).toBeNull();
+  });
+
   it("the activity shows its heading with the count, and the chips filter", async () => {
     const h = installHarness();
     await mount(h, DETAILS.scrum);

@@ -283,6 +283,8 @@ export function App() {
                   states={r.states ?? []}
                   {...(r.writing !== undefined ? { writing: r.writing } : {})}
                   {...(r.refused !== undefined ? { refused: r.refused } : {})}
+                  {...(r.branches?.length ? { branches: r.branches } : {})}
+                  {...(r.pullRequests?.length ? { pullRequests: r.pullRequests } : {})}
                   disabled={taskBusy}
                   onOpen={() => open(r.id)}
                   onMove={(to) => {

@@ -762,6 +762,7 @@ const TASKS = (type: string): ChildrenModel => ({
       typeColor: TYPE_COLOR,
       typeIcon: TYPE_ICON,
       assignee: "You",
+      branches: ["payments-web: 25-card-picker"],
     },
     {
       id: 26,
@@ -773,6 +774,8 @@ const TASKS = (type: string): ChildrenModel => ({
       typeColor: TYPE_COLOR,
       typeIcon: TYPE_ICON,
       assignee: "You",
+      branches: ["payments-web: 26-call-payments-api"],
+      pullRequests: [{ id: 59, title: "Call the payments API" }, { id: 62 }],
     },
     {
       id: 27,

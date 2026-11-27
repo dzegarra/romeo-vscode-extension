@@ -57,6 +57,33 @@
 .title:hover {
   text-decoration: underline;
 }
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: calc(var(--space-2) + var(--space-3));
+  height: calc(var(--space-2) + var(--space-3));
+  border-radius: var(--radius-xs);
+}
+.link:hover,
+.link[data-state="delayed-open"],
+.link[data-state="instant-open"] {
+  background: var(--raised-hover);
+}
+.linkBranch {
+  color: var(--fg-muted);
+}
+.linkPr {
+  color: var(--link);
+}
+.link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.tipLine {
+  display: block;
+}
 .anchor {
   position: relative;
   display: inline-flex;

@@ -1,8 +1,11 @@
 import type { ChildRowModel, ChildrenModel, TypeMarker } from "../../webview/detailsProtocol";
+import { parseArtifactLink } from "../links/devLinks";
 import { parseRelations } from "../links/parseRelations";
 import { includesName } from "../process/names";
 import { typeInfo } from "../process/processModel";
 import { stateInfo } from "../process/stateCategory";
+import { valueOf } from "../sidebar/inputs";
+import type { PullRequestFact } from "../sidebar/inputs";
 import type { DetailsInputs } from "./inputs";
 import { stateOptions } from "./stateBar";
 
@@ -19,6 +22,43 @@ function marker(inputs: DetailsInputs, type: string): TypeMarker {
   const ti = inputs.process ? typeInfo(inputs.process, type) : undefined;
   const color = hex(ti?.color);
   return { name: type, ...(color ? { color } : {}), ...(ti?.icon ? { icon: ti.icon } : {}) };
+}
+
+// A task's branches and pull requests from its relations (013 R6, FR-009): "repo: branch" when a PR
+// fact names the repository, else the branch; a PR title only when the PR facts hold the PR.
+function taskLinks(
+  relations: NonNullable<Item["relations"]>,
+  inputs: DetailsInputs,
+): Pick<ChildRowModel, "branches" | "pullRequests"> {
+  const prs = inputs.prFacts;
+  const facts: PullRequestFact[] = [
+    ...(prs ? (valueOf(prs.mine) ?? []) : []),
+    ...Object.values(prs ? (valueOf(prs.linked) ?? {}) : {}),
+  ];
+  const branches: string[] = [];
+  const pullRequests: { id: number; title?: string }[] = [];
+  for (const r of relations) {
+    if (r.rel !== "ArtifactLink") continue;
+    const link = parseArtifactLink(r.url);
+    if (link.kind === "branch") {
+      const repo = facts.find(
+        (p) => p.repoId.toLowerCase() === link.repositoryId.toLowerCase(),
+      )?.repoName;
+      const label = repo ? `${repo}: ${link.branch}` : link.branch;
+      if (!branches.includes(label)) branches.push(label);
+    } else if (link.kind === "pullRequest") {
+      if (pullRequests.some((p) => p.id === link.pullRequestId)) continue;
+      const title = facts.find(
+        (p) =>
+          p.id === link.pullRequestId && p.repoId.toLowerCase() === link.repositoryId.toLowerCase(),
+      )?.title;
+      pullRequests.push({ id: link.pullRequestId, ...(title ? { title } : {}) });
+    }
+  }
+  return {
+    ...(branches.length > 0 ? { branches } : {}),
+    ...(pullRequests.length > 0 ? { pullRequests } : {}),
+  };
 }
 
 export function buildChildren(item: Item, inputs: DetailsInputs): ChildrenModel {
@@ -53,6 +93,7 @@ export function buildChildren(item: Item, inputs: DetailsInputs): ChildrenModel 
     };
     if (tasksMode) {
       if (c.rev !== undefined) row.rev = c.rev;
+      if (c.relations) Object.assign(row, taskLinks(c.relations, inputs));
       row.states = stateOptions({ id, type: c.type, state: c.state }, inputs);
       const writing = inputs.taskPending?.[id];
       if (writing !== undefined) {

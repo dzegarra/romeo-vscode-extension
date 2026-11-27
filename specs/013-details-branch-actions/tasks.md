@@ -88,9 +88,9 @@ description: "Tasks of 013: branches, pull requests and header actions in the de
 
 **Goal**: FR-009. **Independent test**: quickstart step 6.
 
-- [ ] T016 [P] [US5] Test first in `src/core/details/children.test.ts`: in tasks mode, a task's relations give `branches` (`repo: branch` when the repo name is known from the facts, else the branch) and `pullRequests` (`id`, `title` when held in the PR facts), via `parseArtifactLink`; a task with no relations → both absent; children mode → absent. Then update `src/core/details/children.ts`.
-- [ ] T017 [US5] In `src/store/detailsStore.ts` (+ test): in `load`, a task child of an item in tasks mode is asked with relations (`need(id, true)`) in the batch already sent, so a task the sidebar holds without relations is read with them; the request count of opening an item does not change (test it with the recorded fixtures: one batch).
-- [ ] T018 [US5] [UI:variant] In `src/webview/components/TaskRow/DetailsTaskRow.tsx` (CSS, README, `TaskRow.stories.tsx`) and `App.tsx`: the `git-branch` and `git-pr` icons of `icons.tsx` after the title, each with a `Tooltip` listing what is linked. Stories: branch, PR, both, none, several. Reference: T002's task row boards. Self-check: ui-check.
+- [x] T016 [P] [US5] Test first in `src/core/details/children.test.ts`: in tasks mode, a task's relations give `branches` (`repo: branch` when the repo name is known from the facts, else the branch) and `pullRequests` (`id`, `title` when held in the PR facts), via `parseArtifactLink`; a task with no relations → both absent; children mode → absent. Then update `src/core/details/children.ts`.
+- [x] T017 [US5] In `src/store/detailsStore.ts` (+ test): in `load`, a task child of an item in tasks mode is asked with relations (`need(id, true)`) in the batch already sent, so a task the sidebar holds without relations is read with them; the request count of opening an item does not change (test it with the recorded fixtures: one batch).
+- [x] T018 [US5] [UI:variant] In `src/webview/components/TaskRow/DetailsTaskRow.tsx` (CSS, README, `TaskRow.stories.tsx`) and `App.tsx`: the `git-branch` and `git-pr` icons of `icons.tsx` after the title, each with a `Tooltip` listing what is linked. Stories: branch, PR, both, none, several. Reference: T002's task row boards. Self-check: ui-check.
 
 **Checkpoint**: commit "013 US5".
 

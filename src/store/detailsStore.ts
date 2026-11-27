@@ -24,6 +24,7 @@ import type {
 } from "../core/details/inputs";
 import { parseForm, type TypeForm } from "../core/details/form";
 import { parseRelations } from "../core/links/parseRelations";
+import { includesName } from "../core/process/names";
 import { parentOf, str } from "../core/myWork/fields";
 import type { WorkItem, WorkItemCard } from "../core/myWork/model";
 import type { ProcessModel, TeamBacklogModel } from "../core/process/model";
@@ -171,7 +172,7 @@ export function linkedIds(item: WorkItem): number[] {
   return [...ids].sort((a, b) => a - b);
 }
 
-function toLinked(w: WorkItem): LinkedItem {
+function toLinked(w: WorkItem, withRelations = false): LinkedItem {
   const a = w.fields["System.AssignedTo"];
   const o = typeof a === "object" && a !== null ? (a as Record<string, unknown>) : undefined;
   const parent = parentOf(w);
@@ -192,6 +193,7 @@ function toLinked(w: WorkItem): LinkedItem {
       : {}),
     ...(iteration ? { iterationPath: iteration } : {}),
     ...(parent !== undefined ? { parent } : {}),
+    ...(withRelations && w.relations ? { relations: w.relations } : {}),
   };
 }
 
@@ -713,12 +715,18 @@ export class DetailsStore {
           ? true
           : !this.fresh(id, relations);
     const items = ids.filter((id) => need(id, true));
+    // Tasks of an item in tasks mode: read with their relations (013 R6), in the same batch.
+    const taskIds = new Set<number>();
+    for (const id of ids) for (const t of await this.tasksOf(id, connection)) taskIds.add(t);
+    const taskReads = [...taskIds].filter((id) => !items.includes(id) && need(id, true));
     const linkedOfKnown = ids.flatMap((id) => {
       const w = this.copy(id, true);
       return w ? linkedIds(w) : [];
     });
-    const linked = [...new Set(linkedOfKnown)].filter((id) => !ids.includes(id) && need(id, false));
-    const first = [...items, ...linked];
+    const linked = [...new Set(linkedOfKnown)].filter(
+      (id) => !ids.includes(id) && !taskReads.includes(id) && need(id, false),
+    );
+    const first = [...items, ...taskReads, ...linked];
     const got = await this.read(connection.org, first);
     for (const id of items) if (!got.has(id)) this.dropped(id);
     const asked = new Set(first);
@@ -732,11 +740,54 @@ export class DetailsStore {
         }),
       ),
     ].filter((id) => !ids.includes(id) && !first.includes(id) && need(id, false));
+    // The item was missing: its tasks are known only now; they are read with their relations.
+    for (const id of items) {
+      if (got.has(id))
+        for (const t of await this.tasksOf(id, connection))
+          if (!first.includes(t) && !more.includes(t) && need(t, true)) more.push(t);
+    }
     if (more.length > 0) {
       const gotMore = await this.read(connection.org, more);
       for (const id of more) if (!gotMore.has(id)) asked.add(id);
     }
     await this.loadAncestors(ids, connection, asked);
+  }
+
+  /**
+   * The task children of an item in tasks mode (the item is at the requirement level or is a bug,
+   * and the team's task level is known), as `buildChildren` decides; a child's type is read from
+   * the copy held. Empty outside tasks mode.
+   */
+  private async tasksOf(id: number, connection: Connection): Promise<number[]> {
+    const w = this.copy(id, true);
+    if (!w) return [];
+    const children = parseRelations(w.relations).children;
+    if (children.length === 0) return [];
+    const project = str(w, "System.TeamProject") || connection.project;
+    const [process, followed] = await Promise.all([
+      this.process(connection, project),
+      this.deps.followedTeam(connection, project).catch(() => undefined),
+    ]);
+    return this.taskChildren(w, process, followed?.backlog);
+  }
+
+  private taskChildren(
+    w: WorkItem,
+    process: ProcessModel | undefined,
+    backlog: TeamBacklogModel | undefined,
+  ): number[] {
+    const levels = backlog?.levels ?? [];
+    const taskTypes = levels.find((l) => l.kind === "task")?.types ?? [];
+    const type = str(w, "System.WorkItemType");
+    const tasksMode =
+      taskTypes.length > 0 &&
+      (levels.some((l) => l.kind === "requirement" && includesName(l.types, type)) ||
+        includesName(process?.bugTypes ?? [], type));
+    if (!tasksMode) return [];
+    return parseRelations(w.relations).children.filter((c) => {
+      const k = this.copy(c, false);
+      return k !== undefined && includesName(taskTypes, str(k, "System.WorkItemType"));
+    });
   }
 
   /**
@@ -825,9 +876,10 @@ export class DetailsStore {
     ]);
     const cardSettings = await this.cardSettingsOf(connection.org, project, type, followed);
     const requirements = await this.requirementsOf(connection.org, project, type, process);
+    const tasks = new Set(this.taskChildren(w, process, followed?.backlog));
     const linked = linkedIds(w).flatMap((l) => {
-      const c = this.copy(l, false);
-      return c ? [toLinked(c)] : [];
+      const c = this.copy(l, tasks.has(l));
+      return c ? [toLinked(c, tasks.has(l))] : [];
     });
     const ancestors = this.ancestorsOf(w, new Set(linked.map((l) => l.id)));
     const taskPending: Record<number, string> = {};

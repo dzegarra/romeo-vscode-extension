@@ -82,6 +82,15 @@ const world = new Map<number, ReturnType<typeof wi>>([
   [51, wi(51, { "System.Parent": 52, "System.WorkItemType": "Feature" })],
   [52, wi(52, { "System.Parent": 53, "System.WorkItemType": "Epic" })],
   [60, wi(60, { "System.WorkItemType": "Broken" })],
+  // 80 is a story with the task 81, which links a branch (013 US5).
+  [80, wi(80, {}, [rel("System.LinkTypes.Hierarchy-Forward", 81)])],
+  [
+    81,
+    wi(81, { "System.WorkItemType": "Task", "System.Parent": 80 }, [
+      rel("System.LinkTypes.Hierarchy-Reverse", 80),
+      { rel: "ArtifactLink", url: "vstfs:///Git/Ref/pid%2Frepo1%2FGBfeature%2Fa" },
+    ]),
+  ],
   // 70 links three PRs: 5 completed, 6 active, 7 unreadable.
   [
     70,
@@ -924,6 +933,71 @@ describe("DetailsStore: a task's state move in its parent's panel (012 US5)", ()
     expect(t.store.inputs(1)?.taskRefused).toEqual({ 2: "No" });
     await t.store.refresh([1]);
     expect(t.store.inputs(1)?.taskRefused).toBeUndefined();
+  });
+});
+
+describe("DetailsStore: the relations of a task (013 US5, R6)", () => {
+  const backlog = {
+    levels: [
+      { id: "Microsoft.RequirementCategory", kind: "requirement", types: ["Story"] },
+      { id: "Microsoft.TaskCategory", kind: "task", types: ["Task"] },
+    ],
+  } as unknown as TeamBacklogModel;
+  const held = { 80: { expanded: true }, 81: { expanded: false } };
+  /** The sidebar holds the task without its relations. */
+  const bare = (id: number) => {
+    const w = world.get(id)!;
+    return {
+      item: {
+        id,
+        rev: 1,
+        fields: w.fields,
+        ...(id === 80 ? { relations: w.relations } : {}),
+      } as WorkItem,
+      expanded: id === 80,
+    };
+  };
+  const heldBare: Partial<DetailsDeps> = {
+    held: (id) => (id in held ? bare(id) : undefined),
+  };
+
+  it("a task held without relations is read with them, in one batch", async () => {
+    const t = setup(held, {
+      ...heldBare,
+      followedTeam: () => Promise.resolve({ team: "T", backlog }),
+    });
+    const inputs = await t.store.open(80);
+    expect(t.batches()).toBe(1);
+    const batch = JSON.parse(
+      t.calls.find((c) => /workitemsbatch/.test(c.url.pathname))!.init.body as string,
+    ) as { ids: number[]; $expand?: string };
+    expect(batch.ids).toEqual([81]);
+    expect(batch.$expand).toBe("relations");
+    const task = inputs.linked.find((l) => l.id === 81);
+    expect(task?.relations?.map((r) => r.rel)).toEqual([
+      "System.LinkTypes.Hierarchy-Reverse",
+      "ArtifactLink",
+    ]);
+  });
+
+  it("outside tasks mode the held task is not read", async () => {
+    const t = setup(held, heldBare);
+    const inputs = await t.store.open(80);
+    expect(t.batches()).toBe(0);
+    expect(inputs.linked.find((l) => l.id === 81)?.relations).toBeUndefined();
+  });
+
+  it("a task the sidebar does not hold costs the same one batch", async () => {
+    const t = setup(
+      { 80: { expanded: true } },
+      {
+        held: (id) => (id === 80 ? bare(80) : undefined),
+        followedTeam: () => Promise.resolve({ team: "T", backlog }),
+      },
+    );
+    const inputs = await t.store.open(80);
+    expect(t.batches()).toBe(1);
+    expect(inputs.linked.find((l) => l.id === 81)?.relations).toHaveLength(2);
   });
 });
 

@@ -80,6 +80,20 @@ export const DetailsRest: Story = {
   args: done!,
   render: () => <DetailsTaskRow {...row} {...detailsArgs} />,
 };
+export const DetailsLongTitleWithLinks: Story = {
+  decorators: [alone, width(500)],
+  parameters: detailsMeta,
+  args: done!,
+  render: () => (
+    <DetailsTaskRow
+      {...row}
+      {...detailsArgs}
+      title="Call the payments API and retry the charge when the card issuer answers with a soft decline"
+      branches={["payments-web: 26-call-payments-api"]}
+      pullRequests={[{ id: 59, title: "Call the payments API" }, { id: 62 }]}
+    />
+  ),
+};
 export const DetailsMenuOpen: Story = {
   decorators: [alone, room, ...frame],
   parameters: detailsMeta,
@@ -138,6 +152,75 @@ export const DetailsList: Story = {
       />
       <AddTaskRow taskType={TASK} onAdd={fn()} />
     </>
+  ),
+};
+// 013 story 5: the branch and pull request icons after the title.
+const linked = [alone, room, ...frame];
+export const DetailsBranch: Story = {
+  decorators: linked,
+  parameters: detailsMeta,
+  args: done!,
+  render: () => (
+    <DetailsTaskRow
+      {...row}
+      {...detailsArgs}
+      branches={["payments-web: 25-card-picker"]}
+      tipOpen="branches"
+    />
+  ),
+};
+export const DetailsPullRequest: Story = {
+  decorators: linked,
+  parameters: detailsMeta,
+  args: done!,
+  render: () => (
+    <DetailsTaskRow
+      {...row}
+      {...detailsArgs}
+      pullRequests={[{ id: 59, title: "Call the payments API" }]}
+      tipOpen="pullRequests"
+    />
+  ),
+};
+export const DetailsBranchAndPullRequest: Story = {
+  decorators: [alone, ...frame],
+  parameters: detailsMeta,
+  args: done!,
+  render: () => (
+    <DetailsTaskRow
+      {...row}
+      {...detailsArgs}
+      branches={["payments-web: 25-card-picker"]}
+      pullRequests={[{ id: 59, title: "Call the payments API" }]}
+    />
+  ),
+};
+export const DetailsNoLinks: Story = {
+  decorators: [alone, ...frame],
+  parameters: detailsMeta,
+  args: done!,
+  render: () => <DetailsTaskRow {...row} {...detailsArgs} branches={[]} pullRequests={[]} />,
+};
+export const DetailsSeveralLinks: Story = {
+  decorators: [alone, room, ...frame],
+  parameters: detailsMeta,
+  args: done!,
+  render: () => (
+    <DetailsTaskRow
+      {...row}
+      {...detailsArgs}
+      branches={[
+        "payments-web: 25-card-picker",
+        "payments-api: 25-card-picker",
+        "docs: card-picker",
+      ]}
+      pullRequests={[
+        { id: 59, title: "Call the payments API" },
+        { id: 62 },
+        { id: 64, title: "Retry on timeout" },
+      ]}
+      tipOpen="pullRequests"
+    />
   ),
 };
 export const DetailsDisabled: Story = {
