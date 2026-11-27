@@ -6,6 +6,8 @@
 //   npm run record-fixtures -- --pull-requests   (only test/fixtures/<project>/pullRequests/)
 //   npm run record-fixtures -- --details         (only what spec 012 reads: item updates, card
 //                                                 settings, type fields and rules)
+//   npm run record-fixtures -- --layouts         (only test/fixtures/<project>/type-layout/: the
+//                                                 form layout of the requirement type)
 //
 // Reads AZURE_DEVOPS_EXT_PAT (and optionally AZURE_DEVOPS_ORG, default the test
 // organization) from .env. The token is only placed in the Authorization header:
@@ -177,7 +179,13 @@ async function recordProject(p) {
   const ids = (all.workItems ?? []).map((w) => w.id);
   files.set(`${p.slug}/workitems.json`, await batch(ids, { $expand: "relations" }));
 
-  return { slug: p.slug, name: p.name, id: project.id, templateTypeId, teams: teamEntries };
+  return {
+    slug: p.slug,
+    name: p.name,
+    id: project.id,
+    templateTypeId,
+    teams: teamEntries,
+  };
 }
 
 // ---------------------------------------------------------------- pull requests (010 T036)
@@ -285,7 +293,10 @@ async function recordDetails(p, myTeams, report) {
     if (!best || score > best.score) best = { id: w.id, ups, both, score };
   }
   if (best) {
-    files.set(`${p.slug}/workitem-updates.json`, { count: best.ups.length, value: best.ups });
+    files.set(`${p.slug}/workitem-updates.json`, {
+      count: best.ups.length,
+      value: best.ups,
+    });
     report.push(
       `${p.slug}: updates of item ${best.id}` +
         (best.both ? " (state change and PR link)" : " (NO item has both: most updates)"),
@@ -344,9 +355,15 @@ async function recordDetails(p, myTeams, report) {
 async function recordDetailsOnly() {
   console.log(`Recording work item details from ${ORG} (the token is not shown).`);
   // Read first, so the signed-in user is "User 1" here as in the full recording.
-  const connection = await get("/_apis/connectionData", { version: "7.1-preview" });
+  const connection = await get("/_apis/connectionData", {
+    version: "7.1-preview",
+  });
   const myTeams =
-    (await get("/_apis/teams?$mine=true&$top=200", { version: "7.1-preview.3" })).value ?? [];
+    (
+      await get("/_apis/teams?$mine=true&$top=200", {
+        version: "7.1-preview.3",
+      })
+    ).value ?? [];
   const report = [];
   for (const p of PROJECTS.filter((x) => DETAILS_PROJECTS.includes(x.slug))) {
     console.log(`- ${p.name}`);
@@ -362,7 +379,85 @@ async function recordDetailsOnly() {
   console.log(`Done: ${files.size} files, ${requests} requests.`);
 }
 
+// ---------------------------------------------------------------- type form layout (012)
+
+/**
+ * The form layout of the requirement type, per project (GET only). The process layout endpoint
+ * (`work/processes/{id}/workItemTypes/{ref}/layout`) answers 400 VS403115 for every system type,
+ * so the fixture of a system project is the project's type (`{project}/_apis/wit/workitemtypes/{type}`,
+ * which carries the `xmlForm`). The inherited projects also get the layout endpoint's answer for
+ * their customized type (`<type>.json`), and its 400 for a locked system type (`<type>-locked.json`).
+ */
+const LAYOUT_PROJECTS = [
+  "basic",
+  "agile",
+  "scrum",
+  "cmmi",
+  "agile-custom",
+  "scrum-custom",
+  "basic-custom",
+];
+
+async function recordLayouts(p, report) {
+  const P = `/${enc(p.name)}`;
+  const project = await get(`/_apis/projects/${enc(p.name)}?includeCapabilities=true`);
+  const processId = project.capabilities?.processTemplate?.templateTypeId;
+  const cats = (await get(`${P}/_apis/wit/workitemtypecategories`)).value ?? [];
+  const name = cats.find((c) => c.referenceName === "Microsoft.RequirementCategory")
+    ?.workItemTypes?.[0]?.name;
+  if (!name) return;
+  const type = await get(`${P}/_apis/wit/workitemtypes/${enc(name)}`);
+  files.set(`${p.slug}/type-layout/${slugify(name)}-xmlform.json`, type);
+  report.push(`${p.slug}: ${name} xmlForm ${String(type.xmlForm ?? "").length} chars`);
+
+  const processTypes = (await get(`/_apis/work/processes/${processId}/workitemtypes`)).value ?? [];
+  const inherited = processTypes.find((t) => t.name === name && t.customization !== "system");
+  if (inherited) {
+    const ans = await get(
+      `/_apis/work/processes/${processId}/workItemTypes/${enc(inherited.referenceName)}/layout`,
+    );
+    files.set(`${p.slug}/type-layout/${slugify(name)}.json`, ans);
+    const locked = processTypes.find((t) => t.customization === "system");
+    if (locked) {
+      files.set(
+        `${p.slug}/type-layout/${slugify(locked.name)}-locked.json`,
+        await get(
+          `/_apis/work/processes/${processId}/workItemTypes/${enc(locked.referenceName)}/layout`,
+        ),
+      );
+    }
+    report.push(`${p.slug}: layout endpoint ${inherited.referenceName} -> ${ans.$status ?? "ok"}`);
+  } else {
+    const ans = await get(
+      `/_apis/work/processes/${processId}/workItemTypes/${enc(processTypes.find((t) => t.name === name)?.referenceName ?? "")}/layout`,
+    );
+    files.set(`${p.slug}/type-layout/${slugify(name)}.json`, ans);
+    report.push(`${p.slug}: layout endpoint (system type) -> ${ans.$status ?? "ok"}`);
+  }
+}
+
+async function recordLayoutsOnly() {
+  console.log(`Recording type form layouts from ${ORG} (the token is not shown).`);
+  const connection = await get("/_apis/connectionData", {
+    version: "7.1-preview",
+  });
+  const report = [];
+  for (const p of PROJECTS.filter((x) => LAYOUT_PROJECTS.includes(x.slug))) {
+    console.log(`- ${p.name}`);
+    await recordLayouts(p, report);
+  }
+  const anonymize = buildAnonymizer([connection, ...files.values()]);
+  for (const [rel, value] of files) {
+    const path = join(OUT, rel);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, anonymize(JSON.stringify(value, null, 2)) + "\n");
+  }
+  console.log(report.join("\n"));
+  console.log(`Done: ${files.size} files, ${requests} requests.`);
+}
+
 async function main() {
+  if (process.argv.includes("--layouts")) return recordLayoutsOnly();
   if (process.argv.includes("--pull-requests")) return recordPullRequestsOnly();
   if (process.argv.includes("--details")) return recordDetailsOnly();
   console.log(`Recording fixtures from ${ORG} (the token is not shown).`);
@@ -377,7 +472,10 @@ async function main() {
   files.set("_org/projects.json", await get("/_apis/projects?$top=200"));
   files.set("_org/processes.json", await get("/_apis/work/processes"));
 
-  const manifest = { recordedOn: new Date().toISOString().slice(0, 10), projects: [] };
+  const manifest = {
+    recordedOn: new Date().toISOString().slice(0, 10),
+    projects: [],
+  };
   for (const p of PROJECTS) {
     console.log(`- ${p.name}`);
     manifest.projects.push(await recordProject(p));

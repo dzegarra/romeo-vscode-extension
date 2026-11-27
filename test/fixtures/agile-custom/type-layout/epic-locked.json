@@ -1,0 +1,12 @@
+{
+  "$status": 400,
+  "$body": {
+    "$id": "1",
+    "innerException": null,
+    "message": "VS403115:You cannot modify form layout information for work item types Microsoft.VSTS.WorkItemTypes.Epic in process 125fc67e-4303-44e2-8f39-82b181a21dc5 as these work item types are locked.",
+    "typeName": "Microsoft.TeamFoundation.WorkItemTracking.Server.FormLayout.FormLayoutInfoNotAvailableException, Microsoft.TeamFoundation.WorkItemTracking.Server",
+    "typeKey": "FormLayoutInfoNotAvailableException",
+    "errorCode": 0,
+    "eventId": 3200
+  }
+}
