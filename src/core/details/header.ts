@@ -1,13 +1,13 @@
-import type { HeaderModel, TypeMarker } from "../../webview/detailsProtocol";
+import type { HeaderModel, PlaceModel, TypeMarker } from "../../webview/detailsProtocol";
 import { tagsOf, parentOf } from "../myWork/fields";
 import { parseRelations } from "../links/parseRelations";
 import { typeInfo } from "../process/processModel";
 import { samePath } from "../sprints/paths";
 import { fieldText } from "./fields";
-import type { DetailsInputs } from "./inputs";
+import type { DetailsInputs, LinkedItem } from "./inputs";
 
-// The header (012/FR-002, FR-003): breadcrumb, type, badges of the board card's fields, sprint,
-// assignee, design links. Pure.
+// The header (012/FR-002, FR-003): every ancestor, type, badges of the board card's fields, area,
+// iteration, assignee, design links. Pure.
 
 type Item = NonNullable<DetailsInputs["item"]>;
 
@@ -132,6 +132,30 @@ export function designLinks(
   return out;
 }
 
+/** Every ancestor, top first; it stops silently at one that was not read, and on a cycle. */
+function breadcrumbOf(item: Item, inputs: DetailsInputs): HeaderModel["breadcrumb"] {
+  const known = new Map<number, LinkedItem>();
+  for (const l of [...inputs.linked, ...(inputs.ancestors ?? [])]) known.set(l.id, l);
+  const chain: HeaderModel["breadcrumb"] = [];
+  const seen = new Set([item.id]);
+  let id = parentOf(item) ?? parseRelations(item.relations).parent;
+  while (id !== undefined && !seen.has(id)) {
+    const p = known.get(id);
+    if (!p) break;
+    seen.add(id);
+    chain.push({ id, type: marker(inputs, p.type), title: p.title });
+    id = p.parent;
+  }
+  return chain.reverse();
+}
+
+/** An area or iteration path as its last segment and the full path. */
+function place(path: string | undefined): PlaceModel | undefined {
+  if (!path) return undefined;
+  const name = path.slice(path.lastIndexOf("\\") + 1);
+  return { name: name === "" ? path : name, path };
+}
+
 export function buildHeader(item: Item, inputs: DetailsInputs): HeaderModel {
   const header: HeaderModel = {
     type: marker(inputs, item.type),
@@ -140,13 +164,8 @@ export function buildHeader(item: Item, inputs: DetailsInputs): HeaderModel {
     badges: [],
     tags: tagsOf(item),
     designLinks: [],
+    breadcrumb: breadcrumbOf(item, inputs),
   };
-
-  const parentId = parentOf(item) ?? parseRelations(item.relations).parent;
-  const parent = parentId === undefined ? undefined : inputs.linked.find((l) => l.id === parentId);
-  if (parent) {
-    header.breadcrumb = { id: parent.id, type: marker(inputs, parent.type), title: parent.title };
-  }
 
   // Board card fields of the item's type; unknown settings: tags only.
   if (inputs.cardSettings?.status === "known") {
@@ -162,9 +181,14 @@ export function buildHeader(item: Item, inputs: DetailsInputs): HeaderModel {
     }
   }
 
-  const path = fieldText(item.fields["System.IterationPath"]);
-  const sprint = path ? inputs.sprints.find((s) => samePath(s.path, path)) : undefined;
-  if (sprint) header.sprint = { name: sprint.name, current: sprint.timeFrame === "current" };
+  const area = place(fieldText(item.fields["System.AreaPath"]));
+  if (area) header.area = area;
+  const iterationPath = fieldText(item.fields["System.IterationPath"]);
+  const iteration = place(iterationPath);
+  if (iteration && iterationPath) {
+    const sprint = inputs.sprints.find((s) => samePath(s.path, iterationPath));
+    header.iteration = { ...iteration, current: sprint?.timeFrame === "current" };
+  }
 
   const who = item.fields["System.AssignedTo"];
   const name = fieldText(who);

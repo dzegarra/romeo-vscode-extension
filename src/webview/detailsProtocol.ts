@@ -12,14 +12,23 @@ export interface TypeMarker {
   icon?: string;
 }
 
+/** An area or an iteration: its last path segment, and the full path for a tooltip. */
+export interface PlaceModel {
+  name: string;
+  path: string;
+}
+
 export interface HeaderModel {
-  breadcrumb?: { id: number; type: TypeMarker; title: string };
+  /** Every ancestor, the top one first; empty: no parent, or none could be read (FR-002). */
+  breadcrumb: { id: number; type: TypeMarker; title: string }[];
   type: TypeMarker;
   id: number;
   title: string;
   badges: { label: string; value: string }[];
   tags: string[];
-  sprint?: { name: string; current: boolean };
+  area?: PlaceModel;
+  /** `current`: it is 003's current sprint. */
+  iteration?: PlaceModel & { current: boolean };
   assignee?: { name: string; avatar?: string };
   webUrl?: string;
   designLinks: { label: string; url: string }[];
@@ -136,6 +145,37 @@ export interface ActivityModel {
   showAll: boolean;
 }
 
+/** A value of the Details box (FR-006, FR-021); the host computes every text, the page has no clock. */
+export type FieldValueModel =
+  | { kind: "text"; text: string }
+  | {
+      kind: "person";
+      name: string;
+      avatar?: string;
+      /** The short date of "Created" and "Changed" (FR-021) and its full moment for a tooltip. */
+      dateText?: string;
+      dateFull?: string;
+    }
+  | { kind: "date"; text: string; full: string };
+
+export interface FieldRowModel {
+  label: string;
+  value: FieldValueModel;
+}
+
+export interface FieldGroupModel {
+  /** The form's group heading; empty for the plain list of a form that could not be read. */
+  label: string;
+  rows: FieldRowModel[];
+}
+
+export interface FieldsModel {
+  /** The type's form groups in order, then History; only fields with a value. */
+  groups: FieldGroupModel[];
+  /** Other non-rich-text fields with a value, behind "Show N more fields". */
+  more: FieldRowModel[];
+}
+
 export interface DetailsViewModel {
   status: DetailsStatus;
   header?: HeaderModel;
@@ -148,7 +188,7 @@ export interface DetailsViewModel {
   children: ChildrenModel;
   beforeCompletion: { items: BeforeCompletionItem[] };
   dependencies: { predecessors: DependencyRow[]; successors: DependencyRow[] };
-  fields: { label: string; value: string }[];
+  fields: FieldsModel;
   activity: ActivityModel;
   nav: {
     canGoBack: boolean;

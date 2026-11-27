@@ -58,6 +58,7 @@ const base = (id: number): DetailsViewModel =>
       id,
       title: `T${id}`,
       type: { name: "Task" },
+      breadcrumb: [],
       badges: [],
       tags: [],
       designLinks: [],
@@ -68,7 +69,7 @@ const base = (id: number): DetailsViewModel =>
     children: { mode: "children", rows: [], canAddTask: false, taskTypes: [] },
     beforeCompletion: { items: [] },
     dependencies: { predecessors: [], successors: [] },
-    fields: [],
+    fields: { groups: [], more: [] },
     activity: { state: "notLoaded", events: [], kinds: [], showAll: false },
     nav: { canGoBack: false, pinned: false },
   }) as DetailsViewModel;

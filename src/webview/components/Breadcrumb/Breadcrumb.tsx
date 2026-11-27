@@ -1,4 +1,6 @@
 import { Fragment } from "react";
+import { cx } from "../cx.ts";
+import { Hint } from "../Tooltip/Hint.tsx";
 import { TypeMarker } from "../TypeMarker/TypeMarker.tsx";
 import type { CrumbItem } from "../types.ts";
 import s from "./Breadcrumb.module.css";
@@ -6,10 +8,12 @@ import s from "./Breadcrumb.module.css";
 export interface BreadcrumbProps {
   /** Parents, top first. Stops silently at a parent the user cannot read. */
   items: CrumbItem[];
+  /** A click on a crumb opens its item; without it the crumbs are plain text. */
+  onOpen?: (id: number) => void;
 }
 
 /** A quiet line under a card's title: "in" + type tiles and ids; the nearest parent adds its title. */
-export function Breadcrumb({ items }: BreadcrumbProps) {
+export function Breadcrumb({ items, onOpen }: BreadcrumbProps) {
   return (
     <nav className={s.root} aria-label="Parents">
       <span className={s.in}>in</span>
@@ -22,14 +26,29 @@ export function Breadcrumb({ items }: BreadcrumbProps) {
                 /
               </span>
             )}
-            <span
-              className={last ? s.last : s.item}
-              title={`${c.type.name} ${c.id}: ${c.title ?? ""}`}
-            >
-              <TypeMarker type={c.type} size="sm" />
-              <span className={s.id}>#{c.id}</span>
-              {last && c.title ? <span className={s.title}>{c.title}</span> : null}
-            </span>
+            {onOpen ? (
+              <Hint text={`${c.type.name} ${c.id}: ${c.title ?? ""}`}>
+                <button
+                  type="button"
+                  className={cx(last ? s.last : s.item, s.crumb)}
+                  aria-label={`${c.type.name} ${c.id}: ${c.title ?? ""}`}
+                  onClick={() => onOpen(c.id)}
+                >
+                  <TypeMarker type={c.type} size="sm" />
+                  <span className={s.id}>#{c.id}</span>
+                  {last && c.title ? <span className={s.title}>{c.title}</span> : null}
+                </button>
+              </Hint>
+            ) : (
+              <span
+                className={last ? s.last : s.item}
+                title={`${c.type.name} ${c.id}: ${c.title ?? ""}`}
+              >
+                <TypeMarker type={c.type} size="sm" />
+                <span className={s.id}>#{c.id}</span>
+                {last && c.title ? <span className={s.title}>{c.title}</span> : null}
+              </span>
+            )}
           </Fragment>
         );
       })}

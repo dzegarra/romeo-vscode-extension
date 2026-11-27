@@ -80,6 +80,19 @@ export const Loading: StoryObj<typeof DetailsPageState> = {
   decorators: [width(640)],
   parameters: hidden,
 };
+/** Under the breakpoint the skeleton is one column, as the page. */
+export const LoadingNarrow: StoryObj<typeof DetailsPageState> = {
+  render: (args) => <DetailsPageState {...args} />,
+  args: { ...pageState, status: "loading" },
+  decorators: [width(420)],
+  parameters: hidden,
+};
+export const LoadingWide: StoryObj<typeof DetailsPageState> = {
+  render: (args) => <DetailsPageState {...args} />,
+  args: { status: "loading", onPin: () => {}, pinLabel: "Pin: keep this item in its own tab" },
+  decorators: [width(1100)],
+  parameters: hidden,
+};
 export const Unreadable: StoryObj<typeof DetailsPageState> = {
   render: (args) => <DetailsPageState {...args} />,
   args: { ...pageState, status: "unreadable", id: 99 },
@@ -94,7 +107,7 @@ export const SignedOut: StoryObj<typeof DetailsPageState> = {
 };
 
 const FULL: HeaderModel = {
-  breadcrumb: { id: 23, type: T.Feature, title: "One-page checkout" },
+  breadcrumb: [{ id: 23, type: T.Feature, title: "One-page checkout" }],
   type: T.Pbi,
   id: 24,
   title: "Pay with a saved card",
@@ -103,7 +116,8 @@ const FULL: HeaderModel = {
     { label: "Business Value", value: "200" },
   ],
   tags: ["payments", "ui"],
-  sprint: { name: "Sprint 3", current: true },
+  area: { name: "Web", path: "Example Project\\Payments\\Web" },
+  iteration: { name: "Sprint 3", path: "Example Project\\Release 1\\Sprint 3", current: true },
   assignee: { name: "You" },
   webUrl: "https://dev.azure.com/example-org/example/_workitems/edit/24",
   designLinks: [

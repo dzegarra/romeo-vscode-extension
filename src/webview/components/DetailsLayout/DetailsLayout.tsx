@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { DetailsStatus } from "../../detailsProtocol.ts";
 import { cx } from "../cx.ts";
 import { ViewState, type ViewStateAction } from "../ViewState/ViewState.tsx";
@@ -106,7 +106,7 @@ export function DetailsLayout({ header, children, side, ...bar }: DetailsLayoutP
 
 export interface DetailsPageStateProps extends Omit<
   DetailsLayoutProps,
-  "header" | "children" | "side" | "pinned"
+  "header" | "children" | "side"
 > {
   status: Exclude<DetailsStatus, "ready">;
   /** The item's id, named in the unreadable text. */
@@ -114,16 +114,90 @@ export interface DetailsPageStateProps extends Omit<
   onAction?: (action: ViewStateAction) => void;
 }
 
+/** A bar of the skeleton: width and height are the board's, passed as CSS variables. */
+function Sk({ w, h, round }: { w?: string; h: number; round?: "xs" | "full" }) {
+  return (
+    <span
+      className={cx(s.sk, round === "full" && s.skFull)}
+      style={{
+        ...(w ? { width: w } : {}),
+        height: h,
+        ...(round === "xs" ? { borderRadius: "var(--radius-xs)" } : {}),
+      }}
+    />
+  );
+}
+
+/** A skeleton of the real page: same bar, padding and columns as the loaded one. */
+function PageSkeleton(bar: Omit<DetailsLayoutProps, "header" | "children" | "side">) {
+  return (
+    <div className={s.root}>
+      <Bar {...bar} />
+      <div className={s.page} aria-busy="true" aria-label="Loading the work item" role="status">
+        <div className={s.skHead}>
+          <Sk w="220px" h={10} />
+          <div className={s.skLine}>
+            <Sk w="20px" h={20} />
+            <Sk w="48px" h={10} />
+          </div>
+          <Sk w="70%" h={18} />
+          <Sk w="40%" h={18} />
+          <div className={s.skLine}>
+            <Sk w="20px" h={20} round="full" />
+            <Sk w="72px" h={10} />
+            <Sk w="64px" h={18} round="full" />
+            <Sk w="56px" h={18} round="full" />
+          </div>
+        </div>
+        <div className={s.skRail}>
+          <span className={s.skSeg} />
+          <span className={s.skSeg} />
+          <span className={s.skSeg} />
+          <span className={cx(s.skSeg, s.skSegWide)} />
+        </div>
+        <div className={s.columns}>
+          <div className={s.main}>
+            <div className={s.skBlock}>
+              <Sk w="88px" h={12} />
+              <Sk w="100%" h={10} />
+              <Sk w="96%" h={10} />
+              <Sk w="90%" h={10} />
+              <Sk w="60%" h={10} />
+            </div>
+            <div className={s.skBlock}>
+              <Sk w="120px" h={12} />
+              <Sk w="94%" h={10} />
+              <Sk w="72%" h={10} />
+            </div>
+          </div>
+          <div className={s.side}>
+            <div className={s.skBox}>
+              <Sk w="56px" h={12} />
+              <div className={s.skGrid}>
+                {["80%", "60%", "30%", "70%", "55%"].map((w) => (
+                  <Fragment key={w}>
+                    <Sk h={10} />
+                    <Sk w={w} h={10} />
+                  </Fragment>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** The page while there is nothing to read: loading, the item can't be read, signed out. */
 export function DetailsPageState({ status, id, onAction, ...bar }: DetailsPageStateProps) {
+  if (status === "loading") return <PageSkeleton {...bar} />;
   return (
     <div className={s.root}>
       <Bar {...bar} />
       <div className={s.state}>
         <div className={s.stateBox}>
-          {status === "loading" ? (
-            <ViewState kind="loading" loadingLabel="Loading the work item" />
-          ) : status === "unreadable" ? (
+          {status === "unreadable" ? (
             <ViewState
               kind="error"
               title={id === undefined ? "This item can’t be read" : `#${id} can’t be read`}

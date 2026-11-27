@@ -141,3 +141,24 @@ export async function projectFields(
       : [],
   );
 }
+
+/**
+ * The legacy form XML of one work item type of a project (API-PROCX-22): `GET
+ * {project}/_apis/wit/workitemtypes/{type}`, matched by the type's name (reference names differ in
+ * inherited processes). One type is 5 to 8 KB of form in a 34 to 46 KB answer, against the list's
+ * 455 to 804 KB. `undefined` when the answer has no form; a failed request throws.
+ */
+export async function typeXmlForm(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  type: string,
+): Promise<string | undefined> {
+  const a = await gateway.json<{ xmlForm?: unknown }>({
+    org,
+    method: "GET",
+    path: `/${enc(project)}/_apis/wit/workitemtypes/${enc(type)}`,
+    apiVersion: "7.1",
+  });
+  return typeof a?.xmlForm === "string" && a.xmlForm !== "" ? a.xmlForm : undefined;
+}

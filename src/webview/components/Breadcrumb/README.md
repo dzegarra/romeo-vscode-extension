@@ -4,7 +4,7 @@ The parents of an item, as a quiet line under its title: "in", type tiles and id
 
 ## Props
 
-`items: { id, type, title }[]`, top first.
+`items: { id, type, title }[]`, top first; optional `onOpen(id)`: the crumbs become buttons that open their item (same look; hover raises, focus rings).
 
 ## Rules
 

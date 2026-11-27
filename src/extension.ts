@@ -9,7 +9,11 @@ import { registerConnectionCommands } from "./commands/connection";
 import { readWorkItems } from "./azdo/batch";
 import { project as readProject } from "./azdo/endpoints/core";
 import { cardSettings as readCardSettings } from "./azdo/endpoints/work";
-import { imageAsDataUri, projectFields as readProjectFields } from "./azdo/endpoints/wit";
+import {
+  imageAsDataUri,
+  projectFields as readProjectFields,
+  typeXmlForm,
+} from "./azdo/endpoints/wit";
 import { DetailsStore } from "./store/detailsStore";
 import { DetailsPanels } from "./views/detailsPanels";
 import { createDetailsPanel, openExternal } from "./views/detailsPanelHost";
@@ -343,6 +347,8 @@ export function activate(context: vscode.ExtensionContext): void {
       withFeature("details", () => readCardSettings(gateway, org, project, team, boardId)),
     projectFields: (org, project) =>
       withFeature("details", () => readProjectFields(gateway, org, project)),
+    typeForm: (org, project, type) =>
+      withFeature("details", () => typeXmlForm(gateway, org, project, type)),
     image: (org, url) => withFeature("details", () => imageAsDataUri(gateway, org, url)),
     disk: diskCache,
   });

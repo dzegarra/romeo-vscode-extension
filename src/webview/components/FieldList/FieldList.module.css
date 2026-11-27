@@ -26,7 +26,8 @@
 }
 .label {
   white-space: nowrap;
-  font: 400 12px/16px var(--font-sans);
+  /* The value's line height, so a label and its value share a middle line. */
+  font: 400 12px/18px var(--font-sans);
   color: var(--fg-muted);
 }
 .value {
@@ -35,4 +36,62 @@
   overflow-wrap: anywhere;
   font: 400 13px/18px var(--font-sans);
   color: var(--fg);
+}
+/* A group's subheading spans both columns; the form's own group names come from the process. */
+.sub {
+  grid-column: 1 / -1;
+  margin: var(--space-1\.5) 0 0;
+  font: 500 11px/14px var(--font-sans);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+.sub:first-child {
+  margin-top: 0;
+}
+.value {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1\.5);
+}
+.when,
+.whenPlain {
+  font: 400 12px/16px var(--font-sans);
+  color: var(--fg-muted);
+  text-decoration: underline dotted var(--hairline-strong);
+  text-underline-offset: 3px;
+  border-radius: var(--radius-xs);
+}
+.whenPlain {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--fg);
+}
+.when:focus-visible,
+.whenPlain:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.more {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: calc(var(--control) - var(--space-1));
+  padding: 0 var(--space-1\.5);
+  margin-left: calc(-1 * var(--space-1\.5));
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--link);
+  font: 500 12px/16px var(--font-sans);
+  cursor: pointer;
+}
+.more:hover {
+  background: var(--raised-hover);
+}
+.more:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
 }

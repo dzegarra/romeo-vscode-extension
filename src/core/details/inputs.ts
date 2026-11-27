@@ -3,6 +3,7 @@ import type { BranchFacts, PullRequestFacts, ReviewFacts } from "../sidebar/inpu
 import type { WorkItem, WorkItemCard } from "../myWork/model";
 import type { ProcessModel, TeamBacklogModel } from "../process/model";
 import type { Sprint } from "../sprints/model";
+import type { TypeForm } from "./form";
 
 // Plain data the details panel's store gathers (012, data-model.md, DetailsInputs). No `vscode`,
 // no `src/azdo` (docs/architecture.md).
@@ -68,6 +69,12 @@ export interface DetailsInputs {
   /** The connection is signed out: the panel says so. */
   signedOut?: boolean;
   linked: LinkedItem[];
+  /** The parents above the item's own parent, as far as they could be read (FR-002); `linked` has the parent. */
+  ancestors?: LinkedItem[];
+  /** The Details tab of the item's type form (FR-006); absent: it could not be read (plain list). */
+  form?: TypeForm;
+  /** The moment the page is built for (epoch ms): dates are relative to it (FR-021). */
+  now: number;
   process?: ProcessModel;
   team?: TeamBacklogModel;
   sprints: Sprint[];

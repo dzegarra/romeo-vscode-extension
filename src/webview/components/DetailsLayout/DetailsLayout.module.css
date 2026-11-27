@@ -91,3 +91,78 @@
   border-radius: var(--radius-md);
   overflow: hidden;
 }
+
+/* Loading skeleton: bars on --sunken, segments on --raised, the shimmer of ViewState's skeleton. */
+.skHead {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-2) + var(--space-0\.5));
+}
+.skLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.skHead .skLine:last-child {
+  margin-top: var(--space-0\.5);
+}
+.skBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.sk {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  border-radius: var(--radius-xs);
+  background: var(--sunken);
+}
+.skFull {
+  border-radius: var(--radius-full);
+}
+.skRail {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--sunken);
+}
+.skSeg {
+  flex: 1;
+  height: calc(var(--control) + var(--space-1));
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+}
+/* The fourth segment gives way when the page is narrow, as on the board. */
+@container (max-width: 599px) {
+  .skSegWide {
+    display: none;
+  }
+}
+.skBox {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-2) + var(--space-0\.5));
+  padding: var(--space-3) calc(var(--space-3) + var(--space-1) / 2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+}
+.skGrid {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  gap: calc(var(--space-2) + var(--space-0\.5)) var(--space-3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sk {
+    background: linear-gradient(100deg, var(--sunken) 30%, var(--track) 50%, var(--sunken) 70%) 0
+      0 / 300% 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+}
+@keyframes shimmer {
+  to {
+    background-position: -300% 0;
+  }
+}

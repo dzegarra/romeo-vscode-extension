@@ -6,6 +6,7 @@ import { Badge } from "../Badge/Badge.tsx";
 import { Breadcrumb } from "../Breadcrumb/Breadcrumb.tsx";
 import { Button } from "../Button/Button.tsx";
 import { Glyph } from "../icons.tsx";
+import { Hint } from "../Tooltip/Hint.tsx";
 import { TypeMarker } from "../TypeMarker/TypeMarker.tsx";
 import s from "./DetailsHeader.module.css";
 
@@ -26,19 +27,10 @@ export interface DetailsHeaderProps {
   onOpenLink?: (url: string) => void;
 }
 
-/** The top of the details page: parent, type and id, title, then who, sprint, badges, tags and design links. */
+/** The top of the details page: parent, type and id, title, then who, iteration, area, badges, tags and design links. */
 export function DetailsHeader({ header, onOpen, onOpenWeb, onOpenLink }: DetailsHeaderProps) {
-  const {
-    breadcrumb: parent,
-    type,
-    id,
-    title,
-    badges,
-    tags,
-    sprint,
-    assignee,
-    designLinks,
-  } = header;
+  const { breadcrumb, type, id, title, badges, tags, area, iteration, assignee, designLinks } =
+    header;
 
   const groups: ReactNode[] = [
     <Fragment key="who">
@@ -46,14 +38,31 @@ export function DetailsHeader({ header, onOpen, onOpenWeb, onOpenLink }: Details
       <span className={assignee ? s.who : s.meta}>{assignee ? assignee.name : "Unassigned"}</span>
     </Fragment>,
   ];
-  if (sprint || badges.length > 0 || tags.length > 0)
+  if (iteration || area)
+    groups.push(
+      <Fragment key="place">
+        {iteration ? (
+          <Hint text={`Iteration: ${iteration.path}`}>
+            <span className={s.place} tabIndex={0}>
+              <Badge tone={iteration.current ? "accent" : "neutral"} icon="calendar">
+                {iteration.name}
+              </Badge>
+            </span>
+          </Hint>
+        ) : null}
+        {area ? (
+          <Hint text={`Area: ${area.path}`}>
+            <span className={s.area} tabIndex={0}>
+              <Glyph name="folder" size={12} />
+              {area.name}
+            </span>
+          </Hint>
+        ) : null}
+      </Fragment>,
+    );
+  if (badges.length > 0 || tags.length > 0)
     groups.push(
       <Fragment key="facts">
-        {sprint ? (
-          <Badge tone={sprint.current ? "accent" : "neutral"} icon="calendar">
-            {sprint.name}
-          </Badge>
-        ) : null}
         {badges.map((b) => (
           <Badge key={b.label} tone="neutral">
             {b.label} {b.value}
@@ -89,19 +98,11 @@ export function DetailsHeader({ header, onOpen, onOpenWeb, onOpenLink }: Details
 
   return (
     <header className={s.root}>
-      {parent ? (
-        <a
-          className={s.parent}
-          href={`#${parent.id}`}
-          onClick={(e) => {
-            e.preventDefault();
-            onOpen?.(parent.id);
-          }}
-        >
-          <Breadcrumb
-            items={[{ id: parent.id, type: typeInfo(parent.type), title: parent.title }]}
-          />
-        </a>
+      {breadcrumb.length > 0 ? (
+        <Breadcrumb
+          items={breadcrumb.map((c) => ({ id: c.id, type: typeInfo(c.type), title: c.title }))}
+          {...(onOpen ? { onOpen } : {})}
+        />
       ) : null}
       <div className={s.top}>
         <TypeMarker type={typeInfo(type)} size="md" />

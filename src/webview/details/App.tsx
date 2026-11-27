@@ -19,6 +19,8 @@ export interface UiState {
   scroll: number;
   /** Unfolded rich texts by label. */
   folds: Record<string, boolean>;
+  /** "Show N more fields" of the Details box is unfolded. */
+  moreFields?: boolean;
 }
 
 const send = (m: DetailsMessage): void => vsCodeApi().postMessage(m);
@@ -72,6 +74,19 @@ export function App() {
     backLabel: nav.backTo !== undefined ? `Back to #${nav.backTo}` : "Back",
     onBack: () => send({ type: "back" }),
   };
+  const shownId = model?.header?.id ?? model?.id;
+  const pin = {
+    pinned: nav.pinned,
+    pinLabel:
+      shownId === undefined
+        ? nav.pinned
+          ? "Unpin: let this item follow what is opened"
+          : "Pin: keep this item in its own tab"
+        : nav.pinned
+          ? `Unpin: let #${shownId} follow what is opened`
+          : `Pin: keep #${shownId} in its own tab`,
+    onPin: () => send({ type: nav.pinned ? "unpin" : "pin" }),
+  };
 
   if (!model || !drawn || !model.header)
     return (
@@ -83,6 +98,7 @@ export function App() {
             ? { id: model.header.id }
             : {})}
         {...bar}
+        {...pin}
         onAction={(a) => send({ type: a.command === "signIn" ? "signIn" : "reload" })}
       />
     );
@@ -91,15 +107,7 @@ export function App() {
   return (
     <DetailsLayout
       {...bar}
-      pinned={nav.pinned}
-      pinLabel={
-        nav.pinned
-          ? `Unpin: let #${header.id} follow what is opened`
-          : `Pin: keep #${header.id} in its own tab`
-      }
-      onPin={() => {
-        send({ type: nav.pinned ? "unpin" : "pin" });
-      }}
+      {...pin}
       header={
         <div className="head-stack">
           <DetailsHeader
@@ -118,7 +126,15 @@ export function App() {
           ) : null}
         </div>
       }
-      side={fields.length > 0 ? <FieldList fields={fields} /> : undefined}
+      side={
+        fields.groups.length > 0 || fields.more.length > 0 ? (
+          <FieldList
+            fields={fields}
+            expanded={ui.moreFields === true}
+            onExpandedChange={(moreFields) => setUi({ moreFields })}
+          />
+        ) : undefined
+      }
     >
       <div className="main-stack">
         {richText.map((r) => (

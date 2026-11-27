@@ -37,6 +37,7 @@ export function detailsInputsOf(
     team: teamBacklogOf(slug),
     sprints: [],
     fieldMeta: [],
+    now: Date.UTC(2026, 10, 27, 12, 0, 0),
     settings: DEFAULT_DETAILS_SETTINGS,
     ...extra,
   };

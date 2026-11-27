@@ -88,13 +88,36 @@ describe("details page (012 T030)", () => {
   it("a breadcrumb or child link posts open with its id", async () => {
     const h = installHarness();
     await mount(h, DETAILS.scrum);
-    await userEvent.click(host!.querySelector<HTMLElement>('a[href="#23"]')!);
+    await userEvent.click(host!.querySelector<HTMLElement>('nav button[aria-label^="Feature 23"]')!);
     expect(h.posted).toContainEqual({ type: "open", id: 23 });
     const child = [...host!.querySelectorAll<HTMLElement>("button")].find(
       (b) => b.textContent === "Call the payments API",
     )!;
     await userEvent.click(child);
     expect(h.posted).toContainEqual({ type: "open", id: 26 });
+  });
+
+  it("the Details box folds the other fields, keeps the fold in the page state and unfolds back", async () => {
+    const h = installHarness();
+    await mount(h, DETAILS.scrum);
+    expect(text()).toContain("Show 6 more fields");
+    expect(text()).not.toContain("Backlog Priority");
+    const more = () =>
+      [...host!.querySelectorAll<HTMLElement>("button")].find((b) =>
+        b.textContent?.startsWith("Show "),
+      )!;
+    await userEvent.click(more());
+    expect(text()).toContain("Not on the form");
+    expect(text()).toContain("Backlog Priority");
+    expect(more().textContent).toBe("Show fewer fields");
+    expect(more().getAttribute("aria-expanded")).toBe("true");
+    // A page mounted again from the saved state comes back unfolded.
+    await act(async () => root?.unmount());
+    host?.remove();
+    await mount(h, DETAILS.scrum);
+    expect(text()).toContain("Backlog Priority");
+    await userEvent.click(more());
+    expect(text()).not.toContain("Backlog Priority");
   });
 
   it("a child row draws the type tile and the state ring", async () => {

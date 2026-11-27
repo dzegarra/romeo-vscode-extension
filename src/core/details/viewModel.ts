@@ -49,7 +49,7 @@ function emptyModel(
     children: { mode: "children", rows: [], canAddTask: false, taskTypes: [] },
     beforeCompletion: { items: [] },
     dependencies: { predecessors: [], successors: [] },
-    fields: [],
+    fields: { groups: [], more: [] },
     activity: { state: "notLoaded", events: [], kinds: [], showAll: false },
     nav,
   };

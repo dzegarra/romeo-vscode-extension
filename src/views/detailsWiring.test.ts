@@ -21,7 +21,13 @@ describe("details wiring (012 T023)", () => {
   });
 
   it("draws signed out and unreadable from the inputs", () => {
-    const base = { linked: [], sprints: [], fieldMeta: [], settings: DEFAULT_DETAILS_SETTINGS };
+    const base = {
+      linked: [],
+      sprints: [],
+      fieldMeta: [],
+      settings: DEFAULT_DETAILS_SETTINGS,
+      now: 0,
+    };
     expect(detailsModel({ ...base, signedOut: true }, undefined, base.settings).status).toBe(
       "signedOut",
     );

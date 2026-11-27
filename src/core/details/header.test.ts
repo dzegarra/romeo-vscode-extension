@@ -26,15 +26,69 @@ describe("buildHeader (012/FR-002)", () => {
       expect(h.title).toBe(String(i.item!.fields["System.Title"]));
       expect(h.type).toMatchObject({ name: info.name, color: `#${info.color}` });
       const parent = i.linked.find((l) => l.id === i.item!.fields["System.Parent"])!;
-      expect(h.breadcrumb).toMatchObject({ id: parent.id, title: parent.title });
-      expect(h.breadcrumb!.type.name).toBe(parent.type);
+      expect(h.breadcrumb).toHaveLength(1);
+      expect(h.breadcrumb[0]).toMatchObject({ id: parent.id, title: parent.title });
+      expect(h.breadcrumb[0]!.type.name).toBe(parent.type);
     },
   );
 
   it("no breadcrumb with no parent or an unreadable one", () => {
-    expect(head(detailsInputsOf("agile", 18)).breadcrumb).toBeUndefined();
+    expect(head(detailsInputsOf("agile", 18)).breadcrumb).toEqual([]);
     const i = detailsInputsOf("agile", 13);
-    expect(head({ ...i, linked: i.linked.filter((l) => l.id !== 12) }).breadcrumb).toBeUndefined();
+    expect(head({ ...i, linked: i.linked.filter((l) => l.id !== 12) }).breadcrumb).toEqual([]);
+  });
+
+  describe("breadcrumb of every ancestor (FR-002)", () => {
+    const li = (id: number, parent?: number) => ({
+      id,
+      type: "Feature",
+      state: "New",
+      title: `T${id}`,
+      ...(parent !== undefined ? { parent } : {}),
+    });
+    const base = () => withFields(detailsInputsOf("agile", 13), { "System.Parent": 12 });
+
+    it("the top first, from the parent in linked and the others in ancestors", () => {
+      const i = base();
+      const h = head({
+        ...i,
+        linked: [li(12, 7)],
+        ancestors: [li(7, 3), li(3)],
+      });
+      expect(h.breadcrumb.map((c) => c.id)).toEqual([3, 7, 12]);
+      expect(h.breadcrumb[0]).toMatchObject({ title: "T3", type: { name: "Feature" } });
+    });
+
+    it("stops silently at an ancestor that could not be read", () => {
+      const i = base();
+      const h = head({ ...i, linked: [li(12, 7)], ancestors: [li(3)] });
+      expect(h.breadcrumb.map((c) => c.id)).toEqual([12]);
+    });
+
+    it("stops on a cycle", () => {
+      const i = base();
+      const h = head({ ...i, linked: [li(12, 7)], ancestors: [li(7, 12)] });
+      expect(h.breadcrumb.map((c) => c.id)).toEqual([7, 12]);
+    });
+  });
+
+  it("area and iteration: last segment and full path", () => {
+    const i = withFields(detailsInputsOf("agile", 12), {
+      "System.AreaPath": "Proj\\Team A\\Web",
+      "System.IterationPath": "Proj\\Release 1\\Sprint 4",
+    });
+    expect(head(i)).toMatchObject({
+      area: { name: "Web", path: "Proj\\Team A\\Web" },
+      iteration: { name: "Sprint 4", path: "Proj\\Release 1\\Sprint 4", current: false },
+    });
+    const noPaths = withFields(i, { "System.AreaPath": "", "System.IterationPath": undefined });
+    const h = head(noPaths);
+    expect(h.area).toBeUndefined();
+    expect(h.iteration).toBeUndefined();
+    expect(head(withFields(i, { "System.AreaPath": "Proj" })).area).toEqual({
+      name: "Proj",
+      path: "Proj",
+    });
   });
 
   it("badges: the card's fields for the type in card order, skipping the header's own and empty ones", () => {
@@ -75,16 +129,16 @@ describe("buildHeader (012/FR-002)", () => {
     expect(head({ ...i, cardSettings: { status: "unknown" } }).badges).toEqual([]);
   });
 
-  it("sprint with current from 003's sprints", () => {
+  it("iteration is current when it is 003's current sprint", () => {
     const i = detailsInputsOf("agile", 12);
     const path = "My Agile Project\\Sprint 1";
     const w = withFields(i, { "System.IterationPath": path });
     const sprints = [{ id: "s", name: "Sprint 1", path, timeFrame: "current" as const }];
-    expect(head({ ...w, sprints }).sprint).toEqual({ name: "Sprint 1", current: true });
-    expect(head({ ...w, sprints: [{ ...sprints[0]!, timeFrame: "past" }] }).sprint?.current).toBe(
-      false,
-    );
-    expect(head(w).sprint).toBeUndefined();
+    expect(head({ ...w, sprints }).iteration).toEqual({ name: "Sprint 1", path, current: true });
+    expect(
+      head({ ...w, sprints: [{ ...sprints[0]!, timeFrame: "past" }] }).iteration?.current,
+    ).toBe(false);
+    expect(head(w).iteration).toEqual({ name: "Sprint 1", path, current: false });
   });
 
   it("assignee with avatar", () => {

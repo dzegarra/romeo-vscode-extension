@@ -21,7 +21,13 @@ export function detailsModel(
 ): DetailsViewModel {
   if (!inputs)
     return {
-      ...buildDetailsViewModel({ linked: [], sprints: [], fieldMeta: [], settings }),
+      ...buildDetailsViewModel({
+        linked: [],
+        sprints: [],
+        fieldMeta: [],
+        settings,
+        now: Date.now(),
+      }),
       status: "loading",
     };
   const model = buildDetailsViewModel(inputs);

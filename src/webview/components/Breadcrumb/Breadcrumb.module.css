@@ -37,3 +37,22 @@
   color: var(--fg-subtle);
   flex: none;
 }
+/* A crumb that opens its item: a button that looks like the text (a variant of the approved line). */
+.crumb {
+  border: 0;
+  background: transparent;
+  padding: 0 var(--space-0\.5);
+  margin: 0 calc(-1 * var(--space-0\.5));
+  border-radius: var(--radius-xs);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.crumb:hover {
+  color: var(--fg);
+  background: var(--raised-hover);
+}
+.crumb:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}

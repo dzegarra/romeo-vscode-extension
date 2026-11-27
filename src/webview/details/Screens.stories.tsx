@@ -58,6 +58,10 @@ export const Agile640: Story = { args: { model: DETAILS.agile, width: 640 } };
 export const Custom1100: Story = { args: { model: DETAILS.custom, width: 1100 } };
 export const Custom640: Story = { args: { model: DETAILS.custom, width: 640 } };
 
-export const Loading640: Story = { args: { model: detailsStatus("loading"), width: 640 } };
 export const Unreadable640: Story = { args: { model: detailsStatus("unreadable"), width: 640 } };
 export const SignedOut640: Story = { args: { model: detailsStatus("signedOut"), width: 640 } };
+export const Scrum1100MoreFields: Story = {
+  args: { model: DETAILS.scrum, width: 1100, ui: { moreFields: true } },
+};
+export const Loading1100: Story = { args: { model: detailsStatus("loading"), width: 1100 } };
+export const Loading640: Story = { args: { model: detailsStatus("loading"), width: 640 } };

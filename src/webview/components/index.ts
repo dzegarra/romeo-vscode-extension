@@ -52,6 +52,7 @@ export {
 export { Track, type TrackProps } from "./Track/Track.tsx";
 export { TaskRow, type TaskRowProps } from "./TaskRow/TaskRow.tsx";
 export { Tooltip, type TooltipProps } from "./Tooltip/Tooltip.tsx";
+export { Hint, type HintProps } from "./Tooltip/Hint.tsx";
 export { TypeMarker, type TypeMarkerProps } from "./TypeMarker/TypeMarker.tsx";
 export { ViewState, type ViewStateProps } from "./ViewState/ViewState.tsx";
 export { WaitingTooltip, type WaitingTooltipProps } from "./WaitingTooltip/WaitingTooltip.tsx";

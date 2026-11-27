@@ -743,7 +743,7 @@ const EMPTY_PARTS = {
 const SCRUM_DETAILS: DetailsViewModel = {
   status: "ready",
   header: {
-    breadcrumb: { id: 23, type: T.Feature, title: "One-page checkout" },
+    breadcrumb: [{ id: 23, type: T.Feature, title: "One-page checkout" }],
     type: T.Pbi,
     id: 24,
     title: "Pay with a saved card",
@@ -752,7 +752,8 @@ const SCRUM_DETAILS: DetailsViewModel = {
       { label: "Business Value", value: "200" },
     ],
     tags: ["payments", "ui"],
-    sprint: { name: "Sprint 3", current: true },
+    area: { name: "Payments", path: "My Scrum project\\Payments" },
+    iteration: { name: "Sprint 3", path: "My Scrum project\\Sprint 3", current: true },
     assignee: { name: "You" },
     webUrl: WEB,
     designLinks: LINKS,
@@ -771,16 +772,53 @@ const SCRUM_DETAILS: DetailsViewModel = {
   },
   richText: [DESCRIPTION, CRITERIA],
   children: TASKS("Task"),
-  fields: [
-    { label: "Area", value: "My Scrum project\\Payments" },
-    { label: "Iteration", value: "My Scrum project\\Sprint 3" },
-    { label: "Effort", value: "8" },
-    { label: "Business Value", value: "200" },
-    { label: "Value Area", value: "Business" },
-    { label: "Reason", value: "Commitment made by the team" },
-    { label: "Created", value: "9 Nov 2026 by User 2" },
-    { label: "Changed", value: "Today, 10:42 by You" },
-  ],
+  fields: {
+    groups: [
+      {
+        label: "Details",
+        rows: [
+          { label: "Priority", value: { kind: "text", text: "2" } },
+          { label: "Effort", value: { kind: "text", text: "8" } },
+          { label: "Business Value", value: { kind: "text", text: "200" } },
+          { label: "Value Area", value: { kind: "text", text: "Business" } },
+        ],
+      },
+      {
+        label: "History",
+        rows: [
+          {
+            label: "Created",
+            value: {
+              kind: "person",
+              name: "User 2",
+              dateText: "9 Nov",
+              dateFull: "Monday 9 November 2026, 09:12:00",
+            },
+          },
+          {
+            label: "Changed",
+            value: {
+              kind: "person",
+              name: "You",
+              dateText: "12 min ago",
+              dateFull: "Friday 27 November 2026, 10:42:00",
+            },
+          },
+        ],
+      },
+    ],
+    more: [
+      { label: "Backlog Priority", value: { kind: "text", text: "1999" } },
+      { label: "Board Column", value: { kind: "text", text: "Committed" } },
+      { label: "Board Column Done", value: { kind: "text", text: "No" } },
+      {
+        label: "State Change Date",
+        value: { kind: "date", text: "Mon, 09:02", full: "Monday 23 November 2026, 09:02:14" },
+      },
+      { label: "Authorized As", value: { kind: "person", name: "You" } },
+      { label: "Comment Count", value: { kind: "text", text: "2" } },
+    ],
+  },
   nav: { canGoBack: true, pinned: false, backTo: 23 },
   rev: 7,
   ...EMPTY_PARTS,
@@ -795,7 +833,8 @@ const AGILE_DETAILS: DetailsViewModel = {
       { label: "Story Points", value: "5" },
       { label: "Priority", value: "2" },
     ],
-    sprint: { name: "Iteration 2", current: true },
+    area: { name: "Payments", path: "My Agile Project\\Payments" },
+    iteration: { name: "Iteration 2", path: "My Agile Project\\Iteration 2", current: true },
   },
   stateBar: {
     states: OPTIONS(
@@ -811,15 +850,45 @@ const AGILE_DETAILS: DetailsViewModel = {
   },
   richText: [DESCRIPTION, { ...CRITERIA, label: "Acceptance Criteria" }],
   children: TASKS("Task"),
-  fields: [
-    { label: "Area", value: "My Agile Project\\Payments" },
-    { label: "Iteration", value: "My Agile Project\\Iteration 2" },
-    { label: "Story Points", value: "5" },
-    { label: "Priority", value: "2" },
-    { label: "Value Area", value: "Business" },
-    { label: "Created", value: "9 Nov 2026 by User 2" },
-    { label: "Changed", value: "Today, 10:42 by You" },
-  ],
+  fields: {
+    groups: [
+      {
+        label: "Planning",
+        rows: [
+          { label: "Story Points", value: { kind: "text", text: "5" } },
+          { label: "Priority", value: { kind: "text", text: "2" } },
+        ],
+      },
+      {
+        label: "Classification",
+        rows: [{ label: "Value Area", value: { kind: "text", text: "Business" } }],
+      },
+      {
+        label: "History",
+        rows: [
+          {
+            label: "Created",
+            value: {
+              kind: "person",
+              name: "User 2",
+              dateText: "9 Nov",
+              dateFull: "Monday 9 November 2026, 09:12:00",
+            },
+          },
+          {
+            label: "Changed",
+            value: {
+              kind: "person",
+              name: "You",
+              dateText: "12 min ago",
+              dateFull: "Friday 27 November 2026, 10:42:00",
+            },
+          },
+        ],
+      },
+    ],
+    more: [],
+  },
   nav: { canGoBack: false, pinned: false },
 };
 
@@ -828,13 +897,14 @@ const CUSTOM_DETAILS: DetailsViewModel = {
   ...SCRUM_DETAILS,
   header: {
     ...SCRUM_DETAILS.header!,
-    breadcrumb: undefined,
+    breadcrumb: [],
     type: T.Spike,
     id: 56,
     title: "Spike: points providers",
     badges: [{ label: "Effort", value: "2" }],
     tags: [],
-    sprint: { name: "Iteration 1", current: true },
+    area: { name: "Loyalty", path: "My Custom project\\Loyalty" },
+    iteration: { name: "Iteration 1", path: "My Custom project\\Iteration 1", current: true },
     assignee: undefined,
     designLinks: [],
   },
@@ -879,12 +949,26 @@ const CUSTOM_DETAILS: DetailsViewModel = {
       },
     ],
   },
-  fields: [
-    { label: "Area", value: "My Custom project\\Loyalty" },
-    { label: "Iteration", value: "My Custom project\\Iteration 1" },
-    { label: "Effort", value: "2" },
-    { label: "Created", value: "9 Nov 2026 by You" },
-  ],
+  fields: {
+    groups: [
+      {
+        label: "",
+        rows: [
+          { label: "Effort", value: { kind: "text", text: "2" } },
+          {
+            label: "Created",
+            value: {
+              kind: "person",
+              name: "You",
+              dateText: "9 Nov",
+              dateFull: "Monday 9 November 2026, 09:12:00",
+            },
+          },
+        ],
+      },
+    ],
+    more: [],
+  },
   nav: { canGoBack: true, pinned: true },
 };
 
@@ -901,5 +985,5 @@ export const detailsStatus = (
   stateBar: undefined,
   richText: [],
   children: { mode: "children", rows: [], canAddTask: false, taskTypes: [] },
-  fields: [],
+  fields: { groups: [], more: [] },
 });

@@ -6,6 +6,7 @@ import type { CardSettings } from "../azdo/endpoints/work";
 import { withFeature } from "../azdo/feature";
 import { Emitter } from "../core/emitter";
 import type { DetailsInputs, DetailsSettings, FieldMeta, LinkedItem } from "../core/details/inputs";
+import { parseForm, type TypeForm } from "../core/details/form";
 import { parseRelations } from "../core/links/parseRelations";
 import { parentOf, str } from "../core/myWork/fields";
 import type { WorkItem, WorkItemCard } from "../core/myWork/model";
@@ -25,14 +26,20 @@ import type { ProjectRef } from "./processStore";
 //
 // Request cost of `open`, counting the item batches: a listed item with its linked items in the
 // sidebar 0; a listed item 1 (SC-001); another item at most 2, plus one process model for
-// another project. Card settings and field metadata are not item reads: one request each per
-// project (and team level), then cached for an hour.
+// another project; plus one batch per level of ancestors above the parent that neither the
+// sidebar nor an earlier read holds (FR-002). Card settings, field metadata and the type's form
+// are not item reads: one request each per project (and team level, and type), then cached for an
+// hour; only the parsed form is kept, never the 40 KB answer.
 
 const FEATURE = "details";
 const HOUR_MS = 60 * 60 * 1000;
 /** A copy this store read is used again without reading for this long (a re-open, a fast click). */
 const OWN_FRESH_MS = 60 * 1000;
 const IMAGES_IN_FLIGHT = 4;
+/** A form that could not be read is not asked again for this long (Reload asks at once). */
+const FORM_RETRY_MS = 60 * 1000;
+/** A bound on the ancestors read, against a broken hierarchy. */
+const MAX_ANCESTORS = 12;
 const EXPAND: BatchShape = { expand: "relations" };
 
 export interface DetailsDeps {
@@ -60,6 +67,8 @@ export interface DetailsDeps {
     boardId: string,
   ) => Promise<CardSettings>;
   projectFields: (org: string, project: string) => Promise<ProjectField[]>;
+  /** The `xmlForm` of one type of the project (API-PROCX-22); undefined: it has none. */
+  typeForm: (org: string, project: string, type: string) => Promise<string | undefined>;
   /** `imageAsDataUri` of the gateway: undefined = refused (the image becomes a link). */
   image: (org: string, url: string) => Promise<string | undefined>;
   disk?: Pick<DiskCache, "readThrough">;
@@ -123,6 +132,10 @@ function toLinked(w: WorkItem): LinkedItem {
   };
 }
 
+/** The parent id of an item: `System.Parent`, else its parent link. */
+const parentIdOf = (w: WorkItem): number | undefined =>
+  parentOf(w) ?? parseRelations(w.relations).parent;
+
 export class DetailsStore {
   private readonly own = new Map<number, Own>();
   /** Ids asked for and not returned: the item cannot be read (deleted, no access). */
@@ -133,12 +146,16 @@ export class DetailsStore {
   readonly onDidChange = this.changed.event;
   private readonly cardCache: TtlCache<CardSettings>;
   private readonly fieldCache: TtlCache<FieldMeta[]>;
+  /** The parsed form per org/project/type; `null`: the form is not usable (plain list). */
+  private readonly formCache: TtlCache<TypeForm | null>;
+  private readonly formFailed = new Map<string, number>();
   private readonly now: () => number;
 
   constructor(private readonly deps: DetailsDeps) {
     this.now = deps.now ?? Date.now;
     this.cardCache = new TtlCache(HOUR_MS, this.now);
     this.fieldCache = new TtlCache(HOUR_MS, this.now);
+    this.formCache = new TtlCache(HOUR_MS, this.now);
   }
 
   /** The last inputs of an id, if it was opened. */
@@ -160,6 +177,8 @@ export class DetailsStore {
     this.unreadable.clear();
     this.cardCache.clear();
     this.fieldCache.clear();
+    this.formCache.clear();
+    this.formFailed.clear();
   }
 
   /** Gathers the inputs of an item, from the sidebar first, and emits them. Never throws. */
@@ -245,6 +264,7 @@ export class DetailsStore {
       sprints: [],
       fieldMeta: [],
       settings: this.deps.settings(),
+      now: this.now(),
     };
   }
 
@@ -295,6 +315,8 @@ export class DetailsStore {
     const first = [...items, ...linked];
     const got = await this.read(connection.org, first);
     for (const id of items) if (!got.has(id)) this.dropped(id);
+    const asked = new Set(first);
+    for (const id of got.keys()) asked.delete(id);
     // The item was missing: its linked ids are known only now.
     const more = [
       ...new Set(
@@ -304,7 +326,50 @@ export class DetailsStore {
         }),
       ),
     ].filter((id) => !ids.includes(id) && !first.includes(id) && need(id, false));
-    if (more.length > 0) await this.read(connection.org, more);
+    if (more.length > 0) {
+      const gotMore = await this.read(connection.org, more);
+      for (const id of more) if (!gotMore.has(id)) asked.add(id);
+    }
+    await this.loadAncestors(ids, connection, asked);
+  }
+
+  /**
+   * Reads the ancestors above each item's parent that nobody holds, one batch per level (FR-002,
+   * 004/FR-008). An ancestor that cannot be read ends its chain silently (constitution II) and is
+   * not asked again until Reload; a failed read leaves the chain as it is. `skip`: ids the caller
+   * just asked for without an answer.
+   */
+  private async loadAncestors(
+    ids: readonly number[],
+    connection: Connection,
+    skip: ReadonlySet<number>,
+  ): Promise<void> {
+    const seen = new Set<number>(ids);
+    const parents = (list: Iterable<number>) => {
+      const next = new Set<number>();
+      for (const id of list) {
+        const w = this.copy(id, false);
+        const p = w ? parentIdOf(w) : undefined;
+        if (p !== undefined && !seen.has(p)) next.add(p);
+      }
+      return [...next];
+    };
+    try {
+      let tips = parents(ids);
+      for (let depth = 0; depth < MAX_ANCESTORS && tips.length > 0; depth++) {
+        const missing = tips.filter(
+          (id) => !this.copy(id, false) && !this.unreadable.has(id) && !skip.has(id),
+        );
+        if (missing.length > 0) {
+          const got = await this.read(connection.org, missing);
+          for (const id of missing) if (!got.has(id)) this.unreadable.add(id);
+        }
+        for (const t of tips) seen.add(t);
+        tips = parents(tips);
+      }
+    } catch {
+      // The chain stays as far as it was read.
+    }
   }
 
   private dropped(id: number): void {
@@ -330,6 +395,7 @@ export class DetailsStore {
       sprints: this.deps.sprints(),
       fieldMeta: [] as FieldMeta[],
       settings: this.deps.settings(),
+      now: this.now(),
     };
     const w = this.unreadable.has(id) ? undefined : this.copy(id, true);
     if (!w) return base;
@@ -338,20 +404,24 @@ export class DetailsStore {
     const item = { ...w, project, type, state: str(w, "System.State") };
     const card = this.deps.card(id);
     const images = this.images.get(id);
-    const [process, followed, fieldMeta] = await Promise.all([
+    const [process, followed, fieldMeta, form] = await Promise.all([
       this.process(connection, project),
       this.deps.followedTeam(connection, project).catch(() => undefined),
       this.fields(connection.org, project),
+      this.formOf(connection.org, project, type),
     ]);
     const cardSettings = await this.cardSettingsOf(connection.org, project, type, followed);
     const linked = linkedIds(w).flatMap((l) => {
       const c = this.copy(l, false);
       return c ? [toLinked(c)] : [];
     });
+    const ancestors = this.ancestorsOf(w, new Set(linked.map((l) => l.id)));
     return {
       ...base,
       item,
       linked,
+      ...(ancestors.length > 0 ? { ancestors } : {}),
+      ...(form ? { form } : {}),
       fieldMeta,
       ...(process ? { process } : {}),
       ...(followed?.backlog ? { team: followed.backlog } : {}),
@@ -359,6 +429,40 @@ export class DetailsStore {
       ...(cardSettings ? { cardSettings } : {}),
       ...(images ? { images } : {}),
     };
+  }
+
+  /** The parents above the item's parent that were read, nearest first. */
+  private ancestorsOf(w: WorkItem, exclude: ReadonlySet<number>): LinkedItem[] {
+    const out: LinkedItem[] = [];
+    const seen = new Set<number>([w.id]);
+    let id = parentIdOf(w);
+    while (id !== undefined && !seen.has(id) && out.length < MAX_ANCESTORS) {
+      seen.add(id);
+      const c = this.copy(id, false);
+      if (!c) break;
+      if (!exclude.has(id)) out.push(toLinked(c));
+      id = parentIdOf(c);
+    }
+    return out;
+  }
+
+  /** The parsed Details form of the item's type, read lazily once per project and type. */
+  private async formOf(org: string, project: string, type: string): Promise<TypeForm | undefined> {
+    if (type === "") return undefined;
+    const key = `${org}/${project}/${type}`.toLowerCase();
+    const failed = this.formFailed.get(key);
+    if (failed !== undefined && this.now() - failed < FORM_RETRY_MS) return undefined;
+    try {
+      const form = await this.formCache.get(key, async () => {
+        const xml = await this.deps.typeForm(org, project, type);
+        return (xml === undefined ? undefined : parseForm(xml)) ?? null;
+      });
+      this.formFailed.delete(key);
+      return form ?? undefined;
+    } catch {
+      this.formFailed.set(key, this.now());
+      return undefined;
+    }
   }
 
   private async process(c: Connection, project: string): Promise<ProcessModel | undefined> {

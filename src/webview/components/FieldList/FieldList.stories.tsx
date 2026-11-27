@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs, width } from "../storyFrames.tsx";
-import { FieldList } from "./FieldList.tsx";
+import { useState } from "react";
+import type { FieldsModel } from "../../detailsProtocol.ts";
+import { FieldList, type FieldListProps } from "./FieldList.tsx";
 
 const meta = {
   title: "Details/FieldList",
@@ -15,55 +17,115 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const ScrumFields: Story = {
-  args: {
-    fields: [
-      { label: "Area", value: "Shop\\Checkout" },
-      { label: "Iteration", value: "Shop\\Sprint 3" },
-      { label: "Effort", value: "8" },
-      { label: "Business Value", value: "200" },
-      { label: "Value Area", value: "Business" },
-      { label: "Reason", value: "Moved to Committed" },
-      { label: "Created", value: "18 Dec 2025 by User 2" },
-      { label: "Changed", value: "16 Nov by You" },
-    ],
+const text = (label: string, v: string) => ({ label, value: { kind: "text" as const, text: v } });
+const person = (label: string, name: string, dateText?: string, dateFull?: string) => ({
+  label,
+  value: {
+    kind: "person" as const,
+    name,
+    ...(dateText ? { dateText } : {}),
+    ...(dateFull ? { dateFull } : {}),
   },
+});
+
+const SCRUM: FieldsModel = {
+  groups: [
+    {
+      label: "Details",
+      rows: [
+        text("Priority", "2"),
+        text("Effort", "8"),
+        text("Business Value", "200"),
+        text("Value Area", "Business"),
+      ],
+    },
+    {
+      label: "History",
+      rows: [
+        person("Created", "User 2", "16 Nov", "Monday 16 November 2026, 09:12:00"),
+        person("Changed", "You", "3 h ago", "Friday 27 November 2026, 11:20:07"),
+      ],
+    },
+  ],
+  more: [
+    text("Backlog Priority", "1999"),
+    text("Board Column", "Committed"),
+    text("Board Column Done", "No"),
+    {
+      label: "State Change Date",
+      value: { kind: "date", text: "Mon, 09:02", full: "Monday 23 November 2026, 09:02:14" },
+    },
+    person("Authorized As", "You"),
+    text("Comment Count", "2"),
+  ],
 };
 
-export const AgileFields: Story = {
-  args: {
-    fields: [
-      { label: "Area", value: "Shop\\Checkout" },
-      { label: "Iteration", value: "Shop\\Sprint 3" },
-      { label: "Story Points", value: "5" },
-      { label: "Priority", value: "2" },
-      { label: "Value Area", value: "Business" },
-      { label: "Reason", value: "Implementation started" },
-      { label: "Created", value: "18 Dec 2025 by User 2" },
-      { label: "Changed", value: "16 Nov by You" },
-    ],
-  },
+/** A story that keeps the fold, as the page does. */
+const Folding = (args: FieldListProps) => {
+  const [expanded, setExpanded] = useState(args.expanded ?? false);
+  return <FieldList {...args} expanded={expanded} onExpandedChange={setExpanded} />;
 };
 
-export const LongAreaPath: Story = {
+/** Folded: the form's groups and "Show 6 more fields". */
+export const Folded: Story = { render: (a) => <Folding {...a} />, args: { fields: SCRUM } };
+/** Unfolded: a "Not on the form" group and "Show fewer fields". */
+export const Unfolded: Story = {
+  render: (a) => <Folding {...a} />,
+  args: { fields: SCRUM, expanded: true },
+};
+/** Every field with a value is on the form: no button. */
+export const NoMore: Story = {
   args: {
-    fields: [
-      {
-        label: "Area",
-        value:
-          "Shop\\Platform\\Payments\\Checkout\\SavedCardsAndWalletIntegrationWithRegionalProviders",
-      },
-      { label: "Iteration", value: "Shop\\Sprint 3" },
-      { label: "Changed", value: "16 Nov by You" },
-    ],
+    fields: {
+      groups: [
+        {
+          label: "History",
+          rows: [person("Created", "You", "2 Oct", "Friday 2 October 2026, 16:40:00")],
+        },
+      ],
+      more: [],
+    },
   },
 };
-
+/** The form can't be read: one plain list, no subheading, no button. */
+export const PlainList: Story = {
+  args: {
+    fields: {
+      groups: [
+        {
+          label: "",
+          rows: [
+            text("Effort", "8"),
+            person("Created", "User 2", "16 Nov", "Monday 16 November 2026, 09:12:00"),
+          ],
+        },
+      ],
+      more: [],
+    },
+  },
+};
+export const LongValue: Story = {
+  args: {
+    fields: {
+      groups: [
+        {
+          label: "Planning",
+          rows: [
+            text(
+              "Release Notes Title",
+              "Shop\\Platform\\Payments\\Checkout\\SavedCardsAndWalletIntegrationWithRegionalProviders",
+            ),
+            text("Effort", "8"),
+          ],
+        },
+      ],
+      more: [],
+    },
+  },
+};
 export const FullWidth: Story = {
+  render: (a) => <Folding {...a} />,
   decorators: [width(640)],
-  args: ScrumFields.args,
+  args: { fields: SCRUM, expanded: true },
 };
-
-export const Empty: Story = {
-  args: { fields: [] },
-};
+export const Empty: Story = { args: { fields: { groups: [], more: [] } } };

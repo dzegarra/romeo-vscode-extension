@@ -18,7 +18,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const FULL: HeaderModel = {
-  breadcrumb: { id: 23, type: T.Feature, title: "One-page checkout" },
+  breadcrumb: [{ id: 23, type: T.Feature, title: "One-page checkout" }],
   type: T.Pbi,
   id: 24,
   title: "Pay with a saved card",
@@ -27,7 +27,8 @@ const FULL: HeaderModel = {
     { label: "Business Value", value: "200" },
   ],
   tags: ["payments", "ui"],
-  sprint: { name: "Sprint 3", current: true },
+  area: { name: "Web", path: "Example Project\\Payments\\Web" },
+  iteration: { name: "Sprint 3", path: "Example Project\\Release 1\\Sprint 3", current: true },
   assignee: { name: "You" },
   webUrl: "https://dev.azure.com/example-org/example/_workitems/edit/24",
   designLinks: [
@@ -37,29 +38,64 @@ const FULL: HeaderModel = {
 };
 
 export const Full: Story = { args: { header: FULL } };
+const CRUMBS3: HeaderModel["breadcrumb"] = [
+  { id: 11, type: T.Epic, title: "Checkout that keeps customers" },
+  { id: 18, type: T.Feature, title: "Saved payment methods" },
+  { id: 23, type: T.Pbi, title: "Store a card after the first payment" },
+];
+/** Every ancestor, top first; a crumb opens its item. */
+export const ThreeLevels: Story = {
+  args: { header: { ...FULL, breadcrumb: CRUMBS3, type: T.Task, id: 25 }, onOpen: () => {} },
+};
+/** Tooltips open: the iteration's path (and, below, the area's). */
+export const NoSprintRoot: Story = {
+  args: {
+    header: {
+      ...FULL,
+      breadcrumb: [],
+      assignee: undefined,
+      iteration: { name: "Example Project", path: "Example Project", current: false },
+      area: { name: "Example Project", path: "Example Project" },
+      badges: [],
+      tags: [],
+      designLinks: [],
+    },
+  },
+};
+/** The sub-header line wraps when narrow. */
+export const NarrowWraps: Story = { args: { header: FULL }, decorators: [width(300)] };
 export const Narrow640: Story = { args: { header: FULL }, decorators: [width(640)] };
-export const NoParent: Story = { args: { header: { ...FULL, breadcrumb: undefined } } };
+export const NoParent: Story = { args: { header: { ...FULL, breadcrumb: [] } } };
 export const NoAssignee: Story = {
   args: {
     header: {
       ...FULL,
-      breadcrumb: undefined,
+      breadcrumb: [],
       type: T.Bug,
       id: 32,
       title: "Card picker crashes on empty list",
       assignee: undefined,
       badges: [],
       tags: ["regression"],
-      sprint: { name: "Sprint 3", current: false },
+      iteration: { name: "Sprint 2", path: "Example Project\\Release 1\\Sprint 2", current: false },
       designLinks: [],
     },
   },
 };
 export const NoBadges: Story = {
-  args: { header: { ...FULL, badges: [], sprint: undefined, designLinks: [] } },
+  args: { header: { ...FULL, badges: [], iteration: undefined, area: undefined, designLinks: [] } },
 };
 export const DesignLinks: Story = {
-  args: { header: { ...FULL, breadcrumb: undefined, badges: [], tags: [], sprint: undefined } },
+  args: {
+    header: {
+      ...FULL,
+      breadcrumb: [],
+      badges: [],
+      tags: [],
+      iteration: undefined,
+      area: undefined,
+    },
+  },
 };
 export const LongTitle: Story = {
   args: {
@@ -69,7 +105,8 @@ export const LongTitle: Story = {
       assignee: { name: "User 2" },
       badges: [],
       tags: [],
-      sprint: undefined,
+      iteration: undefined,
+      area: undefined,
       designLinks: [],
     },
   },

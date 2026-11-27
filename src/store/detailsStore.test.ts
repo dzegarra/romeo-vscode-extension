@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { makeGateway } from "../../test/support/fakeGateway";
 import { readWorkItems } from "../azdo/batch";
 import { DiskCache, type DiskStore } from "../azdo/diskCache";
-import { imageAsDataUri, projectFields } from "../azdo/endpoints/wit";
+import { imageAsDataUri, projectFields, typeXmlForm } from "../azdo/endpoints/wit";
 import { cardSettings } from "../azdo/endpoints/work";
 import { DEFAULT_DETAILS_SETTINGS, type DetailsInputs } from "../core/details/inputs";
 import type { WorkItem } from "../core/myWork/model";
@@ -61,7 +61,14 @@ const world = new Map<number, ReturnType<typeof wi>>([
   [3, wi(3, {}, [rel("System.LinkTypes.Hierarchy-Reverse", 4)])],
   [4, wi(4)],
   [10, wi(10, { "System.WorkItemType": "Feature" })],
+  // A chain of ancestors: 50 under 51 under 52 under 53 (never answered: deleted).
+  [50, wi(50, { "System.Parent": 51 })],
+  [51, wi(51, { "System.Parent": 52, "System.WorkItemType": "Feature" })],
+  [52, wi(52, { "System.Parent": 53, "System.WorkItemType": "Epic" })],
+  [60, wi(60, { "System.WorkItemType": "Broken" })],
 ]);
+
+const FORM_XML = `<FORM><Layout><TabGroup><Tab Label="Details"><Group Label="Planning"><Control FieldName="Microsoft.VSTS.Common.Priority" Label="Prio&amp;rity" Type="FieldControl"/></Group></Tab></TabGroup></Layout></FORM>`;
 
 const png = new Uint8Array([137, 80, 78, 71]);
 const own = `https://dev.azure.com/${ORG}/P/_apis/wit/attachments/abc?fileName=a.png`;
@@ -87,6 +94,10 @@ function setup(
           value: [{ referenceName: "System.Description", name: "Description", type: "html" }],
         },
       };
+    if (path.includes("/wit/workitemtypes/")) {
+      if (path.endsWith("/Broken")) return { status: 404, body: { message: "gone" } };
+      return { body: { name: "Story", xmlForm: FORM_XML } };
+    }
     if (path.includes("/attachments/"))
       return { body: png, headers: { "content-type": "image/png" } };
     throw new Error(`unexpected ${path}`);
@@ -112,6 +123,7 @@ function setup(
     followedTeam: () => Promise.resolve({ team: "T", backlog }),
     cardSettings: (org, project, team, board) => cardSettings(gateway, org, project, team, board),
     projectFields: (org, project) => projectFields(gateway, org, project),
+    typeForm: (org, project, type) => typeXmlForm(gateway, org, project, type),
     image: (org, url) => imageAsDataUri(gateway, org, url),
     ...(disk ? { disk: new DiskCache(disk) } : {}),
     now,
@@ -124,6 +136,7 @@ function setup(
     calls,
     count,
     advance,
+    now,
     processModel,
     batches: () => count(/workitemsbatch/),
   };
@@ -324,5 +337,99 @@ describe("DetailsStore.loadImages (R6, 006/FR-005)", () => {
     await t.store.open(1);
     await expect(t.store.loadImages(1, [own])).resolves.toBeUndefined();
     expect(t.store.inputs(1)?.images ?? {}).toEqual({});
+  });
+});
+
+describe("DetailsStore ancestors (FR-002)", () => {
+  it("reads one batch per level above the parent, then the chain is complete", async () => {
+    const t = setup();
+    const inputs = await t.store.open(50);
+    // 1: the item, 2: its parent, 3: 52, 4: 53 (not answered).
+    expect(t.batches()).toBe(4);
+    expect(inputs.linked.map((l) => l.id)).toEqual([51]);
+    expect(inputs.ancestors?.map((l) => l.id)).toEqual([52]);
+    await t.store.open(50);
+    expect(t.batches()).toBe(4); // an unreadable ancestor is not asked again
+  });
+
+  it("an ancestor the sidebar holds costs nothing", async () => {
+    const t = setup({ 51: { expanded: false }, 52: { expanded: false }, 53: { expanded: false } });
+    world.set(53, wi(53, { "System.WorkItemType": "Epic" }));
+    try {
+      await t.store.open(50);
+      expect(t.batches()).toBe(1); // only the item itself
+    } finally {
+      world.delete(53);
+    }
+  });
+
+  it("a parent chain read once is kept for the next open", async () => {
+    const t = setup();
+    await t.store.open(51);
+    const before = t.batches();
+    await t.store.open(51);
+    expect(t.batches()).toBe(before);
+  });
+
+  it("a failed ancestor read leaves the item readable", async () => {
+    const t = setup();
+    const calls = { n: 0 };
+    const s = setup(
+      {},
+      {
+        read: (org, ids, shape) => {
+          calls.n++;
+          if (calls.n === 3) return Promise.reject(new Error("offline"));
+          return readWorkItems(t.gateway, org, ids, shape);
+        },
+      },
+    );
+    const inputs = await s.store.open(50);
+    expect(inputs.item?.id).toBe(50);
+    expect(inputs.ancestors).toBeUndefined();
+  });
+});
+
+describe("DetailsStore type form (FR-006, API-PROCX-22)", () => {
+  it("reads the type's form once per project and type and keeps only the parsed form", async () => {
+    const t = setup(listed);
+    const a = await t.store.open(1);
+    expect(t.count(/workitemtypes\/Story$/)).toBe(1);
+    expect(a.form).toEqual({
+      groups: [
+        {
+          label: "Planning",
+          fields: [{ ref: "Microsoft.VSTS.Common.Priority", label: "Priority" }],
+        },
+      ],
+    });
+    await t.store.open(2);
+    await t.store.open(1);
+    expect(t.count(/workitemtypes/)).toBe(1);
+    t.advance(2 * 60 * 60 * 1000);
+    await t.store.open(1);
+    expect(t.count(/workitemtypes/)).toBe(2);
+  });
+
+  it("an unreadable form leaves the plain list, and is not asked again at once", async () => {
+    const t = setup({ 60: { expanded: true } });
+    const a = await t.store.open(60);
+    expect(a.item?.id).toBe(60);
+    expect(a.form).toBeUndefined();
+    await t.store.open(60);
+    expect(t.count(/workitemtypes/)).toBe(1);
+    t.advance(2 * 60 * 1000);
+    await t.store.open(60);
+    expect(t.count(/workitemtypes/)).toBe(2);
+  });
+
+  it("an answer that is not a form leaves the plain list", async () => {
+    const t = setup(listed, { typeForm: () => Promise.resolve("<nothing/>") });
+    expect((await t.store.open(1)).form).toBeUndefined();
+  });
+
+  it("the inputs carry the clock the dates are relative to", async () => {
+    const t = setup(listed);
+    expect((await t.store.open(1)).now).toBe(t.now());
   });
 });

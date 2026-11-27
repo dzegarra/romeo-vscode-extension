@@ -19,6 +19,7 @@ function inputsOf(slug: ProjectSlug, extra: Partial<DetailsInputs> = {}): Detail
     linked: [],
     sprints: [],
     fieldMeta: [],
+    now: Date.UTC(2026, 10, 27, 12, 0, 0),
     settings: DEFAULT_DETAILS_SETTINGS,
     ...extra,
   };
@@ -40,7 +41,11 @@ describe("buildDetailsViewModel", () => {
     expect(m.track).toBeUndefined();
     expect(m.header).toMatchObject({ id: inputsOf(slug).item!.id });
     expect(m.stateBar?.states.some((s) => s.current)).toBe(true);
-    expect(m.fields.map((f) => f.label)).toEqual(["Area", "Iteration", "Created", "Changed"]);
+    // No form: one plain group with what the item has (created and changed), no area or iteration.
+    expect(m.fields.groups).toHaveLength(1);
+    expect(m.fields.groups[0]!.label).toBe("");
+    expect(m.fields.groups[0]!.rows.map((f) => f.label)).toEqual(["Created", "Changed"]);
+    expect(m.fields.more).toEqual([]);
     expect(m.children.mode).toBe("children");
     expect(m.rev).toBe(inputsOf(slug).item!.rev);
   });
@@ -49,14 +54,14 @@ describe("buildDetailsViewModel", () => {
     const { item: _item, ...rest } = inputsOf("agile");
     const m = buildDetailsViewModel({ ...rest, signedOut: true });
     expect(m.status).toBe("signedOut");
-    expect(m).toMatchObject({ ...empty, fields: [] });
+    expect(m).toMatchObject({ ...empty, fields: { groups: [], more: [] } });
   });
 
   it("an item that cannot be read is unreadable and has no other part", () => {
     const { item: _item, ...rest } = inputsOf("agile");
     const m = buildDetailsViewModel(rest);
     expect(m.status).toBe("unreadable");
-    expect(m).toMatchObject({ ...empty, fields: [] });
+    expect(m).toMatchObject({ ...empty, fields: { groups: [], more: [] } });
     expect(m.header).toBeUndefined();
     expect(m.stateBar).toBeUndefined();
     expect(m.rev).toBeUndefined();
