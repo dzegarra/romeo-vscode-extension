@@ -1007,9 +1007,10 @@ const SCRUM_DETAILS: DetailsViewModel = {
       {
         name: "feature/24-pay-with-saved-card",
         repository: "payments-web",
+        repoId: "payments-web",
         checkedOut: true,
       },
-      { name: "feature/24-card-list-api", repository: "payments-api" },
+      { name: "feature/24-card-list-api", repository: "payments-api", repoId: "payments-api" },
     ],
     canNewBranch: false,
   },
@@ -1239,6 +1240,7 @@ const LINKED = [
   {
     name: BRANCH,
     repository: "payments-web",
+    repoId: "payments-web",
     checkedOut: true,
     ahead: 3,
     behind: 0,
@@ -1246,6 +1248,7 @@ const LINKED = [
   {
     name: "feature/24-card-list-api",
     repository: "payments-api",
+    repoId: "payments-api",
     ahead: 1,
     behind: 2,
   },
@@ -1273,7 +1276,9 @@ export const NEXT_STEPS = {
       more: [...MORE],
     },
     branches: {
-      rows: [{ name: BRANCH, repository: "payments-web", ahead: 3, behind: 0 }],
+      rows: [
+        { name: BRANCH, repository: "payments-web", repoId: "payments-web", ahead: 3, behind: 0 },
+      ],
       canNewBranch: false,
     },
   }),
@@ -1287,7 +1292,10 @@ export const NEXT_STEPS = {
       checkout: { branch: BRANCH, menu: ["deleteBranch"] },
       more: [...MORE],
     },
-    branches: { rows: LINKED, canNewBranch: false },
+    branches: {
+      rows: [{ ...LINKED[0]!, canCreatePullRequest: true as const }, LINKED[1]!],
+      canNewBranch: false,
+    },
   }),
   draftPullRequest: withNext({
     track: trackOf({ branch: "passed", pullRequest: ["inFlight", "draft"] }),
@@ -1296,7 +1304,13 @@ export const NEXT_STEPS = {
       checkout: { branch: BRANCH, menu: ["deleteBranch"] },
       more: ["openPullRequest", ...MORE],
     },
-    branches: { rows: LINKED, canNewBranch: false },
+    branches: {
+      rows: [
+        { ...LINKED[0]!, pullRequests: [{ id: 57, isDraft: true, status: "Draft" }] },
+        LINKED[1]!,
+      ],
+      canNewBranch: false,
+    },
   }),
   publishedPullRequest: withNext({
     track: TRACKS[24]!,
@@ -1305,7 +1319,16 @@ export const NEXT_STEPS = {
       checkout: { branch: BRANCH, menu: ["deleteBranch"] },
       more: [...MORE],
     },
-    branches: { rows: LINKED, canNewBranch: false },
+    branches: {
+      rows: [
+        {
+          ...LINKED[0]!,
+          pullRequests: [{ id: 57, isDraft: false, status: "Waiting for 1 approval" }],
+        },
+        LINKED[1]!,
+      ],
+      canNewBranch: false,
+    },
   }),
   /** Not in the user's list: no track, the branch names only. */
   notListed: withNext({

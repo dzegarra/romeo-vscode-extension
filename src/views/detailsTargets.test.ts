@@ -99,6 +99,7 @@ describe("createDetailsFlows", () => {
     createPullRequest: vi.fn(),
     publish: vi.fn(),
     openPullRequest: vi.fn(),
+    createPullRequestFor: vi.fn(),
   });
 
   it("runs each flow for the item's branch and followed pull request", async () => {
@@ -128,5 +129,52 @@ describe("createDetailsFlows", () => {
     expect(p.checkOut).not.toHaveBeenCalled();
     expect(p.publish).not.toHaveBeenCalled();
     expect(p.openPullRequest).not.toHaveBeenCalled();
+  });
+
+  describe("branch rows (013)", () => {
+    const withPrs = {
+      ...inputs,
+      prFacts: {
+        mine: t([pr({ key: "r1/5", repoId: "r1", id: 5, sourceBranch: "a" })]),
+        linked: t({
+          "r1/6": pr({ key: "r1/6", repoId: "r1", id: 6, sourceBranch: "other" }),
+          "r1/7": pr({ key: "r1/7", repoId: "r1", id: 7, sourceBranch: "a", status: "completed" }),
+        }),
+      },
+    } as DetailsInputs;
+    const ports2 = () => ({
+      ...ports(),
+      inputs: vi.fn((id: number) => (id === 1 ? withPrs : undefined)),
+    });
+
+    it("finds a row of the item, repository in any case", () => {
+      const f = createDetailsFlows(ports2());
+      expect(f.branchRow(1, "r1", "a")).toEqual({ repoId: "R1", branch: "a" });
+      expect(f.branchRow(1, "r1", "b")).toBeUndefined();
+      expect(f.branchRow(1, "r2", "a")).toBeUndefined();
+      expect(f.branchRow(2, "r1", "a")).toBeUndefined();
+    });
+
+    it("creates for a row of the item only", async () => {
+      const p = ports2();
+      const f = createDetailsFlows(p);
+      await f.createBranchPullRequest(1, { repoId: "R1", branch: "a" });
+      await f.createBranchPullRequest(1, { repoId: "R1", branch: "x" });
+      expect(p.createPullRequestFor).toHaveBeenCalledOnce();
+      expect(p.createPullRequestFor).toHaveBeenCalledWith({ repoId: "R1", branch: "a" });
+    });
+
+    it("opens an active pull request of the row, not another one", async () => {
+      const p = ports2();
+      const f = createDetailsFlows(p);
+      const row = { repoId: "R1", branch: "a" };
+      await f.openBranchPullRequest(1, row, 6);
+      await f.openBranchPullRequest(1, row, 7);
+      await f.openBranchPullRequest(1, row, 99);
+      expect(p.openPullRequest).not.toHaveBeenCalled();
+      await f.openBranchPullRequest(1, row, 5);
+      expect(p.openPullRequest).toHaveBeenCalledOnce();
+      expect(p.openPullRequest).toHaveBeenCalledWith(expect.objectContaining({ id: 5 }));
+    });
   });
 });

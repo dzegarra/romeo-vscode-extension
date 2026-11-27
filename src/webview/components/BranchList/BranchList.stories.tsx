@@ -81,3 +81,50 @@ export const CreatingBranch: StoryObj<typeof BranchSection> = {
 export const Unlisted: StoryObj<typeof BranchSection> = {
   render: () => <BranchSection branches={two} canNewBranch={false} />,
 };
+
+const pr = (over: object) => ({
+  name: "feature/24-saved-card",
+  repository: "example-web",
+  repoId: "r1",
+  ...over,
+});
+export const DraftPullRequest: Story = {
+  args: { branches: [pr({ pullRequests: [{ id: 58, isDraft: true, status: "Draft" }] })] },
+};
+export const PublishedPullRequest: Story = {
+  args: {
+    branches: [
+      pr({
+        checkedOut: true,
+        ahead: 3,
+        behind: 0,
+        pullRequests: [{ id: 57, isDraft: false, status: "Waiting for 1 approval" }],
+      }),
+    ],
+  },
+};
+export const TwoPullRequests: Story = {
+  args: {
+    branches: [
+      pr({
+        name: "24-shared-model",
+        pullRequests: [
+          { id: 60, isDraft: false, status: "Ready to complete" },
+          { id: 61, isDraft: true, status: "Draft" },
+        ],
+      }),
+    ],
+  },
+};
+export const NoPullRequest: Story = {
+  args: { branches: [pr({ name: "24-second-try", canCreatePullRequest: true })] },
+};
+export const DeletedBranch: Story = {
+  args: { branches: [pr({ name: "24-old-spike", deleted: true })] },
+};
+export const UnlistedBranches: Story = {
+  args: { branches: [{ name: "feature/31-mobile-wallet" }, { name: "feature/31-wallet-api" }] },
+};
+export const CreatingPullRequest: Story = {
+  args: { branches: [pr({ name: "24-second-try", creating: true })] },
+};

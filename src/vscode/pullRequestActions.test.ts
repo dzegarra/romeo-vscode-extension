@@ -16,6 +16,7 @@ import {
   cancelAutoComplete,
   completePullRequest,
   createPullRequest,
+  createPullRequestFor,
   parseKey,
   publishPullRequest,
   showCiFailure,
@@ -286,6 +287,96 @@ describe("createPullRequest (008 story 2, FR-004)", () => {
       "error: The pull request was not created: An active pull request exists.",
     );
     expect(t.log.some((l) => l.startsWith("changed"))).toBe(false);
+  });
+});
+
+describe("createPullRequestFor (013 FR-008, a branch row)", () => {
+  const row = { repoId: "r1", branch: "12-pay" };
+  // No window repository, no checked-out branch, no clone: the row needs none of them.
+  const away = { windowRepo: undefined, currentBranch: undefined } as const;
+  const noLocal = (t: ReturnType<typeof make>) => {
+    const local = vi.fn(async () => undefined);
+    t.deps.local = local;
+    return local;
+  };
+
+  it("creates the PR on the server: no local repository, no push", async () => {
+    const t = make({
+      ctx: {
+        ...away,
+        cards: [{ ...CTX.cards[0]!, branchRefs: [{ repoId: "r1", branch: "12-pay" }] }],
+      },
+    });
+    const local = noLocal(t);
+    await createPullRequestFor(t.deps, row);
+    expect(t.api.create).toHaveBeenCalledWith("o", "r1", {
+      sourceRefName: "refs/heads/12-pay",
+      targetRefName: "refs/heads/main",
+      title: "Pay with a saved card",
+      isDraft: true,
+      workItemRefs: [{ id: "12" }],
+    });
+    expect(local).not.toHaveBeenCalled();
+    expect(t.push).not.toHaveBeenCalled();
+    expect(t.api.refHead).not.toHaveBeenCalled();
+    expect(t.log).toContain("changed r1");
+  });
+  it("shares the title, publish and target choices", async () => {
+    const t = make({ ctx: away, heads: { "refs/heads/main": "a", "refs/heads/dev": "c" } });
+    t.answers.title.push(" Mine ");
+    t.answers.pick.push("target", "dev", "publish");
+    await createPullRequestFor(t.deps, row);
+    expect(t.api.create.mock.calls[0]![2]).toMatchObject({
+      title: "Mine",
+      targetRefName: "refs/heads/dev",
+      isDraft: false,
+    });
+  });
+  it("says so when the branch already has an open pull request of mine", async () => {
+    const t = make({
+      ctx: {
+        ...away,
+        mine: {
+          status: "known",
+          value: [pullRequest({ id: 3, repoId: "r1", sourceBranch: "12-pay" })],
+          asOf: "t",
+        },
+      },
+    });
+    t.answers.info.push(OPEN_IN_BROWSER);
+    await createPullRequestFor(t.deps, row);
+    expect(t.api.create).not.toHaveBeenCalled();
+    expect(t.log).toContain("open https://x/playground/pullrequest/3");
+  });
+  it("refuses the default branch", async () => {
+    const t = make({ ctx: away });
+    await createPullRequestFor(t.deps, { repoId: "r1", branch: "main" });
+    expect(t.messages.join("\n")).toContain("default branch");
+    expect(t.api.create).not.toHaveBeenCalled();
+  });
+  it("gives an error for an unknown repository id", async () => {
+    const t = make({ ctx: away });
+    await createPullRequestFor(t.deps, { repoId: "nope", branch: "12-pay" });
+    expect(t.messages).toContain("error: The repository was not found in this project.");
+    expect(t.api.create).not.toHaveBeenCalled();
+  });
+  it("writes nothing when cancelled at the title or at the choice", async () => {
+    const t = make({ ctx: away });
+    t.answers.title.push(undefined);
+    await createPullRequestFor(t.deps, row);
+    const u = make({ ctx: away });
+    u.answers.pick.push(undefined);
+    await createPullRequestFor(u.deps, row);
+    for (const x of [t, u]) {
+      expect(x.api.create).not.toHaveBeenCalled();
+      expect(x.log.some((l) => l.startsWith("changed"))).toBe(false);
+    }
+  });
+  it("writes nothing when cancelled while changing the target", async () => {
+    const t = make({ ctx: away });
+    t.answers.pick.push("target", undefined, undefined);
+    await createPullRequestFor(t.deps, row);
+    expect(t.api.create).not.toHaveBeenCalled();
   });
 });
 

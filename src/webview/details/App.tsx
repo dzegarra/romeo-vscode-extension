@@ -251,6 +251,12 @@ export function App() {
           canNewBranch={model.branches.canNewBranch}
           creating={running === "newBranch"}
           onNewBranch={() => act("newBranch")}
+          onOpenPullRequest={(repoId, branch, prId) =>
+            send({ type: "branchAction", action: "openPullRequest", repoId, branch, prId })
+          }
+          onCreatePullRequest={(repoId, branch) =>
+            send({ type: "branchAction", action: "createPullRequest", repoId, branch })
+          }
         />
         {children.mode === "tasks" && (taskRows.length > 0 || children.canAddTask) ? (
           <section className="children" aria-labelledby="details-tasks-heading">

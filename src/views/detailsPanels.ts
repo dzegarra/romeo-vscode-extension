@@ -45,6 +45,23 @@ export interface DetailsFlows {
   publish(id: number): void | Promise<void>;
   openPullRequest(id: number): void | Promise<void>;
   deleteBranch(id: number): void | Promise<void>;
+  /** The item's branch row this repository (any case) and branch name name; undefined: not a row of the item. */
+  branchRow(
+    id: number,
+    repoId: string,
+    branch: string,
+  ): { repoId: string; branch: string } | undefined;
+  /** 013: Create PR of a row (the flow of 008, then the facts are read again). */
+  createBranchPullRequest(
+    id: number,
+    row: { repoId: string; branch: string },
+  ): void | Promise<void>;
+  /** 013: opens a pull request of the row; one that is not the row's is ignored. */
+  openBranchPullRequest(
+    id: number,
+    row: { repoId: string; branch: string },
+    prId: number,
+  ): void | Promise<void>;
 }
 
 export interface DetailsPanelsDeps {
@@ -105,6 +122,8 @@ export class DetailsPanels implements Disposable {
   private readonly visibleEmitter = new Emitter<number[]>();
   private lastVisible = "";
   private disposing = false;
+  /** The branch rows whose Create PR flow runs, by item (013): the model marks them `creating`. */
+  private readonly creating = new Map<number, Set<string>>();
   /** Fires with the ids of the visible panels when they change; the store reads only those. */
   readonly onDidChangeVisibleIds = this.visibleEmitter.event;
 
@@ -296,8 +315,21 @@ export class DetailsPanels implements Disposable {
     if (entry.closing) return;
     const base = this.deps.model(entry.id);
     const backTo = entry.pinned ? undefined : entry.history.at(-1);
+    const running = this.creating.get(entry.id);
+    const branches =
+      running && running.size > 0
+        ? {
+            ...base.branches,
+            rows: base.branches.rows.map((r) =>
+              r.repoId !== undefined && running.has(rowKey(r.repoId, r.name))
+                ? { ...r, creating: true as const }
+                : r,
+            ),
+          }
+        : base.branches;
     const model: DetailsViewModel = {
       ...base,
+      branches,
       id: entry.id,
       nav: {
         canGoBack: backTo !== undefined,
@@ -355,6 +387,9 @@ export class DetailsPanels implements Disposable {
       case "action":
         void this.act(entry.id, m.action);
         return;
+      case "branchAction":
+        void this.branchAction(entry.id, m);
+        return;
       default:
         this.deps.onMessage?.(entry.id, m);
     }
@@ -389,6 +424,40 @@ export class DetailsPanels implements Disposable {
     if (!this.disposing) this.update([id]);
   }
 
+  /** 013: a branch row's button. A row that is not the item's (or a pull request that is not the row's) is ignored. */
+  private async branchAction(
+    id: number,
+    m: Extract<DetailsMessage, { type: "branchAction" }>,
+  ): Promise<void> {
+    const flows = this.deps.flows;
+    const row = flows?.branchRow(id, m.repoId, m.branch);
+    if (!flows || !row) return;
+    if (m.action === "openPullRequest") {
+      if (m.prId === undefined) return;
+      try {
+        await flows.openBranchPullRequest(id, row, m.prId);
+      } catch {
+        // The flows tell the user about their own failures (constitution III).
+      }
+      return;
+    }
+    const key = rowKey(row.repoId, row.branch);
+    let running = this.creating.get(id);
+    if (running?.has(key)) return;
+    if (!running) this.creating.set(id, (running = new Set()));
+    running.add(key);
+    this.update([id]);
+    try {
+      await flows.createBranchPullRequest(id, row);
+    } catch {
+      // The flow tells the user about its own failures; the row must not stay marked.
+    } finally {
+      running.delete(key);
+      if (running.size === 0 && this.creating.get(id) === running) this.creating.delete(id);
+    }
+    if (!this.disposing) this.update([id]);
+  }
+
   private changed(): void {
     const ids = this.visibleIds();
     const key = ids.join(",");
@@ -396,6 +465,10 @@ export class DetailsPanels implements Disposable {
     this.lastVisible = key;
     this.visibleEmitter.fire(ids);
   }
+}
+
+function rowKey(repoId: string, branch: string): string {
+  return `${repoId.toLowerCase()}/${branch}`;
 }
 
 function titleOf(id: number): string {

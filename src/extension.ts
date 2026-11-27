@@ -34,6 +34,7 @@ import {
 } from "./vscode/branchActions";
 import {
   createPullRequest as createPullRequestFlow,
+  createPullRequestFor as createPullRequestForBranch,
   publishPullRequest as publishPullRequestFlow,
   type PullRequestDeps,
 } from "./vscode/pullRequestActions";
@@ -425,6 +426,7 @@ export function activate(context: vscode.ExtensionContext): void {
       deleteBranch: (b) => flowDeps.branch && deleteBranchesFlow(flowDeps.branch, b),
       createPullRequest: () => flowDeps.pr && createPullRequestFlow(flowDeps.pr),
       publish: (key) => flowDeps.pr && publishPullRequestFlow(flowDeps.pr, key),
+      createPullRequestFor: (row) => flowDeps.pr && createPullRequestForBranch(flowDeps.pr, row),
       openPullRequest: (pr) => {
         const c = connection.ready?.connection;
         if (!c) return;

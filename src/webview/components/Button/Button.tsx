@@ -4,7 +4,7 @@ import { Glyph, type GlyphName } from "../icons.tsx";
 import s from "./Button.module.css";
 
 export interface ButtonProps {
-  variant?: "primary" | "secondary" | "ghost" | "link" | "icon";
+  variant?: "primary" | "secondary" | "ghost" | "link" | "icon" | "mini";
   block?: boolean;
   icon?: GlyphName;
   /** Required for `variant="icon"`: the accessible name and the tooltip. */
@@ -37,7 +37,12 @@ export function Button({
       tabIndex={tabIndex}
       onClick={onClick}
     >
-      {icon && <Glyph name={icon} size={variant === "icon" ? 14 : variant === "link" ? 12 : 16} />}
+      {icon && (
+        <Glyph
+          name={icon}
+          size={variant === "icon" ? 14 : variant === "link" || variant === "mini" ? 12 : 16}
+        />
+      )}
       {children}
     </button>
   );

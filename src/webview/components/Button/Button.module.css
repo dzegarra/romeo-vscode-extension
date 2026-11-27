@@ -58,6 +58,23 @@
   opacity: 0.5;
   cursor: default;
 }
+/* A row's small outlined action (013 Create PR): 22 px, outlined, no fill. */
+.mini {
+  height: calc(var(--space-6) - var(--space-0\.5));
+  padding: 0 var(--space-2) 0 var(--space-1\.5);
+  gap: var(--space-1);
+  background: transparent;
+  color: var(--fg);
+  border-color: var(--hairline-strong);
+  font: 500 11px/14px var(--font-sans);
+}
+.mini:hover {
+  background: var(--raised-hover);
+}
+.mini:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .icon {
   width: 24px;
   height: 24px;

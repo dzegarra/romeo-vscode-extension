@@ -20,6 +20,9 @@ export const Ghost: Story = {
   args: { variant: "ghost", block: true, children: "Use a personal access token" },
 };
 export const Link: Story = { args: { variant: "link", icon: "plus", children: "New branch" } };
+export const Mini: Story = {
+  args: { variant: "mini", icon: "git-pr", children: "Create PR" },
+};
 export const LinkDisabled: Story = {
   args: { variant: "link", icon: "plus", disabled: true, children: "New branch" },
 };

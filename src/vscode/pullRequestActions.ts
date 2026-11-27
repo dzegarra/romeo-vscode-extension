@@ -277,6 +277,48 @@ export async function createPullRequest(deps: PullRequestDeps): Promise<void> {
   if (branch === defaultBranch)
     return ui.error(`${branch} is the default branch of ${target.name}: check out another branch.`);
 
+  return makePullRequest(deps, ctx, target, defaultBranch, branch, w);
+}
+
+/**
+ * A branch row's Create PR: the branch of a repository by id, made on the server with no
+ * checkout. No window repository and no push step: the row only offers it for a branch the server
+ * has (013 research R4).
+ */
+export async function createPullRequestFor(
+  deps: PullRequestDeps,
+  { repoId, branch }: { repoId: string; branch: string },
+): Promise<void> {
+  const { ui, api } = deps;
+  const ctx = deps.context();
+  if (!ctx) return ui.error("Connect to an Azure DevOps project first.");
+  let repo: GitRepository | undefined;
+  try {
+    repo = (await feature(() => api.repositories(ctx.org, ctx.project))).find((r) =>
+      same(r.id, repoId),
+    );
+  } catch (e) {
+    return ui.error(`The repositories could not be read: ${why(e)}`);
+  }
+  if (!repo) return ui.error("The repository was not found in this project.");
+  const target = repo;
+  const defaultBranch = target.defaultBranch ? headsName(target.defaultBranch) : undefined;
+  if (!defaultBranch) return ui.error(`${target.name} has no default branch yet.`);
+  if (branch === defaultBranch)
+    return ui.error(`${branch} is the default branch of ${target.name}: pick another branch.`);
+  return makePullRequest(deps, ctx, target, defaultBranch, branch, undefined);
+}
+
+/** The two entries share this: the open-PR check, the push offer (only with a local `remote`), the title, draft or publish, and the target. */
+async function makePullRequest(
+  deps: PullRequestDeps,
+  ctx: PullRequestContext,
+  target: GitRepository,
+  defaultBranch: string,
+  branch: string,
+  remote: { org: string; project: string; repo: string } | undefined,
+): Promise<void> {
+  const { ui, api } = deps;
   const open =
     ctx.mine.status === "known"
       ? ctx.mine.value.find(
@@ -291,27 +333,28 @@ export async function createPullRequest(deps: PullRequestDeps): Promise<void> {
   }
 
   // A branch the server does not have: offer to push it first.
-  try {
-    const head = await feature(() => api.refHead(ctx.org, target.id, branch));
-    if (head === undefined) {
-      const choice = await ui.modal({
-        message: `${branch} is not on the server. Push it to ${target.name}?`,
-        detail: "The branch is pushed as it is, with its commits. Nothing else changes.",
-        buttons: [PUSH],
-      });
-      if (choice !== PUSH) return;
-      const local = await deps.local(w);
-      if (!local)
-        return ui.error(`${branch} could not be pushed: no clone of ${target.name} is open.`);
-      try {
-        await local.push(branch);
-      } catch (e) {
-        return ui.error(`${branch} could not be pushed, so no pull request was made: ${why(e)}`);
+  if (remote)
+    try {
+      const head = await feature(() => api.refHead(ctx.org, target.id, branch));
+      if (head === undefined) {
+        const choice = await ui.modal({
+          message: `${branch} is not on the server. Push it to ${target.name}?`,
+          detail: "The branch is pushed as it is, with its commits. Nothing else changes.",
+          buttons: [PUSH],
+        });
+        if (choice !== PUSH) return;
+        const local = await deps.local(remote);
+        if (!local)
+          return ui.error(`${branch} could not be pushed: no clone of ${target.name} is open.`);
+        try {
+          await local.push(branch);
+        } catch (e) {
+          return ui.error(`${branch} could not be pushed, so no pull request was made: ${why(e)}`);
+        }
       }
+    } catch (e) {
+      return ui.error(`${branch} could not be looked up on the server: ${why(e)}`);
     }
-  } catch (e) {
-    return ui.error(`${branch} could not be looked up on the server: ${why(e)}`);
-  }
 
   const itemIds = itemsOfBranch({ repoId: target.id, branch }, ctx.cards);
   let draft: NewPullRequest = newPullRequest({

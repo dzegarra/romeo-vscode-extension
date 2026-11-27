@@ -529,4 +529,47 @@ describe("details page (012 T030)", () => {
     expect(host?.querySelector('[aria-label="Branches"]')).not.toBeNull();
     expect(text()).not.toContain("New branch");
   });
+
+  it("branch rows: a PR badge opens it and Create PR creates it", async () => {
+    const h = installHarness();
+    const model = {
+      ...NEXT_STEPS.createBranch,
+      branches: {
+        canNewBranch: false,
+        rows: [
+          {
+            name: "feat/a",
+            repository: "example-web",
+            repoId: "r1",
+            pullRequests: [{ id: 57, isDraft: false, status: "Waiting for 1 approval" }],
+          },
+          {
+            name: "feat/b",
+            repository: "example-web",
+            repoId: "r1",
+            canCreatePullRequest: true as const,
+          },
+        ],
+      },
+    };
+    await mount(h, model);
+    await userEvent.click(host!.querySelector('[aria-label="Open pull request !57"]')!);
+    expect(h.posted).toContainEqual({
+      type: "branchAction",
+      action: "openPullRequest",
+      repoId: "r1",
+      branch: "feat/a",
+      prId: 57,
+    });
+    const create = [...host!.querySelectorAll<HTMLElement>("section button")].find(
+      (x) => x.textContent === "Create PR",
+    )!;
+    await userEvent.click(create);
+    expect(h.posted).toContainEqual({
+      type: "branchAction",
+      action: "createPullRequest",
+      repoId: "r1",
+      branch: "feat/b",
+    });
+  });
 });

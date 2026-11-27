@@ -45,6 +45,9 @@ const UI_COPY = new Set([
   '"Open in browser"',
   // 012's card quick action and id link: the action, not a state.
   '"Open details"',
+  // 013's PR badge (story 4): the action on a pull request, not a work item state.
+  "`Open !${pr.id} in Azure DevOps: ${pr.status}`",
+  "`Open pull request !${pr.id}`",
   // 008's notification button (FR-005): the action, not a state.
   '"Open run in browser"',
   '"Open settings"',

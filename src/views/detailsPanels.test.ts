@@ -101,6 +101,13 @@ function make() {
       publish: vi.fn<(id: number) => void>(),
       openPullRequest: vi.fn<(id: number) => void>(),
       deleteBranch: vi.fn<(id: number) => void>(),
+      branchRow: vi.fn((id: number, repoId: string, branch: string) =>
+        repoId.toLowerCase() === "r1" && branch === "a" ? { repoId: "R1", branch } : undefined,
+      ),
+      createBranchPullRequest:
+        vi.fn<(id: number, row: { repoId: string; branch: string }) => void | Promise<void>>(),
+      openBranchPullRequest:
+        vi.fn<(id: number, row: { repoId: string; branch: string }, prId: number) => void>(),
     },
   };
   const set = new DetailsPanels(deps);
@@ -473,5 +480,81 @@ describe("DetailsPanels", () => {
     panels[0]!.post({ type: "action", action: "publish" });
     await new Promise((r) => setTimeout(r, 0));
     expect(panels[0]!.posted.length).toBeGreaterThan(before);
+  });
+
+  describe("branchAction (013)", () => {
+    const rowsModel = (id: number): DetailsViewModel => ({
+      ...base(id),
+      branches: {
+        rows: [
+          { name: "a", repoId: "R1", canCreatePullRequest: true },
+          { name: "b", repoId: "R1", canCreatePullRequest: true },
+        ],
+        canNewBranch: true,
+      },
+    });
+    const msg = (over: Record<string, unknown> = {}) => ({
+      type: "branchAction",
+      action: "createPullRequest",
+      repoId: "r1",
+      branch: "a",
+      ...over,
+    });
+
+    it("ignores a row that is not the item's", async () => {
+      const { set, deps, panels, ready } = make();
+      set.open(7);
+      ready(panels[0]!);
+      panels[0]!.post(msg({ branch: "zzz" }));
+      panels[0]!.post(msg({ repoId: "other" }));
+      panels[0]!.post(msg({ action: "openPullRequest", branch: "zzz", prId: 3 }));
+      await Promise.resolve();
+      expect(deps.flows.createBranchPullRequest).not.toHaveBeenCalled();
+      expect(deps.flows.openBranchPullRequest).not.toHaveBeenCalled();
+    });
+
+    it("runs the flow with the row and marks it creating while it runs", async () => {
+      const { set, deps, panels, ready } = make();
+      deps.model.mockImplementation(rowsModel);
+      let finish: () => void = () => undefined;
+      deps.flows.createBranchPullRequest.mockImplementation(
+        () => new Promise<void>((r) => (finish = r)),
+      );
+      set.open(7);
+      ready(panels[0]!);
+      panels[0]!.post(msg());
+      expect(deps.flows.createBranchPullRequest).toHaveBeenCalledWith(7, {
+        repoId: "R1",
+        branch: "a",
+      });
+      expect(panels[0]!.last?.branches.rows.map((r) => r.creating)).toEqual([true, undefined]);
+      finish();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(panels[0]!.last?.branches.rows.map((r) => r.creating)).toEqual([undefined, undefined]);
+    });
+
+    it("clears the mark when the flow throws", async () => {
+      const { set, deps, panels, ready } = make();
+      deps.model.mockImplementation(rowsModel);
+      deps.flows.createBranchPullRequest.mockRejectedValue(new Error("boom"));
+      set.open(7);
+      ready(panels[0]!);
+      panels[0]!.post(msg());
+      await new Promise((r) => setTimeout(r, 0));
+      expect(panels[0]!.last?.branches.rows.every((r) => r.creating === undefined)).toBe(true);
+    });
+
+    it("opens the pull request of the row", async () => {
+      const { set, deps, panels, ready } = make();
+      set.open(7);
+      ready(panels[0]!);
+      panels[0]!.post(msg({ action: "openPullRequest", prId: 3 }));
+      await Promise.resolve();
+      expect(deps.flows.openBranchPullRequest).toHaveBeenCalledWith(
+        7,
+        { repoId: "R1", branch: "a" },
+        3,
+      );
+    });
   });
 });

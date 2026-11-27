@@ -3,10 +3,15 @@ import { Badge } from "../Badge/Badge.tsx";
 import { Button } from "../Button/Button.tsx";
 import { Spinner } from "../StateBar/StateBar.tsx";
 import { cx } from "../cx.ts";
+import { Hint } from "../Tooltip/Hint.tsx";
 import s from "./BranchList.module.css";
 
 export interface BranchListProps {
   branches: BranchRowModel[];
+  /** A click on a pull request badge (013 story 4). */
+  onOpenPullRequest?: (repoId: string, branch: string, prId: number) => void;
+  /** A click on Create PR. */
+  onCreatePullRequest?: (repoId: string, branch: string) => void;
 }
 
 /** "3 ahead, 0 behind": only when the branch is tracked (a count is known). */
@@ -20,25 +25,59 @@ export function aheadBehindText(b: Pick<BranchRowModel, "ahead" | "behind">): st
  * it is checked out here and how far it is from its remote. A branch that is not in the user's list
  * has the name only. None linked: nothing (the page hides the section).
  */
-export function BranchList({ branches }: BranchListProps) {
+export function BranchList({ branches, onOpenPullRequest, onCreatePullRequest }: BranchListProps) {
   if (branches.length === 0) return null;
   return (
     <ul className={s.list} aria-label="Branches">
       {branches.map((b) => {
         const drift = aheadBehindText(b);
+        const repoId = b.repoId ?? "";
+        const meta = b.deleted
+          ? [b.repository, "deleted"].filter(Boolean).join(" · ")
+          : b.repository;
         return (
           <li key={`${b.repository ?? ""}/${b.name}`} className={s.row}>
-            <code className={s.name} title={b.name}>
+            <code className={cx(s.name, b.deleted && s.gone)} title={b.name}>
               {b.name}
             </code>
-            {b.repository ? <span className={s.meta}>{b.repository}</span> : null}
+            {meta ? <span className={s.meta}>{meta}</span> : null}
             <span className={s.fill} />
             {b.checkedOut ? (
               <Badge tone="accent" icon="check">
                 checked out
               </Badge>
             ) : null}
-            {drift ? <span className={s.meta}>{drift}</span> : null}
+            {drift ? <span className={s.drift}>{drift}</span> : null}
+            {b.deleted
+              ? null
+              : b.pullRequests?.map((pr) => (
+                  <Hint key={pr.id} text={`Open !${pr.id} in Azure DevOps: ${pr.status}`}>
+                    <button
+                      type="button"
+                      className={s.prButton}
+                      aria-label={`Open pull request !${pr.id}`}
+                      onClick={() => onOpenPullRequest?.(repoId, b.name, pr.id)}
+                    >
+                      <Badge tone="neutral" icon="git-pr">
+                        !{pr.id} {pr.status}
+                      </Badge>
+                    </button>
+                  </Hint>
+                ))}
+            {b.deleted ? null : b.creating ? (
+              <span className={s.running} role="status" aria-busy="true">
+                <Spinner />
+                Creating PR…
+              </span>
+            ) : b.canCreatePullRequest ? (
+              <Button
+                variant="mini"
+                icon="git-pr"
+                onClick={() => onCreatePullRequest?.(repoId, b.name)}
+              >
+                Create PR
+              </Button>
+            ) : null}
           </li>
         );
       })}
@@ -53,6 +92,8 @@ export interface BranchSectionProps {
   /** New branch's flow is running: "Creating branch…" replaces the button. */
   creating?: boolean;
   onNewBranch?: () => void;
+  onOpenPullRequest?: BranchListProps["onOpenPullRequest"];
+  onCreatePullRequest?: BranchListProps["onCreatePullRequest"];
 }
 
 /** The Branches section: the heading with its count and New branch, then the list (013 story 2). */
@@ -61,6 +102,8 @@ export function BranchSection({
   canNewBranch,
   creating,
   onNewBranch,
+  onOpenPullRequest,
+  onCreatePullRequest,
 }: BranchSectionProps) {
   if (branches.length === 0 && !canNewBranch) return null;
   return (
@@ -87,7 +130,11 @@ export function BranchSection({
           <li className={cx(s.row, s.empty)}>No branch linked yet.</li>
         </ul>
       ) : (
-        <BranchList branches={branches} />
+        <BranchList
+          branches={branches}
+          {...(onOpenPullRequest ? { onOpenPullRequest } : {})}
+          {...(onCreatePullRequest ? { onCreatePullRequest } : {})}
+        />
       )}
     </section>
   );

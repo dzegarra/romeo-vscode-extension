@@ -4,7 +4,7 @@ The branches linked to a work item, in the details panel (012 story 3). Ported f
 
 ## Props
 
-`branches`: `BranchRowModel[]` (`name`, `repository?`, `checkedOut?`, `ahead?`, `behind?`).
+`branches`: `BranchRowModel[]` (`name`, `repository?`, `checkedOut?`, `ahead?`, `behind?`, and 013's `repoId?`, `deleted?`, `pullRequests?`, `canCreatePullRequest?`, `creating?`), `onOpenPullRequest?(repoId, branch, prId)`, `onCreatePullRequest?(repoId, branch)`.
 
 ## States
 
@@ -12,6 +12,12 @@ The branches linked to a work item, in the details panel (012 story 3). Ported f
 - **Ahead / behind**: "3 ahead, 0 behind", only when a count is known.
 - **Name only**: a branch that is not in the user's list: the name and its repository, nothing else.
 - **None**: nothing is rendered; `BranchSection` shows its own "No branch linked yet." row (muted) when New branch is available.
+
+- **Pull request (013 story 4)**: at the end of the row, one neutral `Badge` with the `git-pr` icon per active PR, "!57 Waiting for 1 approval" (008's status label, or "Draft"). It is a transparent button (aria-label "Open pull request !57", tooltip "Open !57 in Azure DevOps: ...") and a click calls `onOpenPullRequest`. Two PRs: two badges.
+- **No active PR**: a small outlined **Create PR** (`Button` `mini` variant, `git-pr` icon) when `canCreatePullRequest`; a click calls `onCreatePullRequest`.
+- **Creating**: the button gives way to a muted spinner and "Creating PR…".
+- **Deleted**: the name is struck through and muted, the meta reads "{repository} · deleted", no badge, no button.
+- **Unlisted**: no badge, no button (the model has no such fields).
 
 The name is monospace and is cut with an ellipsis when it does not fit (the full name is its tooltip).
 

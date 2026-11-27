@@ -41,3 +41,40 @@ export function itemPullRequest(inputs: DetailsInputs): PullRequestFact | undefi
   const openRepoId = current?.status === "known" ? current.value?.repoId : undefined;
   return followedPullRequest(found, openRepoId).followed;
 }
+
+/** The linked branch of the item that a branch row names (repository case-insensitive), as the item holds it. */
+export function linkedBranchRow(
+  inputs: DetailsInputs,
+  repoId: string,
+  branch: string,
+): BranchRef | undefined {
+  const key = branchKey(repoId, branch);
+  return (inputs.card?.branchRefs ?? []).find((r) => branchKey(r.repoId, r.branch) === key);
+}
+
+/**
+ * The active pull request `prId` of a branch row (013 FR-008): from the facts of the user's pull
+ * requests and the linked ones, in the row's repository with the row's branch as source (the rule
+ * `buildBranches` shows its badges by). Undefined when the row has no such pull request.
+ */
+export function branchRowPullRequest(
+  inputs: DetailsInputs,
+  row: BranchRef,
+  prId: number,
+): PullRequestFact | undefined {
+  const facts = inputs.prFacts;
+  if (!facts) return undefined;
+  for (const k of [facts.mine, facts.linked]) {
+    if (k.status !== "known") continue;
+    const list = Array.isArray(k.value) ? k.value : Object.values(k.value);
+    const found = list.find(
+      (p) =>
+        p.id === prId &&
+        p.status === "active" &&
+        p.repoId.toLowerCase() === row.repoId.toLowerCase() &&
+        p.sourceBranch === row.branch,
+    );
+    if (found) return found;
+  }
+  return undefined;
+}
