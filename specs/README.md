@@ -56,7 +56,7 @@ Decided 2026-11-16. These come from the old project (located in `vscode-azdo-wor
 | ---------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Work item details panel      | 3. Work Item Details panel                           | [012](012-work-item-details/spec.md) implemented; the owner's quickstart is pending                |
 | Track board                  | 4. Track board                                       | to specify                                                                                         |
-| Sprint timeline              | 5. Sprint timeline                                   | [014](014-sprint-timeline/spec.md) first slice specified and planned; designs pending              |
+| Sprint timeline              | 5. Sprint timeline                                   | [014](014-sprint-timeline/spec.md) first slice specified, planned, designs approved; next: tasks   |
 | Release planner              | Settings: Release planner                            | to specify                                                                                         |
 | Status bar and notifications | 7. Status bar & notifications                        | item: [011](011-status-bar-item/spec.md) implemented and checked by hand; notifications to specify |
 | Worktrees                    | General rules: Worktrees                             | to specify                                                                                         |
@@ -81,7 +81,7 @@ One spec at a time, in this order:
 3. **Worktrees**: adds Open and Remove worktree to the panel's Checkout.
 4. **Track board**, the user's own work and reviews only.
 5. **Sprint timeline**, first slice: the user's items in the current sprint, state bars and PR phases (014). _Started before 3 and 4 (owner, 2026-11-27): it does not depend on them._
-6. **Whole team**, shared by the board and the timeline, then the timeline's later slice (past sprints, days off).
+6. **Whole team**, shared by the board and the timeline, then the timeline's slice 2 (past sprints as they were, whole team and days off, Reviewed by you, their view options).
 7. **CI and coverage**, with the base-branch alert and the timeline's DEVELOP lane.
 8. **Pull request notifications**.
 9. **Release planner**, with its edits.

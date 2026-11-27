@@ -1,82 +1,79 @@
 # Implementation Plan: Sprint timeline (first slice)
 
-**Branch**: `main` | **Date**: 2026-11-27 | **Spec**: [spec.md](spec.md)
+**Branch**: `main` | **Date**: 2026-11-27 | **Spec**: [spec.md](spec.md) | **Designs**: approved 2026-11-28, canvas page "Sprint timeline"
 
 ## Summary
 
-An editor-tab webview that draws 004's items on a working-days axis, with their state history, their PRs' phases and events, and the reviews waiting for the user. The old project's timeline is ported: its pure modules move into `src/core/timeline/` (generalized from state names to state categories and process colours), and its React components into `src/webview/components/` as CSS Modules on the design tokens. The data is mostly read already (004 items, 008 PRs, 009 reviews, 012's updates reader); the timeline adds keyed, cached history reads.
+An editor-tab webview drawing the user's items of the chosen iterations on a days axis (spec US1–US5). The old timeline is ported: pure modules into `src/core/timeline/` (state names → categories and process colours), React components into `src/webview/components/` on the tokens. Most data is read already (004, 008, 009, 012's updates reader); the timeline adds keyed, cached history reads.
 
 ## Technical Context
 
-TypeScript 7 strict, React 18, CSS Modules, Motion; no new dependency. 
-
-**Performance Goals**: the budget of spec "Request budget" (SC-002, SC-003); at most 6 history reads in flight (TIMELINE-29).
-
-**Scale/Scope**: up to 50 items, 3 PRs each, a 3-week axis.
+TypeScript strict, React 18, CSS Modules, Motion; no new dependency. **Performance**: spec budget (SC-002, SC-003); at most 6 history reads in flight (TIMELINE-29). **Scale**: up to 50 items, 3 PRs each, a 3-week axis.
 
 ## Constitution Check
 
-- I: the old code keyed on `Committed`, `Done`, `Ready to Test`, `PBI`/`BUG` and "Task". The port replaces each with the state category (002), the process state and type colours, 002's type marker, and the task level of the team backlog. A test greps the timeline modules for state names of the four processes (SC-004).
-- II: unknown history is drawn approximate, never a warning (FR-005).
-- III: no new write; actions reuse 008, 009, 012 (FR-007).
-- IV: every read keyed and cached; none while hidden (spec budget).
-- V: the PR commits endpoint is verified first (task 1) and written in docs/azure-devops-api.md as API-PR-16.
-- VI: axis, spans, phases, layout, zoom and the view model are pure, tested with fixtures of the four projects.
-- IX: every UI row below has a path and a reference; the ports are drawn on the canvas and approved before their code (design-approval-flow).
+- I: the old `Committed`, `Done`, `PBI`/`BUG`, "Task" become state categories, process colours, process icon ids and the team's task level; a test greps for the four processes' state names (SC-004).
+- II: unknown history is drawn approximate, never a warning. III: no new write (FR-007).
+- IV: every read keyed and cached; none while hidden. V: PR commits endpoint verified first, recorded as API-PR-16.
+- VI: `core/timeline` is pure, tested with the four projects' fixtures. IX: designs approved on the canvas.
 
 ## Project Structure
 
 ```text
 src/
-├── azdo/endpoints/pullRequests.ts   # + pullRequestCommits (new); threads, iterations exist
+├── azdo/endpoints/pullRequests.ts   # + pullRequestCommits (new)
 ├── core/timeline/                   # pure, each with *.test.ts
-│   ├── axis.ts        # port timelineAxis: days, margins, weekends, NOW, position
-│   ├── zoom.ts        # port timelineZoom: fit, limits, ×1.25 steps
-│   ├── layout.ts      # port timelineLayout + webview/placement: merge spans, pack marks
-│   ├── states.ts      # generalize workItemStateHistory: updates → spans by category
-│   ├── phases.ts      # port prLifecycle + phaseLayout + pullRequestPhases: PR phases, events
-│   ├── codingStart.ts # port branches/codingStart
-│   ├── asleep.ts      # zZ spans and footer list (opt-in)
-│   ├── sections.ts    # Done this sprint, Waiting for review, folded summaries
-│   └── viewModel.ts   # rows, labels, side info
+│   ├── axis.ts        # port timelineAxis; + iteration brackets, gap days
+│   ├── zoom.ts        # port timelineZoom
+│   ├── layout.ts      # port timelineLayout + placement
+│   ├── states.ts      # updates → spans by category
+│   ├── phases.ts      # port prLifecycle + phaseLayout + pullRequestPhases
+│   ├── codingStart.ts # port codingStart
+│   ├── asleep.ts      # zZ (opt-in)
+│   ├── sections.ts    # In progress, Done, Waiting for review
+│   └── viewModel.ts   # rows, labels (next step from core/sidebar/track.ts), side info
 ├── store/timelineStore.ts           # history reads, keys, disk cache, in-flight limit, visibility
 ├── commands/timeline.ts             # ado.timeline.open
 ├── views/timelinePanel.ts           # the single WebviewPanel host
-└── webview/
-    ├── timelineProtocol.ts
-    ├── timeline/                    # the page: useZoom, expansion state, mounts components
-    └── components/Timeline*/        # one folder per component below
+└── webview/ timelineProtocol.ts, timeline/ (page), components/Timeline*/
 ```
 
-**Structure Decision**: same split as 012 (details): pure model in `core`, one store, one panel host, one page. The old `TimelineContext` becomes props; the old global `media/timeline/*.css` becomes one `.module.css` per component.
+**UI** (old code in `vscode-azdo-workitems/src/views/timeline/webview/components/`; reference: the approved boards):
 
-**UI** (all "port and generalize", design-system.md; old code in `vscode-azdo-workitems/src/views/timeline/webview/components/`, old canvas Timeline boards):
+| Component / screen | Path | States |
+| --- | --- | --- |
+| Tokens: `--warning-fg` (amber text; dark = `--warning`, light `#8a6200`) | variant of `design/tokens.ts` | dark, light |
+| Icons: zoom-in, zoom-out, zoom-reset, info, collapse-all, sliders | variant of `icons.tsx` | — |
+| RefBadge (every WI and PR id) | port old `webview-shared/components/RefBadge`; then variant in `WorkItemCard`, `TaskRow`, `DetailsHeader`, `DependencyList`, `Breadcrumb`, `BranchList`, `PullRequestCard` | sm 16, md 20; neutral; each category (Removed struck); PR draft, active, needs you, merged, abandoned; unknown icon id = dot |
+| TimelineHeader | port old `TimelineHeader.tsx`; `Button`, `DensityToggle` | loading, zoom at limits |
+| IterationPicker | new (board) | by team, no dates, several ticked, Reset to current sprints |
+| OptionsPanel | port | switches |
+| TimelineAxis + NowLine + brackets | port old `Axis.tsx`; brackets new | weekends on/off, gap days hatched, stacked, current (2 px `--link`) |
+| TimelineRow | port old `WorkItemRow`, `Label`, `Bar`, `Mark`; `StateMarker` | normal, compact, approximate, loading, dimmed, flashed, next step by station |
+| TimelineChildRows (PR, task) | port old `ChildRows`, `Action`, `PRSideInfo` | events at rest / hover, reading, failed, merged, linked task |
+| TimelineSection | port old `Sections.tsx` | folded with summary, open, empty |
+| TimelineLegend, TimelineFooter | port | open; loading text, asleep list |
+| Screens/Timeline | port | first load (skeletons), empty, no dates, normal, compact |
 
-| Component / screen | Path | Reference | States |
-| --- | --- | --- | --- |
-| TimelineHeader (sprint title, density, zoom, legend, collapse, refresh, options) | port | old `TimelineHeader.tsx`; reuse `Button`, `DensityToggle`, `FilterPanel` | loading, zoom at limits |
-| TimelineAxis + NowLine | port | old `Axis.tsx`, NowLine, TimeAxis | weekends on/off, no dates |
-| TimelineRow (label, bar, finish badge) | port | old `WorkItemRow`, `Label`, `Bar`, `Mark`; reuse `TypeMarker`, `StateMarker` | approximate, history loading, compact, dimmed, flashed |
-| TimelineChildRows (PR, task) | port | old `ChildRows`, `Action`, `PRSideInfo`, `WiSideInfo` | events at rest / hover, reading, failed, merged |
-| TimelineSection | port | old `Sections.tsx` | folded, open, empty |
-| TimelineLegend | port | old `Legend.tsx` | open |
-| TimelineFooter | port | old Footer | loading text, asleep list |
-| Screens/Timeline | port | old canvas | first load (skeletons, `ViewState`), empty, no dates, normal, compact |
+PR ids use `RefBadge`, so `Badge` gets no new size.
 
 ## Decisions
 
-- One merged axis (owner, 2026-11-27): the sprint that ends first among the user's current team sprints; items of other sprints are drawn on it. Rejected: a team switch.
-- States by category: Proposed hatched; InProgress and Resolved in their process colour; Completed and Removed as a badge. "In review" is InProgress after the first PR publication (TIMELINE-36 generalized). Rejected: a per-state table (constitution I).
-- Updates read: reuse `workItemUpdates` (012), cached on disk by `id:rev` (006/FR-005). PR history: `pullRequestThreads`, `pullRequestIterations`, `prBuilds`, keyed by last commit + votes + draft flag; closed PRs once per session.
-- Implementation start: earliest of first commit and task activation (old default), commits read on first hover (FR-006). No setting for the source: one rule is enough.
-- zZ kept as opt-in (owner): `ado.timeline.asleepAfterDays`, 0 by default. "Updated" means the item's or a task's `System.ChangedDate`.
-- Components ported, not redrawn: the canvas boards for approval are the old components rebuilt with our tokens and components (`TypeMarker`, `StateMarker`, `Button`, `Tooltip`, `ViewState`), so the approval is about fidelity and the generalization, not a new look.
-- Tooltips use the existing `Tooltip` (Radix) instead of the old `Popover` hover card.
+- Iterations chosen by the user: default the current sprint of each followed team; list from 003's team iterations; kept in `workspaceState`. Rejected: the old single axis of the sprint ending first.
+- Items of a non-current chosen iteration: 004's query (`src/core/myWork/query.ts`) with those paths, then one batch read; on choice change and Refresh.
+- Working days: union of the chosen teams' (API-TEAM-4).
+- States by category: Proposed hatched; InProgress, Resolved in process colour; Completed, Removed as a badge; "In review" = InProgress after the first PR publication. Rejected: a per-state table.
+- Next step: `buildTrack` caption; hidden for a bare station name and for Completed/Removed; colour by the `lookAt` station state (yourMove `--warning-fg`, notReached `--link`, inFlight `--fg-muted`).
+- Updates: reuse `workItemUpdates` (012), on disk by `id:rev`. PR history: threads, iterations, `prBuilds`, keyed by last commit + votes + draft; closed PRs once per session.
+- Implementation start: earliest of first commit and task activation; commits on first hover.
+- zZ opt-in: `ado.timeline.asleepAfterDays`, 0 by default; "updated" = the item's or a task's `System.ChangedDate`.
+- Our `Tooltip` replaces the old `Popover`; reviewer marks are `Avatar`. Amber text uses `--warning-fg`, amber marks `--warning`; both in docs/design-system.md.
 
 ## Data
 
 ```ts
-type Axis = { days: AxisDay[]; before: number; after: number; now?: number; weekends: boolean };
+type Axis = { days: AxisDay[]; brackets: { iterationId: string; name: string; from: number; to: number; lane: number; current: boolean }[];
+  before: number; after: number; now?: number; weekends: boolean };
 type Span = { from: number; to: number; kind: "state" | "phase"; label: string;
   colour?: string; hatched?: boolean; dashed?: boolean; approximate?: boolean; asleep?: boolean };
 type Mark = { at: number; kind: "push" | "ci" | "reviewer" | "vote" | "comment" | "autoComplete" | "conflict" | "finish";
@@ -84,21 +81,20 @@ type Mark = { at: number; kind: "push" | "ci" | "reviewer" | "vote" | "comment" 
 type TimelineRow = { id: string; kind: "item" | "pr" | "task" | "review"; label: RowLabel;
   spans: Span[]; marks: Mark[]; side?: SideInfo; action?: RowAction; dimmed: boolean;
   expandable: boolean; children?: TimelineRow[]; busy?: boolean; error?: string };
-type TimelineModel = { title: string; axis?: Axis; sections: Section[]; footer: Footer; state: "loading" | "empty" | "noDates" | "ready" };
+type TimelineModel = { iterations: IterationChoice[]; axis?: Axis; sections: Section[]; footer: Footer; state: "loading" | "empty" | "noDates" | "ready" };
 ```
 
 ## Messages
 
-- Command `ado.timeline.open` (sidebar title button, palette).
-- Settings: `ado.timeline.zoom` (50–300), `ado.timeline.density` (`normal` | `compact`), `ado.timeline.groupCompleted`, `ado.timeline.eventsAlwaysVisible`, `ado.timeline.showWeekends`, `ado.timeline.dimCompleted`, `ado.timeline.zoomModifier`, `ado.timeline.asleepAfterDays`.
-- Page → host: `ready`, `expand {ids}`, `hoverPr {key}`, `openItem {id}`, `openPr {key}`, `createPr {taskId}`, `checkout {key}`, `refresh`, `setOption {name, value}`.
-- Host → page: `model {TimelineModel}`, `patch {rows}` (a history arrived).
+- Command `ado.timeline.open`. Settings `ado.timeline.`: `completionColour` (`success` | `process`), `zoom`, `density`, `groupCompleted`, `eventsAlwaysVisible`, `showWeekends`, `dimCompleted`, `zoomModifier`, `asleepAfterDays`.
+- Page → host: `ready`, `expand {ids}`, `hoverPr {key}`, `openItem {id}`, `openPr {key}`, `createPr {taskId}`, `checkout {key}`, `refresh`, `setOption {name, value}`, `chooseIterations {ids}`, `fold {section}`. Host → page: `model`, `patch {rows}`.
 
 ## Checks
 
-1. Agile, Scrum, CMMI, Basic: open the timeline; every sidebar item has a row whose spans match its history in Azure DevOps.
-2. `playground`: expand an item with a merged and an open PR; phases and events match the PR page; hover reads the commits once (usage report).
-3. Second identity: a PR waiting for review shows under WAITING FOR REVIEW; Checkout works.
-4. Zoom, density and view options survive a reload; the sideways scroll keeps the labels.
-5. Set `asleepAfterDays` to 1 with a stale InProgress item: zZ and the footer entry show; the click flashes the row.
-6. Reopen the tab: the usage report shows no new updates reads.
+1. Agile, Scrum, CMMI, Basic: every sidebar item has a row whose spans match its history.
+2. `playground`: expand an item with a merged and an open PR; phases match the PR page; hover reads the commits once.
+3. Tick a past and a future sprint of another team: the axis spans both, gap days hatched; the choice survives a reload.
+4. Second identity: a PR waiting for review shows under WAITING FOR REVIEW; Checkout works.
+5. Zoom, density and options survive a reload; sideways scroll keeps the labels.
+6. `asleepAfterDays` = 1 with a stale item: zZ and the footer entry show; the click flashes the row.
+7. Reopen the tab: no new updates reads in the usage report.
