@@ -24,6 +24,24 @@
   flex: 0 1 auto;
   min-width: 0;
 }
+/* titles="all": every parent's title shows. An ancestor's stops at the board's 220 px; the nearest
+   parent's takes the space left and shortens first (its far larger shrink factor). A grid whose
+   title column can reach 0 makes tile + id the crumb's minimum: only titles shorten. */
+.ancestor,
+.near {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-template-columns: auto auto minmax(0, max-content);
+  align-items: center;
+  column-gap: 4px;
+}
+.ancestor {
+  flex: 0 1 auto;
+  max-width: 220px;
+}
+.near {
+  flex: 0 10000 auto;
+}
 .title {
   overflow: hidden;
   text-overflow: ellipsis;

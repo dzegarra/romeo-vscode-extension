@@ -88,7 +88,9 @@ describe("details page (012 T030)", () => {
   it("a breadcrumb or child link posts open with its id", async () => {
     const h = installHarness();
     await mount(h, DETAILS.scrum);
-    await userEvent.click(host!.querySelector<HTMLElement>('nav button[aria-label^="Feature 23"]')!);
+    await userEvent.click(
+      host!.querySelector<HTMLElement>('nav button[aria-label^="Feature 23"]')!,
+    );
     expect(h.posted).toContainEqual({ type: "open", id: 23 });
     const child = [...host!.querySelectorAll<HTMLElement>("button")].find(
       (b) => b.textContent === "Call the payments API",

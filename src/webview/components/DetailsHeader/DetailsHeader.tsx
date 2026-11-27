@@ -101,6 +101,7 @@ export function DetailsHeader({ header, onOpen, onOpenWeb, onOpenLink }: Details
       {breadcrumb.length > 0 ? (
         <Breadcrumb
           items={breadcrumb.map((c) => ({ id: c.id, type: typeInfo(c.type), title: c.title }))}
+          titles="all"
           {...(onOpen ? { onOpen } : {})}
         />
       ) : null}

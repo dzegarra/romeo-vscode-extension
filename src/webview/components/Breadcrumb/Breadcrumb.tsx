@@ -10,15 +10,30 @@ export interface BreadcrumbProps {
   items: CrumbItem[];
   /** A click on a crumb opens its item; without it the crumbs are plain text. */
   onOpen?: (id: number) => void;
+  /**
+   * `nearest` (default, the cards): only the nearest parent shows its title.
+   * `all` (the details header): every parent shows its title; the nearest one shortens first.
+   */
+  titles?: "nearest" | "all";
 }
 
-/** A quiet line under a card's title: "in" + type tiles and ids; the nearest parent adds its title. */
-export function Breadcrumb({ items, onOpen }: BreadcrumbProps) {
+/** A quiet line under a title: "in" + type tiles and ids, with the nearest (or every) parent's title. */
+export function Breadcrumb({ items, onOpen, titles = "nearest" }: BreadcrumbProps) {
+  const all = titles === "all";
   return (
     <nav className={s.root} aria-label="Parents">
       <span className={s.in}>in</span>
       {items.map((c, i) => {
         const last = i === items.length - 1;
+        const label = `${c.type.name} ${c.id}: ${c.title ?? ""}`;
+        const className = all ? (last ? s.near : s.ancestor) : last ? s.last : s.item;
+        const content = (
+          <>
+            <TypeMarker type={c.type} size="sm" />
+            <span className={s.id}>#{c.id}</span>
+            {(last || all) && c.title ? <span className={s.title}>{c.title}</span> : null}
+          </>
+        );
         return (
           <Fragment key={c.id}>
             {i > 0 && (
@@ -27,26 +42,19 @@ export function Breadcrumb({ items, onOpen }: BreadcrumbProps) {
               </span>
             )}
             {onOpen ? (
-              <Hint text={`${c.type.name} ${c.id}: ${c.title ?? ""}`}>
+              <Hint text={label}>
                 <button
                   type="button"
-                  className={cx(last ? s.last : s.item, s.crumb)}
-                  aria-label={`${c.type.name} ${c.id}: ${c.title ?? ""}`}
+                  className={cx(className, s.crumb)}
+                  aria-label={label}
                   onClick={() => onOpen(c.id)}
                 >
-                  <TypeMarker type={c.type} size="sm" />
-                  <span className={s.id}>#{c.id}</span>
-                  {last && c.title ? <span className={s.title}>{c.title}</span> : null}
+                  {content}
                 </button>
               </Hint>
             ) : (
-              <span
-                className={last ? s.last : s.item}
-                title={`${c.type.name} ${c.id}: ${c.title ?? ""}`}
-              >
-                <TypeMarker type={c.type} size="sm" />
-                <span className={s.id}>#{c.id}</span>
-                {last && c.title ? <span className={s.title}>{c.title}</span> : null}
+              <span className={className} title={label}>
+                {content}
               </span>
             )}
           </Fragment>
