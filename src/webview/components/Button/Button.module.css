@@ -42,6 +42,22 @@
   background: var(--raised-hover);
   color: var(--fg);
 }
+/* A text button on a section heading line (013 New branch): link colour, 24 px, no fill. */
+.link {
+  height: var(--space-6);
+  padding: 0 var(--space-1\.5);
+  gap: var(--space-1);
+  background: transparent;
+  color: var(--link);
+  font: 500 12px/1 var(--font-sans);
+}
+.link:hover {
+  background: var(--raised-hover);
+}
+.link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .icon {
   width: 24px;
   height: 24px;

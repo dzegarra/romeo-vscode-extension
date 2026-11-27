@@ -19,6 +19,10 @@ export const Secondary: Story = { args: { block: true, children: "Open settings"
 export const Ghost: Story = {
   args: { variant: "ghost", block: true, children: "Use a personal access token" },
 };
+export const Link: Story = { args: { variant: "link", icon: "plus", children: "New branch" } };
+export const LinkDisabled: Story = {
+  args: { variant: "link", icon: "plus", disabled: true, children: "New branch" },
+};
 export const Focused: Story = { args: { variant: "primary", focused: true, children: "Focused" } };
 export const Icon: Story = { args: { variant: "icon", icon: "refresh", label: "Refresh" } };
 export const IconExternal: Story = {

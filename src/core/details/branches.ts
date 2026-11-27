@@ -8,7 +8,7 @@ import type { DetailsInputs } from "./inputs";
 // them), no repository name that no fact gives (constitution II).
 
 export function buildBranches(inputs: DetailsInputs): BranchesModel {
-  return { rows: buildRows(inputs), canNewBranch: false };
+  return { rows: buildRows(inputs), canNewBranch: inputs.card !== undefined };
 }
 
 function buildRows(inputs: DetailsInputs): BranchRowModel[] {

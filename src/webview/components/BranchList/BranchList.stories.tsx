@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { componentDocs, width } from "../storyFrames.tsx";
 import readme from "./README.md?raw";
-import { BranchList } from "./BranchList.tsx";
+import { BranchList, BranchSection } from "./BranchList.tsx";
 
 const meta = {
   title: "Rows/BranchList",
@@ -57,4 +57,27 @@ export const LongName: Story = {
       },
     ],
   },
+};
+
+const two = [
+  {
+    name: "feature/24-saved-card",
+    repository: "example-web",
+    checkedOut: true,
+    ahead: 3,
+    behind: 0,
+  },
+  { name: "feature/24-card-list-api", repository: "example-api", ahead: 1, behind: 2 },
+];
+export const NoBranchYet: StoryObj<typeof BranchSection> = {
+  render: () => <BranchSection branches={[]} canNewBranch />,
+};
+export const SeveralBranches: StoryObj<typeof BranchSection> = {
+  render: () => <BranchSection branches={two} canNewBranch />,
+};
+export const CreatingBranch: StoryObj<typeof BranchSection> = {
+  render: () => <BranchSection branches={two} canNewBranch creating />,
+};
+export const Unlisted: StoryObj<typeof BranchSection> = {
+  render: () => <BranchSection branches={two} canNewBranch={false} />,
 };

@@ -5,7 +5,7 @@ import {
   AddTaskRow,
   Avatar,
   BeforeCompletion,
-  BranchList,
+  BranchSection,
   DependencyList,
   DetailsHeader,
   DetailsLayout,
@@ -246,15 +246,12 @@ export function App() {
             onOpenLink={openLink}
           />
         ))}
-        {branches.length > 0 ? (
-          <section className="children" aria-labelledby="details-branches-heading">
-            <h2 id="details-branches-heading" className="children-h2">
-              Branches
-              <span className="children-count">{branches.length}</span>
-            </h2>
-            <BranchList branches={branches} />
-          </section>
-        ) : null}
+        <BranchSection
+          branches={branches}
+          canNewBranch={model.branches.canNewBranch}
+          creating={running === "newBranch"}
+          onNewBranch={() => act("newBranch")}
+        />
         {children.mode === "tasks" && (taskRows.length > 0 || children.canAddTask) ? (
           <section className="children" aria-labelledby="details-tasks-heading">
             <h2 id="details-tasks-heading" className="children-h2">

@@ -451,6 +451,19 @@ describe("DetailsPanels", () => {
     expect(deps.onMessage).not.toHaveBeenCalled();
   });
 
+  it("routes newBranch to the createBranch flow of the panel's item, then draws again", async () => {
+    const { set, deps, panels, ready } = make();
+    set.open(7);
+    const p = panels[0]!;
+    ready(p);
+    const before = p.posted.length;
+    p.post({ type: "action", action: "newBranch" });
+    expect(deps.flows.createBranch).toHaveBeenCalledWith(7);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(p.posted.length).toBeGreaterThan(before);
+  });
+
   it("an action whose flow fails still draws again, and never throws", async () => {
     const { set, deps, panels, ready } = make();
     set.open(7);

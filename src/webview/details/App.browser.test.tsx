@@ -506,4 +506,27 @@ describe("details page (012 T030)", () => {
     expect(text()).not.toContain("Branches");
     expect(host?.querySelector('[aria-label="Branches"]')).toBeNull();
   });
+
+  it("New branch: on the Branches heading, a click sends the action, then it says it is running", async () => {
+    const h = installHarness();
+    const model = { ...NEXT_STEPS.createBranch, branches: { rows: [], canNewBranch: true } };
+    await mount(h, model);
+    expect(text()).toContain("No branch linked yet.");
+    const btn = [...host!.querySelectorAll<HTMLElement>("section button")].find(
+      (x) => x.textContent === "New branch",
+    )!;
+    await userEvent.click(btn);
+    expect(h.posted).toContainEqual({ type: "action", action: "newBranch" });
+    expect(text()).toContain("Creating branch…");
+    expect(
+      [...host!.querySelectorAll("section button")].some((x) => x.textContent === "New branch"),
+    ).toBe(false);
+  });
+
+  it("an unlisted item with branches has no New branch button", async () => {
+    const h = installHarness();
+    await mount(h, NEXT_STEPS.createPullRequest);
+    expect(host?.querySelector('[aria-label="Branches"]')).not.toBeNull();
+    expect(text()).not.toContain("New branch");
+  });
 });

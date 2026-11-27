@@ -1,5 +1,8 @@
 import type { BranchRowModel } from "../../detailsProtocol.ts";
 import { Badge } from "../Badge/Badge.tsx";
+import { Button } from "../Button/Button.tsx";
+import { Spinner } from "../StateBar/StateBar.tsx";
+import { cx } from "../cx.ts";
 import s from "./BranchList.module.css";
 
 export interface BranchListProps {
@@ -40,5 +43,52 @@ export function BranchList({ branches }: BranchListProps) {
         );
       })}
     </ul>
+  );
+}
+
+export interface BranchSectionProps {
+  branches: BranchRowModel[];
+  /** The item is in the user's list: the heading has New branch. */
+  canNewBranch: boolean;
+  /** New branch's flow is running: "Creating branch…" replaces the button. */
+  creating?: boolean;
+  onNewBranch?: () => void;
+}
+
+/** The Branches section: the heading with its count and New branch, then the list (013 story 2). */
+export function BranchSection({
+  branches,
+  canNewBranch,
+  creating,
+  onNewBranch,
+}: BranchSectionProps) {
+  if (branches.length === 0 && !canNewBranch) return null;
+  return (
+    <section className={s.section} aria-labelledby="details-branches-heading">
+      <div className={s.heading}>
+        <h2 id="details-branches-heading" className={s.title}>
+          Branches
+          {branches.length > 0 ? <span className={s.count}>{branches.length}</span> : null}
+        </h2>
+        <span className={s.fill} />
+        {creating ? (
+          <span className={s.busy} role="status" aria-busy="true">
+            <Spinner />
+            Creating branch…
+          </span>
+        ) : canNewBranch ? (
+          <Button variant="link" icon="plus" onClick={onNewBranch}>
+            New branch
+          </Button>
+        ) : null}
+      </div>
+      {branches.length === 0 ? (
+        <ul className={s.list} aria-label="Branches">
+          <li className={cx(s.row, s.empty)}>No branch linked yet.</li>
+        </ul>
+      ) : (
+        <BranchList branches={branches} />
+      )}
+    </section>
   );
 }

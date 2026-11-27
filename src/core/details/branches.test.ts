@@ -81,4 +81,26 @@ describe.each(SLUGS)("buildBranches (%s)", (slug) => {
       canNewBranch: false,
     });
   });
+
+  it("canNewBranch: true for a listed item with zero, one or several branches", () => {
+    for (const branchRefs of [[], [{ repoId: "repo-1", branch: "feature/a" }], card.branchRefs]) {
+      const model = buildBranches({ ...base, card: { ...card, branchRefs } } as DetailsInputs);
+      expect(model.canNewBranch).toBe(true);
+      expect(model.rows).toHaveLength(branchRefs.length);
+    }
+  });
+
+  it("canNewBranch: false for a not-listed item, with or without relations", () => {
+    expect(buildBranches(base as DetailsInputs).canNewBranch).toBe(false);
+    const item = {
+      id: 1,
+      rev: 1,
+      fields: {},
+      project: "P",
+      type: "T",
+      state: "S",
+      relations: [{ rel: "ArtifactLink", url: "vstfs:///Git/Ref/proj%2Frepo%2FGBfeature%2Fx" }],
+    };
+    expect(buildBranches({ ...base, item } as DetailsInputs).canNewBranch).toBe(false);
+  });
 });

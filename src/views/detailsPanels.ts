@@ -378,10 +378,10 @@ export class DetailsPanels implements Disposable {
   /** Runs the flow of an action for an item, then draws its panels again (the stores moved). */
   private async act(id: number, action: DetailsActionName): Promise<void> {
     const flows = this.deps.flows;
-    // `newBranch` has no flow yet (013 T007 adds it).
-    if (!flows || action === "newBranch") return;
+    if (!flows) return;
     try {
-      await flows[action](id);
+      // 013: the Branches section button runs the same flow as the header action.
+      await flows[action === "newBranch" ? "createBranch" : action](id);
     } catch {
       // The flows tell the user about their own failures (constitution III); a throw is a bug
       // that must not leave the page without its next draw.
