@@ -98,8 +98,8 @@ description: "Tasks of 013: branches, pull requests and header actions in the de
 
 ## Phase 8: Polish
 
-- [ ] T019 Update `docs/` and the READMEs touched (DetailsHeader, BranchList, TaskRow).
-- [ ] T020 Run `npm test`, the type check and the lint; run the `ui-check` agent on the changed stories against T002's boards; then the owner's Storybook fidelity check (quickstart step 7).
+- [x] T019 Update `docs/` and the READMEs touched (DetailsHeader, BranchList, TaskRow).
+- [ ] T020 Run `npm test`, the type check and the lint; run the `ui-check` agent on the changed stories against T002's boards; then the owner's Storybook fidelity check (quickstart step 7). _2026-11-27: checks pass (2954 tests, typecheck, lint, format, build); ui-check run per story. Open: the owner's Storybook check._
 
 ---
 

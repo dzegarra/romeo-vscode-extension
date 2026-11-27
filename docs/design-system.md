@@ -45,7 +45,7 @@ All in `src/webview/components/<Name>/`, with the Storybook group of their stori
 | ----------------- | ----------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
 | Avatar            | Primitives  | A person as initials on a colour taken from their name | approved                                                                           |
 | Badge             | Primitives  | A small pill for a status or a count                   | approved                                                                           |
-| Button            | Primitives  | Primary, secondary, ghost and icon-only buttons        | approved                                                                           |
+| Button            | Primitives  | Primary, secondary, ghost, link, mini and icon buttons | approved                                                                           |
 | Progress          | Primitives  | A 4 px done / in-progress / rest bar                   | approved                                                                           |
 | Tooltip           | Primitives  | The tooltip bubble                                     | approved                                                                           |
 | SidebarTabs       | Layout      | The Now, Work and PRs tabs                             | approved                                                                           |
@@ -105,4 +105,5 @@ Old screenshots are used as references from outside the repo and are never commi
 
 - Typography is not tokenized. About 50 `font:` shorthands are written as literals, some off the scale (11.5 px, 9 px). The type scale should be emitted as CSS variables from `TYPE`, and the components moved to them.
 - About 110 spacing values on the 4 px scale are written as px instead of `--space-*`, and about 45 are off the scale (3, 5, 7, 10, 22 px). The most are in WorkItemCard, PullRequestCard, NeedsYouQueue, ViewState and FilterPanel.
+- 013 follow-up: `ActionBar.module.css` still has 012 literals (24 px heights, a 200 px min-width, 12.5 px fonts), and `Button` `link` (24 px) and `mini` (22 px) heights are off the 4 px scale.
 - Literal colours: `Avatar` (`#fff`) and `Button` (an inset `rgba` highlight). Literal radii: `Track`, `FilterChip`, `ViewState`. Literal skeleton heights in `ViewState`.

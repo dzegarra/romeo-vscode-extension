@@ -60,7 +60,7 @@ src/
     sidebar/              the sidebar's strip, tabs, filters and their inputs (010)
     details/              the details panel's parts: header, state bar, tasks, activity, before completion, dependencies, fields (012)
     freshness/            watermarks, cache policy, budget (006)
-  vscode/                 thin adapters to VS Code APIs (git extension: remotes, and gitState.ts for this window's branch and worktrees; settings, secrets, the disk cache folder)
+  vscode/                 thin adapters to VS Code APIs (git extension: remotes of the first folder, `workspaceRepos()` for every open repository (013), and gitState.ts for this window's branch and worktrees; settings, secrets, the disk cache folder)
   store/                  in-memory state + caches; emits change events (branchStore.ts: 007's facts; pullRequestStore.ts: 008's, and the project's active PR list for 009; sidebarStore.ts: 010's inputs; detailsStore.ts: 012's items, looking up `MyWorkStore` first and reading only what it lacks)
   commands/               command handlers (QuickPick, input boxes, notifications; sidebar.ts: `ado.sidebar.revealWorkItem`, 010)
   views/                  webview hosts: HTML shell, CSP, message wiring; they draw nothing (myWorkView.ts; detailsPanels.ts: the reused panel and the pinned tabs, 012)
