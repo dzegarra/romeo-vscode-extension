@@ -167,6 +167,11 @@ export function App() {
                 </div>
               ) : null}
             </section>
+          ) : hasActions ? (
+            // Not listed: no track, only the ⋯ menu (Reload, See in Azure DevOps).
+            <div className="next-bar">
+              <ActionBar actions={actions} onAction={act} />
+            </div>
           ) : null}
         </div>
       }

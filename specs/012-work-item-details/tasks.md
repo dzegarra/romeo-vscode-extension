@@ -136,7 +136,7 @@ Unpin, choose a project without the organization prompt, the project name as the
 - [x] T042 [P] [US3] [UI:variant] Add a wide density to `Track` in `src/webview/components/Track/`. Reference: T006's board and the approved `Track` stories. Self-check: ui-check
 - [x] T043 [P] [US3] [UI:variant] Create `ActionBar` in `src/webview/components/ActionBar/` from `Button`: the highlighted next step, Checkout with its menu, ⋯ (each next step, PR published, running, disabled). Reference: T006's action bar board, `Button` stories. Self-check: ui-check
 - [x] T044 [P] [US3] [UI:port] Port old `BranchRows` as `BranchList` in `src/webview/components/BranchList/` (old project `src/webview-shared/components/` or `src/views/*/webview/`, docs/design-system.md): its values mapped to tokens; generalize away fixed stations, branch naming rules and repository names; states none, checked out, ahead/behind, name only. Reference: T006's branch list board (redrawn port). Self-check: ui-check
-- [x] T045 [US3] Add the track, action bar and branches to `src/webview/details/App.tsx` and the Screens stories. Self-check: ui-check _Done 2026-11-27. The track and action bar sit in one box and show only for a listed item; the Branches section is hidden with no branch, as the board draws it. Delete branch uses a trash glyph._
+- [x] T045 [US3] Add the track, action bar and branches to `src/webview/details/App.tsx` and the Screens stories. Self-check: ui-check _Done 2026-11-27. The track and action bar sit in one box for a listed item; any other item shows the ⋯ menu alone, right-aligned (owner, 2026-11-27); the Branches section is hidden with no branch, as the board draws it. Delete branch uses a trash glyph._
 
 **Checkpoint**: quickstart row 5 passes on Agile; SC-005.
 

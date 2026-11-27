@@ -259,6 +259,18 @@ describe("details page (012 T030)", () => {
     expect(h.posted).toContainEqual({ type: "reload" });
   });
 
+  it("an item not listed: no track, the more menu still opens the item on the web", async () => {
+    const h = installHarness();
+    await mount(h, NEXT_STEPS.notListed);
+    expect(host?.querySelector('[aria-label="Track"]')).toBeNull();
+    await userEvent.click(host!.querySelector('[aria-label="More actions"]')!);
+    const w = [...host!.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+      (x) => x.textContent === "See in Azure DevOps",
+    )!;
+    await userEvent.click(w);
+    expect(h.posted.some((m) => (m as { type: string }).type === "openWeb")).toBe(true);
+  });
+
   it("no branch section when none is linked", async () => {
     const h = installHarness();
     await mount(h, NEXT_STEPS.createBranch);

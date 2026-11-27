@@ -127,6 +127,10 @@ a:hover {
   padding-top: var(--space-3);
   border-top: 1px solid var(--hairline);
 }
+.next-bar {
+  display: flex;
+  justify-content: flex-end;
+}
 .next-box-actions:first-child {
   padding-top: 0;
   border-top: 0;
