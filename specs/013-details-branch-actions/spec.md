@@ -134,7 +134,7 @@ In the Tasks list (012 story 5), a task with a linked branch shows a branch icon
 - **FR-004**: The create flow MUST always ask for the repository, listing the project's repositories with the workspace's first and the window's preselected, and MUST mark each repository with no clone in the current workspace as "not in this workspace", also when it is the only one.
 - **FR-005**: "In the workspace" MUST mean: a folder of the workspace has a git remote pointing to that repository of the item's organization and project (read from the remotes, no request). Remotes that cannot be read mark nothing.
 - **FR-006**: After a branch is created outside the workspace, checkout MUST NOT be offered.
-- **FR-007**: Each Branches row MUST show the badge of its active PR (008/FR-002 status), or a small Create PR button when the branch exists and has no active PR; deleted branches and unlisted items show neither.
+- **FR-007**: Each Branches row MUST show the badge of its active PR (008/FR-002 status), or a small Create PR button when the branch exists and has no active PR; deleted branches and unlisted items show neither. "No active PR" needs the PR facts read: PR facts unknown or in error → neither badge nor button (constitution II), so no duplicate PR is offered.
 - **FR-008**: Create PR on a row MUST run 008's create flow (008 story 2: target, title, linked items, draft setting) with that branch as source, on the server, with no checkout and no local git needed.
 - **FR-011**: The pure rules of this spec (badge or button per row, the workspace mark, the task icons, the header's overflow order) MUST be unit-tested (constitution VI).
 - **FR-009**: Task rows MUST show a branch icon for a linked branch and a distinct PR icon for a linked PR, each with a tooltip naming what is linked, built from relations already read.
@@ -161,7 +161,7 @@ In the Tasks list (012 story 5), a task with a linked branch shows a branch icon
 - **SC-002**: In every branch creation, the target repository and, when it applies, the "not in this workspace" sign are visible before the branch is written.
 - **SC-003**: Every row of Branches of a listed item shows exactly one of: a PR badge, a Create PR button, or neither (deleted branch); never both.
 - **SC-004**: On each of the four test projects, a task with a branch, one with a PR and one with none are told apart by their icons.
-- **SC-005**: No main action of the panel is outside the header; opening and refreshing the panel costs no more requests than in 012.
+- **SC-005**: Every button of 012's action bar (next step, Checkout, ⋯) is in the header; opening and refreshing the panel costs no more requests than in 012.
 
 ## Assumptions
 

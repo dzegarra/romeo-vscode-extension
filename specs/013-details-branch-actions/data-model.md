@@ -12,7 +12,7 @@ Changes to the page models of 012 (src/webview/detailsProtocol.ts).
 | `checkedOut?`          | boolean                                              | as 012                                                            |
 | `deleted?`             | true                                                 | `branchFacts.exists` says false                                   |
 | `pullRequests?`        | `{ id, isDraft, status: string }[]`                  | active PRs from this repo and branch; `status` is 008's label     |
-| `canCreatePullRequest?`| true                                                 | listed, exists known true, no active PR (FR-007)                  |
+| `canCreatePullRequest?`| true                                                 | listed, exists known true, PR facts known, no active PR (FR-007)  |
 | `creating?`            | true                                                 | the row's Create PR flow is running (FR-010)                      |
 
 Invariant (SC-003): `pullRequests` non-empty and `canCreatePullRequest` are never both set.
