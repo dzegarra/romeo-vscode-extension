@@ -30,7 +30,7 @@ function inputsOf(slug: ProjectSlug, extra: Partial<DetailsInputs> = {}): Detail
 
 const empty = {
   richText: [],
-  branches: [],
+  branches: { rows: [], canNewBranch: false },
   beforeCompletion: { items: [] },
   dependencies: { predecessors: [], successors: [] },
   activity: { state: "notLoaded", events: [], kinds: [], spansYears: false },

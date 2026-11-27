@@ -37,14 +37,14 @@ describe.each(SLUGS)("buildBranches (%s)", (slug) => {
         linked: known({}, AS_OF),
       },
     } as DetailsInputs);
-    expect(rows).toEqual([
+    expect(rows.rows).toEqual([
       { name: "feature/a", repository: "playground", checkedOut: true },
       { name: "feature/b", checkedOut: false },
     ]);
   });
 
   it("unknown facts say nothing about being checked out", () => {
-    const rows = buildBranches({ ...base, card } as DetailsInputs);
+    const rows = buildBranches({ ...base, card } as DetailsInputs).rows;
     expect(rows.map((r) => r.checkedOut)).toEqual([undefined, undefined]);
     expect(rows.map((r) => r.name)).toEqual(["feature/a", "feature/b"]);
   });
@@ -72,10 +72,13 @@ describe.each(SLUGS)("buildBranches (%s)", (slug) => {
         ],
       },
     } as DetailsInputs);
-    expect(rows).toEqual([{ name: "feature/x" }]);
+    expect(rows.rows).toEqual([{ name: "feature/x" }]);
   });
 
   it("no card and no relations: none", () => {
-    expect(buildBranches(base as DetailsInputs)).toEqual([]);
+    expect(buildBranches(base as DetailsInputs)).toEqual({
+      rows: [],
+      canNewBranch: false,
+    });
   });
 });

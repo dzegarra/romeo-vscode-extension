@@ -1,4 +1,4 @@
-import type { ActionsModel } from "../../webview/detailsProtocol";
+import type { ActionsModel, DetailsActionName } from "../../webview/detailsProtocol";
 import type { TrackModel } from "../../webview/protocol";
 import type { PullRequestFact } from "../sidebar/inputs";
 import { valueOf } from "../sidebar/inputs";
@@ -44,4 +44,35 @@ export function buildActions(inputs: DetailsInputs, track: TrackModel | undefine
   else if (!checkedOut) model.checkout = { ...model.checkout!, primary: true };
   else model.primary = { action: "createPullRequest" };
   return model;
+}
+
+export interface HeaderButtons {
+  /** In the header after See in Azure DevOps, in this order. */
+  shown: ("primary" | "checkout")[];
+  /** Moved into ⋯, before the model's own `more` entries, in their order, never twice. */
+  overflow: DetailsActionName[];
+}
+
+// Which action buttons stay in the header (013, research R1). Narrow keeps the highlighted one;
+// the rest go into ⋯. Pure.
+export function headerOverflow(actions: ActionsModel, narrow: boolean): HeaderButtons {
+  const { primary, checkout } = actions;
+  if (!narrow) {
+    const shown: HeaderButtons["shown"] = [];
+    if (primary) shown.push("primary");
+    if (checkout) shown.push("checkout");
+    return { shown, overflow: [] };
+  }
+  const shown: HeaderButtons["shown"] = [];
+  const moved: DetailsActionName[] = [];
+  if (primary) shown.push("primary");
+  if (checkout) {
+    if (!primary && checkout.primary) shown.push("checkout");
+    else moved.push("checkout", ...checkout.menu);
+  }
+  const overflow: DetailsActionName[] = [];
+  for (const name of moved) {
+    if (!actions.more.includes(name) && !overflow.includes(name)) overflow.push(name);
+  }
+  return { shown, overflow };
 }

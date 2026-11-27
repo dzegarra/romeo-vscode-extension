@@ -145,8 +145,8 @@ export function App() {
       />
     );
 
-  const { header, stateBar, richText, children, fields, track, actions, branches, activity } =
-    model;
+  const { header, stateBar, richText, children, fields, track, actions, activity } = model;
+  const branches = model.branches.rows;
   const mine = ui.activity?.id === header.id ? ui.activity : undefined;
   const taskRows = children.mode === "tasks" ? children.rows : [];
   const taskDone = taskRows.filter((r) => r.category === "Completed").length;
@@ -361,11 +361,19 @@ export function App() {
             activity={activity}
             selectedKind={mine?.kind ?? "all"}
             onSelectKind={(kind) =>
-              setUi({ activity: { id: header.id, kind, all: mine?.all ?? false } })
+              setUi({
+                activity: { id: header.id, kind, all: mine?.all ?? false },
+              })
             }
             showAll={mine?.all ?? false}
             onShowAll={() =>
-              setUi({ activity: { id: header.id, kind: mine?.kind ?? "all", all: true } })
+              setUi({
+                activity: {
+                  id: header.id,
+                  kind: mine?.kind ?? "all",
+                  all: true,
+                },
+              })
             }
             onOpenLink={openLink}
           />

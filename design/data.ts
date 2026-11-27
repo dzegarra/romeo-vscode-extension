@@ -793,7 +793,16 @@ const ACT = (
   group: ActivityEvent["group"],
   text: string,
   more: Partial<ActivityEvent> = {},
-): ActivityEvent => ({ date: dateText, dateText, day, year: 2026, kind, group, text, ...more });
+): ActivityEvent => ({
+  date: dateText,
+  dateText,
+  day,
+  year: 2026,
+  kind,
+  group,
+  text,
+  ...more,
+});
 /** A ready activity for the details screens (14 events, newest first). */
 const READY_ACTIVITY: ActivityModel = (() => {
   const events: ActivityEvent[] = [
@@ -870,7 +879,11 @@ const READY_ACTIVITY: ActivityModel = (() => {
     events,
     kinds: [
       { kind: "states", label: "States", count: count("states") },
-      { kind: "pullRequests", label: "Pull requests", count: count("pullRequests") },
+      {
+        kind: "pullRequests",
+        label: "Pull requests",
+        count: count("pullRequests"),
+      },
       { kind: "reviews", label: "Reviews", count: count("reviews") },
       { kind: "ci", label: "CI", count: count("ci") },
     ],
@@ -879,7 +892,7 @@ const READY_ACTIVITY: ActivityModel = (() => {
 })();
 const EMPTY_PARTS = {
   actions: { more: [] },
-  branches: [],
+  branches: { rows: [], canNewBranch: false },
   beforeCompletion: { items: [] },
   dependencies: { predecessors: [], successors: [] },
   activity: { state: "notLoaded", events: [], kinds: [], spansYears: false },
@@ -976,17 +989,30 @@ const SCRUM_DETAILS: DetailsViewModel = {
   rev: 7,
   ...EMPTY_PARTS,
   // As the board draws a listed item: the track and the action bar, the PR is the next step.
-  track: trackOf({ branch: "passed", pullRequest: ["yourMove", "no pull request yet"] }),
+  track: trackOf({
+    branch: "passed",
+    pullRequest: ["yourMove", "no pull request yet"],
+  }),
   actions: {
     primary: { action: "createPullRequest" },
-    checkout: { branch: "feature/24-pay-with-saved-card", menu: ["deleteBranch"] },
+    checkout: {
+      branch: "feature/24-pay-with-saved-card",
+      menu: ["deleteBranch"],
+    },
     more: ["createPullRequest", "checkout", "deleteBranch", "reload", "openWeb"],
   },
   activity: READY_ACTIVITY,
-  branches: [
-    { name: "feature/24-pay-with-saved-card", repository: "payments-web", checkedOut: true },
-    { name: "feature/24-card-list-api", repository: "payments-api" },
-  ],
+  branches: {
+    rows: [
+      {
+        name: "feature/24-pay-with-saved-card",
+        repository: "payments-web",
+        checkedOut: true,
+      },
+      { name: "feature/24-card-list-api", repository: "payments-api" },
+    ],
+    canNewBranch: false,
+  },
   // One open predecessor and a required field in the way; a predecessor that ends after the sprint
   // starts (risk) and a successor that does not.
   beforeCompletion: {
@@ -1238,7 +1264,7 @@ export const NEXT_STEPS = {
   createBranch: withNext({
     track: trackOf({}, "Branch · your move"),
     actions: { primary: { action: "createBranch" }, more: [...MORE] },
-    branches: [],
+    branches: { rows: [], canNewBranch: false },
   }),
   checkout: withNext({
     track: trackOf({ branch: ["yourMove", "not checked out"] }),
@@ -1246,7 +1272,10 @@ export const NEXT_STEPS = {
       checkout: { branch: BRANCH, menu: ["deleteBranch"], primary: true },
       more: [...MORE],
     },
-    branches: [{ name: BRANCH, repository: "payments-web", ahead: 3, behind: 0 }],
+    branches: {
+      rows: [{ name: BRANCH, repository: "payments-web", ahead: 3, behind: 0 }],
+      canNewBranch: false,
+    },
   }),
   createPullRequest: withNext({
     track: trackOf({
@@ -1258,7 +1287,7 @@ export const NEXT_STEPS = {
       checkout: { branch: BRANCH, menu: ["deleteBranch"] },
       more: ["createPullRequest", "checkout", "deleteBranch", ...MORE],
     },
-    branches: LINKED,
+    branches: { rows: LINKED, canNewBranch: false },
   }),
   draftPullRequest: withNext({
     track: trackOf({ branch: "passed", pullRequest: ["inFlight", "draft"] }),
@@ -1267,7 +1296,7 @@ export const NEXT_STEPS = {
       checkout: { branch: BRANCH, menu: ["deleteBranch"] },
       more: ["openPullRequest", "checkout", "deleteBranch", ...MORE],
     },
-    branches: LINKED,
+    branches: { rows: LINKED, canNewBranch: false },
   }),
   publishedPullRequest: withNext({
     track: TRACKS[24]!,
@@ -1276,14 +1305,17 @@ export const NEXT_STEPS = {
       checkout: { branch: BRANCH, menu: ["deleteBranch"] },
       more: ["checkout", "deleteBranch", ...MORE],
     },
-    branches: LINKED,
+    branches: { rows: LINKED, canNewBranch: false },
   }),
   /** Not in the user's list: no track, the branch names only. */
   notListed: withNext({
     actions: { more: ["reload"] },
-    branches: [
-      { name: BRANCH, repository: "payments-web" },
-      { name: "feature/24-card-list-api", repository: "payments-api" },
-    ],
+    branches: {
+      rows: [
+        { name: BRANCH, repository: "payments-web" },
+        { name: "feature/24-card-list-api", repository: "payments-api" },
+      ],
+      canNewBranch: false,
+    },
   }),
 };

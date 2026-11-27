@@ -12,13 +12,13 @@ Changes to the details panel of [012](../012-work-item-details/spec.md) only. It
 
 **UI path** (constitution VIII, design-system.md port classes):
 
-| Piece                                              | Path                                        | Reference                          |
-| -------------------------------------------------- | ------------------------------------------- | ---------------------------------- |
-| Header with the action buttons                     | variant of `DetailsHeader` and `ActionBar`  | 012 Storybook, Details screens     |
-| Branches row with its PR button or PR badge        | variant of `BranchList`                     | 012 Storybook; `Button`, `Badge`   |
-| "New branch" in Branches                           | variant of `Button` (text button)           | 012 Storybook                      |
-| Repository picker sign "not in this workspace"     | new design (quick pick item marker)         | none; canvas design for approval   |
-| Task row branch and PR icons                       | variant of `TaskRow`                        | sidebar canvas; `icons.tsx`        |
+| Piece                                          | Path                                       | Reference                        |
+| ---------------------------------------------- | ------------------------------------------ | -------------------------------- |
+| Header with the action buttons                 | variant of `DetailsHeader` and `ActionBar` | 012 Storybook, Details screens   |
+| Branches row with its PR button or PR badge    | variant of `BranchList`                    | 012 Storybook; `Button`, `Badge` |
+| "New branch" in Branches                       | variant of `Button` (text button)          | 012 Storybook                    |
+| Repository picker sign "not in this workspace" | new design (quick pick item marker)        | none; canvas design for approval |
+| Task row branch and PR icons                   | variant of `TaskRow`                       | sidebar canvas; `icons.tsx`      |
 
 ## User Scenarios & Testing _(mandatory)_
 

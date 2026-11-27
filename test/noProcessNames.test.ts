@@ -65,6 +65,8 @@ const UI_COPY = new Set([
   '"Done"',
   // 012's action bar: the verb "open" of a pull request, not a work item state.
   "`Open PR${pr}`",
+  // 013's Branches button (story 2): the adjective of a branch to create, not a work item state.
+  '"New branch"',
 ]);
 
 const LITERAL = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;

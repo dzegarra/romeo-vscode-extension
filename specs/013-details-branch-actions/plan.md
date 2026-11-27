@@ -74,14 +74,14 @@ src/
 
 **UI** (constitution VIII, IX):
 
-| Component / screen | Path | Reference | States |
-| --- | --- | --- | --- |
-| `DetailsHeader` with actions | variant | 012 Storybook DetailsHeader + ActionBar | listed, not listed, narrow (overflow), action running (disabled) |
-| `BranchList` row badge / Create PR | variant | 012 Storybook BranchList; `Badge`, `Button` | PR draft, PR published (status), no PR, deleted, not listed, creating |
-| New branch in Branches | variant of `Button` (text) | 012 Storybook | enabled, running, empty section (no branch yet) |
-| Repository picker "not in this workspace" | new design (VS Code quick pick) | canvas board for approval | in workspace, outside, remotes unknown, single repository |
-| `DetailsTaskRow` icons | variant | sidebar canvas TaskRow; `icons.tsx` | branch, PR, both, none, tooltip with several |
-| Details screen | variant | 012 Screens.stories | header moved, Branches always present for listed items |
+| Component / screen                        | Path                            | Reference                                   | States                                                                |
+| ----------------------------------------- | ------------------------------- | ------------------------------------------- | --------------------------------------------------------------------- |
+| `DetailsHeader` with actions              | variant                         | 012 Storybook DetailsHeader + ActionBar     | listed, not listed, narrow (overflow), action running (disabled)      |
+| `BranchList` row badge / Create PR        | variant                         | 012 Storybook BranchList; `Badge`, `Button` | PR draft, PR published (status), no PR, deleted, not listed, creating |
+| New branch in Branches                    | variant of `Button` (text)      | 012 Storybook                               | enabled, running, empty section (no branch yet)                       |
+| Repository picker "not in this workspace" | new design (VS Code quick pick) | canvas board for approval                   | in workspace, outside, remotes unknown, single repository             |
+| `DetailsTaskRow` icons                    | variant                         | sidebar canvas TaskRow; `icons.tsx`         | branch, PR, both, none, tooltip with several                          |
+| Details screen                            | variant                         | 012 Screens.stories                         | header moved, Branches always present for listed items                |
 
 ## Complexity Tracking
 

@@ -39,7 +39,7 @@ function emptyModel(
     status,
     richText: [],
     actions: { more: [] },
-    branches: [],
+    branches: { rows: [], canNewBranch: false },
     children: { mode: "children", rows: [], canAddTask: false, taskTypes: [] },
     beforeCompletion: { items: [] },
     dependencies: { predecessors: [], successors: [] },

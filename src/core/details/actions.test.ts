@@ -1,3 +1,4 @@
+import type { ActionsModel } from "../../webview/detailsProtocol";
 import { describe, expect, it } from "vitest";
 import type { ProjectSlug } from "../../../test/fixtures";
 import { listOf } from "../../../test/support/myWorkFixtures";
@@ -7,7 +8,7 @@ import type { WorkItemCard } from "../myWork/model";
 import { known, NO_BRANCH_FACTS, type PullRequestFact } from "../sidebar/inputs";
 import { AS_OF, branchFacts, pullRequest } from "../sidebar/testing/facts";
 import { buildTrack } from "../sidebar/track";
-import { buildActions } from "./actions";
+import { buildActions, headerOverflow } from "./actions";
 import { DEFAULT_DETAILS_SETTINGS, type DetailsInputs } from "./inputs";
 
 const SLUGS: ProjectSlug[] = ["basic", "agile", "scrum", "cmmi"];
@@ -140,5 +141,49 @@ describe.each(SLUGS)("buildActions (%s)", (slug) => {
     for (const o of [{}, { branch: true }, { checkedOut: true }]) {
       expect(run(slug, o).more).toEqual(expect.arrayContaining(["reload", "openWeb"]));
     }
+  });
+});
+
+describe("headerOverflow", () => {
+  const both: ActionsModel = {
+    primary: { action: "createPullRequest" },
+    checkout: { branch: "feature/1", menu: ["deleteBranch"] },
+    more: ["reload", "openWeb"],
+  };
+
+  it("wide: primary then Checkout, nothing moved", () => {
+    expect(headerOverflow(both, false)).toEqual({ shown: ["primary", "checkout"], overflow: [] });
+  });
+
+  it("wide with only more: nothing shown", () => {
+    expect(headerOverflow({ more: ["reload"] }, false)).toEqual({ shown: [], overflow: [] });
+  });
+
+  it("narrow with primary and Checkout: primary shown, Checkout and its menu moved", () => {
+    expect(headerOverflow(both, true)).toEqual({
+      shown: ["primary"],
+      overflow: ["checkout", "deleteBranch"],
+    });
+  });
+
+  it("narrow with Checkout as the next step: Checkout shown, nothing moved", () => {
+    const a: ActionsModel = {
+      checkout: { branch: "feature/1", menu: ["deleteBranch"], primary: true },
+      more: ["reload", "openWeb"],
+    };
+    expect(headerOverflow(a, true)).toEqual({ shown: ["checkout"], overflow: [] });
+  });
+
+  it("narrow: never repeats an entry that more already has", () => {
+    const a: ActionsModel = {
+      primary: { action: "publish", prId: 7 },
+      checkout: { branch: "feature/1", menu: ["deleteBranch"] },
+      more: ["openPullRequest", "deleteBranch", "reload"],
+    };
+    expect(headerOverflow(a, true)).toEqual({ shown: ["primary"], overflow: ["checkout"] });
+  });
+
+  it("narrow with no buttons: both empty", () => {
+    expect(headerOverflow({ more: ["reload"] }, true)).toEqual({ shown: [], overflow: [] });
   });
 });

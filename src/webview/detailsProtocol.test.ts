@@ -70,3 +70,40 @@ describe("page messages of the details panel are validated by the host (012 T004
       expect(parseDetailsMessage(m), JSON.stringify(m)).toBeUndefined();
   });
 });
+
+describe("branchAction and newBranch messages (013 T001)", () => {
+  const base = {
+    type: "branchAction",
+    action: "createPullRequest",
+    repoId: "r1",
+    branch: "feat/x",
+  };
+  it("accepts valid messages", () => {
+    expect(parseDetailsMessage(base)).toEqual(base);
+    const open = { ...base, action: "openPullRequest", prId: 7 };
+    expect(parseDetailsMessage(open)).toEqual(open);
+    expect(parseDetailsMessage({ type: "action", action: "newBranch" })).toEqual({
+      type: "action",
+      action: "newBranch",
+    });
+  });
+  it("rejects invalid ones", () => {
+    const bad = [
+      { ...base, repoId: "a".repeat(65) },
+      { ...base, branch: "b".repeat(251) },
+      { ...base, branch: "" },
+      { ...base, action: "openPullRequest" },
+      { ...base, action: "openPullRequest", prId: 1.5 },
+      { ...base, action: "openPullRequest", prId: 0 },
+      { ...base, action: "delete" },
+    ];
+    for (const m of bad) expect(parseDetailsMessage(m), JSON.stringify(m)).toBeUndefined();
+    expect(
+      parseDetailsMessage({
+        ...base,
+        repoId: "a".repeat(64),
+        branch: "b".repeat(250),
+      }),
+    ).toBeDefined();
+  });
+});

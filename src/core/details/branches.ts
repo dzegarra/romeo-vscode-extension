@@ -1,4 +1,4 @@
-import type { BranchRowModel } from "../../webview/detailsProtocol";
+import type { BranchesModel, BranchRowModel } from "../../webview/detailsProtocol";
 import { parseArtifactLink } from "../links/devLinks";
 import { valueOf } from "../sidebar/inputs";
 import type { DetailsInputs } from "./inputs";
@@ -7,7 +7,11 @@ import type { DetailsInputs } from "./inputs";
 // only its relations, so only the name. Nothing is invented: no ahead/behind (007 does not carry
 // them), no repository name that no fact gives (constitution II).
 
-export function buildBranches(inputs: DetailsInputs): BranchRowModel[] {
+export function buildBranches(inputs: DetailsInputs): BranchesModel {
+  return { rows: buildRows(inputs), canNewBranch: false };
+}
+
+function buildRows(inputs: DetailsInputs): BranchRowModel[] {
   const { card, item } = inputs;
   if (card) {
     const current = inputs.branchFacts ? valueOf(inputs.branchFacts.current) : undefined;

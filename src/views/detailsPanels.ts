@@ -378,7 +378,8 @@ export class DetailsPanels implements Disposable {
   /** Runs the flow of an action for an item, then draws its panels again (the stores moved). */
   private async act(id: number, action: DetailsActionName): Promise<void> {
     const flows = this.deps.flows;
-    if (!flows) return;
+    // `newBranch` has no flow yet (013 T007 adds it).
+    if (!flows || action === "newBranch") return;
     try {
       await flows[action](id);
     } catch {

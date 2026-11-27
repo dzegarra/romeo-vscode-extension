@@ -28,6 +28,7 @@ const ICON: Record<DetailsActionName, GlyphName> = {
   publish: "git-pr",
   openPullRequest: "external",
   deleteBranch: "trash",
+  newBranch: "git-branch",
 };
 
 function label(name: DetailsActionName, prId?: number): string {
@@ -45,6 +46,8 @@ function label(name: DetailsActionName, prId?: number): string {
       return `Open PR${pr}`;
     case "deleteBranch":
       return "Delete branch…";
+    case "newBranch":
+      return "New branch";
   }
 }
 
@@ -55,6 +58,7 @@ const RUNNING: Record<DetailsActionName, string> = {
   publish: "Publishing…",
   openPullRequest: "Opening…",
   deleteBranch: "Deleting branch…",
+  newBranch: "Creating branch…",
 };
 
 interface MenuItem {

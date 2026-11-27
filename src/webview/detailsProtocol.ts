@@ -69,7 +69,8 @@ export type DetailsActionName =
   | "publish"
   | "openPullRequest"
   | "checkout"
-  | "deleteBranch";
+  | "deleteBranch"
+  | "newBranch";
 
 export const DETAILS_ACTIONS: readonly DetailsActionName[] = [
   "createBranch",
@@ -78,6 +79,7 @@ export const DETAILS_ACTIONS: readonly DetailsActionName[] = [
   "openPullRequest",
   "checkout",
   "deleteBranch",
+  "newBranch",
 ];
 
 export interface ActionsModel {
@@ -96,6 +98,16 @@ export interface BranchRowModel {
   checkedOut?: boolean;
   ahead?: number;
   behind?: number;
+  repoId?: string;
+  deleted?: true;
+  pullRequests?: { id: number; isDraft: boolean; status: string }[];
+  canCreatePullRequest?: true;
+  creating?: true;
+}
+
+export interface BranchesModel {
+  rows: BranchRowModel[];
+  canNewBranch: boolean;
 }
 
 export interface ChildRowModel {
@@ -118,6 +130,9 @@ export interface ChildRowModel {
   writing?: string;
   /** Tasks mode: Azure DevOps' message of the last refused move. */
   refused?: string;
+  /** The branches linked to the task, and its pull requests (013). */
+  branches?: string[];
+  pullRequests?: { id: number; title?: string }[];
 }
 
 export interface ChildrenModel {
@@ -236,7 +251,7 @@ export interface DetailsViewModel {
   /** Listed items only. */
   track?: TrackModel;
   actions: ActionsModel;
-  branches: BranchRowModel[];
+  branches: BranchesModel;
   children: ChildrenModel;
   beforeCompletion: { items: BeforeCompletionItem[] };
   dependencies: { predecessors: DependencyRow[]; successors: DependencyRow[] };
@@ -267,6 +282,13 @@ export type DetailsMessage =
   | { type: "moveState"; to: string; rev: number; id?: number }
   | { type: "addTask"; title: string; taskType?: string }
   | { type: "action"; action: DetailsActionName }
+  | {
+      type: "branchAction";
+      action: "createPullRequest" | "openPullRequest";
+      repoId: string;
+      branch: string;
+      prId?: number;
+    }
   | { type: "openWeb"; id?: number }
   | { type: "openLink"; url: string }
   | { type: "reload" }
@@ -312,6 +334,24 @@ export function parseDetailsMessage(raw: unknown): DetailsMessage | undefined {
     case "action": {
       const a = DETAILS_ACTIONS.find((x) => x === o["action"]);
       return a ? { type: "action", action: a } : undefined;
+    }
+    case "branchAction": {
+      const action =
+        o["action"] === "createPullRequest"
+          ? ("createPullRequest" as const)
+          : o["action"] === "openPullRequest"
+            ? ("openPullRequest" as const)
+            : undefined;
+      if (!action) return undefined;
+      if (!isText(o["repoId"], 64) || !isText(o["branch"], 250)) return undefined;
+      const base = {
+        type: "branchAction" as const,
+        action,
+        repoId: o["repoId"],
+        branch: o["branch"],
+      };
+      if (o["prId"] === undefined) return action === "openPullRequest" ? undefined : base;
+      return isId(o["prId"]) ? { ...base, prId: o["prId"] } : undefined;
     }
     case "openWeb":
       if (o["id"] === undefined) return { type: "openWeb" };
