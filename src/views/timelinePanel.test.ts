@@ -116,3 +116,24 @@ describe("the Sprint timeline's panel (014 T011)", () => {
     expect(panels).toHaveLength(2);
   });
 });
+
+describe("the panel routes the pull request messages (014 T026)", () => {
+  it("passes expand, hoverPr, openPr and createPr on, and drops malformed ones", () => {
+    const { panel, panels, onMessage } = setup();
+    panel.open();
+    const p = panels[0]!;
+    p.post({ type: "ready" });
+    p.post({ type: "expand", ids: ["12", "13"] });
+    p.post({ type: "hoverPr", key: "77" });
+    p.post({ type: "openPr", key: "77" });
+    p.post({ type: "createPr", taskId: 5 });
+    p.post({ type: "hoverPr", key: 77 });
+    p.post({ type: "createPr", taskId: "5" });
+    expect(onMessage.mock.calls.map((c) => c[0])).toEqual([
+      { type: "expand", ids: ["12", "13"] },
+      { type: "hoverPr", key: "77" },
+      { type: "openPr", key: "77" },
+      { type: "createPr", taskId: 5 },
+    ]);
+  });
+});

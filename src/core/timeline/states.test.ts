@@ -3,7 +3,7 @@ import { PROJECT_SLUGS } from "../../../test/fixtures";
 import { processModelOf } from "../../../test/support/processFixtures";
 import type { ProcessModel, StateInfo } from "../process/model";
 import { buildAxis } from "./axis";
-import { stateSpans, type StateUpdate } from "./states";
+import { stateSpans, taskTimes, type StateUpdate } from "./states";
 import type { StateCategory } from "../answers";
 
 const SLUGS = PROJECT_SLUGS.filter((s) => ["basic", "agile", "scrum", "cmmi"].includes(s));
@@ -175,5 +175,57 @@ describe("stateSpans edge cases", () => {
       ],
     });
     expect(r.spans.map((s) => s.label)).toEqual([active.name]);
+  });
+});
+
+describe.each(SLUGS)("in review and task times on %s", (slug) => {
+  const model = processModelOf(slug);
+  const { type, states } = pick(model, ["Proposed", "InProgress", "Completed"]);
+  const [proposed, active, done] = states as [StateInfo, StateInfo, StateInfo];
+  const axis = axisFor();
+  const now = new Date(2026, 10, 18, 12);
+  const base = { type, state: active.name, model, days: axis.days, now };
+  const history = [up(1, proposed.name, iso(9)), up(2, active.name, iso(11))];
+
+  it("splits an InProgress span at the publication of a PR: the part after is dashed 'In review'", () => {
+    const r = stateSpans({ ...base, updates: history, reviewSince: new Date(2026, 10, 16, 10).getTime() });
+    const [, before, after] = r.spans;
+    expect(r.spans).toHaveLength(3);
+    expect(before).toMatchObject({ label: active.name });
+    expect(before?.dashed).toBeUndefined();
+    expect(after).toMatchObject({ label: "In review", dashed: true });
+    expect(after?.from).toBeCloseTo(before!.to, 5);
+  });
+
+  it("makes the whole InProgress span 'In review' when the PR was published before it", () => {
+    const r = stateSpans({ ...base, updates: history, reviewSince: new Date(2026, 10, 10).getTime() });
+    expect(r.spans.map((s) => s.label)).toEqual([proposed.name, "In review"]);
+  });
+
+  it("leaves Proposed and Completed alone, and an InProgress span before the publication", () => {
+    const later = new Date(2026, 10, 19).getTime();
+    expect(stateSpans({ ...base, updates: history, reviewSince: later }).spans.map((s) => s.label)).toEqual([
+      proposed.name,
+      active.name,
+    ]);
+    const closed = stateSpans({
+      ...base,
+      state: done.name,
+      updates: [...history, up(3, done.name, iso(13))],
+      reviewSince: new Date(2026, 10, 10).getTime(),
+    });
+    expect(closed.spans.map((s) => s.label)).toEqual([proposed.name, "In review"]);
+    expect(closed.marks).toHaveLength(1);
+  });
+
+  it("reads when a task was activated and closed, by category", () => {
+    const times = taskTimes(
+      [up(1, proposed.name, iso(9)), up(2, active.name, iso(11)), up(3, done.name, iso(13))],
+      type,
+      model,
+    );
+    expect(times.activatedAt).toBe(new Date(iso(11)).getTime());
+    expect(times.closedAt).toBe(new Date(iso(13)).getTime());
+    expect(taskTimes([up(1, proposed.name, iso(9))], type, model)).toEqual({});
   });
 });

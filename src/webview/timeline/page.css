@@ -75,7 +75,9 @@ body {
 /* First load: grey placeholders, no text. */
 .sk-row {
   display: grid;
-  grid-template-columns: var(--label-width) calc(var(--days, 12) * var(--day-width));
+  grid-template-columns: var(--label-width) calc(
+      var(--days, 12) * var(--day-width)
+    );
   align-items: center;
   height: 54px;
   box-sizing: border-box;

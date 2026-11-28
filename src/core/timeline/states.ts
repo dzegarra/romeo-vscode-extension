@@ -32,6 +32,8 @@ export interface StatesInput {
   model: ProcessModel;
   days: readonly AxisDay[];
   now: Date;
+  /** Publication of the first pull request of the item (ms): InProgress after it is "In review". */
+  reviewSince?: number;
 }
 
 export interface StatesResult {
@@ -114,10 +116,35 @@ export function stateSpans(input: StatesInput): StatesResult {
       });
       return;
     }
+    const colour = stateInfo(model, type, step.state)?.color;
+    const review = input.reviewSince;
+    if (category === "InProgress" && review !== undefined && review < end) {
+      // After a PR was published the item is in review (generalised TIMELINE-36), by category.
+      const cut = Math.max(review, step.at);
+      if (cut > step.at && pos(cut) > pos(step.at))
+        spans.push({
+          from: pos(step.at),
+          to: pos(cut),
+          kind: "state",
+          label: step.state,
+          ...(colour ? { colour } : {}),
+          ...(approximate ? { approximate: true } : {}),
+        });
+      if (pos(end) > pos(cut))
+        spans.push({
+          from: pos(cut),
+          to: pos(end),
+          kind: "state",
+          label: "In review",
+          dashed: true,
+          ...(colour ? { colour } : {}),
+          ...(approximate ? { approximate: true } : {}),
+        });
+      return;
+    }
     const from = pos(step.at);
     const to = pos(Math.max(end, step.at));
     if (to <= from) return;
-    const colour = stateInfo(model, type, step.state)?.color;
     spans.push({
       from,
       to,
@@ -129,4 +156,19 @@ export function stateSpans(input: StatesInput): StatesResult {
     });
   });
   return { spans, marks, approximate };
+}
+
+/** When a task was first activated (InProgress) and closed (Completed), from its updates, by category. */
+export function taskTimes(
+  updates: readonly StateUpdate[] | undefined,
+  type: string,
+  model: ProcessModel,
+): { activatedAt?: number; closedAt?: number } {
+  const out: { activatedAt?: number; closedAt?: number } = {};
+  for (const s of updates ? steps(updates) : []) {
+    const category = classify(model, type, s.state);
+    if (category === "InProgress" && out.activatedAt === undefined) out.activatedAt = s.at;
+    if (category === "Completed") out.closedAt = s.at;
+  }
+  return out;
 }

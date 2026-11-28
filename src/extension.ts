@@ -76,6 +76,7 @@ import {
   pullRequestById,
   pullRequestIterations,
   pullRequestThreads,
+  pullRequestCommits,
   pullRequestWorkItemIds,
 } from "./azdo/endpoints/pullRequests";
 import { GitState } from "./vscode/gitState";
@@ -540,6 +541,12 @@ export function activate(context: vscode.ExtensionContext): void {
     storage: context.workspaceState,
     updates: (org, project, id) => workItemUpdates(gateway, org, project, id),
     disk: diskCache,
+    pr: {
+      threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
+      iterations: (org, repoId, id) => pullRequestIterations(gateway, org, repoId, id),
+      builds: (org, project, id) => prBuilds(gateway, org, project, id),
+      commits: (org, repoId, id) => pullRequestCommits(gateway, org, repoId, id),
+    },
   });
   const timelineController = new TimelineController({
     store: timelineStore,
@@ -592,6 +599,19 @@ export function activate(context: vscode.ExtensionContext): void {
     settings: timelineSettings,
     storage: context.workspaceState,
     openItem: (id) => detailsPanels.open(id),
+    answer: (key) => pullRequests.answerOf(key),
+    openPr: (pr) => {
+      const c = connection.ready?.connection;
+      if (!c) return;
+      const url = `https://dev.azure.com/${encodeURIComponent(c.org)}/${encodeURIComponent(c.project)}/_git/${encodeURIComponent(pr.repoName)}/pullrequest/${pr.id}`;
+      void vscode.env.openExternal(vscode.Uri.parse(url));
+    },
+    // The task's one linked branch on the server, else the checked-out branch of this window.
+    createPr: (branch) =>
+      flowDeps.pr &&
+      (branch
+        ? createPullRequestForBranch(flowDeps.pr, branch)
+        : createPullRequestFlow(flowDeps.pr)),
   });
   const timelinePanel = new TimelinePanel({
     createPanel: createTimelinePanel(context.extensionUri),

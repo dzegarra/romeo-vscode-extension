@@ -46,6 +46,7 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   RefBadge: { group: "Markers", height: 200 },
   TimelineSection: { group: "Rows", height: 200 },
   TimelineRow: { group: "Rows", height: 420, width: 900 },
+  TimelineChildRows: { group: "Rows", height: 300, width: 900 },
   TimelineFooter: { group: "Rows", height: 140, width: 900 },
   Breadcrumb: { group: "Rows", height: 80 },
   Banner: { group: "Feedback", height: 150 },

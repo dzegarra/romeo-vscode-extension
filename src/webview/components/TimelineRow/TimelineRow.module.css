@@ -2,7 +2,9 @@
   --row-h: 48px;
   --bar-h: 20px;
   display: grid;
-  grid-template-columns: var(--label-width, 300px) calc(var(--days) * var(--day-width, 56px));
+  grid-template-columns: var(--label-width, 300px) calc(
+      var(--days) * var(--day-width, 56px)
+    );
   align-items: center;
   height: var(--row-h);
   box-sizing: border-box;
@@ -160,9 +162,12 @@
 .pr.normal .bar {
   top: 28px;
 }
+.pr.compact {
+  --row-h: 28px;
+  --bar-h: 6px;
+}
 .pr.compact .bar {
   top: 18px;
-  height: 6px;
   padding: 0;
   color: transparent;
   border-radius: 2px;
@@ -185,6 +190,10 @@
   color: var(--fg);
 }
 .phase {
+  background: var(--hairline-strong);
+  color: var(--fg-muted);
+}
+.phaseImpl {
   background: var(--hairline-strong);
   color: var(--fg-muted);
 }
@@ -312,4 +321,32 @@
 .label:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
+}
+
+/* Disclosure: the whole label opens and closes the children (design 014). */
+.toggle {
+  cursor: pointer;
+}
+.chev {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  color: var(--tree, var(--fg-muted));
+}
+.expanded .label {
+  --tree: color-mix(
+    in srgb,
+    var(--t, var(--fg-muted)) 70%,
+    var(--hairline-strong)
+  );
+}
+.expanded .label::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: calc(50% + 1px);
+  bottom: -1px;
+  border-left: 1.5px solid var(--tree);
+  pointer-events: none;
 }

@@ -7,8 +7,17 @@ import type { WorkItem } from "../core/myWork/model";
 import { branchFacts } from "../core/sidebar/testing/facts";
 import type { Sprint, SprintGroup, Team } from "../core/sprints/model";
 import { DEFAULT_FOLDED } from "../core/timeline/sections";
-import { TimelineController, FOLDS_KEY, type TimelineControllerDeps } from "./timelineController";
-import type { History, HistoryItem } from "./timelineStore";
+import {
+  TimelineController,
+  FOLDS_KEY,
+  EXPANDED_KEY,
+  prFingerprint,
+  type TimelineControllerDeps,
+} from "./timelineController";
+import { pullRequest } from "../core/sidebar/testing/facts";
+import { known } from "../core/sidebar/inputs";
+import type { PullRequestAnswer } from "../core/answers";
+import type { History, HistoryItem, PrCommits, PrHistory } from "./timelineStore";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -42,6 +51,10 @@ function setup(over: Partial<TimelineControllerDeps> = {}, chosen?: string[]) {
     history: vi.fn((id: number) => histories.get(id)),
     refresh: vi.fn(),
     onDidChange: vi.fn(),
+    requestPrs: vi.fn(),
+    prHistory: vi.fn((_k: string): PrHistory | undefined => undefined),
+    requestCommits: vi.fn(),
+    commits: vi.fn((_k: string): PrCommits | undefined => undefined),
   };
   const update = vi.fn();
   const openItem = vi.fn();
@@ -170,5 +183,127 @@ describe("TimelineController messages", () => {
     const { controller, update } = setup();
     controller.storeChanged("history");
     expect(update).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("TimelineController pull requests (014 T026)", () => {
+  const answer = (over: Partial<PullRequestAnswer> = {}): PullRequestAnswer => ({
+    pullRequestId: 77,
+    repository: { id: "Repo-1", name: "playground", project: { id: "p", name: "Proj" } },
+    status: "active",
+    title: "PR 77",
+    createdBy: { id: "me", displayName: "Me" },
+    creationDate: "2026-11-10T10:00:00Z",
+    sourceRefName: "refs/heads/x",
+    targetRefName: "refs/heads/main",
+    lastMergeSourceCommit: { commitId: "c1" },
+    reviewers: [{ id: "u2", displayName: "U2", vote: 10 }],
+    ...over,
+  });
+
+  function withPr(opts: { status?: PullRequestAnswer["status"] } = {}) {
+    const list = listOf("agile");
+    const card = allCards(list).find((c) => c.rows.length > 0) ?? allCards(list)[0]!;
+    card.pullRequestRefs = [{ repoId: "Repo-1", id: 77 }];
+    const fact = pullRequest({ repoId: "Repo-1", id: 77, workItemIds: [card.rows[0]?.id ?? 0] });
+    const a = answer({ status: opts.status ?? "active" });
+    const openPr = vi.fn();
+    const createPr = vi.fn();
+    const s = setup({
+      current: () => ({
+        list,
+        process: processModelOf("agile"),
+        meId: "me",
+        project: "Proj",
+        item: (id) => ({ id, rev: 4, fields: { "System.TeamProject": "Proj" } }),
+      }),
+      facts: () => ({
+        pullRequests: { mine: known([fact], "x"), linked: known({ [fact.key]: fact }, "x") },
+        branches: branchFacts(),
+      }),
+      answer: () => a,
+      openPr,
+      createPr,
+    });
+    return { ...s, card, fact, a, openPr, createPr };
+  }
+
+  it("reads the PR history only under an expanded row, once, with the fingerprint", async () => {
+    const { controller, store, card, saved, a } = withPr();
+    controller.model();
+    await flush();
+    store.requestPrs.mockClear();
+    saved[EXPANDED_KEY] = { [String(card.id)]: false };
+    controller.model();
+    expect(store.requestPrs).not.toHaveBeenCalled();
+    saved[EXPANDED_KEY] = { [String(card.id)]: true };
+    controller.model();
+    expect(store.requestPrs).toHaveBeenCalledTimes(1);
+    const ref = store.requestPrs.mock.calls[0]![0][0]!;
+    expect(ref).toMatchObject({ key: "repo-1/77", id: 77, fp: prFingerprint(a), closed: false });
+    expect(ref.fp).toBe("c1|u2:10|0");
+  });
+
+  it("does not ask a PR whose history is held at the same fingerprint, or failed", async () => {
+    const { controller, store, card, saved, a } = withPr();
+    controller.model();
+    await flush();
+    saved[EXPANDED_KEY] = { [String(card.id)]: true };
+    store.prHistory.mockReturnValue({
+      state: "ready",
+      fp: prFingerprint(a),
+      threads: [],
+      iterations: [],
+      builds: [],
+    });
+    store.requestPrs.mockClear();
+    controller.model();
+    expect(store.requestPrs).not.toHaveBeenCalled();
+    store.prHistory.mockReturnValue({ state: "error", message: "x" });
+    controller.model();
+    expect(store.requestPrs).not.toHaveBeenCalled();
+  });
+
+  it("saves expansion per id; ids no longer listed are collapsed", async () => {
+    const { controller, saved, update } = withPr();
+    await controller.handle({ type: "expand", ids: ["1", "2"] });
+    expect(saved[EXPANDED_KEY]).toEqual({ "1": true, "2": true });
+    await controller.handle({ type: "expand", ids: ["2"] });
+    expect(saved[EXPANDED_KEY]).toEqual({ "1": false, "2": true });
+    expect(update).toHaveBeenCalledTimes(2);
+  });
+
+  it("hover reads the commits and the linked task's updates, by the PR id key", async () => {
+    const { controller, store, fact, card } = withPr();
+    controller.model();
+    await flush();
+    store.request.mockClear();
+    await controller.handle({ type: "hoverPr", key: "77" });
+    expect(store.requestCommits).toHaveBeenCalledTimes(1);
+    expect(store.requestCommits.mock.calls[0]![0]).toMatchObject({ key: "repo-1/77", closed: false });
+    expect(store.request).toHaveBeenCalledWith([
+      { id: fact.workItemIds[0], rev: 4, project: "Proj" },
+    ]);
+    expect(card.id).toBeGreaterThan(0);
+    await controller.handle({ type: "hoverPr", key: "999" });
+    expect(store.requestCommits).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks a closed PR as closed for the once-per-session rule", async () => {
+    const { controller, store } = withPr({ status: "completed" });
+    controller.model();
+    await flush();
+    await controller.handle({ type: "hoverPr", key: "77" });
+    expect(store.requestCommits.mock.calls[0]![0].closed).toBe(true);
+  });
+
+  it("routes openPr and createPr", async () => {
+    const { controller, openPr, createPr } = withPr();
+    await controller.handle({ type: "openPr", key: "77" });
+    expect(openPr).toHaveBeenCalledWith(expect.objectContaining({ id: 77, repoName: "playground" }));
+    await controller.handle({ type: "openPr", key: "5" });
+    expect(openPr).toHaveBeenCalledTimes(1);
+    await controller.handle({ type: "createPr", taskId: 12 });
+    expect(createPr).toHaveBeenCalledWith(undefined);
   });
 });

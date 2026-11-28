@@ -14,6 +14,7 @@ import {
 } from "../components/index.ts";
 import type { Density } from "../components/DensityToggle/DensityToggle.tsx";
 import type {
+  Section,
   SectionId,
   TimelineHostMessage,
   TimelineMessage,
@@ -29,8 +30,29 @@ function patchRows(rows: Row[], patch: Row[]): Row[] {
   return rows.map((r) => {
     const p = patch.find((x) => x.id === r.id);
     const next = p ?? r;
-    return next.children ? { ...next, children: patchRows(next.children, patch) } : next;
+    return next.children
+      ? { ...next, children: patchRows(next.children, patch) }
+      : next;
   });
+}
+
+/** Ids of the rows that are open, at any depth. */
+function openIds(rows: Row[]): string[] {
+  return rows.flatMap((r) => [
+    ...(r.expanded ? [r.id] : []),
+    ...(r.children ? openIds(r.children) : []),
+  ]);
+}
+
+/** Set `expanded` on the row `id` (the host sends the children with the next model). */
+function setOpen(rows: Row[], id: string, open: boolean): Row[] {
+  return rows.map((r) =>
+    r.id === id
+      ? { ...r, expanded: open, children: open ? r.children : undefined }
+      : r.children
+        ? { ...r, children: setOpen(r.children, id, open) }
+        : r,
+  );
 }
 
 // Bars in days of the axis: [from, length].
@@ -57,7 +79,10 @@ function Skeleton() {
               <span
                 key={left}
                 className="sk-bar"
-                style={{ left: dayX(left), width: `calc(var(--day-width) * ${String(width)})` }}
+                style={{
+                  left: dayX(left),
+                  width: `calc(var(--day-width) * ${String(width)})`,
+                }}
               />
             ))}
           </div>
@@ -75,7 +100,9 @@ export function App() {
   const [density, setDensity] = useState<Density>("normal");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [flashed, setFlashed] = useState<string | undefined>();
-  const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
 
   useHostMessages(
     useCallback((data: unknown) => {
@@ -86,7 +113,10 @@ export function App() {
           cur
             ? {
                 ...cur,
-                sections: cur.sections.map((s) => ({ ...s, rows: patchRows(s.rows, m.rows) })),
+                sections: cur.sections.map((s) => ({
+                  ...s,
+                  rows: patchRows(s.rows, m.rows),
+                })),
               }
             : cur,
         );
@@ -96,6 +126,44 @@ export function App() {
     send({ type: "ready" });
     return () => clearTimeout(flashTimer.current);
   }, []);
+
+  const hovered = useRef(new Set<string>());
+  const hoverPr = useCallback((key: string) => {
+    if (hovered.current.has(key)) return;
+    hovered.current.add(key);
+    send({ type: "hoverPr", key });
+  }, []);
+
+  // The host takes the FULL set of open ids on each change; the page shows it at once.
+  const applyOpen = useCallback((next: Section[], ids: string[]) => {
+    setModel((cur) => (cur ? { ...cur, sections: next } : cur));
+    send({ type: "expand", ids });
+  }, []);
+  const toggle = useCallback(
+    (id: string, open: boolean) => {
+      if (!model) return;
+      const sections = model.sections.map((s) => ({
+        ...s,
+        rows: setOpen(s.rows, id, open),
+      }));
+      applyOpen(
+        sections,
+        sections.flatMap((s) => openIds(s.rows)),
+      );
+    },
+    [model, applyOpen],
+  );
+  const collapseAll = useCallback(() => {
+    if (!model) return;
+    const strip = (rows: Row[]): Row[] =>
+      rows.map((r) =>
+        r.expanded ? { ...r, expanded: false, children: undefined } : r,
+      );
+    applyOpen(
+      model.sections.map((s) => ({ ...s, rows: strip(s.rows) })),
+      [],
+    );
+  }, [model, applyOpen]);
 
   const jump = useCallback((id: string) => {
     setFlashed(id);
@@ -134,6 +202,7 @@ export function App() {
           density={density}
           onDensity={setDensity}
           onRefresh={() => send({ type: "refresh" })}
+          onCollapseAll={collapseAll}
           loading={loading}
         />
       </div>
@@ -178,7 +247,9 @@ export function App() {
                     <TimelineSection
                       key={s.id}
                       section={s}
-                      onFold={(id: SectionId) => send({ type: "fold", section: id })}
+                      onFold={(id: SectionId) =>
+                        send({ type: "fold", section: id })
+                      }
                     >
                       {s.rows.map((r) => (
                         <TimelineRow
@@ -187,6 +258,17 @@ export function App() {
                           density={density}
                           dayCount={days}
                           flashed={flashed === r.id}
+                          onHoverPr={hoverPr}
+                          onToggle={toggle}
+                          onAction={(a) =>
+                            send(
+                              a.kind === "createPr"
+                                ? { type: "createPr", taskId: Number(a.key) }
+                                : a.kind === "checkout"
+                                  ? { type: "checkout", key: a.key }
+                                  : { type: "openPr", key: a.key },
+                            )
+                          }
                           onOpenItem={(id, kind) =>
                             send(
                               kind === "pr"

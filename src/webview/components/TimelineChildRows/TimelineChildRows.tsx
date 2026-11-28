@@ -1,0 +1,320 @@
+import type { CSSProperties, KeyboardEvent } from "react";
+import {
+  layoutMarks,
+  marksAtRest,
+  mergeSpans,
+} from "../../../core/timeline/layout.ts";
+import type {
+  Mark,
+  RowAction,
+  TimelineRow as Row,
+} from "../../../core/timeline/types.ts";
+import { Avatar } from "../Avatar/Avatar.tsx";
+import { Button } from "../Button/Button.tsx";
+import { cx } from "../cx.ts";
+import { Glyph } from "../icons.tsx";
+import { Hint } from "../Tooltip/Hint.tsx";
+import { Badge, Bar, MarkView, day } from "../TimelineRow/parts.tsx";
+import r from "../TimelineRow/TimelineRow.module.css";
+import s from "./TimelineChildRows.module.css";
+
+export interface TimelineChildRowsProps {
+  /** The pull request and task rows of an expanded item, in order. */
+  rows: Row[];
+  density: "normal" | "compact";
+  dayCount: number;
+  /** The parent's process colour: the tree lines take it. */
+  colour?: string;
+  /** Show every event of a pull request at rest, not only the problems. */
+  eventsAlwaysVisible?: boolean;
+  /** Fade a merged pull request and a done task (the "dim completed" option). Default on. */
+  dimMerged?: boolean;
+  onOpenItem?: (id: number, kind: "item" | "pr") => void;
+  /** The row's button was used (Create pull request): the page posts `createPr {taskId}`. */
+  onAction?: (action: RowAction) => void;
+  /** A pull request row got the pointer or the focus: the host reads its commits once. */
+  onHoverPr?: (key: string) => void;
+}
+
+/** The key the host knows a pull request by: its id as a string (`openPr`, `hoverPr`). */
+export const prKey = (row: Row): string | undefined =>
+  row.label.ref.kind === "pr" ? String(row.label.ref.id) : undefined;
+
+const EVENT_NAME: Record<Mark["kind"], string> = {
+  push: "Push",
+  ci: "CI",
+  reviewer: "Reviewer",
+  vote: "Vote",
+  comment: "Comments",
+  autoComplete: "Auto-complete",
+  conflict: "Merge conflicts",
+  finish: "Finished",
+};
+
+function Event({ mark, rest }: { mark: Mark; rest: boolean }) {
+  const text = mark.tooltip.length ? mark.tooltip : [EVENT_NAME[mark.kind]];
+  const bubble = (
+    <>
+      {text.map((line, i) => (
+        <span key={i} className={s.tipLine}>
+          {line}
+        </span>
+      ))}
+    </>
+  );
+  const label = text.join(". ");
+  let body;
+  if (mark.kind === "reviewer" || mark.kind === "vote") {
+    body = (
+      <span
+        className={cx(
+          s.mk,
+          s.person,
+          mark.kind === "reviewer" && s.added,
+          mark.tone === "ok" && s.voteOk,
+          mark.tone === "warn" && s.voteWait,
+          mark.tone === "bad" && s.voteNo,
+        )}
+        tabIndex={0}
+        aria-label={label}
+      >
+        <Avatar name={mark.tooltip[0]} size="sm" />
+      </span>
+    );
+  } else {
+    const kind =
+      mark.kind === "ci"
+        ? mark.tone === "bad"
+          ? s.ciFail
+          : s.ciPass
+        : mark.kind === "conflict"
+          ? s.conflict
+          : mark.kind === "autoComplete"
+            ? s.auto
+            : mark.kind === "comment"
+              ? s.comment
+              : s.push;
+    body = (
+      <span
+        className={cx(s.mk, kind)}
+        tabIndex={0}
+        role="img"
+        aria-label={label}
+      >
+        {mark.kind === "ci" ? (
+          <Glyph name={mark.tone === "bad" ? "x" : "check"} size={11} />
+        ) : mark.kind === "conflict" ? (
+          <Glyph name="alert" size={11} />
+        ) : mark.kind === "autoComplete" ? (
+          <Glyph name="git-pr" size={11} />
+        ) : null}
+        {mark.count > 1 && mark.kind !== "push" ? mark.count : null}
+      </span>
+    );
+  }
+  return (
+    <span
+      className={cx(s.event, !rest && s.onHover)}
+      style={{ left: day(mark.at) }}
+    >
+      <Hint text={bubble}>{body}</Hint>
+    </span>
+  );
+}
+
+function activateOnKey(open: () => void) {
+  return (e: KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      open();
+    }
+  };
+}
+
+function ChildRow({
+  row,
+  last,
+  density,
+  dayCount,
+  eventsAlwaysVisible,
+  dimMerged,
+  onOpenItem,
+  onAction,
+  onHoverPr,
+}: Omit<TimelineChildRowsProps, "rows" | "colour"> & {
+  row: Row;
+  last: boolean;
+}) {
+  const compact = density === "compact";
+  const { label } = row;
+  const key = prKey(row);
+  const sub = label.subtitle ?? label.state;
+  const isPr = key !== undefined;
+  const merged = label.ref.kind === "pr" && label.ref.prState === "merged";
+  const done =
+    label.ref.kind === "item" && label.ref.state.category === "Completed";
+  const faded = (dimMerged ?? true) && (merged || (!isPr && done));
+  const spans = mergeSpans(row.spans);
+  const finish = row.marks.filter((m) => m.kind === "finish");
+  const events = layoutMarks(row.marks.filter((m) => m.kind !== "finish"));
+  const atRest = new Set(marksAtRest(events));
+  const last_ = spans.at(-1);
+  const open = () => onOpenItem?.(label.ref.id, label.ref.kind);
+  const title =
+    label.ref.kind === "pr"
+      ? `PR ${String(label.ref.id)}`
+      : `Item ${String(label.ref.id)}`;
+  const hover = key && onHoverPr ? () => onHoverPr(key) : undefined;
+  const end = last_?.to ?? 0;
+  return (
+    <div
+      className={cx(
+        r.row,
+        compact ? r.compact : r.normal,
+        isPr && r.pr,
+        r.child,
+        !isPr && s.task,
+        s.row,
+        compact && s.compactRow,
+        faded && s.faded,
+        row.dimmed && r.dimmed,
+        eventsAlwaysVisible && s.always,
+      )}
+      style={{ ["--days" as string]: dayCount }}
+      data-row-id={row.id}
+      data-pr={key}
+      aria-busy={row.busy || undefined}
+      onMouseEnter={hover}
+      onFocus={hover}
+    >
+      <div
+        className={cx(r.label, s.label, last && s.last)}
+        tabIndex={0}
+        role="button"
+        title={title}
+        onClick={open}
+        onKeyDown={activateOnKey(open)}
+      >
+        <span className={r.l1}>
+          <Badge
+            info={label.ref}
+            compact={compact}
+            title={label.title}
+            onOpenItem={onOpenItem}
+          />
+          {label.linkedRef ? (
+            <Badge
+              info={label.linkedRef}
+              compact={compact}
+              title={label.title}
+              onOpenItem={onOpenItem}
+            />
+          ) : null}
+          <span className={r.title} title={label.title}>
+            {label.title}
+          </span>
+          {compact && sub ? (
+            <span className={cx(s.sub, s.inline)}>{sub}</span>
+          ) : null}
+        </span>
+        {compact || !sub ? null : (
+          <span className={r.l2}>
+            <span className={s.sub}>{sub}</span>
+          </span>
+        )}
+      </div>
+      <div className={r.lane}>
+        {spans.map((span) => (
+          <Bar key={`${span.kind}${span.from}`} span={span} />
+        ))}
+        {events.map((m) => (
+          <Event
+            key={`${m.kind}${m.at}${m.tone ?? ""}`}
+            mark={m}
+            rest={atRest.has(m) || Boolean(eventsAlwaysVisible)}
+          />
+        ))}
+        {finish.map((m) => (
+          <MarkView key={`f${m.at}`} mark={m} />
+        ))}
+        {row.side ? (
+          <span
+            className={cx(
+              s.note,
+              row.side.tone === "warn" && s.warn,
+              row.side.tone === "bad" && s.bad,
+              merged && s.merged,
+            )}
+            style={{ left: day(end) }}
+            title={row.side.tooltip?.join("\n")}
+          >
+            {merged ? <Glyph name="check" size={12} /> : null}
+            {row.side.text}
+          </span>
+        ) : null}
+        {row.action ? (
+          <span
+            className={s.action}
+            style={{ left: day(end) } as CSSProperties}
+          >
+            <Button
+              variant="mini"
+              icon={row.action.kind === "createPr" ? "git-pr" : undefined}
+              onClick={() => row.action && onAction?.(row.action)}
+            >
+              {row.action.label}
+            </Button>
+          </span>
+        ) : null}
+        {row.busy ? (
+          <span
+            className={s.reading}
+            style={{ left: day(spans[0]?.from ?? 0) }}
+            role="status"
+          >
+            reading history…
+          </span>
+        ) : null}
+        {row.error ? (
+          <span
+            className={s.failed}
+            style={{ left: day(end) }}
+            title={row.error}
+          >
+            History could not be read
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The children of an expanded item on the Sprint timeline (014): its pull requests, then its
+ * tasks without one. A pull request shows its problems at rest (a failed CI run, conflicts) and
+ * every event on hover or focus; it is faded when merged; a task without a pull request carries
+ * the Create pull request button.
+ */
+export function TimelineChildRows({
+  rows,
+  colour,
+  ...rest
+}: TimelineChildRowsProps) {
+  return (
+    <div
+      className={s.group}
+      style={
+        colour ? ({ ["--t" as string]: colour } as CSSProperties) : undefined
+      }
+    >
+      {rows.map((row, i) => (
+        <ChildRow
+          key={row.id}
+          row={row}
+          last={i === rows.length - 1}
+          {...rest}
+        />
+      ))}
+    </div>
+  );
+}

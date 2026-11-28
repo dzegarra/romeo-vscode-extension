@@ -129,6 +129,18 @@ export class PullRequestStore {
     return this.toFact(pr);
   }
 
+  /** A PR as held now (active list, closed ones read, 008's completed windows); no read. */
+  answerOf(key: string): PullRequestAnswer | undefined {
+    const k = key.toLowerCase();
+    const is = (p: PullRequestAnswer) => prKey(p.repository.id, p.pullRequestId) === k;
+    return (
+      (this.activeList.status === "known" ? this.activeList.value.prs.find(is) : undefined) ??
+      this.closed.get(k)?.pr ??
+      this.completedMine?.prs.find(is) ??
+      this.completedReviewed?.prs.find(is)
+    );
+  }
+
   /** A PR of the active list as a fact, with its details when read. */
   factOf(key: string): PullRequestFact | undefined {
     if (this.activeList.status !== "known") return undefined;

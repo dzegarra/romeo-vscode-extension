@@ -10,7 +10,8 @@ import { AS_OF, branchFacts } from "../sidebar/testing/facts";
 import { allCards } from "../../store/sidebarFacts";
 import { buildSections } from "./sections";
 import type { StateUpdate } from "./states";
-import { buildTimelineModel, historyIds, type ViewModelInput } from "./viewModel";
+import type { PullRequestAnswer } from "../answers";
+import { buildTimelineModel, historyIds, type PrData, type ViewModelInput } from "./viewModel";
 
 const SLUGS = PROJECT_SLUGS.filter((s) => ["basic", "agile", "scrum", "cmmi"].includes(s));
 
@@ -187,5 +188,131 @@ describe("buildSections", () => {
       false,
     ]);
     expect(buildSections([])[0]?.summary).toBe("none");
+  });
+});
+
+describe("children of an item (US2)", () => {
+  const slug = "agile" as const;
+  const DAY = 86_400_000;
+
+  /** An InProgress card with a task linked to a PR, a task without one and a done task. */
+  function setup(prOver: Partial<PrData> = {}, answerOver: Partial<PullRequestAnswer> = {}) {
+    const input = inputOf(slug);
+    const model = input.process;
+    const type = model.types.find((t) => t.states.some((s) => s.category === "InProgress") && t.states.some((s) => s.category === "Completed") && t.states.some((s) => s.category === "Proposed"))!;
+    const stateOf = (c: string) => type.states.find((s) => s.category === c)!.name;
+    const card = allCards(input.list!).find((c) => c.category === "InProgress")!;
+    const task = (id: number, c: "Proposed" | "InProgress" | "Completed") => ({
+      id,
+      title: `Task ${id}`,
+      type: type.name,
+      state: stateOf(c),
+      category: c,
+      mine: true,
+      depth: 1 as const,
+    });
+    card.rows = [task(9001, "InProgress"), task(9002, "InProgress"), task(9003, "Proposed"), task(9004, "Completed")];
+    card.pullRequestRefs = [{ repoId: "Repo-1", id: 77 }];
+    const created = input.now.getTime() - 2 * DAY;
+    const data: PrData = {
+      answer: {
+        pullRequestId: 77,
+        repository: { id: "Repo-1", name: "r" },
+        status: "active",
+        title: "Add the thing",
+        createdBy: { id: "me", displayName: "Me" },
+        creationDate: new Date(created).toISOString(),
+        sourceRefName: "refs/heads/a",
+        targetRefName: "refs/heads/main",
+        ...answerOver,
+      },
+      workItemIds: [9001],
+      threads: [],
+      ...prOver,
+    };
+    const dated = (id: number, changed: number, createdAt: number) =>
+      [id, { id, fields: { "System.StateChangeDate": new Date(changed).toISOString(), "System.CreatedDate": new Date(createdAt).toISOString() } }] as const;
+    const t0 = input.now.getTime();
+    input.items = new Map([
+      dated(card.id, t0 - 3 * DAY, t0 - 4 * DAY),
+      dated(9001, t0 - 3 * DAY, t0 - 4 * DAY),
+      dated(9002, t0 - 3 * DAY, t0 - 4 * DAY),
+      dated(9003, t0 - 1 * DAY, t0 - 2 * DAY),
+      dated(9004, t0 - 1 * DAY, t0 - 4 * DAY),
+    ]);
+    input.prData = new Map([["repo-1/77", data]]);
+    input.meId = "me";
+    return { input, card, rowsOf: () => buildTimelineModel(input).sections.flatMap((s) => s.rows).find((r) => r.id === String(card.id))! };
+  }
+
+  it("lists the PRs first, then the tasks without a PR; the linked task goes through its PR row", () => {
+    const { input, card } = setup();
+    input.expanded = new Map([[String(card.id), true]]);
+    const row = buildTimelineModel(input).sections.flatMap((s) => s.rows).find((r) => r.id === String(card.id))!;
+    expect(row.expandable).toBe(true);
+    expect(row.children?.map((c) => c.id)).toEqual(["p77", "t9002", "t9003", "t9004"]);
+    const [pr, running, todo, done] = row.children!;
+    expect(pr).toMatchObject({ kind: "pr", label: { subtitle: "Task 9001", title: "Add the thing" } });
+    expect(pr?.label.linkedRef).toMatchObject({ kind: "item", id: 9001 });
+    expect(pr?.label.ref).toMatchObject({ kind: "pr", id: 77, prState: "active" });
+    expect(pr?.spans.length).toBeGreaterThan(0);
+    expect(running?.action).toEqual({ kind: "createPr", label: "Create pull request", key: "9002" });
+    expect(running?.spans.some((s) => s.label === "Started" || s.label === "Not started")).toBe(true);
+    expect(todo?.action).toBeUndefined();
+    expect(todo?.spans.every((s) => s.hatched)).toBe(true);
+    expect(done?.action).toBeUndefined();
+    expect(done?.marks.map((m) => m.kind)).toEqual(["finish"]);
+  });
+
+  it("keeps the children out until the row is expanded; the user's choice wins", () => {
+    const { input, card, rowsOf } = setup();
+    expect(rowsOf().children).toBeUndefined();
+    expect(rowsOf().expanded).toBe(false);
+    input.expanded = new Map([[String(card.id), true]]);
+    expect(rowsOf().children?.length).toBeGreaterThan(0);
+  });
+
+  it("auto-expands a row whose PR needs the user, and counts it in the section summary", () => {
+    const { input, card, rowsOf } = setup({ status: { ci: "failed", conflicts: false, changesRequested: false } });
+    const row = rowsOf();
+    expect(row.expanded).toBe(true);
+    expect(row.children?.[0]?.label.ref).toMatchObject({ kind: "pr", needsYou: "CI failed" });
+    expect(buildTimelineModel(input).sections[0]?.summary).toContain("need");
+    input.expanded = new Map([[String(card.id), false]]);
+    expect(rowsOf().children).toBeUndefined();
+  });
+
+  it("does not draw an abandoned PR, and shows its task as a plain task", () => {
+    const { input, card } = setup({}, { status: "abandoned" });
+    input.expanded = new Map([[String(card.id), true]]);
+    const row = buildTimelineModel(input).sections.flatMap((s) => s.rows).find((r) => r.id === String(card.id))!;
+    expect(row.children?.map((c) => c.id)).toEqual(["t9001", "t9002", "t9003", "t9004"]);
+  });
+
+  it("shows a merged PR with its outcome as side text", () => {
+    const { input, card } = setup({}, { status: "completed", closedDate: new Date(Date.UTC(2026, 10, 18)).toISOString() });
+    input.expanded = new Map([[String(card.id), true]]);
+    const pr = buildTimelineModel(input).sections.flatMap((s) => s.rows).find((r) => r.id === String(card.id))!.children![0]!;
+    expect(pr.label.ref).toMatchObject({ prState: "merged" });
+    expect(pr.side?.text).toMatch(/^✓ merged/);
+  });
+
+  it("is busy while the PR is not read and says so when the read failed", () => {
+    const { input, card } = setup();
+    input.expanded = new Map([[String(card.id), true]]);
+    const pr = () => buildTimelineModel(input).sections.flatMap((s) => s.rows).find((r) => r.id === String(card.id))!.children![0]!;
+    input.prData = new Map();
+    expect(pr()).toMatchObject({ kind: "pr", busy: true, spans: [] });
+    input.prData = new Map([["repo-1/77", { failed: true }]]);
+    expect(pr().error).toBe("History could not be read");
+    expect(pr().busy).toBeUndefined();
+  });
+
+  it("draws the item's InProgress state as a dashed 'In review' span after a PR was published", () => {
+    const { input, rowsOf } = setup();
+    const row = rowsOf();
+    expect(row.spans.some((s) => s.label === "In review" && s.dashed)).toBe(true);
+    input.prData = new Map([["repo-1/77", { ...input.prData!.get("repo-1/77")!, answer: { ...input.prData!.get("repo-1/77")!.answer!, isDraft: true } }]]);
+    expect(rowsOf().spans.some((s) => s.label === "In review")).toBe(false);
   });
 });

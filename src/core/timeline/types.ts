@@ -48,7 +48,7 @@ export interface Span {
   kind: "state" | "phase";
   label: string;
   /** Which pull request phase a `phase` span is (picks its colour). */
-  phase?: "draft" | "review" | "ready";
+  phase?: "implementation" | "draft" | "review" | "ready";
   colour?: string;
   hatched?: boolean;
   dashed?: boolean;
@@ -87,6 +87,8 @@ export interface RowLabel {
   /** A task linked to a PR row: its badge sits next to the PR's (US2). */
   linkedRef?: RefInfo;
   title: string;
+  /** Line 2 of a PR row: the title of its linked task. */
+  subtitle?: string;
   /** Line 2 of a normal row: the state, the next step, "no linked task"... */
   state?: string;
   next?: { text: string; tone: "yourMove" | "notReached" | "inFlight" };
@@ -120,6 +122,8 @@ export interface TimelineRow {
   dimmed: boolean;
   expandable: boolean;
   children?: TimelineRow[];
+  /** The children are shown: the user's choice, else open when a child needs the user (FR-012). */
+  expanded?: boolean;
   busy?: boolean;
   error?: string;
 }

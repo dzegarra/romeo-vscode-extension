@@ -65,3 +65,5 @@ const zoomOff = (
 );
 
 export const Loading: Story = { args: { ...Normal.args, loading: true, zoom: zoomOff } };
+
+export const CollapseAll: Story = { args: { ...Normal.args, onCollapseAll: () => {} } };

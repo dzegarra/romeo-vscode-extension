@@ -1,15 +1,25 @@
+import { branchForTask } from "../core/timeline/taskBranch";
+import { allCards } from "./sidebarFacts";
 import { str } from "../core/myWork/fields";
-import type { MyWorkList, WorkItem } from "../core/myWork/model";
+import type { BranchRef, MyWorkList, WorkItem } from "../core/myWork/model";
 import type { ProcessModel } from "../core/process/model";
-import type { BranchFacts, PullRequestFacts } from "../core/sidebar/inputs";
+import type { PullRequestAnswer } from "../core/answers";
+import type { BranchFacts, PullRequestFact, PullRequestFacts } from "../core/sidebar/inputs";
 import type { Sprint, SprintGroup, Team } from "../core/sprints/model";
 import { DEFAULT_FOLDED, type SectionId } from "../core/timeline/sections";
 import type { StateUpdate } from "../core/timeline/states";
 import type { TimelineModel } from "../core/timeline/types";
-import { buildTimelineModel, historyIds, type ViewModelInput } from "../core/timeline/viewModel";
+import type { CommitRef } from "../core/timeline/codingStart";
+import type { PhaseBuild, PhaseThread } from "../core/timeline/phases";
+import {
+  buildTimelineModel,
+  historyIds,
+  type PrData,
+  type ViewModelInput,
+} from "../core/timeline/viewModel";
 import type { TimelineMessage } from "../webview/timelineProtocol";
 import type { IterationItems } from "./timelineIterations";
-import type { HistoryItem, Storage, TimelineStore } from "./timelineStore";
+import type { HistoryItem, PrRef, Storage, TimelineStore } from "./timelineStore";
 
 // The glue between the Sprint timeline's stores and its view model (014 T015): builds the
 // `ViewModelInput` from what the host already holds, asks the histories of the rows drawn, reads
@@ -18,6 +28,19 @@ import type { HistoryItem, Storage, TimelineStore } from "./timelineStore";
 // even for a hundred rows, and the footer's loading text changes with every history that arrives.
 
 export const FOLDS_KEY = "ado.timeline.folds";
+/** Expanded (true) or collapsed (false) per row id (FR-008). */
+export const EXPANDED_KEY = "ado.timeline.expanded";
+
+/** The fingerprint a PR's history is keyed by: last commit + votes + draft (014 plan). */
+export function prFingerprint(pr: PullRequestAnswer): string {
+  const votes = (pr.reviewers ?? [])
+    .map((r) => `${r.id}:${r.vote}`)
+    .sort()
+    .join(",");
+  return `${pr.lastMergeSourceCommit?.commitId ?? ""}|${votes}|${pr.isDraft ? 1 : 0}`;
+}
+
+const prKey = (repoId: string, id: number): string => `${repoId.toLowerCase()}/${id}`;
 
 /** 004's list as it is now, with the items it was built from. */
 export interface CurrentList {
@@ -31,8 +54,23 @@ export interface CurrentList {
 export interface TimelineControllerDeps {
   store: Pick<
     TimelineStore,
-    "choices" | "chooseIterations" | "request" | "history" | "refresh" | "onDidChange"
+    | "choices"
+    | "chooseIterations"
+    | "request"
+    | "history"
+    | "refresh"
+    | "onDidChange"
+    | "requestPrs"
+    | "prHistory"
+    | "requestCommits"
+    | "commits"
   >;
+  /** The pull request as 008's store holds it (no read), by `<repoId>/<id>`. */
+  answer?: (key: string) => PullRequestAnswer | undefined;
+  /** Opens the pull request's page (what the sidebar does). */
+  openPr?: (pr: { repoId: string; repoName: string; id: number }) => void;
+  /** 008's create-pull-request flow: from `branch` when given, else the checked-out branch. */
+  createPr?: (branch: BranchRef | undefined) => void | Promise<void>;
   /** Redraws the page with `model()`. */
   update: () => void;
   /** 004's list; undefined while it is not ready. */
@@ -43,7 +81,7 @@ export interface TimelineControllerDeps {
   otherIterations: (groups: SprintGroup[]) => Promise<IterationItems>;
   facts: () => {
     pullRequests?: PullRequestFacts;
-    branches: Pick<BranchFacts, "current" | "worktrees">;
+    branches: Pick<BranchFacts, "current" | "worktrees" | "exists">;
   };
   settings: () => { showWeekends: boolean; dimCompleted: boolean };
   /** `workspaceState`. */
@@ -73,7 +111,14 @@ export class TimelineController {
     const first = this.input();
     if (first) {
       // Ask first, so the rows being read show as loading in this very model.
-      return buildTimelineModel(this.ask(first) ? (this.input() ?? first) : first);
+      let input = this.ask(first) ? (this.input() ?? first) : first;
+      let model = buildTimelineModel(input);
+      // The PRs under expanded rows (the user's or those that need them) are read once.
+      if (this.askPrs(model)) {
+        input = this.input() ?? input;
+        model = buildTimelineModel(input);
+      }
+      return model;
     }
     return buildTimelineModel({
       items: new Map(),
@@ -105,6 +150,49 @@ export class TimelineController {
       case "openItem":
         this.deps.openItem(message.id);
         return;
+      case "expand": {
+        // `ids`: the rows now expanded; a row expanded before and not listed is collapsed.
+        const saved = this.expanded();
+        const next: Record<string, boolean> = {};
+        for (const [id, v] of Object.entries(saved)) next[id] = v && message.ids.includes(id);
+        for (const id of message.ids) next[id] = true;
+        await this.deps.storage.update(EXPANDED_KEY, next);
+        this.deps.update();
+        return;
+      }
+      case "hoverPr": {
+        const found = this.findPr(message.key);
+        if (!found) return;
+        // Commits and the linked task's updates: once each (the store holds them).
+        this.deps.store.requestCommits(found.ref);
+        const current = this.deps.current();
+        const tasks: HistoryItem[] = [];
+        for (const id of found.fact.workItemIds) {
+          const w = current?.item(id);
+          if (w)
+            tasks.push({
+              id,
+              rev: w.rev ?? 0,
+              project: str(w, "System.TeamProject") || current?.project || "",
+            });
+        }
+        if (tasks.length) this.deps.store.request(tasks);
+        return;
+      }
+      case "openPr": {
+        const found = this.findPr(message.key);
+        if (found) this.deps.openPr?.(found.fact);
+        return;
+      }
+      case "createPr":
+        await this.deps.createPr?.(
+          branchForTask(
+            this.deps.current() ? allCards(this.deps.current()!.list) : [],
+            message.taskId,
+            this.deps.facts().branches.exists,
+          ),
+        );
+        return;
       case "refresh":
         // Reads the items of the other iterations once more; the store forgets its memory.
         this.extraKey = "";
@@ -124,6 +212,106 @@ export class TimelineController {
 
   private folds(): Partial<Record<SectionId, boolean>> {
     return this.deps.storage.get<Partial<Record<SectionId, boolean>>>(FOLDS_KEY) ?? {};
+  }
+
+  private expanded(): Record<string, boolean> {
+    return this.deps.storage.get<Record<string, boolean>>(EXPANDED_KEY) ?? {};
+  }
+
+  /** The facts of the pull requests of the rows, by lower-cased key. */
+  private prFacts(): Map<string, PullRequestFact> {
+    const { pullRequests } = this.deps.facts();
+    const out = new Map<string, PullRequestFact>();
+    if (pullRequests?.linked.status === "known")
+      for (const f of Object.values(pullRequests.linked.value)) out.set(prKey(f.repoId, f.id), f);
+    if (pullRequests?.mine.status === "known")
+      for (const f of pullRequests.mine.value)
+        if (!out.has(prKey(f.repoId, f.id))) out.set(prKey(f.repoId, f.id), f);
+    return out;
+  }
+
+  /** The page's key of a pull request is its id as a string (`openPr`, `hoverPr`). */
+  private findPr(key: string): { fact: PullRequestFact; ref: PrRef } | undefined {
+    const fact = [...this.prFacts().values()].find((f) => String(f.id) === key);
+    if (!fact) return undefined;
+    return { fact, ref: this.refOf(fact) };
+  }
+
+  private refOf(fact: PullRequestFact): PrRef {
+    const key = prKey(fact.repoId, fact.id);
+    const answer = this.deps.answer?.(key);
+    return {
+      key,
+      repoId: fact.repoId,
+      id: fact.id,
+      project: answer?.repository.project?.name ?? this.deps.current()?.project ?? "",
+      fp: answer ? prFingerprint(answer) : "",
+      closed: (answer?.status ?? fact.status) !== "active",
+    };
+  }
+
+  /** What is known of each PR of the cards, and the histories already read. */
+  private prData(current: CurrentList): {
+    prData: Map<string, PrData>;
+    taskUpdates: Map<number, readonly StateUpdate[]>;
+  } {
+    const prData = new Map<string, PrData>();
+    const taskUpdates = new Map<number, readonly StateUpdate[]>();
+    const facts = this.prFacts();
+    const seen = new Set<number>();
+    for (const [key, fact] of facts) {
+      const answer = this.deps.answer?.(key);
+      const h = this.deps.store.prHistory(key);
+      const c = this.deps.store.commits(key);
+      prData.set(key, {
+        ...(answer ? { answer } : {}),
+        status: { ci: fact.ci, conflicts: fact.conflicts, changesRequested: fact.changesRequested },
+        workItemIds: fact.workItemIds,
+        ...(h?.state === "ready"
+          ? {
+              threads: h.threads as PhaseThread[],
+              iterations: h.iterations as { createdDate: string; reason?: string }[],
+              builds: h.builds as PhaseBuild[],
+            }
+          : {}),
+        ...(h?.state === "error" ? { failed: true } : {}),
+        ...(c?.state === "ready" ? { commits: c.commits as CommitRef[] } : {}),
+      });
+      for (const id of fact.workItemIds) {
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const t = this.deps.store.history(id);
+        const w = current.item(id);
+        if (t?.state === "ready" && (!w || t.rev === w.rev))
+          taskUpdates.set(id, t.updates as readonly StateUpdate[]);
+      }
+    }
+    return { prData, taskUpdates };
+  }
+
+  /** Asks the history of the PRs under expanded rows that have none; true when it asked. */
+  private askPrs(model: TimelineModel): boolean {
+    const wanted: PrRef[] = [];
+    const byId = new Map([...this.prFacts().values()].map((f) => [`p${f.id}`, f]));
+    for (const section of model.sections) {
+      for (const row of section.rows) {
+        if (!row.expanded) continue;
+        for (const child of row.children ?? []) {
+          const fact = child.kind === "pr" ? byId.get(child.id) : undefined;
+          if (!fact) continue;
+          const ref = this.refOf(fact);
+          if (!ref.fp) continue; // the PR is not known yet
+          const held = this.deps.store.prHistory(ref.key);
+          if (held?.state === "error") continue;
+          if (held?.state === "loading") continue;
+          if (held?.state === "ready" && (ref.closed || held.fp === ref.fp)) continue;
+          wanted.push(ref);
+        }
+      }
+    }
+    if (wanted.length === 0) return false;
+    this.deps.store.requestPrs(wanted);
+    return true;
   }
 
   private now(): Date {
@@ -211,10 +399,16 @@ export class TimelineController {
     }
     const { pullRequests, branches } = this.deps.facts();
     const { showWeekends, dimCompleted } = this.deps.settings();
+    const { prData, taskUpdates } = this.prData(current);
+    const expanded = new Map(Object.entries(this.expanded()));
     return {
       list: { groups },
       items,
       process: current.process,
+      prData,
+      taskUpdates,
+      meId: current.meId,
+      expanded,
       teams: this.teams,
       ...(this.chosen ? { chosenIds: this.chosen } : {}),
       updates,

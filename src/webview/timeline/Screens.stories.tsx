@@ -2,7 +2,14 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import "./page.css";
 import { App } from "./App.tsx";
-import { EMPTY, LOADING, NO_DATES, READY } from "./fixtures.ts";
+import {
+  AUTO_EXPANDED,
+  EMPTY,
+  EXPANDED,
+  LOADING,
+  NO_DATES,
+  READY,
+} from "./fixtures.ts";
 import type { TimelineModel } from "../timelineProtocol.ts";
 
 // Screens: the real timeline page (App) fed a model, at a wide width so the NOW line and the
@@ -16,7 +23,10 @@ interface ScreenProps {
 }
 
 function installApi(): void {
-  const g = globalThis as { acquireVsCodeApi?: () => unknown; __vscodeApi?: unknown };
+  const g = globalThis as {
+    acquireVsCodeApi?: () => unknown;
+    __vscodeApi?: unknown;
+  };
   g.acquireVsCodeApi = () => ({
     postMessage: () => undefined,
     getState: () => undefined,
@@ -28,11 +38,15 @@ function installApi(): void {
 function Screen({ model, width, compact }: ScreenProps) {
   useState(installApi);
   useEffect(() => {
-    window.dispatchEvent(new MessageEvent("message", { data: { type: "model", model } }));
+    window.dispatchEvent(
+      new MessageEvent("message", { data: { type: "model", model } }),
+    );
   }, [model]);
   useEffect(() => {
     if (!compact) return;
-    document.querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')?.click();
+    document
+      .querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')
+      ?.click();
   }, [compact, model]);
   return (
     <div
@@ -64,4 +78,11 @@ export const FirstLoad: Story = { args: { model: LOADING, width: 1100 } };
 export const Empty: Story = { args: { model: EMPTY, width: 1100 } };
 export const NoDates: Story = { args: { model: NO_DATES, width: 1100 } };
 export const Normal: Story = { args: { model: READY, width: 1100 } };
-export const Compact: Story = { args: { model: READY, width: 1100, compact: true } };
+export const Compact: Story = {
+  args: { model: READY, width: 1100, compact: true },
+};
+export const Collapsed: Story = { args: { model: READY, width: 1100 } };
+export const Expanded: Story = { args: { model: EXPANDED, width: 1100 } };
+export const AutoExpandedNeedsYou: Story = {
+  args: { model: AUTO_EXPANDED, width: 1100 },
+};

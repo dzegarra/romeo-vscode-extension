@@ -1,0 +1,270 @@
+.group {
+  display: contents;
+}
+.row {
+  --tree: color-mix(
+    in srgb,
+    var(--t, var(--fg-muted)) 70%,
+    var(--hairline-strong)
+  );
+}
+/* Heights: a pull request row has a strip of events above its bar; a task row has none. */
+.row[data-pr] {
+  --bar-h: 16px;
+}
+.task.row {
+  --row-h: 46px;
+  --bar-h: 18px;
+}
+.compactRow.row {
+  --row-h: 28px;
+}
+.compactRow.row[data-pr] {
+  --bar-h: 6px;
+}
+.compactRow.task.row {
+  --bar-h: 12px;
+}
+
+/* The tree line from the parent: an elbow, and a stem down to the next sibling. */
+.label {
+  gap: 3px;
+}
+.label::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 0;
+  width: 21px;
+  height: 50%;
+  border-bottom: 1.5px solid var(--tree);
+  border-left: 1.5px solid var(--tree);
+  border-bottom-left-radius: 4px;
+}
+.label::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  bottom: 0;
+  border-left: 1.5px solid var(--tree);
+}
+.last::after {
+  display: none;
+}
+.label {
+  cursor: pointer;
+}
+.sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg-muted);
+}
+
+/* Merged and done: faded, the text stays readable. */
+.faded > .label > *,
+.faded .lane > *,
+.faded .note {
+  opacity: 0.6;
+}
+
+/* Events: problems at rest, the rest on hover or focus (or always, by the option). */
+.event {
+  position: absolute;
+  top: 4px;
+  z-index: 3;
+  display: inline-flex;
+  transform: translateX(-50%);
+}
+.compactRow .event {
+  top: 1px;
+}
+.onHover {
+  visibility: hidden;
+}
+.row:hover .onHover,
+.row:focus-within .onHover,
+.always .onHover {
+  visibility: visible;
+}
+.mk {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 16px;
+  min-width: 16px;
+  padding: 0 3px;
+  border-radius: var(--radius-xs);
+  font: 600 11px/14px var(--font-mono);
+  white-space: nowrap;
+  cursor: default;
+}
+.mk:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.push {
+  width: 2px;
+  min-width: 2px;
+  padding: 0;
+  border-radius: 1px;
+  background: var(--fg-muted);
+}
+.comment {
+  width: 8px;
+  min-width: 8px;
+  height: 8px;
+  margin: 4px 0;
+  padding: 0;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--fg) 70%, transparent);
+}
+.ciPass {
+  background: color-mix(in srgb, var(--success) 28%, var(--bg));
+  color: var(--success);
+}
+.ciFail {
+  background: var(--danger);
+  color: var(--bg);
+}
+.conflict {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.auto {
+  border: 1px solid var(--success);
+  color: var(--success);
+}
+.person {
+  width: 20px;
+  min-width: 20px;
+  height: 20px;
+  margin-top: -2px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius-full);
+  background: var(--bg);
+}
+.added {
+  border: 1px dashed var(--fg-muted);
+}
+.voteOk {
+  border-color: var(--success);
+}
+.voteWait {
+  border-color: var(--warning);
+}
+.voteNo {
+  border-color: var(--danger);
+}
+.tipLine {
+  display: block;
+}
+
+/* After the bar: what stops the merge, the merge itself, the action. */
+.note {
+  position: absolute;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--row-h);
+  padding-left: 10px;
+  color: var(--fg-muted);
+  font: 400 11px/14px var(--font-sans);
+  white-space: nowrap;
+}
+.warn {
+  color: var(--warning-fg);
+  font-weight: 600;
+}
+.bad {
+  color: var(--danger);
+  font-weight: 600;
+}
+.merged {
+  color: var(--success);
+  font-weight: 600;
+}
+.action {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  margin-left: 8px;
+  transform: translateY(-50%);
+}
+.reading,
+.failed {
+  position: absolute;
+  bottom: 3px;
+  z-index: 3;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  color: var(--fg-muted);
+  font: 400 11px/14px var(--font-sans);
+  white-space: nowrap;
+}
+.failed {
+  color: var(--danger);
+}
+.row[aria-busy="true"] .lane {
+  background: linear-gradient(
+    90deg,
+    transparent 0 35%,
+    color-mix(in srgb, var(--fg) 6%, transparent) 50%,
+    transparent 65% 100%
+  );
+  background-size: 200% 100%;
+  animation: sweep 1.6s linear infinite;
+}
+@keyframes sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .row[aria-busy="true"] .lane {
+    animation: none;
+  }
+}
+
+/* Compact: the chips shrink to 14 px (canvas `.tl-row.pr.compact .tl-mk`). */
+.compactRow .mk {
+  height: 14px;
+  min-width: 14px;
+  padding: 0 var(--space-0\.5);
+}
+.compactRow .push {
+  width: 2px;
+  min-width: 2px;
+  padding: 0;
+}
+.compactRow .comment {
+  width: 8px;
+  min-width: 8px;
+  height: 8px;
+  margin: 3px 0;
+  padding: 0;
+}
+.compactRow .person {
+  width: 20px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0;
+  margin-top: -3px;
+}
+
+/* Compact: the subtitle follows the title on the one line. */
+.inline {
+  flex: none;
+  max-width: 40%;
+  white-space: nowrap;
+  font: 400 12px/16px var(--font-sans);
+}

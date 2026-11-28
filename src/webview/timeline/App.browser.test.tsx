@@ -6,7 +6,7 @@ import "../tokens.css";
 import "./page.css";
 import { installHarness, type Harness } from "../testing/harness.ts";
 import { App } from "./App.tsx";
-import { EMPTY, LOADING, NO_DATES, READY } from "./fixtures.ts";
+import { EMPTY, EXPANDED, LOADING, NO_DATES, READY } from "./fixtures.ts";
 import type { TimelineModel } from "../timelineProtocol.ts";
 
 // The timeline page in a real browser (014 T021): each state, the badge that posts, the picker.
@@ -34,7 +34,9 @@ describe("timeline page (014 T021)", () => {
     const h = installHarness();
     await mount(h, LOADING);
     expect(h.posted[0]).toEqual({ type: "ready" });
-    expect(host?.querySelector('[aria-label="Loading the sprint timeline"]')).not.toBeNull();
+    expect(
+      host?.querySelector('[aria-label="Loading the sprint timeline"]'),
+    ).not.toBeNull();
     expect(host?.querySelectorAll(".sk-row").length).toBeGreaterThan(0);
   });
 
@@ -44,7 +46,10 @@ describe("timeline page (014 T021)", () => {
     expect(text()).toContain("In progress");
     expect(text()).toContain("Export the sprint report as CSV");
     expect(text()).toContain("NOW");
-    expect(host?.querySelectorAll('[aria-label="Loading the sprint timeline"]').length).toBe(0);
+    expect(
+      host?.querySelectorAll('[aria-label="Loading the sprint timeline"]')
+        .length,
+    ).toBe(0);
   });
 
   it("says so when there is nothing or the sprint has no dates", async () => {
@@ -63,7 +68,10 @@ describe("timeline page (014 T021)", () => {
     await mount(h, READY);
     const row = READY.sections[0]!.rows[0]!;
     await act(async () =>
-      h.send({ type: "patch", rows: [{ ...row, label: { ...row.label, title: "Renamed" } }] }),
+      h.send({
+        type: "patch",
+        rows: [{ ...row, label: { ...row.label, title: "Renamed" } }],
+      }),
     );
     expect(text()).toContain("Renamed");
   });
@@ -82,9 +90,16 @@ describe("timeline page (014 T021)", () => {
   it("ticking an iteration in the picker posts chooseIterations", async () => {
     const h = installHarness();
     await mount(h, READY);
-    await userEvent.click(host!.querySelector('button[aria-expanded="false"][aria-haspopup]')!);
-    await userEvent.click(document.querySelector('input[type="checkbox"]:not(:checked)')!);
-    expect(h.posted).toContainEqual({ type: "chooseIterations", ids: ["s7", "s6"] });
+    await userEvent.click(
+      host!.querySelector('button[aria-expanded="false"][aria-haspopup]')!,
+    );
+    await userEvent.click(
+      document.querySelector('input[type="checkbox"]:not(:checked)')!,
+    );
+    expect(h.posted).toContainEqual({
+      type: "chooseIterations",
+      ids: ["s7", "s6"],
+    });
   });
 
   it("refresh and fold post", async () => {
@@ -92,7 +107,43 @@ describe("timeline page (014 T021)", () => {
     await mount(h, READY);
     await userEvent.click(host!.querySelector('button[aria-label="Refresh"]')!);
     expect(h.posted).toContainEqual({ type: "refresh" });
-    await userEvent.click(host!.querySelector("section button[aria-expanded]")!);
+    await userEvent.click(
+      host!.querySelector("section button[aria-expanded]")!,
+    );
     expect(h.posted).toContainEqual({ type: "fold", section: "inProgress" });
+  });
+
+  it("expanding sends expand with the full set; Collapse all sends none", async () => {
+    const h = installHarness();
+    await mount(h, READY);
+    const label = () =>
+      host!.querySelector<HTMLElement>('[role="button"][aria-expanded]')!;
+    expect(label().getAttribute("aria-expanded")).toBe("false");
+    await userEvent.click(label());
+    expect(h.posted).toContainEqual({ type: "expand", ids: ["i124"] });
+    expect(label().getAttribute("aria-expanded")).toBe("true");
+    // The arrow keys close and open, like a tree.
+    label().focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(h.posted.at(-1)).toEqual({ type: "expand", ids: [] });
+    await userEvent.keyboard("{Enter}");
+    expect(h.posted.at(-1)).toEqual({ type: "expand", ids: ["i124"] });
+    await userEvent.click(
+      host!.querySelector('button[aria-label="Collapse all"]')!,
+    );
+    expect(h.posted.at(-1)).toEqual({ type: "expand", ids: [] });
+    expect(label().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("hovering a pull request row sends hoverPr once", async () => {
+    const h = installHarness();
+    await mount(h, EXPANDED);
+    const child = host!.querySelector<HTMLElement>('[data-row-id="p41c"]')!;
+    await userEvent.hover(child);
+    await userEvent.unhover(child);
+    await userEvent.hover(child);
+    expect(
+      h.posted.filter((m) => (m as { type: string }).type === "hoverPr"),
+    ).toEqual([{ type: "hoverPr", key: "41" }]);
   });
 });

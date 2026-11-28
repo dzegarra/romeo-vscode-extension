@@ -1,17 +1,54 @@
-import type { WorkItem, WorkItemCard, MyWorkList } from "../myWork/model";
+import type {
+  PullRequestAnswer,
+  PullRequestIteration,
+} from "../answers";
+import type { WorkItem, WorkItemCard, MyWorkList, TaskRow } from "../myWork/model";
 import type { ProcessModel } from "../process/model";
 import { isClosed, stateInfo } from "../process/stateCategory";
+import type { PrStatus } from "../pullRequests/status";
 import type { BranchFacts, PullRequestFacts } from "../sidebar/inputs";
 import { NO_PULL_REQUEST_FACTS } from "../sidebar/inputs";
 import { STATION_NAMES, buildTrack } from "../sidebar/track";
 import type { Team } from "../sprints/model";
 import { buildAxis, isCurrent, unionWorkingDays, type AxisIteration } from "./axis";
 import { buildSections, type SectionEntry, type SectionId } from "./sections";
-import { stateSpans, type StateUpdate } from "./states";
-import type { IterationChoice, RowLabel, TimelineModel, TimelineRow } from "./types";
+import { codingStartOf, commitTimes, taskSpans, type CommitRef } from "./codingStart";
+import { NEEDS_YOU_TEXT, prNeedsYou } from "./needsYou";
+import {
+  pullRequestPhases,
+  type PhaseBuild,
+  type PhaseThread,
+} from "./phases";
+import { stateSpans, taskTimes, type StateUpdate } from "./states";
+import type {
+  AxisDay,
+  IterationChoice,
+  RowLabel,
+  SideInfo,
+  TimelineModel,
+  TimelineRow,
+} from "./types";
+import { axisPosition } from "./axis";
 
 // The view model of the Sprint timeline (014 US1; FR-002..FR-004): plain data the host already
 // has in, a `TimelineModel` out. No process name is written here (constitution I).
+
+/** What is read of one pull request (T026 feeds it); a missing entry is a PR not read yet. */
+export interface PrData {
+  /** The PR itself (API-PR-1); undefined while it is being read. */
+  answer?: PullRequestAnswer;
+  /** CI, conflicts and changes requested (008's status); default: nothing wrong. */
+  status?: Pick<PrStatus, "ci" | "conflicts" | "changesRequested">;
+  /** The work items it links; default: those of 010's linked fact. */
+  workItemIds?: readonly number[];
+  threads?: readonly PhaseThread[];
+  iterations?: readonly Pick<PullRequestIteration, "createdDate" | "reason">[];
+  builds?: readonly PhaseBuild[];
+  /** Commits (API-PR-16): read on hover only. */
+  commits?: readonly CommitRef[];
+  /** The read of the history failed: the row says so. */
+  failed?: boolean;
+}
 
 export interface ViewModelInput {
   /** 004's list for the chosen iterations (current sprints, plus other chosen ones); undefined while loading. */
@@ -30,6 +67,14 @@ export interface ViewModelInput {
   pullRequests?: PullRequestFacts;
   branches: Pick<BranchFacts, "current" | "worktrees">;
   now: Date;
+  /** Per pull request, key `<repoId>/<id>` lower-cased repo id as in 010's facts. */
+  prData?: ReadonlyMap<string, PrData>;
+  /** Updates of the tasks (activation and closing), read on hover; a missing id is unread. */
+  taskUpdates?: ReadonlyMap<number, readonly StateUpdate[]>;
+  /** The signed-in user (for the PRs that need them). */
+  meId?: string;
+  /** The user's expand and collapse choice per row id; unset: open when a child needs the user. */
+  expanded?: ReadonlyMap<string, boolean>;
   showWeekends?: boolean;
   dimCompleted?: boolean;
   /** The user's fold choices per section. */
@@ -115,6 +160,210 @@ function refOf(card: WorkItemCard, process: ProcessModel): RowLabel["ref"] {
   };
 }
 
+const prKeyOf = (repoId: string, id: number): string => `${repoId.toLowerCase()}/${id}`;
+const ms = (iso: string | undefined): number | undefined => {
+  const t = Date.parse(iso ?? "");
+  return Number.isNaN(t) ? undefined : t;
+};
+const TONE: Record<"ok" | "warn" | "bad" | "muted", SideInfo["tone"]> = {
+  ok: undefined,
+  warn: "warn",
+  bad: "bad",
+  muted: "muted",
+};
+
+interface Children {
+  rows: TimelineRow[];
+  needsYou: boolean;
+  /** Publication of the first PR still alive (ms): the item is in review after it. */
+  reviewSince?: number;
+}
+
+/** The pull request and task rows of an item: PRs first, then the tasks without a PR (TIMELINE-18). */
+function childrenOf(
+  card: WorkItemCard,
+  input: ViewModelInput,
+  days: readonly AxisDay[],
+): Children {
+  const { process, now } = input;
+  const nowMs = now.getTime();
+  const pos = (t: number): number => axisPosition(t, days);
+  const text = (id: number, field: string): string | undefined => {
+    const v = input.items.get(id)?.fields[field];
+    return typeof v === "string" ? v : undefined;
+  };
+  const tasks = new Map(card.rows.map((t) => [t.id, t]));
+  const taskRef = (t: TaskRow): NonNullable<RowLabel["linkedRef"]> => {
+    const type = process.types.find((x) => x.name === t.type);
+    const color = hex(stateInfo(process, t.type, t.state)?.color);
+    return {
+      kind: "item",
+      id: t.id,
+      type: { name: t.type, color: hex(type?.color) ?? "#888888", icon: type?.icon ?? "" },
+      state: {
+        name: t.state,
+        category: t.category,
+        ...(color && t.category !== "Unknown" ? { color } : {}),
+      },
+    };
+  };
+  const taskStart = (t: TaskRow): { activatedAt?: number; closedAt?: number } => {
+    const times = taskTimes(input.taskUpdates?.get(t.id), t.type, process);
+    if (times.activatedAt === undefined && t.category !== "Proposed") {
+      // No history: the state change date is the best guess.
+      const changed = ms(text(t.id, "System.StateChangeDate"));
+      if (changed !== undefined) times.activatedAt = changed;
+    }
+    if (t.category === "Completed" && times.closedAt === undefined) {
+      const changed = ms(text(t.id, "System.StateChangeDate"));
+      if (changed !== undefined) times.closedAt = changed;
+    }
+    return times;
+  };
+
+  const rows: TimelineRow[] = [];
+  const linked = new Set<number>();
+  let needsYou = false;
+  let reviewSince: number | undefined;
+  const seen = new Set<string>();
+  for (const ref of card.pullRequestRefs) {
+    const key = prKeyOf(ref.repoId, ref.id);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const data = input.prData?.get(key);
+    const fact = input.pullRequests?.linked.status === "known"
+      ? input.pullRequests.linked.value[key] ??
+        Object.values(input.pullRequests.linked.value).find(
+          (f) => f.repoId.toLowerCase() === ref.repoId.toLowerCase() && f.id === ref.id,
+        )
+      : undefined;
+    const answer = data?.answer;
+    if (answer?.status === "abandoned") continue;
+    const ids = data?.workItemIds ?? fact?.workItemIds ?? [];
+    const task = ids.map((id) => tasks.get(id)).find((t) => t !== undefined);
+    if (task) linked.add(task.id);
+    const base = {
+      id: `p${ref.id}`,
+      kind: "pr" as const,
+      dimmed: false,
+      expandable: false,
+    };
+    if (!answer) {
+      rows.push({
+        ...base,
+        label: {
+          ref: { kind: "pr", id: ref.id, prState: "active" },
+          title: fact?.title ?? `Pull request ${ref.id}`,
+          ...(task ? { subtitle: task.title, linkedRef: taskRef(task) } : {}),
+        },
+        spans: [],
+        marks: [],
+        ...(data?.failed ? { error: "History could not be read" } : { busy: true }),
+      });
+      continue;
+    }
+    const status = data?.status ?? { ci: "unknown" as const, conflicts: false, changesRequested: false };
+    const reason = input.meId ? prNeedsYou(answer, input.meId, status) : undefined;
+    if (reason) needsYou = true;
+    const created = ms(answer.creationDate) ?? NaN;
+    const published = answer.isDraft ? undefined : ms(fact?.publishedAt) ?? created;
+    if (published !== undefined && !Number.isNaN(published))
+      reviewSince = Math.min(reviewSince ?? Infinity, published);
+    const taskTimesOf = task ? taskStart(task) : {};
+    const coding = codingStartOf({
+      ...(Number.isNaN(created) ? {} : { prCreated: created }),
+      ...(data?.commits ? { firstCommit: commitTimes(data.commits)[0] } : {}),
+      ...(taskTimesOf.activatedAt !== undefined ? { taskActivated: taskTimesOf.activatedAt } : {}),
+      ...(!task && ms(text(card.id, "System.StateChangeDate")) !== undefined && card.category === "InProgress"
+        ? { workItemActivated: ms(text(card.id, "System.StateChangeDate"))! }
+        : {}),
+    });
+    const phases = pullRequestPhases(
+      {
+        id: ref.id,
+        status: answer.status,
+        created,
+        ...(published !== undefined && !Number.isNaN(published) ? { published } : {}),
+        ...(ms(answer.closedDate) !== undefined ? { closed: ms(answer.closedDate)! } : {}),
+        isDraft: answer.isDraft === true,
+        author: answer.createdBy.displayName,
+        reviewers: (answer.reviewers ?? []).map((r) => ({
+          name: r.displayName,
+          isRequired: r.isRequired === true,
+          ...(r.isContainer ? { isContainer: true } : {}),
+        })),
+        conflicts: status.conflicts,
+        ...(data?.threads ? { threads: data.threads } : {}),
+        ...(data?.iterations ? { iterations: data.iterations } : {}),
+        ...(data?.builds ? { builds: data.builds } : {}),
+        ...(coding ? { implementation: { at: coding.at, approximate: coding.approximate } } : {}),
+        now: nowMs,
+      },
+      days,
+    );
+    const prState =
+      answer.status === "completed" ? "merged" : answer.isDraft ? "draft" : "active";
+    rows.push({
+      ...base,
+      label: {
+        ref: {
+          kind: "pr",
+          id: ref.id,
+          prState,
+          ...(reason ? { needsYou: NEEDS_YOU_TEXT[reason] } : {}),
+        },
+        title: answer.title,
+        ...(task ? { subtitle: task.title, linkedRef: taskRef(task) } : {}),
+      },
+      spans: phases.spans,
+      marks: phases.marks,
+      ...(phases.outcome
+        ? {
+            side: {
+              text: phases.outcome.text,
+              ...(TONE[phases.outcome.tone] ? { tone: TONE[phases.outcome.tone] } : {}),
+            },
+          }
+        : {}),
+      ...(data?.failed
+        ? { error: "History could not be read" }
+        : data?.threads
+          ? {}
+          : { busy: true }),
+    });
+  }
+
+  for (const t of card.rows) {
+    if (linked.has(t.id) || t.category === "Removed") continue;
+    const { activatedAt, closedAt } = taskStart(t);
+    const createdAt = ms(text(t.id, "System.CreatedDate"));
+    const closed = t.category === "Completed";
+    const until = closed ? (closedAt ?? nowMs) : nowMs;
+    const row: TimelineRow = {
+      id: `t${t.id}`,
+      kind: "task",
+      label: { ref: taskRef(t), title: t.title },
+      spans: taskSpans({
+        ...(createdAt !== undefined ? { createdAt } : {}),
+        ...(activatedAt !== undefined ? { activatedAt } : {}),
+        until,
+        days,
+      }),
+      marks:
+        closed && closedAt !== undefined
+          ? [{ at: pos(closedAt), kind: "finish", tone: "ok", count: 1, tooltip: [t.state] }]
+          : [],
+      dimmed: false,
+      expandable: false,
+      ...(t.category === "InProgress" || t.category === "Resolved"
+        ? { action: { kind: "createPr", label: "Create pull request", key: String(t.id) } }
+        : {}),
+    };
+    rows.push(row);
+  }
+  return { rows, needsYou, ...(reviewSince !== undefined ? { reviewSince } : {}) };
+}
+
 export function buildTimelineModel(input: ViewModelInput): TimelineModel {
   const { list, teams, process, now } = input;
   const footerOf = (rows: readonly number[]): TimelineModel["footer"] => {
@@ -167,6 +416,7 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
       return typeof v === "string" ? v : undefined;
     };
     const updates = input.updates.get(card.id);
+    const kids = childrenOf(card, input, axis.days);
     const states = stateSpans({
       type: card.type,
       state: card.state,
@@ -178,6 +428,7 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
       model: process,
       days: axis.days,
       now,
+      ...(kids.reviewSince !== undefined ? { reviewSince: kids.reviewSince } : {}),
     });
 
     const closed = isClosed(card.category);
@@ -199,6 +450,8 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
       ...(here(card) ? { here: true } : {}),
       ...(twoTeams ? { team: owners.map((t) => t.name).join(", ") } : {}),
     };
+    const needsYou = (showNext && tone === "yourMove") || kids.needsYou;
+    const expanded = input.expanded?.get(String(card.id)) ?? kids.needsYou;
     const row: TimelineRow = {
       id: String(card.id),
       kind: "item",
@@ -206,13 +459,15 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
       spans: states.spans,
       marks: states.marks,
       dimmed: closed && input.dimCompleted === true,
-      expandable: card.pullRequestRefs.length > 0 || card.rows.length > 0,
+      expandable: kids.rows.length > 0,
+      ...(kids.rows.length ? { expanded } : {}),
+      ...(expanded && kids.rows.length ? { children: kids.rows } : {}),
       ...(updates ? {} : input.pending?.has(card.id) ? { busy: true } : {}),
     };
     entries.push({
       row,
       closed,
-      needsYou: showNext && tone === "yourMove",
+      needsYou,
       state: card.state,
     });
   }

@@ -33,16 +33,33 @@ export const ITERATIONS: IterationChoice[] = [
 
 export const AXIS = buildAxis({
   iterations: [
-    { id: "s7", name: "Sprint 7 · Web team", start: "2026-11-16", finish: "2026-11-27" },
+    {
+      id: "s7",
+      name: "Sprint 7 · Web team",
+      start: "2026-11-16",
+      finish: "2026-11-27",
+    },
   ],
   workingDays: [1, 2, 3, 4, 5],
   now: NOW,
 });
 
-const active = { name: "Underway", category: "InProgress", color: "#007acc" } as const;
-const done = { name: "Finished", category: "Completed", color: "#339933" } as const;
+const active = {
+  name: "Underway",
+  category: "InProgress",
+  color: "#007acc",
+} as const;
+const done = {
+  name: "Finished",
+  category: "Completed",
+  color: "#339933",
+} as const;
 
-const item = (id: number, title: string, extra: Partial<TimelineRow> = {}): TimelineRow => ({
+const item = (
+  id: number,
+  title: string,
+  extra: Partial<TimelineRow> = {},
+): TimelineRow => ({
   id: `i${String(id)}`,
   kind: "item",
   label: {
@@ -52,7 +69,14 @@ const item = (id: number, title: string, extra: Partial<TimelineRow> = {}): Time
     next: { text: "Waiting for review", tone: "inFlight" },
   },
   spans: [
-    { from: 0, to: 2, kind: "state", label: "Planned", hatched: true, colour: "#b2b2b2" },
+    {
+      from: 0,
+      to: 2,
+      kind: "state",
+      label: "Planned",
+      hatched: true,
+      colour: "#b2b2b2",
+    },
     { from: 2, to: 7.4, kind: "state", label: "Underway", colour: "#007acc" },
   ],
   marks: [],
@@ -65,16 +89,38 @@ const pr: TimelineRow = {
   id: "p41",
   kind: "pr",
   label: {
-    ref: { kind: "pr", id: 41, prState: "active", needsYou: "Waiting for your review" },
+    ref: {
+      kind: "pr",
+      id: 41,
+      prState: "active",
+      needsYou: "Waiting for your review",
+    },
     title: "Write the CSV rows",
     state: "1 of 2 approvals",
     next: { text: "Waiting for your review", tone: "yourMove" },
   },
   spans: [
-    { from: 3, to: 5, kind: "phase", phase: "draft", label: "Draft", colour: "#007acc" },
-    { from: 5, to: 7.4, kind: "phase", label: "Review", colour: "#007acc", dashed: true },
+    {
+      from: 3,
+      to: 5,
+      kind: "phase",
+      phase: "draft",
+      label: "Draft",
+      colour: "#007acc",
+    },
+    {
+      from: 5,
+      to: 7.4,
+      kind: "phase",
+      phase: "review",
+      label: "Review",
+      colour: "#007acc",
+      dashed: true,
+    },
   ],
-  marks: [{ at: 6.5, kind: "ci", tone: "bad", count: 1, tooltip: ["CI failed"] }],
+  marks: [
+    { at: 6.5, kind: "ci", tone: "bad", count: 1, tooltip: ["CI failed"] },
+  ],
   dimmed: false,
   expandable: false,
 };
@@ -84,8 +130,30 @@ const finished = item(130, "Export the report", {
     ref: { kind: "item", id: 130, type: T.UserStory, state: done },
     title: "Export the report",
   },
-  marks: [{ at: 8, kind: "finish", tone: "ok", count: 1, tooltip: ["Finished Fr 20"] }],
+  marks: [
+    {
+      at: 8,
+      kind: "finish",
+      tone: "ok",
+      count: 1,
+      tooltip: ["Finished Fr 20"],
+    },
+  ],
 });
+
+const childPr: TimelineRow = {
+  ...pr,
+  id: "p41c",
+  label: { ...pr.label, next: undefined },
+  dimmed: false,
+};
+/** An item that can open: `expanded` and `children` as the host sends them. */
+const openable = (id: number, title: string, expanded: boolean): TimelineRow =>
+  item(id, title, {
+    expandable: true,
+    expanded,
+    children: expanded ? [childPr] : undefined,
+  });
 
 export const SECTIONS: Section[] = [
   {
@@ -93,10 +161,25 @@ export const SECTIONS: Section[] = [
     title: "In progress",
     folded: false,
     summary: "3 items · 1 needs you",
-    rows: [item(124, "Export the sprint report as CSV"), pr, item(125, "Show the NOW line")],
+    rows: [
+      openable(124, "Export the sprint report as CSV", false),
+      pr,
+      item(125, "Show the NOW line"),
+    ],
   },
-  { id: "done", title: "Finished", folded: false, summary: "1 Finished", rows: [finished] },
+  {
+    id: "done",
+    title: "Finished",
+    folded: false,
+    summary: "1 Finished",
+    rows: [finished],
+  },
 ];
+
+const withFirst = (row: TimelineRow, sections = SECTIONS): Section[] =>
+  sections.map((s, i) =>
+    i === 0 ? { ...s, rows: [row, ...s.rows.slice(1)] } : s,
+  );
 
 const footer = { loading: "", asleep: [] };
 
@@ -122,8 +205,37 @@ export const EMPTY: TimelineModel = {
   state: "empty",
 };
 export const NO_DATES: TimelineModel = {
-  iterations: ITERATIONS.map((i) => ({ ...i, start: undefined, finish: undefined })),
+  iterations: ITERATIONS.map((i) => ({
+    ...i,
+    start: undefined,
+    finish: undefined,
+  })),
   sections: [],
   footer,
   state: "noDates",
+};
+
+/** Item 124 is open and shows its pull request. */
+export const EXPANDED: TimelineModel = {
+  ...READY,
+  sections: withFirst(openable(124, "Export the sprint report as CSV", true)),
+};
+/** Open on its own: the pull request needs the reader (the user has not chosen). */
+export const AUTO_EXPANDED: TimelineModel = {
+  ...READY,
+  sections: withFirst(
+    item(124, "Export the sprint report as CSV", {
+      expandable: true,
+      expanded: true,
+      children: [
+        {
+          ...childPr,
+          label: {
+            ...childPr.label,
+            next: { text: "Waiting for your review", tone: "yourMove" },
+          },
+        },
+      ],
+    }),
+  ),
 };

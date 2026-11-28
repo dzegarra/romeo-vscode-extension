@@ -111,3 +111,4 @@ export {
   type TimelineAxisProps,
 } from "./TimelineAxis/TimelineAxis.tsx";
 export { DEFAULT_DAY_WIDTH, dayX, daySpan, daysWidth, gridVars } from "./TimelineAxis/grid.ts";
+export { TimelineChildRows, type TimelineChildRowsProps } from "./TimelineChildRows/TimelineChildRows.tsx";
