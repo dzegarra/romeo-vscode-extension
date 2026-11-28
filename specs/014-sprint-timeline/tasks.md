@@ -122,6 +122,14 @@ description: "Tasks of 014: Sprint timeline (first slice)"
 - [x] T039 [UI:variant] Design the resize handle of the pinned label column. Approved 28 Nov 2026: boards "Timeline: resizable label column · dark / · light", page Sprint timeline, canvas https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL#page-timeline. Rest 1 px frost edge; hover 2 px `--ring`; drag and focus add a 16 % `--ring` band; 8 px hit area; min 200 px, max 60 % of the panel; double-click or Enter resets to 300 px; Esc cancels; separator with arrows 16 px, Home/End; one width per user (global state) for both densities; no width number while dragging.
 - [x] T040 [UI:variant] Implement T039: `LabelResizer` (separator, drag, keys, Esc, double-click), pure rules in `core/timeline/labelWidth.ts` (clamp 200 px to 60 %, 16 px keys), `setLabelWidth` message, one width in global state (`ado.timeline.labelWidth`) sent to the page in the shell's `data-label-width` so the first render uses it. Tests: clamp and keys, host persists and sends, browser drag/keys.
 
+
+---
+
+## Follow-up: Refresh while busy
+
+- [x] T041 [UI:variant] Design the busy state of the timeline header's Refresh icon button. Approved 28 Nov 2026: boards "014 follow-up: Refresh while busy · dark / · light", page Sprint timeline, canvas https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL#page-timeline. While `loading` (first load, Refresh, re-read after a project change): only the glyph turns, 360° per 0.9 s linear (the footer spinner's timing), `--link`, not dimmed, no hover fill, default cursor; when loading ends it finishes its current turn. title and aria-label "Refreshing…"; `aria-disabled` (not `disabled`) so focus stays, presses ignored; toolbar keeps `aria-busy`. Reduced motion: no rotation, no pulse. Collapse all stays disabled.
+- [ ] T042 [UI:variant] Implement T041: a busy state on the icon `Button` used by `TimelineHeader`'s Refresh, with stories (idle, hover, focus, busy, busy focused, reduced motion) in dark and light; ui-check against T041.
+
 ---
 
 ## Dependencies

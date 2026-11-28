@@ -31,3 +31,15 @@ export const Icon: Story = { args: { variant: "icon", icon: "refresh", label: "R
 export const IconExternal: Story = {
   args: { variant: "icon", icon: "external", label: "Open in browser" },
 };
+
+export const Busy: Story = {
+  args: {
+    variant: "icon",
+    icon: "refresh",
+    label: "Refresh",
+    busy: true,
+    busyLabel: "Refreshing…",
+  },
+};
+/** Needs `prefers-reduced-motion: reduce` (ui-check emulates it): the glyph does not turn. */
+export const BusyReducedMotion: Story = { args: Busy.args };

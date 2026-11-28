@@ -189,4 +189,6 @@ export interface TimelineModel {
   footer: Footer;
   state: "loading" | "empty" | "noDates" | "ready";
   view: TimelineView;
+  /** Refresh was pressed or the project changed, and the reload has not ended. */
+  refreshing?: boolean;
 }

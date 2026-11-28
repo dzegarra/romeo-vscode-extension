@@ -53,7 +53,12 @@ export const Compact: Story = { args: { ...Normal.args, density: "compact" } };
 
 export const Loading: Story = { args: { ...Normal.args, loading: true } };
 
-export const CollapseAll: Story = { args: { ...Normal.args, onCollapseAll: () => {} } };
+/** Refresh is running over a drawn timeline: the arrows turn and collapse all is disabled. */
+export const Refreshing: Story = { args: { ...Normal.args, refreshing: true } };
+
+export const CollapseAll: Story = {
+  args: { ...Normal.args, onCollapseAll: () => {} },
+};
 
 /** The zoom at "fit": − is disabled (the whole axis already shows). */
 export const ZoomAtFit: Story = {

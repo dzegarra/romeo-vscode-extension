@@ -89,7 +89,19 @@ function setup(over: Partial<TimelineControllerDeps> = {}, chosen?: string[]) {
     ...over,
   };
   const controller = new TimelineController(deps);
-  return { controller, view, saveOption, store, update, openItem, otherIterations, histories, saved, team, cards };
+  return {
+    controller,
+    view,
+    saveOption,
+    store,
+    update,
+    openItem,
+    otherIterations,
+    histories,
+    saved,
+    team,
+    cards,
+  };
 }
 
 describe("TimelineController model", () => {
@@ -170,6 +182,39 @@ describe("TimelineController other iterations", () => {
     controller.storeChanged("iterations");
     await flush();
     expect(controller.model().footer.loading).toBe("");
+  });
+
+  it("marks the model refreshing after Refresh until the reload ends", async () => {
+    const { controller, histories, cards } = setup();
+    for (const c of cards) histories.set(c.id, { state: "ready", rev: 7, updates: [] });
+    controller.model();
+    await flush();
+    expect(controller.model().refreshing).toBeUndefined();
+    await controller.handle({ type: "refresh" });
+    expect(controller.model().refreshing).toBe(true);
+    controller.storeChanged("iterations");
+    await flush();
+    expect(controller.model().refreshing).toBeUndefined();
+  });
+
+  it("marks the model refreshing at once after a project change", async () => {
+    let project = "Proj";
+    const list = listOf("agile");
+    const process = processModelOf("agile");
+    const { controller, update } = setup({
+      current: () => ({ list, process, meId: "me", project, item: () => undefined }),
+    });
+    controller.model();
+    await flush();
+    controller.sourceChanged();
+    expect(controller.model().refreshing).toBeUndefined();
+    project = "Other";
+    update.mockClear();
+    controller.sourceChanged();
+    expect(update).toHaveBeenCalled();
+    expect(controller.model().refreshing).toBe(true);
+    await flush();
+    expect(controller.model().refreshing).toBeUndefined();
   });
 
   it("reads nothing more when only the current sprints are chosen", async () => {
@@ -395,7 +440,10 @@ describe("TimelineController pull requests (014 T026)", () => {
     store.request.mockClear();
     await controller.handle({ type: "hoverPr", key: "77" });
     expect(store.requestCommits).toHaveBeenCalledTimes(1);
-    expect(store.requestCommits.mock.calls[0]![0]).toMatchObject({ key: "repo-1/77", closed: false });
+    expect(store.requestCommits.mock.calls[0]![0]).toMatchObject({
+      key: "repo-1/77",
+      closed: false,
+    });
     expect(store.request).toHaveBeenCalledWith([
       { id: fact.workItemIds[0], rev: 4, project: "Proj" },
     ]);
@@ -432,7 +480,9 @@ describe("TimelineController pull requests (014 T026)", () => {
   it("routes openPr and createPr", async () => {
     const { controller, openPr, createPr } = withPr();
     await controller.handle({ type: "openPr", key: "77" });
-    expect(openPr).toHaveBeenCalledWith(expect.objectContaining({ id: 77, repoName: "playground" }));
+    expect(openPr).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 77, repoName: "playground" }),
+    );
     await controller.handle({ type: "openPr", key: "5" });
     expect(openPr).toHaveBeenCalledTimes(1);
     await controller.handle({ type: "createPr", taskId: 12 });

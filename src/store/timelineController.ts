@@ -97,7 +97,10 @@ export interface TimelineControllerDeps {
   };
   settings: () => TimelineView;
   /** Writes `ado.timeline.<name>` (user settings). */
-  saveOption?: (name: TimelineOption["name"], value: TimelineOption["value"]) => void | PromiseLike<void>;
+  saveOption?: (
+    name: TimelineOption["name"],
+    value: TimelineOption["value"],
+  ) => void | PromiseLike<void>;
   /** `workspaceState`. */
   storage: Storage;
   openItem: (id: number) => void;
@@ -118,6 +121,8 @@ export class TimelineController {
   private starting = false;
   /** Refresh was pressed and its reload has not ended: the footer says so. */
   private refreshing = false;
+  /** The project the controller last prepared for (a change reloads everything). */
+  private project: string | undefined;
   private zoomTimer: ReturnType<typeof setTimeout> | undefined;
   private zoomWritten: { zoom: number; at: number } | undefined;
 
@@ -126,8 +131,9 @@ export class TimelineController {
   /** What the page draws now. Starts loading what is missing, then redraws by itself. */
   model(): TimelineModel {
     const model = this.build();
-    if (!this.refreshing || model.footer.loading !== "") return model;
-    return { ...model, footer: { ...model.footer, loading: REFRESHING } };
+    if (!this.refreshing) return model;
+    if (model.footer.loading !== "") return { ...model, refreshing: true };
+    return { ...model, refreshing: true, footer: { ...model.footer, loading: REFRESHING } };
   }
 
   private build(): TimelineModel {
@@ -157,7 +163,13 @@ export class TimelineController {
   /** The list of 004, the facts or the settings changed. */
   sourceChanged(): void {
     // A current sprint may have changed: the extra iterations are worked out again on the next prepare.
-    if (this.teams) void this.prepare();
+    const project = this.deps.current()?.project;
+    if (this.teams && project !== this.project) {
+      // A new project: the reload shows at once (the Refresh button turns).
+      this.refreshing = true;
+      this.deps.update();
+      void this.prepare();
+    } else if (this.teams) void this.prepare();
     else this.deps.update();
   }
 
@@ -223,8 +235,7 @@ export class TimelineController {
       case "fold": {
         const saved = this.folds();
         const now =
-          saved[message.section] ??
-          defaultFolded(message.section, this.waitingKeys().length);
+          saved[message.section] ?? defaultFolded(message.section, this.waitingKeys().length);
         await this.deps.storage.update(FOLDS_KEY, { ...saved, [message.section]: !now });
         this.deps.update();
         return;
@@ -405,6 +416,7 @@ export class TimelineController {
       const choices = await this.deps.store.choices();
       const chosen = choices.filter((c) => c.chosen).map((c) => c.id);
       const current = this.deps.current();
+      this.project = current?.project;
       const key = this.otherKey(teams, chosen, current);
       let extra = this.extra;
       if (key !== this.extraKey) {

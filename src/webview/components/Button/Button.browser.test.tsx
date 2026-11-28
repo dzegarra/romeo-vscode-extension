@@ -1,0 +1,76 @@
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+import "../../tokens.css";
+import { Button } from "./Button.tsx";
+
+let root: Root | undefined;
+let host: HTMLDivElement | undefined;
+
+const refresh = (busy: boolean, onClick: () => void) => (
+  <Button
+    variant="icon"
+    icon="refresh"
+    label="Refresh"
+    busy={busy}
+    busyLabel="Refreshing…"
+    onClick={onClick}
+  />
+);
+
+async function render(el: React.ReactElement) {
+  if (!host) {
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+  }
+  await act(async () => root!.render(el));
+}
+
+afterEach(async () => {
+  await act(async () => root?.unmount());
+  host?.remove();
+  host = root = undefined;
+});
+
+describe("Button busy (014 Refresh)", () => {
+  it("ignores mouse, Enter and Space while busy, keeps focus, and presses again when idle", async () => {
+    const onClick = vi.fn();
+    await render(refresh(false, onClick));
+    const button = host!.querySelector("button")!;
+    await userEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    await render(refresh(true, onClick));
+    expect(button.getAttribute("aria-label")).toBe("Refreshing…");
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    button.focus();
+    button.click(); // Playwright's own click waits for an enabled element
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard(" ");
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(button);
+    await render(refresh(false, onClick));
+    expect(button.getAttribute("aria-label")).toBe("Refresh");
+    await userEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
+  it("turns the glyph while busy and lets it finish the turn when busy ends", async () => {
+    await render(refresh(true, () => {}));
+    const glyph = host!.querySelector("svg")!;
+    expect(glyph.classList.length).toBe(3);
+    const busyColour = getComputedStyle(glyph).color;
+    await render(refresh(false, () => {}));
+    // Still turning: the class goes only when the turn is done, and the last turn keeps the colour.
+    expect(glyph.classList.length).toBe(3);
+    expect(getComputedStyle(glyph).color).toBe(busyColour);
+    await act(async () => {
+      host!
+        .querySelector("button")!
+        .dispatchEvent(new AnimationEvent("animationiteration", { bubbles: true }));
+    });
+    expect(glyph.classList.length).toBe(2);
+    expect(getComputedStyle(glyph).color).not.toBe(busyColour);
+  });
+});

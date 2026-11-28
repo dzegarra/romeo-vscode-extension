@@ -99,6 +99,28 @@
   border-color: var(--accent-line);
   color: var(--fg);
 }
+/* A running job (014 Refresh): link colour, no fill, no pointer; the glyph turns like the footer spinner. */
+.icon.busy,
+.icon.busy:hover {
+  background: transparent;
+  color: var(--link);
+  cursor: default;
+}
+.turning {
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The colour too: the last turn after `busy` ends stays link-coloured, then rests muted. */
+  .turning {
+    color: var(--link);
+    animation: turn 0.9s linear infinite;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
 .block {
   width: 100%;
 }

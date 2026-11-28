@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   IterationPicker,
   OptionsPanel,
@@ -22,10 +16,7 @@ import {
   ViewState,
   gridVars,
 } from "../components/index.ts";
-import {
-  DEFAULT_VIEW,
-  type TimelineView,
-} from "../../core/timeline/types.ts";
+import { DEFAULT_VIEW, type TimelineView } from "../../core/timeline/types.ts";
 import {
   drawnDayWidth,
   fitZoom,
@@ -64,9 +55,7 @@ function patchRows(rows: Row[], patch: Row[]): Row[] {
   return rows.map((r) => {
     const p = patch.find((x) => x.id === r.id);
     const next = p ?? r;
-    return next.children
-      ? { ...next, children: patchRows(next.children, patch) }
-      : next;
+    return next.children ? { ...next, children: patchRows(next.children, patch) } : next;
   });
 }
 
@@ -96,11 +85,7 @@ function legendStates(sections: Section[]): LegendState[] {
     for (const r of rows) {
       for (const sp of r.spans) {
         if (sp.kind !== "state" || sp.waiting) continue;
-        const look = sp.hatched
-          ? "proposed"
-          : sp.dashed
-            ? "review"
-            : "progress";
+        const look = sp.hatched ? "proposed" : sp.dashed ? "review" : "progress";
         const colour = sp.colour ?? "var(--fg-muted)";
         seen.set(`${sp.label}|${look}|${colour}`, {
           name: sp.label,
@@ -163,9 +148,7 @@ export function App({
   /** The width stored by the host, so the first render (the skeleton too) already uses it. */
   initialLabelWidth?: number;
 }) {
-  const [storedWidth, setStoredWidth] = useState(() =>
-    sanitizeLabelWidth(initialLabelWidth),
-  );
+  const [storedWidth, setStoredWidth] = useState(() => sanitizeLabelWidth(initialLabelWidth));
   const screenRef = useRef<HTMLDivElement>(null);
   const [panelWidth, setPanelWidth] = useState(() => window.innerWidth);
   const [panelHeight, setPanelHeight] = useState(0);
@@ -174,7 +157,7 @@ export function App({
     if (!el || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => {
       setPanelWidth(el.clientWidth);
-    setPanelHeight(el.clientHeight);
+      setPanelHeight(el.clientHeight);
       setPanelHeight(el.clientHeight);
     });
     ro.observe(el);
@@ -194,9 +177,7 @@ export function App({
   const pendingScroll = useRef<number | undefined>(undefined);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [flashed, setFlashed] = useState<string | undefined>();
-  const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
-  );
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useHostMessages(
     useCallback((data: unknown) => {
@@ -265,9 +246,7 @@ export function App({
   const collapseAll = useCallback(() => {
     if (!model) return;
     const strip = (rows: Row[]): Row[] =>
-      rows.map((r) =>
-        r.expanded ? { ...r, expanded: false, children: undefined } : r,
-      );
+      rows.map((r) => (r.expanded ? { ...r, expanded: false, children: undefined } : r));
     applyOpen(
       model.sections.map((s) => ({ ...s, rows: strip(s.rows) })),
       [],
@@ -301,21 +280,24 @@ export function App({
   // (from the left edge of the scroll area) stays where it is.
   const live = useRef({ view, fit, dayWidth, labelWidth, laneWidth });
   live.current = { view, fit, dayWidth, labelWidth, laneWidth };
-  const applyZoom = useCallback((next: number, cursorX?: number) => {
-    const cur = live.current;
-    if (next === cur.view.zoom) return;
-    const nextWidth = drawnDayWidth(next, cur.fit);
-    if (scrollEl && nextWidth !== cur.dayWidth) {
-      pendingScroll.current = scrollAfterZoom(
-        scrollEl.scrollLeft,
-        cursorX ?? cur.labelWidth + cur.laneWidth / 2,
-        cur.labelWidth,
-        nextWidth / cur.dayWidth,
-      );
-    }
-    setView((v) => ({ ...v, zoom: next }));
-    send({ type: "setOption", option: { name: "zoom", value: next } });
-  }, [scrollEl]);
+  const applyZoom = useCallback(
+    (next: number, cursorX?: number) => {
+      const cur = live.current;
+      if (next === cur.view.zoom) return;
+      const nextWidth = drawnDayWidth(next, cur.fit);
+      if (scrollEl && nextWidth !== cur.dayWidth) {
+        pendingScroll.current = scrollAfterZoom(
+          scrollEl.scrollLeft,
+          cursorX ?? cur.labelWidth + cur.laneWidth / 2,
+          cur.labelWidth,
+          nextWidth / cur.dayWidth,
+        );
+      }
+      setView((v) => ({ ...v, zoom: next }));
+      send({ type: "setOption", option: { name: "zoom", value: next } });
+    },
+    [scrollEl],
+  );
   useLayoutEffect(() => {
     if (pendingScroll.current === undefined || !scrollEl) return;
     scrollEl.scrollLeft = pendingScroll.current;
@@ -329,10 +311,7 @@ export function App({
       e.preventDefault();
       const delta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
       const next = wheelZoom(cur.view.zoom, cur.fit, delta);
-      applyZoom(
-        next,
-        e.clientX - scrollEl.getBoundingClientRect().left,
-      );
+      applyZoom(next, e.clientX - scrollEl.getBoundingClientRect().left);
     };
     scrollEl.addEventListener("wheel", onWheel, { passive: false });
     return () => scrollEl.removeEventListener("wheel", onWheel);
@@ -348,9 +327,7 @@ export function App({
   const closePanel = useCallback((label?: string) => {
     setPanel(undefined);
     if (label)
-      document
-        .querySelector<HTMLElement>(`.tl-head button[aria-label="${label}"]`)
-        ?.focus();
+      document.querySelector<HTMLElement>(`.tl-head button[aria-label="${label}"]`)?.focus();
   }, []);
   // The popover ends above the bottom of the page and scrolls inside: a definite bound.
   const [popMax, setPopMax] = useState<number | undefined>();
@@ -358,8 +335,7 @@ export function App({
     const pop = popRef.current;
     const screen = screenRef.current;
     if (!panel || !pop || !screen) return setPopMax(undefined);
-    const room =
-      screen.getBoundingClientRect().bottom - pop.getBoundingClientRect().top;
+    const room = screen.getBoundingClientRect().bottom - pop.getBoundingClientRect().top;
     setPopMax(Math.max(120, room - 16));
   }, [panel, panelWidth, panelHeight]);
   useEffect(() => {
@@ -405,9 +381,7 @@ export function App({
         <TimelineHeader
           picker={picker}
           density={view.density}
-          onDensity={(value) =>
-            setOption({ name: "density", value })
-          }
+          onDensity={(value) => setOption({ name: "density", value })}
           zoom={
             <TimelineZoom
               zoom={view.zoom}
@@ -421,12 +395,11 @@ export function App({
           legendOpen={panel === "legend"}
           optionsOpen={panel === "options"}
           onLegend={() => setPanel((p) => (p === "legend" ? undefined : "legend"))}
-          onOptions={() =>
-            setPanel((p) => (p === "options" ? undefined : "options"))
-          }
+          onOptions={() => setPanel((p) => (p === "options" ? undefined : "options"))}
           onRefresh={() => send({ type: "refresh" })}
           onCollapseAll={collapseAll}
           loading={loading}
+          refreshing={loading || model?.refreshing === true}
         />
         {panel && (
           <div
@@ -444,9 +417,7 @@ export function App({
             ) : (
               <OptionsPanel
                 value={view}
-                onChange={(name: ViewOptionName, value: boolean) =>
-                  setOption({ name, value })
-                }
+                onChange={(name: ViewOptionName, value: boolean) => setOption({ name, value })}
               />
             )}
           </div>
@@ -497,9 +468,7 @@ export function App({
                       <TimelineSection
                         key={s.id}
                         section={s}
-                        onFold={(id: SectionId) =>
-                          send({ type: "fold", section: id })
-                        }
+                        onFold={(id: SectionId) => send({ type: "fold", section: id })}
                       >
                         {s.rows.map((r) => (
                           <TimelineRow

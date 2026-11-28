@@ -4,7 +4,7 @@ A button: primary, secondary, ghost, link (text on a heading line), mini (a row'
 
 ## Props
 
-`variant`: `primary` | `secondary` | `ghost` | `link` | `mini` | `icon`; `block`; `icon?` (a glyph name); `label` (required for `icon`: the accessible name and tooltip); `focused`; `disabled`; `tabIndex?`; `children`; `onClick`.
+`variant`: `primary` | `secondary` | `ghost` | `link` | `mini` | `icon`; `block`; `icon?` (a glyph name); `label` (required for `icon`: the accessible name and tooltip); `focused`; `disabled`; `busy?` + `busyLabel?` (icon: a job runs); `tabIndex?`; `children`; `onClick`.
 
 ## Rules
 
@@ -13,3 +13,5 @@ A button: primary, secondary, ghost, link (text on a heading line), mini (a row'
 ## Behaviour
 
 A real `<button>`. Focus: 2 px `ring` outside.
+
+`busy` (icon variant, 014 Refresh): glyph in `link` colour, no fill, no hover fill, default cursor, 360 degrees per 0.9 s linear (the footer spinner's timing); the name and tooltip become `busyLabel` (default `label` + "…"); `aria-disabled="true"` (not `disabled`, so focus stays) and presses are ignored. When `busy` ends the glyph finishes its turn, then rests. Reduced motion: nothing turns; colour and label still change. No live region: the page's own status says it.

@@ -28,6 +28,7 @@ export {
   tabElementId,
   panelElementId,
 } from "./SidebarTabs/SidebarTabs.tsx";
+export { RefreshButton, type RefreshButtonProps } from "./RefreshButton/RefreshButton.tsx";
 export { SearchBox, type SearchBoxProps } from "./SearchBox/SearchBox.tsx";
 export { SidebarView, type SidebarViewProps } from "./SidebarView/SidebarView.tsx";
 export { SprintGroup, type SprintGroupProps } from "./SprintGroup/SprintGroup.tsx";
@@ -124,4 +125,7 @@ export {
   type TimelineAxisProps,
 } from "./TimelineAxis/TimelineAxis.tsx";
 export { DEFAULT_DAY_WIDTH, dayX, daySpan, daysWidth, gridVars } from "./TimelineAxis/grid.ts";
-export { TimelineChildRows, type TimelineChildRowsProps } from "./TimelineChildRows/TimelineChildRows.tsx";
+export {
+  TimelineChildRows,
+  type TimelineChildRowsProps,
+} from "./TimelineChildRows/TimelineChildRows.tsx";

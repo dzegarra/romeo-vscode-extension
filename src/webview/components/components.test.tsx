@@ -4,6 +4,7 @@ import { CONTEXT_CARD, DONE, SCRUM_24, T } from "../../../design/data.ts";
 import { trackOf } from "../../../design/data.ts";
 import {
   ActionBar,
+  Button,
   Avatar,
   RefBadge,
   BeforeCompletion,
@@ -16,6 +17,7 @@ import {
   TaskRow,
   ViewState,
   WorkItemCard,
+  RefreshButton,
 } from "./index.ts";
 
 const html = (el: React.ReactElement) => renderToStaticMarkup(el);
@@ -165,7 +167,10 @@ describe("ActionBar (012)", () => {
   it("makes Checkout the highlighted step when marked, with its menu", () => {
     const out = html(
       <ActionBar
-        actions={{ checkout: { branch: "b", menu: ["deleteBranch"], primary: true }, more }}
+        actions={{
+          checkout: { branch: "b", menu: ["deleteBranch"], primary: true },
+          more,
+        }}
         defaultOpen="checkout"
       />,
     );
@@ -185,7 +190,15 @@ describe("BranchList (012)", () => {
   it("shows checked out, ahead and behind", () => {
     const out = html(
       <BranchList
-        branches={[{ name: "feature/x", repository: "r", checkedOut: true, ahead: 3, behind: 0 }]}
+        branches={[
+          {
+            name: "feature/x",
+            repository: "r",
+            checkedOut: true,
+            ahead: 3,
+            behind: 0,
+          },
+        ]}
       />,
     );
     expect(out).toContain("checked out");
@@ -266,5 +279,32 @@ describe("RefBadge", () => {
     expect(html(<RefBadge kind="pr" id={1} state="draft" onClick={() => {}} />)).toContain(
       "<button",
     );
+  });
+});
+
+describe("Button busy (014 Refresh)", () => {
+  it("renames itself and is aria-disabled, but not disabled", () => {
+    const out = html(
+      <Button variant="icon" icon="refresh" label="Refresh" busy busyLabel="Refreshing…" />,
+    );
+    expect(out).toContain('aria-label="Refreshing…"');
+    expect(out).toContain('title="Refreshing…"');
+    expect(out).toContain('aria-disabled="true"');
+    expect(out).not.toMatch(/ disabled/);
+    expect(html(<Button variant="icon" icon="refresh" label="Refresh" />)).not.toContain(
+      "aria-disabled",
+    );
+  });
+});
+
+describe("RefreshButton", () => {
+  it("is the icon Button: idle name, busy name, aria-disabled and not disabled", () => {
+    const idle = html(<RefreshButton />);
+    expect(idle).toContain('aria-label="Refresh"');
+    expect(idle).not.toContain("aria-disabled");
+    const out = html(<RefreshButton busy />);
+    expect(out).toContain('aria-label="Refreshing…"');
+    expect(out).toContain('aria-disabled="true"');
+    expect(out).not.toMatch(/ disabled/);
   });
 });

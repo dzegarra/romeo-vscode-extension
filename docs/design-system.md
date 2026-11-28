@@ -41,39 +41,40 @@ The owner's review in Storybook is a quick fidelity check, not a second design r
 
 All in `src/webview/components/<Name>/`, with the Storybook group of their stories.
 
-| Component         | Story group | What it is                                             | Status                                                                             |
-| ----------------- | ----------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| Avatar            | Primitives  | A person as initials on a colour taken from their name | approved                                                                           |
-| Badge             | Primitives  | A small pill for a status or a count                   | approved                                                                           |
-| Button            | Primitives  | Primary, secondary, ghost, link, mini and icon buttons | approved                                                                           |
-| Progress          | Primitives  | A 4 px done / in-progress / rest bar                   | approved                                                                           |
-| Tooltip           | Primitives  | The tooltip bubble                                     | approved                                                                           |
-| SidebarTabs       | Layout      | The Now, Work and PRs tabs                             | approved                                                                           |
-| SidebarView       | Layout      | The page of a sidebar webview                          | approved                                                                           |
-| SprintTree        | Layout      | The sidebar list as one ARIA tree                      | approved                                                                           |
-| DensityToggle     | Controls    | Compact cards on or off                                | approved                                                                           |
-| FilterChip        | Controls    | One value of a filter                                  | approved                                                                           |
-| FilterPanel       | Controls    | The funnel button and its filters                      | approved                                                                           |
-| SearchBox         | Controls    | The search of the Work tab                             | approved                                                                           |
-| Breadcrumb        | Rows        | The parents of an item                                 | approved                                                                           |
-| CleanRow          | Rows        | The branches that can be deleted                       | approved                                                                           |
-| ClosedRow         | Rows        | "3 closed": the fold for finished work                 | approved                                                                           |
-| NeedsYouQueue     | Rows        | The Now tab's queue                                    | approved                                                                           |
-| SprintGroup       | Rows        | A sprint: header, status sections, closed row          | approved                                                                           |
-| SprintGroupHeader | Rows        | Name, days left, progress, dates, teams                | approved                                                                           |
-| SprintStrip       | Rows        | The sprint above the tabs                              | approved                                                                           |
-| StatusSection     | Rows        | The cards of one state category                        | approved                                                                           |
-| TaskRow           | Rows        | A task inside its card                                 | approved                                                                           |
-| **Track**         | Rows        | The stations of a work item's work                     | **needs redesign** (`[UI:new]`). Not a reference until its new design is approved. |
-| PullRequestCard   | Cards       | A pull request card                                    | approved                                                                           |
-| WorkItemCard      | Cards       | A work item card                                       | approved                                                                           |
-| Marker            | Markers     | A chip for something the user must know                | approved                                                                           |
-| StateMarker       | Markers     | The state ring, filled by category                     | approved                                                                           |
-| RefBadge          | Markers     | The id of a work item or PR: icon + id                 | approved                                                                           |
-| TypeMarker        | Markers     | The type tile                                          | approved                                                                           |
-| WaitingTooltip    | Markers     | What a waiting card waits for                          | approved                                                                           |
-| Banner            | Feedback    | Throttled or out-of-date data                          | approved                                                                           |
-| ViewState         | Feedback    | Loading, connection states, no team, no sprint         | approved                                                                           |
+| Component         | Story group | What it is                                                                         | Status                                                                             |
+| ----------------- | ----------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Avatar            | Primitives  | A person as initials on a colour taken from their name                             | approved                                                                           |
+| Badge             | Primitives  | A small pill for a status or a count                                               | approved                                                                           |
+| Button            | Primitives  | Primary, secondary, ghost, link, mini and icon buttons (the icon has a busy state) | approved                                                                           |
+| Progress          | Primitives  | A 4 px done / in-progress / rest bar                                               | approved                                                                           |
+| Tooltip           | Primitives  | The tooltip bubble                                                                 | approved                                                                           |
+| SidebarTabs       | Layout      | The Now, Work and PRs tabs                                                         | approved                                                                           |
+| SidebarView       | Layout      | The page of a sidebar webview                                                      | approved                                                                           |
+| SprintTree        | Layout      | The sidebar list as one ARIA tree                                                  | approved                                                                           |
+| DensityToggle     | Controls    | Compact cards on or off                                                            | approved                                                                           |
+| FilterChip        | Controls    | One value of a filter                                                              | approved                                                                           |
+| FilterPanel       | Controls    | The funnel button and its filters                                                  | approved                                                                           |
+| RefreshButton     | Controls    | Refresh with a busy state: the arrows turn while a load runs                       | approved                                                                           |
+| SearchBox         | Controls    | The search of the Work tab                                                         | approved                                                                           |
+| Breadcrumb        | Rows        | The parents of an item                                                             | approved                                                                           |
+| CleanRow          | Rows        | The branches that can be deleted                                                   | approved                                                                           |
+| ClosedRow         | Rows        | "3 closed": the fold for finished work                                             | approved                                                                           |
+| NeedsYouQueue     | Rows        | The Now tab's queue                                                                | approved                                                                           |
+| SprintGroup       | Rows        | A sprint: header, status sections, closed row                                      | approved                                                                           |
+| SprintGroupHeader | Rows        | Name, days left, progress, dates, teams                                            | approved                                                                           |
+| SprintStrip       | Rows        | The sprint above the tabs                                                          | approved                                                                           |
+| StatusSection     | Rows        | The cards of one state category                                                    | approved                                                                           |
+| TaskRow           | Rows        | A task inside its card                                                             | approved                                                                           |
+| **Track**         | Rows        | The stations of a work item's work                                                 | **needs redesign** (`[UI:new]`). Not a reference until its new design is approved. |
+| PullRequestCard   | Cards       | A pull request card                                                                | approved                                                                           |
+| WorkItemCard      | Cards       | A work item card                                                                   | approved                                                                           |
+| Marker            | Markers     | A chip for something the user must know                                            | approved                                                                           |
+| StateMarker       | Markers     | The state ring, filled by category                                                 | approved                                                                           |
+| RefBadge          | Markers     | The id of a work item or PR: icon + id                                             | approved                                                                           |
+| TypeMarker        | Markers     | The type tile                                                                      | approved                                                                           |
+| WaitingTooltip    | Markers     | What a waiting card waits for                                                      | approved                                                                           |
+| Banner            | Feedback    | Throttled or out-of-date data                                                      | approved                                                                           |
+| ViewState         | Feedback    | Loading, connection states, no team, no sprint                                     | approved                                                                           |
 
 ## Old project (port source)
 
