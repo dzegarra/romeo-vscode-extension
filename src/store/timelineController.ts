@@ -13,7 +13,8 @@ import type {
 import type { Sprint, SprintGroup, Team } from "../core/sprints/model";
 import { defaultFolded, type SectionId } from "../core/timeline/sections";
 import type { StateUpdate } from "../core/timeline/states";
-import type { TimelineModel } from "../core/timeline/types";
+import type { TimelineModel, TimelineView } from "../core/timeline/types";
+import { isOwnZoomEcho, normalizeZoom, ZOOM_SAVE_DELAY_MS } from "../core/timeline/zoom";
 import type { CommitRef } from "../core/timeline/codingStart";
 import type { PhaseBuild, PhaseThread } from "../core/timeline/phases";
 import {
@@ -22,7 +23,7 @@ import {
   type PrData,
   type ViewModelInput,
 } from "../core/timeline/viewModel";
-import type { TimelineMessage } from "../webview/timelineProtocol";
+import type { TimelineMessage, TimelineOption } from "../webview/timelineProtocol";
 import type { IterationItems } from "./timelineIterations";
 import type { HistoryItem, PrRef, Storage, TimelineStore } from "./timelineStore";
 
@@ -91,7 +92,9 @@ export interface TimelineControllerDeps {
     reviews?: ReviewFacts;
     branches: Pick<BranchFacts, "current" | "worktrees" | "exists">;
   };
-  settings: () => { showWeekends: boolean; dimCompleted: boolean };
+  settings: () => TimelineView;
+  /** Writes `ado.timeline.<name>` (user settings). */
+  saveOption?: (name: TimelineOption["name"], value: TimelineOption["value"]) => void | PromiseLike<void>;
   /** `workspaceState`. */
   storage: Storage;
   openItem: (id: number) => void;
@@ -110,6 +113,8 @@ export class TimelineController {
   private extraKey = "";
   private generation = 0;
   private starting = false;
+  private zoomTimer: ReturnType<typeof setTimeout> | undefined;
+  private zoomWritten: { zoom: number; at: number } | undefined;
 
   constructor(private readonly deps: TimelineControllerDeps) {}
 
@@ -134,6 +139,7 @@ export class TimelineController {
       updates: new Map(),
       branches: this.deps.facts().branches,
       now: this.now(),
+      view: this.deps.settings(),
     });
   }
 
@@ -171,22 +177,12 @@ export class TimelineController {
       case "hoverPr": {
         const found = this.findPr(message.key);
         if (!found) return;
-        // Commits and the linked task's updates: once each (the store holds them).
-        this.deps.store.requestCommits(found.ref);
-        const current = this.deps.current();
-        const tasks: HistoryItem[] = [];
-        for (const id of found.fact.workItemIds) {
-          const w = current?.item(id);
-          if (w)
-            tasks.push({
-              id,
-              rev: w.rev ?? 0,
-              project: str(w, "System.TeamProject") || current?.project || "",
-            });
-        }
-        if (tasks.length) this.deps.store.request(tasks);
+        this.askPrDetails(found.ref, found.fact);
         return;
       }
+      case "setOption":
+        this.setOption(message.option);
+        return;
       case "openPr": {
         const found = this.findPr(message.key);
         if (found) this.deps.openPr?.(found.fact);
@@ -222,6 +218,47 @@ export class TimelineController {
       default:
         return;
     }
+  }
+
+  /** Commits and the linked tasks' updates of a PR: once each (the store holds them). */
+  private askPrDetails(ref: PrRef, fact: PullRequestFact): void {
+    this.deps.store.requestCommits(ref);
+    const current = this.deps.current();
+    const tasks: HistoryItem[] = [];
+    for (const id of fact.workItemIds) {
+      const w = current?.item(id);
+      if (w)
+        tasks.push({
+          id,
+          rev: w.rev ?? 0,
+          project: str(w, "System.TeamProject") || current?.project || "",
+        });
+    }
+    if (tasks.length) this.deps.store.request(tasks);
+  }
+
+  /** The page's choice of a view option: saved at once, the zoom after a pause (and its echo is ignored). */
+  private setOption(option: TimelineOption): void {
+    if (option.name !== "zoom") {
+      void this.deps.saveOption?.(option.name, option.value);
+      return;
+    }
+    const zoom = normalizeZoom(option.value);
+    if (this.zoomTimer) clearTimeout(this.zoomTimer);
+    this.zoomTimer = setTimeout(() => {
+      this.zoomTimer = undefined;
+      this.zoomWritten = { zoom, at: Date.now() };
+      void this.deps.saveOption?.("zoom", zoom);
+    }, ZOOM_SAVE_DELAY_MS);
+  }
+
+  /**
+   * Whether a change of the settings is only the echo of the page's own zoom write: the page already draws
+   * it, so the redraw is skipped. Other options changed at the same time are not echoes.
+   */
+  isOwnZoomEcho(changed: { zoom: boolean; others: boolean }): boolean {
+    if (!changed.zoom || changed.others) return false;
+    return isOwnZoomEcho(this.zoomWritten, Date.now(), this.deps.settings().zoom);
   }
 
   /** Keys of the PRs waiting for the user's review (009), when known. */
@@ -317,6 +354,7 @@ export class TimelineController {
   /** Asks the history of the PRs under expanded rows that have none; true when it asked. */
   private askPrs(model: TimelineModel): boolean {
     const wanted: PrRef[] = [];
+    const always = this.deps.settings().eventsAlwaysVisible;
     const byId = new Map([...this.prFacts().values()].map((f) => [`p${f.id}`, f]));
     for (const section of model.sections) {
       for (const row of section.rows) {
@@ -326,6 +364,7 @@ export class TimelineController {
           if (!fact) continue;
           const ref = this.refOf(fact);
           if (!ref.fp) continue; // the PR is not known yet
+          if (always && !section.folded) this.askPrDetails(ref, fact);
           const held = this.deps.store.prHistory(ref.key);
           if (held?.state === "error") continue;
           if (held?.state === "loading") continue;
@@ -423,7 +462,7 @@ export class TimelineController {
       }
     }
     const { pullRequests, branches, reviews } = this.deps.facts();
-    const { showWeekends, dimCompleted } = this.deps.settings();
+    const view = this.deps.settings();
     const { prData, taskUpdates } = this.prData(current);
     const expanded = new Map(Object.entries(this.expanded()));
     return {
@@ -442,8 +481,11 @@ export class TimelineController {
       ...(reviews ? { reviews } : {}),
       branches,
       now: this.now(),
-      showWeekends,
-      dimCompleted,
+      showWeekends: view.showWeekends,
+      dimCompleted: view.dimCompleted,
+      groupCompleted: view.groupCompleted,
+      eventsAlwaysVisible: view.eventsAlwaysVisible,
+      view,
       folded: this.folds(),
     };
   }

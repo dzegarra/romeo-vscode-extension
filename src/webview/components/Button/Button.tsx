@@ -10,6 +10,8 @@ export interface ButtonProps {
   /** Required for `variant="icon"`: the accessible name and the tooltip. */
   label?: string;
   focused?: boolean;
+  /** A button that opens a popover: sets `aria-expanded` and draws it pressed while open. */
+  expanded?: boolean;
   disabled?: boolean;
   tabIndex?: number;
   children?: ReactNode;
@@ -22,6 +24,7 @@ export function Button({
   icon,
   label,
   focused,
+  expanded,
   disabled,
   tabIndex,
   children,
@@ -30,9 +33,10 @@ export function Button({
   return (
     <button
       type="button"
-      className={cx(s.root, s[variant], block && s.block, focused && s.focused)}
+      className={cx(s.root, s[variant], block && s.block, focused && s.focused, expanded && s.expanded)}
       aria-label={variant === "icon" ? label : undefined}
       title={variant === "icon" ? label : undefined}
+      aria-expanded={expanded}
       disabled={disabled}
       tabIndex={tabIndex}
       onClick={onClick}

@@ -13,6 +13,8 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   FilterPanel: { group: "Controls", height: 900 },
   IterationPicker: { group: "Controls", height: 460, width: 460 },
   TimelineHeader: { group: "Layout", height: 240, width: 1036 },
+  TimelineOptions: { group: "Controls", height: 360, width: 460 },
+  TimelineLegend: { group: "Layout", height: 900, width: 820 },
   DensityToggle: { group: "Controls", height: 70 },
   SidebarView: { group: "Layout", height: 220 },
   SidebarTabs: { group: "Layout", height: 330 },

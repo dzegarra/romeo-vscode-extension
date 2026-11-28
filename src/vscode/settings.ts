@@ -1,4 +1,6 @@
 import * as vscode from "vscode";
+import type { TimelineView } from "../core/timeline/types";
+import { normalizeZoom, normalizeZoomModifier } from "../core/timeline/zoom";
 import { DEFAULT_DONE_FOR_DEPENDENCIES } from "../core/links/openPredecessors";
 import type { StateCategory } from "../core/process/model";
 import type { ConnectionSettings } from "../core/connection/resolve";
@@ -152,11 +154,17 @@ export function affectsDetails(e: vscode.ConfigurationChangeEvent): boolean {
 }
 
 /** 014: the sprint timeline's settings the host reads (the page sets the others). */
-export function timelineSettings(): { showWeekends: boolean; dimCompleted: boolean } {
+export function timelineSettings(): TimelineView {
   const c = config();
   return {
+    zoom: normalizeZoom(c.get("timeline.zoom")),
+    density: c.get("timeline.density") === "compact" ? "compact" : "normal",
+    groupCompleted: c.get<boolean>("timeline.groupCompleted") !== false,
+    eventsAlwaysVisible: c.get<boolean>("timeline.eventsAlwaysVisible") === true,
     showWeekends: c.get<boolean>("timeline.showWeekends") === true,
     dimCompleted: c.get<boolean>("timeline.dimCompleted") !== false,
+    completionColour: c.get("timeline.completionColour") === "process" ? "process" : "success",
+    zoomModifier: normalizeZoomModifier(c.get("timeline.zoomModifier")),
   };
 }
 

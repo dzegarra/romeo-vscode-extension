@@ -5,10 +5,11 @@
   align-items: center;
   gap: var(--space-2);
   min-height: var(--control);
-  padding: var(--space-3) 20px var(--space-2);
+  padding: 0;
 }
 .tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
   margin-left: auto;
@@ -18,4 +19,17 @@
   padding: 0 var(--space-1);
   border-left: 1px solid var(--hairline);
   border-right: 1px solid var(--hairline);
+}
+.zoomGroup {
+  display: inline-flex;
+  align-items: center;
+}
+.percent {
+  min-width: 44px;
+  padding: 0 var(--space-1);
+  box-sizing: border-box;
+  text-align: right;
+  color: var(--fg-muted);
+  font: 500 11px/14px var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }

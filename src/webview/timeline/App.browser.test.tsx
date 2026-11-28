@@ -7,6 +7,7 @@ import "./page.css";
 import { installHarness, type Harness } from "../testing/harness.ts";
 import { App } from "./App.tsx";
 import { EMPTY, EXPANDED, LOADING, NO_DATES, READY } from "./fixtures.ts";
+import { DEFAULT_VIEW } from "../../core/timeline/types.ts";
 import type { TimelineModel } from "../timelineProtocol.ts";
 
 // The timeline page in a real browser (014 T021): each state, the badge that posts, the picker.
@@ -169,6 +170,120 @@ describe("timeline page (014 T021)", () => {
     await act(async () => h.send({ type: "model", model: READY }));
     // The rows stay while they fade out, then leave.
     await vi.waitFor(() => expect(row()).toBeNull(), { timeout: 2000 });
+  });
+
+  describe("view options (014 T034)", () => {
+    const grid = () => host!.querySelector<HTMLElement>(".tl-grid")!;
+    const dayWidth = () => parseFloat(grid().style.getPropertyValue("--day-width"));
+    const options = (h: Harness) =>
+      h.posted.filter((m) => (m as { type: string }).type === "setOption");
+
+    it("clicking + widens the days at once and posts setOption zoom", async () => {
+      const h = installHarness();
+      await mount(h, READY);
+      const before = dayWidth();
+      await userEvent.click(host!.querySelector('button[aria-label^="Zoom in"]')!);
+      expect(dayWidth()).toBeGreaterThan(before);
+      const sent = options(h) as { option: { name: string; value: number } }[];
+      expect(sent).toHaveLength(1);
+      expect(sent[0]!.option.name).toBe("zoom");
+      expect(sent[0]!.option.value).toBeGreaterThan(100);
+      expect(text()).toContain(`${sent[0]!.option.value} %`);
+    });
+
+    it("Ctrl + wheel on the scroll area zooms; a plain wheel does not", async () => {
+      const h = installHarness();
+      await mount(h, READY);
+      const scroll = host!.querySelector<HTMLElement>(".tl-scroll")!;
+      const before = dayWidth();
+      const wheel = (init: WheelEventInit) => {
+        const e = new WheelEvent("wheel", {
+          bubbles: true,
+          cancelable: true,
+          deltaY: -100,
+          clientX: 600,
+          ...init,
+        });
+        scroll.dispatchEvent(e);
+        return e;
+      };
+      await act(async () => {
+        expect(wheel({}).defaultPrevented).toBe(false);
+      });
+      expect(dayWidth()).toBe(before);
+      await act(async () => {
+        expect(wheel({ ctrlKey: true }).defaultPrevented).toBe(true);
+      });
+      expect(dayWidth()).toBeGreaterThan(before);
+      expect(options(h).at(-1)).toMatchObject({
+        type: "setOption",
+        option: { name: "zoom" },
+      });
+    });
+
+    it("an option toggle posts setOption and nothing else", async () => {
+      const h = installHarness();
+      await mount(h, READY);
+      const count = h.posted.length;
+      await userEvent.click(host!.querySelector('button[aria-label="View options"]')!);
+      const sw = host!.querySelector<HTMLElement>('[role="switch"][aria-label="Show weekends"]')!;
+      expect(sw.getAttribute("aria-checked")).toBe("false");
+      await userEvent.click(sw);
+      expect(sw.getAttribute("aria-checked")).toBe("true");
+      expect(h.posted.slice(count)).toEqual([
+        { type: "setOption", option: { name: "showWeekends", value: true } },
+      ]);
+    });
+
+    it("Escape closes the options and the focus returns to their button", async () => {
+      const h = installHarness();
+      await mount(h, READY);
+      const button = host!.querySelector<HTMLElement>('button[aria-label="View options"]')!;
+      await userEvent.click(button);
+      expect(host!.querySelector('[role="dialog"][aria-label="View options"]')).not.toBeNull();
+      await userEvent.keyboard("{Escape}");
+      expect(host!.querySelector('[role="dialog"]')).toBeNull();
+      expect(document.activeElement).toBe(button);
+    });
+
+    it("the legend opens from its button", async () => {
+      const h = installHarness();
+      await mount(h, READY);
+      await userEvent.click(host!.querySelector('button[aria-label="Legend"]')!);
+      expect(host!.querySelector('[role="dialog"][aria-label="Legend"]')).not.toBeNull();
+    });
+
+    it("fold posts fold, and a model with folded sections draws them folded", async () => {
+      const h = installHarness();
+      await mount(h, READY);
+      const toggle = () => host!.querySelector<HTMLElement>("section button[aria-expanded]")!;
+      expect(toggle().getAttribute("aria-expanded")).toBe("true");
+      await userEvent.click(toggle());
+      expect(h.posted).toContainEqual({ type: "fold", section: "inProgress" });
+      const folded: TimelineModel = {
+        ...READY,
+        sections: READY.sections.map((s) => ({ ...s, folded: true })),
+      };
+      await act(async () => h.send({ type: "model", model: folded }));
+      await vi.waitFor(() =>
+        expect(toggle().getAttribute("aria-expanded")).toBe("false"),
+      );
+    });
+
+    it("the density comes from model.view", async () => {
+      const h = installHarness();
+      await mount(h, {
+        ...READY,
+        view: { ...DEFAULT_VIEW, density: "compact" },
+      });
+      const toggle = host!.querySelector('button[aria-label="Compact cards"]')!;
+      expect(toggle.getAttribute("aria-pressed")).toBe("true");
+      await userEvent.click(toggle);
+      expect(options(h).at(-1)).toEqual({
+        type: "setOption",
+        option: { name: "density", value: "normal" },
+      });
+    });
   });
 
   describe("the label column's resize handle (014 T040)", () => {

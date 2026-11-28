@@ -158,10 +158,35 @@ export interface IterationChoice {
   chosen: boolean;
 }
 
+/** The view options (the `ado.timeline.*` settings) the page starts from; it then keeps them itself. */
+export interface TimelineView {
+  zoom: number;
+  density: "normal" | "compact";
+  groupCompleted: boolean;
+  eventsAlwaysVisible: boolean;
+  showWeekends: boolean;
+  dimCompleted: boolean;
+  completionColour: "success" | "process";
+  zoomModifier: "ctrl" | "shift";
+}
+
+/** The package.json defaults. */
+export const DEFAULT_VIEW: TimelineView = {
+  zoom: 100,
+  density: "normal",
+  groupCompleted: true,
+  eventsAlwaysVisible: false,
+  showWeekends: false,
+  dimCompleted: true,
+  completionColour: "success",
+  zoomModifier: "ctrl",
+};
+
 export interface TimelineModel {
   iterations: IterationChoice[];
   axis?: Axis;
   sections: Section[];
   footer: Footer;
   state: "loading" | "empty" | "noDates" | "ready";
+  view: TimelineView;
 }

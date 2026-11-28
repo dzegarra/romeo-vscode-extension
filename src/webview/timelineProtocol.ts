@@ -17,6 +17,7 @@ export type {
   Span,
   TimelineModel,
   TimelineRow,
+  TimelineView,
 } from "../core/timeline/types";
 
 import {

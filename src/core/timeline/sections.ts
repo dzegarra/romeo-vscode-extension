@@ -59,11 +59,13 @@ export function buildSections(
   folded: Partial<Record<SectionId, boolean>> = {},
   /** The rows of the PRs waiting for the user's review, in 009's order. */
   waiting: readonly TimelineRow[] = [],
+  /** false: finished items stay in IN PROGRESS, in 004's order, and DONE is left out. */
+  groupCompleted = true,
 ): Section[] {
-  const open = entries.filter((e) => !e.closed);
-  const closed = entries.filter((e) => e.closed);
+  const open = groupCompleted ? entries.filter((e) => !e.closed) : [...entries];
+  const closed = groupCompleted ? entries.filter((e) => e.closed) : [];
   const fold = (id: SectionId): boolean => folded[id] ?? defaultFolded(id, waiting.length);
-  return [
+  const sections: Section[] = [
     {
       id: "inProgress",
       title: "IN PROGRESS",
@@ -86,4 +88,5 @@ export function buildSections(
       rows: closed.map((e) => e.row),
     },
   ];
+  return groupCompleted ? sections : sections.filter((s) => s.id !== "done");
 }

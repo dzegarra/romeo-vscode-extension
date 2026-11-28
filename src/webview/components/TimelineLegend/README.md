@@ -1,0 +1,18 @@
+# TimelineLegend
+
+What the bars and marks of the Sprint timeline mean (014 story 4), a port of the old legend. A panel the page opens from the info button of the header.
+
+## Props
+
+`states?`: the states of the items on the timeline (`name`, process `colour`, `look`: proposed, progress or review); a sample when left out.
+
+## Rules
+
+- Three groups under mono captions: Work item rows (state bars: Proposed hatched, process colour, In review dashed, approximate fading in; completion and removed badges; zZ; the id badge by category; the colour of the next step), Pull request rows (task to do, phases, merged; marks; PR badges) and Waiting for review.
+- 760 px wide at most, a raised panel with a pop shadow; the parent places it. Colours of the states are the process's and come from the data; every other colour is a token.
+- The hex colours of the sample states (`#007acc`, `#b2b2b2`...) are sample process colours, used only when the page gives no `states`.
+- Nothing here moves.
+
+## Behaviour
+
+- A dialog named "Legend". Every sample is decoration (`aria-hidden`); the text beside it carries the meaning. Closing (Escape, the header button) and returning focus belong to the page.

@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { OWN_WRITE_WINDOW_MS, ZOOM_SAVE_DELAY_MS } from "../core/timeline/zoom";
+import type { TimelineOption } from "../webview/timelineProtocol";
 import { listOf } from "../../test/support/myWorkFixtures";
 import { processModelOf } from "../../test/support/processFixtures";
 import { teamOf } from "../../test/support/teamFixtures";
@@ -6,6 +8,7 @@ import { allCards } from "./sidebarFacts";
 import type { WorkItem } from "../core/myWork/model";
 import { branchFacts } from "../core/sidebar/testing/facts";
 import type { Sprint, SprintGroup, Team } from "../core/sprints/model";
+import { DEFAULT_VIEW, type TimelineView } from "../core/timeline/types";
 import { DEFAULT_FOLDED } from "../core/timeline/sections";
 import {
   TimelineController,
@@ -57,6 +60,8 @@ function setup(over: Partial<TimelineControllerDeps> = {}, chosen?: string[]) {
     requestCommits: vi.fn(),
     commits: vi.fn((_k: string): PrCommits | undefined => undefined),
   };
+  const view: TimelineView = { ...DEFAULT_VIEW };
+  const saveOption = vi.fn();
   const update = vi.fn();
   const openItem = vi.fn();
   const otherIterations = vi.fn(async (_groups: SprintGroup[]) => ({
@@ -70,7 +75,8 @@ function setup(over: Partial<TimelineControllerDeps> = {}, chosen?: string[]) {
     teams: async () => [team],
     otherIterations,
     facts: () => ({ branches: branchFacts() }),
-    settings: () => ({ showWeekends: false, dimCompleted: true }),
+    settings: () => view,
+    saveOption,
     storage: {
       get: <T>(k: string) => saved[k] as T | undefined,
       update: (k: string, v: unknown) => {
@@ -82,7 +88,7 @@ function setup(over: Partial<TimelineControllerDeps> = {}, chosen?: string[]) {
     ...over,
   };
   const controller = new TimelineController(deps);
-  return { controller, store, update, openItem, otherIterations, histories, saved, team, cards };
+  return { controller, view, saveOption, store, update, openItem, otherIterations, histories, saved, team, cards };
 }
 
 describe("TimelineController model", () => {
@@ -155,6 +161,72 @@ describe("TimelineController other iterations", () => {
     controller.model();
     await flush();
     expect(otherIterations).not.toHaveBeenCalled();
+  });
+});
+
+describe("TimelineController setOption (014 T032)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("saves every option except the zoom at once", async () => {
+    const { controller, saveOption } = setup();
+    const options: TimelineOption[] = [
+      { name: "density", value: "compact" },
+      { name: "groupCompleted", value: false },
+      { name: "eventsAlwaysVisible", value: true },
+      { name: "showWeekends", value: true },
+      { name: "dimCompleted", value: false },
+      { name: "completionColour", value: "process" },
+      { name: "zoomModifier", value: "shift" },
+    ];
+    for (const option of options) await controller.handle({ type: "setOption", option });
+    expect(saveOption.mock.calls).toEqual(options.map((o) => [o.name, o.value]));
+  });
+
+  it("debounces the zoom and saves the last value", async () => {
+    vi.useFakeTimers();
+    const { controller, saveOption } = setup();
+    await controller.handle({ type: "setOption", option: { name: "zoom", value: 150 } });
+    vi.advanceTimersByTime(ZOOM_SAVE_DELAY_MS - 1);
+    await controller.handle({ type: "setOption", option: { name: "zoom", value: 200 } });
+    vi.advanceTimersByTime(ZOOM_SAVE_DELAY_MS - 1);
+    expect(saveOption).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(saveOption).toHaveBeenCalledTimes(1);
+    expect(saveOption).toHaveBeenCalledWith("zoom", 200);
+  });
+
+  it("takes the change of its own zoom write for an echo, and nothing else", async () => {
+    vi.useFakeTimers();
+    const { controller, view } = setup();
+    await controller.handle({ type: "setOption", option: { name: "zoom", value: 150 } });
+    view.zoom = 150;
+    // Not written yet: a zoom change is somebody else's.
+    expect(controller.isOwnZoomEcho({ zoom: true, others: false })).toBe(false);
+    vi.advanceTimersByTime(ZOOM_SAVE_DELAY_MS);
+    expect(controller.isOwnZoomEcho({ zoom: true, others: false })).toBe(true);
+    expect(controller.isOwnZoomEcho({ zoom: true, others: true })).toBe(false);
+    expect(controller.isOwnZoomEcho({ zoom: false, others: true })).toBe(false);
+    view.zoom = 200;
+    expect(controller.isOwnZoomEcho({ zoom: true, others: false })).toBe(false);
+    view.zoom = 150;
+    vi.advanceTimersByTime(OWN_WRITE_WINDOW_MS + 1);
+    expect(controller.isOwnZoomEcho({ zoom: true, others: false })).toBe(false);
+  });
+
+  it("carries the view in the model, loading or ready", async () => {
+    const { controller, view } = setup();
+    view.density = "compact";
+    expect(controller.model().view.density).toBe("compact");
+    await flush();
+    expect(controller.model()).toMatchObject({ state: "ready", view: { density: "compact" } });
+  });
+
+  it("groupCompleted off leaves DONE out", async () => {
+    const { controller, view } = setup();
+    controller.model();
+    await flush();
+    view.groupCompleted = false;
+    expect(controller.model().sections.map((s) => s.id)).toEqual(["inProgress", "waiting"]);
   });
 });
 
@@ -314,6 +386,23 @@ describe("TimelineController pull requests (014 T026)", () => {
     expect(card.id).toBeGreaterThan(0);
     await controller.handle({ type: "hoverPr", key: "999" });
     expect(store.requestCommits).toHaveBeenCalledTimes(1);
+  });
+
+  it("with events always visible, asks commits and task updates once per PR for the rows drawn; off, nothing", async () => {
+    const { controller, store, card, saved, view, fact } = withPr();
+    controller.model();
+    await flush();
+    saved[EXPANDED_KEY] = { [String(card.id)]: true };
+    saved[FOLDS_KEY] = { inProgress: false, done: false, waiting: false };
+    controller.model();
+    expect(store.requestCommits).not.toHaveBeenCalled();
+    view.eventsAlwaysVisible = true;
+    controller.model();
+    expect(store.requestCommits).toHaveBeenCalledTimes(1);
+    expect(store.requestCommits.mock.calls[0]![0]).toMatchObject({ key: "repo-1/77" });
+    expect(store.request).toHaveBeenCalledWith([
+      { id: fact.workItemIds[0], rev: 4, project: "Proj" },
+    ]);
   });
 
   it("marks a closed PR as closed for the once-per-session rule", async () => {

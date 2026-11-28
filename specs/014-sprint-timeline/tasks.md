@@ -91,9 +91,9 @@ description: "Tasks of 014: Sprint timeline (first slice)"
 
 **Goal**: FR-008. **Independent test**: plan check 5.
 
-- [ ] T032 [US4] Apply options in `viewModel.ts` (group completed, PR events always visible with commits read for visible rows, show weekends, dim completed) and persist `zoom`, `density` and options through `setOption` into the `ado.timeline.*` settings; tests.
-- [ ] T033 [P] [US4] [UI:port] `OptionsPanel` (switches) and `TimelineLegend` in `src/webview/components/TimelineOptions/` and `TimelineLegend/`; zoom controls (− + reset, wheel with the modifier) in `TimelineHeader`, zoom at limits; sticky labels. Stories. Self-check: ui-check.
-- [ ] T034 [US4] Browser test: zoom applies at once; an option toggle redraws with no request; folds are remembered.
+- [x] T032 [US4] Apply options in `viewModel.ts` (group completed, PR events always visible with commits read for visible rows, show weekends, dim completed) and persist `zoom`, `density` and options through `setOption` into the `ado.timeline.*` settings; tests.
+- [x] T033 [P] [US4] [UI:port] `OptionsPanel` (switches) and `TimelineLegend` in `src/webview/components/TimelineOptions/` and `TimelineLegend/`; zoom controls (− + reset, wheel with the modifier) in `TimelineHeader`, zoom at limits; sticky labels. Stories. Self-check: ui-check.
+- [x] T034 [US4] Browser test: zoom applies at once; an option toggle redraws with no request; folds are remembered.
 
 **Checkpoint**: commit "014 US4".
 

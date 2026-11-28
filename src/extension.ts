@@ -692,6 +692,10 @@ export function activate(context: vscode.ExtensionContext): void {
         adoKey: key,
       }),
     settings: timelineSettings,
+    saveOption: (name, value) =>
+      vscode.workspace
+        .getConfiguration("ado")
+        .update(`timeline.${name}`, value, vscode.ConfigurationTarget.Global),
     storage: context.workspaceState,
     openItem: (id) => detailsPanels.open(id),
     answer: (key) => pullRequests.answerOf(key),
@@ -729,7 +733,14 @@ export function activate(context: vscode.ExtensionContext): void {
       () => timelinePanel.isOpen && timelineController.sourceChanged(),
     ),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (affectsTimeline(e)) timelinePanel.update();
+      if (!affectsTimeline(e)) return;
+      // The page's own zoom write comes back as a change: the page draws it already.
+      const zoom = e.affectsConfiguration("ado.timeline.zoom");
+      const others = [
+        "completionColour", "zoomModifier", "density", "groupCompleted",
+        "eventsAlwaysVisible", "showWeekends", "dimCompleted", "asleepAfterDays",
+      ].some((n) => e.affectsConfiguration(`ado.timeline.${n}`));
+      if (!timelineController.isOwnZoomEcho({ zoom, others })) timelinePanel.update();
     }),
   );
   registerTimelineCommand(context, { panel: timelinePanel });

@@ -1,5 +1,6 @@
 // Models of the timeline page for its stories and tests: placeholder data, a fixed "now".
 import { T } from "../../../design/data.ts";
+import { DEFAULT_VIEW } from "../../core/timeline/types.ts";
 import { buildAxis } from "../../core/timeline/axis.ts";
 import type {
   IterationChoice,
@@ -235,6 +236,7 @@ export const READY: TimelineModel = {
   sections: SECTIONS,
   footer,
   state: "ready",
+  view: DEFAULT_VIEW,
 };
 export const LOADING: TimelineModel = {
   iterations: ITERATIONS,
@@ -242,6 +244,7 @@ export const LOADING: TimelineModel = {
   sections: [],
   footer: { loading: "Loading work items…", asleep: [] },
   state: "loading",
+  view: DEFAULT_VIEW,
 };
 export const EMPTY: TimelineModel = {
   iterations: ITERATIONS,
@@ -249,6 +252,7 @@ export const EMPTY: TimelineModel = {
   sections: [],
   footer,
   state: "empty",
+  view: DEFAULT_VIEW,
 };
 export const NO_DATES: TimelineModel = {
   iterations: ITERATIONS.map((i) => ({
@@ -259,6 +263,7 @@ export const NO_DATES: TimelineModel = {
   sections: [],
   footer,
   state: "noDates",
+  view: DEFAULT_VIEW,
 };
 
 /** Item 124 is open and shows its pull request. */

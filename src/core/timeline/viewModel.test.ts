@@ -195,6 +195,58 @@ describe("buildSections", () => {
   });
 });
 
+describe("buildSections without grouping", () => {
+  const entry = (id: string, closed: boolean) => ({
+    row: { id } as never,
+    closed,
+    needsYou: false,
+    state: "s",
+  });
+  it("keeps finished items in IN PROGRESS in order and leaves DONE out", () => {
+    const entries = [entry("1", false), entry("2", true), entry("3", false)];
+    const off = buildSections(entries, {}, [], false);
+    expect(off.map((s) => s.id)).toEqual(["inProgress", "waiting"]);
+    expect(off[0]?.rows.map((r) => r.id)).toEqual(["1", "2", "3"]);
+    const on = buildSections(entries, {}, [], true);
+    expect(on.map((s) => s.id)).toEqual(["inProgress", "waiting", "done"]);
+    expect(on[0]?.rows.map((r) => r.id)).toEqual(["1", "3"]);
+  });
+});
+
+describe("view options in the model", () => {
+  const slug = "agile" as const;
+  const allRows = (m: ReturnType<typeof buildTimelineModel>) => m.sections.flatMap((s) => s.rows);
+  it("groupCompleted off: no DONE section, every row still drawn", () => {
+    const input = inputOf(slug);
+    const on = buildTimelineModel(input);
+    const off = buildTimelineModel({ ...input, groupCompleted: false });
+    expect(off.sections.some((s) => s.id === "done")).toBe(false);
+    expect(allRows(off).map((r) => r.id).sort()).toEqual(allRows(on).map((r) => r.id).sort());
+    expect(on.view.groupCompleted).toBe(true);
+    expect(off.view.groupCompleted).toBe(false);
+  });
+  it("dimCompleted dims the finished rows only when on", () => {
+    const input = inputOf(slug);
+    const closedIds = new Set(
+      buildTimelineModel(input).sections.find((s) => s.id === "done")?.rows.map((r) => r.id),
+    );
+    const dim = (dimCompleted: boolean) =>
+      allRows(buildTimelineModel({ ...input, dimCompleted })).filter((r) => r.dimmed).map((r) => r.id);
+    expect(closedIds.size).toBeGreaterThan(0);
+    expect(new Set(dim(true))).toEqual(closedIds);
+    expect(dim(false)).toEqual([]);
+  });
+  it("carries the view given, else the defaults with the flags", () => {
+    const input = inputOf(slug);
+    expect(buildTimelineModel({ ...input, showWeekends: true }).view).toMatchObject({
+      showWeekends: true,
+      zoom: 100,
+    });
+    const view = { ...buildTimelineModel(input).view, zoom: 300 };
+    expect(buildTimelineModel({ ...input, view }).view.zoom).toBe(300);
+  });
+});
+
 describe("children of an item (US2)", () => {
   const slug = "agile" as const;
   const DAY = 86_400_000;

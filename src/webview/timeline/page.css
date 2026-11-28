@@ -29,7 +29,37 @@ body {
 }
 .tl-head {
   flex: none;
-  padding: var(--space-3) 20px var(--space-2);
+  padding: var(--space-3) var(--gutter) var(--space-2);
+}
+.tl-head {
+  position: relative;
+}
+/* The legend and the options: popovers under the header (014 board "Legend open", "View options open"). */
+.tl-pop {
+  /* The room kept at the edges of the page. */
+  --pop-edge: var(--space-4);
+  /* The legend sits under the info button: this far from the right edge when there is room... */
+  --legend-inset: 66px;
+  /* ...and this much room is needed for that: the legend's 760 px plus an edge on each side. */
+  --legend-room: 792px;
+  position: absolute;
+  top: calc(100% - var(--space-1));
+  z-index: 40;
+  outline: none;
+}
+/* The dialog is the scroller, so its border, radius and shadow stay put. */
+.tl-pop > [role="dialog"] {
+  width: 100%;
+  max-height: inherit;
+  overflow-y: auto;
+}
+.tl-pop-options {
+  right: var(--pop-edge);
+  width: min(360px, calc(100% - 2 * var(--pop-edge)));
+}
+.tl-pop-legend {
+  width: min(760px, calc(100% - 2 * var(--pop-edge)));
+  right: max(var(--pop-edge), min(var(--legend-inset), calc(100% - var(--legend-room))));
 }
 .tl-head > header {
   padding: 0;
@@ -51,8 +81,8 @@ body {
   position: relative;
   width: max-content;
   min-width: 100%;
-  padding-right: 20px;
-  padding-bottom: 20px;
+  padding-right: var(--gutter);
+  padding-bottom: var(--gutter);
   box-sizing: border-box;
 }
 .tl-axis-row {

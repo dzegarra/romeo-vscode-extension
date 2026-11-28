@@ -104,6 +104,19 @@ export { ActivityList, type ActivityListProps } from "./ActivityList/ActivityLis
 export type { ActivityFilter } from "./ActivityList/activityRows.ts";
 export { IterationPicker, type IterationPickerProps } from "./IterationPicker/IterationPicker.tsx";
 export { TimelineHeader, type TimelineHeaderProps } from "./TimelineHeader/TimelineHeader.tsx";
+export { TimelineZoom, type TimelineZoomProps } from "./TimelineHeader/TimelineZoom.tsx";
+export {
+  OptionsPanel,
+  TimelineOptions,
+  type TimelineOptionsProps,
+  type ViewOptionName,
+  type ViewOptions,
+} from "./TimelineOptions/TimelineOptions.tsx";
+export {
+  TimelineLegend,
+  type LegendState,
+  type TimelineLegendProps,
+} from "./TimelineLegend/TimelineLegend.tsx";
 export {
   TimelineAxis,
   TimelineGrid,

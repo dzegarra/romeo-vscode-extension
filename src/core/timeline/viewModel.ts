@@ -20,13 +20,15 @@ import {
   type PhaseThread,
 } from "./phases";
 import { stateSpans, taskTimes, type StateUpdate } from "./states";
-import type {
-  AxisDay,
-  IterationChoice,
-  RowLabel,
-  SideInfo,
-  TimelineModel,
-  TimelineRow,
+import {
+  DEFAULT_VIEW,
+  type AxisDay,
+  type IterationChoice,
+  type RowLabel,
+  type SideInfo,
+  type TimelineModel,
+  type TimelineRow,
+  type TimelineView,
 } from "./types";
 import { axisPosition, shortDay } from "./axis";
 
@@ -77,6 +79,12 @@ export interface ViewModelInput {
   expanded?: ReadonlyMap<string, boolean>;
   showWeekends?: boolean;
   dimCompleted?: boolean;
+  /** false: finished items stay in IN PROGRESS and DONE is left out (default true). */
+  groupCompleted?: boolean;
+  /** The PR events are drawn without hover: the host reads them for the rows drawn. */
+  eventsAlwaysVisible?: boolean;
+  /** The view options the page starts from; unset: the defaults with the flags above. */
+  view?: TimelineView;
   /** 009's reviews; WAITING FOR REVIEW draws `waiting` when it is known. */
   reviews?: ReviewFacts;
   /** The user's fold choices per section. */
@@ -410,6 +418,13 @@ function reviewRows(
 
 export function buildTimelineModel(input: ViewModelInput): TimelineModel {
   const { list, teams, process, now } = input;
+  const view: TimelineView = input.view ?? {
+    ...DEFAULT_VIEW,
+    groupCompleted: input.groupCompleted !== false,
+    eventsAlwaysVisible: input.eventsAlwaysVisible === true,
+    showWeekends: input.showWeekends === true,
+    dimCompleted: input.dimCompleted === true,
+  };
   const footerOf = (rows: readonly number[]): TimelineModel["footer"] => {
     const n = rows.filter((id) => input.pending?.has(id)).length;
     return {
@@ -418,7 +433,13 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
     };
   };
   if (!list || !teams)
-    return { iterations: [], sections: [], footer: { loading: "", asleep: [] }, state: "loading" };
+    return {
+      iterations: [],
+      sections: [],
+      footer: { loading: "", asleep: [] },
+      state: "loading",
+      view,
+    };
 
   const iterations = iterationChoices(teams, input.chosenIds, now);
   const chosen = chosenIterationIds(teams, input.chosenIds);
@@ -435,7 +456,13 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
     ...(input.showWeekends ? { showWeekends: true } : {}),
   });
   if (!axis)
-    return { iterations, sections: [], footer: { loading: "", asleep: [] }, state: "noDates" };
+    return {
+      iterations,
+      sections: [],
+      footer: { loading: "", asleep: [] },
+      state: "noDates",
+      view,
+    };
 
   const pullRequests = input.pullRequests ?? NO_PULL_REQUEST_FACTS;
   const current = input.branches.current;
@@ -523,8 +550,10 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
       entries,
       input.folded,
       reviewRows(input.reviews, axis.days, now.getTime()),
+      input.groupCompleted !== false,
     ),
     footer: footerOf(entries.map((e) => Number(e.row.id))),
     state: entries.length ? "ready" : "empty",
+    view,
   };
 }

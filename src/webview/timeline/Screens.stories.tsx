@@ -10,6 +10,7 @@ import {
   NO_DATES,
   READY,
 } from "./fixtures.ts";
+import { DEFAULT_VIEW } from "../../core/timeline/types.ts";
 import type { TimelineModel } from "../timelineProtocol.ts";
 
 // Screens: the real timeline page (App) fed a model, at a wide width so the NOW line and the
@@ -26,6 +27,8 @@ interface ScreenProps {
   height?: number;
   /** The stored width of the label column (default 300). */
   labelWidth?: number;
+  /** Open this popover from the header, as a click on its button does. */
+  open?: "legend" | "options";
 }
 
 function installApi(): void {
@@ -48,6 +51,7 @@ function Screen({
   scrollX,
   height = 560,
   labelWidth,
+  open,
 }: ScreenProps) {
   useState(installApi);
   useEffect(() => {
@@ -61,6 +65,17 @@ function Screen({
       .querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')
       ?.click();
   }, [compact, model]);
+  useEffect(() => {
+    if (!open) return;
+    const id = setTimeout(() => {
+      document
+        .querySelector<HTMLButtonElement>(
+          `.tl-head button[aria-label="${open === "legend" ? "Legend" : "View options"}"]`,
+        )
+        ?.click();
+    }, 50);
+    return () => clearTimeout(id);
+  }, [open, model]);
   useEffect(() => {
     if (!scrollX) return;
     const id = setTimeout(() => {
@@ -120,4 +135,28 @@ export const WideLabelColumn: Story = {
 };
 export const WideLabelColumnLoading: Story = {
   args: { model: LOADING, width: 1100, labelWidth: 420 },
+};
+
+/** Zoom at 200 %: the days are twice as wide and the track scrolls sideways; the zoom reads 200 %. */
+export const Zoomed: Story = {
+  args: {
+    model: { ...READY, view: { ...DEFAULT_VIEW, zoom: 200 } },
+    width: 1100,
+    scrollX: 400,
+  },
+};
+
+/** The view options open under the header (the sliders button is drawn pressed). */
+export const OptionsOpen: Story = {
+  args: {
+    model: { ...READY, view: { ...DEFAULT_VIEW, dimCompleted: false } },
+    width: 1100,
+    height: 460,
+    open: "options",
+  },
+};
+
+/** The legend open under the header, with the states of the items on the timeline. */
+export const LegendOpen: Story = {
+  args: { model: READY, width: 1100, height: 520, open: "legend" },
 };

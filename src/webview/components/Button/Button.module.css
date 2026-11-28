@@ -86,6 +86,19 @@
   background: var(--raised-hover);
   color: var(--fg);
 }
+.icon:disabled,
+.icon:disabled:hover {
+  opacity: 0.4;
+  cursor: default;
+  background: transparent;
+  color: var(--fg-muted);
+}
+.icon.expanded,
+.icon.expanded:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--fg);
+}
 .block {
   width: 100%;
 }

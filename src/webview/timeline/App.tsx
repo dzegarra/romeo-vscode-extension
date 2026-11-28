@@ -1,7 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  DEFAULT_DAY_WIDTH,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import {
   IterationPicker,
+  OptionsPanel,
+  TimelineLegend,
+  TimelineZoom,
+  type LegendState,
+  type ViewOptionName,
   TimelineAxis,
   TimelineFooter,
   TimelineGrid,
@@ -12,12 +22,27 @@ import {
   ViewState,
   gridVars,
 } from "../components/index.ts";
-import type { Density } from "../components/DensityToggle/DensityToggle.tsx";
+import {
+  DEFAULT_VIEW,
+  type TimelineView,
+} from "../../core/timeline/types.ts";
+import {
+  drawnDayWidth,
+  fitZoom,
+  isZoomWheel,
+  nextZoomIn,
+  nextZoomOut,
+  scrollAfterZoom,
+  wheelZoom,
+  zoomKeyName,
+  DEFAULT_ZOOM,
+} from "../../core/timeline/zoom.ts";
 import type {
   Section,
   SectionId,
   TimelineHostMessage,
   TimelineMessage,
+  TimelineOption,
   TimelineModel,
   TimelineRow as Row,
 } from "../timelineProtocol.ts";
@@ -28,6 +53,9 @@ import {
   sanitizeLabelWidth,
 } from "../../core/timeline/labelWidth";
 import { LabelResizer } from "./LabelResizer.tsx";
+
+/** The right padding of `.tl-grid` (page.css). */
+const GRID_PAD = 20;
 
 const send = (m: TimelineMessage): void => vsCodeApi().postMessage(m);
 
@@ -60,6 +88,34 @@ function setOpen(rows: Row[], id: string, open: boolean): Row[] {
         : r,
   );
 }
+
+/** The process states of the items drawn (their state bars), for the legend. */
+function legendStates(sections: Section[]): LegendState[] {
+  const seen = new Map<string, LegendState>();
+  const walk = (rows: Row[]) => {
+    for (const r of rows) {
+      for (const sp of r.spans) {
+        if (sp.kind !== "state" || sp.waiting) continue;
+        const look = sp.hatched
+          ? "proposed"
+          : sp.dashed
+            ? "review"
+            : "progress";
+        const colour = sp.colour ?? "var(--fg-muted)";
+        seen.set(`${sp.label}|${look}|${colour}`, {
+          name: sp.label,
+          colour,
+          look,
+        });
+      }
+      if (r.children) walk(r.children);
+    }
+  };
+  for (const s of sections) walk(s.rows);
+  return [...seen.values()];
+}
+
+const isMac = (): boolean => /Mac|iPhone|iPad/.test(navigator.platform);
 
 // Bars in days of the axis: [from, length].
 const SKELETON = [
@@ -99,7 +155,7 @@ function Skeleton() {
 }
 
 // The Sprint timeline page (014): it draws the model the host posts and posts what the reader
-// does. Density is page state for now (saved with `setOption` in US4).
+// does. The view options start from `model.view` and are kept by the host (`setOption`).
 
 export function App({
   initialLabelWidth = DEFAULT_LABEL_WIDTH,
@@ -112,18 +168,30 @@ export function App({
   );
   const screenRef = useRef<HTMLDivElement>(null);
   const [panelWidth, setPanelWidth] = useState(() => window.innerWidth);
+  const [panelHeight, setPanelHeight] = useState(0);
   useEffect(() => {
     const el = screenRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => setPanelWidth(el.clientWidth));
+    const ro = new ResizeObserver(() => {
+      setPanelWidth(el.clientWidth);
+    setPanelHeight(el.clientHeight);
+      setPanelHeight(el.clientHeight);
+    });
     ro.observe(el);
     setPanelWidth(el.clientWidth);
+    setPanelHeight(el.clientHeight);
     return () => ro.disconnect();
   }, []);
   // A narrow panel clamps what is drawn; the stored width is kept.
   const labelWidth = clampLabelWidth(storedWidth, panelWidth);
   const [model, setModel] = useState<TimelineModel | undefined>();
-  const [density, setDensity] = useState<Density>("normal");
+  const [view, setView] = useState<TimelineView>(DEFAULT_VIEW);
+  const hostView = useRef<TimelineView>(DEFAULT_VIEW);
+  const [panel, setPanel] = useState<"legend" | "options" | undefined>();
+  const popRef = useRef<HTMLDivElement>(null);
+  const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
+  const [scrollWidth, setScrollWidth] = useState(0);
+  const pendingScroll = useRef<number | undefined>(undefined);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [flashed, setFlashed] = useState<string | undefined>();
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -152,6 +220,21 @@ export function App({
     send({ type: "ready" });
     return () => clearTimeout(flashTimer.current);
   }, []);
+
+  // The page starts from the host's view and follows it when a value of it changes (a settings edit);
+  // a value the host did not change keeps what the reader did here (the host saves zoom late).
+  const hostViewNow = model?.view;
+  useEffect(() => {
+    if (!hostViewNow) return;
+    const before = hostView.current;
+    hostView.current = hostViewNow;
+    setView((cur) => {
+      const next = { ...cur } as Record<string, unknown>;
+      for (const k of Object.keys(hostViewNow) as (keyof TimelineView)[])
+        if (hostViewNow[k] !== before[k]) next[k] = hostViewNow[k];
+      return next as unknown as TimelineView;
+    });
+  }, [hostViewNow]);
 
   const hovered = useRef(new Set<string>());
   const hoverPr = useCallback((key: string) => {
@@ -201,8 +284,102 @@ export function App({
   const loading = state === "loading";
   const iterations = model?.iterations ?? [];
   const axis = model?.axis;
-  const dayWidth = DEFAULT_DAY_WIDTH;
   const days = axis?.days.length ?? 12;
+  const laneWidth = Math.max(0, scrollWidth - labelWidth - GRID_PAD);
+  const fit = fitZoom(laneWidth, days);
+  const dayWidth = drawnDayWidth(view.zoom, fit);
+
+  useEffect(() => {
+    if (!scrollEl || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setScrollWidth(scrollEl.clientWidth));
+    ro.observe(scrollEl);
+    setScrollWidth(scrollEl.clientWidth);
+    return () => ro.disconnect();
+  }, [scrollEl]);
+
+  // Zoom: it applies at once and is sent; the host saves it a moment later. The day under `cursorX`
+  // (from the left edge of the scroll area) stays where it is.
+  const live = useRef({ view, fit, dayWidth, labelWidth, laneWidth });
+  live.current = { view, fit, dayWidth, labelWidth, laneWidth };
+  const applyZoom = useCallback((next: number, cursorX?: number) => {
+    const cur = live.current;
+    if (next === cur.view.zoom) return;
+    const nextWidth = drawnDayWidth(next, cur.fit);
+    if (scrollEl && nextWidth !== cur.dayWidth) {
+      pendingScroll.current = scrollAfterZoom(
+        scrollEl.scrollLeft,
+        cursorX ?? cur.labelWidth + cur.laneWidth / 2,
+        cur.labelWidth,
+        nextWidth / cur.dayWidth,
+      );
+    }
+    setView((v) => ({ ...v, zoom: next }));
+    send({ type: "setOption", option: { name: "zoom", value: next } });
+  }, [scrollEl]);
+  useLayoutEffect(() => {
+    if (pendingScroll.current === undefined || !scrollEl) return;
+    scrollEl.scrollLeft = pendingScroll.current;
+    pendingScroll.current = undefined;
+  }, [dayWidth, scrollEl]);
+  useEffect(() => {
+    if (!scrollEl) return;
+    const onWheel = (e: WheelEvent) => {
+      const cur = live.current;
+      if (!isZoomWheel(e, cur.view.zoomModifier, isMac())) return;
+      e.preventDefault();
+      const delta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      const next = wheelZoom(cur.view.zoom, cur.fit, delta);
+      applyZoom(
+        next,
+        e.clientX - scrollEl.getBoundingClientRect().left,
+      );
+    };
+    scrollEl.addEventListener("wheel", onWheel, { passive: false });
+    return () => scrollEl.removeEventListener("wheel", onWheel);
+  }, [scrollEl, applyZoom]);
+
+  const setOption = useCallback((option: TimelineOption) => {
+    setView((v) => ({ ...v, [option.name]: option.value }));
+    send({ type: "setOption", option });
+  }, []);
+
+  // The legend and the options are popovers under the header: Escape or a click outside closes them
+  // and the focus goes back to their button.
+  const closePanel = useCallback((label?: string) => {
+    setPanel(undefined);
+    if (label)
+      document
+        .querySelector<HTMLElement>(`.tl-head button[aria-label="${label}"]`)
+        ?.focus();
+  }, []);
+  // The popover ends above the bottom of the page and scrolls inside: a definite bound.
+  const [popMax, setPopMax] = useState<number | undefined>();
+  useLayoutEffect(() => {
+    const pop = popRef.current;
+    const screen = screenRef.current;
+    if (!panel || !pop || !screen) return setPopMax(undefined);
+    const room =
+      screen.getBoundingClientRect().bottom - pop.getBoundingClientRect().top;
+    setPopMax(Math.max(120, room - 16));
+  }, [panel, panelWidth, panelHeight]);
+  useEffect(() => {
+    if (!panel) return;
+    const label = panel === "legend" ? "Legend" : "View options";
+    popRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closePanel(label);
+    };
+    const onDown = (e: PointerEvent) => {
+      const el = e.target as Element | null;
+      if (!el?.closest(".tl-pop, .tl-head [role='toolbar']")) closePanel();
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [panel, closePanel]);
 
   const picker = (
     <IterationPicker
@@ -227,12 +404,53 @@ export function App({
       <div className="tl-head">
         <TimelineHeader
           picker={picker}
-          density={density}
-          onDensity={setDensity}
+          density={view.density}
+          onDensity={(value) =>
+            setOption({ name: "density", value })
+          }
+          zoom={
+            <TimelineZoom
+              zoom={view.zoom}
+              fit={fit}
+              keyName={zoomKeyName(view.zoomModifier, isMac())}
+              onZoomOut={() => applyZoom(nextZoomOut(view.zoom, fit))}
+              onZoomIn={() => applyZoom(nextZoomIn(view.zoom, fit))}
+              onReset={() => applyZoom(DEFAULT_ZOOM)}
+            />
+          }
+          legendOpen={panel === "legend"}
+          optionsOpen={panel === "options"}
+          onLegend={() => setPanel((p) => (p === "legend" ? undefined : "legend"))}
+          onOptions={() =>
+            setPanel((p) => (p === "options" ? undefined : "options"))
+          }
           onRefresh={() => send({ type: "refresh" })}
           onCollapseAll={collapseAll}
           loading={loading}
         />
+        {panel && (
+          <div
+            ref={popRef}
+            className={`tl-pop tl-pop-${panel}`}
+            tabIndex={-1}
+            style={popMax ? { maxHeight: popMax } : undefined}
+          >
+            {panel === "legend" ? (
+              <TimelineLegend
+                {...(model && legendStates(model.sections).length
+                  ? { states: legendStates(model.sections) }
+                  : {})}
+              />
+            ) : (
+              <OptionsPanel
+                value={view}
+                onChange={(name: ViewOptionName, value: boolean) =>
+                  setOption({ name, value })
+                }
+              />
+            )}
+          </div>
+        )}
       </div>
       {state === "empty" && (
         <div className="tl-state">
@@ -254,7 +472,7 @@ export function App({
       )}
       {drawn && (
         <div className="tl-view">
-          <div className="tl-scroll">
+          <div className="tl-scroll" ref={setScrollEl}>
             <div className="tl-grid" style={gridVars(dayWidth, days)}>
               {axis && (
                 <div className="tl-axis-row">
@@ -287,7 +505,8 @@ export function App({
                           <TimelineRow
                             key={r.id}
                             row={r}
-                            density={density}
+                            density={view.density}
+                            eventsAlwaysVisible={view.eventsAlwaysVisible}
                             dayCount={days}
                             flashed={flashed === r.id}
                             onHoverPr={hoverPr}

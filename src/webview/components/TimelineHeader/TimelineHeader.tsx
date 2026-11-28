@@ -13,6 +13,9 @@ export interface TimelineHeaderProps {
   loading?: boolean;
   /** The zoom buttons (US4), drawn between the density toggle and the other tools. */
   zoom?: ReactNode;
+  /** The legend is open (the button is drawn pressed). */
+  legendOpen?: boolean;
+  optionsOpen?: boolean;
   onLegend?: () => void;
   onCollapseAll?: () => void;
   onOptions?: () => void;
@@ -26,6 +29,8 @@ export function TimelineHeader({
   onRefresh,
   loading,
   zoom,
+  legendOpen,
+  optionsOpen,
   onLegend,
   onCollapseAll,
   onOptions,
@@ -36,7 +41,13 @@ export function TimelineHeader({
       <div className={s.tools} role="toolbar" aria-label="Timeline tools" aria-busy={loading}>
         <DensityToggle value={density} onChange={onDensity} />
         {zoom && <span className={s.zoom}>{zoom}</span>}
-        {onLegend && <Button variant="icon" icon="info" label="Legend" onClick={onLegend} />}
+        {onLegend && <Button
+            variant="icon"
+            icon="info"
+            label="Legend"
+            expanded={legendOpen ?? false}
+            onClick={onLegend}
+          />}
         {onCollapseAll && (
           <Button
             variant="icon"
@@ -54,7 +65,13 @@ export function TimelineHeader({
           onClick={onRefresh}
         />
         {onOptions && (
-          <Button variant="icon" icon="sliders" label="View options" onClick={onOptions} />
+          <Button
+            variant="icon"
+            icon="sliders"
+            label="View options"
+            expanded={optionsOpen ?? false}
+            onClick={onOptions}
+          />
         )}
       </div>
     </header>

@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
-import { Button } from "../Button/Button.tsx";
 import { IterationPicker } from "../IterationPicker/IterationPicker.tsx";
+import f from "./TimelineHeader.stories.module.css";
 import { TimelineHeader } from "./TimelineHeader.tsx";
+import { TimelineZoom } from "./TimelineZoom.tsx";
 
 const meta = {
   title: "Layout/TimelineHeader",
@@ -14,7 +15,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div style={{ width: 1036 }}>
+      <div className={f.frame}>
         <Story />
       </div>
     ),
@@ -35,13 +36,7 @@ const iterations = [
   },
 ];
 const picker = <IterationPicker iterations={iterations} open={false} />;
-const zoom = (
-  <>
-    <Button variant="icon" icon="zoom-out" label="Zoom out (Ctrl + wheel)" />
-    <Button variant="icon" icon="zoom-in" label="Zoom in (Ctrl + wheel)" />
-    <Button variant="icon" icon="zoom-reset" label="Reset zoom (100 %)" disabled />
-  </>
-);
+const zoom = <TimelineZoom zoom={100} fit={50} />;
 
 export const Normal: Story = {
   args: {
@@ -56,14 +51,21 @@ export const Normal: Story = {
 
 export const Compact: Story = { args: { ...Normal.args, density: "compact" } };
 
-const zoomOff = (
-  <>
-    <Button variant="icon" icon="zoom-out" label="Zoom out (Ctrl + wheel)" disabled />
-    <Button variant="icon" icon="zoom-in" label="Zoom in (Ctrl + wheel)" disabled />
-    <Button variant="icon" icon="zoom-reset" label="Reset zoom (100 %)" disabled />
-  </>
-);
-
-export const Loading: Story = { args: { ...Normal.args, loading: true, zoom: zoomOff } };
+export const Loading: Story = { args: { ...Normal.args, loading: true } };
 
 export const CollapseAll: Story = { args: { ...Normal.args, onCollapseAll: () => {} } };
+
+/** The zoom at "fit": − is disabled (the whole axis already shows). */
+export const ZoomAtFit: Story = {
+  args: { ...Normal.args, zoom: <TimelineZoom zoom={50} fit={80} /> },
+};
+
+/** The zoom at its maximum: + is disabled. */
+export const ZoomAtMax: Story = {
+  args: { ...Normal.args, zoom: <TimelineZoom zoom={1000} fit={50} /> },
+};
+
+/** Legend and options open: their buttons are drawn pressed. */
+export const PanelsOpen: Story = {
+  args: { ...Normal.args, legendOpen: true, optionsOpen: true },
+};
