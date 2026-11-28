@@ -61,6 +61,17 @@
 .Completed {
   --tone: var(--success);
 }
+/* Done and merged: a solid fill in the tone, so they stand out from every other state. */
+.Completed,
+.prmerged {
+  border-color: var(--tone);
+  background: var(--tone);
+  color: var(--success-fg);
+}
+.Completed .icon,
+.prmerged .icon {
+  color: var(--success-fg);
+}
 .Removed {
   --tone: var(--fg-muted);
   border-color: var(--hairline-strong);

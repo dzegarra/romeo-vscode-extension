@@ -132,3 +132,31 @@ export const Clickable: Story = {
     </>
   ),
 };
+
+/** Every state side by side: Done and merged are solid, the others tinted. */
+export const EveryState: Story = {
+  args: { kind: "item", id: 1042, type: T.Pbi },
+  render: () => (
+    <>
+      {SIZES.map((size) => (
+        <span key={size} style={{ display: "inline-flex", gap: 8, flexWrap: "wrap" }}>
+          {CATEGORIES.map((category) => (
+            <RefBadge
+              key={category}
+              kind="item"
+              id={1042}
+              type={T.Pbi}
+              size={size}
+              category={category}
+              stateName={category}
+            />
+          ))}
+          {PR_STATES.map((state) => (
+            <RefBadge key={state} kind="pr" id={2210} state={state} size={size} />
+          ))}
+          <RefBadge kind="pr" id={2211} state="active" needsYou={reason} size={size} />
+        </span>
+      ))}
+    </>
+  ),
+};

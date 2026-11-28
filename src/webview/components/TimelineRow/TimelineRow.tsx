@@ -12,7 +12,6 @@ import type {
 import { TRANSITION } from "../../motion.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
-import { StateMarker } from "../StateMarker/StateMarker.tsx";
 import { TimelineChildRows } from "../TimelineChildRows/TimelineChildRows.tsx";
 import { Badge, Bar, MarkView, TONE_CLASS, day } from "./parts.tsx";
 import s from "./TimelineRow.module.css";
@@ -123,14 +122,12 @@ export function TimelineRow({
             )}
             <Badge
               info={label.ref}
-              compact={compact}
               title={title}
               onOpenItem={onOpenItem}
             />
             {label.linkedRef ? (
               <Badge
                 info={label.linkedRef}
-                compact={compact}
                 title={title}
                 onOpenItem={onOpenItem}
               />
@@ -148,7 +145,7 @@ export function TimelineRow({
           {compact ? null : (
             <span className={s.l2}>
               {label.ref.kind === "item" ? (
-                <StateMarker state={label.ref.state} size="sm" />
+                <span className={s.state}>{label.ref.state.name}</span>
               ) : label.state ? (
                 <span className={s.state}>{label.state}</span>
               ) : null}

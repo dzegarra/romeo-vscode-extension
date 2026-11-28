@@ -9,7 +9,7 @@ One row of the Sprint timeline (014): a pinned (sticky) label on the left, over 
 ## Rules
 
 - The parent sets `--day-width` (px) and `--label-width`; every position is `day * --day-width`.
-- Normal: two lines, a neutral `RefBadge` + title, then the state, "here" and the next step (amber when it is your move, blue when not reached, grey when in flight). Compact: one line, a state-coloured `RefBadge`, bars 14 px (PR bars 6 px).
+- Normal: two lines, a state-coloured `RefBadge` (Completed filled solid) + title, then the state name (no marker), "here" and the next step (amber when it is your move, blue when not reached, grey when in flight). Compact: one line, the same `RefBadge`, bars 14 px (PR bars 6 px).
 - Bars: Proposed hatched; dashed for review; approximate fades in from the left; asleep shows "zz".
 - Marks at rest: problems only (conflicts, a failed CI run). Completed and Removed end in a round badge.
 - Dimmed rows are faded; a busy row says it loads; a flashed row is highlighted for a moment.

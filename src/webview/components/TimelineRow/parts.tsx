@@ -14,12 +14,10 @@ export const day = dayX;
 
 export function Badge({
   info,
-  compact,
   title,
   onOpenItem,
 }: {
   info: RefInfo;
-  compact: boolean;
   title: string;
   onOpenItem: ((id: number, kind: "item" | "pr") => void) | undefined;
 }) {
@@ -42,7 +40,7 @@ export function Badge({
       id={info.id}
       size="sm"
       type={info.type}
-      category={compact ? info.state.category : undefined}
+      category={info.state.category}
       stateName={info.state.name}
       title={title}
       onClick={onClick}

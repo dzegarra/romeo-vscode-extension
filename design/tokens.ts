@@ -42,6 +42,7 @@ export const BASE: Base[] = [
   { name: "warning-fg", variable: "--warning", webviewLight: "#8a6200", values: { dark: "#cca700", light: "#8a6200", "hc-dark": "#ffd370", "hc-light": "#895503" }, usage: "Warning text on the page background (late, over capacity): the warning glyph colour in dark, a darker amber in light for 4.5:1." },
   { name: "danger", variable: "--vscode-errorForeground", values: { dark: "#f85149", light: "#c72e0f", "hc-dark": "#f48771", "hc-light": "#b5200d" }, usage: "Glyph of error view states." },
   { name: "success", variable: "--vscode-charts-green", values: { dark: "#89d185", light: "#388a34", "hc-dark": "#89d185", "hc-light": "#388a34" }, usage: "Done part of progress bars, the done check." },
+  { name: "success-fg", variable: "--vscode-editor-background", webviewLight: "#000000", values: { dark: "#1f1f1f", light: "#000000", "hc-dark": "#000000", "hc-light": "#000000" }, usage: "Text and icons on success fills (the solid Completed and merged RefBadge): 4.5:1 or more on success." },
   { name: "outline", variable: "--vscode-contrastBorder", values: { dark: null, light: null, "hc-dark": "#6fc3df", "hc-light": "#0f4a85" }, usage: "High contrast only: the outline that replaces fills and shadows." },
 ];
 

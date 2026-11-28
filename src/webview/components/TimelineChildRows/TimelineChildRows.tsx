@@ -200,14 +200,12 @@ function ChildRow({
         <span className={r.l1}>
           <Badge
             info={label.ref}
-            compact={compact}
             title={label.title}
             onOpenItem={onOpenItem}
           />
           {label.linkedRef ? (
             <Badge
               info={label.linkedRef}
-              compact={compact}
               title={label.title}
               onOpenItem={onOpenItem}
             />

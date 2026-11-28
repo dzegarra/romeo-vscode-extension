@@ -11,6 +11,7 @@
   --warning-fg: var(--warning);
   --danger: var(--vscode-errorForeground);
   --success: var(--vscode-charts-green);
+  --success-fg: var(--vscode-editor-background);
   --outline: var(--vscode-contrastBorder, transparent);
   --raised: color-mix(in oklab, var(--bg), var(--fg) 4%);
   --raised-hover: color-mix(in oklab, var(--bg), var(--fg) 7%);
@@ -51,6 +52,7 @@ body.vscode-light {
   --shadow-hover: 0 4px 14px -6px rgba(15,23,42,0.18);
   --shadow-pop: 0 12px 32px -10px rgba(15,23,42,0.25);
   --warning-fg: #8a6200;
+  --success-fg: #000000;
 }
 body.vscode-high-contrast, body.vscode-high-contrast-light {
   --shadow-card: none;
