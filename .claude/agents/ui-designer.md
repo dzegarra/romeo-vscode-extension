@@ -22,14 +22,19 @@ The brief names: the task id and spec folder, what to design, its path (new desi
 
 ## Feedback rounds
 
-Change the board on Explorations as asked, republish, and report again. Do not re-read files you already have unless they changed.
+Change the board on Explorations as asked and report again. Do not re-read files you already have unless they changed.
+
+**Publishing**: your publishes are refused by the permission check. Prepare the files in the scratchpad canvas folder and report their paths (and any `canvas.json` change); the main chat publishes every round without asking the owner.
 
 ## When the message says "approved"
 
-Move the board from Explorations to its final page on the canvas. In `specs/<spec>/tasks.md`, record the board's name, its page and the canvas link in the design task, and tick it. Report in one line.
+The final pages hold only the current design of the product: no proposals, alternatives or rejected options.
 
-The approved board is the reference: implementers reproduce it and do not reinterpret it. After implementation the code is the source of truth, and the canvas is not updated to follow it.
+- Fold the approved changes into the existing board of that screen or component on its final page (for example a follow-up of the timeline goes into the main timeline boards), instead of adding a separate board next to it. A board of its own only for a screen or component that has none yet.
+- Remove the exploration board and any alternative the owner did not choose (file set to `null`, entries taken out of `canvas.json` `boards` and `order`).
+- In `specs/<spec>/tasks.md`, record the board's name, its page and the canvas link in the design task, and tick it. Report in one line.
 
+The approved board is the reference: implementers reproduce it and do not reinterpret it. When the implementation differs from the board on purpose (a decision made while building), update the board so it shows what was built.
 ## Report
 
 At most 12 lines, no images, no praise:
