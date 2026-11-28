@@ -3,7 +3,9 @@ import { Auth } from "./azdo/auth";
 import { Gateway } from "./azdo/gateway";
 import { ConnectionStore } from "./store/connectionStore";
 import { ProcessStore } from "./store/processStore";
-import { TeamStore } from "./store/teamStore";
+import { TeamStore, type LoadedTeam } from "./store/teamStore";
+import type { Team } from "./core/sprints/model";
+import type { TeamBacklogModel } from "./core/process/model";
 import { registerTeamCommands } from "./commands/teams";
 import { registerConnectionCommands } from "./commands/connection";
 import { readWorkItems } from "./azdo/batch";
@@ -25,6 +27,12 @@ import { DetailsPanels } from "./views/detailsPanels";
 import { createDetailsPanel, openExternal } from "./views/detailsPanelHost";
 import { ImageRequests, detailsModel, workItemUrl } from "./views/detailsWiring";
 import { registerDetailsCommands } from "./commands/details";
+import { TimelineStore } from "./store/timelineStore";
+import { TimelineController } from "./store/timelineController";
+import { loadIterationItems } from "./store/timelineIterations";
+import { TimelinePanel } from "./views/timelinePanel";
+import { createTimelinePanel } from "./views/timelinePanelHost";
+import { registerTimelineCommand } from "./commands/timeline";
 import { createDetailsFlows } from "./views/detailsTargets";
 import {
   checkOutBranch,
@@ -88,6 +96,7 @@ import {
   affectsRefresh,
   affectsSidebar,
   affectsStatusBar,
+  affectsTimeline,
   affectsTeams,
   boardVisibilityCheck,
   connectionSettings,
@@ -97,6 +106,7 @@ import {
   refreshSettings,
   reviewOverdueDays,
   statusBarSettings,
+  timelineSettings,
 } from "./vscode/settings";
 
 // Activation wires the stores, views and commands together; nothing else lives here.
@@ -501,6 +511,104 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
   );
   registerDetailsCommands(context, { panels: detailsPanels });
+  // The Sprint timeline (014): one tab; its store reads only while the tab is shown. The
+  // controller builds the view model from the stores above and routes the page's messages.
+  const timelineTeams = new Map<string, LoadedTeam>();
+  const loadTeams = async (): Promise<Team[]> => {
+    const c = connection.ready?.connection;
+    if (!c) return [];
+    const key = { org: c.org, project: c.project, projectId: c.projectId };
+    const refs = await teams.followedTeams(key, followedTeams(c.org, c.project));
+    const mine = new Set((await teams.myTeams(key)).map((t) => t.id));
+    const loaded = await Promise.all(refs.map((r) => teams.team(key, r, mine.has(r.id))));
+    for (const l of loaded) timelineTeams.set(l.team.id, l);
+    return loaded.map((l) => l.team);
+  };
+  const timelineStore = new TimelineStore({
+    connection: () => connection.ready?.connection,
+    iterations: async () =>
+      (await loadTeams()).flatMap((team) =>
+        team.sprints.map((sp) => ({
+          id: sp.id,
+          name: sp.name,
+          team: team.name,
+          ...(sp.start ? { start: sp.start } : {}),
+          ...(sp.finish ? { finish: sp.finish } : {}),
+          current: sp.id === team.current?.id,
+        })),
+      ),
+    storage: context.workspaceState,
+    updates: (org, project, id) => workItemUpdates(gateway, org, project, id),
+    disk: diskCache,
+  });
+  const timelineController = new TimelineController({
+    store: timelineStore,
+    update: () => timelinePanel.update(),
+    current: () => {
+      const state = myWork.state;
+      const ready = connection.ready;
+      if (state.kind !== "ready" || !ready) return undefined;
+      return {
+        list: state.data.list,
+        process: state.data.process,
+        meId: ready.me.id,
+        project: ready.connection.project,
+        item: (id) => myWork.heldItem(id)?.item,
+      };
+    },
+    teams: loadTeams,
+    otherIterations: async (groups) => {
+      const ready = connection.ready;
+      if (!ready) return { list: { groups: [] }, items: new Map() };
+      const { org, project, templateTypeId } = ready.connection;
+      const ref = { org, project, templateTypeId };
+      const backlogs = new Map<string, TeamBacklogModel | undefined>();
+      await Promise.all(
+        groups
+          .flatMap((g) => g.teams)
+          .map(async (t) => {
+            if (backlogs.has(t.id)) return;
+            backlogs.set(
+              t.id,
+              await processes.teamBacklog(ref, t.id, timelineTeams.get(t.id)?.settings),
+            );
+          }),
+      );
+      return loadIterationItems(
+        {
+          meId: ready.me.id,
+          process: await processes.processModel(ref),
+          backlogs,
+          query: (wiql) => queryIds(gateway, org, project, wiql, {}),
+          read: (ids, shape) => readWorkItems(gateway, org, ids, shape),
+        },
+        groups,
+      );
+    },
+    facts: () => ({
+      pullRequests: sidebar.inputs.pullRequests,
+      branches: sidebar.inputs.branches,
+    }),
+    settings: timelineSettings,
+    storage: context.workspaceState,
+    openItem: (id) => detailsPanels.open(id),
+  });
+  const timelinePanel = new TimelinePanel({
+    createPanel: createTimelinePanel(context.extensionUri),
+    model: () => timelineController.model(),
+    onMessage: (m) => void timelineController.handle(m),
+  });
+  context.subscriptions.push(
+    timelinePanel,
+    timelinePanel.onDidChangeVisible((v) => timelineStore.setVisible(v)),
+    timelineStore.onDidChange((c) => timelineController.storeChanged(c.kind)),
+    myWork.onDidChange(() => timelinePanel.isOpen && timelineController.sourceChanged()),
+    sidebar.onDidChange(() => timelinePanel.isOpen && timelineController.sourceChanged()),
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (affectsTimeline(e)) timelinePanel.update();
+    }),
+  );
+  registerTimelineCommand(context, { panel: timelinePanel });
   if (statusBarSettings().enabled) {
     void gitState.start();
     statusBar.start();

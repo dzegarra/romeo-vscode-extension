@@ -17,6 +17,7 @@ type Story = StoryObj<typeof meta>;
 
 const pred = {
   id: 28,
+  type: { name: "Product Backlog Item", color: "#0098C7", icon: "icon_list" },
   title: "Store cards securely",
   state: "New",
   sprint: "Sprint 4",
@@ -26,6 +27,7 @@ const pred = {
 } as const;
 const succ = {
   id: 31,
+  type: { name: "Task", color: "#A4880A", icon: "icon_clipboard" },
   title: "Saved cards in the mobile app",
   state: "New",
   risk: false,

@@ -165,6 +165,8 @@ export type BeforeCompletionItem =
 export interface DependencyRow {
   id: number;
   title: string;
+  /** The item's type, for its badge; without it the badge shows a neutral dot. */
+  type?: TypeMarker;
   state: string;
   /** The state's category and colour from the process: draw the ring. */
   category?: Category;

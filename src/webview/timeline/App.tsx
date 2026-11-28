@@ -1,0 +1,210 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  DEFAULT_DAY_WIDTH,
+  IterationPicker,
+  TimelineAxis,
+  TimelineFooter,
+  TimelineGrid,
+  TimelineHeader,
+  TimelineRow,
+  TimelineSection,
+  dayX,
+  ViewState,
+  gridVars,
+} from "../components/index.ts";
+import type { Density } from "../components/DensityToggle/DensityToggle.tsx";
+import type {
+  SectionId,
+  TimelineHostMessage,
+  TimelineMessage,
+  TimelineModel,
+  TimelineRow as Row,
+} from "../timelineProtocol.ts";
+import { useHostMessages, vsCodeApi } from "../vscode.ts";
+
+const send = (m: TimelineMessage): void => vsCodeApi().postMessage(m);
+
+/** The rows of `patch` replace the rows with the same id, at any depth. */
+function patchRows(rows: Row[], patch: Row[]): Row[] {
+  return rows.map((r) => {
+    const p = patch.find((x) => x.id === r.id);
+    const next = p ?? r;
+    return next.children ? { ...next, children: patchRows(next.children, patch) } : next;
+  });
+}
+
+// Bars in days of the axis: [from, length].
+const SKELETON = [
+  [62, [0.4, 2.6], [3.4, 3.6], [7.4, 2.2]],
+  [48, [1, 4.8], [6.2, 3.4]],
+  [70, [0, 2.2], [2.6, 1.9], [5, 3.6]],
+] as const;
+
+function Skeleton() {
+  return (
+    <div aria-hidden="true">
+      {SKELETON.map(([w, ...bars]) => (
+        <div key={w} className="sk-row">
+          <div className="sk-label">
+            <span className="sk-pills">
+              <span className="sk-pill" />
+              <span className="sk-pill short" />
+            </span>
+            <span className="sk-line" style={{ width: `${String(w)}%` }} />
+          </div>
+          <div className="sk-lane">
+            {bars.map(([left, width]) => (
+              <span
+                key={left}
+                className="sk-bar"
+                style={{ left: dayX(left), width: `calc(var(--day-width) * ${String(width)})` }}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// The Sprint timeline page (014): it draws the model the host posts and posts what the reader
+// does. Density is page state for now (saved with `setOption` in US4).
+
+export function App() {
+  const [model, setModel] = useState<TimelineModel | undefined>();
+  const [density, setDensity] = useState<Density>("normal");
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [flashed, setFlashed] = useState<string | undefined>();
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useHostMessages(
+    useCallback((data: unknown) => {
+      const m = data as TimelineHostMessage | undefined;
+      if (m?.type === "model") setModel(m.model);
+      else if (m?.type === "patch")
+        setModel((cur) =>
+          cur
+            ? {
+                ...cur,
+                sections: cur.sections.map((s) => ({ ...s, rows: patchRows(s.rows, m.rows) })),
+              }
+            : cur,
+        );
+    }, []),
+  );
+  useEffect(() => {
+    send({ type: "ready" });
+    return () => clearTimeout(flashTimer.current);
+  }, []);
+
+  const jump = useCallback((id: string) => {
+    setFlashed(id);
+    clearTimeout(flashTimer.current);
+    flashTimer.current = setTimeout(() => setFlashed(undefined), 1600);
+  }, []);
+
+  const state = model?.state ?? "loading";
+  const loading = state === "loading";
+  const iterations = model?.iterations ?? [];
+  const axis = model?.axis;
+  const dayWidth = DEFAULT_DAY_WIDTH;
+  const days = axis?.days.length ?? 12;
+
+  const picker = (
+    <IterationPicker
+      iterations={iterations}
+      open={pickerOpen}
+      onOpenChange={setPickerOpen}
+      onChoose={(ids) => send({ type: "chooseIterations", ids })}
+      onReset={() => send({ type: "chooseIterations", ids: [] })}
+    />
+  );
+
+  const drawn = state === "ready" || loading;
+  return (
+    <div
+      className="tl-screen"
+      role={loading ? "status" : undefined}
+      aria-busy={loading || undefined}
+      aria-label={loading ? "Loading the sprint timeline" : undefined}
+    >
+      <div className="tl-head">
+        <TimelineHeader
+          picker={picker}
+          density={density}
+          onDensity={setDensity}
+          onRefresh={() => send({ type: "refresh" })}
+          loading={loading}
+        />
+      </div>
+      {state === "empty" && (
+        <div className="tl-state">
+          <ViewState
+            kind="noSprint"
+            title="Nothing in the current sprint"
+            text="Items planned in your sprints show here, on the days of the sprint."
+          />
+        </div>
+      )}
+      {state === "noDates" && (
+        <div className="tl-state">
+          <ViewState
+            kind="noSprint"
+            title="This sprint has no dates"
+            text="The timeline needs the start and finish dates of the sprint. Set them in the team's sprint settings in Azure DevOps."
+          />
+        </div>
+      )}
+      {drawn && (
+        <div className="tl-scroll">
+          <div className="tl-grid" style={gridVars(dayWidth, days)}>
+            {axis && (
+              <div className="tl-axis-row">
+                <div className="tl-axis-label" />
+                <TimelineAxis axis={axis} dayWidth={dayWidth} />
+              </div>
+            )}
+            <div className="tl-body">
+              {axis && (
+                <div className="tl-lines">
+                  <TimelineGrid axis={axis} dayWidth={dayWidth} />
+                </div>
+              )}
+              <div className="tl-rows">
+                {loading || !model ? (
+                  <Skeleton />
+                ) : (
+                  model.sections.map((s) => (
+                    <TimelineSection
+                      key={s.id}
+                      section={s}
+                      onFold={(id: SectionId) => send({ type: "fold", section: id })}
+                    >
+                      {s.rows.map((r) => (
+                        <TimelineRow
+                          key={r.id}
+                          row={r}
+                          density={density}
+                          dayCount={days}
+                          flashed={flashed === r.id}
+                          onOpenItem={(id, kind) =>
+                            send(
+                              kind === "pr"
+                                ? { type: "openPr", key: String(id) }
+                                : { type: "openItem", id },
+                            )
+                          }
+                        />
+                      ))}
+                    </TimelineSection>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {model && <TimelineFooter footer={model.footer} onJump={jump} />}
+    </div>
+  );
+}

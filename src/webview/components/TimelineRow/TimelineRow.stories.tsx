@@ -1,0 +1,130 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import readme from "./README.md?raw";
+import { componentDocs } from "../storyFrames.tsx";
+import { T } from "../../../../design/data.ts";
+import type { TimelineRow as Row } from "../../../core/timeline/types.ts";
+import { DEFAULT_DAY_WIDTH, gridVars } from "../TimelineAxis/grid.ts";
+import { TimelineRow } from "./TimelineRow.tsx";
+
+const meta = {
+  title: "Rows/TimelineRow",
+  component: TimelineRow,
+  parameters: {
+    docs: { description: { component: componentDocs(readme) } },
+    boardsUI: { layout: "column", gap: 0, padding: 8 },
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ ...gridVars(DEFAULT_DAY_WIDTH, 12), ["--label-width" as string]: "300px" }}>
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof TimelineRow>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const active = { name: "Active", category: "InProgress", color: "#007acc" } as const;
+const item = (id: number, title: string, extra: Partial<Row> = {}): Row => ({
+  id: `i${id}`,
+  kind: "item",
+  label: {
+    ref: { kind: "item", id, type: T.UserStory, state: active },
+    title,
+    next: { text: "CI · failed", tone: "yourMove" },
+    here: true,
+  },
+  spans: [
+    { from: 0, to: 2, kind: "state", label: "New", hatched: true, colour: "#b2b2b2" },
+    { from: 2, to: 5, kind: "state", label: "Active", colour: "#007acc" },
+    { from: 5, to: 7.5, kind: "state", label: "In review", dashed: true, colour: "#007acc" },
+  ],
+  marks: [{ at: 8, kind: "conflict", tone: "warn", count: 1, tooltip: ["Merge conflicts"] }],
+  dimmed: false,
+  expandable: false,
+  ...extra,
+});
+
+const pr: Row = {
+  id: "p41",
+  kind: "pr",
+  label: {
+    ref: { kind: "pr", id: 41, prState: "active", needsYou: "Waiting for your review" },
+    linkedRef: { kind: "item", id: 129, type: T.Task, state: active },
+    title: "Write the CSV rows",
+    state: "2 of 2 approvals",
+    next: { text: "Waiting for your review", tone: "yourMove" },
+  },
+  spans: [
+    { from: 1, to: 3, kind: "phase", label: "Draft", colour: "#007acc" },
+    { from: 3, to: 6, kind: "phase", label: "Review", colour: "#007acc" },
+  ],
+  marks: [],
+  dimmed: false,
+  expandable: false,
+};
+
+const done: Row = item(130, "Export the report", {
+  marks: [{ at: 8, kind: "finish", tone: "ok", count: 1, tooltip: ["Done Fr 20"] }],
+  label: {
+    ref: {
+      kind: "item",
+      id: 130,
+      type: T.UserStory,
+      state: { name: "Done", category: "Completed", color: "#339933" },
+    },
+    title: "Export the report",
+  },
+});
+const removed: Row = {
+  ...done,
+  id: "i131",
+  marks: [{ at: 4, kind: "finish", tone: "bad", count: 1, tooltip: ["Removed Th 19"] }],
+};
+
+const base = { density: "normal", dayCount: 12 } as const;
+export const Normal: Story = {
+  args: { ...base, row: item(124, "Export the sprint report as CSV") },
+};
+export const Compact: Story = {
+  args: { ...base, density: "compact", row: item(124, "Export the sprint report as CSV") },
+};
+export const PullRequest: Story = { args: { ...base, row: pr } };
+export const PullRequestCompact: Story = { args: { ...base, density: "compact", row: pr } };
+export const Approximate: Story = {
+  args: {
+    ...base,
+    row: item(125, "History cut short", {
+      spans: [
+        { from: 0, to: 6, kind: "state", label: "Active", colour: "#007acc", approximate: true },
+      ],
+      marks: [],
+    }),
+  },
+};
+export const Asleep: Story = {
+  args: {
+    ...base,
+    row: item(126, "Nothing moved for days", {
+      spans: [{ from: 0, to: 8, kind: "state", label: "Active", colour: "#007acc", asleep: true }],
+      marks: [],
+      side: { text: "asleep 6 days", tone: "warn" },
+    }),
+  },
+};
+export const Loading: Story = {
+  args: { ...base, row: item(127, "Fetching its history", { busy: true, spans: [], marks: [] }) },
+};
+export const Dimmed: Story = {
+  args: { ...base, row: item(128, "Out of the way", { dimmed: true }) },
+};
+export const Flashed: Story = { args: { ...base, flashed: true, row: item(129, "Jumped to") } };
+export const Completed: Story = { args: { ...base, row: done } };
+export const Removed: Story = { args: { ...base, row: removed } };
+export const CompletedCompact: Story = { args: { ...base, density: "compact", row: done } };
+export const Child: Story = {
+  args: { ...base, row: { ...item(124, "Parent"), children: [pr, done] } },
+};
+export const ChildCompact: Story = {
+  args: { ...base, density: "compact", row: { ...item(124, "Parent"), children: [pr, done] } },
+};

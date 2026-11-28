@@ -7,7 +7,7 @@ import { Glyph } from "../icons.tsx";
 import { Hint } from "../Tooltip/Hint.tsx";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
 import { toInfo } from "../StateBar/StateBar.tsx";
-import { TypeMarker } from "../TypeMarker/TypeMarker.tsx";
+import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import type { Assignee, TypeInfo } from "../types.ts";
 import s from "./DetailsTaskRow.module.css";
 
@@ -188,8 +188,7 @@ export function DetailsTaskRow({
         }
       }}
     >
-      <TypeMarker type={type} size="sm" />
-      <span className={s.id}>#{id}</span>
+      <RefBadge kind="item" id={id} type={type} size="sm" />
       <button type="button" className={s.title} onClick={onOpen}>
         {title}
       </button>

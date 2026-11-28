@@ -196,3 +196,11 @@ export interface PullRequestIteration {
   /** `push` was seen; others (`forcePush`, `refresh`…) are not verified. */
   reason?: string;
 }
+
+/** One commit of a PR, newest first (API-PR-16). */
+export interface PullRequestCommit {
+  commitId: string;
+  committer?: { name?: string; email?: string; date?: string };
+  author?: { name?: string; email?: string; date?: string };
+  comment?: string;
+}

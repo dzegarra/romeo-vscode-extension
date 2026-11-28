@@ -1,0 +1,27 @@
+import * as vscode from "vscode";
+import type { TimelinePanelLike } from "./timelinePanel";
+import { shellHtml } from "./shell";
+
+// The real panel of the Sprint timeline (014): a `WebviewPanel` in the active column, nothing kept
+// while hidden (the page saves its scroll, zoom and folds with `vscode.setState`), the strict
+// shell of `shell.ts` with the page bundle `timeline.js` / `timeline.css`. No serializer is registered.
+
+export const TIMELINE_VIEW_TYPE = "ado.timeline";
+
+export function createTimelinePanel(extensionUri: vscode.Uri): () => TimelinePanelLike {
+  const root = vscode.Uri.joinPath(extensionUri, "dist", "webview");
+  return () => {
+    const panel = vscode.window.createWebviewPanel(
+      TIMELINE_VIEW_TYPE,
+      "Sprint timeline",
+      vscode.ViewColumn.Active,
+      { enableScripts: true, retainContextWhenHidden: false, localResourceRoots: [root] },
+    );
+    panel.webview.html = shellHtml(
+      panel.webview.cspSource,
+      (file) => panel.webview.asWebviewUri(vscode.Uri.joinPath(root, file)).toString(),
+      "timeline",
+    );
+    return panel;
+  };
+}

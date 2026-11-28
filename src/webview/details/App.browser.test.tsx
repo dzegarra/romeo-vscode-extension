@@ -130,9 +130,9 @@ describe("details page (012 T030)", () => {
     h.posted.length = 0;
     const deps = host!.querySelector<HTMLElement>('[aria-labelledby="details-deps-heading"]')!;
     await userEvent.click(
-      [...deps.querySelectorAll<HTMLElement>("button")].find((b) =>
-        b.textContent?.startsWith("#31"),
-      )!,
+      [...deps.querySelectorAll<HTMLElement>("li")]
+        .find((li) => li.querySelector('[aria-label^="Work item 31"], [aria-label*=" 31"]'))!
+        .querySelector("button")!,
     );
     expect(h.posted).toContainEqual({ type: "open", id: 31 });
   });
@@ -577,7 +577,7 @@ describe("details page (012 T030)", () => {
       },
     };
     await mount(h, model);
-    await userEvent.click(host!.querySelector('[aria-label="Open pull request !57"]')!);
+    await userEvent.click(host!.querySelector('button[aria-label^="Pull request 57"]')!);
     expect(h.posted).toContainEqual({
       type: "branchAction",
       action: "openPullRequest",

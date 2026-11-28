@@ -1,0 +1,7 @@
+.frame {
+  padding: 0 var(--space-4);
+}
+.body {
+  position: relative;
+  height: 96px;
+}

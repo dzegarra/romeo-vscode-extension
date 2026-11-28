@@ -1,0 +1,159 @@
+// Shared types of the Sprint timeline (014 plan "Data"). Pure data: no vscode or react
+// imports, so the host, the webview protocol and the page all import them from here.
+// Positions (`from`, `to`, `at`) are in days of the axis: 1.5 is the middle of the second day.
+
+import type { Classified } from "../process/model";
+
+export interface AxisDay {
+  /** `YYYY-MM-DD` */
+  date: string;
+  /** "We 14" */
+  label: string;
+  /** First working day of a week: a separator goes before it. */
+  weekStart: boolean;
+  /** A day off, drawn only when the weekends are shown. */
+  dayOff?: boolean;
+  today: boolean;
+  /** Margin before the first chosen iteration, or after the last one. */
+  before: boolean;
+  after: boolean;
+  /** A day outside every chosen iteration but between two of them (hatched, no text). */
+  gap: boolean;
+  /** Local start and end of the day (ms). */
+  startMs: number;
+  endMs: number;
+}
+
+export interface Axis {
+  days: AxisDay[];
+  brackets: {
+    iterationId: string;
+    name: string;
+    from: number;
+    to: number;
+    lane: number;
+    current: boolean;
+  }[];
+  /** Days of margin before and after the iterations. */
+  before: number;
+  after: number;
+  /** The moment now, in days of the axis. */
+  now?: number;
+  weekends: boolean;
+}
+
+export interface Span {
+  from: number;
+  to: number;
+  kind: "state" | "phase";
+  label: string;
+  /** Which pull request phase a `phase` span is (picks its colour). */
+  phase?: "draft" | "review" | "ready";
+  colour?: string;
+  hatched?: boolean;
+  dashed?: boolean;
+  approximate?: boolean;
+  asleep?: boolean;
+}
+
+export interface Mark {
+  at: number;
+  kind: "push" | "ci" | "reviewer" | "vote" | "comment" | "autoComplete" | "conflict" | "finish";
+  tone?: "ok" | "warn" | "bad";
+  count: number;
+  tooltip: string[];
+}
+
+/** What `RefBadge` draws for a work item (an item or a task) or a pull request. */
+export type RefInfo =
+  | {
+      kind: "item";
+      id: number;
+      /** Type name, process colour `#rrggbb` and process icon id. */
+      type: { name: string; color: string; icon: string };
+      /** The state, by category, with its process colour (for `StateMarker` and compact rows). */
+      state: { name: string; category: Classified; color?: string };
+    }
+  | {
+      kind: "pr";
+      id: number;
+      prState: "draft" | "active" | "merged" | "abandoned";
+      /** Why it needs the user (`NEEDS_YOU_TEXT`), if it does. */
+      needsYou?: string;
+    };
+
+export interface RowLabel {
+  ref: RefInfo;
+  /** A task linked to a PR row: its badge sits next to the PR's (US2). */
+  linkedRef?: RefInfo;
+  title: string;
+  /** Line 2 of a normal row: the state, the next step, "no linked task"... */
+  state?: string;
+  next?: { text: string; tone: "yourMove" | "notReached" | "inFlight" };
+  /** A linked branch is checked out in this window. */
+  here?: boolean;
+  /** Team name for the tooltip when two teams are drawn. */
+  team?: string;
+}
+
+export interface SideInfo {
+  text: string;
+  tone?: "muted" | "warn" | "bad";
+  tooltip?: string[];
+}
+
+export interface RowAction {
+  kind: "createPr" | "checkout" | "open";
+  label: string;
+  /** Key sent back in the message: task id or pull request key. */
+  key: string;
+}
+
+export interface TimelineRow {
+  id: string;
+  kind: "item" | "pr" | "task" | "review";
+  label: RowLabel;
+  spans: Span[];
+  marks: Mark[];
+  side?: SideInfo;
+  action?: RowAction;
+  dimmed: boolean;
+  expandable: boolean;
+  children?: TimelineRow[];
+  busy?: boolean;
+  error?: string;
+}
+
+export interface Section {
+  id: "inProgress" | "done" | "waiting";
+  title: string;
+  folded: boolean;
+  /** Shown when folded: "4 items · 2 need you". */
+  summary: string;
+  rows: TimelineRow[];
+}
+
+export interface Footer {
+  /** What loads now ("Loading the state history of 3 work items"), empty when nothing does. */
+  loading: string;
+  /** Items asleep (US5), each can flash its row. */
+  asleep: { id: string; title: string }[];
+}
+
+export interface IterationChoice {
+  id: string;
+  name: string;
+  team: string;
+  start?: string;
+  finish?: string;
+  current: boolean;
+  chosen: boolean;
+}
+
+export interface TimelineModel {
+  iterations: IterationChoice[];
+  axis?: Axis;
+  sections: Section[];
+  footer: Footer;
+  state: "loading" | "empty" | "noDates" | "ready";
+}

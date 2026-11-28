@@ -150,3 +150,16 @@ export function detailsSettings(): DetailsSettings {
 export function affectsDetails(e: vscode.ConfigurationChangeEvent): boolean {
   return e.affectsConfiguration(`${SECTION}.details`);
 }
+
+/** 014: the sprint timeline's settings the host reads (the page sets the others). */
+export function timelineSettings(): { showWeekends: boolean; dimCompleted: boolean } {
+  const c = config();
+  return {
+    showWeekends: c.get<boolean>("timeline.showWeekends") === true,
+    dimCompleted: c.get<boolean>("timeline.dimCompleted") !== false,
+  };
+}
+
+export function affectsTimeline(e: vscode.ConfigurationChangeEvent): boolean {
+  return e.affectsConfiguration(`${SECTION}.timeline`);
+}

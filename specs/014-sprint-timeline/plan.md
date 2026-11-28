@@ -40,20 +40,20 @@ src/
 
 **UI** (old code in `vscode-azdo-workitems/src/views/timeline/webview/components/`; reference: the approved boards):
 
-| Component / screen | Path | States |
-| --- | --- | --- |
-| Tokens: `--warning-fg` (amber text; dark = `--warning`, light `#8a6200`) | variant of `design/tokens.ts` | dark, light |
-| Icons: zoom-in, zoom-out, zoom-reset, info, collapse-all, sliders | variant of `icons.tsx` | — |
-| RefBadge (every WI and PR id) | port old `webview-shared/components/RefBadge`; then variant in `WorkItemCard`, `TaskRow`, `DetailsHeader`, `DependencyList`, `Breadcrumb`, `BranchList`, `PullRequestCard` | sm 16, md 20; neutral; each category (Removed struck); PR draft, active, needs you, merged, abandoned; unknown icon id = dot |
-| TimelineHeader | port old `TimelineHeader.tsx`; `Button`, `DensityToggle` | loading, zoom at limits |
-| IterationPicker | new (board) | by team, no dates, several ticked, Reset to current sprints |
-| OptionsPanel | port | switches |
-| TimelineAxis + NowLine + brackets | port old `Axis.tsx`; brackets new | weekends on/off, gap days hatched, stacked, current (2 px `--link`) |
-| TimelineRow | port old `WorkItemRow`, `Label`, `Bar`, `Mark`; `StateMarker` | normal, compact, approximate, loading, dimmed, flashed, next step by station |
-| TimelineChildRows (PR, task) | port old `ChildRows`, `Action`, `PRSideInfo` | events at rest / hover, reading, failed, merged, linked task |
-| TimelineSection | port old `Sections.tsx` | folded with summary, open, empty |
-| TimelineLegend, TimelineFooter | port | open; loading text, asleep list |
-| Screens/Timeline | port | first load (skeletons), empty, no dates, normal, compact |
+| Component / screen                                                       | Path                                                                                                                                                                       | States                                                                                                                       |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Tokens: `--warning-fg` (amber text; dark = `--warning`, light `#8a6200`) | variant of `design/tokens.ts`                                                                                                                                              | dark, light                                                                                                                  |
+| Icons: zoom-in, zoom-out, zoom-reset, info, collapse-all, sliders        | variant of `icons.tsx`                                                                                                                                                     | —                                                                                                                            |
+| RefBadge (every WI and PR id)                                            | port old `webview-shared/components/RefBadge`; then variant in `WorkItemCard`, `TaskRow`, `DetailsHeader`, `DependencyList`, `Breadcrumb`, `BranchList`, `PullRequestCard` | sm 16, md 20; neutral; each category (Removed struck); PR draft, active, needs you, merged, abandoned; unknown icon id = dot |
+| TimelineHeader                                                           | port old `TimelineHeader.tsx`; `Button`, `DensityToggle`                                                                                                                   | loading, zoom at limits                                                                                                      |
+| IterationPicker                                                          | new (board)                                                                                                                                                                | by team, no dates, several ticked, Reset to current sprints                                                                  |
+| OptionsPanel                                                             | port                                                                                                                                                                       | switches                                                                                                                     |
+| TimelineAxis + NowLine + brackets                                        | port old `Axis.tsx`; brackets new                                                                                                                                          | weekends on/off, gap days hatched, stacked, current (2 px `--link`)                                                          |
+| TimelineRow                                                              | port old `WorkItemRow`, `Label`, `Bar`, `Mark`; `StateMarker`                                                                                                              | normal, compact, approximate, loading, dimmed, flashed, next step by station                                                 |
+| TimelineChildRows (PR, task)                                             | port old `ChildRows`, `Action`, `PRSideInfo`                                                                                                                               | events at rest / hover, reading, failed, merged, linked task                                                                 |
+| TimelineSection                                                          | port old `Sections.tsx`                                                                                                                                                    | folded with summary, open, empty                                                                                             |
+| TimelineLegend, TimelineFooter                                           | port                                                                                                                                                                       | open; loading text, asleep list                                                                                              |
+| Screens/Timeline                                                         | port                                                                                                                                                                       | first load (skeletons), empty, no dates, normal, compact                                                                     |
 
 PR ids use `RefBadge`, so `Badge` gets no new size.
 
@@ -72,16 +72,60 @@ PR ids use `RefBadge`, so `Badge` gets no new size.
 ## Data
 
 ```ts
-type Axis = { days: AxisDay[]; brackets: { iterationId: string; name: string; from: number; to: number; lane: number; current: boolean }[];
-  before: number; after: number; now?: number; weekends: boolean };
-type Span = { from: number; to: number; kind: "state" | "phase"; label: string;
-  colour?: string; hatched?: boolean; dashed?: boolean; approximate?: boolean; asleep?: boolean };
-type Mark = { at: number; kind: "push" | "ci" | "reviewer" | "vote" | "comment" | "autoComplete" | "conflict" | "finish";
-  tone?: "ok" | "warn" | "bad"; count: number; tooltip: string[] };
-type TimelineRow = { id: string; kind: "item" | "pr" | "task" | "review"; label: RowLabel;
-  spans: Span[]; marks: Mark[]; side?: SideInfo; action?: RowAction; dimmed: boolean;
-  expandable: boolean; children?: TimelineRow[]; busy?: boolean; error?: string };
-type TimelineModel = { iterations: IterationChoice[]; axis?: Axis; sections: Section[]; footer: Footer; state: "loading" | "empty" | "noDates" | "ready" };
+type Axis = {
+  days: AxisDay[];
+  brackets: {
+    iterationId: string;
+    name: string;
+    from: number;
+    to: number;
+    lane: number;
+    current: boolean;
+  }[];
+  before: number;
+  after: number;
+  now?: number;
+  weekends: boolean;
+};
+type Span = {
+  from: number;
+  to: number;
+  kind: "state" | "phase";
+  label: string;
+  colour?: string;
+  hatched?: boolean;
+  dashed?: boolean;
+  approximate?: boolean;
+  asleep?: boolean;
+};
+type Mark = {
+  at: number;
+  kind: "push" | "ci" | "reviewer" | "vote" | "comment" | "autoComplete" | "conflict" | "finish";
+  tone?: "ok" | "warn" | "bad";
+  count: number;
+  tooltip: string[];
+};
+type TimelineRow = {
+  id: string;
+  kind: "item" | "pr" | "task" | "review";
+  label: RowLabel;
+  spans: Span[];
+  marks: Mark[];
+  side?: SideInfo;
+  action?: RowAction;
+  dimmed: boolean;
+  expandable: boolean;
+  children?: TimelineRow[];
+  busy?: boolean;
+  error?: string;
+};
+type TimelineModel = {
+  iterations: IterationChoice[];
+  axis?: Axis;
+  sections: Section[];
+  footer: Footer;
+  state: "loading" | "empty" | "noDates" | "ready";
+};
 ```
 
 ## Messages

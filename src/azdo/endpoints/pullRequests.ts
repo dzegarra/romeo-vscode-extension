@@ -2,6 +2,7 @@ import type {
   ListAnswer,
   PolicyEvaluation,
   PullRequestAnswer,
+  PullRequestCommit,
   PullRequestIteration,
   PullRequestThread,
 } from "../../core/answers";
@@ -121,6 +122,22 @@ export async function pullRequestIterations(
     org,
     method: "GET",
     path: `/_apis/git/repositories/${enc(repoId)}/pullrequests/${prId}/iterations`,
+    apiVersion: "7.1",
+  });
+  return a.value;
+}
+
+/** The commits of a PR, newest first (API-PR-16). */
+export async function pullRequestCommits(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  prId: number,
+): Promise<PullRequestCommit[]> {
+  const a = await gateway.json<ListAnswer<PullRequestCommit>>({
+    org,
+    method: "GET",
+    path: `/_apis/git/repositories/${enc(repoId)}/pullrequests/${prId}/commits`,
     apiVersion: "7.1",
   });
   return a.value;

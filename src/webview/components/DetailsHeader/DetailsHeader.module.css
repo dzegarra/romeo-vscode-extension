@@ -43,10 +43,6 @@
   font: 400 12px/16px var(--font-sans);
   color: var(--fg);
 }
-.id {
-  font: 500 11px/14px var(--font-mono);
-  color: var(--fg-muted);
-}
 /* The panel title: the approved new type step, 20/26 600 (not in TYPE yet). */
 .title {
   margin: 0;

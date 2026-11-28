@@ -8,6 +8,7 @@
   --ring: var(--vscode-focusBorder);
   --link: var(--vscode-textLink-foreground);
   --warning: var(--vscode-editorWarning-foreground);
+  --warning-fg: var(--warning);
   --danger: var(--vscode-errorForeground);
   --success: var(--vscode-charts-green);
   --outline: var(--vscode-contrastBorder, transparent);
@@ -49,6 +50,7 @@ body.vscode-light {
   --shadow-card: 0 1px 2px rgba(15,23,42,0.06);
   --shadow-hover: 0 4px 14px -6px rgba(15,23,42,0.18);
   --shadow-pop: 0 12px 32px -10px rgba(15,23,42,0.25);
+  --warning-fg: #8a6200;
 }
 body.vscode-high-contrast, body.vscode-high-contrast-light {
   --shadow-card: none;

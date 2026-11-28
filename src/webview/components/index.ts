@@ -55,6 +55,10 @@ export { DetailsTaskRow, TaskList, type DetailsTaskRowProps } from "./TaskRow/De
 export { AddTaskRow, type AddTaskRowProps } from "./TaskRow/AddTaskRow.tsx";
 export { Tooltip, type TooltipProps } from "./Tooltip/Tooltip.tsx";
 export { Hint, type HintProps } from "./Tooltip/Hint.tsx";
+export { RefBadge, type RefBadgeProps } from "./RefBadge/RefBadge.tsx";
+export { TimelineSection, type TimelineSectionProps } from "./TimelineSection/TimelineSection.tsx";
+export { TimelineRow, type TimelineRowProps } from "./TimelineRow/TimelineRow.tsx";
+export { TimelineFooter, type TimelineFooterProps } from "./TimelineFooter/TimelineFooter.tsx";
 export { TypeMarker, type TypeMarkerProps } from "./TypeMarker/TypeMarker.tsx";
 export { ViewState, type ViewStateProps } from "./ViewState/ViewState.tsx";
 export { WaitingTooltip, type WaitingTooltipProps } from "./WaitingTooltip/WaitingTooltip.tsx";
@@ -98,3 +102,12 @@ export {
 export { DependencyList, type DependencyListProps } from "./DependencyList/DependencyList.tsx";
 export { ActivityList, type ActivityListProps } from "./ActivityList/ActivityList.tsx";
 export type { ActivityFilter } from "./ActivityList/activityRows.ts";
+export { IterationPicker, type IterationPickerProps } from "./IterationPicker/IterationPicker.tsx";
+export { TimelineHeader, type TimelineHeaderProps } from "./TimelineHeader/TimelineHeader.tsx";
+export {
+  TimelineAxis,
+  TimelineGrid,
+  NowLine,
+  type TimelineAxisProps,
+} from "./TimelineAxis/TimelineAxis.tsx";
+export { DEFAULT_DAY_WIDTH, dayX, daySpan, daysWidth, gridVars } from "./TimelineAxis/grid.ts";

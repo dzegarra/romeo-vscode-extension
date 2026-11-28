@@ -1,0 +1,129 @@
+import { Emitter } from "../core/emitter";
+import type { TimelineModel } from "../core/timeline/types";
+import {
+  parseTimelineMessage,
+  type TimelineHostMessage,
+  type TimelineMessage,
+} from "../webview/timelineProtocol";
+
+// The Sprint timeline's panel (014): ONE reused editor tab, opened by `ado.timeline.open`. It does
+// not import `vscode` (it is unit-tested in Node); `timelinePanelHost.ts` supplies the real
+// `WebviewPanel`. The page keeps its own scroll, zoom and folds with `vscode.setState`, and asks
+// for the model with `ready` each time it is created (a hidden page is destroyed). The host keeps
+// only the last model it was given. Messages are validated here, then routed to `onMessage`.
+
+export interface Disposable {
+  dispose(): void;
+}
+
+type Event<T> = (listener: (value: T) => void) => Disposable;
+
+/** The part of `vscode.WebviewPanel` the panel uses. */
+export interface TimelinePanelLike {
+  readonly visible: boolean;
+  readonly webview: {
+    postMessage(message: TimelineHostMessage): PromiseLike<boolean> | boolean;
+    onDidReceiveMessage: Event<unknown>;
+  };
+  onDidChangeViewState: Event<unknown>;
+  onDidDispose: Event<void>;
+  reveal(): void;
+  dispose(): void;
+}
+
+export interface TimelinePanelDeps {
+  createPanel: () => TimelinePanelLike;
+  /** What the page draws now; until the view model is wired, a loading model. */
+  model?: () => TimelineModel;
+  /** A validated page message other than `ready`. */
+  onMessage?: (message: Exclude<TimelineMessage, { type: "ready" }>) => void;
+}
+
+export const LOADING_MODEL: TimelineModel = {
+  iterations: [],
+  sections: [],
+  footer: { loading: "", asleep: [] },
+  state: "loading",
+};
+
+export class TimelinePanel implements Disposable {
+  private panel: TimelinePanelLike | undefined;
+  private ready = false;
+  private subscriptions: Disposable[] = [];
+  private readonly visibleEmitter = new Emitter<boolean>();
+  /** Fires when the panel shows or hides (or closes: false); the store reads only while shown. */
+  readonly onDidChangeVisible = this.visibleEmitter.event;
+
+  constructor(private readonly deps: TimelinePanelDeps) {}
+
+  get visible(): boolean {
+    return this.panel?.visible ?? false;
+  }
+
+  get isOpen(): boolean {
+    return this.panel !== undefined;
+  }
+
+  /** Shows the panel: the one tab is created once, then brought forward. */
+  open(): void {
+    if (this.panel) {
+      this.panel.reveal();
+      return;
+    }
+    const panel = this.deps.createPanel();
+    this.panel = panel;
+    this.ready = false;
+    this.subscriptions = [
+      panel.webview.onDidReceiveMessage((raw) => this.receive(raw)),
+      panel.onDidChangeViewState(() => {
+        // A hidden page is destroyed (no retained context): its `ready` comes again when shown.
+        if (!panel.visible) this.ready = false;
+        this.visibleEmitter.fire(panel.visible);
+      }),
+      panel.onDidDispose(() => this.closed()),
+    ];
+    this.visibleEmitter.fire(panel.visible);
+  }
+
+  /** Posts the current model (e.g. after an iteration change or a refresh). */
+  update(): void {
+    this.post({ type: "model", model: this.deps.model?.() ?? LOADING_MODEL });
+  }
+
+  /** Posts changed rows (a history arrived). */
+  patch(rows: Extract<TimelineHostMessage, { type: "patch" }>["rows"]): void {
+    this.post({ type: "patch", rows });
+  }
+
+  dispose(): void {
+    const panel = this.panel;
+    this.closed();
+    panel?.dispose();
+    this.visibleEmitter.dispose();
+  }
+
+  private post(message: TimelineHostMessage): void {
+    if (!this.panel || !this.ready || !this.panel.visible) return;
+    void this.panel.webview.postMessage(message);
+  }
+
+  private receive(raw: unknown): void {
+    const m = parseTimelineMessage(raw);
+    if (!m) return;
+    if (m.type === "ready") {
+      this.ready = true;
+      this.update();
+      return;
+    }
+    this.deps.onMessage?.(m);
+  }
+
+  private closed(): void {
+    if (!this.panel) return;
+    this.panel = undefined;
+    this.ready = false;
+    for (const s of this.subscriptions) s.dispose();
+    this.subscriptions = [];
+    this.visibleEmitter.fire(false);
+  }
+}

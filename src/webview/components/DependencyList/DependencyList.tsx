@@ -1,4 +1,5 @@
 import type { DependencyRow } from "../../detailsProtocol.ts";
+import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
 import s from "./DependencyList.module.css";
 
@@ -8,6 +9,13 @@ export interface DependencyListProps {
   /** A click on a row opens that item. */
   onOpen?: (id: number) => void;
 }
+
+/** The theme's colour and a filled circle stand in for a type the host did not send. */
+const typeOf = (t: DependencyRow["type"]) => ({
+  name: t?.name ?? "Work item",
+  color: t?.color ?? "var(--fg-muted)",
+  icon: t?.icon ?? "",
+});
 
 function Row({ row, onOpen }: { row: DependencyRow; onOpen?: (id: number) => void }) {
   return (
@@ -24,8 +32,16 @@ function Row({ row, onOpen }: { row: DependencyRow; onOpen?: (id: number) => voi
         />
       ) : null}
       <span className={s.text}>
+        <RefBadge
+          kind="item"
+          id={row.id}
+          type={typeOf(row.type)}
+          {...(row.category ? { category: row.category } : {})}
+          stateName={row.state}
+          size="sm"
+        />{" "}
         <button type="button" className={s.link} onClick={() => onOpen?.(row.id)}>
-          #{row.id} {row.title}
+          {row.title}
         </button>
         <br />
         <span className={s.meta}>

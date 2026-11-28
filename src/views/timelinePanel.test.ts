@@ -1,0 +1,118 @@
+import { describe, expect, it, vi } from "vitest";
+import type { TimelineHostMessage } from "../webview/timelineProtocol";
+import { LOADING_MODEL, TimelinePanel, type TimelinePanelLike } from "./timelinePanel";
+
+class FakePanel implements TimelinePanelLike {
+  visible = true;
+  disposed = false;
+  revealed = 0;
+  posted: TimelineHostMessage[] = [];
+  private received: ((m: unknown) => void)[] = [];
+  private viewState: ((v: unknown) => void)[] = [];
+  private disposeListeners: (() => void)[] = [];
+  readonly webview = {
+    postMessage: (m: TimelineHostMessage) => {
+      this.posted.push(m);
+      return true;
+    },
+    onDidReceiveMessage: (l: (m: unknown) => void) => {
+      this.received.push(l);
+      return { dispose: () => undefined };
+    },
+  };
+  onDidChangeViewState = (l: (v: unknown) => void) => {
+    this.viewState.push(l);
+    return { dispose: () => undefined };
+  };
+  onDidDispose = (l: () => void) => {
+    this.disposeListeners.push(l);
+    return { dispose: () => undefined };
+  };
+  reveal(): void {
+    this.revealed++;
+  }
+  dispose(): void {
+    this.disposed = true;
+    for (const l of this.disposeListeners) l();
+  }
+  post(m: unknown): void {
+    for (const l of this.received) l(m);
+  }
+  show(visible: boolean): void {
+    this.visible = visible;
+    for (const l of this.viewState) l(undefined);
+  }
+}
+
+function setup(onMessage = vi.fn()) {
+  const panels: FakePanel[] = [];
+  const panel = new TimelinePanel({
+    createPanel: () => {
+      const p = new FakePanel();
+      panels.push(p);
+      return p;
+    },
+    onMessage,
+  });
+  return { panel, panels, onMessage };
+}
+
+describe("the Sprint timeline's panel (014 T011)", () => {
+  it("is one reused panel: the second open brings it forward", () => {
+    const { panel, panels } = setup();
+    panel.open();
+    panel.open();
+    expect(panels).toHaveLength(1);
+    expect(panels[0]?.revealed).toBe(1);
+  });
+
+  it("sends the model on ready, not before", () => {
+    const { panel, panels } = setup();
+    panel.open();
+    panel.update();
+    expect(panels[0]?.posted).toEqual([]);
+    panels[0]?.post({ type: "ready" });
+    expect(panels[0]?.posted).toEqual([{ type: "model", model: LOADING_MODEL }]);
+  });
+
+  it("posts nothing while hidden and waits for the new page's ready", () => {
+    const { panel, panels } = setup();
+    panel.open();
+    const p = panels[0]!;
+    p.post({ type: "ready" });
+    p.show(false);
+    panel.update();
+    panel.patch([]);
+    expect(p.posted).toHaveLength(1);
+    p.show(true);
+    panel.update();
+    expect(p.posted).toHaveLength(1);
+    p.post({ type: "ready" });
+    expect(p.posted).toHaveLength(2);
+    panel.patch([]);
+    expect(p.posted.at(-1)).toEqual({ type: "patch", rows: [] });
+  });
+
+  it("routes valid messages and drops the rest", () => {
+    const { panel, panels, onMessage } = setup();
+    panel.open();
+    panels[0]?.post({ type: "openItem", id: 5 });
+    panels[0]?.post({ type: "openItem", id: "5" });
+    panels[0]?.post({ type: "eval" });
+    expect(onMessage).toHaveBeenCalledTimes(1);
+    expect(onMessage).toHaveBeenCalledWith({ type: "openItem", id: 5 });
+  });
+
+  it("tells when it shows and hides, and opens a new tab after it was closed", () => {
+    const { panel, panels } = setup();
+    const seen = vi.fn();
+    panel.onDidChangeVisible(seen);
+    panel.open();
+    panels[0]?.show(false);
+    panels[0]?.dispose();
+    expect(seen.mock.calls.map((c) => c[0])).toEqual([true, false, false]);
+    expect(panel.isOpen).toBe(false);
+    panel.open();
+    expect(panels).toHaveLength(2);
+  });
+});

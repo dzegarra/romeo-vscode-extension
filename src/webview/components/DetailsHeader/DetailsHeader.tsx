@@ -7,7 +7,7 @@ import { Breadcrumb } from "../Breadcrumb/Breadcrumb.tsx";
 import { Button } from "../Button/Button.tsx";
 import { Glyph } from "../icons.tsx";
 import { Hint } from "../Tooltip/Hint.tsx";
-import { TypeMarker } from "../TypeMarker/TypeMarker.tsx";
+import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import s from "./DetailsHeader.module.css";
 
 /** The theme's colour and a filled circle stand in for what the process did not give. */
@@ -114,9 +114,8 @@ export function DetailsHeader({
         />
       ) : null}
       <div className={s.top}>
-        <TypeMarker type={typeInfo(type)} size="md" />
+        <RefBadge kind="item" id={id} type={typeInfo(type)} />
         <span className={s.meta}>{type.name}</span>
-        <span className={s.id}>#{id}</span>
         <span className={s.grow} />
         {header.webUrl ? (
           <Button variant="secondary" icon="external" onClick={onOpenWeb}>

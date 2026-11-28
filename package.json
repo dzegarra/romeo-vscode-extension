@@ -11,7 +11,7 @@
   "publisher": "unpublished",
   "main": "./dist/extension.js",
   "scripts": {
-    "build": "vite build && vite build -c vite.webview.mts && vite build -c vite.webview.details.mts",
+    "build": "vite build && vite build -c vite.webview.mts && vite build -c vite.webview.details.mts && vite build -c vite.webview.timeline.mts",
     "watch": "vite build --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -80,6 +80,12 @@
       ]
     },
     "commands": [
+      {
+        "command": "ado.timeline.open",
+        "title": "Open the sprint timeline",
+        "category": "Azure Boards",
+        "icon": "$(calendar)"
+      },
       {
         "command": "ado.statusBar.open",
         "title": "Open the work item of the branch",
@@ -239,6 +245,11 @@
     ],
     "menus": {
       "view/title": [
+        {
+          "command": "ado.timeline.open",
+          "when": "view == ado.myWork",
+          "group": "navigation@1"
+        },
         {
           "command": "ado.refresh",
           "when": "view == ado.myWork",
@@ -586,6 +597,103 @@
             "scope": "application",
             "order": 4,
             "markdownDescription": "When the details panel asks you to confirm a state move."
+          }
+        }
+      },
+      {
+        "title": "Sprint timeline",
+        "order": 9,
+        "properties": {
+          "ado.timeline.completionColour": {
+            "type": "string",
+            "enum": [
+              "success",
+              "process"
+            ],
+            "enumDescriptions": [
+              "The success colour.",
+              "The colour of the work item's state in its process."
+            ],
+            "default": "success",
+            "scope": "application",
+            "order": 1,
+            "markdownDescription": "The colour of the completion badge on the sprint timeline."
+          },
+          "ado.timeline.zoom": {
+            "type": "number",
+            "default": 100,
+            "minimum": 50,
+            "maximum": 1000,
+            "scope": "application",
+            "order": 2,
+            "markdownDescription": "The horizontal zoom of the sprint timeline, in percent of the default width of a day (50 to 1000). Changed by the zoom buttons and the mouse wheel with the key of `#ado.timeline.zoomModifier#`."
+          },
+          "ado.timeline.zoomModifier": {
+            "type": "string",
+            "enum": [
+              "ctrl",
+              "shift"
+            ],
+            "enumDescriptions": [
+              "Ctrl + mouse wheel zooms the sprint timeline.",
+              "Shift + mouse wheel zooms the sprint timeline."
+            ],
+            "default": "ctrl",
+            "scope": "application",
+            "order": 3,
+            "markdownDescription": "The key to hold with the mouse wheel to zoom the sprint timeline. The wheel without it scrolls as usual."
+          },
+          "ado.timeline.density": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "compact"
+            ],
+            "enumDescriptions": [
+              "Normal rows.",
+              "Compact rows."
+            ],
+            "default": "normal",
+            "scope": "application",
+            "order": 4,
+            "markdownDescription": "The row density of the sprint timeline."
+          },
+          "ado.timeline.groupCompleted": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 5,
+            "markdownDescription": "Group the completed items of the sprint timeline in a folded section."
+          },
+          "ado.timeline.eventsAlwaysVisible": {
+            "type": "boolean",
+            "default": false,
+            "scope": "application",
+            "order": 6,
+            "markdownDescription": "Show the pull request events (failed checks, conflicts) on the sprint timeline without hovering."
+          },
+          "ado.timeline.showWeekends": {
+            "type": "boolean",
+            "default": false,
+            "scope": "application",
+            "order": 7,
+            "markdownDescription": "Show the days off of the team on the sprint timeline axis."
+          },
+          "ado.timeline.dimCompleted": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 8,
+            "markdownDescription": "Dim the completed items of the sprint timeline."
+          },
+          "ado.timeline.asleepAfterDays": {
+            "type": "integer",
+            "default": 0,
+            "minimum": 0,
+            "maximum": 60,
+            "scope": "application",
+            "order": 9,
+            "markdownDescription": "An in-progress item whose fields and tasks were not updated for this many working days is marked as asleep (zZ) on the sprint timeline. `0`: off."
           }
         }
       }

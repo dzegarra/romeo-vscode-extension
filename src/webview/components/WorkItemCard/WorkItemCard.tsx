@@ -12,7 +12,7 @@ import { Marker, type MarkerProps } from "../Marker/Marker.tsx";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
 import { TaskRow, type TaskRowProps } from "../TaskRow/TaskRow.tsx";
 import { Track } from "../Track/Track.tsx";
-import { TypeMarker } from "../TypeMarker/TypeMarker.tsx";
+import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import { WaitingTooltip } from "../WaitingTooltip/WaitingTooltip.tsx";
 import {
   type Assignee,
@@ -233,21 +233,18 @@ export function WorkItemCard(p: WorkItemCardProps) {
           ) : null}
         </AnimatePresence>
         <div className={s.meta}>
-          <TypeMarker type={p.type} />
-          {p.onOpenDetails ? (
-            <button
-              type="button"
-              className={cx(s.id, s.idLink)}
-              data-id-link=""
-              tabIndex={-1}
-              title="Open details"
-              onClick={() => p.onOpenDetails?.(p.id)}
-            >
-              #{p.id}
-            </button>
-          ) : (
-            <span className={s.id}>#{p.id}</span>
-          )}
+          <RefBadge
+            kind="item"
+            id={p.id}
+            type={p.type}
+            category={p.state.category}
+            stateName={p.state.name}
+            title={p.title}
+            size="sm"
+            {...(p.onOpenDetails
+              ? { onClick: () => p.onOpenDetails?.(p.id), tabIndex: -1 as const }
+              : {})}
+          />
           <span
             className={cx(s.state, isUnknown(p.state) && s.unknown)}
             title={isUnknown(p.state) ? "This state is no longer in the process" : undefined}

@@ -3,7 +3,7 @@ import { Badge } from "../Badge/Badge.tsx";
 import { Button } from "../Button/Button.tsx";
 import { Spinner } from "../StateBar/StateBar.tsx";
 import { cx } from "../cx.ts";
-import { Hint } from "../Tooltip/Hint.tsx";
+import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import s from "./BranchList.module.css";
 
 export interface BranchListProps {
@@ -51,18 +51,14 @@ export function BranchList({ branches, onOpenPullRequest, onCreatePullRequest }:
             {b.deleted
               ? null
               : b.pullRequests?.map((pr) => (
-                  <Hint key={pr.id} text={`Open !${pr.id} in Azure DevOps: ${pr.status}`}>
-                    <button
-                      type="button"
-                      className={s.prButton}
-                      aria-label={`Open pull request !${pr.id}`}
-                      onClick={() => onOpenPullRequest?.(repoId, b.name, pr.id)}
-                    >
-                      <Badge tone="neutral" icon="git-pr">
-                        !{pr.id} {pr.status}
-                      </Badge>
-                    </button>
-                  </Hint>
+                  <RefBadge
+                    key={pr.id}
+                    kind="pr"
+                    id={pr.id}
+                    state={pr.isDraft ? "draft" : "active"}
+                    title={pr.status}
+                    onClick={() => onOpenPullRequest?.(repoId, b.name, pr.id)}
+                  />
                 ))}
             {b.deleted ? null : b.creating ? (
               <span className={s.running} role="status" aria-busy="true">

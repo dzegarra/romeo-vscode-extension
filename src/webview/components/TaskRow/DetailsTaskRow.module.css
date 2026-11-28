@@ -35,10 +35,6 @@
   padding-top: var(--space-2);
   padding-bottom: var(--space-2);
 }
-.id {
-  font: 500 11px/14px var(--font-mono);
-  color: var(--fg-muted);
-}
 .title {
   flex: 1;
   min-width: 0;

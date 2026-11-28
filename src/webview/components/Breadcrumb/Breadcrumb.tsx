@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { cx } from "../cx.ts";
 import { Hint } from "../Tooltip/Hint.tsx";
-import { TypeMarker } from "../TypeMarker/TypeMarker.tsx";
+import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import type { CrumbItem } from "../types.ts";
 import s from "./Breadcrumb.module.css";
 
@@ -29,8 +29,7 @@ export function Breadcrumb({ items, onOpen, titles = "nearest" }: BreadcrumbProp
         const className = all ? (last ? s.near : s.ancestor) : last ? s.last : s.item;
         const content = (
           <>
-            <TypeMarker type={c.type} size="sm" />
-            <span className={s.id}>#{c.id}</span>
+            <RefBadge kind="item" id={c.id} type={c.type} size="sm" />
             {(last || all) && c.title ? <span className={s.title}>{c.title}</span> : null}
           </>
         );

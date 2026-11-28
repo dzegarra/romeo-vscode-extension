@@ -1,10 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { CONTEXT_CARD, DONE, SCRUM_24 } from "../../../design/data.ts";
+import { CONTEXT_CARD, DONE, SCRUM_24, T } from "../../../design/data.ts";
 import { trackOf } from "../../../design/data.ts";
 import {
   ActionBar,
   Avatar,
+  RefBadge,
   BeforeCompletion,
   BranchList,
   DependencyList,
@@ -56,10 +57,10 @@ describe("WorkItemCard", () => {
 
   it("draws the id as a link and the Open icon only with onOpenDetails (012)", () => {
     const off = html(<WorkItemCard {...SCRUM_24} />);
-    expect(off).not.toContain("data-id-link");
+    expect(off).not.toMatch(/<button[^>]*aria-label="[^"]*24[^"]*"/);
     expect(off).not.toContain('aria-label="Open details"');
     const on = html(<WorkItemCard {...SCRUM_24} onOpenDetails={() => undefined} />);
-    expect(on).toMatch(/<button[^>]*data-id-link=""[^>]*tabindex="-1"[^>]*>#24<\/button>/);
+    expect(on).toMatch(/<button[^>]*tabindex="-1"[^>]*>(?:(?!<\/button>).)*24<\/span><\/button>/);
     expect(on).toMatch(/aria-hidden="true"><button[^>]*aria-label="Open details"/);
   });
 
@@ -239,6 +240,31 @@ describe("DependencyList (012)", () => {
   it("says none when empty", () => {
     expect(html(<DependencyList predecessors={[]} successors={[]} />)).toContain(
       "No predecessors or successors.",
+    );
+  });
+});
+
+describe("RefBadge", () => {
+  it("names type, id, title and state in the tooltip, and why a PR needs the user", () => {
+    const item = html(
+      <RefBadge
+        kind="item"
+        id={7}
+        type={T.Pbi}
+        category="InProgress"
+        stateName="Committed"
+        title="Login"
+      />,
+    );
+    expect(item).toContain("Product Backlog Item 7 · Login · Committed");
+    const pr = html(<RefBadge kind="pr" id={9} state="active" needsYou="CI failed" title="Fix" />);
+    expect(pr).toContain("Pull request 9 · Fix · Published · CI failed");
+    expect(html(<RefBadge kind="item" id={7} type={T.Pbi} />)).not.toContain(">#7");
+  });
+  it("is a button only with a click handler", () => {
+    expect(html(<RefBadge kind="pr" id={1} state="draft" />)).not.toContain("<button");
+    expect(html(<RefBadge kind="pr" id={1} state="draft" onClick={() => {}} />)).toContain(
+      "<button",
     );
   });
 });

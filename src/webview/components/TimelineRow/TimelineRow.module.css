@@ -1,0 +1,315 @@
+.row {
+  --row-h: 48px;
+  --bar-h: 20px;
+  display: grid;
+  grid-template-columns: var(--label-width, 300px) calc(var(--days) * var(--day-width, 56px));
+  align-items: center;
+  height: var(--row-h);
+  box-sizing: border-box;
+  width: max-content;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--bg);
+}
+.normal.pr {
+  --row-h: 54px;
+}
+.compact {
+  --row-h: 28px;
+  --bar-h: 14px;
+}
+.child {
+  --bar-h: 16px;
+  background: color-mix(in srgb, var(--fg) 3%, var(--bg));
+  border-bottom-color: color-mix(in srgb, var(--fg) 6%, var(--bg));
+}
+.compact.child {
+  --bar-h: 12px;
+}
+.row:hover,
+.row:hover .label {
+  background: var(--raised);
+}
+.dimmed .label > *,
+.dimmed .lane > * {
+  opacity: 0.6;
+}
+.flashed,
+.flashed .label {
+  animation: flash 1.6s ease-out 1;
+}
+@keyframes flash {
+  from {
+    background: var(--accent-soft);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flashed,
+  .flashed .label {
+    animation: none;
+    background: var(--accent-soft);
+  }
+}
+
+/* Label: sticky on the left of the scrolling lanes. */
+.label {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-0\.5);
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0 var(--space-3) 0 var(--space-1);
+  background: var(--bg);
+}
+.child .label {
+  background: color-mix(in srgb, var(--fg) 3%, var(--bg));
+}
+.compact .label {
+  flex-direction: row;
+  align-items: center;
+}
+.l1 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  min-width: 0;
+  white-space: nowrap;
+}
+.compact .l1 {
+  flex: 1;
+}
+.title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: var(--space-0\.5);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 400 13px/18px var(--font-sans);
+  letter-spacing: -0.005em;
+}
+.strong {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.l2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-left: 20px;
+  white-space: nowrap;
+  color: var(--fg-muted);
+  font: 400 12px/16px var(--font-sans);
+}
+.state {
+  color: var(--fg-muted);
+}
+.here {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--link);
+  font: 500 11px/14px var(--font-mono);
+}
+.dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: var(--radius-full);
+  background: var(--link);
+}
+.next {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.you {
+  color: var(--warning-fg);
+}
+.todo {
+  color: var(--link);
+}
+.flight {
+  color: var(--fg-muted);
+}
+
+/* Lane: everything is positioned in days. */
+.lane {
+  position: relative;
+  height: var(--row-h);
+}
+.bar {
+  position: absolute;
+  top: calc((var(--row-h) - var(--bar-h)) / 2);
+  height: var(--bar-h);
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xs);
+  font: 500 11px/var(--bar-h) var(--font-sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  --c: var(--fg-muted);
+}
+.pr.normal .bar {
+  top: 28px;
+}
+.pr.compact .bar {
+  top: 18px;
+  height: 6px;
+  padding: 0;
+  color: transparent;
+  border-radius: 2px;
+}
+.proposed {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--c) 26%, var(--bg)) 0 5px,
+    color-mix(in srgb, var(--c) 12%, var(--bg)) 5px 10px
+  );
+  color: var(--fg-muted);
+}
+.progress {
+  background: color-mix(in srgb, var(--c) 55%, var(--bg));
+  color: var(--fg);
+}
+.review {
+  border: 1px dashed var(--c);
+  background: color-mix(in srgb, var(--c) 30%, var(--bg));
+  color: var(--fg);
+}
+.phase {
+  background: var(--hairline-strong);
+  color: var(--fg-muted);
+}
+.phaseDraft {
+  background: color-mix(in srgb, var(--link) 32%, var(--bg));
+}
+.phaseReview {
+  background: var(--link);
+  color: var(--bg);
+  font-weight: 600;
+}
+.phaseReady {
+  background: var(--success);
+  color: var(--bg);
+  font-weight: 600;
+}
+.dashed {
+  border: 1px dashed var(--c);
+}
+.todoBar {
+  border: 1px dashed var(--hairline-strong);
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--fg) 10%, transparent) 0 4px,
+    transparent 4px 8px
+  );
+  color: var(--fg-muted);
+}
+.approx {
+  padding-left: 26px;
+  mask-image: linear-gradient(to right, transparent, #000 24px);
+}
+.zz {
+  color: var(--warning-fg);
+  font-weight: 600;
+}
+
+.finish,
+.mark {
+  position: absolute;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  font: 600 11px/14px var(--font-mono);
+}
+.finish {
+  top: calc((var(--row-h) - 18px) / 2);
+  height: 18px;
+  min-width: 18px;
+  width: 18px;
+  border-radius: var(--radius-full);
+}
+.compact .finish {
+  top: calc((var(--row-h) - 14px) / 2);
+  height: 14px;
+  min-width: 14px;
+  width: 14px;
+}
+.done {
+  background: var(--success);
+  color: var(--bg);
+}
+.removed {
+  background: color-mix(in srgb, var(--fg) 38%, var(--bg));
+  color: var(--bg);
+}
+.mark {
+  top: 4px;
+  height: 16px;
+  min-width: 16px;
+  padding: 0 3px;
+  border-radius: var(--radius-xs);
+}
+.markWarn {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.markBad {
+  background: var(--danger);
+  color: var(--bg);
+}
+.side {
+  position: absolute;
+  top: 0;
+  z-index: 3;
+  height: var(--row-h);
+  display: flex;
+  align-items: center;
+  padding-left: 10px;
+  color: var(--fg-muted);
+  font: 400 11px/14px var(--font-sans);
+  white-space: nowrap;
+}
+.sideWarn {
+  color: var(--warning-fg);
+  font-weight: 600;
+}
+.sideBad {
+  color: var(--danger);
+  font-weight: 600;
+}
+.loading {
+  position: absolute;
+  bottom: 3px;
+  left: 8px;
+  z-index: 3;
+  padding: 0 var(--space-1\.5);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  color: var(--fg-muted);
+  font: 400 11px/14px var(--font-sans);
+}
+.pr.compact .mark {
+  top: 1px;
+  height: 14px;
+  min-width: 14px;
+  padding: 0 var(--space-0\.5);
+}
+.child .label {
+  padding-left: 40px;
+}
+.label:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}

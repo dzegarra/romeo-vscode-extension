@@ -1,0 +1,67 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useEffect, useState } from "react";
+import "./page.css";
+import { App } from "./App.tsx";
+import { EMPTY, LOADING, NO_DATES, READY } from "./fixtures.ts";
+import type { TimelineModel } from "../timelineProtocol.ts";
+
+// Screens: the real timeline page (App) fed a model, at a wide width so the NOW line and the
+// hatched days show. What is drawn here is what ships. Use the theme switch for dark and light.
+
+interface ScreenProps {
+  model: TimelineModel;
+  width: number;
+  /** Local density is the page's; the story clicks nothing, so compact is a second model-less story. */
+  compact?: boolean;
+}
+
+function installApi(): void {
+  const g = globalThis as { acquireVsCodeApi?: () => unknown; __vscodeApi?: unknown };
+  g.acquireVsCodeApi = () => ({
+    postMessage: () => undefined,
+    getState: () => undefined,
+    setState: <T,>(s: T): T => s,
+  });
+  delete g.__vscodeApi;
+}
+
+function Screen({ model, width, compact }: ScreenProps) {
+  useState(installApi);
+  useEffect(() => {
+    window.dispatchEvent(new MessageEvent("message", { data: { type: "model", model } }));
+  }, [model]);
+  useEffect(() => {
+    if (!compact) return;
+    document.querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')?.click();
+  }, [compact, model]);
+  return (
+    <div
+      style={{
+        width,
+        maxWidth: "100%",
+        height: 560,
+        display: "block",
+        overflow: "hidden",
+        border: "1px solid var(--hairline)",
+        borderRadius: 4,
+      }}
+    >
+      <App />
+    </div>
+  );
+}
+
+const meta = {
+  title: "Screens/Timeline",
+  component: Screen,
+  tags: ["!autodocs"],
+  parameters: { layout: "fullscreen" },
+} satisfies Meta<typeof Screen>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const FirstLoad: Story = { args: { model: LOADING, width: 1100 } };
+export const Empty: Story = { args: { model: EMPTY, width: 1100 } };
+export const NoDates: Story = { args: { model: NO_DATES, width: 1100 } };
+export const Normal: Story = { args: { model: READY, width: 1100 } };
+export const Compact: Story = { args: { model: READY, width: 1100, compact: true } };

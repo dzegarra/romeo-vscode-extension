@@ -1,0 +1,132 @@
+import type { ProcessModel } from "../process/model";
+import { classify, stateInfo } from "../process/stateCategory";
+import { axisPosition } from "./axis";
+import type { AxisDay, Mark, Span } from "./types";
+
+// The states of a work item row (014 FR-004; TIMELINE-35): the item's updates (API-WI-6,
+// API-WI-19) become spans by state category, never by state name (constitution I).
+//   Proposed            hatched
+//   InProgress/Resolved in the process colour of the state
+//   Completed/Removed   a round badge (mark "finish") at the change, nothing after it
+//   unknown state       neutral, with its own name
+// A moment on a day off is drawn on the next working day unless the weekends are shown (the
+// axis has no column for it then, so `axisPosition` already does that).
+
+/** The part of an update this module reads (API-WI-6). */
+export interface StateUpdate {
+  rev: number;
+  revisedBy?: { displayName?: string };
+  revisedDate?: string;
+  fields?: Record<string, { oldValue?: unknown; newValue?: unknown }>;
+}
+
+export interface StatesInput {
+  /** Type and state of the item now. */
+  type: string;
+  state: string;
+  /** `System.StateChangeDate` and `System.CreatedDate` of the item now. */
+  stateChangedAt?: string;
+  createdAt?: string;
+  /** Updates read, in any order; undefined while unread or when the read failed. */
+  updates?: readonly StateUpdate[];
+  model: ProcessModel;
+  days: readonly AxisDay[];
+  now: Date;
+}
+
+export interface StatesResult {
+  spans: Span[];
+  marks: Mark[];
+  /** The spans come from the state change date, not from the history. */
+  approximate: boolean;
+}
+
+interface Step {
+  at: number;
+  state: string;
+  who?: string;
+  when: string;
+}
+
+const STATE = "System.State";
+const CHANGED = "System.ChangedDate";
+
+const text = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
+
+const time = (iso: string | undefined): number | undefined => {
+  if (!iso) return undefined;
+  const t = Date.parse(iso);
+  return Number.isNaN(t) ? undefined : t;
+};
+
+/** The state changes of the history, oldest first. */
+function steps(updates: readonly StateUpdate[]): Step[] {
+  const out: Step[] = [];
+  for (const u of [...updates].sort((a, b) => a.rev - b.rev)) {
+    const state = text(u.fields?.[STATE]?.newValue);
+    if (!state) continue;
+    // The latest revision has `revisedDate` 9999-01-01 (API-WI-19): its own ChangedDate is the real one.
+    const changed = text(u.fields?.[CHANGED]?.newValue);
+    const stated = text(u.revisedDate);
+    const when = stated && !stated.startsWith("9999") ? stated : (changed ?? stated);
+    const at = time(when);
+    if (at === undefined || !when) continue;
+    out.push({
+      at,
+      state,
+      when,
+      ...(u.revisedBy?.displayName ? { who: u.revisedBy.displayName } : {}),
+    });
+  }
+  return out;
+}
+
+const day = (iso: string): string => iso.slice(0, 10);
+
+export function stateSpans(input: StatesInput): StatesResult {
+  const { model, type, days } = input;
+  const nowMs = input.now.getTime();
+  const pos = (ms: number): number => axisPosition(ms, days);
+
+  let list: Step[] = input.updates ? steps(input.updates) : [];
+  let approximate = false;
+  if (!list.length) {
+    // No history: the state now since its change date (or the creation), approximate (US1-4).
+    const when = input.stateChangedAt ?? input.createdAt;
+    const at = time(when);
+    if (at === undefined || !when) return { spans: [], marks: [], approximate: true };
+    list = [{ at, state: input.state, when }];
+    approximate = true;
+  }
+
+  const spans: Span[] = [];
+  const marks: Mark[] = [];
+  list.forEach((step, i) => {
+    const end = list[i + 1]?.at ?? nowMs;
+    const category = classify(model, type, step.state);
+    if (category === "Completed" || category === "Removed") {
+      marks.push({
+        at: pos(step.at),
+        kind: "finish",
+        ...(category === "Completed" ? { tone: "ok" as const } : {}),
+        count: 1,
+        tooltip: [step.state, day(step.when), ...(step.who ? [step.who] : [])],
+      });
+      return;
+    }
+    const from = pos(step.at);
+    const to = pos(Math.max(end, step.at));
+    if (to <= from) return;
+    const colour = stateInfo(model, type, step.state)?.color;
+    spans.push({
+      from,
+      to,
+      kind: "state",
+      label: step.state,
+      ...(category === "Proposed" ? { hatched: true } : {}),
+      ...(colour && (category === "InProgress" || category === "Resolved") ? { colour } : {}),
+      ...(approximate ? { approximate: true } : {}),
+    });
+  });
+  return { spans, marks, approximate };
+}

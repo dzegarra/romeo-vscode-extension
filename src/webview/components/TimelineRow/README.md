@@ -1,0 +1,15 @@
+# TimelineRow
+
+One row of the Sprint timeline (014): a sticky label on the left, the item's bars and marks on the lane. Two densities; children when the parent gives them.
+
+## Props
+
+`row` (a `TimelineRow` of `core/timeline/types.ts`); `density` (`normal` | `compact`); `dayCount`; `flashed?`; `level?` (children); `onOpenItem(id, kind)`.
+
+## Rules
+
+- The parent sets `--day-width` (px) and `--label-width`; every position is `day * --day-width`.
+- Normal: two lines, a neutral `RefBadge` + title, then the state, "here" and the next step (amber when it is your move, blue when not reached, grey when in flight). Compact: one line, a state-coloured `RefBadge`, bars 14 px (PR bars 6 px).
+- Bars: Proposed hatched; dashed for review; approximate fades in from the left; asleep shows "zz".
+- Marks at rest: problems only (conflicts, a failed CI run). Completed and Removed end in a round badge.
+- Dimmed rows are faded; a busy row says it loads; a flashed row is highlighted for a moment.

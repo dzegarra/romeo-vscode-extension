@@ -25,6 +25,8 @@ interface Base {
   variable: string;
   values: Record<ThemeId, string | null>;
   usage: string;
+  /** Webview only: a fixed value in light themes (a legible text colour the theme does not give). */
+  webviewLight?: string;
 }
 
 // prettier-ignore
@@ -37,6 +39,7 @@ export const BASE: Base[] = [
   { name: "ring", variable: "--vscode-focusBorder", values: { dark: "#0078d4", light: "#005fb8", "hc-dark": "#f38518", "hc-light": "#006bbd" }, usage: "Keyboard focus ring (2 px)." },
   { name: "link", variable: "--vscode-textLink-foreground", values: { dark: "#4daafc", light: "#005fb8", "hc-dark": "#21a6ff", "hc-light": "#0f4a85" }, usage: "Links: #ids in chips, Retry." },
   { name: "warning", variable: "--vscode-editorWarning-foreground", values: { dark: "#cca700", light: "#bf8803", "hc-dark": "#ffd370", "hc-light": "#895503" }, usage: "Glyph of the waiting chip and badge, the throttled banner." },
+  { name: "warning-fg", variable: "--warning", webviewLight: "#8a6200", values: { dark: "#cca700", light: "#8a6200", "hc-dark": "#ffd370", "hc-light": "#895503" }, usage: "Warning text on the page background (late, over capacity): the warning glyph colour in dark, a darker amber in light for 4.5:1." },
   { name: "danger", variable: "--vscode-errorForeground", values: { dark: "#f85149", light: "#c72e0f", "hc-dark": "#f48771", "hc-light": "#b5200d" }, usage: "Glyph of error view states." },
   { name: "success", variable: "--vscode-charts-green", values: { dark: "#89d185", light: "#388a34", "hc-dark": "#89d185", "hc-light": "#388a34" }, usage: "Done part of progress bars, the done check." },
   { name: "outline", variable: "--vscode-contrastBorder", values: { dark: null, light: null, "hc-dark": "#6fc3df", "hc-light": "#0f4a85" }, usage: "High contrast only: the outline that replaces fills and shadows." },
@@ -194,7 +197,9 @@ export function webviewTokensCss(): string {
       .map((d) => `  ${d.replace(":", ": ")};`),
     "}",
     `body.vscode-dark {\n${shadow("dark")}\n}`,
-    `body.vscode-light {\n${shadow("light")}\n}`,
+    `body.vscode-light {\n${shadow("light")}\n${BASE.filter((b) => b.webviewLight)
+      .map((b) => `  --${b.name}: ${b.webviewLight};`)
+      .join("\n")}\n}`,
     `body.vscode-high-contrast, body.vscode-high-contrast-light {\n${shadow("hc")}\n${hcLayers}\n  --contrast: high;\n}`,
     "",
   ].join("\n");

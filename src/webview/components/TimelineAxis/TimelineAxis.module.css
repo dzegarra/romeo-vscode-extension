@@ -1,0 +1,160 @@
+.axis {
+  position: relative;
+  box-sizing: border-box;
+}
+.bands {
+  position: relative;
+}
+.bracket {
+  position: absolute;
+  height: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  min-width: 0;
+}
+.text {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1\.5);
+  padding: 0 var(--space-1) 1px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font: 400 11px/14px var(--font-sans);
+}
+.name {
+  flex: none;
+  color: var(--fg-muted);
+  font-weight: 500;
+}
+.dates {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg-muted);
+}
+.line {
+  position: relative;
+  display: block;
+  height: 4px;
+  border-bottom: 1px solid var(--fg-subtle);
+}
+.line::before,
+.line::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  width: 0;
+  height: 5px;
+  border-left: 1px solid var(--fg-subtle);
+}
+.line::before {
+  left: 0;
+}
+.line::after {
+  right: 0;
+}
+.current .name {
+  color: var(--link);
+  font-weight: 600;
+}
+.current .line {
+  border-bottom: 2px solid var(--link);
+}
+.current .line::before,
+.current .line::after {
+  bottom: -2px;
+  height: 6px;
+  border-left: 2px solid var(--link);
+}
+
+.days {
+  position: relative;
+  display: flex;
+  border-bottom: 1px solid var(--hairline-strong);
+  font: 500 11px/14px var(--font-mono);
+  color: var(--fg-muted);
+}
+.day {
+  flex: none;
+  width: var(--day-width);
+  box-sizing: border-box;
+  min-height: 30px;
+  padding: var(--space-2);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.dense {
+  padding: var(--space-2) 0 var(--space-2) var(--space-1);
+  overflow: visible;
+}
+.week {
+  border-left: 1px solid var(--hairline-strong);
+}
+.today {
+  color: var(--warning-fg);
+  font-weight: 600;
+}
+.margin {
+  opacity: 0.7;
+}
+.off {
+  opacity: 0.6;
+}
+.nowLabel {
+  position: absolute;
+  bottom: -7px;
+  z-index: 6;
+  transform: translateX(-50%);
+  padding: 0 var(--space-1\.5);
+  border-radius: var(--radius-xs);
+  background: var(--bg);
+  color: var(--warning-fg);
+  font: 600 11px/14px var(--font-mono);
+}
+
+.grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.grid > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.weekSep {
+  border-left: 1px solid var(--hairline-strong);
+}
+.daySep {
+  border-left: 1px solid color-mix(in srgb, var(--fg) 4%, transparent);
+}
+.dayOff {
+  background: color-mix(in srgb, var(--fg) 4%, transparent);
+}
+.todayCol {
+  background: color-mix(in srgb, var(--warning) 7%, transparent);
+}
+.hatch {
+  border-left: 1px dashed var(--hairline-strong);
+  background-color: color-mix(in srgb, var(--bg) 55%, transparent);
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--fg) 4%, transparent) 0 6px,
+    transparent 6px 12px
+  );
+}
+.nowLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--warning);
+  z-index: 1;
+}

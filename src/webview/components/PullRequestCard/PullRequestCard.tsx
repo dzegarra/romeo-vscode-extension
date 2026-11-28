@@ -6,6 +6,7 @@ import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { Glyph, type GlyphName } from "../icons.tsx";
+import { RefBadge, type RefBadgeProps } from "../RefBadge/RefBadge.tsx";
 import s from "./PullRequestCard.module.css";
 
 export interface PullRequestCardProps {
@@ -48,11 +49,12 @@ export interface PullRequestCardProps {
 
 const MAX_ITEMS = 2;
 
-function iconOf(p: Pick<PullRequestCardProps, "isDraft" | "completed" | "tone">): GlyphName {
-  if (p.completed) return "git-merge";
-  if (p.tone === "done") return "git-pr-closed";
-  if (p.isDraft) return "git-pr-draft";
-  return "git-pr";
+function refState(
+  p: Pick<PullRequestCardProps, "isDraft" | "completed" | "tone">,
+): Extract<RefBadgeProps, { kind: "pr" }>["state"] {
+  if (p.completed) return "merged";
+  if (p.tone === "done") return "abandoned";
+  return p.isDraft ? "draft" : "active";
 }
 
 /**
@@ -125,14 +127,11 @@ export function PullRequestCard(p: PullRequestCardProps) {
     >
       <div className={s.body}>
         <div className={s.head} data-card-head="">
-          <span className={s.icon}>
-            <Glyph name={iconOf(p)} size={14} />
-          </span>
           <span className={s.title}>{p.title}</span>
           {review && p.author ? <Avatar name={p.author} /> : null}
         </div>
         <div className={s.meta}>
-          <span className={s.id}>!{p.id}</span>
+          <RefBadge kind="pr" id={p.id} state={refState(p)} size="sm" title={p.title} />
           <span className={s.status}>{p.statusLabel}</span>
           {p.updatedSinceVote ? (
             <span

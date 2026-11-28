@@ -1,0 +1,129 @@
+// Models of the timeline page for its stories and tests: placeholder data, a fixed "now".
+import { T } from "../../../design/data.ts";
+import { buildAxis } from "../../core/timeline/axis.ts";
+import type {
+  IterationChoice,
+  TimelineModel,
+  TimelineRow,
+  Section,
+} from "../../core/timeline/types.ts";
+
+export const NOW = new Date(2026, 10, 25, 11, 0);
+
+export const ITERATIONS: IterationChoice[] = [
+  {
+    id: "s7",
+    name: "Sprint 7",
+    team: "Web team",
+    start: "2026-11-16",
+    finish: "2026-11-27",
+    current: true,
+    chosen: true,
+  },
+  {
+    id: "s6",
+    name: "Sprint 6",
+    team: "Web team",
+    start: "2026-11-02",
+    finish: "2026-11-13",
+    current: false,
+    chosen: false,
+  },
+];
+
+export const AXIS = buildAxis({
+  iterations: [
+    { id: "s7", name: "Sprint 7 · Web team", start: "2026-11-16", finish: "2026-11-27" },
+  ],
+  workingDays: [1, 2, 3, 4, 5],
+  now: NOW,
+});
+
+const active = { name: "Underway", category: "InProgress", color: "#007acc" } as const;
+const done = { name: "Finished", category: "Completed", color: "#339933" } as const;
+
+const item = (id: number, title: string, extra: Partial<TimelineRow> = {}): TimelineRow => ({
+  id: `i${String(id)}`,
+  kind: "item",
+  label: {
+    ref: { kind: "item", id, type: T.UserStory, state: active },
+    title,
+    state: "Underway",
+    next: { text: "Waiting for review", tone: "inFlight" },
+  },
+  spans: [
+    { from: 0, to: 2, kind: "state", label: "Planned", hatched: true, colour: "#b2b2b2" },
+    { from: 2, to: 7.4, kind: "state", label: "Underway", colour: "#007acc" },
+  ],
+  marks: [],
+  dimmed: false,
+  expandable: false,
+  ...extra,
+});
+
+const pr: TimelineRow = {
+  id: "p41",
+  kind: "pr",
+  label: {
+    ref: { kind: "pr", id: 41, prState: "active", needsYou: "Waiting for your review" },
+    title: "Write the CSV rows",
+    state: "1 of 2 approvals",
+    next: { text: "Waiting for your review", tone: "yourMove" },
+  },
+  spans: [
+    { from: 3, to: 5, kind: "phase", phase: "draft", label: "Draft", colour: "#007acc" },
+    { from: 5, to: 7.4, kind: "phase", label: "Review", colour: "#007acc", dashed: true },
+  ],
+  marks: [{ at: 6.5, kind: "ci", tone: "bad", count: 1, tooltip: ["CI failed"] }],
+  dimmed: false,
+  expandable: false,
+};
+
+const finished = item(130, "Export the report", {
+  label: {
+    ref: { kind: "item", id: 130, type: T.UserStory, state: done },
+    title: "Export the report",
+  },
+  marks: [{ at: 8, kind: "finish", tone: "ok", count: 1, tooltip: ["Finished Fr 20"] }],
+});
+
+export const SECTIONS: Section[] = [
+  {
+    id: "inProgress",
+    title: "In progress",
+    folded: false,
+    summary: "3 items · 1 needs you",
+    rows: [item(124, "Export the sprint report as CSV"), pr, item(125, "Show the NOW line")],
+  },
+  { id: "done", title: "Finished", folded: false, summary: "1 Finished", rows: [finished] },
+];
+
+const footer = { loading: "", asleep: [] };
+
+export const READY: TimelineModel = {
+  iterations: ITERATIONS,
+  axis: AXIS,
+  sections: SECTIONS,
+  footer,
+  state: "ready",
+};
+export const LOADING: TimelineModel = {
+  iterations: ITERATIONS,
+  axis: AXIS,
+  sections: [],
+  footer: { loading: "Loading work items…", asleep: [] },
+  state: "loading",
+};
+export const EMPTY: TimelineModel = {
+  iterations: ITERATIONS,
+  axis: AXIS,
+  sections: [],
+  footer,
+  state: "empty",
+};
+export const NO_DATES: TimelineModel = {
+  iterations: ITERATIONS.map((i) => ({ ...i, start: undefined, finish: undefined })),
+  sections: [],
+  footer,
+  state: "noDates",
+};
