@@ -13,4 +13,4 @@ The children of an expanded item on the Sprint timeline (014): its pull requests
 - Merged PR and done task: faded, with "merged <day>" in green after the bar.
 - Reading: a light sweeps the lane and "reading history…" shows. Failed: "History could not be read" in red; the bars drawn so far stay.
 - A task without a PR carries the Create pull request button after its bar.
-- Expanding or collapsing the children animates height + opacity (`FOLD` of `motion.tsx`, `AnimatePresence`); it clips (not hidden) so the sticky labels keep working. The label is pinned and frosted like the row's.
+- Expanding or collapsing the children animates height + opacity (`FOLD` of `motion.tsx`, `AnimatePresence`); it clips (not hidden) so the sticky labels keep working. The label is pinned like the row's, over the page's frosted strip.

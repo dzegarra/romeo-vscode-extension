@@ -1,6 +1,6 @@
 # TimelineRow
 
-One row of the Sprint timeline (014): a pinned (sticky, frosted) label on the left, whose chevron slot is always reserved so labels align, the item's bars and marks on the lane. Two densities; children when the parent gives them.
+One row of the Sprint timeline (014): a pinned (sticky) label on the left, over the page's one frosted strip (`.tl-pinned`, as the old Planner, PLANNER-34), whose chevron slot is always reserved so labels align, the item's bars and marks on the lane. Two densities; children when the parent gives them.
 
 ## Props
 

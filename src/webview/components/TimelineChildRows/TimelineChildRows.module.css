@@ -33,7 +33,7 @@
 .label::before {
   content: "";
   position: absolute;
-  left: 10px;
+  left: calc(var(--gutter, 0px) + 10px);
   top: 0;
   width: 21px;
   height: 50%;
@@ -44,7 +44,7 @@
 .label::after {
   content: "";
   position: absolute;
-  left: 10px;
+  left: calc(var(--gutter, 0px) + 10px);
   top: 50%;
   bottom: 0;
   border-left: 1.5px solid var(--tree);

@@ -234,6 +234,9 @@ export function App() {
               </div>
             )}
             <div className="tl-body">
+              <div className="tl-pinned-track" aria-hidden="true">
+                <div className="tl-pinned" />
+              </div>
               {axis && (
                 <div className="tl-lines">
                   <TimelineGrid axis={axis} dayWidth={dayWidth} />

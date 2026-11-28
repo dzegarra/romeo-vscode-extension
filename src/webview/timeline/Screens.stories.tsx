@@ -22,6 +22,8 @@ interface ScreenProps {
   compact?: boolean;
   /** Scroll the track sideways by this many px: the label column stays pinned. */
   scrollX?: number;
+  /** The height of the panel; short enough, the track also scrolls vertically. */
+  height?: number;
 }
 
 function installApi(): void {
@@ -37,7 +39,7 @@ function installApi(): void {
   delete g.__vscodeApi;
 }
 
-function Screen({ model, width, compact, scrollX }: ScreenProps) {
+function Screen({ model, width, compact, scrollX, height = 560 }: ScreenProps) {
   useState(installApi);
   useEffect(() => {
     window.dispatchEvent(
@@ -63,7 +65,7 @@ function Screen({ model, width, compact, scrollX }: ScreenProps) {
       style={{
         width,
         maxWidth: "100%",
-        height: 560,
+        height,
         display: "block",
         overflow: "hidden",
         border: "1px solid var(--hairline)",
@@ -97,7 +99,8 @@ export const AutoExpandedNeedsYou: Story = {
   args: { model: AUTO_EXPANDED, width: 1100 },
 };
 
-/** The track scrolled sideways: the label column (rows and section labels) stays pinned and frosted. */
+/** The track scrolled sideways: the label column (rows and section labels) stays pinned over the frosted strip, with child rows
+ * open and a panel short enough to scroll vertically (the horizontal scrollbar sits at the bottom). */
 export const ScrolledSideways: Story = {
-  args: { model: EXPANDED, width: 700, scrollX: 260 },
+  args: { model: EXPANDED, width: 700, scrollX: 260, height: 360 },
 };

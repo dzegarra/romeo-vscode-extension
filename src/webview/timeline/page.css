@@ -1,5 +1,10 @@
 /* The page around the components: the document, the scrolling body and the skeleton of the first load. */
 html,
+body,
+#root {
+  height: 100%;
+}
+html,
 body {
   margin: 0;
   padding: 0;
@@ -9,6 +14,11 @@ body {
 
 .tl-screen {
   --label-width: 300px;
+  /* The pinned first column, frosted (ported from the old Planner: 72% of the page colour, blur 5px, a faint right edge). */
+  --gutter: 20px;
+  --frost-bg: color-mix(in srgb, var(--bg) 72%, transparent);
+  --frost-filter: blur(5px);
+  --frost-edge: color-mix(in srgb, var(--fg) 14%, transparent);
   position: relative;
   box-sizing: border-box;
   display: flex;
@@ -28,30 +38,65 @@ body {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 0 20px 20px;
 }
 .tl-grid {
   position: relative;
   width: max-content;
   min-width: 100%;
+  padding-right: 20px;
+  padding-bottom: 20px;
+  box-sizing: border-box;
 }
 .tl-axis-row {
   display: grid;
   grid-template-columns: var(--label-width) auto;
   align-items: end;
+  /* Pinned at the top while the rows scroll; the corner cell is also pinned at the left. */
+  position: sticky;
+  top: 0;
+  z-index: 6;
+}
+.tl-axis-row > :not(.tl-axis-label) {
+  background: var(--bg);
 }
 .tl-axis-label {
   position: sticky;
   left: 0;
   z-index: 5;
   align-self: stretch;
-  background: color-mix(in srgb, var(--bg) 72%, transparent);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  box-sizing: border-box;
+  border-right: 1px solid var(--frost-edge);
+  background: var(--frost-bg);
+  -webkit-backdrop-filter: var(--frost-filter);
+  backdrop-filter: var(--frost-filter);
 }
 /* The body: the grid sits behind the rows, after the label column. */
 .tl-body {
   position: relative;
+}
+.tl-pinned-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* As wide as the grid, so the strip can stick at the left as well as the top. Above the lanes and bars (3), below the label text (4, later in the DOM). */
+  z-index: 4;
+  pointer-events: none;
+}
+/* Rule PLANNER-34: one frosted strip behind every label, gaps and hairlines included; only as tall as the viewport,
+   because a backdrop filter over the whole height would slow every scroll step. */
+.tl-pinned {
+  position: sticky;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: var(--label-width);
+  height: min(100%, 100vh);
+  border-right: 1px solid var(--frost-edge);
+  background: var(--frost-bg);
+  -webkit-backdrop-filter: var(--frost-filter);
+  backdrop-filter: var(--frost-filter);
 }
 .tl-lines {
   position: absolute;
@@ -96,6 +141,7 @@ body {
   flex-direction: column;
   gap: var(--space-1);
   padding-right: var(--space-3);
+  padding-left: var(--gutter);
 }
 .sk-pills {
   display: flex;
