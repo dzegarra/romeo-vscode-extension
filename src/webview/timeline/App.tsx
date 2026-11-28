@@ -17,7 +17,7 @@ import {
   ViewState,
   gridVars,
 } from "../components/index.ts";
-import { rowsToFold, rowsToUnfold } from "../../core/timeline/foldLevels.ts";
+import { levelToFold, levelToUnfold } from "../../core/timeline/foldLevels.ts";
 import { DEFAULT_VIEW, type TimelineView } from "../../core/timeline/types.ts";
 import {
   drawnDayWidth,
@@ -259,15 +259,29 @@ export function App({
     },
     [model, applyOpen],
   );
-  // Fold or unfold one level: the rows of the level are found over all sections (sections are
-  // not levels) and sent as the full set of open ids, like a single toggle.
-  const allRows = useMemo(() => (model?.sections ?? []).flatMap((s) => s.rows), [model]);
-  const toFold = useMemo(() => rowsToFold(allRows), [allRows]);
-  const toUnfold = useMemo(() => rowsToUnfold(allRows), [allRows]);
+  // Fold or unfold one level, the sections being the outermost level: rows go as the full set
+  // of open ids (like a single toggle), sections as one `setFolds`.
+  const toFold = useMemo(() => levelToFold(model?.sections ?? []), [model]);
+  const toUnfold = useMemo(() => levelToUnfold(model?.sections ?? []), [model]);
   const setLevel = useCallback(
-    (ids: string[], open: boolean) => {
-      if (!model || !ids.length) return;
-      const set = new Set(ids);
+    (level: typeof toFold, open: boolean) => {
+      if (!model || !level) return;
+      if ("sections" in level) {
+        const ids = new Set<string>(level.sections);
+        setModel((cur) =>
+          cur
+            ? {
+                ...cur,
+                sections: cur.sections.map((s) =>
+                  ids.has(s.id) ? { ...s, folded: !open } : s,
+                ),
+              }
+            : cur,
+        );
+        send({ type: "setFolds", sections: level.sections, folded: !open });
+        return;
+      }
+      const set = new Set(level.rows);
       const sections = model.sections.map((s) => ({ ...s, rows: setManyOpen(s.rows, set, open) }));
       applyOpen(
         sections,
@@ -505,8 +519,8 @@ export function App({
                 <div className="tl-axis-row">
                   <div className="tl-axis-label">
                     <TimelineCorner
-                      canFold={toFold.length > 0}
-                      canUnfold={toUnfold.length > 0}
+                      canFold={toFold !== undefined}
+                      canUnfold={toUnfold !== undefined}
                       canToday={todayIndex >= 0}
                       loading={loading}
                       onFold={() => setLevel(toFold, false)}

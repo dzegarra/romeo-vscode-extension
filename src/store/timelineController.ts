@@ -246,6 +246,13 @@ export class TimelineController {
         this.deps.update();
         return;
       }
+      case "setFolds": {
+        const next = { ...this.folds() };
+        for (const id of message.sections) next[id] = message.folded;
+        await this.deps.storage.update(FOLDS_KEY, next);
+        this.deps.update();
+        return;
+      }
       default:
         return;
     }

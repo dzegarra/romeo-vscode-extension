@@ -25,3 +25,31 @@ export function rowsToUnfold(rows: readonly Node[]): string[] {
   const shallowest = Math.min(Infinity, ...closed.map((v) => v.depth));
   return closed.filter((v) => v.depth === shallowest).map((v) => v.row.id);
 }
+
+type SectionNode = { id: string; folded: boolean; rows: readonly Node[] };
+
+/**
+ * The corner's "Fold one level", with the sections as the outermost level: the rows of the open
+ * sections fold first, deepest level first; with no open row left, the open sections fold.
+ */
+export function levelToFold<S extends string>(
+  sections: readonly (SectionNode & { id: S })[],
+): { rows: string[] } | { sections: S[] } | undefined {
+  const rows = rowsToFold(sections.filter((s) => !s.folded).flatMap((s) => s.rows));
+  if (rows.length) return { rows };
+  const open = sections.filter((s) => !s.folded && s.rows.length).map((s) => s.id);
+  return open.length ? { sections: open } : undefined;
+}
+
+/**
+ * The corner's "Unfold one level": the folded sections (with rows) open first; with every
+ * section open, the shallowest closed level of rows opens.
+ */
+export function levelToUnfold<S extends string>(
+  sections: readonly (SectionNode & { id: S })[],
+): { rows: string[] } | { sections: S[] } | undefined {
+  const folded = sections.filter((s) => s.folded && s.rows.length).map((s) => s.id);
+  if (folded.length) return { sections: folded };
+  const rows = rowsToUnfold(sections.flatMap((s) => s.rows));
+  return rows.length ? { rows } : undefined;
+}

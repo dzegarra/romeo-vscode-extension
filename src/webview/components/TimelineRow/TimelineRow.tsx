@@ -184,9 +184,8 @@ export function TimelineRow({
               {compact ? null : (
                 <span className={s.l2}>
                   {sprint ? <SprintChip {...sprint} /> : null}
-                  {label.ref.kind === "item" ? (
-                    <span className={s.state}>{label.ref.state.name}</span>
-                  ) : label.state ? (
+                  {/* A work item's state is the colour of its bar: not repeated here. */}
+                  {label.ref.kind !== "item" && label.state ? (
                     <span className={s.state}>{label.state}</span>
                   ) : null}
                   {label.here ? (

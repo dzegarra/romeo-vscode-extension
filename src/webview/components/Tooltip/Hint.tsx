@@ -1,6 +1,7 @@
 import * as RadixTooltip from "@radix-ui/react-tooltip";
 import { useState, type ReactElement, type ReactNode } from "react";
 import { Tooltip } from "./Tooltip.tsx";
+import s from "./Tooltip.module.css";
 
 const TOOLTIP_DELAY_MS = 250;
 
@@ -29,7 +30,13 @@ export function Hint({ text, children, open }: HintProps) {
           {children}
         </RadixTooltip.Trigger>
         <RadixTooltip.Portal {...(themed ? { container: themed } : {})}>
-          <RadixTooltip.Content side="bottom" align="start" sideOffset={4} collisionPadding={8}>
+          <RadixTooltip.Content
+            className={s.layer}
+            side="bottom"
+            align="start"
+            sideOffset={4}
+            collisionPadding={8}
+          >
             <Tooltip>{text}</Tooltip>
           </RadixTooltip.Content>
         </RadixTooltip.Portal>

@@ -4,9 +4,9 @@ import { Glyph } from "../icons.tsx";
 import s from "./TimelineCorner.module.css";
 
 export interface TimelineCornerProps {
-  /** Fold one level has a row to close. */
+  /** Fold one level has a row or a section to close. */
   canFold: boolean;
-  /** Unfold one level has a row to open. */
+  /** Unfold one level has a row or a section to open. */
   canUnfold: boolean;
   /** Today is one of the days drawn. */
   canToday: boolean;

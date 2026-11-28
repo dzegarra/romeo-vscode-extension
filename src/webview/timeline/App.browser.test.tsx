@@ -136,10 +136,18 @@ describe("timeline page (014 T021)", () => {
     await userEvent.click(fold());
     expect(h.posted.at(-1)).toEqual({ type: "expand", ids: [] });
     expect(label().getAttribute("aria-expanded")).toBe("false");
-    expect(fold().disabled).toBe(true);
+    // No row is open: the next fold closes the sections, the next unfold opens them first.
+    expect(fold().disabled).toBe(false);
     await userEvent.click(unfold());
     expect(h.posted.at(-1)).toEqual({ type: "expand", ids: ["i124"] });
     expect(label().getAttribute("aria-expanded")).toBe("true");
+    // With no row open, the sections fold; Unfold one level opens them before any row.
+    await userEvent.click(fold());
+    await userEvent.click(fold());
+    const last = h.posted.at(-1) as { type: string; folded?: boolean };
+    expect(last).toMatchObject({ type: "setFolds", folded: true });
+    await userEvent.click(unfold());
+    expect(h.posted.at(-1)).toMatchObject({ type: "setFolds", folded: false });
   });
 
   it("hovering a pull request row sends hoverPr once", async () => {

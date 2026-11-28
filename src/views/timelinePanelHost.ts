@@ -23,6 +23,9 @@ export function createTimelinePanel(
         localResourceRoots: [root],
       },
     );
+    const icon = (theme: string) =>
+      vscode.Uri.joinPath(extensionUri, "media", "icons", `sprint-timeline-${theme}.svg`);
+    panel.iconPath = { light: icon("light"), dark: icon("dark") };
     panel.webview.html = shellHtml(
       panel.webview.cspSource,
       (file) =>

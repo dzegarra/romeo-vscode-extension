@@ -9,3 +9,8 @@
   box-shadow: var(--shadow-pop);
   font: 400 11.5px/15px var(--font-sans);
 }
+/* The portalled bubble of `Hint`: over every layer of the page (sticky labels, event markers, the
+   axis); Radix copies it to its positioned wrapper. */
+.layer {
+  z-index: 50;
+}

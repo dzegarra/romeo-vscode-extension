@@ -84,7 +84,10 @@
         "command": "ado.timeline.open",
         "title": "Open the sprint timeline",
         "category": "Azure Boards",
-        "icon": "$(calendar)"
+        "icon": {
+          "light": "media/icons/sprint-timeline-light.svg",
+          "dark": "media/icons/sprint-timeline-dark.svg"
+        }
       },
       {
         "command": "ado.statusBar.open",

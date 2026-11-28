@@ -325,6 +325,23 @@ describe("TimelineController messages", () => {
     expect(update).toHaveBeenCalledTimes(2);
   });
 
+  it("sets the folds of several sections at once", async () => {
+    const { controller, saved, update } = setup();
+    await controller.handle({
+      type: "setFolds",
+      sections: ["inProgress", "waiting"],
+      folded: true,
+    });
+    expect(saved[FOLDS_KEY]).toEqual({ inProgress: true, waiting: true });
+    await controller.handle({
+      type: "setFolds",
+      sections: ["waiting"],
+      folded: false,
+    });
+    expect(saved[FOLDS_KEY]).toEqual({ inProgress: true, waiting: false });
+    expect(update).toHaveBeenCalledTimes(2);
+  });
+
   it("toggles the fold of WAITING FOR REVIEW from its effective default", async () => {
     const waiting = known([review()], AS_OF);
     const open = setup({ facts: () => ({ branches: branchFacts(), reviews: { waiting } }) });

@@ -10,7 +10,8 @@
   box-sizing: border-box;
   width: max-content;
   border-bottom: 1px solid var(--hairline);
-  background: var(--bg);
+  /* Transparent: the days off of the grid behind show through. */
+  background: transparent;
 }
 .normal.pr {
   --row-h: 54px;
@@ -21,14 +22,14 @@
 }
 .child {
   --bar-h: 16px;
-  background: color-mix(in srgb, var(--fg) 3%, var(--bg));
+  background: color-mix(in srgb, var(--fg) 3%, transparent);
   border-bottom-color: color-mix(in srgb, var(--fg) 6%, var(--bg));
 }
 .compact.child {
   --bar-h: 12px;
 }
 .row:hover {
-  background: var(--raised);
+  background: color-mix(in srgb, var(--fg) 4%, transparent);
 }
 .dimmed .label > *,
 .dimmed .lane > * {

@@ -64,6 +64,8 @@ export type TimelineMessage =
   | { type: "setOption"; option: TimelineOption }
   | { type: "chooseIterations"; ids: string[] }
   | { type: "fold"; section: SectionId }
+  /** Fold (or unfold) these sections at once: the corner's fold / unfold one level. */
+  | { type: "setFolds"; sections: SectionId[]; folded: boolean }
   | { type: "setLabelWidth"; width: number };
 
 /** Ids and keys are at most this long; lists at most `MAX_LIST` long. */
@@ -148,6 +150,19 @@ export function parseTimelineMessage(
     case "fold": {
       const section = SECTION_IDS.find((s) => s === o["section"]);
       return section ? { type: "fold", section } : undefined;
+    }
+    case "setFolds": {
+      const list = o["sections"];
+      if (
+        !Array.isArray(list) ||
+        list.length > SECTION_IDS.length ||
+        typeof o["folded"] !== "boolean"
+      )
+        return undefined;
+      const sections = SECTION_IDS.filter((s) => list.includes(s));
+      return sections.length === list.length
+        ? { type: "setFolds", sections, folded: o["folded"] }
+        : undefined;
     }
     case "setLabelWidth": {
       const w = o["width"];
