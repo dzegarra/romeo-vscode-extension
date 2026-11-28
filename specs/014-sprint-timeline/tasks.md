@@ -129,6 +129,13 @@ description: "Tasks of 014: Sprint timeline (first slice)"
 - [x] T041 [UI:variant] Design the busy state of the timeline header's Refresh icon button. Approved 28 Nov 2026: boards "014 follow-up: Refresh while busy · dark / · light", page Sprint timeline, canvas https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL#page-timeline. While `loading` (first load, Refresh, re-read after a project change): only the glyph turns, 360° per 0.9 s linear (the footer spinner's timing), `--link`, not dimmed, no hover fill, default cursor; when loading ends it finishes its current turn. title and aria-label "Refreshing…"; `aria-disabled` (not `disabled`) so focus stays, presses ignored; toolbar keeps `aria-busy`. Reduced motion: no rotation, no pulse. Collapse all stays disabled.
 - [ ] T042 [UI:variant] Implement T041: a busy state on the icon `Button` used by `TimelineHeader`'s Refresh, with stories (idle, hover, focus, busy, busy focused, reduced motion) in dark and light; ui-check against T041.
 
+## Follow-up: sprint chip and corner controls
+
+- [x] T043 [UI:new] Design the SprintChip on line 2 and the corner cell controls. Approved 28 Nov 2026: boards "014 follow-up: sprint chip and corner controls · dark / · light", page Sprint timeline, canvas https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL#page-timeline. Chip first on line 2, only with 2+ iterations drawn, not in Compact; corner: Fold / Unfold one level and Today (mini Button, 24 px, calendar-1 glyph); Collapse all leaves the header.
+- [x] T044 [UI:new] Implement T043's `SprintChip` in `src/webview/components/SprintChip/` (pure short form rule with tests; current / finished / not started / no dates; native title) and use it in `TimelineRow` line 2 (Normal only, 2+ iterations; Compact RefBadge title gets the sprint line). Stories; ui-check.
+- [x] T045 [UI:new] Implement T043's corner controls in the page's `.tl-axis-label`: Fold one level / Unfold one level (new glyphs) and Today (scroll to today), each disabled per the board, all while loading; `role="toolbar"`. Browser test. ui-check.
+- [x] T046 [UI:variant] `Button` `mini` to 24 px (stories, 013 Create PR still fits); remove Collapse all from `TimelineHeader`. ui-check.
+
 ---
 
 ## Dependencies

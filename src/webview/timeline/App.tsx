@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   IterationPicker,
   OptionsPanel,
@@ -7,6 +7,7 @@ import {
   type LegendState,
   type ViewOptionName,
   TimelineAxis,
+  TimelineCorner,
   TimelineFooter,
   TimelineGrid,
   TimelineHeader,
@@ -16,6 +17,7 @@ import {
   ViewState,
   gridVars,
 } from "../components/index.ts";
+import { rowsToFold, rowsToUnfold } from "../../core/timeline/foldLevels.ts";
 import { DEFAULT_VIEW, type TimelineView } from "../../core/timeline/types.ts";
 import {
   drawnDayWidth,
@@ -76,6 +78,19 @@ function setOpen(rows: Row[], id: string, open: boolean): Row[] {
         ? { ...r, children: setOpen(r.children, id, open) }
         : r,
   );
+}
+
+/** Set `expanded` on every row whose id is in `ids`, at any depth. */
+function setManyOpen(rows: Row[], ids: ReadonlySet<string>, open: boolean): Row[] {
+  return rows.map((r) => {
+    const here = ids.has(r.id);
+    const kids = r.children ? setManyOpen(r.children, ids, open) : undefined;
+    return here
+      ? { ...r, expanded: open, children: open ? kids : undefined }
+      : kids
+        ? { ...r, children: kids }
+        : r;
+  });
 }
 
 /** The process states of the items drawn (their state bars), for the legend. */
@@ -244,15 +259,23 @@ export function App({
     },
     [model, applyOpen],
   );
-  const collapseAll = useCallback(() => {
-    if (!model) return;
-    const strip = (rows: Row[]): Row[] =>
-      rows.map((r) => (r.expanded ? { ...r, expanded: false, children: undefined } : r));
-    applyOpen(
-      model.sections.map((s) => ({ ...s, rows: strip(s.rows) })),
-      [],
-    );
-  }, [model, applyOpen]);
+  // Fold or unfold one level: the rows of the level are found over all sections (sections are
+  // not levels) and sent as the full set of open ids, like a single toggle.
+  const allRows = useMemo(() => (model?.sections ?? []).flatMap((s) => s.rows), [model]);
+  const toFold = useMemo(() => rowsToFold(allRows), [allRows]);
+  const toUnfold = useMemo(() => rowsToUnfold(allRows), [allRows]);
+  const setLevel = useCallback(
+    (ids: string[], open: boolean) => {
+      if (!model || !ids.length) return;
+      const set = new Set(ids);
+      const sections = model.sections.map((s) => ({ ...s, rows: setManyOpen(s.rows, set, open) }));
+      applyOpen(
+        sections,
+        sections.flatMap((s) => openIds(s.rows)),
+      );
+    },
+    [model, applyOpen],
+  );
 
   // A jump to a row in a folded section unfolds it first; the row flashes once it is drawn.
   const [jumpTo, setJumpTo] = useState<string | undefined>();
@@ -322,6 +345,16 @@ export function App({
     },
     [scrollEl],
   );
+  // Today's column starts one day-width right of the label column; the vertical scroll is kept.
+  const todayIndex = axis?.days.findIndex((d) => d.today) ?? -1;
+  const scrollToToday = useCallback(() => {
+    if (!scrollEl || todayIndex < 0) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scrollEl.scrollTo({
+      left: Math.max(0, (todayIndex - 1) * live.current.dayWidth),
+      behavior: calm ? "auto" : "smooth",
+    });
+  }, [scrollEl, todayIndex]);
   useLayoutEffect(() => {
     if (pendingScroll.current === undefined || !scrollEl) return;
     scrollEl.scrollLeft = pendingScroll.current;
@@ -421,7 +454,6 @@ export function App({
           onLegend={() => setPanel((p) => (p === "legend" ? undefined : "legend"))}
           onOptions={() => setPanel((p) => (p === "options" ? undefined : "options"))}
           onRefresh={() => send({ type: "refresh" })}
-          onCollapseAll={collapseAll}
           loading={loading}
           refreshing={loading || model?.refreshing === true}
         />
@@ -471,7 +503,17 @@ export function App({
             <div className="tl-grid" style={gridVars(dayWidth, days)}>
               {axis && (
                 <div className="tl-axis-row">
-                  <div className="tl-axis-label" />
+                  <div className="tl-axis-label">
+                    <TimelineCorner
+                      canFold={toFold.length > 0}
+                      canUnfold={toUnfold.length > 0}
+                      canToday={todayIndex >= 0}
+                      loading={loading}
+                      onFold={() => setLevel(toFold, false)}
+                      onUnfold={() => setLevel(toUnfold, true)}
+                      onToday={scrollToToday}
+                    />
+                  </div>
                   <TimelineAxis axis={axis} dayWidth={dayWidth} />
                 </div>
               )}

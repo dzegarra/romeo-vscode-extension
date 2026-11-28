@@ -30,6 +30,8 @@ const sameBar = (a: Span, b: Span): boolean =>
 export function mergeSpans(spans: readonly Span[], minDays = MIN_SPAN_DAYS): Span[] {
   const join = (into: Span, next: Span): void => {
     into.to = Math.max(into.to, next.to);
+    if (next.start !== undefined) into.start = Math.min(into.start ?? next.start, next.start);
+    if (next.end !== undefined) into.end = Math.max(into.end ?? next.end, next.end);
   };
   const out: Span[] = [];
   spans.forEach((span, index) => {

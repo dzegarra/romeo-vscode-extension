@@ -86,6 +86,10 @@ export interface TimelineControllerDeps {
   current: () => CurrentList | undefined;
   /** The followed teams with their sprints (003). */
   teams: () => Promise<Team[]>;
+  /** Forgets the cached teams and sprints, so a refresh reads them again. */
+  clearTeams?: () => void;
+  /** Reloads 004's list, so the items of newly current sprints appear. */
+  reloadCurrent?: () => void;
   /** The items of these sprints, which are not current ones. */
   otherIterations: (groups: SprintGroup[]) => Promise<IterationItems>;
   /** 009's review checkout for the pull request with this key (`<repoId>/<id>`). */
@@ -228,7 +232,9 @@ export class TimelineController {
         // Reads the items of the other iterations once more; the store forgets its memory.
         this.extraKey = "";
         this.refreshing = true;
+        this.deps.clearTeams?.();
         this.deps.store.refresh();
+        this.deps.reloadCurrent?.();
         // Shown at once: the reload redraws only when it ends.
         this.deps.update();
         return;

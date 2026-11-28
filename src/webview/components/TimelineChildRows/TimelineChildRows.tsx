@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from "motion/react";
-import type { CSSProperties, KeyboardEvent } from "react";
+import type { CSSProperties } from "react";
 import {
   layoutMarks,
   marksAtRest,
@@ -87,7 +87,7 @@ function Event({ mark, rest }: { mark: Mark; rest: boolean }) {
         tabIndex={0}
         aria-label={label}
       >
-        <Avatar name={mark.tooltip[0]} size="sm" />
+        <Avatar name={mark.person} size="sm" />
       </span>
     );
   } else {
@@ -131,15 +131,6 @@ function Event({ mark, rest }: { mark: Mark; rest: boolean }) {
   );
 }
 
-function activateOnKey(open: () => void) {
-  return (e: KeyboardEvent) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      open();
-    }
-  };
-}
-
 function ChildRow({
   row,
   last,
@@ -172,11 +163,6 @@ function ChildRow({
   const events = layoutMarks(row.marks.filter((m) => m.kind !== "finish"));
   const atRest = new Set(marksAtRest(events));
   const last_ = spans.at(-1);
-  const open = () => onOpenItem?.(label.ref.id, label.ref.kind);
-  const title =
-    label.ref.kind === "pr"
-      ? `PR ${String(label.ref.id)}`
-      : `Item ${String(label.ref.id)}`;
   const hover = key && onHoverPr ? () => onHoverPr(key) : undefined;
   const end = last_?.to ?? 0;
   // Each animated element reads its timing from this (motion.tsx); `rest` keeps the fade of a
@@ -207,14 +193,7 @@ function ChildRow({
       onMouseEnter={hover}
       onFocus={hover}
     >
-      <div
-        className={cx(r.label, s.label)}
-        tabIndex={0}
-        role="button"
-        title={title}
-        onClick={open}
-        onKeyDown={activateOnKey(open)}
-      >
+      <div className={cx(r.label, s.label)}>
         <motion.span
           className={s.elbow}
           aria-hidden="true"
@@ -271,12 +250,10 @@ function ChildRow({
               s.note,
               row.side.tone === "warn" && s.warn,
               row.side.tone === "bad" && s.bad,
-              merged && s.merged,
             )}
             style={{ left: day(end) }}
             title={row.side.tooltip?.join("\n")}
           >
-            {merged ? <Glyph name="check" size={12} /> : null}
             {row.side.text}
           </span>
         ) : null}

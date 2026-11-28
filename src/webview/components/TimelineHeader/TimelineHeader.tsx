@@ -10,9 +10,9 @@ export interface TimelineHeaderProps {
   density: Density;
   onDensity?: (value: Density) => void;
   onRefresh?: () => void;
-  /** The model is loading: collapse all is disabled (and Refresh is busy unless `refreshing` says otherwise). */
+  /** The model is loading (Refresh is busy unless `refreshing` says otherwise). */
   loading?: boolean;
-  /** A load is running (first load, Refresh, a project change): Refresh shows busy and collapse all is disabled. Defaults to `loading`. */
+  /** A load is running (first load, Refresh, a project change): Refresh shows busy. Defaults to `loading`. */
   refreshing?: boolean;
   /** The zoom buttons (US4), drawn between the density toggle and the other tools. */
   zoom?: ReactNode;
@@ -20,7 +20,6 @@ export interface TimelineHeaderProps {
   legendOpen?: boolean;
   optionsOpen?: boolean;
   onLegend?: () => void;
-  onCollapseAll?: () => void;
   onOptions?: () => void;
 }
 
@@ -36,7 +35,6 @@ export function TimelineHeader({
   legendOpen,
   optionsOpen,
   onLegend,
-  onCollapseAll,
   onOptions,
 }: TimelineHeaderProps) {
   return (
@@ -52,15 +50,6 @@ export function TimelineHeader({
             label="Legend"
             expanded={legendOpen ?? false}
             onClick={onLegend}
-          />
-        )}
-        {onCollapseAll && (
-          <Button
-            variant="icon"
-            icon="collapse-all"
-            label="Collapse all"
-            disabled={refreshing ?? loading}
-            onClick={onCollapseAll}
           />
         )}
         <RefreshButton busy={refreshing ?? loading} onRefresh={onRefresh} />

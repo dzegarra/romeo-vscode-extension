@@ -115,7 +115,7 @@ describe("timeline page (014 T021)", () => {
     expect(h.posted).toContainEqual({ type: "fold", section: "inProgress" });
   });
 
-  it("expanding sends expand with the full set; Collapse all sends none", async () => {
+  it("expanding sends expand with the full set; Fold one level sends none; Unfold one level opens them again", async () => {
     const h = installHarness();
     await mount(h, READY);
     const label = () => host!.querySelector<HTMLElement>('[role="button"][aria-expanded]')!;
@@ -129,9 +129,17 @@ describe("timeline page (014 T021)", () => {
     expect(h.posted.at(-1)).toEqual({ type: "expand", ids: [] });
     await userEvent.keyboard("{Enter}");
     expect(h.posted.at(-1)).toEqual({ type: "expand", ids: ["i124"] });
-    await userEvent.click(host!.querySelector('button[aria-label="Collapse all"]')!);
+    const fold = () => host!.querySelector<HTMLButtonElement>('button[aria-label="Fold one level"]')!;
+    const unfold = () =>
+      host!.querySelector<HTMLButtonElement>('button[aria-label="Unfold one level"]')!;
+    expect(unfold().disabled).toBe(true);
+    await userEvent.click(fold());
     expect(h.posted.at(-1)).toEqual({ type: "expand", ids: [] });
     expect(label().getAttribute("aria-expanded")).toBe("false");
+    expect(fold().disabled).toBe(true);
+    await userEvent.click(unfold());
+    expect(h.posted.at(-1)).toEqual({ type: "expand", ids: ["i124"] });
+    expect(label().getAttribute("aria-expanded")).toBe("true");
   });
 
   it("hovering a pull request row sends hoverPr once", async () => {

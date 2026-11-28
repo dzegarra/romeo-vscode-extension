@@ -1,0 +1,8 @@
+.frame {
+  position: relative;
+  width: 260px;
+  height: 56px;
+  box-sizing: border-box;
+  border-right: 1px solid var(--hairline-strong);
+  background: color-mix(in srgb, var(--raised) 60%, var(--bg));
+}

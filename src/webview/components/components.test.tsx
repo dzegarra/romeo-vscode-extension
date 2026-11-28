@@ -18,6 +18,8 @@ import {
   ViewState,
   WorkItemCard,
   RefreshButton,
+  SprintChip,
+  TimelineCorner,
 } from "./index.ts";
 
 const html = (el: React.ReactElement) => renderToStaticMarkup(el);
@@ -306,5 +308,45 @@ describe("RefreshButton", () => {
     expect(out).toContain('aria-label="Refreshing…"');
     expect(out).toContain('aria-disabled="true"');
     expect(out).not.toMatch(/ disabled/);
+  });
+});
+
+describe("SprintChip (014)", () => {
+  it("draws the short text with a two-line tooltip and a one-line name", () => {
+    const out = html(
+      <SprintChip name="Sprint 12" start="2026-11-23" finish="2026-12-04" status="current" />,
+    );
+    expect(out).toContain(">S12<");
+    expect(out).toContain('title="Sprint 12\n23 Nov – 4 Dec 2026 · current"');
+    expect(out).toContain('aria-label="Sprint 12, 23 Nov – 4 Dec 2026 · current"');
+    expect(out).not.toContain("tabindex");
+  });
+  it("says when it has no dates or has not started", () => {
+    expect(html(<SprintChip name="Hardening" status="nodates" />)).toContain(
+      'aria-label="Hardening, no dates"',
+    );
+    expect(
+      html(<SprintChip name="Sprint 13" start="2026-12-07" finish="2026-12-18" status="future" />),
+    ).toContain("not started");
+  });
+});
+
+describe("TimelineCorner (014)", () => {
+  const base = { canFold: true, canUnfold: true, canToday: true };
+  it("is a toolbar of three buttons with their names", () => {
+    const out = html(<TimelineCorner {...base} />);
+    expect(out).toContain('role="toolbar"');
+    expect(out).toContain('aria-label="Rows and today"');
+    expect(out).toContain('aria-label="Fold one level"');
+    expect(out).toContain('aria-label="Unfold one level"');
+    expect(out).toContain('title="Scroll to today"');
+    expect(out).not.toMatch(/ disabled/);
+  });
+  it("disables what would change nothing, and everything while loading", () => {
+    expect(html(<TimelineCorner {...base} canToday={false} />)).toContain(
+      'title="Today is outside these iterations"',
+    );
+    expect(html(<TimelineCorner {...base} canFold={false} />).match(/ disabled/g)).toHaveLength(1);
+    expect(html(<TimelineCorner {...base} loading />).match(/ disabled/g)).toHaveLength(3);
   });
 });

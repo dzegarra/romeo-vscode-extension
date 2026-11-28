@@ -1,0 +1,23 @@
+.root {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-0\.5);
+  height: 30px;
+  padding: 0 var(--space-2) 0 calc(var(--gutter, 0px) + var(--space-1));
+  box-sizing: border-box;
+}
+.right {
+  display: inline-flex;
+  margin-left: auto;
+}
+.cal {
+  display: inline-flex;
+  color: var(--fg-muted);
+}
+.right button:hover:not(:disabled) .cal {
+  color: var(--fg);
+}

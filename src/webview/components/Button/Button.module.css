@@ -58,9 +58,9 @@
   opacity: 0.5;
   cursor: default;
 }
-/* A row's small outlined action (013 Create PR): 22 px, outlined, no fill. */
+/* A row's small outlined action (013 Create PR): 24 px, outlined, no fill. */
 .mini {
-  height: calc(var(--space-6) - var(--space-0\.5));
+  height: var(--space-6);
   padding: 0 var(--space-2) 0 var(--space-1\.5);
   gap: var(--space-1);
   background: transparent;

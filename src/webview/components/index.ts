@@ -129,3 +129,5 @@ export {
   TimelineChildRows,
   type TimelineChildRowsProps,
 } from "./TimelineChildRows/TimelineChildRows.tsx";
+export { SprintChip, sprintChipText, type SprintChipProps } from "./SprintChip/SprintChip.tsx";
+export { TimelineCorner, type TimelineCornerProps } from "./TimelineCorner/TimelineCorner.tsx";

@@ -68,7 +68,7 @@ export function buildSections(
   const sections: Section[] = [
     {
       id: "inProgress",
-      title: "IN PROGRESS",
+      title: groupCompleted ? "IN PROGRESS" : "WORK ITEMS",
       folded: fold("inProgress"),
       summary: openSummary(open),
       rows: open.map((e) => e.row),

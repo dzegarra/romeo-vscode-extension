@@ -114,31 +114,34 @@ export function TimelineAxis({ axis, dayWidth = DEFAULT_DAY_WIDTH }: TimelineAxi
  * margin days, today's column and the now line. Sits `position: absolute` in a relative body.
  */
 export function TimelineGrid({ axis, dayWidth = DEFAULT_DAY_WIDTH }: TimelineAxisProps) {
+  const vars = { ...gridVars(dayWidth, axis.days.length), width: daysWidth };
   return (
-    <div
-      className={styles.grid}
-      style={{ ...gridVars(dayWidth, axis.days.length), width: daysWidth }}
-      aria-hidden="true"
-    >
-      {runs(axis.days, (d) => d.dayOff === true).map(([a, b]) => (
-        <span key={`off${String(a)}`} className={styles.dayOff} style={daySpan(a, b)} />
-      ))}
-      {axis.days.map((d, i) =>
-        i === 0 ? null : (
-          <span
-            key={d.date}
-            className={d.weekStart ? styles.weekSep : styles.daySep}
-            style={{ left: dayX(i) }}
-          />
-        ),
+    <>
+      <div className={styles.grid} style={vars} aria-hidden="true">
+        {runs(axis.days, (d) => d.dayOff === true).map(([a, b]) => (
+          <span key={`off${String(a)}`} className={styles.dayOff} style={daySpan(a, b)} />
+        ))}
+        {axis.days.map((d, i) =>
+          i === 0 ? null : (
+            <span
+              key={d.date}
+              className={d.weekStart ? styles.weekSep : styles.daySep}
+              style={{ left: dayX(i) }}
+            />
+          ),
+        )}
+        {runs(axis.days, (d) => d.today).map(([a, b]) => (
+          <span key="today" className={styles.todayCol} style={daySpan(a, b)} />
+        ))}
+        {runs(axis.days, (d) => d.gap || d.after).map(([a, b]) => (
+          <span key={`gap${String(a)}`} className={styles.hatch} style={daySpan(a, b)} />
+        ))}
+      </div>
+      {axis.now !== undefined && (
+        <div className={styles.nowLayer} style={vars} aria-hidden="true">
+          <NowLine at={axis.now} />
+        </div>
       )}
-      {runs(axis.days, (d) => d.today).map(([a, b]) => (
-        <span key="today" className={styles.todayCol} style={daySpan(a, b)} />
-      ))}
-      {runs(axis.days, (d) => d.gap || d.after).map(([a, b]) => (
-        <span key={`gap${String(a)}`} className={styles.hatch} style={daySpan(a, b)} />
-      ))}
-      {axis.now !== undefined && <NowLine at={axis.now} />}
-    </div>
+    </>
   );
 }

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { IterationPicker } from "../IterationPicker/IterationPicker.tsx";
-import f from "./TimelineHeader.stories.module.css";
+import f from "./TimelineHeaderFrame.module.css";
 import { TimelineHeader } from "./TimelineHeader.tsx";
 import { TimelineZoom } from "./TimelineZoom.tsx";
 
@@ -44,7 +44,6 @@ export const Normal: Story = {
     density: "normal",
     zoom,
     onLegend: () => {},
-    onCollapseAll: () => {},
     onOptions: () => {},
   },
 };
@@ -53,12 +52,8 @@ export const Compact: Story = { args: { ...Normal.args, density: "compact" } };
 
 export const Loading: Story = { args: { ...Normal.args, loading: true } };
 
-/** Refresh is running over a drawn timeline: the arrows turn and collapse all is disabled. */
+/** Refresh is running over a drawn timeline: the arrows turn. */
 export const Refreshing: Story = { args: { ...Normal.args, refreshing: true } };
-
-export const CollapseAll: Story = {
-  args: { ...Normal.args, onCollapseAll: () => {} },
-};
 
 /** The zoom at "fit": − is disabled (the whole axis already shows). */
 export const ZoomAtFit: Story = {

@@ -179,6 +179,20 @@ export const ReviewCompact: Story = {
 export const Normal: Story = {
   args: { ...base, row: item(124, "Export the sprint report as CSV") },
 };
+/** Two or more iterations are drawn: the sprint chip comes first on line 2. */
+export const WithSprint: Story = {
+  args: {
+    ...base,
+    row: {
+      ...item(100, "Add the retry policy"),
+      label: {
+        ...item(100, "Add the retry policy").label,
+        sprint: { name: "Sprint 12", start: "2026-11-23", finish: "2026-12-04", status: "current" },
+      },
+    },
+  },
+};
+
 export const Compact: Story = {
   args: {
     ...base,

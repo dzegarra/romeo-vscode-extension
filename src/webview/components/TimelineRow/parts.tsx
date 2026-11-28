@@ -1,4 +1,5 @@
 import type { Mark, RefInfo, Span } from "../../../core/timeline/types.ts";
+import { dayText } from "../../../core/timeline/phases.ts";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
@@ -73,6 +74,12 @@ function asleepLabel(days?: number): string {
     : `No update for ${days} working ${days === 1 ? "day" : "days"}`;
 }
 
+/** "<label> · Fr 13 → Su 15" when the bar knows its dates, else its label. */
+export const barTitle = (span: Span): string =>
+  span.start !== undefined && span.end !== undefined
+    ? `${span.label} · ${dayText(span.start)} → ${dayText(span.end)}`
+    : span.label;
+
 export function Bar({ span }: { span: Span }) {
   return (
     <span
@@ -81,7 +88,7 @@ export function Bar({ span }: { span: Span }) {
         ...daySpan(span.from, span.to),
         ...(span.colour ? { ["--c" as string]: span.colour } : null),
       }}
-      title={span.label}
+      title={barTitle(span)}
     >
       {span.label}
       {span.asleep ? (

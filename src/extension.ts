@@ -649,6 +649,8 @@ export function activate(context: vscode.ExtensionContext): void {
       };
     },
     teams: loadTeams,
+    clearTeams: () => teams.clear(),
+    reloadCurrent: () => reloadList(),
     otherIterations: async (groups) => {
       const ready = connection.ready;
       if (!ready) return { list: { groups: [] }, items: new Map() };

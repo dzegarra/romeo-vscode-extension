@@ -3,9 +3,9 @@ import { axisPosition } from "./axis";
 import type { AxisDay, Mark, Span } from "./types";
 
 // The row of a pull request (014 FR-005; TIMELINE-17, 27, 33, 52): Implementation → Draft →
-// Review → Ready to merge, then "✓ merged Fr 16" or what the merge still needs. Dates come from
-// the threads (API-PR-4), the iterations (API-PR-5) and the builds (API-BLD-2); what is not read
-// is drawn approximate, never guessed. An abandoned PR is not drawn. Pure: no process names.
+// Review → Ready to merge, then what the merge still needs (after a merge, only the finish mark).
+// Dates come from the threads (API-PR-4), the iterations (API-PR-5) and the builds (API-BLD-2);
+// what is not read is drawn approximate, never guessed. An abandoned PR is not drawn. Pure: no process names.
 
 /** A thread as this module reads it: the identities of the thread are optional (API-PR-4). */
 export type PhaseThread = Omit<PullRequestThread, "comments"> & {
@@ -59,7 +59,7 @@ export interface PhaseFacts {
 export interface PhasesResult {
   spans: Span[];
   marks: Mark[];
-  /** The text after the bar: "✓ merged Fr 16" or what the merge still needs. */
+  /** The text after the bar: what the merge still needs (none after a merge: the finish mark). */
   outcome?: { text: string; tone: "ok" | "warn" | "bad" | "muted" };
 }
 
@@ -73,7 +73,7 @@ export function stampText(ms: number): string {
   return `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-const dayText = (ms: number): string => {
+export const dayText = (ms: number): string => {
   const d = new Date(ms);
   return `${WEEKDAYS[d.getDay()]} ${d.getDate()}`;
 };
@@ -448,6 +448,7 @@ type Draft = {
   tone?: Mark["tone"];
   at: number;
   line: string;
+  person?: string;
   rest?: boolean;
 };
 
@@ -481,6 +482,7 @@ function drafts(facts: PhaseFacts, parsed: Parsed, end: number): Draft[] {
         kind: "reviewer",
         at: a.at,
         line: `${n} was added · ${stampText(a.at)}`,
+        person: n,
       });
     if (rest > 0) {
       out.push({
@@ -499,6 +501,7 @@ function drafts(facts: PhaseFacts, parsed: Parsed, end: number): Draft[] {
           kind: "vote",
           tone: "ok",
           at: e.at,
+          ...(e.voter ? { person: e.voter } : {}),
           line: `${who} ${e.vote === 5 ? "approved with suggestions" : "approved"} · ${stampText(e.at)} (${state.approvals} of ${plural(need, "required approval")})`,
         });
       } else {
@@ -507,6 +510,7 @@ function drafts(facts: PhaseFacts, parsed: Parsed, end: number): Draft[] {
           kind: "vote",
           tone: rejected ? "bad" : "warn",
           at: e.at,
+          ...(e.voter ? { person: e.voter } : {}),
           line: `${who} ${rejected ? "rejected" : "is waiting for the author"} · ${stampText(e.at)}`,
         });
       }
@@ -556,6 +560,7 @@ function toMarks(list: readonly Draft[], days: readonly AxisDay[]): Mark[] {
     at,
     kind: first.kind,
     ...(first.tone ? { tone: first.tone } : {}),
+    ...(first.person ? { person: first.person } : {}),
     count: lines.length,
     tooltip: lines,
   }));
@@ -603,6 +608,8 @@ export function pullRequestPhases(
       kind: "phase",
       phase: "implementation",
       label: LABEL.implementation,
+      start: impl.at,
+      end: facts.created,
       ...(impl.approximate ? { approximate: true } : {}),
     });
   }
@@ -613,6 +620,8 @@ export function pullRequestPhases(
       kind: "phase",
       phase: p.phase,
       label: LABEL[p.phase],
+      start: p.start,
+      end: p.end,
       ...(p.approximate ? { approximate: true } : {}),
     });
   }
@@ -630,7 +639,6 @@ export function pullRequestPhases(
       count: 1,
       tooltip: [`Merged · ${stampText(at)}`],
     });
-    outcome = { text: `✓ merged ${dayText(at)}`, tone: "ok" };
   } else {
     outcome = mergeNeeds(facts, parsed ?? empty);
   }

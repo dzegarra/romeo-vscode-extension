@@ -169,6 +169,18 @@ describe("TimelineController other iterations", () => {
     expect(otherIterations).toHaveBeenCalledTimes(2);
   });
 
+  it("clears the teams and reloads the list before the store reads again", async () => {
+    const order: string[] = [];
+    const clearTeams = vi.fn(() => void order.push("clear"));
+    const reloadCurrent = vi.fn(() => void order.push("reload"));
+    const { controller, store } = setup({ clearTeams, reloadCurrent });
+    store.refresh.mockImplementation(() => void order.push("refresh"));
+    await controller.handle({ type: "refresh" });
+    expect(clearTeams).toHaveBeenCalledTimes(1);
+    expect(reloadCurrent).toHaveBeenCalledTimes(1);
+    expect(order.slice(0, 2)).toEqual(["clear", "refresh"]);
+  });
+
   it("says it refreshes in the footer at once, until the reload ends", async () => {
     const { controller, update, histories, cards } = setup();
     for (const c of cards) histories.set(c.id, { state: "ready", rev: 7, updates: [] });

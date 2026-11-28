@@ -70,6 +70,7 @@ const pr = (id: number, extra: Partial<Row> = {}): Row => ({
       at: 3,
       kind: "reviewer",
       count: 1,
+      person: "Ana Ruiz",
       tooltip: ["Ana Ruiz", "Added as reviewer"],
     },
     { at: 4.5, kind: "ci", tone: "ok", count: 1, tooltip: ["CI passed"] },
@@ -79,7 +80,24 @@ const pr = (id: number, extra: Partial<Row> = {}): Row => ({
       kind: "vote",
       tone: "warn",
       count: 1,
+      person: "Ana Ruiz",
       tooltip: ["Ana Ruiz", "Waiting for the author"],
+    },
+    {
+      at: 6.4,
+      kind: "vote",
+      tone: "ok",
+      count: 1,
+      person: "Ben Ito",
+      tooltip: ["Ben Ito approved"],
+    },
+    {
+      at: 6.8,
+      kind: "vote",
+      tone: "bad",
+      count: 1,
+      person: "Cleo Park",
+      tooltip: ["Cleo Park rejected"],
     },
   ],
   dimmed: false,
@@ -116,9 +134,16 @@ const merged: Row = pr(41, {
   spans: [
     { from: 0, to: 1, kind: "phase", label: "task to do", hatched: true },
     ...phases,
-    { from: 7, to: 7.6, kind: "phase", label: "", phase: "ready" },
   ],
-  side: { text: "merged Fr 20" },
+  marks: [
+    {
+      at: 7.3,
+      kind: "finish",
+      tone: "ok",
+      count: 1,
+      tooltip: ["Merged · Fr 20 14:02"],
+    },
+  ],
 });
 const taskNoPr: Row = {
   id: "t131",

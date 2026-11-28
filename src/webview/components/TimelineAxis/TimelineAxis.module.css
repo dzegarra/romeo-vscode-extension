@@ -120,6 +120,15 @@
   top: 0;
   bottom: 0;
   left: 0;
+  /* Behind the bars (later in the DOM, same layer); the now line has its own layer above them. */
+  z-index: 0;
+  pointer-events: none;
+}
+.nowLayer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
   z-index: 2;
   pointer-events: none;
 }

@@ -7,7 +7,7 @@ export interface ButtonProps {
   variant?: "primary" | "secondary" | "ghost" | "link" | "icon" | "mini";
   block?: boolean;
   icon?: GlyphName;
-  /** Required for `variant="icon"`: the accessible name and the tooltip. */
+  /** Required for `variant="icon"`: the accessible name and the tooltip. A `mini` button may set it too (its text is then not the name). */
   label?: string;
   focused?: boolean;
   /** A button that opens a popover: sets `aria-expanded` and draws it pressed while open. */
@@ -57,8 +57,8 @@ export function Button({
         expanded && s.expanded,
         busy && s.busy,
       )}
-      aria-label={variant === "icon" ? name : undefined}
-      title={variant === "icon" ? name : undefined}
+      aria-label={variant === "icon" || variant === "mini" ? name : undefined}
+      title={variant === "icon" || variant === "mini" ? name : undefined}
       aria-expanded={expanded}
       aria-disabled={busy || undefined}
       disabled={disabled}

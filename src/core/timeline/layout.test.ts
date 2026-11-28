@@ -24,6 +24,20 @@ describe("mergeSpans", () => {
     expect(merged).toEqual([span("a", 1, 4)]);
   });
 
+  it("widens the dates of a bar that absorbs spans", () => {
+    const joined = mergeSpans([
+      span("a", 1, 2, { start: 100, end: 200 }),
+      span("a", 2, 4, { start: 200, end: 400 }),
+    ]);
+    expect(joined).toEqual([span("a", 1, 4, { start: 100, end: 400 })]);
+    const blip = mergeSpans([
+      span("a", 1, 2, { start: 100, end: 200 }),
+      span("b", 2, 2.05, { start: 200, end: 210 }),
+      span("c", 2.05, 4, { start: 210, end: 400 }),
+    ]);
+    expect(blip[0]).toMatchObject({ start: 100, end: 210 });
+  });
+
   it("does not join other labels, dashed against solid, or a gap", () => {
     expect(mergeSpans([span("a", 1, 2), span("b", 2, 4)])).toHaveLength(2);
     expect(mergeSpans([span("a", 1, 2), span("a", 2, 4, { dashed: true })])).toHaveLength(2);

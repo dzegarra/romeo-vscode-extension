@@ -47,6 +47,9 @@ export interface Span {
   to: number;
   kind: "state" | "phase";
   label: string;
+  /** The moments the bar covers (ms), when known: the tooltip shows their days. */
+  start?: number;
+  end?: number;
   /** Which pull request phase a `phase` span is (picks its colour). */
   phase?: "implementation" | "draft" | "review" | "ready";
   /** A review row's bar: since the PR waits for the user's vote. */
@@ -66,6 +69,8 @@ export interface Mark {
   tone?: "ok" | "warn" | "bad";
   count: number;
   tooltip: string[];
+  /** Who a reviewer or vote mark is about (the avatar's name), when known. */
+  person?: string;
 }
 
 /** What `RefBadge` draws for a work item (an item or a task) or a pull request. */
@@ -102,6 +107,13 @@ export interface RowLabel {
   here?: boolean;
   /** Team name for the tooltip when two teams are drawn. */
   team?: string;
+  /** The sprint of an item row, set only when the timeline draws two or more iterations. */
+  sprint?: {
+    name: string;
+    start?: string;
+    finish?: string;
+    status: "current" | "finished" | "future" | "nodates";
+  };
 }
 
 export interface SideInfo {

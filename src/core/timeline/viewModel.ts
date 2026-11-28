@@ -6,7 +6,7 @@ import type { PrStatus } from "../pullRequests/status";
 import type { BranchFacts, PullRequestFacts, ReviewFacts } from "../sidebar/inputs";
 import { NO_PULL_REQUEST_FACTS } from "../sidebar/inputs";
 import { STATION_NAMES, buildTrack } from "../sidebar/track";
-import type { Team } from "../sprints/model";
+import type { Sprint, Team } from "../sprints/model";
 import { buildAxis, isCurrent, unionWorkingDays, type AxisIteration } from "./axis";
 import { asleepOf, markAsleep } from "./asleep";
 import { buildSections, type SectionEntry, type SectionId } from "./sections";
@@ -25,6 +25,7 @@ import {
   type TimelineView,
 } from "./types";
 import { axisPosition, shortDay } from "./axis";
+import { sprintStatus } from "./sprintShort";
 
 // The view model of the Sprint timeline (014 US1; FR-002..FR-004): plain data the host already
 // has in, a `TimelineModel` out. No process name is written here (constitution I).
@@ -129,6 +130,7 @@ export function iterationChoices(
 interface Listed {
   card: WorkItemCard;
   teams: { id: string; name: string }[];
+  sprint: Sprint;
 }
 
 /** The cards in 004's order, open then closed of each sprint (US1-1). */
@@ -137,7 +139,7 @@ function listed(list: MyWorkList, chosen: ReadonlySet<string>): Listed[] {
     .filter((g) => chosen.has(g.sprint.id))
     .flatMap((group) =>
       [...group.cards.open, ...group.other.open, ...group.cards.closed, ...group.other.closed].map(
-        (card) => ({ card, teams: group.teams }),
+        (card) => ({ card, teams: group.teams, sprint: group.sprint }),
       ),
     );
 }
@@ -511,11 +513,12 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
         b.branch === current.value.branch,
     );
   const twoTeams = drawnTeams.length >= 2;
+  const showSprint = new Set(iterations.filter((i) => i.chosen).map((i) => i.id)).size >= 2;
 
   const seen = new Set<number>();
   const entries: SectionEntry[] = [];
   const sleeping: TimelineModel["footer"]["asleep"] = [];
-  for (const { card, teams: owners } of listed(list, chosen)) {
+  for (const { card, teams: owners, sprint } of listed(list, chosen)) {
     if (seen.has(card.id)) continue;
     seen.add(card.id);
     const w = input.items.get(card.id);
@@ -582,6 +585,20 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
       ...(showNext ? { next: { text: track.caption, tone } } : {}),
       ...(here(card) ? { here: true } : {}),
       ...(twoTeams ? { team: owners.map((t) => t.name).join(", ") } : {}),
+      ...(showSprint
+        ? {
+            sprint: {
+              name: sprint.name,
+              ...(sprint.start ? { start: sprint.start } : {}),
+              ...(sprint.finish ? { finish: sprint.finish } : {}),
+              status: sprintStatus(
+                sprint,
+                now,
+                teams.some((t) => t.current?.id === sprint.id),
+              ),
+            },
+          }
+        : {}),
     };
     const needsYou = (showNext && tone === "yourMove") || kids.needsYou;
     const expanded = input.expanded?.get(String(card.id)) ?? kids.needsYou;

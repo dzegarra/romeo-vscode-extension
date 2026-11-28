@@ -17,6 +17,8 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   TimelineLegend: { group: "Layout", height: 900, width: 820 },
   DensityToggle: { group: "Controls", height: 70 },
   RefreshButton: { group: "Controls", height: 70 },
+  SprintChip: { group: "Markers", height: 70 },
+  TimelineCorner: { group: "Layout", height: 90 },
   SidebarView: { group: "Layout", height: 220 },
   SidebarTabs: { group: "Layout", height: 330 },
   SprintStrip: { group: "Rows", height: 520 },

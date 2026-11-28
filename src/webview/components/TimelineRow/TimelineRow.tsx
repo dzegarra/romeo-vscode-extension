@@ -9,10 +9,12 @@ import type {
   RowAction,
   TimelineRow as Row,
 } from "../../../core/timeline/types.ts";
+import { sprintLine } from "../../../core/timeline/sprintShort.ts";
 import { TREE_DRAW, TRUNK } from "../../motion.tsx";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
+import { SprintChip } from "../SprintChip/SprintChip.tsx";
 import { TimelineChildRows } from "../TimelineChildRows/TimelineChildRows.tsx";
 import { Badge, Bar, MarkView, TONE_CLASS, day } from "./parts.tsx";
 import s from "./TimelineRow.module.css";
@@ -62,7 +64,12 @@ export function TimelineRow({
   const last = spans.at(-1);
   const review = row.kind === "review";
   const isPr = label.ref.kind === "pr" && !review;
-  const title = `${label.title}`;
+  // Compact draws no chip: the sprint goes into the badge's tooltip.
+  const sprint = row.kind === "item" ? label.sprint : undefined;
+  const title =
+    compact && sprint
+      ? `${label.title} · ${sprint.name} · ${sprintLine(sprint)}`
+      : `${label.title}`;
   const expandable = row.expandable && onToggle !== undefined;
   const expanded = row.expanded === true;
   const colour = label.ref.kind === "item" ? label.ref.type.color : undefined;
@@ -176,6 +183,7 @@ export function TimelineRow({
               </span>
               {compact ? null : (
                 <span className={s.l2}>
+                  {sprint ? <SprintChip {...sprint} /> : null}
                   {label.ref.kind === "item" ? (
                     <span className={s.state}>{label.ref.state.name}</span>
                   ) : label.state ? (

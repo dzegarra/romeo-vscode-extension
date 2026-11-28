@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { buildAxis, type AxisIteration } from "../../../core/timeline/axis.ts";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
-import frame from "./TimelineAxis.stories.module.css";
+import frame from "./TimelineAxisFrame.module.css";
 import { gridVars } from "./grid.ts";
 import { TimelineAxis, TimelineGrid } from "./TimelineAxis.tsx";
 import type { Axis } from "../../../core/timeline/types.ts";

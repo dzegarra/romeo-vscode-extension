@@ -255,9 +255,11 @@ describe("buildSections without grouping", () => {
     const entries = [entry("1", false), entry("2", true), entry("3", false)];
     const off = buildSections(entries, {}, [], false);
     expect(off.map((s) => s.id)).toEqual(["inProgress", "waiting"]);
+    expect(off[0]?.title).toBe("WORK ITEMS");
     expect(off[0]?.rows.map((r) => r.id)).toEqual(["1", "2", "3"]);
     const on = buildSections(entries, {}, [], true);
     expect(on.map((s) => s.id)).toEqual(["inProgress", "waiting", "done"]);
+    expect(on[0]?.title).toBe("IN PROGRESS");
     expect(on[0]?.rows.map((r) => r.id)).toEqual(["1", "3"]);
   });
 });
@@ -454,7 +456,7 @@ describe("children of an item (US2)", () => {
     expect(row.children?.map((c) => c.id)).toEqual(["t9001", "t9002", "t9003", "t9004"]);
   });
 
-  it("shows a merged PR with its outcome as side text", () => {
+  it("shows a merged PR with no side text", () => {
     const { input, card } = setup(
       {},
       {
@@ -467,7 +469,7 @@ describe("children of an item (US2)", () => {
       .sections.flatMap((s) => s.rows)
       .find((r) => r.id === String(card.id))!.children![0]!;
     expect(pr.label.ref).toMatchObject({ prState: "merged" });
-    expect(pr.side?.text).toMatch(/^✓ merged/);
+    expect(pr.side).toBeUndefined();
   });
 
   it("is busy while the PR is not read and says so when the read failed", () => {
@@ -593,5 +595,26 @@ describe("WAITING FOR REVIEW (US3)", () => {
   it("lets the user's fold win", () => {
     const input = withReviews(inputOf("agile"));
     expect(sectionOf({ ...input, folded: { waiting: true } }).folded).toBe(true);
+  });
+});
+
+describe("the sprint of a row label", () => {
+  const rowsOf = (input: ViewModelInput) =>
+    buildTimelineModel(input).sections.flatMap((s) => s.rows);
+
+  it("is left out while one iteration is drawn", () => {
+    const rows = rowsOf(inputOf("agile"));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) expect(r.label.sprint).toBeUndefined();
+  });
+
+  it("is set on every item row when two iterations are drawn", () => {
+    const base = inputOf("agile");
+    const team = base.teams![0]!;
+    const other = team.sprints.find((s) => s.id !== team.current!.id && s.start && s.finish)!;
+    const rows = rowsOf({ ...base, chosenIds: [team.current!.id, other.id] });
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows)
+      expect(r.label.sprint).toMatchObject({ name: team.current!.name, status: "current" });
   });
 });

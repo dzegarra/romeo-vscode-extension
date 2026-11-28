@@ -109,7 +109,8 @@ describe("pullRequestPhases", () => {
     expect(r.spans[1]).toMatchObject({ from: pos(at(10)), to: pos(at(11)) });
     expect(r.spans[3]).toMatchObject({ from: pos(at(13)), to: pos(at(17)) });
     expect(r.spans.every((s) => !s.approximate)).toBe(true);
-    expect(r.outcome).toEqual({ text: "✓ merged Tu 17", tone: "ok" });
+    expect(r.outcome).toBeUndefined();
+    expect(r.spans[3]).toMatchObject({ start: at(13), end: at(17) });
     expect(r.marks.find((m) => m.kind === "finish")).toMatchObject({
       tone: "ok",
       at: pos(at(17)),
@@ -255,6 +256,7 @@ describe("pullRequestPhases", () => {
     expect(ci.map((m) => m.tone).sort(byText)).toEqual(["bad", "ok"]);
     expect(r.marks.find((m) => m.kind === "vote")).toMatchObject({
       tone: "ok",
+      person: expect.any(String),
     });
     expect(r.marks.find((m) => m.kind === "reviewer")).toMatchObject({
       count: 2,

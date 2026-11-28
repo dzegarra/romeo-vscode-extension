@@ -135,6 +135,9 @@
   color: var(--success);
 }
 .person {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
   width: 20px;
   min-width: 20px;
   height: 20px;
@@ -144,8 +147,13 @@
   border-radius: var(--radius-full);
   background: var(--bg);
 }
+/* The vote border is the only ring: the avatar's own halo would paint over it. */
+.person > * {
+  box-shadow: none;
+}
 .added {
-  border: 1px dashed var(--fg-muted);
+  border-style: dashed;
+  border-color: var(--fg-muted);
 }
 .voteOk {
   border-color: var(--success);
@@ -180,10 +188,6 @@
 }
 .bad {
   color: var(--danger);
-  font-weight: 600;
-}
-.merged {
-  color: var(--success);
   font-weight: 600;
 }
 .action {

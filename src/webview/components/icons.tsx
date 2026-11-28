@@ -1,10 +1,10 @@
 import {
   Calendar,
+  Calendar1,
   ChartNoAxesColumn,
   Check,
   ChevronDown,
   ChevronUp,
-  ChevronsDownUp,
   ChevronRight,
   Circle,
   CircleAlert,
@@ -32,6 +32,8 @@ import {
   KeyRound,
   Link,
   Plus,
+  ListChevronsDownUp,
+  ListChevronsUpDown,
   ListCollapse,
   LogIn,
   Maximize,
@@ -99,7 +101,9 @@ const GLYPHS = {
   "zoom-out": ZoomOut,
   "zoom-reset": Maximize,
   info: Info,
-  "collapse-all": ChevronsDownUp,
+  "fold-level": ListChevronsDownUp,
+  "unfold-level": ListChevronsUpDown,
+  "calendar-1": Calendar1,
   sliders: SlidersHorizontal,
 } satisfies Record<string, LucideIcon>;
 

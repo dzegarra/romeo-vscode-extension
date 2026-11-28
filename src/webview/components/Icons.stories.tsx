@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import styles from "./Icons.stories.module.css";
+import styles from "./IconsFrame.module.css";
 import { Glyph, type GlyphName } from "./icons.tsx";
 
 const TIMELINE: GlyphName[] = [
@@ -7,7 +7,9 @@ const TIMELINE: GlyphName[] = [
   "zoom-out",
   "zoom-reset",
   "info",
-  "collapse-all",
+  "fold-level",
+  "unfold-level",
+  "calendar-1",
   "sliders",
 ];
 
