@@ -23,6 +23,14 @@ export interface AxisDay {
   /** Local start and end of the day (ms). */
   startMs: number;
   endMs: number;
+  /** Who is off on this working day (015 US4): the user first, then by name. */
+  off?: OffPerson[];
+}
+
+/** A person off on an axis day: the avatar above the day. */
+export interface OffPerson {
+  name: string;
+  you: boolean;
 }
 
 export interface Axis {
@@ -267,9 +275,22 @@ export interface PersonSection {
   loading?: boolean;
 }
 
-/** Days off of the current sprint (015 US4): ISO dates per person id, and the axis' own. */
+/** A run of neighbouring axis days a person is off: the hatch over their rows (015 US4). */
+export interface DayOffSpan {
+  from: number;
+  to: number;
+  /** Working days of the span: the "N days off" of the summary. */
+  days: number;
+  /** "<name> · off We 4 – Th 5". */
+  title: string;
+}
+
+/**
+ * Days off of the current sprint (015 US4): the spans per person (the section's id; the user's
+ * own in Mine, drawn over every row), and the days off of the whole team the axis skips.
+ */
 export interface DaysOffModel {
-  byPerson: Record<string, string[]>;
+  byPerson: Record<string, DayOffSpan[]>;
   axisDaysOff: string[];
 }
 

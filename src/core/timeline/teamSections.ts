@@ -6,8 +6,10 @@ import { itemLinkText, prLinkText, waitsForUser } from "../team/links";
 import { linkedFromItems, prKeyOf, waitingLabel } from "../team/pullRequests";
 import type { Scope } from "../team/scope";
 import type { PersonWork, TeamSnapshot, WaitingPr } from "../team/snapshot";
-import { otherSummary, userSummary } from "../team/summary";
+import type { DaysOff } from "../team/daysOff";
+import { otherSummary, userSummary, withDaysOff } from "../team/summary";
 import { axisPosition } from "./axis";
+import { offModel, type OffResult, type OffSubject } from "./daysOffSpans";
 import { listed, ms, rowEntries, type EntryContext, type RowMode } from "./rows";
 import { buildSections, type SectionId } from "./sections";
 import type { Footer, PersonSection, Section, TeamFooter, TimelineRow } from "./types";
@@ -69,7 +71,7 @@ export interface TeamViewInput {
   scope: Scope;
   snapshot: TeamSnapshot;
   /** The signed-in user: their section is "You", the first. */
-  user: { id: string; name: string };
+  user: { id: string; name: string; uniqueName?: string };
   /**
    * What the timeline's store read of a PR's history (threads, iterations, builds), by key: only
    * for a PR under a row the user expanded (014 US2). A PR with no entry is not read.
@@ -90,9 +92,13 @@ export interface PersonSectionsInput {
   you: { sections: Section[]; needYou: number; sleeping: Footer["asleep"] };
   /** The user's cards: which of their items wait on whose. */
   cards: readonly WorkItemCard[];
+  /** The days off of the current sprint (US4); unset: none known. */
+  daysOff?: DaysOff;
 }
 
 export interface PersonSectionsResult {
+  /** The hatch spans per section id, and the axis' days with who is off on each (US4). */
+  off: OffResult;
   sections: PersonSection[];
   asleep: Footer["asleep"];
   footer: TeamFooter;
@@ -219,6 +225,30 @@ export function buildPersonSections(input: PersonSectionsInput): PersonSectionsR
     owner: "You",
   }));
   const sections: PersonSection[] = [you];
+  const subjects: OffSubject[] = [
+    {
+      id: user.id,
+      name: "You",
+      you: true,
+      person: {
+        id: user.id,
+        ...(user.uniqueName ? { uniqueName: user.uniqueName } : {}),
+      },
+    },
+    ...[...snapshot.people].sort(byName).map((pw): OffSubject => ({
+      id: pw.person.id,
+      name: pw.person.name,
+      you: false,
+      person: {
+        id: pw.person.id,
+        ...(pw.person.uniqueName ? { uniqueName: pw.person.uniqueName } : {}),
+      },
+    })),
+  ];
+  const off = offModel(ctx.days, input.daysOff, subjects);
+  const offCount = (id: string): number =>
+    (off.byPerson[id] ?? []).reduce((n, sp) => n + sp.days, 0);
+  you.summary = withDaysOff(you.summary, offCount(user.id));
 
   const context = snapshot.context;
   for (const pw of [...snapshot.people].sort(byName)) {
@@ -285,14 +315,17 @@ export function buildPersonSections(input: PersonSectionsInput): PersonSectionsR
       name: pw.person.name,
       you: false,
       folded: fold.folded ?? false,
-      summary: otherSummary({
-        name: pw.person.name,
-        blockingYou: blocking,
-        reviewsForYou: [...prs.values()].filter((pr) => waitsForUser(pr, user.id)).length,
-        waitForReview: waiting.length,
-        waitingOnReviewers: [...prs.values()].some((pr) => reviewable(pr, pw.person.id)),
-        asleep: sleeping.length,
-      }),
+      summary: withDaysOff(
+        otherSummary({
+          name: pw.person.name,
+          blockingYou: blocking,
+          reviewsForYou: [...prs.values()].filter((pr) => waitsForUser(pr, user.id)).length,
+          waitForReview: waiting.length,
+          waitingOnReviewers: [...prs.values()].some((pr) => reviewable(pr, pw.person.id)),
+          asleep: sleeping.length,
+        }),
+        offCount(pw.person.id),
+      ),
       sections: own,
       // Work that was not read is never "No work item": skeleton rows until it is.
       ...(snapshot.state !== "ready" && pw.itemIds.length === 0 ? { loading: true } : {}),
@@ -301,6 +334,7 @@ export function buildPersonSections(input: PersonSectionsInput): PersonSectionsR
   }
 
   return {
+    off,
     sections,
     asleep,
     footer: {

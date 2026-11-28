@@ -36,6 +36,8 @@ import {
   type ViewModelInput,
 } from "../core/timeline/viewModel";
 import type { TimelineMessage, TimelineOption } from "../webview/timelineProtocol";
+import type { DaysOff } from "../core/team/daysOff";
+import type { DaysOffStore, DaysOffTarget } from "./daysOffStore";
 import type { TeamPeopleStore } from "./teamPeopleStore";
 import type { TeamWorkStore } from "./teamWorkStore";
 import type { IterationItems } from "./timelineIterations";
@@ -98,6 +100,9 @@ export type WorkSource = Pick<TeamWorkStore, "request" | "retry" | "refresh" | "
 /** What the host knows of the user and project for the team data; the controller adds the iterations. */
 export type WorkBase = Omit<TeamWorkContext, "groups">;
 
+/** What the controller uses of the days off store (015 US4). */
+export type DaysOffSource = Pick<DaysOffStore, "request" | "daysOff" | "clear">;
+
 export interface TimelineControllerDeps {
   store: Pick<
     TimelineStore,
@@ -149,6 +154,8 @@ export interface TimelineControllerDeps {
   people?: PeopleSource;
   /** The people's work of the whole-team views (015 US2); asked to load on each draw while visible. */
   work?: WorkSource;
+  /** The days off of the current sprint of the teams drawn (015 US4); without it, none. */
+  daysOff?: DaysOffSource;
   /** The user, project and process for `work`; undefined while the user's data is not there. */
   workBase?: () => WorkBase | undefined;
   /** The teams the picker offers: the sidebar's (003), else the user's own (API-TEAM-1). */
@@ -194,6 +201,7 @@ export class TimelineController {
   /** What the page draws now. Starts loading what is missing, then redraws by itself. */
   model(): TimelineModel {
     const model = this.withTeam(this.build());
+    this.requestDaysOff();
     if (!this.refreshing) return model;
     if (model.footer.loading !== "") return { ...model, refreshing: true };
     return {
@@ -235,6 +243,52 @@ export class TimelineController {
     const work = this.deps.work;
     if (!work || !(this.deps.visible?.() ?? true)) return;
     queueMicrotask(() => work.request());
+  }
+
+  /**
+   * The teams whose days off the timeline draws (015 US4, FR-011): the sidebar's, the same in Mine
+   * and in Whole team, so one hourly cache serves both. Nothing is read for a ticked team the
+   * sidebar does not follow: its members get days off through the sidebar teams' Capacity.
+   */
+  private daysOffTargets(): DaysOffTarget[] {
+    const base = this.deps.workBase?.();
+    if (!base || !this.teams) return [];
+    const user = this.deps.user?.() ?? { id: base.user.id, uniqueName: base.user.uniqueName };
+    const out: DaysOffTarget[] = [];
+    for (const t of this.teams) {
+      // A team with no current sprint has no days off to draw.
+      if (!t.current) continue;
+      out.push({
+        id: t.id,
+        name: t.name,
+        projectId: base.projectId,
+        sprint: {
+          id: t.current.id,
+          ...(t.current.start ? { start: t.current.start } : {}),
+          ...(t.current.finish ? { finish: t.current.finish } : {}),
+        },
+        ...(t.member ? { members: [user] } : {}),
+      });
+    }
+    return out;
+  }
+
+  /**
+   * Asks the days off of those teams on each draw while the tab is shown and connected: the
+   * store reads what it lacks once an hour. Logged as `sprintTimeline` in both scopes (they are
+   * not part of the `teamView` load, SC-003).
+   */
+  private requestDaysOff(): void {
+    const d = this.deps.daysOff;
+    const base = this.deps.workBase?.();
+    if (!d || !base || !this.connected() || !(this.deps.visible?.() ?? true)) return;
+    d.request(this.daysOffTargets(), "sprintTimeline", `${base.org}/${base.projectId}`);
+  }
+
+  /** What is held of those days off. */
+  private heldDaysOff(): DaysOff | undefined {
+    const d = this.deps.daysOff;
+    return d ? d.daysOff(this.daysOffTargets()) : undefined;
   }
 
   /** What the team data loads with: the host's base and the chosen iterations' groups (FR-007). */
@@ -285,6 +339,7 @@ export class TimelineController {
     const people = this.deps.people;
     if (!people) return;
     const had = this.offered.state !== "idle";
+    this.deps.daysOff?.clear();
     people.clear();
     this.offeredGeneration++;
     this.offered = { state: "idle", teams: [] };
@@ -630,7 +685,11 @@ export class TimelineController {
     return {
       scope: "team",
       snapshot: work.snapshot,
-      user: { id: current.meId, name: "You" },
+      user: {
+        id: current.meId,
+        name: "You",
+        ...(this.deps.user?.()?.uniqueName ? { uniqueName: this.deps.user()?.uniqueName } : {}),
+      },
       history: (key) => this.otherHistory(key),
     };
   }
@@ -881,6 +940,8 @@ export class TimelineController {
     const { prData, taskUpdates } = this.prData(current);
     const expanded = new Map(Object.entries(this.expanded()));
     const team = this.teamInput(current);
+    const daysOff = this.heldDaysOff();
+    const uniqueName = this.deps.user?.()?.uniqueName;
     return {
       list: { groups },
       items,
@@ -888,6 +949,8 @@ export class TimelineController {
       prData,
       taskUpdates,
       meId: current.meId,
+      ...(uniqueName ? { meUniqueName: uniqueName } : {}),
+      ...(daysOff ? { daysOff } : {}),
       expanded,
       teams: this.teams,
       ...(this.chosen ? { chosenIds: this.chosen } : {}),

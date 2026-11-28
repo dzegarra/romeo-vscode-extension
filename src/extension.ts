@@ -11,7 +11,12 @@ import { registerConnectionCommands } from "./commands/connection";
 import { readWorkItems } from "./azdo/batch";
 import { project as readProject } from "./azdo/endpoints/core";
 import { typeRules as readTypeRules } from "./azdo/endpoints/process";
-import { cardSettings as readCardSettings } from "./azdo/endpoints/work";
+import {
+  cardSettings as readCardSettings,
+  teamCapacity,
+  teamDaysOff,
+  teamIterations,
+} from "./azdo/endpoints/work";
 import {
   imageAsDataUri,
   projectFields as readProjectFields,
@@ -23,6 +28,7 @@ import {
 } from "./azdo/endpoints/wit";
 import { prBuilds, projectPrBuilds } from "./azdo/endpoints/builds";
 import { teamMembers } from "./azdo/endpoints/teams";
+import { DaysOffStore } from "./store/daysOffStore";
 import { TeamPeopleStore } from "./store/teamPeopleStore";
 import { TeamWorkStore } from "./store/teamWorkStore";
 import { DetailsStore } from "./store/detailsStore";
@@ -589,10 +595,21 @@ export function activate(context: vscode.ExtensionContext): void {
     builds: (org, project, minTime, top) => projectPrBuilds(gateway, org, project, minTime, top),
     threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
   });
+  // The days off of the current sprint of the teams drawn (015 US4): the Capacity and the team
+  // days off, one hour, read only while the timeline is shown (the controller asks).
+  const daysOff = new DaysOffStore({
+    org: () => connection.ready?.connection.org,
+    iterations: (org, projectId, teamId) => teamIterations(gateway, org, projectId, teamId),
+    capacity: (org, projectId, teamId, sprintId) =>
+      teamCapacity(gateway, org, projectId, teamId, sprintId),
+    teamDaysOff: (org, projectId, teamId, sprintId) =>
+      teamDaysOff(gateway, org, projectId, teamId, sprintId),
+  });
   const timelineController = new TimelineController({
     store: timelineStore,
     people: teamPeople,
     work: teamWork,
+    daysOff,
     workBase: () => {
       const ready = connection.ready;
       const state = myWork.state;
@@ -721,6 +738,8 @@ export function activate(context: vscode.ExtensionContext): void {
     teamPeople.onDidChange(() => timelinePanel.isOpen && timelinePanel.update()),
     // The people's work loading, loaded or failed: the page draws it.
     teamWork.onDidChange(() => timelinePanel.isOpen && timelinePanel.update()),
+    // The days off arrived: the axis and the sections draw them.
+    daysOff.onDidChange(() => timelinePanel.isOpen && timelinePanel.update()),
     // The user's own list was read again: the people's work is worth reading again (FR-007).
     myWork.onDidChange((s) => {
       // A Refresh waits for the user's reload: its one load starts when that ends, read or failed.

@@ -4,6 +4,8 @@ import type { ProcessModel } from "../process/model";
 import type { PrStatus } from "../pullRequests/status";
 import type { BranchFacts, PullRequestFacts, ReviewFacts } from "../sidebar/inputs";
 import type { Team } from "../sprints/model";
+import type { DaysOff } from "../team/daysOff";
+import { offModel } from "./daysOffSpans";
 import { buildAxis, isCurrent, unionWorkingDays, type AxisIteration } from "./axis";
 import { buildSections } from "./sections";
 import type { CommitRef } from "./codingStart";
@@ -68,6 +70,10 @@ export interface ViewModelInput {
   taskUpdates?: ReadonlyMap<number, readonly StateUpdate[]>;
   /** The signed-in user (for the PRs that need them). */
   meId?: string;
+  /** Their sign-in name: their days off are matched by id, else by it (US4). */
+  meUniqueName?: string;
+  /** The days off of the current sprint of the teams read (015 US4); unset: none known. */
+  daysOff?: DaysOff;
   /** The user's expand and collapse choice per row id; unset: open when a child needs the user. */
   expanded?: ReadonlyMap<string, boolean>;
   showWeekends?: boolean;
@@ -216,6 +222,7 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
     iterations: dated,
     workingDays: unionWorkingDays(drawnTeams.map((t) => t.workingDays)),
     now,
+    ...(input.daysOff?.axisDaysOff.length ? { daysOff: input.daysOff.axisDaysOff } : {}),
     ...(input.showWeekends ? { showWeekends: true } : {}),
   });
   if (!axis)
@@ -264,8 +271,34 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
     state: entries.length ? ("ready" as const) : ("empty" as const),
     view,
   };
-  // Mine, or no team input: the model is what 014 built, with the team fields at their defaults.
-  if (input.team?.scope !== "team") return { ...mine, ...NO_TEAM };
+  const axisDaysOff = [...(input.daysOff?.axisDaysOff ?? [])];
+  // Mine, or no team input: the model is what 014 built, with the team fields at their defaults;
+  // the user's own days off are hatched over all rows and marked "OFF" at the top (TIMELINE-62).
+  if (input.team?.scope !== "team") {
+    const own = offModel(
+      axis.days,
+      input.daysOff,
+      input.meId
+        ? [
+            {
+              id: input.meId,
+              name: "You",
+              you: true,
+              person: {
+                id: input.meId,
+                ...(input.meUniqueName ? { uniqueName: input.meUniqueName } : {}),
+              },
+            },
+          ]
+        : [],
+    );
+    return {
+      ...mine,
+      axis: { ...axis, days: own.days },
+      ...NO_TEAM,
+      daysOff: { byPerson: own.byPerson, axisDaysOff },
+    };
+  }
 
   const team = buildPersonSections({
     team: input.team,
@@ -274,14 +307,17 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
     groupCompleted: input.groupCompleted !== false,
     you: { sections, needYou: entries.filter((e) => e.needsYou).length, sleeping },
     cards: listed(list, chosen).map((l) => l.card),
+    ...(input.daysOff ? { daysOff: input.daysOff } : {}),
   });
   return {
     ...mine,
+    axis: { ...axis, days: team.off.days },
     // The user may have no item while others do: the sections say "No work item", not the page.
     state: "ready",
     footer: { ...footer, asleep: [...team.asleep], team: team.footer },
     ...NO_TEAM,
     scope: "team",
     personSections: team.sections,
+    daysOff: { byPerson: team.off.byPerson, axisDaysOff },
   };
 }

@@ -9,6 +9,7 @@ import {
   TimelineZoom,
   type LegendState,
   type ViewOptionName,
+  DaysOffLayer,
   TimelineAxis,
   TimelineCorner,
   TimelineFooter,
@@ -699,7 +700,11 @@ export function App({
                       onToday={scrollToToday}
                     />
                   </div>
-                  <TimelineAxis axis={axis} dayWidth={dayWidth} />
+                  <TimelineAxis
+                    axis={axis}
+                    dayWidth={dayWidth}
+                    off={model?.scope === "team" ? "team" : "mine"}
+                  />
                 </div>
               )}
               <div className="tl-body">
@@ -711,6 +716,12 @@ export function App({
                     <TimelineGrid axis={axis} dayWidth={dayWidth} />
                   </div>
                 )}
+                {/* Mine: the user's own days off, hatched over every row (TIMELINE-62). */}
+                {!loading &&
+                  model &&
+                  !(model.scope === "team" && model.personSections.length > 0) && (
+                    <DaysOffLayer spans={Object.values(model.daysOff.byPerson).flat()} />
+                  )}
                 <div className="tl-rows">
                   {loading || !model ? (
                     <Skeleton />
@@ -722,6 +733,7 @@ export function App({
                         count={countOf(p.sections)}
                         empty={p.sections.every((s) => s.id === "waiting" || s.rows.length === 0)}
                         onFold={(id) => send({ type: "foldPerson", id })}
+                        off={model.daysOff.byPerson[p.id] ?? []}
                       >
                         {drawSections(
                           p.sections,

@@ -167,3 +167,104 @@
   background: var(--warning);
   z-index: 1;
 }
+
+/* Who is off, above the brackets (015 US4): its height is reserved even when nobody is off. */
+.strip {
+  position: relative;
+}
+.offCell {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 0 0 var(--space-1);
+  box-sizing: border-box;
+}
+.offs {
+  display: inline-flex;
+  align-items: center;
+  cursor: default;
+}
+.offs > * + * {
+  margin-left: calc(var(--space-0\.5) * -1);
+}
+/* The tooltip is the cell's: the avatars inside do not answer the pointer. */
+.av {
+  display: inline-flex;
+  pointer-events: none;
+}
+.me {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--warning);
+  border-radius: var(--radius-full);
+  background: var(--bg);
+  color: var(--warning-fg);
+  font: 600 8px/1 var(--font-sans);
+  pointer-events: none;
+}
+.more {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  padding: 0 3px;
+  border-radius: var(--radius-full);
+  background: var(--track);
+  box-shadow: 0 0 0 1.5px var(--bg);
+  color: var(--fg-muted);
+  font: 600 10px/1 var(--font-mono);
+  pointer-events: none;
+}
+/* Mine: hangs on the axis' bottom edge like the NOW label; takes no height. */
+.offMark {
+  position: absolute;
+  bottom: -7px;
+  z-index: 5;
+  transform: translateX(-50%);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--bg);
+  color: var(--warning-fg);
+  font: 600 10px/14px var(--font-mono);
+  letter-spacing: 0.08em;
+  cursor: default;
+}
+
+/* Today is a day off: the NOW label hangs at the bottom, so OFF hangs on the top edge. */
+.offMarkTop {
+  bottom: auto;
+  top: -7px;
+}
+
+/* The hatch over the rows: 45deg, the gap days' is 135deg; the pointer goes through. */
+.offLayer {
+  position: absolute;
+  top: 0;
+  bottom: var(--off-bottom, 0px);
+  left: var(--label-width, 0px);
+  width: calc(var(--day-width) * var(--days));
+  /* Drawn before the rows in the DOM, so bars and labels paint over it at full contrast. */
+  z-index: 0;
+  pointer-events: none;
+}
+.offHatch {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  background-color: color-mix(in srgb, var(--bg) 35%, transparent);
+  background-image: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--fg) 9%, transparent) 0 3px,
+    transparent 3px 7px
+  );
+}

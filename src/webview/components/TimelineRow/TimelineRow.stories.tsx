@@ -6,6 +6,7 @@ import { T } from "../../../../design/data.ts";
 import type { TimelineRow as Row } from "../../../core/timeline/types.ts";
 import { DEFAULT_DAY_WIDTH, gridVars } from "../TimelineAxis/grid.ts";
 import { Button } from "../Button/Button.tsx";
+import { DaysOffLayer } from "../TimelineAxis/TimelineAxis.tsx";
 import { TimelineRow } from "./TimelineRow.tsx";
 
 const meta = {
@@ -472,4 +473,26 @@ export const WaitingForPersonPublicationLoading: Story = {
       spans: [{ ...waitsForIris.spans[0]!, approximate: true }],
     },
   },
+};
+
+/**
+ * The person's days off (015 US4): the hatch lies over the rows (45deg, the gap days' is 135deg)
+ * and lets the pointer through: the bar, the badge and the buttons under it stay usable.
+ */
+export const OnDaysOff: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ overflowX: "auto" }}>
+        <Story />
+      </div>
+    ),
+  ],
+  args: { ...base, row: item(124, "Export the sprint report as CSV") },
+  render: (args) => (
+    <div style={{ position: "relative" }}>
+      <TimelineRow {...args} />
+      <TimelineRow {...args} row={{ ...args.row, id: "i125" }} />
+      <DaysOffLayer spans={[{ from: 3, to: 5, days: 2, title: "You · off Th 19 – Fr 20" }]} />
+    </div>
+  ),
 };

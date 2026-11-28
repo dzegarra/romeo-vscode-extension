@@ -38,12 +38,14 @@ const build = (iterations: AxisIteration[], showWeekends = false): Axis => {
 };
 
 /** The axis over a body: the grid lines behind two empty rows, as the page draws them. */
-function Frame({ axis, dayWidth }: { axis: Axis; dayWidth: number }) {
+function Frame({ axis, dayWidth, off }: { axis: Axis; dayWidth: number; off?: "mine" | "team" }) {
   return (
-    <div className={frame.frame} style={gridVars(dayWidth, axis.days.length)}>
-      <TimelineAxis axis={axis} dayWidth={dayWidth} />
-      <div className={frame.body}>
-        <TimelineGrid axis={axis} dayWidth={dayWidth} />
+    <div style={{ overflowX: "auto" }}>
+      <div className={frame.frame} style={gridVars(dayWidth, axis.days.length)}>
+        <TimelineAxis axis={axis} dayWidth={dayWidth} {...(off ? { off } : {})} />
+        <div className={frame.body}>
+          <TimelineGrid axis={axis} dayWidth={dayWidth} />
+        </div>
       </div>
     </div>
   );
@@ -122,4 +124,100 @@ export const LastDay: Story = {
     if (!axis) throw new Error("story axis");
     return <Frame axis={axis} dayWidth={58} />;
   },
+};
+
+// Who is off (015 US4): the people off on given days of the current sprint.
+const SPRINT_7 = build([sprint("7", "Sprint 7", "2026-11-16", "2026-11-27")]);
+const you = { name: "You", you: true };
+const person = (name: string) => ({ name, you: false });
+const withOff = (off: Record<string, { name: string; you: boolean }[]>): Axis => ({
+  ...SPRINT_7,
+  days: SPRINT_7.days.map((d) => (off[d.date] ? { ...d, off: off[d.date]! } : d)),
+});
+
+/** Nobody is off: the strip keeps its 24 px, so days off arriving later push nothing. */
+export const OffNobody: Story = {
+  args,
+  render: () => <Frame axis={SPRINT_7} dayWidth={58} off="team" />,
+};
+
+/** One, two and three people off: their avatars overlap by 4 px; the tooltip names them (the user last). */
+export const OffOneToThree: Story = {
+  args,
+  render: () => (
+    <Frame
+      axis={withOff({
+        "2026-11-18": [person("Iris Mendel")],
+        "2026-11-19": [person("Iris Mendel"), person("Tom Reyes")],
+        "2026-11-25": [person("Iris Mendel"), person("Tom Reyes"), person("Maya Okafor")],
+      })}
+      dayWidth={58}
+      off="team"
+    />
+  ),
+};
+
+/** More than three: three avatars (the user's amber ring first) and "+N". */
+export const OffMore: Story = {
+  args,
+  render: () => (
+    <Frame
+      axis={withOff({
+        "2026-11-27": [
+          you,
+          person("Iris Mendel"),
+          person("Maya Okafor"),
+          person("Sam Ortega"),
+          person("Tom Reyes"),
+        ],
+      })}
+      dayWidth={58}
+      off="team"
+    />
+  ),
+};
+
+/** The user alone, amber. */
+export const OffYou: Story = {
+  args,
+  render: () => <Frame axis={withOff({ "2026-11-20": [you] })} dayWidth={58} off="team" />,
+};
+
+/** A narrow zoom: fewer avatars fit above a day, and "+N" keeps the count; below 40 px only the count. */
+export const OffNarrow: Story = {
+  args,
+  render: () => (
+    <Frame
+      axis={withOff({
+        "2026-11-18": [person("Iris Mendel"), person("Tom Reyes"), person("Maya Okafor")],
+        "2026-11-27": [you, person("Iris Mendel"), person("Tom Reyes"), person("Maya Okafor")],
+      })}
+      dayWidth={34}
+      off="team"
+    />
+  ),
+};
+
+/** Mine: "OFF" in the warning colour over the user's own day off. */
+export const OffMine: Story = {
+  args,
+  render: () => <Frame axis={withOff({ "2026-11-27": [you] })} dayWidth={58} off="mine" />,
+};
+
+/** Today (We 25) is the user's day off: in Mine "OFF" hangs on the top edge, clear of the NOW label and the day label. */
+export const OffTodayMine: Story = {
+  args,
+  render: () => <Frame axis={withOff({ "2026-11-25": [you] })} dayWidth={58} off="mine" />,
+};
+
+/** Today is a day off in Whole team: the avatars sit in the strip, above everything else. */
+export const OffTodayTeam: Story = {
+  args,
+  render: () => (
+    <Frame
+      axis={withOff({ "2026-11-25": [you, person("Iris Mendel")] })}
+      dayWidth={58}
+      off="team"
+    />
+  ),
 };

@@ -1,10 +1,12 @@
 import { AnimatePresence, motion } from "motion/react";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
-import type { PersonSection as PersonModel } from "../../../core/timeline/types.ts";
+import type { DayOffSpan, PersonSection as PersonModel } from "../../../core/timeline/types.ts";
 import { FOLD, TRANSITION } from "../../motion.tsx";
 import { Avatar, hueOf } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
+import { DaysOffLayer } from "../TimelineAxis/TimelineAxis.tsx";
+import { daySpan } from "../TimelineAxis/grid.ts";
 import s from "./PersonSection.module.css";
 
 export interface PersonSectionProps {
@@ -14,6 +16,8 @@ export interface PersonSectionProps {
   /** Nothing to draw in their sections: says "No work item in these iterations" (never while loading). */
   empty?: boolean;
   onFold?: (id: string) => void;
+  /** The days they are off (015 US4): "OFF" in the header and the hatch over their rows. */
+  off?: readonly DayOffSpan[];
   /** The person's sections and rows; they sit under the rail. */
   children?: ReactNode;
 }
@@ -59,7 +63,14 @@ function Skeleton() {
  * name, what they have; the summary in the lane), and their rows indented under a rail in their
  * avatar colour. The user's is "You". The header folds the section.
  */
-export function PersonSection({ person, count, empty, onFold, children }: PersonSectionProps) {
+export function PersonSection({
+  person,
+  count,
+  empty,
+  onFold,
+  off = [],
+  children,
+}: PersonSectionProps) {
   const { id, name, you, folded, summary, loading } = person;
   const open = !folded;
   const toggle = () => onFold?.(id);
@@ -99,6 +110,13 @@ export function PersonSection({ person, count, empty, onFold, children }: Person
           {loading || !count ? null : <span className={s.count}>{count}</span>}
         </div>
         <div className={s.lane}>
+          {off.map((sp) => (
+            <span key={sp.from} className={s.off} style={daySpan(sp.from, sp.to)}>
+              <span className={s.offMark} title={sp.title} aria-label={sp.title}>
+                OFF
+              </span>
+            </span>
+          ))}
           {loading ? (
             <span className={s.sum} aria-hidden="true">
               <span className={s.skSum} />
@@ -127,6 +145,7 @@ export function PersonSection({ person, count, empty, onFold, children }: Person
             <div className={s.railTrack} aria-hidden="true">
               <div className={s.rail} />
             </div>
+            {loading ? null : <DaysOffLayer spans={off} />}
             {loading ? <Skeleton /> : null}
             {empty && !loading ? (
               <div className={s.empty}>

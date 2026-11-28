@@ -1,4 +1,5 @@
-import type { Axis, AxisDay } from "../../../core/timeline/types.ts";
+import type { Axis, AxisDay, DayOffSpan, OffPerson } from "../../../core/timeline/types.ts";
+import { Avatar } from "../Avatar/Avatar.tsx";
 import { DEFAULT_DAY_WIDTH, dayX, daySpan, daysWidth, gridVars } from "./grid.ts";
 import styles from "./TimelineAxis.module.css";
 
@@ -8,6 +9,41 @@ export interface TimelineAxisProps {
   axis: Axis;
   /** Width of one day in px (zoom). */
   dayWidth?: number;
+  /**
+   * "team": reserve the strip above the brackets for the avatars of who is off (015 US4); its
+   * height is there from the first draw, so days off arriving later move nothing. "mine": no
+   * strip and no change of 014's layout, only the mark "OFF" hanging on the user's days off.
+   * Unset: nothing.
+   */
+  off?: "mine" | "team";
+}
+
+/** Height of the who-is-off strip. */
+const STRIP = 24;
+/** Most avatars drawn above one day; the rest is "+N". */
+export const OFF_AVATARS = 3;
+
+/**
+ * How many avatars fit above one day of this width: 16 px circles overlapping by 2 px (the initials stay readable), and the
+ * "+N" pill when somebody is left out. 0: only the pill, with the count (a very narrow day).
+ */
+export function offAvatarsFit(total: number, dayWidth: number): number {
+  const width = (k: number, pill: number): number =>
+    4 + 16 + 14 * (k - 1) + (pill > 0 ? pill - 2 : 0);
+  if (total <= OFF_AVATARS && width(total, 0) <= dayWidth) return total;
+  for (let k = Math.min(OFF_AVATARS, total - 1); k >= 1; k--) {
+    if (width(k, total - k >= 10 ? 22 : 16) <= dayWidth) return k;
+  }
+  return 0;
+}
+
+/** "Off on We 4: Ana, You": the others by name, the user last. */
+export function offTitle(label: string, people: readonly OffPerson[]): string {
+  const names = [
+    ...people.filter((p) => !p.you).map((p) => p.name),
+    ...(people.some((p) => p.you) ? ["You"] : []),
+  ];
+  return `Off on ${label}: ${names.join(", ")}`;
 }
 
 /** Days narrower than this show a label only at the start of a week. */
@@ -39,13 +75,88 @@ function runs(days: readonly AxisDay[], pick: (d: AxisDay) => boolean): [number,
   return out;
 }
 
+/** Above the days: who is off on each (015 US4; TIMELINE-60, TIMELINE-62). */
+function OffStrip({ days, dayWidth }: { days: readonly AxisDay[]; dayWidth: number }) {
+  return (
+    <div className={styles.strip} style={{ height: STRIP }} data-off-strip="team">
+      {days.map((d, i) => {
+        const people = d.off;
+        if (!people || people.length === 0) return null;
+        const title = offTitle(d.label, people);
+        return (
+          <span
+            key={d.date}
+            className={styles.offCell}
+            style={daySpan(i, i + 1)}
+            data-off-day={d.date}
+          >
+            <OffAvatars people={people} dayWidth={dayWidth} title={title} />
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The avatars of who is off on a day: the user (amber ring) first, then by name, `+N` after three. */
+function OffAvatars({
+  people,
+  dayWidth,
+  title,
+}: {
+  people: readonly OffPerson[];
+  dayWidth: number;
+  title: string;
+}) {
+  const ordered = [...people.filter((p) => p.you), ...people.filter((p) => !p.you)];
+  const shown = offAvatarsFit(ordered.length, dayWidth);
+  const left = ordered.length - shown;
+  return (
+    <span className={styles.offs} title={title} role="img" aria-label={title}>
+      {ordered.slice(0, shown).map((p) =>
+        p.you ? (
+          <span key="you" className={styles.me}>
+            Y
+          </span>
+        ) : (
+          <span key={p.name} className={styles.av}>
+            <Avatar name={p.name} size="sm" />
+          </span>
+        ),
+      )}
+      {left > 0 && <span className={styles.more}>{shown === 0 ? left : `+${String(left)}`}</span>}
+    </span>
+  );
+}
+
+/**
+ * The hatch over the rows on a person's days off (015 US4): stripes the other way than the gap
+ * days, the pointer going through. Sits `position: absolute` over the lane area of a relative
+ * parent (the page's body, or a person's rows); `--off-bottom` leaves room under the last row.
+ */
+export function DaysOffLayer({ spans }: { spans: readonly DayOffSpan[] }) {
+  if (spans.length === 0) return null;
+  return (
+    <div className={styles.offLayer} aria-hidden="true" data-days-off-layer="">
+      {spans.map((sp) => (
+        <span
+          key={sp.from}
+          className={styles.offHatch}
+          style={daySpan(sp.from, sp.to)}
+          data-days-off=""
+        />
+      ))}
+    </div>
+  );
+}
+
 /** The moment now: a 2 px line down the body of the grid. */
 export function NowLine({ at }: { at: number }) {
   return <span className={styles.nowLine} style={{ left: dayX(at) }} aria-hidden="true" />;
 }
 
 /** Brackets (one lane each, stacked), the days and the NOW label. Width: days x `--day-width`. */
-export function TimelineAxis({ axis, dayWidth = DEFAULT_DAY_WIDTH }: TimelineAxisProps) {
+export function TimelineAxis({ axis, dayWidth = DEFAULT_DAY_WIDTH, off }: TimelineAxisProps) {
   const dense = dayWidth < DENSE_BELOW;
   const lanes = axis.brackets.reduce((n, b) => Math.max(n, b.lane + 1), 0);
   return (
@@ -53,6 +164,7 @@ export function TimelineAxis({ axis, dayWidth = DEFAULT_DAY_WIDTH }: TimelineAxi
       className={styles.axis}
       style={{ ...gridVars(dayWidth, axis.days.length), width: daysWidth }}
     >
+      {off === "team" && <OffStrip days={axis.days} dayWidth={dayWidth} />}
       {lanes > 0 && (
         <div className={styles.bands} style={{ height: lanes * LANE + 4 }}>
           {axis.brackets.map((b) => {
@@ -99,6 +211,20 @@ export function TimelineAxis({ axis, dayWidth = DEFAULT_DAY_WIDTH }: TimelineAxi
             </span>
           );
         })}
+        {off === "mine" &&
+          axis.days.map((d, i) =>
+            d.off && !d.dayOff ? (
+              <span
+                key={`off${d.date}`}
+                className={`${styles.offMark} ${d.today ? styles.offMarkTop : ""}`}
+                style={{ left: dayX(i + 0.5) }}
+                title={`Off on ${d.label}`}
+                data-off-mark={d.date}
+              >
+                OFF
+              </span>
+            ) : null,
+          )}
         {axis.now !== undefined && (
           <span className={styles.nowLabel} style={{ left: dayX(axis.now) }}>
             NOW

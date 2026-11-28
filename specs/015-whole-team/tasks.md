@@ -86,10 +86,10 @@ description: "Tasks of 015: Whole team in the Sprint timeline"
 
 **Independent Test**: enter a day off for the second identity in a test project's current sprint; it is hatched in their section.
 
-- [ ] T030 [P] [US4] Test first, then `src/core/team/daysOff.ts`: Capacity + team days off → `DaysOff` (`byPerson`, `axisDaysOff`): a day off of every team read becomes an axis day off (014 working days), else a day off of the team's members; matched by identity id, else sign-in name; current sprint only; an unreadable Capacity gives nothing, silently (FR-011).
-- [ ] T031 [US4] `src/store/daysOffStore.ts` (+ test): one Capacity and one team days off read per set of team sprints, kept one hour, in Mine and in Whole team, only while visible; in Mine logged as `sprintTimeline`, never `teamView` (SC-003). Depends on T005, T030.
-- [ ] T032 [US4] Extend `viewModel.ts` and `timelineController.ts`: `daysOff` spans per row, "OFF" and "N days off" in the section summary, avatars per axis day (user amber, three at most then "+N"); tests. Depends on T031.
-- [ ] T033 [US4] [UI:variant] `TimelineAxis` (who-is-off avatars per day, tooltip "Off on We 4: <name>, You"), `TimelineRow` (hatch in the other direction, pointer going through) and `PersonSection` ("OFF" in the header, tooltip "<name> · off We 4 – Th 5"); Mine shows the user's own days off over all rows and "OFF" at the top (TIMELINE-60..62); stories "Mine with days off". Self-check: ui-check. Depends on T032.
+- [x] T030 [P] [US4] Test first, then `src/core/team/daysOff.ts`: Capacity + team days off → `DaysOff` (`byPerson`, `axisDaysOff`): a day off of every team read becomes an axis day off (014 working days), else a day off of the team's members; matched by identity id, else sign-in name; current sprint only; an unreadable Capacity gives nothing, silently (FR-011).
+- [x] T031 [US4] `src/store/daysOffStore.ts` (+ test): one Capacity and one team days off read per set of team sprints, kept one hour, in Mine and in Whole team, only while visible; in Mine logged as `sprintTimeline`, never `teamView` (SC-003). Depends on T005, T030.
+- [x] T032 [US4] Extend `viewModel.ts` and `timelineController.ts`: `daysOff` spans per row, "OFF" and "N days off" in the section summary, avatars per axis day (user amber, three at most then "+N"); tests. Depends on T031.
+- [x] T033 [US4] [UI:variant] `TimelineAxis` (who-is-off avatars per day, tooltip "Off on We 4: <name>, You"), `TimelineRow` (hatch in the other direction, pointer going through) and `PersonSection` ("OFF" in the header, tooltip "<name> · off We 4 – Th 5"); Mine shows the user's own days off over all rows and "OFF" at the top (TIMELINE-60..62); stories "Mine with days off". Self-check: ui-check. Depends on T032.
 
 ---
 

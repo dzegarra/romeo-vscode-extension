@@ -174,3 +174,54 @@ export const WaitingWithoutWork: Story = {
     children: rows(MAYA_WAITING.sections),
   },
 };
+
+/** Days off (015 US4): the hatch behind the summary, "OFF" on the band's bottom edge (its tooltip), the hatch over the rows. */
+export const WithDaysOff: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ overflowX: "auto" }}>
+        <Story />
+      </div>
+    ),
+  ],
+  args: {
+    person: { ...IRIS_PERSON, summary: `${IRIS_PERSON.summary} · 3 days off` },
+    count: "3 open · 1 done",
+    off: [
+      { from: 2, to: 4, days: 2, title: "Iris Mendel · off We 18 – Th 19" },
+      { from: 9, to: 10, days: 1, title: "Iris Mendel · off Fr 27" },
+    ],
+    children: rows(IRIS_SECTIONS),
+  },
+};
+/** The user's own section: one day off. */
+export const YouWithDaysOff: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ overflowX: "auto" }}>
+        <Story />
+      </div>
+    ),
+  ],
+  args: {
+    person: { ...you, summary: "2 need you · 1 asleep · 1 day off" },
+    count: "3 open · 1 done",
+    off: [{ from: 9, to: 10, days: 1, title: "You · off Fr 27" }],
+    children: rows(SECTIONS),
+  },
+};
+/** Folded: the hatch of the rows goes with them, the header keeps its own. */
+export const FoldedWithDaysOff: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ overflowX: "auto" }}>
+        <Story />
+      </div>
+    ),
+  ],
+  args: {
+    person: TOM_FOLDED,
+    count: "1 open",
+    off: [{ from: 9, to: 10, days: 1, title: "Tom Reyes · off Fr 27" }],
+  },
+};

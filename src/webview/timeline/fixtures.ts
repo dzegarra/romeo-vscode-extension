@@ -9,6 +9,8 @@ import type {
   TimelineRow,
   Section,
   PersonSection,
+  DayOffSpan,
+  OffPerson,
 } from "../../core/timeline/types.ts";
 
 export const NOW = new Date(2026, 10, 25, 11, 0);
@@ -672,3 +674,81 @@ export const WHOLE_TEAM_ASLEEP: TimelineModel = teamModel(
   { state: "ready", nobody: false },
   { asleep: ASLEEP_OWNERS },
 );
+
+// Days off (015 US4): the axis days marked with who is off, and the spans of each person.
+const daySpanOf = (name: string, from: string, to = from): DayOffSpan => {
+  const days = AXIS!.days;
+  const a = days.findIndex((d) => d.date === from);
+  const b = days.findIndex((d) => d.date === to);
+  const label = (i: number): string => days[i]!.label;
+  return {
+    from: a,
+    to: b + 1,
+    days: b - a + 1,
+    title: `${name} · off ${a === b ? label(a) : `${label(a)} – ${label(b)}`}`,
+  };
+};
+
+/** The axis with the people off on each date (the user first, as the model gives it). */
+export const axisWithOff = (off: Record<string, OffPerson[]>) => ({
+  ...AXIS!,
+  days: AXIS!.days.map((d) => (off[d.date] ? { ...d, off: off[d.date]! } : d)),
+});
+
+const YOU_OFF: OffPerson = { name: "You", you: true };
+const offBy = (name: string): OffPerson => ({ name, you: false });
+
+/** Mine with the user's own day off on Fr 27: hatched over every row, "OFF" above the day. */
+export const MINE_DAYS_OFF: TimelineModel = {
+  ...READY,
+  axis: axisWithOff({ "2026-11-27": [YOU_OFF] }),
+  daysOff: { byPerson: { me: [daySpanOf("You", "2026-11-27")] }, axisDaysOff: [] },
+};
+
+const IRIS_OFF = [
+  daySpanOf(IRIS.name, "2026-11-18", "2026-11-19"),
+  daySpanOf(IRIS.name, "2026-11-27"),
+];
+
+/** Whole team with days off: Iris We 18 – Th 19 and Fr 27; Fr 27 also You, Tom and Maya ("+1"). */
+export const WHOLE_TEAM_DAYS_OFF: TimelineModel = {
+  ...WHOLE_TEAM_READY,
+  axis: axisWithOff({
+    "2026-11-18": [offBy(IRIS.name)],
+    "2026-11-19": [offBy(IRIS.name)],
+    "2026-11-27": [YOU_OFF, offBy(IRIS.name), offBy("Maya Okafor"), offBy("Tom Reyes")],
+  }),
+  daysOff: {
+    byPerson: {
+      me: [daySpanOf("You", "2026-11-27")],
+      [IRIS.id]: IRIS_OFF,
+      tom: [daySpanOf("Tom Reyes", "2026-11-27")],
+      maya: [daySpanOf("Maya Okafor", "2026-11-27")],
+    },
+    axisDaysOff: [],
+  },
+  personSections: WHOLE_TEAM_READY.personSections.map((p) => ({
+    ...p,
+    summary: [p.summary, p.id === IRIS.id ? "3 days off" : "1 day off"].filter(Boolean).join(" · "),
+  })),
+};
+
+/** Mine, today (We 25) is the user's day off: OFF must not meet the NOW label. */
+export const MINE_TODAY_OFF: TimelineModel = {
+  ...READY,
+  axis: axisWithOff({ "2026-11-25": [YOU_OFF] }),
+  daysOff: { byPerson: { me: [daySpanOf("You", "2026-11-25")] }, axisDaysOff: [] },
+};
+
+/** Whole team, today is the day off of You and Iris. */
+export const WHOLE_TEAM_TODAY_OFF: TimelineModel = {
+  ...WHOLE_TEAM_READY,
+  axis: axisWithOff({ "2026-11-25": [YOU_OFF, offBy(IRIS.name)] }),
+  daysOff: {
+    byPerson: {
+      me: [daySpanOf("You", "2026-11-25")],
+      [IRIS.id]: [daySpanOf(IRIS.name, "2026-11-25")],
+    },
+    axisDaysOff: [],
+  },
+};

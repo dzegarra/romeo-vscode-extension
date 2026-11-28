@@ -1046,6 +1046,10 @@ describe("the request budget (SC-002)", () => {
     expect(r.total()).toBeLessThanOrEqual(12);
     expect(r.log.every((l) => l.feature === "teamView")).toBe(true);
 
+    // The days off (US4) are not part of this count: their own store reads them, logged as
+    // sprintTimeline (see timelineController.daysOff.test.ts). The teamView total stays 11.
+    expect(r.total()).toBe(11);
+
     // Reopening within the hour (a new attempt for the same people): no members again.
     const before = r.calls["members"];
     r.state.revision = 2;

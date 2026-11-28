@@ -42,3 +42,13 @@ export function otherSummary(i: OtherSummaryInput): string {
   if (i.asleep > 0) parts.push(`${i.asleep} asleep`);
   return parts.slice(0, 3).join(" · ");
 }
+
+/** "1 day off", "2 days off" (015 US4); empty for none. */
+export function daysOffPart(n: number): string {
+  return n > 0 ? plural(n, "day off", "days off") : "";
+}
+
+/** The summary with the person's days off after it: "2 need you · 1 day off". */
+export function withDaysOff(summary: string, n: number): string {
+  return [summary, daysOffPart(n)].filter(Boolean).join(" · ");
+}

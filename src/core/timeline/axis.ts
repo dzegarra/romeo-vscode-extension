@@ -33,6 +33,11 @@ export interface AxisInput {
   now: Date;
   /** Weekends and days off become shaded columns. */
   showWeekends?: boolean;
+  /**
+   * Days off of the whole team (`YYYY-MM-DD`, 015 US4): handled like a weekend (not drawn unless
+   * the weekends are shown, a gap day between iterations, bars move over them).
+   */
+  daysOff?: readonly string[];
   /** Earliest moment drawn before the first iteration (a PR that started earlier), ms. */
   earliestMs?: number;
 }
@@ -80,7 +85,9 @@ export function buildAxis(input: AxisInput): Axis | undefined {
   });
   if (!dated.length) return undefined;
   const working = input.workingDays.length ? input.workingDays : [0, 1, 2, 3, 4, 5, 6];
-  const isWorking = (utc: number): boolean => working.includes(new Date(utc).getUTCDay());
+  const off = new Set(input.daysOff ?? []);
+  const isWorking = (utc: number): boolean =>
+    working.includes(new Date(utc).getUTCDay()) && !off.has(iso(utc));
   const first = Math.min(...dated.map((d) => d.s));
   const last = Math.max(...dated.map((d) => d.f));
   const current = dated.some((d) => isCurrent(d.it, input.now));

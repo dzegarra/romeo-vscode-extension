@@ -110,6 +110,36 @@ describe("buildAxis", () => {
     expect(axis?.weekends).toBe(true);
   });
 
+  it("a day off of the whole team is a weekend: no column, a moment on it moves on (015 US4)", () => {
+    const base = { iterations: [s1], workingDays: WEEK, now: at(2027, 1, 1) };
+    const axis = buildAxis({ ...base, daysOff: ["2026-11-11"] });
+    expect(axis?.days).toHaveLength(9);
+    expect(axis?.days.some((d) => d.date === "2026-11-11")).toBe(false);
+    expect(axisPosition(at(2026, 11, 11).getTime(), axis?.days ?? [])).toBe(2);
+    const shown = buildAxis({
+      ...base,
+      daysOff: ["2026-11-11"],
+      showWeekends: true,
+    });
+    expect(shown?.days.find((d) => d.date === "2026-11-11")?.dayOff).toBe(true);
+    expect(shown?.days.find((d) => d.date === "2026-11-12")?.weekStart).toBe(false);
+  });
+
+  it("a day off of the whole team between two iterations stays a gap day only if drawn", () => {
+    const axis = buildAxis({
+      iterations: [s2, s1],
+      workingDays: WEEK,
+      now: at(2027, 1, 1),
+      daysOff: ["2026-11-24"],
+    });
+    expect(axis?.days.filter((d) => d.gap).map((d) => d.date)).toEqual([
+      "2026-11-23",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+    ]);
+  });
+
   it("no dated iteration, no axis", () => {
     expect(buildAxis({ iterations: [], workingDays: WEEK, now: new Date() })).toBeUndefined();
     expect(

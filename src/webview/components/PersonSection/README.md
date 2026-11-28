@@ -4,7 +4,7 @@ One person's section of the Whole team timeline (015 US2): a header band and, un
 
 ## Props
 
-`person`: `id`, `name`, `you`, `folded`, `summary`, `loading` (the `PersonSection` of `core/timeline/types.ts`); `count?` ("3 open · 2 done", the label column's line); `empty?` (nothing to draw: "No work item in these iterations"); `onFold(id)`; `children`: the person's sections and rows.
+`person`: `id`, `name`, `you`, `folded`, `summary`, `loading` (the `PersonSection` of `core/timeline/types.ts`); `count?` ("3 open · 2 done", the label column's line); `empty?` (nothing to draw: "No work item in these iterations"); `onFold(id)`; `off?` (`DayOffSpan[]`: the days they are off, 015 US4); `children`: the person's sections and rows.
 
 ## Rules
 
@@ -13,3 +13,4 @@ One person's section of the Whole team timeline (015 US2): a header band and, un
 - Loading: a grey bar instead of the summary and one grey row; no count, no "No work item". A person whose work could not be read is not drawn at all (the footer says so).
 - Empty: the muted line "No work item in these iterations" in a 36 px row, and any section under it (a person chosen without work items still has a section).
 - No runtime text elsewhere: names and summaries are drawn as text, never as markup.
+- Days off (`off`): the band gets the hatch (45 degrees, fg 12 %) over those days behind the summary, with "OFF" as a small tab on the band's bottom edge (never a line of the band; its title "<name> · off We 4 – Th 5"); the rows get `DaysOffLayer` (the pointer goes through), which folds away with them. "N days off" is a part of the summary, in the muted colour.

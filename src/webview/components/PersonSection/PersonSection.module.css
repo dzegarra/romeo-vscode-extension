@@ -61,6 +61,33 @@
 .lane {
   position: relative;
 }
+/* The days off, in the header: the hatch the full height of the band, behind the summary, and "OFF"
+   as a small tab on the band's bottom edge, so it never takes a line of the band. */
+.off {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  border-radius: var(--radius-xs);
+  background-image: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--fg) 12%, transparent) 0 3px,
+    transparent 3px 7px
+  );
+  cursor: default;
+}
+.offMark {
+  position: absolute;
+  bottom: -7px;
+  z-index: 2;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--band);
+  color: var(--fg-muted);
+  font: 600 10px/14px var(--font-mono);
+  letter-spacing: 0.08em;
+}
 .sum {
   position: absolute;
   inset: 0 var(--space-2) 0 0;
@@ -90,6 +117,8 @@
    lines read `--gutter`, which is the page's 20 px plus the indent). */
 .rows {
   --gutter: calc(var(--page-gutter, 20px) + var(--space-6));
+  /* The days off hatch ends where the rail does. */
+  --off-bottom: var(--space-1\.5);
   position: relative;
   padding-bottom: var(--space-1\.5);
 }

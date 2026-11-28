@@ -11,11 +11,15 @@ import {
   EMPTY,
   EXPANDED,
   LOADING,
+  MINE_DAYS_OFF,
+  MINE_TODAY_OFF,
   NOT_CONNECTED,
   NO_DATES,
   READY,
   WHOLE_TEAM_ASLEEP,
   WHOLE_TEAM_CHOSEN,
+  WHOLE_TEAM_DAYS_OFF,
+  WHOLE_TEAM_TODAY_OFF,
   WHOLE_TEAM_FAILED,
   WHOLE_TEAM_LOADING,
   WHOLE_TEAM_NOBODY,
@@ -1167,6 +1171,8 @@ describe("Whole team: one section per person (015 US2)", () => {
     for (const width of [340, 1200]) {
       for (const [name, model] of [
         ["ready", WHOLE_TEAM_READY],
+        ["days off", WHOLE_TEAM_DAYS_OFF],
+        ["Mine with days off", MINE_DAYS_OFF],
         ["publication loading", WHOLE_TEAM_PUBLICATION_LOADING],
         ["loading", WHOLE_TEAM_WORK_LOADING],
         ["failed", WHOLE_TEAM_WORK_FAILED],
@@ -1188,5 +1194,165 @@ describe("Whole team: one section per person (015 US2)", () => {
         });
       }
     }
+  });
+});
+
+describe("days off (015 US4; TIMELINE-60..62)", () => {
+  const hatches = () => [...(host?.querySelectorAll<HTMLElement>("[data-days-off]") ?? [])];
+  const strip = () => host!.querySelector<HTMLElement>("[data-off-strip]")!;
+  const sectionOf = (id: string) =>
+    host!.querySelector<HTMLElement>(`section[data-person="${id}"]`)!;
+
+  afterEach(async () => {
+    await page.viewport(414, 896);
+  });
+
+  it("the hatch does not catch the pointer: what is under it answers", async () => {
+    await page.viewport(1300, 900);
+    const h = installHarness();
+    await mount(h, MINE_DAYS_OFF);
+    expect(hatches()).toHaveLength(1);
+    const layer = host!.querySelector<HTMLElement>("[data-days-off-layer]")!;
+    expect(getComputedStyle(layer).pointerEvents).toBe("none");
+    expect(getComputedStyle(hatches()[0]!).pointerEvents).toBe("none");
+    const r = hatches()[0]!.getBoundingClientRect();
+    // Over a row's lane, the point is not answered by the hatch: a row (or the grid) is under it.
+    const row = host!.querySelector<HTMLElement>("[data-row-id]")!.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, row.top + row.height / 2);
+    expect(hit).not.toBeNull();
+    expect(hit!.closest("[data-days-off-layer]")).toBeNull();
+    expect(hit!.closest("[data-row-id]")).not.toBeNull();
+  });
+
+  it("the hatch goes the other way than the gap days", async () => {
+    const h = installHarness();
+    await mount(h, MINE_DAYS_OFF);
+    const image = getComputedStyle(hatches()[0]!).backgroundImage;
+    expect(image).toContain("repeating-linear-gradient(45deg");
+  });
+
+  it("Mine: the user's own days off over all rows, and OFF above the day", async () => {
+    const h = installHarness();
+    await mount(h, MINE_DAYS_OFF);
+    expect(host!.querySelector("[data-off-strip]")).toBeNull();
+    const mark = host!.querySelector<HTMLElement>("[data-off-mark]")!;
+    expect(mark.textContent).toBe("OFF");
+    expect(mark.getAttribute("title")).toBe("Off on Fr 27");
+    const body = host!.querySelector<HTMLElement>(".tl-body")!.getBoundingClientRect();
+    const layer = host!
+      .querySelector<HTMLElement>("[data-days-off-layer]")!
+      .getBoundingClientRect();
+    expect(Math.round(layer.top)).toBe(Math.round(body.top));
+    expect(Math.round(layer.bottom)).toBe(Math.round(body.bottom));
+  });
+
+  it("Mine keeps 014's layout: the axis is as tall with and without days off, no strip", async () => {
+    const h = installHarness();
+    await mount(h, READY);
+    const axis = () => host!.querySelector<HTMLElement>(".tl-axis-row")!.getBoundingClientRect();
+    const before = {
+      height: axis().height,
+      rows: host!.querySelector(".tl-rows")!.getBoundingClientRect().top,
+    };
+    await act(async () => h.send({ type: "model", model: MINE_DAYS_OFF }));
+    expect(axis().height).toBe(before.height);
+    expect(host!.querySelector(".tl-rows")!.getBoundingClientRect().top).toBe(before.rows);
+    expect(host!.querySelector("[data-off-strip]")).toBeNull();
+  });
+
+  it("Whole team reserves the strip before any day off arrives, so nothing jumps", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_READY);
+    expect(strip().getBoundingClientRect().height).toBe(24);
+    const before = host!.querySelector<HTMLElement>(".tl-rows")!.getBoundingClientRect().top;
+    await act(async () => h.send({ type: "model", model: WHOLE_TEAM_DAYS_OFF }));
+    expect(host!.querySelector<HTMLElement>(".tl-rows")!.getBoundingClientRect().top).toBe(before);
+  });
+
+  it("Whole team: OFF in the person's header with its tooltip, the hatch over their rows only", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_DAYS_OFF);
+    const iris = sectionOf("iris");
+    const marks = [
+      ...iris.querySelectorAll<HTMLElement>("[title$='off We 18 – Th 19'], [title$='off Fr 27']"),
+    ];
+    expect(marks.map((m) => m.getAttribute("title"))).toEqual([
+      "Iris Mendel · off We 18 – Th 19",
+      "Iris Mendel · off Fr 27",
+    ]);
+    expect(marks.every((m) => m.textContent === "OFF")).toBe(true);
+    expect(iris.querySelectorAll("[data-days-off-layer] [data-days-off]")).toHaveLength(2);
+    // Folded: the header's mark stays, the rows' hatch goes with the rows.
+    expect(sectionOf("tom").querySelector("[data-days-off-layer]")).toBeNull();
+    expect(sectionOf("tom").textContent).toContain("OFF");
+    expect(iris.textContent).toContain("3 days off");
+    expect(sectionOf("tom").textContent).toContain("1 day off");
+  });
+
+  it("Whole team: the avatars of who is off above each day; three at most then +N, the user amber", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_DAYS_OFF);
+    expect(strip().dataset["offStrip"]).toBe("team");
+    const cells = [...strip().querySelectorAll<HTMLElement>("[data-off-day]")];
+    expect(cells.map((c) => c.dataset["offDay"])).toEqual([
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-27",
+    ]);
+    const friday = cells[2]!;
+    expect(friday.querySelector("[role='img']")!.getAttribute("title")).toBe(
+      "Off on Fr 27: Iris Mendel, Maya Okafor, Tom Reyes, You",
+    );
+    // The user's amber ring first, two avatars, "+1" for the fourth.
+    expect(friday.textContent).toContain("Y");
+    expect(friday.textContent).toContain("+1");
+    expect(friday.querySelectorAll("[role='img'] [role='img']").length).toBeGreaterThanOrEqual(2);
+    const ring = [...friday.querySelectorAll<HTMLElement>("span")].find(
+      (e) => e.textContent === "Y",
+    )!;
+    expect(getComputedStyle(ring).borderTopColor).not.toBe(getComputedStyle(friday).borderTopColor);
+    expect(cells[0]!.querySelector("[role='img']")!.getAttribute("title")).toBe(
+      "Off on We 18: Iris Mendel",
+    );
+  });
+
+  const hit = (a: DOMRect, b: DOMRect): boolean =>
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  /** The box of the text itself (the day label's cell has padding around it). */
+  const byText = (t: string) => {
+    const el = [...host!.querySelectorAll<HTMLElement>(".tl-axis-row span")].find(
+      (e) => e.children.length === 0 && e.textContent === t,
+    )!;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return range;
+  };
+
+  it("today on a day off: OFF meets neither the NOW label nor the day label (Mine)", async () => {
+    await page.viewport(1300, 900);
+    const h = installHarness();
+    await mount(h, MINE_TODAY_OFF);
+    const off = host!.querySelector<HTMLElement>("[data-off-mark]")!.getBoundingClientRect();
+    expect(hit(off, byText("NOW").getBoundingClientRect())).toBe(false);
+    expect(hit(off, byText("We 25").getBoundingClientRect())).toBe(false);
+  });
+
+  it("today on a day off: the avatars meet neither the NOW label nor the day label (Whole team)", async () => {
+    await page.viewport(1300, 900);
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_TODAY_OFF);
+    const cell = strip().querySelector<HTMLElement>("[data-off-day]")!.getBoundingClientRect();
+    expect(hit(cell, byText("NOW").getBoundingClientRect())).toBe(false);
+    expect(hit(cell, byText("We 25").getBoundingClientRect())).toBe(false);
+  });
+
+  it("the hatch is under the bars and labels: they keep full contrast", async () => {
+    const h = installHarness();
+    await mount(h, MINE_DAYS_OFF);
+    const layer = host!.querySelector<HTMLElement>("[data-days-off-layer]")!;
+    expect(layer.compareDocumentPosition(host!.querySelector(".tl-rows")!)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(getComputedStyle(layer).zIndex).toBe("0");
   });
 });

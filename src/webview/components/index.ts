@@ -123,6 +123,7 @@ export {
   type TimelineLegendProps,
 } from "./TimelineLegend/TimelineLegend.tsx";
 export {
+  DaysOffLayer,
   TimelineAxis,
   TimelineGrid,
   NowLine,

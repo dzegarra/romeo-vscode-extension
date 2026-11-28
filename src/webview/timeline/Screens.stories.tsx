@@ -7,11 +7,15 @@ import {
   EMPTY,
   EXPANDED,
   LOADING,
+  MINE_DAYS_OFF,
+  MINE_TODAY_OFF,
   NOT_CONNECTED,
   NO_DATES,
   READY,
   WHOLE_TEAM_ASLEEP,
   WHOLE_TEAM_CHOSEN,
+  WHOLE_TEAM_DAYS_OFF,
+  WHOLE_TEAM_TODAY_OFF,
   WHOLE_TEAM_FAILED,
   WHOLE_TEAM_LOADING,
   WHOLE_TEAM_NOBODY,
@@ -236,4 +240,29 @@ export const WholeTeamNobodyNarrow: Story = {
 /** A wide tab (1200 px). */
 export const WholeTeamReadyWide: Story = {
   args: { model: WHOLE_TEAM_READY, width: 1200, height: 760 },
+};
+
+/** Mine with your own day off (Fr 27): hatched over every row, "OFF" above the day. */
+export const MineWithDaysOff: Story = {
+  args: { model: MINE_DAYS_OFF, width: 1100 },
+};
+
+/** Whole team with days off: the hatch over each person's rows, "OFF" in their header, the avatars above the days. */
+export const WholeTeamWithDaysOff: Story = {
+  args: { model: WHOLE_TEAM_DAYS_OFF, width: 1100, height: 760 },
+};
+
+/** The same at 340 px: nothing overflows. */
+export const WholeTeamWithDaysOffNarrow: Story = {
+  args: { model: WHOLE_TEAM_DAYS_OFF, width: 340, height: 760 },
+};
+export const MineWithDaysOffNarrow: Story = {
+  args: { model: MINE_DAYS_OFF, width: 340 },
+};
+
+/** Today is your day off (Mine): OFF clear of the NOW label and the day label. */
+export const MineTodayOff: Story = { args: { model: MINE_TODAY_OFF, width: 1100 } };
+/** Today is a day off in Whole team. */
+export const WholeTeamTodayOff: Story = {
+  args: { model: WHOLE_TEAM_TODAY_OFF, width: 1100, height: 760 },
 };
