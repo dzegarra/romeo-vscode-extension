@@ -7,8 +7,13 @@ export type {
   Axis,
   AxisDay,
   Footer,
+  DaysOffModel,
   IterationChoice,
   Mark,
+  PeoplePicker,
+  PersonSection,
+  PickerPerson,
+  PickerTeam,
   RefInfo,
   RowAction,
   RowLabel,
@@ -20,6 +25,7 @@ export type {
   TimelineView,
 } from "../core/timeline/types";
 
+import type { Scope } from "../core/team/scope";
 import { LABEL_WIDTH_LIMIT, MIN_LABEL_WIDTH } from "../core/timeline/labelWidth";
 import type { TimelineModel, TimelineRow } from "../core/timeline/types";
 
@@ -59,11 +65,29 @@ export type TimelineMessage =
   | { type: "fold"; section: SectionId }
   /** Fold (or unfold) these sections at once: the corner's fold / unfold one level. */
   | { type: "setFolds"; sections: SectionId[]; folded: boolean }
-  | { type: "setLabelWidth"; width: number };
+  | { type: "setLabelWidth"; width: number }
+  /** Whole team (015): the scope, the people and teams chosen in the picker. */
+  | { type: "setScope"; scope: Scope }
+  | {
+      type: "togglePerson";
+      person: { id: string; name: string; uniqueName?: string };
+    }
+  | {
+      type: "toggleTeam";
+      team: { id: string; name: string; projectId: string };
+    }
+  | { type: "clearPeople" }
+  /** The picker opened: the members of the offered teams are read now. */
+  | { type: "openPeople" }
+  | { type: "retryTeam" }
+  /** Fold (or unfold) a person's section. */
+  | { type: "foldPerson"; id: string };
 
 /** Ids and keys are at most this long; lists at most `MAX_LIST` long. */
 export const MAX_ID = 64;
 export const MAX_LIST = 200;
+/** A person's or team's name, or a sign-in name, is at most this long. */
+export const MAX_NAME = 256;
 const MIN_ZOOM = 50;
 const MAX_ZOOM = 1000;
 
@@ -71,6 +95,27 @@ const isKey = (v: unknown): v is string => typeof v === "string" && v !== "" && 
 const isNumId = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v > 0;
 const isKeyList = (v: unknown): v is string[] =>
   Array.isArray(v) && v.length <= MAX_LIST && v.every(isKey);
+
+const isName = (v: unknown): v is string =>
+  typeof v === "string" && v.trim() !== "" && v.length <= MAX_NAME;
+
+function parsePerson(raw: unknown): { id: string; name: string; uniqueName?: string } | undefined {
+  if (typeof raw !== "object" || raw === null) return undefined;
+  const o = raw as Record<string, unknown>;
+  const id = o["id"];
+  const name = o["name"];
+  if (!isKey(id) || !isName(name)) return undefined;
+  const unique = o["uniqueName"];
+  if (unique === undefined) return { id, name };
+  return isName(unique) ? { id, name, uniqueName: unique } : undefined;
+}
+
+function parseTeam(raw: unknown): { id: string; name: string; projectId: string } | undefined {
+  if (typeof raw !== "object" || raw === null) return undefined;
+  const o = raw as Record<string, unknown>;
+  const { id, name, projectId } = o;
+  return isKey(id) && isName(name) && isKey(projectId) ? { id, name, projectId } : undefined;
+}
 
 function parseOption(raw: unknown): TimelineOption | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
@@ -106,7 +151,24 @@ export function parseTimelineMessage(raw: unknown): TimelineMessage | undefined 
   switch (o["type"]) {
     case "ready":
     case "refresh":
+    case "clearPeople":
+    case "openPeople":
+    case "retryTeam":
       return { type: o["type"] };
+    case "setScope":
+      return o["scope"] === "mine" || o["scope"] === "team"
+        ? { type: "setScope", scope: o["scope"] }
+        : undefined;
+    case "togglePerson": {
+      const person = parsePerson(o["person"]);
+      return person ? { type: "togglePerson", person } : undefined;
+    }
+    case "toggleTeam": {
+      const team = parseTeam(o["team"]);
+      return team ? { type: "toggleTeam", team } : undefined;
+    }
+    case "foldPerson":
+      return isKey(o["id"]) ? { type: "foldPerson", id: o["id"] } : undefined;
     case "expand":
       return isKeyList(o["ids"]) ? { type: "expand", ids: o["ids"] } : undefined;
     case "chooseIterations":

@@ -1,0 +1,29 @@
+{
+  "daysOff": [
+    {
+      "start": "2026-12-03T00:00:00Z",
+      "end": "2026-12-03T00:00:00Z"
+    }
+  ],
+  "url": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/bc617d0c-6496-432f-8c2e-5b087de354f0/_apis/work/teamsettings/iterations/ba7de93f-a92a-490d-8ae5-ccd3071424b5/teamdaysoff",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/bc617d0c-6496-432f-8c2e-5b087de354f0/_apis/work/teamsettings/iterations/ba7de93f-a92a-490d-8ae5-ccd3071424b5/teamdaysoff"
+    },
+    "project": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/fe634343-2caf-4e9b-8e90-98cc7889a6aa"
+    },
+    "team": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/fe634343-2caf-4e9b-8e90-98cc7889a6aa/teams/bc617d0c-6496-432f-8c2e-5b087de354f0"
+    },
+    "teamSettings": {
+      "href": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/bc617d0c-6496-432f-8c2e-5b087de354f0/_apis/work/teamsettings"
+    },
+    "teamIterations": {
+      "href": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/bc617d0c-6496-432f-8c2e-5b087de354f0/_apis/work/teamsettings/iterations"
+    },
+    "teamIteration": {
+      "href": "https://dev.azure.com/example-org/fe634343-2caf-4e9b-8e90-98cc7889a6aa/bc617d0c-6496-432f-8c2e-5b087de354f0/_apis/work/teamsettings/iterations/ba7de93f-a92a-490d-8ae5-ccd3071424b5"
+    }
+  }
+}

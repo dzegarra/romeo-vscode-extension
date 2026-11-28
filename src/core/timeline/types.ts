@@ -3,6 +3,7 @@
 // Positions (`from`, `to`, `at`) are in days of the axis: 1.5 is the middle of the second day.
 
 import type { Classified } from "../process/model";
+import type { Scope } from "../team/scope";
 
 export interface AxisDay {
   /** `YYYY-MM-DD` */
@@ -200,6 +201,59 @@ export const DEFAULT_VIEW: TimelineView = {
   asleepAfterDays: 0,
 };
 
+/** A person of the People picker (015 US1); `via` is the ticked team that locks the row. */
+export interface PickerPerson {
+  id: string;
+  name: string;
+  uniqueName?: string;
+  chosen: boolean;
+  via?: string;
+}
+
+/** A team of the picker's Teams list; `state` is the read of its members. */
+export interface PickerTeam {
+  id: string;
+  name: string;
+  projectId: string;
+  ticked: boolean;
+  state: "ready" | "loading" | "failed";
+}
+
+/** The People button and picker (015 US1). `count`: the people shown (hand-picked and by team). */
+export interface PeoplePicker {
+  count: number;
+  teams: PickerTeam[];
+  people: PickerPerson[];
+}
+
+/** One person's section in Whole team (015 US2): "You" first, then by name. */
+export interface PersonSection {
+  /** The person's id; the folds are kept per person. */
+  id: string;
+  name: string;
+  you: boolean;
+  folded: boolean;
+  /** "2 need you · 1 asleep" (TIMELINE-25). */
+  summary: string;
+  sections: Section[];
+  /** The team data of this person is loading: skeleton rows. */
+  loading?: boolean;
+}
+
+/** Days off of the current sprint (015 US4): ISO dates per person id, and the axis' own. */
+export interface DaysOffModel {
+  byPerson: Record<string, string[]>;
+  axisDaysOff: string[];
+}
+
+/** What the model holds before the whole-team views fill it: Mine, nobody chosen, no days off. */
+export const NO_TEAM: Pick<TimelineModel, "scope" | "people" | "personSections" | "daysOff"> = {
+  scope: "mine",
+  people: { count: 0, teams: [], people: [] },
+  personSections: [],
+  daysOff: { byPerson: {}, axisDaysOff: [] },
+};
+
 export interface TimelineModel {
   iterations: IterationChoice[];
   axis?: Axis;
@@ -209,4 +263,9 @@ export interface TimelineModel {
   view: TimelineView;
   /** Refresh was pressed or the project changed, and the reload has not ended. */
   refreshing?: boolean;
+  scope: Scope;
+  people: PeoplePicker;
+  /** Empty in Mine; in Whole team one per person, "You" first. */
+  personSections: PersonSection[];
+  daysOff: DaysOffModel;
 }

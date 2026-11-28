@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import type { TimelineView } from "../core/timeline/types";
 import { normalizeZoom, normalizeZoomModifier } from "../core/timeline/zoom";
 import { DEFAULT_DONE_FOR_DEPENDENCIES } from "../core/links/openPredecessors";
+import type { TeamPeopleSettings } from "../store/teamPeopleStore";
 import type { StateCategory } from "../core/process/model";
 import type { ConnectionSettings } from "../core/connection/resolve";
 import { DEFAULT_NAME_TEMPLATE } from "../core/branches/name";
@@ -176,4 +177,27 @@ export function timelineSettings(): TimelineView {
 
 export function affectsTimeline(e: vscode.ConfigurationChangeEvent): boolean {
   return e.affectsConfiguration(`${SECTION}.timeline`);
+}
+
+/** The two settings of the whole-team views (015 FR-002), user level. */
+export function teamPeopleSettings(): TeamPeopleSettings {
+  return {
+    read: () => ({
+      people: config().get<unknown>("team.people"),
+      teams: config().get<unknown>("team.teams"),
+    }),
+    write: async (change) => {
+      if (change.people)
+        await config().update("team.people", change.people, vscode.ConfigurationTarget.Global);
+      if (change.teams)
+        await config().update("team.teams", change.teams, vscode.ConfigurationTarget.Global);
+    },
+  };
+}
+
+export function affectsTeamPeople(e: vscode.ConfigurationChangeEvent): boolean {
+  return (
+    e.affectsConfiguration(`${SECTION}.team.people`) ||
+    e.affectsConfiguration(`${SECTION}.team.teams`)
+  );
 }

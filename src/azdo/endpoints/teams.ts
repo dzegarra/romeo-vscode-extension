@@ -1,4 +1,4 @@
-import type { ListAnswer } from "../../core/answers";
+import type { ListAnswer, TeamMemberAnswer } from "../../core/answers";
 import type { Gateway } from "../gateway";
 
 export interface TeamRef {
@@ -34,4 +34,21 @@ export async function projectTeams(
     apiVersion: "7.1",
   });
   return a.value;
+}
+
+/** The members of a team (API-PPL-1): one read per team. `team` is its id or name. */
+export async function teamMembers(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  team: string,
+): Promise<TeamMemberAnswer[]> {
+  const a = await gateway.json<ListAnswer<TeamMemberAnswer>>({
+    org,
+    method: "GET",
+    path: `/_apis/projects/${encodeURIComponent(project)}/teams/${encodeURIComponent(team)}/members`,
+    query: { $top: 1000 },
+    apiVersion: "7.1",
+  });
+  return a.value ?? [];
 }

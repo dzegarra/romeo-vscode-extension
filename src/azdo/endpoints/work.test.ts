@@ -5,8 +5,10 @@ import {
   cardSettingsAnswer,
   isErrorAnswer,
   projectFixture,
+  teamAnswer,
 } from "../../../test/fixtures";
-import { cardSettings } from "./work";
+import type { CapacityAnswer } from "../../core/answers";
+import { cardSettings, teamCapacity } from "./work";
 
 describe("cardSettings (API-BOARD-9)", () => {
   it("asks the level's id as the board and keeps the field order per type", async () => {
@@ -37,9 +39,19 @@ describe("cardSettings (API-BOARD-9)", () => {
     const a = makeGateway([{ body: {} }]);
     expect(await cardSettings(a.gateway, "o", "p", "t", "b")).toEqual({});
     const b = makeGateway([
-      { body: { cards: { T: [{}, { fieldIdentifier: 3 }, { fieldIdentifier: "A" }], U: null } } },
+      {
+        body: {
+          cards: {
+            T: [{}, { fieldIdentifier: 3 }, { fieldIdentifier: "A" }],
+            U: null,
+          },
+        },
+      },
     ]);
-    expect(await cardSettings(b.gateway, "o", "p", "t", "b")).toEqual({ T: ["A"], U: [] });
+    expect(await cardSettings(b.gateway, "o", "p", "t", "b")).toEqual({
+      T: ["A"],
+      U: [],
+    });
   });
 
   it("parses the recorded answers of the four projects", async () => {
@@ -71,5 +83,30 @@ describe("cardSettings (API-BOARD-9)", () => {
       }
     }
     expect(checked).toBeGreaterThanOrEqual(8);
+  });
+});
+
+describe("teamCapacity (API-TEAM-19)", () => {
+  it("asks the sprint's capacities and parses the recorded answers of every project", async () => {
+    const { gateway, calls } = makeGateway([{ body: { teamMembers: [] } }]);
+    await teamCapacity(gateway, "o", "My Project", "t1", "it1");
+    expect(calls[0]!.url.pathname).toBe(
+      "/o/My%20Project/t1/_apis/work/teamsettings/iterations/it1/capacities",
+    );
+    expect(calls[0]!.url.searchParams.get("api-version")).toBe("7.1");
+
+    let withDaysOff = 0;
+    for (const slug of PROJECT_SLUGS) {
+      const team = projectFixture(slug).teams.find((t) => t.isDefault)!;
+      const answer = teamAnswer<CapacityAnswer>(slug, team.name, "capacities-current.json");
+      expect(isErrorAnswer(answer)).toBe(false);
+      const g = makeGateway([{ body: answer }]);
+      const parsed = await teamCapacity(g.gateway, "o", slug, team.id, "it");
+      for (const m of parsed.teamMembers) {
+        expect(m.teamMember.id).toBeTruthy();
+        if (m.daysOff?.length) withDaysOff++;
+      }
+    }
+    expect(withDaysOff).toBeGreaterThanOrEqual(1);
   });
 });

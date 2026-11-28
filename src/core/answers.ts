@@ -95,6 +95,30 @@ export interface TeamIteration {
   };
 }
 
+/** A person as the identity reads answer them (API-PPL-1, API-TEAM-19). */
+export interface IdentityRef {
+  id: string;
+  displayName: string;
+  uniqueName?: string;
+}
+
+/** `GET _apis/projects/{p}/teams/{t}/members` → `value` (API-PPL-1). */
+export interface TeamMemberAnswer {
+  identity: IdentityRef;
+  isTeamAdmin?: boolean;
+}
+
+/** `GET …/iterations/{id}/capacities` (API-TEAM-19): `end` is the last day off, inclusive. */
+export interface CapacityAnswer {
+  teamMembers: {
+    teamMember: IdentityRef;
+    activities?: { capacityPerDay: number; name?: string | null }[];
+    daysOff?: { start: string; end: string }[];
+  }[];
+  totalCapacityPerDay?: number;
+  totalDaysOff?: number;
+}
+
 export interface ListAnswer<T> {
   count?: number;
   value: T[];

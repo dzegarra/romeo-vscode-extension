@@ -1,6 +1,7 @@
 import type { Gateway } from "../gateway";
 import type {
   BacklogConfiguration,
+  CapacityAnswer,
   ListAnswer,
   TeamFieldValues,
   TeamIteration,
@@ -85,6 +86,22 @@ export function teamDaysOff(
     org,
     method: "GET",
     path: `${teamPath(project, team)}/teamsettings/iterations/${enc(iterationId)}/teamdaysoff`,
+    apiVersion: "7.1",
+  });
+}
+
+/** The Capacity page of a sprint: per member capacity and days off (API-TEAM-15, API-TEAM-19). */
+export function teamCapacity(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  team: string,
+  iterationId: string,
+): Promise<CapacityAnswer> {
+  return gateway.json({
+    org,
+    method: "GET",
+    path: `${teamPath(project, team)}/teamsettings/iterations/${enc(iterationId)}/capacities`,
     apiVersion: "7.1",
   });
 }

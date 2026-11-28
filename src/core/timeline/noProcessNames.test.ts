@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { projectAnswer } from "../../../test/fixtures";
@@ -10,6 +10,7 @@ import { STATE_CATEGORIES } from "../process/model";
 // The names come from the fixtures of the four processes, so the list stays right by itself.
 
 const dir = dirname(fileURLToPath(import.meta.url));
+const teamDir = join(dir, "..", "team");
 const PROCESSES = ["basic", "agile", "scrum", "cmmi"] as const;
 
 const forbidden = (): Set<string> => {
@@ -29,7 +30,14 @@ const forbidden = (): Set<string> => {
 const literals = (source: string): string[] =>
   [...source.matchAll(/(["'`])((?:\\.|(?!\1)[^\\\n])*)\1/g)].map((m) => (m[2] ?? "").trim());
 
-describe("core/timeline names no process", () => {
+const sourcesOf = (folder: string): { folder: string; file: string }[] =>
+  existsSync(folder)
+    ? readdirSync(folder)
+        .filter((f) => /\.tsx?$/.test(f) && f !== "noProcessNames.test.ts")
+        .map((file) => ({ folder, file }))
+    : [];
+
+describe("core/timeline and core/team name no process", () => {
   it("the fixtures give names to look for", () => {
     const names = forbidden();
     expect(names.size).toBeGreaterThan(10);
@@ -38,14 +46,20 @@ describe("core/timeline names no process", () => {
 
   it("no source or test file has a string literal that is a state or type name", () => {
     const names = forbidden();
-    const files = readdirSync(dir).filter(
-      (f) => /\.tsx?$/.test(f) && f !== "noProcessNames.test.ts",
-    );
+    const files = [...sourcesOf(dir), ...sourcesOf(teamDir)];
     expect(files.length).toBeGreaterThan(3);
-    const found = files.flatMap((file) =>
-      literals(readFileSync(join(dir, file), "utf8"))
+    const found = files.flatMap(({ folder, file }) =>
+      literals(readFileSync(join(folder, file), "utf8"))
         .filter((text) => names.has(text))
-        .map((text) => `${file}: "${text}"`),
+        .map((text) => `${basename(folder)}/${file}: "${text}"`),
+    );
+    expect(found).toEqual([]);
+  });
+
+  // SC-004: the data layer of the whole team knows nothing of the timeline.
+  it("no file of core/team imports from core/timeline", () => {
+    const found = sourcesOf(teamDir).filter(({ folder, file }) =>
+      /from\s+["'][^"']*\/timeline(\/|["'])/.test(readFileSync(join(folder, file), "utf8")),
     );
     expect(found).toEqual([]);
   });

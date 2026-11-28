@@ -20,21 +20,21 @@ description: "Tasks of 015: Whole team in the Sprint timeline"
 
 ## Phase 1: Setup
 
-- [ ] T001 Verify on the test org the Capacity answer with days off (`…/iterations/{id}/capacities`: member shape, `daysOff` ranges, identity id vs sign-in name) and the team members read; record as API-TEAM-19 in docs/azure-devops-api.md (FR-011).
-- [ ] T002 [P] Add settings `ado.team.people` (array of `{id, name, uniqueName?}`) and `ado.team.teams` (array of `{id, name, projectId}`), user level, to `package.json`; feature name `teamView` for the request log.
-- [ ] T003 [P] Extend `src/core/timeline/noProcessNames.test.ts` to also scan `src/core/team/`, and add a test that no file in `src/core/team/` imports from `core/timeline` (SC-004).
+- [x] T001 Verify on the test org the Capacity answer with days off (`…/iterations/{id}/capacities`: member shape, `daysOff` ranges, identity id vs sign-in name) and the team members read; record as API-TEAM-19 in docs/azure-devops-api.md (FR-011).
+- [x] T002 [P] Add settings `ado.team.people` (array of `{id, name, uniqueName?}`) and `ado.team.teams` (array of `{id, name, projectId}`), user level, to `package.json`; feature name `teamView` for the request log.
+- [x] T003 [P] Extend `src/core/timeline/noProcessNames.test.ts` to also scan `src/core/team/`, and add a test that no file in `src/core/team/` imports from `core/timeline` (SC-004).
 
 ---
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T004 [P] Add `teamMembers` (`GET _apis/projects/{p}/teams/{t}/members`, API-PPL-1) to `src/azdo/endpoints/teams.ts`, tested on a fixture.
-- [ ] T005 [P] Add `teamCapacity` (`…/iterations/{id}/capacities`, API-TEAM-15/19) to `src/azdo/endpoints/work.ts`, tested on a fixture.
-- [ ] T006 [P] Test first, then `src/core/team/scope.ts`: `parseScope` (`"mine" | "team"`, default `mine`) and the scope key (FR-001).
-- [ ] T007 [P] Test first, then `src/core/team/people.ts`: parse the settings (ignore entries without id or name, repeated ids: FR-002, TEAM-1), toggle person / team, candidates (their teams' members and chosen people, by name; never the user), teams → members (a person both picked and in a ticked team once, locked "via <team>"), filter (every typed word in the name or sign-in name).
-- [ ] T008 [P] Test first, then `src/core/team/attempt.ts`: attempt key = user store revision + people/teams hash + iterations + refresh count (FR-007).
-- [ ] T009 `src/store/teamPeopleStore.ts` (+ test): the two settings (writes at once, follows hand edits), scope in `globalState` `ado.team.scope`, members cache one hour with one read per team and at most 6 in flight, an unreadable team offers no members and keeps chosen people; change events. Depends on T004, T006, T007.
-- [ ] T010 `src/webview/timelineProtocol.ts` (+ test): add `scope`, `people` (picker), `personSections`, `daysOff` to the model; page messages `setScope`, `togglePerson`, `toggleTeam`, `clearPeople`, `openPeople`, `retryTeam`, `foldPerson`, limits as in 014 (ids ≤ 64 chars, arrays ≤ 200).
+- [x] T004 [P] Add `teamMembers` (`GET _apis/projects/{p}/teams/{t}/members`, API-PPL-1) to `src/azdo/endpoints/teams.ts`, tested on a fixture.
+- [x] T005 [P] Add `teamCapacity` (`…/iterations/{id}/capacities`, API-TEAM-15/19) to `src/azdo/endpoints/work.ts`, tested on a fixture.
+- [x] T006 [P] Test first, then `src/core/team/scope.ts`: `parseScope` (`"mine" | "team"`, default `mine`) and the scope key (FR-001).
+- [x] T007 [P] Test first, then `src/core/team/people.ts`: parse the settings (ignore entries without id or name, repeated ids: FR-002, TEAM-1), toggle person / team, candidates (their teams' members and chosen people, by name; never the user), teams → members (a person both picked and in a ticked team once, locked "via <team>"), filter (every typed word in the name or sign-in name).
+- [x] T008 [P] Test first, then `src/core/team/attempt.ts`: attempt key = user store revision + people/teams hash + iterations + refresh count (FR-007).
+- [x] T009 `src/store/teamPeopleStore.ts` (+ test): the two settings (writes at once, follows hand edits), scope in `globalState` `ado.team.scope`, members cache one hour with one read per team and at most 6 in flight, an unreadable team offers no members and keeps chosen people; change events. Depends on T004, T006, T007.
+- [x] T010 `src/webview/timelineProtocol.ts` (+ test): add `scope`, `people` (picker), `personSections`, `daysOff` to the model; page messages `setScope`, `togglePerson`, `toggleTeam`, `clearPeople`, `openPeople`, `retryTeam`, `foldPerson`, limits as in 014 (ids ≤ 64 chars, arrays ≤ 200).
 
 ---
 

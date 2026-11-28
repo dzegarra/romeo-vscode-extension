@@ -1,6 +1,6 @@
 import { Emitter } from "../core/emitter";
 import { sanitizeLabelWidth } from "../core/timeline/labelWidth";
-import { DEFAULT_VIEW, type TimelineModel } from "../core/timeline/types";
+import { DEFAULT_VIEW, NO_TEAM, type TimelineModel } from "../core/timeline/types";
 import {
   parseTimelineMessage,
   type TimelineHostMessage,
@@ -49,6 +49,7 @@ export const LOADING_MODEL: TimelineModel = {
   footer: { loading: "", asleep: [] },
   state: "loading",
   view: DEFAULT_VIEW,
+  ...NO_TEAM,
 };
 
 export class TimelinePanel implements Disposable {

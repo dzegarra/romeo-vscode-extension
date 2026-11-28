@@ -16,6 +16,7 @@ import { pullRequestPhases, type PhaseBuild, type PhaseThread } from "./phases";
 import { stateSpans, taskTimes, type StateUpdate } from "./states";
 import {
   DEFAULT_VIEW,
+  NO_TEAM,
   type AxisDay,
   type IterationChoice,
   type RowLabel,
@@ -472,6 +473,7 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
       footer: { loading: "", asleep: [] },
       state: "loading",
       view,
+      ...NO_TEAM,
     };
 
   const iterations = iterationChoices(teams, input.chosenIds, now);
@@ -500,6 +502,7 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
       footer: { loading: "", asleep: [] },
       state: "noDates",
       view,
+      ...NO_TEAM,
     };
 
   const pullRequests = input.pullRequests ?? NO_PULL_REQUEST_FACTS;
@@ -637,5 +640,6 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
     },
     state: entries.length ? "ready" : "empty",
     view,
+    ...NO_TEAM,
   };
 }

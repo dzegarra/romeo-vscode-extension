@@ -6,6 +6,9 @@
 //   npm run record-fixtures -- --pull-requests   (only test/fixtures/<project>/pullRequests/)
 //   npm run record-fixtures -- --details         (only what spec 012 reads: item updates, card
 //                                                 settings, type fields and rules)
+//   npm run record-fixtures -- --team           (only each project's default team: members,
+//                                                 capacity of the current sprint, its team days
+//                                                 off; spec 015)
 //   npm run record-fixtures -- --layouts         (only test/fixtures/<project>/type-layout/: the
 //                                                 form layout of the requirement type)
 //
@@ -456,7 +459,51 @@ async function recordLayoutsOnly() {
   console.log(`Done: ${files.size} files, ${requests} requests.`);
 }
 
+// ---------------------------------------------------------------- team members and capacity (015)
+
+/** Members, Capacity and team days off of the current sprint of each project's default team (GET only). */
+async function recordTeamOnly() {
+  console.log(`Recording team members and capacity from ${ORG} (the token is not shown).`);
+  const connection = await get("/_apis/connectionData", {
+    version: "7.1-preview",
+  });
+  const report = [];
+  const dirs = [];
+  for (const p of PROJECTS) {
+    const project = await get(`/_apis/projects/${enc(p.name)}`);
+    const team = project.defaultTeam;
+    if (!team?.id) continue;
+    const slug = slugify(team.name);
+    const dir = `${p.slug}/teams/${slug}`;
+    const T = `/${enc(p.name)}/${team.id}`;
+    files.set(
+      `${dir}/members.json`,
+      await get(`/_apis/projects/${enc(p.name)}/teams/${team.id}/members`),
+    );
+    const iterations = await get(`${T}/_apis/work/teamsettings/iterations`);
+    const current = (iterations.value ?? []).find((i) => i.attributes?.timeFrame === "current");
+    if (current) {
+      const base = `${T}/_apis/work/teamsettings/iterations/${current.id}`;
+      files.set(`${dir}/capacities-current.json`, await get(`${base}/capacities`));
+      files.set(`${dir}/teamdaysoff-sprint.json`, await get(`${base}/teamdaysoff`));
+    }
+    dirs.push(dir);
+    report.push(
+      `${p.slug}: ${slug}${current ? ` (current ${current.name})` : " (no current sprint)"}`,
+    );
+  }
+  const anonymize = buildAnonymizer([connection, ...files.values()]);
+  for (const [rel, value] of files) {
+    const path = join(OUT, rel);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, anonymize(JSON.stringify(value, null, 2)) + "\n");
+  }
+  console.log(report.join("\n"));
+  console.log(`Done: ${files.size} files, ${requests} requests.`);
+}
+
 async function main() {
+  if (process.argv.includes("--team")) return recordTeamOnly();
   if (process.argv.includes("--layouts")) return recordLayoutsOnly();
   if (process.argv.includes("--pull-requests")) return recordPullRequestsOnly();
   if (process.argv.includes("--details")) return recordDetailsOnly();

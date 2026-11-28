@@ -25,6 +25,10 @@ export class TtlCache<T> {
     return value;
   }
 
+  clearKey(key: string): void {
+    this.entries.delete(key);
+  }
+
   clear(): void {
     this.entries.clear();
   }

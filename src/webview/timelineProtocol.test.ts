@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_ID, MAX_LIST, parseTimelineMessage } from "./timelineProtocol";
+import { MAX_ID, MAX_LIST, MAX_NAME, parseTimelineMessage } from "./timelineProtocol";
 
 describe("page messages of the Sprint timeline are validated by the host (014 T009)", () => {
   it("accepts the known messages and returns them", () => {
@@ -24,8 +24,33 @@ describe("page messages of the Sprint timeline are validated by the host (014 T0
         option: { name: "completionColour", value: "process" },
       },
       { type: "setOption", option: { name: "zoomModifier", value: "shift" } },
+      { type: "setScope", scope: "team" },
+      { type: "setScope", scope: "mine" },
+      { type: "togglePerson", person: { id: "p1", name: "Ann Lee" } },
+      {
+        type: "togglePerson",
+        person: { id: "p1", name: "Ann Lee", uniqueName: "a@x.test" },
+      },
+      {
+        type: "toggleTeam",
+        team: { id: "t1", name: "Alpha", projectId: "pr1" },
+      },
+      { type: "clearPeople" },
+      { type: "openPeople" },
+      { type: "retryTeam" },
+      { type: "foldPerson", id: "p1" },
     ])
       expect(parseTimelineMessage(m), JSON.stringify(m)).toEqual(m);
+  });
+
+  it("drops fields the contract does not have in the picker's messages too", () => {
+    expect(
+      parseTimelineMessage({
+        type: "togglePerson",
+        person: { id: "p", name: "A", extra: 1 },
+        more: true,
+      }),
+    ).toEqual({ type: "togglePerson", person: { id: "p", name: "A" } });
   });
 
   it("drops fields the contract does not have", () => {
@@ -37,7 +62,27 @@ describe("page messages of the Sprint timeline are validated by the host (014 T0
 
   it("refuses anything else", () => {
     const long = "x".repeat(MAX_ID + 1);
+    const longName = "x".repeat(MAX_NAME + 1);
     for (const m of [
+      { type: "setScope" },
+      { type: "setScope", scope: "all" },
+      { type: "togglePerson" },
+      { type: "togglePerson", person: "p1" },
+      { type: "togglePerson", person: { id: "", name: "A" } },
+      { type: "togglePerson", person: { id: long, name: "A" } },
+      { type: "togglePerson", person: { id: "p", name: "" } },
+      { type: "togglePerson", person: { id: "p", name: "  " } },
+      { type: "togglePerson", person: { id: "p", name: longName } },
+      { type: "togglePerson", person: { id: "p", name: "A", uniqueName: 4 } },
+      {
+        type: "togglePerson",
+        person: { id: "p", name: "A", uniqueName: longName },
+      },
+      { type: "toggleTeam", team: { id: "t", name: "T" } },
+      { type: "toggleTeam", team: { id: "t", name: "T", projectId: long } },
+      { type: "toggleTeam", team: { id: 3, name: "T", projectId: "p" } },
+      { type: "foldPerson" },
+      { type: "foldPerson", id: long },
       null,
       undefined,
       "ready",

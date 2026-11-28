@@ -697,6 +697,63 @@
             "scope": "application",
             "order": 9,
             "markdownDescription": "An in-progress item whose fields and tasks were not updated for this many working days is marked as asleep (zZ) on the sprint timeline. `0`: off."
+          },
+          "ado.team.people": {
+            "type": "array",
+            "default": [],
+            "scope": "application",
+            "order": 10,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "The identity id."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "The display name."
+                },
+                "uniqueName": {
+                  "type": "string",
+                  "description": "The sign-in name."
+                }
+              }
+            },
+            "markdownDescription": "The people whose work the Whole team view shows next to yours. Written by the People picker; you can edit it by hand. Entries without `id` or `name`, and repeated ids, are ignored."
+          },
+          "ado.team.teams": {
+            "type": "array",
+            "default": [],
+            "scope": "application",
+            "order": 11,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "projectId"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "The team id."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "The team name."
+                },
+                "projectId": {
+                  "type": "string",
+                  "description": "The id of the team's project."
+                }
+              }
+            },
+            "markdownDescription": "The teams whose members the Whole team view shows next to you. A team stays live: who joins or leaves it follows. Written by the People picker; you can edit it by hand."
           }
         }
       }
