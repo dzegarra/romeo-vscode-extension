@@ -9,7 +9,7 @@ import type {
   RowAction,
   TimelineRow as Row,
 } from "../../../core/timeline/types.ts";
-import { TRANSITION } from "../../motion.tsx";
+import { TREE_DRAW, TRUNK } from "../../motion.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import { TimelineChildRows } from "../TimelineChildRows/TimelineChildRows.tsx";
@@ -106,6 +106,16 @@ export function TimelineRow({
           onClick={expandable ? onLabelClick : undefined}
           onKeyDown={expandable ? onLabelKey : undefined}
         >
+          <AnimatePresence initial={false}>
+            {expanded ? (
+              <motion.span
+                key="trunk"
+                className={s.trunk}
+                aria-hidden="true"
+                {...TRUNK}
+              />
+            ) : null}
+          </AnimatePresence>
           <span className={s.l1}>
             {expandable ? (
               <motion.span
@@ -113,18 +123,14 @@ export function TimelineRow({
                 aria-hidden="true"
                 initial={false}
                 animate={{ rotate: expanded ? 90 : 0 }}
-                transition={TRANSITION}
+                transition={TREE_DRAW}
               >
                 <Glyph name="chevron-right" size={14} />
               </motion.span>
             ) : (
               <span className={s.chev} aria-hidden="true" />
             )}
-            <Badge
-              info={label.ref}
-              title={title}
-              onOpenItem={onOpenItem}
-            />
+            <Badge info={label.ref} title={title} onOpenItem={onOpenItem} />
             {label.linkedRef ? (
               <Badge
                 info={label.linkedRef}

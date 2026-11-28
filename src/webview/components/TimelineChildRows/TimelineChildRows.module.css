@@ -30,8 +30,7 @@
 .label {
   gap: 3px;
 }
-.label::before {
-  content: "";
+.elbow {
   position: absolute;
   left: calc(var(--gutter, 0px) + 10px);
   top: 0;
@@ -40,17 +39,16 @@
   border-bottom: 1.5px solid var(--tree);
   border-left: 1.5px solid var(--tree);
   border-bottom-left-radius: 4px;
+  transform-origin: 0 50%;
+  pointer-events: none;
 }
-.label::after {
-  content: "";
+.stem {
   position: absolute;
   left: calc(var(--gutter, 0px) + 10px);
   top: 50%;
   bottom: 0;
   border-left: 1.5px solid var(--tree);
-}
-.last::after {
-  display: none;
+  pointer-events: none;
 }
 .label {
   cursor: pointer;

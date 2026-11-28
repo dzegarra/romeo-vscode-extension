@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
+import { useEffect, useState } from "react";
 import { T } from "../../../../design/data.ts";
 import type { TimelineRow as Row } from "../../../core/timeline/types.ts";
 import { DEFAULT_DAY_WIDTH, gridVars } from "../TimelineAxis/grid.ts";
+import { Button } from "../Button/Button.tsx";
 import { TimelineRow } from "./TimelineRow.tsx";
 
 const meta = {
@@ -92,8 +94,22 @@ const pr: Row = {
     next: { text: "Waiting for your review", tone: "yourMove" },
   },
   spans: [
-    { from: 1, to: 3, kind: "phase", phase: "draft", label: "Draft", colour: "#007acc" },
-    { from: 3, to: 6, kind: "phase", phase: "review", label: "Review", colour: "#007acc" },
+    {
+      from: 1,
+      to: 3,
+      kind: "phase",
+      phase: "draft",
+      label: "Draft",
+      colour: "#007acc",
+    },
+    {
+      from: 3,
+      to: 6,
+      kind: "phase",
+      phase: "review",
+      label: "Review",
+      colour: "#007acc",
+    },
   ],
   marks: [],
   dimmed: false,
@@ -240,4 +256,38 @@ export const AutoExpandedNeedsYou: Story = {
 };
 export const CollapsedCompact: Story = {
   args: { ...base, density: "compact", row: openable(false), onToggle: noop },
+};
+
+/** Replay the motion: the button (or "Auto") opens and closes the children again and again. */
+function Replay() {
+  const [expanded, setExpanded] = useState(false);
+  const [auto, setAuto] = useState(false);
+  useEffect(() => {
+    if (!auto) return;
+    const id = setInterval(() => setExpanded((e) => !e), 1600);
+    return () => clearInterval(id);
+  }, [auto]);
+  const row = openable(expanded, { children: expanded ? [pr, done] : [] });
+  return (
+    <div>
+      <div style={{ display: "flex", gap: 8, padding: 8 }}>
+        <Button variant="mini" onClick={() => setExpanded((e) => !e)}>
+          {expanded ? "Collapse" : "Expand"}
+        </Button>
+        <Button variant="mini" onClick={() => setAuto((a) => !a)}>
+          {auto ? "Stop auto" : "Auto"}
+        </Button>
+      </div>
+      <TimelineRow
+        {...base}
+        row={row}
+        onToggle={(_id, want) => setExpanded(want)}
+      />
+      <TimelineRow {...base} row={item(125, "A row below")} />
+    </div>
+  );
+}
+export const ExpandCollapse: Story = {
+  args: { ...base, row: openable(false) },
+  render: () => <Replay />,
 };

@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import {
   layoutMarks,
@@ -10,7 +10,14 @@ import type {
   RowAction,
   TimelineRow as Row,
 } from "../../../core/timeline/types.ts";
-import { FOLD } from "../../motion.tsx";
+import {
+  CHILD_ELBOW,
+  CHILD_ENTER,
+  CHILD_GROUP,
+  CHILD_LANE,
+  CHILD_STEM,
+  type ChildMotion,
+} from "../../motion.tsx";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
@@ -136,6 +143,8 @@ function activateOnKey(open: () => void) {
 function ChildRow({
   row,
   last,
+  index,
+  reduce,
   density,
   dayCount,
   eventsAlwaysVisible,
@@ -146,6 +155,8 @@ function ChildRow({
 }: Omit<TimelineChildRowsProps, "rows" | "colour"> & {
   row: Row;
   last: boolean;
+  index: number;
+  reduce: boolean;
 }) {
   const compact = density === "compact";
   const { label } = row;
@@ -168,6 +179,13 @@ function ChildRow({
       : `Item ${String(label.ref.id)}`;
   const hover = key && onHoverPr ? () => onHoverPr(key) : undefined;
   const end = last_?.to ?? 0;
+  // Each animated element reads its timing from this (motion.tsx); `rest` keeps the fade of a
+  // merged or dimmed row, which the inline opacity of the animation would otherwise replace.
+  const m: ChildMotion = {
+    index,
+    reduce,
+    rest: faded || row.dimmed ? 0.6 : 1,
+  };
   return (
     <div
       className={cx(
@@ -190,19 +208,29 @@ function ChildRow({
       onFocus={hover}
     >
       <div
-        className={cx(r.label, s.label, last && s.last)}
+        className={cx(r.label, s.label)}
         tabIndex={0}
         role="button"
         title={title}
         onClick={open}
         onKeyDown={activateOnKey(open)}
       >
-        <span className={r.l1}>
-          <Badge
-            info={label.ref}
-            title={label.title}
-            onOpenItem={onOpenItem}
+        <motion.span
+          className={s.elbow}
+          aria-hidden="true"
+          variants={CHILD_ELBOW}
+          custom={m}
+        />
+        {last ? null : (
+          <motion.span
+            className={s.stem}
+            aria-hidden="true"
+            variants={CHILD_STEM}
+            custom={m}
           />
+        )}
+        <motion.span className={r.l1} variants={CHILD_ENTER} custom={m}>
+          <Badge info={label.ref} title={label.title} onOpenItem={onOpenItem} />
           {label.linkedRef ? (
             <Badge
               info={label.linkedRef}
@@ -216,14 +244,14 @@ function ChildRow({
           {compact && sub ? (
             <span className={cx(s.sub, s.inline)}>{sub}</span>
           ) : null}
-        </span>
+        </motion.span>
         {compact || !sub ? null : (
-          <span className={r.l2}>
+          <motion.span className={r.l2} variants={CHILD_ENTER} custom={m}>
             <span className={s.sub}>{sub}</span>
-          </span>
+          </motion.span>
         )}
       </div>
-      <div className={r.lane}>
+      <motion.div className={r.lane} variants={CHILD_LANE} custom={m}>
         {spans.map((span) => (
           <Bar key={`${span.kind}${span.from}`} span={span} />
         ))}
@@ -284,7 +312,7 @@ function ChildRow({
             History could not be read
           </span>
         ) : null}
-      </div>
+      </motion.div>
     </div>
   );
 }
@@ -300,10 +328,15 @@ export function TimelineChildRows({
   colour,
   ...rest
 }: TimelineChildRowsProps) {
+  const reduce = useReducedMotion() ?? false;
   return (
     <motion.div
       className={s.group}
-      {...FOLD}
+      variants={CHILD_GROUP}
+      initial="enter"
+      animate="open"
+      exit="exit"
+      custom={reduce}
       // clip, not hidden: a scroll container would break the sticky labels.
       style={{
         overflow: "clip",
@@ -316,6 +349,8 @@ export function TimelineChildRows({
           key={row.id}
           row={row}
           last={i === rows.length - 1}
+          index={i}
+          reduce={reduce}
           {...rest}
         />
       ))}

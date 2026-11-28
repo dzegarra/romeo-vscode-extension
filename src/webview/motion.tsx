@@ -1,4 +1,9 @@
-import { MotionConfig, MotionGlobalConfig, type Transition } from "motion/react";
+import {
+  MotionConfig,
+  MotionGlobalConfig,
+  type Transition,
+  type Variants,
+} from "motion/react";
 import type { ReactNode } from "react";
 
 // The motion of every view (Motion, `motion/react`, 004/FR-021): shared timings and presets, and
@@ -20,6 +25,109 @@ export const FOLD = {
   animate: { height: "auto", opacity: 1 },
   exit: { height: 0, opacity: 0 },
   transition: TRANSITION,
+} as const;
+
+/** The tree lines (trunk from the parent chevron) and the chevron turn: one timing, ~180 ms. */
+export const TREE_DRAW: Transition = { duration: 0.18, ease: EASE };
+
+/** Child rows open one after the other, 35 ms apart; the stagger stops growing after 5 rows. */
+export const CHILD_STAGGER = 0.035;
+const CHILD_STAGGER_ROWS = 4;
+/** The trunk leads: the first elbow starts this long after the open begins. */
+const CHILD_LEAD = 0.03;
+const ELBOW = 0.08;
+const ROW_IN = 0.14;
+/** The bars and marks fade this long behind the label. */
+const LANE_LAG = 0.04;
+/** Closing is plain and quick: every row fades together, no stagger. */
+const ROW_OUT = 0.12;
+/** Reduced motion: no stagger, no draw, just a short fade. */
+const REDUCED = 0.1;
+
+/** What each child element needs to time itself: its row index, the end opacity, reduced motion. */
+export interface ChildMotion {
+  index: number;
+  /** Opacity at rest: 0.6 for a faded or dimmed row, 1 otherwise. */
+  rest: number;
+  reduce: boolean;
+}
+const start = (c: ChildMotion) =>
+  c.reduce
+    ? 0
+    : CHILD_LEAD + Math.min(c.index, CHILD_STAGGER_ROWS) * CHILD_STAGGER;
+const out = (c: ChildMotion): Transition => ({
+  duration: c.reduce ? REDUCED : ROW_OUT,
+  ease: EASE,
+});
+
+/** The wrapper of a row group: only its height animates (rows below slide). Use with initial="enter" animate="open" exit="exit" and custom=reduce. */
+export const CHILD_GROUP: Variants = {
+  enter: { height: 0 },
+  open: (reduce: boolean) => ({
+    height: "auto",
+    transition: reduce ? { duration: REDUCED } : TRANSITION,
+  }),
+  exit: (reduce: boolean) => ({
+    height: 0,
+    transition: { duration: reduce ? REDUCED : 0.15, ease: EASE },
+  }),
+};
+/** A child's label text: after its elbow, fades in and settles from 5 px above. Never moves the sticky cell. */
+export const CHILD_ENTER: Variants = {
+  enter: { opacity: 0, y: -5 },
+  open: (c: ChildMotion) => ({
+    opacity: c.rest,
+    y: 0,
+    transition: {
+      duration: c.reduce ? REDUCED : ROW_IN,
+      ease: EASE,
+      delay: start(c) + (c.reduce ? 0 : ELBOW * 0.6),
+    },
+  }),
+  exit: (c: ChildMotion) => ({ opacity: 0, transition: out(c) }),
+};
+/** A child's bars and marks: fade only, a beat behind the label. */
+export const CHILD_LANE: Variants = {
+  enter: { opacity: 0 },
+  open: (c: ChildMotion) => ({
+    opacity: 1,
+    transition: {
+      duration: c.reduce ? REDUCED : ROW_IN,
+      ease: EASE,
+      delay: start(c) + (c.reduce ? 0 : ELBOW * 0.6 + LANE_LAG),
+    },
+  }),
+  exit: (c: ChildMotion) => ({ opacity: 0, transition: out(c) }),
+};
+/** A child's elbow extends rightward from the trunk (transform-origin left). */
+export const CHILD_ELBOW: Variants = {
+  enter: { scaleX: 0, opacity: 0 },
+  open: (c: ChildMotion) => ({
+    scaleX: 1,
+    opacity: 1,
+    transition: {
+      duration: c.reduce ? REDUCED : ELBOW,
+      ease: EASE,
+      delay: start(c),
+    },
+  }),
+  exit: (c: ChildMotion) => ({ opacity: 0, transition: out(c) }),
+};
+/** The stem down to the next sibling: appears with its elbow. */
+export const CHILD_STEM: Variants = {
+  enter: { opacity: 0 },
+  open: (c: ChildMotion) => ({
+    opacity: 1,
+    transition: { duration: c.reduce ? REDUCED : ELBOW, delay: start(c) },
+  }),
+  exit: (c: ChildMotion) => ({ opacity: 0, transition: out(c) }),
+};
+/** The parent's trunk grows down from the chevron and retracts up into it (origin top). */
+export const TRUNK = {
+  initial: { scaleY: 0 },
+  animate: { scaleY: 1 },
+  exit: { scaleY: 0 },
+  transition: TREE_DRAW,
 } as const;
 
 /** An item entering or leaving a list: fades, 4 px from above (in), 8 px to the right (out). */

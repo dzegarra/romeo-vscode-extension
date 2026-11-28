@@ -1,6 +1,6 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../tokens.css";
 import "./page.css";
@@ -145,5 +145,17 @@ describe("timeline page (014 T021)", () => {
     expect(
       h.posted.filter((m) => (m as { type: string }).type === "hoverPr"),
     ).toEqual([{ type: "hoverPr", key: "41" }]);
+  });
+
+  it("child rows are there after expanding and gone once the fold has finished", async () => {
+    const h = installHarness();
+    await mount(h, READY);
+    const row = () => host!.querySelector('[data-row-id="p41c"]');
+    expect(row()).toBeNull();
+    await act(async () => h.send({ type: "model", model: EXPANDED }));
+    await vi.waitFor(() => expect(row()).not.toBeNull());
+    await act(async () => h.send({ type: "model", model: READY }));
+    // The rows stay while they fade out, then leave.
+    await vi.waitFor(() => expect(row()).toBeNull(), { timeout: 2000 });
   });
 });

@@ -13,3 +13,4 @@ One row of the Sprint timeline (014): a pinned (sticky) label on the left, over 
 - Bars: Proposed hatched; dashed for review; approximate fades in from the left; asleep shows "zz".
 - Marks at rest: problems only (conflicts, a failed CI run). Completed and Removed end in a round badge.
 - Dimmed rows are faded; a busy row says it loads; a flashed row is highlighted for a moment.
+- Expanding: the chevron turns and the trunk line grows down from it on the same 180 ms (`TREE_DRAW`, `TRUNK`); the children animate as in `TimelineChildRows`. Story `ExpandCollapse` replays it.

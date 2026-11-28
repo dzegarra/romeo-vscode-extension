@@ -337,8 +337,8 @@
     var(--hairline-strong)
   );
 }
-.expanded .label::after {
-  content: "";
+.trunk {
+  transform-origin: 50% 0;
   position: absolute;
   left: calc(var(--gutter, 0px) + 10px);
   top: calc(50% + 1px);
