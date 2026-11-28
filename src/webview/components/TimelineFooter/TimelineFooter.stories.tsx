@@ -20,42 +20,37 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const two = [
+  { id: "i119", title: "Rework the export dialog", days: 6, ref: ref(119) },
+  { id: "i121", title: "Retry failed uploads", days: 4, ref: ref(121) },
+];
+
 export const Loading: Story = {
-  args: {
-    footer: {
-      loading: "Reading the state history of 3 work items",
-      asleep: [],
-    },
-  },
+  args: { footer: { loading: "Loading the state history of 3 work items", asleep: [] } },
 };
-export const Asleep: Story = {
-  args: {
-    footer: {
-      loading: "",
-      asleep: [
-        {
-          id: "i119",
-          title: "Rework the export dialog",
-          days: 6,
-          ref: ref(119),
-        },
-        { id: "i121", title: "Retry failed uploads", days: 4, ref: ref(121) },
-      ],
-    },
-  },
+export const Asleep: Story = { args: { footer: { loading: "", asleep: two } } };
+export const NothingAsleep: Story = {
+  args: { footer: { loading: "", asleep: [] }, asleepAfterDays: 5 },
+};
+export const CheckOff: Story = {
+  args: { footer: { loading: "", asleep: [] }, asleepAfterDays: 0 },
 };
 export const LoadingAndAsleep: Story = {
+  args: { footer: { loading: "Loading pull requests", asleep: two } },
+};
+/** Before the first model: the strip is drawn, empty. */
+export const NoModel: Story = { args: {} };
+/** Many items: the list wraps, no "+N". */
+export const ManyAsleep: Story = {
   args: {
     footer: {
-      loading: "Reading the state history of 3 work items and the PR events of 2 PRs",
-      asleep: [
-        {
-          id: "i119",
-          title: "Rework the export dialog",
-          days: 6,
-          ref: ref(119),
-        },
-      ],
+      loading: "Loading the state history of 3 work items",
+      asleep: Array.from({ length: 24 }, (_, i) => ({
+        id: `i${100 + i}`,
+        title: `Item ${100 + i}`,
+        days: 3 + (i % 5),
+        ref: ref(100 + i),
+      })),
     },
   },
 };

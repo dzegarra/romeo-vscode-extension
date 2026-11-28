@@ -187,7 +187,12 @@ export const WithSprint: Story = {
       ...item(100, "Add the retry policy"),
       label: {
         ...item(100, "Add the retry policy").label,
-        sprint: { name: "Sprint 12", start: "2026-11-23", finish: "2026-12-04", status: "current" },
+        sprint: {
+          name: "Sprint 12",
+          start: "2026-11-23",
+          finish: "2026-12-04",
+          status: "current",
+        },
       },
     },
   },
@@ -335,4 +340,39 @@ export const ExpandCollapse: Story = {
 };
 export const AsleepCompact: Story = {
   args: { ...Asleep.args, density: "compact" },
+};
+
+/**
+ * The hover look forced on three rows (parent, child task, PR) over the frosted pinned strip, to
+ * check the 8% tint. No pseudo-states addon is installed, so a story-only style repeats the
+ * `.row:hover` declarations for rows inside `[data-force-hover]` (class names are stable).
+ */
+const hoverTint = `
+[data-force-hover] .bu-TimelineRow__row .bu-TimelineRow__label,
+[data-force-hover] .bu-TimelineRow__row .bu-TimelineRow__lane {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}`;
+const task: Row = item(129, "Child task", {
+  label: {
+    ...item(129, "Child task").label,
+    ref: { kind: "item", id: 129, type: T.Task, state: active },
+  },
+});
+export const Hovered: Story = {
+  args: { ...base, row: item(124, "Parent") },
+  render: () => (
+    <div data-force-hover style={{ background: "color-mix(in srgb, var(--fg) 4%, var(--bg))" }}>
+      <style>{hoverTint}</style>
+      <TimelineRow
+        {...base}
+        row={{
+          ...item(124, "Parent work item"),
+          expandable: true,
+          expanded: true,
+          children: [task, pr],
+        }}
+        onToggle={noop}
+      />
+    </div>
+  ),
 };

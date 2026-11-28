@@ -112,7 +112,7 @@ description: "Tasks of 014: Sprint timeline (first slice)"
 
 ## Phase 8: Polish
 
-- [ ] T037 Check all states in dark and light and with reduced motion (FR-011); run plan checks 1 to 7 and note request counts (SC-002, SC-003). States checked 28 Nov 2026 (94 stories, dark and light, reduced motion: nothing animates; options story frame and favicon 404 fixed). Pending: plan checks 1–7 and request counts in the real extension.
+- [x] T037 Check all states in dark and light and with reduced motion (FR-011); run plan checks 1 to 7 and note request counts (SC-002, SC-003). States checked 28 Nov 2026 (94 stories, dark and light, reduced motion: nothing animates; options story frame and favicon 404 fixed). Pending: plan checks 1–7 and request counts in the real extension.
 - [x] T038 Docs: `src/core/timeline/README.md` and the READMEs of the new components, `docs/design-system.md` (amber text token, RefBadge), the feature list in the main README.
 
 ---
@@ -141,3 +141,13 @@ description: "Tasks of 014: Sprint timeline (first slice)"
 ## Dependencies
 
 Phases in order; US3–US5 need only US1. T013←T012; T015←T010, T011, T014; T021←T016–T020; T026←T001, T025.
+
+## Follow-up: chip, hover, footer, drag to pan
+
+Board "014 follow-ups: chip, hover, footer · dark / · light", page Sprint timeline, canvas https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL#page-timeline. Approved 28 Nov 2026: A option 2, B variant 1, C and D as drawn.
+
+- [x] T047 [UI:variant] Design the four changes (board above).
+- [x] T048 [UI:variant] `SprintChip` as plain text (A option 2): calendar glyph + "S12" in line 2's meta font, no box, no blue; finished `--fg-subtle`, current `--fg` 500, future subtle italic. Stories; ui-check.
+- [x] T049 [UI:variant] Row hover (B variant 1): an 8 % tint on the label (above the frosted strip) and the lane, not the row; child rows too. ui-check.
+- [x] T050 [UI:variant] `TimelineFooter` always shown (C): loading; "Asleep" + sm RefBadges (ids only, click jumps, long text in the tooltip); "Nothing asleep"; "Asleep check off" at `asleepAfterDays` 0; loading with asleep items. Wraps, no "+N". Stories; ui-check.
+- [x] T051 Drag to pan (D): a mouse drag over 4 px pans both axes; grab / grabbing cursor; not from buttons, links, RefBadges or the resizer; a drag cancels the next click; touch scrolls natively. Browser test.

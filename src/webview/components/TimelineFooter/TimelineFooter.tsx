@@ -1,9 +1,12 @@
-import type { Footer } from "../../../core/timeline/types.ts";
+import type { Footer, RefInfo } from "../../../core/timeline/types.ts";
 import { Badge } from "../TimelineRow/parts.tsx";
 import s from "./TimelineFooter.module.css";
 
 export interface TimelineFooterProps {
-  footer: Footer;
+  /** Left out before the first model arrives: the strip is drawn empty. */
+  footer?: Footer;
+  /** The `asleepAfterDays` setting; 0 means the check is off. */
+  asleepAfterDays?: number;
   /** An asleep item was chosen: the page jumps to its row. */
   onJump?: (id: string) => void;
 }
@@ -11,10 +14,13 @@ export interface TimelineFooterProps {
 const idle = (days: number): string =>
   `in progress, no update for ${days} working ${days === 1 ? "day" : "days"}`;
 
-/** The strip under the timeline: what loads now, and the items asleep. */
-export function TimelineFooter({ footer, onJump }: TimelineFooterProps) {
-  const { loading, asleep } = footer;
-  if (loading === "" && asleep.length === 0) return null;
+const head = (ref: RefInfo): string =>
+  ref.kind === "item" ? `${ref.type.name} ${ref.id}` : `Pull request ${ref.id}`;
+
+/** The strip under the timeline, always drawn: what loads now, and the items asleep. */
+export function TimelineFooter({ footer, asleepAfterDays = 1, onJump }: TimelineFooterProps) {
+  const loading = footer?.loading ?? "";
+  const asleep = footer?.asleep ?? [];
   return (
     <footer className={s.root}>
       {loading !== "" && (
@@ -23,22 +29,36 @@ export function TimelineFooter({ footer, onJump }: TimelineFooterProps) {
           {loading}
         </span>
       )}
-      {asleep.length > 0 && (
+      {footer && asleep.length > 0 && (
         <span className={s.group}>
           <span className={s.key}>Asleep</span>
-          {asleep.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              className={s.item}
-              title={`${a.title}: ${idle(a.days)}`}
-              aria-label={`${a.title}: ${idle(a.days)}`}
-              onClick={() => onJump?.(a.id)}
-            >
-              <Badge info={a.ref} title={a.title} onOpenItem={undefined} />
-              <span className={s.days}>{idle(a.days)}</span>
-            </button>
-          ))}
+          {asleep.map((a) => {
+            const text = `${head(a.ref)} · ${a.title} · ${idle(a.days)}`;
+            return (
+              <button
+                key={a.id}
+                type="button"
+                className={s.item}
+                title={text}
+                aria-label={text}
+                onClick={() => onJump?.(a.id)}
+              >
+                <Badge info={a.ref} title="" onOpenItem={undefined} />
+              </button>
+            );
+          })}
+        </span>
+      )}
+      {footer && asleep.length === 0 && asleepAfterDays <= 0 && (
+        <span className={s.group}>
+          <span className={s.muted} title="Asleep after days is 0 in the settings">
+            Asleep check off
+          </span>
+        </span>
+      )}
+      {footer && asleep.length === 0 && asleepAfterDays > 0 && (
+        <span className={s.group}>
+          <span className={s.muted}>Nothing asleep</span>
         </span>
       )}
     </footer>

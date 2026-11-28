@@ -184,7 +184,7 @@ describe("timeline page (014 T021)", () => {
     const row = host!.querySelector('[data-row-id="i125"]')!;
     expect(row.className).not.toContain("flashed");
     const entry = [...host!.querySelectorAll("footer button")].find((b) =>
-      b.textContent?.includes("no update for 4 working days"),
+      b.getAttribute("title")?.includes("no update for 4 working days"),
     );
     expect(entry).toBeDefined();
     await userEvent.click(entry!);
@@ -203,7 +203,7 @@ describe("timeline page (014 T021)", () => {
     await mount(h, folded);
     expect(host!.querySelector('[data-row-id="i125"]')).toBeNull();
     const entry = [...host!.querySelectorAll("footer button")].find((b) =>
-      b.textContent?.includes("no update for 4 working days"),
+      b.getAttribute("title")?.includes("no update for 4 working days"),
     );
     await userEvent.click(entry!);
     expect(h.posted).toContainEqual({ type: "fold", section: "inProgress" });
@@ -423,6 +423,80 @@ describe("timeline page (014 T021)", () => {
       const v = view.getBoundingClientRect();
       expect(r.top).toBe(v.top);
       expect(r.bottom).toBe(v.bottom);
+    });
+  });
+  describe("drag to pan", () => {
+    const setup = async () => {
+      const h = installHarness();
+      await mount(h, EXPANDED);
+      host!.style.width = "700px";
+      host!.style.height = "300px";
+      const scroller = host!.querySelector<HTMLElement>(".tl-scroll")!;
+      await act(async () => scroller.scrollTo(300, 300));
+      return { h, scroller };
+    };
+    const ptr = (el: Element, type: string, x: number, y: number, pointerType = "mouse") =>
+      act(async () => {
+        el.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            clientX: x,
+            clientY: y,
+            button: 0,
+            pointerId: 7,
+            pointerType,
+          }),
+        );
+      });
+    const body = () =>
+      host!.querySelector<HTMLElement>(".tl-rows") ?? host!.querySelector(".tl-grid")!;
+
+    it("pans both axes after more than 4 px and swallows the click", async () => {
+      const { scroller } = await setup();
+      const clicked = vi.fn();
+      host!.addEventListener("click", clicked);
+      await ptr(body(), "pointerdown", 200, 200);
+      await ptr(body(), "pointermove", 190, 195);
+      expect(scroller.scrollLeft).toBe(310);
+      expect(scroller.scrollTop).toBe(305);
+      expect(document.body.classList.contains("tl-panning")).toBe(true);
+      // A real browser fires the click right after pointerup, in the same task.
+      await act(async () => {
+        body().dispatchEvent(
+          new PointerEvent("pointerup", { bubbles: true, pointerId: 7, pointerType: "mouse" }),
+        );
+        body().click();
+      });
+      expect(document.body.classList.contains("tl-panning")).toBe(false);
+      expect(clicked).not.toHaveBeenCalled();
+      host!.removeEventListener("click", clicked);
+    });
+
+    it("a move of 4 px or less does not pan and the click still arrives", async () => {
+      const { scroller } = await setup();
+      const clicked = vi.fn();
+      host!.addEventListener("click", clicked);
+      await ptr(body(), "pointerdown", 200, 200);
+      await ptr(body(), "pointermove", 203, 202);
+      await ptr(body(), "pointerup", 203, 202);
+      expect(scroller.scrollLeft).toBe(300);
+      expect(scroller.scrollTop).toBe(300);
+      await act(async () => body().click());
+      expect(clicked).toHaveBeenCalledTimes(1);
+      host!.removeEventListener("click", clicked);
+    });
+
+    it("does not start from a button, nor with touch", async () => {
+      const { scroller } = await setup();
+      const btn = host!.querySelector<HTMLElement>(".tl-scroll button")!;
+      await ptr(btn, "pointerdown", 200, 200);
+      await ptr(btn, "pointermove", 100, 100);
+      await ptr(btn, "pointerup", 100, 100);
+      expect(scroller.scrollLeft).toBe(300);
+      await ptr(body(), "pointerdown", 200, 200, "touch");
+      await ptr(body(), "pointermove", 100, 100, "touch");
+      await ptr(body(), "pointerup", 100, 100, "touch");
+      expect(scroller.scrollLeft).toBe(300);
     });
   });
 });

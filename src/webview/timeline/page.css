@@ -76,6 +76,12 @@ body {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  cursor: grab;
+}
+body.tl-panning,
+body.tl-panning * {
+  cursor: grabbing !important;
+  user-select: none !important;
 }
 .tl-grid {
   position: relative;

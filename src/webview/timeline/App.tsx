@@ -46,6 +46,7 @@ import {
   sanitizeLabelWidth,
 } from "../../core/timeline/labelWidth";
 import { LabelResizer } from "./LabelResizer.tsx";
+import { useDragPan } from "./useDragPan.ts";
 
 /** The right padding of `.tl-grid` (page.css). */
 const GRID_PAD = 20;
@@ -372,6 +373,7 @@ export function App({
     scrollEl.scrollLeft = pendingScroll.current;
     pendingScroll.current = undefined;
   }, [dayWidth, scrollEl]);
+  useDragPan(scrollEl);
   useEffect(() => {
     if (!scrollEl) return;
     const onWheel = (e: WheelEvent) => {
@@ -592,7 +594,11 @@ export function App({
           />
         </div>
       )}
-      {model && <TimelineFooter footer={model.footer} onJump={jump} />}
+      <TimelineFooter
+        footer={model?.footer}
+        asleepAfterDays={model?.view.asleepAfterDays}
+        onJump={jump}
+      />
     </div>
   );
 }

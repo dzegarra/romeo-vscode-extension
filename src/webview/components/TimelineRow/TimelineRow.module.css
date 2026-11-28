@@ -26,8 +26,10 @@
 .compact.child {
   --bar-h: 12px;
 }
-.row:hover {
-  background: color-mix(in srgb, var(--fg) 4%, transparent);
+/* The tint goes on the label (above the frosted pinned strip) and on the lane, not on the row. */
+.row:hover .label,
+.row:hover .lane {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
 }
 .dimmed .label > *,
 .dimmed .lane > * {

@@ -4,6 +4,7 @@ import {
   type SprintChipStatus,
 } from "../../../core/timeline/sprintShort.ts";
 import { cx } from "../cx.ts";
+import { Glyph } from "../icons.tsx";
 import s from "./SprintChip.module.css";
 
 export interface SprintChipProps {
@@ -26,7 +27,8 @@ export function SprintChip(p: SprintChipProps) {
   const { title, label } = sprintChipText(p);
   return (
     <span className={cx(s.root, s[p.status])} role="img" aria-label={label} title={title}>
-      {sprintShort(p.name)}
+      <Glyph name="calendar" size={10} />
+      <span>{sprintShort(p.name)}</span>
     </span>
   );
 }

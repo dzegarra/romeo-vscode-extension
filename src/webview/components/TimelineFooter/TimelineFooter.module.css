@@ -6,7 +6,7 @@
   gap: var(--space-1\.5) var(--space-4);
   min-height: 36px;
   box-sizing: border-box;
-  padding: 0 20px;
+  padding: 0 var(--gutter, 20px);
   border-top: 1px solid var(--hairline);
   color: var(--fg-muted);
   font: 400 12px/16px var(--font-sans);
@@ -39,8 +39,8 @@
 .group {
   display: inline-flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  gap: var(--space-1) var(--space-1\.5);
   margin-left: auto;
 }
 .key {
@@ -48,12 +48,11 @@
   font: 600 11px/14px var(--font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  margin-right: var(--space-0\.5);
 }
 .item {
   display: inline-flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  text-align: left;
+  align-items: center;
   padding: 0;
   border: 0;
   background: transparent;
@@ -62,13 +61,13 @@
   cursor: pointer;
   border-radius: var(--radius-xs);
 }
-.item:hover .days {
+.item:hover [role="img"] {
   text-decoration: underline;
 }
 .item:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
-.days {
+.muted {
   color: var(--fg-muted);
 }
