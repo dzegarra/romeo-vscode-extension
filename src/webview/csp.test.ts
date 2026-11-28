@@ -29,9 +29,19 @@ describe("webviews with a strict Content Security Policy", () => {
   );
 
   it("the page shell has the strict policy and no inline script or style", () => {
-    const html = shellHtml("vscode-webview://x", (f) => `vscode-webview://x/${f}`);
+    const html = shellHtml(
+      "vscode-webview://x",
+      (f) => `vscode-webview://x/${f}`,
+    );
     expect(html).toContain("default-src 'none'");
     expect(html).not.toMatch(/unsafe-inline|unsafe-eval/);
     expect(html).not.toMatch(/<script>[\s\S]*?<\/script>|<style>|\sstyle=/);
+  });
+
+  it("hands the page data attributes on the root, as plain text (014 T040)", () => {
+    const html = shellHtml("x", (f) => f, "timeline", {
+      "label-width": '42"><b',
+    });
+    expect(html).toContain('<div id="root" data-label-width="42b"></div>');
   });
 });

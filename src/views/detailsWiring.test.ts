@@ -17,7 +17,9 @@ describe("details wiring (012 T023)", () => {
   });
 
   it("draws loading before the store answered", () => {
-    expect(detailsModel(undefined, undefined, DEFAULT_DETAILS_SETTINGS).status).toBe("loading");
+    expect(
+      detailsModel(undefined, undefined, DEFAULT_DETAILS_SETTINGS).status,
+    ).toBe("loading");
   });
 
   it("draws signed out and unreadable from the inputs", () => {
@@ -28,14 +30,18 @@ describe("details wiring (012 T023)", () => {
       settings: DEFAULT_DETAILS_SETTINGS,
       now: 0,
     };
-    expect(detailsModel({ ...base, signedOut: true }, undefined, base.settings).status).toBe(
-      "signedOut",
-    );
-    expect(detailsModel(base, { org: "o", project: "p" }, base.settings).status).toBe("unreadable");
+    expect(
+      detailsModel({ ...base, signedOut: true }, undefined, base.settings)
+        .status,
+    ).toBe("signedOut");
+    expect(
+      detailsModel(base, { org: "o", project: "p" }, base.settings).status,
+    ).toBe("unreadable");
   });
 
   it("asks for each organization image once per id", () => {
-    const own = "https://dev.azure.com/o/p/_apis/wit/attachments/1?fileName=a.png";
+    const own =
+      "https://dev.azure.com/o/p/_apis/wit/attachments/1?fileName=a.png";
     const html = `<p><img src="${own}"><img src="https://example.com/x.png"></p>`;
     const r = new ImageRequests();
     expect(r.next(1, model(html), "o")).toEqual([own]);

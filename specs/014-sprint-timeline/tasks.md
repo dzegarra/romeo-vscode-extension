@@ -117,6 +117,13 @@ description: "Tasks of 014: Sprint timeline (first slice)"
 
 ---
 
+## Follow-up: resizable label column
+
+- [x] T039 [UI:variant] Design the resize handle of the pinned label column. Approved 28 Nov 2026: boards "Timeline: resizable label column · dark / · light", page Sprint timeline, canvas https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL#page-timeline. Rest 1 px frost edge; hover 2 px `--ring`; drag and focus add a 16 % `--ring` band; 8 px hit area; min 200 px, max 60 % of the panel; double-click or Enter resets to 300 px; Esc cancels; separator with arrows 16 px, Home/End; one width per user (global state) for both densities; no width number while dragging.
+- [x] T040 [UI:variant] Implement T039: `LabelResizer` (separator, drag, keys, Esc, double-click), pure rules in `core/timeline/labelWidth.ts` (clamp 200 px to 60 %, 16 px keys), `setLabelWidth` message, one width in global state (`ado.timeline.labelWidth`) sent to the page in the shell's `data-label-width` so the first render uses it. Tests: clamp and keys, host persists and sends, browser drag/keys.
+
+---
+
 ## Dependencies
 
 Phases in order; US3–US5 need only US1. T013←T012; T015←T010, T011, T014; T021←T016–T020; T026←T001, T025.

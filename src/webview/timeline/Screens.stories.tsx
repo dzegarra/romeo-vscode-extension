@@ -24,6 +24,8 @@ interface ScreenProps {
   scrollX?: number;
   /** The height of the panel; short enough, the track also scrolls vertically. */
   height?: number;
+  /** The stored width of the label column (default 300). */
+  labelWidth?: number;
 }
 
 function installApi(): void {
@@ -39,7 +41,14 @@ function installApi(): void {
   delete g.__vscodeApi;
 }
 
-function Screen({ model, width, compact, scrollX, height = 560 }: ScreenProps) {
+function Screen({
+  model,
+  width,
+  compact,
+  scrollX,
+  height = 560,
+  labelWidth,
+}: ScreenProps) {
   useState(installApi);
   useEffect(() => {
     window.dispatchEvent(
@@ -72,7 +81,7 @@ function Screen({ model, width, compact, scrollX, height = 560 }: ScreenProps) {
         borderRadius: 4,
       }}
     >
-      <App />
+      <App {...(labelWidth ? { initialLabelWidth: labelWidth } : {})} />
     </div>
   );
 }
@@ -103,4 +112,12 @@ export const AutoExpandedNeedsYou: Story = {
  * open and a panel short enough to scroll vertically (the horizontal scrollbar sits at the bottom). */
 export const ScrolledSideways: Story = {
   args: { model: EXPANDED, width: 700, scrollX: 260, height: 360 },
+};
+
+/** The label column resized (stored width 420 px); drag the right edge of the column or focus it and use the arrows. */
+export const WideLabelColumn: Story = {
+  args: { model: EXPANDED, width: 1100, labelWidth: 420 },
+};
+export const WideLabelColumnLoading: Story = {
+  args: { model: LOADING, width: 1100, labelWidth: 420 },
 };

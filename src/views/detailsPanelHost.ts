@@ -8,18 +8,25 @@ import { shellHtml } from "./shell";
 
 export const DETAILS_VIEW_TYPE = "ado.details";
 
-export function createDetailsPanel(extensionUri: vscode.Uri): (title: string) => PanelLike {
+export function createDetailsPanel(
+  extensionUri: vscode.Uri,
+): (title: string) => PanelLike {
   const root = vscode.Uri.joinPath(extensionUri, "dist", "webview");
   return (title) => {
     const panel = vscode.window.createWebviewPanel(
       DETAILS_VIEW_TYPE,
       title,
       vscode.ViewColumn.Active,
-      { enableScripts: true, retainContextWhenHidden: false, localResourceRoots: [root] },
+      {
+        enableScripts: true,
+        retainContextWhenHidden: false,
+        localResourceRoots: [root],
+      },
     );
     panel.webview.html = shellHtml(
       panel.webview.cspSource,
-      (file) => panel.webview.asWebviewUri(vscode.Uri.joinPath(root, file)).toString(),
+      (file) =>
+        panel.webview.asWebviewUri(vscode.Uri.joinPath(root, file)).toString(),
       "details",
     );
     return panel;

@@ -9,6 +9,7 @@ export function shellHtml(
   cspSource: string,
   src: (file: string) => string,
   page = "myWork",
+  rootData: Record<string, string> = {},
 ): string {
   const csp = [
     "default-src 'none'",
@@ -26,7 +27,9 @@ export function shellHtml(
 <link rel="stylesheet" href="${src(`${page}.css`)}">
 </head>
 <body>
-<div id="root"></div>
+<div id="root"${Object.entries(rootData)
+    .map(([k, v]) => ` data-${k}="${v.replace(/[^\w.-]/g, "")}"`)
+    .join("")}></div>
 <script src="${src(`${page}.js`)}"></script>
 </body>
 </html>`;

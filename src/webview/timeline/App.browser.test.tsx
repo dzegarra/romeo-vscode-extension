@@ -16,6 +16,7 @@ let host: HTMLDivElement | undefined;
 
 async function mount(h: Harness, model?: TimelineModel) {
   host = document.createElement("div");
+  host.style.width = "1200px"; // the label column is at most 60% of the panel
   document.body.append(host);
   root = createRoot(host);
   await act(async () => root!.render(<App />));
@@ -157,5 +158,114 @@ describe("timeline page (014 T021)", () => {
     await act(async () => h.send({ type: "model", model: READY }));
     // The rows stay while they fade out, then leave.
     await vi.waitFor(() => expect(row()).toBeNull(), { timeout: 2000 });
+  });
+
+  describe("the label column's resize handle (014 T040)", () => {
+    const handle = () =>
+      host!.querySelector<HTMLElement>('[role="separator"]')!;
+    const width = () =>
+      host!
+        .querySelector<HTMLElement>(".tl-screen")!
+        .style.getPropertyValue("--label-width");
+    const widths = (h: Harness) =>
+      h.posted.filter((m) => (m as { type: string }).type === "setLabelWidth");
+    const pointer = (type: string, x: number) =>
+      act(async () => {
+        handle().dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            clientX: x,
+            button: 0,
+            pointerId: 99,
+          }),
+        );
+      });
+
+    it("is a separator with the limits, and the first render uses the stored width", async () => {
+      const h = installHarness();
+      host = document.createElement("div");
+      host.style.width = "1200px";
+      document.body.append(host);
+      root = createRoot(host);
+      await act(async () => root!.render(<App initialLabelWidth={420} />));
+      expect(width()).toBe("420px");
+      expect(handle().getAttribute("aria-valuenow")).toBe("420");
+      expect(handle().getAttribute("aria-valuemin")).toBe("200");
+      expect(handle().getAttribute("aria-label")).toBe(
+        "Resize the label column",
+      );
+      await act(async () => h.send({ type: "model", model: READY }));
+      expect(width()).toBe("420px");
+    });
+
+    it("moves 16 px per arrow, saves once after the last key, Enter resets", async () => {
+      const h = installHarness();
+      await mount(h, READY);
+      handle().focus();
+      await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+      expect(width()).toBe("332px");
+      expect(widths(h)).toEqual([]);
+      await vi.waitFor(() =>
+        expect(widths(h)).toEqual([{ type: "setLabelWidth", width: 332 }]),
+      );
+      await userEvent.keyboard("{Home}");
+      expect(width()).toBe("200px");
+      await userEvent.keyboard("{Enter}");
+      expect(width()).toBe("300px");
+    });
+
+    it("drags, saves at the end, and Esc restores the start width", async () => {
+      const h = installHarness();
+      await mount(h, READY);
+      await pointer("pointerdown", 300);
+      await pointer("pointermove", 380);
+      expect(width()).toBe("380px");
+      expect(document.body.classList.contains("tl-resizing")).toBe(true);
+      await pointer("pointerup", 380);
+      expect(document.body.classList.contains("tl-resizing")).toBe(false);
+      expect(widths(h)).toEqual([{ type: "setLabelWidth", width: 380 }]);
+
+      await pointer("pointerdown", 380);
+      await pointer("pointermove", 450);
+      expect(width()).toBe("450px");
+      await userEvent.keyboard("{Escape}");
+      expect(width()).toBe("380px");
+      expect(widths(h)).toHaveLength(1);
+    });
+
+    it("a double-click resets to 300 px and saves", async () => {
+      const h = installHarness();
+      await mount(h, READY);
+      handle().focus();
+      await userEvent.keyboard("{End}");
+      await userEvent.dblClick(handle());
+      expect(width()).toBe("300px");
+      expect(widths(h).at(-1)).toEqual({ type: "setLabelWidth", width: 300 });
+    });
+
+    it("stays on the pinned column's edge, axis to bottom, when the view scrolls both ways", async () => {
+      const h = installHarness();
+      await mount(h, EXPANDED);
+      host!.style.width = "700px"; // narrower than the grid, so it scrolls sideways
+      host!.style.height = "300px";
+      const scroller = host!.querySelector<HTMLElement>(".tl-scroll")!;
+      const view = host!.querySelector<HTMLElement>(".tl-view")!;
+      const edge = () =>
+        host!.querySelector<HTMLElement>(".tl-pinned")!.getBoundingClientRect()
+          .right;
+      const centre = () => {
+        const r = handle().getBoundingClientRect();
+        return r.left + r.width / 2;
+      };
+      expect(Math.abs(centre() - edge())).toBeLessThanOrEqual(1);
+      await act(async () => scroller.scrollTo(200, 200));
+      expect(scroller.scrollLeft).toBeGreaterThan(0);
+      expect(scroller.scrollTop).toBeGreaterThan(0);
+      expect(Math.abs(centre() - edge())).toBeLessThanOrEqual(1);
+      const r = handle().getBoundingClientRect();
+      const v = view.getBoundingClientRect();
+      expect(r.top).toBe(v.top);
+      expect(r.bottom).toBe(v.bottom);
+    });
   });
 });

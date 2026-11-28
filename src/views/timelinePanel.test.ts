@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import type { TimelineHostMessage } from "../webview/timelineProtocol";
-import { LOADING_MODEL, TimelinePanel, type TimelinePanelLike } from "./timelinePanel";
+import {
+  LOADING_MODEL,
+  TimelinePanel,
+  type TimelinePanelLike,
+} from "./timelinePanel";
 
 class FakePanel implements TimelinePanelLike {
   visible = true;
@@ -44,17 +48,21 @@ class FakePanel implements TimelinePanelLike {
   }
 }
 
-function setup(onMessage = vi.fn()) {
+function setup(onMessage = vi.fn(), stored?: unknown) {
   const panels: FakePanel[] = [];
+  const widthsSeen: number[] = [];
+  const setWidth = vi.fn();
   const panel = new TimelinePanel({
-    createPanel: () => {
+    labelWidth: { get: () => stored, set: setWidth },
+    createPanel: (w) => {
+      widthsSeen.push(w);
       const p = new FakePanel();
       panels.push(p);
       return p;
     },
     onMessage,
   });
-  return { panel, panels, onMessage };
+  return { panel, panels, onMessage, setWidth, widthsSeen };
 }
 
 describe("the Sprint timeline's panel (014 T011)", () => {
@@ -72,7 +80,9 @@ describe("the Sprint timeline's panel (014 T011)", () => {
     panel.update();
     expect(panels[0]?.posted).toEqual([]);
     panels[0]?.post({ type: "ready" });
-    expect(panels[0]?.posted).toEqual([{ type: "model", model: LOADING_MODEL }]);
+    expect(panels[0]?.posted).toEqual([
+      { type: "model", model: LOADING_MODEL },
+    ]);
   });
 
   it("posts nothing while hidden and waits for the new page's ready", () => {
@@ -135,5 +145,26 @@ describe("the panel routes the pull request messages (014 T026)", () => {
       { type: "openPr", key: "77" },
       { type: "createPr", taskId: 5 },
     ]);
+  });
+});
+
+describe("the label column's width (014 T040)", () => {
+  it("gives the stored width to a new tab, the default when nothing valid is stored", () => {
+    const a = setup(undefined, 420);
+    a.panel.open();
+    expect(a.widthsSeen).toEqual([420]);
+    const b = setup(undefined, "wide");
+    b.panel.open();
+    expect(b.widthsSeen).toEqual([300]);
+  });
+
+  it("stores a valid setLabelWidth itself and does not pass it on; drops a bad one", () => {
+    const { panel, panels, onMessage, setWidth } = setup();
+    panel.open();
+    panels[0]?.post({ type: "setLabelWidth", width: 380 });
+    panels[0]?.post({ type: "setLabelWidth", width: 50 });
+    panels[0]?.post({ type: "setLabelWidth", width: "380" });
+    expect(setWidth.mock.calls).toEqual([[380]]);
+    expect(onMessage).not.toHaveBeenCalled();
   });
 });

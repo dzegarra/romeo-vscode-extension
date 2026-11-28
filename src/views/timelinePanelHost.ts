@@ -8,19 +8,27 @@ import { shellHtml } from "./shell";
 
 export const TIMELINE_VIEW_TYPE = "ado.timeline";
 
-export function createTimelinePanel(extensionUri: vscode.Uri): () => TimelinePanelLike {
+export function createTimelinePanel(
+  extensionUri: vscode.Uri,
+): (labelWidth: number) => TimelinePanelLike {
   const root = vscode.Uri.joinPath(extensionUri, "dist", "webview");
-  return () => {
+  return (labelWidth) => {
     const panel = vscode.window.createWebviewPanel(
       TIMELINE_VIEW_TYPE,
       "Sprint timeline",
       vscode.ViewColumn.Active,
-      { enableScripts: true, retainContextWhenHidden: false, localResourceRoots: [root] },
+      {
+        enableScripts: true,
+        retainContextWhenHidden: false,
+        localResourceRoots: [root],
+      },
     );
     panel.webview.html = shellHtml(
       panel.webview.cspSource,
-      (file) => panel.webview.asWebviewUri(vscode.Uri.joinPath(root, file)).toString(),
+      (file) =>
+        panel.webview.asWebviewUri(vscode.Uri.joinPath(root, file)).toString(),
       "timeline",
+      { "label-width": String(labelWidth) },
     );
     return panel;
   };

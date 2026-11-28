@@ -288,7 +288,8 @@ export class DetailsPanels implements Disposable {
   private close(entry: Entry): void {
     if (entry.closing) return;
     entry.closing = true;
-    if (entry.pinned && this.pinned.get(entry.id) === entry) this.pinned.delete(entry.id);
+    if (entry.pinned && this.pinned.get(entry.id) === entry)
+      this.pinned.delete(entry.id);
     for (const s of entry.subscriptions) s.dispose();
     entry.panel.dispose();
     this.reportClosed([entry.id, ...entry.history]);
@@ -337,7 +338,9 @@ export class DetailsPanels implements Disposable {
         ...(backTo !== undefined ? { backTo } : {}),
       },
     };
-    entry.panel.title = base.header ? `#${entry.id} ${base.header.title}` : titleOf(entry.id);
+    entry.panel.title = base.header
+      ? `#${entry.id} ${base.header.title}`
+      : titleOf(entry.id);
     if (!entry.ready || !entry.panel.visible) return;
     void entry.panel.webview.postMessage({ type: "state", model });
   }
@@ -396,7 +399,11 @@ export class DetailsPanels implements Disposable {
   }
 
   /** Several task types and none chosen by the page: ask first; cancelled writes nothing. */
-  private async addTask(id: number, title: string, taskType: string | undefined): Promise<void> {
+  private async addTask(
+    id: number,
+    title: string,
+    taskType: string | undefined,
+  ): Promise<void> {
     let type = taskType;
     const types = this.deps.model(id).children.taskTypes;
     if (type === undefined && types.length > 1 && this.deps.pickTaskType) {
@@ -453,7 +460,8 @@ export class DetailsPanels implements Disposable {
       // The flow tells the user about its own failures; the row must not stay marked.
     } finally {
       running.delete(key);
-      if (running.size === 0 && this.creating.get(id) === running) this.creating.delete(id);
+      if (running.size === 0 && this.creating.get(id) === running)
+        this.creating.delete(id);
     }
     if (!this.disposing) this.update([id]);
   }

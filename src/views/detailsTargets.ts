@@ -35,14 +35,24 @@ export function createDetailsFlows(p: FlowPorts): {
   deleteBranch(id: number): void | Promise<void>;
   branchRow(id: number, repoId: string, branch: string): BranchRef | undefined;
   createBranchPullRequest(id: number, row: BranchRef): void | Promise<void>;
-  openBranchPullRequest(id: number, row: BranchRef, prId: number): void | Promise<void>;
+  openBranchPullRequest(
+    id: number,
+    row: BranchRef,
+    prId: number,
+  ): void | Promise<void>;
 } {
-  const withBranch = (id: number, run: (b: BranchRef) => void | Promise<void>) => {
+  const withBranch = (
+    id: number,
+    run: (b: BranchRef) => void | Promise<void>,
+  ) => {
     const inputs = p.inputs(id);
     const b = inputs && itemBranch(inputs);
     return b ? run(b) : undefined;
   };
-  const withPr = (id: number, run: (pr: PullRequestFact) => void | Promise<void>) => {
+  const withPr = (
+    id: number,
+    run: (pr: PullRequestFact) => void | Promise<void>,
+  ) => {
     const inputs = p.inputs(id);
     const pr = inputs && itemPullRequest(inputs);
     return pr ? run(pr) : undefined;

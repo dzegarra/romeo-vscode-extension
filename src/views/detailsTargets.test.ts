@@ -2,7 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import type { DetailsInputs } from "../core/details/inputs";
 import type { WorkItemCard } from "../core/myWork/model";
 import { known, UNKNOWN, type PullRequestFact } from "../core/sidebar/inputs";
-import { createDetailsFlows, itemBranch, itemPullRequest } from "./detailsTargets";
+import {
+  createDetailsFlows,
+  itemBranch,
+  itemPullRequest,
+} from "./detailsTargets";
 
 const card = (over: Partial<WorkItemCard> = {}) =>
   ({ id: 1, branchRefs: [], pullRequestRefs: [], ...over }) as WorkItemCard;
@@ -89,7 +93,10 @@ describe("createDetailsFlows", () => {
       branchRefs: [{ repoId: "R1", branch: "a" }],
       pullRequestRefs: [{ repoId: "R1", id: 5 }],
     }),
-    prFacts: { mine: t([pr({ key: "r1/5", repoId: "r1", id: 5, isDraft: true })]), linked: t({}) },
+    prFacts: {
+      mine: t([pr({ key: "r1/5", repoId: "r1", id: 5, isDraft: true })]),
+      linked: t({}),
+    },
   } as DetailsInputs;
   const ports = () => ({
     inputs: vi.fn((id: number) => (id === 1 ? inputs : undefined)),
@@ -116,7 +123,9 @@ describe("createDetailsFlows", () => {
     expect(p.deleteBranch).toHaveBeenCalledWith({ repoId: "R1", branch: "a" });
     expect(p.createPullRequest).toHaveBeenCalledOnce();
     expect(p.publish).toHaveBeenCalledWith("r1/5");
-    expect(p.openPullRequest).toHaveBeenCalledWith(expect.objectContaining({ key: "r1/5" }));
+    expect(p.openPullRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ key: "r1/5" }),
+    );
   });
 
   it("does nothing for an item without a branch or pull request (not listed)", async () => {
@@ -137,8 +146,19 @@ describe("createDetailsFlows", () => {
       prFacts: {
         mine: t([pr({ key: "r1/5", repoId: "r1", id: 5, sourceBranch: "a" })]),
         linked: t({
-          "r1/6": pr({ key: "r1/6", repoId: "r1", id: 6, sourceBranch: "other" }),
-          "r1/7": pr({ key: "r1/7", repoId: "r1", id: 7, sourceBranch: "a", status: "completed" }),
+          "r1/6": pr({
+            key: "r1/6",
+            repoId: "r1",
+            id: 6,
+            sourceBranch: "other",
+          }),
+          "r1/7": pr({
+            key: "r1/7",
+            repoId: "r1",
+            id: 7,
+            sourceBranch: "a",
+            status: "completed",
+          }),
         }),
       },
     } as DetailsInputs;
@@ -161,7 +181,10 @@ describe("createDetailsFlows", () => {
       await f.createBranchPullRequest(1, { repoId: "R1", branch: "a" });
       await f.createBranchPullRequest(1, { repoId: "R1", branch: "x" });
       expect(p.createPullRequestFor).toHaveBeenCalledOnce();
-      expect(p.createPullRequestFor).toHaveBeenCalledWith({ repoId: "R1", branch: "a" });
+      expect(p.createPullRequestFor).toHaveBeenCalledWith({
+        repoId: "R1",
+        branch: "a",
+      });
     });
 
     it("opens an active pull request of the row, not another one", async () => {
@@ -174,7 +197,9 @@ describe("createDetailsFlows", () => {
       expect(p.openPullRequest).not.toHaveBeenCalled();
       await f.openBranchPullRequest(1, row, 5);
       expect(p.openPullRequest).toHaveBeenCalledOnce();
-      expect(p.openPullRequest).toHaveBeenCalledWith(expect.objectContaining({ id: 5 }));
+      expect(p.openPullRequest).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 5 }),
+      );
     });
   });
 });

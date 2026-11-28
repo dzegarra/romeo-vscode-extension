@@ -22,6 +22,12 @@ import type {
   TimelineRow as Row,
 } from "../timelineProtocol.ts";
 import { useHostMessages, vsCodeApi } from "../vscode.ts";
+import {
+  DEFAULT_LABEL_WIDTH,
+  clampLabelWidth,
+  sanitizeLabelWidth,
+} from "../../core/timeline/labelWidth";
+import { LabelResizer } from "./LabelResizer.tsx";
 
 const send = (m: TimelineMessage): void => vsCodeApi().postMessage(m);
 
@@ -95,7 +101,27 @@ function Skeleton() {
 // The Sprint timeline page (014): it draws the model the host posts and posts what the reader
 // does. Density is page state for now (saved with `setOption` in US4).
 
-export function App() {
+export function App({
+  initialLabelWidth = DEFAULT_LABEL_WIDTH,
+}: {
+  /** The width stored by the host, so the first render (the skeleton too) already uses it. */
+  initialLabelWidth?: number;
+}) {
+  const [storedWidth, setStoredWidth] = useState(() =>
+    sanitizeLabelWidth(initialLabelWidth),
+  );
+  const screenRef = useRef<HTMLDivElement>(null);
+  const [panelWidth, setPanelWidth] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const el = screenRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setPanelWidth(el.clientWidth));
+    ro.observe(el);
+    setPanelWidth(el.clientWidth);
+    return () => ro.disconnect();
+  }, []);
+  // A narrow panel clamps what is drawn; the stored width is kept.
+  const labelWidth = clampLabelWidth(storedWidth, panelWidth);
   const [model, setModel] = useState<TimelineModel | undefined>();
   const [density, setDensity] = useState<Density>("normal");
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -191,7 +217,9 @@ export function App() {
   const drawn = state === "ready" || loading;
   return (
     <div
+      ref={screenRef}
       className="tl-screen"
+      style={{ ["--label-width" as string]: `${String(labelWidth)}px` }}
       role={loading ? "status" : undefined}
       aria-busy={loading || undefined}
       aria-label={loading ? "Loading the sprint timeline" : undefined}
@@ -225,68 +253,77 @@ export function App() {
         </div>
       )}
       {drawn && (
-        <div className="tl-scroll">
-          <div className="tl-grid" style={gridVars(dayWidth, days)}>
-            {axis && (
-              <div className="tl-axis-row">
-                <div className="tl-axis-label" />
-                <TimelineAxis axis={axis} dayWidth={dayWidth} />
-              </div>
-            )}
-            <div className="tl-body">
-              <div className="tl-pinned-track" aria-hidden="true">
-                <div className="tl-pinned" />
-              </div>
+        <div className="tl-view">
+          <div className="tl-scroll">
+            <div className="tl-grid" style={gridVars(dayWidth, days)}>
               {axis && (
-                <div className="tl-lines">
-                  <TimelineGrid axis={axis} dayWidth={dayWidth} />
+                <div className="tl-axis-row">
+                  <div className="tl-axis-label" />
+                  <TimelineAxis axis={axis} dayWidth={dayWidth} />
                 </div>
               )}
-              <div className="tl-rows">
-                {loading || !model ? (
-                  <Skeleton />
-                ) : (
-                  model.sections.map((s) => (
-                    <TimelineSection
-                      key={s.id}
-                      section={s}
-                      onFold={(id: SectionId) =>
-                        send({ type: "fold", section: id })
-                      }
-                    >
-                      {s.rows.map((r) => (
-                        <TimelineRow
-                          key={r.id}
-                          row={r}
-                          density={density}
-                          dayCount={days}
-                          flashed={flashed === r.id}
-                          onHoverPr={hoverPr}
-                          onToggle={toggle}
-                          onAction={(a) =>
-                            send(
-                              a.kind === "createPr"
-                                ? { type: "createPr", taskId: Number(a.key) }
-                                : a.kind === "checkout"
-                                  ? { type: "checkout", key: a.key }
-                                  : { type: "openPr", key: a.key },
-                            )
-                          }
-                          onOpenItem={(id, kind) =>
-                            send(
-                              kind === "pr"
-                                ? { type: "openPr", key: String(id) }
-                                : { type: "openItem", id },
-                            )
-                          }
-                        />
-                      ))}
-                    </TimelineSection>
-                  ))
+              <div className="tl-body">
+                <div className="tl-pinned-track" aria-hidden="true">
+                  <div className="tl-pinned" />
+                </div>
+                {axis && (
+                  <div className="tl-lines">
+                    <TimelineGrid axis={axis} dayWidth={dayWidth} />
+                  </div>
                 )}
+                <div className="tl-rows">
+                  {loading || !model ? (
+                    <Skeleton />
+                  ) : (
+                    model.sections.map((s) => (
+                      <TimelineSection
+                        key={s.id}
+                        section={s}
+                        onFold={(id: SectionId) =>
+                          send({ type: "fold", section: id })
+                        }
+                      >
+                        {s.rows.map((r) => (
+                          <TimelineRow
+                            key={r.id}
+                            row={r}
+                            density={density}
+                            dayCount={days}
+                            flashed={flashed === r.id}
+                            onHoverPr={hoverPr}
+                            onToggle={toggle}
+                            onAction={(a) =>
+                              send(
+                                a.kind === "createPr"
+                                  ? { type: "createPr", taskId: Number(a.key) }
+                                  : a.kind === "checkout"
+                                    ? { type: "checkout", key: a.key }
+                                    : { type: "openPr", key: a.key },
+                              )
+                            }
+                            onOpenItem={(id, kind) =>
+                              send(
+                                kind === "pr"
+                                  ? { type: "openPr", key: String(id) }
+                                  : { type: "openItem", id },
+                              )
+                            }
+                          />
+                        ))}
+                      </TimelineSection>
+                    ))
+                  )}
+                </div>
               </div>
             </div>
           </div>
+          {/* Over the scroll area, not in it: the pinned column's edge never moves on screen. */}
+          <LabelResizer
+            width={labelWidth}
+            panelWidth={panelWidth}
+            onResize={setStoredWidth}
+            onCommit={(width) => send({ type: "setLabelWidth", width })}
+          />
         </div>
       )}
       {model && <TimelineFooter footer={model.footer} onJump={jump} />}

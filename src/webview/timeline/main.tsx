@@ -10,6 +10,6 @@ const root = document.getElementById("root");
 if (root)
   createRoot(root).render(
     <MotionRoot>
-      <App />
+      <App initialLabelWidth={Number(root.dataset["labelWidth"])} />
     </MotionRoot>,
   );

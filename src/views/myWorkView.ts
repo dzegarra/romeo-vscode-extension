@@ -1,5 +1,9 @@
 import * as vscode from "vscode";
-import { isPageMessage, type PageMessage, type SidebarViewModel } from "../webview/protocol";
+import {
+  isPageMessage,
+  type PageMessage,
+  type SidebarViewModel,
+} from "../webview/protocol";
 import { shellHtml } from "./shell";
 
 // The sidebar webview host (004 T013; 010 T012: it posts the sidebar's view model): the HTML shell with the strict CSP of docs/architecture.md,
@@ -8,7 +12,9 @@ import { shellHtml } from "./shell";
 
 export const MY_WORK_VIEW = "ado.myWork";
 
-export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable {
+export class MyWorkView
+  implements vscode.WebviewViewProvider, vscode.Disposable
+{
   private view: vscode.WebviewView | undefined;
   private model: SidebarViewModel | undefined;
   /** A reveal asked for before the page was ready: posted after the next state. */
@@ -89,7 +95,11 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
   private flush(): void {
     if (!this.view || !this.model) return;
     void this.view.webview.postMessage({ type: "state", model: this.model });
-    if (this.pendingReveal !== undefined && this.pageReady && this.view.visible) {
+    if (
+      this.pendingReveal !== undefined &&
+      this.pageReady &&
+      this.view.visible
+    ) {
       void this.view.webview.postMessage({
         type: "reveal",
         id: this.pendingReveal,

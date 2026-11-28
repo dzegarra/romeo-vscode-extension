@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import type { DetailsMessage, DetailsViewModel } from "../webview/detailsProtocol";
+import type {
+  DetailsMessage,
+  DetailsViewModel,
+} from "../webview/detailsProtocol";
 import { DetailsPanels, isWebUrl, type PanelLike } from "./detailsPanels";
 
 class FakePanel implements PanelLike {
@@ -88,7 +91,8 @@ function make() {
     reload: vi.fn(),
     moveState: vi.fn<(id: number, to: string, rev: number) => void>(),
     addTask: vi.fn<(id: number, title: string, taskType?: string) => void>(),
-    pickTaskType: vi.fn<(types: readonly string[]) => Promise<string | undefined>>(),
+    pickTaskType:
+      vi.fn<(types: readonly string[]) => Promise<string | undefined>>(),
     activityVisible: vi.fn<(id: number) => void>(),
     signIn: vi.fn(),
     openWeb: vi.fn(),
@@ -102,12 +106,25 @@ function make() {
       openPullRequest: vi.fn<(id: number) => void>(),
       deleteBranch: vi.fn<(id: number) => void>(),
       branchRow: vi.fn((id: number, repoId: string, branch: string) =>
-        repoId.toLowerCase() === "r1" && branch === "a" ? { repoId: "R1", branch } : undefined,
+        repoId.toLowerCase() === "r1" && branch === "a"
+          ? { repoId: "R1", branch }
+          : undefined,
       ),
       createBranchPullRequest:
-        vi.fn<(id: number, row: { repoId: string; branch: string }) => void | Promise<void>>(),
+        vi.fn<
+          (
+            id: number,
+            row: { repoId: string; branch: string },
+          ) => void | Promise<void>
+        >(),
       openBranchPullRequest:
-        vi.fn<(id: number, row: { repoId: string; branch: string }, prId: number) => void>(),
+        vi.fn<
+          (
+            id: number,
+            row: { repoId: string; branch: string },
+            prId: number,
+          ) => void
+        >(),
     },
   };
   const set = new DetailsPanels(deps);
@@ -289,7 +306,9 @@ describe("DetailsPanels", () => {
     deps.closed.mockClear();
     panels[0]!.dispose();
     expect(deps.closed).toHaveBeenCalledTimes(1);
-    expect([...deps.closed.mock.calls[0]![0]].sort((a, b) => a - b)).toEqual([1, 3, 4]);
+    expect([...deps.closed.mock.calls[0]![0]].sort((a, b) => a - b)).toEqual([
+      1, 3, 4,
+    ]);
     deps.closed.mockClear();
     panels[1]!.dispose();
     expect(deps.closed).toHaveBeenCalledWith([2]);
@@ -401,9 +420,13 @@ describe("DetailsPanels", () => {
       } as never,
     }));
     set.open(7);
-    deps.pickTaskType.mockResolvedValueOnce("Chore").mockResolvedValueOnce(undefined);
+    deps.pickTaskType
+      .mockResolvedValueOnce("Chore")
+      .mockResolvedValueOnce(undefined);
     panels[0]!.post({ type: "addTask", title: "One" });
-    await vi.waitFor(() => expect(deps.addTask).toHaveBeenCalledWith(7, "One", "Chore"));
+    await vi.waitFor(() =>
+      expect(deps.addTask).toHaveBeenCalledWith(7, "One", "Chore"),
+    );
     expect(deps.pickTaskType).toHaveBeenCalledWith(["Task", "Chore"]);
     panels[0]!.post({ type: "addTask", title: "Two" });
     await vi.waitFor(() => expect(deps.pickTaskType).toHaveBeenCalledTimes(2));
@@ -507,7 +530,9 @@ describe("DetailsPanels", () => {
       ready(panels[0]!);
       panels[0]!.post(msg({ branch: "zzz" }));
       panels[0]!.post(msg({ repoId: "other" }));
-      panels[0]!.post(msg({ action: "openPullRequest", branch: "zzz", prId: 3 }));
+      panels[0]!.post(
+        msg({ action: "openPullRequest", branch: "zzz", prId: 3 }),
+      );
       await Promise.resolve();
       expect(deps.flows.createBranchPullRequest).not.toHaveBeenCalled();
       expect(deps.flows.openBranchPullRequest).not.toHaveBeenCalled();
@@ -527,10 +552,16 @@ describe("DetailsPanels", () => {
         repoId: "R1",
         branch: "a",
       });
-      expect(panels[0]!.last?.branches.rows.map((r) => r.creating)).toEqual([true, undefined]);
+      expect(panels[0]!.last?.branches.rows.map((r) => r.creating)).toEqual([
+        true,
+        undefined,
+      ]);
       finish();
       await new Promise((r) => setTimeout(r, 0));
-      expect(panels[0]!.last?.branches.rows.map((r) => r.creating)).toEqual([undefined, undefined]);
+      expect(panels[0]!.last?.branches.rows.map((r) => r.creating)).toEqual([
+        undefined,
+        undefined,
+      ]);
     });
 
     it("clears the mark when the flow throws", async () => {
@@ -541,7 +572,9 @@ describe("DetailsPanels", () => {
       ready(panels[0]!);
       panels[0]!.post(msg());
       await new Promise((r) => setTimeout(r, 0));
-      expect(panels[0]!.last?.branches.rows.every((r) => r.creating === undefined)).toBe(true);
+      expect(
+        panels[0]!.last?.branches.rows.every((r) => r.creating === undefined),
+      ).toBe(true);
     });
 
     it("opens the pull request of the row", async () => {
