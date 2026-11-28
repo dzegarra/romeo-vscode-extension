@@ -14,10 +14,7 @@ export const maxLabelWidth = (panelWidth: number): number =>
 
 /** `width` kept between the minimum and the maximum of the panel (the minimum wins in a tiny panel). */
 export function clampLabelWidth(width: number, panelWidth: number): number {
-  return Math.min(
-    Math.max(Math.round(width), MIN_LABEL_WIDTH),
-    maxLabelWidth(panelWidth),
-  );
+  return Math.min(Math.max(Math.round(width), MIN_LABEL_WIDTH), maxLabelWidth(panelWidth));
 }
 
 /** A stored or posted value as a usable width, else the default. */

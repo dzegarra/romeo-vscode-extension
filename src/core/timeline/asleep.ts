@@ -6,12 +6,8 @@ import type { AxisDay, Span } from "./types";
 // off and the gap days between iterations are not counted. Categories only, no process names.
 
 /** The latest moment (ms) among the given `System.ChangedDate` values; undefined when none is valid. */
-export function lastChangeOf(
-  dates: readonly (string | undefined)[],
-): number | undefined {
-  const times = dates
-    .map((d) => Date.parse(d ?? ""))
-    .filter((t) => !Number.isNaN(t));
+export function lastChangeOf(dates: readonly (string | undefined)[]): number | undefined {
+  const times = dates.map((d) => Date.parse(d ?? "")).filter((t) => !Number.isNaN(t));
   return times.length ? Math.max(...times) : undefined;
 }
 
@@ -62,17 +58,11 @@ export function asleepOf(input: AsleepInput): AsleepResult | undefined {
   const last = lastChangeOf(input.changedDates);
   if (last === undefined) return undefined;
   const days = idleWorkingDays(last, input.now.getTime(), input.days);
-  return days >= input.afterDays
-    ? { days, since: axisPosition(last, input.days) }
-    : undefined;
+  return days >= input.afterDays ? { days, since: axisPosition(last, input.days) } : undefined;
 }
 
 /** The state spans that reach into the idle time get `asleep`; the others are left as they are. */
-export function markAsleep(
-  spans: readonly Span[],
-  since: number,
-  days?: number,
-): Span[] {
+export function markAsleep(spans: readonly Span[], since: number, days?: number): Span[] {
   return spans.map((s) =>
     s.kind === "state" && s.to > since
       ? {

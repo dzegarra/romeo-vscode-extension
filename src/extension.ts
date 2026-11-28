@@ -25,11 +25,7 @@ import { prBuilds } from "./azdo/endpoints/builds";
 import { DetailsStore } from "./store/detailsStore";
 import { DetailsPanels } from "./views/detailsPanels";
 import { createDetailsPanel, openExternal } from "./views/detailsPanelHost";
-import {
-  ImageRequests,
-  detailsModel,
-  workItemUrl,
-} from "./views/detailsWiring";
+import { ImageRequests, detailsModel, workItemUrl } from "./views/detailsWiring";
 import { registerDetailsCommands } from "./commands/details";
 import { TimelineStore } from "./store/timelineStore";
 import { TimelineController } from "./store/timelineController";
@@ -85,10 +81,7 @@ import {
 } from "./azdo/endpoints/pullRequests";
 import { GitState } from "./vscode/gitState";
 import { StatusBarStore } from "./store/statusBarStore";
-import {
-  registerStatusBarCommand,
-  WorkItemStatusBarItem,
-} from "./vscode/statusBarItem";
+import { registerStatusBarCommand, WorkItemStatusBarItem } from "./vscode/statusBarItem";
 import { registerBranchCommands } from "./commands/branches";
 import { registerPullRequestCommands } from "./commands/pullRequests";
 import { registerReviewCommands } from "./commands/reviews";
@@ -132,15 +125,10 @@ export function activate(context: vscode.ExtensionContext): void {
   const gateway = new Gateway({ auth });
   // Answers that can no longer change, kept between restarts (006/FR-005). No phase-one read uses it
   // yet: work item histories and pull requests will.
-  const diskCache = new DiskCache(undefined, () =>
-    gateway.log.cacheHit(currentFeature()),
-  );
+  const diskCache = new DiskCache(undefined, () => gateway.log.cacheHit(currentFeature()));
   // What the windows of a project share (006 FR-014..FR-017): the answer of a cycle and the pause
   // of a throttled organization. The sprint list's cycles go through `shared.fetch` (006 T026).
-  const shared = new SharedRecordStore(
-    context.globalStorageUri.fsPath,
-    gateway,
-  );
+  const shared = new SharedRecordStore(context.globalStorageUri.fsPath, gateway);
   const disk = registerDiskCache(context, diskCache, () => shared.clear());
   context.subscriptions.push(shared, ...disk.disposables);
   const git = new GitRemotes();
@@ -155,17 +143,14 @@ export function activate(context: vscode.ExtensionContext): void {
   const myWork = new MyWorkStore({
     teams,
     processes,
-    query: (org, project, wiql, options) =>
-      queryIds(gateway, org, project, wiql, options),
+    query: (org, project, wiql, options) => queryIds(gateway, org, project, wiql, options),
     read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
     followed: followedTeams,
     doneForDependencies,
     boardVisibility: {
       enabled: boardVisibilityCheck,
       plans: async (key) =>
-        (await teams.everyTeam(key)).flatMap(
-          (t) => teamPlan(t.ref.name, t.loaded?.team) ?? [],
-        ),
+        (await teams.everyTeam(key)).flatMap((t) => teamPlan(t.ref.name, t.loaded?.team) ?? []),
     },
     shared: {
       fetch: shared.fetch,
@@ -179,9 +164,7 @@ export function activate(context: vscode.ExtensionContext): void {
     storage: context.globalState,
     project: () => {
       const ready = connection.ready;
-      return ready
-        ? { org: ready.connection.org, project: ready.connection.project }
-        : undefined;
+      return ready ? { org: ready.connection.org, project: ready.connection.project } : undefined;
     },
   });
   // The "changed" dots (004/FR-017): the revisions seen, from the lists the cycles read.
@@ -195,14 +178,12 @@ export function activate(context: vscode.ExtensionContext): void {
     policies: (org, project) => policyConfigurations(gateway, org, project),
   });
   const pullRequests = new PullRequestStore({
-    list: (org, project, criteria) =>
-      projectPullRequests(gateway, org, project, criteria),
+    list: (org, project, criteria) => projectPullRequests(gateway, org, project, criteria),
     byId: (org, id) => pullRequestById(gateway, org, id),
     evaluations: (org, project, projectId, id) =>
       policyEvaluations(gateway, org, project, projectId, id),
     threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
-    iterations: (org, repoId, id) =>
-      pullRequestIterations(gateway, org, repoId, id),
+    iterations: (org, repoId, id) => pullRequestIterations(gateway, org, repoId, id),
   });
   context.subscriptions.push(git, sidebar, gitState, branches, pullRequests);
 
@@ -212,10 +193,7 @@ export function activate(context: vscode.ExtensionContext): void {
       hour: "2-digit",
       minute: "2-digit",
     });
-  const view = new MyWorkView(
-    context.extensionUri,
-    (m) => void onPageMessage(m),
-  );
+  const view = new MyWorkView(context.extensionUri, (m) => void onPageMessage(m));
   const facts = new SidebarFacts({
     prs: pullRequests,
     branches,
@@ -298,9 +276,7 @@ export function activate(context: vscode.ExtensionContext): void {
     remote: {
       connection: () => {
         const ready = connection.ready;
-        return ready
-          ? { org: ready.connection.org, project: ready.connection.project }
-          : undefined;
+        return ready ? { org: ready.connection.org, project: ready.connection.project } : undefined;
       },
       activePrs: () => {
         const a = pullRequests.active;
@@ -314,22 +290,14 @@ export function activate(context: vscode.ExtensionContext): void {
           }),
         ),
       prWorkItems: (org, repoId, id) =>
-        withFeature("statusBar", () =>
-          pullRequestWorkItemIds(gateway, org, repoId, id),
-        ),
+        withFeature("statusBar", () => pullRequestWorkItemIds(gateway, org, repoId, id)),
       readItems: (org, ids) =>
-        withFeature("statusBar", () =>
-          readWorkItems(gateway, org, ids, { expand: "relations" }),
-        ),
+        withFeature("statusBar", () => readWorkItems(gateway, org, ids, { expand: "relations" })),
       creator: (org, repoId, branch) =>
-        withFeature("statusBar", () =>
-          refCreator(gateway, org, repoId, branch),
-        ),
+        withFeature("statusBar", () => refCreator(gateway, org, repoId, branch)),
       canRead: () => {
         const ready = connection.ready;
-        return (
-          !ready || gateway.throttledUntil(ready.connection.org) === undefined
-        );
+        return !ready || gateway.throttledUntil(ready.connection.org) === undefined;
       },
       focused: () => vscode.window.state.focused,
       slowIntervalMs: () => refreshSettings().slowMs,
@@ -341,9 +309,7 @@ export function activate(context: vscode.ExtensionContext): void {
     currentBranch: (g) => {
       const ready = connection.ready;
       return branches.currentBranch(
-        ready
-          ? { org: ready.connection.org, project: ready.connection.project }
-          : undefined,
+        ready ? { org: ready.connection.org, project: ready.connection.project } : undefined,
         g,
       );
     },
@@ -368,9 +334,7 @@ export function activate(context: vscode.ExtensionContext): void {
     held: (id) => myWork.heldItem(id),
     card: (id) => {
       const list = myWork.state;
-      return list.kind === "ready"
-        ? allCards(list.data.list).find((c) => c.id === id)
-        : undefined;
+      return list.kind === "ready" ? allCards(list.data.list).find((c) => c.id === id) : undefined;
     },
     // The sidebar's facts of 007 and 008, as they are (no request of its own).
     facts: () => ({
@@ -385,19 +349,13 @@ export function activate(context: vscode.ExtensionContext): void {
     processes,
     projectRef: async (org, project) => {
       const own = connection.ready?.connection;
-      if (
-        own &&
-        own.org === org &&
-        own.project.toLowerCase() === project.toLowerCase()
-      )
+      if (own && own.org === org && own.project.toLowerCase() === project.toLowerCase())
         return {
           org,
           project: own.project,
           templateTypeId: own.templateTypeId,
         };
-      const p = await withFeature("details", () =>
-        readProject(gateway, org, project),
-      );
+      const p = await withFeature("details", () => readProject(gateway, org, project));
       return {
         org,
         project,
@@ -410,10 +368,7 @@ export function activate(context: vscode.ExtensionContext): void {
         project,
         projectId: project === c.project ? c.projectId : "",
       };
-      const [ref] = await teams.followedTeams(
-        key,
-        followedTeams(c.org, project),
-      );
+      const [ref] = await teams.followedTeams(key, followedTeams(c.org, project));
       if (!ref) return undefined;
       const mine = (await teams.myTeams(key)).some((t) => t.id === ref.id);
       const loaded = await teams.team(key, ref, mine);
@@ -425,9 +380,7 @@ export function activate(context: vscode.ExtensionContext): void {
       return { team: ref.name, ...(backlog ? { backlog } : {}) };
     },
     cardSettings: (org, project, team, boardId) =>
-      withFeature("details", () =>
-        readCardSettings(gateway, org, project, team, boardId),
-      ),
+      withFeature("details", () => readCardSettings(gateway, org, project, team, boardId)),
     projectFields: (org, project) =>
       withFeature("details", () => readProjectFields(gateway, org, project)),
     typeForm: (org, project, type) =>
@@ -435,37 +388,23 @@ export function activate(context: vscode.ExtensionContext): void {
     typeFields: (org, project, type) =>
       withFeature("details", () => readTypeFields(gateway, org, project, type)),
     typeRules: (org, processId, witRefName) =>
-      withFeature("details", () =>
-        readTypeRules(gateway, org, processId, witRefName),
-      ),
-    image: (org, url) =>
-      withFeature("details", () => imageAsDataUri(gateway, org, url)),
+      withFeature("details", () => readTypeRules(gateway, org, processId, witRefName)),
+    image: (org, url) => withFeature("details", () => imageAsDataUri(gateway, org, url)),
     writeState: (org, project, id, rev, to) =>
-      withFeature("details", () =>
-        updateState(gateway, org, project, id, rev, to),
-      ),
+      withFeature("details", () => updateState(gateway, org, project, id, rev, to)),
     written: (item) => myWork.applyItem(item),
     createChild: (org, project, type, fields, parentUrl) =>
-      withFeature("details", () =>
-        createChild(gateway, org, project, type, fields, parentUrl),
-      ),
+      withFeature("details", () => createChild(gateway, org, project, type, fields, parentUrl)),
     childAdded: (parent, child) => myWork.applyChild(parent, child),
     me: () => connection.ready?.me,
     activity: {
       updates: (org, project, id) =>
-        withFeature("details", () =>
-          workItemUpdates(gateway, org, project, id),
-        ),
-      pullRequest: (org, prId) =>
-        withFeature("details", () => pullRequestById(gateway, org, prId)),
+        withFeature("details", () => workItemUpdates(gateway, org, project, id)),
+      pullRequest: (org, prId) => withFeature("details", () => pullRequestById(gateway, org, prId)),
       iterations: (org, repoId, prId) =>
-        withFeature("details", () =>
-          pullRequestIterations(gateway, org, repoId, prId),
-        ),
+        withFeature("details", () => pullRequestIterations(gateway, org, repoId, prId)),
       threads: (org, repoId, prId) =>
-        withFeature("details", () =>
-          pullRequestThreads(gateway, org, repoId, prId),
-        ),
+        withFeature("details", () => pullRequestThreads(gateway, org, repoId, prId)),
       builds: (org, project, prId) =>
         withFeature("details", () => prBuilds(gateway, org, project, prId)),
     },
@@ -492,21 +431,14 @@ export function activate(context: vscode.ExtensionContext): void {
         const deps = flowDeps.branch;
         const c = connection.ready?.connection;
         if (!deps || !c) return;
-        const repos = await deps.api
-          .repositories(c.org, c.project)
-          .catch(() => []);
-        const repo = repos.find(
-          (r) => r.id.toLowerCase() === b.repoId.toLowerCase(),
-        );
+        const repos = await deps.api.repositories(c.org, c.project).catch(() => []);
+        const repo = repos.find((r) => r.id.toLowerCase() === b.repoId.toLowerCase());
         if (repo) await checkOutBranch(deps, repo, b.branch);
       },
-      deleteBranch: (b) =>
-        flowDeps.branch && deleteBranchesFlow(flowDeps.branch, b),
-      createPullRequest: () =>
-        flowDeps.pr && createPullRequestFlow(flowDeps.pr),
+      deleteBranch: (b) => flowDeps.branch && deleteBranchesFlow(flowDeps.branch, b),
+      createPullRequest: () => flowDeps.pr && createPullRequestFlow(flowDeps.pr),
       publish: (key) => flowDeps.pr && publishPullRequestFlow(flowDeps.pr, key),
-      createPullRequestFor: (row) =>
-        flowDeps.pr && createPullRequestForBranch(flowDeps.pr, row),
+      createPullRequestFor: (row) => flowDeps.pr && createPullRequestForBranch(flowDeps.pr, row),
       openPullRequest: (pr) => {
         const c = connection.ready?.connection;
         if (!c) return;
@@ -535,8 +467,7 @@ export function activate(context: vscode.ExtensionContext): void {
       void detailsStore.reload(id).then(() => facts.refresh({ asked: true }));
     },
     moveState: (id, to, rev) => void detailsStore.moveState(id, to, rev),
-    addTask: (id, title, taskType) =>
-      void detailsStore.addTask(id, title, taskType),
+    addTask: (id, title, taskType) => void detailsStore.addTask(id, title, taskType),
     pickTaskType: (types) =>
       vscode.window.showQuickPick([...types], {
         placeHolder: "Type of the new task",
@@ -547,9 +478,7 @@ export function activate(context: vscode.ExtensionContext): void {
       const c = connection.ready?.connection;
       const project = detailsStore.inputs(id)?.item?.project ?? c?.project;
       if (c && project)
-        void vscode.env.openExternal(
-          vscode.Uri.parse(workItemUrl(c.org, project, id)),
-        );
+        void vscode.env.openExternal(vscode.Uri.parse(workItemUrl(c.org, project, id)));
     },
     openExternal,
     // A closed panel's data is forgotten (T023b); the images come again if it is opened again.
@@ -574,15 +503,12 @@ export function activate(context: vscode.ExtensionContext): void {
       );
       if (urls.length > 0) void detailsStore.loadImages(id, urls);
     }),
-    detailsPanels.onDidChangeVisibleIds(
-      (ids) => void detailsStore.refresh(ids),
-    ),
+    detailsPanels.onDidChangeVisibleIds((ids) => void detailsStore.refresh(ids)),
     // The sidebar's facts or list changed: the open items take them (the panels draw again).
     sidebar.onDidChange(() => detailsStore.factsChanged()),
     // The sidebar's cycle ended: the visible panels read again (nothing when none is visible).
     myWork.onDidChange((s) => {
-      if (s.kind === "ready")
-        void detailsStore.refresh(detailsPanels.visibleIds());
+      if (s.kind === "ready") void detailsStore.refresh(detailsPanels.visibleIds());
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (affectsDetails(e)) detailsPanels.update();
@@ -596,14 +522,9 @@ export function activate(context: vscode.ExtensionContext): void {
     const c = connection.ready?.connection;
     if (!c) return [];
     const key = { org: c.org, project: c.project, projectId: c.projectId };
-    const refs = await teams.followedTeams(
-      key,
-      followedTeams(c.org, c.project),
-    );
+    const refs = await teams.followedTeams(key, followedTeams(c.org, c.project));
     const mine = new Set((await teams.myTeams(key)).map((t) => t.id));
-    const loaded = await Promise.all(
-      refs.map((r) => teams.team(key, r, mine.has(r.id))),
-    );
+    const loaded = await Promise.all(refs.map((r) => teams.team(key, r, mine.has(r.id))));
     for (const l of loaded) timelineTeams.set(l.team.id, l);
     return loaded.map((l) => l.team);
   };
@@ -624,13 +545,10 @@ export function activate(context: vscode.ExtensionContext): void {
     updates: (org, project, id) => workItemUpdates(gateway, org, project, id),
     disk: diskCache,
     pr: {
-      threads: (org, repoId, id) =>
-        pullRequestThreads(gateway, org, repoId, id),
-      iterations: (org, repoId, id) =>
-        pullRequestIterations(gateway, org, repoId, id),
+      threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
+      iterations: (org, repoId, id) => pullRequestIterations(gateway, org, repoId, id),
       builds: (org, project, id) => prBuilds(gateway, org, project, id),
-      commits: (org, repoId, id) =>
-        pullRequestCommits(gateway, org, repoId, id),
+      commits: (org, repoId, id) => pullRequestCommits(gateway, org, repoId, id),
     },
   });
   const timelineController = new TimelineController({
@@ -664,11 +582,7 @@ export function activate(context: vscode.ExtensionContext): void {
             if (backlogs.has(t.id)) return;
             backlogs.set(
               t.id,
-              await processes.teamBacklog(
-                ref,
-                t.id,
-                timelineTeams.get(t.id)?.settings,
-              ),
+              await processes.teamBacklog(ref, t.id, timelineTeams.get(t.id)?.settings),
             );
           }),
       );
@@ -728,19 +642,21 @@ export function activate(context: vscode.ExtensionContext): void {
     timelinePanel,
     timelinePanel.onDidChangeVisible((v) => timelineStore.setVisible(v)),
     timelineStore.onDidChange((c) => timelineController.storeChanged(c.kind)),
-    myWork.onDidChange(
-      () => timelinePanel.isOpen && timelineController.sourceChanged(),
-    ),
-    sidebar.onDidChange(
-      () => timelinePanel.isOpen && timelineController.sourceChanged(),
-    ),
+    myWork.onDidChange(() => timelinePanel.isOpen && timelineController.sourceChanged()),
+    sidebar.onDidChange(() => timelinePanel.isOpen && timelineController.sourceChanged()),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (!affectsTimeline(e)) return;
       // The page's own zoom write comes back as a change: the page draws it already.
       const zoom = e.affectsConfiguration("ado.timeline.zoom");
       const others = [
-        "completionColour", "zoomModifier", "density", "groupCompleted",
-        "eventsAlwaysVisible", "showWeekends", "dimCompleted", "asleepAfterDays",
+        "completionColour",
+        "zoomModifier",
+        "density",
+        "groupCompleted",
+        "eventsAlwaysVisible",
+        "showWeekends",
+        "dimCompleted",
+        "asleepAfterDays",
       ].some((n) => e.affectsConfiguration(`ado.timeline.${n}`));
       if (!timelineController.isOwnZoomEcho({ zoom, others })) timelinePanel.update();
     }),
@@ -764,9 +680,7 @@ export function activate(context: vscode.ExtensionContext): void {
   };
   const render = () => {
     const ready = connection.ready;
-    const until = ready
-      ? gateway.throttledUntil(ready.connection.org)
-      : undefined;
+    const until = ready ? gateway.throttledUntil(ready.connection.org) : undefined;
     view.setProject(ready?.connection.project);
     view.update(
       buildSidebarViewModel({
@@ -793,9 +707,7 @@ export function activate(context: vscode.ExtensionContext): void {
   let followed: { key: string; stop: vscode.Disposable } | undefined;
   const follow = () => {
     const ready = connection.ready;
-    const key = ready
-      ? `${ready.connection.org}\n${ready.connection.project}`.toLowerCase()
-      : "";
+    const key = ready ? `${ready.connection.org}\n${ready.connection.project}`.toLowerCase() : "";
     if (followed?.key === key) return;
     followed?.stop.dispose();
     followed = undefined;
@@ -803,9 +715,7 @@ export function activate(context: vscode.ExtensionContext): void {
     const { org, project } = ready.connection;
     followed = {
       key,
-      stop: shared.follow({ org, project, kind: LIST_KINDS.fast }, (r) =>
-        myWork.adopt(r),
-      ),
+      stop: shared.follow({ org, project, kind: LIST_KINDS.fast }, (r) => myWork.adopt(r)),
     };
   };
 
@@ -821,14 +731,10 @@ export function activate(context: vscode.ExtensionContext): void {
         if (m.type === "open") seen.seen(m.id);
         const { org, project } = ready.connection;
         const url = `https://dev.azure.com/${encodeURIComponent(org)}/${encodeURIComponent(project)}/_workitems/edit/${m.id}`;
-        if (m.type === "open")
-          await vscode.env.openExternal(vscode.Uri.parse(url));
+        if (m.type === "open") await vscode.env.openExternal(vscode.Uri.parse(url));
         else {
           await vscode.env.clipboard.writeText(url);
-          vscode.window.setStatusBarMessage(
-            `Copied the link to #${m.id}`,
-            3000,
-          );
+          vscode.window.setStatusBarMessage(`Copied the link to #${m.id}`, 3000);
         }
         return;
       }
@@ -856,8 +762,7 @@ export function activate(context: vscode.ExtensionContext): void {
         // The repository id in the web URL is not verified yet (constitution V): 008's details
         // bring the pull request's own web link and replace this.
         const url = `https://dev.azure.com/${encodeURIComponent(org)}/${encodeURIComponent(project)}/_git/${encodeURIComponent(repoId ?? "")}/pullrequest/${id ?? ""}`;
-        if (m.type === "openPullRequest")
-          await vscode.env.openExternal(vscode.Uri.parse(url));
+        if (m.type === "openPullRequest") await vscode.env.openExternal(vscode.Uri.parse(url));
         else await vscode.env.clipboard.writeText(url);
         return;
       }
@@ -875,10 +780,7 @@ export function activate(context: vscode.ExtensionContext): void {
     shared.watchOrg(connection.ready?.connection.org);
     follow();
     if (s.kind === "offline")
-      offlineTimer = setTimeout(
-        () => void connection.refresh(),
-        OFFLINE_RETRY_MS,
-      );
+      offlineTimer = setTimeout(() => void connection.refresh(), OFFLINE_RETRY_MS);
     // A project switch: the old project's list goes, so the sidebar shows its first-load state.
     if (s.kind === "loading") myWork.reset();
     if (s.kind !== "loading") {
@@ -899,24 +801,19 @@ export function activate(context: vscode.ExtensionContext): void {
   const offThrottle = gateway.onThrottleChange(({ until }) => {
     render();
     clearTimeout(pauseEnd);
-    if (until !== undefined)
-      pauseEnd = setTimeout(render, Math.max(0, until - Date.now()) + 100);
+    if (until !== undefined) pauseEnd = setTimeout(render, Math.max(0, until - Date.now()) + 100);
   });
-  context.subscriptions.push(
-    vscode.window.registerWebviewViewProvider(MY_WORK_VIEW, view),
-    view,
-    {
-      dispose: () => {
-        onState.dispose();
-        onList.dispose();
-        onSeen.dispose();
-        offThrottle();
-        clearTimeout(pauseEnd);
-        clearTimeout(offlineTimer);
-        followed?.stop.dispose();
-      },
+  context.subscriptions.push(vscode.window.registerWebviewViewProvider(MY_WORK_VIEW, view), view, {
+    dispose: () => {
+      onState.dispose();
+      onList.dispose();
+      onSeen.dispose();
+      offThrottle();
+      clearTimeout(pauseEnd);
+      clearTimeout(offlineTimer);
+      followed?.stop.dispose();
     },
-  );
+  });
 
   registerConnectionCommands(context, { store: connection, auth, gateway });
   registerTeamCommands(context, { connection, teams });
@@ -963,22 +860,14 @@ export function activate(context: vscode.ExtensionContext): void {
       if (id !== undefined) await onPageMessage({ type: "copyLink", id });
     }),
     // The right-click menu of a pull request card (010 T051).
-    vscode.commands.registerCommand(
-      "ado.openPullRequest",
-      async (arg: unknown) => {
-        const key = menuTargetKey(arg);
-        if (key !== undefined)
-          await onPageMessage({ type: "openPullRequest", key });
-      },
-    ),
-    vscode.commands.registerCommand(
-      "ado.copyPullRequestLink",
-      async (arg: unknown) => {
-        const key = menuTargetKey(arg);
-        if (key !== undefined)
-          await onPageMessage({ type: "copyPullRequestLink", key });
-      },
-    ),
+    vscode.commands.registerCommand("ado.openPullRequest", async (arg: unknown) => {
+      const key = menuTargetKey(arg);
+      if (key !== undefined) await onPageMessage({ type: "openPullRequest", key });
+    }),
+    vscode.commands.registerCommand("ado.copyPullRequestLink", async (arg: unknown) => {
+      const key = menuTargetKey(arg);
+      if (key !== undefined) await onPageMessage({ type: "copyPullRequestLink", key });
+    }),
     // Show Azure DevOps usage (006 story 3): a read-only Markdown preview of the request log.
     vscode.commands.registerCommand("ado.showUsage", async () => {
       const content = usageReport({
@@ -996,9 +885,7 @@ export function activate(context: vscode.ExtensionContext): void {
       });
       await vscode.commands.executeCommand("markdown.showPreview", doc.uri);
     }),
-    vscode.commands.registerCommand("ado.myWork.markAllSeen", () =>
-      seen.markAll(),
-    ),
+    vscode.commands.registerCommand("ado.myWork.markAllSeen", () => seen.markAll()),
     vscode.commands.registerCommand("ado.refresh", () => {
       forceList = true;
       detailsStore.clear();
@@ -1014,9 +901,7 @@ export function activate(context: vscode.ExtensionContext): void {
       else if (affectsSidebar(e)) render();
     }),
     git.onDidChange(() => void connection.refresh()),
-    vscode.workspace.onDidChangeWorkspaceFolders(
-      () => void connection.refresh(),
-    ),
+    vscode.workspace.onDidChangeWorkspaceFolders(() => void connection.refresh()),
     context.secrets.onDidChange(() => {
       auth.forgetPatCache();
       void connection.refresh();

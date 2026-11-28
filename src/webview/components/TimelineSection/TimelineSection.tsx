@@ -19,11 +19,7 @@ const TONE: Record<Section["id"], string | undefined> = {
   waiting: undefined,
 };
 
-export function TimelineSection({
-  section,
-  onFold,
-  children,
-}: TimelineSectionProps) {
+export function TimelineSection({ section, onFold, children }: TimelineSectionProps) {
   const { id, title, folded, summary } = section;
   return (
     <section aria-label={title}>

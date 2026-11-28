@@ -35,9 +35,7 @@ const task: Row = {
   expandable: false,
 };
 const html = (rows: Row[], extra = {}) =>
-  renderToStaticMarkup(
-    <TimelineChildRows rows={rows} density="normal" dayCount={10} {...extra} />,
-  );
+  renderToStaticMarkup(<TimelineChildRows rows={rows} density="normal" dayCount={10} {...extra} />);
 
 describe("TimelineChildRows", () => {
   it("keys a pull request by its id as a string", () => {

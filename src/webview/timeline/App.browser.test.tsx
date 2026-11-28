@@ -129,7 +129,8 @@ describe("timeline page (014 T021)", () => {
     expect(h.posted.at(-1)).toEqual({ type: "expand", ids: [] });
     await userEvent.keyboard("{Enter}");
     expect(h.posted.at(-1)).toEqual({ type: "expand", ids: ["i124"] });
-    const fold = () => host!.querySelector<HTMLButtonElement>('button[aria-label="Fold one level"]')!;
+    const fold = () =>
+      host!.querySelector<HTMLButtonElement>('button[aria-label="Fold one level"]')!;
     const unfold = () =>
       host!.querySelector<HTMLButtonElement>('button[aria-label="Unfold one level"]')!;
     expect(unfold().disabled).toBe(true);

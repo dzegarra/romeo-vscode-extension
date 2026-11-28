@@ -1,10 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { TimelineHostMessage } from "../webview/timelineProtocol";
-import {
-  LOADING_MODEL,
-  TimelinePanel,
-  type TimelinePanelLike,
-} from "./timelinePanel";
+import { LOADING_MODEL, TimelinePanel, type TimelinePanelLike } from "./timelinePanel";
 
 class FakePanel implements TimelinePanelLike {
   visible = true;
@@ -80,9 +76,7 @@ describe("the Sprint timeline's panel (014 T011)", () => {
     panel.update();
     expect(panels[0]?.posted).toEqual([]);
     panels[0]?.post({ type: "ready" });
-    expect(panels[0]?.posted).toEqual([
-      { type: "model", model: LOADING_MODEL },
-    ]);
+    expect(panels[0]?.posted).toEqual([{ type: "model", model: LOADING_MODEL }]);
   });
 
   it("posts nothing while hidden and waits for the new page's ready", () => {

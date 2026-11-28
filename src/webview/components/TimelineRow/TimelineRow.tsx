@@ -1,14 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import type { KeyboardEvent, MouseEvent } from "react";
-import {
-  layoutMarks,
-  marksAtRest,
-  mergeSpans,
-} from "../../../core/timeline/layout.ts";
-import type {
-  RowAction,
-  TimelineRow as Row,
-} from "../../../core/timeline/types.ts";
+import { layoutMarks, marksAtRest, mergeSpans } from "../../../core/timeline/layout.ts";
+import type { RowAction, TimelineRow as Row } from "../../../core/timeline/types.ts";
 import { sprintLine } from "../../../core/timeline/sprintShort.ts";
 import { TREE_DRAW, TRUNK } from "../../motion.tsx";
 import { Button } from "../Button/Button.tsx";
@@ -58,9 +51,7 @@ export function TimelineRow({
   const { label } = row;
   const spans = mergeSpans(row.spans);
   const finish = row.marks.filter((m) => m.kind === "finish");
-  const problems = marksAtRest(
-    layoutMarks(row.marks.filter((m) => m.kind !== "finish")),
-  );
+  const problems = marksAtRest(layoutMarks(row.marks.filter((m) => m.kind !== "finish")));
   const last = spans.at(-1);
   const review = row.kind === "review";
   const isPr = label.ref.kind === "pr" && !review;
@@ -118,12 +109,7 @@ export function TimelineRow({
         >
           <AnimatePresence initial={false}>
             {expanded ? (
-              <motion.span
-                key="trunk"
-                className={s.trunk}
-                aria-hidden="true"
-                {...TRUNK}
-              />
+              <motion.span key="trunk" className={s.trunk} aria-hidden="true" {...TRUNK} />
             ) : null}
           </AnimatePresence>
           {review ? (
@@ -165,21 +151,12 @@ export function TimelineRow({
                 )}
                 <Badge info={label.ref} title={title} onOpenItem={onOpenItem} />
                 {label.linkedRef ? (
-                  <Badge
-                    info={label.linkedRef}
-                    title={title}
-                    onOpenItem={onOpenItem}
-                  />
+                  <Badge info={label.linkedRef} title={title} onOpenItem={onOpenItem} />
                 ) : null}
-                <span
-                  className={cx(s.title, row.kind === "item" && s.strong)}
-                  title={label.title}
-                >
+                <span className={cx(s.title, row.kind === "item" && s.strong)} title={label.title}>
                   {label.title}
                 </span>
-                {compact && label.here ? (
-                  <span className={s.dot} title="Checked out here" />
-                ) : null}
+                {compact && label.here ? <span className={s.dot} title="Checked out here" /> : null}
               </span>
               {compact ? null : (
                 <span className={s.l2}>
@@ -189,10 +166,7 @@ export function TimelineRow({
                     <span className={s.state}>{label.state}</span>
                   ) : null}
                   {label.here ? (
-                    <span
-                      className={s.here}
-                      title="Its branch is checked out in this window"
-                    >
+                    <span className={s.here} title="Its branch is checked out in this window">
                       <span className={s.dot} aria-hidden="true" />
                       here
                     </span>
@@ -232,20 +206,13 @@ export function TimelineRow({
           ) : null}
           {row.action && review ? (
             <span className={s.act} style={{ left: day(last?.to ?? 0) }}>
-              <Button
-                variant="secondary"
-                onClick={() => row.action && onAction?.(row.action)}
-              >
+              <Button variant="secondary" onClick={() => row.action && onAction?.(row.action)}>
                 {row.action.label}
               </Button>
             </span>
           ) : null}
-          {row.busy ? (
-            <span className={s.loading}>Loading the history</span>
-          ) : null}
-          {row.error ? (
-            <span className={cx(s.side, s.sideBad)}>{row.error}</span>
-          ) : null}
+          {row.busy ? <span className={s.loading}>Loading the history</span> : null}
+          {row.error ? <span className={cx(s.side, s.sideBad)}>{row.error}</span> : null}
         </div>
       </div>
       <AnimatePresence initial={false}>

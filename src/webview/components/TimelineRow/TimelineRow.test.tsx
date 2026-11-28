@@ -22,9 +22,7 @@ const row: Row = {
   expandable: false,
 };
 const html = (density: "normal" | "compact") =>
-  renderToStaticMarkup(
-    <TimelineRow row={row} density={density} dayCount={10} />,
-  );
+  renderToStaticMarkup(<TimelineRow row={row} density={density} dayCount={10} />);
 
 describe("TimelineRow", () => {
   it("positions bars in days and shows the finish badge", () => {
@@ -67,9 +65,7 @@ describe("disclosure (014 T028)", () => {
   });
   it("is plain when the row cannot open", () => {
     expect(
-      renderToStaticMarkup(
-        <TimelineRow row={row} density="normal" dayCount={12} />,
-      ),
+      renderToStaticMarkup(<TimelineRow row={row} density="normal" dayCount={12} />),
     ).not.toContain("aria-expanded");
   });
 });

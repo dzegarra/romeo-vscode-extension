@@ -2,9 +2,7 @@
   --row-h: 48px;
   --bar-h: 20px;
   display: grid;
-  grid-template-columns: var(--label-width, 300px) calc(
-      var(--days) * var(--day-width, 56px)
-    );
+  grid-template-columns: var(--label-width, 300px) calc(var(--days) * var(--day-width, 56px));
   align-items: center;
   height: var(--row-h);
   box-sizing: border-box;
@@ -332,11 +330,7 @@
   color: var(--tree, var(--fg-muted));
 }
 .expanded .label {
-  --tree: color-mix(
-    in srgb,
-    var(--t, var(--fg-muted)) 70%,
-    var(--hairline-strong)
-  );
+  --tree: color-mix(in srgb, var(--t, var(--fg-muted)) 70%, var(--hairline-strong));
 }
 .trunk {
   transform-origin: 50% 0;

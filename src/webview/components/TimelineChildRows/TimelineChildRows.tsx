@@ -1,15 +1,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import type { CSSProperties } from "react";
-import {
-  layoutMarks,
-  marksAtRest,
-  mergeSpans,
-} from "../../../core/timeline/layout.ts";
-import type {
-  Mark,
-  RowAction,
-  TimelineRow as Row,
-} from "../../../core/timeline/types.ts";
+import { layoutMarks, marksAtRest, mergeSpans } from "../../../core/timeline/layout.ts";
+import type { Mark, RowAction, TimelineRow as Row } from "../../../core/timeline/types.ts";
 import {
   CHILD_ELBOW,
   CHILD_ENTER,
@@ -104,12 +96,7 @@ function Event({ mark, rest }: { mark: Mark; rest: boolean }) {
               ? s.comment
               : s.push;
     body = (
-      <span
-        className={cx(s.mk, kind)}
-        tabIndex={0}
-        role="img"
-        aria-label={label}
-      >
+      <span className={cx(s.mk, kind)} tabIndex={0} role="img" aria-label={label}>
         {mark.kind === "ci" ? (
           <Glyph name={mark.tone === "bad" ? "x" : "check"} size={11} />
         ) : mark.kind === "conflict" ? (
@@ -122,10 +109,7 @@ function Event({ mark, rest }: { mark: Mark; rest: boolean }) {
     );
   }
   return (
-    <span
-      className={cx(s.event, !rest && s.onHover)}
-      style={{ left: day(mark.at) }}
-    >
+    <span className={cx(s.event, !rest && s.onHover)} style={{ left: day(mark.at) }}>
       <Hint text={bubble}>{body}</Hint>
     </span>
   );
@@ -155,8 +139,7 @@ function ChildRow({
   const sub = label.subtitle ?? label.state;
   const isPr = key !== undefined;
   const merged = label.ref.kind === "pr" && label.ref.prState === "merged";
-  const done =
-    label.ref.kind === "item" && label.ref.state.category === "Completed";
+  const done = label.ref.kind === "item" && label.ref.state.category === "Completed";
   const faded = (dimMerged ?? true) && (merged || (!isPr && done));
   const spans = mergeSpans(row.spans);
   const finish = row.marks.filter((m) => m.kind === "finish");
@@ -194,35 +177,19 @@ function ChildRow({
       onFocus={hover}
     >
       <div className={cx(r.label, s.label)}>
-        <motion.span
-          className={s.elbow}
-          aria-hidden="true"
-          variants={CHILD_ELBOW}
-          custom={m}
-        />
+        <motion.span className={s.elbow} aria-hidden="true" variants={CHILD_ELBOW} custom={m} />
         {last ? null : (
-          <motion.span
-            className={s.stem}
-            aria-hidden="true"
-            variants={CHILD_STEM}
-            custom={m}
-          />
+          <motion.span className={s.stem} aria-hidden="true" variants={CHILD_STEM} custom={m} />
         )}
         <motion.span className={r.l1} variants={CHILD_ENTER} custom={m}>
           <Badge info={label.ref} title={label.title} onOpenItem={onOpenItem} />
           {label.linkedRef ? (
-            <Badge
-              info={label.linkedRef}
-              title={label.title}
-              onOpenItem={onOpenItem}
-            />
+            <Badge info={label.linkedRef} title={label.title} onOpenItem={onOpenItem} />
           ) : null}
           <span className={r.title} title={label.title}>
             {label.title}
           </span>
-          {compact && sub ? (
-            <span className={cx(s.sub, s.inline)}>{sub}</span>
-          ) : null}
+          {compact && sub ? <span className={cx(s.sub, s.inline)}>{sub}</span> : null}
         </motion.span>
         {compact || !sub ? null : (
           <motion.span className={r.l2} variants={CHILD_ENTER} custom={m}>
@@ -258,10 +225,7 @@ function ChildRow({
           </span>
         ) : null}
         {row.action ? (
-          <span
-            className={s.action}
-            style={{ left: day(end) } as CSSProperties}
-          >
+          <span className={s.action} style={{ left: day(end) } as CSSProperties}>
             <Button
               variant="mini"
               icon={row.action.kind === "createPr" ? "git-pr" : undefined}
@@ -272,20 +236,12 @@ function ChildRow({
           </span>
         ) : null}
         {row.busy ? (
-          <span
-            className={s.reading}
-            style={{ left: day(spans[0]?.from ?? 0) }}
-            role="status"
-          >
+          <span className={s.reading} style={{ left: day(spans[0]?.from ?? 0) }} role="status">
             reading history…
           </span>
         ) : null}
         {row.error ? (
-          <span
-            className={s.failed}
-            style={{ left: day(end) }}
-            title={row.error}
-          >
+          <span className={s.failed} style={{ left: day(end) }} title={row.error}>
             History could not be read
           </span>
         ) : null}
@@ -300,11 +256,7 @@ function ChildRow({
  * every event on hover or focus; it is faded when merged; a task without a pull request carries
  * the Create pull request button.
  */
-export function TimelineChildRows({
-  rows,
-  colour,
-  ...rest
-}: TimelineChildRowsProps) {
+export function TimelineChildRows({ rows, colour, ...rest }: TimelineChildRowsProps) {
   const reduce = useReducedMotion() ?? false;
   return (
     <motion.div

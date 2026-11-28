@@ -1,9 +1,4 @@
-import {
-  MotionConfig,
-  MotionGlobalConfig,
-  type Transition,
-  type Variants,
-} from "motion/react";
+import { MotionConfig, MotionGlobalConfig, type Transition, type Variants } from "motion/react";
 import type { ReactNode } from "react";
 
 // The motion of every view (Motion, `motion/react`, 004/FR-021): shared timings and presets, and
@@ -52,9 +47,7 @@ export interface ChildMotion {
   reduce: boolean;
 }
 const start = (c: ChildMotion) =>
-  c.reduce
-    ? 0
-    : CHILD_LEAD + Math.min(c.index, CHILD_STAGGER_ROWS) * CHILD_STAGGER;
+  c.reduce ? 0 : CHILD_LEAD + Math.min(c.index, CHILD_STAGGER_ROWS) * CHILD_STAGGER;
 const out = (c: ChildMotion): Transition => ({
   duration: c.reduce ? REDUCED : ROW_OUT,
   ease: EASE,

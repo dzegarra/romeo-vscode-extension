@@ -251,9 +251,17 @@ export class TimelineStore {
 
   private async loadPr(
     ref: PrRef,
-  ): Promise<{ threads: readonly unknown[]; iterations: readonly unknown[]; builds: readonly unknown[] }> {
+  ): Promise<{
+    threads: readonly unknown[];
+    iterations: readonly unknown[];
+    builds: readonly unknown[];
+  }> {
     const { org, reads } = this.prContext();
-    type Body = { threads: readonly unknown[]; iterations: readonly unknown[]; builds: readonly unknown[] };
+    type Body = {
+      threads: readonly unknown[];
+      iterations: readonly unknown[];
+      builds: readonly unknown[];
+    };
     const read = (): Promise<Body> =>
       withFeature(FEATURE, async () => {
         const [threads, iterations, builds] = await Promise.all([

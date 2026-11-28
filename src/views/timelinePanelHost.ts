@@ -28,8 +28,7 @@ export function createTimelinePanel(
     panel.iconPath = { light: icon("light"), dark: icon("dark") };
     panel.webview.html = shellHtml(
       panel.webview.cspSource,
-      (file) =>
-        panel.webview.asWebviewUri(vscode.Uri.joinPath(root, file)).toString(),
+      (file) => panel.webview.asWebviewUri(vscode.Uri.joinPath(root, file)).toString(),
       "timeline",
       { "label-width": String(labelWidth) },
     );

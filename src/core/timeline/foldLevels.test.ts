@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  levelToFold,
-  levelToUnfold,
-  rowsToFold,
-  rowsToUnfold,
-} from "./foldLevels";
+import { levelToFold, levelToUnfold, rowsToFold, rowsToUnfold } from "./foldLevels";
 
 interface N {
   id: string;
@@ -49,9 +44,7 @@ describe("fold and unfold one level with the sections outermost", () => {
   it("folds the rows of the open sections first, then the open sections", () => {
     const open = [row("a", true, true, [row("a1", false)])];
     const hidden = [row("x", true, true, [])];
-    expect(
-      levelToFold([sec("p", false, open), sec("d", true, hidden)]),
-    ).toEqual({ rows: ["a"] });
+    expect(levelToFold([sec("p", false, open), sec("d", true, hidden)])).toEqual({ rows: ["a"] });
     expect(
       levelToFold([
         sec("p", false, [row("a", true, false)]),
@@ -63,17 +56,11 @@ describe("fold and unfold one level with the sections outermost", () => {
   });
   it("unfolds the folded sections first, then the rows", () => {
     expect(
-      levelToUnfold([
-        sec("p", false, [row("a", true, false)]),
-        sec("d", true, [row("x", false)]),
-      ]),
+      levelToUnfold([sec("p", false, [row("a", true, false)]), sec("d", true, [row("x", false)])]),
     ).toEqual({ sections: ["d"] });
-    expect(
-      levelToUnfold([
-        sec("p", false, [row("a", true, false)]),
-        sec("w", true, []),
-      ]),
-    ).toEqual({ rows: ["a"] });
+    expect(levelToUnfold([sec("p", false, [row("a", true, false)]), sec("w", true, [])])).toEqual({
+      rows: ["a"],
+    });
     expect(levelToUnfold([sec("p", false, [row("a", false)])])).toBeUndefined();
   });
 });

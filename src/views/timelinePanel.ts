@@ -40,9 +40,7 @@ export interface TimelinePanelDeps {
   /** What the page draws now; until the view model is wired, a loading model. */
   model?: () => TimelineModel;
   /** A validated page message other than `ready`. */
-  onMessage?: (
-    message: Exclude<TimelineMessage, { type: "ready" | "setLabelWidth" }>,
-  ) => void;
+  onMessage?: (message: Exclude<TimelineMessage, { type: "ready" | "setLabelWidth" }>) => void;
 }
 
 export const LOADING_MODEL: TimelineModel = {
@@ -77,9 +75,7 @@ export class TimelinePanel implements Disposable {
       this.panel.reveal();
       return;
     }
-    const panel = this.deps.createPanel(
-      sanitizeLabelWidth(this.deps.labelWidth?.get()),
-    );
+    const panel = this.deps.createPanel(sanitizeLabelWidth(this.deps.labelWidth?.get()));
     this.panel = panel;
     this.ready = false;
     this.subscriptions = [

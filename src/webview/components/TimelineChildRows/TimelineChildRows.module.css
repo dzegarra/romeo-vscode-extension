@@ -2,11 +2,7 @@
   display: block;
 }
 .row {
-  --tree: color-mix(
-    in srgb,
-    var(--t, var(--fg-muted)) 70%,
-    var(--hairline-strong)
-  );
+  --tree: color-mix(in srgb, var(--t, var(--fg-muted)) 70%, var(--hairline-strong));
 }
 /* Heights: a pull request row has a strip of events above its bar; a task row has none. */
 .row[data-pr] {

@@ -20,18 +20,11 @@ export type {
   TimelineView,
 } from "../core/timeline/types";
 
-import {
-  LABEL_WIDTH_LIMIT,
-  MIN_LABEL_WIDTH,
-} from "../core/timeline/labelWidth";
+import { LABEL_WIDTH_LIMIT, MIN_LABEL_WIDTH } from "../core/timeline/labelWidth";
 import type { TimelineModel, TimelineRow } from "../core/timeline/types";
 
 export type SectionId = "inProgress" | "done" | "waiting";
-export const SECTION_IDS: readonly SectionId[] = [
-  "inProgress",
-  "done",
-  "waiting",
-];
+export const SECTION_IDS: readonly SectionId[] = ["inProgress", "done", "waiting"];
 
 /** The view options the page sets (the `ado.timeline.*` settings), by closed name. */
 export type TimelineOption =
@@ -74,10 +67,8 @@ export const MAX_LIST = 200;
 const MIN_ZOOM = 50;
 const MAX_ZOOM = 1000;
 
-const isKey = (v: unknown): v is string =>
-  typeof v === "string" && v !== "" && v.length <= MAX_ID;
-const isNumId = (v: unknown): v is number =>
-  typeof v === "number" && Number.isInteger(v) && v > 0;
+const isKey = (v: unknown): v is string => typeof v === "string" && v !== "" && v.length <= MAX_ID;
+const isNumId = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v > 0;
 const isKeyList = (v: unknown): v is string[] =>
   Array.isArray(v) && v.length <= MAX_LIST && v.every(isKey);
 
@@ -91,18 +82,11 @@ function parseOption(raw: unknown): TimelineOption | undefined {
         ? { name: "completionColour", value: v }
         : undefined;
     case "density":
-      return v === "normal" || v === "compact"
-        ? { name: "density", value: v }
-        : undefined;
+      return v === "normal" || v === "compact" ? { name: "density", value: v } : undefined;
     case "zoomModifier":
-      return v === "ctrl" || v === "shift"
-        ? { name: "zoomModifier", value: v }
-        : undefined;
+      return v === "ctrl" || v === "shift" ? { name: "zoomModifier", value: v } : undefined;
     case "zoom":
-      return typeof v === "number" &&
-        Number.isFinite(v) &&
-        v >= MIN_ZOOM &&
-        v <= MAX_ZOOM
+      return typeof v === "number" && Number.isFinite(v) && v >= MIN_ZOOM && v <= MAX_ZOOM
         ? { name: "zoom", value: Math.round(v) }
         : undefined;
     case "groupCompleted":
@@ -116,9 +100,7 @@ function parseOption(raw: unknown): TimelineOption | undefined {
 }
 
 /** The message as the contract defines it, or `undefined` for anything else. */
-export function parseTimelineMessage(
-  raw: unknown,
-): TimelineMessage | undefined {
+export function parseTimelineMessage(raw: unknown): TimelineMessage | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
   const o = raw as Record<string, unknown>;
   switch (o["type"]) {
@@ -126,13 +108,9 @@ export function parseTimelineMessage(
     case "refresh":
       return { type: o["type"] };
     case "expand":
-      return isKeyList(o["ids"])
-        ? { type: "expand", ids: o["ids"] }
-        : undefined;
+      return isKeyList(o["ids"]) ? { type: "expand", ids: o["ids"] } : undefined;
     case "chooseIterations":
-      return isKeyList(o["ids"])
-        ? { type: "chooseIterations", ids: o["ids"] }
-        : undefined;
+      return isKeyList(o["ids"]) ? { type: "chooseIterations", ids: o["ids"] } : undefined;
     case "hoverPr":
     case "openPr":
     case "checkout":
@@ -140,9 +118,7 @@ export function parseTimelineMessage(
     case "openItem":
       return isNumId(o["id"]) ? { type: "openItem", id: o["id"] } : undefined;
     case "createPr":
-      return isNumId(o["taskId"])
-        ? { type: "createPr", taskId: o["taskId"] }
-        : undefined;
+      return isNumId(o["taskId"]) ? { type: "createPr", taskId: o["taskId"] } : undefined;
     case "setOption": {
       const option = parseOption(o["option"]);
       return option ? { type: "setOption", option } : undefined;

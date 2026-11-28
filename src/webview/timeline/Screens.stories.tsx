@@ -2,14 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import "./page.css";
 import { App } from "./App.tsx";
-import {
-  AUTO_EXPANDED,
-  EMPTY,
-  EXPANDED,
-  LOADING,
-  NO_DATES,
-  READY,
-} from "./fixtures.ts";
+import { AUTO_EXPANDED, EMPTY, EXPANDED, LOADING, NO_DATES, READY } from "./fixtures.ts";
 import { DEFAULT_VIEW } from "../../core/timeline/types.ts";
 import type { TimelineModel } from "../timelineProtocol.ts";
 
@@ -44,26 +37,14 @@ function installApi(): void {
   delete g.__vscodeApi;
 }
 
-function Screen({
-  model,
-  width,
-  compact,
-  scrollX,
-  height = 560,
-  labelWidth,
-  open,
-}: ScreenProps) {
+function Screen({ model, width, compact, scrollX, height = 560, labelWidth, open }: ScreenProps) {
   useState(installApi);
   useEffect(() => {
-    window.dispatchEvent(
-      new MessageEvent("message", { data: { type: "model", model } }),
-    );
+    window.dispatchEvent(new MessageEvent("message", { data: { type: "model", model } }));
   }, [model]);
   useEffect(() => {
     if (!compact) return;
-    document
-      .querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')
-      ?.click();
+    document.querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')?.click();
   }, [compact, model]);
   useEffect(() => {
     if (!open) return;

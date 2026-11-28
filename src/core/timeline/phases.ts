@@ -78,13 +78,11 @@ export const dayText = (ms: number): string => {
   return `${WEEKDAYS[d.getDay()]} ${d.getDate()}`;
 };
 
-const plural = (n: number, noun: string): string =>
-  `${n} ${noun}${n === 1 ? "" : "s"}`;
+const plural = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
 /* ---------- Threads ---------- */
 
-type SystemType =
-  "publish" | "draft" | "push" | "vote" | "reset" | "autoComplete";
+type SystemType = "publish" | "draft" | "push" | "vote" | "reset" | "autoComplete";
 interface SystemEvent {
   at: number;
   type: SystemType;
@@ -100,11 +98,7 @@ interface Parsed {
 
 const prop = (t: PhaseThread, name: string): string => {
   const v = t.properties?.[name]?.$value;
-  return typeof v === "string" ||
-    typeof v === "number" ||
-    typeof v === "boolean"
-    ? String(v)
-    : "";
+  return typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? String(v) : "";
 };
 
 const identity = (t: PhaseThread, key: string): string[] => {
@@ -137,8 +131,7 @@ function toSystemEvent(t: PhaseThread, at: number): SystemEvent | undefined {
     case "ResetMultipleVotes":
       return { at, type: "reset" };
     case "RefUpdate": {
-      const count =
-        Number(prop(t, "CodeReviewRefNewCommitsCount")) || undefined;
+      const count = Number(prop(t, "CodeReviewRefNewCommitsCount")) || undefined;
       return { at, type: "push", ...(count ? { count } : {}) };
     }
     case "AutoCompleteUpdate":
@@ -161,9 +154,7 @@ function parseThreads(threads: readonly PhaseThread[]): Parsed {
       if (first && !first.isDeleted && first.commentType === "text") {
         out.comments.push({
           at,
-          ...(first.author?.displayName
-            ? { author: first.author.displayName }
-            : {}),
+          ...(first.author?.displayName ? { author: first.author.displayName } : {}),
         });
       }
     } else if (type === "ReviewersUpdate") {
@@ -192,23 +183,16 @@ function relevantVoter(
   system: readonly SystemEvent[],
 ): (name?: string) => boolean {
   const required = new Set(
-    facts.reviewers
-      .filter((r) => r.isRequired && !r.isContainer)
-      .map((r) => r.name),
+    facts.reviewers.filter((r) => r.isRequired && !r.isContainer).map((r) => r.name),
   );
-  if (
-    system.some((e) => e.type === "vote" && e.voter && required.has(e.voter))
-  ) {
+  if (system.some((e) => e.type === "vote" && e.voter && required.has(e.voter))) {
     return (n) => !!n && required.has(n);
   }
   return (n) => !n || n !== facts.author;
 }
 
 const needed = (facts: PhaseFacts): number =>
-  Math.max(
-    1,
-    facts.reviewers.filter((r) => r.isRequired && !r.isContainer).length,
-  );
+  Math.max(1, facts.reviewers.filter((r) => r.isRequired && !r.isContainer).length);
 
 /** Latest relevant vote of each voter at `t`; a reset clears all. */
 function votesAt(
@@ -232,14 +216,8 @@ function votesAt(
 }
 
 /** Draft at `t`: the first draft update says how the PR was born (a publication means a draft first). */
-function draftAt(
-  system: readonly SystemEvent[],
-  draftNow: boolean,
-  t: number,
-): boolean {
-  const toggles = system.filter(
-    (e) => e.type === "publish" || e.type === "draft",
-  );
+function draftAt(system: readonly SystemEvent[], draftNow: boolean, t: number): boolean {
+  const toggles = system.filter((e) => e.type === "publish" || e.type === "draft");
   const first = toggles[0];
   if (!first) return draftNow;
   let draft = first.type === "publish";
@@ -279,15 +257,8 @@ function runsOf(facts: PhaseFacts): Run[] {
 type Ci = "failed" | "green" | "waiting";
 
 /** The CI of the latest push at `t`: the latest run of each pipeline since it. */
-function ciAt(
-  runs: readonly Run[],
-  pushes: readonly number[],
-  created: number,
-  t: number,
-): Ci {
-  const lastPush = pushes
-    .filter((p) => p <= t)
-    .reduce((m, p) => Math.max(m, p), created);
+function ciAt(runs: readonly Run[], pushes: readonly number[], created: number, t: number): Ci {
+  const lastPush = pushes.filter((p) => p <= t).reduce((m, p) => Math.max(m, p), created);
   const latest = new Map<string, Run>();
   for (const r of runs) {
     if (r.start >= lastPush - 2000 && r.start <= t) {
@@ -313,8 +284,7 @@ interface Piece {
   approximate?: boolean;
 }
 
-const cap = (word: string): string =>
-  word.charAt(0).toUpperCase() + word.slice(1);
+const cap = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 const LABEL: Record<PhaseKind | "implementation", string> = {
   implementation: cap("implementation"),
   draft: cap("draft"),
@@ -330,11 +300,7 @@ const pushesOf = (facts: PhaseFacts, parsed: Parsed): number[] =>
         .filter((t) => !Number.isNaN(t))
     : parsed.system.filter((e) => e.type === "push").map((e) => e.at);
 
-function piecesFromHistory(
-  facts: PhaseFacts,
-  parsed: Parsed,
-  end: number,
-): Piece[] {
+function piecesFromHistory(facts: PhaseFacts, parsed: Parsed, end: number): Piece[] {
   const { system } = parsed;
   const relevant = relevantVoter(facts, system);
   const runs = facts.builds ? runsOf(facts) : [];
@@ -345,9 +311,7 @@ function piecesFromHistory(
     stops.add(r.start);
     if (r.finish !== undefined) stops.add(r.finish);
   }
-  const points = [...stops]
-    .filter((t) => t >= facts.created && t <= end)
-    .sort((a, b) => a - b);
+  const points = [...stops].filter((t) => t >= facts.created && t <= end).sort((a, b) => a - b);
   const need = needed(facts);
   const pieces: Piece[] = [];
   points.forEach((start, i) => {
@@ -357,13 +321,8 @@ function piecesFromHistory(
     if (draftAt(system, facts.isDraft, start)) phase = "draft";
     else {
       const votes = votesAt(system, relevant, start);
-      const ci = facts.builds
-        ? ciAt(runs, pushes, facts.created, start)
-        : "green";
-      phase =
-        !votes.blocker && ci === "green" && votes.approvals >= need
-          ? "ready"
-          : "review";
+      const ci = facts.builds ? ciAt(runs, pushes, facts.created, start) : "green";
+      phase = !votes.blocker && ci === "green" && votes.approvals >= need ? "ready" : "review";
     }
     const last = pieces.at(-1);
     if (last && last.phase === phase && last.end === start) last.end = next;
@@ -407,12 +366,8 @@ function piecesWithoutHistory(facts: PhaseFacts, end: number): Piece[] {
 
 /* ---------- What the merge still needs ---------- */
 
-function mergeNeeds(
-  facts: PhaseFacts,
-  parsed: Parsed,
-): PhasesResult["outcome"] {
-  if (draftAt(parsed.system, facts.isDraft, facts.now))
-    return { text: "draft", tone: "muted" };
+function mergeNeeds(facts: PhaseFacts, parsed: Parsed): PhasesResult["outcome"] {
+  if (draftAt(parsed.system, facts.isDraft, facts.now)) return { text: "draft", tone: "muted" };
   if (!facts.threads) {
     // Votes unread: only what the PR itself says.
     return facts.conflicts
@@ -429,15 +384,12 @@ function mergeNeeds(
     };
   }
   const runs = facts.builds ? runsOf(facts) : [];
-  const ci = facts.builds
-    ? ciAt(runs, pushesOf(facts, parsed), facts.created, facts.now)
-    : "green";
+  const ci = facts.builds ? ciAt(runs, pushesOf(facts, parsed), facts.created, facts.now) : "green";
   if (ci === "failed") return { text: "CI failed", tone: "bad" };
   if (facts.conflicts) return { text: "conflicts", tone: "warn" };
   if (ci === "waiting") return { text: "CI running", tone: "muted" };
   const missing = needed(facts) - votes.approvals;
-  if (missing > 0)
-    return { text: `needs ${plural(missing, "approval")}`, tone: "warn" };
+  if (missing > 0) return { text: `needs ${plural(missing, "approval")}`, tone: "warn" };
   return { text: "ready to merge", tone: "ok" };
 }
 
@@ -457,13 +409,11 @@ function drafts(facts: PhaseFacts, parsed: Parsed, end: number): Draft[] {
   const relevant = relevantVoter(facts, parsed.system);
   const need = needed(facts);
   for (const t of pushesOf(facts, parsed)) {
-    if (t > facts.created)
-      out.push({ kind: "push", at: t, line: `Push · ${stampText(t)}` });
+    if (t > facts.created) out.push({ kind: "push", at: t, line: `Push · ${stampText(t)}` });
   }
   for (const r of runsOf(facts)) {
     const at = r.finish ?? r.start;
-    const word =
-      r.tone === "pass" ? "passed" : r.tone === "fail" ? "failed" : "running";
+    const word = r.tone === "pass" ? "passed" : r.tone === "fail" ? "failed" : "running";
     out.push({
       kind: "ci",
       at,
@@ -538,17 +488,12 @@ function drafts(facts: PhaseFacts, parsed: Parsed, end: number): Draft[] {
       line: "The branch has conflicts with its target now",
     });
   }
-  return out.filter(
-    (d) => d.at >= facts.created - DAY_MS && d.at <= end + DAY_MS,
-  );
+  return out.filter((d) => d.at >= facts.created - DAY_MS && d.at <= end + DAY_MS);
 }
 
 /** Pushes, comments... of the same kind, tone and day are one mark with a count. */
 function toMarks(list: readonly Draft[], days: readonly AxisDay[]): Mark[] {
-  const groups = new Map<
-    string,
-    { first: Draft; at: number; lines: string[] }
-  >();
+  const groups = new Map<string, { first: Draft; at: number; lines: string[] }>();
   for (const d of [...list].sort((a, b) => a.at - b.at)) {
     const at = axisPosition(d.at, days);
     const key = `${d.kind}|${d.tone ?? ""}|${Math.floor(at)}`;
@@ -571,33 +516,21 @@ function toMarks(list: readonly Draft[], days: readonly AxisDay[]): Mark[] {
  * mark (TIMELINE-27, TIMELINE-33).
  */
 export function isRestMark(m: Pick<Mark, "kind" | "tone">): boolean {
-  return (
-    m.kind === "finish" ||
-    m.kind === "conflict" ||
-    (m.kind === "ci" && m.tone === "bad")
-  );
+  return m.kind === "finish" || m.kind === "conflict" || (m.kind === "ci" && m.tone === "bad");
 }
 
-export const marksAtRest = (marks: readonly Mark[]): Mark[] =>
-  marks.filter(isRestMark);
+export const marksAtRest = (marks: readonly Mark[]): Mark[] => marks.filter(isRestMark);
 
 /* ---------- The row ---------- */
 
 /** The spans and marks of a pull request row. Abandoned or undated: nothing drawn. */
-export function pullRequestPhases(
-  facts: PhaseFacts,
-  days: readonly AxisDay[],
-): PhasesResult {
-  if (facts.status === "abandoned" || Number.isNaN(facts.created))
-    return { spans: [], marks: [] };
-  const end =
-    facts.status === "completed" ? (facts.closed ?? facts.now) : facts.now;
+export function pullRequestPhases(facts: PhaseFacts, days: readonly AxisDay[]): PhasesResult {
+  if (facts.status === "abandoned" || Number.isNaN(facts.created)) return { spans: [], marks: [] };
+  const end = facts.status === "completed" ? (facts.closed ?? facts.now) : facts.now;
   if (end <= facts.created) return { spans: [], marks: [] };
   const pos = (ms: number): number => axisPosition(ms, days);
   const parsed = facts.threads ? parseThreads(facts.threads) : undefined;
-  const pieces = parsed
-    ? piecesFromHistory(facts, parsed, end)
-    : piecesWithoutHistory(facts, end);
+  const pieces = parsed ? piecesFromHistory(facts, parsed, end) : piecesWithoutHistory(facts, end);
 
   const spans: Span[] = [];
   const impl = facts.implementation;

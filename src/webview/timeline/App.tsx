@@ -272,9 +272,7 @@ export function App({
           cur
             ? {
                 ...cur,
-                sections: cur.sections.map((s) =>
-                  ids.has(s.id) ? { ...s, folded: !open } : s,
-                ),
+                sections: cur.sections.map((s) => (ids.has(s.id) ? { ...s, folded: !open } : s)),
               }
             : cur,
         );

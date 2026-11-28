@@ -43,9 +43,7 @@ describe("idleWorkingDays", () => {
 
 describe("lastChangeOf", () => {
   it("takes the latest valid date", () => {
-    expect(lastChangeOf([iso(at(1)), undefined, "nope", iso(at(3))])).toBe(
-      at(3),
-    );
+    expect(lastChangeOf([iso(at(1)), undefined, "nope", iso(at(3))])).toBe(at(3));
     expect(lastChangeOf([])).toBeUndefined();
   });
 });
@@ -53,9 +51,7 @@ describe("lastChangeOf", () => {
 describe("asleepOf", () => {
   const base = { inProgress: true, now: new Date(at(3)), days: days() };
   it("is off at 0", () => {
-    expect(
-      asleepOf({ ...base, afterDays: 0, changedDates: [iso(at(0))] }),
-    ).toBeUndefined();
+    expect(asleepOf({ ...base, afterDays: 0, changedDates: [iso(at(0))] })).toBeUndefined();
   });
   it("is asleep once the item and its tasks idled long enough", () => {
     const r = asleepOf({
@@ -84,9 +80,7 @@ describe("asleepOf", () => {
         changedDates: [iso(at(0))],
       }),
     ).toBeUndefined();
-    expect(
-      asleepOf({ ...base, afterDays: 1, changedDates: [undefined] }),
-    ).toBeUndefined();
+    expect(asleepOf({ ...base, afterDays: 1, changedDates: [undefined] })).toBeUndefined();
   });
   it("does not count a weekend", () => {
     const r = asleepOf({
@@ -101,11 +95,12 @@ describe("asleepOf", () => {
 });
 
 describe("markAsleep", () => {
-  const span = (
-    from: number,
-    to: number,
-    kind: Span["kind"] = "state",
-  ): Span => ({ from, to, kind, label: "x" });
+  const span = (from: number, to: number, kind: Span["kind"] = "state"): Span => ({
+    from,
+    to,
+    kind,
+    label: "x",
+  });
   it("marks the state spans that reach past the last change", () => {
     const out = markAsleep([span(0, 2), span(2, 5), span(2, 5, "phase")], 3);
     expect(out.map((s) => s.asleep === true)).toEqual([false, true, false]);

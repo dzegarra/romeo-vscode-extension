@@ -83,9 +83,7 @@ const waiting = { id: "waiting", title: "Waiting for review" } as const;
 export const Waiting: Story = {
   render: () => (
     <>
-      <TimelineSection
-        section={{ ...waiting, folded: false, summary: "2 waiting" }}
-      >
+      <TimelineSection section={{ ...waiting, folded: false, summary: "2 waiting" }}>
         <div
           style={{
             ...gridVars(DEFAULT_DAY_WIDTH, AXIS?.days.length ?? 12),
@@ -93,21 +91,12 @@ export const Waiting: Story = {
           }}
         >
           {REVIEWS.map((r) => (
-            <TimelineRow
-              key={r.id}
-              row={r}
-              density="normal"
-              dayCount={AXIS?.days.length ?? 12}
-            />
+            <TimelineRow key={r.id} row={r} density="normal" dayCount={AXIS?.days.length ?? 12} />
           ))}
         </div>
       </TimelineSection>
-      <TimelineSection
-        section={{ ...waiting, folded: true, summary: "2 waiting" }}
-      />
-      <TimelineSection
-        section={{ ...waiting, folded: true, summary: "none waiting" }}
-      />
+      <TimelineSection section={{ ...waiting, folded: true, summary: "2 waiting" }} />
+      <TimelineSection section={{ ...waiting, folded: true, summary: "none waiting" }} />
     </>
   ),
   args: { section: base },
@@ -122,10 +111,7 @@ export const Interactive: Story = {
   render: () => {
     const [head, setHead] = useState<Head>({ ...base, summary: "3 items" });
     return (
-      <TimelineSection
-        section={head}
-        onFold={() => setHead((h) => ({ ...h, folded: !h.folded }))}
-      >
+      <TimelineSection section={head} onFold={() => setHead((h) => ({ ...h, folded: !h.folded }))}>
         {rows}
       </TimelineSection>
     );

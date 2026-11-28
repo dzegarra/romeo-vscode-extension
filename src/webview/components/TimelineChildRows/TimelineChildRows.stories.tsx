@@ -131,10 +131,7 @@ const merged: Row = pr(41, {
     title: "Write the CSV rows",
     state: "Write the CSV writer",
   },
-  spans: [
-    { from: 0, to: 1, kind: "phase", label: "task to do", hatched: true },
-    ...phases,
-  ],
+  spans: [{ from: 0, to: 1, kind: "phase", label: "task to do", hatched: true }, ...phases],
   marks: [
     {
       at: 7.3,
@@ -149,9 +146,7 @@ const taskNoPr: Row = {
   id: "t131",
   kind: "task",
   label: { ref: task(131, active), title: "Document the export format" },
-  spans: [
-    { from: 3, to: 5.5, kind: "state", label: "Active", colour: "#007acc" },
-  ],
+  spans: [{ from: 3, to: 5.5, kind: "state", label: "Active", colour: "#007acc" }],
   marks: [],
   action: { kind: "createPr", label: "Create pull request", key: "131" },
   dimmed: false,
@@ -161,9 +156,7 @@ const taskDone: Row = {
   id: "t132",
   kind: "task",
   label: { ref: task(132, closed), title: "Review the layout" },
-  spans: [
-    { from: 1, to: 3, kind: "state", label: "Closed", colour: "#339933" },
-  ],
+  spans: [{ from: 1, to: 3, kind: "state", label: "Closed", colour: "#339933" }],
   marks: [],
   dimmed: false,
   expandable: false,
@@ -172,9 +165,7 @@ const taskTodo: Row = {
   ...taskNoPr,
   id: "t134",
   label: { ref: task(134, todo), title: "Write the release note" },
-  spans: [
-    { from: 4, to: 6, kind: "phase", label: "task to do", hatched: true },
-  ],
+  spans: [{ from: 4, to: 6, kind: "phase", label: "task to do", hatched: true }],
   action: undefined,
 };
 

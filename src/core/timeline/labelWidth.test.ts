@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  clampLabelWidth,
-  maxLabelWidth,
-  sanitizeLabelWidth,
-  widthAfterKey,
-} from "./labelWidth";
+import { clampLabelWidth, maxLabelWidth, sanitizeLabelWidth, widthAfterKey } from "./labelWidth";
 
 describe("the label column width (014 T040)", () => {
   it("keeps the width between 200 px and 60% of the panel", () => {

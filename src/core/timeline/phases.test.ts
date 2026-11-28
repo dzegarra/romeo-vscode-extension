@@ -13,9 +13,7 @@ const byText = (a: string | undefined, b: string | undefined): number =>
 const at = (d: number, h = 10): number => new Date(2026, 10, d, h).getTime();
 const iso = (d: number, h = 10): string => new Date(at(d, h)).toISOString();
 const axis = buildAxis({
-  iterations: [
-    { id: "a", name: "S", start: "2026-11-09", finish: "2026-11-20" },
-  ],
+  iterations: [{ id: "a", name: "S", start: "2026-11-09", finish: "2026-11-20" }],
   workingDays: [1, 2, 3, 4, 5],
   now: new Date(2026, 10, 18, 12),
   showWeekends: false,
@@ -25,11 +23,7 @@ const pos = (ms: number): number => {
   const i = days.findIndex((d) => ms < d.endMs);
   return i < 0
     ? days.length
-    : i +
-        Math.max(
-          0,
-          (ms - days[i]!.startMs) / (days[i]!.endMs - days[i]!.startMs),
-        );
+    : i + Math.max(0, (ms - days[i]!.startMs) / (days[i]!.endMs - days[i]!.startMs));
 };
 
 const thread = (
@@ -39,9 +33,7 @@ const thread = (
 ): PhaseThread => ({
   id: 1,
   publishedDate: when,
-  properties: Object.fromEntries(
-    Object.entries(props).map(([k, v]) => [k, { $value: v }]),
-  ),
+  properties: Object.fromEntries(Object.entries(props).map(([k, v]) => [k, { $value: v }])),
   comments: [{ commentType: "system", content: "" }],
   ...extra,
 });
@@ -99,12 +91,7 @@ describe("pullRequestPhases", () => {
       "review",
       "ready to merge",
     ]);
-    expect(r.spans.map((s) => s.phase)).toEqual([
-      "implementation",
-      "draft",
-      "review",
-      "ready",
-    ]);
+    expect(r.spans.map((s) => s.phase)).toEqual(["implementation", "draft", "review", "ready"]);
     expect(r.spans[0]).toMatchObject({ from: pos(at(9)), to: pos(at(10)) });
     expect(r.spans[1]).toMatchObject({ from: pos(at(10)), to: pos(at(11)) });
     expect(r.spans[3]).toMatchObject({ from: pos(at(13)), to: pos(at(17)) });
@@ -126,28 +113,18 @@ describe("pullRequestPhases", () => {
       },
       days,
     );
-    expect(failed.spans.map((s) => s.phase)).toEqual([
-      "review",
-      "ready",
-      "review",
-    ]);
+    expect(failed.spans.map((s) => s.phase)).toEqual(["review", "ready", "review"]);
     expect(failed.outcome).toMatchObject({ text: "CI failed", tone: "bad" });
-    const waiting = pullRequestPhases(
-      { ...base, threads: [vote(11, "Bo Reviewer", -5)] },
-      days,
-    );
+    const waiting = pullRequestPhases({ ...base, threads: [vote(11, "Bo Reviewer", -5)] }, days);
     expect(waiting.outcome).toEqual({
       text: "Bo Reviewer waits for the author",
       tone: "bad",
     });
+    expect(pullRequestPhases({ ...base, threads: [] }, days).outcome?.text).toBe(
+      "needs 1 approval",
+    );
     expect(
-      pullRequestPhases({ ...base, threads: [] }, days).outcome?.text,
-    ).toBe("needs 1 approval");
-    expect(
-      pullRequestPhases(
-        { ...base, threads: [vote(11, "Bo Reviewer", 10)] },
-        days,
-      ).outcome,
+      pullRequestPhases({ ...base, threads: [vote(11, "Bo Reviewer", 10)] }, days).outcome,
     ).toEqual({
       text: "ready to merge",
       tone: "ok",
@@ -183,17 +160,13 @@ describe("pullRequestPhases", () => {
     ]);
     const noBuilds = pullRequestPhases({ ...base, threads: [] }, days);
     expect(noBuilds.spans[0]?.approximate).toBe(true);
-    expect(
-      pullRequestPhases({ ...base, isDraft: true }, days).spans.map(
-        (s) => s.phase,
-      ),
-    ).toEqual(["draft"]);
+    expect(pullRequestPhases({ ...base, isDraft: true }, days).spans.map((s) => s.phase)).toEqual([
+      "draft",
+    ]);
   });
 
   it("does not draw an abandoned PR", () => {
-    expect(
-      pullRequestPhases({ ...base, status: "abandoned", closed: at(15) }, days),
-    ).toEqual({
+    expect(pullRequestPhases({ ...base, status: "abandoned", closed: at(15) }, days)).toEqual({
       spans: [],
       marks: [],
     });
@@ -241,16 +214,7 @@ describe("pullRequestPhases", () => {
     );
     const kinds = r.marks.map((m) => m.kind).sort(byText);
     expect(kinds).toEqual(
-      [
-        "autoComplete",
-        "ci",
-        "ci",
-        "comment",
-        "conflict",
-        "push",
-        "reviewer",
-        "vote",
-      ].sort(byText),
+      ["autoComplete", "ci", "ci", "comment", "conflict", "push", "reviewer", "vote"].sort(byText),
     );
     const ci = r.marks.filter((m) => m.kind === "ci");
     expect(ci.map((m) => m.tone).sort(byText)).toEqual(["bad", "ok"]);

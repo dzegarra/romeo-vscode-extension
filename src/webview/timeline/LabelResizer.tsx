@@ -26,9 +26,7 @@ export function LabelResizer({ width, panelWidth, onResize, onCommit }: Props) {
   const drag = useRef<{ x: number; start: number } | undefined>(undefined);
   const latest = useRef(width);
   latest.current = width;
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
-  );
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const stop = useCallback(() => {
     drag.current = undefined;
@@ -89,9 +87,7 @@ export function LabelResizer({ width, panelWidth, onResize, onCommit }: Props) {
         stop();
         onResize(d.start);
       }}
-      onDoubleClick={() =>
-        change(clampLabelWidth(DEFAULT_LABEL_WIDTH, panelWidth), true)
-      }
+      onDoubleClick={() => change(clampLabelWidth(DEFAULT_LABEL_WIDTH, panelWidth), true)}
       onKeyDown={(e) => {
         const d = drag.current;
         if (e.key === "Escape" && d) {
