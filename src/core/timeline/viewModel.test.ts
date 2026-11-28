@@ -55,6 +55,50 @@ describe.each(SLUGS)("buildTimelineModel on %s", (slug) => {
       );
   });
 
+  it("marks InProgress items asleep after asleepAfterDays working days (off at 0)", () => {
+    const base = inputOf(slug);
+    const cards = allCards(base.list!).filter((c) => c.category === "InProgress");
+    if (!cards.length) return;
+    const first = cards[0]!;
+    const long = new Date(base.now.getTime() - 3 * 86_400_000).toISOString();
+    const items = new Map<number, WorkItem>(
+      [first, ...first.rows.map((t) => ({ id: t.id }))].map((c) => [
+        c.id,
+        {
+          id: c.id,
+          fields: {
+            "System.ChangedDate": long,
+            "System.StateChangeDate": long,
+            "System.CreatedDate": long,
+          },
+        } as WorkItem,
+      ]),
+    );
+    const off = buildTimelineModel({ ...base, items, asleepAfterDays: 0 });
+    expect(off.footer.asleep).toEqual([]);
+    const on = buildTimelineModel({ ...base, items, asleepAfterDays: 1 });
+    const entry = on.footer.asleep.find((a) => a.id === String(first.id));
+    expect(entry?.days).toBeGreaterThanOrEqual(1);
+    expect(entry?.ref).toMatchObject({ kind: "item", id: first.id });
+    const row = on.sections.flatMap((x) => x.rows).find((r) => r.id === String(first.id));
+    expect(row?.spans.some((sp) => sp.asleep)).toBe(true);
+    // A recent change of a task keeps the item awake.
+    const fresh = new Map(items);
+    for (const t of first.rows)
+      fresh.set(t.id, {
+        id: t.id,
+        fields: { "System.ChangedDate": base.now.toISOString() },
+      } as WorkItem);
+    if (first.rows.length)
+      expect(
+        buildTimelineModel({
+          ...base,
+          items: fresh,
+          asleepAfterDays: 1,
+        }).footer.asleep.some((a) => a.id === String(first.id)),
+      ).toBe(false);
+  });
+
   it("builds the axis, the picker and the row labels from the data", () => {
     const m = buildTimelineModel(inputOf(slug));
     expect(m.axis?.days.length).toBeGreaterThan(5);
@@ -70,7 +114,8 @@ describe.each(SLUGS)("buildTimelineModel on %s", (slug) => {
 
   it("never gives a next step to a closed item, nor a bare station name", () => {
     const m = buildTimelineModel(inputOf(slug));
-    for (const r of m.sections.find((x) => x.id === "done")?.rows ?? []) expect(r.label.next).toBeUndefined();
+    for (const r of m.sections.find((x) => x.id === "done")?.rows ?? [])
+      expect(r.label.next).toBeUndefined();
     for (const r of m.sections[0]?.rows ?? [])
       expect(Object.values(STATION_NAMES)).not.toContain(r.label.next?.text);
   });
@@ -183,7 +228,11 @@ describe("buildSections", () => {
     ]);
     expect(s[0]?.summary).toBe("4 items · 2 need you");
     expect(s.map((x) => x.id)).toEqual(["inProgress", "waiting", "done"]);
-    expect(s[1]).toMatchObject({ title: "WAITING FOR REVIEW", summary: "none waiting", folded: true });
+    expect(s[1]).toMatchObject({
+      title: "WAITING FOR REVIEW",
+      summary: "none waiting",
+      folded: true,
+    });
     expect(s[2]?.summary).toBe("3 x · 1 y");
     expect(buildSections([entry("1", false, "a")])[0]?.summary).toBe("1 item");
     expect(buildSections([], { done: false, inProgress: true }).map((x) => x.folded)).toEqual([
@@ -221,17 +270,29 @@ describe("view options in the model", () => {
     const on = buildTimelineModel(input);
     const off = buildTimelineModel({ ...input, groupCompleted: false });
     expect(off.sections.some((s) => s.id === "done")).toBe(false);
-    expect(allRows(off).map((r) => r.id).sort()).toEqual(allRows(on).map((r) => r.id).sort());
+    expect(
+      allRows(off)
+        .map((r) => r.id)
+        .sort(),
+    ).toEqual(
+      allRows(on)
+        .map((r) => r.id)
+        .sort(),
+    );
     expect(on.view.groupCompleted).toBe(true);
     expect(off.view.groupCompleted).toBe(false);
   });
   it("dimCompleted dims the finished rows only when on", () => {
     const input = inputOf(slug);
     const closedIds = new Set(
-      buildTimelineModel(input).sections.find((s) => s.id === "done")?.rows.map((r) => r.id),
+      buildTimelineModel(input)
+        .sections.find((s) => s.id === "done")
+        ?.rows.map((r) => r.id),
     );
     const dim = (dimCompleted: boolean) =>
-      allRows(buildTimelineModel({ ...input, dimCompleted })).filter((r) => r.dimmed).map((r) => r.id);
+      allRows(buildTimelineModel({ ...input, dimCompleted }))
+        .filter((r) => r.dimmed)
+        .map((r) => r.id);
     expect(closedIds.size).toBeGreaterThan(0);
     expect(new Set(dim(true))).toEqual(closedIds);
     expect(dim(false)).toEqual([]);
@@ -255,7 +316,12 @@ describe("children of an item (US2)", () => {
   function setup(prOver: Partial<PrData> = {}, answerOver: Partial<PullRequestAnswer> = {}) {
     const input = inputOf(slug);
     const model = input.process;
-    const type = model.types.find((t) => t.states.some((s) => s.category === "InProgress") && t.states.some((s) => s.category === "Completed") && t.states.some((s) => s.category === "Proposed"))!;
+    const type = model.types.find(
+      (t) =>
+        t.states.some((s) => s.category === "InProgress") &&
+        t.states.some((s) => s.category === "Completed") &&
+        t.states.some((s) => s.category === "Proposed"),
+    )!;
     const stateOf = (c: string) => type.states.find((s) => s.category === c)!.name;
     const card = allCards(input.list!).find((c) => c.category === "InProgress")!;
     const task = (id: number, c: "Proposed" | "InProgress" | "Completed") => ({
@@ -267,7 +333,12 @@ describe("children of an item (US2)", () => {
       mine: true,
       depth: 1 as const,
     });
-    card.rows = [task(9001, "InProgress"), task(9002, "InProgress"), task(9003, "Proposed"), task(9004, "Completed")];
+    card.rows = [
+      task(9001, "InProgress"),
+      task(9002, "InProgress"),
+      task(9003, "Proposed"),
+      task(9004, "Completed"),
+    ];
     card.pullRequestRefs = [{ repoId: "Repo-1", id: 77 }];
     const created = input.now.getTime() - 2 * DAY;
     const data: PrData = {
@@ -287,7 +358,16 @@ describe("children of an item (US2)", () => {
       ...prOver,
     };
     const dated = (id: number, changed: number, createdAt: number) =>
-      [id, { id, fields: { "System.StateChangeDate": new Date(changed).toISOString(), "System.CreatedDate": new Date(createdAt).toISOString() } }] as const;
+      [
+        id,
+        {
+          id,
+          fields: {
+            "System.StateChangeDate": new Date(changed).toISOString(),
+            "System.CreatedDate": new Date(createdAt).toISOString(),
+          },
+        },
+      ] as const;
     const t0 = input.now.getTime();
     input.items = new Map([
       dated(card.id, t0 - 3 * DAY, t0 - 4 * DAY),
@@ -298,22 +378,44 @@ describe("children of an item (US2)", () => {
     ]);
     input.prData = new Map([["repo-1/77", data]]);
     input.meId = "me";
-    return { input, card, rowsOf: () => buildTimelineModel(input).sections.flatMap((s) => s.rows).find((r) => r.id === String(card.id))! };
+    return {
+      input,
+      card,
+      rowsOf: () =>
+        buildTimelineModel(input)
+          .sections.flatMap((s) => s.rows)
+          .find((r) => r.id === String(card.id))!,
+    };
   }
 
   it("lists the PRs first, then the tasks without a PR; the linked task goes through its PR row", () => {
     const { input, card } = setup();
     input.expanded = new Map([[String(card.id), true]]);
-    const row = buildTimelineModel(input).sections.flatMap((s) => s.rows).find((r) => r.id === String(card.id))!;
+    const row = buildTimelineModel(input)
+      .sections.flatMap((s) => s.rows)
+      .find((r) => r.id === String(card.id))!;
     expect(row.expandable).toBe(true);
     expect(row.children?.map((c) => c.id)).toEqual(["p77", "t9002", "t9003", "t9004"]);
     const [pr, running, todo, done] = row.children!;
-    expect(pr).toMatchObject({ kind: "pr", label: { subtitle: "Task 9001", title: "Add the thing" } });
+    expect(pr).toMatchObject({
+      kind: "pr",
+      label: { subtitle: "Task 9001", title: "Add the thing" },
+    });
     expect(pr?.label.linkedRef).toMatchObject({ kind: "item", id: 9001 });
-    expect(pr?.label.ref).toMatchObject({ kind: "pr", id: 77, prState: "active" });
+    expect(pr?.label.ref).toMatchObject({
+      kind: "pr",
+      id: 77,
+      prState: "active",
+    });
     expect(pr?.spans.length).toBeGreaterThan(0);
-    expect(running?.action).toEqual({ kind: "createPr", label: "Create pull request", key: "9002" });
-    expect(running?.spans.some((s) => s.label === "Started" || s.label === "Not started")).toBe(true);
+    expect(running?.action).toEqual({
+      kind: "createPr",
+      label: "Create pull request",
+      key: "9002",
+    });
+    expect(running?.spans.some((s) => s.label === "Started" || s.label === "Not started")).toBe(
+      true,
+    );
     expect(todo?.action).toBeUndefined();
     expect(todo?.spans.every((s) => s.hatched)).toBe(true);
     expect(done?.action).toBeUndefined();
@@ -329,10 +431,15 @@ describe("children of an item (US2)", () => {
   });
 
   it("auto-expands a row whose PR needs the user, and counts it in the section summary", () => {
-    const { input, card, rowsOf } = setup({ status: { ci: "failed", conflicts: false, changesRequested: false } });
+    const { input, card, rowsOf } = setup({
+      status: { ci: "failed", conflicts: false, changesRequested: false },
+    });
     const row = rowsOf();
     expect(row.expanded).toBe(true);
-    expect(row.children?.[0]?.label.ref).toMatchObject({ kind: "pr", needsYou: "CI failed" });
+    expect(row.children?.[0]?.label.ref).toMatchObject({
+      kind: "pr",
+      needsYou: "CI failed",
+    });
     expect(buildTimelineModel(input).sections[0]?.summary).toContain("need");
     input.expanded = new Map([[String(card.id), false]]);
     expect(rowsOf().children).toBeUndefined();
@@ -341,14 +448,24 @@ describe("children of an item (US2)", () => {
   it("does not draw an abandoned PR, and shows its task as a plain task", () => {
     const { input, card } = setup({}, { status: "abandoned" });
     input.expanded = new Map([[String(card.id), true]]);
-    const row = buildTimelineModel(input).sections.flatMap((s) => s.rows).find((r) => r.id === String(card.id))!;
+    const row = buildTimelineModel(input)
+      .sections.flatMap((s) => s.rows)
+      .find((r) => r.id === String(card.id))!;
     expect(row.children?.map((c) => c.id)).toEqual(["t9001", "t9002", "t9003", "t9004"]);
   });
 
   it("shows a merged PR with its outcome as side text", () => {
-    const { input, card } = setup({}, { status: "completed", closedDate: new Date(Date.UTC(2026, 10, 18)).toISOString() });
+    const { input, card } = setup(
+      {},
+      {
+        status: "completed",
+        closedDate: new Date(Date.UTC(2026, 10, 18)).toISOString(),
+      },
+    );
     input.expanded = new Map([[String(card.id), true]]);
-    const pr = buildTimelineModel(input).sections.flatMap((s) => s.rows).find((r) => r.id === String(card.id))!.children![0]!;
+    const pr = buildTimelineModel(input)
+      .sections.flatMap((s) => s.rows)
+      .find((r) => r.id === String(card.id))!.children![0]!;
     expect(pr.label.ref).toMatchObject({ prState: "merged" });
     expect(pr.side?.text).toMatch(/^✓ merged/);
   });
@@ -356,7 +473,10 @@ describe("children of an item (US2)", () => {
   it("is busy while the PR is not read and says so when the read failed", () => {
     const { input, card } = setup();
     input.expanded = new Map([[String(card.id), true]]);
-    const pr = () => buildTimelineModel(input).sections.flatMap((s) => s.rows).find((r) => r.id === String(card.id))!.children![0]!;
+    const pr = () =>
+      buildTimelineModel(input)
+        .sections.flatMap((s) => s.rows)
+        .find((r) => r.id === String(card.id))!.children![0]!;
     input.prData = new Map();
     expect(pr()).toMatchObject({ kind: "pr", busy: true, spans: [] });
     input.prData = new Map([["repo-1/77", { failed: true }]]);
@@ -368,7 +488,15 @@ describe("children of an item (US2)", () => {
     const { input, rowsOf } = setup();
     const row = rowsOf();
     expect(row.spans.some((s) => s.label === "In review" && s.dashed)).toBe(true);
-    input.prData = new Map([["repo-1/77", { ...input.prData!.get("repo-1/77")!, answer: { ...input.prData!.get("repo-1/77")!.answer!, isDraft: true } }]]);
+    input.prData = new Map([
+      [
+        "repo-1/77",
+        {
+          ...input.prData!.get("repo-1/77")!,
+          answer: { ...input.prData!.get("repo-1/77")!.answer!, isDraft: true },
+        },
+      ],
+    ]);
     expect(rowsOf().spans.some((s) => s.label === "In review")).toBe(false);
   });
 });
@@ -379,12 +507,27 @@ describe("WAITING FOR REVIEW (US3)", () => {
   const withReviews = (input: ViewModelInput): ViewModelInput => {
     const one = review({
       order: 1,
-      pr: pullRequest({ id: 52, key: "repo-9/52", repoId: "repo-9", mine: false, author: "User 2", title: "Retry webhooks" }),
+      pr: pullRequest({
+        id: 52,
+        key: "repo-9/52",
+        repoId: "repo-9",
+        mine: false,
+        author: "User 2",
+        title: "Retry webhooks",
+      }),
       publishedAt: new Date(input.now.getTime() - 2 * 86_400_000).toISOString(),
     });
     const two = review({
       order: 0,
-      pr: pullRequest({ id: 51, key: "repo-9/51", repoId: "repo-9", mine: false, author: "User 3", title: "Fix the CSV", isDraft: true }),
+      pr: pullRequest({
+        id: 51,
+        key: "repo-9/51",
+        repoId: "repo-9",
+        mine: false,
+        author: "User 3",
+        title: "Fix the CSV",
+        isDraft: true,
+      }),
       publishedAt: new Date(input.now.getTime() - 86_400_000).toISOString(),
     });
     return { ...input, reviews: { waiting: known([one, two], AS_OF) } };
@@ -395,7 +538,11 @@ describe("WAITING FOR REVIEW (US3)", () => {
     const m = buildTimelineModel(input);
     expect(m.sections.map((x) => x.id)).toEqual(["inProgress", "waiting", "done"]);
     const w = sectionOf(input);
-    expect(w).toMatchObject({ title: "WAITING FOR REVIEW", summary: "2 waiting", folded: false });
+    expect(w).toMatchObject({
+      title: "WAITING FOR REVIEW",
+      summary: "2 waiting",
+      folded: false,
+    });
     expect(w.rows.map((r) => r.id)).toEqual(["rrepo-9/51", "rrepo-9/52"]);
     const row = w.rows[1]!;
     expect(row).toMatchObject({
@@ -405,7 +552,12 @@ describe("WAITING FOR REVIEW (US3)", () => {
       marks: [],
       action: { kind: "checkout", label: "Checkout", key: "repo-9/52" },
     });
-    expect(row.label.ref).toMatchObject({ kind: "pr", id: 52, prState: "active", needsYou: "Waiting for your review" });
+    expect(row.label.ref).toMatchObject({
+      kind: "pr",
+      id: 52,
+      prState: "active",
+      needsYou: "Waiting for your review",
+    });
     expect(row.label.title).toBe("Retry webhooks");
     expect(row.label.meta).toMatch(/^User 2 · published [A-Z][a-z] \d+$/);
     expect(w.rows[0]!.label.ref).toMatchObject({ prState: "draft" });
@@ -415,15 +567,26 @@ describe("WAITING FOR REVIEW (US3)", () => {
     const input = withReviews(inputOf("agile"));
     const axis = buildTimelineModel(input).axis!;
     const [span] = sectionOf(input).rows[1]!.spans;
-    expect(span).toMatchObject({ kind: "phase", waiting: true, label: "Waiting for your vote" });
+    expect(span).toMatchObject({
+      kind: "phase",
+      waiting: true,
+      label: "Waiting for your vote",
+    });
     expect(span!.to).toBeCloseTo(axis.now!, 5);
     expect(span!.to - span!.from).toBeCloseTo(2, 0);
   });
 
   it("is folded and says none waiting when nothing waits or the queue is not known", () => {
     const input = inputOf("agile");
-    expect(sectionOf(input)).toMatchObject({ summary: "none waiting", folded: true, rows: [] });
-    expect(sectionOf({ ...input, reviews: NO_REVIEW_FACTS })).toMatchObject({ summary: "none waiting", folded: true });
+    expect(sectionOf(input)).toMatchObject({
+      summary: "none waiting",
+      folded: true,
+      rows: [],
+    });
+    expect(sectionOf({ ...input, reviews: NO_REVIEW_FACTS })).toMatchObject({
+      summary: "none waiting",
+      folded: true,
+    });
     expect(sectionOf({ ...input, reviews: { waiting: known([], AS_OF) } }).folded).toBe(true);
   });
 

@@ -177,6 +177,7 @@ export function App({
   const pendingScroll = useRef<number | undefined>(undefined);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [flashed, setFlashed] = useState<string | undefined>();
+  const unfolding = useRef(false);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useHostMessages(
@@ -253,11 +254,34 @@ export function App({
     );
   }, [model, applyOpen]);
 
-  const jump = useCallback((id: string) => {
-    setFlashed(id);
+  // A jump to a row in a folded section unfolds it first; the row flashes once it is drawn.
+  const [jumpTo, setJumpTo] = useState<string | undefined>();
+  const jump = useCallback((id: string) => setJumpTo(id), []);
+  useEffect(() => {
+    if (jumpTo === undefined || !model) return;
+    const section = model.sections.find((s) => s.rows.some((r) => r.id === jumpTo));
+    if (!section) {
+      setJumpTo(undefined);
+      return;
+    }
+    if (section.folded) {
+      if (!unfolding.current) {
+        unfolding.current = true;
+        send({ type: "fold", section: section.id });
+      }
+      return; // the next model comes unfolded: this effect runs again
+    }
+    unfolding.current = false;
+    setJumpTo(undefined);
+    setFlashed(jumpTo);
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.querySelector(`[data-row-id="${CSS.escape(jumpTo)}"]`)?.scrollIntoView?.({
+      block: "nearest",
+      behavior: calm ? "auto" : "smooth",
+    });
     clearTimeout(flashTimer.current);
     flashTimer.current = setTimeout(() => setFlashed(undefined), 1600);
-  }, []);
+  }, [jumpTo, model]);
 
   const state = model?.state ?? "loading";
   const loading = state === "loading";

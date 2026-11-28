@@ -66,23 +66,37 @@ function spanClass(span: Span): string {
   return cx(s.state, span.dashed ? s.review : s.progress);
 }
 
+/** The zZ mark's text: how long nothing moved. */
+function asleepLabel(days?: number): string {
+  return days === undefined
+    ? "No recent update"
+    : `No update for ${days} working ${days === 1 ? "day" : "days"}`;
+}
+
 export function Bar({ span }: { span: Span }) {
   return (
     <span
-      className={cx(
-        s.bar,
-        spanClass(span),
-        span.approximate && s.approx,
-        span.asleep && s.asleep,
-      )}
+      className={cx(s.bar, spanClass(span), span.approximate && s.approx, span.asleep && s.asleep)}
       style={{
         ...daySpan(span.from, span.to),
         ...(span.colour ? { ["--c" as string]: span.colour } : null),
       }}
       title={span.label}
     >
-      {span.asleep ? <span className={s.zz}>zz </span> : null}
       {span.label}
+      {span.asleep ? (
+        <>
+          {" "}
+          <span
+            className={s.zz}
+            role="img"
+            title={asleepLabel(span.asleepDays)}
+            aria-label={asleepLabel(span.asleepDays)}
+          >
+            zZ
+          </span>
+        </>
+      ) : null}
     </span>
   );
 }

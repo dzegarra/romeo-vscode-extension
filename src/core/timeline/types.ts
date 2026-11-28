@@ -56,6 +56,8 @@ export interface Span {
   dashed?: boolean;
   approximate?: boolean;
   asleep?: boolean;
+  /** Working days without an update (with `asleep`), for the zZ mark's label. */
+  asleepDays?: number;
 }
 
 export interface Mark {
@@ -145,7 +147,8 @@ export interface Footer {
   /** What loads now ("Loading the state history of 3 work items"), empty when nothing does. */
   loading: string;
   /** Items asleep (US5), each can flash its row. */
-  asleep: { id: string; title: string }[];
+  /** `id` is the row id; `days` the working days without an update; `ref` draws the badge. */
+  asleep: { id: string; title: string; days: number; ref: RefInfo }[];
 }
 
 export interface IterationChoice {
@@ -168,6 +171,8 @@ export interface TimelineView {
   dimCompleted: boolean;
   completionColour: "success" | "process";
   zoomModifier: "ctrl" | "shift";
+  /** Working days without an update after which an InProgress item is asleep; 0 is off. */
+  asleepAfterDays: number;
 }
 
 /** The package.json defaults. */
@@ -180,6 +185,7 @@ export const DEFAULT_VIEW: TimelineView = {
   dimCompleted: true,
   completionColour: "success",
   zoomModifier: "ctrl",
+  asleepAfterDays: 0,
 };
 
 export interface TimelineModel {

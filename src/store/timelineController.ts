@@ -514,6 +514,7 @@ export class TimelineController {
       dimCompleted: view.dimCompleted,
       groupCompleted: view.groupCompleted,
       eventsAlwaysVisible: view.eventsAlwaysVisible,
+      asleepAfterDays: view.asleepAfterDays,
       view,
       folded: this.folds(),
     };

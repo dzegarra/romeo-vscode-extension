@@ -6,7 +6,7 @@ import "../tokens.css";
 import "./page.css";
 import { installHarness, type Harness } from "../testing/harness.ts";
 import { App } from "./App.tsx";
-import { EMPTY, EXPANDED, LOADING, NO_DATES, READY } from "./fixtures.ts";
+import { ASLEEP, EMPTY, EXPANDED, LOADING, NO_DATES, READY } from "./fixtures.ts";
 import { DEFAULT_VIEW } from "../../core/timeline/types.ts";
 import type { TimelineModel } from "../timelineProtocol.ts";
 
@@ -36,9 +36,7 @@ describe("timeline page (014 T021)", () => {
     const h = installHarness();
     await mount(h, LOADING);
     expect(h.posted[0]).toEqual({ type: "ready" });
-    expect(
-      host?.querySelector('[aria-label="Loading the sprint timeline"]'),
-    ).not.toBeNull();
+    expect(host?.querySelector('[aria-label="Loading the sprint timeline"]')).not.toBeNull();
     expect(host?.querySelectorAll(".sk-row").length).toBeGreaterThan(0);
   });
 
@@ -48,10 +46,7 @@ describe("timeline page (014 T021)", () => {
     expect(text()).toContain("In progress");
     expect(text()).toContain("Export the sprint report as CSV");
     expect(text()).toContain("NOW");
-    expect(
-      host?.querySelectorAll('[aria-label="Loading the sprint timeline"]')
-        .length,
-    ).toBe(0);
+    expect(host?.querySelectorAll('[aria-label="Loading the sprint timeline"]').length).toBe(0);
   });
 
   it("says so when there is nothing or the sprint has no dates", async () => {
@@ -103,12 +98,8 @@ describe("timeline page (014 T021)", () => {
   it("ticking an iteration in the picker posts chooseIterations", async () => {
     const h = installHarness();
     await mount(h, READY);
-    await userEvent.click(
-      host!.querySelector('button[aria-expanded="false"][aria-haspopup]')!,
-    );
-    await userEvent.click(
-      document.querySelector('input[type="checkbox"]:not(:checked)')!,
-    );
+    await userEvent.click(host!.querySelector('button[aria-expanded="false"][aria-haspopup]')!);
+    await userEvent.click(document.querySelector('input[type="checkbox"]:not(:checked)')!);
     expect(h.posted).toContainEqual({
       type: "chooseIterations",
       ids: ["s7", "s6"],
@@ -120,17 +111,14 @@ describe("timeline page (014 T021)", () => {
     await mount(h, READY);
     await userEvent.click(host!.querySelector('button[aria-label="Refresh"]')!);
     expect(h.posted).toContainEqual({ type: "refresh" });
-    await userEvent.click(
-      host!.querySelector("section button[aria-expanded]")!,
-    );
+    await userEvent.click(host!.querySelector("section button[aria-expanded]")!);
     expect(h.posted).toContainEqual({ type: "fold", section: "inProgress" });
   });
 
   it("expanding sends expand with the full set; Collapse all sends none", async () => {
     const h = installHarness();
     await mount(h, READY);
-    const label = () =>
-      host!.querySelector<HTMLElement>('[role="button"][aria-expanded]')!;
+    const label = () => host!.querySelector<HTMLElement>('[role="button"][aria-expanded]')!;
     expect(label().getAttribute("aria-expanded")).toBe("false");
     await userEvent.click(label());
     expect(h.posted).toContainEqual({ type: "expand", ids: ["i124"] });
@@ -141,9 +129,7 @@ describe("timeline page (014 T021)", () => {
     expect(h.posted.at(-1)).toEqual({ type: "expand", ids: [] });
     await userEvent.keyboard("{Enter}");
     expect(h.posted.at(-1)).toEqual({ type: "expand", ids: ["i124"] });
-    await userEvent.click(
-      host!.querySelector('button[aria-label="Collapse all"]')!,
-    );
+    await userEvent.click(host!.querySelector('button[aria-label="Collapse all"]')!);
     expect(h.posted.at(-1)).toEqual({ type: "expand", ids: [] });
     expect(label().getAttribute("aria-expanded")).toBe("false");
   });
@@ -155,9 +141,9 @@ describe("timeline page (014 T021)", () => {
     await userEvent.hover(child);
     await userEvent.unhover(child);
     await userEvent.hover(child);
-    expect(
-      h.posted.filter((m) => (m as { type: string }).type === "hoverPr"),
-    ).toEqual([{ type: "hoverPr", key: "41" }]);
+    expect(h.posted.filter((m) => (m as { type: string }).type === "hoverPr")).toEqual([
+      { type: "hoverPr", key: "41" },
+    ]);
   });
 
   it("child rows are there after expanding and gone once the fold has finished", async () => {
@@ -170,6 +156,44 @@ describe("timeline page (014 T021)", () => {
     await act(async () => h.send({ type: "model", model: READY }));
     // The rows stay while they fade out, then leave.
     await vi.waitFor(() => expect(row()).toBeNull(), { timeout: 2000 });
+  });
+
+  it("zZ marks an asleep bar and its footer entry flashes the row (014 T036)", async () => {
+    const h = installHarness();
+    await mount(h, ASLEEP);
+    expect(
+      host!.querySelector('[role="img"][aria-label="No update for 4 working days"]'),
+    ).not.toBeNull();
+    const row = host!.querySelector('[data-row-id="i125"]')!;
+    expect(row.className).not.toContain("flashed");
+    const entry = [...host!.querySelectorAll("footer button")].find((b) =>
+      b.textContent?.includes("no update for 4 working days"),
+    );
+    expect(entry).toBeDefined();
+    await userEvent.click(entry!);
+    await vi.waitFor(() => expect(row.className).toContain("flashed"));
+  });
+
+  it("an asleep entry in a folded section unfolds it, then flashes the row (014 T036)", async () => {
+    const h = installHarness();
+    const folded: TimelineModel = {
+      ...ASLEEP,
+      sections: ASLEEP.sections.map((s) => ({
+        ...s,
+        folded: s.id === "inProgress",
+      })),
+    };
+    await mount(h, folded);
+    expect(host!.querySelector('[data-row-id="i125"]')).toBeNull();
+    const entry = [...host!.querySelectorAll("footer button")].find((b) =>
+      b.textContent?.includes("no update for 4 working days"),
+    );
+    await userEvent.click(entry!);
+    expect(h.posted).toContainEqual({ type: "fold", section: "inProgress" });
+    await act(async () => h.send({ type: "model", model: ASLEEP }));
+    await vi.waitFor(() =>
+      expect(host!.querySelector('[data-row-id="i125"]')?.className).toContain("flashed"),
+    );
   });
 
   describe("view options (014 T034)", () => {
@@ -265,9 +289,7 @@ describe("timeline page (014 T021)", () => {
         sections: READY.sections.map((s) => ({ ...s, folded: true })),
       };
       await act(async () => h.send({ type: "model", model: folded }));
-      await vi.waitFor(() =>
-        expect(toggle().getAttribute("aria-expanded")).toBe("false"),
-      );
+      await vi.waitFor(() => expect(toggle().getAttribute("aria-expanded")).toBe("false"));
     });
 
     it("the density comes from model.view", async () => {
@@ -287,12 +309,9 @@ describe("timeline page (014 T021)", () => {
   });
 
   describe("the label column's resize handle (014 T040)", () => {
-    const handle = () =>
-      host!.querySelector<HTMLElement>('[role="separator"]')!;
+    const handle = () => host!.querySelector<HTMLElement>('[role="separator"]')!;
     const width = () =>
-      host!
-        .querySelector<HTMLElement>(".tl-screen")!
-        .style.getPropertyValue("--label-width");
+      host!.querySelector<HTMLElement>(".tl-screen")!.style.getPropertyValue("--label-width");
     const widths = (h: Harness) =>
       h.posted.filter((m) => (m as { type: string }).type === "setLabelWidth");
     const pointer = (type: string, x: number) =>
@@ -317,9 +336,7 @@ describe("timeline page (014 T021)", () => {
       expect(width()).toBe("420px");
       expect(handle().getAttribute("aria-valuenow")).toBe("420");
       expect(handle().getAttribute("aria-valuemin")).toBe("200");
-      expect(handle().getAttribute("aria-label")).toBe(
-        "Resize the label column",
-      );
+      expect(handle().getAttribute("aria-label")).toBe("Resize the label column");
       await act(async () => h.send({ type: "model", model: READY }));
       expect(width()).toBe("420px");
     });
@@ -331,9 +348,7 @@ describe("timeline page (014 T021)", () => {
       await userEvent.keyboard("{ArrowRight}{ArrowRight}");
       expect(width()).toBe("332px");
       expect(widths(h)).toEqual([]);
-      await vi.waitFor(() =>
-        expect(widths(h)).toEqual([{ type: "setLabelWidth", width: 332 }]),
-      );
+      await vi.waitFor(() => expect(widths(h)).toEqual([{ type: "setLabelWidth", width: 332 }]));
       await userEvent.keyboard("{Home}");
       expect(width()).toBe("200px");
       await userEvent.keyboard("{Enter}");
@@ -377,8 +392,7 @@ describe("timeline page (014 T021)", () => {
       const scroller = host!.querySelector<HTMLElement>(".tl-scroll")!;
       const view = host!.querySelector<HTMLElement>(".tl-view")!;
       const edge = () =>
-        host!.querySelector<HTMLElement>(".tl-pinned")!.getBoundingClientRect()
-          .right;
+        host!.querySelector<HTMLElement>(".tl-pinned")!.getBoundingClientRect().right;
       const centre = () => {
         const r = handle().getBoundingClientRect();
         return r.left + r.width / 2;

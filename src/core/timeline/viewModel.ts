@@ -1,7 +1,4 @@
-import type {
-  PullRequestAnswer,
-  PullRequestIteration,
-} from "../answers";
+import type { PullRequestAnswer, PullRequestIteration } from "../answers";
 import type { WorkItem, WorkItemCard, MyWorkList, TaskRow } from "../myWork/model";
 import type { ProcessModel } from "../process/model";
 import { isClosed, stateInfo } from "../process/stateCategory";
@@ -11,14 +8,11 @@ import { NO_PULL_REQUEST_FACTS } from "../sidebar/inputs";
 import { STATION_NAMES, buildTrack } from "../sidebar/track";
 import type { Team } from "../sprints/model";
 import { buildAxis, isCurrent, unionWorkingDays, type AxisIteration } from "./axis";
+import { asleepOf, markAsleep } from "./asleep";
 import { buildSections, type SectionEntry, type SectionId } from "./sections";
 import { codingStartOf, commitTimes, taskSpans, type CommitRef } from "./codingStart";
 import { NEEDS_YOU_TEXT, prNeedsYou } from "./needsYou";
-import {
-  pullRequestPhases,
-  type PhaseBuild,
-  type PhaseThread,
-} from "./phases";
+import { pullRequestPhases, type PhaseBuild, type PhaseThread } from "./phases";
 import { stateSpans, taskTimes, type StateUpdate } from "./states";
 import {
   DEFAULT_VIEW,
@@ -87,6 +81,8 @@ export interface ViewModelInput {
   view?: TimelineView;
   /** 009's reviews; WAITING FOR REVIEW draws `waiting` when it is known. */
   reviews?: ReviewFacts;
+  /** Working days without an update after which an InProgress item is asleep; unset or 0: off. */
+  asleepAfterDays?: number;
   /** The user's fold choices per section. */
   folded?: Partial<Record<SectionId, boolean>>;
 }
@@ -161,7 +157,11 @@ function refOf(card: WorkItemCard, process: ProcessModel): RowLabel["ref"] {
   return {
     kind: "item",
     id: card.id,
-    type: { name: card.type, color: hex(type?.color) ?? "#888888", icon: type?.icon ?? "" },
+    type: {
+      name: card.type,
+      color: hex(type?.color) ?? "#888888",
+      icon: type?.icon ?? "",
+    },
     state: {
       name: card.state,
       category: card.category,
@@ -190,11 +190,7 @@ interface Children {
 }
 
 /** The pull request and task rows of an item: PRs first, then the tasks without a PR (TIMELINE-18). */
-function childrenOf(
-  card: WorkItemCard,
-  input: ViewModelInput,
-  days: readonly AxisDay[],
-): Children {
+function childrenOf(card: WorkItemCard, input: ViewModelInput, days: readonly AxisDay[]): Children {
   const { process, now } = input;
   const nowMs = now.getTime();
   const pos = (t: number): number => axisPosition(t, days);
@@ -209,7 +205,11 @@ function childrenOf(
     return {
       kind: "item",
       id: t.id,
-      type: { name: t.type, color: hex(type?.color) ?? "#888888", icon: type?.icon ?? "" },
+      type: {
+        name: t.type,
+        color: hex(type?.color) ?? "#888888",
+        icon: type?.icon ?? "",
+      },
       state: {
         name: t.state,
         category: t.category,
@@ -241,12 +241,13 @@ function childrenOf(
     if (seen.has(key)) continue;
     seen.add(key);
     const data = input.prData?.get(key);
-    const fact = input.pullRequests?.linked.status === "known"
-      ? input.pullRequests.linked.value[key] ??
-        Object.values(input.pullRequests.linked.value).find(
-          (f) => f.repoId.toLowerCase() === ref.repoId.toLowerCase() && f.id === ref.id,
-        )
-      : undefined;
+    const fact =
+      input.pullRequests?.linked.status === "known"
+        ? (input.pullRequests.linked.value[key] ??
+          Object.values(input.pullRequests.linked.value).find(
+            (f) => f.repoId.toLowerCase() === ref.repoId.toLowerCase() && f.id === ref.id,
+          ))
+        : undefined;
     const answer = data?.answer;
     if (answer?.status === "abandoned") continue;
     const ids = data?.workItemIds ?? fact?.workItemIds ?? [];
@@ -272,11 +273,15 @@ function childrenOf(
       });
       continue;
     }
-    const status = data?.status ?? { ci: "unknown" as const, conflicts: false, changesRequested: false };
+    const status = data?.status ?? {
+      ci: "unknown" as const,
+      conflicts: false,
+      changesRequested: false,
+    };
     const reason = input.meId ? prNeedsYou(answer, input.meId, status) : undefined;
     if (reason) needsYou = true;
     const created = ms(answer.creationDate) ?? NaN;
-    const published = answer.isDraft ? undefined : ms(fact?.publishedAt) ?? created;
+    const published = answer.isDraft ? undefined : (ms(fact?.publishedAt) ?? created);
     if (published !== undefined && !Number.isNaN(published))
       reviewSince = Math.min(reviewSince ?? Infinity, published);
     const taskTimesOf = task ? taskStart(task) : {};
@@ -284,7 +289,9 @@ function childrenOf(
       ...(Number.isNaN(created) ? {} : { prCreated: created }),
       ...(data?.commits ? { firstCommit: commitTimes(data.commits)[0] } : {}),
       ...(taskTimesOf.activatedAt !== undefined ? { taskActivated: taskTimesOf.activatedAt } : {}),
-      ...(!task && ms(text(card.id, "System.StateChangeDate")) !== undefined && card.category === "InProgress"
+      ...(!task &&
+      ms(text(card.id, "System.StateChangeDate")) !== undefined &&
+      card.category === "InProgress"
         ? { workItemActivated: ms(text(card.id, "System.StateChangeDate"))! }
         : {}),
     });
@@ -306,13 +313,19 @@ function childrenOf(
         ...(data?.threads ? { threads: data.threads } : {}),
         ...(data?.iterations ? { iterations: data.iterations } : {}),
         ...(data?.builds ? { builds: data.builds } : {}),
-        ...(coding ? { implementation: { at: coding.at, approximate: coding.approximate } } : {}),
+        ...(coding
+          ? {
+              implementation: {
+                at: coding.at,
+                approximate: coding.approximate,
+              },
+            }
+          : {}),
         now: nowMs,
       },
       days,
     );
-    const prState =
-      answer.status === "completed" ? "merged" : answer.isDraft ? "draft" : "active";
+    const prState = answer.status === "completed" ? "merged" : answer.isDraft ? "draft" : "active";
     rows.push({
       ...base,
       label: {
@@ -361,17 +374,35 @@ function childrenOf(
       }),
       marks:
         closed && closedAt !== undefined
-          ? [{ at: pos(closedAt), kind: "finish", tone: "ok", count: 1, tooltip: [t.state] }]
+          ? [
+              {
+                at: pos(closedAt),
+                kind: "finish",
+                tone: "ok",
+                count: 1,
+                tooltip: [t.state],
+              },
+            ]
           : [],
       dimmed: false,
       expandable: false,
       ...(t.category === "InProgress" || t.category === "Resolved"
-        ? { action: { kind: "createPr", label: "Create pull request", key: String(t.id) } }
+        ? {
+            action: {
+              kind: "createPr",
+              label: "Create pull request",
+              key: String(t.id),
+            },
+          }
         : {}),
     };
     rows.push(row);
   }
-  return { rows, needsYou, ...(reviewSince !== undefined ? { reviewSince } : {}) };
+  return {
+    rows,
+    needsYou,
+    ...(reviewSince !== undefined ? { reviewSince } : {}),
+  };
 }
 
 /** One row per PR waiting for the user's review, from its publication to now (US3). */
@@ -446,7 +477,12 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
   const dated: AxisIteration[] = [];
   for (const it of iterations) {
     if (it.chosen && it.start && it.finish && !dated.some((d) => d.id === it.id))
-      dated.push({ id: it.id, name: it.name, start: it.start, finish: it.finish });
+      dated.push({
+        id: it.id,
+        name: it.name,
+        start: it.start,
+        finish: it.finish,
+      });
   }
   const drawnTeams = teams.filter((t) => t.sprints.some((s) => chosen.has(s.id)));
   const axis = buildAxis({
@@ -478,6 +514,7 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
 
   const seen = new Set<number>();
   const entries: SectionEntry[] = [];
+  const sleeping: TimelineModel["footer"]["asleep"] = [];
   for (const { card, teams: owners } of listed(list, chosen)) {
     if (seen.has(card.id)) continue;
     seen.add(card.id);
@@ -503,7 +540,32 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
     });
 
     const closed = isClosed(card.category);
-    const track = buildTrack({ card, process, pullRequests, branches: input.branches });
+    const asleep = asleepOf({
+      afterDays: input.asleepAfterDays ?? input.view?.asleepAfterDays ?? 0,
+      inProgress: card.category === "InProgress",
+      changedDates: [
+        text("System.ChangedDate"),
+        ...card.rows.map((t) => {
+          const v = input.items.get(t.id)?.fields["System.ChangedDate"];
+          return typeof v === "string" ? v : undefined;
+        }),
+      ],
+      now,
+      days: axis.days,
+    });
+    if (asleep)
+      sleeping.push({
+        id: String(card.id),
+        title: card.title,
+        days: asleep.days,
+        ref: refOf(card, process),
+      });
+    const track = buildTrack({
+      card,
+      process,
+      pullRequests,
+      branches: input.branches,
+    });
     const lookAt = track.stations.find((s) => s.id === track.lookAt);
     const showNext = !closed && track.caption !== "" && !BARE_STATIONS.has(track.caption);
     const tone: NonNullable<RowLabel["next"]>["tone"] =
@@ -527,7 +589,7 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
       id: String(card.id),
       kind: "item",
       label,
-      spans: states.spans,
+      spans: asleep ? markAsleep(states.spans, asleep.since, asleep.days) : states.spans,
       marks: states.marks,
       dimmed: closed && input.dimCompleted === true,
       expandable: kids.rows.length > 0,
@@ -552,7 +614,10 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
       reviewRows(input.reviews, axis.days, now.getTime()),
       input.groupCompleted !== false,
     ),
-    footer: footerOf(entries.map((e) => Number(e.row.id))),
+    footer: {
+      ...footerOf(entries.map((e) => Number(e.row.id))),
+      asleep: sleeping,
+    },
     state: entries.length ? "ready" : "empty",
     view,
   };

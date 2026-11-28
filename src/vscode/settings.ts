@@ -153,6 +153,11 @@ export function affectsDetails(e: vscode.ConfigurationChangeEvent): boolean {
   return e.affectsConfiguration(`${SECTION}.details`);
 }
 
+/** `ado.timeline.asleepAfterDays`: an integer 0..60, else 0 (off). */
+function normalizeAsleepDays(v: unknown): number {
+  return typeof v === "number" && Number.isFinite(v) ? Math.min(60, Math.max(0, Math.round(v))) : 0;
+}
+
 /** 014: the sprint timeline's settings the host reads (the page sets the others). */
 export function timelineSettings(): TimelineView {
   const c = config();
@@ -165,6 +170,7 @@ export function timelineSettings(): TimelineView {
     dimCompleted: c.get<boolean>("timeline.dimCompleted") !== false,
     completionColour: c.get("timeline.completionColour") === "process" ? "process" : "success",
     zoomModifier: normalizeZoomModifier(c.get("timeline.zoomModifier")),
+    asleepAfterDays: normalizeAsleepDays(c.get("timeline.asleepAfterDays")),
   };
 }
 

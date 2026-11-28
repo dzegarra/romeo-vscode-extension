@@ -117,9 +117,7 @@ const pr: Row = {
 };
 
 const done: Row = item(130, "Export the report", {
-  marks: [
-    { at: 8, kind: "finish", tone: "ok", count: 1, tooltip: ["Done Fr 20"] },
-  ],
+  marks: [{ at: 8, kind: "finish", tone: "ok", count: 1, tooltip: ["Done Fr 20"] }],
   label: {
     ref: {
       kind: "item",
@@ -222,6 +220,7 @@ export const Asleep: Story = {
           label: "Active",
           colour: "#007acc",
           asleep: true,
+          asleepDays: 6,
         },
       ],
       marks: [],
@@ -311,11 +310,7 @@ function Replay() {
           {auto ? "Stop auto" : "Auto"}
         </Button>
       </div>
-      <TimelineRow
-        {...base}
-        row={row}
-        onToggle={(_id, want) => setExpanded(want)}
-      />
+      <TimelineRow {...base} row={row} onToggle={(_id, want) => setExpanded(want)} />
       <TimelineRow {...base} row={item(125, "A row below")} />
     </div>
   );
@@ -323,4 +318,7 @@ function Replay() {
 export const ExpandCollapse: Story = {
   args: { ...base, row: openable(false) },
   render: () => <Replay />,
+};
+export const AsleepCompact: Story = {
+  args: { ...Asleep.args, density: "compact" },
 };

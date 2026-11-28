@@ -103,8 +103,8 @@ description: "Tasks of 014: Sprint timeline (first slice)"
 
 **Goal**: FR-009. **Independent test**: plan check 6.
 
-- [ ] T035 [US5] Test first, then `src/core/timeline/asleep.ts`: with `asleepAfterDays` > 0, an InProgress item whose fields and tasks (`System.ChangedDate` of the item or a task) were not updated for that many working days gets `asleep` on the spans without update; off at 0 (TIMELINE-8, TIMELINE-51).
-- [ ] T036 [US5] [UI:port] zZ mark in `TimelineRow` and the asleep list in `TimelineFooter`; a click flashes its row. Self-check: ui-check.
+- [x] T035 [US5] Test first, then `src/core/timeline/asleep.ts`: with `asleepAfterDays` > 0, an InProgress item whose fields and tasks (`System.ChangedDate` of the item or a task) were not updated for that many working days gets `asleep` on the spans without update; off at 0 (TIMELINE-8, TIMELINE-51).
+- [x] T036 [US5] [UI:port] zZ mark in `TimelineRow` and the asleep list in `TimelineFooter`; a click flashes its row. Self-check: ui-check.
 
 **Checkpoint**: commit "014 US5".
 
@@ -121,7 +121,6 @@ description: "Tasks of 014: Sprint timeline (first slice)"
 
 - [x] T039 [UI:variant] Design the resize handle of the pinned label column. Approved 28 Nov 2026: boards "Timeline: resizable label column · dark / · light", page Sprint timeline, canvas https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL#page-timeline. Rest 1 px frost edge; hover 2 px `--ring`; drag and focus add a 16 % `--ring` band; 8 px hit area; min 200 px, max 60 % of the panel; double-click or Enter resets to 300 px; Esc cancels; separator with arrows 16 px, Home/End; one width per user (global state) for both densities; no width number while dragging.
 - [x] T040 [UI:variant] Implement T039: `LabelResizer` (separator, drag, keys, Esc, double-click), pure rules in `core/timeline/labelWidth.ts` (clamp 200 px to 60 %, 16 px keys), `setLabelWidth` message, one width in global state (`ado.timeline.labelWidth`) sent to the page in the shell's `data-label-width` so the first render uses it. Tests: clamp and keys, host persists and sends, browser drag/keys.
-
 
 ---
 

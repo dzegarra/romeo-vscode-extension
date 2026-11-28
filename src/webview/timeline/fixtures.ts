@@ -56,11 +56,7 @@ const done = {
   color: "#339933",
 } as const;
 
-const item = (
-  id: number,
-  title: string,
-  extra: Partial<TimelineRow> = {},
-): TimelineRow => ({
+const item = (id: number, title: string, extra: Partial<TimelineRow> = {}): TimelineRow => ({
   id: `i${String(id)}`,
   kind: "item",
   label: {
@@ -119,9 +115,7 @@ const pr: TimelineRow = {
       dashed: true,
     },
   ],
-  marks: [
-    { at: 6.5, kind: "ci", tone: "bad", count: 1, tooltip: ["CI failed"] },
-  ],
+  marks: [{ at: 6.5, kind: "ci", tone: "bad", count: 1, tooltip: ["CI failed"] }],
   dimmed: false,
   expandable: false,
 };
@@ -224,9 +218,7 @@ export const SECTIONS: Section[] = [
 ];
 
 const withFirst = (row: TimelineRow, sections = SECTIONS): Section[] =>
-  sections.map((s, i) =>
-    i === 0 ? { ...s, rows: [row, ...s.rows.slice(1)] } : s,
-  );
+  sections.map((s, i) => (i === 0 ? { ...s, rows: [row, ...s.rows.slice(1)] } : s));
 
 const footer = { loading: "", asleep: [] };
 
@@ -289,4 +281,39 @@ export const AUTO_EXPANDED: TimelineModel = {
       ],
     }),
   ),
+};
+
+/** Item 125 has not moved for 4 working days: zZ on its bar and in the footer. */
+export const ASLEEP: TimelineModel = {
+  ...READY,
+  sections: SECTIONS.map((s) =>
+    s.id === "inProgress"
+      ? {
+          ...s,
+          rows: s.rows.map((r) =>
+            r.id === "i125"
+              ? {
+                  ...r,
+                  spans: r.spans.map((sp) => ({
+                    ...sp,
+                    asleep: true,
+                    asleepDays: 4,
+                  })),
+                }
+              : r,
+          ),
+        }
+      : s,
+  ),
+  footer: {
+    loading: "",
+    asleep: [
+      {
+        id: "i125",
+        title: "Show the NOW line",
+        days: 4,
+        ref: { kind: "item", id: 125, type: T.UserStory, state: active },
+      },
+    ],
+  },
 };
