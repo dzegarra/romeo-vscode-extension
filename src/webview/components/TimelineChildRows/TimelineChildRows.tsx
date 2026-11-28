@@ -1,3 +1,4 @@
+import { motion } from "motion/react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import {
   layoutMarks,
@@ -9,6 +10,7 @@ import type {
   RowAction,
   TimelineRow as Row,
 } from "../../../core/timeline/types.ts";
+import { FOLD } from "../../motion.tsx";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
@@ -301,11 +303,15 @@ export function TimelineChildRows({
   ...rest
 }: TimelineChildRowsProps) {
   return (
-    <div
+    <motion.div
       className={s.group}
-      style={
-        colour ? ({ ["--t" as string]: colour } as CSSProperties) : undefined
-      }
+      {...FOLD}
+      // clip, not hidden: a scroll container would break the sticky labels.
+      style={{
+        overflow: "clip",
+        overflowClipMargin: 4,
+        ...(colour ? { ["--t" as string]: colour } : null),
+      }}
     >
       {rows.map((row, i) => (
         <ChildRow
@@ -315,6 +321,6 @@ export function TimelineChildRows({
           {...rest}
         />
       ))}
-    </div>
+    </motion.div>
   );
 }

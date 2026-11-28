@@ -20,6 +20,8 @@ interface ScreenProps {
   width: number;
   /** Local density is the page's; the story clicks nothing, so compact is a second model-less story. */
   compact?: boolean;
+  /** Scroll the track sideways by this many px: the label column stays pinned. */
+  scrollX?: number;
 }
 
 function installApi(): void {
@@ -35,7 +37,7 @@ function installApi(): void {
   delete g.__vscodeApi;
 }
 
-function Screen({ model, width, compact }: ScreenProps) {
+function Screen({ model, width, compact, scrollX }: ScreenProps) {
   useState(installApi);
   useEffect(() => {
     window.dispatchEvent(
@@ -48,6 +50,14 @@ function Screen({ model, width, compact }: ScreenProps) {
       .querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')
       ?.click();
   }, [compact, model]);
+  useEffect(() => {
+    if (!scrollX) return;
+    const id = setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(".tl-scroll");
+      if (el) el.scrollLeft = scrollX;
+    }, 50);
+    return () => clearTimeout(id);
+  }, [scrollX, model]);
   return (
     <div
       style={{
@@ -85,4 +95,9 @@ export const Collapsed: Story = { args: { model: READY, width: 1100 } };
 export const Expanded: Story = { args: { model: EXPANDED, width: 1100 } };
 export const AutoExpandedNeedsYou: Story = {
   args: { model: AUTO_EXPANDED, width: 1100 },
+};
+
+/** The track scrolled sideways: the label column (rows and section labels) stays pinned and frosted. */
+export const ScrolledSideways: Story = {
+  args: { model: EXPANDED, width: 700, scrollX: 260 },
 };

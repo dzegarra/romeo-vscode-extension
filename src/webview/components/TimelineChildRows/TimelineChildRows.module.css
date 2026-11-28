@@ -1,5 +1,5 @@
 .group {
-  display: contents;
+  display: block;
 }
 .row {
   --tree: color-mix(

@@ -45,7 +45,9 @@ body {
   left: 0;
   z-index: 5;
   align-self: stretch;
-  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 /* The body: the grid sits behind the rows, after the label column. */
 .tl-body {

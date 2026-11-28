@@ -9,11 +9,15 @@
   font: 600 11px/14px var(--font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  position: relative;
+  position: sticky;
+  left: 0;
   z-index: 4;
   width: fit-content;
-  min-width: 300px;
-  background: var(--bg);
+  min-width: var(--label-width, 300px);
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 .prog {
@@ -37,6 +41,11 @@
   letter-spacing: inherit;
   text-transform: inherit;
   cursor: pointer;
+}
+
+.chev {
+  display: inline-grid;
+  place-items: center;
 }
 
 .toggle > span {

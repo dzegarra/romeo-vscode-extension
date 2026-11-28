@@ -1,5 +1,7 @@
+import { AnimatePresence, motion } from "motion/react";
 import type { ReactNode } from "react";
 import type { Section } from "../../../core/timeline/types.ts";
+import { FOLD, TRANSITION } from "../../motion.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import s from "./TimelineSection.module.css";
@@ -17,7 +19,11 @@ const TONE: Record<Section["id"], string | undefined> = {
   waiting: undefined,
 };
 
-export function TimelineSection({ section, onFold, children }: TimelineSectionProps) {
+export function TimelineSection({
+  section,
+  onFold,
+  children,
+}: TimelineSectionProps) {
   const { id, title, folded, summary } = section;
   return (
     <section aria-label={title}>
@@ -28,12 +34,31 @@ export function TimelineSection({ section, onFold, children }: TimelineSectionPr
           aria-expanded={!folded}
           onClick={() => onFold?.(id)}
         >
-          <Glyph name={folded ? "chevron-right" : "chevron-down"} size={14} />
+          <motion.span
+            className={s.chev}
+            aria-hidden="true"
+            initial={false}
+            animate={{ rotate: folded ? 0 : 90 }}
+            transition={TRANSITION}
+          >
+            <Glyph name="chevron-right" size={14} />
+          </motion.span>
           <span>{title}</span>
         </button>
         <span className={s.hint}>{summary}</span>
       </div>
-      {folded ? null : children}
+      <AnimatePresence initial={false}>
+        {folded ? null : (
+          <motion.div
+            key="rows"
+            {...FOLD}
+            // clip, not hidden: a scroll container would break the sticky labels.
+            style={{ overflow: "clip", overflowClipMargin: 4 }}
+          >
+            {children}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

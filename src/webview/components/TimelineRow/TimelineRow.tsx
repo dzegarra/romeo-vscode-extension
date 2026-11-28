@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from "motion/react";
 import type { KeyboardEvent, MouseEvent } from "react";
 import {
   layoutMarks,
@@ -8,6 +9,7 @@ import type {
   RowAction,
   TimelineRow as Row,
 } from "../../../core/timeline/types.ts";
+import { TRANSITION } from "../../motion.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
@@ -107,13 +109,18 @@ export function TimelineRow({
         >
           <span className={s.l1}>
             {expandable ? (
-              <span className={s.chev} aria-hidden="true">
-                <Glyph
-                  name={expanded ? "chevron-down" : "chevron-right"}
-                  size={14}
-                />
-              </span>
-            ) : null}
+              <motion.span
+                className={s.chev}
+                aria-hidden="true"
+                initial={false}
+                animate={{ rotate: expanded ? 90 : 0 }}
+                transition={TRANSITION}
+              >
+                <Glyph name="chevron-right" size={14} />
+              </motion.span>
+            ) : (
+              <span className={s.chev} aria-hidden="true" />
+            )}
             <Badge
               info={label.ref}
               compact={compact}
@@ -193,19 +200,22 @@ export function TimelineRow({
           ) : null}
         </div>
       </div>
-      {row.children?.length ? (
-        <TimelineChildRows
-          rows={row.children}
-          density={density}
-          dayCount={dayCount}
-          colour={colour}
-          eventsAlwaysVisible={eventsAlwaysVisible}
-          dimMerged={dimMerged}
-          onOpenItem={onOpenItem}
-          onAction={onAction}
-          onHoverPr={onHoverPr}
-        />
-      ) : null}
+      <AnimatePresence initial={false}>
+        {row.children?.length ? (
+          <TimelineChildRows
+            key="children"
+            rows={row.children}
+            density={density}
+            dayCount={dayCount}
+            colour={colour}
+            eventsAlwaysVisible={eventsAlwaysVisible}
+            dimMerged={dimMerged}
+            onOpenItem={onOpenItem}
+            onAction={onAction}
+            onHoverPr={onHoverPr}
+          />
+        ) : null}
+      </AnimatePresence>
     </>
   );
 }

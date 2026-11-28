@@ -27,9 +27,11 @@
 .compact.child {
   --bar-h: 12px;
 }
-.row:hover,
-.row:hover .label {
+.row:hover {
   background: var(--raised);
+}
+.row:hover .label {
+  background: color-mix(in srgb, var(--raised) 72%, transparent);
 }
 .dimmed .label > *,
 .dimmed .lane > * {
@@ -65,10 +67,17 @@
   min-width: 0;
   box-sizing: border-box;
   padding: 0 var(--space-3) 0 var(--space-1);
-  background: var(--bg);
+  /* Pinned while the track scrolls: frosted, so what passes under it stays faintly visible. */
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 .child .label {
-  background: color-mix(in srgb, var(--fg) 3%, var(--bg));
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--fg) 3%, var(--bg)) 72%,
+    transparent
+  );
 }
 .compact .label {
   flex-direction: row;
