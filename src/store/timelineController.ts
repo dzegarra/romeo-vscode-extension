@@ -33,6 +33,9 @@ import type { HistoryItem, PrRef, Storage, TimelineStore } from "./timelineStore
 // Refresh only), and routes the page's messages. The model is always sent whole: it is a few KB
 // even for a hundred rows, and the footer's loading text changes with every history that arrives.
 
+/** The footer's text while Refresh reloads the teams and iterations. */
+export const REFRESHING = "Refreshing the timeline";
+
 export const FOLDS_KEY = "ado.timeline.folds";
 /** Expanded (true) or collapsed (false) per row id (FR-008). */
 export const EXPANDED_KEY = "ado.timeline.expanded";
@@ -113,6 +116,8 @@ export class TimelineController {
   private extraKey = "";
   private generation = 0;
   private starting = false;
+  /** Refresh was pressed and its reload has not ended: the footer says so. */
+  private refreshing = false;
   private zoomTimer: ReturnType<typeof setTimeout> | undefined;
   private zoomWritten: { zoom: number; at: number } | undefined;
 
@@ -120,6 +125,12 @@ export class TimelineController {
 
   /** What the page draws now. Starts loading what is missing, then redraws by itself. */
   model(): TimelineModel {
+    const model = this.build();
+    if (!this.refreshing || model.footer.loading !== "") return model;
+    return { ...model, footer: { ...model.footer, loading: REFRESHING } };
+  }
+
+  private build(): TimelineModel {
     if (!this.teams && !this.starting) void this.prepare();
     const first = this.input();
     if (first) {
@@ -204,7 +215,10 @@ export class TimelineController {
       case "refresh":
         // Reads the items of the other iterations once more; the store forgets its memory.
         this.extraKey = "";
+        this.refreshing = true;
         this.deps.store.refresh();
+        // Shown at once: the reload redraws only when it ends.
+        this.deps.update();
         return;
       case "fold": {
         const saved = this.folds();
@@ -407,7 +421,10 @@ export class TimelineController {
       // Unknown means silent: the page keeps what it draws; the next Refresh tries again.
       this.extraKey = "";
     } finally {
-      if (generation === this.generation) this.starting = false;
+      if (generation === this.generation) {
+        this.starting = false;
+        this.refreshing = false;
+      }
     }
     if (generation === this.generation) this.deps.update();
   }

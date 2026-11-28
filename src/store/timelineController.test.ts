@@ -13,6 +13,7 @@ import { DEFAULT_FOLDED } from "../core/timeline/sections";
 import {
   TimelineController,
   FOLDS_KEY,
+  REFRESHING,
   EXPANDED_KEY,
   prFingerprint,
   type TimelineControllerDeps,
@@ -154,6 +155,21 @@ describe("TimelineController other iterations", () => {
     controller.storeChanged("iterations");
     await flush();
     expect(otherIterations).toHaveBeenCalledTimes(2);
+  });
+
+  it("says it refreshes in the footer at once, until the reload ends", async () => {
+    const { controller, update, histories, cards } = setup();
+    for (const c of cards) histories.set(c.id, { state: "ready", rev: 7, updates: [] });
+    controller.model();
+    await flush();
+    expect(controller.model().footer.loading).toBe("");
+    update.mockClear();
+    await controller.handle({ type: "refresh" });
+    expect(update).toHaveBeenCalled();
+    expect(controller.model().footer.loading).toBe(REFRESHING);
+    controller.storeChanged("iterations");
+    await flush();
+    expect(controller.model().footer.loading).toBe("");
   });
 
   it("reads nothing more when only the current sprints are chosen", async () => {

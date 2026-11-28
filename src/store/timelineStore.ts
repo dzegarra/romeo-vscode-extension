@@ -99,13 +99,22 @@ export class TimelineStore {
   private inFlight = 0;
   private visible = false;
   private known: TimelineIteration[] | undefined;
+  /** The `org/project` the iterations above belong to: another project reads them again. */
+  private knownFor = "";
   private generation = 0;
 
   constructor(private readonly deps: TimelineDeps) {}
 
   /** The iterations with the chosen ones ticked; none chosen (or none still existing): the current ones. */
   async choices(): Promise<IterationChoice[]> {
-    this.known ??= await withFeature(FEATURE, () => this.deps.iterations());
+    const c = this.deps.connection();
+    const at = c ? `${c.org}/${c.project}` : "";
+    if (at !== this.knownFor) this.known = undefined;
+    if (!this.known) {
+      const known = await withFeature(FEATURE, () => this.deps.iterations());
+      this.known = known;
+      this.knownFor = at;
+    }
     const saved = this.deps.storage.get<string[]>(CHOSEN_KEY);
     const wanted = new Set(saved?.filter((id) => this.known?.some((i) => i.id === id)));
     const byChoice = wanted.size > 0;

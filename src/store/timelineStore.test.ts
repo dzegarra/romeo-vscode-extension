@@ -82,6 +82,21 @@ describe("chosen iterations (014 T010)", () => {
   });
 });
 
+describe("project change", () => {
+  it("reads the iterations again for another project, so its sprints can be chosen", async () => {
+    const at = { ...connection };
+    const { t } = setup({
+      connection: () => at,
+      iterations: async () =>
+        at.project === "P" ? [it1("a", true)] : [it1("x", true), it1("y", false)],
+    });
+    expect((await t.choices()).map((c) => c.id)).toEqual(["a"]);
+    at.project = "Q";
+    await t.chooseIterations(["y"]);
+    expect((await t.choices()).filter((c) => c.chosen).map((c) => c.id)).toEqual(["y"]);
+  });
+});
+
 describe("history reads (014 T010)", () => {
   const item = (id: number, rev = 1) => ({ id, rev, project: "P" });
 
