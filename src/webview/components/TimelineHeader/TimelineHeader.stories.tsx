@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { IterationPicker } from "../IterationPicker/IterationPicker.tsx";
+import { PeoplePicker } from "../PeoplePicker/PeoplePicker.tsx";
+import { ScopeToggle } from "../ScopeToggle/ScopeToggle.tsx";
 import f from "./TimelineHeaderFrame.module.css";
 import { TimelineHeader } from "./TimelineHeader.tsx";
 import { TimelineZoom } from "./TimelineZoom.tsx";
@@ -68,4 +70,56 @@ export const ZoomAtMax: Story = {
 /** Legend and options open: their buttons are drawn pressed. */
 export const PanelsOpen: Story = {
   args: { ...Normal.args, legendOpen: true, optionsOpen: true },
+};
+
+const people = (
+  <PeoplePicker
+    picker={{
+      count: 4,
+      teams: [
+        { id: "t1", name: "Web team", projectId: "p1", ticked: true, state: "ready", members: 4 },
+      ],
+      people: [],
+    }}
+    open={false}
+  />
+);
+
+/** Mine: the scope toggle after the picker, no People button. */
+export const Mine: Story = {
+  args: { ...Normal.args, scope: <ScopeToggle value="mine" /> },
+};
+
+/** Whole team: the scope toggle and the People button, nothing else added. */
+export const WholeTeam: Story = {
+  args: { ...Normal.args, scope: <ScopeToggle value="team" />, people },
+};
+
+/** Whole team, nobody chosen: the count is 0. */
+export const WholeTeamNobody: Story = {
+  args: {
+    ...Normal.args,
+    scope: <ScopeToggle value="team" />,
+    people: <PeoplePicker picker={{ count: 0, teams: [], people: [] }} open={false} />,
+  },
+};
+
+/** Not connected: the toggle is disabled, Mine. */
+export const ScopeDisabled: Story = {
+  args: {
+    ...Normal.args,
+    scope: <ScopeToggle value="mine" disabled disabledReason="Sign in to see the whole team" />,
+  },
+};
+
+/** A narrow tab (420 px at most): the toggle, People and the tools wrap onto further lines. */
+export const WholeTeamNarrow: Story = {
+  args: { ...WholeTeam.args },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 420, maxWidth: "100%" }}>
+        <Story />
+      </div>
+    ),
+  ],
 };

@@ -114,7 +114,11 @@ function parseTeam(raw: unknown): { id: string; name: string; projectId: string 
   if (typeof raw !== "object" || raw === null) return undefined;
   const o = raw as Record<string, unknown>;
   const { id, name, projectId } = o;
-  return isKey(id) && isName(name) && isKey(projectId) ? { id, name, projectId } : undefined;
+  // A team of the setting without a project is shown ("unreadable") and must be removable.
+  const project = projectId === "" || isKey(projectId) ? projectId : undefined;
+  return isKey(id) && isName(name) && project !== undefined
+    ? { id, name, projectId: project }
+    : undefined;
 }
 
 function parseOption(raw: unknown): TimelineOption | undefined {

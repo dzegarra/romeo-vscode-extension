@@ -2,7 +2,19 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import "./page.css";
 import { App } from "./App.tsx";
-import { AUTO_EXPANDED, EMPTY, EXPANDED, LOADING, NO_DATES, READY } from "./fixtures.ts";
+import {
+  AUTO_EXPANDED,
+  EMPTY,
+  EXPANDED,
+  LOADING,
+  NOT_CONNECTED,
+  NO_DATES,
+  READY,
+  WHOLE_TEAM_CHOSEN,
+  WHOLE_TEAM_FAILED,
+  WHOLE_TEAM_LOADING,
+  WHOLE_TEAM_NOBODY,
+} from "./fixtures.ts";
 import { DEFAULT_VIEW } from "../../core/timeline/types.ts";
 import type { TimelineModel } from "../timelineProtocol.ts";
 
@@ -21,7 +33,7 @@ interface ScreenProps {
   /** The stored width of the label column (default 300). */
   labelWidth?: number;
   /** Open this popover from the header, as a click on its button does. */
-  open?: "legend" | "options";
+  open?: "legend" | "options" | "people";
 }
 
 function installApi(): void {
@@ -51,7 +63,9 @@ function Screen({ model, width, compact, scrollX, height = 560, labelWidth, open
     const id = setTimeout(() => {
       document
         .querySelector<HTMLButtonElement>(
-          `.tl-head button[aria-label="${open === "legend" ? "Legend" : "View options"}"]`,
+          open === "people"
+            ? '.tl-head button[aria-haspopup="dialog"][aria-label^="People"]'
+            : `.tl-head button[aria-label="${open === "legend" ? "Legend" : "View options"}"]`,
         )
         ?.click();
     }, 50);
@@ -142,3 +156,29 @@ export const OptionsOpen: Story = {
 export const LegendOpen: Story = {
   args: { model: READY, width: 1100, height: 520, open: "legend" },
 };
+
+/** Whole team, nobody chosen: the header has the scope toggle and People 0; only your section shows. */
+export const WholeTeamNobodyChosen: Story = {
+  args: { model: WHOLE_TEAM_NOBODY, width: 1100 },
+};
+
+/** Not connected: the scope toggle is disabled. */
+export const ScopeDisabled: Story = { args: { model: NOT_CONNECTED, width: 1100 } };
+
+/** Whole team with the picker open: a team ticked (its members locked "via"), one person by hand. */
+export const PeoplePickerOpen: Story = {
+  args: { model: WHOLE_TEAM_CHOSEN, width: 1100, height: 640, open: "people" },
+};
+
+/** The picker open while the teams' members are read. */
+export const PeoplePickerLoading: Story = {
+  args: { model: WHOLE_TEAM_LOADING, width: 1100, height: 640, open: "people" },
+};
+
+/** The picker open, the teams could not be read: Retry, the chosen people stay. */
+export const PeoplePickerFailed: Story = {
+  args: { model: WHOLE_TEAM_FAILED, width: 1100, height: 640, open: "people" },
+};
+
+/** A narrow tab: the scope toggle and People wrap with the title line. */
+export const WholeTeamNarrow: Story = { args: { model: WHOLE_TEAM_CHOSEN, width: 560 } };

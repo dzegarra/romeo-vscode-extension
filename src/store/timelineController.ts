@@ -14,6 +14,8 @@ import type { Sprint, SprintGroup, Team } from "../core/sprints/model";
 import { defaultFolded, type SectionId } from "../core/timeline/sections";
 import type { StateUpdate } from "../core/timeline/states";
 import type { TimelineModel, TimelineView } from "../core/timeline/types";
+import { buildPicker, type ReadState } from "../core/timeline/peoplePicker";
+import type { TeamChoice, UserRef } from "../core/team/people";
 import { isOwnZoomEcho, normalizeZoom, ZOOM_SAVE_DELAY_MS } from "../core/timeline/zoom";
 import type { CommitRef } from "../core/timeline/codingStart";
 import type { PhaseBuild, PhaseThread } from "../core/timeline/phases";
@@ -24,6 +26,7 @@ import {
   type ViewModelInput,
 } from "../core/timeline/viewModel";
 import type { TimelineMessage, TimelineOption } from "../webview/timelineProtocol";
+import type { TeamPeopleStore } from "./teamPeopleStore";
 import type { IterationItems } from "./timelineIterations";
 import type { HistoryItem, PrRef, Storage, TimelineStore } from "./timelineStore";
 
@@ -59,6 +62,22 @@ export interface CurrentList {
   project: string;
   item: (id: number) => WorkItem | undefined;
 }
+
+/** What the controller uses of the people store (015 US1). */
+export type PeopleSource = Pick<
+  TeamPeopleStore,
+  | "scope"
+  | "people"
+  | "teams"
+  | "setScope"
+  | "togglePerson"
+  | "toggleTeam"
+  | "clearPeople"
+  | "members"
+  | "membersState"
+  | "loadMembers"
+  | "clear"
+>;
 
 export interface TimelineControllerDeps {
   store: Pick<
@@ -107,6 +126,16 @@ export interface TimelineControllerDeps {
   ) => void | PromiseLike<void>;
   /** `workspaceState`. */
   storage: Storage;
+  /** The scope, the people and the members of the whole-team views (015); without it, Mine only. */
+  people?: PeopleSource;
+  /** The teams the picker offers: the sidebar's (003), else the user's own (API-TEAM-1). */
+  offeredTeams?: () => Promise<TeamChoice[]>;
+  /** The signed-in user, never listed in the picker. Default: the id of 004's list. */
+  user?: () => UserRef | undefined;
+  /** Connected: the scope toggle works. Default: 004's list is ready. */
+  connected?: () => boolean;
+  /** The timeline tab is shown: the members of the ticked teams are read only then (SC-003). */
+  visible?: () => boolean;
   openItem: (id: number) => void;
   now?: () => Date;
 }
@@ -128,16 +157,145 @@ export class TimelineController {
   /** The project the controller last prepared for (a change reloads everything). */
   private project: string | undefined;
   private zoomTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The teams the picker offers, read when it opens (015 US1). */
+  private offered: { state: "idle" | ReadState; teams: TeamChoice[] } = {
+    state: "idle",
+    teams: [],
+  };
+  /** Bumped when the offered teams are forgotten: an answer of an earlier read is dropped. */
+  private offeredGeneration = 0;
   private zoomWritten: { zoom: number; at: number } | undefined;
 
   constructor(private readonly deps: TimelineControllerDeps) {}
 
   /** What the page draws now. Starts loading what is missing, then redraws by itself. */
   model(): TimelineModel {
-    const model = this.build();
+    const model = this.withTeam(this.build());
     if (!this.refreshing) return model;
     if (model.footer.loading !== "") return { ...model, refreshing: true };
     return { ...model, refreshing: true, footer: { ...model.footer, loading: REFRESHING } };
+  }
+
+  /** The scope and the picker (015 US1); in Whole team, the members of the ticked teams are read. */
+  private withTeam(model: TimelineModel): TimelineModel {
+    const people = this.deps.people;
+    if (!people) return model;
+    const scope = people.scope();
+    this.loadTicked(true);
+    const user = this.deps.user?.() ?? { id: this.deps.current()?.meId };
+    return {
+      ...model,
+      scope,
+      people: buildPicker({
+        user,
+        people: people.people(),
+        teams: people.teams(),
+        available: this.offered.teams,
+        members: people.members(),
+        memberState: (id) => people.membersState(id)?.state,
+        offered: this.offered.state === "idle" ? "loading" : this.offered.state,
+      }),
+      ...(this.connected() ? {} : { scopeDisabled: true }),
+    };
+  }
+
+  private connected(): boolean {
+    return this.deps.connected ? this.deps.connected() : this.deps.current() !== undefined;
+  }
+
+  /** Whole team and the tab shown: the only case in which a member is read (SC-003). */
+  private teamShown(): boolean {
+    return (
+      this.deps.people?.scope() === "team" && this.connected() && (this.deps.visible?.() ?? true)
+    );
+  }
+
+  /**
+   * Reads the members of the ticked teams. `missing`: only those never asked (a model is built at
+   * every draw); else all of them, which the store serves from its one-hour cache.
+   */
+  private loadTicked(missing: boolean): void {
+    const people = this.deps.people;
+    if (!people || !this.teamShown()) return;
+    const teams = people
+      .teams()
+      .filter((t) => t.projectId && (!missing || people.membersState(t.id) === undefined));
+    if (teams.length === 0) return;
+    // After this draw: the store tells its listeners when it starts, which redraws.
+    queueMicrotask(() => void people.loadMembers(teams));
+  }
+
+  /**
+   * Refresh (the page's, `ado.refresh`), another organization or signed out: the members and the
+   * offered teams are forgotten, and answers still on their way are dropped. If the teams had been
+   * offered, Whole team shown, visible and connected reads them and their members again.
+   */
+  refreshPeople(): void {
+    const people = this.deps.people;
+    if (!people) return;
+    const had = this.offered.state !== "idle";
+    people.clear();
+    this.offeredGeneration++;
+    this.offered = { state: "idle", teams: [] };
+    if (had && this.teamShown()) {
+      void this.loadOffered().then(() => people.loadMembers(this.askable()));
+    }
+  }
+
+  /** The tab was shown or hidden, or the connection changed: shown, Whole team reads what it lacks. */
+  visibilityChanged(): void {
+    this.loadTicked(false);
+  }
+
+  /** The picker opened: the teams it offers, then their members (read once an hour). */
+  private async openPeople(): Promise<void> {
+    const people = this.deps.people;
+    if (!people || !this.teamShown()) return;
+    await this.loadOffered();
+    await people.loadMembers(this.askable());
+  }
+
+  /** Retry: the teams that failed are read again, and only those. */
+  private async retryTeams(): Promise<void> {
+    const people = this.deps.people;
+    if (!people || !this.teamShown()) return;
+    if (this.offered.state === "failed") {
+      await this.loadOffered();
+      // The teams just offered have no members yet.
+      await people.loadMembers(
+        this.askable().filter((t) => people.membersState(t.id) === undefined),
+      );
+    }
+    const failed = this.askable().filter((t) => people.membersState(t.id)?.state === "failed");
+    if (failed.length > 0) await people.loadMembers(failed, true);
+  }
+
+  /** The offered teams and the ticked ones, once each. */
+  private askable(): TeamChoice[] {
+    const out = new Map<string, TeamChoice>();
+    for (const t of [...this.offered.teams, ...(this.deps.people?.teams() ?? [])])
+      if (t.projectId && !out.has(t.id.toLowerCase())) out.set(t.id.toLowerCase(), t);
+    return [...out.values()];
+  }
+
+  private async loadOffered(): Promise<void> {
+    if (!this.deps.offeredTeams) {
+      this.offered = { state: "ready", teams: [] };
+      return;
+    }
+    const generation = this.offeredGeneration;
+    this.offered = { state: "loading", teams: this.offered.teams };
+    this.deps.update();
+    try {
+      const teams = await this.deps.offeredTeams();
+      if (generation !== this.offeredGeneration) return;
+      this.offered = { state: "ready", teams };
+    } catch {
+      if (generation !== this.offeredGeneration) return;
+      // Unknown means silent: the picker says the teams could not be read, with Retry.
+      this.offered = { state: "failed", teams: [] };
+    }
+    this.deps.update();
   }
 
   private build(): TimelineModel {
@@ -210,6 +368,25 @@ export class TimelineController {
       case "setOption":
         this.setOption(message.option);
         return;
+      case "setScope":
+        if (this.connected()) await this.deps.people?.setScope(message.scope);
+        this.deps.update();
+        return;
+      case "togglePerson":
+        await this.deps.people?.togglePerson(message.person);
+        return;
+      case "toggleTeam":
+        await this.deps.people?.toggleTeam(message.team);
+        return;
+      case "clearPeople":
+        await this.deps.people?.clearPeople();
+        return;
+      case "openPeople":
+        await this.openPeople();
+        return;
+      case "retryTeam":
+        await this.retryTeams();
+        return;
       case "openPr": {
         const found = this.findPr(message.key);
         if (found) this.deps.openPr?.(found.fact);
@@ -233,6 +410,8 @@ export class TimelineController {
         this.extraKey = "";
         this.refreshing = true;
         this.deps.clearTeams?.();
+        // The members are read again when Whole team is shown (the picker asks again when opened).
+        this.refreshPeople();
         this.deps.store.refresh();
         this.deps.reloadCurrent?.();
         // Shown at once: the reload redraws only when it ends.

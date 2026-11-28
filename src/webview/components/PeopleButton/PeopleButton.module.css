@@ -1,0 +1,47 @@
+.root {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1\.5);
+  height: var(--control);
+  box-sizing: border-box;
+  padding: 0 var(--space-2) 0 10px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg);
+  font: 500 13px/18px var(--font-sans);
+  cursor: pointer;
+}
+.root > svg {
+  color: var(--fg-muted);
+}
+.root:hover {
+  background: var(--raised-hover);
+}
+.root:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.root:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.on,
+.on:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--track);
+  color: var(--fg);
+  font: 500 11px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

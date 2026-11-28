@@ -217,6 +217,8 @@ export interface PickerTeam {
   projectId: string;
   ticked: boolean;
   state: "ready" | "loading" | "failed";
+  /** How many members were read (state "ready"). */
+  members?: number;
 }
 
 /** The People button and picker (015 US1). `count`: the people shown (hand-picked and by team). */
@@ -224,6 +226,11 @@ export interface PeoplePicker {
   count: number;
   teams: PickerTeam[];
   people: PickerPerson[];
+  /**
+   * The read of the teams' members while the picker is open: "loading" draws skeleton rows,
+   * "failed" says the teams could not be read, with Retry. Absent: ready.
+   */
+  state?: "loading" | "failed";
 }
 
 /** One person's section in Whole team (015 US2): "You" first, then by name. */
@@ -268,4 +275,6 @@ export interface TimelineModel {
   /** Empty in Mine; in Whole team one per person, "You" first. */
   personSections: PersonSection[];
   daysOff: DaysOffModel;
+  /** The scope toggle is disabled: not connected (015 US1). Absent: enabled. */
+  scopeDisabled?: boolean;
 }

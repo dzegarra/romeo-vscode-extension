@@ -1,12 +1,24 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import "../tokens.css";
 import "./page.css";
 import { installHarness, type Harness } from "../testing/harness.ts";
 import { App } from "./App.tsx";
-import { ASLEEP, EMPTY, EXPANDED, LOADING, NO_DATES, READY } from "./fixtures.ts";
+import {
+  ASLEEP,
+  EMPTY,
+  EXPANDED,
+  LOADING,
+  NOT_CONNECTED,
+  NO_DATES,
+  READY,
+  WHOLE_TEAM_CHOSEN,
+  WHOLE_TEAM_FAILED,
+  WHOLE_TEAM_LOADING,
+  WHOLE_TEAM_NOBODY,
+} from "./fixtures.ts";
 import { DEFAULT_VIEW } from "../../core/timeline/types.ts";
 import type { TimelineModel } from "../timelineProtocol.ts";
 
@@ -498,5 +510,253 @@ describe("timeline page (014 T021)", () => {
       await ptr(body(), "pointerup", 100, 100, "touch");
       expect(scroller.scrollLeft).toBe(300);
     });
+  });
+});
+
+describe("Whole team: scope and people (015 US1)", () => {
+  const radio = (name: string) =>
+    [...(host?.querySelectorAll<HTMLButtonElement>('[role="radio"]') ?? [])].find(
+      (b) => b.textContent === name,
+    )!;
+  const peopleButton = () =>
+    host!.querySelector<HTMLButtonElement>('.tl-head button[aria-label^="People"]');
+  const panel = () => host!.querySelector<HTMLElement>('[role="dialog"][aria-label="People"]');
+  const open = async () => {
+    await userEvent.click(peopleButton()!);
+  };
+  const rowOf = (name: string) =>
+    [...(panel()?.querySelectorAll("label") ?? [])].find((l) => l.textContent?.includes(name))!;
+  const tick = (name: string) => rowOf(name).querySelector<HTMLInputElement>("input")!;
+
+  it("Mine: the scope toggle is there, People is not; choosing Whole team posts setScope", async () => {
+    const h = installHarness();
+    await mount(h, READY);
+    expect(host?.querySelector('[role="radiogroup"][aria-label="Whose work"]')).not.toBeNull();
+    expect(radio("Mine").getAttribute("aria-checked")).toBe("true");
+    expect(peopleButton()).toBeNull();
+    await userEvent.click(radio("Whole team"));
+    expect(h.posted).toContainEqual({ type: "setScope", scope: "team" });
+  });
+
+  it("the arrow keys move the choice and post it", async () => {
+    const h = installHarness();
+    await mount(h, READY);
+    radio("Mine").focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(h.posted).toContainEqual({ type: "setScope", scope: "team" });
+    expect(document.activeElement).toBe(radio("Whole team"));
+  });
+
+  it("is disabled while not connected", async () => {
+    const h = installHarness();
+    await mount(h, NOT_CONNECTED);
+    expect(radio("Mine").disabled).toBe(true);
+    expect(radio("Whole team").disabled).toBe(true);
+    await userEvent.click(radio("Whole team"), { force: true }).catch(() => undefined);
+    expect(h.posted.some((m) => (m as { type: string }).type === "setScope")).toBe(false);
+  });
+
+  it("Whole team, nobody chosen: People 0 beside the toggle, only your section, nothing else in the header", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_NOBODY);
+    expect(radio("Whole team").getAttribute("aria-checked")).toBe("true");
+    expect(peopleButton()?.getAttribute("aria-label")).toBe("People, nobody chosen");
+    expect(peopleButton()?.textContent).toContain("0");
+    expect(text()).toContain("In progress");
+    const head = host!.querySelector(".tl-head")!;
+    expect(head.querySelectorAll("p, [role='status'], [role='alert']")).toHaveLength(0);
+    expect(panel()).toBeNull();
+  });
+
+  it("opening the picker posts openPeople, puts the focus in the filter, lists teams and people", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_CHOSEN);
+    expect(peopleButton()?.getAttribute("aria-label")).toBe("People, 4 chosen");
+    await open();
+    expect(h.posted).toContainEqual({ type: "openPeople" });
+    expect(panel()).not.toBeNull();
+    expect(document.activeElement).toBe(panel()!.querySelector('input[type="text"]'));
+    expect(panel()!.textContent).toContain("Teams");
+    expect(panel()!.textContent).toContain("Web team");
+    expect(panel()!.textContent).toContain("4 members");
+    // A person that comes through a ticked team is ticked and locked "via <team>".
+    expect(tick("Tom Reyes").checked).toBe(true);
+    expect(tick("Tom Reyes").disabled).toBe(true);
+    expect(rowOf("Tom Reyes").textContent).toContain("via Web team");
+    expect(tick("Iris Mendel").disabled).toBe(false);
+  });
+
+  it("ticking saves at once: a team and a person post toggleTeam and togglePerson", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_NOBODY);
+    await open();
+    await userEvent.click(tick("API team"));
+    expect(h.posted).toContainEqual({
+      type: "toggleTeam",
+      team: { id: "t2", name: "API team", projectId: "p1" },
+    });
+    await userEvent.click(tick("Hugo Lambert"));
+    expect(h.posted).toContainEqual({
+      type: "togglePerson",
+      person: { id: "a", name: "Hugo Lambert", uniqueName: "hugo.lambert@example.org" },
+    });
+    // No confirm button: nothing else to press.
+    expect(
+      [...panel()!.querySelectorAll("button")].map((b) => b.textContent?.trim()).filter(Boolean),
+    ).toEqual(["Clear"]);
+  });
+
+  it("a locked person cannot be unticked: no message", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_CHOSEN);
+    await open();
+    // A disabled box takes no click, whoever clicks its row.
+    await act(async () => rowOf("Tom Reyes").click());
+    expect(h.posted.some((m) => (m as { type: string }).type === "togglePerson")).toBe(false);
+    expect(tick("Tom Reyes").checked).toBe(true);
+  });
+
+  it("the filter needs every typed word, marks them, and says when nothing matches", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_CHOSEN);
+    await open();
+    await userEvent.fill(panel()!.querySelector('input[type="text"]')!, "mend ir");
+    expect(
+      [...panel()!.querySelectorAll('input[type="checkbox"]')].map(
+        (i) => i.closest("label")?.textContent,
+      ),
+    ).toEqual([expect.stringContaining("Iris Mendel")]);
+    expect(panel()!.querySelectorAll("mark").length).toBeGreaterThan(0);
+    expect(panel()!.textContent).toContain("Teams: none match.");
+    await userEvent.fill(panel()!.querySelector('input[type="text"]')!, "zed");
+    expect(panel()!.textContent).toContain("No team or person matches “zed”.");
+    await userEvent.click(panel()!.querySelector('button[aria-label="Clear the filter"]')!);
+    expect(panel()!.textContent).toContain("Web team");
+  });
+
+  it("Clear posts clearPeople and is disabled while nobody is chosen", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_CHOSEN);
+    await open();
+    const clear = () =>
+      [...panel()!.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Clear")!;
+    await userEvent.click(clear());
+    expect(h.posted).toContainEqual({ type: "clearPeople" });
+    await act(async () => root?.unmount());
+    host?.remove();
+    const h2 = installHarness();
+    await mount(h2, WHOLE_TEAM_NOBODY);
+    await open();
+    expect(clear().disabled).toBe(true);
+  });
+
+  it("Escape closes it and the focus goes back to People; a click outside closes it too", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_CHOSEN);
+    await open();
+    await userEvent.keyboard("{Escape}");
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(peopleButton());
+    await open();
+    await userEvent.click(host!.querySelector(".tl-axis-row, .tl-view")!);
+    expect(panel()).toBeNull();
+  });
+
+  it("shows skeleton rows while the members are read, and Retry when the teams failed", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_LOADING);
+    await open();
+    expect(panel()!.getAttribute("aria-busy")).toBe("true");
+    expect(panel()!.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThan(0);
+    expect(tick("Iris Mendel").checked).toBe(true);
+    await act(async () => h.send({ type: "model", model: WHOLE_TEAM_FAILED }));
+    expect(panel()!.textContent).toContain("Your teams could not be read.");
+    const retry = [...panel()!.querySelectorAll("button")].find(
+      (b) => b.textContent?.trim() === "Retry",
+    )!;
+    await userEvent.click(retry);
+    expect(h.posted).toContainEqual({ type: "retryTeam" });
+    expect(tick("Iris Mendel").checked).toBe(true);
+  });
+
+  describe("in a narrow tab", () => {
+    afterEach(async () => {
+      await page.viewport(414, 896);
+    });
+    const inside = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      const w = document.documentElement.clientWidth;
+      return { left: r.left, right: r.right, w };
+    };
+
+    for (const width of [260, 340, 560, 1200]) {
+      it(`keeps the picker inside the tab at ${String(width)} px`, async () => {
+        await page.viewport(width, 800);
+        const h = installHarness();
+        await mount(h, WHOLE_TEAM_CHOSEN);
+        host!.style.width = "100%";
+        await open();
+        const r = inside(panel()!);
+        expect(r.left).toBeGreaterThanOrEqual(0);
+        expect(r.right).toBeLessThanOrEqual(r.w);
+        // Clear and the sub-labels are not cut.
+        const clear = [...panel()!.querySelectorAll("button")].find(
+          (b) => b.textContent?.trim() === "Clear",
+        )!;
+        expect(inside(clear).right).toBeLessThanOrEqual(r.w);
+        const via = rowOf("Tom Reyes").querySelector("span:last-child")!;
+        expect(inside(via).right).toBeLessThanOrEqual(r.w);
+      });
+    }
+
+    it("shifts left when the button is near the right edge", async () => {
+      await page.viewport(560, 800);
+      const h = installHarness();
+      await mount(h, WHOLE_TEAM_CHOSEN);
+      host!.style.width = "100%";
+      const button = peopleButton()!;
+      // Push the toggle and People to the far right of the header.
+      const left = button.parentElement!.parentElement!;
+      left.style.justifyContent = "flex-end";
+      left.style.width = "100%";
+      await open();
+      expect(button.getBoundingClientRect().right).toBeGreaterThan(520);
+      const r = inside(panel()!);
+      expect(r.left).toBeGreaterThanOrEqual(0);
+      expect(r.right).toBeLessThanOrEqual(r.w);
+    });
+
+    it("opening it does not scroll the timeline or the page sideways", async () => {
+      await page.viewport(340, 800);
+      const h = installHarness();
+      await mount(h, WHOLE_TEAM_CHOSEN);
+      host!.style.width = "100%";
+      const scroller = host!.querySelector<HTMLElement>(".tl-scroll")!;
+      await act(async () => scroller.scrollTo(120, 0));
+      const before = [scroller.scrollLeft, document.scrollingElement!.scrollLeft];
+      expect(before[0]).toBeGreaterThan(0);
+      await open();
+      const head = host!.querySelector<HTMLElement>(".tl-head")!;
+      expect([scroller.scrollLeft, document.scrollingElement!.scrollLeft, head.scrollLeft]).toEqual(
+        [...before, 0],
+      );
+    });
+  });
+
+  it("draws names from the settings as text, never as markup", async () => {
+    const h = installHarness();
+    const evil = '<img src=x onerror="window.__pwned=1"><b>Eve</b>';
+    await mount(h, {
+      ...WHOLE_TEAM_NOBODY,
+      people: {
+        count: 1,
+        teams: [{ id: "t", name: evil, projectId: "p", ticked: false, state: "ready" }],
+        people: [{ id: "e", name: evil, uniqueName: evil, chosen: true }],
+      },
+    });
+    await open();
+    expect(panel()!.querySelector("img, b")).toBeNull();
+    expect(panel()!.textContent).toContain(evil);
+    expect((window as { __pwned?: number }).__pwned).toBeUndefined();
   });
 });

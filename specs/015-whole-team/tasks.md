@@ -42,12 +42,12 @@ description: "Tasks of 015: Whole team in the Sprint timeline"
 
 **Independent Test**: tick a team and a person, reload: choice and scope are kept; a hand edit of the setting updates the picker.
 
-- [ ] T011 [P] [US1] [UI:variant] `ScopeToggle` in `src/webview/components/ScopeToggle/`: variant of old `Segment` (port as-is) on our `DensityToggle` look; two values, disabled while not connected; stories. Self-check: ui-check.
-- [ ] T012 [P] [US1] [UI:port] `PeopleButton` in `src/webview/components/PeopleButton/`: port old `PeopleButton` as-is; none chosen, "People N ▾", open; stories. Self-check: ui-check.
-- [ ] T013 [P] [US1] [UI:port] `PeoplePicker` in `src/webview/components/PeoplePicker/`: port old `PeoplePicker` and generalize with a Teams list above People (chosen first, then candidates; locked "via <team>"); filter, no match, teams loading/failed, Clear; generic props so the Track board can reuse it; stories. Self-check: ui-check.
-- [ ] T014 [US1] [UI:variant] `TimelineHeader` in `src/webview/components/TimelineHeader/`: add the scope toggle and, in Whole team, the People button with its picker; no runtime text in the header (FR-012). Self-check: ui-check. After T011–T013.
-- [ ] T015 [US1] Extend `src/store/timelineController.ts` (+ test): scope and people from `teamPeopleStore`, handle `setScope`, `togglePerson`, `toggleTeam`, `clearPeople`, `openPeople` (members only when the picker opens); put `scope` and `people` in the model. Depends on T009, T010.
-- [ ] T016 [US1] Route the new messages in `src/views/timelinePanel.ts` and wire `App.tsx` in `src/webview/timeline/`; story "Whole team: nobody chosen"; browser test: tick a team and a person, saved at once. Depends on T014, T015.
+- [x] T011 [P] [US1] [UI:variant] `ScopeToggle` in `src/webview/components/ScopeToggle/`: variant of old `Segment` (port as-is) on our `DensityToggle` look; two values, disabled while not connected; stories. Self-check: ui-check.
+- [x] T012 [P] [US1] [UI:port] `PeopleButton` in `src/webview/components/PeopleButton/`: port old `PeopleButton` as-is; none chosen, "People N ▾", open; stories. Self-check: ui-check.
+- [x] T013 [P] [US1] [UI:port] `PeoplePicker` in `src/webview/components/PeoplePicker/`: port old `PeoplePicker` and generalize with a Teams list above People (chosen first, then candidates; locked "via <team>"); filter, no match, teams loading/failed, Clear; generic props so the Track board can reuse it; stories. Self-check: ui-check.
+- [x] T014 [US1] [UI:variant] `TimelineHeader` in `src/webview/components/TimelineHeader/`: add the scope toggle and, in Whole team, the People button with its picker; no runtime text in the header (FR-012). Self-check: ui-check. After T011–T013.
+- [x] T015 [US1] Extend `src/store/timelineController.ts` (+ test): scope and people from `teamPeopleStore`, handle `setScope`, `togglePerson`, `toggleTeam`, `clearPeople`, `openPeople` (members only when the picker opens); put `scope` and `people` in the model. Depends on T009, T010.
+- [x] T016 [US1] Route the new messages in `src/views/timelinePanel.ts` and wire `App.tsx` in `src/webview/timeline/`; story "Whole team: nobody chosen"; browser test: tick a team and a person, saved at once. Depends on T014, T015.
 
 **Checkpoint**: plan.md Check 1.
 

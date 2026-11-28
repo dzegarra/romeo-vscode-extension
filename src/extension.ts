@@ -22,6 +22,8 @@ import {
   workItemUpdates,
 } from "./azdo/endpoints/wit";
 import { prBuilds } from "./azdo/endpoints/builds";
+import { teamMembers } from "./azdo/endpoints/teams";
+import { TeamPeopleStore } from "./store/teamPeopleStore";
 import { DetailsStore } from "./store/detailsStore";
 import { DetailsPanels } from "./views/detailsPanels";
 import { createDetailsPanel, openExternal } from "./views/detailsPanelHost";
@@ -98,6 +100,7 @@ import {
   affectsSidebar,
   affectsStatusBar,
   affectsTimeline,
+  affectsTeamPeople,
   affectsTeams,
   boardVisibilityCheck,
   connectionSettings,
@@ -107,6 +110,7 @@ import {
   refreshSettings,
   reviewOverdueDays,
   statusBarSettings,
+  teamPeopleSettings,
   timelineSettings,
 } from "./vscode/settings";
 
@@ -551,8 +555,31 @@ export function activate(context: vscode.ExtensionContext): void {
       commits: (org, repoId, id) => pullRequestCommits(gateway, org, repoId, id),
     },
   });
+  // The people of the whole-team views (015): the two settings, the scope and the members of the
+  // teams, read only while Whole team is shown (the controller asks, SC-003).
+  const teamPeople = new TeamPeopleStore({
+    settings: teamPeopleSettings(),
+    storage: context.globalState,
+    org: () => connection.ready?.connection.org,
+    readMembers: (org, projectId, teamId) => teamMembers(gateway, org, projectId, teamId),
+  });
   const timelineController = new TimelineController({
     store: timelineStore,
+    people: teamPeople,
+    // The teams the picker offers: the sidebar's (003), else the user's own (API-TEAM-1).
+    offeredTeams: async () => {
+      const c = connection.ready?.connection;
+      if (!c) return [];
+      const key = { org: c.org, project: c.project, projectId: c.projectId };
+      const refs = await teams.followedTeams(key, followedTeams(c.org, c.project));
+      return refs.map((r) => ({ id: r.id, name: r.name, projectId: r.projectId ?? c.projectId }));
+    },
+    user: () => {
+      const me = connection.ready?.me;
+      return me ? { id: me.id, uniqueName: me.uniqueName } : undefined;
+    },
+    connected: () => connection.ready !== undefined,
+    visible: () => timelinePanel.visible,
     update: () => timelinePanel.update(),
     current: () => {
       const state = myWork.state;
@@ -638,13 +665,28 @@ export function activate(context: vscode.ExtensionContext): void {
     model: () => timelineController.model(),
     onMessage: (m) => void timelineController.handle(m),
   });
+  let peopleOrg: string | undefined;
   context.subscriptions.push(
     timelinePanel,
-    timelinePanel.onDidChangeVisible((v) => timelineStore.setVisible(v)),
+    timelinePanel.onDidChangeVisible((v) => {
+      timelineStore.setVisible(v);
+      timelineController.visibilityChanged();
+    }),
+    // The scope, the people or their members changed: the page draws them.
+    teamPeople.onDidChange(() => timelinePanel.isOpen && timelinePanel.update()),
+    // Another organization, or signed out: the members of the old one go.
+    connection.onDidChange(() => {
+      const org = connection.ready?.connection.org.toLowerCase();
+      if (org === peopleOrg) return;
+      peopleOrg = org;
+      timelineController.refreshPeople();
+    }),
     timelineStore.onDidChange((c) => timelineController.storeChanged(c.kind)),
     myWork.onDidChange(() => timelinePanel.isOpen && timelineController.sourceChanged()),
     sidebar.onDidChange(() => timelinePanel.isOpen && timelineController.sourceChanged()),
     vscode.workspace.onDidChangeConfiguration((e) => {
+      // A hand edit of the people or teams (our own writes are ignored by the store).
+      if (affectsTeamPeople(e)) teamPeople.settingsChanged();
       if (!affectsTimeline(e)) return;
       // The page's own zoom write comes back as a change: the page draws it already.
       const zoom = e.affectsConfiguration("ado.timeline.zoom");
@@ -891,6 +933,7 @@ export function activate(context: vscode.ExtensionContext): void {
       detailsStore.clear();
       processes.clear();
       teams.clear();
+      timelineController.refreshPeople();
       branches.clear();
       pullRequests.clear();
       return connection.refresh();

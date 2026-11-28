@@ -104,6 +104,9 @@ export { DependencyList, type DependencyListProps } from "./DependencyList/Depen
 export { ActivityList, type ActivityListProps } from "./ActivityList/ActivityList.tsx";
 export type { ActivityFilter } from "./ActivityList/activityRows.ts";
 export { IterationPicker, type IterationPickerProps } from "./IterationPicker/IterationPicker.tsx";
+export { ScopeToggle, type ScopeToggleProps, type ScopeValue } from "./ScopeToggle/ScopeToggle.tsx";
+export { PeopleButton, type PeopleButtonProps } from "./PeopleButton/PeopleButton.tsx";
+export { PeoplePicker, type PeoplePickerProps } from "./PeoplePicker/PeoplePicker.tsx";
 export { TimelineHeader, type TimelineHeaderProps } from "./TimelineHeader/TimelineHeader.tsx";
 export { TimelineZoom, type TimelineZoomProps } from "./TimelineHeader/TimelineZoom.tsx";
 export {

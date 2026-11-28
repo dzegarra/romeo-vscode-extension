@@ -35,6 +35,8 @@ describe("page messages of the Sprint timeline are validated by the host (014 T0
         type: "toggleTeam",
         team: { id: "t1", name: "Alpha", projectId: "pr1" },
       },
+      // A team of the setting without a project is shown as unreadable, and can be unticked.
+      { type: "toggleTeam", team: { id: "t1", name: "Alpha", projectId: "" } },
       { type: "clearPeople" },
       { type: "openPeople" },
       { type: "retryTeam" },

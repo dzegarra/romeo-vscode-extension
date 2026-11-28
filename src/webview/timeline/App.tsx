@@ -2,6 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import {
   IterationPicker,
   OptionsPanel,
+  PeoplePicker,
+  ScopeToggle,
   TimelineLegend,
   TimelineZoom,
   type LegendState,
@@ -192,6 +194,7 @@ export function App({
   const [scrollWidth, setScrollWidth] = useState(0);
   const pendingScroll = useRef<number | undefined>(undefined);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [peopleOpen, setPeopleOpen] = useState(false);
   const [flashed, setFlashed] = useState<string | undefined>();
   const unfolding = useRef(false);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -432,9 +435,53 @@ export function App({
     <IterationPicker
       iterations={iterations}
       open={pickerOpen}
-      onOpenChange={setPickerOpen}
+      onOpenChange={(open) => {
+        setPickerOpen(open);
+        if (open) setPeopleOpen(false);
+      }}
       onChoose={(ids) => send({ type: "chooseIterations", ids })}
       onReset={() => send({ type: "chooseIterations", ids: [] })}
+    />
+  );
+
+  const scope = model?.scope ?? "mine";
+  // The People picker belongs to Whole team: it closes with it. Opening it tells the host, which
+  // reads the members of the teams offered only then.
+  useEffect(() => {
+    if (scope !== "team") setPeopleOpen(false);
+  }, [scope]);
+  const changePeopleOpen = useCallback((open: boolean) => {
+    setPeopleOpen(open);
+    if (open) {
+      setPanel(undefined);
+      send({ type: "openPeople" });
+    }
+  }, []);
+  const scopeToggle = model && (
+    <ScopeToggle
+      value={scope}
+      disabled={model.scopeDisabled === true}
+      disabledReason="Sign in to see the whole team"
+      onChange={(next) => send({ type: "setScope", scope: next })}
+    />
+  );
+  const people = model && scope === "team" && (
+    <PeoplePicker
+      picker={model.people}
+      open={peopleOpen}
+      disabled={model.scopeDisabled === true}
+      onOpenChange={changePeopleOpen}
+      onTogglePerson={(p) =>
+        send({
+          type: "togglePerson",
+          person: { id: p.id, name: p.name, ...(p.uniqueName ? { uniqueName: p.uniqueName } : {}) },
+        })
+      }
+      onToggleTeam={(t) =>
+        send({ type: "toggleTeam", team: { id: t.id, name: t.name, projectId: t.projectId } })
+      }
+      onClear={() => send({ type: "clearPeople" })}
+      onRetry={() => send({ type: "retryTeam" })}
     />
   );
 
@@ -451,6 +498,8 @@ export function App({
       <div className="tl-head">
         <TimelineHeader
           picker={picker}
+          scope={scopeToggle || undefined}
+          people={people || undefined}
           density={view.density}
           onDensity={(value) => setOption({ name: "density", value })}
           zoom={

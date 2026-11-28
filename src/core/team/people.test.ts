@@ -3,6 +3,8 @@ import {
   candidates,
   effectivePeople,
   filterPeople,
+  filterTeams,
+  filterWords,
   membersToPeople,
   parsePeople,
   parseTeams,
@@ -221,5 +223,20 @@ describe("filterPeople", () => {
     expect(filterPeople(list, "  RAY ")).toEqual([list[1]]);
     expect(filterPeople(list, "   ")).toEqual(list);
     expect(filterPeople(list, "")).toEqual(list);
+  });
+});
+
+describe("filterTeams, filterWords", () => {
+  const teams = [alpha, beta];
+
+  it("needs every typed word in the team name; empty keeps all", () => {
+    expect(filterTeams(teams, "alp")).toEqual([alpha]);
+    expect(filterTeams(teams, "a b")).toEqual([beta]);
+    expect(filterTeams(teams, "alp bet")).toEqual([]);
+    expect(filterTeams(teams, " ")).toEqual(teams);
+  });
+
+  it("gives the words in lower case", () => {
+    expect(filterWords("  Lee  ANN ")).toEqual(["lee", "ann"]);
   });
 });

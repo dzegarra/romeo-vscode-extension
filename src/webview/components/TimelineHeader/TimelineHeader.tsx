@@ -7,6 +7,10 @@ import s from "./TimelineHeader.module.css";
 export interface TimelineHeaderProps {
   /** The iteration picker (it is the title of the page). */
   picker: ReactNode;
+  /** The scope toggle (015), right after the picker. */
+  scope?: ReactNode;
+  /** The People button and its picker (015), shown in Whole team only. */
+  people?: ReactNode;
   density: Density;
   onDensity?: (value: Density) => void;
   onRefresh?: () => void;
@@ -26,6 +30,8 @@ export interface TimelineHeaderProps {
 /** The head of the sprint timeline: picker on the left, tools on the right. */
 export function TimelineHeader({
   picker,
+  scope,
+  people,
   density,
   onDensity,
   onRefresh,
@@ -39,7 +45,11 @@ export function TimelineHeader({
 }: TimelineHeaderProps) {
   return (
     <header className={s.root}>
-      {picker}
+      <div className={s.left}>
+        {picker}
+        {scope}
+        {people}
+      </div>
       <div className={s.tools} role="toolbar" aria-label="Timeline tools" aria-busy={loading}>
         <DensityToggle value={density} onChange={onDensity} />
         {zoom && <span className={s.zoom}>{zoom}</span>}

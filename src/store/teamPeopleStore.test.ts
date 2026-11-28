@@ -114,6 +114,103 @@ describe("settings and scope (FR-001, FR-002)", () => {
   });
 });
 
+describe("own writes (015 US1)", () => {
+  /** Settings as VS Code keeps them: one write per setting, a config event after each. */
+  function live(initial: { people: unknown; teams: unknown }, failOn?: "teams") {
+    const raw = { ...initial };
+    const holder: { store?: TeamPeopleStore } = {};
+    const tick = () => new Promise((r) => setTimeout(r, 0));
+    const store = new TeamPeopleStore({
+      settings: {
+        read: () => ({ ...raw }),
+        write: async (c) => {
+          if (c.people) {
+            await tick();
+            raw.people = c.people;
+            holder.store?.settingsChanged();
+          }
+          if (c.teams) {
+            await tick();
+            if (failOn === "teams") throw new Error("write refused");
+            raw.teams = c.teams;
+            holder.store?.settingsChanged();
+          }
+        },
+      },
+      storage: { get: () => undefined, update: () => undefined },
+      org: () => "o",
+      readMembers: async () => [],
+    });
+    holder.store = store;
+    return { store, raw };
+  }
+
+  it("clearing the people and the teams keeps both cleared: the event of the first write does not bring the teams back", async () => {
+    const { store, raw } = live({ people: [ann], teams: [alpha] });
+    await store.clearPeople();
+    expect(store.people()).toEqual([]);
+    expect(store.teams()).toEqual([]);
+    expect(raw).toEqual({ people: [], teams: [] });
+  });
+
+  it("quick consecutive toggles all stay", async () => {
+    const { store, raw } = live({ people: [], teams: [] });
+    const bob: Person = { id: "B", name: "Bob" };
+    const seen: number[] = [];
+    store.onDidChange(() => seen.push(store.people().length));
+    await Promise.all([store.togglePerson(ann), store.togglePerson(bob), store.toggleTeam(alpha)]);
+    expect(store.people()).toEqual([ann, bob]);
+    expect(store.teams()).toEqual([alpha]);
+    expect(raw).toEqual({ people: [ann, bob], teams: [alpha] });
+    expect(seen.every((n) => n <= 2)).toBe(true);
+    // The same person toggled twice quickly: off, then on at the end; memory and settings agree.
+    await Promise.all([store.togglePerson(ann), store.togglePerson(ann)]);
+    expect(store.people()).toEqual([bob, ann]);
+    expect(raw.people).toEqual([bob, ann]);
+  });
+
+  it("still follows a hand edit once its own writes have ended", async () => {
+    const { store, raw } = live({ people: [], teams: [] });
+    await store.togglePerson(ann);
+    raw.people = [];
+    store.settingsChanged();
+    expect(store.people()).toEqual([]);
+  });
+
+  it("goes back to what the settings hold when a write fails, and tells the views", async () => {
+    const { store, raw } = live({ people: [ann], teams: [alpha] }, "teams");
+    const seen = vi.fn();
+    store.onDidChange(seen);
+    await store.clearPeople(); // people written, teams refused
+    expect(raw).toEqual({ people: [], teams: [alpha] });
+    expect(store.people()).toEqual([]);
+    expect(store.teams()).toEqual([alpha]);
+    expect(seen).toHaveBeenCalledTimes(2); // the choice, then the way back
+    // The next hand edit is followed again.
+    raw.teams = [];
+    store.settingsChanged();
+    expect(store.teams()).toEqual([]);
+  });
+});
+
+describe("clear() while a read is in flight", () => {
+  it("drops the answer of a read started before: no state, no event", async () => {
+    let release: (m: TeamMemberAnswer[]) => void = () => undefined;
+    const { store } = make({
+      readMembers: () => new Promise<TeamMemberAnswer[]>((r) => (release = r)),
+    });
+    const seen = vi.fn();
+    const done = store.loadMembers([alpha]);
+    store.onDidChange(seen);
+    store.clear(); // another organization, or Refresh
+    release([member("old")]);
+    await done;
+    expect(store.members().size).toBe(0);
+    expect(store.membersState("t1")).toBeUndefined();
+    expect(seen).not.toHaveBeenCalled();
+  });
+});
+
 describe("members of the teams (FR-003)", () => {
   it("reads each team once and keeps it one hour", async () => {
     const { store, readMembers, tick, features } = make();

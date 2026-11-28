@@ -162,3 +162,34 @@ describe("the label column's width (014 T040)", () => {
     expect(onMessage).not.toHaveBeenCalled();
   });
 });
+
+describe("the panel routes the whole-team messages (015 US1)", () => {
+  it("passes setScope, togglePerson, toggleTeam, clearPeople, openPeople and retryTeam on, and drops malformed ones", () => {
+    const { panel, panels, onMessage } = setup();
+    panel.open();
+    const p = panels[0]!;
+    p.post({ type: "ready" });
+    p.post({ type: "setScope", scope: "team" });
+    p.post({ type: "togglePerson", person: { id: "p1", name: "Ann Lee" } });
+    p.post({ type: "toggleTeam", team: { id: "t1", name: "Alpha", projectId: "pr1" } });
+    p.post({ type: "clearPeople" });
+    p.post({ type: "openPeople" });
+    p.post({ type: "retryTeam" });
+    p.post({ type: "setScope", scope: "everyone" });
+    p.post({ type: "togglePerson", person: { id: "p1" } });
+    p.post({ type: "toggleTeam", team: { id: 1, name: "Alpha", projectId: "pr1" } });
+    expect(onMessage.mock.calls.map((c) => c[0])).toEqual([
+      { type: "setScope", scope: "team" },
+      { type: "togglePerson", person: { id: "p1", name: "Ann Lee" } },
+      { type: "toggleTeam", team: { id: "t1", name: "Alpha", projectId: "pr1" } },
+      { type: "clearPeople" },
+      { type: "openPeople" },
+      { type: "retryTeam" },
+    ]);
+  });
+
+  it("the loading model is Mine with nobody chosen", () => {
+    expect(LOADING_MODEL.scope).toBe("mine");
+    expect(LOADING_MODEL.people).toEqual({ count: 0, teams: [], people: [] });
+  });
+});

@@ -1,0 +1,231 @@
+.root {
+  position: relative;
+  display: inline-block;
+}
+.panel {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 320px;
+  max-width: calc(100vw - 2 * var(--space-2));
+  max-height: 70vh;
+  box-sizing: border-box;
+  padding: var(--space-3);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised-hover);
+  box-shadow: var(--shadow-pop);
+}
+.top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+.filter {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-1\.5);
+  height: var(--control);
+  box-sizing: border-box;
+  padding: 0 var(--space-1\.5) 0 var(--space-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--fg-muted);
+}
+.filter:focus-within {
+  border-color: var(--ring);
+}
+.filter > svg {
+  flex: none;
+}
+.filter input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--fg);
+  font: 400 13px/18px var(--font-sans);
+}
+.filter input::placeholder {
+  color: var(--fg-subtle);
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.x {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.x:hover {
+  background: var(--raised);
+  color: var(--fg);
+}
+.x:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.lists {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  overflow-y: auto;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0\.5);
+}
+.title {
+  padding: 0 var(--space-2) var(--space-1);
+  color: var(--fg-muted);
+  font: 600 11px/14px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.row {
+  display: grid;
+  grid-template-columns: 16px 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.row:hover {
+  background: var(--raised);
+}
+.row input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+.row input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.via {
+  cursor: default;
+}
+.via input {
+  opacity: 0.6;
+}
+.tile {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-xs);
+  background: var(--track);
+  color: var(--fg-muted);
+}
+.avatar {
+  display: inline-flex;
+}
+.name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg);
+  font: 600 13px/18px var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aux {
+  max-width: 120px;
+  overflow: hidden;
+  color: var(--fg-muted);
+  font: 400 12px/16px var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel mark {
+  border-radius: 2px;
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent-line);
+  color: inherit;
+}
+.sep {
+  display: block;
+  height: 1px;
+  margin: var(--space-1) var(--space-2);
+  background: var(--hairline);
+}
+.note {
+  padding: 0 var(--space-2);
+  color: var(--fg-muted);
+  font: 400 12px/16px var(--font-sans);
+}
+.empty {
+  margin: 0;
+  padding: var(--space-3) var(--space-2);
+  color: var(--fg-muted);
+  font: 400 13px/18px var(--font-sans);
+}
+.fail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control);
+  padding: 0 var(--space-2);
+  color: var(--fg);
+  font: 400 12px/16px var(--font-sans);
+}
+.fail > svg {
+  flex: none;
+  color: var(--danger);
+}
+.skeleton {
+  cursor: default;
+}
+.skeleton:hover {
+  background: transparent;
+}
+.skBox {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-xs);
+  background: var(--track);
+}
+.skDot {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-full);
+  background: var(--track);
+}
+.lineA {
+  width: 62%;
+}
+.lineB {
+  width: 48%;
+}
+.lineC {
+  width: 70%;
+}
+.skLine {
+  height: 12px;
+  border-radius: var(--radius-full);
+  background: var(--track);
+}

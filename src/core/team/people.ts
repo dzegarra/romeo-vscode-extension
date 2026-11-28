@@ -175,3 +175,14 @@ export function filterPeople<T extends { person: Person }>(list: readonly T[], q
     return words.every((w) => hay.includes(w));
   });
 }
+
+/** The same rule for the Teams list: every typed word must be in the team's name. */
+export function filterTeams<T extends { name: string }>(list: readonly T[], query: string): T[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return list.filter((t) => words.every((w) => t.name.toLowerCase().includes(w)));
+}
+
+/** The words of a filter query, lower case: what the picker marks in the names. */
+export function filterWords(query: string): string[] {
+  return query.toLowerCase().split(/\s+/).filter(Boolean);
+}

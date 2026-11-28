@@ -4,6 +4,7 @@ import { DEFAULT_VIEW, NO_TEAM } from "../../core/timeline/types.ts";
 import { buildAxis } from "../../core/timeline/axis.ts";
 import type {
   IterationChoice,
+  PickerPerson,
   TimelineModel,
   TimelineRow,
   Section,
@@ -321,3 +322,76 @@ export const ASLEEP: TimelineModel = {
     ],
   },
 };
+
+const WEB = { id: "t1", name: "Web team", projectId: "p1" };
+const API = { id: "t2", name: "API team", projectId: "p1" };
+const candidate = (id: string, name: string, over: Partial<PickerPerson> = {}): PickerPerson => ({
+  id,
+  name,
+  uniqueName: `${name.toLowerCase().replace(" ", ".")}@example.org`,
+  chosen: false,
+  ...over,
+});
+
+/** Whole team, nobody chosen: only the user's section, the picker lists the teams' members. */
+export const WHOLE_TEAM_NOBODY: TimelineModel = {
+  ...READY,
+  scope: "team",
+  people: {
+    count: 0,
+    teams: [
+      { ...WEB, ticked: false, state: "ready", members: 4 },
+      { ...API, ticked: false, state: "ready", members: 3 },
+    ],
+    people: [
+      candidate("a", "Hugo Lambert"),
+      candidate("b", "Jonah Price"),
+      candidate("c", "Kai Larson"),
+    ],
+  },
+};
+
+/** Whole team, the Web team ticked and Iris picked by hand: four people shown. */
+export const WHOLE_TEAM_CHOSEN: TimelineModel = {
+  ...WHOLE_TEAM_NOBODY,
+  people: {
+    count: 4,
+    teams: [
+      { ...WEB, ticked: true, state: "ready", members: 4 },
+      { ...API, ticked: false, state: "ready", members: 3 },
+    ],
+    people: [
+      candidate("i", "Iris Mendel", { chosen: true }),
+      candidate("t", "Tom Reyes", { chosen: true, via: "Web team" }),
+      candidate("m", "Maya Okafor", { chosen: true, via: "Web team" }),
+      candidate("s", "Sam Ortega", { chosen: true, via: "Web team" }),
+      candidate("a", "Hugo Lambert"),
+      candidate("b", "Jonah Price"),
+    ],
+  },
+};
+
+/** Whole team, the teams' members being read. */
+export const WHOLE_TEAM_LOADING: TimelineModel = {
+  ...WHOLE_TEAM_NOBODY,
+  people: {
+    count: 1,
+    state: "loading",
+    teams: [],
+    people: [candidate("i", "Iris Mendel", { chosen: true })],
+  },
+};
+
+/** Whole team, the teams could not be read: Retry; the chosen people stay. */
+export const WHOLE_TEAM_FAILED: TimelineModel = {
+  ...WHOLE_TEAM_NOBODY,
+  people: {
+    count: 1,
+    state: "failed",
+    teams: [],
+    people: [candidate("i", "Iris Mendel", { chosen: true })],
+  },
+};
+
+/** Not connected: the scope toggle is disabled. */
+export const NOT_CONNECTED: TimelineModel = { ...EMPTY, scopeDisabled: true };

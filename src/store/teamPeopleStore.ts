@@ -52,10 +52,17 @@ export class TeamPeopleStore {
   readonly onDidChange = this.changed.event;
   private readonly cache: TtlCache<Person[]>;
   private readonly states = new Map<string, MembersState>();
+  /** Bumped by `clear()`: a read started before it neither sets a state nor fires. */
+  private generation = 0;
   private inFlight = 0;
   private readonly waiting: (() => void)[] = [];
   private chosenPeople: Person[];
   private chosenTeams: TeamChoice[];
+  /** Writes in order: the last one wins, and the settings are never written twice at once. */
+  private queue: Promise<void> = Promise.resolve();
+  /** Writes of ours that have not ended: their config events are our own echo (see `settingsChanged`). */
+  private writing = 0;
+  private writeFailed = false;
 
   constructor(private readonly deps: TeamPeopleDeps) {
     this.cache = new TtlCache(HOUR_MS, deps.now ?? Date.now);
@@ -94,8 +101,18 @@ export class TeamPeopleStore {
     await this.save({ people: [], teams: [] });
   }
 
-  /** The settings were edited by hand (or by another window): read them again. */
+  /**
+   * The settings were edited by hand (or by another window): read them again. While a write of
+   * ours has not ended the event is its echo (a write of two settings fires one event per
+   * setting, and the first would bring back the old other one): ignored, the choice in memory is
+   * newer than the settings.
+   */
   settingsChanged(): void {
+    if (this.writing > 0) return;
+    this.reload();
+  }
+
+  private reload(): void {
     const raw = this.deps.settings.read();
     const people = parsePeople(raw.people);
     const teams = parseTeams(raw.teams);
@@ -123,6 +140,7 @@ export class TeamPeopleStore {
   async loadMembers(teams: readonly TeamChoice[], retry = false): Promise<void> {
     const org = this.deps.org();
     if (!org) return;
+    const generation = this.generation;
     const todo = teams.filter((t) => {
       if (!t.projectId) return false;
       const s = this.states.get(t.id);
@@ -134,12 +152,13 @@ export class TeamPeopleStore {
     }
     this.changed.fire();
     if (retry) for (const t of todo) this.cache.clearKey(this.keyOf(org, t));
-    await Promise.all(todo.map((t) => this.read(org, t)));
-    this.changed.fire();
+    await Promise.all(todo.map((t) => this.read(org, t, generation)));
+    if (generation === this.generation) this.changed.fire();
   }
 
   /** Refresh: forget the members; the next `loadMembers` reads them again. */
   clear(): void {
+    this.generation++;
     this.cache.clear();
     this.states.clear();
   }
@@ -148,7 +167,7 @@ export class TeamPeopleStore {
     return `${org}/${t.projectId}/${t.id}`.toLowerCase();
   }
 
-  private async read(org: string, t: TeamChoice): Promise<void> {
+  private async read(org: string, t: TeamChoice, generation: number): Promise<void> {
     try {
       const people = await this.cache.get(this.keyOf(org, t), () =>
         this.limited(() =>
@@ -157,9 +176,9 @@ export class TeamPeopleStore {
           ),
         ),
       );
-      this.states.set(t.id, { state: "ready", people });
+      if (generation === this.generation) this.states.set(t.id, { state: "ready", people });
     } catch {
-      this.states.set(t.id, { state: "failed" });
+      if (generation === this.generation) this.states.set(t.id, { state: "failed" });
     }
   }
 
@@ -180,7 +199,22 @@ export class TeamPeopleStore {
     if (change.people) this.chosenPeople = change.people;
     if (change.teams) this.chosenTeams = change.teams;
     this.changed.fire();
-    await this.deps.settings.write(change);
+    this.writing++;
+    const run = async (): Promise<void> => {
+      try {
+        await this.deps.settings.write(change);
+      } catch {
+        this.writeFailed = true;
+      }
+    };
+    this.queue = this.queue.then(run, run);
+    await this.queue;
+    if (--this.writing > 0) return;
+    // The last write ended. A failed one leaves the settings as they are: go back to them.
+    if (this.writeFailed) {
+      this.writeFailed = false;
+      this.reload();
+    }
   }
 }
 
