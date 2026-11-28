@@ -99,7 +99,9 @@ export const Narrow640: Story = {
 };
 export const Wide1100: Story = {
   decorators: [width(1036)],
-  args: { states: AGILE("Active", [st("Removed", "Removed", "#ffffff", "Active", true)]) },
+  args: {
+    states: AGILE("Active", [st("Removed", "Removed", "#ffffff", "Active", true)]),
+  },
 };
 export const Confirming: Story = {
   decorators: [width(520)],

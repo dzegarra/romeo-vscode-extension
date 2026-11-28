@@ -163,7 +163,11 @@ export function ActionBar({
   const moreItems: MenuItem[] = [];
   for (const m of overflow) {
     if (m === "checkout" && checkedOut && checkout)
-      moreItems.push({ name: m, text: `Checked out: ${checkout.branch}`, checked: true });
+      moreItems.push({
+        name: m,
+        text: `Checked out: ${checkout.branch}`,
+        checked: true,
+      });
     else moreItems.push({ name: m, text: label(m), danger: m === "deleteBranch" });
   }
   for (const m of actions.more) {
@@ -221,7 +225,11 @@ export function ActionBar({
           {open === "checkout" && idle ? (
             <div id={`${id}-co`} className={s.pop}>
               <Menu
-                items={c.menu.map((m) => ({ name: m, text: label(m), danger: true }))}
+                items={c.menu.map((m) => ({
+                  name: m,
+                  text: label(m),
+                  danger: true,
+                }))}
                 onPick={fire}
                 onClose={close}
               />

@@ -11,7 +11,10 @@ export function flashItem(id: number, root: ParentNode = document): boolean {
   const target = root.querySelector<HTMLElement>(`[data-id="${String(id)}"]`);
   if (!target) return false;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  target.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+  target.scrollIntoView({
+    block: "center",
+    behavior: reduce ? "auto" : "smooth",
+  });
   for (const el of document.querySelectorAll(`[${FLASH_ATTR}]`)) el.removeAttribute(FLASH_ATTR);
   clearTimeout(timer);
   target.setAttribute(FLASH_ATTR, "");

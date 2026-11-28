@@ -113,7 +113,12 @@ export type StationState = "passed" | "inFlight" | "yourMove" | "notReached";
 
 /** The six-station track of a card (data-model.md Track), with its texts. */
 export interface TrackModel {
-  stations: { id: StationId; state: StationState; label?: string; text: string }[];
+  stations: {
+    id: StationId;
+    state: StationState;
+    label?: string;
+    text: string;
+  }[];
   followed?: string;
   lookAt: StationId;
   caption: string;

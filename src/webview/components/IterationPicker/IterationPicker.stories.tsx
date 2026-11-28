@@ -54,7 +54,12 @@ function Live(args: React.ComponentProps<typeof IterationPicker>) {
 }
 
 export const ByTeam: Story = {
-  args: { iterations: BY_TEAM, open: true, today: "2026-11-28", onShowEarlier: () => {} },
+  args: {
+    iterations: BY_TEAM,
+    open: true,
+    today: "2026-11-28",
+    onShowEarlier: () => {},
+  },
   render: (a) => <Live {...a} />,
 };
 

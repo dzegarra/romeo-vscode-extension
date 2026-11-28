@@ -4,7 +4,14 @@ import s from "./StateMarker.module.css";
 
 /** The status ring's shape for a category: dashed, half, most, check, cross, dotted with "?". */
 export function RingSvg({ category }: { category: Category }) {
-  const c = { cx: 8, cy: 8, r: 6.25, fill: "none", stroke: "currentColor", strokeWidth: 1.5 };
+  const c = {
+    cx: 8,
+    cy: 8,
+    r: 6.25,
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.5,
+  };
   if (category === "Proposed")
     return (
       <svg viewBox="0 0 16 16" aria-hidden="true">

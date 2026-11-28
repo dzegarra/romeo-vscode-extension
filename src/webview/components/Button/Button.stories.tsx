@@ -14,20 +14,39 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Primary: Story = { args: { variant: "primary", block: true, children: "Sign in" } };
-export const Secondary: Story = { args: { block: true, children: "Open settings" } };
-export const Ghost: Story = {
-  args: { variant: "ghost", block: true, children: "Use a personal access token" },
+export const Primary: Story = {
+  args: { variant: "primary", block: true, children: "Sign in" },
 };
-export const Link: Story = { args: { variant: "link", icon: "plus", children: "New branch" } };
+export const Secondary: Story = {
+  args: { block: true, children: "Open settings" },
+};
+export const Ghost: Story = {
+  args: {
+    variant: "ghost",
+    block: true,
+    children: "Use a personal access token",
+  },
+};
+export const Link: Story = {
+  args: { variant: "link", icon: "plus", children: "New branch" },
+};
 export const Mini: Story = {
   args: { variant: "mini", icon: "git-pr", children: "Create PR" },
 };
 export const LinkDisabled: Story = {
-  args: { variant: "link", icon: "plus", disabled: true, children: "New branch" },
+  args: {
+    variant: "link",
+    icon: "plus",
+    disabled: true,
+    children: "New branch",
+  },
 };
-export const Focused: Story = { args: { variant: "primary", focused: true, children: "Focused" } };
-export const Icon: Story = { args: { variant: "icon", icon: "refresh", label: "Refresh" } };
+export const Focused: Story = {
+  args: { variant: "primary", focused: true, children: "Focused" },
+};
+export const Icon: Story = {
+  args: { variant: "icon", icon: "refresh", label: "Refresh" },
+};
 export const IconExternal: Story = {
   args: { variant: "icon", icon: "external", label: "Open in browser" },
 };

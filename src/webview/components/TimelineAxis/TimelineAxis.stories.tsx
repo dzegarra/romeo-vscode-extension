@@ -27,7 +27,12 @@ const sprint = (id: string, name: string, start: string, finish: string): AxisIt
   finish,
 });
 const build = (iterations: AxisIteration[], showWeekends = false): Axis => {
-  const axis = buildAxis({ iterations, workingDays: WEEK, now: NOW, showWeekends });
+  const axis = buildAxis({
+    iterations,
+    workingDays: WEEK,
+    now: NOW,
+    showWeekends,
+  });
   if (!axis) throw new Error("story axis");
   return axis;
 };
@@ -44,7 +49,9 @@ function Frame({ axis, dayWidth }: { axis: Axis; dayWidth: number }) {
   );
 }
 
-const args = { axis: build([sprint("7", "Sprint 7", "2026-11-16", "2026-11-27")]) };
+const args = {
+  axis: build([sprint("7", "Sprint 7", "2026-11-16", "2026-11-27")]),
+};
 
 /** One current sprint: current bracket, today's column, the NOW line and two days after. */
 export const CurrentSprint: Story = {

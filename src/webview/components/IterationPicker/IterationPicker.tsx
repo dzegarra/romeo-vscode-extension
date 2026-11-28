@@ -19,7 +19,11 @@ export interface IterationPickerProps {
 }
 
 const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
 
 const range = (a?: string, b?: string) => (a && b ? `${day(a)} – ${day(b)}` : "No dates");
 

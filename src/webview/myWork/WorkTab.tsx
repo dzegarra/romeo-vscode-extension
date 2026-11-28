@@ -131,12 +131,16 @@ export function WorkTab({ work, ui, setUi, open, flashId, onFlashed }: WorkTabPr
 
   const folded = (key: string, byDefault: boolean) => ui.folds[key] ?? byDefault;
   const toggle = (key: string, byDefault: boolean) => () =>
-    setUi((u) => ({ folds: { ...u.folds, [key]: !(u.folds[key] ?? byDefault) } }));
+    setUi((u) => ({
+      folds: { ...u.folds, [key]: !(u.folds[key] ?? byDefault) },
+    }));
   const isCompact = (id: number) => compactMode && !unfolded.includes(cardKey(id));
   const setUnfolded = (id: number, on: boolean) =>
     setUi((u) => {
       const rest = (u.unfolded ?? []).filter((k) => k !== cardKey(id));
-      return { unfolded: on ? [...rest, cardKey(id)].slice(-MAX_UNFOLDED) : rest };
+      return {
+        unfolded: on ? [...rest, cardKey(id)].slice(-MAX_UNFOLDED) : rest,
+      };
     });
 
   const card = ({ rev: _rev, ...c }: CardModel, level: number) => {
@@ -234,7 +238,10 @@ export function WorkTab({ work, ui, setUi, open, flashId, onFlashed }: WorkTabPr
             hiddenInUse={filters.hiddenInUse}
             onToggleOpen={() => setUi((u) => ({ filterPanelOpen: !u.filterPanelOpen }))}
             onToggleValue={(group, value) =>
-              post({ type: "setFilters", filters: toggleFilter(filters.filters, group, value) })
+              post({
+                type: "setFilters",
+                filters: toggleFilter(filters.filters, group, value),
+              })
             }
             onReset={() => post({ type: "resetFilters", clearSearch: false })}
             onShowAll={() => {
@@ -321,7 +328,12 @@ export function unfoldFor(
         };
     }
     const c = g.closed.find(hit);
-    if (c) return { [`group:${g.key}`]: false, [`closed:${g.key}`]: false, ...cardFolds(c) };
+    if (c)
+      return {
+        [`group:${g.key}`]: false,
+        [`closed:${g.key}`]: false,
+        ...cardFolds(c),
+      };
   }
   return undefined;
 }

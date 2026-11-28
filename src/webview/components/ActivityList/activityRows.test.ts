@@ -58,6 +58,10 @@ describe("activityRows", () => {
     ]);
   });
   it("returns nothing for no events", () => {
-    expect(activityRows([], "all", false, true)).toEqual({ rows: [], total: 0, hidden: 0 });
+    expect(activityRows([], "all", false, true)).toEqual({
+      rows: [],
+      total: 0,
+      hidden: 0,
+    });
   });
 });

@@ -36,5 +36,9 @@ export function activityRows(
     year = event.year;
     rows.push({ type: "event", event });
   }
-  return { rows, total: matching.length, hidden: matching.length - shown.length };
+  return {
+    rows,
+    total: matching.length,
+    hidden: matching.length - shown.length,
+  };
 }

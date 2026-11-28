@@ -71,7 +71,10 @@ export const ListsTableCode: Story = {
       "<pre><code>const cards = await api.cards();\nselect(cards.find((c) =&gt; c.default));</code></pre>",
   },
 };
-export const ListsTableCode760: Story = { ...ListsTableCode, decorators: [width(760)] };
+export const ListsTableCode760: Story = {
+  ...ListsTableCode,
+  decorators: [width(760)],
+};
 export const ImageDownloading: Story = {
   decorators: [width(560)],
   args: {

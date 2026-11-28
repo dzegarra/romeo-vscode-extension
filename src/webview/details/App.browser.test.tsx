@@ -192,7 +192,12 @@ describe("details page (012 T030)", () => {
       b.textContent?.startsWith("In Progress"),
     )!;
     await userEvent.click(item);
-    expect(h.posted).toContainEqual({ type: "moveState", to: "In Progress", rev: 3, id: 27 });
+    expect(h.posted).toContainEqual({
+      type: "moveState",
+      to: "In Progress",
+      rev: 3,
+      id: 27,
+    });
   });
 
   it("a task title posts open", async () => {
@@ -207,7 +212,10 @@ describe("details page (012 T030)", () => {
     await mount(h, DETAILS.scrum);
     await userEvent.click(button("Add task"));
     await userEvent.keyboard("Wire the card list{Enter}");
-    expect(h.posted).toContainEqual({ type: "addTask", title: "Wire the card list" });
+    expect(h.posted).toContainEqual({
+      type: "addTask",
+      title: "Wire the card list",
+    });
   });
 
   it("another task's write disables the state pills", async () => {
@@ -215,7 +223,10 @@ describe("details page (012 T030)", () => {
     const rows = DETAILS.scrum.children.rows.map((r) =>
       r.id === 26 ? { ...r, writing: "Done" } : r,
     );
-    await mount(h, { ...DETAILS.scrum, children: { ...DETAILS.scrum.children, rows } });
+    await mount(h, {
+      ...DETAILS.scrum,
+      children: { ...DETAILS.scrum.children, rows },
+    });
     expect(
       task(27).querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')?.disabled,
     ).toBe(true);
@@ -232,7 +243,10 @@ describe("details page (012 T030)", () => {
           }
         : r,
     );
-    await mount(h, { ...DETAILS.scrum, children: { ...DETAILS.scrum.children, rows } });
+    await mount(h, {
+      ...DETAILS.scrum,
+      children: { ...DETAILS.scrum.children, rows },
+    });
     const linked = task(26);
     const b = linked.querySelector<HTMLElement>('[aria-label^="Branches"]')!;
     const p = linked.querySelector<HTMLElement>('[aria-label^="Pull requests"]')!;
@@ -275,8 +289,11 @@ describe("details page (012 T030)", () => {
   it("a loading activity has no count; it is asked for once when it scrolls into view", async () => {
     const h = installHarness();
     const real = globalThis.IntersectionObserver;
-    const watching: { callback: IntersectionObserverCallback; target: Element; gone: boolean }[] =
-      [];
+    const watching: {
+      callback: IntersectionObserverCallback;
+      target: Element;
+      gone: boolean;
+    }[] = [];
     globalThis.IntersectionObserver = class {
       private entry: (typeof watching)[number] | undefined;
       constructor(private readonly callback: IntersectionObserverCallback) {}
@@ -295,7 +312,12 @@ describe("details page (012 T030)", () => {
     try {
       const model = {
         ...DETAILS.scrum,
-        activity: { state: "notLoaded", events: [], kinds: [], spansYears: false },
+        activity: {
+          state: "notLoaded",
+          events: [],
+          kinds: [],
+          spansYears: false,
+        },
       } as DetailsViewModel;
       await mount(h, model);
       const asked = () =>
@@ -307,14 +329,24 @@ describe("details page (012 T030)", () => {
       expect(heading.textContent).toBe("Activity");
       await act(async () => {
         live[0]!.callback(
-          [{ isIntersecting: false, target: live[0]!.target } as IntersectionObserverEntry],
+          [
+            {
+              isIntersecting: false,
+              target: live[0]!.target,
+            } as IntersectionObserverEntry,
+          ],
           {} as IntersectionObserver,
         );
       });
       expect(asked().length).toBe(0);
       await act(async () => {
         live[0]!.callback(
-          [{ isIntersecting: true, target: live[0]!.target } as IntersectionObserverEntry],
+          [
+            {
+              isIntersecting: true,
+              target: live[0]!.target,
+            } as IntersectionObserverEntry,
+          ],
           {} as IntersectionObserver,
         );
       });
@@ -533,7 +565,10 @@ describe("details page (012 T030)", () => {
 
   it("New branch: on the Branches heading, a click sends the action, then it says it is running", async () => {
     const h = installHarness();
-    const model = { ...NEXT_STEPS.createBranch, branches: { rows: [], canNewBranch: true } };
+    const model = {
+      ...NEXT_STEPS.createBranch,
+      branches: { rows: [], canNewBranch: true },
+    };
     await mount(h, model);
     expect(text()).toContain("No branch linked yet.");
     const btn = [...host!.querySelectorAll<HTMLElement>("section button")].find(

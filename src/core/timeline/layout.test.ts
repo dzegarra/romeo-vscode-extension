@@ -85,7 +85,11 @@ describe("layoutMarks", () => {
       mark("vote", 2.5, "ok"),
     ]);
     expect(rest).toHaveLength(1);
-    expect(m).toMatchObject({ kind: "vote", count: 2, tooltip: ["vote 2", "vote 2.02"] });
+    expect(m).toMatchObject({
+      kind: "vote",
+      count: 2,
+      tooltip: ["vote 2", "vote 2.02"],
+    });
   });
   it("keeps other tones apart, and each reviewer its own mark", () => {
     expect(layoutMarks([mark("ci", 2, "ok"), mark("ci", 2, "bad")])).toHaveLength(2);

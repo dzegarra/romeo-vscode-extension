@@ -46,7 +46,11 @@ const STRIP_SKELETON = {
   tooltip: [],
   skeleton: true,
 };
-const TAB_LABELS: Record<TabId, string> = { now: "Now", work: "Work", prs: "PRs" };
+const TAB_LABELS: Record<TabId, string> = {
+  now: "Now",
+  work: "Work",
+  prs: "PRs",
+};
 
 /** A tab of the view model as the SidebarTabs component draws it. */
 function tabOf(id: TabId, t: TabCount & { reviews?: number; mine?: number }): SidebarTab {

@@ -92,13 +92,20 @@ describe.each(SLUGS)("stateSpans on %s", (slug) => {
         "System.ChangedDate": { newValue: iso(12) },
       },
     };
-    const r = stateSpans({ ...base, updates: [up(1, proposed.name, iso(9)), latest] });
+    const r = stateSpans({
+      ...base,
+      updates: [up(1, proposed.name, iso(9)), latest],
+    });
     expect(r.spans).toHaveLength(2);
     expect(r.spans[1]?.from).toBeGreaterThan(2.9);
   });
 
   it("no history: the state now since its change date, approximate", () => {
-    const r = stateSpans({ ...base, stateChangedAt: iso(12), createdAt: iso(2) });
+    const r = stateSpans({
+      ...base,
+      stateChangedAt: iso(12),
+      createdAt: iso(2),
+    });
     expect(r.approximate).toBe(true);
     expect(r.spans).toHaveLength(1);
     expect(r.spans[0]).toMatchObject({ label: active.name, approximate: true });
@@ -188,7 +195,11 @@ describe.each(SLUGS)("in review and task times on %s", (slug) => {
   const history = [up(1, proposed.name, iso(9)), up(2, active.name, iso(11))];
 
   it("splits an InProgress span at the publication of a PR: the part after is dashed 'In review'", () => {
-    const r = stateSpans({ ...base, updates: history, reviewSince: new Date(2026, 10, 16, 10).getTime() });
+    const r = stateSpans({
+      ...base,
+      updates: history,
+      reviewSince: new Date(2026, 10, 16, 10).getTime(),
+    });
     const [, before, after] = r.spans;
     expect(r.spans).toHaveLength(3);
     expect(before).toMatchObject({ label: active.name });
@@ -198,16 +209,19 @@ describe.each(SLUGS)("in review and task times on %s", (slug) => {
   });
 
   it("makes the whole InProgress span 'In review' when the PR was published before it", () => {
-    const r = stateSpans({ ...base, updates: history, reviewSince: new Date(2026, 10, 10).getTime() });
+    const r = stateSpans({
+      ...base,
+      updates: history,
+      reviewSince: new Date(2026, 10, 10).getTime(),
+    });
     expect(r.spans.map((s) => s.label)).toEqual([proposed.name, "In review"]);
   });
 
   it("leaves Proposed and Completed alone, and an InProgress span before the publication", () => {
     const later = new Date(2026, 10, 19).getTime();
-    expect(stateSpans({ ...base, updates: history, reviewSince: later }).spans.map((s) => s.label)).toEqual([
-      proposed.name,
-      active.name,
-    ]);
+    expect(
+      stateSpans({ ...base, updates: history, reviewSince: later }).spans.map((s) => s.label),
+    ).toEqual([proposed.name, active.name]);
     const closed = stateSpans({
       ...base,
       state: done.name,

@@ -149,12 +149,18 @@ const wide = { density: "wide" } as const;
 const wideAt = [width(900)];
 
 export const WideNothingYet: Story = {
-  args: { track: make({ branch: "yourMove" }, "Branch · no branch yet"), ...wide },
+  args: {
+    track: make({ branch: "yourMove" }, "Branch · no branch yet"),
+    ...wide,
+  },
   decorators: wideAt,
 };
 export const WideDraft: Story = {
   args: {
-    track: make({ branch: ["passed", "feature/24-example"], pullRequest: ["inFlight", "draft"] }),
+    track: make({
+      branch: ["passed", "feature/24-example"],
+      pullRequest: ["inFlight", "draft"],
+    }),
     ...wide,
   },
   decorators: wideAt,
@@ -175,7 +181,10 @@ export const WideCiFailed: Story = {
   },
   decorators: wideAt,
 };
-export const WideReview: Story = { args: { ...CiPassed.args!, ...wide }, decorators: wideAt };
+export const WideReview: Story = {
+  args: { ...CiPassed.args!, ...wide },
+  decorators: wideAt,
+};
 export const WideReadyToMerge: Story = {
   args: { ...ReadyToMerge.args!, ...wide },
   decorators: wideAt,

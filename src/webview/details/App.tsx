@@ -252,10 +252,21 @@ export function App() {
           creating={running === "newBranch"}
           onNewBranch={() => act("newBranch")}
           onOpenPullRequest={(repoId, branch, prId) =>
-            send({ type: "branchAction", action: "openPullRequest", repoId, branch, prId })
+            send({
+              type: "branchAction",
+              action: "openPullRequest",
+              repoId,
+              branch,
+              prId,
+            })
           }
           onCreatePullRequest={(repoId, branch) =>
-            send({ type: "branchAction", action: "createPullRequest", repoId, branch })
+            send({
+              type: "branchAction",
+              action: "createPullRequest",
+              repoId,
+              branch,
+            })
           }
         />
         {children.mode === "tasks" && (taskRows.length > 0 || children.canAddTask) ? (

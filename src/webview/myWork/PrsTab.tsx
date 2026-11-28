@@ -75,7 +75,9 @@ export function PrsTab({ prs, ui, setUi }: PrsTabProps) {
 
   const folded = ui.folds[REVIEWED_FOLD] ?? true;
   const toggleReviewed = () =>
-    setUi((u) => ({ folds: { ...u.folds, [REVIEWED_FOLD]: !(u.folds[REVIEWED_FOLD] ?? true) } }));
+    setUi((u) => ({
+      folds: { ...u.folds, [REVIEWED_FOLD]: !(u.folds[REVIEWED_FOLD] ?? true) },
+    }));
 
   const section = (id: "reviews" | "mine" | "reviewed", s: Section, fallbackTitle: string) => {
     const known = "cards" in s ? (s as PullRequestSectionModel) : undefined;

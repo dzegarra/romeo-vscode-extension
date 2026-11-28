@@ -22,7 +22,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const APPROVED = { name: "Approved", category: "Proposed" as const, color: "#b2b2b2" };
+const APPROVED = {
+  name: "Approved",
+  category: "Proposed" as const,
+  color: "#b2b2b2",
+};
 
 const ev = (
   dateText: string,
@@ -101,22 +105,32 @@ const EVENTS: ActivityEvent[] = [
 
 /** Three skeleton rows while the activity is read. */
 export const Loading: Story = {
-  args: { activity: { state: "loading", events: [], kinds: [], spansYears: false } },
+  args: {
+    activity: { state: "loading", events: [], kinds: [], spansYears: false },
+  },
 };
 /** Not read yet (the page reads it when the section is seen): the same skeleton. */
 export const NotLoaded: Story = {
-  args: { activity: { state: "notLoaded", events: [], kinds: [], spansYears: false } },
+  args: {
+    activity: { state: "notLoaded", events: [], kinds: [], spansYears: false },
+  },
 };
 export const Empty: Story = { args: { activity: model([]) } };
 /** The first five events, then "Show all 8". */
-export const FiveThenShowAll: Story = { args: { activity: model(EVENTS.slice(0, 8)) } };
+export const FiveThenShowAll: Story = {
+  args: { activity: model(EVENTS.slice(0, 8)) },
+};
 /** "Show all" pressed: every event, with the year mark where the year changes. */
 export const AllShown: Story = {
   args: { activity: model(EVENTS, true), showAll: true, onShowAll: () => {} },
 };
 /** One chip chosen: only CI runs. */
 export const FilteredToOneKind: Story = {
-  args: { activity: model(EVENTS, true), selectedKind: "ci", onSelectKind: () => {} },
+  args: {
+    activity: model(EVENTS, true),
+    selectedKind: "ci",
+    onSelectKind: () => {},
+  },
 };
 export const YearMarks: Story = {
   args: {

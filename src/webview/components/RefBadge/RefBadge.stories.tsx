@@ -29,7 +29,13 @@ const PR_STATES = ["draft", "active", "merged", "abandoned"] as const;
 const reason = "Waiting for your review";
 
 export const Neutral: Story = {
-  args: { kind: "item", id: 1042, type: T.Pbi, stateName: "Committed", title: "Sign-in page" },
+  args: {
+    kind: "item",
+    id: 1042,
+    type: T.Pbi,
+    stateName: "Committed",
+    title: "Sign-in page",
+  },
   render: (a) => (
     <>
       {SIZES.map((size) => (

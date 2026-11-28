@@ -39,7 +39,14 @@ function Screen({ model, ui = {}, width }: ScreenProps) {
     window.dispatchEvent(new MessageEvent("message", { data: { type: "state", model } }));
   }, [model]);
   return (
-    <div style={{ width, maxWidth: "100%", border: "1px solid var(--hairline)", borderRadius: 4 }}>
+    <div
+      style={{
+        width,
+        maxWidth: "100%",
+        border: "1px solid var(--hairline)",
+        borderRadius: 4,
+      }}
+    >
       <App />
     </div>
   );

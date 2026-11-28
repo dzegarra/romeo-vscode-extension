@@ -14,7 +14,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const DaysLeft: Story = { args: { tone: "accent", children: "5 days left" } };
-export const Ended: Story = { args: { icon: "calendar", children: "Ended 13 Nov" } };
-export const Starts: Story = { args: { icon: "calendar", children: "Starts 23 Nov" } };
+export const DaysLeft: Story = {
+  args: { tone: "accent", children: "5 days left" },
+};
+export const Ended: Story = {
+  args: { icon: "calendar", children: "Ended 13 Nov" },
+};
+export const Starts: Story = {
+  args: { icon: "calendar", children: "Starts 23 Nov" },
+};
 export const Count: Story = { args: { tone: "count", children: "3" } };

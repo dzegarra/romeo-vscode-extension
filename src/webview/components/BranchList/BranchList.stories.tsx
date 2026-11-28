@@ -38,12 +38,19 @@ export const AheadBehind: Story = {
         ahead: 3,
         behind: 0,
       },
-      { name: "feature/24-card-list-api", repository: "example-api", ahead: 1, behind: 2 },
+      {
+        name: "feature/24-card-list-api",
+        repository: "example-api",
+        ahead: 1,
+        behind: 2,
+      },
     ],
   },
 };
 export const NameOnly: Story = {
-  args: { branches: [{ name: "feature/40-refunds", repository: "example-web" }] },
+  args: {
+    branches: [{ name: "feature/40-refunds", repository: "example-web" }],
+  },
 };
 export const LongName: Story = {
   decorators: [width(300)],
@@ -67,7 +74,12 @@ const two = [
     ahead: 3,
     behind: 0,
   },
-  { name: "feature/24-card-list-api", repository: "example-api", ahead: 1, behind: 2 },
+  {
+    name: "feature/24-card-list-api",
+    repository: "example-api",
+    ahead: 1,
+    behind: 2,
+  },
 ];
 export const NoBranchYet: StoryObj<typeof BranchSection> = {
   render: () => <BranchSection branches={[]} canNewBranch />,
@@ -89,7 +101,9 @@ const pr = (over: object) => ({
   ...over,
 });
 export const DraftPullRequest: Story = {
-  args: { branches: [pr({ pullRequests: [{ id: 58, isDraft: true, status: "Draft" }] })] },
+  args: {
+    branches: [pr({ pullRequests: [{ id: 58, isDraft: true, status: "Draft" }] })],
+  },
 };
 export const PublishedPullRequest: Story = {
   args: {
@@ -117,13 +131,17 @@ export const TwoPullRequests: Story = {
   },
 };
 export const NoPullRequest: Story = {
-  args: { branches: [pr({ name: "24-second-try", canCreatePullRequest: true })] },
+  args: {
+    branches: [pr({ name: "24-second-try", canCreatePullRequest: true })],
+  },
 };
 export const DeletedBranch: Story = {
   args: { branches: [pr({ name: "24-old-spike", deleted: true })] },
 };
 export const UnlistedBranches: Story = {
-  args: { branches: [{ name: "feature/31-mobile-wallet" }, { name: "feature/31-wallet-api" }] },
+  args: {
+    branches: [{ name: "feature/31-mobile-wallet" }, { name: "feature/31-wallet-api" }],
+  },
 };
 export const CreatingPullRequest: Story = {
   args: { branches: [pr({ name: "24-second-try", creating: true })] },

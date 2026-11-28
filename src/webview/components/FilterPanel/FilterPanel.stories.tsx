@@ -5,7 +5,14 @@ import { FilterPanel, type FilterGroup } from "./FilterPanel.tsx";
 
 /** Rendered inside a wrapping toolbar row, as the Work tab does. */
 const toolbar = (Story: () => React.ReactNode) => (
-  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "flex-end" }}>
+  <div
+    style={{
+      display: "flex",
+      flexWrap: "wrap",
+      gap: 6,
+      justifyContent: "flex-end",
+    }}
+  >
     <Story />
   </div>
 );
@@ -15,7 +22,12 @@ const AGILE: FilterGroup[] = [
     id: "type",
     title: "Type",
     values: [
-      { value: "User Story", label: "User Story", hidden: false, color: "#0098C7" },
+      {
+        value: "User Story",
+        label: "User Story",
+        hidden: false,
+        color: "#0098C7",
+      },
       { value: "Bug", label: "Bug", hidden: false, color: "#CC293D" },
     ],
   },
@@ -48,13 +60,21 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Closed: Story = { args: { open: false, groups: AGILE, hiddenInUse: 0 } };
+export const Closed: Story = {
+  args: { open: false, groups: AGILE, hiddenInUse: 0 },
+};
 export const ClosedWithBadge: Story = {
   args: { open: false, groups: hide(AGILE, ["Proposed"]), hiddenInUse: 1 },
 };
-export const Open: Story = { args: { open: true, groups: AGILE, hiddenInUse: 0 } };
+export const Open: Story = {
+  args: { open: true, groups: AGILE, hiddenInUse: 0 },
+};
 export const ValuesHidden: Story = {
-  args: { open: true, groups: hide(AGILE, ["Bug", "Completed"]), hiddenInUse: 2 },
+  args: {
+    open: true,
+    groups: hide(AGILE, ["Bug", "Completed"]),
+    hiddenInUse: 2,
+  },
 };
 /** Basic has no Resolved or Removed category: no chip for them (FR-020). */
 export const BasicProcess: Story = {

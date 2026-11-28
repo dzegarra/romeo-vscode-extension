@@ -19,7 +19,11 @@ export const Open: Story = {
     states: [
       { name: "Proposed", colour: "#b2b2b2", look: "proposed" },
       { name: "In progress", colour: "#007acc", look: "progress" },
-      { name: "In review: in progress after its first PR", colour: "#007acc", look: "review" },
+      {
+        name: "In review: in progress after its first PR",
+        colour: "#007acc",
+        look: "review",
+      },
       { name: "Testing", colour: "#8764b8", look: "progress" },
     ],
   },

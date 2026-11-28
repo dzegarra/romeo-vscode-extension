@@ -214,8 +214,8 @@ export function StateBar({
               <Glyph name="alert" size={14} />
             </span>
             <span className={s.msg}>
-              Azure DevOps refused the move{refusedTo === undefined ? "" : ` to ${refusedTo}`}: “
-              {refused}”
+              Azure DevOps refused the move
+              {refusedTo === undefined ? "" : ` to ${refusedTo}`}: “{refused}”
             </span>
             <button
               type="button"

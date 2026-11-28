@@ -39,12 +39,24 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const NowSelected: Story = { args: { tabs: tabs(3, 7, "2 · 1"), selected: "now" } };
-export const WorkSelected: Story = { args: { tabs: tabs(3, 7, "2 · 1"), selected: "work" } };
-export const PrsSelected: Story = { args: { tabs: tabs(3, 7, "2 · 1"), selected: "prs" } };
-export const NothingNeedsYou: Story = { args: { tabs: tabs(0, 7, "1"), selected: "now" } };
-export const UnknownCounts: Story = { args: { tabs: tabs(undefined, 7), selected: "work" } };
-export const WorkOnly: Story = { args: { tabs: tabs(undefined, 7).slice(1, 2), selected: "work" } };
+export const NowSelected: Story = {
+  args: { tabs: tabs(3, 7, "2 · 1"), selected: "now" },
+};
+export const WorkSelected: Story = {
+  args: { tabs: tabs(3, 7, "2 · 1"), selected: "work" },
+};
+export const PrsSelected: Story = {
+  args: { tabs: tabs(3, 7, "2 · 1"), selected: "prs" },
+};
+export const NothingNeedsYou: Story = {
+  args: { tabs: tabs(0, 7, "1"), selected: "now" },
+};
+export const UnknownCounts: Story = {
+  args: { tabs: tabs(undefined, 7), selected: "work" },
+};
+export const WorkOnly: Story = {
+  args: { tabs: tabs(undefined, 7).slice(1, 2), selected: "work" },
+};
 export const Narrow: Story = {
   decorators: [width(260)],
   args: { tabs: tabs(12, 148, "10 · 4"), selected: "now" },

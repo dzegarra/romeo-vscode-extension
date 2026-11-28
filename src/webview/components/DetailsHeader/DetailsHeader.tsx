@@ -108,7 +108,11 @@ export function DetailsHeader({
     <header className={s.root}>
       {breadcrumb.length > 0 ? (
         <Breadcrumb
-          items={breadcrumb.map((c) => ({ id: c.id, type: typeInfo(c.type), title: c.title }))}
+          items={breadcrumb.map((c) => ({
+            id: c.id,
+            type: typeInfo(c.type),
+            title: c.title,
+          }))}
           titles="all"
           {...(onOpen ? { onOpen } : {})}
         />

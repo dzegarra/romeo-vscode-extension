@@ -29,10 +29,22 @@ const base = {
 };
 
 export const MidSprint: Story = {
-  args: { ...base, days: days(5, 4), daysLeft: 5, lastDay: false, urgent: false },
+  args: {
+    ...base,
+    days: days(5, 4),
+    daysLeft: 5,
+    lastDay: false,
+    urgent: false,
+  },
 };
 export const TwoDaysLeft: Story = {
-  args: { ...base, days: days(8, 1), daysLeft: 2, lastDay: false, urgent: true },
+  args: {
+    ...base,
+    days: days(8, 1),
+    daysLeft: 2,
+    lastDay: false,
+    urgent: true,
+  },
 };
 export const LastDay: Story = {
   args: { ...base, days: days(9, 0), daysLeft: 1, lastDay: true, urgent: true },
@@ -73,9 +85,23 @@ export const LongTeamList: Story = {
   },
 };
 export const Skeleton: Story = {
-  args: { ...base, days: [], daysLeft: 0, lastDay: false, urgent: false, skeleton: true },
+  args: {
+    ...base,
+    days: [],
+    daysLeft: 0,
+    lastDay: false,
+    urgent: false,
+    skeleton: true,
+  },
 };
 export const Narrow: Story = {
   decorators: [width(260)],
-  args: { ...base, days: days(5, 4), daysLeft: 5, lastDay: false, urgent: false, otherDates: 2 },
+  args: {
+    ...base,
+    days: days(5, 4),
+    daysLeft: 5,
+    lastDay: false,
+    urgent: false,
+    otherDates: 2,
+  },
 };

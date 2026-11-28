@@ -13,7 +13,8 @@ export function branchForTask(
   exists: BranchFacts["exists"],
 ): BranchRef | undefined {
   if (exists.status !== "known") return undefined;
-  const card = cards.find((c) => c.id === taskId) ?? cards.find((c) => c.rows.some((r) => r.id === taskId));
+  const card =
+    cards.find((c) => c.id === taskId) ?? cards.find((c) => c.rows.some((r) => r.id === taskId));
   const there = (card?.branchRefs ?? []).filter(
     (b) => exists.value[branchKey(b.repoId, b.branch)] === true,
   );

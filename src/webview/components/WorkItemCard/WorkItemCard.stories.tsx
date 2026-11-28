@@ -18,7 +18,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const WithTasks: Story = { args: SCRUM_24 };
-export const ContextSelected: Story = { args: { ...CONTEXT_CARD, selected: true } };
+export const ContextSelected: Story = {
+  args: { ...CONTEXT_CARD, selected: true },
+};
 /** Keyboard focus: the quick actions and the waiting tooltip (004/FR-019, FR-020). */
 export const WaitingFocused: Story = {
   args: { ...CONTEXT_CARD, focused: true },
@@ -40,9 +42,13 @@ export const OpenIconOnFocus: Story = {
   decorators: [withRoomAbove(96)],
 };
 export const Bug: Story = { args: SCRUM.groups[0]!.cards[2]! };
-export const UnknownStateHovered: Story = { args: { ...UNKNOWN_CARD, hovered: true } };
+export const UnknownStateHovered: Story = {
+  args: { ...UNKNOWN_CARD, hovered: true },
+};
 export const Compact: Story = { args: { ...SCRUM_24, density: "compact" } };
-export const CompactUnfolded: Story = { args: { ...SCRUM_24, density: "normal", selected: true } };
+export const CompactUnfolded: Story = {
+  args: { ...SCRUM_24, density: "normal", selected: true },
+};
 export const CompactBug: Story = {
   args: { ...SCRUM.groups[0]!.cards[2]!, density: "compact" },
 };

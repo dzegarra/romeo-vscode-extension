@@ -23,5 +23,7 @@ export const NoBranchLinked: Story = {
 };
 export const NoHints: Story = { args: { value: "" } };
 export const Typed: Story = { args: { value: "store cards" } };
-export const Focused: Story = { args: { value: "", placeholders: HINTS, focused: true } };
+export const Focused: Story = {
+  args: { value: "", placeholders: HINTS, focused: true },
+};
 export const NoMatch: Story = { args: { value: "refund", noMatch: true } };

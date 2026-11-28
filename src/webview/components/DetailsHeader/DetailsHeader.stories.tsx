@@ -30,12 +30,19 @@ const FULL: HeaderModel = {
   ],
   tags: ["payments", "ui"],
   area: { name: "Web", path: "Example Project\\Payments\\Web" },
-  iteration: { name: "Sprint 3", path: "Example Project\\Release 1\\Sprint 3", current: true },
+  iteration: {
+    name: "Sprint 3",
+    path: "Example Project\\Release 1\\Sprint 3",
+    current: true,
+  },
   assignee: { name: "You" },
   webUrl: "https://dev.azure.com/example-org/example/_workitems/edit/24",
   designLinks: [
     { label: "Checkout flow", url: "https://figma.com/file/example-1" },
-    { label: "Saved cards: empty state", url: "https://figma.com/file/example-2" },
+    {
+      label: "Saved cards: empty state",
+      url: "https://figma.com/file/example-2",
+    },
   ],
 };
 
@@ -47,7 +54,10 @@ const CRUMBS3: HeaderModel["breadcrumb"] = [
 ];
 /** Every ancestor, top first; a crumb opens its item. */
 export const ThreeLevels: Story = {
-  args: { header: { ...FULL, breadcrumb: CRUMBS3, type: T.Task, id: 25 }, onOpen: () => {} },
+  args: {
+    header: { ...FULL, breadcrumb: CRUMBS3, type: T.Task, id: 25 },
+    onOpen: () => {},
+  },
 };
 /** Tooltips open: the iteration's path (and, below, the area's). */
 export const NoSprintRoot: Story = {
@@ -56,7 +66,11 @@ export const NoSprintRoot: Story = {
       ...FULL,
       breadcrumb: [],
       assignee: undefined,
-      iteration: { name: "Example Project", path: "Example Project", current: false },
+      iteration: {
+        name: "Example Project",
+        path: "Example Project",
+        current: false,
+      },
       area: { name: "Example Project", path: "Example Project" },
       badges: [],
       tags: [],
@@ -65,9 +79,17 @@ export const NoSprintRoot: Story = {
   },
 };
 /** The sub-header line wraps when narrow. */
-export const NarrowWraps: Story = { args: { header: FULL }, decorators: [width(300)] };
-export const Narrow640: Story = { args: { header: FULL }, decorators: [width(640)] };
-export const NoParent: Story = { args: { header: { ...FULL, breadcrumb: [] } } };
+export const NarrowWraps: Story = {
+  args: { header: FULL },
+  decorators: [width(300)],
+};
+export const Narrow640: Story = {
+  args: { header: FULL },
+  decorators: [width(640)],
+};
+export const NoParent: Story = {
+  args: { header: { ...FULL, breadcrumb: [] } },
+};
 export const NoAssignee: Story = {
   args: {
     header: {
@@ -79,13 +101,25 @@ export const NoAssignee: Story = {
       assignee: undefined,
       badges: [],
       tags: ["regression"],
-      iteration: { name: "Sprint 2", path: "Example Project\\Release 1\\Sprint 2", current: false },
+      iteration: {
+        name: "Sprint 2",
+        path: "Example Project\\Release 1\\Sprint 2",
+        current: false,
+      },
       designLinks: [],
     },
   },
 };
 export const NoBadges: Story = {
-  args: { header: { ...FULL, badges: [], iteration: undefined, area: undefined, designLinks: [] } },
+  args: {
+    header: {
+      ...FULL,
+      badges: [],
+      iteration: undefined,
+      area: undefined,
+      designLinks: [],
+    },
+  },
 };
 export const DesignLinks: Story = {
   args: {
@@ -118,7 +152,10 @@ export const LongTitle: Story = {
 // The action buttons in the header (013 FR-001): the `actions` slot takes the ActionBar.
 const LISTED: ActionsModel = {
   primary: { action: "createPullRequest" },
-  checkout: { branch: "feature/24-pay-with-saved-card", menu: ["deleteBranch"] },
+  checkout: {
+    branch: "feature/24-pay-with-saved-card",
+    menu: ["deleteBranch"],
+  },
   more: ["reload"],
 };
 const NO_CRUMBS = { ...FULL, breadcrumb: [] };

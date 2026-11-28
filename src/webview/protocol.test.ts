@@ -50,13 +50,26 @@ describe("the sidebar's messages (010 T008, contracts/view-model.md)", () => {
       { type: "setFilters", filters },
       {
         type: "setFilters",
-        filters: { hiddenTypes: [], hiddenCategories: [], hiddenPrStatuses: [] },
+        filters: {
+          hiddenTypes: [],
+          hiddenCategories: [],
+          hiddenPrStatuses: [],
+        },
       },
-      { type: "setFilters", filters: { ...filters, hiddenCategories: ["Unknown", "Removed"] } },
+      {
+        type: "setFilters",
+        filters: { ...filters, hiddenCategories: ["Unknown", "Removed"] },
+      },
       { type: "resetFilters", clearSearch: true },
       { type: "resetFilters", clearSearch: false },
-      { type: "openPullRequest", key: "affcfc60-188a-4dd8-8b10-03927fd354e5/2" },
-      { type: "copyPullRequestLink", key: "affcfc60-188a-4dd8-8b10-03927fd354e5/2" },
+      {
+        type: "openPullRequest",
+        key: "affcfc60-188a-4dd8-8b10-03927fd354e5/2",
+      },
+      {
+        type: "copyPullRequestLink",
+        key: "affcfc60-188a-4dd8-8b10-03927fd354e5/2",
+      },
       { type: "openCleanup" },
       { type: "command", command: "ado.sidebar.revealWorkItem" },
     ])
@@ -70,11 +83,20 @@ describe("the sidebar's messages (010 T008, contracts/view-model.md)", () => {
       { type: "setSearch", text: "x".repeat(201) },
       { type: "setFilters" },
       { type: "setFilters", filters: null },
-      { type: "setFilters", filters: { hiddenTypes: [], hiddenCategories: [] } },
+      {
+        type: "setFilters",
+        filters: { hiddenTypes: [], hiddenCategories: [] },
+      },
       { type: "setFilters", filters: { ...filters, hiddenTypes: "x" } },
       { type: "setFilters", filters: { ...filters, hiddenTypes: [1] } },
-      { type: "setFilters", filters: { ...filters, hiddenCategories: ["Doing"] } },
-      { type: "setFilters", filters: { ...filters, hiddenCategories: ["proposed"] } },
+      {
+        type: "setFilters",
+        filters: { ...filters, hiddenCategories: ["Doing"] },
+      },
+      {
+        type: "setFilters",
+        filters: { ...filters, hiddenCategories: ["proposed"] },
+      },
       { type: "resetFilters" },
       { type: "resetFilters", clearSearch: "yes" },
       { type: "openPullRequest" },

@@ -3,7 +3,11 @@ import type { PullRequestAnswer } from "../answers";
 import { prNeedsYou } from "./needsYou";
 
 const ME = "me";
-const OK = { ci: "succeeded", conflicts: false, changesRequested: false } as const;
+const OK = {
+  ci: "succeeded",
+  conflicts: false,
+  changesRequested: false,
+} as const;
 const pr = (over: Partial<PullRequestAnswer> = {}): PullRequestAnswer => ({
   pullRequestId: 1,
   repository: { id: "r", name: "r" },

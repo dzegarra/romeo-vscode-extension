@@ -17,7 +17,11 @@ export function vsCodeApi(): VsCodeApi {
   holder.__vscodeApi ??=
     typeof acquireVsCodeApi === "function"
       ? acquireVsCodeApi()
-      : { postMessage: () => undefined, getState: () => undefined, setState: <T>(s: T) => s };
+      : {
+          postMessage: () => undefined,
+          getState: () => undefined,
+          setState: <T>(s: T) => s,
+        };
   return holder.__vscodeApi;
 }
 

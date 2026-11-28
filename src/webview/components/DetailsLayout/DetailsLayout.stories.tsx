@@ -51,9 +51,16 @@ const hidden = { boardsUI: { hide: true } };
 /** Beside each other at 1100 px. */
 export const TwoColumns: Story = { decorators: [width(1100)] };
 /** Under 900 px the side column falls below the main one. */
-export const OneColumn: Story = { decorators: [width(640)], parameters: hidden };
+export const OneColumn: Story = {
+  decorators: [width(640)],
+  parameters: hidden,
+};
 export const Pinned: Story = {
-  args: { pinned: true, onPin: () => {}, pinLabel: "Unpin: let #24 be replaced" },
+  args: {
+    pinned: true,
+    onPin: () => {},
+    pinLabel: "Unpin: let #24 be replaced",
+  },
   decorators: [width(1100)],
   parameters: hidden,
 };
@@ -89,7 +96,11 @@ export const LoadingNarrow: StoryObj<typeof DetailsPageState> = {
 };
 export const LoadingWide: StoryObj<typeof DetailsPageState> = {
   render: (args) => <DetailsPageState {...args} />,
-  args: { status: "loading", onPin: () => {}, pinLabel: "Pin: keep this item in its own tab" },
+  args: {
+    status: "loading",
+    onPin: () => {},
+    pinLabel: "Pin: keep this item in its own tab",
+  },
   decorators: [width(1100)],
   parameters: hidden,
 };
@@ -117,12 +128,19 @@ const FULL: HeaderModel = {
   ],
   tags: ["payments", "ui"],
   area: { name: "Web", path: "Example Project\\Payments\\Web" },
-  iteration: { name: "Sprint 3", path: "Example Project\\Release 1\\Sprint 3", current: true },
+  iteration: {
+    name: "Sprint 3",
+    path: "Example Project\\Release 1\\Sprint 3",
+    current: true,
+  },
   assignee: { name: "You" },
   webUrl: "https://dev.azure.com/example-org/example/_workitems/edit/24",
   designLinks: [
     { label: "Checkout flow", url: "https://figma.com/file/example-1" },
-    { label: "Saved cards: empty state", url: "https://figma.com/file/example-2" },
+    {
+      label: "Saved cards: empty state",
+      url: "https://figma.com/file/example-2",
+    },
   ],
 };
 const state = (name: string, category: string, color: string, confirm = false): StateOption => ({

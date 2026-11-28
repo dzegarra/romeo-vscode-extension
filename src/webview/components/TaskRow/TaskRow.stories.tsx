@@ -11,7 +11,14 @@ import { TaskRow } from "./TaskRow.tsx";
 const [done, inProgress, toDo] = SCRUM_24.tasks!;
 
 const sunken = (Story: () => React.ReactNode) => (
-  <ul style={{ listStyle: "none", margin: 0, padding: 4, background: "var(--sunken)" }}>
+  <ul
+    style={{
+      listStyle: "none",
+      margin: 0,
+      padding: 4,
+      background: "var(--sunken)",
+    }}
+  >
     <Story />
   </ul>
 );
@@ -71,7 +78,9 @@ const alone = (Story: () => React.ReactNode) => (
   </TaskList>
 );
 
-const detailsMeta = { boardsUI: { layout: "column", gap: 12, padding: 8, width: 520 } };
+const detailsMeta = {
+  boardsUI: { layout: "column", gap: 12, padding: 8, width: 520 },
+};
 const detailsArgs = { onOpen: fn(), onMove: fn() };
 
 export const DetailsRest: Story = {
@@ -237,7 +246,9 @@ export const OnlyAddTask: Story = {
 };
 export const DetailsNarrow: Story = {
   decorators: [alone, width(300)],
-  parameters: { boardsUI: { layout: "column", gap: 12, padding: 8, width: 300 } },
+  parameters: {
+    boardsUI: { layout: "column", gap: 12, padding: 8, width: 300 },
+  },
   args: done!,
   render: () => (
     <>

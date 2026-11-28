@@ -17,7 +17,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const text = (label: string, v: string) => ({ label, value: { kind: "text" as const, text: v } });
+const text = (label: string, v: string) => ({
+  label,
+  value: { kind: "text" as const, text: v },
+});
 const person = (label: string, name: string, dateText?: string, dateFull?: string) => ({
   label,
   value: {
@@ -53,7 +56,11 @@ const SCRUM: FieldsModel = {
     text("Board Column Done", "No"),
     {
       label: "State Change Date",
-      value: { kind: "date", text: "Mon, 09:02", full: "Monday 23 November 2026, 09:02:14" },
+      value: {
+        kind: "date",
+        text: "Mon, 09:02",
+        full: "Monday 23 November 2026, 09:02:14",
+      },
     },
     person("Authorized As", "You"),
     text("Comment Count", "2"),
@@ -67,7 +74,10 @@ const Folding = (args: FieldListProps) => {
 };
 
 /** Folded: the form's groups and "Show 6 more fields". */
-export const Folded: Story = { render: (a) => <Folding {...a} />, args: { fields: SCRUM } };
+export const Folded: Story = {
+  render: (a) => <Folding {...a} />,
+  args: { fields: SCRUM },
+};
 /** Unfolded: a "Not on the form" group and "Show fewer fields". */
 export const Unfolded: Story = {
   render: (a) => <Folding {...a} />,

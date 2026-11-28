@@ -45,7 +45,10 @@ interface ScreenProps {
 /** A stand-in for VS Code's webview API holding `ui` as the saved state, before the page mounts. */
 function installApi(ui: Partial<UiState>): void {
   let saved: unknown = { tab: "work", folds: {}, ...ui };
-  const g = globalThis as { acquireVsCodeApi?: () => unknown; __vscodeApi?: unknown };
+  const g = globalThis as {
+    acquireVsCodeApi?: () => unknown;
+    __vscodeApi?: unknown;
+  };
   g.acquireVsCodeApi = () => ({
     postMessage: () => undefined,
     getState: () => saved,
@@ -285,7 +288,12 @@ function sliceOf(p: Project, opts: SliceOpts = {}) {
         "Couldn't load your pull requests",
       ),
       ...(opts.reviewed
-        ? { reviewed: { title: "Reviewed recently", cards: REVIEWED.map(prModel) } }
+        ? {
+            reviewed: {
+              title: "Reviewed recently",
+              cards: REVIEWED.map(prModel),
+            },
+          }
         : {}),
     },
   };
@@ -294,13 +302,20 @@ function sliceOf(p: Project, opts: SliceOpts = {}) {
 /** The sidebar of a project, as the host builds it: the strip, the three tabs and their content. */
 function modelOf(
   p: Project,
-  opts: { hidden?: string[]; banner?: keyof typeof BANNERS; slice?: SliceOpts } = {},
+  opts: {
+    hidden?: string[];
+    banner?: keyof typeof BANNERS;
+    slice?: SliceOpts;
+  } = {},
 ): SidebarViewModel {
   const hidden = opts.hidden ?? [];
   // A hidden category drops its cards; a group left empty is not drawn (FR-010).
   const shown = {
     groups: p.groups
-      .map((g) => ({ ...g, cards: g.cards.filter((c) => !hidden.includes(c.state.category)) }))
+      .map((g) => ({
+        ...g,
+        cards: g.cards.filter((c) => !hidden.includes(c.state.category)),
+      }))
       .filter((g) => g.cards.length + g.closed.length > 0),
   };
   const all = p.groups.reduce((n, g) => n + g.cards.length, 0);
@@ -312,7 +327,11 @@ function modelOf(
     ...(p.strip ? { strip: p.strip } : {}),
     tabs: {
       ...slice.tabs,
-      work: { count: work.count as number, highlight: false, label: work.accessibleLabel },
+      work: {
+        count: work.count as number,
+        highlight: false,
+        label: work.accessibleLabel,
+      },
     },
     now: slice.now,
     prs: slice.prs,
@@ -351,8 +370,12 @@ export const Scrum300Stale: Story = {
   args: { model: modelOf(SCRUM, { banner: "stale" }), width: 300 },
 };
 export const Scrum340: Story = { args: { model: modelOf(SCRUM), width: 340 } };
-export const Custom260: Story = { args: { model: modelOf(CUSTOM), width: 260 } };
-export const Custom300: Story = { args: { model: modelOf(CUSTOM), width: 300 } };
+export const Custom260: Story = {
+  args: { model: modelOf(CUSTOM), width: 260 },
+};
+export const Custom300: Story = {
+  args: { model: modelOf(CUSTOM), width: 300 },
+};
 export const Custom340Throttled: Story = {
   args: { model: modelOf(CUSTOM, { banner: "throttled" }), width: 340 },
 };
@@ -375,7 +398,11 @@ export const WorkSearchNoMatch: Story = {
   },
 };
 export const WorkCompact: Story = {
-  args: { model: modelOf(SCRUM), width: 300, ui: { density: "compact", unfolded: ["wi:24"] } },
+  args: {
+    model: modelOf(SCRUM),
+    width: 300,
+    ui: { density: "compact", unfolded: ["wi:24"] },
+  },
 };
 export const WorkCompactNarrow: Story = {
   args: { model: modelOf(AGILE), width: 260, ui: { density: "compact" } },
@@ -394,42 +421,94 @@ export const StripLoading: Story = {
 // ---- The Now tab (010 story 2): the queue, per process and width.
 
 const now = { tab: "now" as const };
-export const NowAgile260: Story = { args: { model: modelOf(AGILE), width: 260, ui: now } };
-export const NowAgile300: Story = { args: { model: modelOf(AGILE), width: 300, ui: now } };
-export const NowAgile340: Story = { args: { model: modelOf(AGILE), width: 340, ui: now } };
-export const NowScrum260: Story = { args: { model: modelOf(SCRUM), width: 260, ui: now } };
-export const NowScrum300: Story = { args: { model: modelOf(SCRUM), width: 300, ui: now } };
-export const NowScrum340: Story = { args: { model: modelOf(SCRUM), width: 340, ui: now } };
-export const NowCustom260: Story = { args: { model: modelOf(CUSTOM), width: 260, ui: now } };
-export const NowCustom300: Story = { args: { model: modelOf(CUSTOM), width: 300, ui: now } };
-export const NowCustom340: Story = { args: { model: modelOf(CUSTOM), width: 340, ui: now } };
+export const NowAgile260: Story = {
+  args: { model: modelOf(AGILE), width: 260, ui: now },
+};
+export const NowAgile300: Story = {
+  args: { model: modelOf(AGILE), width: 300, ui: now },
+};
+export const NowAgile340: Story = {
+  args: { model: modelOf(AGILE), width: 340, ui: now },
+};
+export const NowScrum260: Story = {
+  args: { model: modelOf(SCRUM), width: 260, ui: now },
+};
+export const NowScrum300: Story = {
+  args: { model: modelOf(SCRUM), width: 300, ui: now },
+};
+export const NowScrum340: Story = {
+  args: { model: modelOf(SCRUM), width: 340, ui: now },
+};
+export const NowCustom260: Story = {
+  args: { model: modelOf(CUSTOM), width: 260, ui: now },
+};
+export const NowCustom300: Story = {
+  args: { model: modelOf(CUSTOM), width: 300, ui: now },
+};
+export const NowCustom340: Story = {
+  args: { model: modelOf(CUSTOM), width: 340, ui: now },
+};
 /** Nothing needs you: the empty state, and a 0-free tab bar. */
 export const NowEmpty: Story = {
-  args: { model: modelOf(SCRUM, { slice: { empty: true } }), width: 300, ui: now },
+  args: {
+    model: modelOf(SCRUM, { slice: { empty: true } }),
+    width: 300,
+    ui: now,
+  },
 };
 /** Reviews failed: the line instead of an empty review group, and no Now count. */
 export const NowReviewsFailed: Story = {
-  args: { model: modelOf(SCRUM, { slice: { failed: ["reviews"] } }), width: 300, ui: now },
+  args: {
+    model: modelOf(SCRUM, { slice: { failed: ["reviews"] } }),
+    width: 300,
+    ui: now,
+  },
 };
 /** Before the first read of 008 and 009. */
 export const NowLoading: Story = {
-  args: { model: modelOf(AGILE, { slice: { loading: true } }), width: 300, ui: now },
+  args: {
+    model: modelOf(AGILE, { slice: { loading: true } }),
+    width: 300,
+    ui: now,
+  },
 };
 
 // ---- The PRs tab (010 FR-012): reviews, then mine, per process and width.
 
 const prs = { tab: "prs" as const };
-export const PrsAgile260: Story = { args: { model: modelOf(AGILE), width: 260, ui: prs } };
-export const PrsAgile300: Story = { args: { model: modelOf(AGILE), width: 300, ui: prs } };
-export const PrsAgile340: Story = { args: { model: modelOf(AGILE), width: 340, ui: prs } };
-export const PrsScrum260: Story = { args: { model: modelOf(SCRUM), width: 260, ui: prs } };
-export const PrsScrum300: Story = { args: { model: modelOf(SCRUM), width: 300, ui: prs } };
-export const PrsScrum340: Story = { args: { model: modelOf(SCRUM), width: 340, ui: prs } };
-export const PrsCustom260: Story = { args: { model: modelOf(CUSTOM), width: 260, ui: prs } };
-export const PrsCustom300: Story = { args: { model: modelOf(CUSTOM), width: 300, ui: prs } };
-export const PrsCustom340: Story = { args: { model: modelOf(CUSTOM), width: 340, ui: prs } };
+export const PrsAgile260: Story = {
+  args: { model: modelOf(AGILE), width: 260, ui: prs },
+};
+export const PrsAgile300: Story = {
+  args: { model: modelOf(AGILE), width: 300, ui: prs },
+};
+export const PrsAgile340: Story = {
+  args: { model: modelOf(AGILE), width: 340, ui: prs },
+};
+export const PrsScrum260: Story = {
+  args: { model: modelOf(SCRUM), width: 260, ui: prs },
+};
+export const PrsScrum300: Story = {
+  args: { model: modelOf(SCRUM), width: 300, ui: prs },
+};
+export const PrsScrum340: Story = {
+  args: { model: modelOf(SCRUM), width: 340, ui: prs },
+};
+export const PrsCustom260: Story = {
+  args: { model: modelOf(CUSTOM), width: 260, ui: prs },
+};
+export const PrsCustom300: Story = {
+  args: { model: modelOf(CUSTOM), width: 300, ui: prs },
+};
+export const PrsCustom340: Story = {
+  args: { model: modelOf(CUSTOM), width: 340, ui: prs },
+};
 export const PrsCompact: Story = {
-  args: { model: modelOf(SCRUM), width: 300, ui: { ...prs, density: "compact" } },
+  args: {
+    model: modelOf(SCRUM),
+    width: 300,
+    ui: { ...prs, density: "compact" },
+  },
 };
 
 // ---- "Reviewed recently" (009 story 3): folded at the end of the PRs tab, with my vote.
@@ -462,7 +541,10 @@ export const PrsReviewedEmpty: Story = {
   args: {
     model: (() => {
       const m = modelOf(SCRUM, reviewedSlice);
-      return { ...m, prs: { ...m.prs!, reviewed: { title: "Reviewed recently", cards: [] } } };
+      return {
+        ...m,
+        prs: { ...m.prs!, reviewed: { title: "Reviewed recently", cards: [] } },
+      };
     })(),
     width: 300,
     ui: { ...prs, folds: { "prs:reviewed": false } },
@@ -476,8 +558,16 @@ export const PrsReviewedCompact260: Story = {
   },
 };
 export const PrsEmpty: Story = {
-  args: { model: modelOf(SCRUM, { slice: { empty: true } }), width: 300, ui: prs },
+  args: {
+    model: modelOf(SCRUM, { slice: { empty: true } }),
+    width: 300,
+    ui: prs,
+  },
 };
 export const PrsReviewsFailed: Story = {
-  args: { model: modelOf(SCRUM, { slice: { failed: ["reviews"] } }), width: 300, ui: prs },
+  args: {
+    model: modelOf(SCRUM, { slice: { failed: ["reviews"] } }),
+    width: 300,
+    ui: prs,
+  },
 };

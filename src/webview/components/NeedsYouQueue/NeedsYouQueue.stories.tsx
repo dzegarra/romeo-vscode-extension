@@ -67,10 +67,18 @@ export const AllVerbs: Story = {
     </NeedsYouQueue>
   ),
 };
-export const ReviewOnly: Story = { render: () => <NeedsYouQueue>{review}</NeedsYouQueue> };
-export const UnblockOnly: Story = { render: () => <NeedsYouQueue>{unblock}</NeedsYouQueue> };
-export const FinishOnly: Story = { render: () => <NeedsYouQueue>{finish}</NeedsYouQueue> };
-export const ShipOnly: Story = { render: () => <NeedsYouQueue>{ship}</NeedsYouQueue> };
+export const ReviewOnly: Story = {
+  render: () => <NeedsYouQueue>{review}</NeedsYouQueue>,
+};
+export const UnblockOnly: Story = {
+  render: () => <NeedsYouQueue>{unblock}</NeedsYouQueue>,
+};
+export const FinishOnly: Story = {
+  render: () => <NeedsYouQueue>{finish}</NeedsYouQueue>,
+};
+export const ShipOnly: Story = {
+  render: () => <NeedsYouQueue>{ship}</NeedsYouQueue>,
+};
 export const CleanOnly: Story = {
   render: () => (
     <NeedsYouQueue>

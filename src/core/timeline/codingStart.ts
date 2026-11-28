@@ -71,10 +71,21 @@ export function taskSpans(input: TaskSpansInput): Span[] {
   const spans: Span[] = [];
   const doEnd = activatedAt !== undefined ? Math.min(activatedAt, until) : until;
   if (createdAt !== undefined && pos(doEnd) > pos(createdAt)) {
-    spans.push({ from: pos(createdAt), to: pos(doEnd), kind: "state", label: "Not started", hatched: true });
+    spans.push({
+      from: pos(createdAt),
+      to: pos(doEnd),
+      kind: "state",
+      label: "Not started",
+      hatched: true,
+    });
   }
   if (activatedAt !== undefined && pos(until) > pos(activatedAt)) {
-    spans.push({ from: pos(activatedAt), to: pos(until), kind: "state", label: "Started" });
+    spans.push({
+      from: pos(activatedAt),
+      to: pos(until),
+      kind: "state",
+      label: "Started",
+    });
   }
   return spans;
 }

@@ -11,10 +11,18 @@ const axis = buildAxis({
 })!;
 
 describe("codingStartOf (TIMELINE-20, TIMELINE-39)", () => {
-  const both = { prCreated: at(21, 9), firstCommit: at(20, 10), taskActivated: at(14, 9) };
+  const both = {
+    prCreated: at(21, 9),
+    firstCommit: at(20, 10),
+    taskActivated: at(14, 9),
+  };
 
   it("takes the earlier of the first commit and the task activation", () => {
-    expect(codingStartOf(both)).toEqual({ at: at(14, 9), source: "task", approximate: false });
+    expect(codingStartOf(both)).toEqual({
+      at: at(14, 9),
+      source: "task",
+      approximate: false,
+    });
     expect(codingStartOf({ ...both, firstCommit: at(13, 15) })).toEqual({
       at: at(13, 15),
       source: "firstCommit",
@@ -59,7 +67,12 @@ describe("taskSpans (TIMELINE-15)", () => {
   const to = at(18, 12);
 
   it("hatches 'to do' from creation, then 'in progress' from activation", () => {
-    const spans = taskSpans({ createdAt: at(10, 9), activatedAt: at(12, 9), until: to, days: axis.days });
+    const spans = taskSpans({
+      createdAt: at(10, 9),
+      activatedAt: at(12, 9),
+      until: to,
+      days: axis.days,
+    });
     expect(spans).toHaveLength(2);
     expect(spans[0]).toMatchObject({ kind: "state", hatched: true });
     expect(spans[1]?.hatched).toBeUndefined();
@@ -68,13 +81,21 @@ describe("taskSpans (TIMELINE-15)", () => {
   });
 
   it("is 'to do' to the end when never activated", () => {
-    const spans = taskSpans({ createdAt: at(10, 9), until: to, days: axis.days });
+    const spans = taskSpans({
+      createdAt: at(10, 9),
+      until: to,
+      days: axis.days,
+    });
     expect(spans).toHaveLength(1);
     expect(spans[0]).toMatchObject({ hatched: true });
   });
 
   it("starts 'in progress' alone when the creation is unknown", () => {
-    const spans = taskSpans({ activatedAt: at(12, 9), until: to, days: axis.days });
+    const spans = taskSpans({
+      activatedAt: at(12, 9),
+      until: to,
+      days: axis.days,
+    });
     expect(spans).toHaveLength(1);
     expect(spans[0]?.hatched).toBeUndefined();
   });

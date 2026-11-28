@@ -27,7 +27,12 @@ export const Waiting: Story = { args: waiting! };
 export const CiRunning: Story = { args: ciRunning! };
 export const ChangesRequested: Story = { args: changes! };
 export const Conflicts: Story = {
-  args: { ...changes!, id: 56, title: "Store the card token per user", statusLabel: "Conflicts" },
+  args: {
+    ...changes!,
+    id: 56,
+    title: "Store the card token per user",
+    statusLabel: "Conflicts",
+  },
 };
 export const CiFailed: Story = { args: ciFailed! };
 export const Ready: Story = { args: ready! };
@@ -37,7 +42,9 @@ export const Completed: Story = { args: COMPLETED_PR };
 // ---- Reviews (009)
 export const ReviewRequiredOverdue: Story = { args: required! };
 export const ReviewOptional: Story = { args: optional! };
-export const ReviewToday: Story = { args: { ...optional!, waitedDays: 0, overdue: false } };
+export const ReviewToday: Story = {
+  args: { ...optional!, waitedDays: 0, overdue: false },
+};
 export const ReviewHovered: Story = { args: { ...required!, hovered: true } };
 export const Selected: Story = { args: { ...ciFailed!, selected: true } };
 
@@ -55,7 +62,10 @@ export const ReviewedApproved: Story = {
   args: { ...reviewed, vote: { label: "You approved", kind: "approve" } },
 };
 export const ReviewedWaiting: Story = {
-  args: { ...reviewed, vote: { label: "You are waiting for the author", kind: "wait" } },
+  args: {
+    ...reviewed,
+    vote: { label: "You are waiting for the author", kind: "wait" },
+  },
 };
 export const ReviewedRejectedCompleted: Story = {
   args: {
@@ -68,12 +78,22 @@ export const ReviewedRejectedCompleted: Story = {
 };
 
 // ---- Compact (010 FR-013)
-export const CompactMine: Story = { args: { ...ciFailed!, density: "compact" } };
-export const CompactReview: Story = { args: { ...required!, density: "compact" } };
+export const CompactMine: Story = {
+  args: { ...ciFailed!, density: "compact" },
+};
+export const CompactReview: Story = {
+  args: { ...required!, density: "compact" },
+};
 export const CompactUpdatedSinceVote: Story = {
   args: { ...required!, updatedSinceVote: true, density: "compact" },
 };
 export const CompactReviewed: Story = {
-  args: { ...reviewed, vote: { label: "You approved", kind: "approve" }, density: "compact" },
+  args: {
+    ...reviewed,
+    vote: { label: "You approved", kind: "approve" },
+    density: "compact",
+  },
 };
-export const CompactCompleted: Story = { args: { ...COMPLETED_PR, density: "compact" } };
+export const CompactCompleted: Story = {
+  args: { ...COMPLETED_PR, density: "compact" },
+};

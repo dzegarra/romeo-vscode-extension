@@ -265,7 +265,13 @@ const THREE_TABS = sidebar(groups, {
   tabs: {
     now: { count: 3, highlight: true, label: "Now, 3 need you" },
     work: { count: 9, highlight: false, label: "Work, 9 items" },
-    prs: { count: 3, reviews: 2, mine: 1, highlight: true, label: "PRs, 2 to review, 1 of yours" },
+    prs: {
+      count: 3,
+      reviews: 2,
+      mine: 1,
+      highlight: true,
+      label: "PRs, 2 to review, 1 of yours",
+    },
   },
 });
 const tabNames = () =>
@@ -399,7 +405,10 @@ describe("sidebar tabs and strip (010 T022, story 1)", () => {
     const h = installHarness();
     await mount(h, {
       ...THREE_TABS,
-      strip: { ...STRIP, teams: ["My Scrum project Team", "Team B", "Platform and Tooling"] },
+      strip: {
+        ...STRIP,
+        teams: ["My Scrum project Team", "Team B", "Platform and Tooling"],
+      },
     });
     host!.style.width = `${px}px`;
     await act(async () => document.querySelectorAll<HTMLElement>('[role="tab"]')[1]!.click());
@@ -431,7 +440,11 @@ describe("sidebar tabs and strip (010 T022, story 1)", () => {
 // ---- 010 story 4: search, filters, density (T032) ------------------------------------------
 
 const FILTERS = {
-  filters: { hiddenTypes: [], hiddenCategories: ["Proposed" as const], hiddenPrStatuses: [] },
+  filters: {
+    hiddenTypes: [],
+    hiddenCategories: ["Proposed" as const],
+    hiddenPrStatuses: [],
+  },
   groups: {
     type: [
       {
@@ -491,7 +504,10 @@ describe("Work tab toolbar (010 T032, story 4)", () => {
     await userEvent.click(search());
     await userEvent.keyboard("zzz");
     await act(async () =>
-      h.send({ type: "state", model: sidebar([], { work: { ...FILTERED.work, groups: [] } }) }),
+      h.send({
+        type: "state",
+        model: sidebar([], { work: { ...FILTERED.work, groups: [] } }),
+      }),
     );
     expect(rows()).toBe(0);
     expect(document.querySelector('[role="status"]')?.textContent).toBe("No card matches “zzz”.");
@@ -518,7 +534,11 @@ describe("Work tab toolbar (010 T032, story 4)", () => {
     await userEvent.keyboard("{Enter}");
     expect(posted(h, "setFilters").at(-1)).toEqual({
       type: "setFilters",
-      filters: { hiddenTypes: ["Bug"], hiddenCategories: ["Proposed"], hiddenPrStatuses: [] },
+      filters: {
+        hiddenTypes: ["Bug"],
+        hiddenCategories: ["Proposed"],
+        hiddenPrStatuses: [],
+      },
     });
     chip("Not started").focus();
     await userEvent.keyboard(" ");
@@ -537,10 +557,16 @@ describe("Work tab toolbar (010 T032, story 4)", () => {
     const button = (text: string) =>
       [...document.querySelectorAll("button")].find((b) => b.textContent === text)!;
     await userEvent.click(button("Reset to default"));
-    expect(posted(h, "resetFilters").at(-1)).toEqual({ type: "resetFilters", clearSearch: false });
+    expect(posted(h, "resetFilters").at(-1)).toEqual({
+      type: "resetFilters",
+      clearSearch: false,
+    });
     expect(search().value).toBe("store");
     await userEvent.click(button("Show all"));
-    expect(posted(h, "resetFilters").at(-1)).toEqual({ type: "resetFilters", clearSearch: true });
+    expect(posted(h, "resetFilters").at(-1)).toEqual({
+      type: "resetFilters",
+      clearSearch: true,
+    });
     expect(search().value).toBe("");
   });
 
@@ -617,7 +643,10 @@ describe("Work tab toolbar (010 T032, story 4)", () => {
     expect(funnel().getAttribute("aria-expanded")).toBe("true");
     expect(search().value).toBe("pay");
     // The host lost the search with the reload: the page gives it back.
-    expect(posted(again, "setSearch")).toContainEqual({ type: "setSearch", text: "pay" });
+    expect(posted(again, "setSearch")).toContainEqual({
+      type: "setSearch",
+      text: "pay",
+    });
   });
 
   it("switching the density forgets the unfolded cards", async () => {
@@ -679,7 +708,12 @@ const QUEUE: NeedsYouEntryModel[] = [
   entry("unblock", CHANGES!),
   entry("unblock", CI_FAILED!),
   entry("ship", READY!),
-  { verb: "clean", key: "branches", reason: "", subject: { kind: "branches", count: 2 } },
+  {
+    verb: "clean",
+    key: "branches",
+    reason: "",
+    subject: { kind: "branches", count: 2 },
+  },
 ];
 const SLICE_B = (now: Partial<NonNullable<SidebarViewModel["now"]>> = {}): SidebarViewModel =>
   sidebar(groups, {
@@ -786,7 +820,10 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
       const model = SLICE_B();
       return {
         ...model,
-        prs: { ...model.prs!, reviewed: { title: "Reviewed recently", cards: [OPEN, VOTED] } },
+        prs: {
+          ...model.prs!,
+          reviewed: { title: "Reviewed recently", cards: [OPEN, VOTED] },
+        },
       };
     };
 
@@ -828,7 +865,10 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
     });
 
     it("the menu of a voted PR: Review and Vote while it is open, neither once it is closed", async () => {
-      const h = installHarness("dark", { tab: "prs", folds: { "prs:reviewed": false } });
+      const h = installHarness("dark", {
+        tab: "prs",
+        folds: { "prs:reviewed": false },
+      });
       await mount(h, withReviewed());
       const flag = (key: string) =>
         (
@@ -1103,7 +1143,12 @@ describe("motion of a refresh (004 T026, FR-021)", () => {
     const tree = document.querySelector('[role="tree"]')!;
     const seen: MutationRecord[] = [];
     const obs = new MutationObserver((r) => seen.push(...r));
-    obs.observe(tree, { subtree: true, childList: true, attributes: true, characterData: true });
+    obs.observe(tree, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true,
+    });
     await act(async () => h.send({ type: "state", model: structuredClone(model) }));
     await new Promise((r) => setTimeout(r, 50));
     obs.disconnect();
@@ -1129,7 +1174,14 @@ describe("motion of a refresh (004 T026, FR-021)", () => {
         ...sec,
         cards: sec.cards.map((c) =>
           c.id === 24
-            ? { ...c, state: { name: "Done", category: "Completed" as const, color: "#339933" } }
+            ? {
+                ...c,
+                state: {
+                  name: "Done",
+                  category: "Completed" as const,
+                  color: "#339933",
+                },
+              }
             : c,
         ),
       })),

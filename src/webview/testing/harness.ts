@@ -32,7 +32,10 @@ export function installHarness(theme: ThemeId = "dark", savedState?: unknown): H
   document.body.className = BODY_CLASS[theme];
   const posted: unknown[] = [];
   let saved = savedState;
-  const g = globalThis as { acquireVsCodeApi?: () => unknown; __vscodeApi?: unknown };
+  const g = globalThis as {
+    acquireVsCodeApi?: () => unknown;
+    __vscodeApi?: unknown;
+  };
   g.acquireVsCodeApi = () => ({
     postMessage: (m: unknown) => posted.push(m),
     getState: () => saved,

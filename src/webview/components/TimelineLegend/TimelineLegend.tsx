@@ -23,7 +23,11 @@ export interface TimelineLegendProps {
 const SAMPLE_STATES: LegendState[] = [
   { name: "Proposed", colour: "#b2b2b2", look: "proposed" },
   { name: "In progress", colour: "#007acc", look: "progress" },
-  { name: "In review: in progress after its first PR", colour: "#007acc", look: "review" },
+  {
+    name: "In review: in progress after its first PR",
+    colour: "#007acc",
+    look: "review",
+  },
 ];
 
 const TYPE: TypeInfo = { name: "Item", color: "#009CCC", icon: "icon_book" };

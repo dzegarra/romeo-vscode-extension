@@ -18,7 +18,10 @@ describe("page messages of the Sprint timeline are validated by the host (014 T0
       { type: "setOption", option: { name: "density", value: "compact" } },
       { type: "setOption", option: { name: "zoom", value: 150 } },
       { type: "setOption", option: { name: "showWeekends", value: true } },
-      { type: "setOption", option: { name: "completionColour", value: "process" } },
+      {
+        type: "setOption",
+        option: { name: "completionColour", value: "process" },
+      },
       { type: "setOption", option: { name: "zoomModifier", value: "shift" } },
     ])
       expect(parseTimelineMessage(m), JSON.stringify(m)).toEqual(m);
@@ -51,7 +54,10 @@ describe("page messages of the Sprint timeline are validated by the host (014 T0
       { type: "expand", ids: "a" },
       { type: "expand", ids: [1] },
       { type: "expand", ids: [long] },
-      { type: "expand", ids: Array.from({ length: MAX_LIST + 1 }, (_, i) => `i${i}`) },
+      {
+        type: "expand",
+        ids: Array.from({ length: MAX_LIST + 1 }, (_, i) => `i${i}`),
+      },
       { type: "chooseIterations" },
       { type: "fold", section: "other" },
       { type: "setOption" },
@@ -67,6 +73,9 @@ describe("page messages of the Sprint timeline are validated by the host (014 T0
 
   it("accepts the largest list", () => {
     const ids = Array.from({ length: MAX_LIST }, (_, i) => `i${i}`);
-    expect(parseTimelineMessage({ type: "expand", ids })).toEqual({ type: "expand", ids });
+    expect(parseTimelineMessage({ type: "expand", ids })).toEqual({
+      type: "expand",
+      ids,
+    });
   });
 });

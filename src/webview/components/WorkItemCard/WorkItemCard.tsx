@@ -242,7 +242,10 @@ export function WorkItemCard(p: WorkItemCardProps) {
             title={p.title}
             size="sm"
             {...(p.onOpenDetails
-              ? { onClick: () => p.onOpenDetails?.(p.id), tabIndex: -1 as const }
+              ? {
+                  onClick: () => p.onOpenDetails?.(p.id),
+                  tabIndex: -1 as const,
+                }
               : {})}
           />
           <span
