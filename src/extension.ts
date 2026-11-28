@@ -650,7 +650,7 @@ export function activate(context: vscode.ExtensionContext): void {
     },
     teams: loadTeams,
     clearTeams: () => teams.clear(),
-    reloadCurrent: () => reloadList(),
+    reloadCurrent: () => reloadList(true),
     otherIterations: async (groups) => {
       const ready = connection.ready;
       if (!ready) return { list: { groups: [] }, items: new Map() };
@@ -824,9 +824,10 @@ export function activate(context: vscode.ExtensionContext): void {
   };
   /** Set by the Refresh command: the next load reads even if another window just did. */
   let forceList = false;
-  const reloadList = () => {
+  /** `force`: reads even if another window (or this one) just did, as the Refresh command does. */
+  const reloadList = (force = false) => {
     const ready = connection.ready;
-    const force = forceList;
+    force ||= forceList;
     forceList = false;
     if (ready) void myWork.refresh(ready.connection, ready.me, { force });
     else myWork.reset();

@@ -131,7 +131,10 @@ export interface TimelineControllerDeps {
   teams: () => Promise<Team[]>;
   /** Forgets the cached teams and sprints, so a refresh reads them again. */
   clearTeams?: () => void;
-  /** Reloads 004's list, so the items of newly current sprints appear. */
+  /**
+   * Reloads 004's list, so the items of newly current sprints and changed items (e.g. a new
+   * assignee) appear. Forced: read even when another window just did (006 story 1.3).
+   */
   reloadCurrent?: () => void;
   /** The items of these sprints, which are not current ones. */
   otherIterations: (groups: SprintGroup[]) => Promise<IterationItems>;
