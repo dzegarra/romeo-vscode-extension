@@ -13,12 +13,11 @@ import {
 
 // The days off of the current sprint of the teams read (015 US4, FR-011; API-TEAM-15, -18, -19):
 // one Capacity read and one team days off read per team and sprint, kept one hour, at most 6 in
-// flight, asked only for the teams a visible timeline draws. It tells which feature asks: Mine
-// reads the user's own teams as `sprintTimeline` (never `teamView`, SC-003), Whole team the
-// teams read there as `teamView`. A team's current sprint is its known one (the sidebar's) or,
-// for a ticked team, one read of its sprints (API-TEAM-7). An unreadable read gives nothing from
-// that team, silently (constitution II); a 404 is "no days off" (API-TEAM-18). Cost: 2 requests
-// per team and hour (3 for a ticked team the sidebar does not follow). Nothing is asked unless a
+// flight, asked only for the teams a visible timeline draws: the sidebar's, in Mine and in Whole
+// team alike, from one cache, logged as `sprintTimeline` (never `teamView`, SC-003; the caller
+// names the feature). A team's current sprint is the sidebar's known one. An unreadable read
+// gives nothing from that team, silently (constitution II); a 404 is "no days off" (API-TEAM-18).
+// Cost: 2 requests per team and hour. Nothing is asked unless a
 // view calls `request()`; answers that arrive after `clear()` write nothing.
 
 const HOUR_MS = 60 * 60 * 1000;

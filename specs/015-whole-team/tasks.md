@@ -95,7 +95,7 @@ description: "Tasks of 015: Whole team in the Sprint timeline"
 
 ## Phase 7: Polish
 
-- [ ] T034 [P] Document the team data layer in docs/architecture.md and the timeline docs; update `specs/README.md`.
+- [x] T034 [P] Document the team data layer in docs/architecture.md and the timeline docs; update `specs/README.md`.
 - [ ] T035 Run the usage report: first Whole team load ≤ 12 `teamView` requests for 5 people and 40 items, reopening within the hour reads no members, a hidden tab or Mine none.
 - [ ] T036 Run lint, type check and all tests; walk plan.md Checks 1–6 on the test org.
 

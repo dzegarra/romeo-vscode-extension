@@ -11,6 +11,7 @@ It works with **any process**: Basic, Agile, Scrum, CMMI and inherited processes
 - **Sidebar**: your items by sprint with their tasks, parents, dependencies and pull requests, and what needs you next.
 - **Details panel**: one work item in an editor tab, with its fields, activity and branches.
 - **Sprint timeline** (`ado.timeline.open`): your items of the chosen iterations on a days axis, with state bars, pull request phases and marks (push, CI, review, vote, comment), the sprint chip, sections for work waiting for your review, zoom and density, a resizable label column, and an opt-in zZ mark for forgotten work (`ado.timeline.asleepAfterDays`). Read only: it writes nothing to Azure DevOps.
+- **Whole team** (in the Sprint timeline): switch **Mine / Whole team** and choose with **People** the teams (their members follow when they join or leave) or the exact people to see. Each one gets a section under yours with their items, their pull requests and what waits for their review, read only. The choice is kept in the settings `ado.team.people` and `ado.team.teams` (you can edit them by hand). Days off entered on the sprint's Capacity page are hatched over the rows, and in Whole team the axis shows who is off each day.
 
 ## Building and running
 

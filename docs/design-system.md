@@ -53,6 +53,9 @@ All in `src/webview/components/<Name>/`, with the Storybook group of their stori
 | SidebarView       | Layout      | The page of a sidebar webview                                                      | approved                                                                           |
 | SprintTree        | Layout      | The sidebar list as one ARIA tree                                                  | approved                                                                           |
 | DensityToggle     | Controls    | Compact cards on or off                                                            | approved                                                                           |
+| ScopeToggle       | Controls    | Mine / Whole team                                                                  | approved                                                                           |
+| PeopleButton      | Controls    | "People N" button that opens the picker                                            | approved                                                                           |
+| PeoplePicker      | Controls    | Filter, Teams and People lists, Clear                                              | approved                                                                           |
 | FilterChip        | Controls    | One value of a filter                                                              | approved                                                                           |
 | FilterPanel       | Controls    | The funnel button and its filters                                                  | approved                                                                           |
 | RefreshButton     | Controls    | Refresh with a busy state: the arrows turn while a load runs                       | approved                                                                           |
@@ -64,6 +67,8 @@ All in `src/webview/components/<Name>/`, with the Storybook group of their stori
 | SprintGroup       | Rows        | A sprint: header, status sections, closed row                                      | approved                                                                           |
 | SprintGroupHeader | Rows        | Name, days left, progress, dates, teams                                            | approved                                                                           |
 | SprintStrip       | Rows        | The sprint above the tabs                                                          | approved                                                                           |
+| PersonSection     | Rows        | A person's section in the whole-team timeline: header, rail, summary, OFF          | approved                                                                           |
+| DaysOffLayer      | Rows        | The days-off hatch over rows (exported by TimelineAxis; the pointer goes through)  | approved                                                                           |
 | StatusSection     | Rows        | The cards of one state category                                                    | approved                                                                           |
 | TaskRow           | Rows        | A task inside its card                                                             | approved                                                                           |
 | **Track**         | Rows        | The stations of a work item's work                                                 | **needs redesign** (`[UI:new]`). Not a reference until its new design is approved. |

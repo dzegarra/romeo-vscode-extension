@@ -59,6 +59,7 @@ src/
     reviews/              the pull requests waiting for my review, their order and waiting time, updated since my vote, the votes, the history of reviewed PRs, the worktree path (009)
     sidebar/              the sidebar's strip, tabs, filters and their inputs (010)
     details/              the details panel's parts: header, state bar, tasks, activity, before completion, dependencies, fields (012)
+    team/                 the whole team's data, shared by the timeline and the Track board (015): scope, people and teams, the query, linked PRs and CI, waiting lists, the attempt key, days off
     freshness/            watermarks, cache policy, budget (006)
   vscode/                 thin adapters to VS Code APIs (git extension: remotes of the first folder, `workspaceRepos()` for every open repository (013), and gitState.ts for this window's branch and worktrees; settings, secrets, the disk cache folder)
   store/                  in-memory state + caches; emits change events (branchStore.ts: 007's facts; pullRequestStore.ts: 008's, and the project's active PR list for 009; sidebarStore.ts: 010's inputs; detailsStore.ts: 012's items, looking up `MyWorkStore` first and reading only what it lacks)
@@ -89,6 +90,18 @@ Rules:
 3. The store runs the "my work" query and batch reads (004, 005), builds the model with `core/myWork`, and emits a change.
 4. A pure module (`core/<view>/viewModel.ts`) turns the model into the **view model**, a serialisable object with everything the page draws (texts, colours from the process, markers, fold state); the host posts it to the webview, which re-renders. A poller (006) asks "changed since" while the view is visible.
 5. The page posts **typed messages** back (`open`, `toggle`, `refresh`, `command`…, a discriminated union in `webview/protocol.ts`); the host validates each one before acting.
+
+## Whole team data layer (015)
+
+Shared by the Sprint timeline and, later, the Track board, which reuses it as is (store, picker, scope). It knows nothing of the timeline: `core/timeline/teamSections.ts` maps its snapshot, never the reverse.
+
+- **Pure** (`core/team/`): `scope`, `people` (settings, toggle, candidates), `query` (WIQL for the chosen people), `pullRequests` (linked PRs, CI, waiting), `summary`, `attempt`, `daysOff`, and the `TeamSnapshot` type (`snapshot.ts`).
+- **Three stores**: `teamPeopleStore` (settings `ado.team.people` and `ado.team.teams`, scope in `globalState`, members of the ticked teams), `teamWorkStore` (the snapshot: idle, loading, failed or ready), `daysOffStore` (Capacity and team days off of the current sprint).
+- **Attempt key** (`attemptKey`): user store revision, people and teams hash, chosen iterations and refresh count. Every whole-team view derives the same key, so two tabs never load twice; a failed attempt waits for the key to change or Retry. Loads only while a whole-team view is visible and in Whole team, never on a timer.
+- **The snapshot** any view draws: people, their items and tasks, PRs, CI by PR, waiting lists, and the state. An unreadable team, PR or build gives less, silently; only the query or a batch failing makes the state `failed`.
+- **Kept**: members, and days off, one hour; closed PRs for the session once read; CI by last commit while no run is pending ("none" is never kept); draft publication dates for the session. Fan-outs: at most 6 requests in flight.
+- **Request budget** (feature `teamView`): the first load for 5 people and 40 items with 3 waiting draft PRs is 11 requests (limit 12): 1 members, 1 query, 2 batches, 1 completed PR list, 2 single PRs, 1 build list, 3 thread reads. The project's active PR list is 008's, not read again. Reopening within the hour reads no members; hidden or in Mine, nothing is read.
+- **Days off**: 2 requests (Capacity, team days off) per sidebar team per hour, one cache for Mine and Whole team, logged as `sprintTimeline` in both: they are not part of the `teamView` load. Ticked teams the sidebar does not follow give no days off of their own.
 
 ## Webviews
 
