@@ -96,10 +96,11 @@ describe("zoom", () => {
     expect(isOwnZoomEcho(undefined, 3000, 150)).toBe(false);
   });
 
-  it("scrollForNow puts the now line a day (at least 40 px) from the right edge", () => {
-    // label 300, view 500 wide, now at day 20 of 56 px: the line is at 1420 in the content.
-    expect(scrollForNow(20, 56, 300, 500)).toBe(300 + 1120 - (500 - 56));
-    expect(scrollForNow(20, 20, 300, 500)).toBe(300 + 400 - (500 - 40));
+  it("scrollForNow puts the now line 200 px from the right edge", () => {
+    // label 300, view 1000 wide, now at day 20 of 56 px: the line is at 1420 in the content.
+    expect(scrollForNow(20, 56, 300, 1000)).toBe(300 + 1120 - (1000 - 200));
+    // A narrow view (lanes 300 wide): half of the lanes at most.
+    expect(scrollForNow(20, 56, 300, 600)).toBe(300 + 1120 - (600 - 150));
     expect(scrollForNow(0.5, 56, 300, 1000)).toBe(0);
   });
 });

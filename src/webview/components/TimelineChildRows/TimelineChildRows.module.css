@@ -55,13 +55,6 @@
   color: var(--fg-muted);
 }
 
-/* Merged and done: faded, the text stays readable. */
-.faded > .label > *,
-.faded .lane > *,
-.faded .note {
-  opacity: 0.6;
-}
-
 /* Events: problems at rest, the rest on hover or focus (or always, by the option). */
 .event {
   position: absolute;

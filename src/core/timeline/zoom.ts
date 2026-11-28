@@ -36,9 +36,12 @@ export function scrollAfterZoom(
   return Math.max(0, laneStart + underCursor * ratio - cursorX);
 }
 
+/** Room left between the now line and the right edge when the timeline scrolls to now. */
+export const NOW_MARGIN = 200;
+
 /**
- * The scroll position that puts the now line near the right edge of the visible area: `margin` px (at least
- * a day, and 40 px) from it. `labelWidth` is the pinned label column, `viewWidth` the scroll area's width and `now` the
+ * The scroll position that puts the now line `NOW_MARGIN` px from the right edge of the visible area (at most half
+ * of the visible lanes, in a narrow panel). `labelWidth` is the pinned label column, `viewWidth` the scroll area's width and `now` the
  * moment now in days of the axis. Never negative.
  */
 export function scrollForNow(
@@ -47,7 +50,7 @@ export function scrollForNow(
   labelWidth: number,
   viewWidth: number,
 ): number {
-  const margin = Math.max(dayWidth, 40);
+  const margin = Math.min(NOW_MARGIN, Math.floor(Math.max(0, viewWidth - labelWidth) / 2));
   return Math.max(0, Math.round(labelWidth + now * dayWidth - (viewWidth - margin)));
 }
 

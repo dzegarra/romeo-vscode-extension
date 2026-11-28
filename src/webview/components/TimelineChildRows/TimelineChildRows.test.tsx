@@ -51,12 +51,11 @@ describe("TimelineChildRows", () => {
     expect(html([pr({ busy: true })])).toContain("reading history");
     expect(html([pr({ error: "x" })])).toContain("History could not be read");
   });
-  it("fades a merged pull request unless asked not to", () => {
+  it("never fades a merged pull request", () => {
     const merged = pr({
       label: { ref: { kind: "pr", id: 41, prState: "merged" }, title: "Rows" },
     });
-    expect(html([merged])).toContain("faded");
-    expect(html([merged], { dimMerged: false })).not.toContain("faded");
+    expect(html([merged])).not.toContain("faded");
   });
   it("offers Create pull request on a task", () => {
     expect(html([task])).toContain("Create pull request");

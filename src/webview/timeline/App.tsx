@@ -235,6 +235,9 @@ export function App({
   const [axisHeight, setAxisHeight] = useState(0);
   const [axisRow, setAxisRow] = useState<HTMLDivElement | null>(null);
   const pendingScroll = useRef<number | undefined>(undefined);
+  // The reader moved the view (scroll, drag, zoom): the opening position is not applied again.
+  const handsOff = useRef(false);
+  const applied = useRef<number | undefined>(undefined);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [flashed, setFlashed] = useState<string | undefined>();
@@ -268,6 +271,7 @@ export function App({
   const hostViewNow = model?.view;
   useEffect(() => {
     if (!hostViewNow) return;
+    setViewSynced(true);
     const before = hostView.current;
     hostView.current = hostViewNow;
     setView((cur) => {
@@ -482,9 +486,12 @@ export function App({
 
   useLayoutEffect(() => {
     if (!axisRow) return setAxisHeight(0);
-    setAxisHeight(axisRow.offsetHeight);
+    // Rounded up and one px less: the header slides 1 px under the axis, never a gap (fractional heights).
+    const measure = () =>
+      setAxisHeight(Math.max(0, Math.ceil(axisRow.getBoundingClientRect().height) - 1));
+    measure();
     if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => setAxisHeight(axisRow.offsetHeight));
+    const ro = new ResizeObserver(measure);
     ro.observe(axisRow);
     return () => ro.disconnect();
   }, [axisRow]);
@@ -497,6 +504,7 @@ export function App({
     (next: number, cursorX?: number) => {
       const cur = live.current;
       if (next === cur.view.zoom) return;
+      handsOff.current = true;
       const nextWidth = drawnDayWidth(next, cur.fit);
       if (scrollEl && nextWidth !== cur.dayWidth) {
         pendingScroll.current = scrollAfterZoom(
@@ -526,15 +534,32 @@ export function App({
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     scrollEl.scrollTo({ left, behavior: calm ? "auto" : "smooth" });
   }, [scrollEl, nowLeft]);
-  // The first time the timeline has its data and its size, it opens where Today goes (no animation).
-  const opened = useRef(false);
+  // The timeline opens where Today goes (no animation). The layout is not final at the first model
+  // (the host's zoom arrives one effect later, the axis may be replaced), so the position is
+  // applied again whenever it changes, until the reader moves the view.
+  const [viewSynced, setViewSynced] = useState(false);
+  useEffect(() => {
+    if (!scrollEl) return;
+    const stop = () => {
+      handsOff.current = true;
+    };
+    const events = ["wheel", "pointerdown", "keydown", "touchstart"] as const;
+    for (const e of events) scrollEl.addEventListener(e, stop, { passive: true });
+    return () => {
+      for (const e of events) scrollEl.removeEventListener(e, stop);
+    };
+  }, [scrollEl]);
+  const openAt = model?.state === "ready" && viewSynced && scrollWidth > 0 ? nowLeft() : undefined;
   useLayoutEffect(() => {
-    if (opened.current || model?.state !== "ready" || scrollWidth === 0) return;
-    const left = nowLeft();
-    if (!scrollEl || left === undefined) return;
-    opened.current = true;
-    scrollEl.scrollLeft = left;
-  }, [model?.state, scrollWidth, scrollEl, nowLeft]);
+    if (!scrollEl || openAt === undefined || handsOff.current) return;
+    // Somebody else moved it since (a scrollbar drag, a jump): leave it there.
+    if (applied.current !== undefined && scrollEl.scrollLeft !== applied.current) {
+      handsOff.current = true;
+      return;
+    }
+    scrollEl.scrollLeft = openAt;
+    applied.current = scrollEl.scrollLeft;
+  }, [scrollEl, openAt]);
   useLayoutEffect(() => {
     if (pendingScroll.current === undefined || !scrollEl) return;
     scrollEl.scrollLeft = pendingScroll.current;

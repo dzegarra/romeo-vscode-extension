@@ -26,9 +26,8 @@ export interface TimelineRowProps {
   onToggle?: (id: string, expanded: boolean) => void;
   /** A child pull request row is hovered or focused: the host reads its commits once. */
   onHoverPr?: (key: string) => void;
-  /** Children: show every event of a pull request at rest; fade merged ones. */
+  /** Children: show every event of a pull request at rest. */
   eventsAlwaysVisible?: boolean;
-  dimMerged?: boolean;
 }
 
 /**
@@ -45,7 +44,6 @@ export function TimelineRow({
   onHoverPr,
   onToggle,
   eventsAlwaysVisible,
-  dimMerged,
 }: TimelineRowProps) {
   const compact = density === "compact";
   const { label } = row;
@@ -256,7 +254,6 @@ export function TimelineRow({
             dayCount={dayCount}
             colour={colour}
             eventsAlwaysVisible={eventsAlwaysVisible}
-            dimMerged={dimMerged}
             onOpenItem={onOpenItem}
             onAction={onAction}
             onHoverPr={onHoverPr}

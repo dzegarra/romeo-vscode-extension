@@ -182,9 +182,6 @@ export const Failed: Story = {
   args: { ...base, rows: [pr(47, { error: "Request failed", marks: [] })] },
 };
 export const Merged: Story = { args: { ...base, rows: [merged] } };
-export const MergedNotDimmed: Story = {
-  args: { ...base, dimMerged: false, rows: [merged] },
-};
 export const LinkedTask: Story = { args: { ...base, rows: [pr(48), merged] } };
 export const TasksWithoutPr: Story = {
   args: { ...base, rows: [taskNoPr, taskTodo, taskDone] },

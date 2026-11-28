@@ -28,8 +28,6 @@ export interface TimelineChildRowsProps {
   colour?: string;
   /** Show every event of a pull request at rest, not only the problems. */
   eventsAlwaysVisible?: boolean;
-  /** Fade a merged pull request and a done task. Default on. */
-  dimMerged?: boolean;
   onOpenItem?: (id: number, kind: "item" | "pr") => void;
   /** The row's button was used (Create pull request): the page posts `createPr {taskId}`. */
   onAction?: (action: RowAction) => void;
@@ -123,7 +121,6 @@ function ChildRow({
   density,
   dayCount,
   eventsAlwaysVisible,
-  dimMerged,
   onOpenItem,
   onAction,
   onHoverPr,
@@ -138,9 +135,6 @@ function ChildRow({
   const key = prKey(row);
   const sub = label.subtitle ?? label.state;
   const isPr = key !== undefined;
-  const merged = label.ref.kind === "pr" && label.ref.prState === "merged";
-  const done = label.ref.kind === "item" && label.ref.state.category === "Completed";
-  const faded = (dimMerged ?? true) && (merged || (!isPr && done));
   const spans = mergeSpans(row.spans);
   const finish = row.marks.filter((m) => m.kind === "finish");
   const events = layoutMarks(row.marks.filter((m) => m.kind !== "finish"));
@@ -150,12 +144,10 @@ function ChildRow({
   const end = last_?.to ?? 0;
   // What links the row to the user is said after the bar and after its last event, not under it.
   const clearOfMarks = Math.max(end, ...row.marks.map((m) => m.at));
-  // Each animated element reads its timing from this (motion.tsx); `rest` keeps the fade of a
-  // merged row, which the inline opacity of the animation would otherwise replace.
+  // Each animated element reads its timing from this (motion.tsx).
   const m: ChildMotion = {
     index,
     reduce,
-    rest: faded ? 0.6 : 1,
   };
   return (
     <div
@@ -167,7 +159,6 @@ function ChildRow({
         !isPr && s.task,
         s.row,
         compact && s.compactRow,
-        faded && s.faded,
         eventsAlwaysVisible && s.always,
       )}
       style={{ ["--days" as string]: dayCount }}

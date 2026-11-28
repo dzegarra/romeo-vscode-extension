@@ -98,7 +98,8 @@ body.tl-panning * {
   /* Pinned at the top while the rows scroll; the corner cell is also pinned at the left. */
   position: sticky;
   top: 0;
-  z-index: 6;
+  /* Above a person's header stuck under it (7): the NOW label hangs below the axis and stays readable. */
+  z-index: 8;
 }
 .tl-axis-row > :not(.tl-axis-label) {
   background: var(--bg);
@@ -218,13 +219,13 @@ body.tl-panning * {
 }
 
 /* The resize handle of the label column (T040): over the scroll area, not in it, because the pinned column's edge
-   never moves on screen; the 8 px hit area spans the axis to the bottom of the view. Above the axis (6). */
+   never moves on screen; the 8 px hit area spans the axis to the bottom of the view. Above the axis (8). */
 .tl-resize {
   position: absolute;
   top: 0;
   bottom: 0;
   left: calc(var(--label-width) - 4px);
-  z-index: 7;
+  z-index: 9;
   box-sizing: border-box;
   width: 8px;
   cursor: col-resize;

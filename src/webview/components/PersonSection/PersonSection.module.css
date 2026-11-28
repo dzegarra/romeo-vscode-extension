@@ -13,7 +13,7 @@
   width: max-content;
   height: 40px;
   box-sizing: border-box;
-  border-radius: var(--radius-sm);
+  /* Square and opaque edge to edge: stuck under the axis, no row shows through at the corners. */
   background: var(--band);
   cursor: pointer;
   /* Sticks under the pinned axis while the person's rows scroll; the next person's header pushes it
@@ -37,7 +37,6 @@
   min-width: 0;
   box-sizing: border-box;
   padding: 0 var(--space-3) 0 var(--gutter, 0px);
-  border-radius: var(--radius-sm);
   background: var(--band);
 }
 .chev {

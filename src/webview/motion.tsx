@@ -42,8 +42,6 @@ const REDUCED = 0.1;
 /** What each child element needs to time itself: its row index, the end opacity, reduced motion. */
 export interface ChildMotion {
   index: number;
-  /** Opacity at rest: 0.6 for a faded row, 1 otherwise. */
-  rest: number;
   reduce: boolean;
 }
 const start = (c: ChildMotion) =>
@@ -69,7 +67,7 @@ export const CHILD_GROUP: Variants = {
 export const CHILD_ENTER: Variants = {
   enter: { opacity: 0, y: -5 },
   open: (c: ChildMotion) => ({
-    opacity: c.rest,
+    opacity: 1,
     y: 0,
     transition: {
       duration: c.reduce ? REDUCED : ROW_IN,
