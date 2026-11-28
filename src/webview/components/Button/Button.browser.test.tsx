@@ -8,6 +8,11 @@ import { Button } from "./Button.tsx";
 let root: Root | undefined;
 let host: HTMLDivElement | undefined;
 
+afterEach(() => {
+  document.documentElement.style.removeProperty("--vscode-textLink-foreground");
+  document.documentElement.style.removeProperty("--vscode-descriptionForeground");
+});
+
 const refresh = (busy: boolean, onClick: () => void) => (
   <Button
     variant="icon"
@@ -57,6 +62,12 @@ describe("Button busy (014 Refresh)", () => {
   });
 
   it("turns the glyph while busy and lets it finish the turn when busy ends", async () => {
+    // Outside VS Code the theme variables are undefined, so --link and --fg-muted would both fall back to black.
+    document.documentElement.style.setProperty("--vscode-textLink-foreground", "rgb(0, 0, 255)");
+    document.documentElement.style.setProperty(
+      "--vscode-descriptionForeground",
+      "rgb(128, 128, 128)",
+    );
     await render(refresh(true, () => {}));
     const glyph = host!.querySelector("svg")!;
     expect(glyph.classList.length).toBe(3);

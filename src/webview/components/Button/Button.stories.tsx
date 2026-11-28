@@ -62,3 +62,6 @@ export const Busy: Story = {
 };
 /** Needs `prefers-reduced-motion: reduce` (ui-check emulates it): the glyph does not turn. */
 export const BusyReducedMotion: Story = { args: Busy.args };
+export const BusyFocused: Story = { args: { ...Busy.args, focused: true } };
+/** Idle icon button focused. Hover has no story: ui-check hovers `Icon` (fill and `--fg` colour). */
+export const IconFocused: Story = { args: { ...Icon.args, focused: true } };

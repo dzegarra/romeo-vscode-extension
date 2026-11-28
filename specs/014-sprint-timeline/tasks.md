@@ -112,7 +112,7 @@ description: "Tasks of 014: Sprint timeline (first slice)"
 
 ## Phase 8: Polish
 
-- [ ] T037 Check all states in dark and light and with reduced motion (FR-011); run plan checks 1 to 7 and note request counts (SC-002, SC-003).
+- [ ] T037 Check all states in dark and light and with reduced motion (FR-011); run plan checks 1 to 7 and note request counts (SC-002, SC-003). States checked 28 Nov 2026 (94 stories, dark and light, reduced motion: nothing animates; options story frame and favicon 404 fixed). Pending: plan checks 1–7 and request counts in the real extension.
 - [x] T038 Docs: `src/core/timeline/README.md` and the READMEs of the new components, `docs/design-system.md` (amber text token, RefBadge), the feature list in the main README.
 
 ---
@@ -127,7 +127,7 @@ description: "Tasks of 014: Sprint timeline (first slice)"
 ## Follow-up: Refresh while busy
 
 - [x] T041 [UI:variant] Design the busy state of the timeline header's Refresh icon button. Approved 28 Nov 2026: boards "014 follow-up: Refresh while busy · dark / · light", page Sprint timeline, canvas https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL#page-timeline. While `loading` (first load, Refresh, re-read after a project change): only the glyph turns, 360° per 0.9 s linear (the footer spinner's timing), `--link`, not dimmed, no hover fill, default cursor; when loading ends it finishes its current turn. title and aria-label "Refreshing…"; `aria-disabled` (not `disabled`) so focus stays, presses ignored; toolbar keeps `aria-busy`. Reduced motion: no rotation, no pulse. Collapse all stays disabled.
-- [ ] T042 [UI:variant] Implement T041: a busy state on the icon `Button` used by `TimelineHeader`'s Refresh, with stories (idle, hover, focus, busy, busy focused, reduced motion) in dark and light; ui-check against T041.
+- [x] T042 [UI:variant] Implement T041: a busy state on the icon `Button` used by `TimelineHeader`'s Refresh, with stories (idle, hover, focus, busy, busy focused, reduced motion) in dark and light; ui-check against T041.
 
 ## Follow-up: sprint chip and corner controls
 

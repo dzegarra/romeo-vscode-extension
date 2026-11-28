@@ -249,9 +249,7 @@ export class TimelineStore {
     return { org, reads: this.deps.pr };
   }
 
-  private async loadPr(
-    ref: PrRef,
-  ): Promise<{
+  private async loadPr(ref: PrRef): Promise<{
     threads: readonly unknown[];
     iterations: readonly unknown[];
     builds: readonly unknown[];

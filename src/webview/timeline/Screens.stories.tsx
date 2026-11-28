@@ -127,12 +127,13 @@ export const Zoomed: Story = {
   },
 };
 
-/** The view options open under the header (the sliders button is drawn pressed). */
+/** The view options open under the header (the sliders button is drawn pressed). The page caps the popover at the panel's
+ * bottom and scrolls it inside; the frame is tall enough for all of it at the narrowest checked width (260 px). */
 export const OptionsOpen: Story = {
   args: {
     model: { ...READY, view: { ...DEFAULT_VIEW, dimCompleted: false } },
     width: 1100,
-    height: 460,
+    height: 640,
     open: "options",
   },
 };
