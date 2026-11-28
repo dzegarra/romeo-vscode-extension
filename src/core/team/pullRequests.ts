@@ -1,4 +1,4 @@
-import type { PullRequestAnswer } from "../answers";
+import type { PullRequestAnswer, PullRequestThread } from "../answers";
 import { devRefs } from "../myWork/buildList";
 import type { WorkItem } from "../myWork/model";
 
@@ -160,4 +160,101 @@ export function ciOf(
   if (states.includes("running")) return { state: "running", final };
   if (states.includes(undefined)) return undefined;
   return { state: "succeeded", final };
+}
+
+// ---- Waiting for review, per person (015 US3; TIMELINE-58)
+
+/** Who is looked for among the reviewers: the identity id, else the sign-in name. */
+export interface WhoWaits {
+  id?: string;
+  uniqueName?: string;
+}
+
+export interface WaitingMatch {
+  key: string;
+  pr: PullRequestAnswer;
+  /** The person is a required reviewer. */
+  required: boolean;
+  /** The user wrote it. */
+  yours: boolean;
+}
+
+const same = (a: string | undefined, b: string | undefined): boolean =>
+  !!a && !!b && a.toLowerCase() === b.toLowerCase();
+
+const isPerson = (who: WhoWaits, x: { id?: string; uniqueName?: string }): boolean =>
+  same(who.id, x.id) || same(who.uniqueName, x.uniqueName);
+
+/**
+ * The PRs that wait for a person's review, from the project's active list (no request per
+ * person): open and published, the person a reviewer who is not a group, has not voted and has
+ * not declined, and is not the author. The longest wait first.
+ */
+export function waitingFor(
+  active: readonly PullRequestAnswer[],
+  who: WhoWaits,
+  user: WhoWaits,
+): WaitingMatch[] {
+  const out: WaitingMatch[] = [];
+  for (const pr of active) {
+    if (pr.status !== "active" || pr.isDraft === true) continue;
+    if (isPerson(who, pr.createdBy)) continue;
+    const r = (pr.reviewers ?? []).find(
+      (x) => !x.isContainer && x.vote === 0 && x.hasDeclined !== true && isPerson(who, x),
+    );
+    if (!r) continue;
+    out.push({
+      key: prKeyOf(pr.repository.id, pr.pullRequestId),
+      pr,
+      required: r.isRequired === true,
+      yours: isPerson(user, pr.createdBy),
+    });
+  }
+  const at = (m: WaitingMatch): number => Date.parse(m.pr.creationDate) || 0;
+  return out.sort((a, b) => at(a) - at(b) || a.pr.pullRequestId - b.pr.pullRequestId);
+}
+
+/** "<author> · required", "<author>", "your PR" (and "your PR · required"). */
+export function waitingLabel(m: { author: string; required: boolean; yours: boolean }): string {
+  return `${m.yours ? "your PR" : m.author}${m.required ? " · required" : ""}`;
+}
+
+/** Thread reads for publication dates, at most this many per load (TEAM-6). */
+export const PUBLICATION_READS = 20;
+
+/**
+ * When the PR last left draft: its last `IsDraftUpdate` thread (API-PR-4). Undefined when it has
+ * none: it never was a draft (a draft has no such thread until published, API-PR-7).
+ */
+export function draftPublication(threads: readonly PullRequestThread[]): string | undefined {
+  return threads
+    .filter((t) => t.properties?.["CodeReviewThreadType"]?.$value === "IsDraftUpdate")
+    .map((t) => t.publishedDate ?? t.lastUpdatedDate)
+    .filter((d): d is string => d !== undefined)
+    .sort((a, b) => a.localeCompare(b))
+    .at(-1);
+}
+
+/** What was read of publications: a date, or null for "never was a draft"; and what failed. */
+export interface PublicationMemory {
+  known: ReadonlyMap<string, string | null>;
+  failed: ReadonlySet<string>;
+}
+
+/** The PRs whose threads to read now: not read nor failed before, the oldest first, at most `limit`. */
+export function planPublicationReads(
+  wanted: readonly { key: string; creationDate: string }[],
+  memory: PublicationMemory,
+  limit = PUBLICATION_READS,
+): string[] {
+  const seen = new Set<string>();
+  return wanted
+    .filter((w) => {
+      if (seen.has(w.key) || memory.known.has(w.key) || memory.failed.has(w.key)) return false;
+      seen.add(w.key);
+      return true;
+    })
+    .sort((a, b) => (Date.parse(a.creationDate) || 0) - (Date.parse(b.creationDate) || 0))
+    .slice(0, limit)
+    .map((w) => w.key);
 }

@@ -125,7 +125,10 @@ export function TimelineRow({
                   </span>
                 ) : null}
                 {label.meta ? (
-                  <span className={s.meta} title={label.meta}>
+                  <span
+                    className={cx(s.meta, label.metaTone === "you" && s.metaYou)}
+                    title={label.meta}
+                  >
                     {label.meta}
                   </span>
                 ) : null}
@@ -237,7 +240,11 @@ export function TimelineRow({
               </Button>
             </span>
           ) : null}
-          {row.busy ? <span className={s.loading}>Loading the history</span> : null}
+          {row.busy ? (
+            <span className={s.loading} role="status">
+              {review ? "reading…" : "Loading the history"}
+            </span>
+          ) : null}
           {row.error ? <span className={cx(s.side, s.sideBad)}>{row.error}</span> : null}
         </div>
       </div>

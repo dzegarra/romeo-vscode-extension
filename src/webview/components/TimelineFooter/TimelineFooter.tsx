@@ -36,7 +36,7 @@ export function TimelineFooter({
   const asleep = footer?.asleep ?? [];
   // Whole team: the team data's own line (FR-012), said here and nowhere else.
   const team = footer?.team;
-  const teamLoading = team?.state === "loading" && team.loading ? team.loading : "";
+  const teamLoading = team?.state !== "failed" && team?.loading ? team.loading : "";
   return (
     <footer className={s.root}>
       {loading !== "" && (

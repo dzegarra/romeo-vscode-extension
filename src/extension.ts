@@ -587,6 +587,7 @@ export function activate(context: vscode.ExtensionContext): void {
     listPrs: (org, project, criteria) => projectPullRequests(gateway, org, project, criteria),
     prById: (org, id) => pullRequestById(gateway, org, id),
     builds: (org, project, minTime, top) => projectPrBuilds(gateway, org, project, minTime, top),
+    threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
   });
   const timelineController = new TimelineController({
     store: timelineStore,

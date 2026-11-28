@@ -23,12 +23,19 @@ export interface TeamWorkContext {
   backlogs: ReadonlyMap<string, TeamBacklogModel | undefined>;
 }
 
-/** An open PR that waits for a person's review (US3); filled by the waiting rules. */
+/** An open PR that waits for a person's review (US3, TIMELINE-58). */
 export interface WaitingPr {
-  /** `<repoId lower-cased>/<id>` into `pullRequests`. */
+  /** `<repoId lower-cased>/<id>`. Not necessarily in `pullRequests`: it is the active list's. */
   key: string;
+  pr: PullRequestAnswer;
+  /** The person is a required reviewer. */
+  required: boolean;
+  /** The user wrote it. */
+  yours: boolean;
   /** When it was published: the creation date until the threads say better (TEAM-6). */
-  publishedAt?: string;
+  publishedAt: string;
+  /** Its publication is still being read: `publishedAt` is the creation date for now. */
+  loading?: boolean;
 }
 
 export interface PersonWork {

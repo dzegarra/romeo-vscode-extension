@@ -11,8 +11,13 @@ import {
   isFullPage,
   keepCompleted,
   linkedFromItems,
+  PUBLICATION_READS,
+  draftPublication,
   planPrReads,
+  planPublicationReads,
   prKeyOf,
+  waitingFor,
+  waitingLabel,
   type BuildLite,
 } from "./pullRequests";
 
@@ -182,5 +187,151 @@ describe("builds of the PRs (API-BLD-8)", () => {
       "2026-11-10T09:00:00.000Z",
     );
     expect(buildsSince([])).toBeUndefined();
+  });
+});
+
+// ---- Waiting for review, per person (015 US3; TIMELINE-58)
+
+const ANA = {
+  id: "11111111-aaaa-4000-8000-000000000001",
+  uniqueName: "ana@example.test",
+};
+const USER_ID = "00000000-0000-4000-8000-000000000001";
+const reviewer = (
+  id: string,
+  over: Partial<NonNullable<PullRequestAnswer["reviewers"]>[number]> = {},
+) => ({
+  id,
+  displayName: "x",
+  vote: 0,
+  ...over,
+});
+const pr = (id: number, over: Partial<PullRequestAnswer> = {}): PullRequestAnswer => ({
+  ...all[0]!,
+  pullRequestId: id,
+  status: "active",
+  isDraft: false,
+  createdBy: {
+    id: "bob-id",
+    displayName: "Bob Stone",
+    uniqueName: "bob@example.test",
+  },
+  creationDate: "2026-11-20T09:00:00Z",
+  reviewers: [reviewer(ANA.id)],
+  ...over,
+});
+
+describe("waitingFor", () => {
+  it("lists the open, published PRs where the person is a reviewer who has not voted", () => {
+    const got = waitingFor([pr(1), pr(2, { isDraft: true }), pr(3, { status: "completed" })], ANA, {
+      id: USER_ID,
+    });
+    expect(got.map((w) => w.pr.pullRequestId)).toEqual([1]);
+    expect(got[0]).toMatchObject({
+      key: prKeyOf(all[0]!.repository.id, 1),
+      required: false,
+      yours: false,
+    });
+  });
+
+  it("leaves out a vote, a decline, a group and the author's own PR", () => {
+    const list = [
+      pr(1, { reviewers: [reviewer(ANA.id, { vote: 10 })] }),
+      pr(2, { reviewers: [reviewer(ANA.id, { vote: -5 })] }),
+      pr(3, { reviewers: [reviewer(ANA.id, { hasDeclined: true })] }),
+      pr(4, { reviewers: [reviewer(ANA.id, { isContainer: true })] }),
+      pr(5, { createdBy: { id: ANA.id, displayName: "Ana" } }),
+      pr(6, { reviewers: [reviewer("someone-else")] }),
+      pr(7, { reviewers: undefined }),
+    ];
+    expect(waitingFor(list, ANA, { id: USER_ID })).toEqual([]);
+  });
+
+  it("matches by identity id, else by sign-in name, and the author the same way", () => {
+    const bySignIn = pr(1, {
+      reviewers: [reviewer("another-id", { uniqueName: "ANA@example.test" })],
+    });
+    expect(waitingFor([bySignIn], ANA, { id: USER_ID })).toHaveLength(1);
+    const byId = pr(2, { reviewers: [reviewer(ANA.id.toUpperCase())] });
+    expect(waitingFor([byId], ANA, { id: USER_ID })).toHaveLength(1);
+    const ownBySignIn = pr(3, {
+      createdBy: {
+        id: "other",
+        displayName: "Ana",
+        uniqueName: "ana@example.test",
+      },
+    });
+    expect(waitingFor([ownBySignIn], ANA, { id: USER_ID })).toEqual([]);
+    // No sign-in name known: only the id can match.
+    expect(waitingFor([bySignIn], { id: ANA.id }, { id: USER_ID })).toEqual([]);
+  });
+
+  it("marks a required reviewer and the user's own PR, the longest wait first", () => {
+    const list = [
+      pr(2, {
+        creationDate: "2026-11-25T09:00:00Z",
+        createdBy: { id: USER_ID, displayName: "Me" },
+      }),
+      pr(1, {
+        creationDate: "2026-11-21T09:00:00Z",
+        reviewers: [reviewer(ANA.id, { isRequired: true })],
+      }),
+    ];
+    const got = waitingFor(list, ANA, { id: USER_ID });
+    expect(got.map((w) => [w.pr.pullRequestId, w.required, w.yours])).toEqual([
+      [1, true, false],
+      [2, false, true],
+    ]);
+  });
+});
+
+describe("waitingLabel (TIMELINE-58)", () => {
+  it("says the author, '· required' for a required reviewer, and 'your PR' for the user's", () => {
+    expect(waitingLabel({ author: "Bob Stone", required: false, yours: false })).toBe("Bob Stone");
+    expect(waitingLabel({ author: "Bob Stone", required: true, yours: false })).toBe(
+      "Bob Stone · required",
+    );
+    expect(waitingLabel({ author: "Me", required: false, yours: true })).toBe("your PR");
+    expect(waitingLabel({ author: "Me", required: true, yours: true })).toBe("your PR · required");
+  });
+});
+
+describe("publication (TEAM-6; API-PR-4, API-PR-7)", () => {
+  const thread = (type: string | undefined, at: string) => ({
+    id: 1,
+    publishedDate: at,
+    properties: type ? { CodeReviewThreadType: { $value: type } } : {},
+  });
+
+  it("is the last IsDraftUpdate thread, undefined when the PR never was a draft", () => {
+    expect(
+      draftPublication([
+        thread("IsDraftUpdate", "2026-11-22T10:00:00Z"),
+        thread("VoteUpdate", "2026-11-23T10:00:00Z"),
+        thread("IsDraftUpdate", "2026-11-21T10:00:00Z"),
+      ]),
+    ).toBe("2026-11-22T10:00:00Z");
+    expect(
+      draftPublication([thread("VoteUpdate", "2026-11-23T10:00:00Z"), thread(undefined, "x")]),
+    ).toBeUndefined();
+    expect(draftPublication([])).toBeUndefined();
+  });
+
+  it("plans at most 20 reads, oldest first, never a PR read or failed before", () => {
+    const wants = Array.from({ length: 25 }, (_, i) => ({
+      key: `r/${i}`,
+      creationDate: new Date(Date.UTC(2026, 10, 1 + i)).toISOString(),
+    }));
+    expect(PUBLICATION_READS).toBe(20);
+    const plan = planPublicationReads(wants, {
+      known: new Map([["r/0", null]]),
+      failed: new Set(["r/1"]),
+    });
+    expect(plan).toHaveLength(20);
+    expect(plan[0]).toBe("r/2");
+    expect(plan.includes("r/0") || plan.includes("r/1")).toBe(false);
+    expect(
+      planPublicationReads(wants.slice(0, 3), { known: new Map(), failed: new Set() }, 2),
+    ).toEqual(["r/0", "r/1"]);
   });
 });

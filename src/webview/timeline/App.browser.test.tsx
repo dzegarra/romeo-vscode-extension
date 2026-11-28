@@ -19,6 +19,7 @@ import {
   WHOLE_TEAM_FAILED,
   WHOLE_TEAM_LOADING,
   WHOLE_TEAM_NOBODY,
+  WHOLE_TEAM_PUBLICATION_LOADING,
   WHOLE_TEAM_READY,
   WHOLE_TEAM_WORK_FAILED,
   WHOLE_TEAM_WORK_LOADING,
@@ -479,7 +480,11 @@ describe("timeline page (014 T021)", () => {
       // A real browser fires the click right after pointerup, in the same task.
       await act(async () => {
         body().dispatchEvent(
-          new PointerEvent("pointerup", { bubbles: true, pointerId: 7, pointerType: "mouse" }),
+          new PointerEvent("pointerup", {
+            bubbles: true,
+            pointerId: 7,
+            pointerType: "mouse",
+          }),
         );
         body().click();
       });
@@ -602,7 +607,11 @@ describe("Whole team: scope and people (015 US1)", () => {
     await userEvent.click(tick("Hugo Lambert"));
     expect(h.posted).toContainEqual({
       type: "togglePerson",
-      person: { id: "a", name: "Hugo Lambert", uniqueName: "hugo.lambert@example.org" },
+      person: {
+        id: "a",
+        name: "Hugo Lambert",
+        uniqueName: "hugo.lambert@example.org",
+      },
     });
     // No confirm button: nothing else to press.
     expect(
@@ -754,7 +763,15 @@ describe("Whole team: scope and people (015 US1)", () => {
       ...WHOLE_TEAM_NOBODY,
       people: {
         count: 1,
-        teams: [{ id: "t", name: evil, projectId: "p", ticked: false, state: "ready" }],
+        teams: [
+          {
+            id: "t",
+            name: evil,
+            projectId: "p",
+            ticked: false,
+            state: "ready",
+          },
+        ],
         people: [{ id: "e", name: evil, uniqueName: evil, chosen: true }],
       },
     });
@@ -848,10 +865,18 @@ describe("Whole team: one section per person (015 US2)", () => {
                 ...s,
                 rows: s.rows.map((r) => ({
                   ...r,
-                  action: { kind: "createPr" as const, label: "Create pull request", key: "148" },
+                  action: {
+                    kind: "createPr" as const,
+                    label: "Create pull request",
+                    key: "148",
+                  },
                   children: r.children?.map((c) => ({
                     ...c,
-                    action: { kind: "createPr" as const, label: "Create pull request", key: "148" },
+                    action: {
+                      kind: "createPr" as const,
+                      label: "Create pull request",
+                      key: "148",
+                    },
                   })),
                 })),
               })),
@@ -905,6 +930,72 @@ describe("Whole team: one section per person (015 US2)", () => {
     )!;
     await userEvent.click(mine);
     expect(posted(h, "fold")).toContainEqual({ type: "fold", section: "done" });
+  });
+
+  it("WAITING FOR REVIEW of a person: read-only rows with their label, open at first (015 US3)", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_READY);
+    const iris = sectionOf("iris");
+    const waiting = [...iris.querySelectorAll("section")].find(
+      (x) => x.getAttribute("aria-label") === "WAITING FOR REVIEW",
+    )!;
+    expect(waiting.querySelector("button[aria-expanded]")?.getAttribute("aria-expanded")).toBe(
+      "true",
+    );
+    const rows = [...waiting.querySelectorAll("[data-row-id]")];
+    expect(rows.map((r) => r.getAttribute("data-row-id"))).toEqual([
+      "iris/r45",
+      "iris/r160",
+      "iris/r162",
+    ]);
+    expect(rows[0]!.textContent).toContain("your PR");
+    expect(rows[1]!.textContent).toContain("Tom Reyes · required");
+    for (const r of rows) {
+      expect(r.getAttribute("data-read-only")).toBe("true");
+      // The badge (opens the PR) is the only control of the row.
+      expect([...r.querySelectorAll("button")].every((b) => b.className.includes("RefBadge"))).toBe(
+        true,
+      );
+      expect(r.textContent).not.toContain("Checkout");
+    }
+    // The PR badge opens it in the browser, like another person's other PR rows.
+    await userEvent.click(rows[1]!.querySelector("button")!);
+    expect(posted(h, "openPr")).toContainEqual({ type: "openPr", key: "160" });
+    // Folding it is remembered per person.
+    await userEvent.click(waiting.querySelector("button[aria-expanded]")!);
+    expect(h.posted).toContainEqual({
+      type: "foldPersonSection",
+      id: "iris",
+      section: "waiting",
+      folded: true,
+    });
+  });
+
+  it("a person without work shows 'No work item' and their folded WAITING FOR REVIEW", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_READY);
+    const maya = sectionOf("maya");
+    expect(maya.textContent).toContain("No work item in these iterations");
+    const waiting = [...maya.querySelectorAll("section")].find(
+      (x) => x.getAttribute("aria-label") === "WAITING FOR REVIEW",
+    )!;
+    expect(waiting.querySelector("button[aria-expanded]")?.getAttribute("aria-expanded")).toBe(
+      "false",
+    );
+    expect(waiting.querySelector("[data-row-id]")).toBeNull();
+  });
+
+  it("a waiting row whose publication is read says so, and the footer says what is read", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_PUBLICATION_LOADING);
+    const row = sectionOf("iris").querySelector("[data-row-id='iris/r162']")!;
+    expect(row.getAttribute("aria-busy")).toBe("true");
+    expect(row.textContent).toContain("reading…");
+    expect(row.querySelector("[class*='approx']")).not.toBeNull();
+    expect(
+      sectionOf("iris").querySelector("[data-row-id='iris/r45']")?.getAttribute("aria-busy"),
+    ).toBeNull();
+    expect(footer().textContent).toContain("Reading when 1 pull request was published");
   });
 
   it("closing another person's row sends the full set of open ids, theirs prefixed", async () => {
@@ -1076,6 +1167,7 @@ describe("Whole team: one section per person (015 US2)", () => {
     for (const width of [340, 1200]) {
       for (const [name, model] of [
         ["ready", WHOLE_TEAM_READY],
+        ["publication loading", WHOLE_TEAM_PUBLICATION_LOADING],
         ["loading", WHOLE_TEAM_WORK_LOADING],
         ["failed", WHOLE_TEAM_WORK_FAILED],
         ["nobody", WHOLE_TEAM_NOBODY],

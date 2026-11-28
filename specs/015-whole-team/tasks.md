@@ -76,9 +76,9 @@ description: "Tasks of 015: Whole team in the Sprint timeline"
 
 **Independent Test**: the second identity reviewer of a PR of the user: the row shows in their section, labelled "your PR".
 
-- [ ] T027 [US3] Test first, then waiting in `src/core/team/pullRequests.ts`: per person from the active list's reviewers (no request per person): open, published, the person is a reviewer (not a group) who has neither voted nor declined and is not the author; label "<author> · required" or "your PR"; none when the axis lacks today (TIMELINE-58).
-- [ ] T028 [US3] Draft publication date in `src/core/team/pullRequests.ts` and `teamWorkStore.ts`: from the PR's threads, read once per PR, at most 20 per load, session cache, the creation date until then (TEAM-6); tests.
-- [ ] T029 [US3] [UI:variant] Waiting for review per person in `PersonSection` and `TimelineRow`: variant of 014's waiting section (open, folded, absent, publication loading), read-only rows from publication to now. Self-check: ui-check. Depends on T027, T028.
+- [x] T027 [US3] Test first, then waiting in `src/core/team/pullRequests.ts`: per person from the active list's reviewers (no request per person): open, published, the person is a reviewer (not a group) who has neither voted nor declined and is not the author; label "<author> · required" or "your PR"; none when the axis lacks today (TIMELINE-58).
+- [x] T028 [US3] Draft publication date in `src/core/team/pullRequests.ts` and `teamWorkStore.ts`: from the PR's threads, read once per PR, at most 20 per load, session cache, the creation date until then (TEAM-6); tests.
+- [x] T029 [US3] [UI:variant] Waiting for review per person in `PersonSection` and `TimelineRow`: variant of 014's waiting section (open, folded, absent, publication loading), read-only rows from publication to now. Self-check: ui-check. Depends on T027, T028.
 
 ---
 

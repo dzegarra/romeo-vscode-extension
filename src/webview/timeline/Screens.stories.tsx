@@ -15,6 +15,7 @@ import {
   WHOLE_TEAM_FAILED,
   WHOLE_TEAM_LOADING,
   WHOLE_TEAM_NOBODY,
+  WHOLE_TEAM_PUBLICATION_LOADING,
   WHOLE_TEAM_READY,
   WHOLE_TEAM_WORK_FAILED,
   WHOLE_TEAM_WORK_LOADING,
@@ -167,7 +168,9 @@ export const WholeTeamNobodyChosen: Story = {
 };
 
 /** Not connected: the scope toggle is disabled. */
-export const ScopeDisabled: Story = { args: { model: NOT_CONNECTED, width: 1100 } };
+export const ScopeDisabled: Story = {
+  args: { model: NOT_CONNECTED, width: 1100 },
+};
 
 /** Whole team with the picker open: a team ticked (its members locked "via"), one person by hand. */
 export const PeoplePickerOpen: Story = {
@@ -185,11 +188,23 @@ export const PeoplePickerFailed: Story = {
 };
 
 /** A narrow tab: the scope toggle and People wrap with the title line. */
-export const WholeTeamNarrow: Story = { args: { model: WHOLE_TEAM_CHOSEN, width: 560 } };
+export const WholeTeamNarrow: Story = {
+  args: { model: WHOLE_TEAM_CHOSEN, width: 560 },
+};
 
 /** Whole team, ready: You open, Iris open (one row expanded: read-only PR and task), Tom folded, Maya without work. */
 export const WholeTeamReady: Story = {
   args: { model: WHOLE_TEAM_READY, width: 1100, height: 760 },
+};
+
+/** Whole team, ready, a waiting PR whose publication is still read: faded bar, "reading…", the footer says what is read. */
+export const WholeTeamPublicationLoading: Story = {
+  args: { model: WHOLE_TEAM_PUBLICATION_LOADING, width: 1100, height: 760 },
+};
+
+/** The same at 340 px: the labels truncate, nothing overflows. */
+export const WholeTeamPublicationLoadingNarrow: Story = {
+  args: { model: WHOLE_TEAM_PUBLICATION_LOADING, width: 340, height: 760 },
 };
 
 /** Whole team, the people's work being read: headers with skeleton rows, the only text in the footer. */
@@ -203,7 +218,9 @@ export const WholeTeamFailedWork: Story = {
 };
 
 /** Whole team, asleep items name their owners in the footer. */
-export const WholeTeamAsleepOwners: Story = { args: { model: WHOLE_TEAM_ASLEEP, width: 1100 } };
+export const WholeTeamAsleepOwners: Story = {
+  args: { model: WHOLE_TEAM_ASLEEP, width: 1100 },
+};
 
 /** A narrow tab (340 px): no overflow of the page, the headers and rails follow the label column. */
 export const WholeTeamReadyNarrow: Story = {

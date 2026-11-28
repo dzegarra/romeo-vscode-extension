@@ -3,7 +3,7 @@ import type { WiqlAnswer } from "../azdo/endpoints/wiql";
 import type { PullRequestCriteria } from "../azdo/endpoints/pullRequests";
 import { isAzdoError } from "../azdo/errors";
 import { withFeature } from "../azdo/feature";
-import type { PullRequestAnswer } from "../core/answers";
+import type { PullRequestAnswer, PullRequestThread } from "../core/answers";
 import { Emitter } from "../core/emitter";
 import { parseRelations } from "../core/links/parseRelations";
 import type { WorkItem } from "../core/myWork/model";
@@ -14,14 +14,18 @@ import {
   buildsOfPrs,
   buildsSince,
   ciOf,
+  draftPublication,
   earliestStart,
   isFullPage,
   keepCompleted,
   linkedFromItems,
   planPrReads,
+  planPublicationReads,
   prKeyOf,
+  waitingFor,
   type BuildLite,
   type CiState,
+  type WaitingMatch,
 } from "../core/team/pullRequests";
 import { assigneeOf, chunk, requirementTypes, teamQuery, withoutRemoved } from "../core/team/query";
 import {
@@ -29,6 +33,7 @@ import {
   type PersonWork,
   type TeamSnapshot,
   type TeamWorkContext,
+  type WaitingPr,
 } from "../core/team/snapshot";
 import type { TeamPeopleStore } from "./teamPeopleStore";
 
@@ -77,6 +82,8 @@ export interface TeamWorkDeps {
   prById: (org: string, id: number) => Promise<PullRequestAnswer>;
   /** API-BLD-8: the PR builds of the project queued since `minTime`, newest first. */
   builds: (org: string, project: string, minTime: string, top: number) => Promise<BuildLite[]>;
+  /** API-PR-4: the threads of a PR, read for the date it left draft (TEAM-6). */
+  threads: (org: string, repoId: string, prId: number) => Promise<PullRequestThread[]>;
   now?: () => number;
 }
 
@@ -90,6 +97,15 @@ const toItem = (b: BatchItem): WorkItem => ({
 const byId = (a: number, b: number): number => a - b;
 
 type Loaded = Pick<TeamSnapshot, "people" | "items" | "pullRequests" | "ci" | "context">;
+
+/** What a load found, and the publication dates it still has to read (US3). */
+interface Fetched {
+  loaded: Loaded;
+  /** The PRs that wait for each person (by identity id, lower-cased). */
+  matches: ReadonlyMap<string, readonly WaitingMatch[]>;
+  /** The PRs whose threads are read now: at most 20 per load. */
+  reads: readonly WaitingMatch[];
+}
 
 export class TeamWorkStore {
   private readonly changed = new Emitter<void>();
@@ -114,6 +130,10 @@ export class TeamWorkStore {
   private readonly unreachable = new Set<string>();
   /** CI by `<PR key>:<last commit>`, kept only when no run was pending. */
   private readonly ciKept = new Map<string, CiState>();
+  /** When a PR left draft (null: it never was one), read once and kept for the session (TEAM-6). */
+  private readonly published = new Map<string, string | null>();
+  /** PRs whose threads could not be read: the creation date, silently, until Retry or Refresh. */
+  private readonly publicationFailed = new Set<string>();
   private inFlight = 0;
   private readonly waiting: (() => void)[] = [];
 
@@ -124,7 +144,12 @@ export class TeamWorkStore {
   get snapshot(): TeamSnapshot {
     return this.loadingText === undefined
       ? { ...this.settled, ...this.choice() }
-      : { ...this.settled, ...this.choice(), state: "loading", loading: this.loadingText };
+      : {
+          ...this.settled,
+          ...this.choice(),
+          state: "loading",
+          loading: this.loadingText,
+        };
   }
 
   private choice(): { chosen?: boolean } {
@@ -211,6 +236,7 @@ export class TeamWorkStore {
     this.holding = false;
     this.refreshes++;
     this.unreachable.clear();
+    this.publicationFailed.clear();
     this.request();
   }
 
@@ -223,6 +249,7 @@ export class TeamWorkStore {
     this.refreshes++;
     // A PR that failed once (a 429, a timeout) is asked again.
     this.unreachable.clear();
+    this.publicationFailed.clear();
     this.loadingGen = undefined;
     this.loadingText = undefined;
     // `wait`: the user's reload started by this Refresh is not over; `release()` loads once.
@@ -256,6 +283,8 @@ export class TeamWorkStore {
     this.closed.clear();
     this.unreachable.clear();
     this.ciKept.clear();
+    this.published.clear();
+    this.publicationFailed.clear();
     this.loadingGen = undefined;
     this.loadingText = undefined;
     this.settle({ ...IDLE_SNAPSHOT });
@@ -299,10 +328,22 @@ export class TeamWorkStore {
     );
     this.loadingGen = generation;
     try {
-      const loaded = await withFeature(TEAM_FEATURE, () => this.fetch(ctx, entries, generation));
+      const { loaded, matches, reads } = await withFeature(TEAM_FEATURE, () =>
+        this.fetch(ctx, entries, generation),
+      );
       if (generation !== this.generation) return;
       this.loadingGen = undefined;
-      this.settle({ state: "ready", ...loaded });
+      this.settle({
+        state: "ready",
+        ...loaded,
+        ...(reads.length > 0
+          ? {
+              loading: `Reading when ${reads.length} pull request${reads.length === 1 ? " was" : "s were"} published`,
+            }
+          : {}),
+      });
+      // The rows are drawn from their creation date now; the dates come one by one (TEAM-6).
+      if (reads.length > 0) void this.readPublications(ctx, matches, reads, generation);
     } catch (e) {
       if (generation !== this.generation) return;
       this.loadingGen = undefined;
@@ -316,24 +357,37 @@ export class TeamWorkStore {
     ctx: TeamWorkContext,
     entries: readonly Entry[],
     generation: number,
-  ): Promise<Loaded> {
+  ): Promise<Fetched> {
     const people = entries.map((e) => e.person);
     const wiql = teamQuery({
       people,
       iterationPaths: ctx.groups.map((g) => g.sprint.path),
       types: requirementTypes(ctx.backlogs.values()),
     });
-    const work = (itemIds: Map<string, number[]>, items: Map<number, WorkItem>): Loaded => ({
-      people: entries.map((e): PersonWork => ({
-        person: e.person,
-        ...(e.via !== undefined ? { via: e.via } : {}),
-        itemIds: (itemIds.get(e.person.id.toLowerCase()) ?? []).sort(byId),
-        waiting: [],
-      })),
-      items,
-      pullRequests: new Map(),
-      ci: new Map(),
-      context: ctx,
+    const none: Fetched["matches"] = new Map();
+    const work = (
+      itemIds: Map<string, number[]>,
+      items: Map<number, WorkItem>,
+      matches: Fetched["matches"] = none,
+      reads: Fetched["reads"] = [],
+    ): Fetched => ({
+      loaded: {
+        people: entries.map((e): PersonWork => ({
+          person: e.person,
+          ...(e.via !== undefined ? { via: e.via } : {}),
+          itemIds: (itemIds.get(e.person.id.toLowerCase()) ?? []).sort(byId),
+          waiting: this.waitingOf(
+            matches.get(e.person.id.toLowerCase()) ?? [],
+            new Set(reads.map((m) => m.key)),
+          ),
+        })),
+        items,
+        pullRequests: new Map(),
+        ci: new Map(),
+        context: ctx,
+      },
+      matches,
+      reads,
     });
     if (!wiql) return work(new Map(), new Map());
 
@@ -371,10 +425,82 @@ export class TeamWorkStore {
     const linked = linkedFromItems(
       [...items.values()].filter((w) => shown.some((s) => s.id === w.id) || children.has(w.id)),
     );
-    const pullRequests = await this.pullRequestsOf(ctx, linked, generation);
+    const active = await this.activeListOf(ctx);
+    if (stale()) return work(new Map(), new Map());
+    const pullRequests = await this.pullRequestsOf(ctx, linked, active, generation);
     if (stale()) return work(new Map(), new Map());
     const ci = await this.ciOf(ctx, pullRequests, generation);
-    return { ...work(itemIds, items), pullRequests, ci };
+
+    // What waits for each person's review, from the same active list: no request per person (US3).
+    const matches = new Map<string, WaitingMatch[]>();
+    for (const e of entries)
+      matches.set(e.person.id.toLowerCase(), waitingFor(active, e.person, ctx.user));
+    const wanted = [...matches.values()].flat().map((m) => ({
+      key: m.key,
+      creationDate: m.pr.creationDate,
+    }));
+    const planned = new Set(
+      planPublicationReads(wanted, {
+        known: this.published,
+        failed: this.publicationFailed,
+      }),
+    );
+    const reads = [...matches.values()]
+      .flat()
+      .filter((m, i, all) => planned.has(m.key) && all.findIndex((x) => x.key === m.key) === i);
+    const done = work(itemIds, items, matches, reads);
+    return { ...done, loaded: { ...done.loaded, pullRequests, ci } };
+  }
+
+  /** The waiting rows of a person: the publication read, else the creation date (TEAM-6). */
+  private waitingOf(matches: readonly WaitingMatch[], loading: ReadonlySet<string>): WaitingPr[] {
+    return matches.map((m) => ({
+      key: m.key,
+      pr: m.pr,
+      required: m.required,
+      yours: m.yours,
+      publishedAt: this.published.get(m.key) ?? m.pr.creationDate,
+      ...(loading.has(m.key) ? { loading: true } : {}),
+    }));
+  }
+
+  /** Reads the threads of these PRs once each, then draws the rows from their publication. */
+  private async readPublications(
+    ctx: TeamWorkContext,
+    matches: Fetched["matches"],
+    reads: readonly WaitingMatch[],
+    generation: number,
+  ): Promise<void> {
+    await withFeature(TEAM_FEATURE, () =>
+      Promise.all(
+        reads.map((m) =>
+          this.limited(async () => {
+            if (generation !== this.generation) return;
+            try {
+              const threads = await this.deps.threads(
+                ctx.org,
+                m.pr.repository.id,
+                m.pr.pullRequestId,
+              );
+              if (generation === this.generation)
+                this.published.set(m.key, draftPublication(threads) ?? null);
+            } catch {
+              // Unreadable: the creation date, silently (constitution II).
+              if (generation === this.generation) this.publicationFailed.add(m.key);
+            }
+          }),
+        ),
+      ),
+    );
+    if (generation !== this.generation) return;
+    const { loading: _reading, ...rest } = this.settled;
+    this.settle({
+      ...rest,
+      people: this.settled.people.map((p) => ({
+        ...p,
+        waiting: this.waitingOf(matches.get(p.person.id.toLowerCase()) ?? [], new Set()),
+      })),
+    });
   }
 
   /** Reads these items in batches of 200, the user's store's copies (with relations) first. */
@@ -401,32 +527,35 @@ export class TeamWorkStore {
     );
   }
 
+  /**
+   * The project's active PRs: 008's list as held, else one read here, silent when it fails (the
+   * linked PRs and the waiting lists then come from the single reads and the creation dates).
+   */
+  private async activeListOf(ctx: TeamWorkContext): Promise<readonly PullRequestAnswer[]> {
+    const held = this.deps.active();
+    if (held) return held.prs;
+    try {
+      return await this.limited(() =>
+        this.deps.listPrs(ctx.org, ctx.project, {
+          status: "active",
+          top: COMPLETED_PAGE,
+        }),
+      );
+    } catch {
+      return [];
+    }
+  }
+
   /** TEAM-3: 008's active list, one completed list since the first start, then single reads. */
   private async pullRequestsOf(
     ctx: TeamWorkContext,
     linked: ReturnType<typeof linkedFromItems>,
+    active: readonly PullRequestAnswer[],
     generation: number,
   ): Promise<Map<string, PullRequestAnswer>> {
     const out = new Map<string, PullRequestAnswer>();
     if (linked.size === 0) return out;
-    let active = this.deps.active();
-    if (!active) {
-      // 008 has not read the project's list: one read here, silent when it fails.
-      try {
-        const prs = await this.limited(() =>
-          this.deps.listPrs(ctx.org, ctx.project, {
-            status: "active",
-            top: COMPLETED_PAGE,
-          }),
-        );
-        active = { prs, complete: !isFullPage(prs.length) };
-      } catch {
-        active = undefined;
-      }
-    }
-    const activeMap = new Map(
-      (active?.prs ?? []).map((p) => [prKeyOf(p.repository.id, p.pullRequestId), p]),
-    );
+    const activeMap = new Map(active.map((p) => [prKeyOf(p.repository.id, p.pullRequestId), p]));
     for (const l of linked.values()) {
       const pr = activeMap.get(l.key) ?? this.closed.get(l.key);
       if (pr) out.set(l.key, pr);

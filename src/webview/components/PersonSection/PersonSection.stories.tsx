@@ -6,6 +6,8 @@ import {
   AXIS,
   IRIS_PERSON,
   IRIS_SECTIONS,
+  IRIS_WAITING,
+  MAYA_WAITING,
   MAYA_EMPTY,
   SAM_LOADING,
   SECTIONS,
@@ -74,7 +76,11 @@ export const You: Story = {
 };
 /** Another person: their colour, the summary with the user's move in amber, read-only rows. */
 export const Open: Story = {
-  args: { person: IRIS_PERSON, count: "3 open · 1 done", children: rows(IRIS_SECTIONS) },
+  args: {
+    person: IRIS_PERSON,
+    count: "3 open · 1 done",
+    children: rows(IRIS_SECTIONS),
+  },
 };
 export const Folded: Story = {
   args: { person: TOM_FOLDED, count: "1 open" },
@@ -113,5 +119,58 @@ export const MarkupInName: Story = {
     person: { ...MAYA_EMPTY, name: "<b>Eve</b> <i>&amp;</i>" },
     count: "0 open",
     empty: true,
+  },
+};
+
+const waitingOf = (
+  folded: boolean,
+  rowsOf: Model["sections"][number]["rows"],
+): Model["sections"] => [
+  {
+    id: "waiting",
+    title: "WAITING FOR REVIEW",
+    folded,
+    summary: `${rowsOf.length} waiting`,
+    rows: rowsOf,
+  },
+];
+
+/** WAITING FOR REVIEW of another person (015 US3), open at first: your PR, required, an author. */
+export const WaitingOpen: Story = {
+  args: {
+    person: IRIS_PERSON,
+    children: rows(waitingOf(false, IRIS_WAITING.slice(0, 2))),
+  },
+};
+/** Folded: the heading and its count only. */
+export const WaitingFolded: Story = {
+  args: {
+    person: IRIS_PERSON,
+    children: rows(waitingOf(true, IRIS_WAITING.slice(0, 2))),
+  },
+};
+/** The publication of one PR is still read: its bar starts at creation, faded, with "reading…". */
+export const WaitingPublicationLoading: Story = {
+  args: {
+    person: IRIS_PERSON,
+    children: rows(waitingOf(false, IRIS_WAITING)),
+  },
+};
+/** Nothing waits: the section is absent (no heading), only their work shows. */
+export const WaitingAbsent: Story = {
+  args: {
+    person: {
+      ...IRIS_PERSON,
+      summary: "your #124 waits on Iris Mendel · 1 review for you",
+    },
+    children: rows(IRIS_SECTIONS.filter((s) => s.id !== "waiting")),
+  },
+};
+/** No work item, a PR waits for their review: "No work item" line, then the folded waiting list. */
+export const WaitingWithoutWork: Story = {
+  args: {
+    person: MAYA_WAITING,
+    empty: true,
+    children: rows(MAYA_WAITING.sections),
   },
 };

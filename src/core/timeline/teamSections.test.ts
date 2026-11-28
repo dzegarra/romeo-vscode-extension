@@ -9,7 +9,7 @@ import type { PullRequestAnswer } from "../answers";
 import type { WorkItem } from "../myWork/model";
 import { branchFacts } from "../sidebar/testing/facts";
 import { prKeyOf } from "../team/pullRequests";
-import type { PersonWork, TeamSnapshot } from "../team/snapshot";
+import type { PersonWork, TeamSnapshot, WaitingPr } from "../team/snapshot";
 import {
   personFold,
   waitedOnBy,
@@ -94,14 +94,21 @@ describe("Mine's model does not change (015 T022)", () => {
   it.each(SLUGS)("on %s: in Whole team, 014's own sections are the same as Mine's", (slug) => {
     const w = worldOf(slug);
     const mine = buildTimelineModel(inputOf(slug));
-    const team = buildTimelineModel({ ...inputOf(slug), team: teamInput(snapshotOf(w)) });
+    const team = buildTimelineModel({
+      ...inputOf(slug),
+      team: teamInput(snapshotOf(w)),
+    });
     expect(JSON.stringify(team.sections)).toBe(JSON.stringify(mine.sections));
     expect(JSON.stringify(team.axis)).toBe(JSON.stringify(mine.axis));
     expect(team.iterations).toEqual(mine.iterations);
     expect(team.state).toBe(mine.state);
     expect(team.scope).toBe("team");
     // "You" is 014's view, the very same sections.
-    expect(team.personSections[0]).toMatchObject({ you: true, id: YOU.id, name: YOU.name });
+    expect(team.personSections[0]).toMatchObject({
+      you: true,
+      id: YOU.id,
+      name: YOU.name,
+    });
     expect(JSON.stringify(team.personSections[0]!.sections)).toBe(JSON.stringify(mine.sections));
   });
 });
@@ -238,7 +245,10 @@ describe("folds (ado.timeline.folds)", () => {
         p2: { folded: false },
       },
     });
-    expect(personFold(folds, "p1")).toEqual({ folded: true, sections: { done: false } });
+    expect(personFold(folds, "p1")).toEqual({
+      folded: true,
+      sections: { done: false },
+    });
     // The write helpers of 014 spread what is saved: the people survive.
     expect({ ...folds, inProgress: true }.people?.["p1"]?.folded).toBe(true);
   });
@@ -402,8 +412,12 @@ describe("PRs of the others' items", () => {
     expect(yes.section.summary).toContain("waiting on reviewers");
     for (const over of [
       { reviewers: [{ id: "r1", displayName: "R", vote: 10 }] },
-      { reviewers: [{ id: "r1", displayName: "R", vote: 0, hasDeclined: true }] },
-      { reviewers: [{ id: "r1", displayName: "R", vote: 0, isContainer: true }] },
+      {
+        reviewers: [{ id: "r1", displayName: "R", vote: 0, hasDeclined: true }],
+      },
+      {
+        reviewers: [{ id: "r1", displayName: "R", vote: 0, isContainer: true }],
+      },
       { reviewers: [] },
       { isDraft: true, reviewers: [{ id: "r1", displayName: "R", vote: 0 }] },
       {
@@ -415,7 +429,9 @@ describe("PRs of the others' items", () => {
   });
 
   it("takes now as an argument: the same PR, a day later, waits longer, and nothing reads the clock", () => {
-    const waiting = pr(703, { reviewers: [{ id: USER.id, displayName: "User 1", vote: 0 }] });
+    const waiting = pr(703, {
+      reviewers: [{ id: USER.id, displayName: "User 1", vote: 0 }],
+    });
     const { input, id } = scenario([waiting]);
     const textAt = (hours: number): string | undefined => {
       const m = buildTimelineModel({
@@ -494,7 +510,11 @@ describe("the footer and the summaries", () => {
       ...inputOf("agile"),
       team: teamInput({ ...snapshotOf(w), state: "failed", error: "boom" }),
     });
-    expect(m.footer.team).toMatchObject({ state: "failed", error: "boom", nobody: false });
+    expect(m.footer.team).toMatchObject({
+      state: "failed",
+      error: "boom",
+      nobody: false,
+    });
   });
 
   it("a person whose work could not be read has no section: neither skeleton rows nor 'No work item'", () => {
@@ -535,5 +555,190 @@ describe("the footer and the summaries", () => {
       team: teamInput(snapshotOf(w)),
     });
     expect(m.personSections[0]!.summary).toMatch(/^(\d+ needs? you)?( · )?(\d+ asleep)?$/);
+  });
+});
+
+describe("WAITING FOR REVIEW per person (015 US3; TIMELINE-58)", () => {
+  const ana = PEOPLE[0]!;
+  const maya = PEOPLE[4]!;
+  const NOW = (slug: ProjectSlug) =>
+    Date.parse(`${teamOf(slug).current!.start}T12:00:00`) + 3 * 86_400_000;
+  const answer = (id: number, over: Partial<PullRequestAnswer> = {}): PullRequestAnswer => ({
+    ...structuredClone(BASE),
+    pullRequestId: id,
+    title: `Title ${id}`,
+    status: "active",
+    isDraft: false,
+    createdBy: { id: "bob", displayName: "Bob Stone" },
+    creationDate: new Date(NOW("agile") - 2 * 86_400_000).toISOString(),
+    ...over,
+  });
+  const wait = (pr: PullRequestAnswer, over: Partial<WaitingPr> = {}): WaitingPr => ({
+    key: prKeyOf(pr.repository.id, pr.pullRequestId),
+    pr,
+    required: false,
+    yours: false,
+    publishedAt: pr.creationDate,
+    ...over,
+  });
+  /** Ana has the given waiting PRs; Maya has no item at all. */
+  function model(waiting: WaitingPr[], over: Partial<ViewModelInput> = {}, ready = true) {
+    const w = worldOf("agile");
+    const snap = snapshotOf(w, {}, [ana, maya]);
+    snap.people[0] = { ...snap.people[0]!, waiting };
+    snap.people[1] = { ...snap.people[1]!, itemIds: [], waiting: [] };
+    const m = buildTimelineModel({
+      ...inputOf("agile", over),
+      team: teamInput({
+        ...snap,
+        ...(ready ? {} : { state: "loading" as const }),
+      }),
+    });
+    const section = m.personSections.find((x) => x.id === ana.id)!;
+    return {
+      m,
+      section,
+      waiting: section.sections.find((x) => x.id === "waiting"),
+    };
+  }
+
+  it("draws one read-only row per PR, from its publication to now, labelled by its author", () => {
+    const pub = new Date(NOW("agile") - 30 * HOUR).toISOString();
+    const { waiting } = model([wait(answer(501), { publishedAt: pub })]);
+    expect(waiting!.title).toBe("WAITING FOR REVIEW");
+    expect(waiting!.rows).toHaveLength(1);
+    const row = waiting!.rows[0]!;
+    expect(row).toMatchObject({
+      id: `${ana.id}/r501`,
+      kind: "review",
+      readOnly: true,
+      expandable: false,
+      dimmed: false,
+    });
+    expect(row.action).toBeUndefined();
+    expect(row.children).toBeUndefined();
+    expect(row.label).toMatchObject({
+      ref: { kind: "pr", id: 501 },
+      title: "Title 501",
+      meta: "Bob Stone",
+    });
+    expect(row.label.meta).not.toContain("published");
+    const span = row.spans[0]!;
+    expect(span).toMatchObject({ kind: "phase", waiting: true });
+    expect(span.label).toBe("waiting 1 d");
+    expect(span.approximate).toBeUndefined();
+    const m = model([wait(answer(501), { publishedAt: pub })]).m;
+    const nowPos = m.axis!.now!;
+    expect(span.to).toBeCloseTo(nowPos, 5);
+    expect(span.from).toBeLessThan(span.to);
+    expect(row.busy).toBeUndefined();
+  });
+
+  it("counts whole days, '<1 d' under one", () => {
+    const at = (h: number) => new Date(NOW("agile") - h * HOUR).toISOString();
+    const label = (h: number) =>
+      model([wait(answer(501), { publishedAt: at(h) })]).waiting!.rows[0]!.spans[0]!.label;
+    expect(label(5)).toBe("waiting <1 d");
+    expect(label(49)).toBe("waiting 2 d");
+  });
+
+  it("says '<author> · required' for a required reviewer, and 'your PR' (in its own tone) for the user's", () => {
+    const { waiting } = model([
+      wait(answer(501), { required: true }),
+      wait(answer(502, { createdBy: { id: USER.id, displayName: "User 1" } }), {
+        yours: true,
+      }),
+      wait(answer(503, { createdBy: { id: USER.id, displayName: "User 1" } }), {
+        yours: true,
+        required: true,
+      }),
+    ]);
+    expect(waiting!.rows.map((r) => r.label.meta)).toEqual([
+      "Bob Stone · required",
+      "your PR",
+      "your PR · required",
+    ]);
+    expect(waiting!.rows.map((r) => r.label.metaTone)).toEqual([undefined, "you", "you"]);
+  });
+
+  it("is open at first, with its count; absent when empty", () => {
+    const { waiting, section } = model([wait(answer(501)), wait(answer(502))]);
+    expect(waiting).toMatchObject({ folded: false, summary: "2 waiting" });
+    expect(section.sections.map((s) => s.id)).toEqual(["inProgress", "waiting", "done"]);
+    const none = model([]);
+    expect(none.waiting).toBeUndefined();
+    expect(none.section.sections.map((s) => s.id)).toEqual(["inProgress", "done"]);
+  });
+
+  it("keeps its fold per person, and the user's folds do not reach it", () => {
+    const w = [wait(answer(501))];
+    const folded = model(w, {
+      folded: withPersonSection({}, ana.id, "waiting", true),
+    });
+    expect(folded.waiting).toMatchObject({
+      folded: true,
+      summary: "1 waiting",
+    });
+    expect(folded.waiting!.rows).toHaveLength(1);
+    // Another person's fold of the same section changes nothing here; the user's neither.
+    expect(
+      model(w, { folded: withPersonSection({}, "someone", "waiting", true) }).waiting!.folded,
+    ).toBe(false);
+    expect(model(w, { folded: { waiting: true } }).waiting!.folded).toBe(false);
+  });
+
+  it("shows it for a person without any work item, under 'No work item'", () => {
+    const w = worldOf("agile");
+    const snap = snapshotOf(w, {}, [maya]);
+    snap.people[0] = {
+      ...snap.people[0]!,
+      itemIds: [],
+      waiting: [wait(answer(601))],
+    };
+    const m = buildTimelineModel({
+      ...inputOf("agile"),
+      team: teamInput(snap),
+    });
+    const s = m.personSections.find((x) => x.id === maya.id)!;
+    expect(s.sections.map((x) => x.id)).toEqual(["waiting"]);
+    expect(s.loading).toBeUndefined();
+  });
+
+  it("draws a row whose publication is still read from its creation, faded and busy", () => {
+    const { waiting } = model([wait(answer(501), { loading: true })]);
+    const row = waiting!.rows[0]!;
+    expect(row.busy).toBe(true);
+    expect(row.spans[0]!.approximate).toBe(true);
+    expect(row.spans[0]!.label).toBe("waiting");
+    expect(row.readOnly).toBe(true);
+  });
+
+  it("is absent when the axis does not contain today", () => {
+    const later = new Date(NOW("agile") + 40 * 86_400_000);
+    const m = model([wait(answer(501))], { now: later });
+    expect(m.m.axis!.now).toBeUndefined();
+    expect(m.waiting).toBeUndefined();
+    expect(m.section.summary).not.toContain("wait for");
+  });
+
+  it("counts the PRs in the section's summary", () => {
+    expect(model([wait(answer(501))]).section.summary).toContain(
+      `1 PR waits for ${ana.name}'s review`,
+    );
+    expect(model([wait(answer(501)), wait(answer(502))]).section.summary).toContain(
+      `2 PRs wait for ${ana.name}'s review`,
+    );
+    expect(model([]).section.summary).not.toContain("wait for");
+  });
+
+  it("never touches the user's own sections", () => {
+    const base = buildTimelineModel({
+      ...inputOf("agile"),
+      team: teamInput(snapshotOf(worldOf("agile"))),
+    });
+    const withWaiting = model([wait(answer(501))]).m;
+    expect(JSON.stringify(withWaiting.personSections[0])).toBe(
+      JSON.stringify(base.personSections[0]),
+    );
   });
 });

@@ -3,13 +3,14 @@ import { buildList } from "../myWork/buildList";
 import type { WorkItemCard } from "../myWork/model";
 import type { CiStatus } from "../sidebar/inputs";
 import { itemLinkText, prLinkText, waitsForUser } from "../team/links";
-import { linkedFromItems, prKeyOf } from "../team/pullRequests";
+import { linkedFromItems, prKeyOf, waitingLabel } from "../team/pullRequests";
 import type { Scope } from "../team/scope";
-import type { PersonWork, TeamSnapshot } from "../team/snapshot";
+import type { PersonWork, TeamSnapshot, WaitingPr } from "../team/snapshot";
 import { otherSummary, userSummary } from "../team/summary";
-import { listed, rowEntries, type EntryContext, type RowMode } from "./rows";
+import { axisPosition } from "./axis";
+import { listed, ms, rowEntries, type EntryContext, type RowMode } from "./rows";
 import { buildSections, type SectionId } from "./sections";
-import type { Footer, PersonSection, Section, TeamFooter } from "./types";
+import type { Footer, PersonSection, Section, TeamFooter, TimelineRow } from "./types";
 import type { PrData, ViewModelInput } from "./viewModel";
 
 // The person sections of Whole team (015 US2; TIMELINE-21..25): "You" first, with 014's own
@@ -40,7 +41,10 @@ export function personFold(folds: Folds | undefined, personId: string): PersonFo
 /** The folds with one person's header folded or opened (the `foldPerson` message). */
 export function withPersonFolded(folds: Folds, personId: string, folded: boolean): Folds {
   const old = personFold(folds, personId);
-  return { ...folds, people: { ...folds.people, [personId]: { ...old, folded } } };
+  return {
+    ...folds,
+    people: { ...folds.people, [personId]: { ...old, folded } },
+  };
 }
 
 /** The folds with one of a person's own sections folded or opened. */
@@ -110,13 +114,71 @@ export function waitedOnBy(cards: readonly WorkItemCard[]): Map<number, number[]
 }
 
 const byName = (a: PersonWork, b: PersonWork): number =>
-  a.person.name.localeCompare(b.person.name, undefined, { sensitivity: "base" }) ||
-  a.person.id.localeCompare(b.person.id);
+  a.person.name.localeCompare(b.person.name, undefined, {
+    sensitivity: "base",
+  }) || a.person.id.localeCompare(b.person.id);
 
 function reviewable(pr: PullRequestAnswer, authorId: string): boolean {
   if (pr.status !== "active" || pr.isDraft) return false;
   if (pr.createdBy.id.toLowerCase() !== authorId.toLowerCase()) return false;
   return (pr.reviewers ?? []).some((r) => !r.isContainer && r.vote === 0 && r.hasDeclined !== true);
+}
+
+/** The axis holds the moment now: the waiting lists are drawn only then (TIMELINE-58). */
+function axisHasNow(days: EntryContext["days"], nowMs: number): boolean {
+  return days.length > 0 && nowMs >= days[0]!.startMs && axisPosition(nowMs, days) < days.length;
+}
+
+/** "2 d", "<1 d": whole days since the publication. */
+function waitDays(sinceMs: number, nowMs: number): string {
+  const days = Math.floor(Math.max(0, nowMs - sinceMs) / 86_400_000);
+  return days < 1 ? "<1 d" : `${days} d`;
+}
+
+/**
+ * The rows of a person's WAITING FOR REVIEW (015 US3): one read-only row per PR that waits for
+ * their review, from its publication to now (the creation date, faded and busy, while the
+ * publication is read). No button, no children; the badge opens the PR like any other.
+ */
+export function waitingRows(
+  waiting: readonly WaitingPr[],
+  person: { id: string; name: string },
+  days: EntryContext["days"],
+  nowMs: number,
+): TimelineRow[] {
+  if (!axisHasNow(days, nowMs)) return [];
+  return waiting.map((w) => {
+    const since = Math.min(ms(w.publishedAt) ?? nowMs, nowMs);
+    return {
+      id: `${person.id}/r${w.pr.pullRequestId}`,
+      kind: "review",
+      label: {
+        ref: { kind: "pr", id: w.pr.pullRequestId, prState: "active" },
+        title: w.pr.title,
+        meta: waitingLabel({
+          author: w.pr.createdBy.displayName,
+          required: w.required,
+          yours: w.yours,
+        }),
+        ...(w.yours ? { metaTone: "you" as const } : {}),
+      },
+      spans: [
+        {
+          from: axisPosition(since, days),
+          to: axisPosition(nowMs, days),
+          kind: "phase",
+          waiting: true,
+          label: w.loading ? "waiting" : `waiting ${waitDays(since, nowMs)}`,
+          ...(w.loading ? { approximate: true } : {}),
+        },
+      ],
+      marks: [],
+      dimmed: false,
+      expandable: false,
+      readOnly: true,
+      ...(w.loading ? { busy: true } : {}),
+    } satisfies TimelineRow;
+  });
 }
 
 export function buildPersonSections(input: PersonSectionsInput): PersonSectionsResult {
@@ -146,10 +208,16 @@ export function buildPersonSections(input: PersonSectionsInput): PersonSectionsR
     name: user.name,
     you: true,
     folded: personFold(folds, user.id).folded ?? false,
-    summary: userSummary({ needYou: input.you.needYou, asleep: input.you.sleeping.length }),
+    summary: userSummary({
+      needYou: input.you.needYou,
+      asleep: input.you.sleeping.length,
+    }),
     sections: input.you.sections,
   };
-  const asleep: Footer["asleep"] = input.you.sleeping.map((a) => ({ ...a, owner: "You" }));
+  const asleep: Footer["asleep"] = input.you.sleeping.map((a) => ({
+    ...a,
+    owner: "You",
+  }));
   const sections: PersonSection[] = [you];
 
   const context = snapshot.context;
@@ -200,9 +268,10 @@ export function buildPersonSections(input: PersonSectionsInput): PersonSectionsR
       ...(base.asleepAfterDays !== undefined ? { asleepAfterDays: base.asleepAfterDays } : {}),
     };
     const { entries, sleeping } = rowEntries(cards, { ...ctx, input: personInput }, mode);
-    const all = buildSections(entries, fold.sections ?? {}, [], input.groupCompleted);
+    const waiting = waitingRows(pw.waiting, pw.person, ctx.days, nowMs);
+    const all = buildSections(entries, fold.sections ?? {}, waiting, input.groupCompleted);
     const hasItems = all.some((s) => s.id !== "waiting" && s.rows.length > 0);
-    // The waiting list is absent when empty (US3 fills it); a person without an item has no
+    // The waiting list is absent when empty; a person without an item has no
     // IN PROGRESS or DONE heading, only the line "No work item in these iterations" (the page's).
     const own = all.filter((s) => (s.id === "waiting" || !hasItems ? s.rows.length > 0 : true));
 
@@ -220,7 +289,7 @@ export function buildPersonSections(input: PersonSectionsInput): PersonSectionsR
         name: pw.person.name,
         blockingYou: blocking,
         reviewsForYou: [...prs.values()].filter((pr) => waitsForUser(pr, user.id)).length,
-        waitForReview: pw.waiting.length,
+        waitForReview: waiting.length,
         waitingOnReviewers: [...prs.values()].some((pr) => reviewable(pr, pw.person.id)),
         asleep: sleeping.length,
       }),

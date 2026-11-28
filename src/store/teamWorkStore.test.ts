@@ -4,7 +4,7 @@ import type { PullRequestCriteria } from "../azdo/endpoints/pullRequests";
 import { currentFeature } from "../azdo/feature";
 import { loadFixture, type ProjectSlug } from "../../test/fixtures";
 import { PEOPLE, USER, prAnswer, worldOf, type World } from "../../test/support/teamWorkFixtures";
-import type { PullRequestAnswer, TeamMemberAnswer } from "../core/answers";
+import type { PullRequestAnswer, PullRequestThread, TeamMemberAnswer } from "../core/answers";
 import type { WorkItem } from "../core/myWork/model";
 import type { Person, TeamChoice } from "../core/team/people";
 import { prKeyOf, type BuildLite } from "../core/team/pullRequests";
@@ -53,6 +53,8 @@ interface RigOptions {
   active?: PullRequestAnswer[] | null;
   completed?: PullRequestAnswer[];
   builds?: BuildLite[];
+  /** The threads of a PR by id (US3); a missing PR is unreadable. */
+  threads?: Record<number, PullRequestThread[]>;
   held?: Map<number, WorkItem>;
   own?: number[];
   over?: Partial<TeamWorkDeps>;
@@ -119,6 +121,12 @@ function rig(o: RigOptions = {}): Rig {
     builds: async () => {
       count("builds");
       return o.builds ?? [];
+    },
+    threads: async (_org, _repo, id) => {
+      count("threads");
+      const t = o.threads?.[id];
+      if (!t) throw new Error("unreadable");
+      return t;
     },
     now: () => NOW,
     ...o.over,
@@ -292,7 +300,11 @@ describe("what is read of the items (FR-004, FR-005)", () => {
   });
 
   it("doubles the quotes of the people in the query", async () => {
-    const quoted: Person = { id: "q", name: "O'Neil", uniqueName: "o'neil@example.test" };
+    const quoted: Person = {
+      id: "q",
+      name: "O'Neil",
+      uniqueName: "o'neil@example.test",
+    };
     const r = rig({ people: [quoted] });
     r.store.request();
     await settle();
@@ -398,7 +410,10 @@ describe("the attempt key (FR-007)", () => {
     });
     r.store.request();
     await settle();
-    expect(r.store.snapshot).toMatchObject({ state: "failed", error: "batch down" });
+    expect(r.store.snapshot).toMatchObject({
+      state: "failed",
+      error: "batch down",
+    });
   });
 
   it("shows the people while their work loads, and none claims 'no item' when the read failed", async () => {
@@ -430,7 +445,10 @@ describe("the attempt key (FR-007)", () => {
     });
     failing.store.request();
     await settle();
-    expect(failing.store.snapshot).toMatchObject({ state: "failed", people: [] });
+    expect(failing.store.snapshot).toMatchObject({
+      state: "failed",
+      people: [],
+    });
   });
 
   it("does not poll: nothing runs by itself after the load", async () => {
@@ -496,7 +514,11 @@ describe("ticked teams (FR-003, FR-004)", () => {
   });
 
   it("a person hand-picked and in a ticked team is read once", async () => {
-    const r = rig({ teams: [teamA], members: PEOPLE.slice(0, 2), people: [PEOPLE[0]!] });
+    const r = rig({
+      teams: [teamA],
+      members: PEOPLE.slice(0, 2),
+      people: [PEOPLE[0]!],
+    });
     r.store.request();
     await settle();
     expect(r.store.snapshot.people).toHaveLength(2);
@@ -671,7 +693,10 @@ describe("pull requests (FR-006, FR-008)", () => {
   it("pages the completed list while a page is full", async () => {
     const page = (from: number, n: number) =>
       Array.from({ length: n }, (_, i) =>
-        prAnswer(BASE, from + i, { status: "completed", closedDate: "2026-11-25T10:00:00Z" }),
+        prAnswer(BASE, from + i, {
+          status: "completed",
+          closedDate: "2026-11-25T10:00:00Z",
+        }),
       );
     const skips: (number | undefined)[] = [];
     const r = rig({ world: linkedWorld([5000]), people: PEOPLE, active: [] });
@@ -688,8 +713,16 @@ describe("pull requests (FR-006, FR-008)", () => {
   it("reads a linked PR neither list has once, at most 6 in flight, and closed ones are kept", async () => {
     const wanted = Array.from({ length: 14 }, (_, i) => 300 + i);
     const closedPr = (id: number) =>
-      prAnswer(BASE, id, { status: "abandoned", closedDate: "2026-11-25T10:00:00Z" });
-    const r = rig({ world: linkedWorld(wanted), people: PEOPLE, active: [], completed: [] });
+      prAnswer(BASE, id, {
+        status: "abandoned",
+        closedDate: "2026-11-25T10:00:00Z",
+      });
+    const r = rig({
+      world: linkedWorld(wanted),
+      people: PEOPLE,
+      active: [],
+      completed: [],
+    });
     let live = 0;
     let peak = 0;
     r.deps.prById = async (_o, id) => {
@@ -731,7 +764,12 @@ describe("pull requests (FR-006, FR-008)", () => {
       world: linkedWorld([888]),
       people: PEOPLE,
       active: [],
-      prs: [prAnswer(BASE, 888, { status: "completed", closedDate: "2026-11-25T10:00:00Z" })],
+      prs: [
+        prAnswer(BASE, 888, {
+          status: "completed",
+          closedDate: "2026-11-25T10:00:00Z",
+        }),
+      ],
       over: {
         listPrs: async () => {
           throw new Error("down");
@@ -892,7 +930,7 @@ describe("CI (TEAM-7, API-BLD-8)", () => {
 });
 
 describe("the request budget (SC-002)", () => {
-  it("costs 8 requests (at most 12) for 5 people, 40 items and their tasks, builds included, and 0 members again", async () => {
+  it("costs 11 requests (at most 12) for 5 people, 40 items and their tasks, builds and 3 publication dates included, and 0 members again", async () => {
     const w = worldOf("agile");
     const template = w.all.get(w.requirement[0]!)!;
     w.requirement.length = 0;
@@ -914,7 +952,13 @@ describe("the request budget (SC-002)", () => {
           url: `https://dev.azure.com/o/p/_apis/wit/workItems/${child.id}`,
         },
         ...(i < 18
-          ? [{ rel: "ArtifactLink", url: prAt(100 + i), attributes: { name: "Pull Request" } }]
+          ? [
+              {
+                rel: "ArtifactLink",
+                url: prAt(100 + i),
+                attributes: { name: "Pull Request" },
+              },
+            ]
           : []),
       ];
       item.fields["System.AssignedTo"] = {
@@ -933,19 +977,46 @@ describe("the request budget (SC-002)", () => {
         lastMergeSourceCommit: { commitId: `c${i}` },
       }),
     );
+    // Three more active PRs wait for the first person's review, and were drafts (US3).
+    const waiting = [120, 121, 122].map((id) =>
+      prAnswer(BASE, id, {
+        status: "active",
+        isDraft: false,
+        creationDate: "2026-11-26T09:00:00Z",
+        reviewers: [{ id: PEOPLE[0]!.id, displayName: "x", vote: 0 }],
+      }),
+    );
     const completed = Array.from({ length: 8 }, (_, i) =>
-      prAnswer(BASE, 108 + i, { status: "completed", closedDate: "2026-11-25T10:00:00Z" }),
+      prAnswer(BASE, 108 + i, {
+        status: "completed",
+        closedDate: "2026-11-25T10:00:00Z",
+      }),
     );
     const lone = [116, 117].map((id) =>
-      prAnswer(BASE, id, { status: "abandoned", closedDate: "2026-11-25T10:00:00Z" }),
+      prAnswer(BASE, id, {
+        status: "abandoned",
+        closedDate: "2026-11-25T10:00:00Z",
+      }),
     );
     const r = rig({
       world: w,
       teams: [teamA],
       members: PEOPLE,
-      active,
+      active: [...active, ...waiting],
       completed,
       prs: lone,
+      threads: Object.fromEntries(
+        waiting.map((p) => [
+          p.pullRequestId,
+          [
+            {
+              id: 1,
+              publishedDate: "2026-11-27T08:00:00Z",
+              properties: { CodeReviewThreadType: { $value: "IsDraftUpdate" } },
+            },
+          ],
+        ]),
+      ),
       builds: active.map((p, i) => ({
         id: i,
         status: "completed",
@@ -968,7 +1039,10 @@ describe("the request budget (SC-002)", () => {
       completedList: 1,
       pr: 2,
       builds: 1,
+      threads: 3,
     });
+    expect(r.store.snapshot.people[0]!.waiting).toHaveLength(3);
+    expect(r.total()).toBe(11);
     expect(r.total()).toBeLessThanOrEqual(12);
     expect(r.log.every((l) => l.feature === "teamView")).toBe(true);
 
@@ -999,7 +1073,9 @@ describe("review fixes (US2 data)", () => {
     await settle();
     expect(none.store.snapshot.chosen).toBe(false);
     // Only the user chosen, or an unreadable team: something is chosen.
-    const me = rig({ people: [{ id: USER.id, name: "Me", uniqueName: USER.uniqueName }] });
+    const me = rig({
+      people: [{ id: USER.id, name: "Me", uniqueName: USER.uniqueName }],
+    });
     me.store.request();
     await settle();
     expect(me.store.snapshot).toMatchObject({ state: "idle", chosen: true });
@@ -1145,7 +1221,11 @@ describe("review fixes (US2 data)", () => {
     await settle();
     expect(r.store.snapshot.state).toBe("loading");
     const ctx = r.deps.context;
-    r.deps.context = () => ({ ...ctx()!, project: "other", projectId: "other-id" });
+    r.deps.context = () => ({
+      ...ctx()!,
+      project: "other",
+      projectId: "other-id",
+    });
     const seen = vi.fn();
     r.store.onDidChange(seen);
     r.store.request();
@@ -1158,5 +1238,185 @@ describe("review fixes (US2 data)", () => {
     expect(r.calls["query"]).toBeGreaterThan(callsBefore!);
     expect(r.store.snapshot.state).toBe("ready");
     expect(r.store.snapshot.context?.project).toBe("other");
+  });
+});
+
+describe("waiting for review per person (US3, TEAM-6)", () => {
+  const ana = PEOPLE[0]!;
+  const bob = PEOPLE[1]!;
+  const waits = (id: number, over: Partial<PullRequestAnswer> = {}) =>
+    prAnswer(BASE, id, {
+      status: "active",
+      isDraft: false,
+      creationDate: "2026-11-20T10:00:00Z",
+      createdBy: { id: USER.id, displayName: "Me" },
+      reviewers: [
+        { id: ana.id, displayName: ana.name, vote: 0, isRequired: true },
+        { id: bob.id, displayName: bob.name, vote: 10 },
+      ],
+      ...over,
+    });
+  const published = (at: string): PullRequestThread[] => [
+    {
+      id: 1,
+      publishedDate: at,
+      properties: { CodeReviewThreadType: { $value: "IsDraftUpdate" } },
+    },
+  ];
+  const wiqlWorld = (): World => {
+    const w = worldOf("agile");
+    noPrLinks(w);
+    return w;
+  };
+  const waitingOf = (r: Rig, p: Person) =>
+    r.store.snapshot.people.find((x) => x.person.id === p.id)!.waiting;
+
+  it("lists them from the active list already held, with no request per person", async () => {
+    const r = rig({
+      world: wiqlWorld(),
+      people: [ana, bob],
+      active: [waits(1), waits(2, { isDraft: true })],
+      threads: { 1: published("2026-11-22T08:00:00Z") },
+    });
+    r.store.request();
+    await settle();
+    expect(r.calls["activeList"]).toBeUndefined();
+    expect(waitingOf(r, ana)).toMatchObject([
+      {
+        pr: { pullRequestId: 1 },
+        required: true,
+        yours: true,
+        publishedAt: "2026-11-22T08:00:00Z",
+      },
+    ]);
+    expect(waitingOf(r, bob)).toEqual([]);
+    // One thread read, for the one published PR; the draft is not listed, so not read.
+    expect(r.calls["threads"]).toBe(1);
+    expect(r.log.every((l) => l.feature === "teamView")).toBe(true);
+  });
+
+  it("reads the active list itself when 008 has none, once", async () => {
+    const r = rig({
+      world: wiqlWorld(),
+      people: [ana],
+      active: null,
+      threads: { 1: published("2026-11-22T08:00:00Z") },
+    });
+    r.deps.listPrs = async (_o, _p, c) => {
+      r.calls[c.status] = (r.calls[c.status] ?? 0) + 1;
+      return c.status === "active" ? [waits(1)] : [];
+    };
+    r.store.request();
+    await settle();
+    expect(r.calls["active"]).toBe(1);
+    expect(waitingOf(r, ana)).toHaveLength(1);
+  });
+
+  it("shows the creation date, loading, until the threads are read; then the publication", async () => {
+    const r = rig({ world: wiqlWorld(), people: [ana], active: [waits(1)] });
+    let release!: () => void;
+    const gate = new Promise<void>((res) => (release = res));
+    r.deps.threads = async () => {
+      await gate;
+      return published("2026-11-23T08:00:00Z");
+    };
+    r.store.request();
+    await settle();
+    expect(r.store.snapshot.state).toBe("ready");
+    expect(r.store.snapshot.loading).toMatch(/published/);
+    expect(waitingOf(r, ana)[0]).toMatchObject({
+      publishedAt: "2026-11-20T10:00:00Z",
+      loading: true,
+    });
+    release();
+    await settle();
+    expect(waitingOf(r, ana)[0]!.publishedAt).toBe("2026-11-23T08:00:00Z");
+    expect(waitingOf(r, ana)[0]!.loading).toBeUndefined();
+    expect(r.store.snapshot.loading).toBeUndefined();
+  });
+
+  it("keeps the creation date for a PR that never was a draft, and reads it once for the session", async () => {
+    const r = rig({
+      world: wiqlWorld(),
+      people: [ana],
+      active: [waits(1)],
+      threads: { 1: [] },
+    });
+    r.store.request();
+    await settle();
+    expect(waitingOf(r, ana)[0]).toMatchObject({
+      publishedAt: "2026-11-20T10:00:00Z",
+    });
+    expect(waitingOf(r, ana)[0]!.loading).toBeUndefined();
+    r.state.revision = 2;
+    r.store.request();
+    await settle();
+    r.store.refresh();
+    await settle();
+    expect(r.calls["threads"]).toBe(1);
+  });
+
+  it("an unreadable thread list gives the creation date, silently, and is asked again on Retry only", async () => {
+    const r = rig({ world: wiqlWorld(), people: [ana], active: [waits(1)] });
+    r.store.request();
+    await settle();
+    expect(r.store.snapshot.state).toBe("ready");
+    expect(waitingOf(r, ana)[0]).toMatchObject({
+      publishedAt: "2026-11-20T10:00:00Z",
+    });
+    expect(waitingOf(r, ana)[0]!.loading).toBeUndefined();
+    r.state.revision = 2;
+    r.store.request();
+    await settle();
+    expect(r.calls["threads"]).toBe(1);
+    r.store.retry();
+    await settle();
+    expect(r.calls["threads"]).toBe(2);
+  });
+
+  it("reads at most 20 publications per load, the oldest first, the rest at the creation date", async () => {
+    const list = Array.from({ length: 25 }, (_, i) =>
+      waits(300 + i, {
+        creationDate: new Date(Date.UTC(2026, 10, 1 + i)).toISOString(),
+      }),
+    );
+    const threads = Object.fromEntries(
+      list.map((p) => [p.pullRequestId, [] as PullRequestThread[]]),
+    );
+    const r = rig({ world: wiqlWorld(), people: [ana], active: list, threads });
+    r.store.request();
+    await settle();
+    expect(r.calls["threads"]).toBe(20);
+    expect(waitingOf(r, ana)).toHaveLength(25);
+    expect(waitingOf(r, ana).some((w) => w.loading)).toBe(false);
+    // The next load takes the five left.
+    r.state.revision = 2;
+    r.store.request();
+    await settle();
+    expect(r.calls["threads"]).toBe(25);
+  });
+
+  it("clear() while the threads are read: the stale answer writes nothing", async () => {
+    const r = rig({ world: wiqlWorld(), people: [ana], active: [waits(1)] });
+    let release!: () => void;
+    const gate = new Promise<void>((res) => (release = res));
+    r.deps.threads = async () => {
+      r.calls["threads"] = (r.calls["threads"] ?? 0) + 1;
+      await gate;
+      return published("2026-11-23T08:00:00Z");
+    };
+    r.store.request();
+    await settle();
+    r.store.clear();
+    const seen = vi.fn();
+    r.store.onDidChange(seen);
+    release();
+    await settle();
+    expect(seen).not.toHaveBeenCalled();
+    expect(r.store.snapshot.state).toBe("idle");
+    // Nothing was kept: reading again asks again.
+    r.store.request();
+    await settle();
+    expect(r.calls["threads"]).toBe(2);
   });
 });

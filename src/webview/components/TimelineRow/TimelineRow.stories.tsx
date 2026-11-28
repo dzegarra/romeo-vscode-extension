@@ -392,10 +392,16 @@ const readOnlyItem = (extra: Partial<Row> = {}): Row => ({
   ...extra,
 });
 export const ReadOnlyLinkYourMove: Story = {
-  args: { ...base, row: readOnlyItem({ linkText: "your review 5 h", linkTone: "need" }) },
+  args: {
+    ...base,
+    row: readOnlyItem({ linkText: "your review 5 h", linkTone: "need" }),
+  },
 };
 export const ReadOnlyLinkWaiting: Story = {
-  args: { ...base, row: readOnlyItem({ linkText: "your #124 waits on it", linkTone: "link" }) },
+  args: {
+    ...base,
+    row: readOnlyItem({ linkText: "your #124 waits on it", linkTone: "link" }),
+  },
 };
 export const ReadOnlyCollapsed: Story = {
   args: {
@@ -419,4 +425,51 @@ export const ReadOnlyCompact: Story = {
 /** A review row of another person has no Checkout, whatever the model carries. */
 export const ReadOnlyReviewNoCheckout: Story = {
   args: { ...base, row: { ...review, readOnly: true } },
+};
+
+const waitsForIris: Row = {
+  ...review,
+  id: "iris/r52",
+  readOnly: true,
+  action: undefined,
+  label: {
+    ...review.label,
+    ref: { kind: "pr", id: 52, prState: "active" },
+    meta: "User 2 · required",
+  },
+  spans: [
+    {
+      from: 3.2,
+      to: 7.4,
+      kind: "phase",
+      waiting: true,
+      label: "Waiting for Iris's review",
+    },
+  ],
+};
+/** WAITING FOR REVIEW of another person (015 US3): read-only, label "<author> · required". */
+export const WaitingForPerson: Story = { args: { ...base, row: waitsForIris } };
+export const WaitingForPersonCompact: Story = {
+  args: { ...base, density: "compact", row: waitsForIris },
+};
+/** The user's PR waits for them: "your PR" in the link colour. */
+export const WaitingForPersonYourPr: Story = {
+  args: {
+    ...base,
+    row: {
+      ...waitsForIris,
+      label: { ...waitsForIris.label, meta: "your PR", metaTone: "you" },
+    },
+  },
+};
+/** The publication is still read: the bar starts at creation, faded, with "reading…". */
+export const WaitingForPersonPublicationLoading: Story = {
+  args: {
+    ...base,
+    row: {
+      ...waitsForIris,
+      busy: true,
+      spans: [{ ...waitsForIris.spans[0]!, approximate: true }],
+    },
+  },
 };

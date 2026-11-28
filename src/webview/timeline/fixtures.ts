@@ -465,12 +465,63 @@ const theirTask: TimelineRow = {
     title: "Document the request limits",
   },
   spans: [
-    { from: 3, to: 7.4, kind: "state", label: "Underway", colour: "#007acc", approximate: true },
+    {
+      from: 3,
+      to: 7.4,
+      kind: "state",
+      label: "Underway",
+      colour: "#007acc",
+      approximate: true,
+    },
   ],
   marks: [],
   dimmed: false,
   expandable: false,
 };
+
+/** A row of WAITING FOR REVIEW of another person (015 US3): read-only, from publication to now. */
+const waitsFor = (
+  pid: string,
+  id: number,
+  title: string,
+  meta: string,
+  from: number,
+  extra: { you?: boolean; loading?: boolean; days?: number } = {},
+): TimelineRow => ({
+  id: `${pid}/r${String(id)}`,
+  kind: "review",
+  readOnly: true,
+  label: {
+    ref: { kind: "pr", id, prState: "active" },
+    title,
+    meta,
+    ...(extra.you ? { metaTone: "you" as const } : {}),
+  },
+  spans: [
+    {
+      from,
+      to: 7.4,
+      kind: "phase",
+      waiting: true,
+      label: extra.loading ? "waiting" : `waiting ${String(extra.days ?? 2)} d`,
+      ...(extra.loading ? { approximate: true } : {}),
+    },
+  ],
+  marks: [],
+  dimmed: false,
+  expandable: false,
+  ...(extra.loading ? { busy: true } : {}),
+});
+
+export const IRIS_WAITING: TimelineRow[] = [
+  waitsFor(IRIS.id, 45, "Let people pick the report columns", "your PR", 3.2, {
+    you: true,
+  }),
+  waitsFor(IRIS.id, 160, "Cache the team list", "Tom Reyes · required", 4.1),
+  waitsFor(IRIS.id, 162, "Show the API limits in the docs", "Maya Okafor · required", 3.6, {
+    loading: true,
+  }),
+];
 
 export const IRIS_SECTIONS: Section[] = [
   {
@@ -495,6 +546,13 @@ export const IRIS_SECTIONS: Section[] = [
         linkTone: "link",
       }),
     ],
+  },
+  {
+    id: "waiting",
+    title: "WAITING FOR REVIEW",
+    folded: false,
+    summary: "3 waiting",
+    rows: IRIS_WAITING,
   },
   {
     id: "done",
@@ -523,10 +581,26 @@ export const TOM_FOLDED = person("tom", "Tom Reyes", {
   folded: true,
   summary: "2 PRs wait for Tom's review · 1 asleep",
   sections: [
-    { ...IRIS_SECTIONS[0]!, rows: [theirs("tom", item(171, "Import the holiday calendar"))] },
+    {
+      ...IRIS_SECTIONS[0]!,
+      rows: [theirs("tom", item(171, "Import the holiday calendar"))],
+    },
   ],
 });
 export const MAYA_EMPTY = person("maya", "Maya Okafor", { summary: "" });
+/** No work item, and one PR waits for their review: the section folded (015 US3). */
+export const MAYA_WAITING = person("maya", "Maya Okafor", {
+  summary: "1 PR waits for Maya Okafor's review",
+  sections: [
+    {
+      id: "waiting",
+      title: "WAITING FOR REVIEW",
+      folded: true,
+      summary: "1 waiting",
+      rows: [waitsFor("maya", 170, "Rename the export columns", "Iris Mendel", 5.2)],
+    },
+  ],
+});
 export const SAM_LOADING = person("sam", "Sam Ortega", { loading: true });
 
 const teamModel = (
@@ -535,14 +609,44 @@ const teamModel = (
   footer: Partial<TimelineModel["footer"]> = {},
 ): TimelineModel => ({
   ...WHOLE_TEAM_CHOSEN,
+  // The asleep check is on, so the footer names the owners of what sleeps.
+  view: { ...WHOLE_TEAM_CHOSEN.view, asleepAfterDays: 5 },
   personSections: people,
   footer: { loading: "", asleep: [], ...footer, team },
 });
 
+const ASLEEP_OWNERS: TimelineModel["footer"]["asleep"] = [
+  {
+    id: "i125",
+    title: "Show the NOW line",
+    days: 4,
+    ref: { kind: "item", id: 125, type: T.UserStory, state: active },
+    owner: "You",
+  },
+  {
+    id: "iris/171",
+    title: "Import the holiday calendar",
+    days: 4,
+    ref: { kind: "item", id: 171, type: T.UserStory, state: active },
+    owner: "Iris Mendel",
+  },
+];
+
 /** Whole team, ready: You open, Iris open (one row expanded), Tom folded, Maya without work. */
 export const WHOLE_TEAM_READY: TimelineModel = teamModel(
-  [YOU_SECTION, IRIS_PERSON, TOM_FOLDED, MAYA_EMPTY],
+  [YOU_SECTION, IRIS_PERSON, TOM_FOLDED, MAYA_WAITING],
   { state: "ready", nobody: false },
+  { asleep: ASLEEP_OWNERS },
+);
+
+/** Whole team, ready, while the publication dates of waiting PRs are read (the footer says so). */
+export const WHOLE_TEAM_PUBLICATION_LOADING: TimelineModel = teamModel(
+  [YOU_SECTION, IRIS_PERSON, TOM_FOLDED, MAYA_WAITING],
+  {
+    state: "ready",
+    loading: "Reading when 1 pull request was published",
+    nobody: false,
+  },
 );
 
 /** Whole team, the people's work being read: their headers and skeleton rows; the text is in the footer. */
@@ -566,22 +670,5 @@ export const WHOLE_TEAM_WORK_FAILED: TimelineModel = teamModel([YOU_SECTION], {
 export const WHOLE_TEAM_ASLEEP: TimelineModel = teamModel(
   [YOU_SECTION, IRIS_PERSON],
   { state: "ready", nobody: false },
-  {
-    asleep: [
-      {
-        id: "i125",
-        title: "Show the NOW line",
-        days: 4,
-        ref: { kind: "item", id: 125, type: T.UserStory, state: active },
-        owner: "You",
-      },
-      {
-        id: "iris/171",
-        title: "Import the holiday calendar",
-        days: 4,
-        ref: { kind: "item", id: 171, type: T.UserStory, state: active },
-        owner: "Iris Mendel",
-      },
-    ],
-  },
+  { asleep: ASLEEP_OWNERS },
 );

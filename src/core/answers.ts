@@ -166,7 +166,7 @@ export interface PullRequestAnswer {
   status: "active" | "completed" | "abandoned";
   isDraft?: boolean;
   title: string;
-  createdBy: { id: string; displayName: string };
+  createdBy: { id: string; displayName: string; uniqueName?: string };
   creationDate: string;
   closedDate?: string;
   sourceRefName: string;
@@ -175,6 +175,7 @@ export interface PullRequestAnswer {
   reviewers?: {
     id: string;
     displayName: string;
+    uniqueName?: string;
     vote: number;
     isRequired?: boolean;
     hasDeclined?: boolean;

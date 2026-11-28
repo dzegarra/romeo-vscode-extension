@@ -196,7 +196,11 @@ export class TimelineController {
     const model = this.withTeam(this.build());
     if (!this.refreshing) return model;
     if (model.footer.loading !== "") return { ...model, refreshing: true };
-    return { ...model, refreshing: true, footer: { ...model.footer, loading: REFRESHING } };
+    return {
+      ...model,
+      refreshing: true,
+      footer: { ...model.footer, loading: REFRESHING },
+    };
   }
 
   /** The scope and the picker (015 US1); in Whole team, the members of the ticked teams are read. */
@@ -500,7 +504,10 @@ export class TimelineController {
         const saved = this.folds();
         const now =
           saved[message.section] ?? defaultFolded(message.section, this.waitingKeys().length);
-        await this.deps.storage.update(FOLDS_KEY, { ...saved, [message.section]: !now });
+        await this.deps.storage.update(FOLDS_KEY, {
+          ...saved,
+          [message.section]: !now,
+        });
         this.deps.update();
         return;
       }
@@ -587,7 +594,13 @@ export class TimelineController {
 
   /** A PR of the people's snapshot, by the page's key (its id): to open it, never to read more. */
   private otherPr(key: string): { repoId: string; repoName: string; id: number } | undefined {
-    for (const pr of this.deps.work?.snapshot.pullRequests.values() ?? [])
+    const snapshot = this.deps.work?.snapshot;
+    // The linked PRs, and the ones that wait for somebody's review (015 US3).
+    const prs = [
+      ...(snapshot?.pullRequests.values() ?? []),
+      ...(snapshot?.people.flatMap((p) => p.waiting.map((w) => w.pr)) ?? []),
+    ];
+    for (const pr of prs)
       if (String(pr.pullRequestId) === key)
         return {
           repoId: pr.repository.id,
@@ -678,12 +691,19 @@ export class TimelineController {
       const c = this.deps.store.commits(key);
       prData.set(key, {
         ...(answer ? { answer } : {}),
-        status: { ci: fact.ci, conflicts: fact.conflicts, changesRequested: fact.changesRequested },
+        status: {
+          ci: fact.ci,
+          conflicts: fact.conflicts,
+          changesRequested: fact.changesRequested,
+        },
         workItemIds: fact.workItemIds,
         ...(h?.state === "ready"
           ? {
               threads: h.threads as PhaseThread[],
-              iterations: h.iterations as { createdDate: string; reason?: string }[],
+              iterations: h.iterations as {
+                createdDate: string;
+                reason?: string;
+              }[],
               builds: h.builds as PhaseBuild[],
             }
           : {}),

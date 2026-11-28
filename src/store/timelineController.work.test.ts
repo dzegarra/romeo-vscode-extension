@@ -153,6 +153,7 @@ function setup(
           throw new Error("unreadable");
         },
         builds: async () => [],
+        threads: async () => [],
       })
     : undefined;
   const createPr = vi.fn();
@@ -511,6 +512,33 @@ describe("another person's row (T026)", () => {
     await controller.handle({ type: "openPr", key: String(PR_ID) });
     expect(openPr).toHaveBeenCalledWith(
       expect.objectContaining({ repoId: BASE.repository.id, id: PR_ID }),
+    );
+  });
+
+  it("opens in the browser a PR that only waits for somebody's review (015 US3)", async () => {
+    const { snap } = snapshot();
+    const waiting = { ...BASE, pullRequestId: 777, status: "active" as const, isDraft: false };
+    snap.people = snap.people.map((p, i) =>
+      i === 0
+        ? {
+            ...p,
+            waiting: [
+              {
+                key: prKeyOf(waiting.repository.id, 777),
+                pr: waiting,
+                required: false,
+                yours: false,
+                publishedAt: waiting.creationDate,
+              },
+            ],
+          }
+        : p,
+    );
+    const { controller, openPr } = setup({}, { snap });
+    await warm(controller);
+    await controller.handle({ type: "openPr", key: "777" });
+    expect(openPr).toHaveBeenCalledWith(
+      expect.objectContaining({ repoId: waiting.repository.id, id: 777 }),
     );
   });
 

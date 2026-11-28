@@ -99,6 +99,8 @@ export interface RowLabel {
   title: string;
   /** Muted text beside the badge on line 1 of a review row: "User 2 · published Tu 24". */
   meta?: string;
+  /** "you": the meta says "your PR" (015 US3), drawn in the link colour. */
+  metaTone?: "you";
   /** Line 2 of a PR row: the title of its linked task. */
   subtitle?: string;
   /** Line 2 of a normal row: the state, the next step, "no linked task"... */
