@@ -215,3 +215,50 @@ export const CompactEventsAlwaysVisible: Story = {
     rows: [pr(44)],
   },
 };
+
+// Another person's rows (015 US2): read-only, whatever the model carries.
+const readOnlyPr: Row = {
+  ...failedCi,
+  id: "iris/p45",
+  readOnly: true,
+  side: { text: "CI failed", tone: "bad" },
+  linkText: "Iris waits",
+  linkTone: "need",
+  spans: [
+    {
+      from: 1,
+      to: 3,
+      kind: "phase",
+      label: "Implementing",
+      phase: "implementation",
+      approximate: true,
+    },
+    ...phases.slice(1),
+  ],
+};
+const readOnlyTask: Row = { ...taskNoPr, id: "iris/t131", readOnly: true };
+
+/** Read-only: "CI failed" without details, the approximate start, the link text after the bar. */
+export const ReadOnly: Story = { args: { ...base, rows: [readOnlyPr, readOnlyTask] } };
+/** A task in progress shows no Create pull request, even if the row carried the action. */
+export const ReadOnlyTaskNoButton: Story = {
+  args: {
+    ...base,
+    rows: [
+      { ...readOnlyTask, action: { kind: "createPr", label: "Create pull request", key: "131" } },
+    ],
+  },
+};
+export const ReadOnlyLinkOnly: Story = {
+  args: {
+    ...base,
+    rows: [{ ...readOnlyPr, side: undefined, linkText: "your #124 waits on it", linkTone: "link" }],
+  },
+};
+export const ReadOnlyCompact: Story = {
+  args: { ...base, density: "compact", rows: [readOnlyPr, readOnlyTask] },
+};
+/** The history of an expanded PR of another person is being read. */
+export const ReadOnlyReading: Story = {
+  args: { ...base, rows: [{ ...readOnlyPr, side: undefined, linkText: undefined, busy: true }] },
+};

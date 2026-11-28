@@ -57,6 +57,7 @@ export { AddTaskRow, type AddTaskRowProps } from "./TaskRow/AddTaskRow.tsx";
 export { Tooltip, type TooltipProps } from "./Tooltip/Tooltip.tsx";
 export { Hint, type HintProps } from "./Tooltip/Hint.tsx";
 export { RefBadge, type RefBadgeProps } from "./RefBadge/RefBadge.tsx";
+export { PersonSection, type PersonSectionProps } from "./PersonSection/PersonSection.tsx";
 export { TimelineSection, type TimelineSectionProps } from "./TimelineSection/TimelineSection.tsx";
 export { TimelineRow, type TimelineRowProps } from "./TimelineRow/TimelineRow.tsx";
 export { TimelineFooter, type TimelineFooterProps } from "./TimelineFooter/TimelineFooter.tsx";

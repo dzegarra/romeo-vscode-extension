@@ -11,22 +11,33 @@ import type {
   ReviewFacts,
 } from "../core/sidebar/inputs";
 import type { Sprint, SprintGroup, Team } from "../core/sprints/model";
-import { defaultFolded, type SectionId } from "../core/timeline/sections";
+import { defaultFolded } from "../core/timeline/sections";
 import type { StateUpdate } from "../core/timeline/states";
 import type { TimelineModel, TimelineView } from "../core/timeline/types";
 import { buildPicker, type ReadState } from "../core/timeline/peoplePicker";
 import type { TeamChoice, UserRef } from "../core/team/people";
+import type { TeamWorkContext } from "../core/team/snapshot";
+import {
+  personFold,
+  withPersonFolded,
+  withPersonSection,
+  type Folds,
+  type PrHistoryOf,
+  type TeamViewInput,
+} from "../core/timeline/teamSections";
 import { isOwnZoomEcho, normalizeZoom, ZOOM_SAVE_DELAY_MS } from "../core/timeline/zoom";
 import type { CommitRef } from "../core/timeline/codingStart";
 import type { PhaseBuild, PhaseThread } from "../core/timeline/phases";
 import {
   buildTimelineModel,
+  chosenIterationIds,
   historyIds,
   type PrData,
   type ViewModelInput,
 } from "../core/timeline/viewModel";
 import type { TimelineMessage, TimelineOption } from "../webview/timelineProtocol";
 import type { TeamPeopleStore } from "./teamPeopleStore";
+import type { TeamWorkStore } from "./teamWorkStore";
 import type { IterationItems } from "./timelineIterations";
 import type { HistoryItem, PrRef, Storage, TimelineStore } from "./timelineStore";
 
@@ -57,6 +68,8 @@ const prKey = (repoId: string, id: number): string => `${repoId.toLowerCase()}/$
 /** 004's list as it is now, with the items it was built from. */
 export interface CurrentList {
   list: MyWorkList;
+  /** The sprint groups the list was built from, with their teams (the team data's query). */
+  groups?: SprintGroup[];
   process: ProcessModel;
   meId: string;
   project: string;
@@ -78,6 +91,12 @@ export type PeopleSource = Pick<
   | "loadMembers"
   | "clear"
 >;
+
+/** What the controller uses of the team data's store (015 US2). */
+export type WorkSource = Pick<TeamWorkStore, "request" | "retry" | "refresh" | "snapshot">;
+
+/** What the host knows of the user and project for the team data; the controller adds the iterations. */
+export type WorkBase = Omit<TeamWorkContext, "groups">;
 
 export interface TimelineControllerDeps {
   store: Pick<
@@ -128,6 +147,10 @@ export interface TimelineControllerDeps {
   storage: Storage;
   /** The scope, the people and the members of the whole-team views (015); without it, Mine only. */
   people?: PeopleSource;
+  /** The people's work of the whole-team views (015 US2); asked to load on each draw while visible. */
+  work?: WorkSource;
+  /** The user, project and process for `work`; undefined while the user's data is not there. */
+  workBase?: () => WorkBase | undefined;
   /** The teams the picker offers: the sidebar's (003), else the user's own (API-TEAM-1). */
   offeredTeams?: () => Promise<TeamChoice[]>;
   /** The signed-in user, never listed in the picker. Default: the id of 004's list. */
@@ -182,6 +205,7 @@ export class TimelineController {
     if (!people) return model;
     const scope = people.scope();
     this.loadTicked(true);
+    this.requestWork();
     const user = this.deps.user?.() ?? { id: this.deps.current()?.meId };
     return {
       ...model,
@@ -197,6 +221,29 @@ export class TimelineController {
       }),
       ...(this.connected() ? {} : { scopeDisabled: true }),
     };
+  }
+
+  /**
+   * The team data is asked to load on each draw while the tab is shown: the store loads only in
+   * Whole team and only for a new attempt key. After this draw: it tells its listeners, which redraw.
+   */
+  private requestWork(): void {
+    const work = this.deps.work;
+    if (!work || !(this.deps.visible?.() ?? true)) return;
+    queueMicrotask(() => work.request());
+  }
+
+  /** What the team data loads with: the host's base and the chosen iterations' groups (FR-007). */
+  teamContext(): TeamWorkContext | undefined {
+    const base = this.deps.workBase?.();
+    const current = this.deps.current();
+    if (!base || !current || !this.teams) return undefined;
+    const chosen = chosenIterationIds(this.teams, this.chosen);
+    const groups = [
+      ...(current.groups ?? []).filter((g) => chosen.has(g.sprint.id)),
+      ...this.otherGroups(this.teams, this.chosen ?? [], current),
+    ].sort(byStart);
+    return { ...base, groups };
   }
 
   private connected(): boolean {
@@ -386,13 +433,44 @@ export class TimelineController {
         return;
       case "retryTeam":
         await this.retryTeams();
+        if (this.teamShown()) this.deps.work?.retry();
         return;
+      case "foldPerson": {
+        const id = this.personId(message.id);
+        if (id === undefined) return;
+        const folds = this.folds();
+        await this.deps.storage.update(
+          FOLDS_KEY,
+          withPersonFolded(folds, id, !(personFold(folds, id).folded ?? false)),
+        );
+        this.deps.update();
+        return;
+      }
+      case "foldPersonSection": {
+        // The user's own sections are 014's (`fold`); only a person of the view has others.
+        const id = this.personId(message.id);
+        if (id === undefined || id === this.deps.current()?.meId) return;
+        await this.deps.storage.update(
+          FOLDS_KEY,
+          withPersonSection(this.folds(), id, message.section, message.folded),
+        );
+        this.deps.update();
+        return;
+      }
       case "openPr": {
         const found = this.findPr(message.key);
         if (found) this.deps.openPr?.(found.fact);
+        else {
+          // Opening another person's PR in the browser changes nothing (FR-010).
+          const other = this.otherPr(message.key);
+          if (other) this.deps.openPr?.(other);
+        }
         return;
       }
       case "createPr":
+        // Only a task of the user's own list: another person's task has no such button (FR-010),
+        // and an unknown one must not fall back to the checked-out branch.
+        if (!this.ownsTask(message.taskId)) return;
         await this.deps.createPr?.(
           branchForTask(
             this.deps.current() ? allCards(this.deps.current()!.list) : [],
@@ -410,6 +488,7 @@ export class TimelineController {
         this.extraKey = "";
         this.refreshing = true;
         this.deps.clearTeams?.();
+        this.deps.work?.refresh({ wait: true });
         // The members are read again when Whole team is shown (the picker asks again when opened).
         this.refreshPeople();
         this.deps.store.refresh();
@@ -484,8 +563,63 @@ export class TimelineController {
     return waiting?.status === "known" ? waiting.value.map((r) => r.pr.key) : [];
   }
 
-  private folds(): Partial<Record<SectionId, boolean>> {
-    return this.deps.storage.get<Partial<Record<SectionId, boolean>>>(FOLDS_KEY) ?? {};
+  private folds(): Folds {
+    return this.deps.storage.get<Folds>(FOLDS_KEY) ?? {};
+  }
+
+  /** The id a person's folds are kept under: the user's, or one of the snapshot's, else none. */
+  private personId(raw: string): string | undefined {
+    const want = raw.toLowerCase();
+    const me = this.deps.current()?.meId;
+    if (me?.toLowerCase() === want) return me;
+    return this.deps.work?.snapshot.people.find((p) => p.person.id.toLowerCase() === want)?.person
+      .id;
+  }
+
+  /** The task is a task (or an item) of the user's own list. */
+  private ownsTask(id: number): boolean {
+    const current = this.deps.current();
+    return (
+      current !== undefined &&
+      allCards(current.list).some((c) => c.id === id || c.rows.some((r) => r.id === id))
+    );
+  }
+
+  /** A PR of the people's snapshot, by the page's key (its id): to open it, never to read more. */
+  private otherPr(key: string): { repoId: string; repoName: string; id: number } | undefined {
+    for (const pr of this.deps.work?.snapshot.pullRequests.values() ?? [])
+      if (String(pr.pullRequestId) === key)
+        return {
+          repoId: pr.repository.id,
+          repoName: pr.repository.name,
+          id: pr.pullRequestId,
+        };
+    return undefined;
+  }
+
+  /** What the store read of a PR's history, as another person's row shows it. */
+  private otherHistory(key: string): PrHistoryOf | undefined {
+    const h = this.deps.store.prHistory(key);
+    if (!h) return undefined;
+    if (h.state === "loading") return { loading: true };
+    if (h.state === "error") return { failed: true };
+    return {
+      threads: h.threads as PhaseThread[],
+      iterations: h.iterations as { createdDate: string; reason?: string }[],
+      builds: h.builds as PhaseBuild[],
+    };
+  }
+
+  /** Whole team: the snapshot the person sections are drawn from (015 US2). */
+  private teamInput(current: CurrentList): TeamViewInput | undefined {
+    const work = this.deps.work;
+    if (!work || this.deps.people?.scope() !== "team") return undefined;
+    return {
+      scope: "team",
+      snapshot: work.snapshot,
+      user: { id: current.meId, name: "You" },
+      history: (key) => this.otherHistory(key),
+    };
   }
 
   private expanded(): Record<string, boolean> {
@@ -590,9 +724,49 @@ export class TimelineController {
         }
       }
     }
+    wanted.push(...this.askOtherPrs(model));
     if (wanted.length === 0) return false;
     this.deps.store.requestPrs(wanted);
     return true;
+  }
+
+  /**
+   * The history of the PRs under another person's expanded rows, as 014 US2 reads it (threads,
+   * iterations, builds), each once, and never before the row is opened. Their commits are never read.
+   */
+  private askOtherPrs(model: TimelineModel): PrRef[] {
+    const prs = this.deps.work?.snapshot.pullRequests;
+    if (!prs || prs.size === 0) return [];
+    const byPrId = new Map([...prs.values()].map((p) => [p.pullRequestId, p]));
+    const wanted = new Map<string, PrRef>();
+    for (const person of model.personSections) {
+      if (person.you || person.folded) continue;
+      for (const section of person.sections) {
+        if (section.folded) continue;
+        for (const row of section.rows) {
+          if (!row.expanded) continue;
+          for (const child of row.children ?? []) {
+            if (child.kind !== "pr" || child.error) continue;
+            const pr = byPrId.get(Number(child.id.slice(child.id.lastIndexOf("/") + 2)));
+            if (!pr) continue;
+            const key = prKey(pr.repository.id, pr.pullRequestId);
+            const ref: PrRef = {
+              key,
+              repoId: pr.repository.id,
+              id: pr.pullRequestId,
+              project: pr.repository.project?.name ?? this.deps.current()?.project ?? "",
+              fp: prFingerprint(pr),
+              closed: pr.status !== "active",
+            };
+            const held = this.deps.store.prHistory(key);
+            if (held?.state === "error" || held?.state === "loading") continue;
+            if (held?.state === "ready" && (ref.closed || held.fp === ref.fp)) continue;
+            wanted.set(key, ref);
+          }
+        }
+      }
+    }
+    return [...wanted.values()];
   }
 
   private now(): Date {
@@ -686,6 +860,7 @@ export class TimelineController {
     const view = this.deps.settings();
     const { prData, taskUpdates } = this.prData(current);
     const expanded = new Map(Object.entries(this.expanded()));
+    const team = this.teamInput(current);
     return {
       list: { groups },
       items,
@@ -709,6 +884,7 @@ export class TimelineController {
       asleepAfterDays: view.asleepAfterDays,
       view,
       folded: this.folds(),
+      ...(team ? { team } : {}),
     };
   }
 

@@ -66,6 +66,8 @@ export interface MyWorkData {
   loadedAt: number;
   /** The types of the task level of the followed teams' backlogs (002), for 011's parent rule. */
   taskTypes?: string[];
+  /** The backlog model of each team of `groups` (002), for the whole-team views' query (015). */
+  backlogs?: ReadonlyMap<string, TeamBacklogModel | undefined>;
   me: Me;
   connection: Connection;
 }
@@ -715,6 +717,7 @@ export class MyWorkStore {
               ),
             ),
           ],
+          backlogs,
           me: basis.me,
           connection: basis.connection,
         },

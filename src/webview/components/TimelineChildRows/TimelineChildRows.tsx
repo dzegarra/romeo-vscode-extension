@@ -148,6 +148,8 @@ function ChildRow({
   const last_ = spans.at(-1);
   const hover = key && onHoverPr ? () => onHoverPr(key) : undefined;
   const end = last_?.to ?? 0;
+  // What links the row to the user is said after the bar and after its last event, not under it.
+  const clearOfMarks = Math.max(end, ...row.marks.map((m) => m.at));
   // Each animated element reads its timing from this (motion.tsx); `rest` keeps the fade of a
   // merged or dimmed row, which the inline opacity of the animation would otherwise replace.
   const m: ChildMotion = {
@@ -171,6 +173,7 @@ function ChildRow({
       )}
       style={{ ["--days" as string]: dayCount }}
       data-row-id={row.id}
+      data-read-only={row.readOnly || undefined}
       data-pr={key}
       aria-busy={row.busy || undefined}
       onMouseEnter={hover}
@@ -211,20 +214,43 @@ function ChildRow({
         {finish.map((m) => (
           <MarkView key={`f${m.at}`} mark={m} />
         ))}
-        {row.side ? (
+        {row.side || row.linkText ? (
           <span
             className={cx(
               s.note,
-              row.side.tone === "warn" && s.warn,
-              row.side.tone === "bad" && s.bad,
+              !row.linkText && row.side?.tone === "warn" && s.warn,
+              !row.linkText && row.side?.tone === "bad" && s.bad,
             )}
-            style={{ left: day(end) }}
-            title={row.side.tooltip?.join("\n")}
+            style={
+              row.linkText
+                ? { left: day(clearOfMarks), marginLeft: "var(--space-2)" }
+                : { left: day(end) }
+            }
+            title={row.side?.tooltip?.join("\n")}
           >
-            {row.side.text}
+            {row.linkText ? (
+              <>
+                {row.side ? (
+                  <span
+                    className={cx(
+                      row.side.tone === "warn" && s.warn,
+                      row.side.tone === "bad" && s.bad,
+                    )}
+                  >
+                    {row.side.text}
+                  </span>
+                ) : null}
+                <span className={cx(s.link, row.linkTone === "link" ? s.linkInfo : s.linkNeed)}>
+                  {row.linkText}
+                </span>
+              </>
+            ) : (
+              row.side?.text
+            )}
           </span>
         ) : null}
-        {row.action ? (
+        {/* Another person's row has no button, whatever the model says (015 FR-010). */}
+        {row.action && !row.readOnly ? (
           <span className={s.action} style={{ left: day(end) } as CSSProperties}>
             <Button
               variant="mini"

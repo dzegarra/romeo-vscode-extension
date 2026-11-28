@@ -1,0 +1,198 @@
+/* One person's section (015 US2). The grid is the page's: `--label-width`, `--day-width`, `--days`. */
+.root {
+  --band: color-mix(in srgb, var(--fg) 5%, var(--bg));
+  position: relative;
+  margin-top: var(--space-3);
+}
+.root:first-child {
+  margin-top: var(--space-1);
+}
+.head {
+  display: grid;
+  grid-template-columns: var(--label-width, 300px) calc(var(--days, 12) * var(--day-width, 56px));
+  width: max-content;
+  height: 40px;
+  box-sizing: border-box;
+  border-radius: var(--radius-sm);
+  background: var(--band);
+  cursor: pointer;
+  position: relative;
+  z-index: 7;
+}
+.head:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+/* Pinned at the left like the rows' labels, over the same frosted strip. */
+.lab {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0 var(--space-3) 0 var(--gutter, 0px);
+  border-radius: var(--radius-sm);
+  background: var(--band);
+}
+.chev {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  color: var(--pc);
+}
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+  font: 600 13px/18px var(--font-sans);
+  letter-spacing: -0.01em;
+}
+.count {
+  flex: none;
+  color: var(--fg-muted);
+  font: 400 12px/16px var(--font-sans);
+  white-space: nowrap;
+}
+.lane {
+  position: relative;
+}
+.sum {
+  position: absolute;
+  inset: 0 var(--space-2) 0 0;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-muted);
+  font: 400 12px/40px var(--font-sans);
+}
+.part {
+  white-space: pre;
+}
+.move {
+  color: var(--warning-fg);
+}
+.skSum {
+  display: inline-block;
+  width: 160px;
+  height: 10px;
+  vertical-align: middle;
+  border-radius: var(--radius-full);
+  background: var(--track);
+}
+
+/* The rows, under the rail: indented by 24 px (the labels, the section headings and the tree
+   lines read `--gutter`, which is the page's 20 px plus the indent). */
+.rows {
+  --gutter: calc(var(--page-gutter, 20px) + var(--space-6));
+  position: relative;
+  padding-bottom: var(--space-1\.5);
+}
+.railTrack {
+  position: absolute;
+  top: 0;
+  bottom: var(--space-1\.5);
+  left: 0;
+  right: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+.rail {
+  position: sticky;
+  left: 0;
+  width: 32px;
+  height: 100%;
+}
+.rail::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 27px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--pc);
+}
+
+.empty,
+.skRow {
+  display: grid;
+  grid-template-columns: var(--label-width, 300px) calc(var(--days, 12) * var(--day-width, 56px));
+  width: max-content;
+  box-sizing: border-box;
+}
+.empty {
+  height: 36px;
+  align-items: center;
+}
+.emptyLabel {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  padding: 0 var(--space-3) 0 calc(var(--gutter, 0px) + var(--space-1));
+  color: var(--fg-muted);
+  font: 400 12px/16px var(--font-sans);
+}
+.emptyLane {
+  align-self: stretch;
+  border-bottom: 1px solid var(--hairline);
+}
+.empty .emptyLabel {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--hairline);
+}
+
+/* While their work loads: one grey row where theirs will be. */
+.skRow {
+  height: 54px;
+  align-items: center;
+}
+.skLabel {
+  align-self: stretch;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-3) 0 calc(var(--gutter, 0px) + var(--space-1));
+  border-bottom: 1px solid var(--hairline);
+}
+.skPills {
+  display: flex;
+  gap: var(--space-1\.5);
+}
+.skPill {
+  display: block;
+  width: 44px;
+  height: 14px;
+  border-radius: var(--radius-full);
+  background: var(--track);
+}
+.skShort {
+  width: 28px;
+}
+.skLine {
+  display: block;
+  height: 12px;
+  border-radius: var(--radius-full);
+  background: var(--track);
+}
+.skLane {
+  position: relative;
+  align-self: stretch;
+  border-bottom: 1px solid var(--hairline);
+}
+.skBar {
+  position: absolute;
+  top: 17px;
+  height: 20px;
+  border-radius: var(--radius-xs);
+  background: var(--track);
+}

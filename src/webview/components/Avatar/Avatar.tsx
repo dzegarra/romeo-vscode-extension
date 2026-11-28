@@ -11,17 +11,15 @@ export interface AvatarProps {
 
 export function initials(name: string): string {
   if (name === "You") return "Y";
-  const parts = name
+  // Letters and digits only: punctuation is no initial. None at all: "" (the avatar draws a glyph).
+  return name
     .replace(/^User /, "U ")
     .split(/\s+/)
-    .filter(Boolean);
-  return (
-    parts
-      .slice(0, 2)
-      .map((p) => p.charAt(0))
-      .join("")
-      .toUpperCase() || "?"
-  );
+    .map((p) => /[\p{L}\p{N}]/u.exec(p)?.[0] ?? "")
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 }
 
 /** A hue taken from the name, so a person keeps their colour everywhere. */
@@ -52,7 +50,7 @@ export function Avatar({ name, size = "md" }: AvatarProps) {
       aria-label={me ? "Assigned to you" : `Assigned to ${name}`}
       title={name}
     >
-      {initials(name)}
+      {initials(name) || <Glyph name="user" size={9} />}
     </span>
   );
 }

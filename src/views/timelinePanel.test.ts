@@ -188,6 +188,22 @@ describe("the panel routes the whole-team messages (015 US1)", () => {
     ]);
   });
 
+  it("passes foldPerson and foldPersonSection on (015 US2), and drops malformed ones", () => {
+    const { panel, panels, onMessage } = setup();
+    panel.open();
+    const p = panels[0]!;
+    p.post({ type: "ready" });
+    p.post({ type: "foldPerson", id: "p1" });
+    p.post({ type: "foldPersonSection", id: "p1", section: "done", folded: false });
+    p.post({ type: "foldPerson" });
+    p.post({ type: "foldPersonSection", id: "p1", section: "nope", folded: false });
+    p.post({ type: "foldPersonSection", id: "p1", section: "done" });
+    expect(onMessage.mock.calls.map((c) => c[0])).toEqual([
+      { type: "foldPerson", id: "p1" },
+      { type: "foldPersonSection", id: "p1", section: "done", folded: false },
+    ]);
+  });
+
   it("the loading model is Mine with nobody chosen", () => {
     expect(LOADING_MODEL.scope).toBe("mine");
     expect(LOADING_MODEL.people).toEqual({ count: 0, teams: [], people: [] });

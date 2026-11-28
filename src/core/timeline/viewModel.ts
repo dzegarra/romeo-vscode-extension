@@ -277,6 +277,8 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
   });
   return {
     ...mine,
+    // The user may have no item while others do: the sections say "No work item", not the page.
+    state: "ready",
     footer: { ...footer, asleep: [...team.asleep], team: team.footer },
     ...NO_TEAM,
     scope: "team",

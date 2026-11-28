@@ -14,10 +14,14 @@ import {
   NOT_CONNECTED,
   NO_DATES,
   READY,
+  WHOLE_TEAM_ASLEEP,
   WHOLE_TEAM_CHOSEN,
   WHOLE_TEAM_FAILED,
   WHOLE_TEAM_LOADING,
   WHOLE_TEAM_NOBODY,
+  WHOLE_TEAM_READY,
+  WHOLE_TEAM_WORK_FAILED,
+  WHOLE_TEAM_WORK_LOADING,
 } from "./fixtures.ts";
 import { DEFAULT_VIEW } from "../../core/timeline/types.ts";
 import type { TimelineModel } from "../timelineProtocol.ts";
@@ -758,5 +762,339 @@ describe("Whole team: scope and people (015 US1)", () => {
     expect(panel()!.querySelector("img, b")).toBeNull();
     expect(panel()!.textContent).toContain(evil);
     expect((window as { __pwned?: number }).__pwned).toBeUndefined();
+  });
+});
+
+describe("Whole team: one section per person (015 US2)", () => {
+  const head = (name: string) =>
+    [...(host?.querySelectorAll<HTMLElement>("section[data-person] > [role='button']") ?? [])].find(
+      (h) => h.textContent?.includes(name),
+    )!;
+  const sectionOf = (id: string) =>
+    host!.querySelector<HTMLElement>(`section[data-person="${id}"]`)!;
+  const footer = () => host!.querySelector("footer")!;
+  const posted = (h: Harness, type: string) =>
+    h.posted.filter((m) => (m as { type: string }).type === type);
+
+  it("nobody chosen: only your section, the hint is in the footer and nowhere else", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_NOBODY);
+    expect(host!.querySelectorAll("section[data-person]")).toHaveLength(1);
+    expect(footer().textContent).toContain(
+      "Only your work is shown. Choose teammates or a whole team with People to see their work under yours.",
+    );
+    expect(host!.querySelector(".tl-head")!.textContent).not.toContain("Only your work");
+    expect(host!.querySelector(".tl-rows")!.textContent).not.toContain("Only your work");
+  });
+
+  it("ready: You first, then the others with a header each; one folded, one without work", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_READY);
+    const ids = [...host!.querySelectorAll<HTMLElement>("section[data-person]")].map(
+      (s) => s.dataset["person"],
+    );
+    expect(ids).toEqual(["me", "iris", "tom", "maya"]);
+    expect(head("You").textContent).toContain("3 open");
+    expect(head("Iris Mendel").getAttribute("aria-expanded")).toBe("true");
+    expect(head("Iris Mendel").textContent).toContain("your #124 waits on Iris");
+    expect(head("Iris Mendel").textContent).toContain("3 open · 1 done");
+    // Folded: the header only.
+    expect(head("Tom Reyes").getAttribute("aria-expanded")).toBe("false");
+    expect(sectionOf("tom").querySelector("[data-row-id]")).toBeNull();
+    // Chosen without work items: still a section, and it says so.
+    expect(sectionOf("maya").textContent).toContain("No work item in these iterations");
+    expect(sectionOf("iris").textContent).not.toContain("No work item");
+    expect(sectionOf("me").textContent).not.toContain("No work item");
+  });
+
+  it("the summary is the user's move in amber, the rest muted; names are text, never markup", async () => {
+    const h = installHarness();
+    const evil = '<img src=x onerror="window.__pwned=1"><b>Eve</b>';
+    await mount(h, {
+      ...WHOLE_TEAM_READY,
+      personSections: WHOLE_TEAM_READY.personSections.map((p) =>
+        p.id === "maya" ? { ...p, name: evil, summary: evil } : p,
+      ),
+    });
+    expect(sectionOf("maya").querySelector("img, b")).toBeNull();
+    expect(sectionOf("maya").textContent).toContain(evil);
+    expect((window as { __pwned?: number }).__pwned).toBeUndefined();
+  });
+
+  it("others' rows are read-only: no Create pull request, no Checkout, no button of a row", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_READY);
+    const iris = sectionOf("iris");
+    expect(iris.querySelector("[data-row-id='iris/p145']")).not.toBeNull();
+    expect(iris.textContent).not.toContain("Create pull request");
+    expect(iris.textContent).not.toContain("Checkout");
+    // Only the header, the section toggles, the badges (links) and the row labels are controls.
+    const controls = [...iris.querySelectorAll("button")].map((b) => b.textContent?.trim());
+    expect(controls.every((c) => !/create|checkout/i.test(c ?? ""))).toBe(true);
+    // Yours keeps its buttons.
+    expect(sectionOf("me").textContent).toContain("Checkout");
+  });
+
+  it("a row of someone else carrying an action still draws no button", async () => {
+    const h = installHarness();
+    const model: TimelineModel = {
+      ...WHOLE_TEAM_READY,
+      personSections: WHOLE_TEAM_READY.personSections.map((p) =>
+        p.id !== "iris"
+          ? p
+          : {
+              ...p,
+              sections: p.sections.map((s) => ({
+                ...s,
+                rows: s.rows.map((r) => ({
+                  ...r,
+                  action: { kind: "createPr" as const, label: "Create pull request", key: "148" },
+                  children: r.children?.map((c) => ({
+                    ...c,
+                    action: { kind: "createPr" as const, label: "Create pull request", key: "148" },
+                  })),
+                })),
+              })),
+            },
+      ),
+    };
+    await mount(h, model);
+    expect(sectionOf("iris").textContent).not.toContain("Create pull request");
+  });
+
+  it("says after the bar what links a row to you; CI failed has no details", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_READY);
+    const iris = sectionOf("iris");
+    expect(iris.textContent).toContain("your review 5 h");
+    expect(iris.textContent).toContain("Iris waits");
+    expect(iris.textContent).toContain("your #124 waits on it");
+    const pr = iris.querySelector("[data-row-id='iris/p145']")!;
+    expect(pr.textContent).toContain("CI failed");
+    // The approximate start is marked.
+    expect(pr.querySelector("[class*='approx']")).not.toBeNull();
+  });
+
+  it("the header folds the section: foldPerson, by click and by Enter", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_READY);
+    await userEvent.click(head("Iris Mendel"));
+    expect(h.posted).toContainEqual({ type: "foldPerson", id: "iris" });
+    head("Tom Reyes").focus();
+    await userEvent.keyboard("{Enter}");
+    expect(h.posted).toContainEqual({ type: "foldPerson", id: "tom" });
+    await userEvent.click(head("You"));
+    expect(h.posted).toContainEqual({ type: "foldPerson", id: "me" });
+  });
+
+  it("another person's own sections fold by foldPersonSection; yours by fold", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_READY);
+    const done = [...sectionOf("iris").querySelectorAll("button[aria-expanded]")].find((b) =>
+      b.textContent?.includes("DONE"),
+    )!;
+    await userEvent.click(done);
+    expect(h.posted).toContainEqual({
+      type: "foldPersonSection",
+      id: "iris",
+      section: "done",
+      folded: false,
+    });
+    const mine = [...sectionOf("me").querySelectorAll("button[aria-expanded]")].find((b) =>
+      b.textContent?.includes("Finished"),
+    )!;
+    await userEvent.click(mine);
+    expect(posted(h, "fold")).toContainEqual({ type: "fold", section: "done" });
+  });
+
+  it("closing another person's row sends the full set of open ids, theirs prefixed", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_READY);
+    const label = sectionOf("iris").querySelector<HTMLElement>(
+      "[data-row-id='iris/141'] [role='button']",
+    )!;
+    await userEvent.click(label);
+    expect(posted(h, "expand").at(-1)).toEqual({ type: "expand", ids: [] });
+  });
+
+  it("hovering another person's PR reads nothing: no hoverPr", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_READY);
+    const pr = sectionOf("iris").querySelector<HTMLElement>("[data-row-id='iris/p145']")!;
+    await userEvent.hover(pr);
+    expect(posted(h, "hoverPr")).toHaveLength(0);
+  });
+
+  it("a patch updates a row of another person", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_READY);
+    const row = WHOLE_TEAM_READY.personSections[1]!.sections[0]!.rows[1]!;
+    await act(async () =>
+      h.send({
+        type: "patch",
+        rows: [{ ...row, label: { ...row.label, title: "Patched title" } }],
+      }),
+    );
+    expect(sectionOf("iris").textContent).toContain("Patched title");
+  });
+
+  it("loading: skeleton rows for those whose work is being read, never 'No work item'; the text is in the footer", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_WORK_LOADING);
+    expect(host!.textContent).not.toContain("No work item");
+    expect(sectionOf("sam").querySelectorAll("[aria-hidden='true']").length).toBeGreaterThan(0);
+    expect(sectionOf("iris").querySelectorAll("[data-row-id]")).toHaveLength(0);
+    expect(footer().textContent).toContain("Loading the team's work: the work items of 2 people");
+    // Nothing is said anywhere else.
+    expect(host!.querySelector(".tl-head")!.textContent).not.toContain("Loading the work");
+    expect(host!.querySelector(".tl-rows")!.textContent).not.toContain("Loading the work");
+    // The user's section is drawn at once.
+    expect(sectionOf("me").textContent).toContain("Export the sprint report as CSV");
+  });
+
+  it("failed: only your section, the error and Retry in the footer; no skeleton, no 'No work item'", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_WORK_FAILED);
+    expect(host!.querySelectorAll("section[data-person]")).toHaveLength(1);
+    expect(host!.textContent).not.toContain("No work item");
+    const alert = footer().querySelector("[role='alert']")!;
+    expect(alert.textContent).toContain("The team's work could not be read");
+    expect(alert.textContent).toContain("Azure DevOps did not answer.");
+    await userEvent.click(
+      [...alert.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Retry")!,
+    );
+    expect(h.posted).toContainEqual({ type: "retryTeam" });
+  });
+
+  it("the footer names the owners of the asleep items", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_ASLEEP);
+    expect(footer().textContent).toContain("(you)");
+    expect(footer().textContent).toContain("(Iris)");
+  });
+
+  it("Mine draws what it drew: no person header, no owner in the footer", async () => {
+    const h = installHarness();
+    await mount(h, ASLEEP);
+    expect(host!.querySelectorAll("section[data-person]")).toHaveLength(0);
+    expect(footer().textContent).not.toContain("(you)");
+  });
+
+  it("the header and the rail line up with the axis' label column", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_READY);
+    const axis = host!.querySelector(".tl-axis-row")!;
+    const axisLane = axis.children[1]!.getBoundingClientRect().left;
+    const axisLabel = axis.children[0]!.getBoundingClientRect();
+    const bar = head("Iris Mendel");
+    expect(bar.children[1]!.getBoundingClientRect().left).toBeCloseTo(axisLane, 0);
+    expect(bar.children[0]!.getBoundingClientRect().width).toBeCloseTo(axisLabel.width, 0);
+    const row = sectionOf("iris").querySelector("[data-row-id='iris/143']")!;
+    expect(row.children[1]!.getBoundingClientRect().left).toBeCloseTo(axisLane, 0);
+  });
+
+  it("the link text never sits under a marker of its row, in both densities", async () => {
+    const h = installHarness();
+    const model: TimelineModel = {
+      ...WHOLE_TEAM_READY,
+      personSections: WHOLE_TEAM_READY.personSections.map((p) =>
+        p.id !== "iris"
+          ? p
+          : {
+              ...p,
+              sections: p.sections.map((s) => ({
+                ...s,
+                rows: s.rows.map((r) =>
+                  r.id !== "iris/143"
+                    ? r
+                    : {
+                        ...r,
+                        linkText: "your review 5 h",
+                        linkTone: "need" as const,
+                        marks: [
+                          {
+                            at: (r.spans.at(-1)?.to ?? 0) + 0.5,
+                            kind: "conflict" as const,
+                            tone: "warn" as const,
+                            count: 1,
+                            tooltip: ["Merge conflicts"],
+                          },
+                        ],
+                      },
+                ),
+              })),
+            },
+      ),
+    };
+    await mount(h, model);
+    for (const density of ["comfortable", "compact"]) {
+      if (density === "compact")
+        await userEvent.click(host!.querySelector('button[aria-label="Compact cards"]')!);
+      const row = sectionOf("iris").querySelector("[data-row-id='iris/143']")!;
+      const link = [...row.querySelectorAll("span")].find(
+        (s) => s.children.length === 0 && s.textContent === "your review 5 h",
+      )!;
+      const a = link.getBoundingClientRect();
+      const marks = [...row.querySelectorAll("[role='img']")];
+      expect(marks.length, density).toBeGreaterThan(0);
+      for (const m of marks) {
+        const b = m.getBoundingClientRect();
+        const apart =
+          a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+        expect(apart, `${density}: ${m.getAttribute("aria-label")}`).toBe(true);
+      }
+    }
+  });
+
+  describe("the team error in a narrow tab", () => {
+    afterEach(async () => {
+      await page.viewport(414, 896);
+    });
+    it("wraps instead of being cut, and Retry stays visible at 340 px", async () => {
+      await page.viewport(340, 800);
+      const h = installHarness();
+      await mount(h, WHOLE_TEAM_WORK_FAILED);
+      host!.style.width = "100%";
+      await act(async () => undefined);
+      const alert = footer().querySelector<HTMLElement>("[role='alert']")!;
+      const text = alert.querySelector<HTMLElement>("span")!;
+      expect(text.textContent).toContain("Azure DevOps did not answer.");
+      // Not cut: no hidden width, no hidden line.
+      expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
+      expect(text.scrollHeight).toBeLessThanOrEqual(text.clientHeight + 1);
+      const retry = [...alert.querySelectorAll("button")].find((b) => b.textContent === "Retry")!;
+      const r = retry.getBoundingClientRect();
+      expect(r.right).toBeLessThanOrEqual(document.documentElement.clientWidth);
+      expect(r.width).toBeGreaterThan(0);
+    });
+  });
+
+  describe("in a narrow and in a wide tab", () => {
+    afterEach(async () => {
+      await page.viewport(414, 896);
+    });
+    for (const width of [340, 1200]) {
+      for (const [name, model] of [
+        ["ready", WHOLE_TEAM_READY],
+        ["loading", WHOLE_TEAM_WORK_LOADING],
+        ["failed", WHOLE_TEAM_WORK_FAILED],
+        ["nobody", WHOLE_TEAM_NOBODY],
+      ] as const) {
+        it(`${name} at ${String(width)} px: the page does not overflow`, async () => {
+          await page.viewport(width, 800);
+          const h = installHarness();
+          await mount(h, model);
+          host!.style.width = "100%";
+          await act(async () => undefined);
+          const doc = document.documentElement;
+          expect(doc.scrollWidth).toBeLessThanOrEqual(doc.clientWidth);
+          expect(document.body.scrollWidth).toBeLessThanOrEqual(doc.clientWidth);
+          // The footer stays inside the tab, whatever it says.
+          expect(footer().getBoundingClientRect().right).toBeLessThanOrEqual(doc.clientWidth);
+          for (const b of footer().querySelectorAll("button"))
+            expect(b.getBoundingClientRect().right).toBeLessThanOrEqual(doc.clientWidth);
+        });
+      }
+    }
   });
 });

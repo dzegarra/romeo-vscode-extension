@@ -53,6 +53,8 @@ export function TimelineRow({
   const finish = row.marks.filter((m) => m.kind === "finish");
   const problems = marksAtRest(layoutMarks(row.marks.filter((m) => m.kind !== "finish")));
   const last = spans.at(-1);
+  // What links the row to the user is said after the bar and after its last mark, not under it.
+  const clearOfMarks = Math.max(last?.to ?? 0, ...row.marks.map((m) => m.at));
   const review = row.kind === "review";
   const isPr = label.ref.kind === "pr" && !review;
   // Compact draws no chip: the sprint goes into the badge's tooltip.
@@ -97,6 +99,7 @@ export function TimelineRow({
           ...(colour ? { ["--t" as string]: colour } : null),
         }}
         data-row-id={row.id}
+        data-read-only={row.readOnly || undefined}
         aria-busy={row.busy || undefined}
       >
         <div
@@ -191,20 +194,43 @@ export function TimelineRow({
           {finish.map((m) => (
             <MarkView key={`f${m.at}`} mark={m} />
           ))}
-          {row.side ? (
+          {row.side || row.linkText ? (
             <span
               className={cx(
                 s.side,
-                row.side.tone === "warn" && s.sideWarn,
-                row.side.tone === "bad" && s.sideBad,
+                !row.linkText && row.side?.tone === "warn" && s.sideWarn,
+                !row.linkText && row.side?.tone === "bad" && s.sideBad,
               )}
-              style={{ left: day(last?.to ?? 0) }}
-              title={row.side.tooltip?.join("\n")}
+              style={
+                row.linkText
+                  ? { left: day(clearOfMarks), marginLeft: "var(--space-2)" }
+                  : { left: day(last?.to ?? 0) }
+              }
+              title={row.side?.tooltip?.join("\n")}
             >
-              {row.side.text}
+              {row.linkText ? (
+                <>
+                  {row.side ? (
+                    <span
+                      className={cx(
+                        row.side.tone === "warn" && s.sideWarn,
+                        row.side.tone === "bad" && s.sideBad,
+                      )}
+                    >
+                      {row.side.text}
+                    </span>
+                  ) : null}
+                  <span className={cx(s.link, row.linkTone === "link" ? s.linkInfo : s.linkNeed)}>
+                    {row.linkText}
+                  </span>
+                </>
+              ) : (
+                row.side?.text
+              )}
             </span>
           ) : null}
-          {row.action && review ? (
+          {/* Another person's row has no button, whatever the model says (015 FR-010). */}
+          {row.action && review && !row.readOnly ? (
             <span className={s.act} style={{ left: day(last?.to ?? 0) }}>
               <Button variant="secondary" onClick={() => row.action && onAction?.(row.action)}>
                 {row.action.label}

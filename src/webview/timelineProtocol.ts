@@ -81,7 +81,14 @@ export type TimelineMessage =
   | { type: "openPeople" }
   | { type: "retryTeam" }
   /** Fold (or unfold) a person's section. */
-  | { type: "foldPerson"; id: string };
+  | { type: "foldPerson"; id: string }
+  /** Fold (or unfold) one of another person's own sections (IN PROGRESS, DONE...). */
+  | {
+      type: "foldPersonSection";
+      id: string;
+      section: SectionId;
+      folded: boolean;
+    };
 
 /** Ids and keys are at most this long; lists at most `MAX_LIST` long. */
 export const MAX_ID = 64;
@@ -173,6 +180,17 @@ export function parseTimelineMessage(raw: unknown): TimelineMessage | undefined 
     }
     case "foldPerson":
       return isKey(o["id"]) ? { type: "foldPerson", id: o["id"] } : undefined;
+    case "foldPersonSection": {
+      const section = SECTION_IDS.find((s) => s === o["section"]);
+      return isKey(o["id"]) && section && typeof o["folded"] === "boolean"
+        ? {
+            type: "foldPersonSection",
+            id: o["id"],
+            section,
+            folded: o["folded"],
+          }
+        : undefined;
+    }
     case "expand":
       return isKeyList(o["ids"]) ? { type: "expand", ids: o["ids"] } : undefined;
     case "chooseIterations":

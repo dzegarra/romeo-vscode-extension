@@ -41,6 +41,7 @@ describe("page messages of the Sprint timeline are validated by the host (014 T0
       { type: "openPeople" },
       { type: "retryTeam" },
       { type: "foldPerson", id: "p1" },
+      { type: "foldPersonSection", id: "p1", section: "done", folded: true },
     ])
       expect(parseTimelineMessage(m), JSON.stringify(m)).toEqual(m);
   });
@@ -85,6 +86,9 @@ describe("page messages of the Sprint timeline are validated by the host (014 T0
       { type: "toggleTeam", team: { id: 3, name: "T", projectId: "p" } },
       { type: "foldPerson" },
       { type: "foldPerson", id: long },
+      { type: "foldPersonSection", id: "p1", section: "done" },
+      { type: "foldPersonSection", id: "p1", section: "other", folded: true },
+      { type: "foldPersonSection", id: long, section: "done", folded: true },
       null,
       undefined,
       "ready",

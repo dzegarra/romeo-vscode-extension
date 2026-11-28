@@ -8,6 +8,7 @@ import type {
   TimelineModel,
   TimelineRow,
   Section,
+  PersonSection,
 } from "../../core/timeline/types.ts";
 
 export const NOW = new Date(2026, 10, 25, 11, 0);
@@ -333,10 +334,21 @@ const candidate = (id: string, name: string, over: Partial<PickerPerson> = {}): 
   ...over,
 });
 
+const YOU_SECTION: PersonSection = {
+  id: "me",
+  name: "You",
+  you: true,
+  folded: false,
+  summary: "2 need you · 1 asleep",
+  sections: SECTIONS,
+};
+
 /** Whole team, nobody chosen: only the user's section, the picker lists the teams' members. */
 export const WHOLE_TEAM_NOBODY: TimelineModel = {
   ...READY,
   scope: "team",
+  personSections: [{ ...YOU_SECTION, summary: "" }],
+  footer: { loading: "", asleep: [], team: { state: "idle", nobody: true } },
   people: {
     count: 0,
     teams: [
@@ -395,3 +407,181 @@ export const WHOLE_TEAM_FAILED: TimelineModel = {
 
 /** Not connected: the scope toggle is disabled. */
 export const NOT_CONNECTED: TimelineModel = { ...EMPTY, scopeDisabled: true };
+
+// Other people's sections (015 US2): read-only rows, ids prefixed by the person's.
+const IRIS = { id: "iris", name: "Iris Mendel" };
+const theirs = (pid: string, row: TimelineRow, extra: Partial<TimelineRow> = {}): TimelineRow => ({
+  ...row,
+  id: `${pid}/${row.id.replace(/^i/, "")}`,
+  readOnly: true,
+  label: { ...row.label, next: undefined, here: undefined },
+  ...extra,
+});
+
+/** A PR of another person: CI failed without details, an approximate start, what links it to you. */
+const theirPr: TimelineRow = {
+  id: `${IRIS.id}/p145`,
+  kind: "pr",
+  readOnly: true,
+  label: {
+    ref: { kind: "pr", id: 145, prState: "active" },
+    linkedRef: { kind: "item", id: 147, type: T.Task, state: active },
+    title: "Throttle requests by token bucket",
+    subtitle: "Add the token bucket",
+  },
+  spans: [
+    {
+      from: 1.5,
+      to: 3.5,
+      kind: "phase",
+      phase: "implementation",
+      label: "Implementing",
+      approximate: true,
+      colour: "#007acc",
+    },
+    {
+      from: 3.5,
+      to: 7.4,
+      kind: "phase",
+      phase: "review",
+      label: "Waiting on reviewers · 0 of 2 approvals",
+      colour: "#007acc",
+      dashed: true,
+    },
+  ],
+  marks: [{ at: 4, kind: "ci", tone: "bad", count: 1, tooltip: ["CI failed"] }],
+  side: { text: "CI failed", tone: "bad" },
+  linkText: "Iris waits",
+  linkTone: "need",
+  dimmed: false,
+  expandable: false,
+};
+const theirTask: TimelineRow = {
+  id: `${IRIS.id}/t148`,
+  kind: "task",
+  readOnly: true,
+  label: {
+    ref: { kind: "item", id: 148, type: T.Task, state: active },
+    title: "Document the request limits",
+  },
+  spans: [
+    { from: 3, to: 7.4, kind: "state", label: "Underway", colour: "#007acc", approximate: true },
+  ],
+  marks: [],
+  dimmed: false,
+  expandable: false,
+};
+
+export const IRIS_SECTIONS: Section[] = [
+  {
+    id: "inProgress",
+    title: "IN PROGRESS",
+    folded: false,
+    summary: "3 items",
+    rows: [
+      theirs(IRIS.id, item(141, "Throttle requests"), {
+        expandable: true,
+        expanded: true,
+        children: [theirPr, theirTask],
+        linkText: "your review 5 h",
+        linkTone: "need",
+      }),
+      theirs(IRIS.id, item(143, "Export the audit log"), {
+        linkText: "Iris waits",
+        linkTone: "need",
+      }),
+      theirs(IRIS.id, item(146, "Export times out for large teams"), {
+        linkText: "your #124 waits on it",
+        linkTone: "link",
+      }),
+    ],
+  },
+  {
+    id: "done",
+    title: "DONE",
+    folded: true,
+    summary: "1 Finished",
+    rows: [theirs(IRIS.id, finished)],
+  },
+];
+
+const person = (id: string, name: string, over: Partial<PersonSection> = {}): PersonSection => ({
+  id,
+  name,
+  you: false,
+  folded: false,
+  summary: "",
+  sections: [],
+  ...over,
+});
+
+export const IRIS_PERSON = person(IRIS.id, IRIS.name, {
+  summary: "your #124 waits on Iris · 1 review for you · 3 PRs wait for Iris's review",
+  sections: IRIS_SECTIONS,
+});
+export const TOM_FOLDED = person("tom", "Tom Reyes", {
+  folded: true,
+  summary: "2 PRs wait for Tom's review · 1 asleep",
+  sections: [
+    { ...IRIS_SECTIONS[0]!, rows: [theirs("tom", item(171, "Import the holiday calendar"))] },
+  ],
+});
+export const MAYA_EMPTY = person("maya", "Maya Okafor", { summary: "" });
+export const SAM_LOADING = person("sam", "Sam Ortega", { loading: true });
+
+const teamModel = (
+  people: PersonSection[],
+  team: NonNullable<TimelineModel["footer"]["team"]>,
+  footer: Partial<TimelineModel["footer"]> = {},
+): TimelineModel => ({
+  ...WHOLE_TEAM_CHOSEN,
+  personSections: people,
+  footer: { loading: "", asleep: [], ...footer, team },
+});
+
+/** Whole team, ready: You open, Iris open (one row expanded), Tom folded, Maya without work. */
+export const WHOLE_TEAM_READY: TimelineModel = teamModel(
+  [YOU_SECTION, IRIS_PERSON, TOM_FOLDED, MAYA_EMPTY],
+  { state: "ready", nobody: false },
+);
+
+/** Whole team, the people's work being read: their headers and skeleton rows; the text is in the footer. */
+export const WHOLE_TEAM_WORK_LOADING: TimelineModel = teamModel(
+  [YOU_SECTION, { ...IRIS_PERSON, loading: true, sections: [], summary: "" }, SAM_LOADING],
+  {
+    state: "loading",
+    loading: "Loading the team's work: the work items of 2 people",
+    nobody: false,
+  },
+);
+
+/** Whole team, the people's work could not be read: only You, the error and Retry in the footer. */
+export const WHOLE_TEAM_WORK_FAILED: TimelineModel = teamModel([YOU_SECTION], {
+  state: "failed",
+  error: "Azure DevOps did not answer.",
+  nobody: false,
+});
+
+/** Whole team, ready, asleep owners named in the footer. */
+export const WHOLE_TEAM_ASLEEP: TimelineModel = teamModel(
+  [YOU_SECTION, IRIS_PERSON],
+  { state: "ready", nobody: false },
+  {
+    asleep: [
+      {
+        id: "i125",
+        title: "Show the NOW line",
+        days: 4,
+        ref: { kind: "item", id: 125, type: T.UserStory, state: active },
+        owner: "You",
+      },
+      {
+        id: "iris/171",
+        title: "Import the holiday calendar",
+        days: 4,
+        ref: { kind: "item", id: 171, type: T.UserStory, state: active },
+        owner: "Iris Mendel",
+      },
+    ],
+  },
+);

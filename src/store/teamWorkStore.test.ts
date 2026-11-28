@@ -1029,7 +1029,9 @@ describe("review fixes (US2 data)", () => {
     await r.peopleStore.toggleTeam(teamA);
     r.store.request();
     await settle();
-    expect(r.store.snapshot.loading).toBe("Reading the members of the teams");
+    expect(r.store.snapshot.loading).toBe(
+      "Loading the team's work: members of Team A, then their work items",
+    );
     await r.peopleStore.toggleTeam(teamA);
     r.store.request();
     await settle();

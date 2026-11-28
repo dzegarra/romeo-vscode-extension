@@ -53,6 +53,7 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   TimelineAxis: { group: "Rows", height: 700 },
   RefBadge: { group: "Markers", height: 200 },
   TimelineSection: { group: "Rows", height: 200 },
+  PersonSection: { group: "Rows", height: 1500, width: 1000 },
   TimelineRow: { group: "Rows", height: 420, width: 900 },
   TimelineChildRows: { group: "Rows", height: 300, width: 900 },
   TimelineFooter: { group: "Rows", height: 140, width: 900 },

@@ -376,3 +376,47 @@ export const Hovered: Story = {
     </div>
   ),
 };
+
+// Another person's rows (015 US2): read-only, with what links them to you after the bar.
+const readOnlyItem = (extra: Partial<Row> = {}): Row => ({
+  ...item(141, "Throttle requests by token bucket", {
+    label: {
+      ...item(141, "x").label,
+      title: "Throttle requests by token bucket",
+      next: undefined,
+      here: undefined,
+    },
+  }),
+  id: "iris/141",
+  readOnly: true,
+  ...extra,
+});
+export const ReadOnlyLinkYourMove: Story = {
+  args: { ...base, row: readOnlyItem({ linkText: "your review 5 h", linkTone: "need" }) },
+};
+export const ReadOnlyLinkWaiting: Story = {
+  args: { ...base, row: readOnlyItem({ linkText: "your #124 waits on it", linkTone: "link" }) },
+};
+export const ReadOnlyCollapsed: Story = {
+  args: {
+    ...base,
+    row: readOnlyItem({
+      expandable: true,
+      expanded: false,
+      linkText: "Iris waits",
+      linkTone: "need",
+    }),
+    onToggle: noop,
+  },
+};
+export const ReadOnlyCompact: Story = {
+  args: {
+    ...base,
+    density: "compact",
+    row: readOnlyItem({ linkText: "your review 5 h", linkTone: "need" }),
+  },
+};
+/** A review row of another person has no Checkout, whatever the model carries. */
+export const ReadOnlyReviewNoCheckout: Story = {
+  args: { ...base, row: { ...review, readOnly: true } },
+};

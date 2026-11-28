@@ -1,0 +1,117 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import readme from "./README.md?raw";
+import { componentDocs } from "../storyFrames.tsx";
+import type { PersonSection as Model } from "../../../core/timeline/types.ts";
+import {
+  AXIS,
+  IRIS_PERSON,
+  IRIS_SECTIONS,
+  MAYA_EMPTY,
+  SAM_LOADING,
+  SECTIONS,
+  TOM_FOLDED,
+} from "../../timeline/fixtures.ts";
+import { DEFAULT_DAY_WIDTH, gridVars } from "../TimelineAxis/grid.ts";
+import { TimelineRow } from "../TimelineRow/TimelineRow.tsx";
+import { TimelineSection } from "../TimelineSection/TimelineSection.tsx";
+import { PersonSection } from "./PersonSection.tsx";
+
+const days = AXIS?.days.length ?? 12;
+
+const meta = {
+  title: "Rows/PersonSection",
+  component: PersonSection,
+  parameters: {
+    docs: { description: { component: componentDocs(readme) } },
+    layout: "fullscreen",
+  },
+  decorators: [
+    (Story) => (
+      <div
+        style={{
+          ...gridVars(DEFAULT_DAY_WIDTH, days),
+          ["--label-width" as string]: "300px",
+          ["--page-gutter" as string]: "20px",
+          ["--gutter" as string]: "20px",
+          padding: "var(--space-3) 0",
+        }}
+      >
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof PersonSection>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const rows = (sections: Model["sections"]) =>
+  sections.map((s) => (
+    <TimelineSection key={s.id} section={s}>
+      {s.rows.map((r) => (
+        <TimelineRow
+          key={r.id}
+          row={r}
+          density="normal"
+          dayCount={days}
+          onToggle={() => undefined}
+        />
+      ))}
+    </TimelineSection>
+  ));
+
+const you: Model = {
+  id: "me",
+  name: "You",
+  you: true,
+  folded: false,
+  summary: "2 need you · 1 asleep",
+  sections: SECTIONS,
+};
+
+/** The user's: the accent rail, 014's sections and buttons. */
+export const You: Story = {
+  args: { person: you, count: "3 open · 1 done", children: rows(SECTIONS) },
+};
+/** Another person: their colour, the summary with the user's move in amber, read-only rows. */
+export const Open: Story = {
+  args: { person: IRIS_PERSON, count: "3 open · 1 done", children: rows(IRIS_SECTIONS) },
+};
+export const Folded: Story = {
+  args: { person: TOM_FOLDED, count: "1 open" },
+};
+/** Chosen without work: still has a section. */
+export const NoWorkItem: Story = {
+  args: { person: MAYA_EMPTY, count: "0 open", empty: true },
+};
+/** Their work is being read: a grey bar, one grey row, no count, no "No work item". */
+export const Loading: Story = {
+  args: { person: SAM_LOADING, empty: true },
+};
+export const LoadingFolded: Story = {
+  args: { person: { ...SAM_LOADING, folded: true } },
+};
+export const NoSummary: Story = {
+  args: {
+    person: { ...IRIS_PERSON, summary: "" },
+    count: "3 open · 1 done",
+    children: rows(IRIS_SECTIONS),
+  },
+};
+export const LongName: Story = {
+  args: {
+    person: {
+      ...IRIS_PERSON,
+      name: "Iris Mendel-Okonkwo van der Berg-Kowalczyk the Third",
+    },
+    count: "3 open · 1 done",
+    children: rows(IRIS_SECTIONS),
+  },
+};
+/** Names and summaries are text, never markup. */
+export const MarkupInName: Story = {
+  args: {
+    person: { ...MAYA_EMPTY, name: "<b>Eve</b> <i>&amp;</i>" },
+    count: "0 open",
+    empty: true,
+  },
+};

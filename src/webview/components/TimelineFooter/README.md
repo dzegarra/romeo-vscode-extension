@@ -4,7 +4,7 @@ The strip under the sprint timeline, always drawn: what loads now, and the items
 
 ## Props
 
-`footer?` (`Footer` of `core/timeline/types.ts`: `loading` text, `asleep` list; left out before the first model); `asleepAfterDays?` (the setting; 0 is off); `onJump?(id)` (an asleep item was chosen: the page flashes its row).
+`footer?` (`Footer` of `core/timeline/types.ts`: `loading` text, `asleep` list; left out before the first model); `asleepAfterDays?` (the setting; 0 is off); `onJump?(id)` (an asleep item was chosen: the page flashes its row); `onRetry?()` (Whole team: Retry of a failed team load).
 
 ## Rules
 
@@ -18,3 +18,12 @@ The strip under the sprint timeline, always drawn: what loads now, and the items
 ## Behaviour
 
 The loading text is a status region (polite). The asleep items are real buttons; hover underlines the id; focus shows the ring.
+
+## Whole team (015 FR-012)
+
+The team data's line is said here and nowhere else (`footer.team`):
+
+- loading: the same spinner and text as above ("Loading the team's work: the work items of 3 people", or "members of <team>, then their work items" while the members are read), after the 014 loading text;
+- failed: a danger glyph, "The team's work could not be read: <error>" (an alert; the text is cut with an ellipsis, the full text is its title) and a mini Retry button;
+- nobody chosen: the muted hint "Only your work is shown. Choose teammates or a whole team with People to see their work under yours.";
+- asleep items name their owner after the badge: "(you)", then the first name. The button's long text ends with the owner's full name.

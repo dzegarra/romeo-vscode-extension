@@ -11,6 +11,7 @@ import { sprintStatus } from "./sprintShort";
 import { codingStartOf, commitTimes, taskSpans } from "./codingStart";
 import { NEEDS_YOU_TEXT, prNeedsYou } from "./needsYou";
 import { pullRequestPhases } from "./phases";
+import { linkTone } from "../team/links";
 import type { SectionEntry } from "./sections";
 import { stateSpans, taskTimes } from "./states";
 import type { AxisDay, Footer, RowLabel, SideInfo, TimelineRow } from "./types";
@@ -265,7 +266,7 @@ export function childrenOf(
               },
             }
           : {}),
-      ...(link ? { linkText: link } : {}),
+      ...(link ? { linkText: link, linkTone: linkTone(link) } : {}),
       ...(data?.failed
         ? { error: "History could not be read" }
         : mode
@@ -461,7 +462,7 @@ export function rowEntries(
       ...(expanded && kids.rows.length ? { children: kids.rows } : {}),
       ...(updates ? {} : input.pending?.has(card.id) ? { busy: true } : {}),
       ...(mode ? { readOnly: true } : {}),
-      ...(link ? { linkText: link } : {}),
+      ...(link ? { linkText: link, linkTone: linkTone(link) } : {}),
     };
     entries.push({ row, closed, needsYou, state: card.state });
   }

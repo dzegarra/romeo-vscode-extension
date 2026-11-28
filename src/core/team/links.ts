@@ -19,6 +19,10 @@ export function waitText(sinceMs: number, nowMs: number): string {
 export const waitsForUser = (pr: PullRequestAnswer, userId: string): boolean =>
   !!userId && isWaitingForMe(pr, userId);
 
+/** How a link text reads: "link" when only the user's work waits on the item, else "need". */
+export const linkTone = (text: string): "need" | "link" =>
+  text.startsWith("your #") ? "link" : "need";
+
 /** On a PR row: "<author> waits" when the PR waits for the user's review. */
 export function prLinkText(input: { pr: PullRequestAnswer; userId: string }): string | undefined {
   return waitsForUser(input.pr, input.userId)

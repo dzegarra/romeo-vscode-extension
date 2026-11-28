@@ -54,3 +54,70 @@ export const ManyAsleep: Story = {
     },
   },
 };
+
+// Whole team (015 US2): the team data's line is in the footer and nowhere else.
+export const TeamLoading: Story = {
+  args: {
+    footer: {
+      loading: "",
+      asleep: [],
+      team: {
+        state: "loading",
+        loading: "Loading the team's work: the work items of 3 people",
+        nobody: false,
+      },
+    },
+  },
+};
+export const TeamFailed: Story = {
+  args: {
+    footer: {
+      loading: "",
+      asleep: two.map((a) => ({ ...a, owner: "You" })),
+      team: { state: "failed", error: "Azure DevOps did not answer.", nobody: false },
+    },
+  },
+};
+export const TeamFailedLongError: Story = {
+  args: {
+    footer: {
+      loading: "",
+      asleep: [],
+      team: {
+        state: "failed",
+        error: "Azure DevOps did not answer: ".repeat(12),
+        nobody: false,
+      },
+    },
+  },
+};
+/** Nobody is chosen: the hint, the only thing said. */
+export const TeamNobodyChosen: Story = {
+  args: { footer: { loading: "", asleep: [], team: { state: "idle", nobody: true } } },
+};
+/** Asleep items name their owners: "(you)", then the first name. */
+export const TeamAsleepOwners: Story = {
+  args: {
+    footer: {
+      loading: "",
+      asleep: [
+        { ...two[0]!, owner: "You" },
+        { ...two[1]!, owner: "Tom Reyes" },
+      ],
+      team: { state: "ready", nobody: false },
+    },
+  },
+};
+export const TeamLoadingAndAsleep: Story = {
+  args: {
+    footer: {
+      loading: "Loading the state history of 3 work items",
+      asleep: two.map((a) => ({ ...a, owner: "You" })),
+      team: {
+        state: "loading",
+        loading: "Loading the team's work: the work items of 3 people",
+        nobody: false,
+      },
+    },
+  },
+};

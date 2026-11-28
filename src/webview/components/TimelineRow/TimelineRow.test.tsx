@@ -68,4 +68,22 @@ describe("disclosure (014 T028)", () => {
       renderToStaticMarkup(<TimelineRow row={row} density="normal" dayCount={12} />),
     ).not.toContain("aria-expanded");
   });
+  it("another person's row: the link text after the bar, and no Checkout whatever the model says", () => {
+    const review: Row = {
+      ...row,
+      kind: "review",
+      readOnly: true,
+      action: { kind: "checkout", label: "Checkout", key: "r/1" },
+      linkText: "Ana waits",
+      linkTone: "need",
+    };
+    const out = renderToStaticMarkup(<TimelineRow row={review} density="normal" dayCount={10} />);
+    expect(out).not.toContain("Checkout");
+    expect(out).toContain("Ana waits");
+    expect(out).toContain('data-read-only="true"');
+    const yours = { ...review, readOnly: undefined, linkText: undefined };
+    expect(
+      renderToStaticMarkup(<TimelineRow row={yours} density="normal" dayCount={10} />),
+    ).toContain("Checkout");
+  });
 });

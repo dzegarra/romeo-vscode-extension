@@ -178,6 +178,15 @@
   font: 400 11px/14px var(--font-sans);
   white-space: nowrap;
 }
+.link {
+  font-weight: 600;
+}
+.linkNeed {
+  color: var(--warning-fg);
+}
+.linkInfo {
+  color: var(--link);
+}
 .warn {
   color: var(--warning-fg);
   font-weight: 600;

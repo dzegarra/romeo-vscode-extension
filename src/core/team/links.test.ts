@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadFixture } from "../../../test/fixtures";
 import type { PullRequestAnswer } from "../answers";
-import { itemLinkText, prLinkText, waitText } from "./links";
+import { itemLinkText, linkTone, prLinkText, waitText } from "./links";
 
 const base = loadFixture<{ value: PullRequestAnswer[] }>(
   "agile/pullRequests/playground/pullrequests-active.json",
@@ -76,5 +76,14 @@ describe("itemLinkText: after the bar of an item row", () => {
       }),
     ).toBeUndefined();
     expect(itemLinkText({ prs: [], userId: ME, nowMs: NOW, waitedOnBy: [] })).toBeUndefined();
+  });
+});
+
+describe("linkTone", () => {
+  it("is the user's move for a review and a vote, and a link when only their work waits", () => {
+    expect(linkTone("your review 5 h")).toBe("need");
+    expect(linkTone("Ana waits")).toBe("need");
+    expect(linkTone("your review 5 h · your #124 waits on it")).toBe("need");
+    expect(linkTone("your #124 waits on it")).toBe("link");
   });
 });

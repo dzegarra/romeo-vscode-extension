@@ -3,6 +3,7 @@ import {
   IterationPicker,
   OptionsPanel,
   PeoplePicker,
+  PersonSection,
   ScopeToggle,
   TimelineLegend,
   TimelineZoom,
@@ -19,7 +20,12 @@ import {
   ViewState,
   gridVars,
 } from "../components/index.ts";
-import { levelToFold, levelToUnfold } from "../../core/timeline/foldLevels.ts";
+import {
+  levelToFold,
+  levelToUnfold,
+  rowsToFold,
+  rowsToUnfold,
+} from "../../core/timeline/foldLevels.ts";
 import { DEFAULT_VIEW, type TimelineView } from "../../core/timeline/types.ts";
 import {
   drawnDayWidth,
@@ -94,6 +100,37 @@ function setManyOpen(rows: Row[], ids: ReadonlySet<string>, open: boolean): Row[
         ? { ...r, children: kids }
         : r;
   });
+}
+
+/** `change` applied to the sections of Mine and to those of every person (the user's are in both). */
+function mapSections(
+  model: TimelineModel,
+  change: (sections: Section[]) => Section[],
+): TimelineModel {
+  return {
+    ...model,
+    sections: change(model.sections),
+    personSections: model.personSections.map((p) => ({
+      ...p,
+      sections: change(p.sections),
+    })),
+  };
+}
+
+/** What is drawn: in Whole team, the sections of every person; else Mine's. */
+function drawnSections(model: TimelineModel | undefined): Section[] {
+  if (!model) return [];
+  return model.scope === "team" && model.personSections.length > 0
+    ? model.personSections.flatMap((p) => p.sections)
+    : model.sections;
+}
+
+/** "3 open · 2 done": what a person has, from the rows of their sections. */
+function countOf(sections: Section[]): string {
+  const rows = (id: Section["id"]) => sections.find((s) => s.id === id)?.rows.length ?? 0;
+  return [`${rows("inProgress")} open`, rows("done") > 0 ? `${rows("done")} done` : ""]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** The process states of the items drawn (their state bars), for the legend. */
@@ -206,13 +243,12 @@ export function App({
       else if (m?.type === "patch")
         setModel((cur) =>
           cur
-            ? {
-                ...cur,
-                sections: cur.sections.map((s) => ({
+            ? mapSections(cur, (sections) =>
+                sections.map((s) => ({
                   ...s,
                   rows: patchRows(s.rows, m.rows),
                 })),
-              }
+              )
             : cur,
         );
     }, []),
@@ -245,28 +281,52 @@ export function App({
   }, []);
 
   // The host takes the FULL set of open ids on each change; the page shows it at once.
-  const applyOpen = useCallback((next: Section[], ids: string[]) => {
-    setModel((cur) => (cur ? { ...cur, sections: next } : cur));
-    send({ type: "expand", ids });
+  const applyOpen = useCallback((next: TimelineModel) => {
+    setModel(next);
+    send({
+      type: "expand",
+      ids: [...new Set(drawnSections(next).flatMap((s) => openIds(s.rows)))],
+    });
   }, []);
   const toggle = useCallback(
     (id: string, open: boolean) => {
       if (!model) return;
-      const sections = model.sections.map((s) => ({
-        ...s,
-        rows: setOpen(s.rows, id, open),
-      }));
       applyOpen(
-        sections,
-        sections.flatMap((s) => openIds(s.rows)),
+        mapSections(model, (sections) =>
+          sections.map((s) => ({ ...s, rows: setOpen(s.rows, id, open) })),
+        ),
       );
     },
     [model, applyOpen],
   );
   // Fold or unfold one level, the sections being the outermost level: rows go as the full set
   // of open ids (like a single toggle), sections as one `setFolds`.
-  const toFold = useMemo(() => levelToFold(model?.sections ?? []), [model]);
-  const toUnfold = useMemo(() => levelToUnfold(model?.sections ?? []), [model]);
+  // In Whole team the rows of every open person count; the sections level is the user's own (014's).
+  const levels = useMemo(() => {
+    type Level = { rows: string[] } | { sections: SectionId[] } | undefined;
+    if (!model) return { toFold: undefined as Level, toUnfold: undefined as Level };
+    if (model.scope !== "team" || model.personSections.length === 0)
+      return {
+        toFold: levelToFold(model.sections),
+        toUnfold: levelToUnfold(model.sections),
+      };
+    const open = model.personSections
+      .filter((p) => !p.folded)
+      .flatMap((p) => p.sections)
+      .filter((s) => !s.folded);
+    const rowsDown = rowsToFold(open.flatMap((s) => s.rows));
+    const rowsUp = rowsToUnfold(open.flatMap((s) => s.rows));
+    const unfoldSections = levelToUnfold(model.sections);
+    return {
+      toFold: (rowsDown.length > 0 ? { rows: rowsDown } : levelToFold(model.sections)) as Level,
+      toUnfold: (unfoldSections && "sections" in unfoldSections
+        ? unfoldSections
+        : rowsUp.length > 0
+          ? { rows: rowsUp }
+          : undefined) as Level,
+    };
+  }, [model]);
+  const { toFold, toUnfold } = levels;
   const setLevel = useCallback(
     (level: typeof toFold, open: boolean) => {
       if (!model || !level) return;
@@ -277,6 +337,16 @@ export function App({
             ? {
                 ...cur,
                 sections: cur.sections.map((s) => (ids.has(s.id) ? { ...s, folded: !open } : s)),
+                personSections: cur.personSections.map((p) =>
+                  p.you
+                    ? {
+                        ...p,
+                        sections: p.sections.map((s) =>
+                          ids.has(s.id) ? { ...s, folded: !open } : s,
+                        ),
+                      }
+                    : p,
+                ),
               }
             : cur,
         );
@@ -284,10 +354,10 @@ export function App({
         return;
       }
       const set = new Set(level.rows);
-      const sections = model.sections.map((s) => ({ ...s, rows: setManyOpen(s.rows, set, open) }));
       applyOpen(
-        sections,
-        sections.flatMap((s) => openIds(s.rows)),
+        mapSections(model, (sections) =>
+          sections.map((s) => ({ ...s, rows: setManyOpen(s.rows, set, open) })),
+        ),
       );
     },
     [model, applyOpen],
@@ -298,15 +368,32 @@ export function App({
   const jump = useCallback((id: string) => setJumpTo(id), []);
   useEffect(() => {
     if (jumpTo === undefined || !model) return;
-    const section = model.sections.find((s) => s.rows.some((r) => r.id === jumpTo));
+    // Mine: the user's sections; Whole team: the person's header and section the row is under.
+    const team = model.scope === "team" && model.personSections.length > 0;
+    const person = team
+      ? model.personSections.find((p) =>
+          p.sections.some((s) => s.rows.some((r) => r.id === jumpTo)),
+        )
+      : undefined;
+    const section = (person ? person.sections : model.sections).find((s) =>
+      s.rows.some((r) => r.id === jumpTo),
+    );
     if (!section) {
       setJumpTo(undefined);
       return;
     }
-    if (section.folded) {
+    if (person?.folded || section.folded) {
       if (!unfolding.current) {
         unfolding.current = true;
-        send({ type: "fold", section: section.id });
+        if (person?.folded) send({ type: "foldPerson", id: person.id });
+        else if (person && !person.you)
+          send({
+            type: "foldPersonSection",
+            id: person.id,
+            section: section.id,
+            folded: false,
+          });
+        else send({ type: "fold", section: section.id });
       }
       return; // the next model comes unfolded: this effect runs again
     }
@@ -485,6 +572,41 @@ export function App({
     />
   );
 
+  const row = (r: Row) => (
+    <TimelineRow
+      key={r.id}
+      row={r}
+      density={view.density}
+      eventsAlwaysVisible={view.eventsAlwaysVisible}
+      dayCount={days}
+      flashed={flashed === r.id}
+      // Another person's row has no button, and its commits are never read (015 FR-010).
+      onHoverPr={r.readOnly ? undefined : hoverPr}
+      onToggle={toggle}
+      onAction={
+        r.readOnly
+          ? undefined
+          : (a) =>
+              send(
+                a.kind === "createPr"
+                  ? { type: "createPr", taskId: Number(a.key) }
+                  : a.kind === "checkout"
+                    ? { type: "checkout", key: a.key }
+                    : { type: "openPr", key: a.key },
+              )
+      }
+      onOpenItem={(id, kind) =>
+        send(kind === "pr" ? { type: "openPr", key: String(id) } : { type: "openItem", id })
+      }
+    />
+  );
+  const drawSections = (sections: Section[], onFold: (id: SectionId, folded: boolean) => void) =>
+    sections.map((s) => (
+      <TimelineSection key={s.id} section={s} onFold={(id: SectionId) => onFold(id, !s.folded)}>
+        {s.rows.map(row)}
+      </TimelineSection>
+    ));
+
   const drawn = state === "ready" || loading;
   return (
     <div
@@ -529,8 +651,8 @@ export function App({
           >
             {panel === "legend" ? (
               <TimelineLegend
-                {...(model && legendStates(model.sections).length
-                  ? { states: legendStates(model.sections) }
+                {...(model && legendStates(drawnSections(model)).length
+                  ? { states: legendStates(drawnSections(model)) }
                   : {})}
               />
             ) : (
@@ -592,43 +714,31 @@ export function App({
                 <div className="tl-rows">
                   {loading || !model ? (
                     <Skeleton />
-                  ) : (
-                    model.sections.map((s) => (
-                      <TimelineSection
-                        key={s.id}
-                        section={s}
-                        onFold={(id: SectionId) => send({ type: "fold", section: id })}
+                  ) : model.scope === "team" && model.personSections.length > 0 ? (
+                    model.personSections.map((p) => (
+                      <PersonSection
+                        key={p.id}
+                        person={p}
+                        count={countOf(p.sections)}
+                        empty={p.sections.every((s) => s.id === "waiting" || s.rows.length === 0)}
+                        onFold={(id) => send({ type: "foldPerson", id })}
                       >
-                        {s.rows.map((r) => (
-                          <TimelineRow
-                            key={r.id}
-                            row={r}
-                            density={view.density}
-                            eventsAlwaysVisible={view.eventsAlwaysVisible}
-                            dayCount={days}
-                            flashed={flashed === r.id}
-                            onHoverPr={hoverPr}
-                            onToggle={toggle}
-                            onAction={(a) =>
-                              send(
-                                a.kind === "createPr"
-                                  ? { type: "createPr", taskId: Number(a.key) }
-                                  : a.kind === "checkout"
-                                    ? { type: "checkout", key: a.key }
-                                    : { type: "openPr", key: a.key },
-                              )
-                            }
-                            onOpenItem={(id, kind) =>
-                              send(
-                                kind === "pr"
-                                  ? { type: "openPr", key: String(id) }
-                                  : { type: "openItem", id },
-                              )
-                            }
-                          />
-                        ))}
-                      </TimelineSection>
+                        {drawSections(
+                          p.sections,
+                          p.you
+                            ? (id) => send({ type: "fold", section: id })
+                            : (id, folded) =>
+                                send({
+                                  type: "foldPersonSection",
+                                  id: p.id,
+                                  section: id,
+                                  folded,
+                                }),
+                        )}
+                      </PersonSection>
                     ))
+                  ) : (
+                    drawSections(model.sections, (id) => send({ type: "fold", section: id }))
                   )}
                 </div>
               </div>
@@ -647,6 +757,7 @@ export function App({
         footer={model?.footer}
         asleepAfterDays={model?.view.asleepAfterDays}
         onJump={jump}
+        onRetry={() => send({ type: "retryTeam" })}
       />
     </div>
   );

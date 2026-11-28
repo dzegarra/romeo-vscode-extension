@@ -149,6 +149,8 @@ export interface TimelineRow {
   readOnly?: boolean;
   /** What links the row to the user, after the bar: "your review 5 h", "Ana waits" (015 US2). */
   linkText?: string;
+  /** "need": the user's move (their review, their vote); "link": their work waits on it. */
+  linkTone?: "need" | "link";
 }
 
 export interface Section {

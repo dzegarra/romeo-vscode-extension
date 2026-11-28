@@ -1,4 +1,6 @@
 import type { Footer, RefInfo } from "../../../core/timeline/types.ts";
+import { Button } from "../Button/Button.tsx";
+import { Glyph } from "../icons.tsx";
 import { Badge } from "../TimelineRow/parts.tsx";
 import s from "./TimelineFooter.module.css";
 
@@ -9,7 +11,13 @@ export interface TimelineFooterProps {
   asleepAfterDays?: number;
   /** An asleep item was chosen: the page jumps to its row. */
   onJump?: (id: string) => void;
+  /** Whole team: Retry after the team's work could not be read. */
+  onRetry?: () => void;
 }
+
+/** Whole team: the owner after an asleep badge, "(you)" or the first name. */
+const ownerLabel = (owner: string): string =>
+  owner === "You" ? "you" : (owner.trim().split(/\s+/)[0] ?? owner);
 
 const idle = (days: number): string =>
   `in progress, no update for ${days} working ${days === 1 ? "day" : "days"}`;
@@ -18,9 +26,17 @@ const head = (ref: RefInfo): string =>
   ref.kind === "item" ? `${ref.type.name} ${ref.id}` : `Pull request ${ref.id}`;
 
 /** The strip under the timeline, always drawn: what loads now, and the items asleep. */
-export function TimelineFooter({ footer, asleepAfterDays = 1, onJump }: TimelineFooterProps) {
+export function TimelineFooter({
+  footer,
+  asleepAfterDays = 1,
+  onJump,
+  onRetry,
+}: TimelineFooterProps) {
   const loading = footer?.loading ?? "";
   const asleep = footer?.asleep ?? [];
+  // Whole team: the team data's own line (FR-012), said here and nowhere else.
+  const team = footer?.team;
+  const teamLoading = team?.state === "loading" && team.loading ? team.loading : "";
   return (
     <footer className={s.root}>
       {loading !== "" && (
@@ -29,22 +45,50 @@ export function TimelineFooter({ footer, asleepAfterDays = 1, onJump }: Timeline
           {loading}
         </span>
       )}
+      {teamLoading !== "" && teamLoading !== loading && (
+        <span className={s.load} role="status">
+          <span className={s.spinner} aria-hidden="true" />
+          {teamLoading}
+        </span>
+      )}
+      {team?.state === "failed" && (
+        <span className={s.failed} role="alert">
+          <Glyph name="alert" size={14} />
+          <span
+            className={s.failedText}
+            title={`The team's work could not be read${team.error ? `: ${team.error}` : ""}`}
+          >
+            {`The team's work could not be read${team.error ? `: ${team.error}` : ""}`}
+          </span>
+          <Button variant="mini" onClick={onRetry}>
+            Retry
+          </Button>
+        </span>
+      )}
+      {team?.nobody === true && team.state !== "failed" && (
+        <span className={s.hint}>
+          Only your work is shown. Choose teammates or a whole team with People to see their work
+          under yours.
+        </span>
+      )}
       {footer && asleep.length > 0 && (
         <span className={s.group}>
           <span className={s.key}>Asleep</span>
           {asleep.map((a) => {
             const text = `${head(a.ref)} · ${a.title} · ${idle(a.days)}`;
             return (
-              <button
-                key={a.id}
-                type="button"
-                className={s.item}
-                title={text}
-                aria-label={text}
-                onClick={() => onJump?.(a.id)}
-              >
-                <Badge info={a.ref} title="" onOpenItem={undefined} />
-              </button>
+              <span key={a.id} className={s.owned}>
+                <button
+                  type="button"
+                  className={s.item}
+                  title={a.owner && team ? `${text} · ${a.owner}` : text}
+                  aria-label={a.owner && team ? `${text} · ${a.owner}` : text}
+                  onClick={() => onJump?.(a.id)}
+                >
+                  <Badge info={a.ref} title="" onOpenItem={undefined} />
+                </button>
+                {a.owner && team ? <span className={s.owner}>({ownerLabel(a.owner)})</span> : null}
+              </span>
             );
           })}
         </span>

@@ -16,6 +16,7 @@ import {
   withPersonFolded,
   withPersonSection,
   type Folds,
+  type PrHistoryOf,
 } from "./teamSections";
 import type { PersonSection, TimelineModel, TimelineRow } from "./types";
 import { buildTimelineModel, type ViewModelInput } from "./viewModel";
@@ -137,6 +138,11 @@ describe.each(SLUGS)("the person sections on %s", (slug) => {
           .sort(),
       ).toEqual(expected);
       expect(s.sections.map((x) => x.id)).not.toContain("waiting");
+      // No item: no heading, the page says "No work item in these iterations".
+      if (expected.length === 0) {
+        expect(s.sections).toEqual([]);
+        continue;
+      }
       const open = s.sections.find((x) => x.id === "inProgress");
       expect(open?.title).toBe("IN PROGRESS");
       const done = s.sections.find((x) => x.id === "done");
@@ -151,7 +157,7 @@ describe.each(SLUGS)("the person sections on %s", (slug) => {
   it("keeps finished items in one list when grouping is off, as in Mine", () => {
     const m = model({ groupCompleted: false });
     for (const s of m.personSections.slice(1))
-      expect(s.sections.map((x) => x.id)).toEqual(["inProgress"]);
+      expect(s.sections.map((x) => x.id)).toEqual(rowsOf(s).length ? ["inProgress"] : []);
   });
 
   it("draws read-only rows: no action, no next step, no branch, collapsed, not alarming", () => {
@@ -264,7 +270,19 @@ describe("folds (ado.timeline.folds)", () => {
     });
     expect(m.sections.find((s) => s.id === "inProgress")?.folded).toBe(true);
     for (const s of m.personSections.slice(1))
-      expect(s.sections.find((x) => x.id === "inProgress")?.folded).toBe(false);
+      if (rowsOf(s).length)
+        expect(s.sections.find((x) => x.id === "inProgress")?.folded).toBe(false);
+  });
+
+  it("a person without an item has no section heading, and the state stays ready (the user may have none)", () => {
+    const w = worldOf("agile");
+    const m = buildTimelineModel({
+      ...inputOf("agile"),
+      team: teamInput(snapshotOf(w, {}, [...PEOPLE, { id: "nobody", name: "Nobody Here" }])),
+    });
+    const nobody = m.personSections.find((s) => s.id === "nobody")!;
+    expect(nobody.sections).toEqual([]);
+    expect(m.state).toBe("ready");
   });
 });
 
@@ -413,6 +431,26 @@ describe("PRs of the others' items", () => {
     expect(textAt(24 * 4)).toBe("your review 4 d");
   });
 
+  it("a PR row is busy while its history is read, and its history draws once it is there", () => {
+    const base = scenario([pr(710)]);
+    const key = prKeyOf(BASE.repository.id, 710);
+    const withHistory = (history: PrHistoryOf | undefined) => {
+      const input = {
+        ...base.input,
+        team: { ...base.input.team!, history: () => history },
+      };
+      const m = buildTimelineModel(input);
+      const section = m.personSections.find((s) => s.id === PEOPLE[0]!.id)!;
+      return rowsOf(section)
+        .find((r) => r.id === `${PEOPLE[0]!.id}/${base.id}`)!
+        .children!.find((c) => c.kind === "pr")!;
+    };
+    expect(key).toContain("710");
+    expect(withHistory({ loading: true }).busy).toBe(true);
+    expect(withHistory({ threads: [], iterations: [], builds: [] }).busy).toBeUndefined();
+    expect(withHistory({ failed: true }).error).toBe("History could not be read");
+  });
+
   it("starts the implementation at the task's activation, else the item's: approximate, no commits", () => {
     const { row } = scenario([pr(705)]);
     const prRow = row.children!.find((c) => c.kind === "pr")!;
@@ -431,7 +469,7 @@ describe("the footer and the summaries", () => {
       team: teamInput({
         ...snapshotOf(w),
         state: "loading",
-        loading: "Loading the work of 5 people",
+        loading: "Loading the team's work: the work items of 5 people",
       }),
     });
     const m = buildTimelineModel(input);
@@ -440,7 +478,7 @@ describe("the footer and the summaries", () => {
     expect(others.every((a) => PEOPLE.some((p) => p.name === a.owner))).toBe(true);
     expect(m.footer.team).toMatchObject({
       state: "loading",
-      loading: "Loading the work of 5 people",
+      loading: "Loading the team's work: the work items of 5 people",
     });
     const person = m.personSections.find((s) => s.id === others[0]!.id.split("/")[0])!;
     expect(person.summary).toMatch(/\d+ asleep/);
@@ -457,6 +495,37 @@ describe("the footer and the summaries", () => {
       team: teamInput({ ...snapshotOf(w), state: "failed", error: "boom" }),
     });
     expect(m.footer.team).toMatchObject({ state: "failed", error: "boom", nobody: false });
+  });
+
+  it("a person whose work could not be read has no section: neither skeleton rows nor 'No work item'", () => {
+    const w = worldOf("agile");
+    const snap = snapshotOf(w);
+    const m = buildTimelineModel({
+      ...inputOf("agile"),
+      team: teamInput({
+        ...snap,
+        state: "failed",
+        error: "boom",
+        people: snap.people.map((p, i) => (i === 0 ? { ...p, itemIds: [] } : p)),
+      }),
+    });
+    const ids = m.personSections.map((s) => s.id);
+    expect(ids).not.toContain(snap.people[0]!.person.id);
+    expect(ids).toContain(snap.people[1]!.person.id);
+    expect(m.personSections.every((s) => s.loading !== true)).toBe(true);
+  });
+
+  it("a person with no items is loading while it loads and empty when ready", () => {
+    const w = worldOf("agile");
+    const snap = snapshotOf(w);
+    const people = snap.people.map((p, i) => (i === 0 ? { ...p, itemIds: [] } : p));
+    const of = (state: "loading" | "ready") =>
+      buildTimelineModel({
+        ...inputOf("agile"),
+        team: teamInput({ ...snap, state, people }),
+      }).personSections.find((s) => s.id === snap.people[0]!.person.id)!;
+    expect(of("loading").loading).toBe(true);
+    expect(of("ready").loading).toBeUndefined();
   });
 
   it("says the user's summary like 014: what needs them and what sleeps", () => {

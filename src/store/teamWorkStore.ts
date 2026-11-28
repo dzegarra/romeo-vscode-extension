@@ -100,6 +100,8 @@ export class TeamWorkStore {
   /** Bumped by `clear()`, `refresh()` and each load: an older answer sets and fires nothing. */
   private generation = 0;
   private refreshes = 0;
+  /** Refresh waits for the user's own reload: no load until `release()` (FR-007, one load). */
+  private holding = false;
   private lastKey: string | undefined;
   /** `org/project` the data belongs to: another one drops it and any answer in flight. */
   private scopeKey: string | undefined;
@@ -141,6 +143,7 @@ export class TeamWorkStore {
    * Nothing at all in Mine, while hidden or disconnected, and nothing when nobody is chosen.
    */
   request(): void {
+    if (this.holding) return;
     const d = this.deps;
     if (d.people.scope() !== "team" || !d.shown()) {
       this.dropStaleText();
@@ -161,14 +164,15 @@ export class TeamWorkStore {
     // After this call the state is "loading", and the store tells us when the members arrive.
     if (unasked.length > 0) void d.people.loadMembers(unasked);
     // A team still loading is not "nobody chosen": its members decide who is shown.
-    if (
-      ticked.some(
-        (t) =>
-          d.people.membersState(t.id)?.state !== "ready" &&
-          d.people.membersState(t.id)?.state !== "failed",
-      )
-    ) {
-      this.setLoadingText("Reading the members of the teams");
+    const reading = ticked.filter(
+      (t) =>
+        d.people.membersState(t.id)?.state !== "ready" &&
+        d.people.membersState(t.id)?.state !== "failed",
+    );
+    if (reading.length > 0) {
+      this.setLoadingText(
+        `Loading the team's work: members of ${reading.map((t) => t.name).join(", ")}, then their work items`,
+      );
       return;
     }
     const entries = effectivePeople({
@@ -204,6 +208,7 @@ export class TeamWorkStore {
 
   /** Retry (the footer's): a new attempt key, so the failed load is read again. */
   retry(): void {
+    this.holding = false;
     this.refreshes++;
     this.unreachable.clear();
     this.request();
@@ -213,18 +218,33 @@ export class TeamWorkStore {
    * Refresh: the load in flight is dropped and the next draw reads again. Closed PRs and CI of a
    * finished run are kept: they cannot change.
    */
-  refresh(): void {
+  refresh(options: { wait?: boolean } = {}): void {
     this.generation++;
     this.refreshes++;
     // A PR that failed once (a 429, a timeout) is asked again.
     this.unreachable.clear();
     this.loadingGen = undefined;
     this.loadingText = undefined;
+    // `wait`: the user's reload started by this Refresh is not over; `release()` loads once.
+    this.holding = options.wait === true;
+    this.request();
+  }
+
+  /** Refresh is waiting for the user's reload (`refresh({ wait: true })` without `release()`). */
+  get isWaiting(): boolean {
+    return this.holding;
+  }
+
+  /** The user's reload ended (or failed): the one load of this Refresh can start. */
+  release(): void {
+    if (!this.holding) return;
+    this.holding = false;
     this.request();
   }
 
   /** Another organization or signed out: everything is forgotten, the answer in flight is dropped. */
   clear(): void {
+    this.holding = false;
     this.scopeKey = undefined;
     this.forget();
   }
@@ -275,7 +295,7 @@ export class TeamWorkStore {
       ),
     };
     this.setLoadingText(
-      `Loading the work of ${entries.length} ${entries.length === 1 ? "person" : "people"}`,
+      `Loading the team's work: the work items of ${entries.length} ${entries.length === 1 ? "person" : "people"}`,
     );
     this.loadingGen = generation;
     try {

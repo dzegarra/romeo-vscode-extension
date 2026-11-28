@@ -21,9 +21,10 @@ import {
   createChild,
   workItemUpdates,
 } from "./azdo/endpoints/wit";
-import { prBuilds } from "./azdo/endpoints/builds";
+import { prBuilds, projectPrBuilds } from "./azdo/endpoints/builds";
 import { teamMembers } from "./azdo/endpoints/teams";
 import { TeamPeopleStore } from "./store/teamPeopleStore";
+import { TeamWorkStore } from "./store/teamWorkStore";
 import { DetailsStore } from "./store/detailsStore";
 import { DetailsPanels } from "./views/detailsPanels";
 import { createDetailsPanel, openExternal } from "./views/detailsPanelHost";
@@ -563,9 +564,48 @@ export function activate(context: vscode.ExtensionContext): void {
     org: () => connection.ready?.connection.org,
     readMembers: (org, projectId, teamId) => teamMembers(gateway, org, projectId, teamId),
   });
+  // The work of the people chosen (015 US2): loads only while the tab is shown and in Whole team.
+  // `userRevision` changes when 004's list was read again (the attempt key, FR-007).
+  let userRevision = 0;
+  let listAsOf: string | undefined;
+  const otherBacklogs = new Map<string, TeamBacklogModel | undefined>();
+  const teamWork = new TeamWorkStore({
+    people: teamPeople,
+    context: () => timelineController.teamContext(),
+    shown: () => timelinePanel.visible && connection.ready !== undefined,
+    ownIds: () => {
+      const s = myWork.state;
+      return new Set(s.kind === "ready" ? allCards(s.data.list).map((c) => c.id) : []);
+    },
+    held: (id) => myWork.heldItem(id),
+    active: () => {
+      const a = pullRequests.active;
+      return a.status === "known" ? a.value : undefined;
+    },
+    query: (org, project, wiql) => queryIds(gateway, org, project, wiql, {}),
+    read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
+    listPrs: (org, project, criteria) => projectPullRequests(gateway, org, project, criteria),
+    prById: (org, id) => pullRequestById(gateway, org, id),
+    builds: (org, project, minTime, top) => projectPrBuilds(gateway, org, project, minTime, top),
+  });
   const timelineController = new TimelineController({
     store: timelineStore,
     people: teamPeople,
+    work: teamWork,
+    workBase: () => {
+      const ready = connection.ready;
+      const state = myWork.state;
+      if (!ready || state.kind !== "ready") return undefined;
+      return {
+        org: ready.connection.org,
+        project: ready.connection.project,
+        projectId: ready.connection.projectId,
+        user: { id: ready.me.id, uniqueName: ready.me.uniqueName },
+        userRevision,
+        process: state.data.process,
+        backlogs: new Map([...otherBacklogs, ...(state.data.backlogs ?? [])]),
+      };
+    },
     // The teams the picker offers: the sidebar's (003), else the user's own (API-TEAM-1).
     offeredTeams: async () => {
       const c = connection.ready?.connection;
@@ -587,6 +627,7 @@ export function activate(context: vscode.ExtensionContext): void {
       if (state.kind !== "ready" || !ready) return undefined;
       return {
         list: state.data.list,
+        groups: state.data.groups,
         process: state.data.process,
         meId: ready.me.id,
         project: ready.connection.project,
@@ -607,10 +648,13 @@ export function activate(context: vscode.ExtensionContext): void {
           .flatMap((g) => g.teams)
           .map(async (t) => {
             if (backlogs.has(t.id)) return;
-            backlogs.set(
+            const backlog = await processes.teamBacklog(
+              ref,
               t.id,
-              await processes.teamBacklog(ref, t.id, timelineTeams.get(t.id)?.settings),
+              timelineTeams.get(t.id)?.settings,
             );
+            backlogs.set(t.id, backlog);
+            otherBacklogs.set(t.id, backlog);
           }),
       );
       return loadIterationItems(
@@ -674,12 +718,29 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     // The scope, the people or their members changed: the page draws them.
     teamPeople.onDidChange(() => timelinePanel.isOpen && timelinePanel.update()),
+    // The people's work loading, loaded or failed: the page draws it.
+    teamWork.onDidChange(() => timelinePanel.isOpen && timelinePanel.update()),
+    // The user's own list was read again: the people's work is worth reading again (FR-007).
+    myWork.onDidChange((s) => {
+      // A Refresh waits for the user's reload: its one load starts when that ends, read or failed.
+      const failed =
+        s.kind === "error" ||
+        s.kind === "noTeam" ||
+        s.kind === "noSprint" ||
+        (s.kind === "ready" && s.stale !== undefined);
+      if (s.kind === "ready" && s.data.asOf !== listAsOf) {
+        listAsOf = s.data.asOf;
+        userRevision++;
+        teamWork.release();
+      } else if (failed) teamWork.release();
+    }),
     // Another organization, or signed out: the members of the old one go.
     connection.onDidChange(() => {
       const org = connection.ready?.connection.org.toLowerCase();
       if (org === peopleOrg) return;
       peopleOrg = org;
       timelineController.refreshPeople();
+      teamWork.clear();
     }),
     timelineStore.onDidChange((c) => timelineController.storeChanged(c.kind)),
     myWork.onDidChange(() => timelinePanel.isOpen && timelineController.sourceChanged()),
@@ -934,6 +995,7 @@ export function activate(context: vscode.ExtensionContext): void {
       processes.clear();
       teams.clear();
       timelineController.refreshPeople();
+      teamWork.refresh({ wait: true });
       branches.clear();
       pullRequests.clear();
       return connection.refresh();

@@ -10,10 +10,14 @@ import {
   NOT_CONNECTED,
   NO_DATES,
   READY,
+  WHOLE_TEAM_ASLEEP,
   WHOLE_TEAM_CHOSEN,
   WHOLE_TEAM_FAILED,
   WHOLE_TEAM_LOADING,
   WHOLE_TEAM_NOBODY,
+  WHOLE_TEAM_READY,
+  WHOLE_TEAM_WORK_FAILED,
+  WHOLE_TEAM_WORK_LOADING,
 } from "./fixtures.ts";
 import { DEFAULT_VIEW } from "../../core/timeline/types.ts";
 import type { TimelineModel } from "../timelineProtocol.ts";
@@ -182,3 +186,37 @@ export const PeoplePickerFailed: Story = {
 
 /** A narrow tab: the scope toggle and People wrap with the title line. */
 export const WholeTeamNarrow: Story = { args: { model: WHOLE_TEAM_CHOSEN, width: 560 } };
+
+/** Whole team, ready: You open, Iris open (one row expanded: read-only PR and task), Tom folded, Maya without work. */
+export const WholeTeamReady: Story = {
+  args: { model: WHOLE_TEAM_READY, width: 1100, height: 760 },
+};
+
+/** Whole team, the people's work being read: headers with skeleton rows, the only text in the footer. */
+export const WholeTeamLoadingWork: Story = {
+  args: { model: WHOLE_TEAM_WORK_LOADING, width: 1100 },
+};
+
+/** Whole team, the people's work could not be read: your section is unaffected, the error and Retry in the footer. */
+export const WholeTeamFailedWork: Story = {
+  args: { model: WHOLE_TEAM_WORK_FAILED, width: 1100 },
+};
+
+/** Whole team, asleep items name their owners in the footer. */
+export const WholeTeamAsleepOwners: Story = { args: { model: WHOLE_TEAM_ASLEEP, width: 1100 } };
+
+/** A narrow tab (340 px): no overflow of the page, the headers and rails follow the label column. */
+export const WholeTeamReadyNarrow: Story = {
+  args: { model: WHOLE_TEAM_READY, width: 340, height: 760 },
+};
+export const WholeTeamFailedNarrow: Story = {
+  args: { model: WHOLE_TEAM_WORK_FAILED, width: 340 },
+};
+export const WholeTeamNobodyNarrow: Story = {
+  args: { model: WHOLE_TEAM_NOBODY, width: 340 },
+};
+
+/** A wide tab (1200 px). */
+export const WholeTeamReadyWide: Story = {
+  args: { model: WHOLE_TEAM_READY, width: 1200, height: 760 },
+};

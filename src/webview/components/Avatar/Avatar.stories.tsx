@@ -20,3 +20,7 @@ export const OtherColleague: Story = { args: { name: "User 3" } };
 export const Unassigned: Story = {};
 export const SmallYou: Story = { args: { name: "You", size: "sm" } };
 export const SmallColleague: Story = { args: { name: "User 2", size: "sm" } };
+/** A name that starts with punctuation: initials from letters only. */
+export const PunctuationName: Story = { args: { name: "<b>Eve</b>" } };
+/** No letter or digit at all: the generic glyph. */
+export const NoLetters: Story = { args: { name: "<<>>" } };

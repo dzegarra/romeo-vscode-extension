@@ -14,3 +14,4 @@ One row of the Sprint timeline (014): a pinned (sticky) label on the left, over 
 - Marks at rest: problems only (conflicts, a failed CI run). Completed and Removed end in a round badge.
 - Dimmed rows are faded; a busy row says it loads; a flashed row is highlighted for a moment.
 - Expanding: the chevron turns and the trunk line grows down from it on the same 180 ms (`TREE_DRAW`, `TRUNK`); the children animate as in `TimelineChildRows`. Story `ExpandCollapse` replays it.
+- Read-only (`row.readOnly`, another person's row, 015): no button (Checkout, whatever `action` says), no hover read of commits; `linkText` is said after the bar, amber when it is the user's move (`linkTone` "need": "your review 5 h", "Ana waits") and in link colour when only their work waits ("your #124 waits on it"); a `side` text ("CI failed") comes first.

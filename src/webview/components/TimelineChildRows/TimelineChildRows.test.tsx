@@ -63,4 +63,27 @@ describe("TimelineChildRows", () => {
   it("offers Create pull request on a task", () => {
     expect(html([task])).toContain("Create pull request");
   });
+  it("another person's rows: no button, the link text after the bar, CI failed alone", () => {
+    const out = html([
+      pr({
+        readOnly: true,
+        side: { text: "CI failed", tone: "bad" },
+        linkText: "Ana waits",
+        linkTone: "need",
+      }),
+      { ...task, readOnly: true },
+    ]);
+    expect(out).not.toContain("Create pull request");
+    expect(out).toContain("Ana waits");
+    expect(out).toContain("CI failed");
+    expect(out).toContain('data-read-only="true"');
+    // Yours keeps its button.
+    expect(html([task])).toContain("Create pull request");
+  });
+  it("draws the link text on its own, in the tone of the link", () => {
+    const out = html([pr({ readOnly: true, linkText: "your #3 waits on it", linkTone: "link" })]);
+    expect(out).toContain("your #3 waits on it");
+    expect(out).toContain("linkInfo");
+    expect(html([pr({ linkText: "your review 5 h", linkTone: "need" })])).toContain("linkNeed");
+  });
 });

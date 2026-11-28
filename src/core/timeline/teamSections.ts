@@ -66,7 +66,15 @@ export interface TeamViewInput {
   snapshot: TeamSnapshot;
   /** The signed-in user: their section is "You", the first. */
   user: { id: string; name: string };
+  /**
+   * What the timeline's store read of a PR's history (threads, iterations, builds), by key: only
+   * for a PR under a row the user expanded (014 US2). A PR with no entry is not read.
+   */
+  history?: (key: string) => PrHistoryOf | undefined;
 }
+
+/** What a row of another person reads of a PR's history; `loading` makes the row busy. */
+export type PrHistoryOf = Pick<PrData, "threads" | "iterations" | "builds" | "failed" | "loading">;
 
 export interface PersonSectionsInput {
   team: TeamViewInput;
@@ -124,6 +132,7 @@ export function buildPersonSections(input: PersonSectionsInput): PersonSectionsR
   for (const [key, answer] of snapshot.pullRequests)
     prData.set(key, {
       answer,
+      ...team.history?.(key),
       status: {
         ci: CI[snapshot.ci.get(key) ?? ""] ?? "unknown",
         conflicts: answer.mergeStatus === "conflicts",
@@ -145,6 +154,8 @@ export function buildPersonSections(input: PersonSectionsInput): PersonSectionsR
 
   const context = snapshot.context;
   for (const pw of [...snapshot.people].sort(byName)) {
+    // The work could not be read: neither skeleton rows nor "No work item", only the footer's error.
+    if (snapshot.state === "failed" && pw.itemIds.length === 0) continue;
     const fold = personFold(folds, pw.person.id);
     const list = buildList({
       meId: pw.person.id,
@@ -189,10 +200,11 @@ export function buildPersonSections(input: PersonSectionsInput): PersonSectionsR
       ...(base.asleepAfterDays !== undefined ? { asleepAfterDays: base.asleepAfterDays } : {}),
     };
     const { entries, sleeping } = rowEntries(cards, { ...ctx, input: personInput }, mode);
-    const own = buildSections(entries, fold.sections ?? {}, [], input.groupCompleted).filter(
-      // The waiting list is absent when empty (US3 fills it).
-      (s) => s.id !== "waiting" || s.rows.length > 0,
-    );
+    const all = buildSections(entries, fold.sections ?? {}, [], input.groupCompleted);
+    const hasItems = all.some((s) => s.id !== "waiting" && s.rows.length > 0);
+    // The waiting list is absent when empty (US3 fills it); a person without an item has no
+    // IN PROGRESS or DONE heading, only the line "No work item in these iterations" (the page's).
+    const own = all.filter((s) => (s.id === "waiting" || !hasItems ? s.rows.length > 0 : true));
 
     const prs = new Map<string, PullRequestAnswer>();
     for (const { card } of cards)
