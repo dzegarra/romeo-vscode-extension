@@ -1,0 +1,582 @@
+{
+ "iterations": [
+  {
+   "id": "b814ea94-29f9-4094-808d-5acf695e84bb",
+   "name": "Iteration 1",
+   "team": "My Agile Project Team",
+   "start": "2026-10-26",
+   "finish": "2026-11-06",
+   "current": false,
+   "chosen": false
+  },
+  {
+   "id": "d07b091b-e575-4b60-84ce-5b2ec3120f60",
+   "name": "Iteration 2",
+   "team": "My Agile Project Team",
+   "start": "2026-11-09",
+   "finish": "2026-11-20",
+   "current": true,
+   "chosen": true
+  },
+  {
+   "id": "dfb3868b-6053-4ae3-89fd-71907b2f7506",
+   "name": "Iteration 3",
+   "team": "My Agile Project Team",
+   "start": "2026-11-23",
+   "finish": "2026-12-04",
+   "current": false,
+   "chosen": false
+  }
+ ],
+ "axis": {
+  "days": [
+   {
+    "date": "2026-11-09",
+    "label": "Mo 9",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794178800000,
+    "endMs": 1794265200000
+   },
+   {
+    "date": "2026-11-10",
+    "label": "Tu 10",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794265200000,
+    "endMs": 1794351600000
+   },
+   {
+    "date": "2026-11-11",
+    "label": "We 11",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794351600000,
+    "endMs": 1794438000000
+   },
+   {
+    "date": "2026-11-12",
+    "label": "Th 12",
+    "weekStart": false,
+    "today": true,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794438000000,
+    "endMs": 1794524400000
+   },
+   {
+    "date": "2026-11-13",
+    "label": "Fr 13",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794524400000,
+    "endMs": 1794610800000
+   },
+   {
+    "date": "2026-11-16",
+    "label": "Mo 16",
+    "weekStart": true,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794783600000,
+    "endMs": 1794870000000
+   },
+   {
+    "date": "2026-11-17",
+    "label": "Tu 17",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794870000000,
+    "endMs": 1794956400000
+   },
+   {
+    "date": "2026-11-18",
+    "label": "We 18",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794956400000,
+    "endMs": 1795042800000
+   },
+   {
+    "date": "2026-11-19",
+    "label": "Th 19",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1795042800000,
+    "endMs": 1795129200000
+   },
+   {
+    "date": "2026-11-20",
+    "label": "Fr 20",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1795129200000,
+    "endMs": 1795215600000
+   },
+   {
+    "date": "2026-11-23",
+    "label": "Mo 23",
+    "weekStart": true,
+    "today": false,
+    "before": false,
+    "after": true,
+    "gap": false,
+    "startMs": 1795388400000,
+    "endMs": 1795474800000
+   },
+   {
+    "date": "2026-11-24",
+    "label": "Tu 24",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": true,
+    "gap": false,
+    "startMs": 1795474800000,
+    "endMs": 1795561200000
+   }
+  ],
+  "brackets": [
+   {
+    "iterationId": "d07b091b-e575-4b60-84ce-5b2ec3120f60",
+    "name": "Iteration 2",
+    "from": 0,
+    "to": 10,
+    "current": true,
+    "lane": 0
+   }
+  ],
+  "before": 0,
+  "after": 2,
+  "now": 3.5,
+  "weekends": false
+ },
+ "sections": [
+  {
+   "id": "inProgress",
+   "title": "IN PROGRESS",
+   "folded": false,
+   "summary": "2 items · 1 needs you",
+   "rows": [
+    {
+     "id": "16",
+     "kind": "item",
+     "label": {
+      "ref": {
+       "kind": "item",
+       "id": 16,
+       "type": {
+        "name": "User Story",
+        "color": "#0098C7",
+        "icon": "icon_book"
+       },
+       "state": {
+        "name": "Resolved",
+        "category": "InProgress",
+        "color": "#007acc"
+       }
+      },
+      "title": "[agile] Store cards securely",
+      "state": "Resolved"
+     },
+     "spans": [],
+     "marks": [],
+     "dimmed": false,
+     "expandable": true,
+     "expanded": true,
+     "children": [
+      {
+       "id": "p1",
+       "kind": "pr",
+       "dimmed": false,
+       "expandable": false,
+       "label": {
+        "ref": {
+         "kind": "pr",
+         "id": 1,
+         "prState": "active",
+         "needsYou": "CI failed"
+        },
+        "title": "Seed: auto-complete set"
+       },
+       "spans": [
+        {
+         "from": 1.5,
+         "to": 3.5,
+         "kind": "phase",
+         "phase": "review",
+         "label": "Review",
+         "start": 1794308400000,
+         "end": 1794481200000,
+         "approximate": true
+        }
+       ],
+       "marks": [],
+       "side": {
+        "text": "in review",
+        "tone": "muted"
+       },
+       "busy": true
+      },
+      {
+       "id": "p3",
+       "kind": "pr",
+       "dimmed": false,
+       "expandable": false,
+       "label": {
+        "ref": {
+         "kind": "pr",
+         "id": 3,
+         "prState": "active",
+         "needsYou": "CI failed"
+        },
+        "title": "Seed: auto-complete set"
+       },
+       "spans": [
+        {
+         "from": 1.5,
+         "to": 3.5,
+         "kind": "phase",
+         "phase": "review",
+         "label": "Review",
+         "start": 1794308400000,
+         "end": 1794481200000,
+         "approximate": true
+        }
+       ],
+       "marks": [],
+       "side": {
+        "text": "in review",
+        "tone": "muted"
+       },
+       "busy": true
+      }
+     ]
+    },
+    {
+     "id": "20",
+     "kind": "item",
+     "label": {
+      "ref": {
+       "kind": "item",
+       "id": 20,
+       "type": {
+        "name": "Bug",
+        "color": "#CC293D",
+        "icon": "icon_insect"
+       },
+       "state": {
+        "name": "Resolved",
+        "category": "Resolved",
+        "color": "#ff9d00"
+       }
+      },
+      "title": "Card picker crashes on empty list",
+      "state": "Resolved",
+      "next": {
+       "text": "Branch · no branch yet",
+       "tone": "notReached"
+      }
+     },
+     "spans": [],
+     "marks": [],
+     "dimmed": false,
+     "expandable": false
+    }
+   ]
+  },
+  {
+   "id": "waiting",
+   "title": "WAITING FOR REVIEW",
+   "folded": true,
+   "summary": "none waiting",
+   "rows": []
+  },
+  {
+   "id": "done",
+   "title": "DONE",
+   "folded": true,
+   "summary": "2 Closed",
+   "rows": [
+    {
+     "id": "12",
+     "kind": "item",
+     "label": {
+      "ref": {
+       "kind": "item",
+       "id": 12,
+       "type": {
+        "name": "User Story",
+        "color": "#0098C7",
+        "icon": "icon_book"
+       },
+       "state": {
+        "name": "Closed",
+        "category": "Completed",
+        "color": "#339933"
+       }
+      },
+      "title": "[agile] Pay with a saved card",
+      "state": "Closed"
+     },
+     "spans": [],
+     "marks": [],
+     "dimmed": false,
+     "expandable": true,
+     "expanded": true,
+     "children": [
+      {
+       "id": "p2",
+       "kind": "pr",
+       "dimmed": false,
+       "expandable": false,
+       "label": {
+        "ref": {
+         "kind": "pr",
+         "id": 2,
+         "prState": "active",
+         "needsYou": "CI failed"
+        },
+        "title": "Seed: auto-complete set"
+       },
+       "spans": [
+        {
+         "from": 1.5,
+         "to": 3.5,
+         "kind": "phase",
+         "phase": "review",
+         "label": "Review",
+         "start": 1794308400000,
+         "end": 1794481200000,
+         "approximate": true
+        }
+       ],
+       "marks": [],
+       "side": {
+        "text": "in review",
+        "tone": "muted"
+       },
+       "busy": true
+      },
+      {
+       "id": "t13",
+       "kind": "task",
+       "label": {
+        "ref": {
+         "kind": "item",
+         "id": 13,
+         "type": {
+          "name": "Task",
+          "color": "#A4880A",
+          "icon": "icon_clipboard"
+         },
+         "state": {
+          "name": "Closed",
+          "category": "Completed",
+          "color": "#339933"
+         }
+        },
+        "title": "Design the card picker"
+       },
+       "spans": [],
+       "marks": [],
+       "dimmed": false,
+       "expandable": false
+      },
+      {
+       "id": "t14",
+       "kind": "task",
+       "label": {
+        "ref": {
+         "kind": "item",
+         "id": 14,
+         "type": {
+          "name": "Task",
+          "color": "#A4880A",
+          "icon": "icon_clipboard"
+         },
+         "state": {
+          "name": "Closed",
+          "category": "Completed",
+          "color": "#339933"
+         }
+        },
+        "title": "Call the payments API"
+       },
+       "spans": [],
+       "marks": [],
+       "dimmed": false,
+       "expandable": false
+      },
+      {
+       "id": "t15",
+       "kind": "task",
+       "label": {
+        "ref": {
+         "kind": "item",
+         "id": 15,
+         "type": {
+          "name": "Task",
+          "color": "#A4880A",
+          "icon": "icon_clipboard"
+         },
+         "state": {
+          "name": "New",
+          "category": "Proposed",
+          "color": "#b2b2b2"
+         }
+        },
+        "title": "Write the end-to-end test"
+       },
+       "spans": [],
+       "marks": [],
+       "dimmed": false,
+       "expandable": false
+      },
+      {
+       "id": "t21",
+       "kind": "task",
+       "label": {
+        "ref": {
+         "kind": "item",
+         "id": 21,
+         "type": {
+          "name": "Bug",
+          "color": "#CC293D",
+          "icon": "icon_insect"
+         },
+         "state": {
+          "name": "New",
+          "category": "Proposed",
+          "color": "#b2b2b2"
+         }
+        },
+        "title": "Wrong card brand icon"
+       },
+       "spans": [],
+       "marks": [],
+       "dimmed": false,
+       "expandable": false
+      }
+     ]
+    },
+    {
+     "id": "19",
+     "kind": "item",
+     "label": {
+      "ref": {
+       "kind": "item",
+       "id": 19,
+       "type": {
+        "name": "User Story",
+        "color": "#0098C7",
+        "icon": "icon_book"
+       },
+       "state": {
+        "name": "Closed",
+        "category": "Completed",
+        "color": "#339933"
+       }
+      },
+      "title": "[agile] Show the card's brand",
+      "state": "Closed"
+     },
+     "spans": [],
+     "marks": [],
+     "dimmed": false,
+     "expandable": true,
+     "expanded": true,
+     "children": [
+      {
+       "id": "p4",
+       "kind": "pr",
+       "dimmed": false,
+       "expandable": false,
+       "label": {
+        "ref": {
+         "kind": "pr",
+         "id": 4,
+         "prState": "active",
+         "needsYou": "CI failed"
+        },
+        "title": "Seed: auto-complete set"
+       },
+       "spans": [
+        {
+         "from": 1.5,
+         "to": 3.5,
+         "kind": "phase",
+         "phase": "review",
+         "label": "Review",
+         "start": 1794308400000,
+         "end": 1794481200000,
+         "approximate": true
+        }
+       ],
+       "marks": [],
+       "side": {
+        "text": "in review",
+        "tone": "muted"
+       },
+       "busy": true
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "footer": {
+  "loading": "",
+  "asleep": []
+ },
+ "state": "ready",
+ "view": {
+  "zoom": 100,
+  "density": "normal",
+  "groupCompleted": true,
+  "eventsAlwaysVisible": false,
+  "showWeekends": false,
+  "dimCompleted": false,
+  "completionColour": "success",
+  "zoomModifier": "ctrl",
+  "asleepAfterDays": 0
+ },
+ "scope": "mine",
+ "people": {
+  "count": 0,
+  "teams": [],
+  "people": []
+ },
+ "personSections": [],
+ "daysOff": {
+  "byPerson": {},
+  "axisDaysOff": []
+ }
+}

@@ -17,6 +17,8 @@ export interface PrBuild {
   startTime?: string;
   finishTime?: string;
   sourceVersion?: string;
+  /** `refs/pull/{prId}/merge` for a PR build (API-BLD-8). */
+  sourceBranch?: string;
   definition?: { id: number; name: string };
   _links?: { web?: { href: string } };
 }
@@ -33,6 +35,27 @@ export async function prBuilds(
     method: "GET",
     path: `/${enc(project)}/_apis/build/builds`,
     query: { branchName: `refs/pull/${prId}/merge` },
+    apiVersion: "7.1",
+  });
+  return a.value;
+}
+
+/**
+ * The builds of every PR of a project queued since `minTime`, newest first (API-BLD-8): one read
+ * instead of one per PR. A page cut by `top` loses the oldest builds.
+ */
+export async function projectPrBuilds(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  minTime: string,
+  top: number,
+): Promise<PrBuild[]> {
+  const a = await gateway.json<ListAnswer<PrBuild>>({
+    org,
+    method: "GET",
+    path: `/${enc(project)}/_apis/build/builds`,
+    query: { reasonFilter: "pullRequest", queryOrder: "queueTimeDescending", minTime, $top: top },
     apiVersion: "7.1",
   });
   return a.value;

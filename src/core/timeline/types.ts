@@ -145,6 +145,10 @@ export interface TimelineRow {
   expanded?: boolean;
   busy?: boolean;
   error?: string;
+  /** The row of another person (015 FR-010): no button, no action. */
+  readOnly?: boolean;
+  /** What links the row to the user, after the bar: "your review 5 h", "Ana waits" (015 US2). */
+  linkText?: string;
 }
 
 export interface Section {
@@ -161,7 +165,19 @@ export interface Footer {
   loading: string;
   /** Items asleep (US5), each can flash its row. */
   /** `id` is the row id; `days` the working days without an update; `ref` draws the badge. */
-  asleep: { id: string; title: string; days: number; ref: RefInfo }[];
+  asleep: { id: string; title: string; days: number; ref: RefInfo; owner?: string }[];
+  /** Whole team only (015 FR-012): the team data's state, said in the footer and nowhere else. */
+  team?: TeamFooter;
+}
+
+/** The footer's line about the team data: loading, failed (with Retry) or nobody chosen. */
+export interface TeamFooter {
+  state: "idle" | "loading" | "failed" | "ready";
+  /** The text while loading. */
+  loading?: string;
+  error?: string;
+  /** Nobody is chosen: the hint "Only your work is shown. Choose teammates...". */
+  nobody: boolean;
 }
 
 export interface IterationChoice {

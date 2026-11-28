@@ -1,0 +1,389 @@
+{
+ "iterations": [
+  {
+   "id": "054e8a50-6c46-4da7-8497-1a2f358df451",
+   "name": "Sprint 1",
+   "team": "My basic project Team",
+   "start": "2026-11-09",
+   "finish": "2026-11-20",
+   "current": true,
+   "chosen": true
+  },
+  {
+   "id": "76bcacec-3ce2-4290-8365-e062a5c2287d",
+   "name": "Sprint 2",
+   "team": "My basic project Team",
+   "start": "2026-11-23",
+   "finish": "2026-12-04",
+   "current": false,
+   "chosen": false
+  }
+ ],
+ "axis": {
+  "days": [
+   {
+    "date": "2026-11-09",
+    "label": "Mo 9",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794178800000,
+    "endMs": 1794265200000
+   },
+   {
+    "date": "2026-11-10",
+    "label": "Tu 10",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794265200000,
+    "endMs": 1794351600000
+   },
+   {
+    "date": "2026-11-11",
+    "label": "We 11",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794351600000,
+    "endMs": 1794438000000
+   },
+   {
+    "date": "2026-11-12",
+    "label": "Th 12",
+    "weekStart": false,
+    "today": true,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794438000000,
+    "endMs": 1794524400000
+   },
+   {
+    "date": "2026-11-13",
+    "label": "Fr 13",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794524400000,
+    "endMs": 1794610800000
+   },
+   {
+    "date": "2026-11-16",
+    "label": "Mo 16",
+    "weekStart": true,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794783600000,
+    "endMs": 1794870000000
+   },
+   {
+    "date": "2026-11-17",
+    "label": "Tu 17",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794870000000,
+    "endMs": 1794956400000
+   },
+   {
+    "date": "2026-11-18",
+    "label": "We 18",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794956400000,
+    "endMs": 1795042800000
+   },
+   {
+    "date": "2026-11-19",
+    "label": "Th 19",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1795042800000,
+    "endMs": 1795129200000
+   },
+   {
+    "date": "2026-11-20",
+    "label": "Fr 20",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1795129200000,
+    "endMs": 1795215600000
+   },
+   {
+    "date": "2026-11-23",
+    "label": "Mo 23",
+    "weekStart": true,
+    "today": false,
+    "before": false,
+    "after": true,
+    "gap": false,
+    "startMs": 1795388400000,
+    "endMs": 1795474800000
+   },
+   {
+    "date": "2026-11-24",
+    "label": "Tu 24",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": true,
+    "gap": false,
+    "startMs": 1795474800000,
+    "endMs": 1795561200000
+   }
+  ],
+  "brackets": [
+   {
+    "iterationId": "054e8a50-6c46-4da7-8497-1a2f358df451",
+    "name": "Sprint 1",
+    "from": 0,
+    "to": 10,
+    "current": true,
+    "lane": 0
+   }
+  ],
+  "before": 0,
+  "after": 2,
+  "now": 3.5,
+  "weekends": false
+ },
+ "sections": [
+  {
+   "id": "inProgress",
+   "title": "IN PROGRESS",
+   "folded": false,
+   "summary": "2 items",
+   "rows": [
+    {
+     "id": "2",
+     "kind": "item",
+     "label": {
+      "ref": {
+       "kind": "item",
+       "id": 2,
+       "type": {
+        "name": "Issue",
+        "color": "#339947",
+        "icon": "icon_clipboard_issue"
+       },
+       "state": {
+        "name": "Doing",
+        "category": "InProgress",
+        "color": "#007acc"
+       }
+      },
+      "title": "[basic] Pay with a saved card",
+      "state": "Doing",
+      "next": {
+       "text": "Branch · no branch yet",
+       "tone": "notReached"
+      }
+     },
+     "spans": [],
+     "marks": [],
+     "dimmed": false,
+     "expandable": true,
+     "expanded": true,
+     "children": [
+      {
+       "id": "t3",
+       "kind": "task",
+       "label": {
+        "ref": {
+         "kind": "item",
+         "id": 3,
+         "type": {
+          "name": "Task",
+          "color": "#A4880A",
+          "icon": "icon_check_box"
+         },
+         "state": {
+          "name": "Done",
+          "category": "Completed",
+          "color": "#339933"
+         }
+        },
+        "title": "Design the card picker"
+       },
+       "spans": [],
+       "marks": [],
+       "dimmed": false,
+       "expandable": false
+      },
+      {
+       "id": "t4",
+       "kind": "task",
+       "label": {
+        "ref": {
+         "kind": "item",
+         "id": 4,
+         "type": {
+          "name": "Task",
+          "color": "#A4880A",
+          "icon": "icon_check_box"
+         },
+         "state": {
+          "name": "Doing",
+          "category": "InProgress",
+          "color": "#007acc"
+         }
+        },
+        "title": "Call the payments API"
+       },
+       "spans": [],
+       "marks": [],
+       "dimmed": false,
+       "expandable": false,
+       "action": {
+        "kind": "createPr",
+        "label": "Create pull request",
+        "key": "4"
+       }
+      },
+      {
+       "id": "t5",
+       "kind": "task",
+       "label": {
+        "ref": {
+         "kind": "item",
+         "id": 5,
+         "type": {
+          "name": "Task",
+          "color": "#A4880A",
+          "icon": "icon_check_box"
+         },
+         "state": {
+          "name": "To Do",
+          "category": "Proposed",
+          "color": "#b2b2b2"
+         }
+        },
+        "title": "Write the end-to-end test"
+       },
+       "spans": [],
+       "marks": [],
+       "dimmed": false,
+       "expandable": false
+      }
+     ]
+    },
+    {
+     "id": "6",
+     "kind": "item",
+     "label": {
+      "ref": {
+       "kind": "item",
+       "id": 6,
+       "type": {
+        "name": "Issue",
+        "color": "#339947",
+        "icon": "icon_clipboard_issue"
+       },
+       "state": {
+        "name": "To Do",
+        "category": "Proposed",
+        "color": "#b2b2b2"
+       }
+      },
+      "title": "[basic] Store cards securely",
+      "state": "To Do"
+     },
+     "spans": [],
+     "marks": [],
+     "dimmed": false,
+     "expandable": false
+    }
+   ]
+  },
+  {
+   "id": "waiting",
+   "title": "WAITING FOR REVIEW",
+   "folded": true,
+   "summary": "none waiting",
+   "rows": []
+  },
+  {
+   "id": "done",
+   "title": "DONE",
+   "folded": true,
+   "summary": "1 Done",
+   "rows": [
+    {
+     "id": "9",
+     "kind": "item",
+     "label": {
+      "ref": {
+       "kind": "item",
+       "id": 9,
+       "type": {
+        "name": "Issue",
+        "color": "#339947",
+        "icon": "icon_clipboard_issue"
+       },
+       "state": {
+        "name": "Done",
+        "category": "Completed",
+        "color": "#339933"
+       }
+      },
+      "title": "[basic] Show the card brand",
+      "state": "Done"
+     },
+     "spans": [],
+     "marks": [],
+     "dimmed": false,
+     "expandable": false
+    }
+   ]
+  }
+ ],
+ "footer": {
+  "loading": "",
+  "asleep": []
+ },
+ "state": "ready",
+ "view": {
+  "zoom": 100,
+  "density": "normal",
+  "groupCompleted": true,
+  "eventsAlwaysVisible": false,
+  "showWeekends": false,
+  "dimCompleted": false,
+  "completionColour": "success",
+  "zoomModifier": "ctrl",
+  "asleepAfterDays": 0
+ },
+ "scope": "mine",
+ "people": {
+  "count": 0,
+  "teams": [],
+  "people": []
+ },
+ "personSections": [],
+ "daysOff": {
+  "byPerson": {},
+  "axisDaysOff": []
+ }
+}

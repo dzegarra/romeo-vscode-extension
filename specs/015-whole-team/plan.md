@@ -70,7 +70,7 @@ src/
 - Teams offered: the sidebar's (003), else `$mine` (API-TEAM-1). Candidates: their members and people already chosen.
 - Query: 004's builder with `assignedTo IN (people)` instead of `@Me`, the chosen iterations' paths, requirement types incl. bugs per team setting (API-TEAM-5); sign-in name, else display name (quotes doubled). Rejected `IN GROUP` (API-WIQL-12): misses hand-picked people.
 - PRs: project active list (already read by 008's store: reused, not read again) + one completed list since the first chosen iteration's start (API-PR-9); waiting lists derived from the active list's reviewers (no `reviewerId` request per person). Draft publication from threads, ≤ 20 per load, session cache (TEAM-6).
-- CI: run state only (`prBuilds`, API-BLD-2), keyed by last commit while nothing pending.
+- CI: run state only, one project-wide list of PR builds (API-BLD-8; one read per PR, API-BLD-2, breaks SC-002), kept by last commit while no run is pending; "none" never kept.
 - Others' implementation start: task activation, else item's (codingStart without commits).
 - Attempt key = user store revision + people/teams hash + iterations + refresh count; shared by every view, so two tabs never load twice; a failure waits for one of those to change or Retry.
 - Others' rows: 014 density, collapsed at first; folds kept per person in `ado.timeline.folds`.

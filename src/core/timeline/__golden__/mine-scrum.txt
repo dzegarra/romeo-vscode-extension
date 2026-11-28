@@ -1,0 +1,501 @@
+{
+ "iterations": [
+  {
+   "id": "1a0f296f-c3c0-41bb-8a19-536dd1830f7f",
+   "name": "Sprint 1",
+   "team": "My Scrum project Team",
+   "start": "2026-10-19",
+   "finish": "2026-10-30",
+   "current": false,
+   "chosen": false
+  },
+  {
+   "id": "45da8b68-72b0-4801-805b-840dc8c8dec1",
+   "name": "Sprint 2",
+   "team": "My Scrum project Team",
+   "start": "2026-11-02",
+   "finish": "2026-11-13",
+   "current": true,
+   "chosen": true
+  },
+  {
+   "id": "ba7de93f-a92a-490d-8ae5-ccd3071424b5",
+   "name": "Sprint 3",
+   "team": "My Scrum project Team",
+   "start": "2026-11-16",
+   "finish": "2026-11-27",
+   "current": false,
+   "chosen": false
+  },
+  {
+   "id": "7b3b0491-229a-4d51-82ad-560fdf788622",
+   "name": "Sprint 4",
+   "team": "My Scrum project Team",
+   "current": false,
+   "chosen": false
+  },
+  {
+   "id": "d463dfeb-9b89-49b3-8c9e-d3d6a24fe19e",
+   "name": "Sprint 5",
+   "team": "My Scrum project Team",
+   "current": false,
+   "chosen": false
+  },
+  {
+   "id": "5604f083-ac28-4a93-8d40-be991f175939",
+   "name": "Sprint 6",
+   "team": "My Scrum project Team",
+   "current": false,
+   "chosen": false
+  }
+ ],
+ "axis": {
+  "days": [
+   {
+    "date": "2026-11-02",
+    "label": "Mo 2",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1793574000000,
+    "endMs": 1793660400000
+   },
+   {
+    "date": "2026-11-03",
+    "label": "Tu 3",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1793660400000,
+    "endMs": 1793746800000
+   },
+   {
+    "date": "2026-11-04",
+    "label": "We 4",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1793746800000,
+    "endMs": 1793833200000
+   },
+   {
+    "date": "2026-11-05",
+    "label": "Th 5",
+    "weekStart": false,
+    "today": true,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1793833200000,
+    "endMs": 1793919600000
+   },
+   {
+    "date": "2026-11-06",
+    "label": "Fr 6",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1793919600000,
+    "endMs": 1794006000000
+   },
+   {
+    "date": "2026-11-09",
+    "label": "Mo 9",
+    "weekStart": true,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794178800000,
+    "endMs": 1794265200000
+   },
+   {
+    "date": "2026-11-10",
+    "label": "Tu 10",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794265200000,
+    "endMs": 1794351600000
+   },
+   {
+    "date": "2026-11-11",
+    "label": "We 11",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794351600000,
+    "endMs": 1794438000000
+   },
+   {
+    "date": "2026-11-12",
+    "label": "Th 12",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794438000000,
+    "endMs": 1794524400000
+   },
+   {
+    "date": "2026-11-13",
+    "label": "Fr 13",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794524400000,
+    "endMs": 1794610800000
+   },
+   {
+    "date": "2026-11-16",
+    "label": "Mo 16",
+    "weekStart": true,
+    "today": false,
+    "before": false,
+    "after": true,
+    "gap": false,
+    "startMs": 1794783600000,
+    "endMs": 1794870000000
+   },
+   {
+    "date": "2026-11-17",
+    "label": "Tu 17",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": true,
+    "gap": false,
+    "startMs": 1794870000000,
+    "endMs": 1794956400000
+   }
+  ],
+  "brackets": [
+   {
+    "iterationId": "45da8b68-72b0-4801-805b-840dc8c8dec1",
+    "name": "Sprint 2",
+    "from": 0,
+    "to": 10,
+    "current": true,
+    "lane": 0
+   }
+  ],
+  "before": 0,
+  "after": 2,
+  "now": 3.5,
+  "weekends": false
+ },
+ "sections": [
+  {
+   "id": "inProgress",
+   "title": "IN PROGRESS",
+   "folded": false,
+   "summary": "5 items",
+   "rows": [
+    {
+     "id": "24",
+     "kind": "item",
+     "label": {
+      "ref": {
+       "kind": "item",
+       "id": 24,
+       "type": {
+        "name": "Product Backlog Item",
+        "color": "#0098C7",
+        "icon": "icon_list"
+       },
+       "state": {
+        "name": "Committed",
+        "category": "InProgress",
+        "color": "#007acc"
+       }
+      },
+      "title": "[scrum] Pay with a saved card",
+      "state": "Committed",
+      "next": {
+       "text": "Branch · no branch yet",
+       "tone": "notReached"
+      }
+     },
+     "spans": [],
+     "marks": [],
+     "dimmed": false,
+     "expandable": true,
+     "expanded": true,
+     "children": [
+      {
+       "id": "t25",
+       "kind": "task",
+       "label": {
+        "ref": {
+         "kind": "item",
+         "id": 25,
+         "type": {
+          "name": "Task",
+          "color": "#A4880A",
+          "icon": "icon_clipboard"
+         },
+         "state": {
+          "name": "Done",
+          "category": "Completed",
+          "color": "#339933"
+         }
+        },
+        "title": "Design the card picker"
+       },
+       "spans": [],
+       "marks": [],
+       "dimmed": false,
+       "expandable": false
+      },
+      {
+       "id": "t26",
+       "kind": "task",
+       "label": {
+        "ref": {
+         "kind": "item",
+         "id": 26,
+         "type": {
+          "name": "Task",
+          "color": "#A4880A",
+          "icon": "icon_clipboard"
+         },
+         "state": {
+          "name": "In Progress",
+          "category": "InProgress",
+          "color": "#007acc"
+         }
+        },
+        "title": "Call the payments API"
+       },
+       "spans": [],
+       "marks": [],
+       "dimmed": false,
+       "expandable": false,
+       "action": {
+        "kind": "createPr",
+        "label": "Create pull request",
+        "key": "26"
+       }
+      },
+      {
+       "id": "t27",
+       "kind": "task",
+       "label": {
+        "ref": {
+         "kind": "item",
+         "id": 27,
+         "type": {
+          "name": "Task",
+          "color": "#A4880A",
+          "icon": "icon_clipboard"
+         },
+         "state": {
+          "name": "To Do",
+          "category": "Proposed",
+          "color": "#b2b2b2"
+         }
+        },
+        "title": "Write the end-to-end test"
+       },
+       "spans": [],
+       "marks": [],
+       "dimmed": false,
+       "expandable": false
+      }
+     ]
+    },
+    {
+     "id": "28",
+     "kind": "item",
+     "label": {
+      "ref": {
+       "kind": "item",
+       "id": 28,
+       "type": {
+        "name": "Product Backlog Item",
+        "color": "#0098C7",
+        "icon": "icon_list"
+       },
+       "state": {
+        "name": "New",
+        "category": "Proposed",
+        "color": "#b2b2b2"
+       }
+      },
+      "title": "[scrum] Store cards securely",
+      "state": "New"
+     },
+     "spans": [],
+     "marks": [],
+     "dimmed": false,
+     "expandable": false
+    },
+    {
+     "id": "32",
+     "kind": "item",
+     "label": {
+      "ref": {
+       "kind": "item",
+       "id": 32,
+       "type": {
+        "name": "Bug",
+        "color": "#CC293D",
+        "icon": "icon_insect"
+       },
+       "state": {
+        "name": "Committed",
+        "category": "InProgress",
+        "color": "#007acc"
+       }
+      },
+      "title": "Card picker crashes on empty list",
+      "state": "Committed",
+      "next": {
+       "text": "Branch · no branch yet",
+       "tone": "notReached"
+      }
+     },
+     "spans": [],
+     "marks": [],
+     "dimmed": false,
+     "expandable": false
+    },
+    {
+     "id": "33",
+     "kind": "item",
+     "label": {
+      "ref": {
+       "kind": "item",
+       "id": 33,
+       "type": {
+        "name": "Bug",
+        "color": "#CC293D",
+        "icon": "icon_insect"
+       },
+       "state": {
+        "name": "New",
+        "category": "Proposed",
+        "color": "#b2b2b2"
+       }
+      },
+      "title": "Wrong card brand icon",
+      "state": "New"
+     },
+     "spans": [],
+     "marks": [],
+     "dimmed": false,
+     "expandable": false
+    },
+    {
+     "id": "48",
+     "kind": "item",
+     "label": {
+      "ref": {
+       "kind": "item",
+       "id": 48,
+       "type": {
+        "name": "Bug",
+        "color": "#CC293D",
+        "icon": "icon_insect"
+       },
+       "state": {
+        "name": "New",
+        "category": "Proposed",
+        "color": "#b2b2b2"
+       }
+      },
+      "title": "Team B: misplaced bug (area B, team A sprint)",
+      "state": "New"
+     },
+     "spans": [],
+     "marks": [],
+     "dimmed": false,
+     "expandable": false
+    }
+   ]
+  },
+  {
+   "id": "waiting",
+   "title": "WAITING FOR REVIEW",
+   "folded": true,
+   "summary": "none waiting",
+   "rows": []
+  },
+  {
+   "id": "done",
+   "title": "DONE",
+   "folded": true,
+   "summary": "1 Done",
+   "rows": [
+    {
+     "id": "31",
+     "kind": "item",
+     "label": {
+      "ref": {
+       "kind": "item",
+       "id": 31,
+       "type": {
+        "name": "Product Backlog Item",
+        "color": "#0098C7",
+        "icon": "icon_list"
+       },
+       "state": {
+        "name": "Done",
+        "category": "Completed",
+        "color": "#339933"
+       }
+      },
+      "title": "[scrum] Show the card brand",
+      "state": "Done"
+     },
+     "spans": [],
+     "marks": [],
+     "dimmed": false,
+     "expandable": false
+    }
+   ]
+  }
+ ],
+ "footer": {
+  "loading": "",
+  "asleep": []
+ },
+ "state": "ready",
+ "view": {
+  "zoom": 100,
+  "density": "normal",
+  "groupCompleted": true,
+  "eventsAlwaysVisible": false,
+  "showWeekends": false,
+  "dimCompleted": false,
+  "completionColour": "success",
+  "zoomModifier": "ctrl",
+  "asleepAfterDays": 0
+ },
+ "scope": "mine",
+ "people": {
+  "count": 0,
+  "teams": [],
+  "people": []
+ },
+ "personSections": [],
+ "daysOff": {
+  "byPerson": {},
+  "axisDaysOff": []
+ }
+}

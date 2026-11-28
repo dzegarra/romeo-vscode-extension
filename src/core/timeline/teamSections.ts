@@ -1,0 +1,232 @@
+import type { PullRequestAnswer } from "../answers";
+import { buildList } from "../myWork/buildList";
+import type { WorkItemCard } from "../myWork/model";
+import type { CiStatus } from "../sidebar/inputs";
+import { itemLinkText, prLinkText, waitsForUser } from "../team/links";
+import { linkedFromItems, prKeyOf } from "../team/pullRequests";
+import type { Scope } from "../team/scope";
+import type { PersonWork, TeamSnapshot } from "../team/snapshot";
+import { otherSummary, userSummary } from "../team/summary";
+import { listed, rowEntries, type EntryContext, type RowMode } from "./rows";
+import { buildSections, type SectionId } from "./sections";
+import type { Footer, PersonSection, Section, TeamFooter } from "./types";
+import type { PrData, ViewModelInput } from "./viewModel";
+
+// The person sections of Whole team (015 US2; TIMELINE-21..25): "You" first, with 014's own
+// sections untouched, then each chosen person by name, also without items. Their rows are the
+// same rows as the user's (rows.ts), read-only, collapsed at first, their bar starting at their
+// task's activation, else the item's, marked approximate: their commits are never read
+// (TIMELINE-24). This module maps a snapshot (core/team) to sections; core/team imports nothing
+// from here. Moments come from `input.now`: nothing reads the clock.
+
+/** The fold choices of one person's section (015 T022): the header, and its own sections. */
+export interface PersonFold {
+  folded?: boolean;
+  sections?: Partial<Record<SectionId, boolean>>;
+}
+
+/**
+ * `ado.timeline.folds`: the user's three sections as in 014, and `people` for every person of
+ * Whole team, by identity id. A key 014 does not know is kept by its writers (`{...saved}`).
+ */
+export type Folds = Partial<Record<SectionId, boolean>> & {
+  people?: Record<string, PersonFold>;
+};
+
+export function personFold(folds: Folds | undefined, personId: string): PersonFold {
+  return folds?.people?.[personId] ?? {};
+}
+
+/** The folds with one person's header folded or opened (the `foldPerson` message). */
+export function withPersonFolded(folds: Folds, personId: string, folded: boolean): Folds {
+  const old = personFold(folds, personId);
+  return { ...folds, people: { ...folds.people, [personId]: { ...old, folded } } };
+}
+
+/** The folds with one of a person's own sections folded or opened. */
+export function withPersonSection(
+  folds: Folds,
+  personId: string,
+  section: SectionId,
+  folded: boolean,
+): Folds {
+  const old = personFold(folds, personId);
+  return {
+    ...folds,
+    people: {
+      ...folds.people,
+      [personId]: { ...old, sections: { ...old.sections, [section]: folded } },
+    },
+  };
+}
+
+/** What the whole-team views add to the input (015 US2). */
+export interface TeamViewInput {
+  scope: Scope;
+  snapshot: TeamSnapshot;
+  /** The signed-in user: their section is "You", the first. */
+  user: { id: string; name: string };
+}
+
+export interface PersonSectionsInput {
+  team: TeamViewInput;
+  /** The context of the user's timeline: axis days, teams, options, and `input`. */
+  ctx: EntryContext;
+  folds: Folds;
+  groupCompleted: boolean;
+  /** 014's own result, untouched, wrapped as "You". */
+  you: { sections: Section[]; needYou: number; sleeping: Footer["asleep"] };
+  /** The user's cards: which of their items wait on whose. */
+  cards: readonly WorkItemCard[];
+}
+
+export interface PersonSectionsResult {
+  sections: PersonSection[];
+  asleep: Footer["asleep"];
+  footer: TeamFooter;
+}
+
+const CI: Record<string, CiStatus> = {
+  succeeded: "succeeded",
+  failed: "failed",
+  running: "running",
+  none: "none",
+};
+
+/** The user's items that wait on each open predecessor: `predecessor id → the user's item ids`. */
+export function waitedOnBy(cards: readonly WorkItemCard[]): Map<number, number[]> {
+  const out = new Map<number, number[]>();
+  for (const c of cards)
+    for (const pred of c.waitingFor) out.set(pred, [...(out.get(pred) ?? []), c.id]);
+  return out;
+}
+
+const byName = (a: PersonWork, b: PersonWork): number =>
+  a.person.name.localeCompare(b.person.name, undefined, { sensitivity: "base" }) ||
+  a.person.id.localeCompare(b.person.id);
+
+function reviewable(pr: PullRequestAnswer, authorId: string): boolean {
+  if (pr.status !== "active" || pr.isDraft) return false;
+  if (pr.createdBy.id.toLowerCase() !== authorId.toLowerCase()) return false;
+  return (pr.reviewers ?? []).some((r) => !r.isContainer && r.vote === 0 && r.hasDeclined !== true);
+}
+
+export function buildPersonSections(input: PersonSectionsInput): PersonSectionsResult {
+  const { team, ctx, folds } = input;
+  const { snapshot, user } = team;
+  const base = ctx.input;
+  const nowMs = base.now.getTime();
+  const waited = waitedOnBy(input.cards);
+
+  // What every person's rows read of the PRs: the snapshot's answers and CI, nothing else.
+  const linked = linkedFromItems([...snapshot.items.values()]);
+  const prData = new Map<string, PrData>();
+  for (const [key, answer] of snapshot.pullRequests)
+    prData.set(key, {
+      answer,
+      status: {
+        ci: CI[snapshot.ci.get(key) ?? ""] ?? "unknown",
+        conflicts: answer.mergeStatus === "conflicts",
+        changesRequested: false,
+      },
+      workItemIds: linked.get(key)?.workItemIds ?? [],
+    });
+
+  const you: PersonSection = {
+    id: user.id,
+    name: user.name,
+    you: true,
+    folded: personFold(folds, user.id).folded ?? false,
+    summary: userSummary({ needYou: input.you.needYou, asleep: input.you.sleeping.length }),
+    sections: input.you.sections,
+  };
+  const asleep: Footer["asleep"] = input.you.sleeping.map((a) => ({ ...a, owner: "You" }));
+  const sections: PersonSection[] = [you];
+
+  const context = snapshot.context;
+  for (const pw of [...snapshot.people].sort(byName)) {
+    const fold = personFold(folds, pw.person.id);
+    const list = buildList({
+      meId: pw.person.id,
+      mine: pw.itemIds,
+      items: snapshot.items,
+      groups: context?.groups ?? [],
+      backlogs: context?.backlogs ?? new Map(),
+      process: context?.process ?? base.process,
+    });
+    const cards = listed(list, new Set((context?.groups ?? []).map((g) => g.sprint.id)));
+    const prsOf = (card: WorkItemCard): PullRequestAnswer[] =>
+      card.pullRequestRefs.flatMap((r) => {
+        const pr = snapshot.pullRequests.get(prKeyOf(r.repoId, r.id));
+        return pr ? [pr] : [];
+      });
+    const mode: RowMode = {
+      readOnly: true,
+      prefix: `${pw.person.id}/`,
+      itemLink: (card) =>
+        itemLinkText({
+          prs: prsOf(card),
+          userId: user.id,
+          nowMs,
+          waitedOnBy: waited.get(card.id) ?? [],
+        }),
+      prLink: (pr) => prLinkText({ pr, userId: user.id }),
+    };
+    const personInput: ViewModelInput = {
+      list,
+      items: snapshot.items,
+      process: context?.process ?? base.process,
+      ...(base.teams ? { teams: base.teams } : {}),
+      ...(base.chosenIds ? { chosenIds: base.chosenIds } : {}),
+      updates: new Map(),
+      prData,
+      taskUpdates: new Map(),
+      branches: base.branches,
+      now: base.now,
+      ...(base.expanded ? { expanded: base.expanded } : {}),
+      ...(base.view ? { view: base.view } : {}),
+      ...(base.dimCompleted !== undefined ? { dimCompleted: base.dimCompleted } : {}),
+      ...(base.asleepAfterDays !== undefined ? { asleepAfterDays: base.asleepAfterDays } : {}),
+    };
+    const { entries, sleeping } = rowEntries(cards, { ...ctx, input: personInput }, mode);
+    const own = buildSections(entries, fold.sections ?? {}, [], input.groupCompleted).filter(
+      // The waiting list is absent when empty (US3 fills it).
+      (s) => s.id !== "waiting" || s.rows.length > 0,
+    );
+
+    const prs = new Map<string, PullRequestAnswer>();
+    for (const { card } of cards)
+      for (const pr of prsOf(card)) prs.set(String(pr.pullRequestId), pr);
+    const theirIds = new Set(cards.map((c) => c.card.id));
+    const blocking = [...theirIds].flatMap((id) => waited.get(id) ?? []);
+    sections.push({
+      id: pw.person.id,
+      name: pw.person.name,
+      you: false,
+      folded: fold.folded ?? false,
+      summary: otherSummary({
+        name: pw.person.name,
+        blockingYou: blocking,
+        reviewsForYou: [...prs.values()].filter((pr) => waitsForUser(pr, user.id)).length,
+        waitForReview: pw.waiting.length,
+        waitingOnReviewers: [...prs.values()].some((pr) => reviewable(pr, pw.person.id)),
+        asleep: sleeping.length,
+      }),
+      sections: own,
+      // Work that was not read is never "No work item": skeleton rows until it is.
+      ...(snapshot.state !== "ready" && pw.itemIds.length === 0 ? { loading: true } : {}),
+    });
+    asleep.push(...sleeping.map((a) => ({ ...a, owner: pw.person.name })));
+  }
+
+  return {
+    sections,
+    asleep,
+    footer: {
+      state: snapshot.state,
+      ...(snapshot.loading ? { loading: snapshot.loading } : {}),
+      ...(snapshot.error ? { error: snapshot.error } : {}),
+      nobody: snapshot.chosen === false,
+    },
+  };
+}

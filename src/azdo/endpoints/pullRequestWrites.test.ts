@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { makeGateway, sentBody } from "../../../test/support/fakeGateway";
-import { buildLogLineCount, buildLogLines, buildTimeline, prBuilds } from "./builds";
+import {
+  buildLogLineCount,
+  buildLogLines,
+  buildTimeline,
+  prBuilds,
+  projectPrBuilds,
+} from "./builds";
 import {
   NO_IDENTITY,
   cancelAutoComplete,
@@ -9,6 +15,7 @@ import {
   publishPullRequest,
   pullRequestById,
   pullRequestThreads,
+  projectPullRequests,
   pullRequestWorkItemIds,
   setAutoComplete,
 } from "./pullRequests";
@@ -149,6 +156,33 @@ describe("prBuilds (API-BLD-2)", () => {
     expect(calls[0]!.init.method).toBe("GET");
     expect(calls[0]!.url.pathname).toBe("/o/My%20Project/_apis/build/builds");
     expect(calls[0]!.url.searchParams.get("branchName")).toBe("refs/pull/4/merge");
+  });
+});
+
+describe("projectPrBuilds (API-BLD-8)", () => {
+  it("lists the PR builds of the project queued since a moment, newest first", async () => {
+    const { gateway, calls } = makeGateway([
+      { body: { count: 1, value: [{ id: 9, sourceBranch: "refs/pull/4/merge" }] } },
+    ]);
+    const out = await projectPrBuilds(gateway, "o", "My Project", "2026-11-01T00:00:00Z", 500);
+    expect(out).toEqual([{ id: 9, sourceBranch: "refs/pull/4/merge" }]);
+    const q = calls[0]!.url.searchParams;
+    expect(calls[0]!.url.pathname).toBe("/o/My%20Project/_apis/build/builds");
+    expect(q.get("reasonFilter")).toBe("pullRequest");
+    expect(q.get("queryOrder")).toBe("queueTimeDescending");
+    expect(q.get("minTime")).toBe("2026-11-01T00:00:00Z");
+    expect(q.get("$top")).toBe("500");
+    expect(q.has("branchName")).toBe(false);
+  });
+});
+
+describe("projectPullRequests paging (API-PR-17)", () => {
+  it("asks the next page with $skip, and none by default", async () => {
+    const { gateway, calls } = makeGateway([{ body: { value: [] } }, { body: { value: [] } }]);
+    await projectPullRequests(gateway, "o", "p", { status: "completed", top: 200 });
+    await projectPullRequests(gateway, "o", "p", { status: "completed", top: 200, skip: 200 });
+    expect(calls[0]!.url.searchParams.has("$skip")).toBe(false);
+    expect(calls[1]!.url.searchParams.get("$skip")).toBe("200");
   });
 });
 

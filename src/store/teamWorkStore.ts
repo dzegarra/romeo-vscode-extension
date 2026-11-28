@@ -1,0 +1,534 @@
+import type { BatchItem, BatchShape } from "../azdo/batch";
+import type { WiqlAnswer } from "../azdo/endpoints/wiql";
+import type { PullRequestCriteria } from "../azdo/endpoints/pullRequests";
+import { isAzdoError } from "../azdo/errors";
+import { withFeature } from "../azdo/feature";
+import type { PullRequestAnswer } from "../core/answers";
+import { Emitter } from "../core/emitter";
+import { parseRelations } from "../core/links/parseRelations";
+import type { WorkItem } from "../core/myWork/model";
+import { attemptKey } from "../core/team/attempt";
+import { effectivePeople, type Entry } from "../core/team/people";
+import {
+  COMPLETED_PAGE,
+  buildsOfPrs,
+  buildsSince,
+  ciOf,
+  earliestStart,
+  isFullPage,
+  keepCompleted,
+  linkedFromItems,
+  planPrReads,
+  prKeyOf,
+  type BuildLite,
+  type CiState,
+} from "../core/team/pullRequests";
+import { assigneeOf, chunk, requirementTypes, teamQuery, withoutRemoved } from "../core/team/query";
+import {
+  IDLE_SNAPSHOT,
+  type PersonWork,
+  type TeamSnapshot,
+  type TeamWorkContext,
+} from "../core/team/snapshot";
+import type { TeamPeopleStore } from "./teamPeopleStore";
+
+// The work of the people chosen for the whole-team views (015 US2, FR-004..FR-009): one query
+// for their items, batch reads of 200, the PRs their items link, and the CI state of those PRs.
+// It knows nothing of the timeline: it gives a snapshot any view draws, and loads only when a
+// view asks (`request()`, on each draw) while a whole-team view is shown, in Whole team, and only
+// for a new attempt key: never on a timer, and a failed attempt waits for a key change or Retry.
+// Everything it asks is logged as `teamView`. Cost of a first load: 1 query, 1 batch of the items,
+// 1 of their tasks, the completed PR list (1 page), a few single PRs, 1 build list: see the test.
+// An unreadable PR, build or team gives less, silently (constitution II); only the query or a
+// batch failing makes the state "failed".
+
+export const TEAM_FEATURE = "teamView";
+/** Requests in flight at once, for every fan-out of this store (TEAM-7). */
+export const TEAM_IN_FLIGHT = 6;
+/** The build list is cut here; a PR it cannot vouch for has no CI state (API-BLD-8). */
+export const BUILDS_TOP = 500;
+/** Completed-list pages read at most (200 PRs each). */
+export const COMPLETED_PAGES = 5;
+
+export type PeopleSource = Pick<
+  TeamPeopleStore,
+  "scope" | "people" | "teams" | "members" | "membersState" | "loadMembers" | "onDidChange"
+>;
+
+export interface TeamWorkDeps {
+  people: PeopleSource;
+  /** What the host knows now; undefined while the user's own data has not loaded. */
+  context: () => TeamWorkContext | undefined;
+  /** A whole-team view is visible and connected (the timeline now, the Track board later). */
+  shown: () => boolean;
+  /** The ids of the user's own items (004): never drawn in another's section (FR-005). */
+  ownIds: () => ReadonlySet<number>;
+  /** An item the user's store holds, read with its relations or not: not read again (FR-005). */
+  held: (id: number) => { item: WorkItem; expanded: boolean } | undefined;
+  /** 008's active list of the project, as held; undefined: 008 has not read it (it is read here). */
+  active: () => { prs: readonly PullRequestAnswer[]; complete: boolean } | undefined;
+  query: (org: string, project: string, wiql: string) => Promise<WiqlAnswer>;
+  read: (org: string, ids: readonly number[], shape: BatchShape) => Promise<BatchItem[]>;
+  listPrs: (
+    org: string,
+    project: string,
+    criteria: PullRequestCriteria,
+  ) => Promise<PullRequestAnswer[]>;
+  prById: (org: string, id: number) => Promise<PullRequestAnswer>;
+  /** API-BLD-8: the PR builds of the project queued since `minTime`, newest first. */
+  builds: (org: string, project: string, minTime: string, top: number) => Promise<BuildLite[]>;
+  now?: () => number;
+}
+
+const toItem = (b: BatchItem): WorkItem => ({
+  id: b.id,
+  rev: b.rev,
+  fields: b.fields,
+  ...(b.relations ? { relations: b.relations } : {}),
+});
+
+const byId = (a: number, b: number): number => a - b;
+
+type Loaded = Pick<TeamSnapshot, "people" | "items" | "pullRequests" | "ci" | "context">;
+
+export class TeamWorkStore {
+  private readonly changed = new Emitter<void>();
+  readonly onDidChange = this.changed.event;
+  /** The last answer (or idle, or failed); `loadingText` overlays it while something loads. */
+  private settled: TeamSnapshot = IDLE_SNAPSHOT;
+  private loadingText: string | undefined;
+  /** Bumped by `clear()`, `refresh()` and each load: an older answer sets and fires nothing. */
+  private generation = 0;
+  private refreshes = 0;
+  private lastKey: string | undefined;
+  /** `org/project` the data belongs to: another one drops it and any answer in flight. */
+  private scopeKey: string | undefined;
+  /** The generation of the load in flight, if any. */
+  private loadingGen: number | undefined;
+  private chosen: boolean | undefined;
+  /** Closed PRs never change: read once, kept (FR-008). */
+  private readonly closed = new Map<string, PullRequestAnswer>();
+  /** Linked PRs that could not be read: not asked again in the session. */
+  private readonly unreachable = new Set<string>();
+  /** CI by `<PR key>:<last commit>`, kept only when no run was pending. */
+  private readonly ciKept = new Map<string, CiState>();
+  private inFlight = 0;
+  private readonly waiting: (() => void)[] = [];
+
+  constructor(private readonly deps: TeamWorkDeps) {
+    deps.people.onDidChange(() => this.request());
+  }
+
+  get snapshot(): TeamSnapshot {
+    return this.loadingText === undefined
+      ? { ...this.settled, ...this.choice() }
+      : { ...this.settled, ...this.choice(), state: "loading", loading: this.loadingText };
+  }
+
+  private choice(): { chosen?: boolean } {
+    return this.chosen === undefined ? {} : { chosen: this.chosen };
+  }
+
+  /** The members text outlives its cause (unticked, Mine and back): drop it unless a load runs. */
+  private dropStaleText(): void {
+    if (this.loadingText === undefined || this.loadingGen !== undefined) return;
+    this.loadingText = undefined;
+    this.changed.fire();
+  }
+
+  /**
+   * Asks to load, if something changed since the last attempt: cheap and safe on every draw.
+   * Nothing at all in Mine, while hidden or disconnected, and nothing when nobody is chosen.
+   */
+  request(): void {
+    const d = this.deps;
+    if (d.people.scope() !== "team" || !d.shown()) {
+      this.dropStaleText();
+      return;
+    }
+    const chosen = d.people.people().length > 0 || d.people.teams().length > 0;
+    if (chosen !== this.chosen) {
+      this.chosen = chosen;
+      this.changed.fire();
+    }
+    const ctx = d.context();
+    if (!ctx) return;
+    const where = `${ctx.org}/${ctx.project}`.toLowerCase();
+    if (this.scopeKey !== undefined && this.scopeKey !== where) this.forget();
+    this.scopeKey = where;
+    const ticked = d.people.teams().filter((t) => t.projectId);
+    const unasked = ticked.filter((t) => d.people.membersState(t.id) === undefined);
+    // After this call the state is "loading", and the store tells us when the members arrive.
+    if (unasked.length > 0) void d.people.loadMembers(unasked);
+    // A team still loading is not "nobody chosen": its members decide who is shown.
+    if (
+      ticked.some(
+        (t) =>
+          d.people.membersState(t.id)?.state !== "ready" &&
+          d.people.membersState(t.id)?.state !== "failed",
+      )
+    ) {
+      this.setLoadingText("Reading the members of the teams");
+      return;
+    }
+    const entries = effectivePeople({
+      user: ctx.user,
+      people: d.people.people(),
+      teams: ticked,
+      members: d.people.members(),
+    });
+    // No known requirement type: no query, so no request, and no claim about anyone's items.
+    if (entries.length === 0 || requirementTypes(ctx.backlogs.values()).length === 0) {
+      this.lastKey = undefined;
+      // Nobody to ask for: no request at all. Tell the views once, not on every draw.
+      if (this.settled.state !== "idle" || this.loadingText !== undefined) {
+        this.generation++;
+        this.settle({ ...IDLE_SNAPSHOT });
+      }
+      return;
+    }
+    const key = `${where}|${attemptKey({
+      userRevision: ctx.userRevision,
+      people: entries.map((e) => e.person),
+      teams: ticked,
+      iterations: ctx.groups.map((g) => g.sprint.id),
+      refresh: this.refreshes,
+    })}`;
+    if (key === this.lastKey) {
+      this.dropStaleText();
+      return;
+    }
+    this.lastKey = key;
+    void this.load(ctx, entries, ++this.generation);
+  }
+
+  /** Retry (the footer's): a new attempt key, so the failed load is read again. */
+  retry(): void {
+    this.refreshes++;
+    this.unreachable.clear();
+    this.request();
+  }
+
+  /**
+   * Refresh: the load in flight is dropped and the next draw reads again. Closed PRs and CI of a
+   * finished run are kept: they cannot change.
+   */
+  refresh(): void {
+    this.generation++;
+    this.refreshes++;
+    // A PR that failed once (a 429, a timeout) is asked again.
+    this.unreachable.clear();
+    this.loadingGen = undefined;
+    this.loadingText = undefined;
+    this.request();
+  }
+
+  /** Another organization or signed out: everything is forgotten, the answer in flight is dropped. */
+  clear(): void {
+    this.scopeKey = undefined;
+    this.forget();
+  }
+
+  /** Drops what is held and the answer in flight (another project or organization, signed out). */
+  private forget(): void {
+    this.generation++;
+    this.lastKey = undefined;
+    this.closed.clear();
+    this.unreachable.clear();
+    this.ciKept.clear();
+    this.loadingGen = undefined;
+    this.loadingText = undefined;
+    this.settle({ ...IDLE_SNAPSHOT });
+  }
+
+  private settle(next: TeamSnapshot): void {
+    this.loadingText = undefined;
+    this.settled = next;
+    this.changed.fire();
+  }
+
+  private setLoadingText(text: string): void {
+    if (this.loadingText === text) return;
+    this.loadingText = text;
+    this.changed.fire();
+  }
+
+  private async load(
+    ctx: TeamWorkContext,
+    entries: readonly Entry[],
+    generation: number,
+  ): Promise<void> {
+    // The answer of the attempt before this one, to go back to when this one fails.
+    const before = this.settled;
+    // The people are known now: their sections can draw (loading) while the work is read.
+    const known = new Map(before.people.map((p) => [p.person.id.toLowerCase(), p]));
+    this.settled = {
+      ...before,
+      people: entries.map(
+        (e): PersonWork =>
+          known.get(e.person.id.toLowerCase()) ?? {
+            person: e.person,
+            ...(e.via !== undefined ? { via: e.via } : {}),
+            itemIds: [],
+            waiting: [],
+          },
+      ),
+    };
+    this.setLoadingText(
+      `Loading the work of ${entries.length} ${entries.length === 1 ? "person" : "people"}`,
+    );
+    this.loadingGen = generation;
+    try {
+      const loaded = await withFeature(TEAM_FEATURE, () => this.fetch(ctx, entries, generation));
+      if (generation !== this.generation) return;
+      this.loadingGen = undefined;
+      this.settle({ state: "ready", ...loaded });
+    } catch (e) {
+      if (generation !== this.generation) return;
+      this.loadingGen = undefined;
+      const message = isAzdoError(e) ? e.message : e instanceof Error ? e.message : String(e);
+      // Unknown means silent: no section claims "no work item" when the work could not be read.
+      this.settle({ ...before, state: "failed", error: message });
+    }
+  }
+
+  private async fetch(
+    ctx: TeamWorkContext,
+    entries: readonly Entry[],
+    generation: number,
+  ): Promise<Loaded> {
+    const people = entries.map((e) => e.person);
+    const wiql = teamQuery({
+      people,
+      iterationPaths: ctx.groups.map((g) => g.sprint.path),
+      types: requirementTypes(ctx.backlogs.values()),
+    });
+    const work = (itemIds: Map<string, number[]>, items: Map<number, WorkItem>): Loaded => ({
+      people: entries.map((e): PersonWork => ({
+        person: e.person,
+        ...(e.via !== undefined ? { via: e.via } : {}),
+        itemIds: (itemIds.get(e.person.id.toLowerCase()) ?? []).sort(byId),
+        waiting: [],
+      })),
+      items,
+      pullRequests: new Map(),
+      ci: new Map(),
+      context: ctx,
+    });
+    if (!wiql) return work(new Map(), new Map());
+
+    // An answer no one waits for any more (Refresh, clear, a newer attempt) asks nothing further.
+    const stale = (): boolean => generation !== this.generation;
+    const answer = await this.deps.query(ctx.org, ctx.project, wiql);
+    if (stale()) return work(new Map(), new Map());
+    const own = this.deps.ownIds();
+    const items = new Map<number, WorkItem>();
+    await this.readInto(
+      ctx.org,
+      answer.ids.filter((id) => !own.has(id)),
+      items,
+    );
+    if (stale()) return work(new Map(), new Map());
+
+    // Whose items they are, by identity id, else sign-in name; the Removed ones are not shown.
+    const itemIds = new Map<string, number[]>();
+    const shown: WorkItem[] = [];
+    for (const w of withoutRemoved([...items.values()], ctx.process)) {
+      const who = assigneeOf(w, people);
+      if (!who || !answer.ids.includes(w.id)) continue;
+      shown.push(w);
+      const k = who.id.toLowerCase();
+      itemIds.set(k, [...(itemIds.get(k) ?? []), w.id]);
+    }
+
+    // Their tasks, in one more batch (the items of the user's store are reused, not read).
+    const children = new Set<number>();
+    for (const w of shown)
+      for (const c of parseRelations(w.relations).children) if (!items.has(c)) children.add(c);
+    await this.readInto(ctx.org, [...children].sort(byId), items);
+    if (stale()) return work(new Map(), new Map());
+
+    const linked = linkedFromItems(
+      [...items.values()].filter((w) => shown.some((s) => s.id === w.id) || children.has(w.id)),
+    );
+    const pullRequests = await this.pullRequestsOf(ctx, linked, generation);
+    if (stale()) return work(new Map(), new Map());
+    const ci = await this.ciOf(ctx, pullRequests, generation);
+    return { ...work(itemIds, items), pullRequests, ci };
+  }
+
+  /** Reads these items in batches of 200, the user's store's copies (with relations) first. */
+  private async readInto(
+    org: string,
+    ids: readonly number[],
+    into: Map<number, WorkItem>,
+  ): Promise<void> {
+    const todo: number[] = [];
+    for (const id of new Set(ids)) {
+      const held = this.deps.held(id);
+      if (held?.expanded) into.set(id, held.item);
+      else if (!into.has(id)) todo.push(id);
+    }
+    await Promise.all(
+      chunk(todo).map((ids200) =>
+        this.limited(async () => {
+          for (const b of await this.deps.read(org, ids200, {
+            expand: "relations",
+          }))
+            into.set(b.id, toItem(b));
+        }),
+      ),
+    );
+  }
+
+  /** TEAM-3: 008's active list, one completed list since the first start, then single reads. */
+  private async pullRequestsOf(
+    ctx: TeamWorkContext,
+    linked: ReturnType<typeof linkedFromItems>,
+    generation: number,
+  ): Promise<Map<string, PullRequestAnswer>> {
+    const out = new Map<string, PullRequestAnswer>();
+    if (linked.size === 0) return out;
+    let active = this.deps.active();
+    if (!active) {
+      // 008 has not read the project's list: one read here, silent when it fails.
+      try {
+        const prs = await this.limited(() =>
+          this.deps.listPrs(ctx.org, ctx.project, {
+            status: "active",
+            top: COMPLETED_PAGE,
+          }),
+        );
+        active = { prs, complete: !isFullPage(prs.length) };
+      } catch {
+        active = undefined;
+      }
+    }
+    const activeMap = new Map(
+      (active?.prs ?? []).map((p) => [prKeyOf(p.repository.id, p.pullRequestId), p]),
+    );
+    for (const l of linked.values()) {
+      const pr = activeMap.get(l.key) ?? this.closed.get(l.key);
+      if (pr) out.set(l.key, pr);
+    }
+    let missing = planPrReads({
+      linked,
+      active: activeMap,
+      closed: this.closed,
+      unreachable: this.unreachable,
+    });
+    const since = earliestStart(ctx.groups.map((g) => g.sprint.start));
+    if (missing.length > 0 && since) {
+      const wanted = new Set(missing.map((m) => m.key));
+      try {
+        for (let page = 0; page < COMPLETED_PAGES && generation === this.generation; page++) {
+          const got = await this.limited(() =>
+            this.deps.listPrs(ctx.org, ctx.project, {
+              status: "completed",
+              minTime: since,
+              queryTimeRangeType: "closed",
+              top: COMPLETED_PAGE,
+              skip: page * COMPLETED_PAGE,
+            }),
+          );
+          for (const pr of keepCompleted(got, wanted, since)) {
+            const k = prKeyOf(pr.repository.id, pr.pullRequestId);
+            if (generation !== this.generation) return out;
+            this.closed.set(k, pr);
+            out.set(k, pr);
+            wanted.delete(k);
+          }
+          if (!isFullPage(got.length) || wanted.size === 0) break;
+        }
+      } catch {
+        // The list is unreadable: the single reads below take over.
+      }
+      missing = missing.filter((m) => !this.closed.has(m.key));
+    }
+    await Promise.all(
+      missing.map((m) =>
+        this.limited(async () => {
+          try {
+            const pr = await this.deps.prById(ctx.org, m.id);
+            if (generation !== this.generation) return;
+            if (pr.status === "active") out.set(m.key, pr);
+            else {
+              this.closed.set(m.key, pr);
+              out.set(m.key, pr);
+            }
+          } catch {
+            if (generation === this.generation) this.unreachable.add(m.key);
+          }
+        }),
+      ),
+    );
+    return out;
+  }
+
+  /** TEAM-7, API-BLD-8: the CI of the active published PRs, kept by last commit once no run is pending. */
+  private async ciOf(
+    ctx: TeamWorkContext,
+    prs: ReadonlyMap<string, PullRequestAnswer>,
+    generation: number,
+  ): Promise<Map<string, CiState>> {
+    const ci = new Map<string, CiState>();
+    const toRead = new Map<string, PullRequestAnswer[]>();
+    for (const [key, pr] of prs) {
+      if (pr.status !== "active" || pr.isDraft) continue;
+      const kept = this.ciKept.get(`${key}:${pr.lastMergeSourceCommit?.commitId ?? ""}`);
+      if (kept) ci.set(key, kept);
+      else {
+        const project = pr.repository.project?.name ?? ctx.project;
+        toRead.set(project, [...(toRead.get(project) ?? []), pr]);
+      }
+    }
+    const nowMs = (this.deps.now ?? Date.now)();
+    for (const [project, list] of toRead) {
+      const since = buildsSince(list);
+      if (!since || generation !== this.generation) continue;
+      let builds: BuildLite[];
+      try {
+        builds = await this.limited(() => this.deps.builds(ctx.org, project, since, BUILDS_TOP));
+      } catch {
+        continue; // unreadable: no CI state, silently
+      }
+      const cut = builds.length >= BUILDS_TOP;
+      const oldest = Math.min(
+        ...builds.map((b) => Date.parse(b.queueTime ?? "")).filter((t) => !Number.isNaN(t)),
+      );
+      const byPr = buildsOfPrs(builds);
+      for (const pr of list) {
+        const createdMs = Date.parse(pr.creationDate);
+        if (Number.isNaN(createdMs)) continue;
+        // A cut list holds every build of the PRs created after its oldest build, no more.
+        const complete = !cut || createdMs >= oldest;
+        if (!complete) continue;
+        const r = ciOf(byPr.get(pr.pullRequestId), {
+          complete,
+          createdMs,
+          nowMs,
+        });
+        if (!r) continue;
+        const key = prKeyOf(pr.repository.id, pr.pullRequestId);
+        ci.set(key, r.state);
+        // "none" is never kept: a build queued later on the same commit must be seen.
+        if (r.final && r.state !== "none" && generation === this.generation)
+          this.ciKept.set(`${key}:${pr.lastMergeSourceCommit?.commitId ?? ""}`, r.state);
+      }
+    }
+    return ci;
+  }
+
+  private async limited<T>(task: () => Promise<T>): Promise<T> {
+    while (this.inFlight >= TEAM_IN_FLIGHT) {
+      await new Promise<void>((resolve) => this.waiting.push(resolve));
+    }
+    this.inFlight++;
+    try {
+      return await task();
+    } finally {
+      this.inFlight--;
+      this.waiting.shift()?.();
+    }
+  }
+}

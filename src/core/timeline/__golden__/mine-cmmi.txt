@@ -1,0 +1,477 @@
+{
+ "iterations": [
+  {
+   "id": "705f8cc2-9b34-4d03-85c8-01a7cd1a3135",
+   "name": "Iteration 1",
+   "team": "My CMMI project Team",
+   "start": "2026-11-09",
+   "finish": "2026-11-20",
+   "current": true,
+   "chosen": true
+  },
+  {
+   "id": "cc142d1e-5d66-4170-83dc-76bcdfba3f21",
+   "name": "Iteration 2",
+   "team": "My CMMI project Team",
+   "start": "2026-11-16",
+   "finish": "2026-11-27",
+   "current": false,
+   "chosen": false
+  },
+  {
+   "id": "ea5d8792-0434-4454-84ad-67a94f5207eb",
+   "name": "Iteration 0",
+   "team": "My CMMI project Team",
+   "current": false,
+   "chosen": false
+  }
+ ],
+ "axis": {
+  "days": [
+   {
+    "date": "2026-11-09",
+    "label": "Mo 9",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794178800000,
+    "endMs": 1794265200000
+   },
+   {
+    "date": "2026-11-10",
+    "label": "Tu 10",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794265200000,
+    "endMs": 1794351600000
+   },
+   {
+    "date": "2026-11-11",
+    "label": "We 11",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794351600000,
+    "endMs": 1794438000000
+   },
+   {
+    "date": "2026-11-12",
+    "label": "Th 12",
+    "weekStart": false,
+    "today": true,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794438000000,
+    "endMs": 1794524400000
+   },
+   {
+    "date": "2026-11-13",
+    "label": "Fr 13",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794524400000,
+    "endMs": 1794610800000
+   },
+   {
+    "date": "2026-11-16",
+    "label": "Mo 16",
+    "weekStart": true,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794783600000,
+    "endMs": 1794870000000
+   },
+   {
+    "date": "2026-11-17",
+    "label": "Tu 17",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794870000000,
+    "endMs": 1794956400000
+   },
+   {
+    "date": "2026-11-18",
+    "label": "We 18",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1794956400000,
+    "endMs": 1795042800000
+   },
+   {
+    "date": "2026-11-19",
+    "label": "Th 19",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1795042800000,
+    "endMs": 1795129200000
+   },
+   {
+    "date": "2026-11-20",
+    "label": "Fr 20",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": false,
+    "gap": false,
+    "startMs": 1795129200000,
+    "endMs": 1795215600000
+   },
+   {
+    "date": "2026-11-23",
+    "label": "Mo 23",
+    "weekStart": true,
+    "today": false,
+    "before": false,
+    "after": true,
+    "gap": false,
+    "startMs": 1795388400000,
+    "endMs": 1795474800000
+   },
+   {
+    "date": "2026-11-24",
+    "label": "Tu 24",
+    "weekStart": false,
+    "today": false,
+    "before": false,
+    "after": true,
+    "gap": false,
+    "startMs": 1795474800000,
+    "endMs": 1795561200000
+   }
+  ],
+  "brackets": [
+   {
+    "iterationId": "705f8cc2-9b34-4d03-85c8-01a7cd1a3135",
+    "name": "Iteration 1",
+    "from": 0,
+    "to": 10,
+    "current": true,
+    "lane": 0
+   }
+  ],
+  "before": 0,
+  "after": 2,
+  "now": 3.5,
+  "weekends": false
+ },
+ "sections": [
+  {
+   "id": "inProgress",
+   "title": "IN PROGRESS",
+   "folded": false,
+   "summary": "4 items",
+   "rows": [
+    {
+     "id": "36",
+     "kind": "item",
+     "label": {
+      "ref": {
+       "kind": "item",
+       "id": 36,
+       "type": {
+        "name": "Requirement",
+        "color": "#0098C7",
+        "icon": "icon_sticky_note"
+       },
+       "state": {
+        "name": "Active",
+        "category": "InProgress",
+        "color": "#007acc"
+       }
+      },
+      "title": "[cmmi] Pay with a saved card",
+      "state": "Active",
+      "next": {
+       "text": "Branch · no branch yet",
+       "tone": "notReached"
+      }
+     },
+     "spans": [],
+     "marks": [],
+     "dimmed": false,
+     "expandable": true,
+     "expanded": true,
+     "children": [
+      {
+       "id": "t37",
+       "kind": "task",
+       "label": {
+        "ref": {
+         "kind": "item",
+         "id": 37,
+         "type": {
+          "name": "Task",
+          "color": "#A4880A",
+          "icon": "icon_clipboard"
+         },
+         "state": {
+          "name": "Closed",
+          "category": "Completed",
+          "color": "#339933"
+         }
+        },
+        "title": "Design the card picker"
+       },
+       "spans": [],
+       "marks": [],
+       "dimmed": false,
+       "expandable": false
+      },
+      {
+       "id": "t38",
+       "kind": "task",
+       "label": {
+        "ref": {
+         "kind": "item",
+         "id": 38,
+         "type": {
+          "name": "Task",
+          "color": "#A4880A",
+          "icon": "icon_clipboard"
+         },
+         "state": {
+          "name": "Active",
+          "category": "InProgress",
+          "color": "#007acc"
+         }
+        },
+        "title": "Call the payments API"
+       },
+       "spans": [],
+       "marks": [],
+       "dimmed": false,
+       "expandable": false,
+       "action": {
+        "kind": "createPr",
+        "label": "Create pull request",
+        "key": "38"
+       }
+      },
+      {
+       "id": "t39",
+       "kind": "task",
+       "label": {
+        "ref": {
+         "kind": "item",
+         "id": 39,
+         "type": {
+          "name": "Task",
+          "color": "#A4880A",
+          "icon": "icon_clipboard"
+         },
+         "state": {
+          "name": "Proposed",
+          "category": "Proposed",
+          "color": "#b2b2b2"
+         }
+        },
+        "title": "Write the end-to-end test"
+       },
+       "spans": [],
+       "marks": [],
+       "dimmed": false,
+       "expandable": false
+      },
+      {
+       "id": "t45",
+       "kind": "task",
+       "label": {
+        "ref": {
+         "kind": "item",
+         "id": 45,
+         "type": {
+          "name": "Bug",
+          "color": "#CC293D",
+          "icon": "icon_insect"
+         },
+         "state": {
+          "name": "Proposed",
+          "category": "Proposed",
+          "color": "#b2b2b2"
+         }
+        },
+        "title": "Wrong card brand icon"
+       },
+       "spans": [],
+       "marks": [],
+       "dimmed": false,
+       "expandable": false
+      }
+     ]
+    },
+    {
+     "id": "40",
+     "kind": "item",
+     "label": {
+      "ref": {
+       "kind": "item",
+       "id": 40,
+       "type": {
+        "name": "Requirement",
+        "color": "#0098C7",
+        "icon": "icon_sticky_note"
+       },
+       "state": {
+        "name": "Proposed",
+        "category": "Proposed",
+        "color": "#b2b2b2"
+       }
+      },
+      "title": "[cmmi] Store cards securely",
+      "state": "Proposed"
+     },
+     "spans": [],
+     "marks": [],
+     "dimmed": false,
+     "expandable": false
+    },
+    {
+     "id": "41",
+     "kind": "item",
+     "label": {
+      "ref": {
+       "kind": "item",
+       "id": 41,
+       "type": {
+        "name": "Requirement",
+        "color": "#0098C7",
+        "icon": "icon_sticky_note"
+       },
+       "state": {
+        "name": "Proposed",
+        "category": "Proposed",
+        "color": "#b2b2b2"
+       }
+      },
+      "title": "[cmmi] Store cards securely (copy)",
+      "state": "Proposed"
+     },
+     "spans": [],
+     "marks": [],
+     "dimmed": false,
+     "expandable": false
+    },
+    {
+     "id": "44",
+     "kind": "item",
+     "label": {
+      "ref": {
+       "kind": "item",
+       "id": 44,
+       "type": {
+        "name": "Bug",
+        "color": "#CC293D",
+        "icon": "icon_insect"
+       },
+       "state": {
+        "name": "Resolved",
+        "category": "Resolved",
+        "color": "#ff9d00"
+       }
+      },
+      "title": "Card picker crashes on empty list",
+      "state": "Resolved",
+      "next": {
+       "text": "Branch · no branch yet",
+       "tone": "notReached"
+      }
+     },
+     "spans": [],
+     "marks": [],
+     "dimmed": false,
+     "expandable": false
+    }
+   ]
+  },
+  {
+   "id": "waiting",
+   "title": "WAITING FOR REVIEW",
+   "folded": true,
+   "summary": "none waiting",
+   "rows": []
+  },
+  {
+   "id": "done",
+   "title": "DONE",
+   "folded": true,
+   "summary": "1 Closed",
+   "rows": [
+    {
+     "id": "43",
+     "kind": "item",
+     "label": {
+      "ref": {
+       "kind": "item",
+       "id": 43,
+       "type": {
+        "name": "Requirement",
+        "color": "#0098C7",
+        "icon": "icon_sticky_note"
+       },
+       "state": {
+        "name": "Closed",
+        "category": "Completed",
+        "color": "#339933"
+       }
+      },
+      "title": "[cmmi] Show the card brand",
+      "state": "Closed"
+     },
+     "spans": [],
+     "marks": [],
+     "dimmed": false,
+     "expandable": false
+    }
+   ]
+  }
+ ],
+ "footer": {
+  "loading": "",
+  "asleep": []
+ },
+ "state": "ready",
+ "view": {
+  "zoom": 100,
+  "density": "normal",
+  "groupCompleted": true,
+  "eventsAlwaysVisible": false,
+  "showWeekends": false,
+  "dimCompleted": false,
+  "completionColour": "success",
+  "zoomModifier": "ctrl",
+  "asleepAfterDays": 0
+ },
+ "scope": "mine",
+ "people": {
+  "count": 0,
+  "teams": [],
+  "people": []
+ },
+ "personSections": [],
+ "daysOff": {
+  "byPerson": {},
+  "axisDaysOff": []
+ }
+}

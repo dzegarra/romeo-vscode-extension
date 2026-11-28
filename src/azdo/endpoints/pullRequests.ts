@@ -21,6 +21,8 @@ export interface PullRequestCriteria {
   minTime?: string;
   queryTimeRangeType?: "created" | "closed";
   top?: number;
+  /** Skips this many PRs: the next page of a full `top` (API-PR-17). */
+  skip?: number;
 }
 
 /** The PRs of every repository of a project, by criteria (API-PR-9). */
@@ -41,6 +43,7 @@ export async function projectPullRequests(
       "searchCriteria.minTime": c.minTime,
       "searchCriteria.queryTimeRangeType": c.queryTimeRangeType,
       $top: c.top ?? 200,
+      $skip: c.skip,
     },
     apiVersion: "7.1",
   });
