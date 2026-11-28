@@ -49,6 +49,8 @@ export interface Span {
   label: string;
   /** Which pull request phase a `phase` span is (picks its colour). */
   phase?: "implementation" | "draft" | "review" | "ready";
+  /** A review row's bar: since the PR waits for the user's vote. */
+  waiting?: boolean;
   colour?: string;
   hatched?: boolean;
   dashed?: boolean;
@@ -87,6 +89,8 @@ export interface RowLabel {
   /** A task linked to a PR row: its badge sits next to the PR's (US2). */
   linkedRef?: RefInfo;
   title: string;
+  /** Muted text beside the badge on line 1 of a review row: "User 2 · published Tu 24". */
+  meta?: string;
   /** Line 2 of a PR row: the title of its linked task. */
   subtitle?: string;
   /** Line 2 of a normal row: the state, the next step, "no linked task"... */

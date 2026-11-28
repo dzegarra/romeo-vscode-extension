@@ -4,9 +4,14 @@ import { str } from "../core/myWork/fields";
 import type { BranchRef, MyWorkList, WorkItem } from "../core/myWork/model";
 import type { ProcessModel } from "../core/process/model";
 import type { PullRequestAnswer } from "../core/answers";
-import type { BranchFacts, PullRequestFact, PullRequestFacts } from "../core/sidebar/inputs";
+import type {
+  BranchFacts,
+  PullRequestFact,
+  PullRequestFacts,
+  ReviewFacts,
+} from "../core/sidebar/inputs";
 import type { Sprint, SprintGroup, Team } from "../core/sprints/model";
-import { DEFAULT_FOLDED, type SectionId } from "../core/timeline/sections";
+import { defaultFolded, type SectionId } from "../core/timeline/sections";
 import type { StateUpdate } from "../core/timeline/states";
 import type { TimelineModel } from "../core/timeline/types";
 import type { CommitRef } from "../core/timeline/codingStart";
@@ -79,8 +84,11 @@ export interface TimelineControllerDeps {
   teams: () => Promise<Team[]>;
   /** The items of these sprints, which are not current ones. */
   otherIterations: (groups: SprintGroup[]) => Promise<IterationItems>;
+  /** 009's review checkout for the pull request with this key (`<repoId>/<id>`). */
+  checkout?: (key: string) => void | PromiseLike<void>;
   facts: () => {
     pullRequests?: PullRequestFacts;
+    reviews?: ReviewFacts;
     branches: Pick<BranchFacts, "current" | "worktrees" | "exists">;
   };
   settings: () => { showWeekends: boolean; dimCompleted: boolean };
@@ -193,6 +201,10 @@ export class TimelineController {
           ),
         );
         return;
+      case "checkout":
+        // Only a PR of the queue the page shows (FR-007: 009's own flow does the work).
+        if (this.waitingKeys().includes(message.key)) await this.deps.checkout?.(message.key);
+        return;
       case "refresh":
         // Reads the items of the other iterations once more; the store forgets its memory.
         this.extraKey = "";
@@ -200,7 +212,9 @@ export class TimelineController {
         return;
       case "fold": {
         const saved = this.folds();
-        const now = saved[message.section] ?? DEFAULT_FOLDED[message.section];
+        const now =
+          saved[message.section] ??
+          defaultFolded(message.section, this.waitingKeys().length);
         await this.deps.storage.update(FOLDS_KEY, { ...saved, [message.section]: !now });
         this.deps.update();
         return;
@@ -208,6 +222,12 @@ export class TimelineController {
       default:
         return;
     }
+  }
+
+  /** Keys of the PRs waiting for the user's review (009), when known. */
+  private waitingKeys(): string[] {
+    const waiting = this.deps.facts().reviews?.waiting;
+    return waiting?.status === "known" ? waiting.value.map((r) => r.pr.key) : [];
   }
 
   private folds(): Partial<Record<SectionId, boolean>> {
@@ -227,6 +247,11 @@ export class TimelineController {
     if (pullRequests?.mine.status === "known")
       for (const f of pullRequests.mine.value)
         if (!out.has(prKey(f.repoId, f.id))) out.set(prKey(f.repoId, f.id), f);
+    // The reviews of 009's queue too: their badge opens the page of the pull request.
+    const waiting = this.deps.facts().reviews?.waiting;
+    if (waiting?.status === "known")
+      for (const r of waiting.value)
+        if (!out.has(prKey(r.pr.repoId, r.pr.id))) out.set(prKey(r.pr.repoId, r.pr.id), r.pr);
     return out;
   }
 
@@ -397,7 +422,7 @@ export class TimelineController {
         }
       }
     }
-    const { pullRequests, branches } = this.deps.facts();
+    const { pullRequests, branches, reviews } = this.deps.facts();
     const { showWeekends, dimCompleted } = this.deps.settings();
     const { prData, taskUpdates } = this.prData(current);
     const expanded = new Map(Object.entries(this.expanded()));
@@ -414,6 +439,7 @@ export class TimelineController {
       updates,
       pending,
       ...(pullRequests ? { pullRequests } : {}),
+      ...(reviews ? { reviews } : {}),
       branches,
       now: this.now(),
       showWeekends,

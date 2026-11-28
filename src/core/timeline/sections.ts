@@ -1,8 +1,8 @@
 import type { Section, TimelineRow } from "./types";
 
-// The sections of the Sprint timeline (014 US1, US4; TIMELINE-56): IN PROGRESS and DONE for now,
-// WAITING FOR REVIEW comes with US3. Folding: IN PROGRESS open at first, DONE folded; the user's
-// choice wins. Summaries count by state (the item's own state name), never by a name written here.
+// The sections of the Sprint timeline (014 US1, US3, US4; TIMELINE-56): IN PROGRESS, WAITING FOR
+// REVIEW (009's queue) and DONE. Folding: IN PROGRESS open at first, DONE folded, WAITING open
+// when some PR waits (TIMELINE-11); the user's choice wins. Summaries count by state (the item's own state name), never by a name written here.
 
 export type SectionId = Section["id"];
 
@@ -22,6 +22,11 @@ export const DEFAULT_FOLDED: Readonly<Record<SectionId, boolean>> = {
   done: true,
   waiting: true,
 };
+
+/** What a section is when the user has not chosen: WAITING FOR REVIEW is open when PRs wait. */
+export function defaultFolded(id: SectionId, waitingCount: number): boolean {
+  return id === "waiting" ? waitingCount === 0 : DEFAULT_FOLDED[id];
+}
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
@@ -44,13 +49,20 @@ export function closedSummary(entries: readonly SectionEntry[]): string {
     .join(" · ");
 }
 
+/** "2 waiting", "none waiting". */
+export function waitingSummary(count: number): string {
+  return count === 0 ? "none waiting" : `${count} waiting`;
+}
+
 export function buildSections(
   entries: readonly SectionEntry[],
   folded: Partial<Record<SectionId, boolean>> = {},
+  /** The rows of the PRs waiting for the user's review, in 009's order. */
+  waiting: readonly TimelineRow[] = [],
 ): Section[] {
   const open = entries.filter((e) => !e.closed);
   const closed = entries.filter((e) => e.closed);
-  const fold = (id: SectionId): boolean => folded[id] ?? DEFAULT_FOLDED[id];
+  const fold = (id: SectionId): boolean => folded[id] ?? defaultFolded(id, waiting.length);
   return [
     {
       id: "inProgress",
@@ -58,6 +70,13 @@ export function buildSections(
       folded: fold("inProgress"),
       summary: openSummary(open),
       rows: open.map((e) => e.row),
+    },
+    {
+      id: "waiting",
+      title: "WAITING FOR REVIEW",
+      folded: fold("waiting"),
+      summary: waitingSummary(waiting.length),
+      rows: [...waiting],
     },
     {
       id: "done",

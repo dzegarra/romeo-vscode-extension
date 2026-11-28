@@ -88,6 +88,17 @@ describe("timeline page (014 T021)", () => {
     expect(h.posted).toContainEqual({ type: "openItem", id: 124 });
   });
 
+  it("a click on Checkout of a review row posts checkout", async () => {
+    const h = installHarness();
+    await mount(h, READY);
+    const button = [...(host?.querySelectorAll("button") ?? [])].find(
+      (b) => b.textContent?.trim() === "Checkout",
+    );
+    expect(button).toBeDefined();
+    await userEvent.click(button!);
+    expect(h.posted).toContainEqual({ type: "checkout", key: "repo/52" });
+  });
+
   it("ticking an iteration in the picker posts chooseIterations", async () => {
     const h = installHarness();
     await mount(h, READY);

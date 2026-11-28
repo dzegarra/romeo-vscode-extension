@@ -49,6 +49,7 @@ export function Badge({
 }
 
 function spanClass(span: Span): string {
+  if (span.waiting) return cx(s.waitBar);
   if (span.kind === "phase") {
     const phase = span.phase;
     return cx(

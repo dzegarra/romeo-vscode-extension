@@ -346,3 +346,48 @@
   border-left: 1.5px solid var(--tree);
   pointer-events: none;
 }
+
+/* Review row (US3): a PR waiting for the user's vote; no chevron, one bar, the Checkout button. */
+.reviewRow {
+  --bar-h: 16px;
+}
+.compact.reviewRow {
+  --bar-h: 12px;
+}
+.reviewRow .label {
+  padding-left: calc(var(--gutter, 0px) + 24px);
+}
+.reviewRow .title {
+  flex: none;
+  margin-left: 0;
+}
+.compact.reviewRow .title {
+  flex: 1 1 auto;
+}
+.meta {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fg-muted);
+  font: 400 12px/16px var(--font-sans);
+}
+.compact .meta {
+  /* Compact: the meta gives way before the title does. */
+  flex: 0 8 auto;
+}
+.waitBar {
+  background: color-mix(in srgb, var(--link) 32%, var(--bg));
+  color: var(--fg);
+}
+.act {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  margin-left: var(--space-2);
+  transform: translateY(-50%);
+}
+.compact .act {
+  transform: translateY(-50%) scale(0.9);
+  transform-origin: left center;
+}

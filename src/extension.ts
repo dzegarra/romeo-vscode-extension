@@ -683,8 +683,14 @@ export function activate(context: vscode.ExtensionContext): void {
     },
     facts: () => ({
       pullRequests: sidebar.inputs.pullRequests,
+      reviews: sidebar.inputs.reviews,
       branches: sidebar.inputs.branches,
     }),
+    checkout: (key) =>
+      vscode.commands.executeCommand("ado.reviewPullRequest", {
+        adoKind: "pullRequest",
+        adoKey: key,
+      }),
     settings: timelineSettings,
     storage: context.workspaceState,
     openItem: (id) => detailsPanels.open(id),

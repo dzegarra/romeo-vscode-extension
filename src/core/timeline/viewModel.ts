@@ -6,7 +6,7 @@ import type { WorkItem, WorkItemCard, MyWorkList, TaskRow } from "../myWork/mode
 import type { ProcessModel } from "../process/model";
 import { isClosed, stateInfo } from "../process/stateCategory";
 import type { PrStatus } from "../pullRequests/status";
-import type { BranchFacts, PullRequestFacts } from "../sidebar/inputs";
+import type { BranchFacts, PullRequestFacts, ReviewFacts } from "../sidebar/inputs";
 import { NO_PULL_REQUEST_FACTS } from "../sidebar/inputs";
 import { STATION_NAMES, buildTrack } from "../sidebar/track";
 import type { Team } from "../sprints/model";
@@ -28,7 +28,7 @@ import type {
   TimelineModel,
   TimelineRow,
 } from "./types";
-import { axisPosition } from "./axis";
+import { axisPosition, shortDay } from "./axis";
 
 // The view model of the Sprint timeline (014 US1; FR-002..FR-004): plain data the host already
 // has in, a `TimelineModel` out. No process name is written here (constitution I).
@@ -77,6 +77,8 @@ export interface ViewModelInput {
   expanded?: ReadonlyMap<string, boolean>;
   showWeekends?: boolean;
   dimCompleted?: boolean;
+  /** 009's reviews; WAITING FOR REVIEW draws `waiting` when it is known. */
+  reviews?: ReviewFacts;
   /** The user's fold choices per section. */
   folded?: Partial<Record<SectionId, boolean>>;
 }
@@ -364,6 +366,48 @@ function childrenOf(
   return { rows, needsYou, ...(reviewSince !== undefined ? { reviewSince } : {}) };
 }
 
+/** One row per PR waiting for the user's review, from its publication to now (US3). */
+function reviewRows(
+  reviews: ReviewFacts | undefined,
+  days: readonly AxisDay[],
+  nowMs: number,
+): TimelineRow[] {
+  if (reviews?.waiting.status !== "known") return [];
+  return [...reviews.waiting.value]
+    .sort((a, b) => a.order - b.order)
+    .map(({ pr, publishedAt }) => {
+      const since = ms(publishedAt) ?? nowMs;
+      const meta = [pr.author, `published ${shortDay(since)}`].filter(Boolean).join(" · ");
+      return {
+        id: `r${pr.key}`,
+        kind: "review",
+        label: {
+          ref: {
+            kind: "pr",
+            id: pr.id,
+            prState: pr.isDraft ? "draft" : "active",
+            needsYou: NEEDS_YOU_TEXT.review,
+          },
+          title: pr.title,
+          meta,
+        },
+        spans: [
+          {
+            from: axisPosition(since, days),
+            to: axisPosition(nowMs, days),
+            kind: "phase",
+            waiting: true,
+            label: "Waiting for your vote",
+          },
+        ],
+        marks: [],
+        action: { kind: "checkout", label: "Checkout", key: pr.key },
+        dimmed: false,
+        expandable: false,
+      } satisfies TimelineRow;
+    });
+}
+
 export function buildTimelineModel(input: ViewModelInput): TimelineModel {
   const { list, teams, process, now } = input;
   const footerOf = (rows: readonly number[]): TimelineModel["footer"] => {
@@ -475,7 +519,11 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
   return {
     iterations,
     axis,
-    sections: buildSections(entries, input.folded),
+    sections: buildSections(
+      entries,
+      input.folded,
+      reviewRows(input.reviews, axis.days, now.getTime()),
+    ),
     footer: footerOf(entries.map((e) => Number(e.row.id))),
     state: entries.length ? "ready" : "empty",
   };

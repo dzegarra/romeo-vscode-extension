@@ -144,7 +144,40 @@ const removed: Row = {
   ],
 };
 
+/** A pull request waiting for the user's vote (US3): its bar runs from the publication to now. */
+const review: Row = {
+  id: "rrepo/52",
+  kind: "review",
+  label: {
+    ref: {
+      kind: "pr",
+      id: 52,
+      prState: "active",
+      needsYou: "Waiting for your review",
+    },
+    title: "Retry webhooks that time out",
+    meta: "User 2 · published Th 19",
+  },
+  spans: [
+    {
+      from: 3.2,
+      to: 7.4,
+      kind: "phase",
+      waiting: true,
+      label: "Waiting for your vote",
+    },
+  ],
+  marks: [],
+  action: { kind: "checkout", label: "Checkout", key: "repo/52" },
+  dimmed: false,
+  expandable: false,
+};
+
 const base = { density: "normal", dayCount: 12 } as const;
+export const Review: Story = { args: { ...base, row: review } };
+export const ReviewCompact: Story = {
+  args: { ...base, density: "compact", row: review },
+};
 export const Normal: Story = {
   args: { ...base, row: item(124, "Export the sprint report as CSV") },
 };

@@ -155,6 +155,45 @@ const openable = (id: number, title: string, expanded: boolean): TimelineRow =>
     children: expanded ? [childPr] : undefined,
   });
 
+const review = (
+  id: number,
+  title: string,
+  author: string,
+  from: number,
+  published: string,
+): TimelineRow => ({
+  id: `rrepo/${String(id)}`,
+  kind: "review",
+  label: {
+    ref: {
+      kind: "pr",
+      id,
+      prState: "active",
+      needsYou: "Waiting for your review",
+    },
+    title,
+    meta: `${author} · published ${published}`,
+  },
+  spans: [
+    {
+      from,
+      to: 7.4,
+      kind: "phase",
+      waiting: true,
+      label: "Waiting for your vote",
+    },
+  ],
+  marks: [],
+  action: { kind: "checkout", label: "Checkout", key: `repo/${String(id)}` },
+  dimmed: false,
+  expandable: false,
+});
+
+export const REVIEWS: TimelineRow[] = [
+  review(52, "Retry webhooks that time out", "User 2", 3.2, "Th 19"),
+  review(55, "Cache the iteration lookups", "User 3", 4.1, "Fr 20"),
+];
+
 export const SECTIONS: Section[] = [
   {
     id: "inProgress",
@@ -166,6 +205,13 @@ export const SECTIONS: Section[] = [
       pr,
       item(125, "Show the NOW line"),
     ],
+  },
+  {
+    id: "waiting",
+    title: "Waiting for review",
+    folded: false,
+    summary: "2 waiting",
+    rows: REVIEWS,
   },
   {
     id: "done",

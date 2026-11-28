@@ -10,6 +10,7 @@ import type {
   TimelineRow as Row,
 } from "../../../core/timeline/types.ts";
 import { TREE_DRAW, TRUNK } from "../../motion.tsx";
+import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import { TimelineChildRows } from "../TimelineChildRows/TimelineChildRows.tsx";
@@ -59,7 +60,8 @@ export function TimelineRow({
     layoutMarks(row.marks.filter((m) => m.kind !== "finish")),
   );
   const last = spans.at(-1);
-  const isPr = label.ref.kind === "pr";
+  const review = row.kind === "review";
+  const isPr = label.ref.kind === "pr" && !review;
   const title = `${label.title}`;
   const expandable = row.expandable && onToggle !== undefined;
   const expanded = row.expanded === true;
@@ -87,6 +89,7 @@ export function TimelineRow({
           s.row,
           compact ? s.compact : s.normal,
           isPr && s.pr,
+          review && s.reviewRow,
           row.dimmed && s.dimmed,
           flashed && s.flashed,
           expanded && s.expanded,
@@ -116,60 +119,85 @@ export function TimelineRow({
               />
             ) : null}
           </AnimatePresence>
-          <span className={s.l1}>
-            {expandable ? (
-              <motion.span
-                className={s.chev}
-                aria-hidden="true"
-                initial={false}
-                animate={{ rotate: expanded ? 90 : 0 }}
-                transition={TREE_DRAW}
-              >
-                <Glyph name="chevron-right" size={14} />
-              </motion.span>
-            ) : (
-              <span className={s.chev} aria-hidden="true" />
-            )}
-            <Badge info={label.ref} title={title} onOpenItem={onOpenItem} />
-            {label.linkedRef ? (
-              <Badge
-                info={label.linkedRef}
-                title={title}
-                onOpenItem={onOpenItem}
-              />
-            ) : null}
-            <span
-              className={cx(s.title, row.kind === "item" && s.strong)}
-              title={label.title}
-            >
-              {label.title}
-            </span>
-            {compact && label.here ? (
-              <span className={s.dot} title="Checked out here" />
-            ) : null}
-          </span>
-          {compact ? null : (
-            <span className={s.l2}>
-              {label.ref.kind === "item" ? (
-                <span className={s.state}>{label.ref.state.name}</span>
-              ) : label.state ? (
-                <span className={s.state}>{label.state}</span>
-              ) : null}
-              {label.here ? (
+          {review ? (
+            <>
+              <span className={s.l1}>
+                <Badge info={label.ref} title={title} onOpenItem={onOpenItem} />
+                {compact ? (
+                  <span className={s.title} title={label.title}>
+                    {label.title}
+                  </span>
+                ) : null}
+                {label.meta ? (
+                  <span className={s.meta} title={label.meta}>
+                    {label.meta}
+                  </span>
+                ) : null}
+              </span>
+              {compact ? null : (
+                <span className={s.title} title={label.title}>
+                  {label.title}
+                </span>
+              )}
+            </>
+          ) : (
+            <>
+              <span className={s.l1}>
+                {expandable ? (
+                  <motion.span
+                    className={s.chev}
+                    aria-hidden="true"
+                    initial={false}
+                    animate={{ rotate: expanded ? 90 : 0 }}
+                    transition={TREE_DRAW}
+                  >
+                    <Glyph name="chevron-right" size={14} />
+                  </motion.span>
+                ) : (
+                  <span className={s.chev} aria-hidden="true" />
+                )}
+                <Badge info={label.ref} title={title} onOpenItem={onOpenItem} />
+                {label.linkedRef ? (
+                  <Badge
+                    info={label.linkedRef}
+                    title={title}
+                    onOpenItem={onOpenItem}
+                  />
+                ) : null}
                 <span
-                  className={s.here}
-                  title="Its branch is checked out in this window"
+                  className={cx(s.title, row.kind === "item" && s.strong)}
+                  title={label.title}
                 >
-                  <span className={s.dot} aria-hidden="true" />
-                  here
+                  {label.title}
                 </span>
-              ) : null}
-              {label.next ? (
-                <span className={cx(s.next, TONE_CLASS[label.next.tone])}>
-                  {label.next.text}
+                {compact && label.here ? (
+                  <span className={s.dot} title="Checked out here" />
+                ) : null}
+              </span>
+              {compact ? null : (
+                <span className={s.l2}>
+                  {label.ref.kind === "item" ? (
+                    <span className={s.state}>{label.ref.state.name}</span>
+                  ) : label.state ? (
+                    <span className={s.state}>{label.state}</span>
+                  ) : null}
+                  {label.here ? (
+                    <span
+                      className={s.here}
+                      title="Its branch is checked out in this window"
+                    >
+                      <span className={s.dot} aria-hidden="true" />
+                      here
+                    </span>
+                  ) : null}
+                  {label.next ? (
+                    <span className={cx(s.next, TONE_CLASS[label.next.tone])}>
+                      {label.next.text}
+                    </span>
+                  ) : null}
                 </span>
-              ) : null}
-            </span>
+              )}
+            </>
           )}
         </div>
         <div className={s.lane}>
@@ -193,6 +221,16 @@ export function TimelineRow({
               title={row.side.tooltip?.join("\n")}
             >
               {row.side.text}
+            </span>
+          ) : null}
+          {row.action && review ? (
+            <span className={s.act} style={{ left: day(last?.to ?? 0) }}>
+              <Button
+                variant="secondary"
+                onClick={() => row.action && onAction?.(row.action)}
+              >
+                {row.action.label}
+              </Button>
             </span>
           ) : null}
           {row.busy ? (

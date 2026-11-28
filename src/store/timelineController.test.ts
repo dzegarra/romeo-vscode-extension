@@ -16,6 +16,7 @@ import {
 } from "./timelineController";
 import { pullRequest } from "../core/sidebar/testing/facts";
 import { known } from "../core/sidebar/inputs";
+import { AS_OF, review } from "../core/sidebar/testing/facts";
 import type { PullRequestAnswer } from "../core/answers";
 import type { History, HistoryItem, PrCommits, PrHistory } from "./timelineStore";
 
@@ -177,6 +178,32 @@ describe("TimelineController messages", () => {
     await controller.handle({ type: "fold", section: "done" });
     expect(saved[FOLDS_KEY]).toEqual({ done: DEFAULT_FOLDED.done });
     expect(update).toHaveBeenCalledTimes(2);
+  });
+
+  it("toggles the fold of WAITING FOR REVIEW from its effective default", async () => {
+    const waiting = known([review()], AS_OF);
+    const open = setup({ facts: () => ({ branches: branchFacts(), reviews: { waiting } }) });
+    await open.controller.handle({ type: "fold", section: "waiting" });
+    expect(open.saved[FOLDS_KEY]).toEqual({ waiting: true });
+    const none = setup();
+    await none.controller.handle({ type: "fold", section: "waiting" });
+    expect(none.saved[FOLDS_KEY]).toEqual({ waiting: false });
+  });
+
+  it("runs 009's checkout only for a review of the queue", async () => {
+    const r = review();
+    const checkout = vi.fn();
+    const { controller } = setup({
+      checkout,
+      facts: () => ({
+        branches: branchFacts(),
+        reviews: { waiting: known([r], AS_OF) },
+      }),
+    });
+    await controller.handle({ type: "checkout", key: "other/1" });
+    expect(checkout).not.toHaveBeenCalled();
+    await controller.handle({ type: "checkout", key: r.pr.key });
+    expect(checkout).toHaveBeenCalledWith(r.pr.key);
   });
 
   it("redraws when a history arrives", async () => {

@@ -7,6 +7,12 @@ const DAY_MS = 86_400_000;
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 const DAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
+/** "Tu 24": the short day of a moment, in local time. */
+export function shortDay(ms: number): string {
+  const d = new Date(ms);
+  return `${WEEKDAYS[d.getDay()] ?? ""} ${String(d.getDate())}`;
+}
+
 /** Working days drawn after the last iteration while one of them is current (TIMELINE-31). */
 export const AFTER_DAYS = 2;
 /** Working days drawn before the first iteration when a PR started earlier. */

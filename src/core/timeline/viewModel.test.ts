@@ -4,9 +4,9 @@ import { listOf } from "../../../test/support/myWorkFixtures";
 import { processModelOf } from "../../../test/support/processFixtures";
 import { teamOf } from "../../../test/support/teamFixtures";
 import type { WorkItem, WorkItemCard } from "../myWork/model";
-import { known } from "../sidebar/inputs";
+import { NO_REVIEW_FACTS, known } from "../sidebar/inputs";
 import { STATION_NAMES } from "../sidebar/track";
-import { AS_OF, branchFacts } from "../sidebar/testing/facts";
+import { AS_OF, branchFacts, pullRequest, review } from "../sidebar/testing/facts";
 import { allCards } from "../../store/sidebarFacts";
 import { buildSections } from "./sections";
 import type { StateUpdate } from "./states";
@@ -43,7 +43,8 @@ describe.each(SLUGS)("buildTimelineModel on %s", (slug) => {
     expect(m.state).toBe(cards.length ? "ready" : "empty");
     const ids = m.sections.flatMap((s) => s.rows.map((r) => Number(r.id))).sort((a, b) => a - b);
     expect(ids).toEqual([...new Set(cards.map((c) => c.id))].sort((a, b) => a - b));
-    const [open, done] = m.sections;
+    const open = m.sections.find((x) => x.id === "inProgress");
+    const done = m.sections.find((x) => x.id === "done");
     expect(open?.title).toBe("IN PROGRESS");
     expect(open?.folded).toBe(false);
     expect(done?.title).toBe("DONE");
@@ -69,7 +70,7 @@ describe.each(SLUGS)("buildTimelineModel on %s", (slug) => {
 
   it("never gives a next step to a closed item, nor a bare station name", () => {
     const m = buildTimelineModel(inputOf(slug));
-    for (const r of m.sections[1]?.rows ?? []) expect(r.label.next).toBeUndefined();
+    for (const r of m.sections.find((x) => x.id === "done")?.rows ?? []) expect(r.label.next).toBeUndefined();
     for (const r of m.sections[0]?.rows ?? [])
       expect(Object.values(STATION_NAMES)).not.toContain(r.label.next?.text);
   });
@@ -181,9 +182,12 @@ describe("buildSections", () => {
       entry("8", true, "y"),
     ]);
     expect(s[0]?.summary).toBe("4 items · 2 need you");
-    expect(s[1]?.summary).toBe("3 x · 1 y");
+    expect(s.map((x) => x.id)).toEqual(["inProgress", "waiting", "done"]);
+    expect(s[1]).toMatchObject({ title: "WAITING FOR REVIEW", summary: "none waiting", folded: true });
+    expect(s[2]?.summary).toBe("3 x · 1 y");
     expect(buildSections([entry("1", false, "a")])[0]?.summary).toBe("1 item");
     expect(buildSections([], { done: false, inProgress: true }).map((x) => x.folded)).toEqual([
+      true,
       true,
       false,
     ]);
@@ -314,5 +318,65 @@ describe("children of an item (US2)", () => {
     expect(row.spans.some((s) => s.label === "In review" && s.dashed)).toBe(true);
     input.prData = new Map([["repo-1/77", { ...input.prData!.get("repo-1/77")!, answer: { ...input.prData!.get("repo-1/77")!.answer!, isDraft: true } }]]);
     expect(rowsOf().spans.some((s) => s.label === "In review")).toBe(false);
+  });
+});
+
+describe("WAITING FOR REVIEW (US3)", () => {
+  const sectionOf = (input: ViewModelInput) =>
+    buildTimelineModel(input).sections.find((x) => x.id === "waiting")!;
+  const withReviews = (input: ViewModelInput): ViewModelInput => {
+    const one = review({
+      order: 1,
+      pr: pullRequest({ id: 52, key: "repo-9/52", repoId: "repo-9", mine: false, author: "User 2", title: "Retry webhooks" }),
+      publishedAt: new Date(input.now.getTime() - 2 * 86_400_000).toISOString(),
+    });
+    const two = review({
+      order: 0,
+      pr: pullRequest({ id: 51, key: "repo-9/51", repoId: "repo-9", mine: false, author: "User 3", title: "Fix the CSV", isDraft: true }),
+      publishedAt: new Date(input.now.getTime() - 86_400_000).toISOString(),
+    });
+    return { ...input, reviews: { waiting: known([one, two], AS_OF) } };
+  };
+
+  it("sits between IN PROGRESS and DONE, open, with one row per review in 009's order", () => {
+    const input = withReviews(inputOf("agile"));
+    const m = buildTimelineModel(input);
+    expect(m.sections.map((x) => x.id)).toEqual(["inProgress", "waiting", "done"]);
+    const w = sectionOf(input);
+    expect(w).toMatchObject({ title: "WAITING FOR REVIEW", summary: "2 waiting", folded: false });
+    expect(w.rows.map((r) => r.id)).toEqual(["rrepo-9/51", "rrepo-9/52"]);
+    const row = w.rows[1]!;
+    expect(row).toMatchObject({
+      kind: "review",
+      dimmed: false,
+      expandable: false,
+      marks: [],
+      action: { kind: "checkout", label: "Checkout", key: "repo-9/52" },
+    });
+    expect(row.label.ref).toMatchObject({ kind: "pr", id: 52, prState: "active", needsYou: "Waiting for your review" });
+    expect(row.label.title).toBe("Retry webhooks");
+    expect(row.label.meta).toMatch(/^User 2 · published [A-Z][a-z] \d+$/);
+    expect(w.rows[0]!.label.ref).toMatchObject({ prState: "draft" });
+  });
+
+  it("draws one bar from the publication to now", () => {
+    const input = withReviews(inputOf("agile"));
+    const axis = buildTimelineModel(input).axis!;
+    const [span] = sectionOf(input).rows[1]!.spans;
+    expect(span).toMatchObject({ kind: "phase", waiting: true, label: "Waiting for your vote" });
+    expect(span!.to).toBeCloseTo(axis.now!, 5);
+    expect(span!.to - span!.from).toBeCloseTo(2, 0);
+  });
+
+  it("is folded and says none waiting when nothing waits or the queue is not known", () => {
+    const input = inputOf("agile");
+    expect(sectionOf(input)).toMatchObject({ summary: "none waiting", folded: true, rows: [] });
+    expect(sectionOf({ ...input, reviews: NO_REVIEW_FACTS })).toMatchObject({ summary: "none waiting", folded: true });
+    expect(sectionOf({ ...input, reviews: { waiting: known([], AS_OF) } }).folded).toBe(true);
+  });
+
+  it("lets the user's fold win", () => {
+    const input = withReviews(inputOf("agile"));
+    expect(sectionOf({ ...input, folded: { waiting: true } }).folded).toBe(true);
   });
 });

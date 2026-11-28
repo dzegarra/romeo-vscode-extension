@@ -79,9 +79,9 @@ description: "Tasks of 014: Sprint timeline (first slice)"
 
 **Goal**: TIMELINE-11, TIMELINE-55. **Independent test**: plan check 4.
 
-- [ ] T029 [US3] Test first, then add WAITING FOR REVIEW to `sections.ts` and `viewModel.ts`: each PR waiting for the user's review (009) as a row from its publication to now with Checkout; folded summary "2 waiting" or "none waiting".
-- [ ] T030 [US3] Route `checkout {key}` to 009's review checkout in `timelinePanel.ts` (no new write, FR-007).
-- [ ] T031 [US3] [UI:port] Review rows and the Checkout button in `TimelineChildRows`/`TimelineSection`; stories (open, folded, none waiting); browser test (Checkout sends `checkout`). Self-check: ui-check.
+- [x] T029 [US3] Test first, then add WAITING FOR REVIEW to `sections.ts` and `viewModel.ts`: each PR waiting for the user's review (009) as a row from its publication to now with Checkout; folded summary "2 waiting" or "none waiting".
+- [x] T030 [US3] Route `checkout {key}` to 009's review checkout in `timelinePanel.ts` (no new write, FR-007).
+- [x] T031 [US3] [UI:port] Review rows and the Checkout button in `TimelineChildRows`/`TimelineSection`; stories (open, folded, none waiting); browser test (Checkout sends `checkout`). Self-check: ui-check.
 
 **Checkpoint**: commit "014 US3".
 
