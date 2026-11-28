@@ -172,6 +172,46 @@ describe("timeline page (014 T021)", () => {
     expect(h.posted.at(-1)).toMatchObject({ type: "setFolds", folded: false });
   });
 
+  it("opens scrolled where Today goes: the now line near the right edge", async () => {
+    const h = installHarness();
+    host = document.createElement("div");
+    host.style.width = "700px"; // narrower than the grid, so it scrolls sideways
+    host.style.height = "400px";
+    document.body.append(host);
+    root = createRoot(host);
+    await act(async () => root!.render(<App />));
+    await act(async () => h.send({ type: "model", model: READY }));
+    const scroller = host.querySelector<HTMLElement>(".tl-scroll")!;
+    const opened = scroller.scrollLeft;
+    expect(opened).toBeGreaterThan(0);
+    await act(async () => scroller.scrollTo(0, 0));
+    await userEvent.click(host.querySelector('button[aria-label="Scroll to today"]')!);
+    await vi.waitFor(() => expect(Math.abs(scroller.scrollLeft - opened)).toBeLessThanOrEqual(1));
+    const line = host.querySelector<HTMLElement>("[class*=nowLine]")!.getBoundingClientRect();
+    const view = scroller.getBoundingClientRect();
+    expect(line.left).toBeLessThanOrEqual(view.right);
+    expect(view.right - line.left).toBeLessThan(120);
+  });
+
+  it("Whole team: Fold one level folds the sections of every person, Unfold opens them", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_READY);
+    const fold = host!.querySelector<HTMLButtonElement>('button[aria-label="Fold one level"]')!;
+    const unfold = host!.querySelector<HTMLButtonElement>('button[aria-label="Unfold one level"]')!;
+    // Close every open row first, then the sections.
+    for (let i = 0; i < 6 && !fold.disabled; i++) await userEvent.click(fold);
+    const others = h.posted.filter((m) => (m as { type: string }).type === "foldPersonSection");
+    expect(others.length).toBeGreaterThan(0);
+    expect(others.every((m) => (m as { folded: boolean }).folded)).toBe(true);
+    for (let i = 0; i < 6 && !unfold.disabled; i++) await userEvent.click(unfold);
+    const opened = h.posted.filter(
+      (m) =>
+        (m as { type: string; folded?: boolean }).type === "foldPersonSection" &&
+        !(m as { folded: boolean }).folded,
+    );
+    expect(opened.length).toBeGreaterThan(0);
+  });
+
   it("hovering a pull request row sends hoverPr once", async () => {
     const h = installHarness();
     await mount(h, EXPANDED);

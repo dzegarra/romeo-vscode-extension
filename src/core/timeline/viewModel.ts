@@ -77,7 +77,6 @@ export interface ViewModelInput {
   /** The user's expand and collapse choice per row id; unset: open when a child needs the user. */
   expanded?: ReadonlyMap<string, boolean>;
   showWeekends?: boolean;
-  dimCompleted?: boolean;
   /** false: finished items stay in IN PROGRESS and DONE is left out (default true). */
   groupCompleted?: boolean;
   /** The PR events are drawn without hover: the host reads them for the rows drawn. */
@@ -173,7 +172,6 @@ function reviewRows(
         ],
         marks: [],
         action: { kind: "checkout", label: "Checkout", key: pr.key },
-        dimmed: false,
         expandable: false,
       } satisfies TimelineRow;
     });
@@ -186,7 +184,6 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
     groupCompleted: input.groupCompleted !== false,
     eventsAlwaysVisible: input.eventsAlwaysVisible === true,
     showWeekends: input.showWeekends === true,
-    dimCompleted: input.dimCompleted === true,
   };
   const footerOf = (rows: readonly number[]): TimelineModel["footer"] => {
     const n = rows.filter((id) => input.pending?.has(id)).length;

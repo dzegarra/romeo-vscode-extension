@@ -81,7 +81,6 @@ const item = (id: number, title: string, extra: Partial<TimelineRow> = {}): Time
     { from: 2, to: 7.4, kind: "state", label: "Underway", colour: "#007acc" },
   ],
   marks: [],
-  dimmed: false,
   expandable: false,
   ...extra,
 });
@@ -120,7 +119,6 @@ const pr: TimelineRow = {
     },
   ],
   marks: [{ at: 6.5, kind: "ci", tone: "bad", count: 1, tooltip: ["CI failed"] }],
-  dimmed: false,
   expandable: false,
 };
 
@@ -144,7 +142,6 @@ const childPr: TimelineRow = {
   ...pr,
   id: "p41c",
   label: { ...pr.label, next: undefined },
-  dimmed: false,
 };
 /** An item that can open: `expanded` and `children` as the host sends them. */
 const openable = (id: number, title: string, expanded: boolean): TimelineRow =>
@@ -184,7 +181,6 @@ const review = (
   ],
   marks: [],
   action: { kind: "checkout", label: "Checkout", key: `repo/${String(id)}` },
-  dimmed: false,
   expandable: false,
 });
 
@@ -455,7 +451,6 @@ const theirPr: TimelineRow = {
   side: { text: "CI failed", tone: "bad" },
   linkText: "Iris waits",
   linkTone: "need",
-  dimmed: false,
   expandable: false,
 };
 const theirTask: TimelineRow = {
@@ -477,7 +472,6 @@ const theirTask: TimelineRow = {
     },
   ],
   marks: [],
-  dimmed: false,
   expandable: false,
 };
 
@@ -510,7 +504,6 @@ const waitsFor = (
     },
   ],
   marks: [],
-  dimmed: false,
   expandable: false,
   ...(extra.loading ? { busy: true } : {}),
 });

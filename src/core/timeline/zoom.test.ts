@@ -7,6 +7,7 @@ import {
   fitZoom,
   isOwnZoomEcho,
   isZoomWheel,
+  scrollForNow,
   MAX_ZOOM,
   nextZoomIn,
   nextZoomOut,
@@ -93,5 +94,12 @@ describe("zoom", () => {
     expect(isOwnZoomEcho({ zoom: 150, at: 1000 }, 9000, 150)).toBe(false);
     expect(isOwnZoomEcho({ zoom: 150, at: 1000 }, 3000, 200)).toBe(false);
     expect(isOwnZoomEcho(undefined, 3000, 150)).toBe(false);
+  });
+
+  it("scrollForNow puts the now line a day (at least 40 px) from the right edge", () => {
+    // label 300, view 500 wide, now at day 20 of 56 px: the line is at 1420 in the content.
+    expect(scrollForNow(20, 56, 300, 500)).toBe(300 + 1120 - (500 - 56));
+    expect(scrollForNow(20, 20, 300, 500)).toBe(300 + 400 - (500 - 40));
+    expect(scrollForNow(0.5, 56, 300, 1000)).toBe(0);
   });
 });

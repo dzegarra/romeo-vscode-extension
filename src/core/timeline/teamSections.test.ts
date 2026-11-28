@@ -636,7 +636,6 @@ describe("WAITING FOR REVIEW per person (015 US3; TIMELINE-58)", () => {
       kind: "review",
       readOnly: true,
       expandable: false,
-      dimmed: false,
     });
     expect(row.action).toBeUndefined();
     expect(row.children).toBeUndefined();

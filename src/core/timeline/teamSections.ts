@@ -179,7 +179,6 @@ export function waitingRows(
         },
       ],
       marks: [],
-      dimmed: false,
       expandable: false,
       readOnly: true,
       ...(w.loading ? { busy: true } : {}),
@@ -294,7 +293,6 @@ export function buildPersonSections(input: PersonSectionsInput): PersonSectionsR
       now: base.now,
       ...(base.expanded ? { expanded: base.expanded } : {}),
       ...(base.view ? { view: base.view } : {}),
-      ...(base.dimCompleted !== undefined ? { dimCompleted: base.dimCompleted } : {}),
       ...(base.asleepAfterDays !== undefined ? { asleepAfterDays: base.asleepAfterDays } : {}),
     };
     const { entries, sleeping } = rowEntries(cards, { ...ctx, input: personInput }, mode);

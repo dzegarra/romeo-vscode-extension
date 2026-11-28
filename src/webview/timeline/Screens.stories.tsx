@@ -154,7 +154,7 @@ export const Zoomed: Story = {
  * bottom and scrolls it inside; the frame is tall enough for all of it at the narrowest checked width (260 px). */
 export const OptionsOpen: Story = {
   args: {
-    model: { ...READY, view: { ...DEFAULT_VIEW, dimCompleted: false } },
+    model: { ...READY, view: DEFAULT_VIEW },
     width: 1100,
     height: 640,
     open: "options",

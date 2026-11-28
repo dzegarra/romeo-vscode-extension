@@ -284,21 +284,6 @@ describe("view options in the model", () => {
     expect(on.view.groupCompleted).toBe(true);
     expect(off.view.groupCompleted).toBe(false);
   });
-  it("dimCompleted dims the finished rows only when on", () => {
-    const input = inputOf(slug);
-    const closedIds = new Set(
-      buildTimelineModel(input)
-        .sections.find((s) => s.id === "done")
-        ?.rows.map((r) => r.id),
-    );
-    const dim = (dimCompleted: boolean) =>
-      allRows(buildTimelineModel({ ...input, dimCompleted }))
-        .filter((r) => r.dimmed)
-        .map((r) => r.id);
-    expect(closedIds.size).toBeGreaterThan(0);
-    expect(new Set(dim(true))).toEqual(closedIds);
-    expect(dim(false)).toEqual([]);
-  });
   it("carries the view given, else the defaults with the flags", () => {
     const input = inputOf(slug);
     expect(buildTimelineModel({ ...input, showWeekends: true }).view).toMatchObject({
@@ -549,7 +534,6 @@ describe("WAITING FOR REVIEW (US3)", () => {
     const row = w.rows[1]!;
     expect(row).toMatchObject({
       kind: "review",
-      dimmed: false,
       expandable: false,
       marks: [],
       action: { kind: "checkout", label: "Checkout", key: "repo-9/52" },

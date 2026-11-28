@@ -208,14 +208,12 @@
      },
      "spans": [],
      "marks": [],
-     "dimmed": false,
      "expandable": true,
      "expanded": true,
      "children": [
       {
        "id": "p1",
        "kind": "pr",
-       "dimmed": false,
        "expandable": false,
        "label": {
         "ref": {
@@ -248,7 +246,6 @@
       {
        "id": "p3",
        "kind": "pr",
-       "dimmed": false,
        "expandable": false,
        "label": {
         "ref": {
@@ -307,7 +304,6 @@
      },
      "spans": [],
      "marks": [],
-     "dimmed": false,
      "expandable": false
     }
    ]
@@ -348,14 +344,12 @@
      },
      "spans": [],
      "marks": [],
-     "dimmed": false,
      "expandable": true,
      "expanded": true,
      "children": [
       {
        "id": "p2",
        "kind": "pr",
-       "dimmed": false,
        "expandable": false,
        "label": {
         "ref": {
@@ -407,7 +401,6 @@
        },
        "spans": [],
        "marks": [],
-       "dimmed": false,
        "expandable": false
       },
       {
@@ -432,7 +425,6 @@
        },
        "spans": [],
        "marks": [],
-       "dimmed": false,
        "expandable": false
       },
       {
@@ -457,7 +449,6 @@
        },
        "spans": [],
        "marks": [],
-       "dimmed": false,
        "expandable": false
       },
       {
@@ -482,7 +473,6 @@
        },
        "spans": [],
        "marks": [],
-       "dimmed": false,
        "expandable": false
       }
      ]
@@ -510,14 +500,12 @@
      },
      "spans": [],
      "marks": [],
-     "dimmed": false,
      "expandable": true,
      "expanded": true,
      "children": [
       {
        "id": "p4",
        "kind": "pr",
-       "dimmed": false,
        "expandable": false,
        "label": {
         "ref": {
@@ -563,7 +551,6 @@
   "groupCompleted": true,
   "eventsAlwaysVisible": false,
   "showWeekends": false,
-  "dimCompleted": false,
   "completionColour": "success",
   "zoomModifier": "ctrl",
   "asleepAfterDays": 0

@@ -233,7 +233,6 @@
      },
      "spans": [],
      "marks": [],
-     "dimmed": false,
      "expandable": true,
      "expanded": true,
      "children": [
@@ -259,7 +258,6 @@
        },
        "spans": [],
        "marks": [],
-       "dimmed": false,
        "expandable": false
       },
       {
@@ -284,7 +282,6 @@
        },
        "spans": [],
        "marks": [],
-       "dimmed": false,
        "expandable": false,
        "action": {
         "kind": "createPr",
@@ -314,7 +311,6 @@
        },
        "spans": [],
        "marks": [],
-       "dimmed": false,
        "expandable": false
       }
      ]
@@ -342,7 +338,6 @@
      },
      "spans": [],
      "marks": [],
-     "dimmed": false,
      "expandable": false
     },
     {
@@ -372,7 +367,6 @@
      },
      "spans": [],
      "marks": [],
-     "dimmed": false,
      "expandable": false
     },
     {
@@ -398,7 +392,6 @@
      },
      "spans": [],
      "marks": [],
-     "dimmed": false,
      "expandable": false
     },
     {
@@ -424,7 +417,6 @@
      },
      "spans": [],
      "marks": [],
-     "dimmed": false,
      "expandable": false
     }
    ]
@@ -465,7 +457,6 @@
      },
      "spans": [],
      "marks": [],
-     "dimmed": false,
      "expandable": false
     }
    ]
@@ -482,7 +473,6 @@
   "groupCompleted": true,
   "eventsAlwaysVisible": false,
   "showWeekends": false,
-  "dimCompleted": false,
   "completionColour": "success",
   "zoomModifier": "ctrl",
   "asleepAfterDays": 0

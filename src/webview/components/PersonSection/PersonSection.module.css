@@ -16,7 +16,10 @@
   border-radius: var(--radius-sm);
   background: var(--band);
   cursor: pointer;
-  position: relative;
+  /* Sticks under the pinned axis while the person's rows scroll; the next person's header pushes it
+     out (the section is its containing block). Above the rail (6) and the rows. */
+  position: sticky;
+  top: var(--axis-height, 0px);
   z-index: 7;
 }
 .head:focus-visible {

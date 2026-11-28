@@ -964,7 +964,6 @@ export class TimelineController {
       branches,
       now: this.now(),
       showWeekends: view.showWeekends,
-      dimCompleted: view.dimCompleted,
       groupCompleted: view.groupCompleted,
       eventsAlwaysVisible: view.eventsAlwaysVisible,
       asleepAfterDays: view.asleepAfterDays,

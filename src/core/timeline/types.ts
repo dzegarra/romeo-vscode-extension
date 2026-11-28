@@ -148,7 +148,6 @@ export interface TimelineRow {
   marks: Mark[];
   side?: SideInfo;
   action?: RowAction;
-  dimmed: boolean;
   expandable: boolean;
   children?: TimelineRow[];
   /** The children are shown: the user's choice, else open when a child needs the user (FR-012). */
@@ -209,7 +208,6 @@ export interface TimelineView {
   groupCompleted: boolean;
   eventsAlwaysVisible: boolean;
   showWeekends: boolean;
-  dimCompleted: boolean;
   completionColour: "success" | "process";
   zoomModifier: "ctrl" | "shift";
   /** Working days without an update after which an InProgress item is asleep; 0 is off. */
@@ -223,7 +221,6 @@ export const DEFAULT_VIEW: TimelineView = {
   groupCompleted: true,
   eventsAlwaysVisible: false,
   showWeekends: false,
-  dimCompleted: true,
   completionColour: "success",
   zoomModifier: "ctrl",
   asleepAfterDays: 0,

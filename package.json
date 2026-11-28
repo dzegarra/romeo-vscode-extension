@@ -682,13 +682,6 @@
             "order": 7,
             "markdownDescription": "Show the days off of the team on the sprint timeline axis."
           },
-          "ado.timeline.dimCompleted": {
-            "type": "boolean",
-            "default": true,
-            "scope": "application",
-            "order": 8,
-            "markdownDescription": "Dim the completed items of the sprint timeline."
-          },
           "ado.timeline.asleepAfterDays": {
             "type": "integer",
             "default": 0,

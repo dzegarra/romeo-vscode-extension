@@ -18,7 +18,6 @@ const row: Row = {
   },
   spans: [{ from: 1, to: 3, kind: "state", label: "Active" }],
   marks: [{ at: 3, kind: "finish", tone: "ok", count: 1, tooltip: ["Done"] }],
-  dimmed: false,
   expandable: false,
 };
 const html = (density: "normal" | "compact") =>

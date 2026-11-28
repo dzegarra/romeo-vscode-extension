@@ -12,7 +12,6 @@ const pr = (extra: Partial<Row> = {}): Row => ({
     { at: 1, kind: "push", count: 1, tooltip: ["Push"] },
     { at: 2, kind: "ci", tone: "bad", count: 1, tooltip: ["CI failed"] },
   ],
-  dimmed: false,
   expandable: false,
   ...extra,
 });
@@ -31,7 +30,6 @@ const task: Row = {
   spans: [],
   marks: [],
   action: { kind: "createPr", label: "Create pull request", key: "9" },
-  dimmed: false,
   expandable: false,
 };
 const html = (rows: Row[], extra = {}) =>

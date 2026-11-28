@@ -783,7 +783,6 @@ export function activate(context: vscode.ExtensionContext): void {
         "groupCompleted",
         "eventsAlwaysVisible",
         "showWeekends",
-        "dimCompleted",
         "asleepAfterDays",
       ].some((n) => e.affectsConfiguration(`ado.timeline.${n}`));
       if (!timelineController.isOwnZoomEcho({ zoom, others })) timelinePanel.update();

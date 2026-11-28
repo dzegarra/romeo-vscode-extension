@@ -20,7 +20,6 @@ export const AllOff: Story = {
       groupCompleted: false,
       eventsAlwaysVisible: false,
       showWeekends: false,
-      dimCompleted: false,
     },
   },
 };
@@ -30,7 +29,6 @@ export const Mixed: Story = {
       groupCompleted: true,
       eventsAlwaysVisible: false,
       showWeekends: false,
-      dimCompleted: true,
     },
   },
 };

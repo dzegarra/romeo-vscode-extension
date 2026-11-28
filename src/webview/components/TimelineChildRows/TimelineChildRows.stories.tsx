@@ -100,7 +100,6 @@ const pr = (id: number, extra: Partial<Row> = {}): Row => ({
       tooltip: ["Cleo Park rejected"],
     },
   ],
-  dimmed: false,
   expandable: false,
   ...extra,
 });
@@ -149,7 +148,6 @@ const taskNoPr: Row = {
   spans: [{ from: 3, to: 5.5, kind: "state", label: "Active", colour: "#007acc" }],
   marks: [],
   action: { kind: "createPr", label: "Create pull request", key: "131" },
-  dimmed: false,
   expandable: false,
 };
 const taskDone: Row = {
@@ -158,7 +156,6 @@ const taskDone: Row = {
   label: { ref: task(132, closed), title: "Review the layout" },
   spans: [{ from: 1, to: 3, kind: "state", label: "Closed", colour: "#339933" }],
   marks: [],
-  dimmed: false,
   expandable: false,
 };
 const taskTodo: Row = {

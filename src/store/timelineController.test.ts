@@ -247,7 +247,6 @@ describe("TimelineController setOption (014 T032)", () => {
       { name: "groupCompleted", value: false },
       { name: "eventsAlwaysVisible", value: true },
       { name: "showWeekends", value: true },
-      { name: "dimCompleted", value: false },
       { name: "completionColour", value: "process" },
       { name: "zoomModifier", value: "shift" },
     ];

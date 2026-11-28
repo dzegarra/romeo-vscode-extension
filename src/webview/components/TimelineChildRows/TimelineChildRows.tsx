@@ -28,7 +28,7 @@ export interface TimelineChildRowsProps {
   colour?: string;
   /** Show every event of a pull request at rest, not only the problems. */
   eventsAlwaysVisible?: boolean;
-  /** Fade a merged pull request and a done task (the "dim completed" option). Default on. */
+  /** Fade a merged pull request and a done task. Default on. */
   dimMerged?: boolean;
   onOpenItem?: (id: number, kind: "item" | "pr") => void;
   /** The row's button was used (Create pull request): the page posts `createPr {taskId}`. */
@@ -151,11 +151,11 @@ function ChildRow({
   // What links the row to the user is said after the bar and after its last event, not under it.
   const clearOfMarks = Math.max(end, ...row.marks.map((m) => m.at));
   // Each animated element reads its timing from this (motion.tsx); `rest` keeps the fade of a
-  // merged or dimmed row, which the inline opacity of the animation would otherwise replace.
+  // merged row, which the inline opacity of the animation would otherwise replace.
   const m: ChildMotion = {
     index,
     reduce,
-    rest: faded || row.dimmed ? 0.6 : 1,
+    rest: faded ? 0.6 : 1,
   };
   return (
     <div
@@ -168,7 +168,6 @@ function ChildRow({
         s.row,
         compact && s.compactRow,
         faded && s.faded,
-        row.dimmed && r.dimmed,
         eventsAlwaysVisible && s.always,
       )}
       style={{ ["--days" as string]: dayCount }}

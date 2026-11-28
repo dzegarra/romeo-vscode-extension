@@ -166,7 +166,6 @@ export function childrenOf(
     const base = {
       id: `${mode?.prefix ?? ""}p${ref.id}`,
       kind: "pr" as const,
-      dimmed: false,
       expandable: false,
       ...(mode ? { readOnly: true } : {}),
     };
@@ -307,7 +306,6 @@ export function childrenOf(
               },
             ]
           : [],
-      dimmed: false,
       expandable: false,
       ...(mode ? { readOnly: true } : {}),
       ...(!mode && (t.category === "InProgress" || t.category === "Resolved")
@@ -456,7 +454,6 @@ export function rowEntries(
       label,
       spans: asleep ? markAsleep(states.spans, asleep.since, asleep.days) : states.spans,
       marks: states.marks,
-      dimmed: closed && input.dimCompleted === true,
       expandable: kids.rows.length > 0,
       ...(kids.rows.length ? { expanded } : {}),
       ...(expanded && kids.rows.length ? { children: kids.rows } : {}),

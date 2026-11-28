@@ -37,6 +37,21 @@ export function scrollAfterZoom(
 }
 
 /**
+ * The scroll position that puts the now line near the right edge of the visible area: `margin` px (at least
+ * a day, and 40 px) from it. `labelWidth` is the pinned label column, `viewWidth` the scroll area's width and `now` the
+ * moment now in days of the axis. Never negative.
+ */
+export function scrollForNow(
+  now: number,
+  dayWidth: number,
+  labelWidth: number,
+  viewWidth: number,
+): number {
+  const margin = Math.max(dayWidth, 40);
+  return Math.max(0, Math.round(labelWidth + now * dayWidth - (viewWidth - margin)));
+}
+
+/**
  * The zoom at which the whole axis fits the lanes (no sideways scroll): lane width / (days × the day width at 100 %),
  * in percent, rounded down so the grid never overflows the panel (the days stretch to the lanes). Unknown sizes give the lowest zoom
  */

@@ -31,10 +31,6 @@
 .row:hover .lane {
   background: color-mix(in srgb, var(--fg) 8%, transparent);
 }
-.dimmed .label > *,
-.dimmed .lane > * {
-  opacity: 0.6;
-}
 .flashed,
 .flashed .label {
   animation: flash 1.6s ease-out 1;

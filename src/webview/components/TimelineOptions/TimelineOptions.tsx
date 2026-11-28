@@ -6,7 +6,6 @@ export interface ViewOptions {
   groupCompleted: boolean;
   eventsAlwaysVisible: boolean;
   showWeekends: boolean;
-  dimCompleted: boolean;
 }
 
 export type ViewOptionName = keyof ViewOptions;
@@ -20,7 +19,7 @@ const OPTIONS: { name: ViewOptionName; title: string; text: string }[] = [
   {
     name: "groupCompleted",
     title: "Group completed work items",
-    text: "In their own section. Off: each stays in its place, dimmed.",
+    text: "In their own section. Off: each stays in its place.",
   },
   {
     name: "eventsAlwaysVisible",
@@ -31,11 +30,6 @@ const OPTIONS: { name: ViewOptionName; title: string; text: string }[] = [
     name: "showWeekends",
     title: "Show weekends",
     text: "The days off become shaded columns. Off: only the team's working days.",
-  },
-  {
-    name: "dimCompleted",
-    title: "Dim completed rows",
-    text: "Completed and removed items are drawn faded.",
   },
 ];
 

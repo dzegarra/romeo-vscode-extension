@@ -74,7 +74,6 @@ const item = (id: number, title: string, extra: Partial<Row> = {}): Row => ({
       tooltip: ["Merge conflicts"],
     },
   ],
-  dimmed: false,
   expandable: false,
   ...extra,
 });
@@ -113,7 +112,6 @@ const pr: Row = {
     },
   ],
   marks: [],
-  dimmed: false,
   expandable: false,
 };
 
@@ -168,7 +166,6 @@ const review: Row = {
   ],
   marks: [],
   action: { kind: "checkout", label: "Checkout", key: "repo/52" },
-  dimmed: false,
   expandable: false,
 };
 
@@ -257,9 +254,6 @@ export const Loading: Story = {
       marks: [],
     }),
   },
-};
-export const Dimmed: Story = {
-  args: { ...base, row: item(128, "Out of the way", { dimmed: true }) },
 };
 export const Flashed: Story = {
   args: { ...base, flashed: true, row: item(129, "Jumped to") },

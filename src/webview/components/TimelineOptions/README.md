@@ -4,7 +4,7 @@ The view options of the Sprint timeline (014 story 4): `TimelineOptions` (also e
 
 ## Props
 
-`value` (`groupCompleted`, `eventsAlwaysVisible`, `showWeekends`, `dimCompleted`); `onChange(name, value)`.
+`value` (`groupCompleted`, `eventsAlwaysVisible`, `showWeekends`); `onChange(name, value)`.
 
 ## Rules
 

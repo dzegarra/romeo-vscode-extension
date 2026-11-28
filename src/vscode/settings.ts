@@ -168,7 +168,6 @@ export function timelineSettings(): TimelineView {
     groupCompleted: c.get<boolean>("timeline.groupCompleted") !== false,
     eventsAlwaysVisible: c.get<boolean>("timeline.eventsAlwaysVisible") === true,
     showWeekends: c.get<boolean>("timeline.showWeekends") === true,
-    dimCompleted: c.get<boolean>("timeline.dimCompleted") !== false,
     completionColour: c.get("timeline.completionColour") === "process" ? "process" : "success",
     zoomModifier: normalizeZoomModifier(c.get("timeline.zoomModifier")),
     asleepAfterDays: normalizeAsleepDays(c.get("timeline.asleepAfterDays")),

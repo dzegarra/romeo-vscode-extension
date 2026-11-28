@@ -90,7 +90,6 @@ export function TimelineRow({
           compact ? s.compact : s.normal,
           isPr && s.pr,
           review && s.reviewRow,
-          row.dimmed && s.dimmed,
           flashed && s.flashed,
           expanded && s.expanded,
         )}

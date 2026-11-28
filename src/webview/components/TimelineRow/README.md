@@ -12,6 +12,6 @@ One row of the Sprint timeline (014): a pinned (sticky) label on the left, over 
 - Normal: two lines, a state-coloured `RefBadge` (Completed filled solid) + title, then, on an item row when two or more iterations are drawn, the `SprintChip` (first), the state name (no marker), "here" and the next step (amber when it is your move, blue when not reached, grey when in flight). Compact: one line, the same `RefBadge` (its tooltip then carries the sprint line, no chip), bars 14 px (PR bars 6 px).
 - Bars: Proposed hatched; dashed for review; approximate fades in from the left; asleep shows "zz".
 - Marks at rest: problems only (conflicts, a failed CI run). Completed and Removed end in a round badge.
-- Dimmed rows are faded; a busy row says it loads; a flashed row is highlighted for a moment.
+- a busy row says it loads; a flashed row is highlighted for a moment.
 - Expanding: the chevron turns and the trunk line grows down from it on the same 180 ms (`TREE_DRAW`, `TRUNK`); the children animate as in `TimelineChildRows`. Story `ExpandCollapse` replays it.
 - Read-only (`row.readOnly`, another person's row, 015): no button (Checkout, whatever `action` says), no hover read of commits; `linkText` is said after the bar, amber when it is the user's move (`linkTone` "need": "your review 5 h", "Ana waits") and in link colour when only their work waits ("your #124 waits on it"); a `side` text ("CI failed") comes first.

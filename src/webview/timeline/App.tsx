@@ -35,6 +35,7 @@ import {
   nextZoomIn,
   nextZoomOut,
   scrollAfterZoom,
+  scrollForNow,
   wheelZoom,
   zoomKeyName,
   DEFAULT_ZOOM,
@@ -230,6 +231,9 @@ export function App({
   const popRef = useRef<HTMLDivElement>(null);
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
   const [scrollWidth, setScrollWidth] = useState(0);
+  // Height of the pinned axis row: a person's header sticks right under it.
+  const [axisHeight, setAxisHeight] = useState(0);
+  const [axisRow, setAxisRow] = useState<HTMLDivElement | null>(null);
   const pendingScroll = useRef<number | undefined>(undefined);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
@@ -304,24 +308,44 @@ export function App({
   // of open ids (like a single toggle), sections as one `setFolds`.
   // In Whole team the rows of every open person count; the sections level is the user's own (014's).
   const levels = useMemo(() => {
-    type Level = { rows: string[] } | { sections: SectionId[] } | undefined;
+    type TeamSections = {
+      persons: string[];
+      sections: { person: string; you: boolean; section: SectionId }[];
+    };
+    type Level =
+      | { rows: string[] }
+      | { sections: SectionId[] }
+      | { team: TeamSections }
+      | undefined;
     if (!model) return { toFold: undefined as Level, toUnfold: undefined as Level };
     if (model.scope !== "team" || model.personSections.length === 0)
       return {
         toFold: levelToFold(model.sections),
         toUnfold: levelToUnfold(model.sections),
       };
-    const open = model.personSections
-      .filter((p) => !p.folded)
-      .flatMap((p) => p.sections)
-      .filter((s) => !s.folded);
-    const rowsDown = rowsToFold(open.flatMap((s) => s.rows));
-    const rowsUp = rowsToUnfold(open.flatMap((s) => s.rows));
-    const unfoldSections = levelToUnfold(model.sections);
+    // Whole team: the corner works on the people of the view, not only on the user.
+    const people = model.personSections;
+    const open = people.filter((p) => !p.folded);
+    const openSections = open.flatMap((p) => p.sections).filter((s) => !s.folded);
+    const rowsDown = rowsToFold(openSections.flatMap((s) => s.rows));
+    const rowsUp = rowsToUnfold(openSections.flatMap((s) => s.rows));
+    const pick = (list: typeof people, folded: boolean) =>
+      list.flatMap((p) =>
+        p.sections
+          .filter((s) => s.folded === folded && s.rows.length > 0)
+          .map((s) => ({ person: p.id, you: p.you, section: s.id })),
+      );
+    const closing = pick(open, false);
+    const opening = pick(open, true);
+    const foldedPersons = people.filter((p) => p.folded).map((p) => p.id);
     return {
-      toFold: (rowsDown.length > 0 ? { rows: rowsDown } : levelToFold(model.sections)) as Level,
-      toUnfold: (unfoldSections && "sections" in unfoldSections
-        ? unfoldSections
+      toFold: (rowsDown.length > 0
+        ? { rows: rowsDown }
+        : closing.length > 0
+          ? { team: { persons: [], sections: closing } }
+          : undefined) as Level,
+      toUnfold: (foldedPersons.length > 0 || opening.length > 0
+        ? { team: { persons: foldedPersons, sections: opening } }
         : rowsUp.length > 0
           ? { rows: rowsUp }
           : undefined) as Level,
@@ -331,6 +355,35 @@ export function App({
   const setLevel = useCallback(
     (level: typeof toFold, open: boolean) => {
       if (!model || !level) return;
+      if ("team" in level) {
+        const { persons, sections } = level.team;
+        const key = (person: string, section: string) => `${person}|${section}`;
+        const keys = new Set(sections.map((x) => key(x.person, x.section)));
+        const folding = new Set(persons);
+        const touched = (p: { id: string }, s: Section) => keys.has(key(p.id, s.id));
+        setModel((cur) =>
+          cur
+            ? {
+                ...cur,
+                sections: cur.sections.map((s) =>
+                  sections.some((x) => x.you && x.section === s.id) ? { ...s, folded: !open } : s,
+                ),
+                personSections: cur.personSections.map((p) => ({
+                  ...p,
+                  folded: folding.has(p.id) ? false : p.folded,
+                  sections: p.sections.map((s) => (touched(p, s) ? { ...s, folded: !open } : s)),
+                })),
+              }
+            : cur,
+        );
+        for (const id of persons) send({ type: "foldPerson", id });
+        const mine = sections.filter((x) => x.you).map((x) => x.section);
+        if (mine.length > 0) send({ type: "setFolds", sections: mine, folded: !open });
+        for (const x of sections)
+          if (!x.you)
+            send({ type: "foldPersonSection", id: x.person, section: x.section, folded: !open });
+        return;
+      }
       if ("sections" in level) {
         const ids = new Set<string>(level.sections);
         setModel((cur) =>
@@ -427,6 +480,15 @@ export function App({
     return () => ro.disconnect();
   }, [scrollEl]);
 
+  useLayoutEffect(() => {
+    if (!axisRow) return setAxisHeight(0);
+    setAxisHeight(axisRow.offsetHeight);
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setAxisHeight(axisRow.offsetHeight));
+    ro.observe(axisRow);
+    return () => ro.disconnect();
+  }, [axisRow]);
+
   // Zoom: it applies at once and is sent; the host saves it a moment later. The day under `cursorX`
   // (from the left edge of the scroll area) stays where it is.
   const live = useRef({ view, fit, dayWidth, labelWidth, laneWidth });
@@ -449,16 +511,30 @@ export function App({
     },
     [scrollEl],
   );
-  // Today's column starts one day-width right of the label column; the vertical scroll is kept.
+  // The now line sits near the right edge of the visible lanes; the vertical scroll is kept. The
+  // Today button and the first draw share this.
   const todayIndex = axis?.days.findIndex((d) => d.today) ?? -1;
+  const nowAt = axis?.now ?? (todayIndex >= 0 ? todayIndex + 0.5 : undefined);
+  const nowLeft = useCallback((): number | undefined => {
+    if (!scrollEl || todayIndex < 0 || nowAt === undefined) return undefined;
+    const cur = live.current;
+    return scrollForNow(nowAt, cur.dayWidth, cur.labelWidth, scrollEl.clientWidth);
+  }, [scrollEl, todayIndex, nowAt]);
   const scrollToToday = useCallback(() => {
-    if (!scrollEl || todayIndex < 0) return;
+    const left = nowLeft();
+    if (!scrollEl || left === undefined) return;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    scrollEl.scrollTo({
-      left: Math.max(0, (todayIndex - 1) * live.current.dayWidth),
-      behavior: calm ? "auto" : "smooth",
-    });
-  }, [scrollEl, todayIndex]);
+    scrollEl.scrollTo({ left, behavior: calm ? "auto" : "smooth" });
+  }, [scrollEl, nowLeft]);
+  // The first time the timeline has its data and its size, it opens where Today goes (no animation).
+  const opened = useRef(false);
+  useLayoutEffect(() => {
+    if (opened.current || model?.state !== "ready" || scrollWidth === 0) return;
+    const left = nowLeft();
+    if (!scrollEl || left === undefined) return;
+    opened.current = true;
+    scrollEl.scrollLeft = left;
+  }, [model?.state, scrollWidth, scrollEl, nowLeft]);
   useLayoutEffect(() => {
     if (pendingScroll.current === undefined || !scrollEl) return;
     scrollEl.scrollLeft = pendingScroll.current;
@@ -686,9 +762,15 @@ export function App({
       {drawn && (
         <div className="tl-view">
           <div className="tl-scroll" ref={setScrollEl}>
-            <div className="tl-grid" style={gridVars(dayWidth, days)}>
+            <div
+              className="tl-grid"
+              style={{
+                ...gridVars(dayWidth, days),
+                ["--axis-height" as string]: `${String(axisHeight)}px`,
+              }}
+            >
               {axis && (
-                <div className="tl-axis-row">
+                <div className="tl-axis-row" ref={setAxisRow}>
                   <div className="tl-axis-label">
                     <TimelineCorner
                       canFold={toFold !== undefined}
