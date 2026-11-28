@@ -6,6 +6,7 @@ Read this before writing any UI (constitution IX). It is short on purpose: the d
 
 - Source: [design/tokens.ts](../design/tokens.ts). The generated CSS is `src/webview/tokens.css` (never edit it). The brand book is [design/system/README.md](../design/system/README.md).
 - **Colours**: `--bg`, `--fg`, `--fg-muted`, `--fg-subtle`, `--accent`, `--accent-fg`, `--accent-soft`, `--accent-line`, `--ring`, `--link`, `--warning`, `--warning-fg`, `--warning-soft`, `--danger`, `--success`, `--success-fg`, `--success-soft`, `--info-soft`, `--raised`, `--raised-hover`, `--sunken`, `--hairline`, `--hairline-strong`, `--track`, `--outline`. Each one reads a VS Code theme variable or mixes two of them, so it follows every dark or light theme.
+- **Amber text**: `--warning-fg` is the amber for text and glyphs on the page background (dark: the same as `--warning`; light: `#8a6200`, 4.5:1). Fills and marks keep `--warning`. Used by the timeline's "your move" next step.
 - **Spacing**: `--space-0.5`, `-1`, `-1.5`, `-2`, `-3`, `-4`, `-6` (2, 4, 6, 8, 12, 16, 24 px). **Sizes**: `--row` and `--control` (28 px).
 - **Radii**: `--radius-xs` (chips), `-sm` (buttons, rows), `-md` (cards), `-lg` (banners), `-full` (avatars, pills).
 - **Shadows**: `--shadow-card`, `--shadow-hover`, `--shadow-pop`.

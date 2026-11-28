@@ -113,7 +113,7 @@ description: "Tasks of 014: Sprint timeline (first slice)"
 ## Phase 8: Polish
 
 - [ ] T037 Check all states in dark and light and with reduced motion (FR-011); run plan checks 1 to 7 and note request counts (SC-002, SC-003).
-- [ ] T038 Docs: `src/core/timeline/README.md` and the READMEs of the new components, `docs/design-system.md` (amber text token, RefBadge), the feature list in the main README.
+- [x] T038 Docs: `src/core/timeline/README.md` and the READMEs of the new components, `docs/design-system.md` (amber text token, RefBadge), the feature list in the main README.
 
 ---
 

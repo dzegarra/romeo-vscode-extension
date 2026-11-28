@@ -6,6 +6,12 @@ It works with **any process**: Basic, Agile, Scrum, CMMI and inherited processes
 
 > Status: in development, phase three (features from the old project). The work item details panel (012) is built; its manual check on the four test projects is pending. Not published yet.
 
+## What it does
+
+- **Sidebar**: your items by sprint with their tasks, parents, dependencies and pull requests, and what needs you next.
+- **Details panel**: one work item in an editor tab, with its fields, activity and branches.
+- **Sprint timeline** (`ado.timeline.open`): your items of the chosen iterations on a days axis, with state bars, pull request phases and marks (push, CI, review, vote, comment), the sprint chip, sections for work waiting for your review, zoom and density, a resizable label column, and an opt-in zZ mark for forgotten work (`ado.timeline.asleepAfterDays`). Read only: it writes nothing to Azure DevOps.
+
 ## Building and running
 
 Requirements: Node 22 (`.nvmrc`), VS Code 1.95 or newer.
