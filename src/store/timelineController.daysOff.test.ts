@@ -3,7 +3,6 @@ import { listOf } from "../../test/support/myWorkFixtures";
 import { processModelOf } from "../../test/support/processFixtures";
 import { teamOf } from "../../test/support/teamFixtures";
 import { currentFeature } from "../azdo/feature";
-import type { TeamIteration } from "../core/answers";
 import { branchFacts } from "../core/sidebar/testing/facts";
 import type { TeamChoice } from "../core/team/people";
 import { DEFAULT_VIEW } from "../core/timeline/types";
@@ -40,22 +39,8 @@ function setup(scope: "mine" | "team" = "mine", teams: TeamChoice[] = []) {
     org: () => "o",
     readMembers: members,
   });
-  const iteration: TeamIteration = {
-    id: "tick-sprint",
-    name: "S",
-    path: "S",
-    attributes: {
-      startDate: `${sprint.start}T00:00:00Z`,
-      finishDate: `${sprint.finish}T00:00:00Z`,
-      timeFrame: "current",
-    },
-  };
   const daysOff = new DaysOffStore({
     org: () => "o",
-    iterations: async () => {
-      note("iterations");
-      return [iteration];
-    },
     capacity: async (_o, _p, team) => {
       note(`capacity ${team}`);
       return {

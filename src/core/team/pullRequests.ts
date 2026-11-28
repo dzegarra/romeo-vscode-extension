@@ -92,6 +92,8 @@ export interface BuildLite {
   queueTime?: string;
   definition?: { id: number };
   sourceBranch?: string;
+  /** The merge commit the run built: the PR's `lastMergeCommit` (API-BLD-2). */
+  sourceVersion?: string;
 }
 
 const PR_REF = /^refs\/pull\/(\d+)\/merge$/;

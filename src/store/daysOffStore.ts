@@ -1,6 +1,6 @@
 import { isAzdoError } from "../azdo/errors";
 import { withFeature } from "../azdo/feature";
-import type { CapacityAnswer, TeamIteration } from "../core/answers";
+import type { CapacityAnswer } from "../core/answers";
 import { Emitter } from "../core/emitter";
 import {
   buildDaysOff,
@@ -30,8 +30,8 @@ export interface DaysOffTarget {
   id: string;
   name: string;
   projectId: string;
-  /** The current sprint when the host knows it (the sidebar's teams); else it is read. */
-  sprint?: { id: string; start?: string; finish?: string };
+  /** The team's current sprint, as the sidebar knows it. */
+  sprint: { id: string; start?: string; finish?: string };
   /** People known to belong to the team (for a team day off only some teams have). */
   members?: readonly DaysOffPerson[];
 }
@@ -39,8 +39,6 @@ export interface DaysOffTarget {
 export interface DaysOffDeps {
   /** The organization of the ready connection; undefined: signed out. */
   org: () => string | undefined;
-  /** API-TEAM-7: the team's sprints, with `timeFrame`. */
-  iterations: (org: string, projectId: string, teamId: string) => Promise<TeamIteration[]>;
   /** API-TEAM-19. */
   capacity: (
     org: string,
@@ -105,26 +103,32 @@ export class DaysOffStore {
       const key = this.keyOf(org, t);
       const held = this.held.get(key);
       const fresh =
-        held !== undefined &&
-        this.now() - held.at < HOUR_MS &&
-        (t.sprint === undefined || held.sprintId === t.sprint.id);
+        held !== undefined && this.now() - held.at < HOUR_MS && held.sprintId === t.sprint.id;
       if (fresh || this.loading.has(key)) continue;
-      this.loading.set(key, t.sprint?.id);
+      this.loading.set(key, t.sprint.id);
       void this.load(org, t, key, feature, generation);
     }
   }
 
-  /** What is held of these teams: a team not read yet, or unreadable, gives nothing. */
+  /**
+   * What is held of these teams: an unreadable team gives nothing; while a team asked is still
+   * loading no day is an axis day off, only the members' own.
+   */
   daysOff(targets: readonly DaysOffTarget[]): DaysOff {
     const org = this.deps.org();
     if (!org) return NO_DAYS_OFF;
     const reads: TeamDaysOffRead[] = [];
+    let pending = false;
     for (const t of targets) {
+      if (!t.projectId) continue;
       const held = this.held.get(this.keyOf(org, t));
-      if (!held) continue;
+      if (!held) {
+        pending = true;
+        continue;
+      }
       reads.push({ ...held.read, ...(t.members ? { members: t.members } : {}) });
     }
-    return reads.length > 0 ? buildDaysOff(reads) : NO_DAYS_OFF;
+    return reads.length > 0 ? buildDaysOff(reads, { pending }) : NO_DAYS_OFF;
   }
 
   /** Refresh, another organization or project, signed out: forget everything; the next request reads again. */
@@ -150,25 +154,7 @@ export class DaysOffStore {
   }
 
   private async readTeam(org: string, t: DaysOffTarget): Promise<Omit<Held, "at">> {
-    const unreadable: Omit<Held, "at"> = {
-      sprintId: t.sprint?.id,
-      read: { capacity: undefined, teamDaysOff: undefined },
-    };
-    let sprint = t.sprint;
-    if (!sprint) {
-      try {
-        const all = await this.limited(() => this.deps.iterations(org, t.projectId, t.id));
-        const current = all.find((i) => i.attributes.timeFrame === "current");
-        if (!current) return unreadable;
-        sprint = {
-          id: current.id,
-          ...(current.attributes.startDate ? { start: current.attributes.startDate } : {}),
-          ...(current.attributes.finishDate ? { finish: current.attributes.finishDate } : {}),
-        };
-      } catch {
-        return unreadable;
-      }
-    }
+    const sprint = t.sprint;
     const sprintId = sprint.id;
     const [capacity, teamDaysOff] = await Promise.all([
       this.attempt<CapacityAnswer>({ teamMembers: [] }, () =>

@@ -89,3 +89,14 @@ export function withoutRemoved<T extends WorkItem>(
 ): T[] {
   return items.filter((w) => classify(process, typeOf(w), stateOf(w)) !== "Removed");
 }
+
+/**
+ * The ids of the user's own items among the cards of their list. A card shown only for context
+ * (one of their tasks is inside, the item is a colleague's) is not theirs: it stays in the
+ * colleague's section, read through the user's store when that holds it (SC-001, FR-005).
+ */
+export function ownItemIds(
+  cards: readonly { id: number; notAssignedToMe: boolean }[],
+): Set<number> {
+  return new Set(cards.filter((c) => !c.notAssignedToMe).map((c) => c.id));
+}

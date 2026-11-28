@@ -72,6 +72,14 @@ describe("expandRanges (API-TEAM-19)", () => {
 });
 
 describe("buildDaysOff", () => {
+  it("while a team is still being read, no day is an axis day off; the members keep their team's", () => {
+    const common = read({ teamDaysOff: [one("2026-12-03")], members: [bob] });
+    expect(buildDaysOff([common]).axisDaysOff).toEqual(["2026-12-03"]);
+    const d = buildDaysOff([common], { pending: true });
+    expect(d.axisDaysOff).toEqual([]);
+    expect(daysOffOf(d, bob)).toEqual(["2026-12-03"]);
+  });
+
   it("a member's days off come from the Capacity, matched by id, else by sign-in name", () => {
     const d = buildDaysOff([
       read({

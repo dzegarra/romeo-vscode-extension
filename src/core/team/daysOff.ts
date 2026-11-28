@@ -95,14 +95,26 @@ export function daysOffOf(daysOff: DaysOff, p: DaysOffPerson): readonly string[]
 /**
  * The days off of the teams read. A team whose Capacity or team days off could not be read gives
  * nothing, silently (constitution II) and does not count as a team read. A team day off of every
- * team read is an axis day off; one only some teams have is a day off of those teams' members
- * (the Capacity's and the `members` known). Days off of a member come from the Capacity.
+ * team read is an axis day off (none while `pending`: a team still loads); one only some teams
+ * have is a day off of those teams' members (the Capacity's and the `members` known). Days off of
+ * a member come from the Capacity.
  */
-export function buildDaysOff(teams: readonly TeamDaysOffRead[]): DaysOff {
+export function buildDaysOff(
+  teams: readonly TeamDaysOffRead[],
+  options: { pending?: boolean } = {},
+): DaysOff {
+  // A failed team is left out of "every team" on purpose: its read is unknown, not "no day off",
+  // and counting it as a team without days off would empty the axis whenever one read fails.
+  // A team still loading is different: it will answer, so until then no day is an axis day off
+  // (`pending`); the members still get their team's days (an intersection of the teams read so
+  // far would show another team's days off to everyone).
   const read = teams.filter((t) => t.capacity !== undefined && t.teamDaysOff !== undefined);
   const teamDays = read.map((t) => new Set(expandRanges(t.teamDaysOff ?? [], t.sprint)));
   const first = teamDays[0];
-  const axis = first ? [...first].filter((d) => teamDays.every((s) => s.has(d))).sort() : [];
+  const axis =
+    first && !options.pending
+      ? [...first].filter((d) => teamDays.every((s) => s.has(d))).sort()
+      : [];
   const everyone = new Set(axis);
 
   const people = new Map<string, Set<string>>();

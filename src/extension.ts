@@ -11,12 +11,7 @@ import { registerConnectionCommands } from "./commands/connection";
 import { readWorkItems } from "./azdo/batch";
 import { project as readProject } from "./azdo/endpoints/core";
 import { typeRules as readTypeRules } from "./azdo/endpoints/process";
-import {
-  cardSettings as readCardSettings,
-  teamCapacity,
-  teamDaysOff,
-  teamIterations,
-} from "./azdo/endpoints/work";
+import { cardSettings as readCardSettings, teamCapacity, teamDaysOff } from "./azdo/endpoints/work";
 import {
   imageAsDataUri,
   projectFields as readProjectFields,
@@ -30,6 +25,8 @@ import { prBuilds, projectPrBuilds } from "./azdo/endpoints/builds";
 import { teamMembers } from "./azdo/endpoints/teams";
 import { DaysOffStore } from "./store/daysOffStore";
 import { TeamPeopleStore } from "./store/teamPeopleStore";
+import { listFingerprint } from "./core/team/attempt";
+import { ownItemIds } from "./core/team/query";
 import { TeamWorkStore } from "./store/teamWorkStore";
 import { DetailsStore } from "./store/detailsStore";
 import { DetailsPanels } from "./views/detailsPanels";
@@ -573,7 +570,7 @@ export function activate(context: vscode.ExtensionContext): void {
   // The work of the people chosen (015 US2): loads only while the tab is shown and in Whole team.
   // `userRevision` changes when 004's list was read again (the attempt key, FR-007).
   let userRevision = 0;
-  let listAsOf: string | undefined;
+  let listPrint: string | undefined;
   const otherBacklogs = new Map<string, TeamBacklogModel | undefined>();
   const teamWork = new TeamWorkStore({
     people: teamPeople,
@@ -581,7 +578,7 @@ export function activate(context: vscode.ExtensionContext): void {
     shown: () => timelinePanel.visible && connection.ready !== undefined,
     ownIds: () => {
       const s = myWork.state;
-      return new Set(s.kind === "ready" ? allCards(s.data.list).map((c) => c.id) : []);
+      return s.kind === "ready" ? ownItemIds(allCards(s.data.list)) : new Set<number>();
     },
     held: (id) => myWork.heldItem(id),
     active: () => {
@@ -599,7 +596,6 @@ export function activate(context: vscode.ExtensionContext): void {
   // days off, one hour, read only while the timeline is shown (the controller asks).
   const daysOff = new DaysOffStore({
     org: () => connection.ready?.connection.org,
-    iterations: (org, projectId, teamId) => teamIterations(gateway, org, projectId, teamId),
     capacity: (org, projectId, teamId, sprintId) =>
       teamCapacity(gateway, org, projectId, teamId, sprintId),
     teamDaysOff: (org, projectId, teamId, sprintId) =>
@@ -728,6 +724,7 @@ export function activate(context: vscode.ExtensionContext): void {
     onMessage: (m) => void timelineController.handle(m),
   });
   let peopleOrg: string | undefined;
+  let peopleWhere: string | undefined;
   context.subscriptions.push(
     timelinePanel,
     timelinePanel.onDidChangeVisible((v) => {
@@ -742,25 +739,33 @@ export function activate(context: vscode.ExtensionContext): void {
     daysOff.onDidChange(() => timelinePanel.isOpen && timelinePanel.update()),
     // The user's own list was read again: the people's work is worth reading again (FR-007).
     myWork.onDidChange((s) => {
-      // A Refresh waits for the user's reload: its one load starts when that ends, read or failed.
-      const failed =
-        s.kind === "error" ||
-        s.kind === "noTeam" ||
-        s.kind === "noSprint" ||
-        (s.kind === "ready" && s.stale !== undefined);
-      if (s.kind === "ready" && s.data.asOf !== listAsOf) {
-        listAsOf = s.data.asOf;
-        userRevision++;
-        teamWork.release();
-      } else if (failed) teamWork.release();
+      if (s.kind === "idle" || s.kind === "loading") return;
+      // Only a change of the list itself (ids or revisions) is worth a new load: a fast cycle
+      // that found nothing commits a new `asOf` too, and must not reload the team (FR-007).
+      if (s.kind === "ready" && s.stale === undefined) {
+        const print = listFingerprint(allCards(s.data.list));
+        if (print !== listPrint) {
+          listPrint = print;
+          userRevision++;
+        }
+      }
+      // A Refresh waits for the user's reload: its one load starts when that ends, in any way.
+      teamWork.release();
     }),
-    // Another organization, or signed out: the members of the old one go.
+    // Another organization or project, or signed out: what the old one held goes at once.
     connection.onDidChange(() => {
-      const org = connection.ready?.connection.org.toLowerCase();
-      if (org === peopleOrg) return;
-      peopleOrg = org;
-      timelineController.refreshPeople();
-      teamWork.clear();
+      const c = connection.ready?.connection;
+      const org = c?.org.toLowerCase();
+      const where = c ? `${org}/${c.project.toLowerCase()}` : undefined;
+      if (!c) teamWork.release();
+      if (org !== peopleOrg) {
+        peopleOrg = org;
+        timelineController.refreshPeople();
+      }
+      if (where !== peopleWhere) {
+        peopleWhere = where;
+        teamWork.clear();
+      }
     }),
     timelineStore.onDidChange((c) => timelineController.storeChanged(c.kind)),
     myWork.onDidChange(() => timelinePanel.isOpen && timelineController.sourceChanged()),
@@ -1018,7 +1023,11 @@ export function activate(context: vscode.ExtensionContext): void {
       teamWork.refresh({ wait: true });
       branches.clear();
       pullRequests.clear();
-      return connection.refresh();
+      return connection.refresh().then((state) => {
+        // No reload of the user's list followed (offline, signed out): nothing will release the hold.
+        if (state.kind !== "loading" && !myWork.loading) teamWork.release();
+        return state;
+      });
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (affectsConnection(e)) void connection.refresh();

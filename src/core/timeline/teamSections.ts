@@ -321,7 +321,9 @@ export function buildPersonSections(input: PersonSectionsInput): PersonSectionsR
           blockingYou: blocking,
           reviewsForYou: [...prs.values()].filter((pr) => waitsForUser(pr, user.id)).length,
           waitForReview: waiting.length,
-          waitingOnReviewers: [...prs.values()].some((pr) => reviewable(pr, pw.person.id)),
+          waitingOnReviewers:
+            snapshot.reviewsKnown !== false &&
+            [...prs.values()].some((pr) => reviewable(pr, pw.person.id)),
           asleep: sleeping.length,
         }),
         offCount(pw.person.id),

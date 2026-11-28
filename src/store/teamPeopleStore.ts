@@ -52,6 +52,10 @@ export class TeamPeopleStore {
   readonly onDidChange = this.changed.event;
   private readonly cache: TtlCache<Person[]>;
   private readonly states = new Map<string, MembersState>();
+  /** When each ready team's members were read (epoch ms), for `membersDue`. */
+  private readonly readAt = new Map<string, number>();
+  /** Teams being read again past their hour: not due again until the read ends. */
+  private readonly rereading = new Set<string>();
   /** Bumped by `clear()`: a read started before it neither sets a state nor fires. */
   private generation = 0;
   private inFlight = 0;
@@ -134,6 +138,20 @@ export class TeamPeopleStore {
   }
 
   /**
+   * The members of this ready team are older than their hour: the next request reads them once
+   * more (the state stays ready meanwhile; no timer, a view asks).
+   */
+  membersDue(teamId: string): boolean {
+    const at = this.readAt.get(teamId);
+    return (
+      !this.rereading.has(teamId) &&
+      this.states.get(teamId)?.state === "ready" &&
+      at !== undefined &&
+      (this.deps.now ?? Date.now)() - at >= HOUR_MS
+    );
+  }
+
+  /**
    * Reads the members of these teams (the ticked ones, and the offered ones when the picker
    * opens): kept one hour, one read per team, a failed team stays failed until `retry`.
    */
@@ -147,12 +165,14 @@ export class TeamPeopleStore {
       return retry ? s?.state !== "loading" : s === undefined || s.state === "ready";
     });
     if (todo.length === 0) return;
+    for (const t of todo) this.rereading.add(t.id);
     for (const t of todo) {
       if (this.states.get(t.id)?.state !== "ready") this.states.set(t.id, { state: "loading" });
     }
     this.changed.fire();
     if (retry) for (const t of todo) this.cache.clearKey(this.keyOf(org, t));
     await Promise.all(todo.map((t) => this.read(org, t, generation)));
+    for (const t of todo) this.rereading.delete(t.id);
     if (generation === this.generation) this.changed.fire();
   }
 
@@ -161,6 +181,8 @@ export class TeamPeopleStore {
     this.generation++;
     this.cache.clear();
     this.states.clear();
+    this.readAt.clear();
+    this.rereading.clear();
   }
 
   private keyOf(org: string, t: TeamChoice): string {
@@ -176,7 +198,10 @@ export class TeamPeopleStore {
           ),
         ),
       );
-      if (generation === this.generation) this.states.set(t.id, { state: "ready", people });
+      if (generation === this.generation) {
+        this.states.set(t.id, { state: "ready", people });
+        this.readAt.set(t.id, (this.deps.now ?? Date.now)());
+      }
     } catch {
       if (generation === this.generation) this.states.set(t.id, { state: "failed" });
     }

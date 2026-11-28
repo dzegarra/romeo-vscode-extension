@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { AzdoError } from "../azdo/errors";
 import { currentFeature } from "../azdo/feature";
-import type { CapacityAnswer, TeamIteration } from "../core/answers";
+import type { CapacityAnswer } from "../core/answers";
 import { daysOffOf, type DayRange } from "../core/team/daysOff";
 import {
   DAYS_OFF_IN_FLIGHT,
@@ -21,12 +21,6 @@ const capacity = (off: DayRange[]): CapacityAnswer => ({
     { teamMember: { id: ANA.id, displayName: "Ana", uniqueName: ANA.uniqueName }, daysOff: off },
   ],
 });
-const iteration = (id: string, timeFrame: "past" | "current" | "future"): TeamIteration => ({
-  id,
-  name: id,
-  path: id,
-  attributes: { startDate: "2026-11-23T00:00:00Z", finishDate: "2026-12-04T00:00:00Z", timeFrame },
-});
 
 function make(over: Partial<DaysOffDeps> = {}) {
   let clock = 0;
@@ -34,10 +28,6 @@ function make(over: Partial<DaysOffDeps> = {}) {
   const note = (call: string): void => void log.push({ call, feature: currentFeature() });
   const deps: DaysOffDeps = {
     org: () => "o",
-    iterations: vi.fn(async () => {
-      note("iterations");
-      return [iteration("past1", "past"), iteration("cur", "current")];
-    }),
     capacity: vi.fn(async (_o, _p, team, sprintId) => {
       note(`capacity ${team} ${sprintId}`);
       return capacity([day("2026-11-25")]);
@@ -67,7 +57,6 @@ describe("DaysOffStore (015 US4, FR-011)", () => {
     await settle();
     expect(r.deps.capacity).toHaveBeenCalledTimes(1);
     expect(r.deps.teamDaysOff).toHaveBeenCalledTimes(1);
-    expect(r.deps.iterations).not.toHaveBeenCalled();
     const d = r.store.daysOff([alpha]);
     expect(daysOffOf(d, ANA)).toEqual(["2026-11-25"]);
     expect(d.axisDaysOff).toEqual(["2026-12-03"]);
@@ -111,30 +100,22 @@ describe("DaysOffStore (015 US4, FR-011)", () => {
     ]);
   });
 
-  it("a ticked team without a known sprint reads its sprints first and takes the current one", async () => {
-    const r = make();
-    const ticked: DaysOffTarget = { id: "c", name: "Gamma", projectId: "p2" };
-    r.store.request([ticked], "teamView", "o/p");
-    await settle();
-    expect(r.log.map((l) => l.call)).toEqual(["iterations", "capacity c cur", "teamdaysoff c cur"]);
-    expect(daysOffOf(r.store.daysOff([ticked]), ANA)).toEqual(["2026-11-25"]);
-  });
-
-  it("no current sprint, or unreadable sprints: nothing from that team, no more reads", async () => {
-    const none = make({ iterations: vi.fn(async () => [iteration("old", "past")]) });
-    const ticked: DaysOffTarget = { id: "c", name: "Gamma", projectId: "p2" };
-    none.store.request([ticked], "teamView", "o/p");
-    await settle();
-    expect(none.deps.capacity).not.toHaveBeenCalled();
-    expect(none.store.daysOff([ticked]).byPerson.size).toBe(0);
-    const failing = make({
-      iterations: vi.fn(async () => {
-        throw new Error("boom");
+  it("a day is an axis day off only when every team asked has answered and has it", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((res) => (release = res));
+    const r = make({
+      teamDaysOff: vi.fn(async (_o, _p, team) => {
+        if (team === "b") await gate;
+        return { daysOff: [day("2026-12-03")] };
       }),
     });
-    failing.store.request([ticked], "teamView", "o/p");
+    r.store.request([alpha, beta], "sprintTimeline", "o/p");
     await settle();
-    expect(failing.store.daysOff([ticked]).axisDaysOff).toEqual([]);
+    // Alpha answered, Beta is loading: alone, Alpha's day would look shared by "every team".
+    expect(r.store.daysOff([alpha, beta]).axisDaysOff).toEqual([]);
+    release();
+    await settle();
+    expect(r.store.daysOff([alpha, beta]).axisDaysOff).toEqual(["2026-12-03"]);
   });
 
   it("an unreadable Capacity gives nothing from that team, silently, even when its team days off came", async () => {

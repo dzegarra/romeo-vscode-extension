@@ -39,6 +39,8 @@ interface Rig {
   wiql: string[];
   reads: number[][];
   setScope: (s: "mine" | "team") => void;
+  /** Moves the people store's clock. */
+  tick: (ms: number) => void;
   state: { shown: boolean; connected: boolean; revision: number; ctx: boolean };
   deps: TeamWorkDeps;
   total: () => number;
@@ -72,6 +74,7 @@ function rig(o: RigOptions = {}): Rig {
     for (let i = 0; i < n; i++) log.push({ name, feature: currentFeature() });
   };
   const raw = { people: o.people ?? [], teams: o.teams ?? [] };
+  const clock = { ms: 0 };
   const mem = new Map<string, unknown>([["ado.team.scope", "team"]]);
   const peopleStore = new TeamPeopleStore({
     settings: { read: () => raw, write: () => undefined },
@@ -85,7 +88,7 @@ function rig(o: RigOptions = {}): Rig {
       if (!o.members) throw new Error("no members");
       return o.members.map(member);
     },
-    now: () => NOW,
+    now: () => NOW + clock.ms,
   });
   const state = { shown: true, connected: true, revision: 1, ctx: true };
   const deps: TeamWorkDeps = {
@@ -141,6 +144,7 @@ function rig(o: RigOptions = {}): Rig {
     wiql,
     reads,
     setScope: (s) => void mem.set("ado.team.scope", s),
+    tick: (ms) => (clock.ms += ms),
     state,
     deps,
     total: () => Object.values(calls).reduce((a, b) => a + b, 0),
@@ -789,7 +793,7 @@ describe("CI (TEAM-7, API-BLD-8)", () => {
       status: "active",
       isDraft: false,
       creationDate: "2026-11-27T09:00:00Z",
-      lastMergeSourceCommit: { commitId: `c${id}` },
+      lastMergeCommit: { commitId: `c${id}` },
       ...over,
     });
   const build = (
@@ -797,6 +801,7 @@ describe("CI (TEAM-7, API-BLD-8)", () => {
     prId: number,
     result: string | undefined,
     status = "completed",
+    commit = `c${prId}`,
   ): BuildLite => ({
     id,
     status,
@@ -804,6 +809,7 @@ describe("CI (TEAM-7, API-BLD-8)", () => {
     queueTime: "2026-11-27T10:00:00Z",
     definition: { id: 1 },
     sourceBranch: `refs/pull/${prId}/merge`,
+    sourceVersion: commit,
   });
   function world(prIds: number[]): World {
     const w = worldOf("agile");
@@ -854,7 +860,7 @@ describe("CI (TEAM-7, API-BLD-8)", () => {
     // PR 1 is final for its commit; only PR 3 (running) is asked again.
     expect(r.calls["builds"]).toBe(2);
     r.deps.active = () => ({
-      prs: [pr(1, { lastMergeSourceCommit: { commitId: "new" } }), pr(3)],
+      prs: [pr(1, { lastMergeCommit: { commitId: "new" } }), pr(3)],
       complete: true,
     });
     r.store.refresh();
@@ -871,7 +877,9 @@ describe("CI (TEAM-7, API-BLD-8)", () => {
     });
     r.store.request();
     await settle();
-    r.store.refresh();
+    // The user's list changed (not a Refresh): the state of the same commit is not read again.
+    r.state.revision = 2;
+    r.store.request();
     await settle();
     expect(r.calls["builds"]).toBe(1);
     expect(r.store.snapshot.ci.get(prKeyOf(BASE.repository.id, 1))).toBe("succeeded");
@@ -974,7 +982,7 @@ describe("the request budget (SC-002)", () => {
         status: "active",
         isDraft: false,
         creationDate: "2026-11-27T09:00:00Z",
-        lastMergeSourceCommit: { commitId: `c${i}` },
+        lastMergeCommit: { commitId: `c${i}` },
       }),
     );
     // Three more active PRs wait for the first person's review, and were drafts (US3).
@@ -1024,6 +1032,7 @@ describe("the request budget (SC-002)", () => {
         queueTime: "2026-11-27T10:00:00Z",
         definition: { id: 1 },
         sourceBranch: `refs/pull/${p.pullRequestId}/merge`,
+        sourceVersion: `c${i}`,
       })),
     });
     r.store.request();
@@ -1157,7 +1166,7 @@ describe("review fixes (US2 data)", () => {
       status: "active",
       isDraft: false,
       creationDate: "2026-11-20T09:00:00Z",
-      lastMergeSourceCommit: { commitId: "c1" },
+      lastMergeCommit: { commitId: "c1" },
     });
     let builds: BuildLite[] = [];
     const r = rig({ world: w, people: PEOPLE, active: [pr1] });
@@ -1177,6 +1186,7 @@ describe("review fixes (US2 data)", () => {
         queueTime: "2026-11-27T10:00:00Z",
         definition: { id: 1 },
         sourceBranch: "refs/pull/1/merge",
+        sourceVersion: "c1",
       },
     ];
     r.store.refresh();
@@ -1422,5 +1432,251 @@ describe("waiting for review per person (US3, TEAM-6)", () => {
     r.store.request();
     await settle();
     expect(r.calls["threads"]).toBe(2);
+  });
+});
+
+describe("review fixes (round 2)", () => {
+  /** A rig whose query waits for `release()`; the store is built after the wrap. */
+  function gated(o: RigOptions = {}) {
+    const r = rig({ people: PEOPLE, ...o });
+    let release!: () => void;
+    const gate = new Promise<void>((res) => (release = res));
+    const query = r.deps.query;
+    r.deps.query = async (...a) => {
+      await gate;
+      return query(...a);
+    };
+    return { r, release, store: new TeamWorkStore(r.deps) };
+  }
+
+  it("Mine during a load stops it: no further request, no loading text, and Whole team loads again", async () => {
+    const { r, release, store } = gated();
+    store.request();
+    await settle();
+    expect(store.snapshot.state).toBe("loading");
+    r.setScope("mine");
+    store.request();
+    release();
+    await settle();
+    expect(r.calls["batch"]).toBeUndefined();
+    expect(store.snapshot.state).not.toBe("loading");
+    expect(store.snapshot.loading).toBeUndefined();
+    r.setScope("team");
+    store.request();
+    await settle();
+    expect(r.calls["batch"]).toBe(2);
+    expect(store.snapshot.state).toBe("ready");
+  });
+
+  it("hiding the tab during a load stops it as well, without a stuck loading text", async () => {
+    const { r, release, store } = gated();
+    store.request();
+    await settle();
+    r.state.shown = false;
+    release();
+    await settle();
+    expect(r.calls["batch"]).toBeUndefined();
+    expect(store.snapshot.state).not.toBe("loading");
+    expect(store.snapshot.loading).toBeUndefined();
+    r.state.shown = true;
+    store.request();
+    await settle();
+    expect(store.snapshot.state).toBe("ready");
+  });
+
+  it("an item of the user's store that a colleague owns is reused, not dropped (SC-001)", async () => {
+    const w = worldOf("scrum");
+    const [a] = w.requirement;
+    const held = new Map<number, WorkItem>([[a!, w.all.get(a!)! as unknown as WorkItem]]);
+    // The user's list holds `a` as an ancestor of their task, but it is not theirs: not in ownIds.
+    const r = rig({ world: w, people: PEOPLE, held, own: [] });
+    r.store.request();
+    await settle();
+    expect(r.reads.flat()).not.toContain(a);
+    const owner = r.store.snapshot.people.find((p) => p.person.id === w.owner.get(a!)!.id)!;
+    expect(owner.itemIds).toContain(a);
+  });
+
+  describe("CI of the last commit only (API-BLD-2, API-BLD-8)", () => {
+    const k = (id: number) => prKeyOf(BASE.repository.id, id);
+    const pr = (id: number) =>
+      prAnswer(BASE, id, {
+        status: "active",
+        isDraft: false,
+        creationDate: "2026-11-20T09:00:00Z",
+        lastMergeCommit: { commitId: "new" },
+      });
+    const run = (id: number, commit: string, result: string, queued: string): BuildLite => ({
+      id,
+      status: "completed",
+      result,
+      queueTime: queued,
+      definition: { id: 1 },
+      sourceBranch: "refs/pull/1/merge",
+      sourceVersion: commit,
+    });
+    const linked = (): World => {
+      const w = worldOf("agile");
+      noPrLinks(w);
+      w.all.get(w.requirement[0]!)!.relations = [
+        {
+          rel: "ArtifactLink",
+          url: `vstfs:///Git/PullRequestId/${BASE.repository.project!.id}%2f${BASE.repository.id}%2f1`,
+          attributes: { name: "Pull Request" },
+        },
+      ];
+      return w;
+    };
+
+    it("counts the runs of the PR's last commit, not a later run of an older one", async () => {
+      const r = rig({
+        world: linked(),
+        people: PEOPLE,
+        active: [pr(1)],
+        builds: [
+          run(2, "old", "succeeded", "2026-11-27T12:00:00Z"),
+          run(1, "new", "failed", "2026-11-27T10:00:00Z"),
+        ],
+      });
+      r.store.request();
+      await settle();
+      expect(r.store.snapshot.ci.get(k(1))).toBe("failed");
+    });
+
+    it("gives no state, and keeps nothing, when no run is of that commit", async () => {
+      const r = rig({
+        world: linked(),
+        people: PEOPLE,
+        active: [pr(1)],
+        builds: [run(2, "old", "succeeded", "2026-11-27T12:00:00Z")],
+      });
+      r.store.request();
+      await settle();
+      expect(r.store.snapshot.ci.has(k(1))).toBe(false);
+      r.state.revision = 2;
+      r.store.request();
+      await settle();
+      expect(r.calls["builds"]).toBe(2);
+    });
+
+    it("Refresh empties what was kept", async () => {
+      const r = rig({
+        world: linked(),
+        people: PEOPLE,
+        active: [pr(1)],
+        builds: [run(1, "new", "succeeded", "2026-11-27T10:00:00Z")],
+      });
+      r.store.request();
+      await settle();
+      r.state.revision = 2;
+      r.store.request();
+      await settle();
+      expect(r.calls["builds"]).toBe(1);
+      r.store.refresh();
+      await settle();
+      expect(r.calls["builds"]).toBe(2);
+    });
+  });
+
+  describe("an active list that may be short (constitution II)", () => {
+    const ana = PEOPLE[0]!;
+    const waits = (id: number) =>
+      prAnswer(BASE, id, {
+        status: "active",
+        isDraft: false,
+        creationDate: "2026-11-20T10:00:00Z",
+        createdBy: { id: USER.id, displayName: "Me" },
+        reviewers: [{ id: ana.id, displayName: ana.name, vote: 0 }],
+      });
+    const quiet = (): World => {
+      const w = worldOf("agile");
+      noPrLinks(w);
+      return w;
+    };
+    const run = async (r: Rig) => {
+      r.store.request();
+      await settle();
+      return r.store.snapshot;
+    };
+
+    it("is listed from a complete list, with the claim of reviewers known", async () => {
+      const r = rig({ world: quiet(), people: [ana], active: [waits(1)] });
+      const s = await run(r);
+      expect(s.people[0]!.waiting).toHaveLength(1);
+      expect(s.reviewsKnown).toBe(true);
+    });
+
+    it("gives no waiting list and no claim when 008's list is not complete", async () => {
+      const r = rig({
+        world: quiet(),
+        people: [ana],
+        over: { active: () => ({ prs: [waits(1)], complete: false }) },
+      });
+      const s = await run(r);
+      expect(s.state).toBe("ready");
+      expect(s.people[0]!.waiting).toEqual([]);
+      expect(s.reviewsKnown).toBe(false);
+      expect(r.calls["threads"]).toBeUndefined();
+    });
+
+    it("gives none either when the list read here is a full page or fails", async () => {
+      const full = rig({ world: quiet(), people: [ana], active: null });
+      full.deps.listPrs = async () =>
+        Array.from({ length: 200 }, (_, i) => waits(i + 1)).map((p, i) =>
+          i === 0 ? p : { ...p, createdBy: { id: "x", displayName: "x" } },
+        );
+      const a = await run(full);
+      expect(a.people[0]!.waiting).toEqual([]);
+      expect(a.reviewsKnown).toBe(false);
+      const failed = rig({ world: quiet(), people: [ana], active: null });
+      failed.deps.listPrs = async () => {
+        throw new Error("down");
+      };
+      const b = await run(failed);
+      expect(b.state).toBe("ready");
+      expect(b.people[0]!.waiting).toEqual([]);
+      expect(b.reviewsKnown).toBe(false);
+    });
+  });
+
+  it("Refresh clears the 'Reading when N pull requests were published' text", async () => {
+    const w = worldOf("agile");
+    noPrLinks(w);
+    const ana = PEOPLE[0]!;
+    const r = rig({
+      world: w,
+      people: [ana],
+      active: [
+        prAnswer(BASE, 1, {
+          status: "active",
+          isDraft: false,
+          creationDate: "2026-11-20T10:00:00Z",
+          createdBy: { id: USER.id, displayName: "Me" },
+          reviewers: [{ id: ana.id, displayName: ana.name, vote: 0 }],
+        }),
+      ],
+    });
+    r.deps.threads = () => new Promise(() => undefined);
+    const store = new TeamWorkStore(r.deps);
+    store.request();
+    await settle();
+    expect(store.snapshot.loading).toMatch(/Reading when/);
+    store.refresh({ wait: true });
+    expect(store.snapshot.loading).toBeUndefined();
+  });
+
+  it("reads the members of a ticked team again after their hour, once, and reloads only if they changed", async () => {
+    const r = rig({ teams: [teamA], members: PEOPLE.slice(0, 2) });
+    r.store.request();
+    await settle();
+    expect(r.calls["members"]).toBe(1);
+    expect(r.calls["query"]).toBe(1);
+    r.tick(60 * 60 * 1000 + 1);
+    r.store.request();
+    r.store.request();
+    await settle();
+    expect(r.calls["members"]).toBe(2);
+    // The same members: the same attempt key, no new load.
+    expect(r.calls["query"]).toBe(1);
   });
 });

@@ -183,6 +183,8 @@ export interface PullRequestAnswer {
   }[];
   autoCompleteSetBy?: { id: string };
   lastMergeSourceCommit?: { commitId: string };
+  /** The merge commit: the `sourceVersion` of the PR's builds (API-BLD-2). */
+  lastMergeCommit?: { commitId: string };
   /** What completion will do, once set (API-PR-6, API-PR-10). */
   completionOptions?: {
     mergeStrategy?: string;

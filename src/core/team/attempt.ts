@@ -35,3 +35,15 @@ export function attemptKey(input: AttemptInput): string {
   const iterations = [...input.iterations].sort().join(",");
   return [input.userRevision, hash(people), hash(teams), hash(iterations), input.refresh].join(":");
 }
+
+/**
+ * What of the user's own list decides whether the team data is worth loading again: the ids and
+ * revisions of its cards. A cycle that changed nothing gives the same fingerprint, whatever its
+ * `asOf`, so the sidebar's timer never reloads the team (FR-007).
+ */
+export function listFingerprint(cards: readonly { id: number; rev?: number }[]): string {
+  return cards
+    .map((c) => `${c.id}@${c.rev ?? ""}`)
+    .sort()
+    .join(",");
+}

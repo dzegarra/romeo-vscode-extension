@@ -3,7 +3,15 @@ import { PROJECT_SLUGS, projectAnswer } from "../../../test/fixtures";
 import { processModelOf, teamBacklogOf } from "../../../test/support/processFixtures";
 import type { WorkItem } from "../myWork/model";
 import { classify } from "../process/stateCategory";
-import { BATCH, assigneeOf, chunk, requirementTypes, teamQuery, withoutRemoved } from "./query";
+import {
+  BATCH,
+  assigneeOf,
+  chunk,
+  ownItemIds,
+  requirementTypes,
+  teamQuery,
+  withoutRemoved,
+} from "./query";
 import type { Person } from "./people";
 
 const SLUGS = PROJECT_SLUGS.filter((s) => ["basic", "agile", "scrum", "cmmi"].includes(s));
@@ -108,5 +116,16 @@ describe.each(SLUGS)("on %s", (slug) => {
     );
     expect(kept.length).toBe(all.length - removed.length);
     expect(kept.every((w) => !removed.includes(w))).toBe(true);
+  });
+});
+
+describe("ownItemIds (SC-001)", () => {
+  it("is the user's own items only: a card shown for context belongs to its assignee", () => {
+    const cards = [
+      { id: 1, notAssignedToMe: false },
+      { id: 2, notAssignedToMe: true },
+      { id: 3, notAssignedToMe: false },
+    ];
+    expect([...ownItemIds(cards)].sort((a, b) => a - b)).toEqual([1, 3]);
   });
 });

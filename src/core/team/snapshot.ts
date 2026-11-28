@@ -67,6 +67,12 @@ export interface TeamSnapshot {
   /** The CI state of the active published PRs known; a missing key is unknown. */
   ci: ReadonlyMap<string, CiState>;
   /**
+   * The active list the reviewers come from was read whole: the waiting lists and "waiting on
+   * reviewers" are claims only then. False (short, failed or unread list): no list and no claim
+   * (constitution II); the store always says which.
+   */
+  reviewsKnown?: boolean;
+  /**
    * A person or a team is chosen (whether or not it gives anyone to show). Only `false` lets a
    * view say "nobody chosen"; absent (before the first request) claims nothing.
    */

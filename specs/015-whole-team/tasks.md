@@ -99,6 +99,8 @@ description: "Tasks of 015: Whole team in the Sprint timeline"
 - [ ] T035 Run the usage report: first Whole team load ≤ 12 `teamView` requests for 5 people and 40 items, reopening within the hour reads no members, a hidden tab or Mine none.
 - [ ] T036 Run lint, type check and all tests; walk plan.md Checks 1–6 on the test org.
 
+> 2026-11-28: automated parts pass (`teamWorkStore` budget test: 11 `teamView` requests; typecheck, 3996 tests, lint, build; format:check fails only on `.claude/agents/ui-designer.md`, from a79f27e). Live T035 and Checks 1–6 pending: the test org needs a second identity with work assigned.
+
 ---
 
 ## Dependencies & Execution Order

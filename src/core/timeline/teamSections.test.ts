@@ -407,6 +407,29 @@ describe("PRs of the others' items", () => {
     expect(waitedOnBy([card]).get(id)).toEqual([card.id]);
   });
 
+  it("makes no 'waiting on reviewers' claim when the active list was not read whole", () => {
+    const { w, id } = scenario([pr(704, { reviewers: [{ id: "r1", displayName: "R", vote: 0 }] })]);
+    const m = buildTimelineModel(
+      inputOf("agile", {
+        team: teamInput(
+          snapshotOf(w, {
+            reviewsKnown: false,
+            pullRequests: new Map([
+              [
+                prKeyOf(BASE.repository.id, 704),
+                pr(704, { reviewers: [{ id: "r1", displayName: "R", vote: 0 }] }),
+              ],
+            ]),
+          }),
+        ),
+        expanded: new Map([[`${PEOPLE[0]!.id}/${id}`, true]]),
+      }),
+    );
+    expect(m.personSections.find((x) => x.id === PEOPLE[0]!.id)!.summary).not.toContain(
+      "waiting on reviewers",
+    );
+  });
+
   it("says 'waiting on reviewers' only for their own open published PR with a reviewer yet to vote", () => {
     const yes = scenario([pr(704, { reviewers: [{ id: "r1", displayName: "R", vote: 0 }] })]);
     expect(yes.section.summary).toContain("waiting on reviewers");

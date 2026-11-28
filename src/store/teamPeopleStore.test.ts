@@ -234,6 +234,17 @@ describe("members of the teams (FR-003)", () => {
     expect(readMembers).toHaveBeenCalledTimes(2);
   });
 
+  it("says when a ready team's members are past their hour, until they are read again", async () => {
+    const { store, tick } = make();
+    expect(store.membersDue("t1")).toBe(false);
+    await store.loadMembers([alpha]);
+    expect(store.membersDue("t1")).toBe(false);
+    tick(61 * 60_000);
+    expect(store.membersDue("t1")).toBe(true);
+    await store.loadMembers([alpha]);
+    expect(store.membersDue("t1")).toBe(false);
+  });
+
   it("has at most 6 reads in flight", async () => {
     let now = 0;
     let peak = 0;

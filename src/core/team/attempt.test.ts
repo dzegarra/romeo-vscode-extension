@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attemptKey, type AttemptInput } from "./attempt";
+import { attemptKey, listFingerprint, type AttemptInput } from "./attempt";
 
 const base: AttemptInput = {
   userRevision: 4,
@@ -46,5 +46,23 @@ describe("attemptKey (FR-007)", () => {
     ];
     for (const o of others) expect(o).not.toBe(k);
     expect(new Set(others).size).toBe(others.length);
+  });
+});
+
+describe("listFingerprint (FR-007: never on a timer)", () => {
+  it("is the same for the same cards, in any order, and ignores everything but ids and revisions", () => {
+    const a = [{ id: 1, rev: 2 }, { id: 2 }];
+    expect(listFingerprint([...a].reverse())).toBe(listFingerprint(a));
+    expect(
+      listFingerprint([{ id: 1, rev: 2, title: "x" } as { id: number; rev: number }, { id: 2 }]),
+    ).toBe(listFingerprint(a));
+  });
+
+  it("changes when a card is added, removed or has a new revision", () => {
+    const a = [{ id: 1, rev: 2 }];
+    const k = listFingerprint(a);
+    expect(listFingerprint([...a, { id: 3 }])).not.toBe(k);
+    expect(listFingerprint([])).not.toBe(k);
+    expect(listFingerprint([{ id: 1, rev: 3 }])).not.toBe(k);
   });
 });

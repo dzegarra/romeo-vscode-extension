@@ -319,6 +319,11 @@ export class MyWorkStore {
     return this.current;
   }
 
+  /** A load is running (the Refresh waits for its end to release the team data). */
+  get loading(): boolean {
+    return this.inFlight > 0;
+  }
+
   private set(state: MyWorkState): void {
     this.current = state;
     this.changed.fire(state);

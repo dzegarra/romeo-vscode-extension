@@ -57,7 +57,14 @@ export const COMPLETED_PAGES = 5;
 
 export type PeopleSource = Pick<
   TeamPeopleStore,
-  "scope" | "people" | "teams" | "members" | "membersState" | "loadMembers" | "onDidChange"
+  | "scope"
+  | "people"
+  | "teams"
+  | "members"
+  | "membersState"
+  | "membersDue"
+  | "loadMembers"
+  | "onDidChange"
 >;
 
 export interface TeamWorkDeps {
@@ -66,7 +73,7 @@ export interface TeamWorkDeps {
   context: () => TeamWorkContext | undefined;
   /** A whole-team view is visible and connected (the timeline now, the Track board later). */
   shown: () => boolean;
-  /** The ids of the user's own items (004): never drawn in another's section (FR-005). */
+  /** The ids of the items assigned to the user (004): never drawn in another's section (FR-005). */
   ownIds: () => ReadonlySet<number>;
   /** An item the user's store holds, read with its relations or not: not read again (FR-005). */
   held: (id: number) => { item: WorkItem; expanded: boolean } | undefined;
@@ -96,7 +103,10 @@ const toItem = (b: BatchItem): WorkItem => ({
 
 const byId = (a: number, b: number): number => a - b;
 
-type Loaded = Pick<TeamSnapshot, "people" | "items" | "pullRequests" | "ci" | "context">;
+type Loaded = Pick<
+  TeamSnapshot,
+  "people" | "items" | "pullRequests" | "ci" | "context" | "reviewsKnown"
+>;
 
 /** What a load found, and the publication dates it still has to read (US3). */
 interface Fetched {
@@ -123,6 +133,8 @@ export class TeamWorkStore {
   private scopeKey: string | undefined;
   /** The generation of the load in flight, if any. */
   private loadingGen: number | undefined;
+  /** What the snapshot was before the load in flight started: back to it when that is abandoned. */
+  private rollback: TeamSnapshot | undefined;
   private chosen: boolean | undefined;
   /** Closed PRs never change: read once, kept (FR-008). */
   private readonly closed = new Map<string, PullRequestAnswer>();
@@ -170,7 +182,8 @@ export class TeamWorkStore {
   request(): void {
     if (this.holding) return;
     const d = this.deps;
-    if (d.people.scope() !== "team" || !d.shown()) {
+    if (!this.viewing()) {
+      this.abandon();
       this.dropStaleText();
       return;
     }
@@ -185,7 +198,10 @@ export class TeamWorkStore {
     if (this.scopeKey !== undefined && this.scopeKey !== where) this.forget();
     this.scopeKey = where;
     const ticked = d.people.teams().filter((t) => t.projectId);
-    const unasked = ticked.filter((t) => d.people.membersState(t.id) === undefined);
+    // Members past their hour are read once more (US1): new members give a new attempt key.
+    const unasked = ticked.filter(
+      (t) => d.people.membersState(t.id) === undefined || d.people.membersDue(t.id),
+    );
     // After this call the state is "loading", and the store tells us when the members arrive.
     if (unasked.length > 0) void d.people.loadMembers(unasked);
     // A team still loading is not "nobody chosen": its members decide who is shown.
@@ -231,6 +247,31 @@ export class TeamWorkStore {
     void this.load(ctx, entries, ++this.generation);
   }
 
+  /** An answer nobody waits for any more: newer attempt, Refresh, clear, or the view is gone. */
+  private dropped(generation: number): boolean {
+    return generation !== this.generation || !this.viewing();
+  }
+
+  /** A whole-team view is shown, in Whole team: otherwise nothing is asked, nothing goes on. */
+  private viewing(): boolean {
+    return this.deps.people.scope() === "team" && this.deps.shown();
+  }
+
+  /**
+   * A load in flight whose view is gone (Mine, tab hidden): its later steps ask nothing, its
+   * answer is dropped, the people shown before come back, and the next request loads again.
+   */
+  private abandon(): void {
+    if (this.loadingGen === undefined) return;
+    this.generation++;
+    this.loadingGen = undefined;
+    this.lastKey = undefined;
+    this.loadingText = undefined;
+    if (this.rollback) this.settled = this.rollback;
+    this.rollback = undefined;
+    this.changed.fire();
+  }
+
   /** Retry (the footer's): a new attempt key, so the failed load is read again. */
   retry(): void {
     this.holding = false;
@@ -241,8 +282,8 @@ export class TeamWorkStore {
   }
 
   /**
-   * Refresh: the load in flight is dropped and the next draw reads again. Closed PRs and CI of a
-   * finished run are kept: they cannot change.
+   * Refresh: the load in flight is dropped and the next draw reads again. Closed PRs are kept:
+   * they cannot change.
    */
   refresh(options: { wait?: boolean } = {}): void {
     this.generation++;
@@ -250,8 +291,13 @@ export class TeamWorkStore {
     // A PR that failed once (a 429, a timeout) is asked again.
     this.unreachable.clear();
     this.publicationFailed.clear();
+    // CI of a finished run is read again too: a rerun of the same commit may have changed it.
+    this.ciKept.clear();
     this.loadingGen = undefined;
+    this.rollback = undefined;
     this.loadingText = undefined;
+    // The note of the publications being read belongs to the answer this Refresh drops.
+    this.dropReading();
     // `wait`: the user's reload started by this Refresh is not over; `release()` loads once.
     this.holding = options.wait === true;
     this.request();
@@ -286,8 +332,17 @@ export class TeamWorkStore {
     this.published.clear();
     this.publicationFailed.clear();
     this.loadingGen = undefined;
+    this.rollback = undefined;
     this.loadingText = undefined;
     this.settle({ ...IDLE_SNAPSHOT });
+  }
+
+  /** Takes "Reading when N pull requests were published" off the answer; nothing reads them now. */
+  private dropReading(): void {
+    if (this.settled.loading === undefined) return;
+    const { loading: _reading, ...rest } = this.settled;
+    this.settled = rest;
+    this.changed.fire();
   }
 
   private settle(next: TeamSnapshot): void {
@@ -327,12 +382,15 @@ export class TeamWorkStore {
       `Loading the team's work: the work items of ${entries.length} ${entries.length === 1 ? "person" : "people"}`,
     );
     this.loadingGen = generation;
+    this.rollback = before;
     try {
       const { loaded, matches, reads } = await withFeature(TEAM_FEATURE, () =>
         this.fetch(ctx, entries, generation),
       );
       if (generation !== this.generation) return;
+      if (!this.viewing()) return this.abandon();
       this.loadingGen = undefined;
+      this.rollback = undefined;
       this.settle({
         state: "ready",
         ...loaded,
@@ -346,7 +404,9 @@ export class TeamWorkStore {
       if (reads.length > 0) void this.readPublications(ctx, matches, reads, generation);
     } catch (e) {
       if (generation !== this.generation) return;
+      if (!this.viewing()) return this.abandon();
       this.loadingGen = undefined;
+      this.rollback = undefined;
       const message = isAzdoError(e) ? e.message : e instanceof Error ? e.message : String(e);
       // Unknown means silent: no section claims "no work item" when the work could not be read.
       this.settle({ ...before, state: "failed", error: message });
@@ -392,7 +452,8 @@ export class TeamWorkStore {
     if (!wiql) return work(new Map(), new Map());
 
     // An answer no one waits for any more (Refresh, clear, a newer attempt) asks nothing further.
-    const stale = (): boolean => generation !== this.generation;
+    // The view going away (Mine, tab hidden) ends it too: nothing further is asked.
+    const stale = (): boolean => this.dropped(generation);
     const answer = await this.deps.query(ctx.org, ctx.project, wiql);
     if (stale()) return work(new Map(), new Map());
     const own = this.deps.ownIds();
@@ -401,6 +462,7 @@ export class TeamWorkStore {
       ctx.org,
       answer.ids.filter((id) => !own.has(id)),
       items,
+      generation,
     );
     if (stale()) return work(new Map(), new Map());
 
@@ -419,22 +481,26 @@ export class TeamWorkStore {
     const children = new Set<number>();
     for (const w of shown)
       for (const c of parseRelations(w.relations).children) if (!items.has(c)) children.add(c);
-    await this.readInto(ctx.org, [...children].sort(byId), items);
+    await this.readInto(ctx.org, [...children].sort(byId), items, generation);
     if (stale()) return work(new Map(), new Map());
 
     const linked = linkedFromItems(
       [...items.values()].filter((w) => shown.some((s) => s.id === w.id) || children.has(w.id)),
     );
-    const active = await this.activeListOf(ctx);
+    const active = await this.activeListOf(ctx, generation);
     if (stale()) return work(new Map(), new Map());
-    const pullRequests = await this.pullRequestsOf(ctx, linked, active, generation);
+    const pullRequests = await this.pullRequestsOf(ctx, linked, active.prs, generation);
     if (stale()) return work(new Map(), new Map());
     const ci = await this.ciOf(ctx, pullRequests, generation);
 
     // What waits for each person's review, from the same active list: no request per person (US3).
+    // A list that may be short gives no list and no claim, rather than a short one.
     const matches = new Map<string, WaitingMatch[]>();
     for (const e of entries)
-      matches.set(e.person.id.toLowerCase(), waitingFor(active, e.person, ctx.user));
+      matches.set(
+        e.person.id.toLowerCase(),
+        active.complete ? waitingFor(active.prs, e.person, ctx.user) : [],
+      );
     const wanted = [...matches.values()].flat().map((m) => ({
       key: m.key,
       creationDate: m.pr.creationDate,
@@ -449,7 +515,10 @@ export class TeamWorkStore {
       .flat()
       .filter((m, i, all) => planned.has(m.key) && all.findIndex((x) => x.key === m.key) === i);
     const done = work(itemIds, items, matches, reads);
-    return { ...done, loaded: { ...done.loaded, pullRequests, ci } };
+    return {
+      ...done,
+      loaded: { ...done.loaded, pullRequests, ci, reviewsKnown: active.complete },
+    };
   }
 
   /** The waiting rows of a person: the publication read, else the creation date (TEAM-6). */
@@ -475,7 +544,7 @@ export class TeamWorkStore {
       Promise.all(
         reads.map((m) =>
           this.limited(async () => {
-            if (generation !== this.generation) return;
+            if (this.dropped(generation)) return;
             try {
               const threads = await this.deps.threads(
                 ctx.org,
@@ -508,6 +577,7 @@ export class TeamWorkStore {
     org: string,
     ids: readonly number[],
     into: Map<number, WorkItem>,
+    generation: number,
   ): Promise<void> {
     const todo: number[] = [];
     for (const id of new Set(ids)) {
@@ -518,6 +588,7 @@ export class TeamWorkStore {
     await Promise.all(
       chunk(todo).map((ids200) =>
         this.limited(async () => {
+          if (this.dropped(generation)) return;
           for (const b of await this.deps.read(org, ids200, {
             expand: "relations",
           }))
@@ -531,18 +602,25 @@ export class TeamWorkStore {
    * The project's active PRs: 008's list as held, else one read here, silent when it fails (the
    * linked PRs and the waiting lists then come from the single reads and the creation dates).
    */
-  private async activeListOf(ctx: TeamWorkContext): Promise<readonly PullRequestAnswer[]> {
+  private async activeListOf(
+    ctx: TeamWorkContext,
+    generation: number,
+  ): Promise<{ prs: readonly PullRequestAnswer[]; complete: boolean }> {
     const held = this.deps.active();
-    if (held) return held.prs;
+    if (held) return held;
     try {
-      return await this.limited(() =>
-        this.deps.listPrs(ctx.org, ctx.project, {
+      const prs = await this.limited(async () => {
+        if (this.dropped(generation)) return [];
+        return this.deps.listPrs(ctx.org, ctx.project, {
           status: "active",
           top: COMPLETED_PAGE,
-        }),
-      );
+        });
+      });
+      // A full page may have a next one: the list is short, and says so (API-PR-17).
+      return { prs, complete: !isFullPage(prs.length) };
     } catch {
-      return [];
+      // Unreadable is not empty: no waiting list is drawn from it (constitution II).
+      return { prs: [], complete: false };
     }
   }
 
@@ -570,16 +648,17 @@ export class TeamWorkStore {
     if (missing.length > 0 && since) {
       const wanted = new Set(missing.map((m) => m.key));
       try {
-        for (let page = 0; page < COMPLETED_PAGES && generation === this.generation; page++) {
-          const got = await this.limited(() =>
-            this.deps.listPrs(ctx.org, ctx.project, {
+        for (let page = 0; page < COMPLETED_PAGES && !this.dropped(generation); page++) {
+          const got = await this.limited(async () => {
+            if (this.dropped(generation)) return [];
+            return this.deps.listPrs(ctx.org, ctx.project, {
               status: "completed",
               minTime: since,
               queryTimeRangeType: "closed",
               top: COMPLETED_PAGE,
               skip: page * COMPLETED_PAGE,
-            }),
-          );
+            });
+          });
           for (const pr of keepCompleted(got, wanted, since)) {
             const k = prKeyOf(pr.repository.id, pr.pullRequestId);
             if (generation !== this.generation) return out;
@@ -597,6 +676,7 @@ export class TeamWorkStore {
     await Promise.all(
       missing.map((m) =>
         this.limited(async () => {
+          if (this.dropped(generation)) return;
           try {
             const pr = await this.deps.prById(ctx.org, m.id);
             if (generation !== this.generation) return;
@@ -624,7 +704,7 @@ export class TeamWorkStore {
     const toRead = new Map<string, PullRequestAnswer[]>();
     for (const [key, pr] of prs) {
       if (pr.status !== "active" || pr.isDraft) continue;
-      const kept = this.ciKept.get(`${key}:${pr.lastMergeSourceCommit?.commitId ?? ""}`);
+      const kept = this.ciKept.get(`${key}:${pr.lastMergeCommit?.commitId ?? ""}`);
       if (kept) ci.set(key, kept);
       else {
         const project = pr.repository.project?.name ?? ctx.project;
@@ -634,10 +714,13 @@ export class TeamWorkStore {
     const nowMs = (this.deps.now ?? Date.now)();
     for (const [project, list] of toRead) {
       const since = buildsSince(list);
-      if (!since || generation !== this.generation) continue;
+      if (!since || this.dropped(generation)) continue;
       let builds: BuildLite[];
       try {
-        builds = await this.limited(() => this.deps.builds(ctx.org, project, since, BUILDS_TOP));
+        builds = await this.limited(async () => {
+          if (this.dropped(generation)) return [];
+          return this.deps.builds(ctx.org, project, since, BUILDS_TOP);
+        });
       } catch {
         continue; // unreadable: no CI state, silently
       }
@@ -652,7 +735,14 @@ export class TeamWorkStore {
         // A cut list holds every build of the PRs created after its oldest build, no more.
         const complete = !cut || createdMs >= oldest;
         if (!complete) continue;
-        const r = ciOf(byPr.get(pr.pullRequestId), {
+        // Only the runs of the PR's last merge commit count (their `sourceVersion`, API-BLD-2):
+        // an older commit's run, even a later one, says nothing of what is there now. Runs of
+        // other commits only, or a commit not known: no state.
+        const commit = pr.lastMergeCommit?.commitId;
+        const runs = byPr.get(pr.pullRequestId);
+        const ofCommit = runs?.filter((b) => commit !== undefined && b.sourceVersion === commit);
+        if (runs && runs.length > 0 && ofCommit?.length === 0) continue;
+        const r = ciOf(ofCommit, {
           complete,
           createdMs,
           nowMs,
@@ -661,8 +751,8 @@ export class TeamWorkStore {
         const key = prKeyOf(pr.repository.id, pr.pullRequestId);
         ci.set(key, r.state);
         // "none" is never kept: a build queued later on the same commit must be seen.
-        if (r.final && r.state !== "none" && generation === this.generation)
-          this.ciKept.set(`${key}:${pr.lastMergeSourceCommit?.commitId ?? ""}`, r.state);
+        if (r.final && r.state !== "none" && commit !== undefined && !this.dropped(generation))
+          this.ciKept.set(`${key}:${commit}`, r.state);
       }
     }
     return ci;
