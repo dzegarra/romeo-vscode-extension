@@ -31,6 +31,8 @@ export default defineConfig(({ mode }) => ({
       output: {
         format: "cjs",
         entryFileNames: "extension.js",
+        // One self-contained file: .vscodeignore ships only dist/extension.js (cacache imports p-map dynamically).
+        codeSplitting: false,
       },
     },
   },
