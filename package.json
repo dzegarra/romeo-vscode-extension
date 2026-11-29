@@ -93,16 +93,16 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "ado",
+          "id": "romeo-azdo",
           "title": "Romeo",
           "icon": "media/boards.svg"
         }
       ]
     },
     "views": {
-      "ado": [
+      "romeo-azdo": [
         {
-          "id": "ado.myWork",
+          "id": "romeo-azdo.myWork",
           "name": "My sprint work",
           "type": "webview"
         }
@@ -110,7 +110,7 @@
     },
     "commands": [
       {
-        "command": "ado.timeline.open",
+        "command": "romeo-azdo.timeline.open",
         "title": "Open the sprint timeline",
         "category": "Romeo",
         "icon": {
@@ -119,159 +119,159 @@
         }
       },
       {
-        "command": "ado.statusBar.open",
+        "command": "romeo-azdo.statusBar.open",
         "title": "Open the work item of the branch",
         "category": "Romeo"
       },
       {
-        "command": "ado.refresh",
+        "command": "romeo-azdo.refresh",
         "title": "Refresh",
         "category": "Romeo",
         "icon": "$(refresh)"
       },
       {
-        "command": "ado.myWork.markAllSeen",
+        "command": "romeo-azdo.myWork.markAllSeen",
         "title": "Mark all as seen",
         "category": "Romeo",
         "icon": "$(check-all)"
       },
       {
-        "command": "ado.signIn",
+        "command": "romeo-azdo.signIn",
         "title": "Sign in",
         "category": "Romeo"
       },
       {
-        "command": "ado.signOut",
+        "command": "romeo-azdo.signOut",
         "title": "Sign out",
         "category": "Romeo"
       },
       {
-        "command": "ado.chooseProject",
+        "command": "romeo-azdo.chooseProject",
         "title": "Choose project…",
         "category": "Romeo"
       },
       {
-        "command": "ado.openSettings",
+        "command": "romeo-azdo.openSettings",
         "title": "Open settings",
         "category": "Romeo"
       },
       {
-        "command": "ado.openOrganization",
+        "command": "romeo-azdo.openOrganization",
         "title": "Open the organization in the browser",
         "category": "Romeo"
       },
       {
-        "command": "ado.usePat",
+        "command": "romeo-azdo.usePat",
         "title": "Use a personal access token…",
         "category": "Romeo"
       },
       {
-        "command": "ado.removePat",
+        "command": "romeo-azdo.removePat",
         "title": "Remove personal access token",
         "category": "Romeo"
       },
       {
-        "command": "ado.chooseTeams",
+        "command": "romeo-azdo.chooseTeams",
         "title": "Choose teams…",
         "category": "Romeo"
       },
       {
-        "command": "ado.showUsage",
+        "command": "romeo-azdo.showUsage",
         "title": "Show Azure DevOps usage",
         "category": "Romeo"
       },
       {
-        "command": "ado.clearCache",
+        "command": "romeo-azdo.clearCache",
         "title": "Clear the cache of Azure DevOps answers",
         "category": "Romeo"
       },
       {
-        "command": "ado.copyId",
+        "command": "romeo-azdo.copyId",
         "title": "Copy id",
         "category": "Romeo"
       },
       {
-        "command": "ado.copyLink",
+        "command": "romeo-azdo.copyLink",
         "title": "Copy link",
         "category": "Romeo"
       },
       {
-        "command": "ado.openPullRequest",
+        "command": "romeo-azdo.openPullRequest",
         "title": "Open in browser",
         "category": "Romeo"
       },
       {
-        "command": "ado.copyPullRequestLink",
+        "command": "romeo-azdo.copyPullRequestLink",
         "title": "Copy link",
         "category": "Romeo"
       },
       {
-        "command": "ado.sidebar.revealWorkItem",
+        "command": "romeo-azdo.sidebar.revealWorkItem",
         "title": "Show Work Item in Sidebar",
         "category": "Romeo"
       },
       {
-        "command": "ado.createBranch",
+        "command": "romeo-azdo.createBranch",
         "title": "Create branch for work item…",
         "category": "Romeo"
       },
       {
-        "command": "ado.deleteBranches",
+        "command": "romeo-azdo.deleteBranches",
         "title": "Delete branches of finished pull requests…",
         "category": "Romeo"
       },
       {
-        "command": "ado.createPullRequest",
+        "command": "romeo-azdo.createPullRequest",
         "title": "Create pull request for the current branch…",
         "category": "Romeo"
       },
       {
-        "command": "ado.publishPullRequest",
+        "command": "romeo-azdo.publishPullRequest",
         "title": "Publish pull request…",
         "category": "Romeo"
       },
       {
-        "command": "ado.completePullRequest",
+        "command": "romeo-azdo.completePullRequest",
         "title": "Complete pull request…",
         "category": "Romeo"
       },
       {
-        "command": "ado.autoCompletePullRequest",
+        "command": "romeo-azdo.autoCompletePullRequest",
         "title": "Complete pull request when policies pass…",
         "category": "Romeo"
       },
       {
-        "command": "ado.cancelAutoComplete",
+        "command": "romeo-azdo.cancelAutoComplete",
         "title": "Cancel auto-complete…",
         "category": "Romeo"
       },
       {
-        "command": "ado.showCiFailure",
+        "command": "romeo-azdo.showCiFailure",
         "title": "Why did the CI fail?",
         "category": "Romeo"
       },
       {
-        "command": "ado.reviewPullRequest",
+        "command": "romeo-azdo.reviewPullRequest",
         "title": "Review pull request…",
         "category": "Romeo"
       },
       {
-        "command": "ado.votePullRequest",
+        "command": "romeo-azdo.votePullRequest",
         "title": "Vote on pull request…",
         "category": "Romeo"
       },
       {
-        "command": "ado.details.open",
+        "command": "romeo-azdo.details.open",
         "title": "Open work item…",
         "category": "Romeo"
       },
       {
-        "command": "ado.details.openCard",
+        "command": "romeo-azdo.details.openCard",
         "title": "Open",
         "category": "Romeo"
       },
       {
-        "command": "ado.details.pin",
+        "command": "romeo-azdo.details.pin",
         "title": "Pin",
         "category": "Romeo"
       }
@@ -279,119 +279,119 @@
     "menus": {
       "view/title": [
         {
-          "command": "ado.timeline.open",
-          "when": "view == ado.myWork",
+          "command": "romeo-azdo.timeline.open",
+          "when": "view == romeo-azdo.myWork",
           "group": "navigation@1"
         },
         {
-          "command": "ado.refresh",
-          "when": "view == ado.myWork",
+          "command": "romeo-azdo.refresh",
+          "when": "view == romeo-azdo.myWork",
           "group": "navigation@9"
         },
         {
-          "command": "ado.myWork.markAllSeen",
-          "when": "view == ado.myWork",
+          "command": "romeo-azdo.myWork.markAllSeen",
+          "when": "view == romeo-azdo.myWork",
           "group": "1_list@1"
         }
       ],
       "webview/context": [
         {
-          "command": "ado.copyId",
-          "when": "webviewId == 'ado.myWork' && adoKind == 'workItem'",
+          "command": "romeo-azdo.copyId",
+          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'workItem'",
           "group": "1_copy@1"
         },
         {
-          "command": "ado.copyLink",
-          "when": "webviewId == 'ado.myWork' && adoKind == 'workItem'",
+          "command": "romeo-azdo.copyLink",
+          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'workItem'",
           "group": "1_copy@2"
         },
         {
-          "command": "ado.createBranch",
-          "when": "webviewId == 'ado.myWork' && adoKind == 'workItem'",
+          "command": "romeo-azdo.createBranch",
+          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'workItem'",
           "group": "2_branch@1"
         },
         {
-          "command": "ado.openPullRequest",
-          "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest'",
+          "command": "romeo-azdo.openPullRequest",
+          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'pullRequest'",
           "group": "0_open@1"
         },
         {
-          "command": "ado.copyPullRequestLink",
-          "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest'",
+          "command": "romeo-azdo.copyPullRequestLink",
+          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'pullRequest'",
           "group": "1_copy@1"
         },
         {
-          "command": "ado.publishPullRequest",
-          "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && adoPrDraft",
+          "command": "romeo-azdo.publishPullRequest",
+          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && adoPrDraft",
           "group": "2_write@1"
         },
         {
-          "command": "ado.completePullRequest",
-          "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && !adoPrDraft && adoPrReady && !adoPrAuto",
+          "command": "romeo-azdo.completePullRequest",
+          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && !adoPrDraft && adoPrReady && !adoPrAuto",
           "group": "2_write@2"
         },
         {
-          "command": "ado.autoCompletePullRequest",
-          "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && !adoPrDraft && !adoPrReady && !adoPrAuto",
+          "command": "romeo-azdo.autoCompletePullRequest",
+          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && !adoPrDraft && !adoPrReady && !adoPrAuto",
           "group": "2_write@3"
         },
         {
-          "command": "ado.cancelAutoComplete",
-          "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && adoPrAuto",
+          "command": "romeo-azdo.cancelAutoComplete",
+          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && adoPrAuto",
           "group": "2_write@4"
         },
         {
-          "command": "ado.showCiFailure",
-          "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrCiFailed",
+          "command": "romeo-azdo.showCiFailure",
+          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrCiFailed",
           "group": "3_ci@1"
         },
         {
-          "command": "ado.reviewPullRequest",
-          "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest' && adoPrReview",
+          "command": "romeo-azdo.reviewPullRequest",
+          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'pullRequest' && adoPrReview",
           "group": "4_review@1"
         },
         {
-          "command": "ado.votePullRequest",
-          "when": "webviewId == 'ado.myWork' && adoKind == 'pullRequest' && adoPrReview",
+          "command": "romeo-azdo.votePullRequest",
+          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'pullRequest' && adoPrReview",
           "group": "4_review@2"
         },
         {
-          "command": "ado.details.openCard",
-          "when": "webviewId == 'ado.myWork' && adoKind == 'workItem'",
+          "command": "romeo-azdo.details.openCard",
+          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'workItem'",
           "group": "0_open@1"
         }
       ],
       "commandPalette": [
         {
-          "command": "ado.copyId",
+          "command": "romeo-azdo.copyId",
           "when": "false"
         },
         {
-          "command": "ado.openPullRequest",
+          "command": "romeo-azdo.openPullRequest",
           "when": "false"
         },
         {
-          "command": "ado.copyPullRequestLink",
+          "command": "romeo-azdo.copyPullRequestLink",
           "when": "false"
         },
         {
-          "command": "ado.copyLink",
+          "command": "romeo-azdo.copyLink",
           "when": "false"
         },
         {
-          "command": "ado.sidebar.revealWorkItem",
+          "command": "romeo-azdo.sidebar.revealWorkItem",
           "when": "false"
         },
         {
-          "command": "ado.statusBar.open",
+          "command": "romeo-azdo.statusBar.open",
           "when": "false"
         },
         {
-          "command": "ado.details.openCard",
+          "command": "romeo-azdo.details.openCard",
           "when": "false"
         },
         {
-          "command": "ado.details.pin",
+          "command": "romeo-azdo.details.pin",
           "when": "false"
         }
       ]
@@ -401,19 +401,19 @@
         "title": "Connection",
         "order": 1,
         "properties": {
-          "ado.organization": {
+          "romeo-azdo.organization": {
             "type": "string",
             "default": "",
             "order": 1,
             "description": "Azure DevOps organization name. Empty: taken from the git remote."
           },
-          "ado.project": {
+          "romeo-azdo.project": {
             "type": "string",
             "default": "",
             "order": 2,
             "description": "Project name. Empty: taken from the git remote."
           },
-          "ado.cache.maxSizeMB": {
+          "romeo-azdo.cache.maxSizeMB": {
             "type": "number",
             "default": 100,
             "minimum": 10,
@@ -421,7 +421,7 @@
             "scope": "application",
             "markdownDescription": "Size of the disk cache of Azure DevOps answers that can no longer change (MB). The oldest entries are removed above it, once a week."
           },
-          "ado.avatars.showPhotos": {
+          "romeo-azdo.avatars.showPhotos": {
             "type": "boolean",
             "default": true,
             "scope": "application",
@@ -433,7 +433,7 @@
         "title": "Refresh",
         "order": 2,
         "properties": {
-          "ado.refresh.intervalSeconds": {
+          "romeo-azdo.refresh.intervalSeconds": {
             "type": "integer",
             "default": 120,
             "minimum": 30,
@@ -442,14 +442,14 @@
             "scope": "application",
             "markdownDescription": "Seconds between two refreshes of the sprint list while the sidebar is visible. Each one asks only for what changed: 1 request when nothing did."
           },
-          "ado.refresh.slowIntervalMinutes": {
+          "romeo-azdo.refresh.slowIntervalMinutes": {
             "type": "integer",
             "default": 10,
             "minimum": 1,
             "maximum": 120,
             "order": 2,
             "scope": "application",
-            "markdownDescription": "Minutes between two full reads of the sprint list, which find items moved, deleted or reassigned and changes of links and tags. Never shorter than `#ado.refresh.intervalSeconds#`."
+            "markdownDescription": "Minutes between two full reads of the sprint list, which find items moved, deleted or reassigned and changes of links and tags. Never shorter than `#romeo-azdo.refresh.intervalSeconds#`."
           }
         }
       },
@@ -457,7 +457,7 @@
         "title": "Teams and sprints",
         "order": 3,
         "properties": {
-          "ado.teams.followed": {
+          "romeo-azdo.teams.followed": {
             "type": "object",
             "default": {},
             "scope": "application",
@@ -470,7 +470,7 @@
             },
             "markdownDescription": "The teams whose current sprints you follow, per `organization/project`. Empty: the teams you are a member of. Set with **Choose teams…**."
           },
-          "ado.sprints.countDaysOff": {
+          "romeo-azdo.sprints.countDaysOff": {
             "type": "boolean",
             "default": false,
             "scope": "application",
@@ -483,7 +483,7 @@
         "title": "Sprint work",
         "order": 4,
         "properties": {
-          "ado.dependencies.doneCategories": {
+          "romeo-azdo.dependencies.doneCategories": {
             "type": "array",
             "default": [
               "Completed",
@@ -504,21 +504,21 @@
             "uniqueItems": true,
             "markdownDescription": "State categories in which a predecessor no longer blocks: \"Waiting for N\" counts only predecessors outside these."
           },
-          "ado.myWork.boardVisibilityCheck": {
+          "romeo-azdo.myWork.boardVisibilityCheck": {
             "type": "boolean",
             "default": true,
             "order": 2,
             "scope": "application",
             "markdownDescription": "Mark items that no team's sprint board shows (their area belongs to a team that did not select their sprint). Reads the areas and sprints of every team of the project, at most once an hour."
           },
-          "ado.resolvedCountsAsDone": {
+          "romeo-azdo.resolvedCountsAsDone": {
             "type": "boolean",
             "default": false,
             "scope": "window",
             "order": 4,
             "markdownDescription": "Count the work items in a Resolved state category as done: sprint progress, the closed fold, the timeline, Whole team and the predecessors that no longer block. Off: only Completed counts as done."
           },
-          "ado.states.colors": {
+          "romeo-azdo.states.colors": {
             "type": "object",
             "default": {},
             "scope": "window",
@@ -541,7 +541,7 @@
         "title": "Branches",
         "order": 6,
         "properties": {
-          "ado.branches.nameTemplate": {
+          "romeo-azdo.branches.nameTemplate": {
             "type": "string",
             "default": "{id}-{title}",
             "scope": "application",
@@ -554,14 +554,14 @@
         "title": "Status bar",
         "order": 7,
         "properties": {
-          "ado.statusBar.enabled": {
+          "romeo-azdo.statusBar.enabled": {
             "type": "boolean",
             "default": true,
             "scope": "application",
             "order": 1,
             "markdownDescription": "Show the work items of the branch you have checked out in the status bar."
           },
-          "ado.statusBar.label": {
+          "romeo-azdo.statusBar.label": {
             "type": "string",
             "enum": [
               "id",
@@ -576,7 +576,7 @@
             "order": 2,
             "markdownDescription": "What the status bar item shows for the first work item."
           },
-          "ado.statusBar.maxItems": {
+          "romeo-azdo.statusBar.maxItems": {
             "type": "integer",
             "minimum": 1,
             "default": 3,
@@ -590,14 +590,14 @@
         "title": "Pull requests",
         "order": 5,
         "properties": {
-          "ado.pullRequests.createAsDraft": {
+          "romeo-azdo.pullRequests.createAsDraft": {
             "type": "boolean",
             "default": true,
             "scope": "application",
             "order": 1,
             "markdownDescription": "Offer **Create as draft** first when you create a pull request: reviewers are not asked and policies do not run until you publish it. You still choose each time."
           },
-          "ado.reviews.overdueAfterDays": {
+          "romeo-azdo.reviews.overdueAfterDays": {
             "type": "integer",
             "default": 2,
             "minimum": 0,
@@ -611,7 +611,7 @@
         "title": "Work item details",
         "order": 8,
         "properties": {
-          "ado.details.designLinkHosts": {
+          "romeo-azdo.details.designLinkHosts": {
             "type": "array",
             "items": {
               "type": "string"
@@ -623,7 +623,7 @@
             "order": 1,
             "markdownDescription": "Hosts whose links in a work item's description show as design links in the details panel. A host also matches its subdomains."
           },
-          "ado.details.beforeCompletion.fields": {
+          "romeo-azdo.details.beforeCompletion.fields": {
             "type": "array",
             "items": {
               "type": "string"
@@ -633,7 +633,7 @@
             "order": 2,
             "markdownDescription": "Field reference names that are listed under **Before completion** while they are empty."
           },
-          "ado.details.beforeCompletion.tags": {
+          "romeo-azdo.details.beforeCompletion.tags": {
             "type": "array",
             "items": {
               "type": "string"
@@ -643,7 +643,7 @@
             "order": 3,
             "markdownDescription": "Tags that are listed under **Before completion** while the item has them."
           },
-          "ado.details.confirmStateMove": {
+          "romeo-azdo.details.confirmStateMove": {
             "type": "string",
             "enum": [
               "never",
@@ -666,7 +666,7 @@
         "title": "Sprint timeline",
         "order": 9,
         "properties": {
-          "ado.timeline.completionColour": {
+          "romeo-azdo.timeline.completionColour": {
             "type": "string",
             "enum": [
               "success",
@@ -681,16 +681,16 @@
             "order": 1,
             "markdownDescription": "The colour of the completion badge on the sprint timeline."
           },
-          "ado.timeline.zoom": {
+          "romeo-azdo.timeline.zoom": {
             "type": "number",
             "default": 100,
             "minimum": 50,
             "maximum": 1000,
             "scope": "application",
             "order": 2,
-            "markdownDescription": "The horizontal zoom of the sprint timeline, in percent of the default width of a day (50 to 1000). Changed by the zoom buttons and the mouse wheel with the key of `#ado.timeline.zoomModifier#`."
+            "markdownDescription": "The horizontal zoom of the sprint timeline, in percent of the default width of a day (50 to 1000). Changed by the zoom buttons and the mouse wheel with the key of `#romeo-azdo.timeline.zoomModifier#`."
           },
-          "ado.timeline.zoomModifier": {
+          "romeo-azdo.timeline.zoomModifier": {
             "type": "string",
             "enum": [
               "ctrl",
@@ -705,7 +705,7 @@
             "order": 3,
             "markdownDescription": "The key to hold with the mouse wheel to zoom the sprint timeline. The wheel without it scrolls as usual."
           },
-          "ado.timeline.density": {
+          "romeo-azdo.timeline.density": {
             "type": "string",
             "enum": [
               "normal",
@@ -720,28 +720,28 @@
             "order": 4,
             "markdownDescription": "The row density of the sprint timeline."
           },
-          "ado.timeline.groupCompleted": {
+          "romeo-azdo.timeline.groupCompleted": {
             "type": "boolean",
             "default": true,
             "scope": "application",
             "order": 5,
             "markdownDescription": "Group the completed items of the sprint timeline in a folded section."
           },
-          "ado.timeline.eventsAlwaysVisible": {
+          "romeo-azdo.timeline.eventsAlwaysVisible": {
             "type": "boolean",
             "default": false,
             "scope": "application",
             "order": 6,
             "markdownDescription": "Show the pull request events (failed checks, conflicts) on the sprint timeline without hovering."
           },
-          "ado.timeline.showWeekends": {
+          "romeo-azdo.timeline.showWeekends": {
             "type": "boolean",
             "default": false,
             "scope": "application",
             "order": 7,
             "markdownDescription": "Show the days off of the team on the sprint timeline axis."
           },
-          "ado.timeline.asleepAfterDays": {
+          "romeo-azdo.timeline.asleepAfterDays": {
             "type": "integer",
             "default": 0,
             "minimum": 0,
@@ -750,7 +750,7 @@
             "order": 9,
             "markdownDescription": "An in-progress item whose fields and tasks were not updated for this many working days is marked as asleep (zZ) on the sprint timeline. `0`: off."
           },
-          "ado.team.people": {
+          "romeo-azdo.team.people": {
             "type": "array",
             "default": [],
             "scope": "application",
@@ -778,7 +778,7 @@
             },
             "markdownDescription": "The people whose work the Whole team view shows next to yours. Written by the People picker; you can edit it by hand. Entries without `id` or `name`, and repeated ids, are ignored."
           },
-          "ado.team.teams": {
+          "romeo-azdo.team.teams": {
             "type": "array",
             "default": [],
             "scope": "application",
@@ -826,8 +826,8 @@
       "supported": "limited",
       "description": "In a workspace you do not trust, the extension does not read the git remotes, does not run git and ignores the workspace values of the organization and project, so a folder cannot choose where your sign-in is sent. Set them in your user settings, or trust the workspace.",
       "restrictedConfigurations": [
-        "ado.organization",
-        "ado.project"
+        "romeo-azdo.organization",
+        "romeo-azdo.project"
       ]
     },
     "virtualWorkspaces": {

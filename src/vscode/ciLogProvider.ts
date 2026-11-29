@@ -1,9 +1,9 @@
 import * as vscode from "vscode";
 
-// The read-only documents of "Why did the CI fail?" (008 FR-005): scheme `ado-ci`, content kept in
+// The read-only documents of "Why did the CI fail?" (008 FR-005): scheme `romeo-azdo-ci`, content kept in
 // memory only for the documents opened, never written to disk.
 
-export const CI_SCHEME = "ado-ci";
+export const CI_SCHEME = "romeo-azdo-ci";
 
 export class CiLogProvider implements vscode.TextDocumentContentProvider, vscode.Disposable {
   private readonly contents = new Map<string, string>();

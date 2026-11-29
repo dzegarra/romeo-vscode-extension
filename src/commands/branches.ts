@@ -19,8 +19,8 @@ import { branchUi, openLocalRepo } from "../vscode/branchUi";
 import type { GitState } from "../vscode/gitState";
 import { branchNameTemplate } from "../vscode/settings";
 
-// 007's write slice: `ado.createBranch` (the card's right-click menu, the palette) and
-// `ado.deleteBranches` (the palette, the clean row of the Now tab). The flows are in
+// 007's write slice: `romeo-azdo.createBranch` (the card's right-click menu, the palette) and
+// `romeo-azdo.deleteBranches` (the palette, the clean row of the Now tab). The flows are in
 // vscode/branchActions.ts.
 
 export interface BranchCommandDeps {
@@ -83,10 +83,10 @@ export function registerBranchCommands(
 ): BranchDeps {
   const deps = branchDeps(d);
   context.subscriptions.push(
-    vscode.commands.registerCommand("ado.createBranch", (arg?: unknown) =>
+    vscode.commands.registerCommand("romeo-azdo.createBranch", (arg?: unknown) =>
       createBranch(deps, menuTargetId(arg)),
     ),
-    vscode.commands.registerCommand("ado.deleteBranches", () => deleteBranches(deps)),
+    vscode.commands.registerCommand("romeo-azdo.deleteBranches", () => deleteBranches(deps)),
   );
   return deps;
 }

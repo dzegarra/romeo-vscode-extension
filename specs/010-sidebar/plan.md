@@ -116,7 +116,7 @@ src/
 ├── store/sidebarStore.ts         # NEW: gathers the inputs from the stores, filter choices in globalState
 ├── vscode/gitState.ts            # NEW: the branches of this window and the other worktrees (R5)
 ├── views/myWorkView.ts           # CHANGED: posts the sidebar view model, handles the new messages
-├── commands/sidebar.ts           # NEW: ado.sidebar.revealWorkItem
+├── commands/sidebar.ts           # NEW: romeo-azdo.sidebar.revealWorkItem
 └── webview/
     ├── protocol.ts               # CHANGED: SidebarViewModel, reveal, setFilters, unfold messages
     ├── components/
@@ -133,7 +133,7 @@ scripts/seed-pull-requests.mjs    # NEW: test-org seeding (R10), run by hand
 test/fixtures/<project>/pullRequests/   # NEW: recorded and anonymised after seeding
 ```
 
-**Structure Decision**: one new pure area, `core/sidebar/`, because the queue and the track combine 004, 007, 008 and 009 and belong to none of them. The view stays `ado.myWork` (no new view id), so users keep their layout. The page splits into one file per tab to stay small. The worktree reader is a thin `vscode/` adapter, since it runs git, and it hands plain branch names to `core/sidebar/workingOn.ts`.
+**Structure Decision**: one new pure area, `core/sidebar/`, because the queue and the track combine 004, 007, 008 and 009 and belong to none of them. The view stays `romeo-azdo.myWork` (no new view id), so users keep their layout. The page splits into one file per tab to stay small. The worktree reader is a thin `vscode/` adapter, since it runs git, and it hands plain branch names to `core/sidebar/workingOn.ts`.
 
 **Design**: the components and their states are in research R11, in two parts: slice A in step 1, slice B in step 7. Screens: the three tabs at 260, 300 and 340 px with Agile, Scrum and inherited-process data, dark and light, including the empty Now tab and a failed source. Each part is approved by the owner and both artifacts are republished together before its page code.
 

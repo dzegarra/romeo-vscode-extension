@@ -118,7 +118,7 @@ Run on 2026-11-16 on `playground` of `My Agile Project`, item 16, with a Node ha
 | `deleteBranches` with two candidates, one whose head differs from the PR's | The first deleted on the server; the second **kept** ("it moved since its pull request merged"), still on the server               |
 | Deleting a linked branch                                                   | Its link left the item at once (API-DEV-5)                                                                                         |
 
-**Not checked live** (no way to drive the VS Code UI from here; covered by unit tests on fakes of the window and the git extension): the input box with its **Change base…** button and its inline validation, the quick picks, the modals and notifications, the git extension's fetch, checkout and local delete, **Stash and switch** (`git stash push --include-untracked`) and **Bring the changes**, the card's right-click entry, the palette entries and the clean row opening `ado.deleteBranches`. These need an F5 run on a clone of `playground`.
+**Not checked live** (no way to drive the VS Code UI from here; covered by unit tests on fakes of the window and the git extension): the input box with its **Change base…** button and its inline validation, the quick picks, the modals and notifications, the git extension's fetch, checkout and local delete, **Stash and switch** (`git stash push --include-untracked`) and **Bring the changes**, the card's right-click entry, the palette entries and the clean row opening `romeo-azdo.deleteBranches`. These need an F5 run on a clone of `playground`.
 
 ## 008: write slice (T020, stories 2, 3 and 4)
 
@@ -134,7 +134,7 @@ Run on 2026-11-16 on `playground` of `My Agile Project` with a Node harness that
 | `completePullRequest` again, with a back from step 3 to step 2                        | Step 2 showed "#N has 1 open task; Azure DevOps will close it anyway" while the linked-items option was picked; completed (squash), source branch deleted, story Closed          |
 | `showCiFailure` on the seed PR with a failed CI                                       | The failed build named by its evaluation, the failed step of its timeline, 16 log lines up to its error, no timestamps; the run URL                                              |
 
-**Not checked live** (no way to drive the VS Code UI from here; unit tests on fakes cover them): the real quick pick (one instance reused between steps, the back button, the warning items), the notifications, the `ado-ci:` document opening in an editor, the card's right-click menu with its context keys, and the `git push` of the clone.
+**Not checked live** (no way to drive the VS Code UI from here; unit tests on fakes cover them): the real quick pick (one instance reused between steps, the back button, the warning items), the notifications, the `romeo-azdo-ci:` document opening in an editor, the card's right-click menu with its context keys, and the `git push` of the clone.
 
 ## 009: write slice (T015, stories 2 and 3, scenario 4)
 

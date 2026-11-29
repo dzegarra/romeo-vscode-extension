@@ -116,7 +116,7 @@ export class SharedRecordStore implements vscode.Disposable {
     return { seen: (at) => follower.seen(at), dispose: () => this.unwatch(w) };
   }
 
-  /** Clear cache (`ado.clearCache`, FR-017): the record files; the watched folders stay. */
+  /** Clear cache (`romeo-azdo.clearCache`, FR-017): the record files; the watched folders stay. */
   clear(): Promise<void> {
     return this.records.clear();
   }

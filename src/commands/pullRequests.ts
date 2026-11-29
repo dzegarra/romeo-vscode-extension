@@ -38,9 +38,9 @@ import {
 import { pullRequestUi } from "../vscode/pullRequestUi";
 import { createAsDraft } from "../vscode/settings";
 
-// 008's write slice: `ado.createPullRequest`, `ado.publishPullRequest`,
-// `ado.completePullRequest`, `ado.autoCompletePullRequest`, `ado.cancelAutoComplete` and
-// `ado.showCiFailure` (the right-click menu of a pull request card and the palette). The flows
+// 008's write slice: `romeo-azdo.createPullRequest`, `romeo-azdo.publishPullRequest`,
+// `romeo-azdo.completePullRequest`, `romeo-azdo.autoCompletePullRequest`, `romeo-azdo.cancelAutoComplete` and
+// `romeo-azdo.showCiFailure` (the right-click menu of a pull request card and the palette). The flows
 // are in vscode/pullRequestActions.ts. The ports are returned: 012's details panel runs the same flows.
 
 const enc = encodeURIComponent;
@@ -120,20 +120,20 @@ export function registerPullRequestCommands(
   context.subscriptions.push(
     ci,
     vscode.workspace.registerTextDocumentContentProvider(CI_SCHEME, ci),
-    vscode.commands.registerCommand("ado.createPullRequest", () => createFlow(deps)),
-    vscode.commands.registerCommand("ado.publishPullRequest", (arg?: unknown) =>
+    vscode.commands.registerCommand("romeo-azdo.createPullRequest", () => createFlow(deps)),
+    vscode.commands.registerCommand("romeo-azdo.publishPullRequest", (arg?: unknown) =>
       publishFlow(deps, menuTargetKey(arg)),
     ),
-    vscode.commands.registerCommand("ado.completePullRequest", (arg?: unknown) =>
+    vscode.commands.registerCommand("romeo-azdo.completePullRequest", (arg?: unknown) =>
       completeFlow(deps, menuTargetKey(arg), false),
     ),
-    vscode.commands.registerCommand("ado.autoCompletePullRequest", (arg?: unknown) =>
+    vscode.commands.registerCommand("romeo-azdo.autoCompletePullRequest", (arg?: unknown) =>
       completeFlow(deps, menuTargetKey(arg), true),
     ),
-    vscode.commands.registerCommand("ado.cancelAutoComplete", (arg?: unknown) =>
+    vscode.commands.registerCommand("romeo-azdo.cancelAutoComplete", (arg?: unknown) =>
       cancelAutoCompleteFlow(deps, menuTargetKey(arg)),
     ),
-    vscode.commands.registerCommand("ado.showCiFailure", (arg?: unknown) =>
+    vscode.commands.registerCommand("romeo-azdo.showCiFailure", (arg?: unknown) =>
       showCiFailure(deps, menuTargetKey(arg)),
     ),
   );

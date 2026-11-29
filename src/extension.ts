@@ -130,7 +130,7 @@ import {
 // Activation wires the stores, views and commands together; nothing else lives here.
 
 const OFFLINE_RETRY_MS = 60_000;
-const TIMELINE_LABEL_WIDTH_KEY = "ado.timeline.labelWidth";
+const TIMELINE_LABEL_WIDTH_KEY = "romeo-azdo.timeline.labelWidth";
 
 export function activate(context: vscode.ExtensionContext): void {
   const auth = new Auth({
@@ -184,7 +184,7 @@ export function activate(context: vscode.ExtensionContext): void {
         ?.setEnabled(showAvatarPhotos())
         .catch((error: unknown) =>
           console.error(
-            "ado: the photos folder could not be cleared:",
+            "Romeo: the photos folder could not be cleared:",
             error instanceof Error ? error.message : "unknown error",
           ),
         );
@@ -211,7 +211,7 @@ export function activate(context: vscode.ExtensionContext): void {
       meChanged: () => avatars.meChanged(),
       report: (error) =>
         console.error(
-          "ado: the photos folder could not be cleared:",
+          "Romeo: the photos folder could not be cleared:",
           error instanceof Error ? error.message : "unknown error",
         ),
     }),
@@ -296,7 +296,7 @@ export function activate(context: vscode.ExtensionContext): void {
     },
   });
   // Keeps the list fresh while the sidebar is shown (006 story 1): "changed since" every
-  // `ado.refresh.intervalSeconds`, the full ids query every `ado.refresh.slowIntervalMinutes`.
+  // `romeo-azdo.refresh.intervalSeconds`, the full ids query every `romeo-azdo.refresh.slowIntervalMinutes`.
   // Paused while Azure DevOps throttles the organization. A change of the settings starts a new one.
   const newSchedule = () => {
     const s = new RefreshSchedule({
@@ -556,7 +556,7 @@ export function activate(context: vscode.ExtensionContext): void {
         placeHolder: "Type of the new task",
       }),
     activityVisible: (id) => void detailsStore.loadActivity(id),
-    signIn: () => void vscode.commands.executeCommand("ado.signIn"),
+    signIn: () => void vscode.commands.executeCommand("romeo-azdo.signIn"),
     openWeb: (id) => {
       const c = connection.ready?.connection;
       const project = detailsStore.inputs(id)?.item?.project ?? c?.project;
@@ -765,7 +765,7 @@ export function activate(context: vscode.ExtensionContext): void {
       branches: sidebar.inputs.branches,
     }),
     checkout: (key) =>
-      vscode.commands.executeCommand("ado.reviewPullRequest", {
+      vscode.commands.executeCommand("romeo-azdo.reviewPullRequest", {
         adoKind: "pullRequest",
         adoKey: key,
       }),
@@ -773,7 +773,7 @@ export function activate(context: vscode.ExtensionContext): void {
     resolvedCountsAsDone,
     saveOption: (name, value) =>
       vscode.workspace
-        .getConfiguration("ado")
+        .getConfiguration("romeo-azdo")
         .update(`timeline.${name}`, value, vscode.ConfigurationTarget.Global),
     storage: context.workspaceState,
     openItem: (id) => detailsPanels.open(id),
@@ -853,7 +853,7 @@ export function activate(context: vscode.ExtensionContext): void {
       if (affectsTeamPeople(e)) teamPeople.settingsChanged();
       if (!affectsTimeline(e)) return;
       // The page's own zoom write comes back as a change: the page draws it already.
-      const zoom = e.affectsConfiguration("ado.timeline.zoom");
+      const zoom = e.affectsConfiguration("romeo-azdo.timeline.zoom");
       const others = [
         "completionColour",
         "zoomModifier",
@@ -862,7 +862,7 @@ export function activate(context: vscode.ExtensionContext): void {
         "eventsAlwaysVisible",
         "showWeekends",
         "asleepAfterDays",
-      ].some((n) => e.affectsConfiguration(`ado.timeline.${n}`));
+      ].some((n) => e.affectsConfiguration(`romeo-azdo.timeline.${n}`));
       if (!timelineController.isOwnZoomEcho({ zoom, others })) timelinePanel.update();
     }),
   );
@@ -945,7 +945,7 @@ export function activate(context: vscode.ExtensionContext): void {
         return;
       }
       case "refresh":
-        await vscode.commands.executeCommand("ado.refresh");
+        await vscode.commands.executeCommand("romeo-azdo.refresh");
         return;
       case "command":
         if ((PAGE_COMMANDS as readonly string[]).includes(m.command))
@@ -973,7 +973,7 @@ export function activate(context: vscode.ExtensionContext): void {
         return;
       }
       case "openCleanup":
-        await vscode.commands.executeCommand("ado.deleteBranches");
+        await vscode.commands.executeCommand("romeo-azdo.deleteBranches");
         return;
       case "ready":
         return;
@@ -1055,27 +1055,27 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     // Refresh reads everything again, the caches of 002 and 003 included (006 story 1).
     // The right-click menu of a work item row (004 T014): the argument is the row's menu context.
-    vscode.commands.registerCommand("ado.copyId", async (arg: unknown) => {
+    vscode.commands.registerCommand("romeo-azdo.copyId", async (arg: unknown) => {
       const id = menuTargetId(arg);
       if (id === undefined) return;
       await vscode.env.clipboard.writeText(String(id));
       vscode.window.setStatusBarMessage(`Copied #${id}`, 3000);
     }),
-    vscode.commands.registerCommand("ado.copyLink", async (arg: unknown) => {
+    vscode.commands.registerCommand("romeo-azdo.copyLink", async (arg: unknown) => {
       const id = menuTargetId(arg);
       if (id !== undefined) await onPageMessage({ type: "copyLink", id });
     }),
     // The right-click menu of a pull request card (010 T051).
-    vscode.commands.registerCommand("ado.openPullRequest", async (arg: unknown) => {
+    vscode.commands.registerCommand("romeo-azdo.openPullRequest", async (arg: unknown) => {
       const key = menuTargetKey(arg);
       if (key !== undefined) await onPageMessage({ type: "openPullRequest", key });
     }),
-    vscode.commands.registerCommand("ado.copyPullRequestLink", async (arg: unknown) => {
+    vscode.commands.registerCommand("romeo-azdo.copyPullRequestLink", async (arg: unknown) => {
       const key = menuTargetKey(arg);
       if (key !== undefined) await onPageMessage({ type: "copyPullRequestLink", key });
     }),
     // Show Azure DevOps usage (006 story 3): a read-only Markdown preview of the request log.
-    vscode.commands.registerCommand("ado.showUsage", async () => {
+    vscode.commands.registerCommand("romeo-azdo.showUsage", async () => {
       const content = usageReport({
         ...(connection.ready ? { org: connection.ready.connection.org } : {}),
         now: Date.now(),
@@ -1091,8 +1091,8 @@ export function activate(context: vscode.ExtensionContext): void {
       });
       await vscode.commands.executeCommand("markdown.showPreview", doc.uri);
     }),
-    vscode.commands.registerCommand("ado.myWork.markAllSeen", () => seen.markAll()),
-    vscode.commands.registerCommand("ado.refresh", () => {
+    vscode.commands.registerCommand("romeo-azdo.myWork.markAllSeen", () => seen.markAll()),
+    vscode.commands.registerCommand("romeo-azdo.refresh", () => {
       forceList = true;
       detailsStore.clear();
       processes.clear();

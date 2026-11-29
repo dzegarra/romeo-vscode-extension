@@ -36,7 +36,7 @@ I: the level of each item comes from `TeamBacklogModel` (002). II: unreadable it
 
 ## Webview mapping
 
-- The view: `ado.myWork` as a `WebviewView` in the extension's activity bar container; the page is `dist/webview/myWork.js` + `.css`.
+- The view: `romeo-azdo.myWork` as a `WebviewView` in the extension's activity bar container; the page is `dist/webview/myWork.js` + `.css`.
 - Sprint group → `SprintGroupHeader`; state category inside it → `StatusSection`; card → `WorkItemCard` with `TypeMarker`, `StateMarker`, `Breadcrumb`, `Marker`s; task rows → `TaskRow`; closed fold → `ClosedRow`; throttled and stale → `Banner`; connection and empty states → `ViewState` (design system "Boards UI", canvas "Sprint sidebar").
 - Messages from the page: `open { id }`, `copyLink { id }` (quick action, FR-020), `seen { id }` (card selected, FR-017), `toggle { key }`, `refresh`, `command { id }` (sign in, choose project, choose teams, mark all as seen…); the context menu is VS Code's, through `data-vscode-context` (`webview/context` menu: Copy id, Copy link).
 - Click or Enter: open in the browser (FR-012).
@@ -44,7 +44,7 @@ I: the level of each item comes from `TeamBacklogModel` (002). II: unreadable it
 
 ## Settings
 
-`ado.myWork.boardVisibilityCheck` (default on).
+`romeo-azdo.myWork.boardVisibilityCheck` (default on).
 
 ## Order of work
 

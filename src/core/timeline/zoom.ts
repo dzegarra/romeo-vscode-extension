@@ -1,5 +1,5 @@
 // The horizontal zoom of the Sprint timeline (TIMELINE-48, TIMELINE-49): the width of a day, in
-// percent of the default one (setting `ado.timeline.zoom`). Pure.
+// percent of the default one (setting `romeo-azdo.timeline.zoom`). Pure.
 
 export const MIN_ZOOM = 50;
 export const MAX_ZOOM = 1000;
@@ -116,7 +116,7 @@ export function isOwnZoomEcho(
 /** The zoom is written to the setting this long after the last change (remembering it is not urgent) */
 export const ZOOM_SAVE_DELAY_MS = 1500;
 
-/** the key held with the mouse wheel to zoom (`ado.timeline.zoomModifier`) */
+/** the key held with the mouse wheel to zoom (`romeo-azdo.timeline.zoomModifier`) */
 export type ZoomModifier = "ctrl" | "shift";
 
 /** anything but "shift" is "ctrl" (the default) */

@@ -11,7 +11,7 @@ import type { Connection } from "./connectionStore";
 // panel is hidden: what was asked waits and starts when it shows. Refresh forgets the memory only.
 
 const FEATURE = "sprintTimeline";
-export const CHOSEN_KEY = "ado.timeline.iterations";
+export const CHOSEN_KEY = "romeo-azdo.timeline.iterations";
 export const HISTORIES_IN_FLIGHT = 6;
 
 /** An iteration of a followed team (003), before the user's choice is applied. */

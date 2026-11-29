@@ -12,7 +12,7 @@ import type { TypeForm } from "./form";
 
 export type ConfirmStateMove = "never" | "completedOrRemoved" | "always";
 
-/** The `ado.details.*` settings after checking (contracts/settings.md). */
+/** The `romeo-azdo.details.*` settings after checking (contracts/settings.md). */
 export interface DetailsSettings {
   /** Lower case, no leading `www.`; a host matches itself and its subdomains (FR-003). */
   designLinkHosts: string[];
@@ -116,7 +116,7 @@ export interface DetailsInputs {
   /** The moment the page is built for (epoch ms): dates are relative to it (FR-021). */
   now: number;
   process?: ProcessModel;
-  /** `ado.resolvedCountsAsDone`: a Resolved item counts as Completed. Off when absent. */
+  /** `romeo-azdo.resolvedCountsAsDone`: a Resolved item counts as Completed. Off when absent. */
   resolvedCountsAsDone?: boolean;
   team?: TeamBacklogModel;
   sprints: Sprint[];

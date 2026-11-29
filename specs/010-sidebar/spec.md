@@ -163,7 +163,7 @@ The tabs, queue, track and filters behave the same in Basic, Agile, Scrum, CMMI 
 - **FR-019** (bug placement): The track and the queue MUST work on 004's cards. Every card has a track, including a requirement-level bug (`asRequirements`) and a task-level item with no parent. A task-level row inside a card has none, and its linked pull requests and branches count for the card's track. The bug setting MUST be read per team (002/FR-002), never assumed from the process.
 - **FR-020** (categories present): Filter values, section labels and station captions MUST come only from the categories, types and states the project defines. A category a process lacks (Basic has no `Resolved` or `Removed`, Scrum no `Resolved`) is never offered or named.
 - **FR-021** (tests on every process): The pure modules of FR-004 and FR-006, and the filters, MUST be tested with the recorded answers of the four system processes and the inherited one (constitution VI), including the scenarios of story 6.
-- **FR-022** (overdue reviews): A review MUST read as overdue once it has waited the number of the team's working days set by the user in `ado.reviews.overdueAfterDays` (default 2; `0` turns it off). Azure DevOps has no such setting, and the threshold is personal, so the extension never guesses one for the team.
+- **FR-022** (overdue reviews): A review MUST read as overdue once it has waited the number of the team's working days set by the user in `romeo-azdo.reviews.overdueAfterDays` (default 2; `0` turns it off). Azure DevOps has no such setting, and the threshold is personal, so the extension never guesses one for the team.
 
 ### Key Entities
 

@@ -78,7 +78,7 @@ describe("chosen iterations (014 T010)", () => {
     await t.chooseIterations([]);
     expect(store.value).toBeUndefined();
     expect((await t.choices()).filter((c) => c.chosen).map((c) => c.id)).toEqual(["a", "c"]);
-    expect(CHOSEN_KEY).toBe("ado.timeline.iterations");
+    expect(CHOSEN_KEY).toBe("romeo-azdo.timeline.iterations");
   });
 });
 

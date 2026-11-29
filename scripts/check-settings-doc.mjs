@@ -1,6 +1,6 @@
 // Checks docs/guide/settings.md against the settings of package.json.
 // Each setting is a table row whose first cell is the id and whose third cell is the default, both in backticks:
-//   | `ado.example` | boolean | `true` | What it does. |
+//   | `romeo-azdo.example` | boolean | `true` | What it does. |
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,7 +19,7 @@ for (const block of blocks) {
 const rows = new Map();
 for (const line of doc.split("\n")) {
   const cells = line.split("|").map((c) => c.trim());
-  const id = /^`(ado\.[\w.]+)`$/.exec(cells[1] ?? "")?.[1];
+  const id = /^`(romeo-azdo\.[\w.]+)`$/.exec(cells[1] ?? "")?.[1];
   if (id) rows.set(id, cells[3] ?? "");
 }
 
@@ -44,7 +44,7 @@ for (const [id, schema] of settings) {
     );
   }
 }
-for (const id of new Set(doc.match(/ado\.[A-Za-z][\w.]*[A-Za-z]/g))) {
+for (const id of new Set(doc.match(/romeo-azdo\.[A-Za-z][\w.]*[A-Za-z]/g))) {
   if (!settings.has(id)) problems.push(`The doc names a setting that does not exist: ${id}`);
 }
 

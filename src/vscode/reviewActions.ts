@@ -146,7 +146,7 @@ async function read(
   }
 }
 
-/** `ado.reviewPullRequest` (story 2, SC-002): one command, one pick, then the items open. */
+/** `romeo-azdo.reviewPullRequest` (story 2, SC-002): one command, one pick, then the items open. */
 export async function reviewPullRequest(deps: ReviewDeps, key?: string): Promise<void> {
   const { ui, api } = deps;
   const ctx = deps.context();
@@ -231,7 +231,7 @@ async function openWorktree(
   }
 }
 
-/** `ado.votePullRequest` (story 2): the four votes (and Reset vote), then an optional comment. */
+/** `romeo-azdo.votePullRequest` (story 2): the four votes (and Reset vote), then an optional comment. */
 export async function votePullRequest(deps: ReviewDeps, key?: string): Promise<void> {
   const { ui, api } = deps;
   const ctx = deps.context();

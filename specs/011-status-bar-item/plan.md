@@ -75,10 +75,10 @@ src/
 ├── azdo/endpoints/git.ts                # CHANGED: refCreator (exact, API-GIT-2), next to refHead
 ├── store/statusBarStore.ts              # NEW: gathers inputs, story 3 reads and caches, slow-cycle timer, emits the entry
 ├── vscode/gitState.ts                   # CHANGED: repository by pickRepository, follows the active editor
-├── vscode/statusBarItem.ts              # NEW: the StatusBarItem, tooltip MarkdownString, `ado.statusBar.open`, QuickPick
+├── vscode/statusBarItem.ts              # NEW: the StatusBarItem, tooltip MarkdownString, `romeo-azdo.statusBar.open`, QuickPick
 ├── vscode/settings.ts                   # CHANGED: statusBarSettings(), affectsStatusBar()
 ├── extension.ts                         # CHANGED: wiring; GitState started at activation when enabled
-└── package.json                         # CHANGED: ado.statusBar.* settings, hidden command
+└── package.json                         # CHANGED: romeo-azdo.statusBar.* settings, hidden command
 ```
 
 **Structure Decision**: the rules are 011's own, so they get `core/statusBar/`; `pickRepository` sits with 007's branch rules because `GitState` (007) uses it for every consumer (R2). The store owns story 3's caches so the adapter stays a drawer.

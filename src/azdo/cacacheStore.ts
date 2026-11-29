@@ -6,7 +6,7 @@ import { DISK_FORMAT, type DiskEntry, type DiskMetadata, type DiskStore } from "
 // storage, given by the caller (no vscode import).
 
 const MB = 1024 * 1024;
-/** Setting `ado.cache.maxSizeMB`: default and bounds (as in package.json). */
+/** Setting `romeo-azdo.cache.maxSizeMB`: default and bounds (as in package.json). */
 export const CACHE_SIZE_MB = { default: 100, min: 10, max: 500 };
 
 /** The size the cache is pruned above; a setting out of bounds is brought back within them. */

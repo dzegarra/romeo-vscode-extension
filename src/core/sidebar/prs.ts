@@ -19,7 +19,7 @@ import type {
 // entries of the Now queue. The tone is only a reading of 008's status, never a convention.
 
 /**
- * The default of `ado.reviews.overdueAfterDays`: working days a review may wait before it reads as
+ * The default of `romeo-azdo.reviews.overdueAfterDays`: working days a review may wait before it reads as
  * overdue. Each user sets their own (Azure DevOps has no such setting); 0 turns it off.
  */
 export const REVIEW_OVERDUE_DAYS = 2;

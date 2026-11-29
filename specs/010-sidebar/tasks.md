@@ -46,7 +46,7 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
 - [x] T008 [P] Extend `src/webview/protocol.ts` with `SidebarViewModel`, `TabCount`, `SprintStripModel`, `FilterPanelModel`, `NeedsYouEntryModel`, `PullRequestCardModel` and `TrackModel` as contracts/view-model.md defines them:
   - `HostMessage` adds `{ type: "reveal"; id }`.
   - `PageMessage` adds `setSearch { text }`, `setFilters { filters }`, `resetFilters { clearSearch }`, `openPullRequest { key }` and `openCleanup`.
-  - `PAGE_COMMANDS` gains `ado.sidebar.revealWorkItem`.
+  - `PAGE_COMMANDS` gains `romeo-azdo.sidebar.revealWorkItem`.
   - Extend `isPageMessage`, with tests in `src/webview/protocol.test.ts`: each new message is accepted with valid fields and refused with a wrong type, a missing field, an unknown category or a non-string key.
 - [x] T009 [P] Test `src/core/sidebar/viewModel.test.ts`: on the five fixtures, `buildSidebarViewModel` wraps 004's view model so that `work.groups` equals 004's groups, `now` and `prs` are `undefined` (slice A), and `viewState` and `banner` pass through unchanged.
 - [x] T010 Implement `src/core/sidebar/viewModel.ts` (T009), reusing `src/core/myWork/viewModel.ts`.
@@ -103,10 +103,10 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
 - [x] T020 [US1] Split the page into `src/webview/myWork/App.tsx` (strip, tabs, the selected tab only) and `src/webview/myWork/WorkTab.tsx` (004's list, unchanged).
   - Keep the selected tab in webview state, `now` on first open (FR-001). While `now` and `prs` are `undefined`, only the Work tab is drawn, and a saved `now` or `prs` falls back to `work`.
   - Motion for the tab switch with the presets of `src/webview/motion.tsx` (FR-016).
-- [x] T021 [US1] Create `src/commands/sidebar.ts` with `ado.sidebar.revealWorkItem` (id): it reveals the view and posts `reveal { id }`. Register it in `src/extension.ts` and `package.json` (title "Show Work Item in Sidebar", category "Azure Boards", hidden from the palette).
+- [x] T021 [US1] Create `src/commands/sidebar.ts` with `romeo-azdo.sidebar.revealWorkItem` (id): it reveals the view and posts `reveal { id }`. Register it in `src/extension.ts` and `package.json` (title "Show Work Item in Sidebar", category "Azure Boards", hidden from the palette).
   - The page then switches to Work, sets `revealId` so the item passes every filter until the next filter change, scrolls to the card and flashes it with `src/webview/flash.ts`.
 - [x] T022 [US1] Browser tests in `src/webview/myWork/App.browser.test.tsx`: tablist roles and names; ←/→, Home/End; the tab survives a re-mount from saved state; reveal switches to Work and flashes the card; no animation on a re-posted identical model; nothing moves with reduced motion; 260 and 340 px with no horizontal scroll; dark, light and both high contrast themes.
-- [x] T023 [US1] Check V4 on F5: select PRs, run **Developer: Reload Window**, and see whether the webview state of `ado.myWork` survives. If not, move `tab` and `density` to `globalState` in `src/store/sidebarStore.ts`. Record the result in research.md R7.
+- [x] T023 [US1] Check V4 on F5: select PRs, run **Developer: Reload Window**, and see whether the webview state of `romeo-azdo.myWork` survives. If not, move `tab` and `density` to `globalState` in `src/store/sidebarStore.ts`. Record the result in research.md R7.
 
 **Checkpoint**: US1 works alone. The sidebar is 004's list under a strip and a tab bar.
 
@@ -243,7 +243,7 @@ US6 is P1, but it checks US2 and US3 on every process, so it comes after them. U
 - Owner review pending: the Screens/Sidebar stories `Now*` and `Prs*`, and Cards/PullRequestCard, Rows/NeedsYouQueue, Rows/CleanRow. Design feedback is fixed in a later chat.
 - T044 was done as Storybook Screens stories, not the canvas (design/README.md).
 - Now and PRs are drawn as soon as the list is: before the first read of 008/009 they show "Loading" and no count, never an empty state. Unknown branches (no repository open) add no line; only a failed read does.
-- Overdue reviews follow the user's `ado.reviews.overdueAfterDays` (FR-022, default 2, 0 = off).
+- Overdue reviews follow the user's `romeo-azdo.reviews.overdueAfterDays` (FR-022, default 2, 0 = off).
 - Open: the pull request web link `_git/<repoId>/pullrequest/<id>` used by Open and Copy link is not verified yet (constitution V).
 
 ---

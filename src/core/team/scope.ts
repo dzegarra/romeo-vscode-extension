@@ -4,7 +4,7 @@
 export type Scope = "mine" | "team";
 
 /** The `globalState` key of the choice. */
-export const SCOPE_KEY = "ado.team.scope";
+export const SCOPE_KEY = "romeo-azdo.team.scope";
 
 export function parseScope(raw: unknown): Scope {
   return raw === "team" ? "team" : "mine";

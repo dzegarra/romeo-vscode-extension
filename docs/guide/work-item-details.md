@@ -16,7 +16,7 @@ The header shows the type, the id, the title, the assignee and the tags. **See i
 
 ## Move the state
 
-The state bar shows every state of the item's type, in process order. Select a state to move the item there. Romeo asks you to confirm when the new state is Completed or Removed. Change this with `ado.details.confirmStateMove`.
+The state bar shows every state of the item's type, in process order. Select a state to move the item there. Romeo asks you to confirm when the new state is Completed or Removed. Change this with `romeo-azdo.details.confirmStateMove`.
 
 If Azure DevOps refuses the move, Romeo shows the server's message about the field that blocks it.
 
@@ -26,13 +26,13 @@ The "Next step" box offers the main action for the item: create a branch, check 
 
 ## Read the description and fields
 
-The description shows rich text and images from your organization. Links to hosts listed in `ado.details.designLinkHosts` (Figma by default) show as design links.
+The description shows rich text and images from your organization. Links to hosts listed in `romeo-azdo.details.designLinkHosts` (Figma by default) show as design links.
 
 Fields follow the layout of the work item type. **Show N more fields** reveals the rest, and a History group shows who changed what.
 
 ## Check what remains before completion
 
-**Before completion** lists what still blocks a clean finish: open predecessors, required fields that are empty, and any field or tag you list in `ado.details.beforeCompletion.fields` and `ado.details.beforeCompletion.tags`.
+**Before completion** lists what still blocks a clean finish: open predecessors, required fields that are empty, and any field or tag you list in `romeo-azdo.details.beforeCompletion.fields` and `romeo-azdo.details.beforeCompletion.tags`.
 
 ## Manage tasks and dependencies
 

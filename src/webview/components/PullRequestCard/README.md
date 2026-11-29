@@ -9,7 +9,7 @@ A pull request: the user's own (008) or one waiting for their review (009). The 
 ## Layout
 
 1. The pull request glyph in the tone's colour (draft, open, merged or closed shape: the shape tells the state without colour), the title (2 lines, then an ellipsis), the author's avatar on a review.
-2. Meta: `!id`, the status text (in the tone's colour when it is your move or ready), on a review the waiting time ("Waiting 3 days", in the warning colour with its clock when overdue: after the user's `ado.reviews.overdueAfterDays`, 010 FR-022).
+2. Meta: `!id`, the status text (in the tone's colour when it is your move or ready), on a review the waiting time ("Waiting 3 days", in the warning colour with its clock when overdue: after the user's `romeo-azdo.reviews.overdueAfterDays`, 010 FR-022).
    On a review the author pushed to after my -5 vote, the meta also says "Updated since your vote" (accent, with the refresh glyph; "Updated" in compact). In the history ("Reviewed recently", a folded section at the end of the PRs tab) it says my vote after the fact ("You approved", success; "You are waiting for the author", warning; "You rejected it", danger), each with its own glyph (check, alert, x) so the shape tells it without colour.
 3. Chips: "Required" (accent) or "Optional" on a review; the linked work items `#id`, up to two and "+N"; the repository as quiet text at the right of that line.
 

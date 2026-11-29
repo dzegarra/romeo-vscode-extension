@@ -7,7 +7,7 @@ import {
   type TimelineMessage,
 } from "../webview/timelineProtocol";
 
-// The Sprint timeline's panel (014): ONE reused editor tab, opened by `ado.timeline.open`. It does
+// The Sprint timeline's panel (014): ONE reused editor tab, opened by `romeo-azdo.timeline.open`. It does
 // not import `vscode` (it is unit-tested in Node); `timelinePanelHost.ts` supplies the real
 // `WebviewPanel`. The page keeps its own scroll, zoom and folds with `vscode.setState`, and asks
 // for the model with `ready` each time it is created (a hidden page is destroyed). The host keeps

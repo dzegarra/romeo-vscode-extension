@@ -12,9 +12,9 @@ import { normalizeDetailsSettings } from "../core/details/settings";
 import type { DetailsSettings } from "../core/details/inputs";
 import { normalizeStatusBarSettings, type StatusBarSettings } from "../core/statusBar/settings";
 
-// Reading and writing the extension's settings (section `ado`).
+// Reading and writing the extension's settings (section `romeo-azdo`).
 
-export const SECTION = "ado";
+export const SECTION = "romeo-azdo";
 
 export function config(): vscode.WorkspaceConfiguration {
   return vscode.workspace.getConfiguration(SECTION);
@@ -91,7 +91,7 @@ export function doneForDependencies(): StateCategory[] {
     : [...DEFAULT_DONE_FOR_DEPENDENCIES];
 }
 
-/** `ado.resolvedCountsAsDone`: a Resolved state counts as done (off by default). */
+/** `romeo-azdo.resolvedCountsAsDone`: a Resolved state counts as done (off by default). */
 export function resolvedCountsAsDone(): boolean {
   return config().get<boolean>("resolvedCountsAsDone") === true;
 }
@@ -173,7 +173,7 @@ export function affectsDetails(e: vscode.ConfigurationChangeEvent): boolean {
   return e.affectsConfiguration(`${SECTION}.details`);
 }
 
-/** `ado.timeline.asleepAfterDays`: an integer 0..60, else 0 (off). */
+/** `romeo-azdo.timeline.asleepAfterDays`: an integer 0..60, else 0 (off). */
 function normalizeAsleepDays(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) ? Math.min(60, Math.max(0, Math.round(v))) : 0;
 }
@@ -220,7 +220,7 @@ export function affectsTeamPeople(e: vscode.ConfigurationChangeEvent): boolean {
   );
 }
 
-/** `ado.avatars.showPhotos` (016 US2): a value that is not a boolean counts as true. */
+/** `romeo-azdo.avatars.showPhotos` (016 US2): a value that is not a boolean counts as true. */
 export function showAvatarPhotos(): boolean {
   return photosEnabled(config().get<unknown>("avatars.showPhotos"));
 }

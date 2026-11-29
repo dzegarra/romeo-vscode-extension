@@ -17,7 +17,7 @@ function setup(
   { chosen = true }: { chosen?: boolean } = {},
 ) {
   const store = new Map<string, unknown>();
-  if (chosen) store.set("ado.account", ACCOUNT);
+  if (chosen) store.set("romeo-azdo.account", ACCOUNT);
   const secrets = new Map<string, string>();
   let clock = NOW;
   const getSession = vi.fn(
@@ -133,7 +133,7 @@ describe("auth (001/FR-007..FR-011)", () => {
     const { auth, store } = setup(() => session("a", "t"));
     await auth.signIn();
     await auth.signOut();
-    expect(store.get("ado.account")).toBeUndefined();
+    expect(store.get("romeo-azdo.account")).toBeUndefined();
   });
 
   it("sign out also deletes the stored personal access token of the organization", async () => {

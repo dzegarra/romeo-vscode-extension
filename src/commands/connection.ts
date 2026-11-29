@@ -65,7 +65,7 @@ export function registerConnectionCommands(
             `Azure DevOps refused the personal access token for ${org}, or it has expired.`,
             replace,
           );
-          if (answer === replace) await vscode.commands.executeCommand("ado.usePat");
+          if (answer === replace) await vscode.commands.executeCommand("romeo-azdo.usePat");
           return undefined;
         }
         try {
@@ -80,7 +80,7 @@ export function registerConnectionCommands(
   }
 
   context.subscriptions.push(
-    vscode.commands.registerCommand("ado.signIn", async () => {
+    vscode.commands.registerCommand("romeo-azdo.signIn", async () => {
       try {
         await auth.signIn();
       } catch {
@@ -88,25 +88,25 @@ export function registerConnectionCommands(
       }
       await refresh();
     }),
-    vscode.commands.registerCommand("ado.signOut", async () => {
+    vscode.commands.registerCommand("romeo-azdo.signOut", async () => {
       const org = orgOf(store);
       await auth.signOut(org ? [org] : []);
       await refresh();
     }),
-    vscode.commands.registerCommand("ado.openSettings", () =>
+    vscode.commands.registerCommand("romeo-azdo.openSettings", () =>
       vscode.commands.executeCommand(
         "workbench.action.openSettings",
         `@ext:${context.extension.id} ${SECTION}.`,
       ),
     ),
-    vscode.commands.registerCommand("ado.openOrganization", async () => {
+    vscode.commands.registerCommand("romeo-azdo.openOrganization", async () => {
       const org = orgOf(store);
       if (org)
         await vscode.env.openExternal(
           vscode.Uri.parse(`https://dev.azure.com/${encodeURIComponent(org)}`),
         );
     }),
-    vscode.commands.registerCommand("ado.chooseProject", async () => {
+    vscode.commands.registerCommand("romeo-azdo.chooseProject", async () => {
       const known = orgOf(store);
       let org = known ?? (await askOrg(store));
       if (!org) return;
@@ -146,7 +146,7 @@ export function registerConnectionCommands(
       await saveConnection(org, picked.label);
       // The setting change triggers a refresh.
     }),
-    vscode.commands.registerCommand("ado.usePat", async () => {
+    vscode.commands.registerCommand("romeo-azdo.usePat", async () => {
       const org = orgOf(store) ?? (await askOrg(store));
       if (!org) return;
       const pat = await vscode.window.showInputBox({
@@ -160,7 +160,7 @@ export function registerConnectionCommands(
       await auth.storePat(org, pat.trim());
       await refresh();
     }),
-    vscode.commands.registerCommand("ado.removePat", async () => {
+    vscode.commands.registerCommand("romeo-azdo.removePat", async () => {
       const org = orgOf(store);
       if (!org) return;
       await auth.removePat(org);

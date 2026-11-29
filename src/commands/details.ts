@@ -2,11 +2,11 @@ import * as vscode from "vscode";
 import { menuTargetId } from "../webview/contextMenu";
 
 // The details panel's commands (012, T020). Any item may be opened, whoever it is assigned to.
-// `ado.details.openCard` and `ado.details.pin` are hidden from the palette (package.json).
+// `romeo-azdo.details.openCard` and `romeo-azdo.details.pin` are hidden from the palette (package.json).
 
-export const OPEN_DETAILS = "ado.details.open";
-export const OPEN_DETAILS_CARD = "ado.details.openCard";
-export const PIN_DETAILS = "ado.details.pin";
+export const OPEN_DETAILS = "romeo-azdo.details.open";
+export const OPEN_DETAILS_CARD = "romeo-azdo.details.openCard";
+export const PIN_DETAILS = "romeo-azdo.details.pin";
 
 /** An id from a command argument: a positive integer, or a string of digits only. */
 export function idFromArg(arg: unknown): number | undefined {

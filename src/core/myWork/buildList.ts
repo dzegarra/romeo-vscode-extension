@@ -34,7 +34,7 @@ export interface BuildListInput {
   backlogs: ReadonlyMap<string, TeamBacklogModel | undefined>;
   process: ProcessModel;
   doneForDependencies?: readonly StateCategory[];
-  /** `ado.resolvedCountsAsDone`: Resolved items are classified as Completed. Off by default. */
+  /** `romeo-azdo.resolvedCountsAsDone`: Resolved items are classified as Completed. Off by default. */
   resolvedCountsAsDone?: boolean;
   /** 004 story 5: computed by boardVisibility.ts; undefined = no marker. */
   boardMarker?: (item: WorkItem, group: SprintGroup) => BoardMarker | undefined;

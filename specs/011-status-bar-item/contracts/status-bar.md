@@ -1,22 +1,22 @@
 # Contract: status bar item (011)
 
-## Settings (`package.json`, section `ado`)
+## Settings (`package.json`, section `romeo-azdo`)
 
-| Key                      | Type                     | Default | Notes                                            |
-| ------------------------ | ------------------------ | ------- | ------------------------------------------------ |
-| `ado.statusBar.enabled`  | boolean                  | `true`  | off: hidden, no story 3 reads, no timer (FR-010) |
-| `ado.statusBar.label`    | `"id"` \| `"idAndTitle"` | `"id"`  | only the first item shows its title (FR-003)     |
-| `ado.statusBar.maxItems` | integer ≥ 1              | `3`     | an invalid value is the default (FR-006)         |
+| Key                             | Type                     | Default | Notes                                            |
+| ------------------------------- | ------------------------ | ------- | ------------------------------------------------ |
+| `romeo-azdo.statusBar.enabled`  | boolean                  | `true`  | off: hidden, no story 3 reads, no timer (FR-010) |
+| `romeo-azdo.statusBar.label`    | `"id"` \| `"idAndTitle"` | `"id"`  | only the first item shows its title (FR-003)     |
+| `romeo-azdo.statusBar.maxItems` | integer ≥ 1              | `3`     | an invalid value is the default (FR-006)         |
 
 A change of `label` or `maxItems` redraws from the last entry; `enabled` starts or stops everything.
 
 ## Command
 
-`ado.statusBar.open` (hidden from the palette, `commandPalette` `when: false`): the item's click. No argument. One item → `ado.sidebar.revealWorkItem <id>` when listed, else the web page `https://dev.azure.com/{org}/{project}/_workitems/edit/{id}`. Several → QuickPick in the entry's order, then the same. Phase three step 2 replaces the target with the Details panel.
+`romeo-azdo.statusBar.open` (hidden from the palette, `commandPalette` `when: false`): the item's click. No argument. One item → `romeo-azdo.sidebar.revealWorkItem <id>` when listed, else the web page `https://dev.azure.com/{org}/{project}/_workitems/edit/{id}`. Several → QuickPick in the entry's order, then the same. Phase three step 2 replaces the target with the Details panel.
 
 ## Status bar item
 
-`createStatusBarItem("ado.statusBar.workItems", Left, <priority>)`, `name` "Azure DevOps: work items of the branch", `accessibilityInformation.label` "Items of branch <branch>: #12, #13" (the name "Work items" is a level name of one process: constitution I). Text, colour, tooltip from `StatusBarEntry` ([data-model.md](../data-model.md)).
+`createStatusBarItem("romeo-azdo.statusBar.workItems", Left, <priority>)`, `name` "Azure DevOps: work items of the branch", `accessibilityInformation.label` "Items of branch <branch>: #12, #13" (the name "Work items" is a level name of one process: constitution I). Text, colour, tooltip from `StatusBarEntry` ([data-model.md](../data-model.md)).
 
 ## Inputs (`core/statusBar` takes plain data)
 

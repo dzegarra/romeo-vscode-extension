@@ -23,7 +23,7 @@
 - [x] T010 [US1] `src/core/myWork/query.ts` gains the "changed since" clause (with `timePrecision=true`, API-WIQL-6) — coordinate with 004 T004; the fast cycle of `myWorkStore.ts` sends it, watermark per sprint-path shape
 - [x] T011 [US1] Slow cycle in `src/store/myWorkStore.ts`: ids-only query (items moved, deleted or reassigned, API-DEL-1, API-DEL-3) and relations of the listed items (link-only changes, tag renames, API-WI-5, API-WI-13) [FR-007, FR-009] — `MyWorkStore.cycle("fast" | "slow")`, tests in `myWorkStore.cycles.test.ts`; `RefreshSchedule` wired in `extension.ts` with fixed 120 s / 10 min until T012. The WIQL cap of the fallback (20 000) is not verified
 - [x] T018 [US1] Test: a "changed since" refresh that returns an item changed by someone else marks it changed (004/FR-017) with no extra request; the seen revisions in global state hold only ids and revisions (FR-013) — with 004 T024
-- [x] T012 [US1] Settings `ado.refresh.intervalSeconds` (120, min 30), `ado.refresh.slowIntervalMinutes` (10) — `core/freshness/intervals.ts` (slow never shorter than fast); a change starts a new schedule
+- [x] T012 [US1] Settings `romeo-azdo.refresh.intervalSeconds` (120, min 30), `romeo-azdo.refresh.slowIntervalMinutes` (10) — `core/freshness/intervals.ts` (slow never shorter than fast); a change starts a new schedule
 
 ## Phase 4: User Story 2, throttling and failures handled quietly (P1)
 
@@ -32,7 +32,7 @@
 
 ## Phase 5: User Story 3, see what the extension costs (P2)
 
-- [x] T015 [US3] Command `ado.showUsage`: a read-only document (Markdown) with requests per feature, per minute (last hour), failures with status, throttling events, cache hits, total `X-RateLimit-Cost` (FR-012)
+- [x] T015 [US3] Command `romeo-azdo.showUsage`: a read-only document (Markdown) with requests per feature, per minute (last hour), failures with status, throttling events, cache hits, total `X-RateLimit-Cost` (FR-012)
 
 ## Phase 6: Polish
 
@@ -49,7 +49,7 @@ Model for this phase: Opus (`/model opus`); cross-process file and lock handling
 - [x] T020 [P] [US4] Test `src/core/freshness/sharedFetch.test.ts` (fake file system, lock and clock): fresh record → no fetch; stale → lock, fetch, write, unlock; lock held → wait, then use the new record; no record after the wait → fetch alone; a lock of a crashed window expires; no shared folder or a failing lock → fetch alone, never an error; Refresh ignores the record's age [FR-014, FR-015, FR-017]
 - [x] T021 [US4] Pick and add the lock dependency: check `proper-lockfile`'s current version and maintenance, add it exact-pinned with its types, and write the choice in plan.md; if it is unmaintained, write a small lock (`mkdir` + mtime) instead and test the same cases — unmaintained (last release 2021): `dirLock.ts`
 - [x] T022 [US4] Implement `sharedRecord.ts` and `sharedFetch.ts` in `src/core/freshness/` (no `vscode` import; the file system, lock and clock are injected) [FR-014, FR-015]
-- [x] T023 [US4] Implement `src/vscode/sharedRecordStore.ts`: the folder under `context.globalStorageUri`, the real lock and the atomic write; **Clear cache** (`ado.clearCache`) removes the record [FR-017]
+- [x] T023 [US4] Implement `src/vscode/sharedRecordStore.ts`: the folder under `context.globalStorageUri`, the real lock and the atomic write; **Clear cache** (`romeo-azdo.clearCache`) removes the record [FR-017]
 - [x] T024 [P] [US4] Test + implement the file watcher: a newer record written by another window reaches this window at once, once (no echo of its own write) [FR-017] — `RecordFollower` and `SharedRecordStore.follow`; nobody follows yet (T026)
 - [x] T025 [P] [US4] Test + implement the shared throttling state: a 429 or `Retry-After` in one window is written to the record, and the others pause until that time (`throttledUntil` of `RefreshSchedule`, the pause of `gateway.ts`) [FR-016, SC-004]
 - [x] T026 [US4] Wire the cycles of `src/store/myWorkStore.ts` through `sharedFetch` (the watermark of T007 also comes from the record); update the comment of `schedule.ts` — depends on T011 — records `list-fast` and `list-slow` hold a `ListSnapshot` (`store/listSnapshot.ts`: items without rich text, for one user and one set of sprints); a full read writes both; the watcher calls `MyWorkStore.adopt`; Refresh passes `force`; tests in `myWorkStore.shared.test.ts`
@@ -59,4 +59,4 @@ Model for this phase: Opus (`/model opus`); cross-process file and lock handling
 
 T004 before any real request in 002–004. T009 → T011. T010 needs 004 T004. Phase 7: T019, T020 can start now; T022 needs T019–T021; T023 and T025 need T022; T026 needs T011 and T022–T025; T027 is last.
 
-FR-005's disk cache is built (`src/azdo/diskCache.ts` on cacache, pruned weekly, `ado.clearCache`, setting `ado.cache.maxSizeMB`) but no phase-one read uses it yet: the answers it keeps (histories, closed PRs) come in later phases. FR-011 (writes) has nothing to build until a feature writes.
+FR-005's disk cache is built (`src/azdo/diskCache.ts` on cacache, pruned weekly, `romeo-azdo.clearCache`, setting `romeo-azdo.cache.maxSizeMB`) but no phase-one read uses it yet: the answers it keeps (histories, closed PRs) come in later phases. FR-011 (writes) has nothing to build until a feature writes.

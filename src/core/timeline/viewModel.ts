@@ -53,7 +53,7 @@ export interface ViewModelInput {
   /** Every item read for the list: `System.StateChangeDate` and `System.CreatedDate` come from here. */
   items: ReadonlyMap<number, WorkItem>;
   process: ProcessModel;
-  /** `ado.resolvedCountsAsDone`: Resolved counts as Completed. */
+  /** `romeo-azdo.resolvedCountsAsDone`: Resolved counts as Completed. */
   resolvedCountsAsDone?: boolean;
   /** The followed teams with their sprints; undefined while loading. */
   teams?: readonly Team[];
@@ -89,7 +89,7 @@ export interface ViewModelInput {
   reviews?: ReviewFacts;
   /** Working days without an update after which an InProgress item is asleep; unset or 0: off. */
   asleepAfterDays?: number;
-  /** The user's fold choices per section, and per person in Whole team (`ado.timeline.folds`). */
+  /** The user's fold choices per section, and per person in Whole team (`romeo-azdo.timeline.folds`). */
   folded?: Folds;
   /** Whole team (015 US2): the scope and the people's snapshot; absent: Mine's model, unchanged. */
   team?: TeamViewInput;

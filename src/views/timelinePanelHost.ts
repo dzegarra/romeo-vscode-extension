@@ -7,7 +7,7 @@ import { shellHtml } from "./shell";
 // while hidden (the page saves its scroll, zoom and folds with `vscode.setState`), the strict
 // shell of `shell.ts` with the page bundle `timeline.js` / `timeline.css`. No serializer is registered.
 
-export const TIMELINE_VIEW_TYPE = "ado.timeline";
+export const TIMELINE_VIEW_TYPE = "romeo-azdo.timeline";
 
 export function createTimelinePanel(
   extensionUri: vscode.Uri,

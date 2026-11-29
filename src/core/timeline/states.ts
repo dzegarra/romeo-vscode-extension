@@ -76,7 +76,7 @@ export interface StatesInput {
   /** Updates read, in any order; undefined while unread or when the read failed. */
   updates?: readonly StateUpdate[];
   model: ProcessModel;
-  /** `ado.resolvedCountsAsDone`. */
+  /** `romeo-azdo.resolvedCountsAsDone`. */
   resolvedCountsAsDone?: boolean;
   days: readonly AxisDay[];
   now: Date;

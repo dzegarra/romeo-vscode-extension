@@ -11,7 +11,7 @@ import { reviewPullRequest, votePullRequest, type ReviewDeps } from "../vscode/r
 import { openWorktreeRepo, reviewUi } from "../vscode/reviewUi";
 import { branchDeps, type BranchCommandDeps } from "./branches";
 
-// 009's write slice: `ado.reviewPullRequest` and `ado.votePullRequest` (the right-click menu of a
+// 009's write slice: `romeo-azdo.reviewPullRequest` and `romeo-azdo.votePullRequest` (the right-click menu of a
 // review card and the palette). The flows are in vscode/reviewActions.ts.
 
 const enc = encodeURIComponent;
@@ -51,10 +51,10 @@ export function registerReviewCommands(
     changed: () => void d.refreshFacts(),
   };
   context.subscriptions.push(
-    vscode.commands.registerCommand("ado.reviewPullRequest", (arg?: unknown) =>
+    vscode.commands.registerCommand("romeo-azdo.reviewPullRequest", (arg?: unknown) =>
       reviewPullRequest(deps, menuTargetKey(arg)),
     ),
-    vscode.commands.registerCommand("ado.votePullRequest", (arg?: unknown) =>
+    vscode.commands.registerCommand("romeo-azdo.votePullRequest", (arg?: unknown) =>
       votePullRequest(deps, menuTargetKey(arg)),
     ),
   );

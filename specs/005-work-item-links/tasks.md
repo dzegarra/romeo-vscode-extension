@@ -17,9 +17,9 @@
 
 **Independent test**: Agile #12 shows "Waiting for 1: #16".
 
-- [x] T004 [P] [US1] Test `src/core/links/openPredecessors.test.ts`: open unless the category is in the "done for dependencies" set (default Completed, Removed; Resolved too with `ado.resolvedCountsAsDone`); unreadable predecessors excluded and counted; closed items have none (FR-004, FR-005)
-- [x] T005 [US1] Implement `openPredecessors.ts`; setting `ado.dependencies.doneCategories`
-- [x] T006 [US1] Resolved counted as done by default? Decided 2026-11-29: setting ado.resolvedCountsAsDone, off by default
+- [x] T004 [P] [US1] Test `src/core/links/openPredecessors.test.ts`: open unless the category is in the "done for dependencies" set (default Completed, Removed; Resolved too with `romeo-azdo.resolvedCountsAsDone`); unreadable predecessors excluded and counted; closed items have none (FR-004, FR-005)
+- [x] T005 [US1] Implement `openPredecessors.ts`; setting `romeo-azdo.dependencies.doneCategories`
+- [x] T006 [US1] Resolved counted as done by default? Decided 2026-11-29: setting romeo-azdo.resolvedCountsAsDone, off by default
 
 ## Phase 5: User Story 3, related items and duplicates (P2)
 

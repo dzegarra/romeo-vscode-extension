@@ -164,7 +164,7 @@ export interface PullRequestUi {
   info(message: string, ...buttons: string[]): Promise<string | undefined>;
   warn(message: string): Promise<void>;
   error(message: string): Promise<void>;
-  /** The read-only `ado-ci:` document. */
+  /** The read-only `romeo-azdo-ci:` document. */
   showLog(name: string, content: string): Promise<void>;
   openExternal(url: string): Promise<void>;
 }
@@ -176,7 +176,7 @@ export interface PushRepo {
 
 export interface PullRequestDeps {
   context(): PullRequestContext | undefined;
-  /** `ado.pullRequests.createAsDraft`. */
+  /** `romeo-azdo.pullRequests.createAsDraft`. */
   createAsDraft(): boolean;
   api: PullRequestApi;
   ui: PullRequestUi;
@@ -249,7 +249,7 @@ async function read(
 
 // ---- Create (story 2)
 
-/** `ado.createPullRequest`: the checked-out branch of the repository of this window. */
+/** `romeo-azdo.createPullRequest`: the checked-out branch of the repository of this window. */
 export async function createPullRequest(deps: PullRequestDeps): Promise<void> {
   const { ui, api } = deps;
   const ctx = deps.context();
@@ -432,7 +432,7 @@ async function makePullRequest(
 
 // ---- Publish (story 2)
 
-/** `ado.publishPullRequest`. */
+/** `romeo-azdo.publishPullRequest`. */
 export async function publishPullRequest(deps: PullRequestDeps, key?: string): Promise<void> {
   const { ui, api } = deps;
   const ctx = deps.context();
@@ -468,7 +468,7 @@ const ITEMS_KEY = "items";
 const WAIT_MS = 2000;
 const WAITS = 6;
 
-/** `ado.completePullRequest` and `ado.autoCompletePullRequest`. */
+/** `romeo-azdo.completePullRequest` and `romeo-azdo.autoCompletePullRequest`. */
 export async function completePullRequest(
   deps: PullRequestDeps,
   key: string | undefined,
@@ -659,7 +659,7 @@ export async function completePullRequest(
     );
 }
 
-/** `ado.cancelAutoComplete`. */
+/** `romeo-azdo.cancelAutoComplete`. */
 export async function cancelAutoComplete(deps: PullRequestDeps, key?: string): Promise<void> {
   const { ui, api } = deps;
   const ctx = deps.context();
@@ -689,7 +689,7 @@ export async function cancelAutoComplete(deps: PullRequestDeps, key?: string): P
 
 // ---- Why the CI failed (story 4)
 
-/** `ado.showCiFailure`: read on demand only (FR-005). */
+/** `romeo-azdo.showCiFailure`: read on demand only (FR-005). */
 export async function showCiFailure(deps: PullRequestDeps, key?: string): Promise<void> {
   const { ui, api } = deps;
   const ctx = deps.context();

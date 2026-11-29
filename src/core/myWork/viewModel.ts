@@ -245,19 +245,19 @@ function connectionState(c: Exclude<ConnectionView, { kind: "ready" }>): ViewSta
     case "loading":
       return { kind: "loading" };
     case "noProject":
-      return { kind: "noProject", title: "Choose a project", text: "This window has no Azure DevOps project yet. Pick one, or set it in the settings.", actions: [{ label: "Choose project…", variant: "primary", command: "ado.chooseProject" }, { label: "Open settings", variant: "secondary", command: "ado.openSettings" }] };
+      return { kind: "noProject", title: "Choose a project", text: "This window has no Azure DevOps project yet. Pick one, or set it in the settings.", actions: [{ label: "Choose project…", variant: "primary", command: "romeo-azdo.chooseProject" }, { label: "Open settings", variant: "secondary", command: "romeo-azdo.openSettings" }] };
     case "signIn":
-      return { kind: "signIn", title: "Sign in to Azure DevOps", text: `Use your Microsoft account to see your sprint work in ${c.org}.`, actions: [{ label: "Sign in", variant: "primary", command: "ado.signIn" }, { label: "Use a personal access token", variant: "ghost", command: "ado.usePat" }], hint: "Background refreshes never open a sign-in window." };
+      return { kind: "signIn", title: "Sign in to Azure DevOps", text: `Use your Microsoft account to see your sprint work in ${c.org}.`, actions: [{ label: "Sign in", variant: "primary", command: "romeo-azdo.signIn" }, { label: "Use a personal access token", variant: "ghost", command: "romeo-azdo.usePat" }], hint: "Background refreshes never open a sign-in window." };
     case "patRefused":
-      return { kind: "patRefused", title: "Your access token was refused", text: `Azure DevOps refused the personal access token for ${c.org}, or it has expired.`, actions: [{ label: "Replace the token…", variant: "primary", command: "ado.usePat" }, { label: "Remove the token", variant: "secondary", command: "ado.removePat" }] };
+      return { kind: "patRefused", title: "Your access token was refused", text: `Azure DevOps refused the personal access token for ${c.org}, or it has expired.`, actions: [{ label: "Replace the token…", variant: "primary", command: "romeo-azdo.usePat" }, { label: "Remove the token", variant: "secondary", command: "romeo-azdo.removePat" }] };
     case "identityNotAccepted":
-      return { kind: "identityNotAccepted", title: `${c.org} doesn't know this account yet`, text: "Open the organization once in a browser and sign in with the same account, then refresh.", actions: [{ label: `Open ${c.org}`, variant: "primary", command: "ado.openOrganization" }, { label: "Refresh", variant: "secondary", command: "ado.refresh" }, { label: "Use a personal access token", variant: "ghost", command: "ado.usePat" }] };
+      return { kind: "identityNotAccepted", title: `${c.org} doesn't know this account yet`, text: "Open the organization once in a browser and sign in with the same account, then refresh.", actions: [{ label: `Open ${c.org}`, variant: "primary", command: "romeo-azdo.openOrganization" }, { label: "Refresh", variant: "secondary", command: "romeo-azdo.refresh" }, { label: "Use a personal access token", variant: "ghost", command: "romeo-azdo.usePat" }] };
     case "projectNotFound":
-      return { kind: "projectNotFound", title: "Project not found", text: `“${c.project}” isn't in ${c.org}, or this account can't read it.`, actions: [{ label: "Choose project…", variant: "primary", command: "ado.chooseProject" }] };
+      return { kind: "projectNotFound", title: "Project not found", text: `“${c.project}” isn't in ${c.org}, or this account can't read it.`, actions: [{ label: "Choose project…", variant: "primary", command: "romeo-azdo.chooseProject" }] };
     case "offline":
-      return { kind: "offline", title: "You're offline", text: "Azure DevOps can't be reached. Trying again every minute.", actions: [{ label: "Retry now", variant: "secondary", command: "ado.refresh" }] };
+      return { kind: "offline", title: "You're offline", text: "Azure DevOps can't be reached. Trying again every minute.", actions: [{ label: "Retry now", variant: "secondary", command: "romeo-azdo.refresh" }] };
     case "error":
-      return { kind: "error", title: "Something went wrong", text: `${c.message} The next refresh tries again.`, actions: [{ label: "Retry", variant: "secondary", command: "ado.refresh" }] };
+      return { kind: "error", title: "Something went wrong", text: `${c.message} The next refresh tries again.`, actions: [{ label: "Retry", variant: "secondary", command: "romeo-azdo.refresh" }] };
   }
 }
 
@@ -283,7 +283,9 @@ export function buildViewModel(input: ViewModelInput): MyWorkViewModel {
           kind: "noTeam",
           title: "Pick the teams you work with",
           text: `You aren't a member of any team in ${list.project}. Follow the teams whose sprints you want here.`,
-          actions: [{ label: "Choose teams…", variant: "primary", command: "ado.chooseTeams" }],
+          actions: [
+            { label: "Choose teams…", variant: "primary", command: "romeo-azdo.chooseTeams" },
+          ],
         },
         groups: [],
         itemUrl: base,
@@ -294,7 +296,9 @@ export function buildViewModel(input: ViewModelInput): MyWorkViewModel {
           kind: "noSprint",
           title: "No sprint running",
           text: `None of the teams you follow has a current sprint: ${list.teams.join(", ")}.`,
-          actions: [{ label: "Choose teams…", variant: "secondary", command: "ado.chooseTeams" }],
+          actions: [
+            { label: "Choose teams…", variant: "secondary", command: "romeo-azdo.chooseTeams" },
+          ],
           hint: "Sprints are set per team in Azure DevOps.",
         },
         groups: [],
@@ -306,7 +310,7 @@ export function buildViewModel(input: ViewModelInput): MyWorkViewModel {
           kind: "error",
           title: "Something went wrong",
           text: `${list.message} The next refresh tries again.`,
-          actions: [{ label: "Retry", variant: "secondary", command: "ado.refresh" }],
+          actions: [{ label: "Retry", variant: "secondary", command: "romeo-azdo.refresh" }],
         },
         groups: [],
         itemUrl: base,
@@ -318,7 +322,7 @@ export function buildViewModel(input: ViewModelInput): MyWorkViewModel {
             title: "Not up to date",
             text: `Last refreshed ${input.clock(list.data.loadedAt)}. Trying again.`,
             actionLabel: "Retry",
-            command: "ado.refresh",
+            command: "romeo-azdo.refresh",
           }
         : undefined;
       const banner = throttled ?? stale;

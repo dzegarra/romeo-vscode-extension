@@ -258,16 +258,16 @@ export type PageMessage =
 
 /** The commands a page may ask for (anything else is ignored). */
 export const PAGE_COMMANDS = [
-  "ado.signIn",
-  "ado.usePat",
-  "ado.removePat",
-  "ado.chooseProject",
-  "ado.chooseTeams",
-  "ado.openSettings",
-  "ado.openOrganization",
-  "ado.refresh",
-  "ado.myWork.markAllSeen",
-  "ado.sidebar.revealWorkItem",
+  "romeo-azdo.signIn",
+  "romeo-azdo.usePat",
+  "romeo-azdo.removePat",
+  "romeo-azdo.chooseProject",
+  "romeo-azdo.chooseTeams",
+  "romeo-azdo.openSettings",
+  "romeo-azdo.openOrganization",
+  "romeo-azdo.refresh",
+  "romeo-azdo.myWork.markAllSeen",
+  "romeo-azdo.sidebar.revealWorkItem",
 ] as const;
 
 const MAX_SEARCH = 200;

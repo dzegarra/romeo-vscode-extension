@@ -8,7 +8,7 @@ These actions write to Azure DevOps. With a personal access token you need the C
 
 1. Right-click a work item card and choose **Create branch for work item…**. You can also use the Command Palette.
 2. Romeo picks the repository of your workspace and its default branch as the base. If the default branch is missing, it asks you for a base.
-3. Edit the proposed name and press `Enter`. The name follows `ado.branches.nameTemplate` and is checked as you type, for example "The name cannot have a space."
+3. Edit the proposed name and press `Enter`. The name follows `romeo-azdo.branches.nameTemplate` and is checked as you type, for example "The name cannot have a space."
 
 Romeo creates the branch on the server, links it to the work item and checks it out. If you have uncommitted changes, it asks "Switch to the branch?" and offers to stash or bring them along. Nothing is discarded.
 
@@ -23,7 +23,7 @@ Run **Romeo: Delete branches of finished pull requests…**, tick the branches a
 1. Check out the branch. It cannot be the default branch.
 2. Run **Romeo: Create pull request for the current branch…**. If the branch is not on the server, Romeo offers to push it.
 3. Enter a title. It starts as the title of the first linked work item.
-4. Choose **Create as draft**, **Create and publish**, or **Change target…**. The order follows `ado.pullRequests.createAsDraft`.
+4. Choose **Create as draft**, **Create and publish**, or **Change target…**. The order follows `romeo-azdo.pullRequests.createAsDraft`.
 
 Romeo links the work items of the branch to the pull request.
 

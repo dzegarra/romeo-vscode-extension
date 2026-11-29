@@ -7,7 +7,7 @@ import { shellHtml } from "./shell";
 // while hidden (the page saves its scroll and folds with `vscode.setState`), the strict shell of
 // `shell.ts` with the page bundle `details.js` / `details.css`. No serializer is registered.
 
-export const DETAILS_VIEW_TYPE = "ado.details";
+export const DETAILS_VIEW_TYPE = "romeo-azdo.details";
 
 export function createDetailsPanel(
   extensionUri: vscode.Uri,

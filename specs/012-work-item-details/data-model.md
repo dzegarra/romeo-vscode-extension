@@ -16,7 +16,7 @@ Plain data only. Inputs are what the store gathers; the view model is what the p
 | `prFacts`      | 008/009 facts (listed items only)                        | PRs of the item, CI, votes, merge status                                                    |
 | `cardSettings` | team's card settings for the type (API-BOARD-9)          | field reference names shown on cards; unknown → none                                        |
 | `fieldMeta`    | project fields (API-WI-14) and type fields (research R3) | name, type (`html`…), required-per-state where readable                                     |
-| `settings`     | `ado.details.*`                                          | design hosts, in-the-way fields and tags, confirmation mode                                 |
+| `settings`     | `romeo-azdo.details.*`                                   | design hosts, in-the-way fields and tags, confirmation mode                                 |
 | `activity?`    | updates (API-WI-6), PR iterations, threads, builds       | only once scrolled into view                                                                |
 | `pending?`     | the write in flight                                      | `{ kind: "state", to } \| { kind: "addTask" }`                                              |
 | `error?`       | the last refusal                                         | Azure DevOps' message, or `conflict` (stale revision)                                       |

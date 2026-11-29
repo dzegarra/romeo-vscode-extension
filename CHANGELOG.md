@@ -18,7 +18,7 @@ First public pre-release.
 - Dark and light themes.
 - All commands are under the "Romeo" category in the Command Palette.
 - Sign out deletes the personal access token stored for the current organization. The Microsoft session stays in VS Code.
-- New setting `ado.resolvedCountsAsDone` (off by default): when on, items in a Resolved state category count as done in the sprint progress, the timeline, Whole team and the dependencies. By default only Completed counts as done.
+- New setting `romeo-azdo.resolvedCountsAsDone` (off by default): when on, items in a Resolved state category count as done in the sprint progress, the timeline, Whole team and the dependencies. By default only Completed counts as done.
 - No telemetry. Romeo talks only to Azure DevOps.
 
 ### Known limits
