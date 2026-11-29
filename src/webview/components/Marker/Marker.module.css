@@ -30,7 +30,9 @@
 .id:hover {
   text-decoration: underline;
 }
+/* The 20 px avatar (`--avatar-sm`) and the chip border: 22 px. */
 .notAssigned {
+  height: 22px;
 }
 .duplicateOf {
 }

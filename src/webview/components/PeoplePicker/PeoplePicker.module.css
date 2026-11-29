@@ -108,7 +108,7 @@
 }
 .row {
   display: grid;
-  grid-template-columns: 16px 18px minmax(0, 1fr) auto;
+  grid-template-columns: 16px var(--avatar-md) minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   height: 36px;
@@ -134,6 +134,7 @@
   opacity: 0.6;
 }
 .tile {
+  justify-self: center;
   display: grid;
   place-items: center;
   width: 18px;
@@ -210,8 +211,8 @@
   background: var(--track);
 }
 .skDot {
-  width: 18px;
-  height: 18px;
+  width: var(--avatar-md);
+  height: var(--avatar-md);
   border-radius: var(--radius-full);
   background: var(--track);
 }

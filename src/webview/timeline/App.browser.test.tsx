@@ -1360,7 +1360,7 @@ describe("days off (015 US4; TIMELINE-60..62)", () => {
   it("Whole team reserves the strip before any day off arrives, so nothing jumps", async () => {
     const h = installHarness();
     await mount(h, WHOLE_TEAM_READY);
-    expect(strip().getBoundingClientRect().height).toBe(24);
+    expect(strip().getBoundingClientRect().height).toBe(28);
     const before = host!.querySelector<HTMLElement>(".tl-rows")!.getBoundingClientRect().top;
     await act(async () => h.send({ type: "model", model: WHOLE_TEAM_DAYS_OFF }));
     expect(host!.querySelector<HTMLElement>(".tl-rows")!.getBoundingClientRect().top).toBe(before);
@@ -1400,10 +1400,10 @@ describe("days off (015 US4; TIMELINE-60..62)", () => {
     expect(friday.querySelector("[role='img']")!.getAttribute("title")).toBe(
       "Off on Fr 27: Iris Mendel, Maya Okafor, Tom Reyes, You",
     );
-    // The user's amber ring first, two avatars, "+1" for the fourth.
+    // The user's amber ring first, then what fits at this zoom (20 px avatars), "+N" for the rest.
     expect(friday.textContent).toContain("Y");
-    expect(friday.textContent).toContain("+1");
-    expect(friday.querySelectorAll("[role='img'] [role='img']").length).toBeGreaterThanOrEqual(2);
+    expect(friday.textContent).toContain("+2");
+    expect(friday.querySelectorAll("[role='img'] [role='img']")).toHaveLength(1);
     const ring = [...friday.querySelectorAll<HTMLElement>("span")].find(
       (e) => e.textContent === "Y",
     )!;

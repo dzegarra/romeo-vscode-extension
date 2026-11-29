@@ -23,6 +23,14 @@ export const OtherColleague: Story = { args: { name: "User 3" } };
 export const Unassigned: Story = {};
 export const SmallYou: Story = { args: { name: "You", size: "sm" } };
 export const SmallColleague: Story = { args: { name: "User 2", size: "sm" } };
+/** The smallest size (16 px): compact timeline rows only. */
+export const ExtraSmallColleague: Story = { args: { name: "User 2", size: "xs" } };
+export const ExtraSmallYou: Story = { args: { name: "You", size: "xs" } };
+export const ExtraSmallUnassigned: Story = { args: { size: "xs" } };
+export const ExtraSmallPhoto: Story = { args: { name: "User 2", person: "key-2", size: "xs" } };
+export const ExtraSmallYouWithPhoto: Story = {
+  args: { name: "You", person: "key-me", size: "xs" },
+};
 /** A name that starts with punctuation: initials from letters only. */
 export const PunctuationName: Story = { args: { name: "<b>Eve</b>" } };
 /** No letter or digit at all: the generic glyph. */

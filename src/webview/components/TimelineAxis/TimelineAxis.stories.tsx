@@ -140,13 +140,13 @@ const withOff = (off: Record<string, OffPerson[]>): Axis => ({
   days: SPRINT_7.days.map((d) => (off[d.date] ? { ...d, off: off[d.date]! } : d)),
 });
 
-/** Nobody is off: the strip keeps its 24 px, so days off arriving later push nothing. */
+/** Nobody is off: the strip keeps its 28 px, so days off arriving later push nothing. */
 export const OffNobody: Story = {
   args,
   render: () => <Frame axis={SPRINT_7} dayWidth={58} off="team" />,
 };
 
-/** One, two and three people off: their avatars overlap by 4 px; the tooltip names them (the user last). */
+/** One, two and three people off: their avatars overlap by 2 px; the tooltip names them (the user last). */
 export const OffOneToThree: Story = {
   args,
   render: () => (
@@ -247,6 +247,45 @@ export const OffPhotos: Story = {
   args,
   decorators: [withPhotos()],
   render: () => <Frame axis={photoOff} dayWidth={58} off="team" />,
+};
+
+// 1, 2, 3 and 5 people off at 64 and 32 px a day, with photos (drawn images) and without.
+const crowd = (n: number, photos: boolean): OffPerson[] =>
+  [
+    person("User 2", photos ? "key-2" : undefined),
+    person("User 3", photos ? "key-light" : undefined),
+    person("User 4", photos ? "key-4" : undefined),
+    person("User 5", photos ? "key-dark" : undefined),
+    person("User 6", photos ? "key-2" : undefined),
+  ].slice(0, n);
+const COUNTS = [1, 2, 3, 5];
+const crowdOff = (photos: boolean): Axis =>
+  withOff(
+    Object.fromEntries(
+      COUNTS.map((n, i) => [SPRINT_7.days[i + 1]!.date, crowd(n, photos)] as const),
+    ),
+  );
+
+/** 1, 2, 3 and 5 people off at 64 px, with photos: none covers the next one's edge or the "+N". */
+export const OffCrowdPhotos64: Story = {
+  args,
+  decorators: [withPhotos()],
+  render: () => <Frame axis={crowdOff(true)} dayWidth={64} off="team" />,
+};
+/** The same without photos. */
+export const OffCrowd64: Story = {
+  args,
+  render: () => <Frame axis={crowdOff(false)} dayWidth={64} off="team" />,
+};
+/** 1, 2, 3 and 5 people at 32 px with photos: only the count shows. */
+export const OffCrowdPhotos32: Story = {
+  args,
+  decorators: [withPhotos()],
+  render: () => <Frame axis={crowdOff(true)} dayWidth={32} off="team" />,
+};
+export const OffCrowd32: Story = {
+  args,
+  render: () => <Frame axis={crowdOff(false)} dayWidth={32} off="team" />,
 };
 
 /** The user off, the photo not yet there (loading, no photo, setting off): today's amber "Y". */

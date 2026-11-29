@@ -12,7 +12,7 @@ Every place that draws a person (sidebar, Details, Sprint timeline) shows the ph
 
 ### User Story 1 - See people's photos (Priority: P1)
 
-Wherever a person is drawn, at 16 or 18 px, the user sees their photo. Views open with initials at once; a photo takes the place of the initials when it arrives, and nothing moves.
+Wherever a person is drawn, at 20 or 22 px (16 px in compact timeline rows), the user sees their photo. Views open with initials at once; a photo takes the place of the initials when it arrives, and nothing moves.
 
 **Why this priority**: it is the feature.
 
@@ -32,7 +32,7 @@ Wherever a person is drawn, at 16 or 18 px, the user sees their photo. Views ope
 
 A setting of the extension, on by default, chooses between photos and initials only.
 
-**Why this priority**: photos at 16 px are not for everyone, and some prefer no colleagues' photos on their disk.
+**Why this priority**: small photos are not for everyone, and some prefer no colleagues' photos on their disk.
 
 **Independent Test**: with a view open, turn the setting off: every avatar becomes initials without a reload, and no photo request is made from then on.
 
@@ -51,7 +51,7 @@ A setting of the extension, on by default, chooses between photos and initials o
 
 ## Requirements _(mandatory)_
 
-- **FR-001**: Every `Avatar` of a person MUST show their Azure DevOps photo when it is known, at both sizes, in every view.
+- **FR-001**: Every `Avatar` of a person MUST show their Azure DevOps photo when it is known, at every size, in every view.
 - **FR-002**: A photo MUST be shown only when Azure DevOps says it is not generated (API-PPL-2). In every other case, loading and failure included, the avatar MUST be today's initials (or glyph), with no message.
 - **FR-003**: Photos MUST be matched to a person by identity, never by display name. An identity that is not known means initials.
 - **FR-004**: "You" with a photo MUST have an accent ring. The colour taken from a person's name (timeline rails) MUST NOT change.
@@ -63,7 +63,7 @@ A setting of the extension, on by default, chooses between photos and initials o
 - **FR-010**: Beyond the gateway's own single retry, a failed read MUST NOT be repeated for one hour. A refusal for lack of permission stops all photo reads of that organization until the window reloads or the sign-in changes.
 - **FR-011**: A user setting, on by default, MUST turn photos off: no photo request, initials everywhere, and the kept photos deleted. This covers every request of this feature, descriptor reads included, and a read in flight keeps nothing. A change MUST apply to open views without a reload.
 - **FR-012**: Deleting the extension's cache or signing out MUST also delete the kept photos, in every window: none may write one back afterwards.
-- **FR-013**: `Avatar` MUST have stories for photo, "You" with photo, a photo that cannot be drawn and initials, at both sizes, dark and light. Photos in stories and tests MUST be drawn images, not real people.
+- **FR-013**: `Avatar` MUST have stories for photo, "You" with photo, a photo that cannot be drawn and initials, at every size, dark and light. Photos in stories and tests MUST be drawn images, not real people.
 
 ### Request budget (constitution IV)
 
@@ -79,7 +79,7 @@ There is no verified batch for photos, so one request per person, feature `avata
 
 ## Assumptions
 
-- Owner's decisions (2026-11-29): photos at every size, with a setting to turn them off; photo and accent ring for "You"; disk, 7 days.
+- Owner's decisions (2026-11-29): avatars of 20 and 22 px (16 and 18 px were too small to recognise a face); photos at every size, with a setting to turn them off; photo and accent ring for "You"; disk, 7 days.
 - API-PPL-2 is verified with a personal access token and Microsoft accounts only. The first implementation task verifies it with the extension's Microsoft sign-in (it needs VS Code); Entra accounts are not in the test organization and stay "not verified" until one is available. If refused there, FR-002 gives initials.
 - Which identity data each view already reads, and what it must carry for FR-003, is for the plan. Only a hand-picked person (015) whose identity is not in the data read costs one request more, once (API-PPL-3), and again after the kept photos are deleted.
 - Nothing depends on the process, so the four test projects behave alike.

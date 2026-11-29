@@ -193,6 +193,7 @@
 }
 /* The tooltip is the cell's: the avatars inside do not answer the pointer. */
 .av {
+  position: relative;
   display: inline-flex;
   pointer-events: none;
 }
@@ -201,14 +202,14 @@
   z-index: 1;
   display: inline-grid;
   place-items: center;
-  width: 16px;
-  height: 16px;
+  width: var(--avatar-sm);
+  height: var(--avatar-sm);
   box-sizing: border-box;
   border: var(--ring-width) solid var(--warning);
   border-radius: var(--radius-full);
   background: var(--bg);
   color: var(--warning-fg);
-  font: 600 8px/1 var(--font-sans);
+  font: 600 9px/1 var(--font-sans);
   pointer-events: none;
 }
 /* With a photo: the amber ring is an inset shadow (a border of 1.5px is rounded to 1px), the photo
@@ -229,7 +230,9 @@
   border-radius: var(--radius-full);
   object-fit: cover;
 }
+/* Positioned like each `.av`: a later box is drawn over the photo before it (DOM order). */
 .more {
+  position: relative;
   display: inline-grid;
   place-items: center;
   min-width: 16px;
@@ -242,6 +245,10 @@
   color: var(--fg-muted);
   font: 600 10px/1 var(--font-mono);
   pointer-events: none;
+}
+/* From +10 the count is wider: the fit rule counts 22 px. */
+.wide {
+  min-width: 22px;
 }
 /* Mine: hangs on the axis' bottom edge like the NOW label; takes no height. */
 .offMark {

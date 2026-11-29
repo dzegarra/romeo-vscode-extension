@@ -193,8 +193,8 @@
 }
 .vote {
   display: inline-flex;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   border: 2px solid transparent;
   border-radius: var(--radius-full);
   background: var(--bg);

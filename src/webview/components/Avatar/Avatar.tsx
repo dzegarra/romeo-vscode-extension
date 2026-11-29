@@ -9,10 +9,13 @@ import s from "./Avatar.module.css";
 export interface AvatarProps {
   /** "You", a display name, or undefined for unassigned. */
   name?: Assignee;
-  size?: "sm" | "md";
+  size?: "xs" | "sm" | "md";
   /** The person's key (016): with a photo, it is drawn over the initials; "You" takes the user's own key. */
   person?: PersonKey;
 }
+
+/** Glyph size per avatar size (the person glyph of an unassigned or letterless avatar). */
+const GLYPH = { xs: 9, sm: 10, md: 11 } as const;
 
 export function initials(name: string): string {
   if (name === "You") return "Y";
@@ -49,7 +52,7 @@ export function Avatar({ name, size = "md", person }: AvatarProps) {
         aria-label="Unassigned"
         title="Unassigned"
       >
-        <Glyph name="user" size={9} />
+        <Glyph name="user" size={GLYPH[size]} />
       </span>
     );
   return (
@@ -63,7 +66,7 @@ export function Avatar({ name, size = "md", person }: AvatarProps) {
       {initials(name) ? (
         <span className={s.letters}>{initials(name)}</span>
       ) : (
-        <Glyph name="user" size={9} />
+        <Glyph name="user" size={GLYPH[size]} />
       )}
       {shown && <img className={s.img} src={shown} alt="" onError={() => setFailed(shown)} />}
     </span>

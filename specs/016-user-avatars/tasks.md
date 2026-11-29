@@ -79,6 +79,8 @@ description: "Tasks of 016: User avatars"
 ## Phase 5: Polish
 
 - [x] T026 [P] Document the avatar store and channel in `docs/architecture.md`, the photo variant in `docs/design-system.md`, and the setting in `README.md`; update `specs/README.md`.
+- [x] T030 [UI:variant] `Avatar` sizes design: the owner found the faces too small in the built extension and approved option C on 2026-11-29. Boards (<https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL>): `Avatar · dark` / `· light` (page Sprint sidebar) is the reference, with every size, state, place and number; the size is also folded into the boards of the Sprint sidebar, Details panel and Sprint timeline pages that draw an avatar.
+- [x] T031 [UI:variant] `Avatar` sizes in `src/webview/components/` and `design/tokens.ts`: `--avatar-xs` 16, `--avatar-sm` 20, `--avatar-md` 22 px; `xs` only in compact timeline rows; chip 22 px; axis strip, fit rule and stacking (a photo never covers the next avatar or the "+N"). Reference: T030's boards. Self-check: ui-check. Depends on T030. Before T027.
 - [ ] T027 Run `npm run check`; walk plan.md Checks 2–6 (6 with two windows) on the test organization (setting off and on, offline, a PAT without the Graph scope, sign out, clear cache), and compare the time to content with photos on and off, 5 loads each (SC-003).
 - [ ] T028 Run the usage report: 0 `avatars` requests after a reload with photos kept (SC-002) and while the setting is off (SC-005).
 

@@ -84,6 +84,9 @@ export const SPACING = [
   { name: "row", value: "28px", usage: "Task row and closed row height." },
   { name: "control", value: "28px", usage: "Button height." },
   { name: "ring-width", value: "1.5px", usage: "Avatar separation line; the ring of a photo." },
+  { name: "avatar-xs", value: "16px", usage: "Avatar in compact timeline rows." },
+  { name: "avatar-sm", value: "20px", usage: "Avatar in lines of text, the axis strip, the timeline." },
+  { name: "avatar-md", value: "22px", usage: "Avatar on cards, the person section, the people picker." },
 ];
 
 // prettier-ignore

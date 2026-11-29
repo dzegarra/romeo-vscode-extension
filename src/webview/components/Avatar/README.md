@@ -4,7 +4,7 @@ A person as initials on a colour taken from their name.
 
 ## Props
 
-`name`: "You", a display name, or nothing for unassigned; `size`: `sm` (16) | `md` (18); `person`: the person's key, for a photo.
+`name`: "You", a display name, or nothing for unassigned; `size`: `xs` (16, compact timeline rows only) | `sm` (20) | `md` (22, the default: cards, the person section, the people picker); the sizes are `--avatar-xs`, `--avatar-sm`, `--avatar-md`. Initials are 8 / 9 / 10 px, the person glyph 9 / 10 / 11 px; `person`: the person's key, for a photo.
 
 ## Rules
 

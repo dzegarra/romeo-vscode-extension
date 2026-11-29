@@ -1,7 +1,7 @@
 .root {
   --h: 210;
-  width: 18px;
-  height: 18px;
+  width: var(--avatar-md);
+  height: var(--avatar-md);
   border-radius: var(--radius-full);
   display: inline-flex;
   align-items: center;
@@ -10,7 +10,7 @@
   padding: 0;
   text-align: center;
   flex: none;
-  font: 600 9px/1 var(--font-sans);
+  font: 600 10px/1 var(--font-sans);
   letter-spacing: 0;
   color: #fff;
   background: hsl(var(--h) 55% 45%);
@@ -29,8 +29,13 @@
 .md {
 }
 .sm {
-  width: 16px;
-  height: 16px;
+  width: var(--avatar-sm);
+  height: var(--avatar-sm);
+  font-size: 9px;
+}
+.xs {
+  width: var(--avatar-xs);
+  height: var(--avatar-xs);
   font-size: 8px;
 }
 .me {

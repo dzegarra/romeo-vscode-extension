@@ -21,18 +21,18 @@ export interface TimelineAxisProps {
   off?: "mine" | "team";
 }
 
-/** Height of the who-is-off strip. */
-const STRIP = 24;
+/** Height of the who-is-off strip: a 20 px avatar (`--avatar-sm`) and its 1.5 px separation line. */
+const STRIP = 28;
 /** Most avatars drawn above one day; the rest is "+N". */
 export const OFF_AVATARS = 3;
 
 /**
- * How many avatars fit above one day of this width: 16 px circles overlapping by 2 px (the initials stay readable), and the
- * "+N" pill when somebody is left out. 0: only the pill, with the count (a very narrow day).
+ * How many avatars fit above one day of this width: 20 px circles overlapping by 2 px (the initials stay readable), and the
+ * "+N" pill (16 px; 22 px from +10) when somebody is left out. 0: only the pill, with the count (a very narrow day).
  */
 export function offAvatarsFit(total: number, dayWidth: number): number {
   const width = (k: number, pill: number): number =>
-    4 + 16 + 14 * (k - 1) + (pill > 0 ? pill - 2 : 0);
+    4 + 20 + 18 * (k - 1) + (pill > 0 ? pill - 2 : 0);
   if (total <= OFF_AVATARS && width(total, 0) <= dayWidth) return total;
   for (let k = Math.min(OFF_AVATARS, total - 1); k >= 1; k--) {
     if (width(k, total - k >= 10 ? 22 : 16) <= dayWidth) return k;
@@ -102,7 +102,7 @@ function OffStrip({ days, dayWidth }: { days: readonly AxisDay[]; dayWidth: numb
 }
 
 /**
- * The user, off: the amber ring in place of the accent one, in the same 16 px box. With a photo it
+ * The user, off: the amber ring in place of the accent one, in the same 20 px box. With a photo it
  * is drawn inside the ring and the box has the separation line of the other avatars (it stays
  * apart from the one under it); without one (or when it cannot be drawn), today's amber "Y".
  */
@@ -149,7 +149,11 @@ function OffAvatars({
           </span>
         );
       })}
-      {left > 0 && <span className={styles.more}>{shown === 0 ? left : `+${String(left)}`}</span>}
+      {left > 0 && (
+        <span className={cx(styles.more, left >= 10 && styles.wide)}>
+          {shown === 0 ? left : `+${String(left)}`}
+        </span>
+      )}
     </span>
   );
 }

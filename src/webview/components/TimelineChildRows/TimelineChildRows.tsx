@@ -50,7 +50,7 @@ const EVENT_NAME: Record<Mark["kind"], string> = {
   finish: "Finished",
 };
 
-function Event({ mark, rest }: { mark: Mark; rest: boolean }) {
+function Event({ mark, rest, compact }: { mark: Mark; rest: boolean; compact: boolean }) {
   const text = mark.tooltip.length ? mark.tooltip : [EVENT_NAME[mark.kind]];
   const bubble = (
     <>
@@ -77,7 +77,7 @@ function Event({ mark, rest }: { mark: Mark; rest: boolean }) {
         tabIndex={0}
         aria-label={label}
       >
-        <Avatar name={mark.person} person={mark.personKey} size="sm" />
+        <Avatar name={mark.person} person={mark.personKey} size={compact ? "xs" : "sm"} />
       </span>
     );
   } else {
@@ -199,6 +199,7 @@ function ChildRow({
             key={`${m.kind}${m.at}${m.tone ?? ""}`}
             mark={m}
             rest={atRest.has(m) || Boolean(eventsAlwaysVisible)}
+            compact={compact}
           />
         ))}
         {finish.map((m) => (
