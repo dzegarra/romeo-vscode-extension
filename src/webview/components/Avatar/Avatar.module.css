@@ -16,6 +16,16 @@
   background: hsl(var(--h) 55% 45%);
   box-shadow: 0 0 0 1.5px var(--raised);
 }
+/* Initials are capitals: centre the cap height, not the font's line box (its ascent and descent are
+   uneven, so the letters sat off centre). */
+.letters {
+  display: block;
+}
+@supports (text-box: trim-both cap alphabetic) {
+  .letters {
+    text-box: trim-both cap alphabetic;
+  }
+}
 .md {
 }
 .sm {

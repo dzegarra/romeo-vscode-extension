@@ -50,7 +50,11 @@ export function Avatar({ name, size = "md" }: AvatarProps) {
       aria-label={me ? "Assigned to you" : `Assigned to ${name}`}
       title={name}
     >
-      {initials(name) || <Glyph name="user" size={9} />}
+      {initials(name) ? (
+        <span className={s.letters}>{initials(name)}</span>
+      ) : (
+        <Glyph name="user" size={9} />
+      )}
     </span>
   );
 }
