@@ -347,7 +347,9 @@ export function App({
         ? { rows: rowsDown }
         : closing.length > 0
           ? { team: { persons: [], sections: closing } }
-          : undefined) as Level,
+          : open.length > 0
+            ? { team: { persons: open.map((p) => p.id), sections: [] } }
+            : undefined) as Level,
       toUnfold: (foldedPersons.length > 0 || opening.length > 0
         ? { team: { persons: foldedPersons, sections: opening } }
         : rowsUp.length > 0
@@ -374,7 +376,7 @@ export function App({
                 ),
                 personSections: cur.personSections.map((p) => ({
                   ...p,
-                  folded: folding.has(p.id) ? false : p.folded,
+                  folded: folding.has(p.id) ? !open : p.folded,
                   sections: p.sections.map((s) => (touched(p, s) ? { ...s, folded: !open } : s)),
                 })),
               }

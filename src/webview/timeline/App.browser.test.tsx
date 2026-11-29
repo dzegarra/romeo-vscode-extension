@@ -214,18 +214,21 @@ describe("timeline page (014 T021)", () => {
     await vi.waitFor(() => expect(Math.abs(scroller.scrollLeft - opened)).toBeLessThanOrEqual(1));
   });
 
-  it("Whole team: Fold one level is disabled once every section of every person is folded", async () => {
+  it("Whole team: Fold one level folds the rows, then the sections, then the people, and is disabled once all are folded", async () => {
     const h = installHarness();
     await mount(h, WHOLE_TEAM_READY);
     const fold = () =>
       host!.querySelector<HTMLButtonElement>('button[aria-label="Fold one level"]')!;
     for (let i = 0; i < 8 && !fold().disabled; i++) await userEvent.click(fold());
     expect(fold().disabled).toBe(true);
-    const sectionHeads = host!.querySelectorAll(
-      "section[data-person] section button[aria-expanded]",
-    );
-    expect(sectionHeads.length).toBeGreaterThan(0);
-    for (const b of sectionHeads) expect(b.getAttribute("aria-expanded")).toBe("false");
+    // The sections folded first, then the people themselves.
+    expect(
+      h.posted.some((m) => (m as { type: string; folded?: boolean }).type === "foldPersonSection"),
+    ).toBe(true);
+    const heads = host!.querySelectorAll("section[data-person] > [role='button']");
+    expect(heads.length).toBeGreaterThan(1);
+    for (const b of heads) expect(b.getAttribute("aria-expanded")).toBe("false");
+    expect(host!.querySelectorAll("section[data-person] section").length).toBe(0);
   });
 
   it("Whole team: Fold one level folds the sections of every person, Unfold opens them", async () => {
