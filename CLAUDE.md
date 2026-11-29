@@ -1,6 +1,7 @@
 # Working notes
 
 - Rules: `.specify/memory/constitution.md`. Before any UI work: `docs/design-system.md`.
+- Format only with oxfmt: `npx oxfmt <files>` for the files you changed, or `npm run format` for all. Never run Prettier (including `npx prettier`): this project does not use it, and its output differs. Lint with `npm run lint` (oxlint), not ESLint.
 - A new chat per stage of a spec, with Opus: (1) specify + plan, (2) tasks, (3) implement, one user story per chat. spec.md, plan.md and tasks.md carry the state, so a new chat reads them instead of the old chat's history. At the end of a stage, commit and say which stage comes next. Don't continue into the next stage in the same chat.
 - specify asks its clarification questions itself; run clarify only if questions remain. Run analyze only for a large spec (more than 4 stories or 25 tasks).
 - plan writes plan.md only (no research.md, data-model.md, quickstart.md or contracts/): see `.specify/templates/overrides/plan-template.md`. tasks.md leaves out parallel examples and team strategy. Size limits: spec 10 KB, plan 8 KB, tasks 12 KB.
