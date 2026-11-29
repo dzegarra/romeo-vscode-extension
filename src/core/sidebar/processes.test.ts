@@ -122,10 +122,12 @@ describe("Agile (project my-agile-project)", () => {
     expect(parent.pullRequestRefs.length).toBeGreaterThan(0);
   });
 
-  it("#20 is a card: its Resolved state passes Finished", () => {
+  it("#20 is a card: its Resolved state does not pass Finished by default", () => {
     const card = cardOf("agile", 20);
     expect(card.category).toBe("Resolved");
-    expect(trackOf("agile", mergedWork(card)).stations[5]!.state).toBe("passed");
+    expect(trackOf("agile", mergedWork(card)).stations[5]!.state).not.toBe("passed");
+    const done = { ...card, category: "Completed" as const };
+    expect(trackOf("agile", mergedWork(done)).stations[5]!.state).toBe("passed");
   });
 
   it("a User Story in Resolved is not under finish, and its Finished is in flight", () => {

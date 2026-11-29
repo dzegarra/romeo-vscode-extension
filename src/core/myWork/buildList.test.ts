@@ -125,6 +125,35 @@ describe("fold (004/FR-007, story 3)", () => {
   });
 });
 
+describe("resolvedCountsAsDone on the recorded processes", () => {
+  it("off: Agile #20 (Resolved bug) stays open; on: it is folded as Completed", () => {
+    expect(shape(listOf("agile", ["My Agile Project Team", "Team C"]))).toEqual([
+      "Iteration 2: #16 #20 | closed #12[13,14,15,21] #19",
+    ]);
+    const on = listOf("agile", ["My Agile Project Team", "Team C"], { resolvedCountsAsDone: true });
+    expect(card(on, 20).category).toBe("Completed");
+    expect(shape(on)).toEqual(["Iteration 2: #16 | closed #12[13,14,15,21] #19 #20"]);
+  });
+
+  it.each(["basic", "agile", "scrum", "cmmi"] as const)(
+    "%s: only Resolved cards change, and only to Completed",
+    (slug) => {
+      const all = (l: ReturnType<typeof listOf>) =>
+        l.groups.flatMap((g) => [
+          ...g.cards.open,
+          ...g.cards.closed,
+          ...g.other.open,
+          ...g.other.closed,
+        ]);
+      const off = new Map(all(listOf(slug)).map((c) => [c.id, c.category]));
+      for (const c of all(listOf(slug, undefined, { resolvedCountsAsDone: true }))) {
+        const before = off.get(c.id);
+        expect(c.category).toBe(before === "Resolved" ? "Completed" : before);
+      }
+    },
+  );
+});
+
 describe("links on cards (005)", () => {
   it("waiting for open predecessors: Scrum #24 waits for #28; duplicates on both sides", () => {
     const list = listOf("scrum");
@@ -132,8 +161,24 @@ describe("links on cards (005)", () => {
     expect(card(list, 28).duplicates).toEqual([29]);
   });
 
-  it("a Resolved predecessor does not block by default (Agile #12 → #16 Resolved)", () => {
-    expect(card(listOf("agile"), 12).waitingFor).toEqual([]);
+  // #12 is Closed and waits for nothing: reopen it, with the Resolved bug #20 as its predecessor.
+  const reopen = (items: Map<number, import("./model").WorkItem>) => {
+    const item = items.get(12)!;
+    item.fields["System.State"] = "Active";
+    item.relations = item.relations!.map((r) =>
+      r.rel === "System.LinkTypes.Dependency-Reverse"
+        ? { ...r, url: r.url.replace(/16$/, "20") }
+        : r,
+    );
+  };
+
+  it("a Resolved predecessor blocks by default (Agile #12 waits for the Resolved bug #20)", () => {
+    expect(card(listOf("agile", undefined, { edit: reopen }), 12).waitingFor).toEqual([20]);
+  });
+
+  it("with resolvedCountsAsDone a Resolved predecessor no longer blocks", () => {
+    const list = listOf("agile", undefined, { edit: reopen, resolvedCountsAsDone: true });
+    expect(card(list, 12).waitingFor).toEqual([]);
   });
 
   it("development links are counted (#12: commits and a pull request)", () => {

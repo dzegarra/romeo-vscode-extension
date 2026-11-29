@@ -90,7 +90,7 @@ A user whose account cannot sign in through VS Code (a guest identity that the o
 - **FR-008**: Only an explicit user action MAY open a sign-in dialog: the **Sign in** button or command, or **Choose project…** when listing the projects needs a sign-in. Background requests MUST NOT.
 - **FR-009**: The chosen account MUST be remembered (id and name, shared by the windows) and always asked for by name.
 - **FR-010**: A token MUST be kept in memory only, reused until 5 minutes before it expires, and dropped on a 401 followed by one retry.
-- **FR-011**: The extension SHOULD accept a personal access token stored in VS Code's secret storage, used instead of the Microsoft sign-in while it is set.
+- **FR-011**: The extension SHOULD accept a personal access token stored in VS Code's secret storage, used instead of the Microsoft sign-in while it is set. **Sign out** forgets the remembered account and deletes the stored token of the current organization; the Microsoft session stays in VS Code (removed from its Accounts menu).
 - **FR-012**: The user's identity id MUST be read once per session (API-ORG-5) and used to recognise "me" in `System.AssignedTo` (by id, API-ORG-6).
 - **FR-013**: Connection failures MUST be told apart and worded for action: not signed in, identity not accepted by the organization (API-ORG-4), project not found or not readable, no network, throttled (006).
 - **FR-014**: Tokens MUST NOT appear in logs, error messages, the request log or any file (constitution VII).

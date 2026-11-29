@@ -85,7 +85,8 @@ export function buildBeforeCompletion(
 ): { items: BeforeCompletionItem[] } {
   const items: BeforeCompletionItem[] = [];
   const process = inputs.process;
-  const own = process ? classify(process, item.type, item.state) : "Unknown";
+  const done = { resolvedCountsAsDone: inputs.resolvedCountsAsDone === true };
+  const own = process ? classify(process, item.type, item.state, done) : "Unknown";
   if (own === "Completed" || own === "Removed") return { items };
 
   // 1. Open predecessors, in id order, with their assignee. Unreadable ones are left out.
@@ -96,7 +97,7 @@ export function buildBeforeCompletion(
   const { open } = openPredecessors(
     readable.map((l) => ({
       id: l.id,
-      ...(process ? { category: classify(process, l.type, l.state) } : {}),
+      ...(process ? { category: classify(process, l.type, l.state, done) } : {}),
     })),
     own,
   );

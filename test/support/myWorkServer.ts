@@ -100,7 +100,7 @@ export function server() {
       });
     },
     followed: () => undefined,
-    doneForDependencies: () => ["Completed", "Removed", "Resolved"],
+    doneForDependencies: () => ["Completed", "Removed"],
     now: () => 1_000,
   };
 

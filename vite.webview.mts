@@ -1,4 +1,5 @@
 import { defineConfig, type UserConfigFn } from "vite";
+import { bundledModules } from "./scripts/bundled-modules-plugin.mts";
 import { scopedName } from "./design/scripts/cssNames.ts";
 
 // The webview bundle (docs/architecture.md, Bundler): one classic script and one stylesheet per
@@ -9,6 +10,7 @@ import { scopedName } from "./design/scripts/cssNames.ts";
 export const webviewConfig = (view: string, entry: string, first: boolean): UserConfigFn =>
   defineConfig(({ mode }) => ({
     // Relative URLs: fonts load next to the stylesheet through the webview URI.
+    plugins: [bundledModules(view)],
     base: "./",
     css: { modules: { generateScopedName: scopedName } },
     define: {

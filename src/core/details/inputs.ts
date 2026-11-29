@@ -116,6 +116,8 @@ export interface DetailsInputs {
   /** The moment the page is built for (epoch ms): dates are relative to it (FR-021). */
   now: number;
   process?: ProcessModel;
+  /** `ado.resolvedCountsAsDone`: a Resolved item counts as Completed. Off when absent. */
+  resolvedCountsAsDone?: boolean;
   team?: TeamBacklogModel;
   sprints: Sprint[];
   /** The listed card (004), when the item is listed. */

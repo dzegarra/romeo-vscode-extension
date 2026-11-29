@@ -150,6 +150,8 @@ export interface TimelineControllerDeps {
     branches: Pick<BranchFacts, "current" | "worktrees" | "exists">;
   };
   settings: () => TimelineView;
+  /** `ado.resolvedCountsAsDone`; unset: off. */
+  resolvedCountsAsDone?: () => boolean;
   /** Writes `ado.timeline.<name>` (user settings). */
   saveOption?: (
     name: TimelineOption["name"],
@@ -981,6 +983,7 @@ export class TimelineController {
       list: { groups },
       items,
       process: current.process,
+      ...(this.deps.resolvedCountsAsDone?.() ? { resolvedCountsAsDone: true } : {}),
       prData,
       taskUpdates,
       meId: current.meId,

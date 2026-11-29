@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { defineConfig } from "vitest/config";
+import { bundledModules } from "./scripts/bundled-modules-plugin.mts";
 import { scopedName } from "./design/scripts/cssNames.ts";
 import { playwright } from "@vitest/browser-playwright";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
@@ -19,6 +20,7 @@ const chrome = [
 // The bundle is CommonJS for the Node of VS Code 1.95 (Node 20); `vscode` is
 // provided by the host, Node built-ins stay external, every other dependency is bundled.
 export default defineConfig(({ mode }) => ({
+  plugins: [bundledModules("extension")],
   build: {
     ssr: "src/extension.ts",
     outDir: "dist",

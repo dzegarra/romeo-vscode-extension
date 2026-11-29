@@ -43,10 +43,10 @@ Run **Romeo: Clear the cache of Azure DevOps answers**. It deletes the cache, th
 
 ## What Sign out does
 
-**Romeo: Sign out** makes Romeo forget the account it remembered and its token in memory. It does not remove:
+**Romeo: Sign out** makes Romeo forget the account it remembered and its token in memory, and deletes the personal access token stored for the current organization. It does not remove:
 
 - Your Microsoft session in VS Code. Remove it from the Accounts menu in the activity bar.
-- A personal access token. Run **Romeo: Remove personal access token**.
+- A personal access token stored for another organization. Run **Romeo: Remove personal access token** there.
 
 ## See what Romeo sent
 

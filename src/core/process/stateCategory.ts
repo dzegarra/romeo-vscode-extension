@@ -9,8 +9,23 @@ export function stateInfo(model: ProcessModel, type: string, state: string): Sta
   return typeInfo(model, type)?.states.find((s) => sameName(s.name, state));
 }
 
-export function classify(model: ProcessModel, type: string, state: string): Classified {
-  return stateInfo(model, type, state)?.category ?? "Unknown";
+export interface ClassifyOptions {
+  /** `ado.resolvedCountsAsDone`: a Resolved state counts as Completed. Off by default. */
+  resolvedCountsAsDone?: boolean;
+}
+
+/** The one place that decides whether Resolved counts as done: it is then classified as Completed. */
+export function doneCategory(category: Classified, options?: ClassifyOptions): Classified {
+  return category === "Resolved" && options?.resolvedCountsAsDone === true ? "Completed" : category;
+}
+
+export function classify(
+  model: ProcessModel,
+  type: string,
+  state: string,
+  options?: ClassifyOptions,
+): Classified {
+  return doneCategory(stateInfo(model, type, state)?.category ?? "Unknown", options);
 }
 
 export const isNotStarted = (c: Classified): boolean => c === "Proposed";

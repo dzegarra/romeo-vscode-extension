@@ -98,3 +98,14 @@ describe("classify (002/FR-004, FR-005)", () => {
     }
   });
 });
+
+describe("resolvedCountsAsDone (off by default)", () => {
+  it("only a Resolved category turns into Completed, and only when the option is on", async () => {
+    const { doneCategory } = await import("./stateCategory");
+    expect(doneCategory("Resolved")).toBe("Resolved");
+    expect(doneCategory("Resolved", { resolvedCountsAsDone: false })).toBe("Resolved");
+    expect(doneCategory("Resolved", { resolvedCountsAsDone: true })).toBe("Completed");
+    for (const c of ["Proposed", "InProgress", "Completed", "Removed", "Unknown"] as const)
+      expect(doneCategory(c, { resolvedCountsAsDone: true })).toBe(c);
+  });
+});

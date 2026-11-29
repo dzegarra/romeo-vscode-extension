@@ -173,8 +173,7 @@ export function buildTrack(input: TrackInput): TrackModel {
     found.every((p) => p.status !== "active");
   const type = process.types.find((t) => t.name === card.type);
   const first = type && firstInProgressState(type);
-  if (card.category === "Resolved" || card.category === "Completed")
-    stations.finished = { state: "passed" };
+  if (card.category === "Completed") stations.finished = { state: "passed" };
   else if (isFinish({ ...card, notAssignedToMe: false }, process, pullRequests.linked))
     stations.finished = card.notAssignedToMe
       ? { state: "inFlight", other: "Not assigned to you" }

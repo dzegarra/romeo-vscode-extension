@@ -91,6 +91,15 @@ export function doneForDependencies(): StateCategory[] {
     : [...DEFAULT_DONE_FOR_DEPENDENCIES];
 }
 
+/** `ado.resolvedCountsAsDone`: a Resolved state counts as done (off by default). */
+export function resolvedCountsAsDone(): boolean {
+  return config().get<boolean>("resolvedCountsAsDone") === true;
+}
+
+export function affectsDone(e: vscode.ConfigurationChangeEvent): boolean {
+  return e.affectsConfiguration(`${SECTION}.resolvedCountsAsDone`);
+}
+
 /** 010: working days after which a review reads as overdue; 0 = never. */
 export function reviewOverdueDays(): number {
   const v = config().get<number>("reviews.overdueAfterDays");

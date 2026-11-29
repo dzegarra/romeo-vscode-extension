@@ -21,6 +21,8 @@ const required = [
   "package.json",
   "README.md",
   "LICENSE",
+  "CHANGELOG.md",
+  "THIRD_PARTY_NOTICES.md",
   "media/icon.png",
   "media/boards.svg",
 ];

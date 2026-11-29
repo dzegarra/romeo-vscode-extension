@@ -16,7 +16,11 @@ export const ME = loadFixture<ConnectionData>("_org/connectionData.json").authen
 export function listOf(
   slug: ProjectSlug,
   teamNames?: string[],
-  opts: { boardVisibility?: boolean; edit?: (items: Map<number, WorkItem>) => void } = {},
+  opts: {
+    boardVisibility?: boolean;
+    resolvedCountsAsDone?: boolean;
+    edit?: (items: Map<number, WorkItem>) => void;
+  } = {},
 ): MyWorkList {
   const p = projectFixture(slug);
   const names = teamNames ?? [p.teams.find((t) => t.isDefault)!.name];
@@ -44,6 +48,7 @@ export function listOf(
     items,
     groups,
     backlogs,
+    ...(opts.resolvedCountsAsDone ? { resolvedCountsAsDone: true } : {}),
     process: processModelOf(slug),
     ...(opts.boardVisibility
       ? {

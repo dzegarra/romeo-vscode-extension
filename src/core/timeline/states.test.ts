@@ -363,3 +363,17 @@ describe("taskNotStartedLook (T053)", () => {
     expect(taskNotStartedLook(model, "Nope", "X")).toEqual({ notStarted: "light" });
   });
 });
+
+describe("resolvedCountsAsDone in the task times, on the four processes", () => {
+  it.each(SLUGS)("%s: a Resolved state closes a task only when the option is on", (slug) => {
+    const model = processModelOf(slug);
+    const found = model.types.find((t) => t.states.some((s) => s.category === "Resolved"));
+    if (!found) return; // Basic has no Resolved state: nothing to count as done
+    const resolved = found.states.find((s) => s.category === "Resolved")!;
+    const updates = [up(1, resolved.name, iso(13))];
+    expect(taskTimes(updates, found.name, model).closedAt).toBeUndefined();
+    expect(taskTimes(updates, found.name, model, { resolvedCountsAsDone: true }).closedAt).toBe(
+      new Date(iso(13)).getTime(),
+    );
+  });
+});

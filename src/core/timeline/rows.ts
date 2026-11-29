@@ -128,7 +128,9 @@ export function childrenOf(
     };
   };
   const taskStart = (t: TaskRow): { activatedAt?: number; closedAt?: number } => {
-    const times = taskTimes(input.taskUpdates?.get(t.id), t.type, process);
+    const times = taskTimes(input.taskUpdates?.get(t.id), t.type, process, {
+      resolvedCountsAsDone: input.resolvedCountsAsDone === true,
+    });
     if (times.activatedAt === undefined && t.category !== "Proposed") {
       // No history: the state change date is the best guess.
       const changed = ms(text(t.id, "System.StateChangeDate"));
@@ -377,6 +379,7 @@ export function rowEntries(
       ...(text("System.CreatedDate") ? { createdAt: text("System.CreatedDate")! } : {}),
       ...(updates ? { updates } : {}),
       model: process,
+      resolvedCountsAsDone: input.resolvedCountsAsDone === true,
       days: axisDays,
       now,
       ...(kids.reviewSince !== undefined ? { reviewSince: kids.reviewSince } : {}),

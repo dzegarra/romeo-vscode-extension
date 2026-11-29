@@ -5,7 +5,7 @@ This guide covers the details panel: one work item in an editor tab, with its fi
 ## Open a work item
 
 - Right-click a card in the sidebar and choose **Open**.
-- Run **Azure DevOps: Open work item…** and enter the item's id (digits only).
+- Run **Romeo: Open work item…** and enter the item's id (digits only).
 - Select the work item in the status bar.
 
 Romeo reuses one editor tab and keeps a Back history. To keep an item in its own tab, use **Pin**. Unpinning returns it to the shared tab. Tabs are not restored when you reload the window.

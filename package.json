@@ -41,8 +41,10 @@
     "lint": "oxlint --type-aware --deny-warnings",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "check": "npm run typecheck && npm run test && npm run lint && npm run format:check && npm run build && npm run check:package && npm run check:settings-doc",
+    "check": "npm run typecheck && npm run test && npm run lint && npm run format:check && npm run build && npm run check:package && npm run check:settings-doc && npm run check:notices",
     "check:package": "node scripts/check-package.mjs",
+    "notices": "node scripts/third-party-notices.mjs",
+    "check:notices": "node scripts/third-party-notices.mjs --check",
     "check:settings-doc": "node scripts/check-settings-doc.mjs",
     "package": "vsce package --no-dependencies",
     "record-fixtures": "node scripts/record-fixtures.mjs",
@@ -258,7 +260,8 @@
       },
       {
         "command": "ado.details.open",
-        "title": "Azure DevOps: Open work item…"
+        "title": "Open work item…",
+        "category": "Romeo"
       },
       {
         "command": "ado.details.openCard",
@@ -482,8 +485,7 @@
             "type": "array",
             "default": [
               "Completed",
-              "Removed",
-              "Resolved"
+              "Removed"
             ],
             "order": 1,
             "scope": "application",
@@ -506,6 +508,13 @@
             "order": 2,
             "scope": "application",
             "markdownDescription": "Mark items that no team's sprint board shows (their area belongs to a team that did not select their sprint). Reads the areas and sprints of every team of the project, at most once an hour."
+          },
+          "ado.resolvedCountsAsDone": {
+            "type": "boolean",
+            "default": false,
+            "scope": "window",
+            "order": 4,
+            "markdownDescription": "Count the work items in a Resolved state category as done: sprint progress, the closed fold, the timeline, Whole team and the predecessors that no longer block. Off: only Completed counts as done."
           },
           "ado.states.colors": {
             "type": "object",

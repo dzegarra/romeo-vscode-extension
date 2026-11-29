@@ -116,6 +116,8 @@ import {
   connectionSettings,
   detailsSettings,
   doneForDependencies,
+  resolvedCountsAsDone,
+  affectsDone,
   followedTeams,
   refreshSettings,
   showAvatarPhotos,
@@ -223,6 +225,7 @@ export function activate(context: vscode.ExtensionContext): void {
     read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
     followed: followedTeams,
     doneForDependencies,
+    resolvedCountsAsDone,
     boardVisibility: {
       enabled: boardVisibilityCheck,
       plans: async (key) =>
@@ -527,7 +530,11 @@ export function activate(context: vscode.ExtensionContext): void {
       const inputs = detailsStore.inputs(id);
       // The settings are read again at each draw: a change needs no new read (affectsDetails).
       return detailsModel(
-        inputs && { ...inputs, settings: detailsSettings() },
+        inputs && {
+          ...inputs,
+          settings: detailsSettings(),
+          resolvedCountsAsDone: resolvedCountsAsDone(),
+        },
         connection.ready?.connection,
         detailsSettings(),
       );
@@ -744,6 +751,7 @@ export function activate(context: vscode.ExtensionContext): void {
         {
           meId: ready.me.id,
           process: await processes.processModel(ref),
+          resolvedCountsAsDone: resolvedCountsAsDone(),
           backlogs,
           query: (wiql) => queryIds(gateway, org, project, wiql, {}),
           read: (ids, shape) => readWorkItems(gateway, org, ids, shape),
@@ -762,6 +770,7 @@ export function activate(context: vscode.ExtensionContext): void {
         adoKey: key,
       }),
     settings: timelineSettings,
+    resolvedCountsAsDone,
     saveOption: (name, value) =>
       vscode.workspace
         .getConfiguration("ado")
@@ -1102,6 +1111,12 @@ export function activate(context: vscode.ExtensionContext): void {
       if (affectsConnection(e)) void connection.refresh();
       else if (affectsTeams(e)) reloadList();
       else if (affectsSidebar(e)) render();
+      if (affectsDone(e)) {
+        // What counts as done changes every list: rebuild them (the cache answers, no new read).
+        reloadList();
+        detailsPanels.update();
+        if (timelinePanel.isOpen) timelinePanel.update();
+      }
       // Only the colors change (014 T054): the held models are colored again, no request is sent.
       if (affectsStateColors(e)) {
         myWork.recolor(); // the sidebar, the timeline and the status bar read its state

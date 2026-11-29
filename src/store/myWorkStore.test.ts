@@ -89,7 +89,7 @@ function storeOf(
       });
     },
     followed: () => opts.followed,
-    doneForDependencies: () => ["Completed", "Removed", "Resolved"],
+    doneForDependencies: () => ["Completed", "Removed"],
     ...(opts.board
       ? {
           boardVisibility: {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { openPredecessors } from "./openPredecessors";
 
 describe("openPredecessors (005/FR-004, FR-005)", () => {
-  it("open unless Completed, Removed or Resolved (default)", () => {
+  it("open unless Completed or Removed (default)", () => {
     expect(
       openPredecessors(
         [
@@ -14,13 +14,16 @@ describe("openPredecessors (005/FR-004, FR-005)", () => {
         ],
         "InProgress",
       ),
-    ).toEqual({ open: [16, 17], unknown: 0 });
+    ).toEqual({ open: [16, 17, 18], unknown: 0 });
   });
   it("the done set is a setting", () => {
     expect(
-      openPredecessors([{ id: 18, category: "Resolved" }], "Proposed", ["Completed", "Removed"])
-        .open,
-    ).toEqual([18]);
+      openPredecessors([{ id: 18, category: "Resolved" }], "Proposed", [
+        "Completed",
+        "Removed",
+        "Resolved",
+      ]).open,
+    ).toEqual([]);
   });
   it("unreadable and Unknown predecessors are counted apart", () => {
     expect(

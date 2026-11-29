@@ -262,6 +262,7 @@ export function buildPersonSections(input: PersonSectionsInput): PersonSectionsR
       groups: context?.groups ?? [],
       backlogs: context?.backlogs ?? new Map(),
       process: context?.process ?? base.process,
+      resolvedCountsAsDone: base.resolvedCountsAsDone === true,
     });
     const cards = listed(list, new Set((context?.groups ?? []).map((g) => g.sprint.id)));
     const prsOf = (card: WorkItemCard): PullRequestAnswer[] =>
@@ -285,6 +286,7 @@ export function buildPersonSections(input: PersonSectionsInput): PersonSectionsR
       list,
       items: snapshot.items,
       process: context?.process ?? base.process,
+      ...(base.resolvedCountsAsDone ? { resolvedCountsAsDone: true } : {}),
       ...(base.teams ? { teams: base.teams } : {}),
       ...(base.chosenIds ? { chosenIds: base.chosenIds } : {}),
       updates: new Map(),

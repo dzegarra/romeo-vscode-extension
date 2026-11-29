@@ -94,6 +94,8 @@ export interface MyWorkDeps {
   /** The team names saved for this project (003/FR-002), undefined = my teams. */
   followed: (org: string, project: string) => readonly string[] | undefined;
   doneForDependencies: () => readonly StateCategory[];
+  /** `ado.resolvedCountsAsDone`; unset: off. */
+  resolvedCountsAsDone?: () => boolean;
   /**
    * Story 5 (FR-009): the plans of every team of the project, for the "not on any sprint board"
    * marker. Read with the context (cold load and slow cycle, never the fast one); the team store
@@ -716,6 +718,7 @@ export class MyWorkStore {
       backlogs,
       process,
       doneForDependencies: this.deps.doneForDependencies(),
+      resolvedCountsAsDone: this.deps.resolvedCountsAsDone?.() === true,
       ...(plans
         ? {
             boardMarker: (w: WorkItem, g: SprintGroup) =>

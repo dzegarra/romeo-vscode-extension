@@ -136,6 +136,15 @@ describe("auth (001/FR-007..FR-011)", () => {
     expect(store.get("ado.account")).toBeUndefined();
   });
 
+  it("sign out also deletes the stored personal access token of the organization", async () => {
+    const { auth, secrets } = setup(() => undefined);
+    await auth.storePat("o", "pat");
+    expect(await auth.usesPat("o")).toBe(true);
+    await auth.signOut(["O"]);
+    expect(await auth.usesPat("o")).toBe(false);
+    expect(secrets.has(patSecretKey("o"))).toBe(false);
+  });
+
   it("never asks VS Code before an account was chosen: another signed-in account could answer (FR-009)", async () => {
     const { auth, getSession } = setup(() => session("someone-else", "t"), { chosen: false });
     expect(await auth.authorization("o", { refresh: false })).toBeUndefined();

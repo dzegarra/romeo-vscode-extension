@@ -4,11 +4,7 @@ import type { Classified, StateCategory } from "../process/model";
 // "done for dependencies" set. A predecessor that cannot be read, or is in a state the process
 // no longer has, is counted apart: nothing is claimed about an unknown (constitution II).
 
-export const DEFAULT_DONE_FOR_DEPENDENCIES: readonly StateCategory[] = [
-  "Completed",
-  "Removed",
-  "Resolved",
-];
+export const DEFAULT_DONE_FOR_DEPENDENCIES: readonly StateCategory[] = ["Completed", "Removed"];
 
 export interface PredecessorState {
   id: number;

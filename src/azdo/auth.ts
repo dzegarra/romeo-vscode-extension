@@ -116,10 +116,17 @@ export class Auth implements AuthProvider {
     return this.account();
   }
 
-  /** Forgets the account and the token in memory (VS Code keeps its own session). */
-  async signOut(): Promise<void> {
+  /**
+   * Forgets the account and the token in memory, and deletes the stored personal access token of
+   * the organizations given. VS Code keeps its own Microsoft session (the Accounts menu removes it).
+   */
+  async signOut(orgs: readonly string[] = []): Promise<void> {
     this.cached = undefined;
     await this.deps.state.update(ACCOUNT_KEY, undefined);
+    for (const org of orgs) {
+      await this.deps.secrets.delete(patSecretKey(org));
+      this.pats.set(org.toLowerCase(), undefined);
+    }
     this.changed.fire();
   }
 

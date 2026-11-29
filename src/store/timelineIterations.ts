@@ -16,6 +16,7 @@ export interface IterationReads {
   process: ProcessModel;
   /** Backlog model per team id (undefined for a team without one). */
   backlogs: ReadonlyMap<string, TeamBacklogModel | undefined>;
+  resolvedCountsAsDone?: boolean;
   query: (wiql: string) => Promise<WiqlAnswer>;
   read: (ids: readonly number[], shape: BatchShape) => Promise<BatchItem[]>;
 }
@@ -49,6 +50,7 @@ export async function loadIterationItems(
     groups,
     backlogs: reads.backlogs,
     process: reads.process,
+    resolvedCountsAsDone: reads.resolvedCountsAsDone === true,
   });
   return { list, items };
 }

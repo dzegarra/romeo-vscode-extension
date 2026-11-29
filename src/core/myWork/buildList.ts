@@ -34,6 +34,8 @@ export interface BuildListInput {
   backlogs: ReadonlyMap<string, TeamBacklogModel | undefined>;
   process: ProcessModel;
   doneForDependencies?: readonly StateCategory[];
+  /** `ado.resolvedCountsAsDone`: Resolved items are classified as Completed. Off by default. */
+  resolvedCountsAsDone?: boolean;
   /** 004 story 5: computed by boardVisibility.ts; undefined = no marker. */
   boardMarker?: (item: WorkItem, group: SprintGroup) => BoardMarker | undefined;
 }
@@ -62,7 +64,10 @@ function levelOf(item: WorkItem, backlog: TeamBacklogModel | undefined): Level {
 export function buildList(input: BuildListInput): MyWorkList {
   const { items, process, meId } = input;
   const done = input.doneForDependencies ?? DEFAULT_DONE_FOR_DEPENDENCIES;
-  const category = (w: WorkItem) => classify(process, typeOf(w), stateOf(w));
+  const category = (w: WorkItem) =>
+    classify(process, typeOf(w), stateOf(w), {
+      resolvedCountsAsDone: input.resolvedCountsAsDone === true,
+    });
   const mineSet = new Set(input.mine);
   const isMine = (w: WorkItem) => person(w, "System.AssignedTo")?.id === meId;
 
@@ -263,7 +268,7 @@ export function devRefs(items: readonly WorkItem[]): {
   };
 }
 
-/** Closed cards (Completed, Removed) are folded at the end; Resolved and Unknown stay open (FR-007). */
+/** Closed cards (Completed, Removed) are folded at the end; Resolved (unless it counts as done) and Unknown stay open (FR-007). */
 export function fold(cards: readonly WorkItemCard[]): CardList {
   return {
     open: cards.filter((c) => !isClosed(c.category)),

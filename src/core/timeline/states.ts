@@ -1,6 +1,6 @@
 import type { ProcessModel } from "../process/model";
 import { sameName } from "../process/names";
-import { classify, stateInfo } from "../process/stateCategory";
+import { classify, stateInfo, type ClassifyOptions } from "../process/stateCategory";
 import { typeInfo } from "../process/processModel";
 import { axisPosition } from "./axis";
 import { hex } from "./color";
@@ -76,6 +76,8 @@ export interface StatesInput {
   /** Updates read, in any order; undefined while unread or when the read failed. */
   updates?: readonly StateUpdate[];
   model: ProcessModel;
+  /** `ado.resolvedCountsAsDone`. */
+  resolvedCountsAsDone?: boolean;
   days: readonly AxisDay[];
   now: Date;
   /** Publication of the first pull request of the item (ms): InProgress after it is "In review". */
@@ -151,7 +153,9 @@ export function stateSpans(input: StatesInput): StatesResult {
   const marks: Mark[] = [];
   list.forEach((step, i) => {
     const end = list[i + 1]?.at ?? nowMs;
-    const category = classify(model, type, step.state);
+    const category = classify(model, type, step.state, {
+      resolvedCountsAsDone: input.resolvedCountsAsDone === true,
+    });
     if (category === "Completed" || category === "Removed") {
       marks.push({
         at: pos(step.at),
@@ -211,10 +215,11 @@ export function taskTimes(
   updates: readonly StateUpdate[] | undefined,
   type: string,
   model: ProcessModel,
+  options?: ClassifyOptions,
 ): { activatedAt?: number; closedAt?: number } {
   const out: { activatedAt?: number; closedAt?: number } = {};
   for (const s of updates ? steps(updates) : []) {
-    const category = classify(model, type, s.state);
+    const category = classify(model, type, s.state, options);
     if (category === "InProgress" && out.activatedAt === undefined) out.activatedAt = s.at;
     if (category === "Completed") out.closedAt = s.at;
   }

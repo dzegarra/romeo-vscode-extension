@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest an idea for Romeo
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the problem or the need, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Romeo to do?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do today instead?
+  - type: dropdown
+    id: process
+    attributes:
+      label: Process of your project
+      options: [Basic, Agile, Scrum, CMMI, Inherited (custom), Not relevant]

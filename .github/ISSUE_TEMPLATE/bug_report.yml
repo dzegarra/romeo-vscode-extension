@@ -1,0 +1,69 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please read the [troubleshooting guide](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/troubleshooting.md) first.
+        Remove organization, project and people's names from anything you paste. Never paste a token.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Select ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Romeo version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: vscode
+    attributes:
+      label: VS Code version (or VSCodium)
+      description: Help > About
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Windows 11, macOS 15, Ubuntu 24.04
+    validations:
+      required: true
+  - type: dropdown
+    id: signin
+    attributes:
+      label: Sign-in method
+      options: [Microsoft account, Personal access token]
+    validations:
+      required: true
+  - type: dropdown
+    id: process
+    attributes:
+      label: Process of your project
+      options: [Basic, Agile, Scrum, CMMI, Inherited (custom)]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Usage report or error messages
+      description: "Romeo has no output channel. If it helps, run the command Romeo: Show Azure DevOps usage and paste the report. It has no tokens, titles or names. Remove organization and project names if they appear, and never paste a token."
+      render: text

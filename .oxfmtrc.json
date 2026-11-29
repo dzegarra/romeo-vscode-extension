@@ -4,6 +4,7 @@
     "dist/**",
     "test/fixtures/**",
     "package-lock.json",
+    "THIRD_PARTY_NOTICES.md",
     "design/out/**",
     "storybook-static/**",
     "src/webview/tokens.css",

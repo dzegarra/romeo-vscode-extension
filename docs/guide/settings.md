@@ -4,7 +4,7 @@ This guide lists every Romeo setting, with its type, its default and what it doe
 
 Open them with **Romeo: Open settings**, or search for `ado.` in the VS Code settings editor. You can also edit `settings.json`. A default is shown as JSON, so you can paste it as is.
 
-`ado.organization`, `ado.project` and `ado.states.colors` can differ per workspace. The others are user-wide.
+`ado.organization`, `ado.project`, `ado.resolvedCountsAsDone` and `ado.states.colors` can differ per workspace. The others are user-wide.
 
 ## Connection
 
@@ -31,11 +31,12 @@ Open them with **Romeo: Open settings**, or search for `ado.` in the VS Code set
 
 ## Sprint work
 
-| Setting                           | Type    | Default                                | What it does                                                                                                                                                         |
-| --------------------------------- | ------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ado.dependencies.doneCategories` | array   | `["Completed", "Removed", "Resolved"]` | The state categories in which a predecessor no longer blocks. "Waiting for N" counts only the predecessors outside these.                                            |
-| `ado.myWork.boardVisibilityCheck` | boolean | `true`                                 | Mark items that no team's sprint board shows (their area belongs to a team that did not select their sprint). Reads the areas and sprints of the teams once an hour. |
-| `ado.states.colors`               | object  | `{}`                                   | Your own colours for work item states. See the example below.                                                                                                        |
+| Setting                           | Type    | Default                    | What it does                                                                                                                                                                                         |
+| --------------------------------- | ------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ado.dependencies.doneCategories` | array   | `["Completed", "Removed"]` | The state categories in which a predecessor no longer blocks. "Waiting for N" counts only the predecessors outside these.                                                                            |
+| `ado.myWork.boardVisibilityCheck` | boolean | `true`                     | Mark items that no team's sprint board shows (their area belongs to a team that did not select their sprint). Reads the areas and sprints of the teams once an hour.                                 |
+| `ado.resolvedCountsAsDone`        | boolean | `false`                    | Count the work items in a Resolved state category as done: sprint progress, the closed fold, the timeline, Whole team and the predecessors that no longer block. Off: only Completed counts as done. |
+| `ado.states.colors`               | object  | `{}`                       | Your own colours for work item states. See the example below.                                                                                                                                        |
 
 `ado.states.colors` is an object of the form `{ "<organization>/<project>": { "<work item type>": { "<state>": "#rrggbb" } } }`. Use `*` for every project or every type. For each state the most specific entry wins: project and type, then project and `*`, then `*` and type, then `*` and `*`. After that Romeo uses the colour of Azure DevOps. Names ignore case, and invalid entries are ignored. The colours apply to the sidebar, the timeline and the details panel. This setting is per window.
 

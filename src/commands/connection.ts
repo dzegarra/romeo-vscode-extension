@@ -89,7 +89,8 @@ export function registerConnectionCommands(
       await refresh();
     }),
     vscode.commands.registerCommand("ado.signOut", async () => {
-      await auth.signOut();
+      const org = orgOf(store);
+      await auth.signOut(org ? [org] : []);
       await refresh();
     }),
     vscode.commands.registerCommand("ado.openSettings", () =>

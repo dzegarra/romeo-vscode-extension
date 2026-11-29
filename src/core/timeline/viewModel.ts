@@ -53,6 +53,8 @@ export interface ViewModelInput {
   /** Every item read for the list: `System.StateChangeDate` and `System.CreatedDate` come from here. */
   items: ReadonlyMap<number, WorkItem>;
   process: ProcessModel;
+  /** `ado.resolvedCountsAsDone`: Resolved counts as Completed. */
+  resolvedCountsAsDone?: boolean;
   /** The followed teams with their sprints; undefined while loading. */
   teams?: readonly Team[];
   /** Chosen iteration ids; undefined: the current sprint of each team. */

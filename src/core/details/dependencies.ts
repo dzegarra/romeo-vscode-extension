@@ -29,7 +29,11 @@ export function buildDependencies(
 
   const row = (l: LinkedItem, predecessor: boolean): DependencyRow => {
     const sprint = sprintOf(inputs.sprints, l.iterationPath);
-    const category = inputs.process ? classify(inputs.process, l.type, l.state) : "Unknown";
+    const category = inputs.process
+      ? classify(inputs.process, l.type, l.state, {
+          resolvedCountsAsDone: inputs.resolvedCountsAsDone === true,
+        })
+      : "Unknown";
     const risk =
       predecessor &&
       category !== "Unknown" &&

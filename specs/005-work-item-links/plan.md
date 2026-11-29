@@ -16,11 +16,11 @@ II: unreadable targets excluded from counts. IV: 0 extra requests (SC-002).
 | -------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------- |
 | `core/links/parseRelations.ts`   | `WorkItemLinks` from `relations[]` (FR-001, FR-002)                     | the seeded links of the four projects; unknown types kept raw |
 | `core/links/devLinks.ts`         | `DevelopmentReference` from `vstfs:///Git/...`, `%2F`/`%2f` (API-DEV-1) | branch, commit, PR, Build, unknown                            |
-| `core/links/openPredecessors.ts` | open predecessors with the "done for dependencies" categories (FR-004)  | Resolved counted as done by default                           |
+| `core/links/openPredecessors.ts` | open predecessors with the "done for dependencies" categories (FR-004)  | Resolved is done only with `ado.resolvedCountsAsDone`         |
 
 ## Settings
 
-`ado.dependencies.doneCategories` (default `["Completed","Removed","Resolved"]`).
+`ado.dependencies.doneCategories` (default `["Completed","Removed"]`; with `ado.resolvedCountsAsDone` a Resolved item is classified as Completed).
 
 ## Order of work
 
