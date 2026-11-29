@@ -28,7 +28,9 @@ const required = [
 ];
 const forbidden = [/\.map$/, /(^|\/)\.env(\..*)?$/];
 
-const listing = execFileSync("npx", ["vsce", "ls", "--no-dependencies"], {
+// vsce's own script through Node, not `npx`: on Windows `npx` is `npx.cmd`, which execFile cannot run.
+const vsce = join(root, "node_modules", "@vscode", "vsce", "vsce");
+const listing = execFileSync(process.execPath, [vsce, "ls", "--no-dependencies"], {
   cwd: root,
   encoding: "utf8",
   stdio: ["ignore", "pipe", "pipe"],
