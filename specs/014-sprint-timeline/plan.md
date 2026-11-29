@@ -62,7 +62,7 @@ PR ids use `RefBadge`, so `Badge` gets no new size.
 - Iterations chosen by the user: default the current sprint of each followed team; list from 003's team iterations; kept in `workspaceState`. Rejected: the old single axis of the sprint ending first.
 - Items of a non-current chosen iteration: 004's query (`src/core/myWork/query.ts`) with those paths, then one batch read; on choice change and Refresh.
 - Working days: union of the chosen teams' (API-TEAM-4).
-- States by category: Proposed hatched; InProgress, Resolved in process colour; Completed, Removed as a badge; "In review" = InProgress after the first PR publication. Rejected: a per-state table.
+- States by category: Proposed solid (18 % of its colour; stronger when an earlier Proposed state shares it; 55 % when overridden, T052); InProgress, Resolved in process colour; Completed, Removed as a badge; "In review" = InProgress after the first PR publication. Rejected: a per-state table.
 - Next step: `buildTrack` caption; hidden for a bare station name and for Completed/Removed; colour by the `lookAt` station state (yourMove `--warning-fg`, notReached `--link`, inFlight `--fg-muted`).
 - Updates: reuse `workItemUpdates` (012), on disk by `id:rev`. PR history: threads, iterations, `prBuilds`, keyed by last commit + votes + draft; closed PRs once per session.
 - Implementation start: earliest of first commit and task activation; commits on first hover.
@@ -93,7 +93,7 @@ type Span = {
   kind: "state" | "phase";
   label: string;
   colour?: string;
-  hatched?: boolean;
+  notStarted?: "light" | "strong" | "custom";
   dashed?: boolean;
   approximate?: boolean;
   asleep?: boolean;
