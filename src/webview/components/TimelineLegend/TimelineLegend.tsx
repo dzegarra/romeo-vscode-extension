@@ -11,8 +11,10 @@ export interface LegendState {
   name: string;
   /** The process colour, `#rrggbb`. */
   colour: string;
-  /** Proposed (hatched), in progress (filled) or in review (dashed). */
+  /** Proposed (pale fill, light edge), in progress (filled) or in review (dashed). */
   look: "proposed" | "progress" | "review";
+  /** With `proposed`: how strong the fill is (see `Span.notStarted`); "light" when left out. */
+  notStarted?: "light" | "strong" | "custom";
 }
 
 export interface TimelineLegendProps {
@@ -84,12 +86,16 @@ export function TimelineLegend({ states = SAMPLE_STATES }: TimelineLegendProps) 
         <div className={s.line}>
           {states.map((st) => (
             <Key
-              key={`${st.name}|${st.look}`}
+              key={`${st.name}|${st.look}|${st.notStarted ?? ""}`}
               mark={
                 <span
                   className={cx(
                     s.swatch,
                     st.look === "proposed" && s.proposed,
+                    st.look === "proposed" &&
+                      { light: s.nsLight, strong: s.nsStrong, custom: s.nsCustom }[
+                        st.notStarted ?? "light"
+                      ],
                     st.look === "progress" && s.progress,
                     st.look === "review" && s.review,
                   )}

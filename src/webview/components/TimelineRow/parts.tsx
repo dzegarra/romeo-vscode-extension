@@ -63,7 +63,10 @@ function spanClass(span: Span): string {
       span.notStarted !== undefined && s.todoBar,
     );
   }
-  if (span.notStarted !== undefined) return cx(s.state, s.proposed);
+  if (span.notStarted !== undefined) {
+    const look = { light: s.nsLight, strong: s.nsStrong, custom: s.nsCustom }[span.notStarted];
+    return cx(s.state, s.proposed, look);
+  }
   return cx(s.state, span.dashed ? s.review : s.progress);
 }
 
@@ -86,10 +89,7 @@ export function Bar({ span }: { span: Span }) {
       className={cx(s.bar, spanClass(span), span.approximate && s.approx, span.asleep && s.asleep)}
       style={{
         ...daySpan(span.from, span.to),
-        // Not started bars keep the muted stripes until T055 draws them with their color.
-        ...(span.colour && span.notStarted === undefined
-          ? { ["--c" as string]: span.colour }
-          : null),
+        ...(span.colour ? { ["--c" as string]: span.colour } : null),
       }}
       title={barTitle(span)}
     >

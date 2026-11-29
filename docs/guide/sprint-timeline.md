@@ -10,7 +10,7 @@ Select **Open the sprint timeline** in the sidebar title, or run **Romeo: Open t
 
 ## Read the rows
 
-Each work item has a row. A bar shows its state over time, coloured by state category. A dashed bar is approximate: Romeo has not read the history yet.
+Each work item has a row. A bar shows its state over time, coloured by state category. A state that has not started yet is a light tint of its colour. You can choose your own colours with [`romeo-azdo.states.colors`](settings.md#sprint-work). A dashed bar is approximate: Romeo has not read the history yet.
 
 Pull requests show their phases: Implementation, Draft, Review and Ready to merge. Marks on the row show a first commit, a push, comments, being added as a reviewer, an approval, "waits for the author", a rejection and CI results. The next step shows as text, such as "CI · failed" or "your move".
 

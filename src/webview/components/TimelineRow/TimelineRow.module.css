@@ -165,17 +165,36 @@
   color: transparent;
   border-radius: 2px;
 }
-.proposed {
-  background: repeating-linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--c) 26%, var(--bg)) 0 5px,
-    color-mix(in srgb, var(--c) 12%, var(--bg)) 5px 10px
-  );
-  color: var(--fg-muted);
-}
-.progress {
-  background: color-mix(in srgb, var(--c) 55%, var(--bg));
+/*
+ * Fills over --bg (T052). Label colour: black or white by the fill, via relative color syntax
+ * (Chromium 119+, so VS Code 1.95's 128 has it). The lightness of the blended fill picks the side
+ * of L* 50 (contrast about 4.6:1 with either). The extension needs VS Code 1.95 or later, so the
+ * --fg line is never used; it only keeps the label readable where the syntax is unknown.
+ */
+.progress,
+.nsStrong,
+.nsCustom {
   color: var(--fg);
+  color: lch(from var(--fill) calc((l - 50) * -1000) 0 0);
+  background: var(--fill);
+}
+.progress,
+.nsCustom {
+  --fill: color-mix(in srgb, var(--c) 55%, var(--bg));
+}
+.proposed {
+  /* A 1 px inset edge so a pale fill still reads against the background. */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 14%, transparent);
+}
+.nsLight {
+  background: color-mix(in srgb, var(--c) 18%, var(--bg));
+  color: var(--fg);
+}
+.nsStrong {
+  --fill: color-mix(in srgb, var(--c) 38%, var(--bg));
+}
+:global(body.vscode-light) .nsStrong {
+  --fill: color-mix(in srgb, var(--c) 50%, var(--bg));
 }
 .review {
   border: 1px dashed var(--c);
@@ -188,10 +207,11 @@
 }
 .phaseImpl {
   background: var(--hairline-strong);
-  color: var(--fg-muted);
+  color: var(--fg);
 }
 .phaseDraft {
   background: color-mix(in srgb, var(--link) 32%, var(--bg));
+  color: var(--fg);
 }
 .phaseReview {
   background: var(--link);
@@ -207,12 +227,8 @@
   border: 1px dashed var(--c);
 }
 .todoBar {
-  border: 1px dashed var(--hairline-strong);
-  background: repeating-linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--fg) 10%, transparent) 0 4px,
-    transparent 4px 8px
-  );
+  border: 1px solid var(--hairline-strong);
+  background: color-mix(in srgb, var(--fg) 10%, var(--bg));
   color: var(--fg-muted);
 }
 .approx {

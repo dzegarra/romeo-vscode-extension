@@ -10,7 +10,7 @@ One row of the Sprint timeline (014): a pinned (sticky) label on the left, over 
 
 - The parent sets `--day-width` (px) and `--label-width`; every position is `day * --day-width`.
 - Normal: two lines, a state-coloured `RefBadge` (Completed filled solid) + title, then, on an item row when two or more iterations are drawn, the `SprintChip` (first), the state name (no marker), "here" and the next step (amber when it is your move, blue when not reached, grey when in flight). Compact: one line, the same `RefBadge` (its tooltip then carries the sprint line, no chip), bars 14 px (PR bars 6 px).
-- Bars: Proposed hatched; dashed for review; approximate fades in from the left; asleep shows "zz".
+- Bars: Proposed a solid tint of its colour over `--bg` with a 1 px inset edge (`notStarted`: light 18 %, strong 38 % dark / 50 % light, custom 55 %, T052); in progress 55 %, its label black or white by the fill; dashed for review; approximate fades in from the left; asleep shows "zz". Task to do: fg 10 % with a solid `--hairline-strong` edge. Implementation and Draft labels are `--fg`. Only days off are striped.
 - Marks at rest: problems only (conflicts, a failed CI run). Completed and Removed end in a round badge.
 - a busy row says it loads; a flashed row is highlighted for a moment.
 - Expanding: the chevron turns and the trunk line grows down from it on the same 180 ms (`TREE_DRAW`, `TRUNK`); the children animate as in `TimelineChildRows`. Story `ExpandCollapse` replays it.

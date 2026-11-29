@@ -76,6 +76,7 @@ const item = (id: number, title: string, extra: Partial<TimelineRow> = {}): Time
       kind: "state",
       label: "Planned",
       notStarted: "light",
+      colour: "#b2b2b2",
     },
     { from: 2, to: 7.4, kind: "state", label: "Underway", colour: "#007acc" },
   ],
