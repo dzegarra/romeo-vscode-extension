@@ -16,6 +16,9 @@ const chrome = [
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
 ].find((p) => p !== undefined && existsSync(p));
 
+// Tests run in UTC, as on CI: dates in golden files and screenshots do not depend on the machine.
+process.env["TZ"] = "UTC";
+
 // One config for the extension bundle (vite build) and the tests (vitest).
 // The bundle is CommonJS for the Node of VS Code 1.95 (Node 20); `vscode` is
 // provided by the host, Node built-ins stay external, every other dependency is bundled.
@@ -56,6 +59,8 @@ export default defineConfig(({ mode }) => ({
       },
       {
         extends: true,
+        // Whether the run is on CI (the pixel baselines are skipped there).
+        define: { __IN_CI__: JSON.stringify(process.env["CI"] !== undefined) },
         test: {
           // The webview pages in a real Chromium (004 T016).
           name: "browser",

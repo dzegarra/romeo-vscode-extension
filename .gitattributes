@@ -1,0 +1,5 @@
+# Text files are LF everywhere: tests compare generated text and golden files byte for byte.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.vsix binary

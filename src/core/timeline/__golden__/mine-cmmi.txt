@@ -36,8 +36,8 @@
     "before": false,
     "after": false,
     "gap": false,
-    "startMs": 1794178800000,
-    "endMs": 1794265200000
+    "startMs": 1794182400000,
+    "endMs": 1794268800000
    },
    {
     "date": "2026-11-10",
@@ -47,8 +47,8 @@
     "before": false,
     "after": false,
     "gap": false,
-    "startMs": 1794265200000,
-    "endMs": 1794351600000
+    "startMs": 1794268800000,
+    "endMs": 1794355200000
    },
    {
     "date": "2026-11-11",
@@ -58,8 +58,8 @@
     "before": false,
     "after": false,
     "gap": false,
-    "startMs": 1794351600000,
-    "endMs": 1794438000000
+    "startMs": 1794355200000,
+    "endMs": 1794441600000
    },
    {
     "date": "2026-11-12",
@@ -69,8 +69,8 @@
     "before": false,
     "after": false,
     "gap": false,
-    "startMs": 1794438000000,
-    "endMs": 1794524400000
+    "startMs": 1794441600000,
+    "endMs": 1794528000000
    },
    {
     "date": "2026-11-13",
@@ -80,8 +80,8 @@
     "before": false,
     "after": false,
     "gap": false,
-    "startMs": 1794524400000,
-    "endMs": 1794610800000
+    "startMs": 1794528000000,
+    "endMs": 1794614400000
    },
    {
     "date": "2026-11-16",
@@ -91,8 +91,8 @@
     "before": false,
     "after": false,
     "gap": false,
-    "startMs": 1794783600000,
-    "endMs": 1794870000000
+    "startMs": 1794787200000,
+    "endMs": 1794873600000
    },
    {
     "date": "2026-11-17",
@@ -102,8 +102,8 @@
     "before": false,
     "after": false,
     "gap": false,
-    "startMs": 1794870000000,
-    "endMs": 1794956400000
+    "startMs": 1794873600000,
+    "endMs": 1794960000000
    },
    {
     "date": "2026-11-18",
@@ -113,8 +113,8 @@
     "before": false,
     "after": false,
     "gap": false,
-    "startMs": 1794956400000,
-    "endMs": 1795042800000
+    "startMs": 1794960000000,
+    "endMs": 1795046400000
    },
    {
     "date": "2026-11-19",
@@ -124,8 +124,8 @@
     "before": false,
     "after": false,
     "gap": false,
-    "startMs": 1795042800000,
-    "endMs": 1795129200000
+    "startMs": 1795046400000,
+    "endMs": 1795132800000
    },
    {
     "date": "2026-11-20",
@@ -135,8 +135,8 @@
     "before": false,
     "after": false,
     "gap": false,
-    "startMs": 1795129200000,
-    "endMs": 1795215600000
+    "startMs": 1795132800000,
+    "endMs": 1795219200000
    },
    {
     "date": "2026-11-23",
@@ -146,8 +146,8 @@
     "before": false,
     "after": true,
     "gap": false,
-    "startMs": 1795388400000,
-    "endMs": 1795474800000
+    "startMs": 1795392000000,
+    "endMs": 1795478400000
    },
    {
     "date": "2026-11-24",
@@ -157,8 +157,8 @@
     "before": false,
     "after": true,
     "gap": false,
-    "startMs": 1795474800000,
-    "endMs": 1795561200000
+    "startMs": 1795478400000,
+    "endMs": 1795564800000
    }
   ],
   "brackets": [

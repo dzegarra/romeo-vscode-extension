@@ -28,8 +28,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # The browser and story tests compare screenshots with references recorded on Linux
-      # (*-chromium-linux.png), so they run on Linux only: the full `npm run check` there.
+      # The browser and story tests run on Linux only: the full `npm run check` there. The pixel
+      # baselines of the My Work tab (*-chromium-linux.png) are skipped on CI (other fonts).
       - name: Install Chromium for the browser tests
         if: runner.os == 'Linux'
         run: npx playwright install --with-deps chromium
