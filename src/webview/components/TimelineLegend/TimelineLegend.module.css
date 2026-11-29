@@ -211,3 +211,31 @@
 .vReject {
   border-color: var(--danger);
 }
+
+/* Days: the stripes of a person's day off, the band of a weekend or a team day off. */
+.day {
+  display: inline-block;
+  flex: none;
+  width: 30px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 2px;
+  background-color: var(--bg);
+}
+.dayOffKey {
+  background-image: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--fg) 9%, transparent) 0 3px,
+    transparent 3px 7px
+  );
+}
+.band {
+  composes: dayBand from "../TimelineAxis/dayBand.module.css";
+  background-image: linear-gradient(
+    90deg,
+    transparent 7px,
+    var(--day-band) 7px 21px,
+    transparent 21px
+  );
+}

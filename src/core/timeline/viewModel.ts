@@ -270,7 +270,7 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
   };
   const axisDaysOff = [...(input.daysOff?.axisDaysOff ?? [])];
   // Mine, or no team input: the model is what 014 built, with the team fields at their defaults;
-  // the user's own days off are hatched over all rows and marked "OFF" at the top (TIMELINE-62).
+  // the user's own days off are striped over all rows and marked "OFF" at the top (TIMELINE-62).
   if (input.team?.scope !== "team") {
     const own = offModel(
       axis.days,

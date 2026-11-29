@@ -175,7 +175,7 @@ export const WaitingWithoutWork: Story = {
   },
 };
 
-/** Days off (015 US4): the hatch behind the summary, "OFF" on the band's bottom edge (its tooltip), the hatch over the rows. */
+/** Days off (015 US4): the stripes behind the summary, "OFF" on the band's bottom edge (its tooltip), the stripes over the rows. */
 export const WithDaysOff: Story = {
   decorators: [
     (Story) => (
@@ -190,6 +190,27 @@ export const WithDaysOff: Story = {
     off: [
       { from: 2, to: 4, days: 2, title: "Iris Mendel · off We 18 – Th 19" },
       { from: 9, to: 10, days: 1, title: "Iris Mendel · off Fr 27" },
+    ],
+    // The band meets the stripes of Th 19.
+    bandRuns: [[3, 5]],
+    children: rows(IRIS_SECTIONS),
+  },
+};
+/** A weekend (the axis' band) in the header lane, under the summary, with no day off of the person. */
+export const WithBand: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ overflowX: "auto" }}>
+        <Story />
+      </div>
+    ),
+  ],
+  args: {
+    person: IRIS_PERSON,
+    count: "3 open · 1 done",
+    bandRuns: [
+      [2, 4],
+      [7, 9],
     ],
     children: rows(IRIS_SECTIONS),
   },
@@ -207,10 +228,11 @@ export const YouWithDaysOff: Story = {
     person: { ...you, summary: "2 need you · 1 asleep · 1 day off" },
     count: "3 open · 1 done",
     off: [{ from: 9, to: 10, days: 1, title: "You · off Fr 27" }],
+    bandRuns: [[5, 7]],
     children: rows(SECTIONS),
   },
 };
-/** Folded: the hatch of the rows goes with them, the header keeps its own. */
+/** Folded: the stripes of the rows go with them, the header keeps its own. */
 export const FoldedWithDaysOff: Story = {
   decorators: [
     (Story) => (

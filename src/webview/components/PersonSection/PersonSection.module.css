@@ -63,7 +63,16 @@
 .lane {
   position: relative;
 }
-/* The days off, in the header: the hatch the full height of the band, behind the summary, and "OFF"
+/* Weekends and whole-team days off: the axis' band (`--day-band`), over the opaque header
+   background and under the stripes, OFF and the summary (they come later in the lane). */
+.dayBand {
+  composes: dayBand from "../TimelineAxis/dayBand.module.css";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--day-band);
+}
+/* The days off, in the header: the stripes the full height of the band, behind the summary, and "OFF"
    as a small tab on the band's bottom edge, so it never takes a line of the band. */
 .off {
   position: absolute;
@@ -119,7 +128,7 @@
    lines read `--gutter`, which is the page's 20 px plus the indent). */
 .rows {
   --gutter: calc(var(--page-gutter, 20px) + var(--space-6));
-  /* The days off hatch ends where the rail does. */
+  /* The days off stripes end where the rail does. */
   --off-bottom: var(--space-1\.5);
   position: relative;
   padding-bottom: var(--space-1\.5);

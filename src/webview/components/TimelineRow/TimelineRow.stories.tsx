@@ -470,7 +470,7 @@ export const WaitingForPersonPublicationLoading: Story = {
 };
 
 /**
- * The person's days off (015 US4): the hatch lies over the rows (45deg, the gap days' is 135deg)
+ * The person's days off (015 US4): the stripes lie over the rows (45deg)
  * and lets the pointer through: the bar, the badge and the buttons under it stay usable.
  */
 export const OnDaysOff: Story = {

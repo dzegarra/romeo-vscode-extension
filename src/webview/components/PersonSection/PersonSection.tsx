@@ -16,8 +16,13 @@ export interface PersonSectionProps {
   /** Nothing to draw in their sections: says "No work item in these iterations" (never while loading). */
   empty?: boolean;
   onFold?: (id: string) => void;
-  /** The days they are off (015 US4): "OFF" in the header and the hatch over their rows. */
+  /** The days they are off (015 US4): "OFF" in the header and the stripes over their rows. */
   off?: readonly DayOffSpan[];
+  /**
+   * The axis' runs of weekends and whole-team days off, as `[from, to)` in days (`dayOffRuns`):
+   * the header lane draws the same band as the axis, under the stripes, OFF and summary.
+   */
+  bandRuns?: readonly (readonly [number, number])[];
   /** The person's sections and rows; they sit under the rail. */
   children?: ReactNode;
 }
@@ -69,6 +74,7 @@ export function PersonSection({
   empty,
   onFold,
   off = [],
+  bandRuns = [],
   children,
 }: PersonSectionProps) {
   const { id, name, personKey, you, folded, summary, loading } = person;
@@ -110,6 +116,15 @@ export function PersonSection({
           {loading || !count ? null : <span className={s.count}>{count}</span>}
         </div>
         <div className={s.lane}>
+          {bandRuns.map(([from, to]) => (
+            <span
+              key={`band${String(from)}`}
+              className={s.dayBand}
+              style={daySpan(from, to)}
+              aria-hidden="true"
+              data-day-band=""
+            />
+          ))}
           {off.map((sp) => (
             <span key={sp.from} className={s.off} style={daySpan(sp.from, sp.to)}>
               <span className={s.offMark} title={sp.title} aria-label={sp.title}>

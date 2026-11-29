@@ -78,6 +78,7 @@
   color: var(--fg-muted);
 }
 .day {
+  position: relative;
   flex: none;
   width: var(--day-width);
   box-sizing: border-box;
@@ -93,15 +94,30 @@
 .week {
   border-left: 1px solid var(--hairline-strong);
 }
+/* A day off: the label is plain muted text; the band is behind it. */
+.off {
+  color: var(--fg-muted);
+}
 .today {
   color: var(--warning-fg);
   font-weight: 600;
 }
-.margin {
-  opacity: 0.7;
+/* The band behind the labels (`--day-band`, from dayBand.module.css). The day labels are
+   positioned, so they paint over it. */
+.dayBands {
+  composes: dayBand from "./dayBand.module.css";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  pointer-events: none;
 }
-.off {
-  opacity: 0.6;
+.dayBands > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--day-band);
 }
 .nowLabel {
   position: absolute;
@@ -144,19 +160,11 @@
   border-left: 1px solid color-mix(in srgb, var(--fg) 4%, transparent);
 }
 .dayOff {
-  background: color-mix(in srgb, var(--fg) 4%, transparent);
+  composes: dayBand from "./dayBand.module.css";
+  background: var(--day-band);
 }
 .todayCol {
   background: color-mix(in srgb, var(--warning) 7%, transparent);
-}
-.hatch {
-  border-left: 1px dashed var(--hairline-strong);
-  background-color: color-mix(in srgb, var(--bg) 55%, transparent);
-  background-image: repeating-linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--fg) 4%, transparent) 0 6px,
-    transparent 6px 12px
-  );
 }
 .nowLine {
   position: absolute;
@@ -259,7 +267,7 @@
   padding: 0 var(--space-1);
   border-radius: var(--radius-xs);
   background: var(--bg);
-  color: var(--warning-fg);
+  color: var(--fg-muted);
   font: 600 10px/14px var(--font-mono);
   letter-spacing: 0.08em;
   cursor: default;
@@ -271,7 +279,7 @@
   top: -7px;
 }
 
-/* The hatch over the rows: 45deg, the gap days' is 135deg; the pointer goes through. */
+/* The stripes over the rows: 45deg; the pointer goes through. */
 .offLayer {
   position: absolute;
   top: 0;

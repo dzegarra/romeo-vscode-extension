@@ -97,7 +97,7 @@ export interface PersonSectionsInput {
 }
 
 export interface PersonSectionsResult {
-  /** The hatch spans per section id, and the axis' days with who is off on each (US4). */
+  /** The stripe spans per section id, and the axis' days with who is off on each (US4). */
   off: OffResult;
   sections: PersonSection[];
   asleep: Footer["asleep"];

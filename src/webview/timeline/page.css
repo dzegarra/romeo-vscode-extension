@@ -118,6 +118,8 @@ body.tl-panning * {
 /* The body: the grid sits behind the rows, after the label column. */
 .tl-body {
   position: relative;
+  /* The first section's margin stays inside, so the grid starts at the axis. */
+  display: flow-root;
 }
 .tl-pinned-track {
   position: absolute;

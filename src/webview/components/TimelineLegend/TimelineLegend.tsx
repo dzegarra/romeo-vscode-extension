@@ -252,6 +252,16 @@ export function TimelineLegend({ states = SAMPLE_STATES }: TimelineLegendProps) 
           <Key mark={swatch(s.wait)}>waiting for your vote, since its publication</Key>
         </div>
       </Group>
+      <Group title="Days">
+        <div className={s.line}>
+          <Key mark={<span className={cx(s.day, s.dayOffKey)} aria-hidden="true" />}>
+            day off of a person
+          </Key>
+          <Key mark={<span className={cx(s.day, s.band)} aria-hidden="true" />}>
+            weekend or team day off
+          </Key>
+        </div>
+      </Group>
     </div>
   );
 }

@@ -1,0 +1,5 @@
+/* The band of a weekend or a whole-team day off, as one value: the axis, the grid, a person's header
+   and the legend compose it, so they never drift apart. */
+.dayBand {
+  --day-band: color-mix(in srgb, var(--fg) 8%, transparent);
+}

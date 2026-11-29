@@ -27,12 +27,13 @@ const sprint = (id: string, name: string, start: string, finish: string): AxisIt
   start,
   finish,
 });
-const build = (iterations: AxisIteration[], showWeekends = false): Axis => {
+const build = (iterations: AxisIteration[], showWeekends = false, earliestMs?: number): Axis => {
   const axis = buildAxis({
     iterations,
     workingDays: WEEK,
     now: NOW,
     showWeekends,
+    ...(earliestMs === undefined ? {} : { earliestMs }),
   });
   if (!axis) throw new Error("story axis");
   return axis;
@@ -76,7 +77,7 @@ export const OverlappingSprints: Story = {
   ),
 };
 
-/** Two past sprints that do not touch: the days between are hatched, without text. */
+/** Two past sprints that do not touch: the days between are ordinary days, with their labels. */
 export const GapDays: Story = {
   args,
   render: () => (
@@ -90,12 +91,61 @@ export const GapDays: Story = {
   ),
 };
 
-/** Weekends on: days off are shaded columns. */
+/** Weekends on: a weekend is one solid band behind the labels and the rows, never striped. */
 export const WithWeekends: Story = {
   args,
   render: () => (
     <Frame
       axis={build([sprint("7", "Sprint 7", "2026-11-16", "2026-11-27")], true)}
+      dayWidth={46}
+    />
+  ),
+};
+
+/** Two sprints back to back over a weekend: the only gap days are the weekend, and it has the band. */
+export const WeekendBetweenSprints: Story = {
+  args,
+  render: () => (
+    <Frame
+      axis={build(
+        [
+          sprint("4", "Sprint 4 · Web team", "2026-10-26", "2026-11-06"),
+          sprint("6", "Sprint 6 · Web team", "2026-11-09", "2026-11-20"),
+        ],
+        true,
+      )}
+      dayWidth={40}
+    />
+  ),
+};
+
+/** A longer gap with weekends on: its working days are plain, its weekends are bands. */
+export const WeekendsInALongerGap: Story = {
+  args,
+  render: () => (
+    <Frame
+      axis={build(
+        [
+          sprint("4", "Sprint 4 · Web team", "2026-10-19", "2026-10-30"),
+          sprint("6", "Sprint 6 · Web team", "2026-11-16", "2026-11-27"),
+        ],
+        true,
+      )}
+      dayWidth={32}
+    />
+  ),
+};
+
+/** The margins before the first sprint and after the last one: ordinary days, the weekend a band across them. */
+export const MarginsWithWeekends: Story = {
+  args,
+  render: () => (
+    <Frame
+      axis={build(
+        [sprint("7", "Sprint 7", "2026-11-16", "2026-11-27")],
+        true,
+        new Date(2026, 10, 9).getTime(),
+      )}
       dayWidth={46}
     />
   ),

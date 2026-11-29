@@ -3,7 +3,7 @@ import { daysOffOf, type DaysOff, type DaysOffPerson } from "../team/daysOff";
 import type { AxisDay, DayOffSpan, OffPerson } from "./types";
 
 // The days off on the axis (015 US4; TIMELINE-60..62): which drawn days a person is off, as the
-// hatch's spans and the avatars above the days. Dates are 014's day keys (`AxisDay.date`).
+// stripes' spans and the avatars above the days. Dates are 014's day keys (`AxisDay.date`).
 
 export interface OffSubject {
   /** The section's id, the key of the spans. */

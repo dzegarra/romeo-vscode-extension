@@ -19,7 +19,7 @@ export interface AxisDay {
   /** Margin before the first chosen iteration, or after the last one. */
   before: boolean;
   after: boolean;
-  /** A day outside every chosen iteration but between two of them (hatched, no text). */
+  /** A day outside every chosen iteration but between two of them (drawn like any other day). */
   gap: boolean;
   /** Local start and end of the day (ms). */
   startMs: number;

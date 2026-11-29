@@ -19,6 +19,7 @@ import {
   TimelineSection,
   dayX,
   ViewState,
+  dayOffRuns,
   gridVars,
 } from "../components/index.ts";
 import {
@@ -841,7 +842,7 @@ function AppBody({
                     <TimelineGrid axis={axis} dayWidth={dayWidth} />
                   </div>
                 )}
-                {/* Mine: the user's own days off, hatched over every row (TIMELINE-62). */}
+                {/* Mine: the user's own days off, striped over every row (TIMELINE-62). */}
                 {!loading &&
                   model &&
                   !(model.scope === "team" && model.personSections.length > 0) && (
@@ -859,6 +860,7 @@ function AppBody({
                         empty={p.sections.every((s) => s.id === "waiting" || s.rows.length === 0)}
                         onFold={(id) => send({ type: "foldPerson", id })}
                         off={model.daysOff.byPerson[p.id] ?? []}
+                        bandRuns={axis ? dayOffRuns(axis.days) : []}
                       >
                         {drawSections(
                           p.sections,

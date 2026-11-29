@@ -129,7 +129,14 @@ export {
   NowLine,
   type TimelineAxisProps,
 } from "./TimelineAxis/TimelineAxis.tsx";
-export { DEFAULT_DAY_WIDTH, dayX, daySpan, daysWidth, gridVars } from "./TimelineAxis/grid.ts";
+export {
+  DEFAULT_DAY_WIDTH,
+  dayOffRuns,
+  dayX,
+  daySpan,
+  daysWidth,
+  gridVars,
+} from "./TimelineAxis/grid.ts";
 export {
   TimelineChildRows,
   type TimelineChildRowsProps,

@@ -38,6 +38,7 @@ import {
   WHOLE_TEAM_ASLEEP,
   WHOLE_TEAM_CHOSEN,
   WHOLE_TEAM_DAYS_OFF,
+  WHOLE_TEAM_DAY_BAND,
   WHOLE_TEAM_TODAY_OFF,
   WHOLE_TEAM_FAILED,
   WHOLE_TEAM_LOADING,
@@ -1321,11 +1322,28 @@ describe("days off (015 US4; TIMELINE-60..62)", () => {
     expect(hit!.closest("[data-row-id]")).not.toBeNull();
   });
 
-  it("the hatch goes the other way than the gap days", async () => {
+  it("the stripes of a day off go at 45 degrees", async () => {
     const h = installHarness();
     await mount(h, MINE_DAYS_OFF);
     const image = getComputedStyle(hatches()[0]!).backgroundImage;
     expect(image).toContain("repeating-linear-gradient(45deg");
+  });
+
+  it("the band of a team day off goes on from the axis through the headers to the last row", async () => {
+    const h = installHarness();
+    await mount(h, WHOLE_TEAM_DAY_BAND);
+    const rect = (sel: string) => host!.querySelector<HTMLElement>(sel)!.getBoundingClientRect();
+    const axis = rect("[data-day-bands] > span");
+    const grid = rect("[data-grid-band]");
+    // Only the axis' 1 px bottom line between the two.
+    expect(grid.top - axis.bottom).toBeLessThanOrEqual(1.5);
+    expect(Math.round(grid.bottom)).toBe(Math.round(rect(".tl-body").bottom));
+    const heads = [...host!.querySelectorAll<HTMLElement>("[data-day-band]")];
+    expect(heads).toHaveLength(WHOLE_TEAM_DAY_BAND.personSections.length);
+    for (const r of [axis, ...heads.map((e) => e.getBoundingClientRect())]) {
+      expect(r.left).toBeCloseTo(grid.left, 0);
+      expect(r.right).toBeCloseTo(grid.right, 0);
+    }
   });
 
   it("Mine: the user's own days off over all rows, and OFF above the day", async () => {

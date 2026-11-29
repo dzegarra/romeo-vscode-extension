@@ -74,7 +74,7 @@ export function isCurrent(it: Pick<AxisIteration, "start" | "finish">, now: Date
 
 /**
  * The axis of the chosen iterations: one column per working day from the first start to the last
- * finish (gap days between iterations hatched), brackets with lanes, +2 days after only while an
+ * finish (gap days between iterations included), brackets with lanes, +2 days after only while an
  * iteration is current, 1 day before for an earlier PR. Undefined without dated iterations.
  */
 export function buildAxis(input: AxisInput): Axis | undefined {

@@ -3,7 +3,7 @@ import type { Axis, AxisDay, DayOffSpan, OffPerson } from "../../../core/timelin
 import { useMyKey, usePhoto } from "../../avatars.tsx";
 import { cx } from "../cx.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
-import { DEFAULT_DAY_WIDTH, dayX, daySpan, daysWidth, gridVars } from "./grid.ts";
+import { DEFAULT_DAY_WIDTH, dayOffRuns, dayX, daySpan, daysWidth, gridVars, runs } from "./grid.ts";
 import styles from "./TimelineAxis.module.css";
 
 export { DEFAULT_DAY_WIDTH, dayX, daySpan, daysWidth, gridVars } from "./grid.ts";
@@ -64,18 +64,6 @@ const dateText = (iso: string): string =>
 function daysLeft(axis: Axis, to: number): number | undefined {
   if (axis.now === undefined) return undefined;
   return axis.days.slice(Math.floor(axis.now), to).filter((d) => !d.dayOff).length;
-}
-
-/** Runs of neighbouring days that satisfy `pick`, as `[from, to)`. */
-function runs(days: readonly AxisDay[], pick: (d: AxisDay) => boolean): [number, number][] {
-  const out: [number, number][] = [];
-  days.forEach((d, i) => {
-    if (!pick(d)) return;
-    const last = out.at(-1);
-    if (last && last[1] === i) last[1] = i + 1;
-    else out.push([i, i + 1]);
-  });
-  return out;
 }
 
 /** Above the days: who is off on each (015 US4; TIMELINE-60, TIMELINE-62). */
@@ -159,9 +147,9 @@ function OffAvatars({
 }
 
 /**
- * The hatch over the rows on a person's days off (015 US4): stripes the other way than the gap
- * days, the pointer going through. Sits `position: absolute` over the lane area of a relative
- * parent (the page's body, or a person's rows); `--off-bottom` leaves room under the last row.
+ * The stripes over the rows on a person's days off (015 US4), the pointer going through. Sits
+ * `position: absolute` over the lane area of a relative parent (the page's body, or a person's
+ * rows); `--off-bottom` leaves room under the last row.
  */
 export function DaysOffLayer({ spans }: { spans: readonly DayOffSpan[] }) {
   if (spans.length === 0) return null;
@@ -222,8 +210,13 @@ export function TimelineAxis({ axis, dayWidth = DEFAULT_DAY_WIDTH, off }: Timeli
         </div>
       )}
       <div className={styles.days}>
+        <div className={styles.dayBands} aria-hidden="true" data-day-bands="">
+          {dayOffRuns(axis.days).map(([a, b]) => (
+            <span key={a} style={daySpan(a, b)} />
+          ))}
+        </div>
         {axis.days.map((d, i) => {
-          const hidden = d.gap || (dense && !d.weekStart && i > 0);
+          const hidden = dense && !d.weekStart && i > 0;
           return (
             <span
               key={d.date}
@@ -231,7 +224,6 @@ export function TimelineAxis({ axis, dayWidth = DEFAULT_DAY_WIDTH, off }: Timeli
                 styles.day,
                 d.weekStart ? styles.week : "",
                 d.today ? styles.today : "",
-                d.before || d.after ? styles.margin : "",
                 d.dayOff ? styles.off : "",
                 dense ? styles.dense : "",
               ].join(" ")}
@@ -265,16 +257,21 @@ export function TimelineAxis({ axis, dayWidth = DEFAULT_DAY_WIDTH, off }: Timeli
 }
 
 /**
- * The body behind the rows: day and week separators, the day off columns, the hatched gap and
- * margin days, today's column and the now line. Sits `position: absolute` in a relative body.
+ * The body behind the rows: the band of weekends and whole-team days off, day and week
+ * separators, today's column and the now line. Sits `position: absolute` in a relative body.
  */
 export function TimelineGrid({ axis, dayWidth = DEFAULT_DAY_WIDTH }: TimelineAxisProps) {
   const vars = { ...gridVars(dayWidth, axis.days.length), width: daysWidth };
   return (
     <>
       <div className={styles.grid} style={vars} aria-hidden="true">
-        {runs(axis.days, (d) => d.dayOff === true).map(([a, b]) => (
-          <span key={`off${String(a)}`} className={styles.dayOff} style={daySpan(a, b)} />
+        {dayOffRuns(axis.days).map(([a, b]) => (
+          <span
+            key={`off${String(a)}`}
+            className={styles.dayOff}
+            style={daySpan(a, b)}
+            data-grid-band=""
+          />
         ))}
         {axis.days.map((d, i) =>
           i === 0 ? null : (
@@ -287,9 +284,6 @@ export function TimelineGrid({ axis, dayWidth = DEFAULT_DAY_WIDTH }: TimelineAxi
         )}
         {runs(axis.days, (d) => d.today).map(([a, b]) => (
           <span key="today" className={styles.todayCol} style={daySpan(a, b)} />
-        ))}
-        {runs(axis.days, (d) => d.gap || d.after).map(([a, b]) => (
-          <span key={`gap${String(a)}`} className={styles.hatch} style={daySpan(a, b)} />
         ))}
       </div>
       {axis.now !== undefined && (

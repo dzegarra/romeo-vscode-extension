@@ -15,6 +15,7 @@ import {
   WHOLE_TEAM_ASLEEP,
   WHOLE_TEAM_CHOSEN,
   WHOLE_TEAM_DAYS_OFF,
+  WHOLE_TEAM_DAY_BAND,
   WHOLE_TEAM_TODAY_OFF,
   WHOLE_TEAM_FAILED,
   WHOLE_TEAM_LOADING,
@@ -28,7 +29,7 @@ import { DEFAULT_VIEW } from "../../core/timeline/types.ts";
 import type { TimelineModel } from "../timelineProtocol.ts";
 
 // Screens: the real timeline page (App) fed a model, at a wide width so the NOW line and the
-// hatched days show. What is drawn here is what ships. Use the theme switch for dark and light.
+// band and stripes show. What is drawn here is what ships. Use the theme switch for dark and light.
 
 interface ScreenProps {
   model: TimelineModel;
@@ -242,14 +243,19 @@ export const WholeTeamReadyWide: Story = {
   args: { model: WHOLE_TEAM_READY, width: 1200, height: 760 },
 };
 
-/** Mine with your own day off (Fr 27): hatched over every row, "OFF" above the day. */
+/** Mine with your own day off (Fr 27): striped over every row, "OFF" above the day. */
 export const MineWithDaysOff: Story = {
   args: { model: MINE_DAYS_OFF, width: 1100 },
 };
 
-/** Whole team with days off: the hatch over each person's rows, "OFF" in their header, the avatars above the days. */
+/** Whole team with days off: the stripes over each person's rows, "OFF" in their header, the avatars above the days. */
 export const WholeTeamWithDaysOff: Story = {
   args: { model: WHOLE_TEAM_DAYS_OFF, width: 1100, height: 760 },
+};
+
+/** A day off of the whole team: one band from the day label through the headers to the last row. */
+export const WholeTeamWithDayBand: Story = {
+  args: { model: WHOLE_TEAM_DAY_BAND, width: 1100, height: 760 },
 };
 
 /** The same at 340 px: nothing overflows. */

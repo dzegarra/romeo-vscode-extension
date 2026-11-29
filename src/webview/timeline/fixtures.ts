@@ -691,7 +691,7 @@ export const axisWithOff = (off: Record<string, OffPerson[]>) => ({
 const YOU_OFF: OffPerson = { name: "You", you: true };
 const offBy = (name: string): OffPerson => ({ name, you: false });
 
-/** Mine with the user's own day off on Fr 27: hatched over every row, "OFF" above the day. */
+/** Mine with the user's own day off on Fr 27: striped over every row, "OFF" above the day. */
 export const MINE_DAYS_OFF: TimelineModel = {
   ...READY,
   axis: axisWithOff({ "2026-11-27": [YOU_OFF] }),
@@ -724,6 +724,18 @@ export const WHOLE_TEAM_DAYS_OFF: TimelineModel = {
     ...p,
     summary: [p.summary, p.id === IRIS.id ? "3 days off" : "1 day off"].filter(Boolean).join(" · "),
   })),
+};
+
+/** The same with Th 19 a day off of the whole team: its band crosses the headers, under Iris' stripes. */
+export const WHOLE_TEAM_DAY_BAND: TimelineModel = {
+  ...WHOLE_TEAM_DAYS_OFF,
+  axis: {
+    ...WHOLE_TEAM_DAYS_OFF.axis!,
+    weekends: true,
+    days: WHOLE_TEAM_DAYS_OFF.axis!.days.map((d) =>
+      d.date === "2026-11-19" ? { ...d, dayOff: true } : d,
+    ),
+  },
 };
 
 /** Mine, today (We 25) is the user's day off: OFF must not meet the NOW label. */

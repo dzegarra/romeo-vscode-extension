@@ -60,7 +60,7 @@ src/
 | PersonSection (header, rail, summary, OFF marks) | port and generalize of old `Sections.tsx` person header; `Avatar`, `TimelineSection`              | old board                               | folded/open, no items, skeleton rows, user ("You"), days off          |
 | TimelineRow, TimelineChildRows                   | variant: read-only, link text after the bar                                                       | old board                               | read-only, CI failed without details, approximate start               |
 | Waiting for review (per person)                  | variant of 014's waiting section                                                                  | old board                               | open, folded, absent, publication loading                             |
-| TimelineAxis, TimelineRow                        | variant: who-is-off avatars per day; days-off hatch (other direction)                             | old board                               | 0, 1–3, +N, user amber; hatch over rows                               |
+| TimelineAxis, TimelineRow                        | variant: who-is-off avatars per day; days-off stripes                                             | old board                               | 0, 1–3, +N, user amber; stripes over rows                             |
 | TimelineHeader, TimelineFooter                   | variant: header gets scope, People; footer gets team loading, errors + Retry, hint, asleep owners | old board, 014                          | loading, failed, nobody chosen (no runtime text in the header)        |
 | Screens/Timeline                                 | variant                                                                                           | old board                               | Whole team: nobody chosen, loading, ready, failed; Mine with days off |
 
@@ -109,4 +109,4 @@ type DaysOff = { byPerson: Map<string, string[]>; axisDaysOff: string[] }; // IS
 3. Usage report: first Whole team load ≤ 12 `teamView` requests; reopen within the hour: no members read; hidden tab or Mine: none.
 4. Second identity reviewer of the user's PR: "your PR" in their WAITING FOR REVIEW.
 5. Expand another person's row: its PR phases read once; no Create PR or Checkout.
-6. Day off for the second identity in Capacity: hatched in their section, OFF in the header, avatar on the axis.
+6. Day off for the second identity in Capacity: striped in their section, OFF in the header, avatar on the axis.

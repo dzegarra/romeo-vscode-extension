@@ -55,9 +55,9 @@ Under each other person's rows, **WAITING FOR REVIEW** (sub heading, open at fir
 
 ### User Story 4 - Days off (Priority: P3)
 
-The days off people entered on the sprint's Capacity page in Azure DevOps are hatched over their rows (stripes the other way than the gap days), the pointer going through. In Whole team: over each section, "OFF" over those days in the person's header (tooltip "<name> · off We 4 – Th 5"), "2 days off" in its summary, and above each axis day the avatars of who is off (the user's in amber, three at most then "+N"; tooltip "Off on We 4: <name>, You"). In Mine: the user's own days off over all rows, "OFF" at the top (TIMELINE-60..62).
+The days off people entered on the sprint's Capacity page in Azure DevOps are striped over their rows (45 degrees; weekends and whole-team days off are a solid band instead), the pointer going through. In Whole team: over each section, "OFF" over those days in the person's header (tooltip "<name> · off We 4 – Th 5"), "2 days off" in its summary, and above each axis day the avatars of who is off (the user's in amber, three at most then "+N"; tooltip "Off on We 4: <name>, You"). In Mine: the user's own days off over all rows, "OFF" at the top (TIMELINE-60..62).
 
-**Independent Test**: enter a day off for the second identity in a test project's current sprint; it is hatched in their section.
+**Independent Test**: enter a day off for the second identity in a test project's current sprint; it is striped in their section.
 
 **Acceptance Scenarios**:
 
