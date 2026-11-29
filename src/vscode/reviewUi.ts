@@ -27,9 +27,15 @@ export const reviewUi: ReviewUi = {
     ),
   info: (message, ...buttons) =>
     Promise.resolve(vscode.window.showInformationMessage(message, ...buttons)),
-  warn: async (message) => void (await vscode.window.showWarningMessage(message)),
-  error: async (message) => void (await vscode.window.showErrorMessage(message)),
-  openExternal: async (url) => void (await vscode.env.openExternal(vscode.Uri.parse(url))),
+  warn: async (message) => {
+    await vscode.window.showWarningMessage(message);
+  },
+  error: async (message) => {
+    await vscode.window.showErrorMessage(message);
+  },
+  openExternal: async (url) => {
+    await vscode.env.openExternal(vscode.Uri.parse(url));
+  },
 };
 
 const samePath = (a: string, b: string) =>

@@ -132,8 +132,12 @@ export function pullRequestUi(ci: CiLogProvider): PullRequestUi {
       ),
     info: (message, ...buttons) =>
       Promise.resolve(vscode.window.showInformationMessage(message, ...buttons)),
-    warn: async (message) => void (await vscode.window.showWarningMessage(message)),
-    error: async (message) => void (await vscode.window.showErrorMessage(message)),
+    warn: async (message) => {
+      await vscode.window.showWarningMessage(message);
+    },
+    error: async (message) => {
+      await vscode.window.showErrorMessage(message);
+    },
     async showLog(name, content) {
       const doc = await vscode.workspace.openTextDocument(ci.set(name, content));
       await vscode.window.showTextDocument(doc, { preview: true });

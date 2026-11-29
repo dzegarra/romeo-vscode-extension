@@ -69,6 +69,7 @@
   "devDependencies": {
     "@storybook/addon-docs": "10.6.9",
     "@storybook/addon-vitest": "10.6.9",
+    "@storybook/builder-vite": "10.6.9",
     "@storybook/react-vite": "10.6.9",
     "@types/cacache": "20.0.1",
     "@types/node": "~22.20.7",

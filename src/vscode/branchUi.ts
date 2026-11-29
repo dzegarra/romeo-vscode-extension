@@ -138,8 +138,12 @@ export const branchUi: BranchUi = {
     ),
   info: (message, ...buttons) =>
     Promise.resolve(vscode.window.showInformationMessage(message, ...buttons)),
-  warn: async (message) => void (await vscode.window.showWarningMessage(message)),
-  error: async (message) => void (await vscode.window.showErrorMessage(message)),
+  warn: async (message) => {
+    await vscode.window.showWarningMessage(message);
+  },
+  error: async (message) => {
+    await vscode.window.showErrorMessage(message);
+  },
 };
 
 interface FullRepository extends ApiRepository {
