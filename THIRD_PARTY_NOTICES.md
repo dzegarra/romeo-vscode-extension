@@ -895,7 +895,7 @@ OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE
 USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-## framer-motion 14.9.0
+## framer-motion 14.14.0
 
 - License: MIT
 - Source: https://github.com/motiondivision/motion/
@@ -1081,7 +1081,7 @@ will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim.***
 ```
 
-## lucide-react 1.66.0
+## lucide-react 1.81.0
 
 - License: ISC
 - Source: https://github.com/lucide-icons/lucide
@@ -1326,7 +1326,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-## motion 14.9.0
+## motion 14.14.0
 
 - License: MIT
 - Source: https://github.com/motiondivision/motion
@@ -1355,7 +1355,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## motion-dom 14.9.0
+## motion-dom 14.14.0
 
 - License: MIT
 - Source: https://github.com/motiondivision/motion

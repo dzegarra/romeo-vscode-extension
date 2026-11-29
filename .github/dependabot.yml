@@ -5,6 +5,25 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # Stay on React 18.
+      - dependency-name: react
+        update-types: ["version-update:semver-major"]
+      - dependency-name: react-dom
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react-dom"
+        update-types: ["version-update:semver-major"]
+      # cacache 21 needs Node 22; the VS Code 1.95 extension host has Node 20.
+      - dependency-name: cacache
+        update-types: ["version-update:semver-major"]
+      # Must follow engines.vscode (^1.95).
+      - dependency-name: "@types/vscode"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # Matches the Node of VS Code 1.95.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       dev-dependencies:
         dependency-type: development
@@ -13,3 +32,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Its commit hash happens to contain a forbidden word: the word check would flag it.
+      - dependency-name: actions/setup-node
+        versions: ["7.1.0"]
