@@ -70,15 +70,15 @@ description: "Tasks of 016: User avatars"
 
 **Independent Test**: with the three views open, turn the setting off: initials within 1 second without a reload, an empty folder and no `avatars` request; turn it on: photos return.
 
-- [ ] T023 [US2] Add `ado.avatars.showPhotos` to `package.json` (boolean, default `true`, scope `application`, text of plan Messages), and its read and change event in `src/vscode/settings.ts`. Depends on T016.
-- [ ] T024 [US2] Wire the setting to `AvatarStore.setEnabled` in `src/extension.ts`: off drops the queue, clears the folder and makes no request, descriptor reads (T015) included; on reads again the keys of the visible views (+ tests in `src/store/avatarStore.test.ts`). Depends on T023.
-- [ ] T025 [US2] In `src/webview/avatars.tsx` and `src/views/avatarChannel.ts` (+ tests), `enabled: false` empties the page's map and every `Avatar` shows initials; `enabled: true` fills it again. Add a browser test to each page (SC-005). Depends on T024.
+- [x] T023 [US2] Add `ado.avatars.showPhotos` to `package.json` (boolean, default `true`, scope `application`, text of plan Messages), and its read and change event in `src/vscode/settings.ts`. Depends on T016.
+- [x] T024 [US2] Wire the setting to `AvatarStore.setEnabled` in `src/extension.ts`: off drops the queue, clears the folder and makes no request, descriptor reads (T015) included; on reads again the keys of the visible views (+ tests in `src/store/avatarStore.test.ts`). Depends on T023.
+- [x] T025 [US2] In `src/webview/avatars.tsx` and `src/views/avatarChannel.ts` (+ tests), `enabled: false` empties the page's map and every `Avatar` shows initials; `enabled: true` fills it again. Add a browser test to each page (SC-005). Depends on T024.
 
 ---
 
 ## Phase 5: Polish
 
-- [ ] T026 [P] Document the avatar store and channel in `docs/architecture.md`, the photo variant in `docs/design-system.md`, and the setting in `README.md`; update `specs/README.md`.
+- [x] T026 [P] Document the avatar store and channel in `docs/architecture.md`, the photo variant in `docs/design-system.md`, and the setting in `README.md`; update `specs/README.md`.
 - [ ] T027 Run `npm run check`; walk plan.md Checks 2–6 (6 with two windows) on the test organization (setting off and on, offline, a PAT without the Graph scope, sign out, clear cache), and compare the time to content with photos on and off, 5 loads each (SC-003).
 - [ ] T028 Run the usage report: 0 `avatars` requests after a reload with photos kept (SC-002) and while the setting is off (SC-005).
 

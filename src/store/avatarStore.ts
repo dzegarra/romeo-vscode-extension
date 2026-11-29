@@ -206,6 +206,8 @@ export class AvatarStore {
       this.active = true;
       this.session++;
       this.resets.fire();
+      // The timeline asks again for the descriptors of hand-picked people (T015, T024).
+      this.resolved.fire();
     });
   }
 

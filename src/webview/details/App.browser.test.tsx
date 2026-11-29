@@ -828,4 +828,40 @@ describe("avatars on the details page (016 T022)", () => {
     await photoDrawn(box);
     expect(photoOf(box)).toBe(PHOTO_A);
   });
+
+  it("photos off: initials within a second, nothing moves, no reload; on: photos return (SC-005)", async () => {
+    const h = installHarness();
+    await mount(h, model({ assignee: { name: "You" } }));
+    await act(async () =>
+      sendAvatars(h, { [ADA1]: PHOTO_A, [GRACE]: PHOTO_B, [ME]: PHOTO_A }, { me: ME }),
+    );
+    const mine = () => header().querySelector<HTMLElement>('[aria-label="Assigned to you"]')!;
+    await photoDrawn(mine());
+    await photoDrawn(boxes(before(), "Grace Hopper")[0]!);
+    const all = () => [
+      ...rects(boxes(host!)),
+      ...rects(host!.querySelectorAll("h1, h2, li, button")),
+    ];
+    const rectsBefore = all();
+    const asked = wantedCount(h);
+    const readies = () => h.posted.filter((m) => (m as { type?: string }).type === "ready").length;
+    const ready = readies();
+    const t0 = performance.now();
+    await act(async () => sendAvatars(h, {}, { enabled: false, full: true }));
+    await photoGone(mine());
+    expect(performance.now() - t0).toBeLessThan(1000);
+    expect(lettersOf(mine())).toBe("Y");
+    expect(lettersOf(boxes(before(), "Grace Hopper")[0]!)).toBe("GH");
+    expect(host!.querySelectorAll("img[src^='data:image']")).toHaveLength(0);
+    expect(all()).toEqual(rectsBefore);
+    expect(wantedCount(h)).toBe(asked);
+    expect(readies()).toBe(ready);
+    await act(async () =>
+      sendAvatars(h, { [GRACE]: PHOTO_B, [ME]: PHOTO_A }, { me: ME, enabled: true, full: true }),
+    );
+    await photoDrawn(mine());
+    await photoDrawn(boxes(before(), "Grace Hopper")[0]!);
+    expect(all()).toEqual(rectsBefore);
+    await vi.waitFor(() => expect(wantedCount(h)).toBeGreaterThan(asked));
+  });
 });

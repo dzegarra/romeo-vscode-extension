@@ -6,8 +6,11 @@ import { AvatarLinks } from "./avatarLinks";
 function rig() {
   const photos = new Map<string, string>([["aad.one", "data:image/png;base64,AA"]]);
   const want = vi.fn();
+  const state = { enabled: true };
   const store: AvatarChannelStore = {
-    enabled: true,
+    get enabled() {
+      return state.enabled;
+    },
     want,
     photos: () => photos,
     onDidChange: () => ({ dispose: () => undefined }),
@@ -24,7 +27,7 @@ function rig() {
     );
     return { link, posts, hide: () => (visible = false), show: () => (visible = true) };
   });
-  return { links, pages, want, setMe: (k: string | undefined) => (me = k) };
+  return { links, pages, want, state, setMe: (k: string | undefined) => (me = k) };
 }
 
 describe("AvatarLinks (016 T016)", () => {
@@ -71,5 +74,18 @@ describe("AvatarLinks (016 T016)", () => {
     setMe("aad.me");
     links.meChanged();
     expect(pages[0]!.posts).toEqual([]);
+  });
+
+  it("a page hidden while photos went off gets the off state, with no photos, when shown", () => {
+    const { pages, state } = rig();
+    const p = pages[0]!;
+    p.link.intercept({ type: "ready" });
+    p.link.intercept({ type: "avatarsWanted", keys: ["aad.one"] });
+    p.hide();
+    state.enabled = false;
+    p.posts.length = 0;
+    p.show();
+    p.link.shown();
+    expect(p.posts).toEqual([{ type: "avatars", enabled: false, photos: {}, full: true }]);
   });
 });

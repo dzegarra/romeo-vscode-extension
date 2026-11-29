@@ -652,6 +652,72 @@ describe("AvatarStore sign-out race (016 T016)", () => {
   });
 });
 
+describe("AvatarStore setting off and on (T024)", () => {
+  const ID = "9f1c2a3b-0000-4000-8000-000000000042";
+
+  it("off: photos and descriptors are neither read nor stored, even one in flight", async () => {
+    const t = setup();
+    t.store.want([A]);
+    t.store.wantIdentities([ID]);
+    await t.advance(500);
+    expect(t.json).toHaveBeenCalledTimes(2);
+    await t.store.setEnabled(false);
+    await t.answer(0, photoBody);
+    await t.answer(1, { value: "aad.ZZZZ" });
+    expect(t.files.size).toBe(0);
+    expect(t.store.photos().size).toBe(0);
+    expect(t.store.identityKey(ID)).toBeUndefined();
+    t.store.want([B]);
+    t.store.wantIdentities([ID]);
+    await t.advance(500);
+    expect(t.json).toHaveBeenCalledTimes(2);
+  });
+
+  it("on: tells the pages (reset) and the timeline (resolve) so both ask again", async () => {
+    const t = setup({ enabled: false });
+    const seen: string[] = [];
+    t.store.onDidResolve(() => seen.push("resolve"));
+    await t.store.setEnabled(true);
+    expect(t.resets).toContain("reset");
+    expect(seen).toEqual(["resolve"]);
+    t.store.want([A]);
+    t.store.wantIdentities([ID]);
+    await t.advance(500);
+    expect(t.json).toHaveBeenCalledTimes(2);
+  });
+
+  it("a sign-in change while off clears and reads nothing; off, on, off quickly ends off", async () => {
+    const t = setup({ enabled: false });
+    await t.store.reset();
+    t.store.connectionChanged();
+    t.store.want([A]);
+    await t.advance(500);
+    expect(t.json).not.toHaveBeenCalled();
+    const p = [t.store.setEnabled(true), t.store.setEnabled(false), t.store.setEnabled(true)];
+    await Promise.all(p);
+    expect(t.store.enabled).toBe(true);
+    const q = [t.store.setEnabled(false), t.store.setEnabled(true), t.store.setEnabled(false)];
+    await Promise.all(q);
+    expect(t.store.enabled).toBe(false);
+    t.store.want([A]);
+    await t.advance(500);
+    expect(t.json).not.toHaveBeenCalled();
+  });
+
+  it("built off clears the folder and stays empty; built on does not clear (SC-002)", async () => {
+    const off = setup({ enabled: false });
+    await flush();
+    expect(off.diskLog).toEqual(["clear"]);
+    off.store.want([A]);
+    await off.advance(500);
+    expect(off.json).not.toHaveBeenCalled();
+    const on = setup();
+    on.store.want([A]);
+    await on.advance(500);
+    expect(on.diskLog).not.toContain("clear");
+  });
+});
+
 describe("AvatarStore hand-picked people (T015)", () => {
   const ID = "9f1c2a3b-0000-4000-8000-000000000042";
   const ID2 = "9f1c2a3b-0000-4000-8000-000000000043";

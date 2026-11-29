@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import type { TimelineView } from "../core/timeline/types";
 import { normalizeZoom, normalizeZoomModifier } from "../core/timeline/zoom";
 import { DEFAULT_DONE_FOR_DEPENDENCIES } from "../core/links/openPredecessors";
+import { photosEnabled } from "../core/avatars/settings";
 import type { TeamPeopleSettings } from "../store/teamPeopleStore";
 import type { StateCategory } from "../core/process/model";
 import type { ConnectionSettings } from "../core/connection/resolve";
@@ -199,4 +200,13 @@ export function affectsTeamPeople(e: vscode.ConfigurationChangeEvent): boolean {
     e.affectsConfiguration(`${SECTION}.team.people`) ||
     e.affectsConfiguration(`${SECTION}.team.teams`)
   );
+}
+
+/** `ado.avatars.showPhotos` (016 US2): a value that is not a boolean counts as true. */
+export function showAvatarPhotos(): boolean {
+  return photosEnabled(config().get<unknown>("avatars.showPhotos"));
+}
+
+export function affectsAvatars(e: vscode.ConfigurationChangeEvent): boolean {
+  return e.affectsConfiguration(`${SECTION}.avatars.showPhotos`);
 }

@@ -390,6 +390,12 @@
             "maximum": 500,
             "scope": "application",
             "markdownDescription": "Size of the disk cache of Azure DevOps answers that can no longer change (MB). The oldest entries are removed above it, once a week."
+          },
+          "ado.avatars.showPhotos": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "description": "Show people's Azure DevOps photos. Off: their initials, and the kept photos are deleted."
           }
         }
       },

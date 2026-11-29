@@ -107,6 +107,7 @@ import {
   affectsSidebar,
   affectsStatusBar,
   affectsTimeline,
+  affectsAvatars,
   affectsTeamPeople,
   affectsTeams,
   boardVisibilityCheck,
@@ -115,6 +116,7 @@ import {
   doneForDependencies,
   followedTeams,
   refreshSettings,
+  showAvatarPhotos,
   reviewOverdueDays,
   statusBarSettings,
   teamPeopleSettings,
@@ -163,11 +165,27 @@ export function activate(context: vscode.ExtensionContext): void {
     gateway,
     disk: disk.avatars.disk,
     generation: disk.avatars.generation,
+    // Off at start: the folder is cleared and stays empty, nothing is read (016 US2).
+    enabled: showAvatarPhotos(),
     scope: () => {
       const ready = connection.ready;
       return ready ? { org: ready.connection.org, account: ready.me.id } : undefined;
     },
   });
+  context.subscriptions.push(
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (!affectsAvatars(e)) return;
+      // A rejection (the folder could not be cleared) is only logged: the memory is empty anyway.
+      avatarStore
+        ?.setEnabled(showAvatarPhotos())
+        .catch((error: unknown) =>
+          console.error(
+            "ado: the photos folder could not be cleared:",
+            error instanceof Error ? error.message : "unknown error",
+          ),
+        );
+    }),
+  );
   const avatars = new AvatarLinks({
     store: avatarStore,
     me: () => connection.ready?.me.subjectDescriptor,

@@ -1679,4 +1679,50 @@ describe("avatars on the timeline page (016 T022)", () => {
       expect(strip(DAY).querySelector("img")?.getAttribute("src")).toBe(PHOTO_A),
     );
   });
+
+  it('photos off: initials within a second, the axis and "You" too, nothing moves, no reload; on: photos return (SC-005)', async () => {
+    const h = installHarness();
+    await mount(h, MODEL);
+    const mine = () => section("me").querySelector<HTMLElement>('[aria-label="Assigned to you"]')!;
+    await act(async () =>
+      sendAvatars(
+        h,
+        { [IRIS1]: PHOTO_A, [TOM]: PHOTO_B, [REV]: PHOTO_B, [ME]: PHOTO_A },
+        { me: ME },
+      ),
+    );
+    await photoDrawn(head("iris"));
+    await photoDrawn(mine());
+    await vi.waitFor(() => expect(strip(DAY).querySelector("img")).not.toBeNull());
+    const all = () => [
+      ...rects(boxes(host!)),
+      ...rects(
+        host!.querySelectorAll("[data-person], [data-off-day], .tl-head button, [role='img']"),
+      ),
+    ];
+    const before = all();
+    const asked = wantedCount(h);
+    const readies = () => h.posted.filter((m) => (m as { type?: string }).type === "ready").length;
+    const ready = readies();
+    const t0 = performance.now();
+    await act(async () => sendAvatars(h, {}, { enabled: false, full: true }));
+    await photoGone(head("iris"));
+    expect(performance.now() - t0).toBeLessThan(1000);
+    expect(lettersOf(head("iris"))).toBe("IM");
+    expect(lettersOf(mine())).toBe("Y");
+    expect(strip(DAY).querySelector("img")).toBeNull();
+    expect(lettersOf(markBox("Rita Reviewer added"))).toBe("RR");
+    expect(host!.querySelectorAll("img[src^='data:image']")).toHaveLength(0);
+    expect(all()).toEqual(before);
+    expect(wantedCount(h)).toBe(asked);
+    expect(readies()).toBe(ready);
+    await act(async () =>
+      sendAvatars(h, { [IRIS1]: PHOTO_A, [ME]: PHOTO_A }, { me: ME, enabled: true, full: true }),
+    );
+    await photoDrawn(head("iris"));
+    await photoDrawn(mine());
+    await vi.waitFor(() => expect(strip(DAY).querySelector("img")).not.toBeNull());
+    expect(all()).toEqual(before);
+    await vi.waitFor(() => expect(wantedCount(h)).toBeGreaterThan(asked));
+  });
 });

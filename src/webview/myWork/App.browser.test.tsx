@@ -1425,4 +1425,35 @@ describe("avatars on the sidebar page (016 T022)", () => {
     await act(async () => sendAvatars(h, { "aad.me": PHOTO_A }, { me: "aad.me" }));
     expect(document.querySelectorAll("img[src^='data:image']")).toHaveLength(0);
   });
+
+  it("photos off: initials within a second, nothing moves, no reload; on: photos return (SC-005)", async () => {
+    const h = installHarness();
+    await mount(h, AVATAR_MODEL);
+    await act(async () => sendAvatars(h, { [ADA1]: PHOTO_A, [GRACE]: PHOTO_B }));
+    await photoDrawn(boxOf(1));
+    const all = () => [
+      ...rects(boxes(document)),
+      ...rects(document.querySelectorAll('[role="treeitem"]')),
+    ];
+    const before = all();
+    const asked = wantedCount(h);
+    const readies = () => h.posted.filter((m) => (m as { type?: string }).type === "ready").length;
+    const ready = readies();
+    const t0 = performance.now();
+    await act(async () => sendAvatars(h, {}, { enabled: false, full: true }));
+    await photoGone(boxOf(1));
+    expect(performance.now() - t0).toBeLessThan(1000);
+    expect([lettersOf(boxOf(1)), lettersOf(boxOf(3))]).toEqual(["AL", "GH"]);
+    expect(document.querySelectorAll("img[src^='data:image']")).toHaveLength(0);
+    expect(all()).toEqual(before);
+    expect(wantedCount(h)).toBe(asked); // nothing is asked while off
+    expect(readies()).toBe(ready); // no reload
+    await act(async () =>
+      sendAvatars(h, { [ADA1]: PHOTO_A, [GRACE]: PHOTO_B }, { enabled: true, full: true }),
+    );
+    await photoDrawn(boxOf(1));
+    expect(photoOf(boxOf(3))).toBe(PHOTO_B);
+    expect(all()).toEqual(before);
+    await vi.waitFor(() => expect(wantedCount(h)).toBeGreaterThan(asked)); // the keys are asked again
+  });
 });
