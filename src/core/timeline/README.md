@@ -16,7 +16,7 @@ The pure logic of the Sprint timeline (014). No `vscode` or `react` imports: the
 | `sections.ts`            | IN PROGRESS, WAITING FOR REVIEW and DONE: folding defaults and summaries by state.                                                              |
 | `foldLevels.ts`          | Fold or unfold one level of the rows at a time.                                                                                                 |
 | `taskBranch.ts`          | The task a branch or PR belongs to.                                                                                                             |
-| `sprintShort.ts`        | "Sprint 12" becomes "S12" for the sprint chip.                                                                                                  |
+| `sprintShort.ts`         | "Sprint 12" becomes "S12" for the sprint chip.                                                                                                  |
 | `labelWidth.ts`          | Clamp (200 px to 60 % of the panel), keys (16 px) and sanitizing of the pinned label column width.                                              |
 | `viewModel.ts`           | Puts it all together: rows, labels (next step from `core/sidebar/track.ts`), side info, footer.                                                 |
 | `teamSections.ts`        | The whole-team snapshot (`core/team`) becomes person sections: header, summary, read-only rows, waiting for review, days off.                   |
