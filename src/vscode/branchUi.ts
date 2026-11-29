@@ -198,7 +198,7 @@ function wrap(api: ApiGit, repo: FullRepository, remoteName: string): LocalRepo 
         "push",
         "--include-untracked",
         "-m",
-        "Azure Boards: before switching branch",
+        "Romeo: before switching branch",
       ]);
     },
     deleteBranch: (name) => repo.deleteBranch(name, false),
@@ -210,6 +210,7 @@ export async function findClone(target: {
   project: string;
   repo: string;
 }): Promise<{ api: ApiGit; repo: FullRepository; remoteName: string } | undefined> {
+  if (!vscode.workspace.isTrusted) return undefined; // no git command in an untrusted folder
   const api = await gitApi();
   if (!api || api.state !== "initialized") return undefined;
   const repo = folderRepository(api) as FullRepository | undefined;

@@ -98,7 +98,7 @@ The old project, `vscode-azdo-workitems`, is a private personal project. Its com
 |                         | Avatar, Marker, ProgressBar, Icon, FoldedDone, LayoutToggle, Tabs, Banners, SprintTitle, Fold, motion, HoverPopover, WorkItemCard (+ TasksBar, TasksLine), WorkCard, PullRequestCard, NowTab, WorkTab, Filters, SidebarCards, PrPanels, RepositoryNotDetected, SignInRequired                     | Already rebuilt here.                                                                                                                                                                                                                                                                                    |
 |                         | MetaBadge, CoverageBadge, ZzBadge, LinkButton                                                                                                                                                                                                                                                     | Not ports. They become variants of `Badge` or `Button` when needed.                                                                                                                                                                                                                                      |
 
-**Open-source hygiene for ports.** The old project has no secrets, but it is full of company and personal data. A port never carries over any of these:
+**Open-source hygiene for ports.** The old project has data of its own. A port never carries over any of these:
 
 - the old brand (its publisher, display name, setting prefix and theme class);
 - real organization, project, repository, team, release or sprint names, and internal URLs;

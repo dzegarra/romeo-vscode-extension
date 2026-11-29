@@ -65,8 +65,15 @@ export class GitRemotes implements vscode.Disposable {
   private api: GitApi | undefined;
   private watched = new Set<GitRepository>();
 
+  constructor() {
+    // Trust granted: the remotes count from now on.
+    this.disposables.push(vscode.workspace.onDidGrantWorkspaceTrust(() => this.changed.fire()));
+  }
+
   /** The remotes, waiting for git up to 30 s; [] when there is no git or no repository. */
   async remotes(): Promise<GitRemote[]> {
+    // An untrusted folder must not choose the organization that gets the token (restricted mode).
+    if (!vscode.workspace.isTrusted) return [];
     this.api ??= await gitApi();
     const api = this.api;
     if (!api) return [];
@@ -89,6 +96,7 @@ export class GitRemotes implements vscode.Disposable {
    * push URLs, listed once. Returns what is known now (no wait); undefined when git is not ready.
    */
   async workspaceRepos(): Promise<RemoteTarget[] | undefined> {
+    if (!vscode.workspace.isTrusted) return undefined;
     this.api ??= await gitApi();
     const api = this.api;
     if (!api || api.state !== "initialized") return undefined;

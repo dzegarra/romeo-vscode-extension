@@ -1,4 +1,4 @@
-# Azure Boards work items for VS Code (working name)
+# Romeo for Azure DevOps
 
 A VS Code extension that shows your Azure DevOps Boards work in the editor: the items assigned to you in your teams' current sprints, with their tasks, parents and dependencies.
 

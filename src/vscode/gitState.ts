@@ -127,6 +127,7 @@ export class GitState implements vscode.Disposable {
       }),
       api.onDidChangeState(() => void this.read()),
       vscode.workspace.onDidChangeWorkspaceFolders(() => void this.read()),
+      vscode.workspace.onDidGrantWorkspaceTrust(() => void this.read()),
       vscode.window.onDidChangeActiveTextEditor(() => void this.read()),
     );
     await this.read();
@@ -136,6 +137,11 @@ export class GitState implements vscode.Disposable {
   async read(): Promise<GitWindowState> {
     const api = this.api;
     if (!api || api.state !== "initialized") return this.current;
+    // Untrusted folder: its remotes and worktrees are not read and no git command runs.
+    if (!vscode.workspace.isTrusted) {
+      this.set({ kind: "none" });
+      return this.current;
+    }
     const repo = windowRepository(api);
     if (!repo) {
       this.set({ kind: "none" });

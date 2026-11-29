@@ -1,14 +1,36 @@
 {
-  "name": "ado-vscode-extension",
-  "displayName": "Azure Boards work items (working name)",
-  "version": "0.0.1",
-  "private": true,
-  "description": "Your Azure DevOps Boards work in VS Code, for any process (Basic, Agile, Scrum, CMMI and inherited ones).",
+  "name": "romeo-azdo",
+  "displayName": "Romeo for Azure DevOps",
+  "version": "0.1.0",
+  "description": "Work items, branches, pull requests and sprints of Azure DevOps in VS Code, for any process (Basic, Agile, Scrum, CMMI and inherited ones).",
   "categories": [
-    "Other"
+    "Other",
+    "SCM Providers",
+    "Visualization"
   ],
+  "keywords": [
+    "ado",
+    "azure",
+    "azure boards",
+    "azure devops",
+    "devops",
+    "kanban",
+    "pull requests",
+    "scrum",
+    "sprint",
+    "work items"
+  ],
+  "homepage": "https://github.com/dzegarra/romeo-vscode-extension#readme",
+  "bugs": {
+    "url": "https://github.com/dzegarra/romeo-vscode-extension/issues"
+  },
   "license": "MIT",
-  "publisher": "unpublished",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dzegarra/romeo-vscode-extension.git"
+  },
+  "qna": "https://github.com/dzegarra/romeo-vscode-extension/issues",
+  "publisher": "dzegarra",
   "main": "./dist/extension.js",
   "scripts": {
     "build": "vite build && vite build -c vite.webview.mts && vite build -c vite.webview.details.mts && vite build -c vite.webview.timeline.mts",
@@ -66,7 +88,7 @@
       "activitybar": [
         {
           "id": "ado",
-          "title": "Azure Boards",
+          "title": "Romeo",
           "icon": "media/boards.svg"
         }
       ]
@@ -84,7 +106,7 @@
       {
         "command": "ado.timeline.open",
         "title": "Open the sprint timeline",
-        "category": "Azure Boards",
+        "category": "Romeo",
         "icon": {
           "light": "media/icons/sprint-timeline-light.svg",
           "dark": "media/icons/sprint-timeline-dark.svg"
@@ -93,144 +115,144 @@
       {
         "command": "ado.statusBar.open",
         "title": "Open the work item of the branch",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.refresh",
         "title": "Refresh",
-        "category": "Azure Boards",
+        "category": "Romeo",
         "icon": "$(refresh)"
       },
       {
         "command": "ado.myWork.markAllSeen",
         "title": "Mark all as seen",
-        "category": "Azure Boards",
+        "category": "Romeo",
         "icon": "$(check-all)"
       },
       {
         "command": "ado.signIn",
         "title": "Sign in",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.signOut",
         "title": "Sign out",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.chooseProject",
         "title": "Choose project…",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.openSettings",
         "title": "Open settings",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.openOrganization",
         "title": "Open the organization in the browser",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.usePat",
         "title": "Use a personal access token…",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.removePat",
         "title": "Remove personal access token",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.chooseTeams",
         "title": "Choose teams…",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.showUsage",
         "title": "Show Azure DevOps usage",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.clearCache",
         "title": "Clear the cache of Azure DevOps answers",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.copyId",
         "title": "Copy id",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.copyLink",
         "title": "Copy link",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.openPullRequest",
         "title": "Open in browser",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.copyPullRequestLink",
         "title": "Copy link",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.sidebar.revealWorkItem",
         "title": "Show Work Item in Sidebar",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.createBranch",
         "title": "Create branch for work item…",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.deleteBranches",
         "title": "Delete branches of finished pull requests…",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.createPullRequest",
         "title": "Create pull request for the current branch…",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.publishPullRequest",
         "title": "Publish pull request…",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.completePullRequest",
         "title": "Complete pull request…",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.autoCompletePullRequest",
         "title": "Complete pull request when policies pass…",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.cancelAutoComplete",
         "title": "Cancel auto-complete…",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.showCiFailure",
         "title": "Why did the CI fail?",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.reviewPullRequest",
         "title": "Review pull request…",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.votePullRequest",
         "title": "Vote on pull request…",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.details.open",
@@ -239,12 +261,12 @@
       {
         "command": "ado.details.openCard",
         "title": "Open",
-        "category": "Azure Boards"
+        "category": "Romeo"
       },
       {
         "command": "ado.details.pin",
         "title": "Pin",
-        "category": "Azure Boards"
+        "category": "Romeo"
       }
     ],
     "menus": {
@@ -780,5 +802,20 @@
   "extensionDependencies": [],
   "engines": {
     "vscode": "^1.95.0"
-  }
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In a workspace you do not trust, the extension does not read the git remotes, does not run git and ignores the workspace values of the organization and project, so a folder cannot choose where your sign-in is sent. Set them in your user settings, or trust the workspace.",
+      "restrictedConfigurations": [
+        "ado.organization",
+        "ado.project"
+      ]
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "The extension needs a local git repository and runs git on disk."
+    }
+  },
+  "pricing": "Free"
 }
