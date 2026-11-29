@@ -240,6 +240,11 @@ export async function votePullRequest(deps: ReviewDeps, key?: string): Promise<v
   if (!target) return;
   const pr = await read(deps, ctx, target.id);
   if (!pr) return;
+  // Azure DevOps refuses every vote on a draft (API-PR-17): say so, instead of an HTTP 400 later.
+  if (pr.isDraft) {
+    await ui.info(`!${pr.pullRequestId} is a draft: it can be voted on once it is published.`);
+    return;
+  }
   const mine = (pr.reviewers ?? []).find((r) => r.id === ctx.meId);
   const current = mine?.vote ?? 0;
 

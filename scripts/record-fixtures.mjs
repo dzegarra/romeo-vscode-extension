@@ -12,7 +12,10 @@
 //   npm run record-fixtures -- --layouts         (only test/fixtures/<project>/type-layout/: the
 //                                                 form layout of the requirement type)
 //
-// Reads AZURE_DEVOPS_EXT_PAT (and optionally AZURE_DEVOPS_ORG, default the test
+//   npm run record-fixtures -- --out <dir>        (write there instead of test/fixtures, e.g. a dry run)
+//
+// Identities are replaced by stable substitutes derived from FIXTURE_SALT (.env), see
+// scripts/anonymize-fixture.mjs. Reads AZURE_DEVOPS_EXT_PAT (and optionally AZURE_DEVOPS_ORG, default the test
 // organization) from .env. The token is only placed in the Authorization header:
 // it is never printed, logged or written.
 //
@@ -21,11 +24,13 @@
 // workitemsbatch) are sent.
 
 import { readFileSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { buildAnonymizer } from "./anonymize-fixture.mjs";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const OUT = join(ROOT, "test", "fixtures");
+const outArg = process.argv.indexOf("--out");
+const OUT = outArg > 0 ? resolve(process.argv[outArg + 1]) : join(ROOT, "test", "fixtures");
 
 const PROJECTS = [
   { slug: "basic", name: "My basic project" },
@@ -52,11 +57,15 @@ function readEnv() {
     if (m) env[m[1]] = m[2].replace(/^["']|["']$/g, "");
   }
   if (!env.AZURE_DEVOPS_EXT_PAT) throw new Error("AZURE_DEVOPS_EXT_PAT is empty in .env.");
+  if (process.env.FIXTURE_SALT) env.FIXTURE_SALT = process.env.FIXTURE_SALT;
+  if (!env.FIXTURE_SALT) throw new Error("FIXTURE_SALT is empty in .env (any long random string).");
   return env;
 }
 
 const env = readEnv();
 const ORG = env.AZURE_DEVOPS_ORG || "dzegarra";
+const anonymizeWith = (answers) =>
+  buildAnonymizer(answers, { salt: env.FIXTURE_SALT, org: ORG, fakeOrg: FAKE_ORG });
 const BASE = `https://dev.azure.com/${ORG}`;
 const AUTH = "Basic " + Buffer.from(":" + env.AZURE_DEVOPS_EXT_PAT).toString("base64");
 
@@ -247,7 +256,7 @@ async function recordPullRequestsOnly() {
     await recordPullRequests(p);
   }
   files.delete("_org/connectionData.json"); // only read for the identity order
-  const anonymize = buildAnonymizer([
+  const anonymize = anonymizeWith([
     await get("/_apis/connectionData", { version: "7.1-preview" }),
     ...files.values(),
   ]);
@@ -372,7 +381,7 @@ async function recordDetailsOnly() {
     console.log(`- ${p.name}`);
     await recordDetails(p, myTeams, report);
   }
-  const anonymize = buildAnonymizer([connection, ...files.values()]);
+  const anonymize = anonymizeWith([connection, ...files.values()]);
   for (const [rel, value] of files) {
     const path = join(OUT, rel);
     mkdirSync(dirname(path), { recursive: true });
@@ -449,7 +458,7 @@ async function recordLayoutsOnly() {
     console.log(`- ${p.name}`);
     await recordLayouts(p, report);
   }
-  const anonymize = buildAnonymizer([connection, ...files.values()]);
+  const anonymize = anonymizeWith([connection, ...files.values()]);
   for (const [rel, value] of files) {
     const path = join(OUT, rel);
     mkdirSync(dirname(path), { recursive: true });
@@ -492,7 +501,7 @@ async function recordTeamOnly() {
       `${p.slug}: ${slug}${current ? ` (current ${current.name})` : " (no current sprint)"}`,
     );
   }
-  const anonymize = buildAnonymizer([connection, ...files.values()]);
+  const anonymize = anonymizeWith([connection, ...files.values()]);
   for (const [rel, value] of files) {
     const path = join(OUT, rel);
     mkdirSync(dirname(path), { recursive: true });
@@ -530,7 +539,7 @@ async function main() {
   }
   files.set("manifest.json", manifest);
 
-  const anonymize = buildAnonymizer([...files.values()]);
+  const anonymize = anonymizeWith([...files.values()]);
   rmSync(OUT, { recursive: true, force: true });
   for (const [rel, value] of files) {
     const path = join(OUT, rel);
@@ -541,77 +550,6 @@ async function main() {
 }
 
 // ---------------------------------------------------------------- anonymizing
-
-/**
- * Collects every identity seen in the answers, then replaces their names, sign-in
- * names, e-mails, ids and descriptors with stable placeholders (user-1, User 1,
- * user-1@example.test), and the organization name with `example-org`.
- */
-function buildAnonymizer(answers) {
-  const people = new Map(); // key (id or uniqueName) → index
-  const replacements = new Map(); // original string → placeholder
-
-  const personIndex = (key) => {
-    if (!people.has(key)) people.set(key, people.size + 1);
-    return people.get(key);
-  };
-  const fakeGuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-  const add = (from, to) => {
-    if (typeof from === "string" && from.length > 2 && !replacements.has(from))
-      replacements.set(from, to);
-  };
-
-  const visit = (v) => {
-    if (Array.isArray(v)) return v.forEach(visit);
-    if (!v || typeof v !== "object") return;
-    const isIdentity =
-      typeof v.displayName === "string" &&
-      (typeof v.uniqueName === "string" || typeof v.descriptor === "string" || "imageUrl" in v);
-    const isAuthUser = typeof v.providerDisplayName === "string";
-    if ((isIdentity && !("defaultTeam" in v) && !("projectId" in v)) || isAuthUser) {
-      const key = v.id ?? v.uniqueName ?? v.descriptor;
-      const n = personIndex(key);
-      add(v.uniqueName, `user-${n}@example.test`);
-      add(v.properties?.Account?.$value, `user-${n}@example.test`);
-      add(v.displayName ?? v.providerDisplayName, `User ${n}`);
-      add(v.providerDisplayName, `User ${n}`);
-      add(v.customDisplayName, `User ${n}`);
-      if (typeof v.id === "string") add(v.id, fakeGuid(n));
-      add(v.descriptor, `user.descriptor-${n}`);
-      add(v.subjectDescriptor, `user.subject-${n}`);
-    }
-    Object.values(v).forEach(visit);
-  };
-  answers.forEach(visit);
-
-  const pairs = [...replacements].sort((a, b) => b[0].length - a[0].length);
-  const escapeJson = (s) => JSON.stringify(s).slice(1, -1);
-  const reEscape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-  return (text) => {
-    let out = text;
-    for (const [from, to] of pairs) {
-      out = out.split(escapeJson(from)).join(escapeJson(to));
-      out = out.split(encodeURIComponent(from)).join(encodeURIComponent(to));
-    }
-    out = out
-      .replace(
-        new RegExp(`https://${reEscape(ORG)}\\.visualstudio\\.com`, "gi"),
-        `https://${FAKE_ORG}.visualstudio.com`,
-      )
-      .replace(
-        new RegExp(`dev\\.azure\\.com/${reEscape(ORG)}\\b`, "gi"),
-        `dev.azure.com/${FAKE_ORG}`,
-      )
-      // Any e-mail left (in rich text, history…) becomes a placeholder.
-      .replace(
-        /[A-Za-z0-9._%+-]+@(?!example\.test)[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
-        "someone@example.test",
-      )
-      .replace(new RegExp(`\\b${reEscape(ORG)}\\b`, "gi"), FAKE_ORG);
-    return out;
-  };
-}
 
 main().catch((e) => {
   console.error(String(e?.message ?? e));

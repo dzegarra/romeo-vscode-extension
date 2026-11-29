@@ -238,6 +238,14 @@ describe("votePullRequest (009 story 2, FR-004)", () => {
     expect(t.log).toEqual(["changed", "info: Vote saved on !4: you approved."]);
   });
 
+  it("a draft: no vote is asked or sent, the user is told why (API-PR-12)", async () => {
+    const t = make({ pr: { isDraft: true } });
+    await votePullRequest(t.deps, "r1/4");
+    expect(t.ui.pick).not.toHaveBeenCalled();
+    expect(t.api.setVote).not.toHaveBeenCalled();
+    expect(t.log).toEqual(["info: !4 is a draft: it can be voted on once it is published."]);
+  });
+
   it("Escape on the comment: the vote goes without one", async () => {
     const t = make({ picks: ["-5"], comment: undefined });
     await votePullRequest(t.deps, "r1/4");

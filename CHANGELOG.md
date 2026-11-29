@@ -25,5 +25,5 @@ First public pre-release.
 
 - Overriding the colour of a work item state is not supported yet. The timeline and the sidebar use the default colours.
 - The number of requests Romeo sends for each feature has not been measured against its target yet, for example a cold load of the sidebar, the first Whole team load and photos after a reload. Use **Romeo: Show Azure DevOps usage** to see what was sent.
-
-<!-- more known limits are added during readiness checks -->
+- Microsoft sign-in has not been tested in VSCodium and other editors that install from Open VSX. If it fails there, use a personal access token.
+- A vote on a draft pull request is refused by Azure DevOps. Romeo tells you so: publish the pull request first.
