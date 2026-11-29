@@ -121,7 +121,7 @@ describe("SidebarStore (010 T011)", () => {
     await store.setFilters(HIDE_PROPOSED);
     store.setSearch("x");
     await store.resetFilters(true);
-    void store.inputs;
+    expect(store.inputs).toBeDefined();
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
   });

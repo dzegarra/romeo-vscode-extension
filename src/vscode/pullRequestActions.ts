@@ -442,8 +442,10 @@ export async function publishPullRequest(deps: PullRequestDeps, key?: string): P
   const pr = await read(deps, ctx, ref.id);
   if (!pr) return;
   if (pr.status !== "active") return ui.error(`!${pr.pullRequestId} is not open.`);
-  if (pr.isDraft !== true)
-    return void (await ui.info(`!${pr.pullRequestId} is already published.`));
+  if (pr.isDraft !== true) {
+    await ui.info(`!${pr.pullRequestId} is already published.`);
+    return;
+  }
   const ok = await ui.modal({
     message: `Publish !${pr.pullRequestId} ${pr.title}?`,
     detail: `Reviewers are asked and the policies of ${branchOf(pr.targetRefName)} start.`,
@@ -490,8 +492,10 @@ export async function completePullRequest(
   if (pr.isDraft === true) return ui.error(`!${id} is a draft: publish it first.`);
   if (pr.mergeStatus === "conflicts")
     return ui.error(`!${id} has conflicts with ${branchOf(pr.targetRefName)}: resolve them first.`);
-  if (auto && pr.autoCompleteSetBy)
-    return void (await ui.info(`Auto-complete is already set on !${id}.`));
+  if (auto && pr.autoCompleteSetBy) {
+    await ui.info(`Auto-complete is already set on !${id}.`);
+    return;
+  }
   const seen = pr.lastMergeSourceCommit?.commitId;
   if (!seen) return ui.error(`!${id} has no merge to complete yet: refresh in a moment.`);
 
@@ -664,8 +668,10 @@ export async function cancelAutoComplete(deps: PullRequestDeps, key?: string): P
   if (!ref) return;
   const pr = await read(deps, ctx, ref.id);
   if (!pr) return;
-  if (!pr.autoCompleteSetBy)
-    return void (await ui.info(`Auto-complete is not set on !${pr.pullRequestId}.`));
+  if (!pr.autoCompleteSetBy) {
+    await ui.info(`Auto-complete is not set on !${pr.pullRequestId}.`);
+    return;
+  }
   const ok = await ui.modal({
     message: `Cancel auto-complete on !${pr.pullRequestId} ${pr.title}?`,
     detail: `It will no longer complete by itself when its policies pass. The pull request stays open.`,
