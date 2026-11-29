@@ -60,7 +60,7 @@
     "@fontsource-variable/inter": "5.3.0",
     "@fontsource-variable/jetbrains-mono": "5.3.0",
     "@radix-ui/react-tooltip": "1.4.1",
-    "cacache": "20.0.4",
+    "cacache": "21.0.2",
     "lucide-react": "1.66.0",
     "motion": "14.9.0",
     "react": "18.3.1",
