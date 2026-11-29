@@ -1,0 +1,132 @@
+// Scans the whole git history for words that must never be in the repository.
+// The words come from the secret FORBIDDEN_WORDS (newline- or comma-separated, case-insensitive,
+// matched as substrings); FORBIDDEN_ALLOW lists whole lowercase tokens that are allowed even if
+// they contain one. The output never shows a matched word or the line it was found on, only the
+// object type, the place and the line number.
+import { execFileSync, spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
+
+/** Splits a list given as lines or commas into trimmed, lowercase, non-empty entries. */
+export function parseList(raw) {
+  return [
+    ...new Set(
+      (raw ?? "")
+        .split(/[\n,]/)
+        .map((w) => w.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ];
+}
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Removes what never counts as a match: npm integrity values, long hex tokens, allowed tokens. */
+function neutralize(line, allow) {
+  let out = line
+    .toLowerCase()
+    .replace(/"integrity"\s*:\s*"[^"]*"/g, " ")
+    .replace(/(?<![0-9a-z])[0-9a-f]{16,}(?![0-9a-z])/g, " ");
+  for (const a of allow) {
+    out = out.replace(new RegExp(`(?<![0-9a-z])${escapeRe(a)}(?![0-9a-z])`, "g"), " ");
+  }
+  return out;
+}
+
+/** Whether a single line contains a forbidden word (pure; the word is never returned). */
+export function lineHasForbidden(line, words, allow = []) {
+  const text = neutralize(line, allow);
+  return words.some((w) => text.includes(w));
+}
+
+/** 1-based numbers of the lines of `text` that contain a forbidden word. */
+export function findForbiddenLines(text, words, allow = []) {
+  const lines = [];
+  text.split(/\r?\n/).forEach((line, i) => {
+    if (lineHasForbidden(line, words, allow)) lines.push(i + 1);
+  });
+  return lines;
+}
+
+function git(args) {
+  return execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 30 });
+}
+
+/** Reads every object with `git cat-file --batch`; returns { sha, type, body }[]. */
+function readObjects(shas) {
+  const res = spawnSync("git", ["cat-file", "--batch"], {
+    input: shas.join("\n") + "\n",
+    maxBuffer: 1 << 30,
+  });
+  if (res.status !== 0) throw new Error("git cat-file failed");
+  const buf = res.stdout;
+  const out = [];
+  let pos = 0;
+  while (pos < buf.length) {
+    const nl = buf.indexOf(0x0a, pos);
+    const [sha, type, size] = buf.subarray(pos, nl).toString("utf8").split(" ");
+    const len = Number(size);
+    out.push({ sha, type, body: buf.subarray(nl + 1, nl + 1 + len) });
+    pos = nl + 1 + len + 1;
+  }
+  return out;
+}
+
+const isBinary = (buf) => buf.subarray(0, 8000).includes(0);
+
+/** Scans the repository; returns the findings as printable strings (no word, no text). */
+export function scanRepository(words, allow) {
+  const findings = [];
+  const listed = git(["rev-list", "--objects", "--all"])
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => {
+      const i = l.indexOf(" ");
+      return i < 0 ? { sha: l, path: "" } : { sha: l.slice(0, i), path: l.slice(i + 1) };
+    });
+  const paths = new Map(listed.map((o) => [o.sha, o.path]));
+  for (const o of listed) {
+    if (o.path && lineHasForbidden(o.path, words, allow)) {
+      findings.push(`path: object ${o.sha.slice(0, 10)} (a path of a tree or blob)`);
+    }
+  }
+  for (const obj of readObjects([...paths.keys()])) {
+    const short = obj.sha.slice(0, 10);
+    if (obj.type === "blob") {
+      if (isBinary(obj.body)) continue;
+      for (const n of findForbiddenLines(obj.body.toString("utf8"), words, allow)) {
+        findings.push(`blob ${short} ${paths.get(obj.sha) ?? ""} line ${n}`);
+      }
+    } else if (obj.type === "commit" || obj.type === "tag") {
+      // Header lines carry author, committer and tagger names and e-mails; the rest is the message.
+      for (const n of findForbiddenLines(obj.body.toString("utf8"), words, allow)) {
+        findings.push(`${obj.type} ${short} (header or message) line ${n}`);
+      }
+    }
+  }
+  return findings;
+}
+
+function main() {
+  const words = parseList(process.env["FORBIDDEN_WORDS"]);
+  const allow = parseList(process.env["FORBIDDEN_ALLOW"]);
+  if (words.length === 0) {
+    const inCi = process.env["GITHUB_ACTIONS"] === "true";
+    const onMain =
+      process.env["GITHUB_EVENT_NAME"] === "push" &&
+      process.env["GITHUB_REF"] === "refs/heads/main";
+    if (inCi && onMain) {
+      console.error("FORBIDDEN_WORDS is empty on a push to main: the secret is missing.");
+      process.exit(1);
+    }
+    console.log(
+      "FORBIDDEN_WORDS is empty: nothing to check (no secret here, or a pull request from a fork).",
+    );
+    return;
+  }
+  const findings = scanRepository(words, allow);
+  for (const f of findings) console.log(f);
+  console.log(`${findings.length} finding(s).`);
+  process.exit(findings.length > 0 ? 1 : 0);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The browser and story tests compare screenshots with references recorded on Linux
+      # (*-chromium-linux.png), so they run on Linux only: the full `npm run check` there.
+      - name: Install Chromium for the browser tests
+        if: runner.os == 'Linux'
+        run: npx playwright install --with-deps chromium
+      - name: Full check (Linux)
+        if: runner.os == 'Linux'
+        run: npm run check
+      # Windows and macOS: everything that does not depend on the Linux screenshots.
+      - name: Check without browser tests (Windows, macOS)
+        if: runner.os != 'Linux'
+        shell: bash
+        run: |
+          npm run typecheck
+          npx vitest run --project unit
+          npm run lint
+          npm run format:check
+          npm run build
+          npm run check:package
+          npm run check:settings-doc
+          npm run check:notices
+      - name: Package the extension
+        if: runner.os == 'Linux'
+        run: npm run package -- --out romeo-azdo-ci.vsix
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: runner.os == 'Linux'
+        with:
+          name: vsix
+          path: romeo-azdo-ci.vsix
+          if-no-files-found: error
+
+  forbidden-words:
+    name: forbidden words
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+      # Prints only the type, place and line of a match, never the word. Without the secret
+      # (a pull request from a fork) it is skipped; on a push to main a missing secret fails.
+      - run: node scripts/check-words.mjs
+        env:
+          FORBIDDEN_WORDS: ${{ secrets.FORBIDDEN_WORDS }}
+          FORBIDDEN_ALLOW: ${{ secrets.FORBIDDEN_ALLOW }}

@@ -56,6 +56,12 @@ Pure logic lives in `src/core/` and is tested with real, anonymized answers of a
 
 To re-record them you need your own test organization and an organization-scoped personal access token with read access to Work Items and Project and Team. Copy `.env.example` to `.env` and fill in `AZURE_DEVOPS_EXT_PAT`. `.env` is git-ignored and the recorder never prints the token. It replaces every identity, e-mail and display name with placeholders, and `test/fixtures/privacy.test.ts` fails if one is left. Never commit real names, organizations or tokens.
 
+## CI and releases
+
+CI (`.github/workflows/ci.yml`) runs on every push to `main` and every pull request. On Linux it runs `npm run check` (type check, tests including the browser and story tests, lint, format, build, package check, settings doc and notices) and keeps the VSIX as an artifact. Windows and macOS run the same checks without the browser tests, whose screenshot references are recorded on Linux. A separate job, `npm run check:words`, scans the whole history for words kept in repository secrets; it prints only where a match is, never the word.
+
+A release is cut by pushing a tag `v<version>` that matches `package.json`. The workflow builds and checks the VSIX, then waits for approval in the `release` environment before publishing to the Visual Studio Marketplace and Open VSX and creating the GitHub release from the matching `CHANGELOG.md` section.
+
 ## License
 
 By contributing you agree that your work is released under the [MIT license](LICENSE).
