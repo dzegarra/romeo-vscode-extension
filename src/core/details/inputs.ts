@@ -1,3 +1,4 @@
+import type { PersonKey } from "../avatars/descriptor";
 import type { Known } from "../sidebar/inputs";
 import type { BranchFacts, PullRequestFacts, ReviewFacts } from "../sidebar/inputs";
 import type { Relation } from "../links/model";
@@ -35,7 +36,7 @@ export interface LinkedItem {
   type: string;
   state: string;
   title: string;
-  assignee?: { id?: string; displayName: string };
+  assignee?: { id?: string; displayName: string; personKey?: PersonKey };
   iterationPath?: string;
   parent?: number;
   /** Read with relations (013, R6); absent: not loaded. */

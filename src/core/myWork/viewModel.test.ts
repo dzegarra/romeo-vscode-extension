@@ -4,7 +4,7 @@ import { listOf } from "../../../test/support/myWorkFixtures";
 import { processModelOf } from "../../../test/support/processFixtures";
 import { teamOf } from "../../../test/support/teamFixtures";
 import type { ProjectSlug } from "../../../test/fixtures";
-import { buildViewModel, dateRange, type ViewModelInput } from "./viewModel";
+import { buildViewModel, cardModel, dateRange, type ViewModelInput } from "./viewModel";
 
 const clock = (ms: number) => new Date(ms).toISOString().slice(11, 16);
 const ready = {
@@ -81,6 +81,33 @@ describe("buildViewModel (004 T012)", () => {
     const who = card.tasks!.map((t) => t.assignee);
     expect(who).toContain("You");
     expect(who).toContain(undefined);
+  });
+
+  it("carries the assignee's key next to the name, none when the identity has none (016)", () => {
+    const list = listOf("scrum");
+    const base = list.groups.flatMap((g) => g.cards.open).find((c) => c.rows.length >= 2)!;
+    const row = base.rows[0]!;
+    const card = cardModel(
+      {
+        ...base,
+        notAssignedToMe: true,
+        assignee: { displayName: "Ana", personKey: "aad.one" },
+        rows: [
+          { ...row, mine: false, assignee: { displayName: "Ana", personKey: "aad.one" } },
+          { ...row, mine: false, assignee: { displayName: "Ana", personKey: "aad.two" } },
+          { ...row, mine: false, assignee: { displayName: "Ana" } },
+          { ...row, mine: true, assignee: { displayName: "Me", personKey: "aad.me" } },
+        ],
+      },
+      processModelOf("scrum"),
+    );
+    expect(card.personKey).toBe("aad.one");
+    expect(card.tasks!.map((t) => [t.assignee, t.personKey])).toEqual([
+      ["Ana", "aad.one"],
+      ["Ana", "aad.two"],
+      ["Ana", undefined],
+      ["You", undefined],
+    ]);
   });
 
   it("says an ended sprint ended, with the next start, and a running one its days left", () => {

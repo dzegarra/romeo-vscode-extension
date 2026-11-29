@@ -12,6 +12,8 @@ import type { SectionCategory } from "./components/StatusSection/sections.ts";
 import type { SprintStripProps } from "./components/SprintStrip/SprintStrip.tsx";
 import type { Category } from "./components/types.ts";
 import type { ViewStateProps } from "./components/ViewState/ViewState.tsx";
+import type { PersonKey } from "../core/avatars/descriptor.ts";
+import type { TaskRowProps } from "./components/TaskRow/TaskRow.tsx";
 import type { WorkItemCardProps } from "./components/WorkItemCard/WorkItemCard.tsx";
 
 /** A card as data: the component's props without callbacks and UI state. */
@@ -27,7 +29,11 @@ export type CardModel = Omit<
   | "level"
   | "expanded"
   | "changedAt"
+  | "tasks"
 > & {
+  /** The assignee's photo key (016): absent when the identity has none. */
+  personKey?: PersonKey;
+  tasks?: (Omit<TaskRowProps, "level"> & { personKey?: PersonKey })[];
   /** `System.Rev`: the page animates a card whose revision went up on a refresh (004/FR-021). */
   rev?: number;
 };
@@ -139,6 +145,8 @@ export interface PullRequestCardModel {
   statusLabel: string;
   mine: boolean;
   author?: string;
+  /** The author's photo key (016): absent when the answer has none. */
+  personKey?: PersonKey;
   isDraft: boolean;
   completed: boolean;
   /** Auto-complete is set (008 FR-004). Absent: not set. */

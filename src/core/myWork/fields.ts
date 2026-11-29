@@ -1,3 +1,4 @@
+import { keyOfUnknown } from "../avatars/descriptor";
 import type { Person, WorkItem } from "./model";
 
 // Reading System fields of a batch item (constitution I: only System.* by name).
@@ -20,7 +21,12 @@ export function person(w: WorkItem, field: string): Person | undefined {
   if (typeof v !== "object" || v === null) return undefined;
   const o = v as Record<string, unknown>;
   const displayName = typeof o["displayName"] === "string" ? o["displayName"] : "";
-  return { ...(typeof o["id"] === "string" ? { id: o["id"] } : {}), displayName };
+  const personKey = keyOfUnknown(o);
+  return {
+    ...(typeof o["id"] === "string" ? { id: o["id"] } : {}),
+    displayName,
+    ...(personKey ? { personKey } : {}),
+  };
 }
 
 export const typeOf = (w: WorkItem): string => str(w, "System.WorkItemType");

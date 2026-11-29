@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { isPageMessage, type PageMessage, type SidebarViewModel } from "../webview/protocol";
+import type { AvatarLink, AvatarLinks } from "./avatarLinks";
 import { shellHtml } from "./shell";
 
 // The sidebar webview host (004 T013; 010 T012: it posts the sidebar's view model): the HTML shell with the strict CSP of docs/architecture.md,
@@ -18,6 +19,7 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
   /** The page posted `ready`: messages posted before that may be lost. */
   private pageReady = false;
   private readonly subscriptions: vscode.Disposable[] = [];
+  private link: AvatarLink | undefined;
   private readonly visibility = new vscode.EventEmitter<boolean>();
   /** Fires when the view is shown or hidden (010 FR-011: facts are read only while shown). */
   readonly onDidChangeVisible = this.visibility.event;
@@ -25,17 +27,27 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
   constructor(
     private readonly extensionUri: vscode.Uri,
     private readonly onMessage: (message: PageMessage) => void,
+    /** The page's avatar channel (016): without it, initials only. */
+    private readonly avatars?: AvatarLinks,
   ) {}
 
   resolveWebviewView(view: vscode.WebviewView): void {
     this.view = view;
     this.pageReady = false;
     this.applyTitle();
+    this.link?.dispose();
+    const link = this.avatars?.create(
+      (m) => void view.webview.postMessage(m),
+      () => view.visible,
+    );
+    this.link = link;
     const root = vscode.Uri.joinPath(this.extensionUri, "dist", "webview");
     view.webview.options = { enableScripts: true, localResourceRoots: [root] };
     view.webview.html = shell(view.webview, root);
     this.subscriptions.push(
       view.webview.onDidReceiveMessage((m: unknown) => {
+        // The photos first: `avatarsWanted` never reaches the handling below.
+        if (link?.intercept(m)) return;
         if (!isPageMessage(m)) return;
         if (m.type === "ready") {
           this.pageReady = true;
@@ -46,10 +58,15 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
         } else this.onMessage(m);
       }),
       view.onDidChangeVisibility(() => {
-        if (view.visible) this.flush();
+        if (view.visible) {
+          this.flush();
+          link?.shown();
+        }
         this.visibility.fire(view.visible);
       }),
       view.onDidDispose(() => {
+        link?.dispose();
+        if (this.link === link) this.link = undefined;
         this.view = undefined;
         this.pageReady = false;
         this.visibility.fire(false);
@@ -99,6 +116,7 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
   }
 
   dispose(): void {
+    this.link?.dispose();
     this.visibility.dispose();
     for (const s of this.subscriptions) s.dispose();
   }

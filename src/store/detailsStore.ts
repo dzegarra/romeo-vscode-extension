@@ -1,3 +1,4 @@
+import { keyOfUnknown } from "../core/avatars/descriptor";
 import { mapLimit } from "../azdo/concurrency";
 import type { BatchItem, BatchShape } from "../azdo/batch";
 import { diskKey, type DiskCache } from "../azdo/diskCache";
@@ -177,10 +178,11 @@ export function linkedIds(item: WorkItem): number[] {
   return [...ids].sort((a, b) => a - b);
 }
 
-function toLinked(w: WorkItem, withRelations = false): LinkedItem {
+export function toLinked(w: WorkItem, withRelations = false): LinkedItem {
   const a = w.fields["System.AssignedTo"];
   const o = typeof a === "object" && a !== null ? (a as Record<string, unknown>) : undefined;
   const parent = parentOf(w);
+  const assigneeKey = keyOfUnknown(o);
   const iteration = str(w, "System.IterationPath");
   return {
     id: w.id,
@@ -193,6 +195,7 @@ function toLinked(w: WorkItem, withRelations = false): LinkedItem {
           assignee: {
             ...(typeof o["id"] === "string" ? { id: o["id"] } : {}),
             displayName: o["displayName"],
+            ...(assigneeKey ? { personKey: assigneeKey } : {}),
           },
         }
       : {}),

@@ -41,7 +41,7 @@ function Item({ item, onOpen }: { item: BeforeCompletionItem; onOpen?: (id: numb
             {item.assignee ? `open predecessor, ${item.assignee}` : "open predecessor"}
           </span>
         </span>
-        {item.assignee ? <Avatar name={item.assignee} size="sm" /> : null}
+        {item.assignee ? <Avatar name={item.assignee} person={item.personKey} size="sm" /> : null}
       </li>
     );
   const required = item.kind === "requiredField";

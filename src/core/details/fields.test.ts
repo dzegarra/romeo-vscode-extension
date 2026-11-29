@@ -78,7 +78,11 @@ describe("buildFields (012/FR-006)", () => {
   it("created and changed are a person with the short and the full date", () => {
     const i = base();
     const m = fieldsOf(i, {
-      "System.CreatedBy": { displayName: "Ana", imageUrl: "https://x/a.png" },
+      "System.CreatedBy": {
+        displayName: "Ana",
+        imageUrl: "https://x/a.png",
+        descriptor: "aad.ana",
+      },
       "System.CreatedDate": "2026-11-27T11:48:00.000Z",
       "System.ChangedBy": { displayName: "Ben" },
       "System.ChangedDate": undefined,
@@ -88,8 +92,9 @@ describe("buildFields (012/FR-006)", () => {
     expect(created).toMatchObject({
       kind: "person",
       name: "Ana",
-      avatar: "https://x/a.png",
+      personKey: "aad.ana",
     });
+    expect(created).not.toHaveProperty("avatar");
     expect(created).toHaveProperty("dateText");
     expect(created).toHaveProperty("dateFull");
     // 12 minutes before `now` (12:00 UTC).
@@ -97,6 +102,7 @@ describe("buildFields (012/FR-006)", () => {
     const changed = history.rows.find((r) => r.label === "Changed")!.value;
     expect(changed).toMatchObject({ kind: "person", name: "Ben" });
     expect(changed).not.toHaveProperty("dateText");
+    expect(changed).not.toHaveProperty("personKey");
   });
 
   it("a date without a person is a date value", () => {

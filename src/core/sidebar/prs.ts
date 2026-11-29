@@ -53,6 +53,7 @@ export function prCard(pr: PullRequestFact): PullRequestCardModel {
     tone: toneOf(pr),
     mine: pr.mine,
     ...(pr.author ? { author: pr.author } : {}),
+    ...(pr.personKey ? { personKey: pr.personKey } : {}),
     isDraft: pr.isDraft,
     completed: pr.status === "completed",
     ...(pr.autoComplete ? { autoComplete: true as const } : {}),

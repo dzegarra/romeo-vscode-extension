@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import type { TimelinePanelLike } from "./timelinePanel";
+import type { AvatarLinks } from "./avatarLinks";
 import { shellHtml } from "./shell";
 
 // The real panel of the Sprint timeline (014): a `WebviewPanel` in the active column, nothing kept
@@ -10,6 +11,7 @@ export const TIMELINE_VIEW_TYPE = "ado.timeline";
 
 export function createTimelinePanel(
   extensionUri: vscode.Uri,
+  avatars?: AvatarLinks,
 ): (labelWidth: number) => TimelinePanelLike {
   const root = vscode.Uri.joinPath(extensionUri, "dist", "webview");
   return (labelWidth) => {
@@ -32,6 +34,30 @@ export function createTimelinePanel(
       "timeline",
       { "label-width": String(labelWidth) },
     );
-    return panel;
+    if (!avatars) return panel;
+    const link = avatars.create(
+      (m) => void panel.webview.postMessage(m),
+      () => panel.visible,
+    );
+    panel.onDidDispose(() => link.dispose());
+    panel.onDidChangeViewState(() => {
+      if (panel.visible) link.shown();
+    });
+    return {
+      get visible() {
+        return panel.visible;
+      },
+      webview: {
+        postMessage: (m) => panel.webview.postMessage(m),
+        onDidReceiveMessage: (listener) =>
+          panel.webview.onDidReceiveMessage((raw: unknown) => {
+            if (!link.intercept(raw)) listener(raw);
+          }),
+      },
+      onDidChangeViewState: (l) => panel.onDidChangeViewState(l),
+      onDidDispose: (l) => panel.onDidDispose(() => l()),
+      reveal: () => panel.reveal(),
+      dispose: () => panel.dispose(),
+    };
   };
 }

@@ -3,6 +3,7 @@ import type {
   FieldGroupModel,
   FieldRowModel,
 } from "../../webview/detailsProtocol";
+import { keyOfUnknown } from "../avatars/descriptor";
 import type { FieldRoles } from "../process/model";
 import { fullDate, shortDate } from "./dates";
 import type { DetailsInputs, FieldMeta } from "./inputs";
@@ -55,14 +56,11 @@ const isDateOnly = (iso: string): boolean => /T00:00:00(?:\.0+)?Z$/.test(iso);
 const person = (value: unknown, now: number, at?: string): FieldRowModel["value"] | undefined => {
   const name = fieldText(value);
   if (name === undefined) return undefined;
-  const image =
-    typeof value === "object" && value !== null
-      ? (value as Record<string, unknown>)["imageUrl"]
-      : undefined;
+  const personKey = keyOfUnknown(value);
   return {
     kind: "person",
     name,
-    ...(typeof image === "string" && image ? { avatar: image } : {}),
+    ...(personKey ? { personKey } : {}),
     ...(at ? { dateText: shortDate(at, now), dateFull: fullDate(at) } : {}),
   };
 };

@@ -1,3 +1,6 @@
+import { useState } from "react";
+import type { PersonKey } from "../../../core/avatars/descriptor";
+import { useMyKey, usePhoto } from "../../avatars.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import type { Assignee } from "../types.ts";
@@ -7,6 +10,8 @@ export interface AvatarProps {
   /** "You", a display name, or undefined for unassigned. */
   name?: Assignee;
   size?: "sm" | "md";
+  /** The person's key (016): with a photo, it is drawn over the initials; "You" takes the user's own key. */
+  person?: PersonKey;
 }
 
 export function initials(name: string): string {
@@ -29,7 +34,13 @@ export function hueOf(name: string): number {
   return (sum * 47) % 360;
 }
 
-export function Avatar({ name, size = "md" }: AvatarProps) {
+export function Avatar({ name, size = "md", person }: AvatarProps) {
+  const me = name === "You";
+  const myKey = useMyKey();
+  const photo = usePhoto(me ? myKey : person);
+  // The photo that failed to draw: a later, different one is tried again.
+  const [failed, setFailed] = useState<string>();
+  const shown = photo !== undefined && photo !== failed ? photo : undefined;
   if (!name || name === "Unassigned")
     return (
       <span
@@ -41,10 +52,9 @@ export function Avatar({ name, size = "md" }: AvatarProps) {
         <Glyph name="user" size={9} />
       </span>
     );
-  const me = name === "You";
   return (
     <span
-      className={cx(s.root, me && s.me, s[size])}
+      className={cx(s.root, me && s.me, shown && s.photo, s[size])}
       style={me ? undefined : { ["--h" as string]: hueOf(name) }}
       role="img"
       aria-label={me ? "Assigned to you" : `Assigned to ${name}`}
@@ -55,6 +65,7 @@ export function Avatar({ name, size = "md" }: AvatarProps) {
       ) : (
         <Glyph name="user" size={9} />
       )}
+      {shown && <img className={s.img} src={shown} alt="" onError={() => setFailed(shown)} />}
     </span>
   );
 }

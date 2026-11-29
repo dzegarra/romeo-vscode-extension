@@ -596,3 +596,72 @@ describe("the context of the team data", () => {
     expect(teamBacklogOf("agile")).toBeDefined();
   });
 });
+
+describe("the key of a hand-picked person (016 T015)", () => {
+  function avatarsOf(keys: Record<string, string> = {}) {
+    const listeners: (() => void)[] = [];
+    return {
+      keys,
+      source: {
+        identityKey: (id: string) => keys[id],
+        wantIdentities: vi.fn(),
+        onDidResolve: (l: () => void) => (listeners.push(l), { dispose: () => undefined }),
+      },
+      resolve: () => listeners.forEach((l) => l()),
+    };
+  }
+
+  it("asks for a descriptor only while Whole team is shown, for people without a key", async () => {
+    const a = avatarsOf();
+    const team = setup({ avatars: a.source });
+    await warm(team.controller);
+    expect(a.source.wantIdentities).toHaveBeenLastCalledWith([PERSON.id]);
+    a.source.wantIdentities.mockClear();
+    team.state.visible = false;
+    team.controller.model();
+    expect(a.source.wantIdentities).not.toHaveBeenCalled();
+    const mine = avatarsOf();
+    const m = setup({ avatars: mine.source }, { scope: "mine" });
+    await warm(m.controller);
+    expect(mine.source.wantIdentities).not.toHaveBeenCalled();
+  });
+
+  it("asks for nobody the members read already gives a key", async () => {
+    const a = avatarsOf();
+    const h = setup({ avatars: a.source });
+    // The same identity in a members read of a team.
+    vi.spyOn(h.people, "members").mockReturnValue(
+      new Map([["t1", [{ ...PERSON, personKey: "aad.member" }]]]),
+    );
+    await warm(h.controller);
+    expect(a.source.wantIdentities).toHaveBeenLastCalledWith([]);
+  });
+
+  it("builds the model again when the key arrives, and the person carries it", async () => {
+    const a = avatarsOf();
+    const h = setup({ avatars: a.source });
+    await warm(h.controller);
+    const before = h.controller.model();
+    expect(before.personSections[1]).not.toHaveProperty("personKey");
+    a.keys[PERSON.id] = "aad.read";
+    const update = vi.mocked(h.controller["deps"].update);
+    update.mockClear();
+    a.resolve();
+    expect(update).toHaveBeenCalledTimes(1);
+    const after = h.controller.model();
+    expect(after.personSections[1]!.personKey).toBe("aad.read");
+    expect(after.people.people.find((p) => p.id === PERSON.id)?.personKey).toBe("aad.read");
+  });
+
+  it("picking a person the picker shows with a key never keeps the key in the choice (015 shape)", async () => {
+    const a = avatarsOf({ "someone-else": "aad.read" });
+    const h = setup({ avatars: a.source });
+    await warm(h.controller);
+    await h.controller.handle({
+      type: "togglePerson",
+      person: { id: "z-1", name: "Zed", personKey: "aad.read" },
+    } as never);
+    const zed = h.people.people().find((p) => p.id === "z-1");
+    expect(zed).toEqual({ id: "z-1", name: "Zed" });
+  });
+});

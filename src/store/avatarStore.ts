@@ -1,11 +1,11 @@
 import { withFeature } from "../azdo/feature";
 import { AzdoError } from "../azdo/errors";
 import { DISK_FORMAT } from "../azdo/diskCache";
-import { readAvatar } from "../azdo/endpoints/avatars";
+import { descriptorOfIdentity, isIdentityId, readAvatar } from "../azdo/endpoints/avatars";
 import type { Gateway } from "../azdo/gateway";
 import { avatarOutcome } from "../core/avatars/image";
 import { isExpired, HOUR_MS } from "../core/avatars/expiry";
-import type { PersonKey } from "../core/avatars/descriptor";
+import { isPersonKey, type PersonKey } from "../core/avatars/descriptor";
 import { Emitter } from "../core/emitter";
 
 // The photos of the people drawn (016): the keys the pages want, one queue that reads them behind
@@ -73,6 +73,28 @@ function asKept(data: unknown): KeptAvatar | undefined {
 
 const kindOf = (e: KeptAvatar) => (e.image ? "photo" : "none");
 
+/** What is kept for a hand-picked person's identity id (T015): its descriptor, or none (one day). */
+interface KeptIdentity {
+  descriptor?: PersonKey;
+  readAt: number;
+}
+
+function asIdentity(data: unknown): KeptIdentity | undefined {
+  if (typeof data !== "object" || data === null) return undefined;
+  const { descriptor, readAt } = data as Partial<KeptIdentity>;
+  if (typeof readAt !== "number" || !Number.isFinite(readAt)) return undefined;
+  if (descriptor === undefined) return { readAt };
+  return isPersonKey(descriptor) ? { descriptor, readAt } : undefined;
+}
+
+/** Kept in the avatars folder next to the photos; the identity id is a GUID, so no key collides. */
+export const identityDiskKey = (scope: AvatarScope, id: string): string =>
+  `${DISK_FORMAT}:avatars:${scope.org.toLowerCase()}:${scope.account.toLowerCase()}:identity:${id.toLowerCase()}`;
+
+/** A descriptor does not change, so it never expires by age: only "none" does, after a day. */
+const identityExpired = (e: KeptIdentity, now: number): boolean =>
+  e.descriptor === undefined && isExpired("none", e.readAt, now);
+
 /** A job of the queue; one per person at a time (T015 adds the descriptor read here). */
 interface Job {
   id: string;
@@ -93,6 +115,11 @@ export class AvatarStore {
   /** The memory was emptied or the folder cleared: the pages' maps are void (post `full`). */
   readonly onDidReset = this.resets.event;
   private readonly memory = new Map<PersonKey, KeptAvatar>();
+  /** Identity id (lower case) → what the descriptor read gave (T015). */
+  private readonly identities = new Map<string, KeptIdentity>();
+  private readonly resolved = new Emitter<void>();
+  /** An identity's descriptor became known, or the ones known were forgotten (T015). */
+  readonly onDidResolve = this.resolved.event;
   private readonly queue: Job[] = [];
   /** Every read running, of any session: all count for the limit. */
   private readonly inFlight = new Set<{ id: string; session: number }>();
@@ -102,6 +129,8 @@ export class AvatarStore {
   private readonly retryAt = new Map<string, number>();
   private readonly stopped = new Set<string>();
   private active: boolean;
+  /** From a sign-in change until the next `connectionChanged`: no read, no kept photo given. */
+  private refused = false;
   /** Raised by anything that makes a running job's result unwelcome. */
   private session = 0;
   private scopeId: string | undefined;
@@ -130,6 +159,7 @@ export class AvatarStore {
     this.stopTimer();
     this.changed.dispose();
     this.resets.dispose();
+    this.resolved.dispose();
   }
 
   /** What the pages draw: the people with a photo. */
@@ -144,6 +174,22 @@ export class AvatarStore {
   want(keys: readonly PersonKey[]): void {
     if (!this.active) return;
     void this.take(keys).catch(() => undefined);
+  }
+
+  /** The descriptor read for a hand-picked person's identity id, once known. */
+  identityKey(id: string): PersonKey | undefined {
+    this.checkScope();
+    return this.identities.get(id.toLowerCase())?.descriptor;
+  }
+
+  /**
+   * Hand-picked people drawn by a visible timeline without a key from the members read (T015):
+   * one descriptor read each, through the same queue, kept in the folder. Anything that is not
+   * a GUID is ignored; nothing is read while photos are off.
+   */
+  wantIdentities(ids: readonly string[]): void {
+    if (!this.active) return;
+    void this.takeIdentities(ids).catch(() => undefined);
   }
 
   /** Off: queue dropped, memory emptied, folder cleared. On: after every clear before it ended. */
@@ -165,7 +211,10 @@ export class AvatarStore {
 
   /** Sign-out and "Clear the cache": the memory, the queue and the folder, in every window.
    * Rejects when the folder could not be cleared (the memory is empty anyway). */
-  reset(): Promise<void> {
+  reset(options: { refuse?: boolean } = {}): Promise<void> {
+    // The connection still holds the old account until it refreshes: nothing is read for it.
+    // `refuse: false`: it has already refreshed, no later event would lift the refusal.
+    this.refused = options.refuse ?? true;
     this.stopped.clear();
     this.retryAt.clear();
     this.emptied();
@@ -179,7 +228,14 @@ export class AvatarStore {
 
   /** The host calls it when the connection (organization or account) may have changed. */
   connectionChanged(): void {
+    const lifted = this.refused;
+    this.refused = false;
     this.checkScope();
+    // What was asked while refused was dropped: the pages and the timeline ask again.
+    if (lifted) {
+      this.resets.fire();
+      this.resolved.fire();
+    }
   }
 
   // --- internals ---
@@ -217,6 +273,10 @@ export class AvatarStore {
   }
 
   private dropMemory(): void {
+    if (this.identities.size > 0) {
+      this.identities.clear();
+      this.resolved.fire();
+    }
     if (this.memory.size === 0) return;
     const keys = [...this.memory.keys()];
     this.memory.clear();
@@ -257,7 +317,7 @@ export class AvatarStore {
   private async take(keys: readonly PersonKey[]): Promise<void> {
     await this.syncGeneration();
     const scope = this.checkScope();
-    if (!scope) return;
+    if (!scope || this.refused) return;
     const stopped = this.stopped.has(scope.org.toLowerCase());
     const ctx = await this.context(scope);
     const given: PersonKey[] = [];
@@ -288,6 +348,88 @@ export class AvatarStore {
       }),
     );
     if (given.length) this.changed.fire(given);
+  }
+
+  private async takeIdentities(ids: readonly string[]): Promise<void> {
+    await this.syncGeneration();
+    const scope = this.checkScope();
+    if (!scope || this.refused) return;
+    const stopped = this.stopped.has(scope.org.toLowerCase());
+    const ctx = await this.context(scope);
+    let found = false;
+    await Promise.all(
+      [...new Set(ids.filter(isIdentityId).map((i) => i.toLowerCase()))].map(async (id) => {
+        let entry = this.identities.get(id);
+        if (!entry) {
+          const kept = await this.deps.disk
+            .get(identityDiskKey(scope, id))
+            .then((r) => (r ? asIdentity(r.data) : undefined))
+            .catch(() => undefined);
+          if (
+            kept &&
+            (await this.generationIs(ctx)) &&
+            this.matches(ctx) &&
+            !this.identities.has(id)
+          ) {
+            this.identities.set(id, kept);
+            entry = kept;
+            if (kept.descriptor) found = true;
+          }
+          entry ??= this.identities.get(id);
+        }
+        if (!this.matches(ctx)) return;
+        if (entry && !identityExpired(entry, this.now())) return;
+        if (stopped) return;
+        this.enqueue({ id: `identity:${id}`, run: (c) => this.readIdentity(scope, id, c) });
+      }),
+    );
+    if (found) this.resolved.fire();
+  }
+
+  private async readIdentity(scope: AvatarScope, id: string, ctx: Context): Promise<void> {
+    let descriptor: string | undefined;
+    let status = 200;
+    try {
+      descriptor = await withFeature("avatars", () =>
+        descriptorOfIdentity(this.deps.gateway, scope.org, id),
+      );
+    } catch (e) {
+      status = e instanceof AzdoError ? (e.status ?? 0) : 0;
+    }
+    if (!this.matches(ctx)) return;
+    const jobId = `identity:${id}`;
+    if (status === 401 || status === 403) {
+      this.stopped.add(scope.org.toLowerCase());
+      this.dropQueue();
+      return;
+    }
+    if (status !== 200) {
+      this.retryAt.set(jobId, this.now() + HOUR_MS);
+      return;
+    }
+    this.retryAt.delete(jobId);
+    const entry: KeptIdentity =
+      descriptor && isPersonKey(descriptor)
+        ? { descriptor, readAt: this.now() }
+        : { readAt: this.now() };
+    if (!(await this.generationIs(ctx)) || !this.matches(ctx)) return;
+    const before = this.identities.get(id);
+    this.identities.set(id, entry);
+    if (entry.descriptor !== before?.descriptor) this.resolved.fire();
+    const diskKey = identityDiskKey(scope, id);
+    if (!(await this.generationIs(ctx)) || !this.matches(ctx)) return;
+    try {
+      await this.deps.disk.put(diskKey, entry, {});
+    } catch {
+      return;
+    }
+    if (!(await this.generationIs(ctx))) {
+      await this.deps.disk.remove(diskKey).catch(() => undefined);
+      if (this.identities.get(id) === entry) {
+        this.identities.delete(id);
+        this.resolved.fire();
+      }
+    }
   }
 
   private async context(scope: AvatarScope, session = this.session): Promise<Context> {
@@ -326,7 +468,8 @@ export class AvatarStore {
 
   private async pump(): Promise<void> {
     const scope = this.checkScope();
-    if (!scope || this.stopped.has(scope.org.toLowerCase())) return this.dropQueue();
+    if (!scope || this.refused || this.stopped.has(scope.org.toLowerCase()))
+      return this.dropQueue();
     while (this.queue.length && this.inFlight.size < MAX_IN_FLIGHT) {
       const { gateway } = this.deps;
       if (gateway.waiting(scope.org) > 0) return this.arm(QUEUE_DELAY_MS);

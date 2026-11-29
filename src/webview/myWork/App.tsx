@@ -13,6 +13,7 @@ import {
 import type { HostMessage, SidebarViewModel, TabCount } from "../protocol.ts";
 import { DURATION, EASE } from "../motion.tsx";
 import { post, useHostMessages, useVsCodeState } from "../vscode.ts";
+import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
 import { NowTab } from "./NowTab.tsx";
 import { PrsTab } from "./PrsTab.tsx";
 import { WorkTab, unfoldFor } from "./WorkTab.tsx";
@@ -73,6 +74,15 @@ function tabOf(id: TabId, t: TabCount & { reviews?: number; mine?: number }): Si
 // Work tab is drawn alone and a saved `now` or `prs` falls back to `work`.
 
 export function App() {
+  const avatars = useAvatarStore();
+  return (
+    <AvatarProvider store={avatars}>
+      <AppBody avatars={avatars} />
+    </AvatarProvider>
+  );
+}
+
+function AppBody({ avatars }: { avatars: AvatarStore }) {
   const [model, setModel] = useState<SidebarViewModel | undefined>();
   const [ui, setUi] = useVsCodeState<UiState>({ tab: "now", folds: {} });
   /** A revealed item to scroll to and flash once the Work tab draws it. */
@@ -85,6 +95,7 @@ export function App() {
     useCallback(
       (data: unknown) => {
         const m = data as HostMessage | undefined;
+        if (avatars.receive(data)) return;
         if (m?.type === "state") setModel(m.model);
         else if (m?.type === "reveal" && Number.isInteger(m.id) && m.id > 0) {
           const unfold = latest.current ? unfoldFor(latest.current.work.groups, m.id) : undefined;
@@ -96,7 +107,7 @@ export function App() {
           setFlashId(m.id);
         }
       },
-      [setUi],
+      [setUi, avatars],
     ),
   );
   useEffect(() => {

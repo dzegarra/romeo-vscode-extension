@@ -77,7 +77,7 @@ function Event({ mark, rest }: { mark: Mark; rest: boolean }) {
         tabIndex={0}
         aria-label={label}
       >
-        <Avatar name={mark.person} size="sm" />
+        <Avatar name={mark.person} person={mark.personKey} size="sm" />
       </span>
     );
   } else {

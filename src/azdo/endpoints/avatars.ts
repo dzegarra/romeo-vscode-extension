@@ -36,12 +36,18 @@ export async function readAvatar(
   }
 }
 
-/** The descriptor of an identity id; `undefined` for a 404. */
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const isIdentityId = (value: unknown): value is string =>
+  typeof value === "string" && GUID.test(value);
+
+/** The descriptor of an identity id; `undefined` for a 404 or an id that is not a GUID (no request). */
 export async function descriptorOfIdentity(
   gateway: Gateway,
   org: string,
   identityId: string,
 ): Promise<string | undefined> {
+  if (!isIdentityId(identityId)) return undefined;
   try {
     const a = await gateway.json<{ value?: string }>({
       org,

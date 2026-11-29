@@ -5,6 +5,8 @@ import type { Gateway } from "../gateway";
 export interface ConnectionData {
   authenticatedUser: {
     id: string;
+    /** The graph descriptor: the key of the user's photo (API-PPL-2). */
+    subjectDescriptor?: string;
     providerDisplayName?: string;
     customDisplayName?: string;
     properties?: { Account?: { $value?: string } };

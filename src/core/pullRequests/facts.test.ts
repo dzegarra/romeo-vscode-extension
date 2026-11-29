@@ -36,6 +36,20 @@ describe("toFact (008 data-model, T006)", () => {
     expect(f.closedAt).toBeUndefined();
   });
 
+  it("the author's key is the descriptor, else the avatar link's last segment, else none (016)", () => {
+    const pr = prByBranch("scrum", "24-ci-fail");
+    const by = (createdBy: Partial<PullRequestAnswer["createdBy"]>) =>
+      toFact({ ...pr, createdBy: { ...pr.createdBy, ...createdBy } }, undefined, ME, []);
+    expect(by({ descriptor: "aad.abc" }).personKey).toBe("aad.abc");
+    expect(
+      by({
+        descriptor: undefined,
+        _links: { avatar: { href: "https://x/_apis/GraphProfile/MemberAvatars/aad.xyz" } },
+      }).personKey,
+    ).toBe("aad.xyz");
+    expect(by({ descriptor: undefined, _links: undefined })).not.toHaveProperty("personKey");
+  });
+
   it("keeps the source head of the last merge for 007's delete (FR-006)", () => {
     const pr = {
       ...prByBranch("scrum", "24-merged-kept"),

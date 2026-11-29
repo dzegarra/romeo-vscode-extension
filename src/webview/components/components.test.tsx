@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { AvatarProvider, createAvatarStore } from "../avatars.tsx";
 import { CONTEXT_CARD, DONE, SCRUM_24, T } from "../../../design/data.ts";
 import { trackOf } from "../../../design/data.ts";
 import {
@@ -22,6 +23,7 @@ import {
   TimelineCorner,
 } from "./index.ts";
 
+const PNG = "data:image/png;base64,AAAA";
 const html = (el: React.ReactElement) => renderToStaticMarkup(el);
 
 describe("WorkItemCard", () => {
@@ -105,6 +107,19 @@ describe("primitives and states", () => {
   it("Avatar names the person", () => {
     expect(html(<Avatar name="You" />)).toContain('aria-label="Assigned to you"');
     expect(html(<Avatar />)).toContain('aria-label="Unassigned"');
+  });
+
+  it("Avatar draws initials with no photo, no provider or an unassigned person", () => {
+    expect(html(<Avatar name="User 2" person="k2" />)).not.toContain("<img");
+    const store = createAvatarStore(() => undefined);
+    store.receive({ type: "avatars", full: true, photos: { k2: PNG } });
+    const out = renderToStaticMarkup(
+      <AvatarProvider store={store}>
+        <Avatar name="User 3" person="other" />
+        <Avatar />
+      </AvatarProvider>,
+    );
+    expect(out).not.toContain("<img");
   });
 
   it("ViewState errors are alerts, loading is busy", () => {

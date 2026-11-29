@@ -12,3 +12,10 @@ describe("prCard flags for the right-click menu (008 FR-004, FR-005)", () => {
     expect(card.ciFailed).toBe(true);
   });
 });
+
+describe("prCard personKey (016 FR-003)", () => {
+  it("carries the author's key only when the fact has one", () => {
+    expect(prCard(pullRequest({ personKey: "aad.abc" })).personKey).toBe("aad.abc");
+    expect(prCard(pullRequest())).not.toHaveProperty("personKey");
+  });
+});

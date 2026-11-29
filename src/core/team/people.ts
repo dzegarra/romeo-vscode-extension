@@ -1,4 +1,5 @@
 import type { TeamMemberAnswer } from "../answers";
+import { descriptorOf, type PersonKey } from "../avatars/descriptor";
 
 // The people and teams of the whole-team views (015 US1, FR-002): the two user settings, the
 // candidates the picker offers, and who is shown. Pure: no vscode, nothing of the timeline.
@@ -8,6 +9,8 @@ export interface Person {
   name: string;
   /** The sign-in name. */
   uniqueName?: string;
+  /** The photo key of the identity the members read gave; the settings keep none (016 FR-003). */
+  personKey?: PersonKey;
 }
 
 /** A team whose members follow it (FR-002): stored as the team, never as its member list. */
@@ -60,10 +63,17 @@ export function parseTeams(raw: unknown): TeamChoice[] {
   return unique(out);
 }
 
+/** The shape of the setting (015): id, name and sign-in name; a photo key is never written (016). */
+const forSetting = (p: Person): Person => ({
+  id: p.id,
+  name: p.name,
+  ...(p.uniqueName ? { uniqueName: p.uniqueName } : {}),
+});
+
 export function togglePerson(people: readonly Person[], person: Person): Person[] {
   return people.some((p) => key(p.id) === key(person.id))
     ? people.filter((p) => key(p.id) !== key(person.id))
-    : [...people, person];
+    : [...people, forSetting(person)];
 }
 
 export function toggleTeam(teams: readonly TeamChoice[], team: TeamChoice): TeamChoice[] {
@@ -79,7 +89,14 @@ export function membersToPeople(answers: readonly TeamMemberAnswer[]): Person[] 
     const id = text(a?.identity?.id);
     const name = text(a?.identity?.displayName);
     const uniqueName = text(a?.identity?.uniqueName);
-    if (id && name) out.push(uniqueName ? { id, name, uniqueName } : { id, name });
+    const personKey = descriptorOf(a?.identity);
+    if (id && name)
+      out.push({
+        id,
+        name,
+        ...(uniqueName ? { uniqueName } : {}),
+        ...(personKey ? { personKey } : {}),
+      });
   }
   return unique(out);
 }
@@ -104,11 +121,32 @@ export interface PeopleInput {
   members: ReadonlyMap<string, readonly Person[]>;
 }
 
+/** The photo key of a person in any member list read (the settings keep none, 016). */
+export function memberKeyOf(
+  members: ReadonlyMap<string, readonly Person[]>,
+  id: string,
+): PersonKey | undefined {
+  for (const list of members.values())
+    for (const m of list) if (key(m.id) === key(id) && m.personKey) return m.personKey;
+  return undefined;
+}
+
+/** Hand-picked people with no key from the members read: the ones a descriptor read may serve. */
+export function peopleWithoutKey(
+  people: readonly Person[],
+  members: ReadonlyMap<string, readonly Person[]>,
+): Person[] {
+  return people.filter((p) => !p.personKey && !memberKeyOf(members, p.id));
+}
+
 /** Who the view shows: hand-picked people and the members of ticked teams, once each, by name. */
 export function effectivePeople(input: PeopleInput): Entry[] {
   const out = new Map<string, Entry>();
   for (const p of unique(input.people)) {
-    if (!isUser(p, input.user)) out.set(key(p.id), { person: p });
+    if (isUser(p, input.user)) continue;
+    // A hand-picked person is in a team's members read: that identity gives the key.
+    const personKey = p.personKey ?? memberKeyOf(input.members, p.id);
+    out.set(key(p.id), { person: personKey ? { ...p, personKey } : p });
   }
   for (const team of input.teams) {
     for (const m of input.members.get(team.id) ?? []) {

@@ -1,6 +1,7 @@
 // The inputs of the sidebar (010, contracts/inputs.md): what its pure modules consume from 004
 // and the read parts of 007–009. Plain data only; no `vscode` or `azdo/` import.
 
+import type { PersonKey } from "../avatars/descriptor";
 /** Why a source could not be read. */
 export type FailReason = "auth" | "throttled" | "network" | "server" | "forbidden";
 
@@ -61,6 +62,8 @@ export interface PullRequestFact {
   mine: boolean;
   /** Display name of the author, for "<author>'s move". */
   author?: string;
+  /** The author's photo key (016): absent when the answer has none. */
+  personKey?: PersonKey;
   isDraft: boolean;
   status: "active" | "completed" | "abandoned";
   /** Drafts have none. */

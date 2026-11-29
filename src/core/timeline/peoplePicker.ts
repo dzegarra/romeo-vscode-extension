@@ -44,6 +44,7 @@ export function buildPicker(input: PickerInput): PeoplePicker {
     id: c.person.id,
     name: c.person.name,
     ...(c.person.uniqueName ? { uniqueName: c.person.uniqueName } : {}),
+    ...(c.person.personKey ? { personKey: c.person.personKey } : {}),
     chosen: c.chosen,
     ...(c.via !== undefined ? { via: c.via } : {}),
   }));

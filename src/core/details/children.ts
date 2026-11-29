@@ -89,7 +89,12 @@ export function buildChildren(item: Item, inputs: DetailsInputs): ChildrenModel 
       ...(st ? { category: st.category } : {}),
       ...(typeColor ? { typeColor } : {}),
       ...(ti?.icon ? { typeIcon: ti.icon } : {}),
-      ...(c.assignee?.displayName ? { assignee: c.assignee.displayName } : {}),
+      ...(c.assignee?.displayName
+        ? {
+            assignee: c.assignee.displayName,
+            ...(c.assignee.personKey ? { personKey: c.assignee.personKey } : {}),
+          }
+        : {}),
     };
     if (tasksMode) {
       if (c.rev !== undefined) row.rev = c.rev;

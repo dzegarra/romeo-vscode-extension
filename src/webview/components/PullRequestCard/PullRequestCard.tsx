@@ -1,3 +1,4 @@
+import type { PersonKey } from "../../../core/avatars/descriptor";
 import { AnimatePresence, motion } from "motion/react";
 import type { PointerEvent } from "react";
 import { FOLD } from "../../motion.tsx";
@@ -21,6 +22,8 @@ export interface PullRequestCardProps {
   mine: boolean;
   /** Shown on someone else's pull request (a review). */
   author?: string;
+  /** The author's photo key (016). */
+  personKey?: PersonKey;
   isDraft: boolean;
   completed: boolean;
   /** Auto-complete is set (008 FR-004: the menu offers to cancel it). */
@@ -128,7 +131,7 @@ export function PullRequestCard(p: PullRequestCardProps) {
       <div className={s.body}>
         <div className={s.head} data-card-head="">
           <span className={s.title}>{p.title}</span>
-          {review && p.author ? <Avatar name={p.author} /> : null}
+          {review && p.author ? <Avatar name={p.author} person={p.personKey} /> : null}
         </div>
         <div className={s.meta}>
           <RefBadge kind="pr" id={p.id} state={refState(p)} size="sm" title={p.title} />

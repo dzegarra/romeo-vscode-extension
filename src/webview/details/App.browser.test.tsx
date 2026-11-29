@@ -6,6 +6,21 @@ import "../tokens.css";
 import "./page.css";
 import { DETAILS, NEXT_STEPS, detailsStatus } from "../../../design/data.ts";
 import type { DetailsViewModel } from "../detailsProtocol.ts";
+import {
+  BROKEN,
+  PHOTO_A,
+  PHOTO_B,
+  boxes,
+  lettersOf,
+  photoDrawn,
+  photoGone,
+  photoOf,
+  rects,
+  scroller,
+  sendAvatars,
+  wantedCount,
+  wantedKeys,
+} from "../testing/avatars.ts";
 import { installHarness, type Harness } from "../testing/harness.ts";
 import { App } from "./App.tsx";
 
@@ -630,5 +645,187 @@ describe("details page (012 T030)", () => {
       repoId: "r1",
       branch: "feat/b",
     });
+  });
+});
+
+// ---- 016 US1: photos on the details page (T022) -----------------------------------------------
+
+describe("avatars on the details page (016 T022)", () => {
+  const ADA1 = "aad.ada-1";
+  const ADA2 = "aad.ada-2";
+  const GRACE = "aad.grace";
+  const FAY = "aad.fay";
+  const ME = "aad.me";
+  const base = DETAILS.scrum;
+  const model = (
+    over: { assignee?: { name: string; personKey?: string }; me?: boolean } = {},
+  ): DetailsViewModel => ({
+    ...base,
+    header: {
+      ...base.header!,
+      assignee: over.assignee ?? { name: "Ada Lovelace", personKey: ADA1 },
+    },
+    children: {
+      ...base.children,
+      rows: base.children.rows.map((r, i) => ({
+        ...r,
+        ...(i === 0
+          ? { assignee: "Ada Lovelace", personKey: ADA1 }
+          : i === 1
+            ? { assignee: "Ada Lovelace", personKey: ADA2 }
+            : { assignee: "Nora Nokey" }),
+      })),
+    },
+    beforeCompletion: {
+      items: base.beforeCompletion.items.map((it) =>
+        it.kind === "predecessor" ? { ...it, assignee: "Grace Hopper", personKey: GRACE } : it,
+      ),
+    },
+    fields: {
+      ...base.fields,
+      groups: base.fields.groups.map((g) => ({
+        ...g,
+        rows: g.rows.map((r) =>
+          r.label === "Created"
+            ? {
+                ...r,
+                value: { ...r.value, kind: "person", name: "Fay Broken", personKey: FAY } as never,
+              }
+            : r.label === "Changed"
+              ? { ...r, value: { ...r.value, kind: "person", name: "You" } as never }
+              : r,
+        ),
+      })),
+    },
+  });
+  const within = (sel: string) => host!.querySelector<HTMLElement>(sel)!;
+  const header = () => within("header");
+  const before = () => within('[aria-labelledby="details-before-heading"]');
+  const fields = () => within('[aria-labelledby="details-fields-heading"]');
+  const tasks = () => within('[aria-labelledby="details-tasks-heading"]');
+
+  it("asks for the keys drawn, once each", async () => {
+    const h = installHarness();
+    await mount(h, model());
+    await vi.waitFor(() => expect(wantedKeys(h).sort()).toEqual([ADA1, ADA2, FAY, GRACE].sort()));
+    const asked = wantedCount(h);
+    await act(async () => sendAvatars(h, { [ADA1]: PHOTO_A }));
+    expect(wantedCount(h)).toBe(asked);
+  });
+
+  it("the header, the Before completion list, the Details box and the tasks show the photo", async () => {
+    const h = installHarness();
+    await mount(h, model());
+    await act(async () => sendAvatars(h, { [ADA1]: PHOTO_A, [GRACE]: PHOTO_B, [FAY]: PHOTO_B }));
+    for (const box of [boxes(header())[0]!, boxes(before())[0]!, boxes(fields(), "Fay Broken")[0]!])
+      await photoDrawn(box);
+    expect(photoOf(boxes(header())[0]!)).toBe(PHOTO_A);
+    expect(photoOf(boxes(before(), "Grace Hopper")[0]!)).toBe(PHOTO_B);
+    expect(photoOf(boxes(fields(), "Fay Broken")[0]!)).toBe(PHOTO_B);
+    expect(photoOf(boxes(tasks(), "Ada Lovelace")[0]!)).toBe(PHOTO_A);
+  });
+
+  it("a photo moves nothing and keeps scroll, focus and the Details fold", async () => {
+    const h = installHarness();
+    await mount(h, model());
+    await userEvent.click(
+      [...host!.querySelectorAll<HTMLElement>("button")].find((b) =>
+        /^Show \d+ more fields/.test(b.textContent ?? ""),
+      )!,
+    );
+    const focus = [...host!.querySelectorAll<HTMLElement>("button")].find(
+      (b) => b.textContent === "Call the payments API",
+    )!;
+    focus.focus();
+    const sc = scroller(focus);
+    sc.scrollTop = 40;
+    const top = sc.scrollTop;
+    expect(top).toBeGreaterThan(0);
+    const all = () => [
+      ...rects(boxes(host!)),
+      ...rects(host!.querySelectorAll("h1, h2, li, button")),
+    ];
+    const rectsBefore = all();
+    await act(async () =>
+      sendAvatars(h, { [ADA1]: PHOTO_A, [ADA2]: PHOTO_B, [GRACE]: PHOTO_B, [FAY]: PHOTO_A }),
+    );
+    await photoDrawn(boxes(header())[0]!);
+    expect(all()).toEqual(rectsBefore);
+    expect(sc.scrollTop).toBe(top);
+    expect(document.activeElement).toBe(focus);
+    expect(text()).toContain("Backlog Priority");
+  });
+
+  it("shows initials with no photo, a photo that cannot be drawn and a person known by name", async () => {
+    const h = installHarness();
+    await mount(h, model());
+    await act(async () => sendAvatars(h, { [ADA1]: PHOTO_A, [FAY]: BROKEN, [GRACE]: null }));
+    await photoDrawn(boxes(header())[0]!);
+    const fay = boxes(fields(), "Fay Broken")[0]!;
+    await photoGone(fay);
+    expect(lettersOf(fay)).toBe("FB");
+    const grace = boxes(before(), "Grace Hopper")[0]!;
+    expect(lettersOf(grace)).toBe("GH");
+    expect(photoOf(grace)).toBeNull();
+    const nora = boxes(tasks(), "Nora Nokey")[0]!;
+    expect(lettersOf(nora)).toBe("NN");
+    expect(photoOf(nora)).toBeNull();
+  });
+
+  it("two people of one name show their own photos (the children list)", async () => {
+    const h = installHarness();
+    await mount(h, model());
+    await act(async () => sendAvatars(h, { [ADA1]: PHOTO_A, [ADA2]: PHOTO_B }));
+    const [first, second] = boxes(tasks(), "Ada Lovelace");
+    await photoDrawn(first!);
+    await photoDrawn(second!);
+    expect(photoOf(first!)).toBe(PHOTO_A);
+    expect(photoOf(second!)).toBe(PHOTO_B);
+  });
+
+  it("a full message empties the map and the page asks again", async () => {
+    const h = installHarness();
+    await mount(h, model());
+    await act(async () => sendAvatars(h, { [ADA1]: PHOTO_A, [GRACE]: PHOTO_B }));
+    await photoDrawn(boxes(header())[0]!);
+    const asked = wantedKeys(h).length;
+    await act(async () => sendAvatars(h, { [GRACE]: PHOTO_B }, { full: true }));
+    await photoGone(boxes(header())[0]!);
+    expect(lettersOf(boxes(header())[0]!)).toBe("AL");
+    await photoDrawn(boxes(before(), "Grace Hopper")[0]!);
+    await vi.waitFor(() =>
+      expect(wantedKeys(h).slice(asked).sort()).toEqual([ADA1, ADA2, FAY, GRACE].sort()),
+    );
+  });
+
+  it('"You" shows the user\'s photo in the header and the Details box', async () => {
+    const h = installHarness();
+    await mount(h, model({ assignee: { name: "You" } }));
+    expect(lettersOf(header().querySelector('[aria-label="Assigned to you"]')!)).toBe("Y");
+    await act(async () => sendAvatars(h, { [ME]: PHOTO_A }, { me: ME }));
+    const mine = [...header().querySelectorAll('[aria-label="Assigned to you"]')];
+    await photoDrawn(mine[0]!);
+    expect(photoOf(mine[0]!)).toBe(PHOTO_A);
+    const changed = [...fields().querySelectorAll('[aria-label="Assigned to you"]')];
+    await photoDrawn(changed[0]!);
+    expect(photoOf(changed[0]!)).toBe(PHOTO_A);
+  });
+
+  it("the children list of another process draws the photo too", async () => {
+    const h = installHarness();
+    const custom = DETAILS.custom;
+    await mount(h, {
+      ...custom,
+      children: {
+        ...custom.children,
+        rows: custom.children.rows.map((r, i) =>
+          i === 0 ? { ...r, assignee: "Ada Lovelace", personKey: ADA1 } : r,
+        ),
+      },
+    });
+    await act(async () => sendAvatars(h, { [ADA1]: PHOTO_A }));
+    const box = boxes(host!, "Ada Lovelace")[0]!;
+    await photoDrawn(box);
+    expect(photoOf(box)).toBe(PHOTO_A);
   });
 });

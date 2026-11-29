@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import type { DetailsPanelsDeps, PanelLike } from "./detailsPanels";
+import type { AvatarLinks } from "./avatarLinks";
 import { shellHtml } from "./shell";
 
 // The real panels of the details set (012): `WebviewPanel` in the active column, nothing kept
@@ -8,7 +9,10 @@ import { shellHtml } from "./shell";
 
 export const DETAILS_VIEW_TYPE = "ado.details";
 
-export function createDetailsPanel(extensionUri: vscode.Uri): (title: string) => PanelLike {
+export function createDetailsPanel(
+  extensionUri: vscode.Uri,
+  avatars?: AvatarLinks,
+): (title: string) => PanelLike {
   const root = vscode.Uri.joinPath(extensionUri, "dist", "webview");
   return (title) => {
     const panel = vscode.window.createWebviewPanel(
@@ -26,7 +30,38 @@ export function createDetailsPanel(extensionUri: vscode.Uri): (title: string) =>
       (file) => panel.webview.asWebviewUri(vscode.Uri.joinPath(root, file)).toString(),
       "details",
     );
-    return panel;
+    if (!avatars) return panel;
+    // Every panel has its own channel (016): the set never sees `avatarsWanted`.
+    const link = avatars.create(
+      (m) => void panel.webview.postMessage(m),
+      () => panel.visible,
+    );
+    panel.onDidDispose(() => link.dispose());
+    panel.onDidChangeViewState(() => {
+      if (panel.visible) link.shown();
+    });
+    return {
+      get title() {
+        return panel.title;
+      },
+      set title(value: string) {
+        panel.title = value;
+      },
+      get visible() {
+        return panel.visible;
+      },
+      webview: {
+        postMessage: (m) => panel.webview.postMessage(m),
+        onDidReceiveMessage: (listener) =>
+          panel.webview.onDidReceiveMessage((raw: unknown) => {
+            if (!link.intercept(raw)) listener(raw);
+          }),
+      },
+      onDidChangeViewState: (l) => panel.onDidChangeViewState(l),
+      onDidDispose: (l) => panel.onDidDispose(() => l()),
+      reveal: () => panel.reveal(),
+      dispose: () => panel.dispose(),
+    };
   };
 }
 

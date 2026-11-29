@@ -42,7 +42,7 @@ export function DetailsHeader({
 
   const groups: ReactNode[] = [
     <Fragment key="who">
-      {assignee ? <Avatar name={assignee.name} size="sm" /> : null}
+      {assignee ? <Avatar name={assignee.name} person={assignee.personKey} size="sm" /> : null}
       <span className={assignee ? s.who : s.meta}>{assignee ? assignee.name : "Unassigned"}</span>
     </Fragment>,
   ];

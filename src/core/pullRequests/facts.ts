@@ -1,4 +1,5 @@
 import type { PolicyEvaluation, PullRequestAnswer, PullRequestThread } from "../answers";
+import { descriptorOf } from "../avatars/descriptor";
 import type { WorkItemCard } from "../myWork/model";
 import type { PullRequestFact } from "../sidebar/inputs";
 import { prStatus } from "./status";
@@ -33,6 +34,7 @@ export function toFact(
   meId: string,
   workItemIds: readonly number[],
 ): PullRequestFact {
+  const authorKey = descriptorOf(pr.createdBy);
   const s = prStatus(pr, details?.evaluations);
   const published = publishedAt(pr, details?.threads);
   const unresolved = (details?.threads ?? []).filter(
@@ -48,6 +50,7 @@ export function toFact(
     sourceBranch: pr.sourceRefName.replace(/^refs\/heads\//, ""),
     mine: pr.createdBy.id === meId,
     author: pr.createdBy.displayName,
+    ...(authorKey ? { personKey: authorKey } : {}),
     isDraft: pr.isDraft === true,
     status: pr.status,
     ...(published ? { publishedAt: published } : {}),

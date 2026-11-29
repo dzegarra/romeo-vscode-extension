@@ -1,3 +1,4 @@
+import type { PersonKey } from "../avatars/descriptor";
 import type { Relation } from "../links/model";
 import type { Classified, LevelKind } from "../process/model";
 import type { Sprint } from "../sprints/model";
@@ -15,6 +16,8 @@ export interface WorkItem {
 export interface Person {
   id?: string;
   displayName: string;
+  /** The photo key; absent when the identity read has no descriptor (016 FR-003). */
+  personKey?: PersonKey;
 }
 
 export interface Crumb {

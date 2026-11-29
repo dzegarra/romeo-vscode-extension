@@ -7,6 +7,7 @@ import {
   filterWords,
   membersToPeople,
   parsePeople,
+  peopleWithoutKey,
   parseTeams,
   teamList,
   togglePerson,
@@ -87,6 +88,60 @@ describe("membersToPeople", () => {
         {} as never,
       ]),
     ).toEqual([ann]);
+  });
+});
+
+describe("membersToPeople personKey (016 FR-003)", () => {
+  it("takes the key from the identity, never from the name", () => {
+    const out = membersToPeople([
+      { identity: { id: "A", displayName: "Ana", descriptor: "aad.one" } },
+      {
+        identity: {
+          id: "B",
+          displayName: "Ana",
+          _links: { avatar: { href: "https://x/_apis/GraphProfile/MemberAvatars/aad.two" } },
+        },
+      },
+      { identity: { id: "C", displayName: "Aad.three" } },
+    ]);
+    expect(out.map((p) => p.personKey)).toEqual(["aad.one", "aad.two", undefined]);
+    expect(out[2]).not.toHaveProperty("personKey");
+  });
+  it("the settings keep no key: a hand-picked person has none", () => {
+    expect(parsePeople([{ id: "A", name: "Ana", personKey: "aad.one" }])[0]).toEqual({
+      id: "A",
+      name: "Ana",
+    });
+  });
+});
+
+describe("togglePerson keeps the setting's shape (016)", () => {
+  it("never writes a personKey", () => {
+    const out = togglePerson([], { ...ann, personKey: "aad.one" });
+    expect(out).toEqual([ann]);
+    expect(out[0]).not.toHaveProperty("personKey");
+  });
+});
+
+describe("hand-picked people and keys (016, T015)", () => {
+  const keyed: Person = {
+    id: "A",
+    name: "Ann Lee",
+    uniqueName: "ann@x.test",
+    personKey: "aad.ann",
+  };
+  it("take the key of the same identity in a members read, else none", () => {
+    const members = new Map([["t1", [keyed, bob]]]);
+    const out = effectivePeople({ user: me, people: [ann, cy], teams: [], members });
+    expect(out.map((e) => [e.person.id, e.person.personKey])).toEqual([
+      ["A", "aad.ann"],
+      ["C", undefined],
+    ]);
+    expect(out[1]!.person).not.toHaveProperty("personKey");
+  });
+  it("peopleWithoutKey lists whom a descriptor read may serve", () => {
+    const members = new Map([["t1", [keyed]]]);
+    expect(peopleWithoutKey([ann, cy], members).map((p) => p.id)).toEqual(["C"]);
   });
 });
 

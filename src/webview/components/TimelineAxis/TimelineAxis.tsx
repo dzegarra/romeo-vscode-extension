@@ -1,4 +1,7 @@
+import { useState } from "react";
 import type { Axis, AxisDay, DayOffSpan, OffPerson } from "../../../core/timeline/types.ts";
+import { useMyKey, usePhoto } from "../../avatars.tsx";
+import { cx } from "../cx.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { DEFAULT_DAY_WIDTH, dayX, daySpan, daysWidth, gridVars } from "./grid.ts";
 import styles from "./TimelineAxis.module.css";
@@ -98,6 +101,26 @@ function OffStrip({ days, dayWidth }: { days: readonly AxisDay[]; dayWidth: numb
   );
 }
 
+/**
+ * The user, off: the amber ring in place of the accent one, in the same 16 px box. With a photo it
+ * is drawn inside the ring and the box has the separation line of the other avatars (it stays
+ * apart from the one under it); without one (or when it cannot be drawn), today's amber "Y".
+ */
+function YouOff() {
+  const photo = usePhoto(useMyKey());
+  const [failed, setFailed] = useState<string>();
+  const shown = photo !== undefined && photo !== failed ? photo : undefined;
+  return (
+    <span className={cx(styles.me, shown && styles.mePhoto)}>
+      {shown ? (
+        <img className={styles.meImg} src={shown} alt="" onError={() => setFailed(shown)} />
+      ) : (
+        "Y"
+      )}
+    </span>
+  );
+}
+
 /** The avatars of who is off on a day: the user (amber ring) first, then by name, `+N` after three. */
 function OffAvatars({
   people,
@@ -111,19 +134,21 @@ function OffAvatars({
   const ordered = [...people.filter((p) => p.you), ...people.filter((p) => !p.you)];
   const shown = offAvatarsFit(ordered.length, dayWidth);
   const left = ordered.length - shown;
+  const seen = new Map<string, number>();
   return (
     <span className={styles.offs} title={title} role="img" aria-label={title}>
-      {ordered.slice(0, shown).map((p) =>
-        p.you ? (
-          <span key="you" className={styles.me}>
-            Y
+      {ordered.slice(0, shown).map((p) => {
+        if (p.you) return <YouOff key="you" />;
+        // By key; else by name, and the n-th of a name without a key is its own (React keys are unique).
+        const key = p.personKey
+          ? `k:${p.personKey}`
+          : `n:${p.name}:${String(seen.set(p.name, (seen.get(p.name) ?? 0) + 1).get(p.name))}`;
+        return (
+          <span key={key} className={styles.av}>
+            <Avatar name={p.name} person={p.personKey} size="sm" />
           </span>
-        ) : (
-          <span key={p.name} className={styles.av}>
-            <Avatar name={p.name} size="sm" />
-          </span>
-        ),
-      )}
+        );
+      })}
       {left > 0 && <span className={styles.more}>{shown === 0 ? left : `+${String(left)}`}</span>}
     </span>
   );

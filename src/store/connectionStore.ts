@@ -10,6 +10,7 @@ import { isAzdoError } from "../azdo/errors";
 import { connectionData, project as readProject } from "../azdo/endpoints/core";
 import { withFeature } from "../azdo/feature";
 import type { Gateway } from "../azdo/gateway";
+import { isPersonKey, type PersonKey } from "../core/avatars/descriptor";
 
 // Which organization and project the window works with, and who is signed in (001).
 // Every view reads its state from here; it never throws to a view (constitution II).
@@ -18,6 +19,8 @@ export interface Me {
   id: string;
   displayName: string;
   uniqueName: string;
+  /** The key of the user's photo; absent when the answer has none. */
+  subjectDescriptor?: PersonKey;
 }
 
 export interface Connection {
@@ -115,6 +118,7 @@ export class ConnectionStore {
           id: u.id,
           displayName: u.customDisplayName ?? u.providerDisplayName ?? "",
           uniqueName: u.properties?.Account?.$value ?? "",
+          ...(isPersonKey(u.subjectDescriptor) ? { subjectDescriptor: u.subjectDescriptor } : {}),
         };
         this.meByOrg.set(key, me);
       }

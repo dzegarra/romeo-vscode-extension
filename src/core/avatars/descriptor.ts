@@ -23,3 +23,22 @@ export function descriptorOf(identity: HasDescriptor | undefined): PersonKey | u
   const last = path.split("/").filter(Boolean).pop();
   return isPersonKey(last) ? last : undefined;
 }
+
+/** The key of an identity read as `unknown` (a work item field, a thread author): none unless it carries one. */
+export function keyOfUnknown(value: unknown): PersonKey | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const o = value as Record<string, unknown>;
+  const links = o["_links"];
+  const avatar =
+    typeof links === "object" && links !== null
+      ? (links as Record<string, unknown>)["avatar"]
+      : undefined;
+  const href =
+    typeof avatar === "object" && avatar !== null
+      ? (avatar as Record<string, unknown>)["href"]
+      : undefined;
+  return descriptorOf({
+    ...(typeof o["descriptor"] === "string" ? { descriptor: o["descriptor"] } : {}),
+    ...(typeof href === "string" ? { _links: { avatar: { href } } } : {}),
+  });
+}

@@ -228,6 +228,7 @@ describe("AvatarStore outcomes", () => {
     await t.advance(5000);
     expect(t.json).toHaveBeenCalledTimes(2);
     await t.store.reset();
+    t.store.connectionChanged(); // the connection reported again
     t.store.want([C]);
     await t.advance(500);
     expect(t.json).toHaveBeenCalledTimes(3);
@@ -428,6 +429,7 @@ describe("AvatarStore review fixes", () => {
     t.store.want([A, B]);
     await t.advance(500);
     await t.store.reset();
+    t.store.connectionChanged(); // the connection reported again
     t.store.want([C]);
     await t.advance(500);
     expect(t.json).toHaveBeenCalledTimes(2);
@@ -557,5 +559,200 @@ describe("AvatarStore review fixes", () => {
     t.hooks.clearFails = false;
     await t.store.setEnabled(true);
     expect(t.store.enabled).toBe(true);
+  });
+});
+
+describe("AvatarStore sign-out (016 T016)", () => {
+  it("reset clears the folder although the scope is already undefined", async () => {
+    const t = setup();
+    t.store.want([A]);
+    await t.advance(500);
+    await t.answer(0, photoBody);
+    expect(t.files.size).toBe(1);
+    t.setScope(undefined); // the connection is already signed out
+    t.store.connectionChanged();
+    await t.store.reset();
+    expect(t.files.size).toBe(0);
+    expect(t.diskLog.at(-1)).toBe("clear");
+  });
+
+  it("a start with a connection already known reads the folder and clears nothing", async () => {
+    const t = setup({ scope: undefined });
+    t.files.set(avatarDiskKey(scope, A), { image: PHOTO, readAt: 1_000_000 });
+    t.setScope(scope); // loading -> ready
+    t.store.connectionChanged();
+    t.store.want([A]);
+    await t.advance(500);
+    expect(t.diskLog).not.toContain("clear");
+    expect(t.json).not.toHaveBeenCalled();
+    expect(t.store.photos().get(A)).toBe(PHOTO);
+    expect(t.gen).toBe(1);
+  });
+});
+
+describe("AvatarStore sign-out race (016 T016)", () => {
+  it("refuses reads and kept photos from the sign-in change until the connection reports", async () => {
+    const t = setup();
+    await t.store.reset(); // the sign-in change; the scope is still the old account's
+    t.files.set(avatarDiskKey(scope, A), { image: PHOTO, readAt: 1_000_000 });
+    t.store.want([A, B]);
+    t.store.wantIdentities(["9f1c2a3b-0000-4000-8000-000000000042"]);
+    await t.advance(500);
+    expect(t.json).not.toHaveBeenCalled();
+    expect(t.store.photos().get(A)).toBeUndefined();
+    expect(t.diskLog.filter((l) => l.startsWith("put:"))).toEqual([]);
+    t.setScope(undefined); // connection.refresh() ended signed out
+    t.store.connectionChanged();
+    t.store.want([A]);
+    await t.advance(500);
+    expect(t.json).not.toHaveBeenCalled(); // no scope: nothing to read for
+  });
+
+  it("is not refused for good: the same ready state (PAT stored) reads again", async () => {
+    const t = setup();
+    await t.store.reset();
+    t.store.want([A]);
+    await t.advance(500);
+    expect(t.json).not.toHaveBeenCalled();
+    t.store.connectionChanged(); // ready again, same account
+    t.store.want([A]);
+    await t.advance(500);
+    expect(t.json).toHaveBeenCalledTimes(1);
+  });
+
+  it("the end of the refusal tells the pages and the timeline to ask again", async () => {
+    const t = setup();
+    await t.store.reset();
+    const events: string[] = [];
+    t.store.onDidReset(() => events.push("reset"));
+    t.store.onDidResolve(() => events.push("resolve"));
+    t.store.connectionChanged(); // ready all along, same account: nothing else announces it
+    expect(events).toContain("reset");
+    expect(events).toContain("resolve");
+    events.length = 0;
+    t.store.connectionChanged();
+    expect(events).toEqual([]);
+  });
+
+  it("a reset after the refresh has ended does not refuse reads", async () => {
+    const t = setup();
+    await t.store.reset({ refuse: false });
+    t.store.want([A]);
+    await t.advance(500);
+    expect(t.json).toHaveBeenCalledTimes(1);
+  });
+
+  it("a read queued before the sign-in change is not sent", async () => {
+    const t = setup();
+    t.store.want([A]);
+    await t.advance(100);
+    await t.store.reset();
+    await t.advance(500);
+    expect(t.json).not.toHaveBeenCalled();
+  });
+});
+
+describe("AvatarStore hand-picked people (T015)", () => {
+  const ID = "9f1c2a3b-0000-4000-8000-000000000042";
+  const ID2 = "9f1c2a3b-0000-4000-8000-000000000043";
+  const wantId = async (t: ReturnType<typeof setup>, ids = [ID]) => {
+    t.store.wantIdentities(ids);
+    await t.advance(500);
+  };
+
+  it("reads one descriptor, tells the listeners, keeps it in the folder", async () => {
+    const t = setup();
+    const seen: string[] = [];
+    t.store.onDidResolve(() => seen.push("resolve"));
+    await wantId(t);
+    expect(t.reads.map((r) => r.key)).toEqual([ID]);
+    await t.answer(0, { value: "aad.ZZZZ" });
+    expect(t.store.identityKey(ID)).toBe("aad.ZZZZ");
+    expect(t.store.identityKey(ID.toUpperCase())).toBe("aad.ZZZZ");
+    expect(seen).toEqual(["resolve"]);
+    expect([...t.files.keys()]).toEqual([`v1:avatars:org:me@x:identity:${ID}`]);
+  });
+
+  it("is kept until cleared: a later start reads nothing, and age does not expire it", async () => {
+    const t = setup();
+    t.files.set(`v1:avatars:org:me@x:identity:${ID}`, { descriptor: "aad.ZZZZ", readAt: 1 });
+    await wantId(t);
+    expect(t.json).not.toHaveBeenCalled();
+    expect(t.store.identityKey(ID)).toBe("aad.ZZZZ");
+    await t.advance(400 * DAY_MS);
+    t.store.wantIdentities([ID]);
+    await t.advance(500);
+    expect(t.json).not.toHaveBeenCalled();
+  });
+
+  it("a 404 is remembered as none for a day, then read again", async () => {
+    const t = setup();
+    await wantId(t);
+    await t.fail(0, 404);
+    expect(t.store.identityKey(ID)).toBeUndefined();
+    t.store.wantIdentities([ID]);
+    await t.advance(500);
+    expect(t.json).toHaveBeenCalledTimes(1);
+    await t.advance(DAY_MS);
+    t.store.wantIdentities([ID]);
+    await t.advance(500);
+    expect(t.json).toHaveBeenCalledTimes(2);
+  });
+
+  it("ignores what is not a GUID: no request, nothing in the path", async () => {
+    const t = setup();
+    await wantId(t, ["1234", "../x", `${ID}/y`, ""]);
+    expect(t.json).not.toHaveBeenCalled();
+  });
+
+  it("makes no read while photos are off", async () => {
+    const t = setup({ enabled: false });
+    await wantId(t);
+    expect(t.json).not.toHaveBeenCalled();
+  });
+
+  it("shares the queue: 2 in flight, one hour after a failure, stop on 401", async () => {
+    const t = setup();
+    await wantId(t, [ID, ID2, "9f1c2a3b-0000-4000-8000-000000000044"]);
+    expect(t.json).toHaveBeenCalledTimes(2);
+    await t.fail(0, 500);
+    expect(t.json).toHaveBeenCalledTimes(3);
+    await t.answer(1, { value: "aad.BBBB" });
+    await t.answer(2, { value: "aad.CCCC" });
+    t.store.wantIdentities([ID]);
+    await t.advance(500);
+    expect(t.json).toHaveBeenCalledTimes(3);
+    await t.advance(HOUR_MS);
+    t.store.wantIdentities([ID]);
+    await t.advance(500);
+    expect(t.json).toHaveBeenCalledTimes(4);
+    await t.fail(3, 401);
+    t.store.wantIdentities(["9f1c2a3b-0000-4000-8000-000000000045"]);
+    await t.advance(500);
+    expect(t.json).toHaveBeenCalledTimes(4);
+  });
+
+  it("a read in flight during a reset is not stored; reset forgets the kept ones", async () => {
+    const t = setup();
+    await wantId(t);
+    await t.store.reset();
+    await t.answer(0, { value: "aad.ZZZZ" });
+    expect(t.store.identityKey(ID)).toBeUndefined();
+    expect(t.files.size).toBe(0);
+    const u = setup();
+    await wantId(u);
+    await u.answer(0, { value: "aad.ZZZZ" });
+    const seen: string[] = [];
+    u.store.onDidResolve(() => seen.push("resolve"));
+    u.store.forget();
+    expect(u.store.identityKey(ID)).toBeUndefined();
+    expect(seen).toEqual(["resolve"]);
+  });
+
+  it("a descriptor that is not a key is none", async () => {
+    const t = setup();
+    await wantId(t);
+    await t.answer(0, { value: "Ana Pérez" });
+    expect(t.store.identityKey(ID)).toBeUndefined();
   });
 });

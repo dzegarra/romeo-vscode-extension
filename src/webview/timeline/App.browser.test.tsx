@@ -4,10 +4,29 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import "../tokens.css";
 import "./page.css";
+import {
+  BROKEN,
+  PHOTO_A,
+  PHOTO_B,
+  boxes,
+  lettersOf,
+  photoDrawn,
+  photoGone,
+  photoOf,
+  rects,
+  sendAvatars,
+  wantedCount,
+  wantedKeys,
+} from "../testing/avatars.ts";
 import { installHarness, type Harness } from "../testing/harness.ts";
 import { App } from "./App.tsx";
 import {
   ASLEEP,
+  IRIS_PERSON,
+  MAYA_EMPTY,
+  MAYA_WAITING,
+  TOM_FOLDED,
+  axisWithOff,
   EMPTY,
   EXPANDED,
   LOADING,
@@ -1432,5 +1451,232 @@ describe("days off (015 US4; TIMELINE-60..62)", () => {
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
     expect(getComputedStyle(layer).zIndex).toBe("0");
+  });
+});
+
+// ---- 016 US1: photos on the timeline page (T022) ----------------------------------------------
+
+describe("avatars on the timeline page (016 T022)", () => {
+  const IRIS1 = "aad.iris-1";
+  const IRIS2 = "aad.iris-2";
+  const FAY = "aad.fay";
+  const TOM = "aad.tom";
+  const REV = "aad.reviewer";
+  const ME = "aad.me";
+  const DAY = "2026-11-27";
+
+  const childPr = EXPANDED.sections[0]!.rows[0]!.children![0]!;
+  const expanded = {
+    ...EXPANDED.sections[0]!.rows[0]!,
+    children: [
+      {
+        ...childPr,
+        marks: [
+          {
+            at: 2,
+            kind: "reviewer" as const,
+            count: 1,
+            tooltip: ["Rita Reviewer added"],
+            person: "Rita Reviewer",
+            personKey: REV,
+          },
+          {
+            at: 3,
+            kind: "vote" as const,
+            tone: "ok" as const,
+            count: 1,
+            tooltip: ["Nora Nokey approved"],
+            person: "Nora Nokey",
+          },
+        ],
+      },
+    ],
+  };
+  const you = WHOLE_TEAM_DAYS_OFF.personSections[0]!;
+  const MODEL: TimelineModel = {
+    ...WHOLE_TEAM_DAYS_OFF,
+    view: { ...WHOLE_TEAM_DAYS_OFF.view, eventsAlwaysVisible: true },
+    axis: axisWithOff({
+      [DAY]: [
+        { name: "You", you: true },
+        { name: "Iris Mendel", you: false, personKey: IRIS1 },
+        { name: "Iris Mendel", you: false, personKey: IRIS2 },
+      ],
+      "2026-11-26": [
+        { name: "Fay Broken", you: false, personKey: FAY },
+        { name: "Maya Okafor", you: false },
+      ],
+    }),
+    personSections: [
+      {
+        ...you,
+        sections: you.sections.map((sec, i) =>
+          i === 0 ? { ...sec, rows: [expanded, ...sec.rows.slice(1)] } : sec,
+        ),
+      },
+      { ...IRIS_PERSON, personKey: IRIS1 },
+      { ...TOM_FOLDED, id: "iris-b", name: "Iris Mendel", personKey: IRIS2 },
+      { ...MAYA_EMPTY, id: "fay", name: "Fay Broken", personKey: FAY },
+      MAYA_WAITING,
+      { ...TOM_FOLDED, personKey: TOM },
+    ],
+    people: {
+      ...WHOLE_TEAM_DAYS_OFF.people,
+      people: [
+        { id: "i1", name: "Iris Mendel", chosen: true, personKey: IRIS1 },
+        { id: "i2", name: "Iris Mendel", chosen: true, personKey: IRIS2 },
+        { id: "t", name: "Tom Reyes", chosen: true, personKey: TOM },
+        { id: "f", name: "Fay Broken", chosen: true, personKey: FAY },
+        { id: "m", name: "Maya Okafor", chosen: true },
+      ],
+    },
+  };
+
+  const section = (id: string) => host!.querySelector<HTMLElement>(`[data-person="${id}"]`)!;
+  const head = (id: string) => boxes(section(id))[0]!;
+  const strip = (day: string) => host!.querySelector<HTMLElement>(`[data-off-day="${day}"]`)!;
+  const mark = (label: string) => host!.querySelector<HTMLElement>(`[aria-label="${label}"]`)!;
+  const markBox = (label: string) => mark(label).querySelector<HTMLElement>('[role="img"]')!;
+  const panel = () => host!.querySelector<HTMLElement>('[role="dialog"][aria-label="People"]')!;
+  const openPicker = async () =>
+    userEvent.click(
+      host!.querySelector<HTMLButtonElement>('.tl-head button[aria-label^="People"]')!,
+    );
+
+  it("asks for the keys drawn, once each", async () => {
+    const h = installHarness();
+    await mount(h, MODEL);
+    await vi.waitFor(() =>
+      expect(wantedKeys(h).sort()).toEqual([FAY, IRIS1, IRIS2, REV, TOM].sort()),
+    );
+    const asked = wantedCount(h);
+    await act(async () => sendAvatars(h, { [IRIS1]: PHOTO_A }));
+    expect(wantedCount(h)).toBe(asked);
+  });
+
+  it("a photo reaches the person's section, the day off, the reviewer mark and the picker", async () => {
+    const h = installHarness();
+    await mount(h, MODEL);
+    await act(async () =>
+      sendAvatars(h, { [IRIS1]: PHOTO_A, [TOM]: PHOTO_B, [REV]: PHOTO_B, [FAY]: PHOTO_A }),
+    );
+    // PersonSection
+    await photoDrawn(head("iris"));
+    expect(photoOf(head("iris"))).toBe(PHOTO_A);
+    expect(photoOf(head("tom"))).toBe(PHOTO_B);
+    // TimelineChildRows: the reviewer's mark, and a vote of someone known by name
+    const rev = markBox("Rita Reviewer added");
+    await photoDrawn(rev);
+    expect(photoOf(rev)).toBe(PHOTO_B);
+    expect(lettersOf(markBox("Nora Nokey approved"))).toBe("NN");
+    expect(photoOf(markBox("Nora Nokey approved"))).toBeNull();
+    // TimelineAxis
+    const off = boxes(strip(DAY), "Iris Mendel");
+    await photoDrawn(off[0]!);
+    expect(photoOf(off[0]!)).toBe(PHOTO_A);
+    // PeoplePicker
+    await openPicker();
+    const picker = boxes(panel(), "Tom Reyes")[0]!;
+    await photoDrawn(picker);
+    expect(photoOf(picker)).toBe(PHOTO_B);
+  });
+
+  it("a photo moves nothing and keeps scroll, focus and the folds", async () => {
+    const h = installHarness();
+    await mount(h, MODEL);
+    const scroll = host!.querySelector<HTMLElement>(".tl-scroll")!;
+    scroll.scrollTop = 30;
+    scroll.scrollLeft = 20;
+    const [top, left] = [scroll.scrollTop, scroll.scrollLeft];
+    const focus = host!.querySelector<HTMLElement>('button[aria-label="Refresh"]')!;
+    focus.focus();
+    const folded = section("tom").textContent;
+    const all = () => [
+      ...rects(boxes(host!)),
+      ...rects(
+        host!.querySelectorAll("[data-person], [data-off-day], .tl-head button, [role='img']"),
+      ),
+    ];
+    const before = all();
+    await act(async () =>
+      sendAvatars(
+        h,
+        { [IRIS1]: PHOTO_A, [IRIS2]: PHOTO_B, [TOM]: PHOTO_B, [REV]: PHOTO_A },
+        { me: ME },
+      ),
+    );
+    await photoDrawn(head("iris"));
+    await photoDrawn(markBox("Rita Reviewer added"));
+    expect(all()).toEqual(before);
+    expect([scroll.scrollTop, scroll.scrollLeft]).toEqual([top, left]);
+    expect(document.activeElement).toBe(focus);
+    expect(section("tom").textContent).toBe(folded);
+  });
+
+  it("shows initials with no photo, a photo that cannot be drawn and a person known by name", async () => {
+    const h = installHarness();
+    await mount(h, MODEL);
+    await act(async () => sendAvatars(h, { [IRIS1]: PHOTO_A, [FAY]: BROKEN, [TOM]: null }));
+    await photoDrawn(head("iris"));
+    await photoGone(head("fay"));
+    expect(lettersOf(head("fay"))).toBe("FB");
+    expect(lettersOf(head("tom"))).toBe("TR");
+    expect(photoOf(head("tom"))).toBeNull();
+    expect(lettersOf(head("maya"))).toBe("MO");
+    expect(photoOf(head("maya"))).toBeNull();
+    // The day off of Fay (broken) and Maya (no key) keep their initials.
+    const day = strip("2026-11-26");
+    await photoGone(boxes(day, "Fay Broken")[0]!);
+    expect(lettersOf(boxes(day, "Fay Broken")[0]!)).toBe("FB");
+    expect(lettersOf(boxes(day, "Maya Okafor")[0]!)).toBe("MO");
+  });
+
+  it("two people of one name show their own photos, in the sections, the axis and the picker", async () => {
+    const h = installHarness();
+    await mount(h, MODEL);
+    await act(async () => sendAvatars(h, { [IRIS1]: PHOTO_A, [IRIS2]: PHOTO_B }));
+    await photoDrawn(head("iris"));
+    await photoDrawn(head("iris-b"));
+    expect(photoOf(head("iris"))).toBe(PHOTO_A);
+    expect(photoOf(head("iris-b"))).toBe(PHOTO_B);
+    const off = boxes(strip(DAY), "Iris Mendel");
+    expect(off).toHaveLength(2);
+    await photoDrawn(off[0]!);
+    await photoDrawn(off[1]!);
+    expect(off.map(photoOf)).toEqual([PHOTO_A, PHOTO_B]);
+    await openPicker();
+    const rows = boxes(panel(), "Iris Mendel");
+    expect(rows).toHaveLength(2);
+    await photoDrawn(rows[0]!);
+    await photoDrawn(rows[1]!);
+    expect(rows.map(photoOf)).toEqual([PHOTO_A, PHOTO_B]);
+  });
+
+  it("a full message empties the map and the page asks again", async () => {
+    const h = installHarness();
+    await mount(h, MODEL);
+    await act(async () => sendAvatars(h, { [IRIS1]: PHOTO_A, [TOM]: PHOTO_B }));
+    await photoDrawn(head("iris"));
+    const asked = wantedKeys(h).length;
+    await act(async () => sendAvatars(h, { [TOM]: PHOTO_B }, { full: true }));
+    await photoGone(head("iris"));
+    expect(lettersOf(head("iris"))).toBe("IM");
+    await photoDrawn(head("tom"));
+    await vi.waitFor(() =>
+      expect(wantedKeys(h).slice(asked).sort()).toEqual([FAY, IRIS1, IRIS2, REV, TOM].sort()),
+    );
+  });
+
+  it('"You" shows the user\'s photo in the section and on the day off', async () => {
+    const h = installHarness();
+    await mount(h, MODEL);
+    const mine = () => section("me").querySelector<HTMLElement>('[aria-label="Assigned to you"]')!;
+    expect(lettersOf(mine())).toBe("Y");
+    await act(async () => sendAvatars(h, { [ME]: PHOTO_A }, { me: ME }));
+    await photoDrawn(mine());
+    expect(photoOf(mine())).toBe(PHOTO_A);
+    await vi.waitFor(() =>
+      expect(strip(DAY).querySelector("img")?.getAttribute("src")).toBe(PHOTO_A),
+    );
   });
 });

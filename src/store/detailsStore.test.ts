@@ -24,7 +24,7 @@ import { DEFAULT_DETAILS_SETTINGS, type DetailsInputs } from "../core/details/in
 import type { WorkItem } from "../core/myWork/model";
 import type { TeamBacklogModel } from "../core/process/model";
 import type { Connection } from "./connectionStore";
-import { DetailsStore, type DetailsDeps } from "./detailsStore";
+import { DetailsStore, toLinked, type DetailsDeps } from "./detailsStore";
 
 // Request counts of the details panel's data (012 T018, SC-001, FR-016), through the real
 // endpoints and a fake gateway that serves a small organization.
@@ -1148,5 +1148,21 @@ describe("DetailsStore.loadActivity (012 US5, FR-015, R10)", () => {
     await t.store.refresh([70]); // a new cycle: the activity that was read is read again
     expect(prReads()).toBe(2);
     expect(t.store.inputs(70)!.activity!.state).toBe("ready");
+  });
+});
+
+describe("toLinked: the assignee's photo key (016 FR-003)", () => {
+  const withAssignee = (assignee: unknown) =>
+    toLinked({ id: 5, fields: { "System.AssignedTo": assignee } });
+  it("takes the descriptor of the identity, never one from the name", () => {
+    expect(withAssignee({ id: "u1", displayName: "Ana", descriptor: "aad.ana" }).assignee).toEqual({
+      id: "u1",
+      displayName: "Ana",
+      personKey: "aad.ana",
+    });
+    expect(withAssignee({ id: "u1", displayName: "Ana" }).assignee).toEqual({
+      id: "u1",
+      displayName: "Ana",
+    });
   });
 });

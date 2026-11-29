@@ -109,6 +109,16 @@ describe("layoutMarks", () => {
     expect(layoutMarks([mark("ci", 2, "ok"), mark("ci", 2, "bad")])).toHaveLength(2);
     expect(layoutMarks([mark("reviewer", 2), mark("reviewer", 2)])).toHaveLength(2);
   });
+  it("a merged mark keeps the first person's key with the first person's name (016)", () => {
+    const by = (person: string, personKey?: string) => ({
+      ...mark("vote", 2, "ok"),
+      person,
+      ...(personKey ? { personKey } : {}),
+    });
+    const [m, ...rest] = layoutMarks([by("Ana", "aad.one"), by("Ana", "aad.two")]);
+    expect(rest).toHaveLength(0);
+    expect(m).toMatchObject({ person: "Ana", personKey: "aad.one", count: 2 });
+  });
   it("groups pushes only within a ten-minute burst", () => {
     expect(layoutMarks([mark("push", 2), mark("push", 2.005)])).toHaveLength(1);
     expect(layoutMarks([mark("push", 2), mark("push", 2.02)])).toHaveLength(2);

@@ -29,6 +29,22 @@ function input(over: Partial<PickerInput> = {}): PickerInput {
   };
 }
 
+describe("buildPicker personKey (016)", () => {
+  it("carries the key of a member read, and none otherwise", () => {
+    const keyed: Person = { id: "k", name: "Ana", personKey: "aad.one" };
+    const p = buildPicker(
+      input({
+        members: new Map([
+          ["t1", [keyed, bo]],
+          ["t2", []],
+        ]),
+      }),
+    ).people;
+    expect(p.find((x) => x.id === "k")?.personKey).toBe("aad.one");
+    expect(p.find((x) => x.id === "b")).not.toHaveProperty("personKey");
+  });
+});
+
 describe("buildPicker (015 US1)", () => {
   it("lists the teams, ticked first, with their member counts, and the candidates, never the user", () => {
     const p = buildPicker(input({ teams: [api] }));

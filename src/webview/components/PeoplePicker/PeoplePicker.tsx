@@ -186,7 +186,7 @@ export function PeoplePicker({
           onChange={() => onTogglePerson?.(p)}
         />
         <span className={s.avatar} aria-hidden="true">
-          <Avatar name={p.name} />
+          <Avatar name={p.name} person={p.personKey} />
         </span>
         <span className={s.name}>
           <Marked text={p.name} words={words} />

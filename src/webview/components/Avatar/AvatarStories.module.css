@@ -1,0 +1,7 @@
+/* The axis overlap of the TimelineAxisOverlap story: each avatar over the next by 2 px. */
+.overlap {
+  display: inline-flex;
+}
+.next {
+  margin-left: calc(var(--space-0\.5) * -1);
+}

@@ -222,7 +222,7 @@ describe("buildBeforeCompletion: predecessors", () => {
             type: t.name,
             state: open,
             title: "Twelve",
-            assignee: { displayName: "Ana" },
+            assignee: { displayName: "Ana", personKey: "aad.ana" },
           },
           { id: 11, type: t.name, state: open, title: "Eleven" },
           { id: 13, type: t.name, state: done, title: "Done" },
@@ -247,6 +247,7 @@ describe("buildBeforeCompletion: predecessors", () => {
           title: "Twelve",
           state: st,
           assignee: "Ana",
+          personKey: "aad.ana",
         },
       ]);
       // A state the process lacks: not listed (category unknown).

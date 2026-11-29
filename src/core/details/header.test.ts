@@ -182,14 +182,25 @@ describe("buildHeader (012/FR-002)", () => {
     });
   });
 
-  it("assignee with avatar", () => {
+  it("assignee with the key of the identity, none without a descriptor", () => {
     const i = withFields(detailsInputsOf("agile", 12), {
-      "System.AssignedTo": { displayName: "Ana", imageUrl: "https://x/y.png" },
+      "System.AssignedTo": {
+        displayName: "Ana",
+        imageUrl: "https://x/y.png",
+        descriptor: "aad.ana",
+      },
     });
     expect(head(i).assignee).toEqual({
       name: "Ana",
-      avatar: "https://x/y.png",
+      personKey: "aad.ana",
     });
+    expect(
+      head(
+        withFields(detailsInputsOf("agile", 12), {
+          "System.AssignedTo": { displayName: "Ana", imageUrl: "https://x/y.png" },
+        }),
+      ).assignee,
+    ).toEqual({ name: "Ana" });
     expect(
       head(
         withFields(detailsInputsOf("agile", 12), {

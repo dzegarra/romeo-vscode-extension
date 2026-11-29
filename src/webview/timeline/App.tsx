@@ -49,6 +49,7 @@ import type {
   TimelineModel,
   TimelineRow as Row,
 } from "../timelineProtocol.ts";
+import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
 import { useHostMessages, vsCodeApi } from "../vscode.ts";
 import {
   DEFAULT_LABEL_WIDTH,
@@ -199,11 +200,22 @@ function Skeleton() {
 // The Sprint timeline page (014): it draws the model the host posts and posts what the reader
 // does. The view options start from `model.view` and are kept by the host (`setOption`).
 
-export function App({
+export function App(props: { initialLabelWidth?: number }) {
+  const avatars = useAvatarStore();
+  return (
+    <AvatarProvider store={avatars}>
+      <AppBody {...props} avatars={avatars} />
+    </AvatarProvider>
+  );
+}
+
+function AppBody({
   initialLabelWidth = DEFAULT_LABEL_WIDTH,
+  avatars,
 }: {
   /** The width stored by the host, so the first render (the skeleton too) already uses it. */
   initialLabelWidth?: number;
+  avatars: AvatarStore;
 }) {
   const [storedWidth, setStoredWidth] = useState(() => sanitizeLabelWidth(initialLabelWidth));
   const screenRef = useRef<HTMLDivElement>(null);
@@ -245,21 +257,25 @@ export function App({
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useHostMessages(
-    useCallback((data: unknown) => {
-      const m = data as TimelineHostMessage | undefined;
-      if (m?.type === "model") setModel(m.model);
-      else if (m?.type === "patch")
-        setModel((cur) =>
-          cur
-            ? mapSections(cur, (sections) =>
-                sections.map((s) => ({
-                  ...s,
-                  rows: patchRows(s.rows, m.rows),
-                })),
-              )
-            : cur,
-        );
-    }, []),
+    useCallback(
+      (data: unknown) => {
+        if (avatars.receive(data)) return;
+        const m = data as TimelineHostMessage | undefined;
+        if (m?.type === "model") setModel(m.model);
+        else if (m?.type === "patch")
+          setModel((cur) =>
+            cur
+              ? mapSections(cur, (sections) =>
+                  sections.map((s) => ({
+                    ...s,
+                    rows: patchRows(s.rows, m.rows),
+                  })),
+                )
+              : cur,
+          );
+      },
+      [avatars],
+    ),
   );
   useEffect(() => {
     send({ type: "ready" });

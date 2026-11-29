@@ -62,6 +62,24 @@ describe("connection store (001)", () => {
     });
   });
 
+  it("Me carries subjectDescriptor when it is a person key, and none otherwise", async () => {
+    for (const [sd, expected] of [
+      ["aad.OTk4_-x", { subjectDescriptor: "aad.OTk4_-x" }],
+      ["not a key", {}],
+      [undefined, {}],
+    ] as const) {
+      const body = { authenticatedUser: { ...ME.authenticatedUser, subjectDescriptor: sd } };
+      const { s } = store([{ body }, { body: PROJECT }]);
+      const r = await s.refresh();
+      expect(r.kind === "ready" && r.me).toEqual({
+        id: "u1",
+        displayName: "User 1",
+        uniqueName: "user-1@example.test",
+        ...expected,
+      });
+    }
+  });
+
   it("a project switch sets loading before connecting; the same project does not", async () => {
     const g = makeGateway([{ body: ME }, { body: PROJECT }, { body: PROJECT }, { body: PROJECT }]);
     let settings: object = {

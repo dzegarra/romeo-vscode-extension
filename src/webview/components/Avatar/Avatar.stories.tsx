@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
+import { withPhotos } from "../storyPhotos.tsx";
 import { Avatar } from "./Avatar.tsx";
+import styles from "./AvatarStories.module.css";
 
 const meta = {
   title: "Primitives/Avatar",
@@ -10,6 +12,7 @@ const meta = {
     docs: { description: { component: componentDocs(readme) } },
     boardsUI: { layout: "row" },
   },
+  decorators: [withPhotos()],
 } satisfies Meta<typeof Avatar>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -24,3 +27,43 @@ export const SmallColleague: Story = { args: { name: "User 2", size: "sm" } };
 export const PunctuationName: Story = { args: { name: "<b>Eve</b>" } };
 /** No letter or digit at all: the generic glyph. */
 export const NoLetters: Story = { args: { name: "<<>>" } };
+
+/** A photo over the initials, with the 1 px edge line. */
+export const Photo: Story = { args: { name: "User 2", person: "key-2" } };
+export const SmallPhoto: Story = { args: { name: "User 2", person: "key-2", size: "sm" } };
+/** "You" with a photo: the accent ring inside the box (`--ring-width`). */
+export const YouWithPhoto: Story = { args: { name: "You", person: "key-me" } };
+export const SmallYouWithPhoto: Story = { args: { name: "You", person: "key-me", size: "sm" } };
+/** Loading or no photo: the person is known but has none yet; the initials stay. */
+export const LoadingOrNoPhoto: Story = { args: { name: "User 3", person: "key-none" } };
+export const SmallLoadingOrNoPhoto: Story = {
+  args: { name: "User 3", person: "key-none", size: "sm" },
+};
+/** The image cannot be drawn: it is removed and the initials show. */
+export const ImageCannotBeDrawn: Story = { args: { name: "User 2", person: "key-broken" } };
+export const SmallImageCannotBeDrawn: Story = {
+  args: { name: "User 2", person: "key-broken", size: "sm" },
+};
+/** A light and a dark photo keep their circle through the edge line. */
+export const LightAndDarkPhotos: Story = {
+  render: (args) => (
+    <>
+      <Avatar {...args} name="light" person="key-light" />
+      <Avatar {...args} name="dark" person="key-dark" />
+      <Avatar {...args} name="light" person="key-light" size="sm" />
+      <Avatar {...args} name="dark" person="key-dark" size="sm" />
+    </>
+  ),
+};
+/** As the timeline axis overlaps them (-2 px): each keeps its separation line. */
+export const TimelineAxisOverlap: Story = {
+  render: (args) => (
+    <span className={styles.overlap}>
+      {["key-me", "key-2", "key-light", "key-dark"].map((key, i) => (
+        <span key={key} className={i ? styles.next : undefined}>
+          <Avatar {...args} name={key === "key-me" ? "You" : key} person={key} size="sm" />
+        </span>
+      ))}
+    </span>
+  ),
+};

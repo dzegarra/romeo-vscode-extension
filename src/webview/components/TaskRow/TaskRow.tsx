@@ -1,3 +1,4 @@
+import type { PersonKey } from "../../../core/avatars/descriptor";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
@@ -11,6 +12,8 @@ export interface TaskRowProps {
   state: StateInfo;
   /** "You" (no avatar: it is your list), a name, or undefined for unassigned. */
   assignee?: Assignee;
+  /** The assignee's photo key (016). */
+  personKey?: PersonKey;
   /** 1, or 2 under a task-level item (shown one level indented). */
   depth?: 1 | 2;
   level?: number;
@@ -26,6 +29,7 @@ export function TaskRow({
   type,
   state,
   assignee,
+  personKey,
   depth = 1,
   level = 4,
   selected,
@@ -53,7 +57,7 @@ export function TaskRow({
     >
       <StateMarker state={state} ringOnly size="sm" />
       <span className={s.title}>{title}</span>
-      {assignee === "You" ? null : <Avatar name={assignee} size="sm" />}
+      {assignee === "You" ? null : <Avatar name={assignee} person={personKey} size="sm" />}
     </li>
   );
 }

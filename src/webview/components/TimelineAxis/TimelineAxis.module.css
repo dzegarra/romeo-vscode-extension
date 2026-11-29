@@ -204,12 +204,30 @@
   width: 16px;
   height: 16px;
   box-sizing: border-box;
-  border: 1.5px solid var(--warning);
+  border: var(--ring-width) solid var(--warning);
   border-radius: var(--radius-full);
   background: var(--bg);
   color: var(--warning-fg);
   font: 600 8px/1 var(--font-sans);
   pointer-events: none;
+}
+/* With a photo: the amber ring is an inset shadow (a border of 1.5px is rounded to 1px), the photo
+   is inside it, and the box has the separation line the other avatars have. */
+.mePhoto {
+  position: relative;
+  border: 0;
+  box-shadow:
+    inset 0 0 0 var(--ring-width) var(--warning),
+    0 0 0 var(--ring-width) var(--bg);
+}
+.meImg {
+  position: absolute;
+  inset: var(--ring-width);
+  display: block;
+  width: calc(100% - 2 * var(--ring-width));
+  height: calc(100% - 2 * var(--ring-width));
+  border-radius: var(--radius-full);
+  object-fit: cover;
 }
 .more {
   display: inline-grid;
@@ -220,7 +238,7 @@
   padding: 0 3px;
   border-radius: var(--radius-full);
   background: var(--track);
-  box-shadow: 0 0 0 1.5px var(--bg);
+  box-shadow: 0 0 0 var(--ring-width) var(--bg);
   color: var(--fg-muted);
   font: 600 10px/1 var(--font-mono);
   pointer-events: none;

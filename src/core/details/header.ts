@@ -1,4 +1,5 @@
 import type { HeaderModel, PlaceModel, TypeMarker } from "../../webview/detailsProtocol";
+import { keyOfUnknown } from "../avatars/descriptor";
 import { tagsOf, parentOf } from "../myWork/fields";
 import { parseRelations } from "../links/parseRelations";
 import { typeInfo } from "../process/processModel";
@@ -200,11 +201,8 @@ export function buildHeader(item: Item, inputs: DetailsInputs): HeaderModel {
   const who = item.fields["System.AssignedTo"];
   const name = fieldText(who);
   if (name) {
-    const image = (who as Record<string, unknown>)["imageUrl"];
-    header.assignee = {
-      name,
-      ...(typeof image === "string" && image ? { avatar: image } : {}),
-    };
+    const personKey = keyOfUnknown(who);
+    header.assignee = { name, ...(personKey ? { personKey } : {}) };
   }
 
   const description = item.fields["System.Description"];

@@ -29,6 +29,7 @@ import type {
   DetailsViewModel,
 } from "../detailsProtocol.ts";
 import { useNarrow } from "../useNarrow.ts";
+import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
 
 /** What the page keeps while it is hidden: where it was scrolled and which texts were unfolded. */
@@ -49,6 +50,15 @@ const send = (m: DetailsMessage): void => vsCodeApi().postMessage(m);
 // actions, branches, before completion, dependencies, activity) are drawn when their models fill in.
 
 export function App() {
+  const avatars = useAvatarStore();
+  return (
+    <AvatarProvider store={avatars}>
+      <AppBody avatars={avatars} />
+    </AvatarProvider>
+  );
+}
+
+function AppBody({ avatars }: { avatars: AvatarStore }) {
   const [model, setModel] = useState<DetailsViewModel | undefined>();
   const [ui, setUi] = useVsCodeState<UiState>({ scroll: 0, folds: {} });
   const restored = useRef(false);
@@ -58,13 +68,17 @@ export function App() {
   const [running, setRunning] = useState<DetailsActionName | undefined>();
 
   useHostMessages(
-    useCallback((data: unknown) => {
-      const m = data as DetailsHostMessage | undefined;
-      if (m?.type === "state") {
-        setModel(m.model);
-        setRunning(undefined);
-      }
-    }, []),
+    useCallback(
+      (data: unknown) => {
+        if (avatars.receive(data)) return;
+        const m = data as DetailsHostMessage | undefined;
+        if (m?.type === "state") {
+          setModel(m.model);
+          setRunning(undefined);
+        }
+      },
+      [avatars],
+    ),
   );
   useEffect(() => {
     send({ type: "ready" });
@@ -291,6 +305,7 @@ export function App() {
                     icon: r.typeIcon ?? "",
                   }}
                   {...(r.assignee ? { assignee: r.assignee } : {})}
+                  {...(r.personKey ? { personKey: r.personKey } : {})}
                   states={r.states ?? []}
                   {...(r.writing !== undefined ? { writing: r.writing } : {})}
                   {...(r.refused !== undefined ? { refused: r.refused } : {})}
@@ -343,7 +358,7 @@ export function App() {
                   <button type="button" className="children-title" onClick={() => open(c.id)}>
                     {c.title}
                   </button>
-                  {c.assignee ? <Avatar name={c.assignee} size="sm" /> : null}
+                  {c.assignee ? <Avatar name={c.assignee} person={c.personKey} size="sm" /> : null}
                   <span className="children-state">
                     <StateMarker
                       ringOnly

@@ -117,7 +117,12 @@ export function buildBeforeCompletion(
             },
           }
         : {}),
-      ...(l.assignee?.displayName ? { assignee: l.assignee.displayName } : {}),
+      ...(l.assignee?.displayName
+        ? {
+            assignee: l.assignee.displayName,
+            ...(l.assignee.personKey ? { personKey: l.assignee.personKey } : {}),
+          }
+        : {}),
     });
   }
 

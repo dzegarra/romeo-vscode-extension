@@ -235,6 +235,49 @@ describe("pullRequestPhases", () => {
     expect(isRestMark({ kind: "finish" })).toBe(true);
   });
 
+  it("a vote mark carries the key of the identity the thread names (the first one when marks merge), never one made from the name (016)", () => {
+    const keyed = (d: number, who: string, v: number, descriptor?: string): PhaseThread =>
+      thread(
+        iso(d),
+        {
+          CodeReviewThreadType: "VoteUpdate",
+          CodeReviewVoteResult: String(v),
+          CodeReviewVotedByIdentity: "k",
+        },
+        { identities: { k: { displayName: who, ...(descriptor ? { descriptor } : {}) } } },
+      );
+    const r = pullRequestPhases(
+      {
+        ...base,
+        threads: [
+          keyed(12, "Ana", 10, "aad.one"),
+          keyed(12, "Ana", 10, "aad.two"),
+          keyed(13, "Bo", 10),
+          thread(
+            iso(11),
+            {
+              CodeReviewThreadType: "ReviewersUpdate",
+              CodeReviewReviewersUpdatedNumAdded: "1",
+              CodeReviewReviewersUpdatedAddedIdentity: "k",
+            },
+            { identities: { k: { displayName: "Cy", descriptor: "aad.cy" } } },
+          ),
+        ],
+      },
+      days,
+    );
+    const votes = r.marks.filter((m) => m.kind === "vote");
+    // Two people of one name, one day, one tone: one mark, as before, with the first one's key.
+    const anas = votes.filter((m) => m.person === "Ana");
+    expect(anas).toHaveLength(1);
+    expect(anas[0]).toMatchObject({ personKey: "aad.one", count: 2 });
+    expect(votes.find((m) => m.person === "Bo")).not.toHaveProperty("personKey");
+    expect(r.marks.find((m) => m.kind === "reviewer")).toMatchObject({
+      person: "Cy",
+      personKey: "aad.cy",
+    });
+  });
+
   it("groups marks of the same kind on the same day with a count", () => {
     const r = pullRequestPhases(
       {

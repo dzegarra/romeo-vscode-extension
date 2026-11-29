@@ -78,6 +78,14 @@ describe("settings and scope (FR-001, FR-002)", () => {
     expect(store.people()).toEqual([]);
   });
 
+  it("never writes a personKey into the settings (016)", async () => {
+    const { store, writes } = make();
+    await store.togglePerson({ ...ann, personKey: "aad.one" });
+    expect(JSON.stringify(writes)).not.toContain("personKey");
+    expect(JSON.stringify(writes)).not.toContain("aad.one");
+    expect(store.people()[0]).not.toHaveProperty("personKey");
+  });
+
   it("stores a ticked team as the team, never as its members", async () => {
     const { store, writes } = make();
     await store.toggleTeam(alpha);

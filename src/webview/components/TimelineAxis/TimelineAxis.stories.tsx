@@ -1,3 +1,4 @@
+import { withPhotos } from "../storyPhotos.tsx";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { buildAxis, type AxisIteration } from "../../../core/timeline/axis.ts";
 import readme from "./README.md?raw";
@@ -5,7 +6,7 @@ import { componentDocs } from "../storyFrames.tsx";
 import frame from "./TimelineAxisFrame.module.css";
 import { gridVars } from "./grid.ts";
 import { TimelineAxis, TimelineGrid } from "./TimelineAxis.tsx";
-import type { Axis } from "../../../core/timeline/types.ts";
+import type { Axis, OffPerson } from "../../../core/timeline/types.ts";
 
 const meta = {
   title: "Timeline/TimelineAxis",
@@ -129,8 +130,12 @@ export const LastDay: Story = {
 // Who is off (015 US4): the people off on given days of the current sprint.
 const SPRINT_7 = build([sprint("7", "Sprint 7", "2026-11-16", "2026-11-27")]);
 const you = { name: "You", you: true };
-const person = (name: string) => ({ name, you: false });
-const withOff = (off: Record<string, { name: string; you: boolean }[]>): Axis => ({
+const person = (name: string, personKey?: string) => ({
+  name,
+  you: false,
+  ...(personKey ? { personKey } : {}),
+});
+const withOff = (off: Record<string, OffPerson[]>): Axis => ({
   ...SPRINT_7,
   days: SPRINT_7.days.map((d) => (off[d.date] ? { ...d, off: off[d.date]! } : d)),
 });
@@ -216,6 +221,63 @@ export const OffTodayTeam: Story = {
   render: () => (
     <Frame
       axis={withOff({ "2026-11-25": [you, person("Iris Mendel")] })}
+      dayWidth={58}
+      off="team"
+    />
+  ),
+};
+
+// Photos (016): the user's own and others', drawn inline; the stories above have none (initials, amber "Y").
+const photoOff = withOff({
+  "2026-11-17": [person("User 2", "key-2")],
+  "2026-11-18": [person("User 3", "key-none")],
+  "2026-11-19": [person("User 2", "key-2"), person("User 3", "key-none")],
+  "2026-11-20": [you],
+  "2026-11-23": [you, person("User 2", "key-2"), person("User 4", "key-4")],
+  "2026-11-27": [
+    you,
+    person("User 2", "key-2"),
+    person("User 3", "key-none"),
+    person("User 4", "key-4"),
+  ],
+});
+
+/** The user off with a photo: the amber ring in place of the accent one, the separation line over the next avatar; the others with a photo or initials. */
+export const OffPhotos: Story = {
+  args,
+  decorators: [withPhotos()],
+  render: () => <Frame axis={photoOff} dayWidth={58} off="team" />,
+};
+
+/** The user off, the photo not yet there (loading, no photo, setting off): today's amber "Y". */
+export const OffYouNoPhoto: Story = {
+  args,
+  render: () => (
+    <Frame
+      axis={withOff({ "2026-11-20": [you, person("User 2", "key-2")] })}
+      dayWidth={58}
+      off="team"
+    />
+  ),
+};
+
+/** The user's image cannot be drawn: it is removed and the amber "Y" shows. */
+export const OffYouImageCannotBeDrawn: Story = {
+  args,
+  decorators: [withPhotos("key-broken")],
+  render: () => <Frame axis={withOff({ "2026-11-20": [you] })} dayWidth={58} off="team" />,
+};
+
+/** Two people of one name, each with their own key and photo: both show. */
+export const OffTwoOfOneName: Story = {
+  args,
+  decorators: [withPhotos()],
+  render: () => (
+    <Frame
+      axis={withOff({
+        "2026-11-18": [person("User 2", "key-2"), person("User 2", "key-4")],
+        "2026-11-19": [person("User 2"), person("User 2")],
+      })}
       dayWidth={58}
       off="team"
     />

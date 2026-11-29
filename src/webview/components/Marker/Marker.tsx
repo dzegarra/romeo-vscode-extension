@@ -1,11 +1,12 @@
 import { Fragment, type ReactNode } from "react";
+import type { PersonKey } from "../../../core/avatars/descriptor";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import s from "./Marker.module.css";
 
 export type MarkerProps =
-  | { kind: "notAssigned"; assignee: string }
+  | { kind: "notAssigned"; assignee: string; personKey?: PersonKey }
   | { kind: "waiting"; ids: number[]; unreadable?: number }
   | { kind: "duplicateOf"; ids: number[] }
   | { kind: "hasDuplicates"; ids: number[] }
@@ -33,7 +34,7 @@ export function Marker(props: MarkerProps & { onSelectId?: (id: number) => void 
   let text: ReactNode;
   switch (props.kind) {
     case "notAssigned":
-      lead = <Avatar name={props.assignee} size="sm" />;
+      lead = <Avatar name={props.assignee} person={props.personKey} size="sm" />;
       text = `Assigned to ${props.assignee}`;
       break;
     case "waiting":

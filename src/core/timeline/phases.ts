@@ -1,4 +1,5 @@
 import type { PullRequestIteration, PullRequestThread } from "../answers";
+import { descriptorOf, type HasDescriptor, type PersonKey } from "../avatars/descriptor";
 import { axisPosition } from "./axis";
 import type { AxisDay, Mark, Span } from "./types";
 
@@ -9,7 +10,8 @@ import type { AxisDay, Mark, Span } from "./types";
 
 /** A thread as this module reads it: the identities of the thread are optional (API-PR-4). */
 export type PhaseThread = Omit<PullRequestThread, "comments"> & {
-  identities?: Record<string, { displayName?: string } | undefined>;
+  /** The identities of the thread by key; `descriptor` and `_links.avatar` give the photo key (API-PR-4). */
+  identities?: Record<string, ({ displayName?: string } & HasDescriptor) | undefined>;
   comments?: {
     commentType?: string;
     content?: string;
@@ -88,11 +90,12 @@ interface SystemEvent {
   type: SystemType;
   vote?: number;
   voter?: string;
+  voterKey?: PersonKey;
   count?: number;
 }
 interface Parsed {
   system: SystemEvent[];
-  reviewers: { at: number; names: string[]; count: number }[];
+  reviewers: { at: number; people: Who[]; count: number }[];
   comments: { at: number; author?: string }[];
 }
 
@@ -101,18 +104,29 @@ const prop = (t: PhaseThread, name: string): string => {
   return typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? String(v) : "";
 };
 
-const identity = (t: PhaseThread, key: string): string[] => {
+interface Who {
+  name: string;
+  /** Only from the identity the thread names; a name read from a text has none (FR-003). */
+  key?: PersonKey;
+}
+
+const identity = (t: PhaseThread, key: string): Who[] => {
   const k = prop(t, key);
-  const name = k ? t.identities?.[k]?.displayName : undefined;
-  return name ? [name] : [];
+  const who = k ? t.identities?.[k] : undefined;
+  if (!who?.displayName) return [];
+  const personKey = descriptorOf(who);
+  return [{ name: who.displayName, ...(personKey ? { key: personKey } : {}) }];
 };
 
-function voter(t: PhaseThread): string | undefined {
-  return (
-    identity(t, "CodeReviewVotedByIdentity")[0] ??
-    /^(.+) voted -?\d+/.exec((t.comments?.[0]?.content ?? "").trim())?.[1]
-  );
+function voter(t: PhaseThread): Who | undefined {
+  const named = identity(t, "CodeReviewVotedByIdentity")[0];
+  if (named) return named;
+  const name = /^(.+) voted -?\d+/.exec((t.comments?.[0]?.content ?? "").trim())?.[1];
+  return name ? { name } : undefined;
 }
+
+const voterOf = (v: Who | undefined): { voter?: string; voterKey?: PersonKey } =>
+  v ? { voter: v.name, ...(v.key ? { voterKey: v.key } : {}) } : {};
 
 function toSystemEvent(t: PhaseThread, at: number): SystemEvent | undefined {
   switch (prop(t, "CodeReviewThreadType")) {
@@ -126,7 +140,7 @@ function toSystemEvent(t: PhaseThread, at: number): SystemEvent | undefined {
         at,
         type: "vote",
         vote: Number(prop(t, "CodeReviewVoteResult")),
-        voter: voter(t),
+        ...voterOf(voter(t)),
       };
     case "ResetMultipleVotes":
       return { at, type: "reset" };
@@ -163,7 +177,7 @@ function parseThreads(threads: readonly PhaseThread[]): Parsed {
         out.reviewers.push({
           at,
           count,
-          names: identity(t, "CodeReviewReviewersUpdatedAddedIdentity"),
+          people: identity(t, "CodeReviewReviewersUpdatedAddedIdentity"),
         });
       }
     } else {
@@ -401,6 +415,7 @@ type Draft = {
   at: number;
   line: string;
   person?: string;
+  personKey?: PersonKey;
   rest?: boolean;
 };
 
@@ -426,13 +441,14 @@ function drafts(facts: PhaseFacts, parsed: Parsed, end: number): Draft[] {
     });
   }
   for (const a of parsed.reviewers) {
-    const rest = a.count - a.names.length;
-    for (const n of a.names)
+    const rest = a.count - a.people.length;
+    for (const n of a.people)
       out.push({
         kind: "reviewer",
         at: a.at,
-        line: `${n} was added · ${stampText(a.at)}`,
-        person: n,
+        line: `${n.name} was added · ${stampText(a.at)}`,
+        person: n.name,
+        ...(n.key ? { personKey: n.key } : {}),
       });
     if (rest > 0) {
       out.push({
@@ -452,6 +468,7 @@ function drafts(facts: PhaseFacts, parsed: Parsed, end: number): Draft[] {
           tone: "ok",
           at: e.at,
           ...(e.voter ? { person: e.voter } : {}),
+          ...(e.voterKey ? { personKey: e.voterKey } : {}),
           line: `${who} ${e.vote === 5 ? "approved with suggestions" : "approved"} · ${stampText(e.at)} (${state.approvals} of ${plural(need, "required approval")})`,
         });
       } else {
@@ -461,6 +478,7 @@ function drafts(facts: PhaseFacts, parsed: Parsed, end: number): Draft[] {
           tone: rejected ? "bad" : "warn",
           at: e.at,
           ...(e.voter ? { person: e.voter } : {}),
+          ...(e.voterKey ? { personKey: e.voterKey } : {}),
           line: `${who} ${rejected ? "rejected" : "is waiting for the author"} · ${stampText(e.at)}`,
         });
       }
@@ -506,6 +524,7 @@ function toMarks(list: readonly Draft[], days: readonly AxisDay[]): Mark[] {
     kind: first.kind,
     ...(first.tone ? { tone: first.tone } : {}),
     ...(first.person ? { person: first.person } : {}),
+    ...(first.personKey ? { personKey: first.personKey } : {}),
     count: lines.length,
     tooltip: lines,
   }));

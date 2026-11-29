@@ -117,7 +117,12 @@ export function cardModel(card: WorkItemCard, process: ProcessModel): CardModel 
     title: card.title,
     type: typeOf(process, card.type),
     state: stateOf(process, card.type, card.state, card.category),
-    ...(card.notAssignedToMe && card.assignee ? { assignee: card.assignee.displayName } : {}),
+    ...(card.notAssignedToMe && card.assignee
+      ? {
+          assignee: card.assignee.displayName,
+          ...(card.assignee.personKey ? { personKey: card.assignee.personKey } : {}),
+        }
+      : {}),
     ...(crumbs.length ? { breadcrumb: crumbs } : {}),
     ...(card.rows.length
       ? {
@@ -130,7 +135,10 @@ export function cardModel(card: WorkItemCard, process: ProcessModel): CardModel 
             ...(r.mine
               ? { assignee: "You" }
               : r.assignee
-                ? { assignee: r.assignee.displayName }
+                ? {
+                    assignee: r.assignee.displayName,
+                    ...(r.assignee.personKey ? { personKey: r.assignee.personKey } : {}),
+                  }
                 : {}),
           })),
         }

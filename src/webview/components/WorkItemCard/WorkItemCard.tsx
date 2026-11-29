@@ -1,3 +1,4 @@
+import type { PersonKey } from "../../../core/avatars/descriptor";
 import * as RadixTooltip from "@radix-ui/react-tooltip";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
@@ -32,6 +33,8 @@ export interface WorkItemCardProps {
   state: StateInfo;
   /** Shown only when it is not you. */
   assignee?: Assignee;
+  /** The assignee's photo key (016). */
+  personKey?: PersonKey;
   breadcrumb?: CrumbItem[];
   tasks?: Omit<TaskRowProps, "level">[];
   /** Default: folded when every task is done, else unfolded. Ignored in the compact density. */
@@ -147,7 +150,10 @@ export function WorkItemCard(p: WorkItemCardProps) {
   const allDone = tasks.length > 0 && done === tasks.length;
   const compact = p.density === "compact";
   const expanded = !compact && tasks.length > 0 && (p.expanded ?? !allDone);
-  const markers = p.markers ?? [];
+  // The "not assigned to you" chip draws the card's assignee: it takes the same photo key.
+  const markers = (p.markers ?? []).map((m) =>
+    m.kind === "notAssigned" && p.personKey && !m.personKey ? { ...m, personKey: p.personKey } : m,
+  );
   const waiting = markers.some((m) => m.kind === "waiting");
   const tags = p.tags ?? [];
   const level = p.level ?? 3;
@@ -223,7 +229,9 @@ export function WorkItemCard(p: WorkItemCardProps) {
               <Glyph name={p.workingOn === "here" ? "git-branch" : "folder-git"} size={12} />
             </span>
           ) : null}
-          {p.assignee && p.assignee !== "You" ? <Avatar name={p.assignee} /> : null}
+          {p.assignee && p.assignee !== "You" ? (
+            <Avatar name={p.assignee} person={p.personKey} />
+          ) : null}
         </div>
         <AnimatePresence initial={false}>
           {!compact && p.breadcrumb?.length ? (

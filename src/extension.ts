@@ -56,6 +56,9 @@ import { usageReport } from "./azdo/usageReport";
 import { DiskCache } from "./azdo/diskCache";
 import { currentFeature } from "./azdo/feature";
 import { registerDiskCache } from "./vscode/diskCacheSetup";
+import { AvatarStore } from "./store/avatarStore";
+import { wireAvatarStore } from "./store/avatarWiring";
+import { AvatarLinks } from "./views/avatarLinks";
 import { SharedRecordStore } from "./vscode/sharedRecordStore";
 import { LIST_KINDS } from "./store/listSnapshot";
 import { RefreshSchedule } from "./core/freshness/schedule";
@@ -137,7 +140,15 @@ export function activate(context: vscode.ExtensionContext): void {
   // What the windows of a project share (006 FR-014..FR-017): the answer of a cycle and the pause
   // of a throttled organization. The sprint list's cycles go through `shared.fetch` (006 T026).
   const shared = new SharedRecordStore(context.globalStorageUri.fsPath, gateway);
-  const disk = registerDiskCache(context, diskCache, () => shared.clear());
+  // The photos' memory is forgotten when "Clear the cache" ran; the store is made after the disk it
+  // reads, so the command reaches it through this holder (no construction cycle).
+  let avatarStore: AvatarStore | undefined;
+  const disk = registerDiskCache(
+    context,
+    diskCache,
+    () => shared.clear(),
+    () => avatarStore?.forget(),
+  );
   context.subscriptions.push(shared, ...disk.disposables);
   const git = new GitRemotes();
   const connection = new ConnectionStore({
@@ -146,6 +157,43 @@ export function activate(context: vscode.ExtensionContext): void {
     gateway,
     auth,
   });
+  // The photos of the people drawn (016): the organization and account of the ready connection
+  // only; `me` and the scope are read from the same state, never from an earlier organization.
+  avatarStore = new AvatarStore({
+    gateway,
+    disk: disk.avatars.disk,
+    generation: disk.avatars.generation,
+    scope: () => {
+      const ready = connection.ready;
+      return ready ? { org: ready.connection.org, account: ready.me.id } : undefined;
+    },
+  });
+  const avatars = new AvatarLinks({
+    store: avatarStore,
+    me: () => connection.ready?.me.subjectDescriptor,
+  });
+  context.subscriptions.push(
+    avatarStore,
+    wireAvatarStore({
+      store: avatarStore,
+      onConnectionChange: (l) => connection.onDidChange(() => l()),
+      onAuthChange: (l) => auth.onDidChange(() => l()),
+      onSessionsChange: (l) =>
+        vscode.authentication.onDidChangeSessions((e) => {
+          if (e.provider.id === "microsoft") l();
+        }),
+      usedAccount: () => auth.account()?.id,
+      // `getAccounts` never shows a dialog.
+      availableAccounts: () => vscode.authentication.getAccounts("microsoft"),
+      me: () => connection.ready?.me.subjectDescriptor,
+      meChanged: () => avatars.meChanged(),
+      report: (error) =>
+        console.error(
+          "ado: the photos folder could not be cleared:",
+          error instanceof Error ? error.message : "unknown error",
+        ),
+    }),
+  );
   const processes = new ProcessStore(gateway);
   const teams = new TeamStore(gateway);
   const myWork = new MyWorkStore({
@@ -201,7 +249,7 @@ export function activate(context: vscode.ExtensionContext): void {
       hour: "2-digit",
       minute: "2-digit",
     });
-  const view = new MyWorkView(context.extensionUri, (m) => void onPageMessage(m));
+  const view = new MyWorkView(context.extensionUri, (m) => void onPageMessage(m), avatars);
   const facts = new SidebarFacts({
     prs: pullRequests,
     branches,
@@ -454,7 +502,7 @@ export function activate(context: vscode.ExtensionContext): void {
         return void vscode.env.openExternal(vscode.Uri.parse(url));
       },
     }),
-    createPanel: createDetailsPanel(context.extensionUri),
+    createPanel: createDetailsPanel(context.extensionUri, avatars),
     model: (id) => {
       const inputs = detailsStore.inputs(id);
       // The settings are read again at each draw: a change needs no new read (affectsDetails).
@@ -602,6 +650,7 @@ export function activate(context: vscode.ExtensionContext): void {
       teamDaysOff(gateway, org, projectId, teamId, sprintId),
   });
   const timelineController = new TimelineController({
+    avatars: avatarStore,
     store: timelineStore,
     people: teamPeople,
     work: teamWork,
@@ -714,7 +763,7 @@ export function activate(context: vscode.ExtensionContext): void {
         : createPullRequestFlow(flowDeps.pr)),
   });
   const timelinePanel = new TimelinePanel({
-    createPanel: createTimelinePanel(context.extensionUri),
+    createPanel: createTimelinePanel(context.extensionUri, avatars),
     // One width per user and machine, for both densities.
     labelWidth: {
       get: () => context.globalState.get(TIMELINE_LABEL_WIDTH_KEY),

@@ -6,6 +6,7 @@ import {
   type AvatarsHostMessage,
   type AvatarsWantedMessage,
 } from "./avatarMessages.ts";
+import type { PersonKey } from "../core/avatars/descriptor.ts";
 import type { Category, StateInfo } from "./components/types.ts";
 import type { TrackModel } from "./protocol.ts";
 
@@ -35,7 +36,7 @@ export interface HeaderModel {
   area?: PlaceModel;
   /** `current`: it is 003's current sprint. */
   iteration?: PlaceModel & { current: boolean };
-  assignee?: { name: string; avatar?: string };
+  assignee?: { name: string; personKey?: PersonKey };
   webUrl?: string;
   designLinks: { label: string; url: string }[];
 }
@@ -127,6 +128,8 @@ export interface ChildRowModel {
   typeColor?: string;
   typeIcon?: string;
   assignee?: string;
+  /** The assignee's photo key (016). */
+  personKey?: PersonKey;
   /** Tasks mode: the revision `moveState` carries back. */
   rev?: number;
   /** Tasks mode: the task type's states in process order, with FR-019's `confirm` (the state badge's menu). */
@@ -160,6 +163,7 @@ export type BeforeCompletionItem =
       id: number;
       title: string;
       assignee?: string;
+      personKey?: PersonKey;
       /** Draws the ring; absent when the state is not known. */
       state?: StateInfo;
     }
@@ -225,7 +229,8 @@ export type FieldValueModel =
   | {
       kind: "person";
       name: string;
-      avatar?: string;
+      /** The person's photo key (016); absent: the identity has none. */
+      personKey?: PersonKey;
       /** The short date of "Created" and "Changed" (FR-021) and its full moment for a tooltip. */
       dateText?: string;
       dateFull?: string;

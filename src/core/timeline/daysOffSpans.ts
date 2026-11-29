@@ -1,3 +1,4 @@
+import type { PersonKey } from "../avatars/descriptor";
 import { daysOffOf, type DaysOff, type DaysOffPerson } from "../team/daysOff";
 import type { AxisDay, DayOffSpan, OffPerson } from "./types";
 
@@ -9,6 +10,8 @@ export interface OffSubject {
   id: string;
   name: string;
   you: boolean;
+  /** The photo key of the person (016); the user's is the page's. */
+  personKey?: PersonKey;
   person: DaysOffPerson;
 }
 
@@ -77,7 +80,10 @@ export function offModel(
         for (let i = sp.from; i < sp.to; i++) {
           const day = days[i];
           if (!day || day.dayOff || !dates.includes(day.date)) continue;
-          who.set(day.date, [...(who.get(day.date) ?? []), { name: s.name, you: s.you }]);
+          who.set(day.date, [
+            ...(who.get(day.date) ?? []),
+            { name: s.name, you: s.you, ...(s.personKey ? { personKey: s.personKey } : {}) },
+          ]);
         }
     }
   }

@@ -33,7 +33,7 @@ function Value({ row }: { row: FieldRowModel }): ReactNode {
     case "person":
       return (
         <>
-          <Avatar name={v.name} size="sm" />
+          <Avatar name={v.name} person={v.personKey} size="sm" />
           {v.name}
           {v.dateText ? <When text={v.dateText} full={v.dateFull ?? v.dateText} /> : null}
         </>

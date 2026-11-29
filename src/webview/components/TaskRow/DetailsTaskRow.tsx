@@ -1,3 +1,4 @@
+import type { PersonKey } from "../../../core/avatars/descriptor";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { StateOption } from "../../detailsProtocol.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
@@ -76,6 +77,8 @@ export interface DetailsTaskRowProps {
   type: TypeInfo;
   /** A name, "You", or nothing for unassigned. */
   assignee?: Assignee;
+  /** The assignee's photo key (016). */
+  personKey?: PersonKey;
   /** The type's states in process order; the current one is marked. */
   states: StateOption[];
   /** The state being written: the pill shows a spinner and its name. */
@@ -110,6 +113,7 @@ export function DetailsTaskRow({
   title,
   type,
   assignee,
+  personKey,
   states,
   writing,
   refused,
@@ -210,7 +214,7 @@ export function DetailsTaskRow({
           open={tipOpen === "pullRequests"}
         />
       ) : null}
-      {assignee === undefined ? null : <Avatar name={assignee} size="sm" />}
+      {assignee === undefined ? null : <Avatar name={assignee} person={personKey} size="sm" />}
       {busy ? (
         <span className={cx(s.pill, s.busy)} role="status">
           <Spinner size={12} />

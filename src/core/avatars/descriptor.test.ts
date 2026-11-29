@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { descriptorOf, isPersonKey } from "./descriptor";
+import { descriptorOf, isPersonKey, keyOfUnknown } from "./descriptor";
 
 describe("isPersonKey", () => {
   it("accepts graph descriptors", () => {
@@ -47,5 +47,22 @@ describe("descriptorOf", () => {
     expect(descriptorOf({ _links: { avatar: { href: "https://x/y/zzz" } } })).toBeUndefined();
     expect(descriptorOf({ _links: { avatar: {} } })).toBeUndefined();
     expect(descriptorOf(undefined)).toBeUndefined();
+  });
+});
+
+describe("keyOfUnknown", () => {
+  it("reads the descriptor, else the avatar link, of an unknown value", () => {
+    expect(keyOfUnknown({ displayName: "A", descriptor: "aad.abc" })).toBe("aad.abc");
+    expect(
+      keyOfUnknown({ _links: { avatar: { href: "https://x/_apis/GraphProfile/aad.abc" } } }),
+    ).toBe("aad.abc");
+  });
+  it("is undefined for a name, a bad shape or a junk key", () => {
+    expect(keyOfUnknown("Ana Pérez")).toBeUndefined();
+    expect(keyOfUnknown(null)).toBeUndefined();
+    expect(keyOfUnknown({ displayName: "Ana" })).toBeUndefined();
+    expect(keyOfUnknown({ descriptor: 5, _links: "x" })).toBeUndefined();
+    expect(keyOfUnknown({ _links: { avatar: { href: 3 } } })).toBeUndefined();
+    expect(keyOfUnknown({ descriptor: "Ana Pérez" })).toBeUndefined();
   });
 });

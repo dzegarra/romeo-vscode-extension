@@ -13,6 +13,21 @@ import type {
   PullRequestCardModel,
   SidebarViewModel,
 } from "../protocol.ts";
+import {
+  BROKEN,
+  PHOTO_A,
+  PHOTO_B,
+  boxes,
+  lettersOf,
+  photoDrawn,
+  photoGone,
+  photoOf,
+  rects,
+  scroller,
+  sendAvatars,
+  wantedCount,
+  wantedKeys,
+} from "../testing/avatars.ts";
 import { installHarness, type Harness } from "../testing/harness.ts";
 import { App } from "./App.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
@@ -1269,4 +1284,145 @@ describe("tab baselines (010 T067, FR-015)", () => {
       }
     }
   }
+});
+
+// ---- 016 US1: photos in the Work tab (T022) ---------------------------------------------------
+
+describe("avatars on the sidebar page (016 T022)", () => {
+  const ADA1 = "aad.ada-1";
+  const ADA2 = "aad.ada-2";
+  const GRACE = "aad.grace";
+  const FAY = "aad.fay";
+  const card = (id: number, assignee?: string, personKey?: string): CardModel => ({
+    ...SCRUM.groups[0]!.cards[0]!,
+    id,
+    title: `Item ${id}`,
+    ...(assignee ? { assignee } : { assignee: undefined }),
+    ...(personKey ? { personKey } : {}),
+    markers: [],
+    breadcrumb: undefined,
+    predecessors: undefined,
+    tasks: undefined,
+  });
+  const filler = Array.from({ length: 40 }, (_, i) => card(500 + i));
+  const AVATAR_GROUPS: GroupModel[] = [
+    {
+      key: "sprint:Avatars",
+      header: { ...groups[0]!.header, title: "Avatars" },
+      sections: [
+        {
+          category: "InProgress",
+          cards: [
+            card(1, "Ada Lovelace", ADA1),
+            card(2, "Ada Lovelace", ADA2),
+            card(3, "Grace Hopper", GRACE),
+            card(4, "Nora Nokey"),
+            card(5, "Fay Broken", FAY),
+            ...filler,
+          ],
+        },
+        { category: "Proposed", cards: [card(6, "Grace Hopper", GRACE), card(7)] },
+      ],
+      closed: [],
+    },
+  ];
+  const AVATAR_MODEL = sidebar(AVATAR_GROUPS);
+  const boxOf = (id: number) =>
+    document
+      .querySelector(`[data-id="${id}"]`)!
+      .querySelector<HTMLElement>('[role="img"][aria-label^="Assigned to"]')!;
+
+  it("asks for the keys drawn, once each, and never for a person known only by name", async () => {
+    const h = installHarness();
+    await mount(h, AVATAR_MODEL);
+    await vi.waitFor(() => expect(wantedKeys(h).sort()).toEqual([ADA1, ADA2, FAY, GRACE].sort()));
+    const asked = wantedCount(h);
+    await act(async () => sendAvatars(h, { [ADA1]: PHOTO_A }));
+    expect(wantedCount(h)).toBe(asked);
+  });
+
+  it("a photo replaces the initials in the same box; nothing moves, and scroll, focus and folds stay", async () => {
+    const h = installHarness();
+    await mount(h, AVATAR_MODEL);
+    const ada = boxOf(1);
+    expect(lettersOf(ada)).toBe("AL");
+    // A fold, a focused row and a scrolled page, before the photos come.
+    await act(async () =>
+      document.querySelector<HTMLElement>('[aria-label^="Not started"] [data-toggle]')!.click(),
+    );
+    expect(document.querySelector('[data-id="6"]')).toBeNull();
+    const focused = document.querySelector<HTMLElement>('[data-id="2"]')!;
+    focused.focus();
+    const sc = scroller(focused);
+    sc.scrollTop = 60;
+    const top = sc.scrollTop;
+    expect(top).toBeGreaterThan(0);
+    const all = () => [
+      ...rects(boxes(document)),
+      ...rects(document.querySelectorAll('[role="treeitem"]')),
+    ];
+    const before = all();
+    const rows = document.querySelectorAll('[role="treeitem"]').length;
+
+    await act(async () => sendAvatars(h, { [ADA1]: PHOTO_A, [GRACE]: PHOTO_B }));
+    await photoDrawn(boxOf(1));
+    expect(photoOf(boxOf(1))).toBe(PHOTO_A);
+    expect(photoOf(boxOf(3))).toBe(PHOTO_B);
+    expect(all()).toEqual(before);
+    expect(sc.scrollTop).toBe(top);
+    expect(document.activeElement).toBe(focused);
+    expect(document.querySelector('[data-id="6"]')).toBeNull();
+    expect(document.querySelectorAll('[role="treeitem"]')).toHaveLength(rows);
+  });
+
+  it("shows initials with no photo, with a photo that cannot be drawn and for a name-only person", async () => {
+    const h = installHarness();
+    await mount(h, AVATAR_MODEL);
+    await act(async () => sendAvatars(h, { [ADA1]: PHOTO_A, [FAY]: BROKEN, [GRACE]: null }));
+    await photoDrawn(boxOf(1));
+    await photoGone(boxOf(5));
+    expect(lettersOf(boxOf(5))).toBe("FB");
+    expect(lettersOf(boxOf(3))).toBe("GH");
+    expect(photoOf(boxOf(3))).toBeNull();
+    expect(lettersOf(boxOf(4))).toBe("NN");
+    expect(photoOf(boxOf(4))).toBeNull();
+    expect(lettersOf(boxOf(2))).toBe("AL");
+  });
+
+  it("two people of one name show their own photos", async () => {
+    const h = installHarness();
+    await mount(h, AVATAR_MODEL);
+    await act(async () => sendAvatars(h, { [ADA1]: PHOTO_A, [ADA2]: PHOTO_B }));
+    await photoDrawn(boxOf(1));
+    await photoDrawn(boxOf(2));
+    expect(photoOf(boxOf(1))).toBe(PHOTO_A);
+    expect(photoOf(boxOf(2))).toBe(PHOTO_B);
+  });
+
+  it("a full message empties the map and the page asks again", async () => {
+    const h = installHarness();
+    await mount(h, AVATAR_MODEL);
+    await act(async () => sendAvatars(h, { [ADA1]: PHOTO_A, [GRACE]: PHOTO_B }));
+    await photoDrawn(boxOf(1));
+    const asked = wantedKeys(h).length;
+    await act(async () => sendAvatars(h, { [GRACE]: PHOTO_B }, { full: true }));
+    await photoDrawn(boxOf(3));
+    await photoGone(boxOf(1));
+    expect(lettersOf(boxOf(1))).toBe("AL");
+    await vi.waitFor(() =>
+      expect(wantedKeys(h).slice(asked).sort()).toEqual([ADA1, ADA2, FAY, GRACE].sort()),
+    );
+  });
+
+  it('"You" has no avatar on a card, so the user\'s photo is not drawn there', async () => {
+    const h = installHarness();
+    await mount(
+      h,
+      sidebar([
+        { ...AVATAR_GROUPS[0]!, sections: [{ category: "InProgress", cards: [card(9, "You")] }] },
+      ]),
+    );
+    await act(async () => sendAvatars(h, { "aad.me": PHOTO_A }, { me: "aad.me" }));
+    expect(document.querySelectorAll("img[src^='data:image']")).toHaveLength(0);
+  });
 });

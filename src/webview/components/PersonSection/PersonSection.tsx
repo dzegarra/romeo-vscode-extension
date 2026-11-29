@@ -10,7 +10,7 @@ import { daySpan } from "../TimelineAxis/grid.ts";
 import s from "./PersonSection.module.css";
 
 export interface PersonSectionProps {
-  person: Pick<PersonModel, "id" | "name" | "you" | "folded" | "summary" | "loading">;
+  person: Pick<PersonModel, "id" | "name" | "personKey" | "you" | "folded" | "summary" | "loading">;
   /** What the person has, in the label column: "3 open · 2 done". Left out while their work loads. */
   count?: string;
   /** Nothing to draw in their sections: says "No work item in these iterations" (never while loading). */
@@ -71,7 +71,7 @@ export function PersonSection({
   off = [],
   children,
 }: PersonSectionProps) {
-  const { id, name, you, folded, summary, loading } = person;
+  const { id, name, personKey, you, folded, summary, loading } = person;
   const open = !folded;
   const toggle = () => onFold?.(id);
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -103,7 +103,7 @@ export function PersonSection({
           >
             <Glyph name="chevron-right" size={14} />
           </motion.span>
-          <Avatar name={you ? "You" : name} size="md" />
+          <Avatar name={you ? "You" : name} person={you ? undefined : personKey} size="md" />
           <span className={s.name} title={name}>
             {name}
           </span>

@@ -72,6 +72,9 @@ describe("buildChildren, children mode (012)", () => {
     const i = detailsInputsOf("agile", 12);
     i.linked.find((l) => l.id === 15)!.assignee = { displayName: "Ana" };
     expect(buildChildren(i.item!, i).rows.find((r) => r.id === 15)?.assignee).toBe("Ana");
+    expect(buildChildren(i.item!, i).rows.find((r) => r.id === 15)).not.toHaveProperty("personKey");
+    i.linked.find((l) => l.id === 15)!.assignee = { displayName: "Ana", personKey: "aad.ana" };
+    expect(buildChildren(i.item!, i).rows.find((r) => r.id === 15)?.personKey).toBe("aad.ana");
   });
 
   it("no children, no rows", () => {

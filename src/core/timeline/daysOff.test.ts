@@ -179,6 +179,42 @@ describe("Whole team (TIMELINE-60, 61)", () => {
     expect(sum(PEOPLE[2]!.id)).not.toMatch(/off/);
   });
 
+  it("the axis carries the key of each person off, so two of one name both show (016)", () => {
+    const [a] = workingDays() as [string];
+    const twins: PersonWork[] = [
+      { person: { id: "t1", name: "Twin", personKey: "aad.one" }, itemIds: [], waiting: [] },
+      { person: { id: "t2", name: "Twin", personKey: "aad.two" }, itemIds: [], waiting: [] },
+      { person: { id: "t3", name: "Plain" }, itemIds: [], waiting: [] },
+    ];
+    const daysOff = buildDaysOff([
+      {
+        capacity: {
+          teamMembers: ["t1", "t2", "t3"].flatMap((id) => cap({ id }, [range(a)]).teamMembers),
+        },
+        teamDaysOff: [],
+        sprint,
+      },
+    ]);
+    const m = buildTimelineModel(
+      inputOf({
+        daysOff,
+        team: {
+          scope: "team",
+          snapshot: { ...snapshot(), people: twins },
+          user: { id: USER.id, name: "You", uniqueName: USER.uniqueName },
+        },
+      }),
+    );
+    const off = m.axis!.days.find((d) => d.date === a)!.off!;
+    expect(off.filter((p) => p.name === "Twin").map((p) => p.personKey)).toEqual([
+      "aad.one",
+      "aad.two",
+    ]);
+    expect(off.find((p) => p.name === "Plain")).not.toHaveProperty("personKey");
+    expect(m.personSections.find((s) => s.id === "t1")?.personKey).toBe("aad.one");
+    expect(m.personSections.find((s) => s.id === "t3")).not.toHaveProperty("personKey");
+  });
+
   it("the axis names who is off on each day: the user first, then by name", () => {
     const m = model();
     const on = (date: string) => m.axis!.days.find((d) => d.date === date)!.off;

@@ -238,6 +238,7 @@ export function buildPersonSections(input: PersonSectionsInput): PersonSectionsR
       id: pw.person.id,
       name: pw.person.name,
       you: false,
+      ...(pw.person.personKey ? { personKey: pw.person.personKey } : {}),
       person: {
         id: pw.person.id,
         ...(pw.person.uniqueName ? { uniqueName: pw.person.uniqueName } : {}),
@@ -311,6 +312,7 @@ export function buildPersonSections(input: PersonSectionsInput): PersonSectionsR
     sections.push({
       id: pw.person.id,
       name: pw.person.name,
+      ...(pw.person.personKey ? { personKey: pw.person.personKey } : {}),
       you: false,
       folded: fold.folded ?? false,
       summary: withDaysOff(

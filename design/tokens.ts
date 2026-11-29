@@ -83,6 +83,7 @@ export const SPACING = [
   { name: "space-6", value: "24px", usage: "View state padding." },
   { name: "row", value: "28px", usage: "Task row and closed row height." },
   { name: "control", value: "28px", usage: "Button height." },
+  { name: "ring-width", value: "1.5px", usage: "Avatar separation line; the ring of a photo." },
 ];
 
 // prettier-ignore

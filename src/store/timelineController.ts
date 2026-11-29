@@ -15,8 +15,9 @@ import { defaultFolded } from "../core/timeline/sections";
 import type { StateUpdate } from "../core/timeline/states";
 import type { TimelineModel, TimelineView } from "../core/timeline/types";
 import { buildPicker, type ReadState } from "../core/timeline/peoplePicker";
-import type { TeamChoice, UserRef } from "../core/team/people";
-import type { TeamWorkContext } from "../core/team/snapshot";
+import { peopleWithoutKey, type Person, type TeamChoice, type UserRef } from "../core/team/people";
+import type { AvatarStore } from "./avatarStore";
+import type { TeamSnapshot, TeamWorkContext } from "../core/team/snapshot";
 import {
   personFold,
   withPersonFolded,
@@ -103,6 +104,9 @@ export type WorkBase = Omit<TeamWorkContext, "groups">;
 /** What the controller uses of the days off store (015 US4). */
 export type DaysOffSource = Pick<DaysOffStore, "request" | "daysOff" | "clear">;
 
+/** What the controller uses of the avatar store (016 T015): the descriptors of hand-picked people. */
+export type AvatarSource = Pick<AvatarStore, "identityKey" | "wantIdentities" | "onDidResolve">;
+
 export interface TimelineControllerDeps {
   store: Pick<
     TimelineStore,
@@ -159,6 +163,8 @@ export interface TimelineControllerDeps {
   work?: WorkSource;
   /** The days off of the current sprint of the teams drawn (015 US4); without it, none. */
   daysOff?: DaysOffSource;
+  /** Photo keys of hand-picked people the members read does not give (016); without it, none. */
+  avatars?: AvatarSource;
   /** The user, project and process for `work`; undefined while the user's data is not there. */
   workBase?: () => WorkBase | undefined;
   /** The teams the picker offers: the sidebar's (003), else the user's own (API-TEAM-1). */
@@ -199,7 +205,17 @@ export class TimelineController {
   private offeredGeneration = 0;
   private zoomWritten: { zoom: number; at: number } | undefined;
 
-  constructor(private readonly deps: TimelineControllerDeps) {}
+  constructor(private readonly deps: TimelineControllerDeps) {
+    // A descriptor arrived (or the kept ones were forgotten): the model is built again.
+    deps.avatars?.onDidResolve(() => this.deps.update());
+  }
+
+  /** A hand-picked person carries the key the descriptor read gave, once it is known. */
+  private withKey(person: Person): Person {
+    if (person.personKey) return person;
+    const personKey = this.deps.avatars?.identityKey(person.id);
+    return personKey ? { ...person, personKey } : person;
+  }
 
   /** What the page draws now. Starts loading what is missing, then redraws by itself. */
   model(): TimelineModel {
@@ -221,13 +237,18 @@ export class TimelineController {
     const scope = people.scope();
     this.loadTicked(true);
     this.requestWork();
+    // Hand-picked people drawn here, without a key from the members read: one read each.
+    if (this.deps.avatars && this.teamShown())
+      this.deps.avatars.wantIdentities(
+        peopleWithoutKey(people.people(), people.members()).map((p) => p.id),
+      );
     const user = this.deps.user?.() ?? { id: this.deps.current()?.meId };
     return {
       ...model,
       scope,
       people: buildPicker({
         user,
-        people: people.people(),
+        people: people.people().map((p) => this.withKey(p)),
         teams: people.teams(),
         available: this.offered.teams,
         members: people.members(),
@@ -681,13 +702,24 @@ export class TimelineController {
     };
   }
 
+  /** The snapshot with the keys the descriptor reads gave to the hand-picked people (016). */
+  private keyedSnapshot(snapshot: TeamSnapshot): TeamSnapshot {
+    if (!this.deps.avatars) return snapshot;
+    return {
+      ...snapshot,
+      people: snapshot.people.map((pw) =>
+        pw.via === undefined ? { ...pw, person: this.withKey(pw.person) } : pw,
+      ),
+    };
+  }
+
   /** Whole team: the snapshot the person sections are drawn from (015 US2). */
   private teamInput(current: CurrentList): TeamViewInput | undefined {
     const work = this.deps.work;
     if (!work || this.deps.people?.scope() !== "team") return undefined;
     return {
       scope: "team",
-      snapshot: work.snapshot,
+      snapshot: this.keyedSnapshot(work.snapshot),
       user: {
         id: current.meId,
         name: "You",

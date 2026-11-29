@@ -2,6 +2,7 @@
 // imports, so the host, the webview protocol and the page all import them from here.
 // Positions (`from`, `to`, `at`) are in days of the axis: 1.5 is the middle of the second day.
 
+import type { PersonKey } from "../avatars/descriptor";
 import type { Classified } from "../process/model";
 import type { Scope } from "../team/scope";
 
@@ -31,6 +32,8 @@ export interface AxisDay {
 export interface OffPerson {
   name: string;
   you: boolean;
+  /** The photo key (016): the axis keys its avatars by it, else by name. Never set for the user. */
+  personKey?: PersonKey;
 }
 
 export interface Axis {
@@ -80,6 +83,8 @@ export interface Mark {
   tooltip: string[];
   /** Who a reviewer or vote mark is about (the avatar's name), when known. */
   person?: string;
+  /** The photo key of `person`, when the thread named the identity (016): not derived from the name. */
+  personKey?: PersonKey;
 }
 
 /** What `RefBadge` draws for a work item (an item or a task) or a pull request. */
@@ -231,6 +236,8 @@ export interface PickerPerson {
   id: string;
   name: string;
   uniqueName?: string;
+  /** The photo key of the member the team read gave (016); none for a hand-picked person. */
+  personKey?: PersonKey;
   chosen: boolean;
   via?: string;
 }
@@ -263,6 +270,8 @@ export interface PersonSection {
   /** The person's id; the folds are kept per person. */
   id: string;
   name: string;
+  /** The photo key (016); none for the user (the page knows it) or a person without an identity read. */
+  personKey?: PersonKey;
   you: boolean;
   folded: boolean;
   /** "2 need you · 1 asleep" (TIMELINE-25). */
