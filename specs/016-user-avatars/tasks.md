@@ -21,7 +21,7 @@ description: "Tasks of 016: User avatars"
 ## Phase 1: Setup
 
 - [ ] T001 In the extension development host, signed in with Microsoft, run a throwaway command (not committed, it comes before T006) that reads the avatar of the user and of an identity without a photo, and check 200 and 404 as in API-PPL-2 (plan Check 1); remove it and record the result in `docs/azure-devops-api.md`. Entra accounts stay "not verified". **Blocks the rest**; needs the owner's sign-in. If refused, stop and tell the owner.
-- [ ] T002 [UI:variant] `Avatar` design: approved by the owner (2026-11-29). Have the `ui-designer` fold the approved design into its final board and remove the proposal, then record here the board, its page and the canvas link. Board: _to record_.
+- [x] T002 [UI:variant] `Avatar` design: approved by the owner (2026-11-29). Have the `ui-designer` fold the approved design into its final board and remove the proposal, then record here the board, its page and the canvas link. Boards: "Avatar · dark" and "Avatar · light" on the Sprint sidebar page of <https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL>; also drawn in place on the Sprint timeline and Details panel boards.
 
 ---
 
