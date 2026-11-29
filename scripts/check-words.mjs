@@ -76,7 +76,9 @@ const isBinary = (buf) => buf.subarray(0, 8000).includes(0);
 /** Scans the repository; returns the findings as printable strings (no word, no text). */
 export function scanRepository(words, allow) {
   const findings = [];
-  const listed = git(["rev-list", "--objects", "--all"])
+  // The history being tested and our tags, not every ref: on CI the clone also holds other
+  // branches, such as Dependabot's, whose messages quote upstream commit hashes.
+  const listed = git(["rev-list", "--objects", "HEAD", "--tags"])
     .split("\n")
     .filter(Boolean)
     .map((l) => {
