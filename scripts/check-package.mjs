@@ -21,6 +21,8 @@ const required = [
   "package.json",
   "README.md",
   "LICENSE",
+  "media/icon.png",
+  "media/boards.svg",
 ];
 const forbidden = [/\.map$/, /(^|\/)\.env(\..*)?$/];
 
