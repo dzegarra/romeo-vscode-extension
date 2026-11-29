@@ -103,6 +103,17 @@ Shared by the Sprint timeline and, later, the Track board, which reuses it as is
 - **Request budget** (feature `teamView`): the first load for 5 people and 40 items with 3 waiting draft PRs is 11 requests (limit 12): 1 members, 1 query, 2 batches, 1 completed PR list, 2 single PRs, 1 build list, 3 thread reads. The project's active PR list is 008's, not read again. Reopening within the hour reads no members; hidden or in Mine, nothing is read.
 - **Days off**: 2 requests (Capacity, team days off) per sidebar team per hour, one cache for Mine and Whole team, logged as `sprintTimeline` in both: they are not part of the `teamView` load. Ticked teams the sidebar does not follow give no days off of their own. A day is an axis day off only when every team asked has answered and has it (none while one loads; a failed team is left out). The waiting lists and "waiting on reviewers" are given only when the active PR list was read whole.
 
+## Avatars (016)
+
+People's photos, read by the host and given to the pages as `data:` URIs. A page never gets a token or an address.
+
+- **Store** (`store/avatarStore.ts`): pages ask for people by descriptor (`want`). What is kept is given at once; the rest is read behind, one request per person (feature `avatars`), after 500 ms, at most 2 in flight, never while the organization has a request waiting or is throttled. 401 and 403 stop the reads of the organization until a reload or a sign-in change. Another failure waits one hour.
+- **Kept**: its own folder `avatars/` in the global storage, at most 10 MB, keyed by organization, account and descriptor. A photo holds 7 days, "no photo" 1 day; an expired entry is still shown while it is read again. A hand-picked person (id only) costs one `graph/descriptors` read, kept in the same folder.
+- **Generation number**: a file in the storage folder, raised before the folder is cleared and compared before every write to memory or disk. A window that sees it change drops its memory, its queue and its pages' maps, so none writes a photo back.
+- **What clears it**: the setting off, sign-out, a change of sign-in, "Clear the cache" (in every window). A change of organization or account only empties the memory.
+- **Channel** (`views/avatarChannel.ts`, one per page, made by `AvatarLinks`): the page posts `avatarsWanted` (at most 200 keys, each checked; ignored from a hidden view); the host posts `avatars` with only the changed photos of the keys that page asked for, and `full: true` when the page must ask again (ready, shown, cleared, setting changed).
+- **Who may send the token where**: only `vssps.dev.azure.com`, through the gateway. The request log masks descriptors and identity ids.
+
 ## Webviews
 
 - **Strict Content Security Policy** on every page: `default-src 'none'; script-src ${webview.cspSource}; style-src ${webview.cspSource}; font-src ${webview.cspSource}; img-src ${webview.cspSource} data:`. No inline scripts, no inline styles, no `style="…"` attributes, no inline event handlers; dynamic sizes are set through the CSSOM (React's `style` prop, `element.style`). A test fails on an inline style or script in the page shell or the components.
