@@ -10,9 +10,12 @@
   border-radius: var(--radius-sm);
 }
 .option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   height: calc(var(--control) - 4px);
   box-sizing: border-box;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-2) 0 var(--space-1\.5);
   border: 1px solid transparent;
   border-radius: var(--radius-xs);
   background: transparent;
@@ -46,4 +49,8 @@
 .disabled .on,
 .disabled .on:hover {
   background: var(--accent-soft);
+}
+.icon {
+  flex: none;
+  display: block;
 }

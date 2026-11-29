@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent } from "react";
 import { cx } from "../cx.ts";
+import { Glyph, type GlyphName } from "../icons.tsx";
 import s from "./ScopeToggle.module.css";
 
 export type ScopeValue = "mine" | "team";
@@ -13,9 +14,9 @@ export interface ScopeToggleProps {
   disabledReason?: string;
 }
 
-const OPTIONS: readonly { value: ScopeValue; label: string }[] = [
-  { value: "mine", label: "Mine" },
-  { value: "team", label: "Whole team" },
+const OPTIONS: readonly { value: ScopeValue; label: string; icon: GlyphName }[] = [
+  { value: "mine", label: "Mine", icon: "user" },
+  { value: "team", label: "Whole team", icon: "users" },
 ];
 
 /**
@@ -61,6 +62,7 @@ export function ScopeToggle({ value, onChange, disabled, disabledReason }: Scope
           onClick={() => o.value !== value && onChange?.(o.value)}
           onKeyDown={(e) => move(e, i)}
         >
+          <Glyph name={o.icon} size={14} className={s.icon} />
           {o.label}
         </button>
       ))}
