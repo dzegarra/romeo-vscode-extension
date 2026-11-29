@@ -81,6 +81,6 @@ There is no verified batch for photos, so one request per person, feature `avata
 ## Assumptions
 
 - Owner's decisions (2026-11-29): photos at every size, with a setting to turn them off; photo and accent ring for "You"; disk, 7 days.
-- API-PPL-2 is verified with a personal access token and Microsoft accounts only. The plan verifies it with the extension's Microsoft sign-in; Entra accounts are not in the test organization and stay "not verified" until one is available. If refused there, FR-002 gives initials.
-- Which identity data each view already reads, and what it must carry for FR-003, is for the plan. No new request is made just to identify a person, unless the plan states its cost here.
+- API-PPL-2 is verified with a personal access token and Microsoft accounts only. The first implementation task verifies it with the extension's Microsoft sign-in (it needs VS Code); Entra accounts are not in the test organization and stay "not verified" until one is available. If refused there, FR-002 gives initials.
+- Which identity data each view already reads, and what it must carry for FR-003, is for the plan. Only a hand-picked person (015) whose identity is not in the data read costs one request more, once (API-PPL-3).
 - Nothing depends on the process, so the four test projects behave alike.
