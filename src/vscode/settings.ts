@@ -101,6 +101,15 @@ export function affectsSidebar(e: vscode.ConfigurationChangeEvent): boolean {
   return e.affectsConfiguration(`${SECTION}.reviews.overdueAfterDays`);
 }
 
+/** 014 T054: the raw `states.colors` value of this window; core validates it (`parseStateColors`). */
+export function stateColors(): unknown {
+  return config().get<unknown>("states.colors");
+}
+
+export function affectsStateColors(e: vscode.ConfigurationChangeEvent): boolean {
+  return e.affectsConfiguration(`${SECTION}.states.colors`);
+}
+
 export function boardVisibilityCheck(): boolean {
   return config().get<boolean>("myWork.boardVisibilityCheck") ?? true;
 }

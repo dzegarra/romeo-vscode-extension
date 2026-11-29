@@ -404,7 +404,7 @@ describe("children of an item (US2)", () => {
       true,
     );
     expect(todo?.action).toBeUndefined();
-    expect(todo?.spans.every((s) => s.hatched)).toBe(true);
+    expect(todo?.spans.every((s) => s.notStarted !== undefined)).toBe(true);
     expect(done?.action).toBeUndefined();
     expect(done?.marks.map((m) => m.kind)).toEqual(["finish"]);
   });

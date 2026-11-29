@@ -103,6 +103,8 @@ import { GitRemotes } from "./vscode/gitRemotes";
 import {
   affectsConnection,
   affectsDetails,
+  affectsStateColors,
+  stateColors,
   affectsRefresh,
   affectsSidebar,
   affectsStatusBar,
@@ -212,7 +214,7 @@ export function activate(context: vscode.ExtensionContext): void {
         ),
     }),
   );
-  const processes = new ProcessStore(gateway);
+  const processes = new ProcessStore(gateway, Date.now, stateColors);
   const teams = new TeamStore(gateway);
   const myWork = new MyWorkStore({
     teams,
@@ -1100,6 +1102,15 @@ export function activate(context: vscode.ExtensionContext): void {
       if (affectsConnection(e)) void connection.refresh();
       else if (affectsTeams(e)) reloadList();
       else if (affectsSidebar(e)) render();
+      // Only the colors change (014 T054): the held models are colored again, no request is sent.
+      if (affectsStateColors(e)) {
+        myWork.recolor(); // the sidebar, the timeline and the status bar read its state
+        detailsStore.recolor(); // each open item, by its own project
+      }
+    }),
+    myWork.onDidRecolor(() => {
+      render();
+      if (timelinePanel.isOpen) timelinePanel.update();
     }),
     git.onDidChange(() => void connection.refresh()),
     vscode.workspace.onDidChangeWorkspaceFolders(() => void connection.refresh()),

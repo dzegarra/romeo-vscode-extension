@@ -144,8 +144,9 @@ function legendStates(sections: Section[]): LegendState[] {
     for (const r of rows) {
       for (const sp of r.spans) {
         if (sp.kind !== "state" || sp.waiting) continue;
-        const look = sp.hatched ? "proposed" : sp.dashed ? "review" : "progress";
-        const colour = sp.colour ?? "var(--fg-muted)";
+        const look = sp.notStarted !== undefined ? "proposed" : sp.dashed ? "review" : "progress";
+        // Not started keeps the muted legend swatch until T055.
+        const colour = (sp.notStarted === undefined ? sp.colour : undefined) ?? "var(--fg-muted)";
         seen.set(`${sp.label}|${look}|${colour}`, {
           name: sp.label,
           colour,

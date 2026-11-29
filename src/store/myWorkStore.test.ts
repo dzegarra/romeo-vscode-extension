@@ -11,6 +11,8 @@ import { processModelOf, teamBacklogOf } from "../../test/support/processFixture
 import { teamOf } from "../../test/support/teamFixtures";
 import type { Connection, Me } from "./connectionStore";
 import { MyWorkStore, type MyWorkDeps } from "./myWorkStore";
+import { ProcessStore } from "./processStore";
+import { fixtureGateway } from "../../test/support/processGateway";
 
 const me: Me = { id: ME, displayName: "User 1", uniqueName: "user-1@example.test" };
 
@@ -33,6 +35,9 @@ function storeOf(
     followed?: string[];
     failQuery?: boolean;
     board?: { enabled: boolean; fail?: boolean };
+    processes?: MyWorkDeps["processes"];
+    /** Awaited by the query: lets a test change something while a load is in flight. */
+    gate?: () => Promise<void>;
   } = {},
 ) {
   const p = projectFixture(slug);
@@ -49,7 +54,7 @@ function storeOf(
       myTeams: async () => [teamRef(defaultTeam)],
       team: async (_k, ref) => ({ team: teamOf(slug, ref.name) as Team, settings: {} as never }),
     },
-    processes: {
+    processes: opts.processes ?? {
       processModel: async () => processModelOf(slug),
       teamBacklog: async (_p, teamId) => {
         const t = p.teams.find((x) => x.id === teamId)!;
@@ -62,6 +67,7 @@ function storeOf(
     },
     query: async (_o, _p, wiql) => {
       calls.query++;
+      await opts.gate?.();
       if (failQuery) throw new AzdoError("offline", "Azure DevOps cannot be reached.");
       const paths = [...wiql.matchAll(/'((?:[^']|'')*)'/g)].map((m) =>
         m[1]!.replace(/''/g, "'").toLowerCase(),
@@ -233,5 +239,128 @@ describe("MyWorkStore (004 T009)", () => {
       await r.store.cycle("fast");
       expect(r.calls.plans).toBe(1);
     });
+  });
+});
+
+describe("MyWorkStore recolor (014 T054)", () => {
+  /** A real process store over the recorded answers, with a setting the test changes. */
+  function withColors() {
+    const gw = fixtureGateway("agile");
+    let setting: unknown;
+    let clock = 0;
+    const processes = new ProcessStore(
+      gw.gateway,
+      () => clock,
+      () => setting,
+    );
+    return {
+      processes,
+      calls: gw.calls,
+      set: (v: unknown) => (setting = v),
+      expire: () => (clock = 25 * 60 * 60 * 1000),
+    };
+  }
+  const conn = connectionOf("agile");
+  const stateOf = (
+    m: { types: { states: { name: string; color?: string; overridden?: true }[] }[] },
+    name: string,
+  ) => m.types.flatMap((t) => t.states).find((x) => x.name === name)!;
+  const pick = async (processes: ProcessStore) => {
+    const model = await processes.processModel({
+      org: conn.org,
+      project: conn.project,
+      templateTypeId: "t",
+    });
+    return model.types.flatMap((t) => t.states)[0]!.name;
+  };
+
+  it("recolors the held process with no request and no change event; removing restores it", async () => {
+    const c = withColors();
+    const { store, calls } = storeOf("agile", { processes: c.processes });
+    const loaded = await store.refresh(conn, me);
+    if (loaded.kind !== "ready") throw new Error("not ready");
+    const name = await pick(c.processes);
+    const original = stateOf(loaded.data.process, name).color;
+    const requests = { gateway: c.calls.length, query: calls.query, batches: calls.batches.length };
+    let changes = 0;
+    let recolors = 0;
+    store.onDidChange(() => changes++);
+    store.onDidRecolor(() => recolors++);
+
+    c.set({ "*": { "*": { [name]: "#123456" } } });
+    store.recolor();
+    const red = store.state;
+    if (red.kind !== "ready") throw new Error("not ready");
+    expect(stateOf(red.data.process, name)).toMatchObject({ color: "#123456", overridden: true });
+    expect(red.data.loadedAt).toBe(loaded.data.loadedAt);
+    expect(red.data.list).toBe(loaded.data.list);
+    expect(recolors).toBe(1);
+
+    c.set(undefined);
+    store.recolor();
+    const back = store.state;
+    if (back.kind !== "ready") throw new Error("not ready");
+    expect(stateOf(back.data.process, name).color).toBe(original);
+    expect(stateOf(back.data.process, name).overridden).toBeUndefined();
+    store.recolor(); // nothing changed: nothing fired
+    expect(recolors).toBe(2);
+    expect(changes).toBe(0);
+    expect({ gateway: c.calls.length, query: calls.query, batches: calls.batches.length }).toEqual(
+      requests,
+    );
+  });
+
+  it("an expired process cache still recolors with no request", async () => {
+    const c = withColors();
+    const { store } = storeOf("agile", { processes: c.processes });
+    await store.refresh(conn, me);
+    const name = await pick(c.processes);
+    const requests = c.calls.length;
+    c.expire();
+    c.set({ "*": { "*": { [name]: "#123456" } } });
+    store.recolor();
+    const s = store.state;
+    if (s.kind !== "ready") throw new Error("not ready");
+    expect(stateOf(s.data.process, name).color).toBe("#123456");
+    expect(c.calls.length).toBe(requests);
+  });
+
+  it("a later delta cycle keeps the new colors", async () => {
+    const c = withColors();
+    const { store } = storeOf("agile", { processes: c.processes });
+    await store.refresh(conn, me);
+    const name = await pick(c.processes);
+    c.set({ "*": { "*": { [name]: "#123456" } } });
+    store.recolor();
+    await store.cycle("fast");
+    const s = store.state;
+    if (s.kind !== "ready") throw new Error("not ready");
+    expect(stateOf(s.data.process, name).color).toBe("#123456");
+    c.set(undefined);
+    await store.cycle("fast");
+    const t = store.state;
+    if (t.kind !== "ready") throw new Error("not ready");
+    expect(stateOf(t.data.process, name).overridden).toBeUndefined();
+  });
+
+  it("a load in flight that read the old setting does not bring the old colors back", async () => {
+    const c = withColors();
+    let release!: () => void;
+    let hold = false;
+    const gate = () => (hold ? new Promise<void>((r) => (release = r)) : Promise.resolve());
+    const { store } = storeOf("agile", { processes: c.processes, gate });
+    await store.refresh(conn, me);
+    const name = await pick(c.processes);
+    hold = true;
+    const loading = store.refresh(conn, me);
+    await new Promise((r) => setTimeout(r, 0));
+    c.set({ "*": { "*": { [name]: "#123456" } } }); // after the model was read, before the commit
+    store.recolor();
+    hold = false;
+    release();
+    await loading;
+    const s = store.state;
+    if (s.kind !== "ready") throw new Error("not ready");
+    expect(stateOf(s.data.process, name).color).toBe("#123456");
   });
 });

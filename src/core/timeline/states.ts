@@ -1,16 +1,62 @@
 import type { ProcessModel } from "../process/model";
+import { sameName } from "../process/names";
 import { classify, stateInfo } from "../process/stateCategory";
+import { typeInfo } from "../process/processModel";
 import { axisPosition } from "./axis";
+import { hex } from "./color";
 import type { AxisDay, Mark, Span } from "./types";
 
 // The states of a work item row (014 FR-004; TIMELINE-35): the item's updates (API-WI-6,
 // API-WI-19) become spans by state category, never by state name (constitution I).
-//   Proposed            hatched
+//   Proposed            not started (light, strong or custom), with the state color
 //   InProgress/Resolved in the process colour of the state
 //   Completed/Removed   a round badge (mark "finish") at the change, nothing after it
 //   unknown state       neutral, with its own name
 // A moment on a day off is drawn on the next working day unless the weekends are shown (the
 // axis has no column for it then, so `axisPosition` already does that).
+
+const sameColor = (a: string | undefined, b: string | undefined): boolean =>
+  a !== undefined && b !== undefined && hex(a)!.toLowerCase() === hex(b)!.toLowerCase();
+
+/**
+ * The look of a Proposed state: "custom" when its color is overridden; "strong" when an
+ * earlier Proposed state of the type (process order) has the same color and neither is
+ * overridden; else "light". The span carries the state's color.
+ */
+export function notStartedLook(
+  model: ProcessModel,
+  type: string,
+  state: string,
+): Pick<Span, "notStarted" | "colour"> {
+  const states = typeInfo(model, type)?.states ?? [];
+  const index = states.findIndex((s) => sameName(s.name, state));
+  const info = states[index];
+  const colour = hex(info?.color);
+  const withColour = (notStarted: NonNullable<Span["notStarted"]>) => ({
+    notStarted,
+    ...(colour ? { colour } : {}),
+  });
+  if (!info) return { notStarted: "light" };
+  if (info.overridden) return withColour("custom");
+  const earlier = states
+    .slice(0, index)
+    .some((s) => s.category === "Proposed" && !s.overridden && sameColor(s.color, info.color));
+  return withColour(earlier ? "strong" : "light");
+}
+
+/**
+ * The look of a task's "Not started" bar: the task's state when it is Proposed, else the first
+ * Proposed state of its type (process order); light without a color when the type has none.
+ */
+export function taskNotStartedLook(
+  model: ProcessModel,
+  type: string,
+  state: string,
+): Pick<Span, "notStarted" | "colour"> {
+  if (classify(model, type, state) === "Proposed") return notStartedLook(model, type, state);
+  const first = typeInfo(model, type)?.states.find((s) => s.category === "Proposed");
+  return first ? notStartedLook(model, type, first.name) : { notStarted: "light" };
+}
 
 /** The part of an update this module reads (API-WI-6). */
 export interface StateUpdate {
@@ -116,7 +162,7 @@ export function stateSpans(input: StatesInput): StatesResult {
       });
       return;
     }
-    const colour = stateInfo(model, type, step.state)?.color;
+    const hexColour = hex(stateInfo(model, type, step.state)?.color);
     const review = input.reviewSince;
     if (category === "InProgress" && review !== undefined && review < end) {
       // After a PR was published the item is in review (generalised TIMELINE-36), by category.
@@ -127,7 +173,7 @@ export function stateSpans(input: StatesInput): StatesResult {
           to: pos(cut),
           kind: "state",
           label: step.state,
-          ...(colour ? { colour } : {}),
+          ...(hexColour ? { colour: hexColour } : {}),
           ...(approximate ? { approximate: true } : {}),
         });
       if (pos(end) > pos(cut))
@@ -137,7 +183,7 @@ export function stateSpans(input: StatesInput): StatesResult {
           kind: "state",
           label: "In review",
           dashed: true,
-          ...(colour ? { colour } : {}),
+          ...(hexColour ? { colour: hexColour } : {}),
           ...(approximate ? { approximate: true } : {}),
         });
       return;
@@ -150,8 +196,10 @@ export function stateSpans(input: StatesInput): StatesResult {
       to,
       kind: "state",
       label: step.state,
-      ...(category === "Proposed" ? { hatched: true } : {}),
-      ...(colour && (category === "InProgress" || category === "Resolved") ? { colour } : {}),
+      ...(category === "Proposed" ? notStartedLook(model, type, step.state) : {}),
+      ...(hexColour && (category === "InProgress" || category === "Resolved")
+        ? { colour: hexColour }
+        : {}),
       ...(approximate ? { approximate: true } : {}),
     });
   });

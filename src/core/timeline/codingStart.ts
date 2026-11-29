@@ -62,11 +62,14 @@ export interface TaskSpansInput {
   /** Where the bar ends (now, or the end of the task's row). */
   until: number;
   days: readonly AxisDay[];
+  /** The look of the Proposed state of the task's type (`notStartedLook`); light, no color when unknown. */
+  notStarted?: Pick<Span, "notStarted" | "colour">;
 }
 
-/** "not started" hatched from creation, then "started" from activation. */
+/** "not started" in the Proposed look from creation, then "started" from activation. */
 export function taskSpans(input: TaskSpansInput): Span[] {
   const { createdAt, activatedAt, until, days } = input;
+  const look = input.notStarted ?? { notStarted: "light" as const };
   const pos = (ms: number): number => axisPosition(ms, days);
   const spans: Span[] = [];
   const doEnd = activatedAt !== undefined ? Math.min(activatedAt, until) : until;
@@ -76,7 +79,7 @@ export function taskSpans(input: TaskSpansInput): Span[] {
       to: pos(doEnd),
       kind: "state",
       label: "Not started",
-      hatched: true,
+      ...look,
     });
   }
   if (activatedAt !== undefined && pos(until) > pos(activatedAt)) {

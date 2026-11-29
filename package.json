@@ -481,6 +481,23 @@
             "order": 2,
             "scope": "application",
             "markdownDescription": "Mark items that no team's sprint board shows (their area belongs to a team that did not select their sprint). Reads the areas and sprints of every team of the project, at most once an hour."
+          },
+          "ado.states.colors": {
+            "type": "object",
+            "default": {},
+            "scope": "window",
+            "order": 3,
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              }
+            },
+            "markdownDescription": "Your own colours for work item states, as `#rrggbb`: `{ \"<organization>/<project>\": { \"<work item type>\": { \"<state>\": \"#rrggbb\" } } }`. Use `*` for every project or every type. For each state the most specific entry wins: project and type, project and `*`, `*` and type, `*` and `*`; then the colour of Azure DevOps. Names ignore case; invalid entries are ignored. Applies to every view that shows a state colour (sidebar, timeline, details)."
           }
         }
       },

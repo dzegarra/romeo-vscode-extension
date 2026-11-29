@@ -7,6 +7,7 @@ import { currentFeature, withFeature } from "../azdo/feature";
 import type { Gateway } from "../azdo/gateway";
 import type { ProcessModel, TeamBacklogModel } from "../core/process/model";
 import { buildProcessModel, fallbackTypeNames } from "../core/process/processModel";
+import { applyStateColors, parseStateColors, type StateColors } from "../core/process/stateColors";
 import { buildTeamBacklog } from "../core/process/teamBacklog";
 import { TtlCache } from "./cache";
 
@@ -26,10 +27,18 @@ export interface ProjectRef {
 export class ProcessStore {
   private readonly models: TtlCache<ProcessModel>;
   private readonly backlogs: TtlCache<TeamBacklogModel | undefined>;
+  /** Each model given out (as read, or recolored) and the one it comes from, for `recolor`. */
+  private readonly origins = new WeakMap<
+    ProcessModel,
+    { pristine: ProcessModel; ref: ProjectRef }
+  >();
+  private lastParsed: { raw: unknown; colors: StateColors } | undefined;
 
   constructor(
     private readonly gateway: Gateway,
     now: () => number = Date.now,
+    /** The raw `ado.states.colors` setting, read on each model read (never cached). */
+    private readonly stateColors: () => unknown = () => undefined,
   ) {
     const hit = () => gateway.log.cacheHit(currentFeature(), now());
     this.models = new TtlCache(DAY_MS, now, hit);
@@ -40,7 +49,42 @@ export class ProcessStore {
     return this.models.hits + this.backlogs.hits;
   }
 
-  processModel(p: ProjectRef): Promise<ProcessModel> {
+  /** The model with the user's state colors; the cache holds it without them. */
+  async processModel(p: ProjectRef): Promise<ProcessModel> {
+    return this.colored(await this.cachedModel(p), p);
+  }
+
+  /**
+   * A model this store gave, with the colors of the setting as it is now: never a request, and
+   * never on top of earlier overrides (it starts again from the model as read), so a removed
+   * override brings the original back. Works after the cache expired. Another model: as it is.
+   */
+  recolor(model: ProcessModel): ProcessModel {
+    const origin = this.origins.get(model);
+    return origin ? this.colored(origin.pristine, origin.ref) : model;
+  }
+
+  private colored(pristine: ProcessModel, ref: ProjectRef): ProcessModel {
+    const raw = this.stateColors();
+    const out =
+      raw === undefined || raw === null
+        ? pristine
+        : applyStateColors(pristine, this.parsed(raw), ref.org, ref.project);
+    const origin = { pristine, ref };
+    this.origins.set(pristine, origin);
+    this.origins.set(out, origin);
+    return out;
+  }
+
+  private parsed(raw: unknown): StateColors {
+    const last = this.lastParsed;
+    if (last && last.raw === raw) return last.colors;
+    const colors = parseStateColors(raw);
+    this.lastParsed = { raw, colors };
+    return colors;
+  }
+
+  private cachedModel(p: ProjectRef): Promise<ProcessModel> {
     return this.models.get(`${p.org}/${p.project}`.toLowerCase(), () =>
       withFeature(FEATURE, () => this.loadModel(p)),
     );
@@ -57,7 +101,8 @@ export class ProcessStore {
   ): Promise<TeamBacklogModel | undefined> {
     return this.backlogs.get(`${p.org}/${p.project}/${team}`.toLowerCase(), () =>
       withFeature(FEATURE, async () => {
-        const model = await this.processModel(p);
+        // The backlog is cached: build it from the model without the user's colors.
+        const model = await this.cachedModel(p);
         try {
           return buildTeamBacklog(
             await backlogConfiguration(this.gateway, p.org, p.project, team),

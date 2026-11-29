@@ -74,7 +74,11 @@ export interface DetailsDeps {
   facts?: () => { branchFacts?: BranchFacts; prFacts?: PullRequestFacts };
   sprints: () => Sprint[];
   settings: () => DetailsSettings;
-  processes: { processModel: (p: ProjectRef) => Promise<ProcessModel> };
+  processes: {
+    processModel: (p: ProjectRef) => Promise<ProcessModel>;
+    /** `ProcessStore.recolor`: the model with the state colors as the setting is now, no request. */
+    recolor?: (m: ProcessModel) => ProcessModel;
+  };
   /** The ref of any project of the organization (the connection's own, or one read once). */
   projectRef: (org: string, project: string) => Promise<ProjectRef>;
   /** The followed team of the project (003) and its backlog model (002); none: tags only. */
@@ -695,7 +699,27 @@ export class DetailsStore {
     };
   }
 
-  private emit(id: number, inputs: DetailsInputs): DetailsInputs {
+  /**
+   * The state colors setting changed: every item kept takes the colors of its own project's
+   * process, with no request (the panels draw again, hidden ones when they are shown).
+   */
+  recolor(): void {
+    for (const [id, last] of this.known) {
+      const next = this.recolored(last);
+      if (next !== last) this.emit(id, next);
+    }
+  }
+
+  private recolored(inputs: DetailsInputs): DetailsInputs {
+    const recolor = this.deps.processes.recolor;
+    if (!recolor || !inputs.process) return inputs;
+    const process = recolor.call(this.deps.processes, inputs.process);
+    return process === inputs.process ? inputs : { ...inputs, process };
+  }
+
+  private emit(id: number, original: DetailsInputs): DetailsInputs {
+    // An answer composed before a change of the setting is colored as the setting is now.
+    const inputs = this.recolored(original);
     this.known.set(id, inputs);
     this.changed.fire({ id, inputs });
     return inputs;

@@ -130,7 +130,7 @@ const merged: Row = pr(41, {
     title: "Write the CSV rows",
     state: "Write the CSV writer",
   },
-  spans: [{ from: 0, to: 1, kind: "phase", label: "task to do", hatched: true }, ...phases],
+  spans: [{ from: 0, to: 1, kind: "phase", label: "task to do", notStarted: "light" }, ...phases],
   marks: [
     {
       at: 7.3,
@@ -162,7 +162,7 @@ const taskTodo: Row = {
   ...taskNoPr,
   id: "t134",
   label: { ref: task(134, todo), title: "Write the release note" },
-  spans: [{ from: 4, to: 6, kind: "phase", label: "task to do", hatched: true }],
+  spans: [{ from: 4, to: 6, kind: "phase", label: "task to do", notStarted: "light" }],
   action: undefined,
 };
 

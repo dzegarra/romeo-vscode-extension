@@ -24,6 +24,8 @@ import { DEFAULT_DETAILS_SETTINGS, type DetailsInputs } from "../core/details/in
 import type { WorkItem } from "../core/myWork/model";
 import type { TeamBacklogModel } from "../core/process/model";
 import type { Connection } from "./connectionStore";
+import { ProcessStore } from "./processStore";
+import { fixtureGateway } from "../../test/support/processGateway";
 import { DetailsStore, toLinked, type DetailsDeps } from "./detailsStore";
 
 // Request counts of the details panel's data (012 T018, SC-001, FR-016), through the real
@@ -81,6 +83,8 @@ const world = new Map<number, ReturnType<typeof wi>>([
   [50, wi(50, { "System.Parent": 51 })],
   [51, wi(51, { "System.Parent": 52, "System.WorkItemType": "Feature" })],
   [52, wi(52, { "System.Parent": 53, "System.WorkItemType": "Epic" })],
+  // 200 belongs to another project of the organization.
+  [200, wi(200, { "System.TeamProject": "Other" })],
   [60, wi(60, { "System.WorkItemType": "Broken" })],
   // 80 is a story with the task 81, which links a branch (013 US5).
   [80, wi(80, {}, [rel("System.LinkTypes.Hierarchy-Forward", 81)])],
@@ -1164,5 +1168,68 @@ describe("toLinked: the assignee's photo key (016 FR-003)", () => {
       id: "u1",
       displayName: "Ana",
     });
+  });
+});
+
+describe("DetailsStore.recolor (014 T054)", () => {
+  function recolorSetup() {
+    const pg = fixtureGateway("agile");
+    let setting: unknown;
+    let clock = 0;
+    const processes = new ProcessStore(
+      pg.gateway,
+      () => clock,
+      () => setting,
+    );
+    const t = setup({}, { processes });
+    const changes: number[] = [];
+    t.store.onDidChange(({ id }) => changes.push(id));
+    return {
+      ...t,
+      processCalls: pg.calls,
+      changes,
+      set: (v: unknown) => (setting = v),
+      expire: () => (clock = 25 * 60 * 60 * 1000),
+    };
+  }
+  const colorOf = (i: DetailsInputs | undefined, name: string) =>
+    i?.process?.types.flatMap((t) => t.states).find((s) => s.name === name)?.color;
+
+  it("recolors each open item by its own project, with no request; removing restores", async () => {
+    const t = recolorSetup();
+    await t.store.open(1);
+    await t.store.open(200);
+    const name = t.store.inputs(1)!.process!.types.flatMap((x) => x.states)[0]!.name;
+    const original = colorOf(t.store.inputs(1), name);
+    const requests = { d: t.calls.length, p: t.processCalls.length };
+    t.changes.length = 0;
+
+    t.expire(); // a stale cache must not matter
+    t.set({ "o/other": { "*": { [name]: "#222222" } } });
+    t.store.recolor();
+    expect(colorOf(t.store.inputs(1), name)).toBe(original);
+    expect(colorOf(t.store.inputs(200), name)).toBe("#222222");
+    expect(t.changes).toEqual([200]);
+
+    t.set({ "*": { "*": { [name]: "#333333" } } });
+    t.store.recolor();
+    expect(colorOf(t.store.inputs(1), name)).toBe("#333333");
+    expect(colorOf(t.store.inputs(200), name)).toBe("#333333");
+
+    t.set(undefined);
+    t.store.recolor();
+    expect(colorOf(t.store.inputs(1), name)).toBe(original);
+    expect(colorOf(t.store.inputs(200), name)).toBe(original);
+    expect({ d: t.calls.length, p: t.processCalls.length }).toEqual(requests);
+  });
+
+  it("an open that was composing when the setting changed emits the new colors", async () => {
+    const t = recolorSetup();
+    await t.store.open(1);
+    const name = t.store.inputs(1)!.process!.types.flatMap((x) => x.states)[0]!.name;
+    const opening = t.store.open(2); // reads the model before the change
+    t.set({ "*": { "*": { [name]: "#444444" } } });
+    await opening;
+    expect(colorOf(t.store.inputs(2), name)).toBe("#444444");
   });
 });

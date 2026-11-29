@@ -169,6 +169,56 @@ describe("TimelineController other iterations", () => {
     expect(otherIterations).toHaveBeenCalledTimes(2);
   });
 
+  it("a recolor redraws with the process of the moment: no reading, other iterations kept (014 T054)", async () => {
+    const probe = teamOf("agile");
+    const other = probe.sprints.find((s) => s.id !== probe.current!.id)!;
+    const list = listOf("agile");
+    const base = processModelOf("agile");
+    const ids = new Set(allCards(list).map((c) => c.id));
+    let process = base;
+    const { controller, otherIterations, store, update } = setup(
+      {
+        current: () => ({
+          list,
+          process,
+          meId: "me",
+          project: "Proj",
+          item: (id) =>
+            ids.has(id) ? { id, rev: 7, fields: { "System.TeamProject": "Proj" } } : undefined,
+        }),
+      },
+      [probe.current!.id, other.id],
+    );
+    controller.model();
+    await flush();
+    const colours = () =>
+      new Set(
+        controller
+          .model()
+          .sections.flatMap((s) => s.rows)
+          .flatMap((r) => (r.label.ref.kind === "item" ? [r.label.ref.state.color] : []))
+          .flatMap((c) => (c ? [c] : [])),
+      );
+    const before = colours();
+    expect(before.size).toBeGreaterThan(0);
+    const asked = () => new Set(store.request.mock.calls.flatMap((c) => c[0].map((x) => x.id)));
+    const reads = { other: otherIterations.mock.calls.length, ids: asked() };
+    process = {
+      ...base,
+      types: base.types.map((t) => ({
+        ...t,
+        states: t.states.map((st) => ({ ...st, color: "#010203", overridden: true as const })),
+      })),
+    };
+    update.mockClear();
+    const after = colours();
+    expect([...after]).toEqual(["#010203"]);
+    process = base;
+    expect(colours()).toEqual(before);
+    // Nothing new is asked (the history store skips what it holds), no other iteration read again.
+    expect({ other: otherIterations.mock.calls.length, ids: asked() }).toEqual(reads);
+  });
+
   it("clears the teams and reloads the list before the store reads again", async () => {
     const order: string[] = [];
     const clearTeams = vi.fn(() => void order.push("clear"));

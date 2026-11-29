@@ -67,7 +67,11 @@ export interface Span {
   /** A review row's bar: since the PR waits for the user's vote. */
   waiting?: boolean;
   colour?: string;
-  hatched?: boolean;
+  /**
+   * A Proposed state's bar: "light"; "strong" when an earlier Proposed state of the type has
+   * the same color; "custom" when the user overrode its color (`ado.states.colors`).
+   */
+  notStarted?: "light" | "strong" | "custom";
   dashed?: boolean;
   approximate?: boolean;
   asleep?: boolean;

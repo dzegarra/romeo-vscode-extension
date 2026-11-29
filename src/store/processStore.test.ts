@@ -1,37 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { makeGateway } from "../../test/support/fakeGateway";
-import { loadFixture, projectFixture } from "../../test/fixtures";
+import { projectFixture } from "../../test/fixtures";
+import { fixtureGateway } from "../../test/support/processGateway";
 import { ProcessStore } from "./processStore";
-
-// Answers the recorded fixtures by URL, like the server would.
-function fixtureGateway(slug: "agile" | "basic", opts: { refuseProcessApi?: boolean } = {}) {
-  const p = projectFixture(slug);
-  return makeGateway((url) => {
-    const path = decodeURIComponent(url.pathname);
-    if (path.includes("/_apis/work/processes/")) {
-      return opts.refuseProcessApi
-        ? { status: 403, body: { message: "Access denied" } }
-        : { body: loadFixture(`${slug}/process-workitemtypes.json`) };
-    }
-    if (path.endsWith("/workitemtypecategories"))
-      return { body: loadFixture(`${slug}/workitemtypecategories.json`) };
-    const states = /workitemtypes\/(.+)\/states$/.exec(path);
-    if (states)
-      return {
-        body: loadFixture(
-          `${slug}/type-states/${states[1]!.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`,
-        ),
-      };
-    const team = p.teams.find((t) => path.includes(`/${t.name}/_apis/work/backlogconfiguration`));
-    if (team) {
-      const a = loadFixture<{ $status?: number; $body?: unknown }>(
-        `${slug}/teams/${team.slug}/backlogconfiguration.json`,
-      );
-      return a.$status ? { status: a.$status, body: a.$body } : { body: a };
-    }
-    throw new Error(`unexpected ${path}`);
-  });
-}
 
 describe("process store (002/FR-011, SC-003)", () => {
   it("cold: 3 requests for one team; warm: 0", async () => {
@@ -54,6 +24,61 @@ describe("process store (002/FR-011, SC-003)", () => {
     store.clear();
     await store.processModel(ref);
     expect(calls).toHaveLength(5);
+  });
+
+  it("applies the state colors on read: a change needs no request", async () => {
+    const p = projectFixture("agile");
+    const { gateway, calls } = fixtureGateway("agile");
+    let setting: unknown;
+    const store = new ProcessStore(gateway, Date.now, () => setting);
+    const ref = { org: "example-org", project: p.name, templateTypeId: p.templateTypeId };
+    const first = await store.processModel(ref);
+    const state = first.types.find((t) => t.states.length)!.states[0]!;
+    const original = state.color;
+    expect(state.overridden).toBeUndefined();
+    const requests = calls.length;
+    setting = { "*": { "*": { [state.name]: "#123456" } } };
+    const second = await store.processModel(ref);
+    const changed = second.types.flatMap((t) => t.states).find((s) => s.name === state.name)!;
+    expect(changed).toMatchObject({ color: "#123456", overridden: true });
+    setting = undefined;
+    const third = await store.processModel(ref);
+    expect(third).toBe(first);
+    expect(third.types.flatMap((t) => t.states).find((s) => s.name === state.name)?.color).toBe(
+      original,
+    );
+    expect(calls).toHaveLength(requests);
+  });
+
+  it("recolor: follows the setting on a model it produced, with no request, even after the TTL", async () => {
+    const p = projectFixture("agile");
+    const { gateway, calls } = fixtureGateway("agile");
+    let clock = 0;
+    let setting: unknown;
+    const store = new ProcessStore(
+      gateway,
+      () => clock,
+      () => setting,
+    );
+    const ref = { org: "example-org", project: p.name, templateTypeId: p.templateTypeId };
+    const first = await store.processModel(ref);
+    const state = first.types.find((t) => t.states.length)!.states[0]!;
+    const colorOf = (m: typeof first) =>
+      m.types.flatMap((t) => t.states).find((s) => s.name === state.name)?.color;
+    const original = colorOf(first);
+    const requests = calls.length;
+    clock = 25 * 60 * 60 * 1000; // the 24 h cache expired
+    setting = { "*": { "*": { [state.name]: "#abcdef" } } };
+    const red = store.recolor(first);
+    expect(colorOf(red)).toBe("#abcdef");
+    setting = { "*": { "*": { [state.name]: "#111111" } } };
+    expect(colorOf(store.recolor(red))).toBe("#111111"); // never on top of an override
+    setting = undefined;
+    expect(colorOf(store.recolor(red))).toBe(original);
+    expect(store.recolor(first)).toBe(first);
+    const stranger = { types: [], bugTypes: [], hiddenTypes: [] };
+    expect(store.recolor(stranger)).toBe(stranger);
+    expect(calls).toHaveLength(requests);
   });
 
   it("a team with no area has no backlog model, without an error (API-TEAM-17)", async () => {

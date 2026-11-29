@@ -18,6 +18,8 @@ export interface StateInfo {
   name: string;
   category: StateCategory;
   color?: string;
+  /** The color comes from the user's `ado.states.colors` setting, not from Azure DevOps. */
+  overridden?: true;
 }
 
 export interface WorkItemTypeInfo {

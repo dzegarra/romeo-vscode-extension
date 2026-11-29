@@ -82,7 +82,8 @@ export type MyWorkState =
 
 export interface MyWorkDeps {
   teams: Pick<TeamStore, "followedTeams" | "myTeams" | "team">;
-  processes: Pick<ProcessStore, "processModel" | "teamBacklog">;
+  processes: Pick<ProcessStore, "processModel" | "teamBacklog"> &
+    Partial<Pick<ProcessStore, "recolor">>;
   query: (
     org: string,
     project: string,
@@ -308,6 +309,9 @@ export class MyWorkStore {
   private current: MyWorkState = { kind: "idle" };
   private readonly changed = new Emitter<MyWorkState>();
   readonly onDidChange = this.changed.event;
+  /** The state colors changed (014 T054): the same list with new colors; no new data. */
+  private readonly recolors = new Emitter<void>();
+  readonly onDidRecolor = this.recolors.event;
   private run = 0;
   private inFlight = 0;
   private basis: Basis | undefined;
@@ -325,8 +329,28 @@ export class MyWorkStore {
   }
 
   private set(state: MyWorkState): void {
-    this.current = state;
-    this.changed.fire(state);
+    this.current = this.recolored(state);
+    this.changed.fire(this.current);
+  }
+
+  /** The state with the process colored by the setting as it is now (never a request). */
+  private recolored(state: MyWorkState): MyWorkState {
+    const recolor = this.deps.processes.recolor?.bind(this.deps.processes);
+    if (!recolor || state.kind !== "ready") return state;
+    const process = recolor(state.data.process);
+    return process === state.data.process ? state : { ...state, data: { ...state.data, process } };
+  }
+
+  /**
+   * The setting of the state colors changed: the list shown takes the new colors, with no request
+   * and without `onDidChange` (its listeners read again: nothing here is new data). Later cycles
+   * and loads in flight take them too, since every state goes through `set`.
+   */
+  recolor(): void {
+    const next = this.recolored(this.current);
+    if (next === this.current) return;
+    this.current = next;
+    this.recolors.fire();
   }
 
   /**

@@ -7,13 +7,14 @@ import { STATION_NAMES, buildTrack } from "../sidebar/track";
 import type { Sprint, Team } from "../sprints/model";
 import { asleepOf, markAsleep } from "./asleep";
 import { axisPosition } from "./axis";
+import { hex } from "./color";
 import { sprintStatus } from "./sprintShort";
 import { codingStartOf, commitTimes, taskSpans } from "./codingStart";
 import { NEEDS_YOU_TEXT, prNeedsYou } from "./needsYou";
 import { pullRequestPhases } from "./phases";
 import { linkTone } from "../team/links";
 import type { SectionEntry } from "./sections";
-import { stateSpans, taskTimes } from "./states";
+import { stateSpans, taskNotStartedLook, taskTimes } from "./states";
 import type { AxisDay, Footer, RowLabel, SideInfo, TimelineRow } from "./types";
 import type { ViewModelInput } from "./viewModel";
 
@@ -34,8 +35,7 @@ export interface RowMode {
   prLink?: (pr: PullRequestAnswer) => string | undefined;
 }
 
-export const hex = (c: string | undefined): string | undefined =>
-  c ? (c.startsWith("#") ? c : `#${c}`) : undefined;
+export { hex };
 
 const BARE_STATIONS: ReadonlySet<string> = new Set(Object.values(STATION_NAMES));
 
@@ -293,6 +293,7 @@ export function childrenOf(
         ...(activatedAt !== undefined ? { activatedAt } : {}),
         until,
         days,
+        notStarted: taskNotStartedLook(process, t.type, t.state),
       }),
       marks:
         closed && closedAt !== undefined

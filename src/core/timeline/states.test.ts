@@ -3,7 +3,8 @@ import { PROJECT_SLUGS } from "../../../test/fixtures";
 import { processModelOf } from "../../../test/support/processFixtures";
 import type { ProcessModel, StateInfo } from "../process/model";
 import { buildAxis } from "./axis";
-import { stateSpans, taskTimes, type StateUpdate } from "./states";
+import { hex } from "./color";
+import { stateSpans, taskNotStartedLook, taskTimes, type StateUpdate } from "./states";
 import type { StateCategory } from "../answers";
 
 const SLUGS = PROJECT_SLUGS.filter((s) => ["basic", "agile", "scrum", "cmmi"].includes(s));
@@ -45,7 +46,7 @@ describe.each(SLUGS)("stateSpans on %s", (slug) => {
     now: new Date(2026, 10, 18, 12),
   };
 
-  it("Proposed is hatched, InProgress open to now", () => {
+  it("Proposed is not started, InProgress open to now", () => {
     const r = stateSpans({
       ...base,
       updates: [up(1, proposed.name, iso(9)), up(2, active.name, iso(11))],
@@ -54,13 +55,13 @@ describe.each(SLUGS)("stateSpans on %s", (slug) => {
     expect(r.spans).toHaveLength(2);
     expect(r.spans[0]).toMatchObject({
       label: proposed.name,
-      hatched: true,
+      notStarted: "light",
       from: expect.closeTo(0.4, 0),
     });
-    expect(r.spans[0]?.colour).toBeUndefined();
+    expect(r.spans[0]?.colour).toBe(hex(proposed.color));
     expect(r.spans[1]).toMatchObject({ label: active.name, kind: "state" });
-    expect(r.spans[1]?.hatched).toBeUndefined();
-    expect(r.spans[1]?.colour).toBe(active.color);
+    expect(r.spans[1]?.notStarted).toBeUndefined();
+    expect(r.spans[1]?.colour).toBe(hex(active.color));
     expect(r.spans[1]?.to).toBeCloseTo(axis.now ?? -1, 5);
     expect(r.spans[0]?.to).toBeCloseTo(r.spans[1]?.from ?? -1, 5);
     expect(r.marks).toEqual([]);
@@ -145,7 +146,7 @@ describe("stateSpans edge cases", () => {
     });
     expect(r.spans[1]).toMatchObject({ label: "Zzz" });
     expect(r.spans[1]?.colour).toBeUndefined();
-    expect(r.spans[1]?.hatched).toBeUndefined();
+    expect(r.spans[1]?.notStarted).toBeUndefined();
   });
 
   it("a moment on a weekend moves to the next working day, unless weekends are shown", () => {
@@ -241,5 +242,124 @@ describe.each(SLUGS)("in review and task times on %s", (slug) => {
     expect(times.activatedAt).toBe(new Date(iso(11)).getTime());
     expect(times.closedAt).toBe(new Date(iso(13)).getTime());
     expect(taskTimes([up(1, proposed.name, iso(9))], type, model)).toEqual({});
+  });
+});
+
+describe("not started look (T053)", () => {
+  const state = (name: string, category: StateCategory, color?: string): StateInfo => ({
+    name,
+    category,
+    ...(color ? { color } : {}),
+  });
+  const modelOf = (...states: StateInfo[]): ProcessModel => ({
+    types: [
+      { name: "Thing", disabled: false, states },
+      { name: "Other", disabled: false, states: [state("A", "Proposed", "aaaaaa")] },
+    ],
+    bugTypes: [],
+    hiddenTypes: [],
+  });
+  const axis = axisFor();
+  const look = (model: ProcessModel, names: string[], type = "Thing") =>
+    stateSpans({
+      type,
+      state: names.at(-1)!,
+      model,
+      days: axis.days,
+      now: new Date(2026, 10, 18, 12),
+      updates: names.map((n, i) => up(i + 1, n, iso(9 + i))),
+    }).spans.map((s) => [s.label, s.notStarted, s.colour]);
+
+  it("light for the first Proposed state, strong for a later one of the same color", () => {
+    const m = modelOf(
+      state("A", "Proposed", "AAAAAA"),
+      state("B", "Proposed", "aaaaaa"),
+      state("C", "Proposed", "bbbbbb"),
+      state("D", "InProgress", "cccccc"),
+    );
+    expect(look(m, ["A", "B", "C", "D"])).toEqual([
+      ["A", "light", "#AAAAAA"],
+      ["B", "strong", "#aaaaaa"],
+      ["C", "light", "#bbbbbb"],
+      ["D", undefined, "#cccccc"],
+    ]);
+  });
+
+  it("strong is by type: the same color in another type does not count", () => {
+    const m = modelOf(state("A", "Proposed", "aaaaaa"));
+    expect(look(m, ["A"], "Other")[0]?.[1]).toBe("light");
+  });
+
+  it("custom when the state is overridden", () => {
+    const m = modelOf(state("A", "Proposed", "aaaaaa"), {
+      ...state("B", "Proposed", "#123456"),
+      overridden: true,
+    });
+    expect(look(m, ["A", "B"])).toEqual([
+      ["A", "light", "#aaaaaa"],
+      ["B", "custom", "#123456"],
+    ]);
+  });
+
+  it("an overridden earlier state does not make a later one strong, in either direction", () => {
+    const m = modelOf(
+      { ...state("A", "Proposed", "#aaaaaa"), overridden: true },
+      state("B", "Proposed", "aaaaaa"),
+    );
+    expect(look(m, ["A", "B"])).toEqual([
+      ["A", "custom", "#aaaaaa"],
+      ["B", "light", "#aaaaaa"],
+    ]);
+  });
+
+  it("a Proposed state without color is light and has no colour", () => {
+    const m = modelOf(state("A", "Proposed"), state("B", "Proposed"));
+    expect(look(m, ["A", "B"])).toEqual([
+      ["A", "light", undefined],
+      ["B", "light", undefined],
+    ]);
+  });
+
+  it("normalizes the colours with # (also In review)", () => {
+    const m = modelOf(state("A", "Proposed", "aaaaaa"), state("P", "InProgress", "ff0000"));
+    const spans = stateSpans({
+      type: "Thing",
+      state: "P",
+      model: m,
+      days: axis.days,
+      now: new Date(2026, 10, 18, 12),
+      updates: [up(1, "A", iso(9)), up(2, "P", iso(10))],
+      reviewSince: new Date(2026, 10, 12, 10).getTime(),
+    }).spans;
+    expect(spans.map((s) => s.colour)).toEqual(["#aaaaaa", "#ff0000", "#ff0000"]);
+    expect(spans.at(-1)?.label).toBe("In review");
+  });
+});
+
+describe("taskNotStartedLook (T053)", () => {
+  const model: ProcessModel = {
+    types: [
+      {
+        name: "T",
+        disabled: false,
+        states: [
+          { name: "A", category: "Proposed", color: "aaaaaa" },
+          { name: "B", category: "Proposed", color: "aaaaaa" },
+          { name: "C", category: "InProgress", color: "cccccc" },
+        ],
+      },
+      { name: "Empty", disabled: false, states: [{ name: "X", category: "Completed" }] },
+    ],
+    bugTypes: [],
+    hiddenTypes: [],
+  };
+  it("uses the task's Proposed state, else the first Proposed state of the type", () => {
+    expect(taskNotStartedLook(model, "T", "B")).toEqual({
+      notStarted: "strong",
+      colour: "#aaaaaa",
+    });
+    expect(taskNotStartedLook(model, "T", "C")).toEqual({ notStarted: "light", colour: "#aaaaaa" });
+    expect(taskNotStartedLook(model, "Empty", "X")).toEqual({ notStarted: "light" });
+    expect(taskNotStartedLook(model, "Nope", "X")).toEqual({ notStarted: "light" });
   });
 });

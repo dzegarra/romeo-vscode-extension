@@ -52,8 +52,7 @@ const item = (id: number, title: string, extra: Partial<Row> = {}): Row => ({
       to: 2,
       kind: "state",
       label: "New",
-      hatched: true,
-      colour: "#b2b2b2",
+      notStarted: "light",
     },
     { from: 2, to: 5, kind: "state", label: "Active", colour: "#007acc" },
     {

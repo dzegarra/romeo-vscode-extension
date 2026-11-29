@@ -60,10 +60,10 @@ function spanClass(span: Span): string {
       phase === "review" && s.phaseReview,
       phase === "ready" && s.phaseReady,
       span.dashed && s.dashed,
-      span.hatched && s.todoBar,
+      span.notStarted !== undefined && s.todoBar,
     );
   }
-  if (span.hatched) return cx(s.state, s.proposed);
+  if (span.notStarted !== undefined) return cx(s.state, s.proposed);
   return cx(s.state, span.dashed ? s.review : s.progress);
 }
 
@@ -86,7 +86,10 @@ export function Bar({ span }: { span: Span }) {
       className={cx(s.bar, spanClass(span), span.approximate && s.approx, span.asleep && s.asleep)}
       style={{
         ...daySpan(span.from, span.to),
-        ...(span.colour ? { ["--c" as string]: span.colour } : null),
+        // Not started bars keep the muted stripes until T055 draws them with their color.
+        ...(span.colour && span.notStarted === undefined
+          ? { ["--c" as string]: span.colour }
+          : null),
       }}
       title={barTitle(span)}
     >

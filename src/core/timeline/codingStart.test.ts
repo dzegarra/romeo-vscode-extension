@@ -74,8 +74,8 @@ describe("taskSpans (TIMELINE-15)", () => {
       days: axis.days,
     });
     expect(spans).toHaveLength(2);
-    expect(spans[0]).toMatchObject({ kind: "state", hatched: true });
-    expect(spans[1]?.hatched).toBeUndefined();
+    expect(spans[0]).toMatchObject({ kind: "state", notStarted: "light" });
+    expect(spans[1]?.notStarted).toBeUndefined();
     expect(spans[0]?.to).toBe(spans[1]?.from);
     expect(spans[1]?.to).toBeGreaterThan(spans[1]!.from);
   });
@@ -87,7 +87,7 @@ describe("taskSpans (TIMELINE-15)", () => {
       days: axis.days,
     });
     expect(spans).toHaveLength(1);
-    expect(spans[0]).toMatchObject({ hatched: true });
+    expect(spans[0]).toMatchObject({ notStarted: "light" });
   });
 
   it("starts 'in progress' alone when the creation is unknown", () => {
@@ -97,7 +97,17 @@ describe("taskSpans (TIMELINE-15)", () => {
       days: axis.days,
     });
     expect(spans).toHaveLength(1);
-    expect(spans[0]?.hatched).toBeUndefined();
+    expect(spans[0]?.notStarted).toBeUndefined();
+  });
+
+  it("takes the Proposed look and color it is given", () => {
+    const spans = taskSpans({
+      createdAt: at(10, 9),
+      until: to,
+      days: axis.days,
+      notStarted: { notStarted: "custom", colour: "#123456" },
+    });
+    expect(spans[0]).toMatchObject({ notStarted: "custom", colour: "#123456" });
   });
 
   it("returns nothing without dates", () => {
