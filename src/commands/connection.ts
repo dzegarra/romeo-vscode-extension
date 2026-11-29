@@ -151,7 +151,7 @@ export function registerConnectionCommands(
       const pat = await vscode.window.showInputBox({
         title: `Personal access token for ${org}`,
         prompt:
-          "An organization-scoped token with Work Items (read) and Project and Team (read). Stored in VS Code secret storage.",
+          "An organization-scoped token with Work Items (read & write), Code (read & write), Build (read), Project and Team (read) and, for photos, Graph (read). Stored in VS Code secret storage.",
         password: true,
         ignoreFocusOut: true,
       });

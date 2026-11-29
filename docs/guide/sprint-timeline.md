@@ -1,0 +1,60 @@
+# Sprint timeline
+
+This guide covers the sprint timeline, a read-only view of your sprint on a days axis, and the Whole team view that adds your teammates.
+
+The timeline never writes to Azure DevOps.
+
+## Open the timeline
+
+Select **Open the sprint timeline** in the sidebar title, or run **Romeo: Open the sprint timeline**. It opens in an editor tab.
+
+## Read the rows
+
+Each work item has a row. A bar shows its state over time, coloured by state category. A dashed bar is approximate: Romeo has not read the history yet.
+
+Pull requests show their phases: Implementation, Draft, Review and Ready to merge. Marks on the row show a first commit, a push, comments, being added as a reviewer, an approval, "waits for the author", a rejection and CI results. The next step shows as text, such as "CI · failed" or "your move".
+
+Rows sit in sections: IN PROGRESS, WAITING FOR REVIEW and DONE. Drag the edge of the label column to resize it. Folds are kept per workspace.
+
+Open **Legend** in the toolbar for the meaning of every mark.
+
+## Choose the iterations
+
+Use the iteration picker ("Choose the iterations to draw") to pick current, past and future iterations. The sprint chip, for example S12, names the sprint.
+
+## Zoom and adjust the view
+
+- Zoom out and in with the buttons or with `Ctrl` and the mouse wheel. Reset sets 100 %. Use `ado.timeline.zoomModifier` to hold `Shift` instead.
+- The density toggle switches between normal and compact rows.
+- **View options** has three switches: "Group completed work items", "PR events always visible" and "Show weekends".
+
+## Find forgotten work
+
+Set `ado.timeline.asleepAfterDays` to a number of working days. An in-progress item with no update for that long gets a zZ mark. The footer lists the sleeping items, or says "Nothing asleep". The default `0` turns this off.
+
+## See days off
+
+Days off come from the Capacity page of each team's current sprint: the days off of each member and of the team. They show hatched over the rows. Romeo reads them with two requests per team and hour.
+
+## Switch to Whole team
+
+The toolbar has a **Mine / Whole team** toggle ("Whose work"). It is disabled until you sign in. In **Whole team** each person you chose gets a section under yours, with an avatar, a short summary (for example "your #12 waits on Iris Mendel"), their items and their pull requests that wait for review. Everything is read only. The axis also shows who is off each day.
+
+With **Mine**, the footer says "Only your work is shown." Use **People** to choose teammates.
+
+## Choose teams or people
+
+Select **People** and use the filter "Filter by name or sign-in". The picker has two sections:
+
+- **Teams**: tick a team to follow its members. The team stays live: people who join or leave it follow.
+- **People**: tick individual people to pin them.
+
+A person who comes from a ticked team is locked. Untick the team to remove them.
+
+The choice is saved in the settings `ado.team.teams` and `ado.team.people`. You can edit them by hand. See [Settings](settings.md). If the team's work cannot be read, Romeo says so and offers **Retry**.
+
+## Related guides
+
+- [The sidebar](sidebar.md)
+- [Settings](settings.md)
+- [Troubleshooting](troubleshooting.md)

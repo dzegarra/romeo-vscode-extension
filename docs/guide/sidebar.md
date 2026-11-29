@@ -1,0 +1,61 @@
+# The sidebar
+
+This guide explains the **My sprint work** view: the sprint strip, the three tabs and the buttons.
+
+Open it with the **Romeo** icon in the activity bar.
+
+## Read the sprint strip
+
+The strip at the top shows the name of the current sprint and one segment per working day. Next to it you see how much is left: "5 days left", "Last day", or "Ended · next starts 16 Nov". Other teams that run on the same dates are listed too.
+
+The current sprint is the one Azure DevOps reports. A sprint whose end date has passed stays current until Azure DevOps moves on, and the strip shows it as ended.
+
+To subtract your team's days off from the days left, turn on `ado.sprints.countDaysOff`.
+
+## Use the buttons
+
+The view title has three actions:
+
+- **Open the sprint timeline**: see [Sprint timeline](sprint-timeline.md).
+- **Refresh**: clears Romeo's memory and reads everything again.
+- **Mark all as seen**, in the "…" menu: clears the "changed since you last looked" dots.
+
+Romeo also refreshes by itself every 2 minutes while the sidebar is visible.
+
+## See what needs you on the Now tab
+
+**Now** is the first tab. It lists what needs you, in this order:
+
+- **Review**: pull requests waiting for you ("Updated since your vote", "Required review", "Optional review").
+- **Unblock**: your pull requests that are stuck ("Changes requested", "Conflicts", "CI failed", "CI partly failed", unresolved comments).
+- **Finish**: work to close ("PR merged · every task closed").
+- **Ship**: pull requests that are ready ("Nothing blocks").
+- **Clean**: finished branches that can be deleted. Select the row to start **Delete branches of finished pull requests…**.
+
+**Working on** lists the work items of the branch you have checked out. When nothing needs you, the tab says "Nothing needs you right now".
+
+The number on a tab is shown only when Romeo knows it. A missing source shows a note such as "Couldn't load reviews", never a false zero.
+
+## Browse your work on the Work tab
+
+**Work** lists the items assigned to you in the current sprints of your teams, grouped by sprint. Inside a sprint, items are grouped by state category: In progress, Not started, Resolved, and a folded row for closed items.
+
+A card shows the item, its tasks, its parent and its branch and pull request progress (Branch, PR, CI, Review, Merge, Done). A "waiting" chip means open predecessors block the item. Hover it to see them. A dot means the item changed since you last looked.
+
+To find an item, type in the search box: an id, a title or a branch. Press `Esc` to clear it. The **Filters** panel narrows the list by Type, State and Pull request. The "Compact cards" toggle makes cards smaller. Filters are kept per project.
+
+Right-click a card to **Open** it, copy its id or link, or **Create branch for work item…**.
+
+Items under "Other items" belong to a sprint that none of your teams' boards shows. A mark such as "On no sprint board" says which team did not select the sprint. Turn this check off with `ado.myWork.boardVisibilityCheck`.
+
+## Follow pull requests on the PRs tab
+
+**PRs** has three sections: "Waiting for your review", "My pull requests" and a folded "Reviewed recently". A review that waits longer than `ado.reviews.overdueAfterDays` working days turns amber.
+
+Right-click a pull request for the actions that apply to it. See [Branches and pull requests](branches-and-pull-requests.md).
+
+## Related guides
+
+- [Work item details](work-item-details.md)
+- [Branches and pull requests](branches-and-pull-requests.md)
+- [Settings](settings.md)

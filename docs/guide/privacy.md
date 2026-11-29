@@ -1,0 +1,58 @@
+# Privacy
+
+This guide says what Romeo contacts, what it stores on your computer, and how to remove it.
+
+## Who Romeo talks to
+
+Romeo sends requests only to Azure DevOps:
+
+- `dev.azure.com`, for work items, sprints, pull requests and builds.
+- `vssps.dev.azure.com`, for people's photos.
+- `{organization}.visualstudio.com`, only to load an image from your own organization that appears in a work item description.
+
+Your token goes only to these hosts. Links you select open in your browser. Git actions such as fetch and push use your local git, which talks to your remote as you configured it.
+
+Microsoft sign-in is handled by VS Code, not by Romeo.
+
+## No telemetry
+
+Romeo collects no usage data and has no analytics. Its pages load nothing from the internet.
+
+## What is stored on disk
+
+Romeo keeps a cache in VS Code's storage folder for the extension:
+
+- Answers that can no longer change, such as the history of a work item up to a revision and the parts of closed pull requests. They are never tokens and never answers that can still change.
+- People's photos. A photo is kept 7 days, a "no photo" answer 1 day and a failed request 1 hour. Photos take at most 10 MB.
+- Small records of the last refresh, so several VS Code windows share work and a pause after throttling.
+
+The size of the main cache is limited by `ado.cache.maxSizeMB` (100 MB by default, 10 to 500). Once a week Romeo removes the oldest entries above the limit.
+
+VS Code also stores your choices for Romeo: the remembered account name, filters, "seen" marks, the Mine or Whole team choice and the timeline layout.
+
+The access token and the list of work items are kept in memory only.
+
+## Clear the cache
+
+Run **Romeo: Clear the cache of Azure DevOps answers**. It deletes the cache, the shared records and the photos. Your settings, filters and tokens are not touched. Turning off `ado.avatars.showPhotos` also deletes the kept photos.
+
+## Where tokens live
+
+- Your Microsoft session lives in VS Code's own account store.
+- A personal access token lives in VS Code's secret storage, one per organization.
+
+## What Sign out does
+
+**Romeo: Sign out** makes Romeo forget the account it remembered and its token in memory. It does not remove:
+
+- Your Microsoft session in VS Code. Remove it from the Accounts menu in the activity bar.
+- A personal access token. Run **Romeo: Remove personal access token**.
+
+## See what Romeo sent
+
+Run **Romeo: Show Azure DevOps usage** for a report of requests, failures and throttling in the last hour, and of the disk cache. It contains no tokens, titles or names.
+
+## Related guides
+
+- [Settings](settings.md)
+- [Troubleshooting](troubleshooting.md)

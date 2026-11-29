@@ -1,58 +1,57 @@
 # Romeo for Azure DevOps
 
-A VS Code extension that shows your Azure DevOps Boards work in the editor: the items assigned to you in your teams' current sprints, with their tasks, parents and dependencies.
+<img src="https://raw.githubusercontent.com/dzegarra/romeo-vscode-extension/main/media/icon.png" alt="Romeo icon" width="128">
 
-It works with **any process**: Basic, Agile, Scrum, CMMI and inherited processes with custom types, states and backlog levels. It learns the process from Azure DevOps and contains no type or state names of its own.
+Romeo brings your Azure DevOps Boards work into VS Code: the items assigned to you in your teams' current sprints, with their tasks, parents, dependencies, branches and pull requests. It works with any process: Basic, Agile, Scrum, CMMI and inherited processes with custom types and states. It reads the types and states of your organization, so custom processes work.
 
-> Status: in development, phase three (features from the old project). The work item details panel (012) is built; its manual check on the four test projects is pending. Not published yet.
+## Features
 
-## What it does
+- **Sidebar**: your sprint work, and a "Now" tab with the pull requests to review, the ones that are stuck and the branches to clean up.
+- **Work item details**: fields, tasks, dependencies, branches and activity in an editor tab. Move a state or add a task.
+- **Branches and pull requests**: create a branch from a work item, then create, publish, complete, review and vote on pull requests.
+- **Sprint timeline**: your sprint on a days axis, with state bars, pull request phases and CI marks.
+- **Whole team**: see your teammates' work under yours, with their days off.
+- **Status bar**: the work items of the branch you have checked out.
+- Dark and light themes.
 
-- **Sidebar**: your items by sprint with their tasks, parents, dependencies and pull requests, and what needs you next.
-- **Details panel**: one work item in an editor tab, with its fields, activity and branches.
-- **Sprint timeline** (`ado.timeline.open`): your items of the chosen iterations on a days axis, with state bars, pull request phases and marks (push, CI, review, vote, comment), the sprint chip, sections for work waiting for your review, zoom and density, a resizable label column, and an opt-in zZ mark for forgotten work (`ado.timeline.asleepAfterDays`). Read only: it writes nothing to Azure DevOps.
-- **Whole team** (in the Sprint timeline): switch **Mine / Whole team** and choose with **People** the teams (their members follow when they join or leave) or the exact people to see. Each one gets a section under yours with their items, their pull requests and what waits for their review, read only. The choice is kept in the settings `ado.team.people` and `ado.team.teams` (you can edit them by hand). Days off entered on the sprint's Capacity page are hatched over the rows, and in Whole team the axis shows who is off each day.
-- **Photos**: the sidebar, the Details panel and the Sprint timeline show people's Azure DevOps photos, and their initials for who has none. The setting `ado.avatars.showPhotos` (boolean, default `true`, scope application) turns them on or off: "Show people's Azure DevOps photos. Off: their initials, and the kept photos are deleted." Photos are kept on disk for 7 days (1 day for "no photo"); **Clear the cache** deletes them.
+<img src="https://raw.githubusercontent.com/dzegarra/romeo-vscode-extension/main/docs/images/sidebar.png" alt="The Romeo sidebar with the sprint strip and the Now, Work and PRs tabs" width="300">
 
-## Building and running
+![The work item details panel with its state bar, next step and fields](https://raw.githubusercontent.com/dzegarra/romeo-vscode-extension/main/docs/images/details.png)
 
-Requirements: Node 22 (`.nvmrc`), VS Code 1.95 or newer.
+![The sprint timeline with state bars and pull request phases](https://raw.githubusercontent.com/dzegarra/romeo-vscode-extension/main/docs/images/timeline.png)
 
-```sh
-npm install
-npm run check     # typecheck, tests, lint, format check, build
-```
+![The sprint timeline in Whole team mode, with a section for each teammate](https://raw.githubusercontent.com/dzegarra/romeo-vscode-extension/main/docs/images/whole-team.png)
 
-| Script                    | What it does                                                                                                                   |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `npm run build`           | Bundles `src/extension.ts` into `dist/extension.js` (Vite 8)                                                                   |
-| `npm run watch`           | The same, rebuilding on change                                                                                                 |
-| `npm run typecheck`       | TypeScript 7, types only                                                                                                       |
-| `npm test`                | Vitest: unit tests, the webview pages and every story, the last two in Chromium                                                |
-| `npm run lint`            | Oxlint with type-aware rules                                                                                                   |
-| `npm run format`          | oxfmt (`format:check` only checks)                                                                                             |
-| `npm run package`         | Builds a `.vsix`                                                                                                               |
-| `npm run record-fixtures` | Re-records the test fixtures from the test organization (see below)                                                            |
-| `npm run storybook`       | Storybook on <http://localhost:6006>: every component and its states, in each VS Code theme (`storybook:build`: a static copy) |
+## Get started in 3 steps
 
-**Run it**: open the folder in VS Code and press **F5** (launch configuration "Run Extension"). Install the recommended Oxc extension for lint and format on save.
+1. **Install** Romeo from the Extensions view, then open a folder cloned from Azure DevOps.
+2. **Sign in** with your Microsoft account: select the Romeo icon in the activity bar, then **Sign in**.
+3. **Choose the organization and project** if Romeo does not find them in your git remote. Select **Choose project…** in the sidebar, or run **Romeo: Choose project…** from the Command Palette. A cloned folder is not required.
 
-## How the project works
+## Guides
 
-The extension is built with spec-driven development: every feature has a specification, a plan and a task list before code is written.
+- [All guides](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/README.md)
+- [Getting started](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/getting-started.md)
+- [The sidebar](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/sidebar.md)
+- [Work item details](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/work-item-details.md)
+- [Branches and pull requests](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/branches-and-pull-requests.md)
+- [Sprint timeline](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/sprint-timeline.md)
+- [Settings](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/settings.md)
+- [Privacy](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/privacy.md)
+- [Troubleshooting](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/troubleshooting.md)
 
-- [.specify/memory/constitution.md](.specify/memory/constitution.md): the principles every change follows (any process, unknown means silent, small request budget, secrets stay secret…).
-- [specs/](specs/README.md): the features, in build order, each with `spec.md`, `plan.md` and `tasks.md`.
-- [docs/architecture.md](docs/architecture.md): the stack, the modules and their rules.
-- [docs/azure-devops-api.md](docs/azure-devops-api.md): verified facts about the Azure DevOps REST API, with ids (`API-…`) that specs and code cite.
-- [docs/boards/](docs/boards/README.md): how Azure Boards works, for contributors.
+## Privacy
 
-## Tests and fixtures
+Romeo talks only to Azure DevOps and collects no telemetry.
 
-Pure logic lives in `src/core/` and is tested with real, anonymized answers of a test organization, stored in `test/fixtures/` (one folder per project and process).
+## Links
 
-To re-record them you need an organization-scoped personal access token with read access to Work Items and Project and Team: copy `.env.example` to `.env` and fill in `AZURE_DEVOPS_EXT_PAT`. `.env` is git-ignored and the recorder never prints the token. It replaces every identity, e-mail and display name with placeholders; `test/fixtures/privacy.test.ts` fails if one is left.
+- [Report a problem or ask a question](https://github.com/dzegarra/romeo-vscode-extension/issues)
+- [Contribute](https://github.com/dzegarra/romeo-vscode-extension/blob/main/CONTRIBUTING.md)
+- License: [MIT](https://github.com/dzegarra/romeo-vscode-extension/blob/main/LICENSE)
 
-## License
+Romeo is not affiliated with, endorsed or sponsored by Microsoft.
 
-[MIT](LICENSE)
+<sub>Azure DevOps, Azure Boards and Visual Studio Code are trademarks of the Microsoft group of companies. They are used only to say what Romeo works with.</sub>
+
+_Named for Romeo, who kept me company through every sprint._
