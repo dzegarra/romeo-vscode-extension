@@ -57,15 +57,21 @@
   border-radius: 2px;
   --c: var(--fg-muted);
 }
-.proposed {
-  background: repeating-linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--c) 26%, var(--bg)) 0 5px,
-    color-mix(in srgb, var(--c) 12%, var(--bg)) 5px 10px
-  );
-}
-.progress {
+.progress,
+.nsCustom {
   background: color-mix(in srgb, var(--c) 55%, var(--bg));
+}
+.proposed {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 30%, transparent);
+}
+.nsLight {
+  background: color-mix(in srgb, var(--c) 18%, var(--bg));
+}
+.nsStrong {
+  background: color-mix(in srgb, var(--c) 38%, var(--bg));
+}
+:global(body.vscode-light) .nsStrong {
+  background: color-mix(in srgb, var(--c) 50%, var(--bg));
 }
 .review {
   border: 1px dashed var(--c);
@@ -79,12 +85,8 @@
   font-weight: 600;
 }
 .taskTodo {
-  border: 1px dashed var(--hairline-strong);
-  background: repeating-linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--fg) 10%, transparent) 0 4px,
-    transparent 4px 8px
-  );
+  border: 1px solid var(--hairline-strong);
+  background: color-mix(in srgb, var(--fg) 10%, var(--bg));
 }
 .phImpl {
   background: var(--hairline-strong);

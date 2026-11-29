@@ -30,6 +30,25 @@ describe("TimelineRow", () => {
     expect(out).toContain("width:calc(var(--day-width) * 2)");
     expect(out).toContain('aria-label="Done"');
   });
+  it("draws a not started bar with its colour and a class per strength", () => {
+    const out = (notStarted: "light" | "strong" | "custom") =>
+      renderToStaticMarkup(
+        <TimelineRow
+          row={{
+            ...row,
+            spans: [{ from: 0, to: 2, kind: "state", label: "New", notStarted, colour: "#b2b2b2" }],
+          }}
+          density="normal"
+          dayCount={10}
+        />,
+      );
+    const light = out("light");
+    expect(light).toContain("--c:#b2b2b2");
+    expect(light).toMatch(/class="[^"]*nsLight/);
+    expect(out("strong")).toMatch(/class="[^"]*nsStrong/);
+    expect(out("custom")).toMatch(/class="[^"]*nsCustom/);
+    expect(light).not.toMatch(/class="[^"]*nsStrong/);
+  });
   it("draws the next step on line 2 in normal, not in compact", () => {
     expect(html("normal")).toContain("Your move");
     expect(html("compact")).not.toContain("Your move");

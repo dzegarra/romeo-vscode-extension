@@ -53,6 +53,7 @@ const item = (id: number, title: string, extra: Partial<Row> = {}): Row => ({
       kind: "state",
       label: "New",
       notStarted: "light",
+      colour: "#b2b2b2",
     },
     { from: 2, to: 5, kind: "state", label: "Active", colour: "#007acc" },
     {
@@ -169,6 +170,24 @@ const review: Row = {
 };
 
 const base = { density: "normal", dayCount: 12 } as const;
+/** Not started bars (T052): light 18 %, strong 38 % dark / 50 % light, custom 55 %. */
+const notStartedRow = (id: number, how: "light" | "strong" | "custom", colour: string): Row =>
+  item(id, `Not started: ${how}`, {
+    spans: [
+      { from: 0, to: 3, kind: "state", label: "New", notStarted: how, colour },
+      { from: 3, to: 6, kind: "state", label: "Active", colour: "#007acc" },
+    ],
+  });
+export const NotStartedLight: Story = {
+  args: { ...base, row: notStartedRow(160, "light", "#b2b2b2") },
+};
+export const NotStartedStrong: Story = {
+  args: { ...base, row: notStartedRow(161, "strong", "#b2b2b2") },
+};
+export const NotStartedCustom: Story = {
+  args: { ...base, row: notStartedRow(162, "custom", "#d13438") },
+};
+
 export const Review: Story = { args: { ...base, row: review } };
 export const ReviewCompact: Story = {
   args: { ...base, density: "compact", row: review },

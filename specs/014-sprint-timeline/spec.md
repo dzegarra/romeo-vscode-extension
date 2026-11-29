@@ -20,7 +20,7 @@ Each row is a work item. **Normal**: line 1 its `RefBadge` without state colour 
 
 1. **Given** the default choice, **When** the tab opens, **Then** every item of 004's list has one row in 004's order: ongoing ones under IN PROGRESS, finished ones under DONE (US4).
 2. **Given** a past or future iteration ticked, **Then** every item of the user whose iteration is that one today is added, and the axis grows to its dates.
-3. **Given** an item that moved Proposed → InProgress → Completed, **Then** its bar has one span per state in the process colour (Proposed hatched), and the Completed or Removed moment is a round badge, nothing after it (TIMELINE-35).
+3. **Given** an item that moved Proposed → InProgress → Completed, **Then** its bar has one span per state in the process colour (Proposed a light tint), and the Completed or Removed moment is a round badge, nothing after it (TIMELINE-35).
 4. **Given** the history not read yet, **Then** the row shows the current state since its state change date, approximate, redrawn when the history arrives.
 5. **Given** the `RefBadge` hovered, **Then** a native tooltip names type, id, title and state; clicked, the Details panel (012) opens.
 
@@ -28,13 +28,13 @@ Each row is a work item. **Normal**: line 1 its `RefBadge` without state colour 
 
 ### User Story 2 - A work item's pull requests and tasks (Priority: P2)
 
-A click expands a row to its PRs, then its tasks without a PR (TIMELINE-18). A task with a PR shows through the PR row: line 1 holds the PR's and the task's `RefBadge` side by side and the PR title, line 2 the task's title (empty when no task is linked); the bar starts "task to do" (hatched) from the task's creation, then "task in progress" from its activation (TIMELINE-15, TIMELINE-39). A PR row draws Implementation → Draft → Review → Ready to merge, then "✓ merged Fr 16" or what its merge still needs (TIMELINE-17, TIMELINE-52). At rest only problems show (✕ failed CI, ⚠ conflicts); on hover or focus every event (TIMELINE-27, TIMELINE-33).
+A click expands a row to its PRs, then its tasks without a PR (TIMELINE-18). A task with a PR shows through the PR row: line 1 holds the PR's and the task's `RefBadge` side by side and the PR title, line 2 the task's title (empty when no task is linked); the bar starts "task to do" (light tint) from the task's creation, then "task in progress" from its activation (TIMELINE-15, TIMELINE-39). A PR row draws Implementation → Draft → Review → Ready to merge, then "✓ merged Fr 16" or what its merge still needs (TIMELINE-17, TIMELINE-52). At rest only problems show (✕ failed CI, ⚠ conflicts); on hover or focus every event (TIMELINE-27, TIMELINE-33).
 
 **Acceptance Scenarios**:
 
 1. **Given** an expanded row, **When** its PRs' histories are read, **Then** each PR row shows its phases with dates from its threads and pushes; merged PRs are faded; abandoned ones are not drawn.
 2. **Given** a PR row hovered the first time, **When** its commits and its task's history are read, **Then** Implementation starts at the earlier of its first commit and the task's activation (TIMELINE-20, TIMELINE-39).
-3. **Given** a task without PR, **Then** it is drawn in progress (with Create pull request, 008), to do (hatched) or done (faded).
+3. **Given** a task without PR, **Then** it is drawn in progress (with Create pull request, 008), to do (light tint) or done (faded).
 4. **Given** rows that need the user (FR-012), **When** the tab opens, **Then** they are expanded; the user's expand and collapse choices are remembered per id; Collapse all folds every row.
 5. **Given** an item still InProgress after one of its PRs was published, **Then** that span reads "In review", dashed (generalized TIMELINE-36).
 
@@ -75,7 +75,7 @@ With `asleepAfterDays` set (0, off, by default), an InProgress item whose fields
 - **FR-001**: One editor tab (reused), opened from a sidebar title button and a command.
 - **FR-002**: Rows MUST be 004's items for the current sprints, plus the user's items now in any other chosen iteration, in 004's order.
 - **FR-003**: The axis MUST follow US1 (2 days after only while a chosen iteration is current; up to 1 day before when a PR started earlier, TIMELINE-2); NOW line within it. The choice is kept per workspace.
-- **FR-004**: State spans MUST come from the item's updates (API-WI-6, API-WI-19) in the process state colour; categories, never state names, decide hatching, badges and "In review" (constitution I).
+- **FR-004**: State spans MUST come from the item's updates (API-WI-6, API-WI-19) in the process state colour, or the user's colour from `romeo-azdo.states.colors`; categories, never state names, decide the not-started tint, badges and "In review" (constitution I).
 - **FR-005**: PR phases MUST come from the PR, its threads (API-PR-4), iterations (API-PR-5) and builds (API-BLD-2); the unknown is drawn approximate, never guessed.
 - **FR-006**: A PR's first commit MUST be read only on first hover or focus of its row (or with events always visible). The commits endpoint is verified before use (constitution V).
 - **FR-007**: Actions MUST reuse 012, 008 and 009 flows. No new write.

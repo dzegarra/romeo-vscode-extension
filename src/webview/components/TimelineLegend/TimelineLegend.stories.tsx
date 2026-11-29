@@ -17,7 +17,9 @@ type Story = StoryObj<typeof meta>;
 export const Open: Story = {
   args: {
     states: [
-      { name: "Proposed", colour: "#b2b2b2", look: "proposed" },
+      { name: "Proposed", colour: "#b2b2b2", look: "proposed", notStarted: "light" },
+      { name: "Approved", colour: "#b2b2b2", look: "proposed", notStarted: "strong" },
+      { name: "Ready (your color)", colour: "#d13438", look: "proposed", notStarted: "custom" },
       { name: "In progress", colour: "#007acc", look: "progress" },
       {
         name: "In review: in progress after its first PR",
