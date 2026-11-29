@@ -100,6 +100,9 @@ export interface IdentityRef {
   id: string;
   displayName: string;
   uniqueName?: string;
+  /** The graph descriptor: the key of the person's photo (API-PPL-3). */
+  descriptor?: string;
+  _links?: { avatar?: { href?: string } };
 }
 
 /** `GET _apis/projects/{p}/teams/{t}/members` → `value` (API-PPL-1). */
@@ -166,7 +169,13 @@ export interface PullRequestAnswer {
   status: "active" | "completed" | "abandoned";
   isDraft?: boolean;
   title: string;
-  createdBy: { id: string; displayName: string; uniqueName?: string };
+  createdBy: {
+    id: string;
+    displayName: string;
+    uniqueName?: string;
+    descriptor?: string;
+    _links?: { avatar?: { href?: string } };
+  };
   creationDate: string;
   closedDate?: string;
   sourceRefName: string;
@@ -176,6 +185,8 @@ export interface PullRequestAnswer {
     id: string;
     displayName: string;
     uniqueName?: string;
+    descriptor?: string;
+    _links?: { avatar?: { href?: string } };
     vote: number;
     isRequired?: boolean;
     hasDeclined?: boolean;

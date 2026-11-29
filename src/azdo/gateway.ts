@@ -81,6 +81,10 @@ class Semaphore {
     await new Promise<void>((resolve) => this.waiting.push(resolve));
   }
 
+  get full(): boolean {
+    return this.active >= this.size;
+  }
+
   release(): void {
     const next = this.waiting.shift();
     if (next) next();
@@ -144,6 +148,7 @@ export class Gateway {
   private readonly now: () => number;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly semaphores = new Map<string, Semaphore>();
+  private readonly waitingCount = new Map<string, number>();
   private readonly pausedUntil = new Map<string, number>();
   private readonly throttleListeners = new Set<(state: ThrottleState) => void>();
   readonly log: RequestLog;
@@ -169,6 +174,11 @@ export class Gateway {
   throttledUntil(org: string): number | undefined {
     const until = this.pausedUntil.get(org.toLowerCase());
     return until !== undefined && until > this.now() ? until : undefined;
+  }
+
+  /** Requests of the organization waiting for a slot; the avatar reads are not counted (016). */
+  waiting(org: string): number {
+    return this.waitingCount.get(org.toLowerCase()) ?? 0;
   }
 
   async json<T>(req: GatewayRequest): Promise<T> {
@@ -256,7 +266,14 @@ export class Gateway {
     const feature = currentFeature();
     const semaphore = this.semaphore(req.org);
     await this.waitWhilePaused(req.org);
-    await semaphore.acquire();
+    const counted = feature !== "avatars" && semaphore.full;
+    const key = req.org.toLowerCase();
+    if (counted) this.waitingCount.set(key, (this.waitingCount.get(key) ?? 0) + 1);
+    try {
+      await semaphore.acquire();
+    } finally {
+      if (counted) this.waitingCount.set(key, (this.waitingCount.get(key) ?? 1) - 1);
+    }
     const start = this.now();
     const record: RequestRecord = {
       time: start,

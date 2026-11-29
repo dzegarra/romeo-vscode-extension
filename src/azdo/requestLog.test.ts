@@ -10,6 +10,18 @@ describe("request log (006/FR-001, SC-003)", () => {
     ).toBe("/o/p/_apis/wit/wiql?timePrecision&api-version");
   });
 
+  it("masks descriptors and the identity id of graph/descriptors (016/FR-007)", () => {
+    const base = "https://vssps.dev.azure.com/o/_apis/graph";
+    expect(shortenUrl(`${base}/Subjects/aad.AbC-d_1/avatars?size=medium&format=json`)).toBe(
+      "/o/_apis/graph/Subjects/{descriptor}/avatars?size&format",
+    );
+    expect(shortenUrl(`${base}/descriptors/9f1c-22`)).toBe("/o/_apis/graph/descriptors/{id}");
+    expect(shortenUrl("https://dev.azure.com/o/_apis/GraphProfile/MemberAvatars/msa.xyz")).toBe(
+      "/o/_apis/GraphProfile/MemberAvatars/{descriptor}",
+    );
+    expect(shortenUrl("https://dev.azure.com/o/p/_apis/wit/wiql")).toBe("/o/p/_apis/wit/wiql");
+  });
+
   it("records time, method, url, status, duration, feature, rate-limit headers and cost only", async () => {
     const { gateway } = makeGateway([
       {
@@ -62,7 +74,12 @@ describe("request log (006/FR-001, SC-003)", () => {
 
   it("a request outside withFeature is recorded as unnamed", async () => {
     const { gateway } = makeGateway([{ body: {} }]);
-    await gateway.json({ org: "o", method: "GET", path: "/_apis/x", apiVersion: "7.1" });
+    await gateway.json({
+      org: "o",
+      method: "GET",
+      path: "/_apis/x",
+      apiVersion: "7.1",
+    });
     expect(gateway.log.all()[0]!.feature).toBe("unnamed");
   });
 

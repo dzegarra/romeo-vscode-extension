@@ -51,11 +51,28 @@ export function readRateLimitHeaders(headers: Headers): {
   return Number.isFinite(cost) ? { rateLimit, cost } : { rateLimit };
 }
 
-/** Keeps the path and the names of the query parameters, drops their values. */
+// A descriptor (`aad.…`, `msa.…`, `svc.…`) or an identity id names a person: not for the log (016/FR-007).
+const DESCRIPTOR =
+  /^(aad|msa|svc|bnd|win|vss|vssgp|s2s|ukn|scp|acs|imp|gh|ghb|clientcredentials)\.[\w-]+$/i;
+
+function maskIdentities(path: string): string {
+  const parts = path.split("/");
+  for (let i = 1; i < parts.length; i++) {
+    const before = (parts[i - 1] ?? "").toLowerCase();
+    if (before === "descriptors") parts[i] = "{id}";
+    else if (before === "subjects" || before === "memberavatars" || DESCRIPTOR.test(parts[i]!)) {
+      parts[i] = "{descriptor}";
+    }
+  }
+  return parts.join("/");
+}
+
+/** Keeps the path (descriptors and identity ids masked) and the names of the query parameters, drops their values. */
 export function shortenUrl(url: string | URL): string {
   const u = typeof url === "string" ? new URL(url) : url;
+  const path = maskIdentities(u.pathname);
   const names = [...new Set(u.searchParams.keys())];
-  return names.length > 0 ? `${u.pathname}?${names.join("&")}` : u.pathname;
+  return names.length > 0 ? `${path}?${names.join("&")}` : path;
 }
 
 /** Counts per feature since the session started (records older than an hour are dropped). */

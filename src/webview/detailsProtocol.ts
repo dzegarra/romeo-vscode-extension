@@ -1,6 +1,11 @@
 // The contract between the extension host and the details panel's page (012, contracts/messages.md
 // and data-model.md, DetailsViewModel). Plain data only; the host validates every page message.
 
+import {
+  parseAvatarsWanted,
+  type AvatarsHostMessage,
+  type AvatarsWantedMessage,
+} from "./avatarMessages.ts";
 import type { Category, StateInfo } from "./components/types.ts";
 import type { TrackModel } from "./protocol.ts";
 
@@ -271,7 +276,7 @@ export interface DetailsViewModel {
 }
 
 /** Host → page. */
-export type DetailsHostMessage = { type: "state"; model: DetailsViewModel };
+export type DetailsHostMessage = { type: "state"; model: DetailsViewModel } | AvatarsHostMessage;
 
 /** Page → host. */
 export type DetailsMessage =
@@ -295,7 +300,8 @@ export type DetailsMessage =
   | { type: "openLink"; url: string }
   | { type: "reload" }
   | { type: "signIn" }
-  | { type: "activityVisible" };
+  | { type: "activityVisible" }
+  | AvatarsWantedMessage;
 
 const MAX_TEXT = 1000;
 const MAX_URL = 4000;
@@ -318,6 +324,8 @@ export function parseDetailsMessage(raw: unknown): DetailsMessage | undefined {
     case "signIn":
     case "activityVisible":
       return { type: o["type"] };
+    case "avatarsWanted":
+      return parseAvatarsWanted(o);
     case "open":
       return isId(o["id"]) ? { type: "open", id: o["id"] } : undefined;
     case "moveState":

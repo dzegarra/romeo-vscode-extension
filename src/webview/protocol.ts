@@ -1,6 +1,11 @@
 // The contract between the extension host and the sidebar page (004/FR-013, T014): the view
 // model the host posts, and the messages the page posts back. Plain data only.
 
+import {
+  parseAvatarsWanted,
+  type AvatarsHostMessage,
+  type AvatarsWantedMessage,
+} from "./avatarMessages.ts";
 import type { BannerProps } from "./components/Banner/Banner.tsx";
 import type { SprintGroupHeaderProps } from "./components/SprintGroupHeader/SprintGroupHeader.tsx";
 import type { SectionCategory } from "./components/StatusSection/sections.ts";
@@ -223,7 +228,8 @@ export interface SidebarViewModel {
 /** Host → page. */
 export type HostMessage =
   | { type: "state"; model: SidebarViewModel }
-  | { type: "reveal"; id: number }; // research R8
+  | { type: "reveal"; id: number } // research R8
+  | AvatarsHostMessage;
 
 /** Page → host. The host validates every message before acting on it. */
 export type PageMessage =
@@ -239,7 +245,8 @@ export type PageMessage =
   | { type: "resetFilters"; clearSearch: boolean } // Reset to default / Show all
   | { type: "openPullRequest"; key: string } // the browser, until 008's details exist
   | { type: "copyPullRequestLink"; key: string }
-  | { type: "openCleanup" }; // 007 story 4's command
+  | { type: "openCleanup" } // 007 story 4's command
+  | AvatarsWantedMessage;
 
 /** The commands a page may ask for (anything else is ignored). */
 export const PAGE_COMMANDS = [
@@ -283,6 +290,8 @@ export function isPageMessage(m: unknown): m is PageMessage {
     case "refresh":
     case "openCleanup":
       return true;
+    case "avatarsWanted":
+      return parseAvatarsWanted(o) !== undefined;
     case "setSearch":
       return typeof o["text"] === "string" && o["text"].length <= MAX_SEARCH;
     case "setFilters":

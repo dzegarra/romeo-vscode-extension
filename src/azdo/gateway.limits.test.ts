@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeGateway } from "../../test/support/fakeGateway";
+import { withFeature } from "./feature";
 
 const get = (path = "/_apis/x") => ({
   org: "example-org",
@@ -87,5 +88,36 @@ describe("gateway: limits and throttling (006/FR-004, SC-004, API-LIM-1)", () =>
     const t0 = now();
     await gateway.json(get());
     expect(gateway.throttledUntil("example-org")).toBe(t0 + 60_000);
+  });
+
+  it("counts the requests waiting for a slot, not the avatar reads (016)", async () => {
+    const releases: (() => void)[] = [];
+    const { gateway } = makeGateway([], {
+      maxConcurrentPerOrg: 1,
+      fetch: (() =>
+        new Promise<Response>((resolve) =>
+          releases.push(() => resolve(new Response("{}"))),
+        )) as unknown as typeof fetch,
+    });
+    const tick = () => new Promise((r) => setTimeout(r, 0));
+    const all = [
+      gateway.json(get()),
+      gateway.json(get()),
+      withFeature("avatars", () => gateway.json(get())),
+      withFeature("avatars", () => gateway.json(get())),
+    ];
+    await tick();
+    expect(gateway.waiting("example-org")).toBe(1);
+    expect(gateway.waiting("other")).toBe(0);
+    while (releases.length > 0 || gateway.waiting("example-org") > 0) {
+      releases.shift()?.();
+      await tick();
+    }
+    for (let i = 0; i < 4; i++) {
+      releases.shift()?.();
+      await tick();
+    }
+    await Promise.all(all);
+    expect(gateway.waiting("example-org")).toBe(0);
   });
 });

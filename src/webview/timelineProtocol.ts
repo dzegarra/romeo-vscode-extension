@@ -25,6 +25,11 @@ export type {
   TimelineView,
 } from "../core/timeline/types";
 
+import {
+  parseAvatarsWanted,
+  type AvatarsHostMessage,
+  type AvatarsWantedMessage,
+} from "./avatarMessages";
 import type { Scope } from "../core/team/scope";
 import { LABEL_WIDTH_LIMIT, MIN_LABEL_WIDTH } from "../core/timeline/labelWidth";
 import type { TimelineModel, TimelineRow } from "../core/timeline/types";
@@ -47,7 +52,8 @@ export type TimelineOptionName = TimelineOption["name"];
 /** Host → page. `patch`: rows that changed (a history arrived), matched by id. */
 export type TimelineHostMessage =
   | { type: "model"; model: TimelineModel }
-  | { type: "patch"; rows: TimelineRow[] };
+  | { type: "patch"; rows: TimelineRow[] }
+  | AvatarsHostMessage;
 
 /** Page → host. */
 export type TimelineMessage =
@@ -58,6 +64,7 @@ export type TimelineMessage =
   | { type: "openPr"; key: string }
   | { type: "createPr"; taskId: number }
   | { type: "checkout"; key: string }
+  | AvatarsWantedMessage
   | { type: "refresh" }
   | { type: "setOption"; option: TimelineOption }
   | { type: "chooseIterations"; ids: string[] }
@@ -164,6 +171,8 @@ export function parseTimelineMessage(raw: unknown): TimelineMessage | undefined 
     case "openPeople":
     case "retryTeam":
       return { type: o["type"] };
+    case "avatarsWanted":
+      return parseAvatarsWanted(o);
     case "setScope":
       return o["scope"] === "mine" || o["scope"] === "team"
         ? { type: "setScope", scope: o["scope"] }
