@@ -38,7 +38,7 @@ See plan.md, "Write slice". Tests first. The test organization may be written to
 - [x] T009 [P] [US2] Test + implement `src/core/reviews/vote.ts`: the four votes and **Reset vote**, labels and effects
 - [x] T010 [P] [US1] Scenario 4 in `src/core/reviews/reviews.ts`: a -5 vote with a later push is listed as "updated since your vote" (tests on the fixtures of T008); 008's store reads the iterations of those PRs only
 - [x] T011 [US2] Endpoints `setVote`, `addComment`, `iterations` in `src/azdo/endpoints/pullRequests.ts`, tests with the fake gateway
-- [x] T012 [US2] `src/vscode/reviewActions.ts`: `ado.votePullRequest` (pick, optional comment); `ado.reviewPullRequest` (check out here with 007's checkout, or a worktree in `<repo>.worktrees/<branch>` opened in a new window, then the linked items in the browser); menu entries on the review card [FR-004, SC-002]
+- [x] T012 [US2] `src/vscode/reviewActions.ts`: `romeo-azdo.votePullRequest` (pick, optional comment); `romeo-azdo.reviewPullRequest` (check out here with 007's checkout, or a worktree in `<repo>.worktrees/<branch>` opened in a new window, then the linked items in the browser); menu entries on the review card [FR-004, SC-002]
 - [x] T013 [P] [US3] Test + implement `src/core/reviews/history.ts` from 008's lists (and one extra 10-minute request only if T008 shows it is needed)
 - [x] T014 [US3] [UI:variant] of PullRequestCard: a folded "Reviewed recently" section at the end of the PRs tab, with the vote; stories and browser-mode tests; `ui-check` agent
 - [x] T015 Check on the test organization: vote with a comment, review here and in a worktree, scenario 4; record in docs/phase-one-validation.md

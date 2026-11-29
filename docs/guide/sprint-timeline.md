@@ -24,13 +24,13 @@ Use the iteration picker ("Choose the iterations to draw") to pick current, past
 
 ## Zoom and adjust the view
 
-- Zoom out and in with the buttons or with `Ctrl` and the mouse wheel. Reset sets 100 %. Use `ado.timeline.zoomModifier` to hold `Shift` instead.
+- Zoom out and in with the buttons or with `Ctrl` and the mouse wheel. Reset sets 100 %. Use `romeo-azdo.timeline.zoomModifier` to hold `Shift` instead.
 - The density toggle switches between normal and compact rows.
 - **View options** has three switches: "Group completed work items", "PR events always visible" and "Show weekends".
 
 ## Find forgotten work
 
-Set `ado.timeline.asleepAfterDays` to a number of working days. An in-progress item with no update for that long gets a zZ mark. The footer lists the sleeping items, or says "Nothing asleep". The default `0` turns this off.
+Set `romeo-azdo.timeline.asleepAfterDays` to a number of working days. An in-progress item with no update for that long gets a zZ mark. The footer lists the sleeping items, or says "Nothing asleep". The default `0` turns this off.
 
 ## See days off
 
@@ -51,7 +51,7 @@ Select **People** and use the filter "Filter by name or sign-in". The picker has
 
 A person who comes from a ticked team is locked. Untick the team to remove them.
 
-The choice is saved in the settings `ado.team.teams` and `ado.team.people`. You can edit them by hand. See [Settings](settings.md). If the team's work cannot be read, Romeo says so and offers **Retry**.
+The choice is saved in the settings `romeo-azdo.team.teams` and `romeo-azdo.team.people`. You can edit them by hand. See [Settings](settings.md). If the team's work cannot be read, Romeo says so and offers **Retry**.
 
 ## Related guides
 

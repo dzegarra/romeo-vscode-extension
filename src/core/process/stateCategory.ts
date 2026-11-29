@@ -10,7 +10,7 @@ export function stateInfo(model: ProcessModel, type: string, state: string): Sta
 }
 
 export interface ClassifyOptions {
-  /** `ado.resolvedCountsAsDone`: a Resolved state counts as Completed. Off by default. */
+  /** `romeo-azdo.resolvedCountsAsDone`: a Resolved state counts as Completed. Off by default. */
   resolvedCountsAsDone?: boolean;
 }
 

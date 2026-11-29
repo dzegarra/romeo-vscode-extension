@@ -36,7 +36,7 @@ function unique<T extends { id: string }>(list: readonly T[]): T[] {
   return list.filter((x) => !seen.has(key(x.id)) && !!seen.add(key(x.id)));
 }
 
-/** `ado.team.people`: entries without id or name, and repeated ids, are ignored (FR-002, TEAM-1). */
+/** `romeo-azdo.team.people`: entries without id or name, and repeated ids, are ignored (FR-002, TEAM-1). */
 export function parsePeople(raw: unknown): Person[] {
   if (!Array.isArray(raw)) return [];
   const out: Person[] = [];
@@ -50,7 +50,7 @@ export function parsePeople(raw: unknown): Person[] {
   return unique(out);
 }
 
-/** `ado.team.teams`: the same rules; a missing `projectId` is kept empty (that team reads no members). */
+/** `romeo-azdo.team.teams`: the same rules; a missing `projectId` is kept empty (that team reads no members). */
 export function parseTeams(raw: unknown): TeamChoice[] {
   if (!Array.isArray(raw)) return [];
   const out: TeamChoice[] = [];

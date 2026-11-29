@@ -7,7 +7,7 @@ import { shellHtml } from "./shell";
 // the latest view model posted on every change, and the page's messages validated before use.
 // It draws nothing itself.
 
-export const MY_WORK_VIEW = "ado.myWork";
+export const MY_WORK_VIEW = "romeo-azdo.myWork";
 
 export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable {
   private view: vscode.WebviewView | undefined;
@@ -54,7 +54,7 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
           this.flush();
         } else if (m.type === "openDetails") {
           // 012 FR-001: the details panel (the command opens or reveals it).
-          void vscode.commands.executeCommand("ado.details.open", m.id);
+          void vscode.commands.executeCommand("romeo-azdo.details.open", m.id);
         } else this.onMessage(m);
       }),
       view.onDidChangeVisibility(() => {

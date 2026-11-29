@@ -10,7 +10,7 @@ The strip at the top shows the name of the current sprint and one segment per wo
 
 The current sprint is the one Azure DevOps reports. A sprint whose end date has passed stays current until Azure DevOps moves on, and the strip shows it as ended.
 
-To subtract your team's days off from the days left, turn on `ado.sprints.countDaysOff`.
+To subtract your team's days off from the days left, turn on `romeo-azdo.sprints.countDaysOff`.
 
 ## Use the buttons
 
@@ -46,11 +46,11 @@ To find an item, type in the search box: an id, a title or a branch. Press `Esc`
 
 Right-click a card to **Open** it, copy its id or link, or **Create branch for work item…**.
 
-Items under "Other items" belong to a sprint that none of your teams' boards shows. A mark such as "On no sprint board" says which team did not select the sprint. Turn this check off with `ado.myWork.boardVisibilityCheck`.
+Items under "Other items" belong to a sprint that none of your teams' boards shows. A mark such as "On no sprint board" says which team did not select the sprint. Turn this check off with `romeo-azdo.myWork.boardVisibilityCheck`.
 
 ## Follow pull requests on the PRs tab
 
-**PRs** has three sections: "Waiting for your review", "My pull requests" and a folded "Reviewed recently". A review that waits longer than `ado.reviews.overdueAfterDays` working days turns amber.
+**PRs** has three sections: "Waiting for your review", "My pull requests" and a folded "Reviewed recently". A review that waits longer than `romeo-azdo.reviews.overdueAfterDays` working days turns amber.
 
 Right-click a pull request for the actions that apply to it. See [Branches and pull requests](branches-and-pull-requests.md).
 

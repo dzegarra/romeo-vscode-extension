@@ -10,7 +10,7 @@ describe("page messages are validated by the host (004 T014)", () => {
       { type: "openDetails", id: 24 },
       { type: "copyLink", id: 24 },
       { type: "seen", id: 24 },
-      { type: "command", command: "ado.signIn" },
+      { type: "command", command: "romeo-azdo.signIn" },
     ])
       expect(isPageMessage(m), JSON.stringify(m)).toBe(true);
   });
@@ -29,7 +29,7 @@ describe("page messages are validated by the host (004 T014)", () => {
       { type: "openDetails", id: 1.5 },
       { type: "seen", id: 0 },
       { type: "command", command: "workbench.action.terminal.new" },
-      { type: "command", command: "ado.signOut" },
+      { type: "command", command: "romeo-azdo.signOut" },
       { type: "eval", code: "x" },
     ])
       expect(isPageMessage(m), JSON.stringify(m)).toBe(false);
@@ -71,7 +71,7 @@ describe("the sidebar's messages (010 T008, contracts/view-model.md)", () => {
         key: "affcfc60-188a-4dd8-8b10-03927fd354e5/2",
       },
       { type: "openCleanup" },
-      { type: "command", command: "ado.sidebar.revealWorkItem" },
+      { type: "command", command: "romeo-azdo.sidebar.revealWorkItem" },
     ])
       expect(isPageMessage(m), JSON.stringify(m)).toBe(true);
   });

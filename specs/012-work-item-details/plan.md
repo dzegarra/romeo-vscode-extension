@@ -88,7 +88,7 @@ src/
 ├── azdo/endpoints/builds.ts             # CHANGED: prBuilds (API-BLD-2), if 008 does not already read them
 ├── store/detailsStore.ts                # NEW: reads, caches, writes (optimistic), visible-panel refresh, activity
 ├── views/detailsPanels.ts               # NEW: the reused panel and pinned tabs, history (Back), visibility
-├── commands/details.ts                  # NEW: ado.details.open (id or arg), openCard, pin (Back and Reload are page messages)
+├── commands/details.ts                  # NEW: romeo-azdo.details.open (id or arg), openCard, pin (Back and Reload are page messages)
 ├── commands/sidebar.ts                  # CHANGED: the card's Open (id, hover icon, context menu) opens the panel
 ├── vscode/statusBarItem.ts              # CHANGED: a click opens the panel (011/FR-008)
 ├── vscode/settings.ts                   # CHANGED: detailsSettings()
@@ -101,7 +101,7 @@ src/
 │                                        #      WorkItemCard (id link, hover Open icon, context menu Open)
 ├── extension.ts                         # CHANGED: wiring
 ├── vite.webview.mts                     # CHANGED: input `details`
-└── package.json                         # CHANGED: commands, menus, ado.details.* settings
+└── package.json                         # CHANGED: commands, menus, romeo-azdo.details.* settings
 design/previewMeta.ts, design/data.ts    # CHANGED: the new components and the panel's data
 docs/azure-devops-api.md                 # CHANGED: the facts of research R1–R4
 ```

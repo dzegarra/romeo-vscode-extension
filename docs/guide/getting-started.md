@@ -28,7 +28,7 @@ A cloned folder is not required. If you open a folder cloned from Azure DevOps, 
 2. If the organization is unknown, enter its name. It is the part after `https://dev.azure.com/`. For `https://dev.azure.com/example-org` the name is `example-org`. In the older form `https://example-org.visualstudio.com` it is also `example-org`.
 3. Pick your project in the list, for example "My project".
 
-Romeo saves your choice in the settings `ado.organization` and `ado.project`. To edit them by hand, open Settings (`Ctrl+,` or `Cmd+,`) and search for "ado". These two can be set in your user settings or in the workspace settings. In a workspace you do not trust, Romeo ignores the workspace values and does not read git remotes, so use your user settings or trust the workspace. Of the other Romeo settings, only `ado.states.colors` can also be set per workspace; the rest are user settings.
+Romeo saves your choice in the settings `romeo-azdo.organization` and `romeo-azdo.project`. To edit them by hand, open Settings (`Ctrl+,` or `Cmd+,`) and search for "romeo-azdo". These two can be set in your user settings or in the workspace settings. In a workspace you do not trust, Romeo ignores the workspace values and does not read git remotes, so use your user settings or trust the workspace. Of the other Romeo settings, only `romeo-azdo.states.colors` can also be set per workspace; the rest are user settings.
 
 ## Check that it works
 

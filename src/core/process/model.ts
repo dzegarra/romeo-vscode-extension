@@ -18,7 +18,7 @@ export interface StateInfo {
   name: string;
   category: StateCategory;
   color?: string;
-  /** The color comes from the user's `ado.states.colors` setting, not from Azure DevOps. */
+  /** The color comes from the user's `romeo-azdo.states.colors` setting, not from Azure DevOps. */
   overridden?: true;
 }
 

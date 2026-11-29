@@ -95,7 +95,7 @@ reset(): Promise<void>;                 // sign-out, cache cleared
 
 - page → host `avatarsWanted { keys }`: at most 200 (the page splits more), each checked against the `PersonKey` pattern; ignored from a hidden view.
 - host → page `avatars { enabled, me?, photos }`: changed entries only; with `full: true` it replaces the page's map and the page posts its drawn keys again: when ready, shown, enabled, disabled, cleared, or after a switch of organization or account.
-- setting `ado.avatars.showPhotos` (boolean, default `true`, scope `application`): "Show people's Azure DevOps photos. Off: their initials, and the kept photos are deleted."
+- setting `romeo-azdo.avatars.showPhotos` (boolean, default `true`, scope `application`): "Show people's Azure DevOps photos. Off: their initials, and the kept photos are deleted."
 
 ## Checks
 

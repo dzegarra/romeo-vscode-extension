@@ -13,6 +13,6 @@ describe("scope (FR-001)", () => {
   });
 
   it("is kept under one key shared by every view", () => {
-    expect(SCOPE_KEY).toBe("ado.team.scope");
+    expect(SCOPE_KEY).toBe("romeo-azdo.team.scope");
   });
 });

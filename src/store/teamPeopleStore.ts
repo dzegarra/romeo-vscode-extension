@@ -25,7 +25,7 @@ const HOUR_MS = 60 * 60 * 1000;
 export const MEMBERS_IN_FLIGHT = 6;
 
 export interface TeamPeopleSettings {
-  /** The raw values of `ado.team.people` and `ado.team.teams`. */
+  /** The raw values of `romeo-azdo.team.people` and `romeo-azdo.team.teams`. */
   read(): { people: unknown; teams: unknown };
   /** Writes what changed (user level). */
   write(change: { people?: Person[]; teams?: TeamChoice[] }): PromiseLike<void> | void;

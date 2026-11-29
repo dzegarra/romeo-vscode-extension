@@ -63,7 +63,7 @@ src/
     freshness/            watermarks, cache policy, budget (006)
   vscode/                 thin adapters to VS Code APIs (git extension: remotes of the first folder, `workspaceRepos()` for every open repository (013), and gitState.ts for this window's branch and worktrees; settings, secrets, the disk cache folder)
   store/                  in-memory state + caches; emits change events (branchStore.ts: 007's facts; pullRequestStore.ts: 008's, and the project's active PR list for 009; sidebarStore.ts: 010's inputs; detailsStore.ts: 012's items, looking up `MyWorkStore` first and reading only what it lacks)
-  commands/               command handlers (QuickPick, input boxes, notifications; sidebar.ts: `ado.sidebar.revealWorkItem`, 010)
+  commands/               command handlers (QuickPick, input boxes, notifications; sidebar.ts: `romeo-azdo.sidebar.revealWorkItem`, 010)
   views/                  webview hosts: HTML shell, CSP, message wiring; they draw nothing (myWorkView.ts; detailsPanels.ts: the reused panel and the pinned tabs, 012)
   webview/                browser code, bundled separately
     components/           one folder per design-system component: <Name>.tsx, <Name>.module.css, README.md (its docs page), <Name>.stories.tsx (its states); the only copy
@@ -96,7 +96,7 @@ Rules:
 Shared by the Sprint timeline and, later, the Track board, which reuses it as is (store, picker, scope). It knows nothing of the timeline: `core/timeline/teamSections.ts` maps its snapshot, never the reverse.
 
 - **Pure** (`core/team/`): `scope`, `people` (settings, toggle, candidates), `query` (WIQL for the chosen people), `pullRequests` (linked PRs, CI, waiting), `summary`, `attempt`, `daysOff`, and the `TeamSnapshot` type (`snapshot.ts`).
-- **Three stores**: `teamPeopleStore` (settings `ado.team.people` and `ado.team.teams`, scope in `globalState`, members of the ticked teams), `teamWorkStore` (the snapshot: idle, loading, failed or ready), `daysOffStore` (Capacity and team days off of the current sprint).
+- **Three stores**: `teamPeopleStore` (settings `romeo-azdo.team.people` and `romeo-azdo.team.teams`, scope in `globalState`, members of the ticked teams), `teamWorkStore` (the snapshot: idle, loading, failed or ready), `daysOffStore` (Capacity and team days off of the current sprint).
 - **Attempt key** (`attemptKey`): user store revision, people and teams hash, chosen iterations and refresh count. Every whole-team view derives the same key, so two tabs never load twice; a failed attempt waits for the key to change or Retry. The user's revision moves only when the ids or revisions of the user's cards change (`listFingerprint`), not on each cycle. Loads only while a whole-team view is visible and in Whole team, never on a timer; leaving Whole team or hiding the tab stops a load in flight.
 - **The snapshot** any view draws: people, their items and tasks, PRs, CI by PR, waiting lists, and the state. An unreadable team, PR or build gives less, silently; only the query or a batch failing makes the state `failed`.
 - **Kept**: members (read again on the next request once past the hour), and days off, one hour; closed PRs for the session once read; CI of the PR's last merge commit (the builds' `sourceVersion`) while no run is pending ("none" is never kept; Refresh empties it); draft publication dates for the session. Fan-outs: at most 6 requests in flight.
@@ -133,7 +133,7 @@ The design comes before the code (constitution VIII), and the design and the cod
 
 ## Native views
 
-The temporary native view and its `viewsWelcome` states were removed by 004 T013: the sidebar is the webview `ado.myWork` (`src/views/myWorkView.ts`, page in `src/webview/myWork/`). No native view may be added.
+The temporary native view and its `viewsWelcome` states were removed by 004 T013: the sidebar is the webview `romeo-azdo.myWork` (`src/views/myWorkView.ts`, page in `src/webview/myWork/`). No native view may be added.
 
 ## Fixtures
 

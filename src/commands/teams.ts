@@ -13,7 +13,7 @@ export function registerTeamCommands(
   deps: { connection: ConnectionStore; teams: TeamStore },
 ): void {
   context.subscriptions.push(
-    vscode.commands.registerCommand("ado.chooseTeams", async () => {
+    vscode.commands.registerCommand("romeo-azdo.chooseTeams", async () => {
       const ready = deps.connection.ready;
       if (!ready) {
         void vscode.window.showInformationMessage("Connect to an Azure DevOps project first.");

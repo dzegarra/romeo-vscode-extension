@@ -66,14 +66,14 @@ src/
 
 ## Decisions
 
-- People and teams: setting `ado.team.people` and `ado.team.teams` (user level, FR-002); scope in `globalState` `ado.team.scope`. Teams resolve to members at load (one hour cache), so a team stays live; rejected a stored member list (goes stale).
+- People and teams: setting `romeo-azdo.team.people` and `romeo-azdo.team.teams` (user level, FR-002); scope in `globalState` `romeo-azdo.team.scope`. Teams resolve to members at load (one hour cache), so a team stays live; rejected a stored member list (goes stale).
 - Teams offered: the sidebar's (003), else `$mine` (API-TEAM-1). Candidates: their members and people already chosen.
 - Query: 004's builder with `assignedTo IN (people)` instead of `@Me`, the chosen iterations' paths, requirement types incl. bugs per team setting (API-TEAM-5); sign-in name, else display name (quotes doubled). Rejected `IN GROUP` (API-WIQL-12): misses hand-picked people.
 - PRs: project active list (already read by 008's store: reused, not read again) + one completed list since the first chosen iteration's start (API-PR-9); waiting lists derived from the active list's reviewers (no `reviewerId` request per person). Draft publication from threads, ≤ 20 per load, session cache (TEAM-6).
 - CI: run state only, one project-wide list of PR builds (API-BLD-8; one read per PR, API-BLD-2, breaks SC-002), kept by last commit while no run is pending; "none" never kept.
 - Others' implementation start: task activation, else item's (codingStart without commits).
 - Attempt key = user store revision + people/teams hash + iterations + refresh count; shared by every view, so two tabs never load twice; a failure waits for one of those to change or Retry.
-- Others' rows: 014 density, collapsed at first; folds kept per person in `ado.timeline.folds`.
+- Others' rows: 014 density, collapsed at first; folds kept per person in `romeo-azdo.timeline.folds`.
 - Days off: Capacity of the current sprint per team read (+ teamdaysoff), hourly; a day off of every team → axis day off (014 working days); else per member. Verified on the test org (free to change) before code, recorded as API-TEAM-19.
 
 ## Data
@@ -100,7 +100,7 @@ type DaysOff = { byPerson: Map<string, string[]>; axisDaysOff: string[] }; // IS
 
 ## Messages
 
-- Settings `ado.team.people`, `ado.team.teams`. Page → host: `setScope {scope}`, `togglePerson {person}`, `toggleTeam {team}`, `clearPeople`, `openPeople` (members on demand), `retryTeam`, `foldPerson {id}`. Host → page: `model` gains `scope`, `people` (picker), `personSections`, `daysOff`.
+- Settings `romeo-azdo.team.people`, `romeo-azdo.team.teams`. Page → host: `setScope {scope}`, `togglePerson {person}`, `toggleTeam {team}`, `clearPeople`, `openPeople` (members on demand), `retryTeam`, `foldPerson {id}`. Host → page: `model` gains `scope`, `people` (picker), `personSections`, `daysOff`.
 
 ## Checks
 

@@ -2,13 +2,13 @@
 
 ## Commands
 
-| Command                | Title                            | Arguments           | Notes                                               |
-| ---------------------- | -------------------------------- | ------------------- | --------------------------------------------------- |
-| `ado.details.open`     | Azure DevOps: Open work item…    | `id?` (number)      | no id: an input box asks for one (digits only)      |
-| `ado.details.openCard` | Open (sidebar card context menu) | context of the card | hidden from the palette; same as `open` with the id |
-| `ado.details.pin`      | Pin                              | —                   | hidden from the palette                             |
+| Command                       | Title                            | Arguments           | Notes                                               |
+| ----------------------------- | -------------------------------- | ------------------- | --------------------------------------------------- |
+| `romeo-azdo.details.open`     | Azure DevOps: Open work item…    | `id?` (number)      | no id: an input box asks for one (digits only)      |
+| `romeo-azdo.details.openCard` | Open (sidebar card context menu) | context of the card | hidden from the palette; same as `open` with the id |
+| `romeo-azdo.details.pin`      | Pin                              | —                   | hidden from the palette                             |
 
-## Settings (`ado.details.*`)
+## Settings (`romeo-azdo.details.*`)
 
 | Setting                   | Type                                              | Default                | Requirement |
 | ------------------------- | ------------------------------------------------- | ---------------------- | ----------- |
@@ -21,15 +21,15 @@ A host matches itself and its subdomains (`www.figma.com`). A listed field the i
 
 ## What the panel takes from other specs
 
-| From | What                                                                           |
-| ---- | ------------------------------------------------------------------------------ |
-| 002  | `ProcessModel` of the item's project, `TeamBacklogModel` (task level, roles)   |
-| 003  | the user's teams' sprints (sprint name, current, dates)                        |
-| 004  | the listed cards; FR-012 changes to "open the panel"                           |
-| 005  | relation parsing, `openPredecessors`                                           |
-| 006  | the gateway, the refresh cycle and visibility rule, the disk cache             |
-| 007  | `BranchFacts`; `ado.createBranch`, checkout and delete flows (with an item id) |
-| 008  | PR facts; create, publish and open flows (with the item's branch: research R7) |
-| 009  | review facts (votes, who is missing)                                           |
-| 010  | `buildTrack`, `Track`, the sidebar card (Open)                                 |
-| 011  | the status bar click opens the panel (FR-008 step-2 switch)                    |
+| From | What                                                                                  |
+| ---- | ------------------------------------------------------------------------------------- |
+| 002  | `ProcessModel` of the item's project, `TeamBacklogModel` (task level, roles)          |
+| 003  | the user's teams' sprints (sprint name, current, dates)                               |
+| 004  | the listed cards; FR-012 changes to "open the panel"                                  |
+| 005  | relation parsing, `openPredecessors`                                                  |
+| 006  | the gateway, the refresh cycle and visibility rule, the disk cache                    |
+| 007  | `BranchFacts`; `romeo-azdo.createBranch`, checkout and delete flows (with an item id) |
+| 008  | PR facts; create, publish and open flows (with the item's branch: research R7)        |
+| 009  | review facts (votes, who is missing)                                                  |
+| 010  | `buildTrack`, `Track`, the sidebar card (Open)                                        |
+| 011  | the status bar click opens the panel (FR-008 step-2 switch)                           |

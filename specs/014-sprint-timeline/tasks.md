@@ -21,7 +21,7 @@ description: "Tasks of 014: Sprint timeline (first slice)"
 ## Phase 1: Setup
 
 - [x] T001 Verify the pull request commits endpoint against the test org (`playground`) and record it as API-PR-16 in the API notes; then add `pullRequestCommits` in `src/azdo/endpoints/pullRequests.ts` with a test on a fixture (FR-006, constitution V).
-- [x] T002 [P] Add the `ado.timeline.*` settings of plan Messages (`completionColour`, `zoom`, `density`, `groupCompleted`, `eventsAlwaysVisible`, `showWeekends`, `dimCompleted`, `zoomModifier`, `asleepAfterDays` = 0) and command `ado.timeline.open` to `package.json`; feature name `sprintTimeline` for the request log.
+- [x] T002 [P] Add the `romeo-azdo.timeline.*` settings of plan Messages (`completionColour`, `zoom`, `density`, `groupCompleted`, `eventsAlwaysVisible`, `showWeekends`, `dimCompleted`, `zoomModifier`, `asleepAfterDays` = 0) and command `romeo-azdo.timeline.open` to `package.json`; feature name `sprintTimeline` for the request log.
 - [x] T003 [P] [UI:variant] Add token `--warning-fg` (dark = `--warning`, light `#8a6200`) in `design/tokens.ts` and docs/design-system.md; add icons zoom-in, zoom-out, zoom-reset, info, collapse-all, sliders in `src/webview/components/icons.tsx` (+ stories). Reference: board "Sprint timeline". Self-check: ui-check.
 
 ---
@@ -35,7 +35,7 @@ description: "Tasks of 014: Sprint timeline (first slice)"
 - [x] T008 [P] `src/core/timeline/noProcessNames.test.ts`: greps the folder for the four processes' state names and `PBI`/`BUG`/`Task` (SC-004).
 - [x] T009 `src/webview/timelineProtocol.ts`: types `Axis`, `Span`, `Mark`, `TimelineRow`, `TimelineModel` (plan Data), page and host messages (plan Messages), `parseTimelineMessage` with limits (ids ≤ 64 chars, closed option names, arrays ≤ 200); tested.
 - [x] T010 `src/store/timelineStore.ts` (+ test): chosen iterations in `workspaceState` (default: current sprint of each followed team, from 003); history reads per item keyed `id:rev` on disk via `workItemUpdates` (012); at most 6 reads in flight; nothing while the panel is hidden; refresh; log `sprintTimeline`.
-- [x] T011 `src/views/timelinePanel.ts` and `src/commands/timeline.ts` (+ tests): the single reused `WebviewPanel`, `ado.timeline.open`, a title button in the sidebar view (`package.json` menus), message routing, retained state; wire in `src/extension.ts`.
+- [x] T011 `src/views/timelinePanel.ts` and `src/commands/timeline.ts` (+ tests): the single reused `WebviewPanel`, `romeo-azdo.timeline.open`, a title button in the sidebar view (`package.json` menus), message routing, retained state; wire in `src/extension.ts`.
 - [x] T012 [P] [UI:port] `RefBadge` (FR-012): port old `webview-shared/components/RefBadge` to `src/webview/components/RefBadge/` per FR-012 and the plan's UI table states. A pure `prNeedsYou` rule (waits for the user's review, or theirs with failed CI, conflicts or changes requested) in `src/core/timeline/needsYou.ts` with a test. Self-check: ui-check.
 - [x] T013 [UI:variant] Use `RefBadge` in `WorkItemCard`, `TaskRow`, `DetailsHeader`, `DependencyList`, `Breadcrumb`, `BranchList`, `PullRequestCard` under `src/webview/components/` (sidebar cards keep their state ring and name); update their stories and tests. Self-check: ui-check. Depends on T012.
 
@@ -91,7 +91,7 @@ description: "Tasks of 014: Sprint timeline (first slice)"
 
 **Goal**: FR-008. **Independent test**: plan check 5.
 
-- [x] T032 [US4] Apply options in `viewModel.ts` (group completed, PR events always visible with commits read for visible rows, show weekends, dim completed) and persist `zoom`, `density` and options through `setOption` into the `ado.timeline.*` settings; tests.
+- [x] T032 [US4] Apply options in `viewModel.ts` (group completed, PR events always visible with commits read for visible rows, show weekends, dim completed) and persist `zoom`, `density` and options through `setOption` into the `romeo-azdo.timeline.*` settings; tests.
 - [x] T033 [P] [US4] [UI:port] `OptionsPanel` (switches) and `TimelineLegend` in `src/webview/components/TimelineOptions/` and `TimelineLegend/`; zoom controls (− + reset, wheel with the modifier) in `TimelineHeader`, zoom at limits; sticky labels. Stories. Self-check: ui-check.
 - [x] T034 [US4] Browser test: zoom applies at once; an option toggle redraws with no request; folds are remembered.
 
@@ -120,7 +120,7 @@ description: "Tasks of 014: Sprint timeline (first slice)"
 ## Follow-up: resizable label column
 
 - [x] T039 [UI:variant] Design the resize handle of the pinned label column. Approved 28 Nov 2026: boards "Timeline: resizable label column · dark / · light", page Sprint timeline, canvas https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL#page-timeline. Rest 1 px frost edge; hover 2 px `--ring`; drag and focus add a 16 % `--ring` band; 8 px hit area; min 200 px, max 60 % of the panel; double-click or Enter resets to 300 px; Esc cancels; separator with arrows 16 px, Home/End; one width per user (global state) for both densities; no width number while dragging.
-- [x] T040 [UI:variant] Implement T039: `LabelResizer` (separator, drag, keys, Esc, double-click), pure rules in `core/timeline/labelWidth.ts` (clamp 200 px to 60 %, 16 px keys), `setLabelWidth` message, one width in global state (`ado.timeline.labelWidth`) sent to the page in the shell's `data-label-width` so the first render uses it. Tests: clamp and keys, host persists and sends, browser drag/keys.
+- [x] T040 [UI:variant] Implement T039: `LabelResizer` (separator, drag, keys, Esc, double-click), pure rules in `core/timeline/labelWidth.ts` (clamp 200 px to 60 %, 16 px keys), `setLabelWidth` message, one width in global state (`romeo-azdo.timeline.labelWidth`) sent to the page in the shell's `data-label-width` so the first render uses it. Tests: clamp and keys, host persists and sends, browser drag/keys.
 
 ---
 
@@ -154,7 +154,7 @@ Board "014 follow-ups: chip, hover, footer · dark / · light", page Sprint time
 
 ## Follow-up: solid not-started bars and state color overrides
 
-Setting `ado.states.colors` (default `{}`, window scope): `{ "<org>/<project>" | "*": { "<type>" | "*": { "<state>": "#rrggbb" } } }`. Names ignore case; invalid entries are ignored; any state; no state names in code. Precedence per state: project+type, project+`*`, `*`+type, `*`+`*`, Azure DevOps' color, `--fg-muted`. Applies in every view that shows a state color.
+Setting `romeo-azdo.states.colors` (default `{}`, window scope): `{ "<org>/<project>" | "*": { "<type>" | "*": { "<state>": "#rrggbb" } } }`. Names ignore case; invalid entries are ignored; any state; no state names in code. Precedence per state: project+type, project+`*`, `*`+type, `*`+`*`, Azure DevOps' color, `--fg-muted`. Applies in every view that shows a state color.
 
 - [x] T052 [UI:variant] Design. Approved 29 Nov 2026, folded into the boards "Sprint timeline (spec 014)" and "Whole team (spec 015)", dark and light, page Sprint timeline, canvas https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL#page-timeline. Over `--bg`: Proposed 18 %; 38 % dark / 50 % light when an earlier Proposed state of the type has the same color and neither is overridden; overridden 55 %, like in progress; In review unchanged. Proposed bars: 1 px inset edge, fg 14 % (legend swatches fg 30 %). Labels: 18 % in `--fg`; 38/50/55 % (in progress too) black or white by the fill; Implementation and Draft `--fg`. Task to do: fg 10 %, solid `--hairline-strong` edge. Not started looks like New. Only days off are striped.
 - [x] T053 Tests first, then core: `core/process/stateColors.ts` parses the setting and applies it to a `ProcessModel`, marking overridden states; `processStore` applies it on read, after the cache; `notStarted: "light" | "strong" | "custom"` replaces `hatched` in the spans (with the Proposed color for Not started); span colors normalized with `hex` (they arrive without `#`). Tests: each precedence level, case, invalid values, no override, setting change without a request, same-named state in two types and two projects.

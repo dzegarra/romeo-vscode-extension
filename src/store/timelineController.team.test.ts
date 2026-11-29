@@ -33,7 +33,9 @@ function setup(
     people: initial.people ?? [],
     teams: initial.teams ?? [],
   };
-  const mem = new Map<string, unknown>(initial.scope ? [["ado.team.scope", initial.scope]] : []);
+  const mem = new Map<string, unknown>(
+    initial.scope ? [["romeo-azdo.team.scope", initial.scope]] : [],
+  );
   const features: string[] = [];
   const readMembers = vi.fn(async (_o: string, _p: string, team: string) => {
     features.push(currentFeature());
@@ -302,7 +304,7 @@ describe("Refresh and organization change (015 US1)", () => {
     expect(controller.model().people.state).toBeUndefined();
   });
 
-  it("Refresh reads nothing in Mine, hidden or never offered; ado.refresh is the same method", async () => {
+  it("Refresh reads nothing in Mine, hidden or never offered; romeo-azdo.refresh is the same method", async () => {
     const mine = setup();
     await mine.controller.handle({ type: "refresh" });
     mine.controller.refreshPeople();

@@ -61,7 +61,7 @@ type PageMessage =
   | { type: "openCleanup" }; // 007 story 4's command
 ```
 
-The host validates every message (004 T014). A `setFilters` with a value the list does not contain is kept, since it may come back after a refresh, but it does not count in the badge. `PAGE_COMMANDS` gains `ado.sidebar.revealWorkItem`.
+The host validates every message (004 T014). A `setFilters` with a value the list does not contain is kept, since it may come back after a refresh, but it does not count in the badge. `PAGE_COMMANDS` gains `romeo-azdo.sidebar.revealWorkItem`.
 
 ## Context menu
 

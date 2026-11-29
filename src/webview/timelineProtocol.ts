@@ -37,7 +37,7 @@ import type { TimelineModel, TimelineRow } from "../core/timeline/types";
 export type SectionId = "inProgress" | "done" | "waiting";
 export const SECTION_IDS: readonly SectionId[] = ["inProgress", "done", "waiting"];
 
-/** The view options the page sets (the `ado.timeline.*` settings), by closed name. */
+/** The view options the page sets (the `romeo-azdo.timeline.*` settings), by closed name. */
 export type TimelineOption =
   | { name: "completionColour"; value: "success" | "process" }
   | { name: "zoom"; value: number }

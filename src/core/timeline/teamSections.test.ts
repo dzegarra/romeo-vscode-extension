@@ -231,7 +231,7 @@ describe.each(SLUGS)("the person sections on %s", (slug) => {
   });
 });
 
-describe("folds (ado.timeline.folds)", () => {
+describe("folds (romeo-azdo.timeline.folds)", () => {
   it("keeps the shape per person beside 014's three sections, and keeps what it does not know", () => {
     let folds: Folds = { done: false };
     expect(personFold(folds, "p1")).toEqual({});

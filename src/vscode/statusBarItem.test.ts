@@ -42,7 +42,7 @@ function register(items: unknown[]): () => Promise<void> {
   return h.handler!;
 }
 
-describe("ado.statusBar.open (012 T022)", () => {
+describe("romeo-azdo.statusBar.open (012 T022)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     h.handler = undefined;
@@ -50,7 +50,7 @@ describe("ado.statusBar.open (012 T022)", () => {
 
   it("opens the details of the only item, listed or not", async () => {
     await register([item(7, false)])();
-    expect(h.execute).toHaveBeenCalledWith("ado.details.open", 7);
+    expect(h.execute).toHaveBeenCalledWith("romeo-azdo.details.open", 7);
     expect(h.openExternal).not.toHaveBeenCalled();
     expect(h.pick).not.toHaveBeenCalled();
   });
@@ -60,7 +60,7 @@ describe("ado.statusBar.open (012 T022)", () => {
     h.pick.mockResolvedValue({ item: items[1] });
     await register(items)();
     expect(h.execute).toHaveBeenCalledTimes(1);
-    expect(h.execute).toHaveBeenCalledWith("ado.details.open", 2);
+    expect(h.execute).toHaveBeenCalledWith("romeo-azdo.details.open", 2);
   });
 
   it("does nothing when the pick list is dismissed or the entry is empty", async () => {

@@ -38,7 +38,7 @@ export interface SidebarInput extends ViewModelInput {
   pullRequests?: PullRequestFacts;
   /** 009's facts; unknown until 009 exists. */
   reviews?: ReviewFacts;
-  /** The user's `ado.reviews.overdueAfterDays` (default 2; 0: never). */
+  /** The user's `romeo-azdo.reviews.overdueAfterDays` (default 2; 0: never). */
   reviewOverdueDays?: number;
   /** 007's facts; unknown until 007 exists. */
   branches?: BranchFacts;

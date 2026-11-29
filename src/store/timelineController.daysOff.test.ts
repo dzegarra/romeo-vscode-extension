@@ -25,7 +25,7 @@ function setup(scope: "mine" | "team" = "mine", teams: TeamChoice[] = []) {
     new Date(Date.parse(`${sprint.start}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
   const log: { call: string; feature: string }[] = [];
   const note = (call: string): void => void log.push({ call, feature: currentFeature() });
-  const mem = new Map<string, unknown>([["ado.team.scope", scope]]);
+  const mem = new Map<string, unknown>([["romeo-azdo.team.scope", scope]]);
   const members = vi.fn(async () => {
     note("members");
     return [];

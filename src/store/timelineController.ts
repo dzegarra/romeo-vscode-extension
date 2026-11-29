@@ -53,9 +53,9 @@ import type { HistoryItem, PrRef, Storage, TimelineStore } from "./timelineStore
 /** The footer's text while Refresh reloads the teams and iterations. */
 export const REFRESHING = "Refreshing the timeline";
 
-export const FOLDS_KEY = "ado.timeline.folds";
+export const FOLDS_KEY = "romeo-azdo.timeline.folds";
 /** Expanded (true) or collapsed (false) per row id (FR-008). */
-export const EXPANDED_KEY = "ado.timeline.expanded";
+export const EXPANDED_KEY = "romeo-azdo.timeline.expanded";
 
 /** The fingerprint a PR's history is keyed by: last commit + votes + draft (014 plan). */
 export function prFingerprint(pr: PullRequestAnswer): string {
@@ -150,9 +150,9 @@ export interface TimelineControllerDeps {
     branches: Pick<BranchFacts, "current" | "worktrees" | "exists">;
   };
   settings: () => TimelineView;
-  /** `ado.resolvedCountsAsDone`; unset: off. */
+  /** `romeo-azdo.resolvedCountsAsDone`; unset: off. */
   resolvedCountsAsDone?: () => boolean;
-  /** Writes `ado.timeline.<name>` (user settings). */
+  /** Writes `romeo-azdo.timeline.<name>` (user settings). */
   saveOption?: (
     name: TimelineOption["name"],
     value: TimelineOption["value"],
@@ -357,7 +357,7 @@ export class TimelineController {
   }
 
   /**
-   * Refresh (the page's, `ado.refresh`), another organization or signed out: the members and the
+   * Refresh (the page's, `romeo-azdo.refresh`), another organization or signed out: the members and the
    * offered teams are forgotten, and answers still on their way are dropped. If the teams had been
    * offered, Whole team shown, visible and connected reads them and their members again.
    */

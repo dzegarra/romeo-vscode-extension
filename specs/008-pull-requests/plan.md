@@ -87,14 +87,14 @@ No violations to justify.
 
 Planned 2026-11-16. Covers **story 2** (create, publish), **story 3** (complete, auto-complete) and **story 4** (why the CI failed). VS Code's own UI only; the owner chose a native quick pick for **Complete…** (2026-11-16). Entry points: the PR card's right-click menu (`adoKind == 'pullRequest'`, with context keys for draft, mine and ready so the menu offers only what applies), and palette commands with a PR pick (my active PRs) or, for Create, the checked-out branch.
 
-- **Create pull request** (`ado.createPullRequest`): for the checked-out branch of the open repository with no active PR. A branch not on the server: offer **Push** (git API) first. An input box with the title (the linked item's title, else the branch name), then a quick pick confirmation that names the effects: source → target (the default branch; an item **Change target…**), the linked work items (those linked to the branch, API-DEV-2), and two choices **Create as draft** / **Create and publish** with the setting `ado.pullRequests.createAsDraft` (default true) first. `POST pullrequests` (API-PR-1).
-- **Publish** (`ado.publishPullRequest`): a modal naming the effect (reviewers are asked, policies start), then `PATCH { isDraft: false }` (API-PR-3).
-- **Complete…** and **Auto-complete…** (`ado.completePullRequest`, `ado.autoCompletePullRequest`): a multi-step quick pick (one `QuickPick`, steps with a back button):
+- **Create pull request** (`romeo-azdo.createPullRequest`): for the checked-out branch of the open repository with no active PR. A branch not on the server: offer **Push** (git API) first. An input box with the title (the linked item's title, else the branch name), then a quick pick confirmation that names the effects: source → target (the default branch; an item **Change target…**), the linked work items (those linked to the branch, API-DEV-2), and two choices **Create as draft** / **Create and publish** with the setting `romeo-azdo.pullRequests.createAsDraft` (default true) first. `POST pullrequests` (API-PR-1).
+- **Publish** (`romeo-azdo.publishPullRequest`): a modal naming the effect (reviewers are asked, policies start), then `PATCH { isDraft: false }` (API-PR-3).
+- **Complete…** and **Auto-complete…** (`romeo-azdo.completePullRequest`, `romeo-azdo.autoCompletePullRequest`): a multi-step quick pick (one `QuickPick`, steps with a back button):
   1. Merge strategy: the strategies allowed by the target's merge-strategy policy (all four when there is none), the policy's default or the PR's `completionOptions` first.
   2. Options, `canPickMany`: **Delete source branch** (picked when the PR asked for it or the source is not the default branch), **Complete linked work items** (not picked by default). When it is picked and a linked item has open children in the sprint list, the step shows a warning item: "#12 has 2 open tasks; Azure DevOps will close it anyway" (API-PR-6). An item not in the list gives the general note instead.
   3. Confirm: one item naming every effect ("Squash #4 into main, delete `12-pay`, close #12"); Enter completes.
      Complete sends `PATCH { status: completed, lastMergeSourceCommit: <the one the user saw>, completionOptions }`; a refusal because someone pushed is shown as such (FR-004). Auto-complete sends `autoCompleteSetBy: { id: me }` with the same options (API-PR-6); on a PR with auto-complete set, the menu offers **Cancel auto-complete**.
-- **Why the CI failed** (`ado.showCiFailure`, on a PR whose CI is failed): read on demand only (FR-005): the build's timeline, the first failed `Task` record, then a window of its log (the last 50 lines before the first error line). Shown in a read-only editor tab (a `TextDocumentContentProvider`, scheme `ado-ci`), with **Open run in browser** in the notification. No new webview.
+- **Why the CI failed** (`romeo-azdo.showCiFailure`, on a PR whose CI is failed): read on demand only (FR-005): the build's timeline, the first failed `Task` record, then a window of its log (the last 50 lines before the first error line). Shown in a read-only editor tab (a `TextDocumentContentProvider`, scheme `romeo-azdo-ci`), with **Open run in browser** in the notification. No new webview.
 
 Modules:
 
@@ -105,7 +105,7 @@ src/core/pullRequests/ciLog.ts      # NEW, pure: failed task of a timeline, the 
 src/azdo/endpoints/pullRequests.ts  # CHANGED: create, update (publish, complete, auto-complete)
 src/azdo/endpoints/builds.ts        # NEW or CHANGED: timeline, log lines
 src/vscode/pullRequestActions.ts    # NEW: commands, input box, quick picks, modals
-src/vscode/ciLogProvider.ts         # NEW: the read-only `ado-ci:` documents
+src/vscode/ciLogProvider.ts         # NEW: the read-only `romeo-azdo-ci:` documents
 ```
 
 Writes go through the gateway with feature "pull requests"; after each write the PR store re-reads that PR and the sidebar refreshes. To check on the test organization first and record (constitution V): the merge-strategy policy's type and settings, `PATCH status: completed` with a stale `lastMergeSourceCommit`, and the build log endpoint's line range.

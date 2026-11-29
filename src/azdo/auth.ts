@@ -16,14 +16,14 @@ import type { AuthProvider } from "./gateway";
 
 export const AZURE_DEVOPS_SCOPE = "499b84ac-1321-427f-aa17-267ca6975798/.default";
 const PROVIDER = "microsoft";
-const ACCOUNT_KEY = "ado.account";
+const ACCOUNT_KEY = "romeo-azdo.account";
 const EXPIRY_MARGIN_MS = 5 * 60 * 1000;
 /** When a token's expiry cannot be read, reuse it this long. */
 const UNKNOWN_EXPIRY_MS = 10 * 60 * 1000;
 /** A signed-out window asks VS Code again this often at most. */
 export const SIGNED_OUT_RETRY_MS = 60 * 1000;
 
-export const patSecretKey = (org: string): string => `ado.pat:${org.toLowerCase()}`;
+export const patSecretKey = (org: string): string => `romeo-azdo.pat:${org.toLowerCase()}`;
 
 export interface AuthDeps {
   getSession(

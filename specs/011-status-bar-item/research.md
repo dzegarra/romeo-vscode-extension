@@ -41,7 +41,7 @@ Decisions taken while planning 011 (2026-11-16). API facts are cited by id from 
 3. One batch (API-WI-1, `$expand: relations`, `errorPolicy: "omit"`, API-WI-2, through `azdo/batch.ts`) of those ids plus the id in the branch name; the named item is kept only when its relations hold the branch's `ArtifactLink` (API-DEV-1, decoded case-insensitively). Unreadable ids are left out.
 4. The owner: the branch's `creator` from `refs?filter=heads/<branch>` compared exactly (API-GIT-2), read once per branch and kept for the session; a branch with no server ref gives the first shown item's assignee.
 
-The result is kept per branch and read again at the slow cycle (006, `ado.refresh.slowIntervalMinutes`) while the branch stays checked out, the window is focused and the organization is not throttled.
+The result is kept per branch and read again at the slow cycle (006, `romeo-azdo.refresh.slowIntervalMinutes`) while the branch stays checked out, the window is focused and the organization is not throttled.
 
 **Spec correction (constitution VIII)**: the spec counted 3 requests (ref, PR, batch) but a PR's work items are a request of their own (step 2; the list of API-PR-7/9 does not carry them). The cost is **at most 4 requests at checkout** (ref once per branch, the PR list only when 009 has not loaded it, the PR's work items, one batch) and **at most 3 per slow cycle** (no ref). The spec's Request cost and SC-004 are corrected in the same change.
 
@@ -55,12 +55,12 @@ The result is kept per branch and read again at the slow cycle (006, `ado.refres
 
 ## R7. Click (FR-008)
 
-**Decision**: a hidden command `ado.statusBar.open`. One item: `ado.sidebar.revealWorkItem` (010 R8) when the item is a listed card, else the item's web page (`_workitems/edit/{id}`, the URL the sidebar already opens). Several: a QuickPick in the entry's order (label `$(icon) #id title`, description state, detail assignee and distance), then the same action. Phase three step 2 changes only this command's target.
+**Decision**: a hidden command `romeo-azdo.statusBar.open`. One item: `romeo-azdo.sidebar.revealWorkItem` (010 R8) when the item is a listed card, else the item's web page (`_workitems/edit/{id}`, the URL the sidebar already opens). Several: a QuickPick in the entry's order (label `$(icon) #id title`, description state, detail assignee and distance), then the same action. Phase three step 2 changes only this command's target.
 
 ## R8. Settings (FR-003, FR-006, FR-010)
 
-**Decision**: `ado.statusBar.enabled` (boolean, `true`), `ado.statusBar.label` (`"id"` | `"idAndTitle"`, `"id"`), `ado.statusBar.maxItems` (integer, minimum 1, `3`; anything else is the default). Off: the item is hidden, story 3 reads stop and its timer is cleared. A change of label or maximum redraws from the last entry with no read.
+**Decision**: `romeo-azdo.statusBar.enabled` (boolean, `true`), `romeo-azdo.statusBar.label` (`"id"` | `"idAndTitle"`, `"id"`), `romeo-azdo.statusBar.maxItems` (integer, minimum 1, `3`; anything else is the default). Off: the item is hidden, story 3 reads stop and its timer is cleared. A change of label or maximum redraws from the last entry with no read.
 
 ## R9. When it reads git and the list
 
-**Decision**: `GitState.start()` moves from "the sidebar is first shown" to activation when `ado.statusBar.enabled` is true (git is local, no request). Git events are debounced 300 ms (git fires several in a row, as in the old project). The entry is rebuilt on a git change, a change of `myWork`, the sidebar's facts (008) and the settings. Without the sidebar shown, the list is the one loaded at connection (004), refreshed by the sidebar's own schedule when it is shown: the status bar never starts a list read.
+**Decision**: `GitState.start()` moves from "the sidebar is first shown" to activation when `romeo-azdo.statusBar.enabled` is true (git is local, no request). Git events are debounced 300 ms (git fires several in a row, as in the old project). The entry is rebuilt on a git change, a change of `myWork`, the sidebar's facts (008) and the settings. Without the sidebar shown, the list is the one loaded at connection (004), refreshed by the sidebar's own schedule when it is shown: the status bar never starts a list read.

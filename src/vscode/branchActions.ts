@@ -126,7 +126,7 @@ export interface LocalRepo {
 
 export interface BranchDeps {
   context(): BranchContext | undefined;
-  /** `ado.branches.nameTemplate`. */
+  /** `romeo-azdo.branches.nameTemplate`. */
   template(): string;
   api: BranchApi;
   ui: BranchUi;
@@ -171,7 +171,7 @@ async function chooseRepository(
   return deps.ui.pickRepository(repos);
 }
 
-/** `ado.createBranch` (story 2, FR-003..FR-005, SC-001: two confirmations at most). */
+/** `romeo-azdo.createBranch` (story 2, FR-003..FR-005, SC-001: two confirmations at most). */
 export async function createBranch(
   deps: BranchDeps,
   workItemId?: number,
@@ -389,7 +389,7 @@ function mergedHead(
 }
 
 /**
- * `ado.deleteBranches` (story 4, FR-006, SC-003). With `only` (012's details panel) it is narrowed
+ * `romeo-azdo.deleteBranches` (story 4, FR-006, SC-003). With `only` (012's details panel) it is narrowed
  * to that one branch: no picker, every other check and the confirmation stay.
  */
 export async function deleteBranches(deps: BranchDeps, only?: BranchRef): Promise<void> {

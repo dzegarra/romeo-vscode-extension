@@ -70,7 +70,7 @@ description: "Tasks of 016: User avatars"
 
 **Independent Test**: with the three views open, turn the setting off: initials within 1 second without a reload, an empty folder and no `avatars` request; turn it on: photos return.
 
-- [x] T023 [US2] Add `ado.avatars.showPhotos` to `package.json` (boolean, default `true`, scope `application`, text of plan Messages), and its read and change event in `src/vscode/settings.ts`. Depends on T016.
+- [x] T023 [US2] Add `romeo-azdo.avatars.showPhotos` to `package.json` (boolean, default `true`, scope `application`, text of plan Messages), and its read and change event in `src/vscode/settings.ts`. Depends on T016.
 - [x] T024 [US2] Wire the setting to `AvatarStore.setEnabled` in `src/extension.ts`: off drops the queue, clears the folder and makes no request, descriptor reads (T015) included; on reads again the keys of the visible views (+ tests in `src/store/avatarStore.test.ts`). Depends on T023.
 - [x] T025 [US2] In `src/webview/avatars.tsx` and `src/views/avatarChannel.ts` (+ tests), `enabled: false` empties the page's map and every `Avatar` shows initials; `enabled: true` fills it again. Add a browser test to each page (SC-005). Depends on T024.
 

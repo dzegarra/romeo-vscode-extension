@@ -166,12 +166,12 @@ describe("sidebar page (004 T016)", () => {
         viewState: {
           kind: "signIn",
           title: "Sign in to Azure DevOps",
-          actions: [{ label: "Sign in", variant: "primary", command: "ado.signIn" }],
+          actions: [{ label: "Sign in", variant: "primary", command: "romeo-azdo.signIn" }],
         },
       }),
     );
     await act(async () => document.querySelector<HTMLButtonElement>("section button")!.click());
-    expect(h.posted).toContainEqual({ type: "command", command: "ado.signIn" });
+    expect(h.posted).toContainEqual({ type: "command", command: "romeo-azdo.signIn" });
   });
 
   it("a drawing error shows the error state, not an empty sidebar", async () => {

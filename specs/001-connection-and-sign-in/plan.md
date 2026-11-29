@@ -6,7 +6,7 @@
 
 - Remote detection uses the VS Code git extension API (`vscode.git`, version 1): wait for `state` to be initialized and remotes to be present, 30 s at most (FR-003).
 - Sign-in: `vscode.authentication.getSession('microsoft', ['499b84ac-1321-427f-aa17-267ca6975798/.default'], { silent: true, account })` for every request; `createIfNone` only from the Sign in command (FR-008). The chosen account (id, label) in `globalState`.
-- PAT fallback: `context.secrets` key `ado.pat:<org>` (FR-011). Sent as Basic auth.
+- PAT fallback: `context.secrets` key `romeo-azdo.pat:<org>` (FR-011). Sent as Basic auth.
 - Identity: `GET {org}/_apis/connectionData` once per session (API-ORG-5).
 
 ## Constitution check
@@ -30,7 +30,7 @@ I (no process names): n/a. II: unknown remote → "no project chosen", never an 
 
 ## Settings
 
-`ado.organization`, `ado.project` (workspace scope).
+`romeo-azdo.organization`, `romeo-azdo.project` (workspace scope).
 
 ## Order of work
 

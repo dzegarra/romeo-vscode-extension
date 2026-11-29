@@ -34,7 +34,7 @@ IV is this feature. VII: the record type has no field for headers other than rat
 
 ## Settings
 
-`ado.refresh.intervalSeconds` (120, min 30), `ado.refresh.slowIntervalMinutes` (10).
+`romeo-azdo.refresh.intervalSeconds` (120, min 30), `romeo-azdo.refresh.slowIntervalMinutes` (10).
 
 ## Order of work
 

@@ -94,7 +94,7 @@ export interface MyWorkDeps {
   /** The team names saved for this project (003/FR-002), undefined = my teams. */
   followed: (org: string, project: string) => readonly string[] | undefined;
   doneForDependencies: () => readonly StateCategory[];
-  /** `ado.resolvedCountsAsDone`; unset: off. */
+  /** `romeo-azdo.resolvedCountsAsDone`; unset: off. */
   resolvedCountsAsDone?: () => boolean;
   /**
    * Story 5 (FR-009): the plans of every team of the project, for the "not on any sprint board"

@@ -3,10 +3,10 @@ import { distanceText } from "../core/statusBar/distance";
 import type { BranchItem, StatusBarEntry } from "../core/statusBar/inputs";
 
 // The native status bar item of the current branch's work items (011 T016). It draws only what
-// `StatusBarEntry` says: text, colour, tooltip. The click is `ado.statusBar.open`.
+// `StatusBarEntry` says: text, colour, tooltip. The click is `romeo-azdo.statusBar.open`.
 
-export const OPEN_STATUS_BAR = "ado.statusBar.open";
-export const OPEN_DETAILS = "ado.details.open";
+export const OPEN_STATUS_BAR = "romeo-azdo.statusBar.open";
+export const OPEN_DETAILS = "romeo-azdo.details.open";
 
 const ESCAPE = /[\\`*_{}[\]()#+\-.!|<>~$&]/g;
 export const escapeMarkdown = (text: string): string => text.replace(ESCAPE, "\\$&");
@@ -33,7 +33,7 @@ export function tooltipOf(entry: StatusBarEntry): vscode.MarkdownString {
 
 export class WorkItemStatusBarItem implements vscode.Disposable {
   private readonly item = vscode.window.createStatusBarItem(
-    "ado.statusBar.workItems",
+    "romeo-azdo.statusBar.workItems",
     vscode.StatusBarAlignment.Left,
     90,
   );
@@ -70,7 +70,7 @@ export function pickItems(entry: StatusBarEntry): (vscode.QuickPickItem & { item
   }));
 }
 
-/** Registers `ado.statusBar.open` (hidden from the palette): opens the item's details panel (012 T022). */
+/** Registers `romeo-azdo.statusBar.open` (hidden from the palette): opens the item's details panel (012 T022). */
 export function registerStatusBarCommand(
   context: vscode.ExtensionContext,
   deps: {

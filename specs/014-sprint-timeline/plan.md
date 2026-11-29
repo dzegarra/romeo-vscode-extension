@@ -33,7 +33,7 @@ src/
 │   ├── sections.ts    # In progress, Done, Waiting for review
 │   └── viewModel.ts   # rows, labels (next step from core/sidebar/track.ts), side info
 ├── store/timelineStore.ts           # history reads, keys, disk cache, in-flight limit, visibility
-├── commands/timeline.ts             # ado.timeline.open
+├── commands/timeline.ts             # romeo-azdo.timeline.open
 ├── views/timelinePanel.ts           # the single WebviewPanel host
 └── webview/ timelineProtocol.ts, timeline/ (page), components/Timeline*/
 ```
@@ -66,7 +66,7 @@ PR ids use `RefBadge`, so `Badge` gets no new size.
 - Next step: `buildTrack` caption; hidden for a bare station name and for Completed/Removed; colour by the `lookAt` station state (yourMove `--warning-fg`, notReached `--link`, inFlight `--fg-muted`).
 - Updates: reuse `workItemUpdates` (012), on disk by `id:rev`. PR history: threads, iterations, `prBuilds`, keyed by last commit + votes + draft; closed PRs once per session.
 - Implementation start: earliest of first commit and task activation; commits on first hover.
-- zZ opt-in: `ado.timeline.asleepAfterDays`, 0 by default; "updated" = the item's or a task's `System.ChangedDate`.
+- zZ opt-in: `romeo-azdo.timeline.asleepAfterDays`, 0 by default; "updated" = the item's or a task's `System.ChangedDate`.
 - Our `Tooltip` replaces the old `Popover`; reviewer marks are `Avatar`. Amber text uses `--warning-fg`, amber marks `--warning`; both in docs/design-system.md.
 
 ## Data
@@ -130,7 +130,7 @@ type TimelineModel = {
 
 ## Messages
 
-- Command `ado.timeline.open`. Settings `ado.timeline.`: `completionColour` (`success` | `process`), `zoom`, `density`, `groupCompleted`, `eventsAlwaysVisible`, `showWeekends`, `dimCompleted`, `zoomModifier`, `asleepAfterDays`.
+- Command `romeo-azdo.timeline.open`. Settings `romeo-azdo.timeline.`: `completionColour` (`success` | `process`), `zoom`, `density`, `groupCompleted`, `eventsAlwaysVisible`, `showWeekends`, `dimCompleted`, `zoomModifier`, `asleepAfterDays`.
 - Page → host: `ready`, `expand {ids}`, `hoverPr {key}`, `openItem {id}`, `openPr {key}`, `createPr {taskId}`, `checkout {key}`, `refresh`, `setOption {name, value}`, `chooseIterations {ids}`, `fold {section}`. Host → page: `model`, `patch {rows}`.
 
 ## Checks

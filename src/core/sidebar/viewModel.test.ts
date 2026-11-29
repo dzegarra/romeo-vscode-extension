@@ -384,7 +384,7 @@ describe("the Now and PRs tabs (010 T049, story 2, FR-012)", () => {
   });
 });
 
-describe("overdue reviews follow the user's setting (ado.reviews.overdueAfterDays)", () => {
+describe("overdue reviews follow the user's setting (romeo-azdo.reviews.overdueAfterDays)", () => {
   // Scrum's required review was published before the 13th; on the 18th it has waited ≥ 2 days.
   const reviewsAt = (days: number | undefined) => {
     const vm = buildSidebarViewModel({

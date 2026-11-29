@@ -24,7 +24,7 @@ II: unconfigured teams are states, not errors (FR-007). IV: 1 + 3 per team cold,
 
 ## Settings
 
-`ado.teams.followed` (application scope, map `org/project → team ids`); `ado.sprints.countDaysOff` (default off: one extra request per team and sprint).
+`romeo-azdo.teams.followed` (application scope, map `org/project → team ids`); `romeo-azdo.sprints.countDaysOff` (default off: one extra request per team and sprint).
 
 ## Order of work
 

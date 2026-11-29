@@ -214,4 +214,4 @@ For an item of the requirement level or the bug category, the panel lists its **
 - Badges come from the team's card settings (API-BOARD-9), so priority, severity or effort show only when the team shows them on its cards; with no card settings readable, only the tags.
 - The design-link setting names tool hosts, not anything of a process, so a default of `figma.com` is not a process specific.
 - Add task assigns to the user and uses the parent's iteration and area, as the old project did.
-- Settings live under `ado.details.*`; names are decided in the plan.
+- Settings live under `romeo-azdo.details.*`; names are decided in the plan.

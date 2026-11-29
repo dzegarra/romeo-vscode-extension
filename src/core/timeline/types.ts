@@ -69,7 +69,7 @@ export interface Span {
   colour?: string;
   /**
    * A Proposed state's bar: "light"; "strong" when an earlier Proposed state of the type has
-   * the same color; "custom" when the user overrode its color (`ado.states.colors`).
+   * the same color; "custom" when the user overrode its color (`romeo-azdo.states.colors`).
    */
   notStarted?: "light" | "strong" | "custom";
   dashed?: boolean;
@@ -210,7 +210,7 @@ export interface IterationChoice {
   chosen: boolean;
 }
 
-/** The view options (the `ado.timeline.*` settings) the page starts from; it then keeps them itself. */
+/** The view options (the `romeo-azdo.timeline.*` settings) the page starts from; it then keeps them itself. */
 export interface TimelineView {
   zoom: number;
   density: "normal" | "compact";

@@ -18,7 +18,7 @@ The sidebar may say "<organization> doesn't know this account yet". Open the org
 
 If it says "Project not found", the project is not in the organization, or your account cannot read it. Select **Choose project…**.
 
-If Romeo shows nothing but "Choose a project", the folder has no Azure DevOps remote. Pick a project, or set `ado.organization` and `ado.project`. In a workspace you do not trust, set them in your user settings.
+If Romeo shows nothing but "Choose a project", the folder has no Azure DevOps remote. Pick a project, or set `romeo-azdo.organization` and `romeo-azdo.project`. In a workspace you do not trust, set them in your user settings.
 
 For any other server error, the sidebar says "Something went wrong" with the message. The next refresh tries again, or select **Retry**.
 
@@ -32,7 +32,7 @@ For any other server error, the sidebar says "Something went wrong" with the mes
 
 ## Azure DevOps asked to slow down
 
-Azure DevOps limits how fast you can ask. Romeo then pauses and shows "Azure DevOps asked to slow down" with the time of the next refresh. Wait. The pause is shared by all your VS Code windows. To ask less, raise `ado.refresh.intervalSeconds`.
+Azure DevOps limits how fast you can ask. Romeo then pauses and shows "Azure DevOps asked to slow down" with the time of the next refresh. Wait. The pause is shared by all your VS Code windows. To ask less, raise `romeo-azdo.refresh.intervalSeconds`.
 
 ## You're offline
 

@@ -131,7 +131,7 @@ describe("buildViewModel (004 T012)", () => {
     expect(buildViewModel(stale).banner).toMatchObject({
       kind: "stale",
       text: "Last refreshed 14:20. Trying again.",
-      command: "ado.refresh",
+      command: "romeo-azdo.refresh",
     });
     expect(
       buildViewModel({ ...stale, throttledUntil: Date.UTC(2026, 10, 14, 14, 32) }).banner,
@@ -143,10 +143,12 @@ describe("buildViewModel (004 T012)", () => {
       buildViewModel({ connection, list: { kind: "idle" }, today: "2026-11-14", clock }).viewState!;
     expect(vs({ kind: "loading" }).kind).toBe("loading");
     expect(vs({ kind: "noProject" }).actions?.map((a) => a.command)).toEqual([
-      "ado.chooseProject",
-      "ado.openSettings",
+      "romeo-azdo.chooseProject",
+      "romeo-azdo.openSettings",
     ]);
-    expect(vs({ kind: "signIn", org: "example-org" }).actions?.[0]?.command).toBe("ado.signIn");
+    expect(vs({ kind: "signIn", org: "example-org" }).actions?.[0]?.command).toBe(
+      "romeo-azdo.signIn",
+    );
     expect(vs({ kind: "patRefused", org: "example-org" }).kind).toBe("patRefused");
     expect(vs({ kind: "identityNotAccepted", org: "example-org" }).title).toBe(
       "example-org doesn't know this account yet",
@@ -163,7 +165,9 @@ describe("buildViewModel (004 T012)", () => {
   it("covers no team and no sprint", () => {
     const vm = (list: ViewModelInput["list"]) =>
       buildViewModel({ connection: ready, list, today: "2026-11-14", clock }).viewState!;
-    expect(vm({ kind: "noTeam", project: "P" }).actions?.[0]?.command).toBe("ado.chooseTeams");
+    expect(vm({ kind: "noTeam", project: "P" }).actions?.[0]?.command).toBe(
+      "romeo-azdo.chooseTeams",
+    );
     expect(vm({ kind: "noSprint", teams: ["A", "B"] }).text).toContain("A, B");
   });
 

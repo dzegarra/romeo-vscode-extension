@@ -1,6 +1,6 @@
 import type { ProcessModel, StateInfo, WorkItemTypeInfo } from "./model";
 
-// The `ado.states.colors` setting (014 T053): the user's colors for states, by project and type.
+// The `romeo-azdo.states.colors` setting (014 T053): the user's colors for states, by project and type.
 //   { "<org>/<project>" | "*": { "<type>" | "*": { "<state>": "#rrggbb" } } }
 // Names ignore case. Anything invalid, at any level, is ignored. Pure: no vscode import.
 // Precedence, per state: project+type, project+*, *+type, *+*, then the process's own color.

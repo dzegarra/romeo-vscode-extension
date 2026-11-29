@@ -29,7 +29,7 @@ export interface PersonFold {
 }
 
 /**
- * `ado.timeline.folds`: the user's three sections as in 014, and `people` for every person of
+ * `romeo-azdo.timeline.folds`: the user's three sections as in 014, and `people` for every person of
  * Whole team, by identity id. A key 014 does not know is kept by its writers (`{...saved}`).
  */
 export type Folds = Partial<Record<SectionId, boolean>> & {

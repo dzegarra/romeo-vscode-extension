@@ -33,7 +33,7 @@ Format: `- [ ] ID [P] [Story] Description`. `[P]` = can run in parallel with the
 **Independent test**: open a clone of the test organization; the view title shows organization and project with no setting.
 
 - [x] T017 [US1] `src/vscode/gitRemotes.ts`: get the git extension API, wait for initialized repositories with remotes (30 s), return the remotes of the first folder (FR-003)
-- [x] T018 [US1] Settings `ado.organization`, `ado.project` in `package.json` (workspace scope) and reader `src/vscode/settings.ts` [FR-002]
+- [x] T018 [US1] Settings `romeo-azdo.organization`, `romeo-azdo.project` in `package.json` (workspace scope) and reader `src/vscode/settings.ts` [FR-002]
 - [x] T019 [US1] `src/store/connectionStore.ts`: resolve the connection at start and on remote/setting change; emits `connectionChanged` [FR-006]
 - [x] T020 [US1] Connection state `loading` while T017 waits; every webview shows it as the `ViewState` loading skeleton (drawn by 004 T013)
 
@@ -43,22 +43,22 @@ Format: `- [ ] ID [P] [Story] Description`. `[P]` = can run in parallel with the
 
 - [x] T021 [P] [US3] Test `src/azdo/auth.test.ts` (stubbed `vscode.authentication`): silent session per request, token reused until 5 min before expiry, remembered account asked by name, `createIfNone` only from the command [FR-010]
 - [x] T022 [US3] Implement `src/azdo/auth.ts` (Microsoft provider, scope `499b84ac-1321-427f-aa17-267ca6975798/.default`, account in `globalState`) [FR-007, FR-009, FR-010]
-- [x] T023 [US3] Commands `ado.signIn`, `ado.signOut`; connection state `signIn`, shown by the webviews as the `ViewState` signIn with its Sign in button (FR-008)
+- [x] T023 [US3] Commands `romeo-azdo.signIn`, `romeo-azdo.signOut`; connection state `signIn`, shown by the webviews as the `ViewState` signIn with its Sign in button (FR-008)
 - [x] T024 [US3] Read `connectionData` once per session → `Me` in `connectionStore` (FR-012)
 
 ## Phase 5: User Story 2, connect without an Azure Repos clone (P1)
 
 - [x] T025 [US2] Connection state `noProject`, shown as the `ViewState` noProject with **Choose project…** and **Open settings** (FR-004)
-- [x] T026 [US2] Command `ado.chooseProject`: ask the organization (prefilled from settings), list projects (`GET _apis/projects`), save to workspace settings (FR-005)
+- [x] T026 [US2] Command `romeo-azdo.chooseProject`: ask the organization (prefilled from settings), list projects (`GET _apis/projects`), save to workspace settings (FR-005)
 
 ## Phase 6: User Story 4, understand why it cannot connect (P2)
 
-- [x] T027 [US4] One connection state per error class of T015, each with its `ViewState` texts and actions in the design system (FR-013); "identity not accepted" opens the organization URL in the browser (`ado.openOrganization`)
+- [x] T027 [US4] One connection state per error class of T015, each with its `ViewState` texts and actions in the design system (FR-013); "identity not accepted" opens the organization URL in the browser (`romeo-azdo.openOrganization`)
 - [x] T028 [US4] Offline: keep the last model, mark it stale, retry on the next cycle (with 006)
 
 ## Phase 7: User Story 5, personal access token (P3)
 
-- [x] T029 [US5] Commands `ado.usePat` (input box, password mode, stored in `context.secrets` as `ado.pat:<org>`) and `ado.removePat`; `auth.ts` uses the PAT while set [FR-011]
+- [x] T029 [US5] Commands `romeo-azdo.usePat` (input box, password mode, stored in `context.secrets` as `romeo-azdo.pat:<org>`) and `romeo-azdo.removePat`; `auth.ts` uses the PAT while set [FR-011]
 - [x] T030 [US5] Connection state `patRefused`, shown as the `ViewState` patRefused with replace / remove actions
 
 ## Phase 8: Polish

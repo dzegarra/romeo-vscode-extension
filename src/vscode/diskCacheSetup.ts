@@ -12,7 +12,7 @@ import { config } from "./settings";
 // pruned at most once a week, after the startup reads, and emptied by "Clear the cache", which also
 // removes the records the windows share (006 FR-017, `alsoClear`).
 
-const PRUNED_KEY = "ado.diskCachePrunedAt";
+const PRUNED_KEY = "romeo-azdo.diskCachePrunedAt";
 const PRUNE_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
 const PRUNE_DELAY_MS = 60 * 1000;
 
@@ -146,7 +146,7 @@ export function registerDiskCache(
       { dispose: () => avatars.generation.dispose() },
       { dispose: () => clearTimeout(timer) },
       { dispose: () => cache.setStore(undefined) },
-      vscode.commands.registerCommand("ado.clearCache", async () => {
+      vscode.commands.registerCommand("romeo-azdo.clearCache", async () => {
         const results = await Promise.allSettled([store.clear(), alsoClear(), avatars.clear()]);
         // The memory is dropped whatever failed: a half-cleared cache must not keep showing photos.
         onAvatarsCleared();

@@ -54,7 +54,7 @@ export class SeenStore {
     this.update((list, seen) => markSeen(list, seen, id));
   }
 
-  /** **Mark all as seen** (`ado.myWork.markAllSeen`). */
+  /** **Mark all as seen** (`romeo-azdo.myWork.markAllSeen`). */
   markAll(): void {
     this.update((list) => markAllSeen(list));
   }

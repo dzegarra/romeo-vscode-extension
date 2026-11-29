@@ -37,7 +37,7 @@ export class ProcessStore {
   constructor(
     private readonly gateway: Gateway,
     now: () => number = Date.now,
-    /** The raw `ado.states.colors` setting, read on each model read (never cached). */
+    /** The raw `romeo-azdo.states.colors` setting, read on each model read (never cached). */
     private readonly stateColors: () => unknown = () => undefined,
   ) {
     const hit = () => gateway.log.cacheHit(currentFeature(), now());

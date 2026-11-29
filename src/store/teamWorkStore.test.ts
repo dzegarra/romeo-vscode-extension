@@ -75,7 +75,7 @@ function rig(o: RigOptions = {}): Rig {
   };
   const raw = { people: o.people ?? [], teams: o.teams ?? [] };
   const clock = { ms: 0 };
-  const mem = new Map<string, unknown>([["ado.team.scope", "team"]]);
+  const mem = new Map<string, unknown>([["romeo-azdo.team.scope", "team"]]);
   const peopleStore = new TeamPeopleStore({
     settings: { read: () => raw, write: () => undefined },
     storage: {
@@ -143,7 +143,7 @@ function rig(o: RigOptions = {}): Rig {
     log,
     wiql,
     reads,
-    setScope: (s) => void mem.set("ado.team.scope", s),
+    setScope: (s) => void mem.set("romeo-azdo.team.scope", s),
     tick: (ms) => (clock.ms += ms),
     state,
     deps,

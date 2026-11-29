@@ -11,7 +11,7 @@ The pure logic of the Sprint timeline (014). No `vscode` or `react` imports: the
 | `states.ts`              | A work item's updates become spans by state category (never by state name). "In review" is InProgress after the first PR publication.           |
 | `phases.ts`              | A PR's phases (Implementation, Draft, Review, Ready to merge, merged) and its marks, split into rest and hover. Unknown history is approximate. |
 | `codingStart.ts`         | When coding starts (first commit or task activation) and the spans of the linked task.                                                          |
-| `asleep.ts`              | The zZ mark: InProgress work not updated for N working days. Off at 0 (`ado.timeline.asleepAfterDays`).                                         |
+| `asleep.ts`              | The zZ mark: InProgress work not updated for N working days. Off at 0 (`romeo-azdo.timeline.asleepAfterDays`).                                  |
 | `needsYou.ts`            | Which PRs need the user: waiting for their review, or with a next step of theirs.                                                               |
 | `sections.ts`            | IN PROGRESS, WAITING FOR REVIEW and DONE: folding defaults and summaries by state.                                                              |
 | `foldLevels.ts`          | Fold or unfold one level of the rows at a time.                                                                                                 |
@@ -31,7 +31,7 @@ The pure logic of the Sprint timeline (014). No `vscode` or `react` imports: the
 ## Whole team scope (015)
 
 - **Scope**: Mine (014) or Whole team, chosen with the toggle and kept per user. In Whole team the view is one section per person under the same axis: the user ("You") first, then each chosen person by name, also with no items. The data comes from `core/team` and `store/teamWorkStore.ts`; this module only maps it (`teamSections.ts`), and `core/team` imports nothing from here.
-- **Person sections**: header (avatar, name, summary), rows indented under a rail in the person's colour. IN PROGRESS and DONE as in Mine, collapsed at first. The summary names up to three facts ("your #N waits on <name>", "N reviews for you", "N asleep"...). Folds are kept per person (`ado.timeline.folds`).
+- **Person sections**: header (avatar, name, summary), rows indented under a rail in the person's colour. IN PROGRESS and DONE as in Mine, collapsed at first. The summary names up to three facts ("your #N waits on <name>", "N reviews for you", "N asleep"...). Folds are kept per person (`romeo-azdo.timeline.folds`).
 - **Read-only rows**: the same rows as the user's, with no action (no Create pull request, no Checkout), "CI failed" without details. After the bar, text says what links the row to the user ("your review 5 h", "<name> waits"). Their implementation start is the task's activation, else the item's, drawn approximate; their commits are never read. Expanding a row reads its PR history as in Mine, and only then.
 - **Waiting for review**: per person, the open published PRs where they are a reviewer who has not voted, as rows from publication to now ("your PR" when the user wrote it).
 - **Days off**: from the sprint's Capacity page (current sprint only), striped over the person's rows (the pointer goes through), "OFF" and "N days off" in their header, and above each axis day the avatars of who is off (the user's in amber, three at most then "+N"). A day off of every team read is an axis day off like a weekend; in Mine, the user's own days off.

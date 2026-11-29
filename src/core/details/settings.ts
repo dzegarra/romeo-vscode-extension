@@ -1,6 +1,6 @@
 import { DEFAULT_DETAILS_SETTINGS, type ConfirmStateMove, type DetailsSettings } from "./inputs";
 
-// The `ado.details.*` settings after checking (012 contracts/settings.md): anything invalid is the default.
+// The `romeo-azdo.details.*` settings after checking (012 contracts/settings.md): anything invalid is the default.
 
 const MODES: readonly ConfirmStateMove[] = ["never", "completedOrRemoved", "always"];
 

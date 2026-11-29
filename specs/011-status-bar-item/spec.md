@@ -129,4 +129,4 @@ When I check out someone else's branch (to review their pull request), its items
 - "Assigned to the user" is 004's `notAssignedToMe`, inverted.
 - The type icons of Azure DevOps (`icon_book`…) are a fixed set shared by every process; mapping them to product icons is not process-specific.
 - The type colour is shown as is; contrast on the status bar is the theme's concern, as in the old project.
-- Settings live under `ado.statusBar.*`; their names are decided in the plan.
+- Settings live under `romeo-azdo.statusBar.*`; their names are decided in the plan.

@@ -93,7 +93,7 @@ function setup(
   } = {},
 ) {
   const mem = new Map<string, unknown>(Object.entries(opts.saved ?? {}));
-  const scopeMem = new Map<string, unknown>([["ado.team.scope", opts.scope ?? "team"]]);
+  const scopeMem = new Map<string, unknown>([["romeo-azdo.team.scope", opts.scope ?? "team"]]);
   const people = new TeamPeopleStore({
     settings: {
       read: () => ({ people: [PERSON], teams: [] }),
@@ -348,7 +348,7 @@ describe("Refresh and the user's reload start one team load (FR-007)", () => {
 });
 
 describe("folds of a person (T026)", () => {
-  it("foldPerson saves under ado.timeline.folds and keeps 014's keys", async () => {
+  it("foldPerson saves under romeo-azdo.timeline.folds and keeps 014's keys", async () => {
     const saved = { inProgress: true, waiting: false };
     const { controller, mem } = setup({}, { saved: { [FOLDS_KEY]: saved } });
     await warm(controller);

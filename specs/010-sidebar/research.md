@@ -95,11 +95,11 @@ Each entry is a decision the plan relies on, why it was taken, and what else was
 
 **Rationale**: FR-001 and FR-009. A filter stored by type name must not leak to another project, whose types differ. The density is a way of looking, not project data, so it stays per view (FR-009).
 
-**V4 result (2026-11-15)**: holds. In the by-hand run of quickstart.md on the five projects (T063), PRs stayed selected after **Developer: Reload Window**, so the webview state of `ado.myWork` survives without a serializer. `tab` and `density` stay in the view's state; only the filters live in `globalState`.
+**V4 result (2026-11-15)**: holds. In the by-hand run of quickstart.md on the five projects (T063), PRs stayed selected after **Developer: Reload Window**, so the webview state of `romeo-azdo.myWork` survives without a serializer. `tab` and `density` stay in the view's state; only the filters live in `globalState`.
 
 ## R8. Reveal a work item
 
-**Decision**: a command `ado.sidebar.revealWorkItem` (id) and a host → page message `reveal { id }`. The page switches to Work, lets the item through the filters until the user changes them (spec Edge Cases), scrolls to the card and flashes it with the existing `flash.ts`.
+**Decision**: a command `romeo-azdo.sidebar.revealWorkItem` (id) and a host → page message `reveal { id }`. The page switches to Work, lets the item through the filters until the user changes them (spec Edge Cases), scrolls to the card and flashes it with the existing `flash.ts`.
 
 **Rationale**: spec story 1 scenario 6. The status bar spec and links will call the command. It costs no request.
 
