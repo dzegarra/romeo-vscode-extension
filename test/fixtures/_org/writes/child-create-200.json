@@ -26,6 +26,10 @@
       "attributes": { "isLocked": false, "name": "Parent" }
     }
   ],
-  "_links": { "self": { "href": "https://dev.azure.com/example-org/00000000-0000-4000-8000-0000000000a1/_apis/wit/workItems/13" } },
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/00000000-0000-4000-8000-0000000000a1/_apis/wit/workItems/13"
+    }
+  },
   "url": "https://dev.azure.com/example-org/00000000-0000-4000-8000-0000000000a1/_apis/wit/workItems/13"
 }

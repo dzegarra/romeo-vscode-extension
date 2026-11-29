@@ -11,7 +11,6 @@ disable-model-invocation: false
 model: sonnet
 ---
 
-
 ## User Input
 
 ```text
@@ -23,6 +22,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 ## Pre-Execution Checks
 
 **Check for extension hooks (before tasks generation)**:
+
 - Check if `.specify/extensions.yml` exists in the project root.
 - If it exists, read it and look for entries under the `hooks.before_tasks` key
 - If the YAML cannot be parsed or is invalid, do not skip silently: tell the user that `.specify/extensions.yml` could not be read (include the parser error) and that no hooks were checked, including any mandatory (`optional: false`) hooks registered there, then continue normally
@@ -95,6 +95,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 **You MUST complete this section before reporting completion to the user.**
 
 Check if `.specify/extensions.yml` exists in the project root.
+
 - If it does not exist, or no hooks are registered under `hooks.after_tasks`, skip to the Completion Report.
 - If it exists, read it and look for entries under the `hooks.after_tasks` key.
 - If the YAML cannot be parsed or is invalid, do not skip silently: tell the user that `.specify/extensions.yml` could not be read (include the parser error) and that no hooks were checked, including any mandatory (`optional: false`) hooks registered there, then continue to the Completion Report.
@@ -128,6 +129,7 @@ Check if `.specify/extensions.yml` exists in the project root.
 ## Completion Report
 
 Output path to generated tasks.md and summary:
+
 - Total task count
 - Task count per user story
 - Parallel opportunities identified
@@ -164,7 +166,7 @@ Every task MUST strictly follow this format:
    - Foundational phase: NO story label
    - User Story phases: MUST have story label
    - Polish phase: NO story label
-4a. **[UI:…] label**: REQUIRED on every task that writes UI, after the story label: [UI:new], [UI:port] or [UI:variant], taken from the plan's UI table (docs/design-system.md explains the three paths)
+     4a. **[UI:…] label**: REQUIRED on every task that writes UI, after the story label: [UI:new], [UI:port] or [UI:variant], taken from the plan's UI table (docs/design-system.md explains the three paths)
    - [UI:new]: two tasks. The design task (`/ui-design`, Opus, owner approval) and the implementation task, which depends on it
    - [UI:port]: one task naming the old component, its token mapping and what to generalize
    - Every UI implementation task names its reference and ends with "Self-check: ui-check"

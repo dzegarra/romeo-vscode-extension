@@ -971,9 +971,7 @@
       },
       {
         "to": "Resolved",
-        "actions": [
-          "Microsoft.VSTS.Actions.Checkin"
-        ]
+        "actions": ["Microsoft.VSTS.Actions.Checkin"]
       },
       {
         "to": "New",
@@ -1013,9 +1011,7 @@
       },
       {
         "to": "Resolved",
-        "actions": [
-          "Microsoft.VSTS.Actions.Checkin"
-        ]
+        "actions": ["Microsoft.VSTS.Actions.Checkin"]
       },
       {
         "to": "Active",

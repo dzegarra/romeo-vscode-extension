@@ -35,6 +35,7 @@ The final pages hold only the current design of the product: no proposals, alter
 - In `specs/<spec>/tasks.md`, record the board's name, its page and the canvas link in the design task, and tick it. Report in one line.
 
 The approved board is the reference: implementers reproduce it and do not reinterpret it. When the implementation differs from the board on purpose (a decision made while building), update the board so it shows what was built.
+
 ## Report
 
 At most 12 lines, no images, no praise:

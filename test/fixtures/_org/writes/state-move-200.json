@@ -20,7 +20,9 @@
     "Microsoft.VSTS.Common.StateChangeDate": "2026-11-16T10:30:00.000Z"
   },
   "_links": {
-    "self": { "href": "https://dev.azure.com/example-org/00000000-0000-4000-8000-0000000000a1/_apis/wit/workItems/12" },
+    "self": {
+      "href": "https://dev.azure.com/example-org/00000000-0000-4000-8000-0000000000a1/_apis/wit/workItems/12"
+    },
     "html": { "href": "https://example-org.visualstudio.com/web/wi.aspx?pcguid=0&id=12" }
   },
   "url": "https://dev.azure.com/example-org/00000000-0000-4000-8000-0000000000a1/_apis/wit/workItems/12"

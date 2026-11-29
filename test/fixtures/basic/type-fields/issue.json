@@ -320,11 +320,7 @@
     },
     {
       "defaultValue": "To Do",
-      "allowedValues": [
-        "Doing",
-        "Done",
-        "To Do"
-      ],
+      "allowedValues": ["Doing", "Done", "To Do"],
       "helpText": "To Do = not started yet; Doing = work in progress; Done = work is complete",
       "alwaysRequired": true,
       "dependentFields": [
@@ -620,12 +616,7 @@
     },
     {
       "defaultValue": "2",
-      "allowedValues": [
-        "1",
-        "2",
-        "3",
-        "4"
-      ],
+      "allowedValues": ["1", "2", "3", "4"],
       "helpText": "Level of importance. 1 = High Priority, 4 = Low Priority.",
       "alwaysRequired": false,
       "dependentFields": [],

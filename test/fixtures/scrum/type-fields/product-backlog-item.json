@@ -317,13 +317,7 @@
     },
     {
       "defaultValue": "New",
-      "allowedValues": [
-        "Approved",
-        "Committed",
-        "Done",
-        "New",
-        "Removed"
-      ],
+      "allowedValues": ["Approved", "Committed", "Done", "New", "Removed"],
       "alwaysRequired": true,
       "dependentFields": [
         {
@@ -680,12 +674,7 @@
     },
     {
       "defaultValue": "2",
-      "allowedValues": [
-        "1",
-        "2",
-        "3",
-        "4"
-      ],
+      "allowedValues": ["1", "2", "3", "4"],
       "helpText": "Priority for completing the backlog item, based on business goals",
       "alwaysRequired": true,
       "dependentFields": [],
@@ -695,10 +684,7 @@
     },
     {
       "defaultValue": "Business",
-      "allowedValues": [
-        "Architectural",
-        "Business"
-      ],
+      "allowedValues": ["Architectural", "Business"],
       "helpText": "Business = delivers value to a user or another system; Architectural = work to support other stories or components",
       "alwaysRequired": true,
       "dependentFields": [],
@@ -708,9 +694,7 @@
     },
     {
       "defaultValue": null,
-      "allowedValues": [
-        "<None>"
-      ],
+      "allowedValues": ["<None>"],
       "alwaysRequired": false,
       "dependentFields": [],
       "referenceName": "Microsoft.VSTS.Build.IntegrationBuild",

@@ -376,9 +376,7 @@
     }
   },
   "bugsBehavior": "asTasks",
-  "hiddenBacklogs": [
-    "Microsoft.EpicCategory"
-  ],
+  "hiddenBacklogs": ["Microsoft.EpicCategory"],
   "url": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/94c8cf08-e4d9-48f5-8732-177bdbe3e212/_apis/work/backlogconfiguration",
   "isBugsBehaviorConfigured": true
 }

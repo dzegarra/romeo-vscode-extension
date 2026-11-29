@@ -320,12 +320,7 @@
     },
     {
       "defaultValue": "Proposed",
-      "allowedValues": [
-        "Active",
-        "Closed",
-        "Proposed",
-        "Resolved"
-      ],
+      "allowedValues": ["Active", "Closed", "Proposed", "Resolved"],
       "helpText": "The workflow state of the requirement",
       "alwaysRequired": true,
       "dependentFields": [
@@ -614,10 +609,7 @@
     },
     {
       "defaultValue": "Business",
-      "allowedValues": [
-        "Architectural",
-        "Business"
-      ],
+      "allowedValues": ["Architectural", "Business"],
       "helpText": "Business = delivers value to a user or another system; Architectural = work to support other requirements or components",
       "alwaysRequired": true,
       "dependentFields": [],
@@ -775,12 +767,7 @@
     },
     {
       "defaultValue": "2",
-      "allowedValues": [
-        "1",
-        "2",
-        "3",
-        "4"
-      ],
+      "allowedValues": ["1", "2", "3", "4"],
       "helpText": "Priority for incorporating the requirement, based on business goals",
       "alwaysRequired": true,
       "dependentFields": [],
@@ -800,12 +787,7 @@
     },
     {
       "defaultValue": "Pending",
-      "allowedValues": [
-        "Info Received",
-        "More Info",
-        "Pending",
-        "Triaged"
-      ],
+      "allowedValues": ["Info Received", "More Info", "Pending", "Triaged"],
       "helpText": "Status of triaging the requirement",
       "alwaysRequired": true,
       "dependentFields": [],
@@ -815,9 +797,7 @@
     },
     {
       "defaultValue": null,
-      "allowedValues": [
-        "<None>"
-      ],
+      "allowedValues": ["<None>"],
       "helpText": "The build in which the requirement was integrated",
       "alwaysRequired": false,
       "dependentFields": [],
@@ -847,10 +827,7 @@
     },
     {
       "defaultValue": "No",
-      "allowedValues": [
-        "No",
-        "Yes"
-      ],
+      "allowedValues": ["No", "Yes"],
       "alwaysRequired": false,
       "dependentFields": [],
       "referenceName": "Microsoft.VSTS.CMMI.Blocked",
@@ -859,10 +836,7 @@
     },
     {
       "defaultValue": "No",
-      "allowedValues": [
-        "No",
-        "Yes"
-      ],
+      "allowedValues": ["No", "Yes"],
       "helpText": "Has the requirement been committed?",
       "alwaysRequired": true,
       "dependentFields": [],
@@ -881,13 +855,7 @@
     },
     {
       "defaultValue": "Not Ready",
-      "allowedValues": [
-        "Fail",
-        "Not Ready",
-        "Pass",
-        "Ready",
-        "Skipped"
-      ],
+      "allowedValues": ["Fail", "Not Ready", "Pass", "Ready", "Skipped"],
       "alwaysRequired": true,
       "dependentFields": [],
       "referenceName": "Microsoft.VSTS.CMMI.UserAcceptanceTest",

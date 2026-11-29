@@ -6,13 +6,7 @@
     "url": "https://dev.azure.com/example-org/496508da-24ab-4c2a-8777-ad25669b6129/_apis/wit/classificationNodes/Iterations"
   },
   "bugsBehavior": "asTasks",
-  "workingDays": [
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday"
-  ],
+  "workingDays": ["monday", "tuesday", "wednesday", "thursday", "friday"],
   "backlogVisibilities": {
     "Microsoft.FeatureCategory": true,
     "Microsoft.EpicCategory": false,

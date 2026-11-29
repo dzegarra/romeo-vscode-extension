@@ -111,9 +111,7 @@
       "completedDate": "2026-11-15T18:53:08.5817668Z",
       "status": "approved",
       "context": {
-        "linkedWorkItemIds": [
-          15
-        ]
+        "linkedWorkItemIds": [15]
       }
     },
     {

@@ -320,12 +320,7 @@
     },
     {
       "defaultValue": "New",
-      "allowedValues": [
-        "Active",
-        "Closed",
-        "New",
-        "Resolved"
-      ],
+      "allowedValues": ["Active", "Closed", "New", "Resolved"],
       "helpText": "New = for triage; Active = not yet fixed; Resolved = fixed not yet verified; Closed = fix verified.",
       "alwaysRequired": true,
       "dependentFields": [
@@ -815,12 +810,7 @@
     },
     {
       "defaultValue": "2",
-      "allowedValues": [
-        "1",
-        "2",
-        "3",
-        "4"
-      ],
+      "allowedValues": ["1", "2", "3", "4"],
       "helpText": "Business importance. 1=must fix; 4=unimportant.",
       "alwaysRequired": false,
       "dependentFields": [],
@@ -830,12 +820,7 @@
     },
     {
       "defaultValue": "3 - Medium",
-      "allowedValues": [
-        "1 - Critical",
-        "2 - High",
-        "3 - Medium",
-        "4 - Low"
-      ],
+      "allowedValues": ["1 - Critical", "2 - High", "3 - Medium", "4 - Low"],
       "helpText": "Assessment of the effect of the bug on the project.",
       "alwaysRequired": false,
       "dependentFields": [],
@@ -855,10 +840,7 @@
     },
     {
       "defaultValue": "Business",
-      "allowedValues": [
-        "Architectural",
-        "Business"
-      ],
+      "allowedValues": ["Architectural", "Business"],
       "helpText": "The type should be set to Business primarily to represent customer-facing issues. Work to change the architecture should be added as a Requirement",
       "alwaysRequired": true,
       "dependentFields": [],
@@ -868,9 +850,7 @@
     },
     {
       "defaultValue": null,
-      "allowedValues": [
-        "<None>"
-      ],
+      "allowedValues": ["<None>"],
       "helpText": "The build in which the bug was fixed",
       "alwaysRequired": false,
       "dependentFields": [],
@@ -880,9 +860,7 @@
     },
     {
       "defaultValue": null,
-      "allowedValues": [
-        "<None>"
-      ],
+      "allowedValues": ["<None>"],
       "helpText": "The build in which the bug was found",
       "alwaysRequired": false,
       "dependentFields": [],

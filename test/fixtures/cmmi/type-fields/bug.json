@@ -320,12 +320,7 @@
     },
     {
       "defaultValue": "Proposed",
-      "allowedValues": [
-        "Active",
-        "Closed",
-        "Proposed",
-        "Resolved"
-      ],
+      "allowedValues": ["Active", "Closed", "Proposed", "Resolved"],
       "helpText": "Proposed = for triage; Active = approved, not yet fixed; Resolved = fix not yet verified; Closed = fix verified",
       "alwaysRequired": true,
       "dependentFields": [
@@ -747,12 +742,7 @@
     },
     {
       "defaultValue": "2",
-      "allowedValues": [
-        "1",
-        "2",
-        "3",
-        "4"
-      ],
+      "allowedValues": ["1", "2", "3", "4"],
       "helpText": "Business importance. 1=must fix; 4=unimportant.",
       "alwaysRequired": true,
       "dependentFields": [],
@@ -762,12 +752,7 @@
     },
     {
       "defaultValue": "Pending",
-      "allowedValues": [
-        "Info Received",
-        "More Info",
-        "Pending",
-        "Triaged"
-      ],
+      "allowedValues": ["Info Received", "More Info", "Pending", "Triaged"],
       "helpText": "Status of triaging the bug",
       "alwaysRequired": true,
       "dependentFields": [],
@@ -777,12 +762,7 @@
     },
     {
       "defaultValue": "3 - Medium",
-      "allowedValues": [
-        "1 - Critical",
-        "2 - High",
-        "3 - Medium",
-        "4 - Low"
-      ],
+      "allowedValues": ["1 - Critical", "2 - High", "3 - Medium", "4 - Low"],
       "helpText": "Assessment of the effect of the bug on the project.",
       "alwaysRequired": true,
       "dependentFields": [],
@@ -802,13 +782,7 @@
     },
     {
       "defaultValue": null,
-      "allowedValues": [
-        "Analysis",
-        "Development",
-        "Test",
-        "User Education",
-        "User Experience"
-      ],
+      "allowedValues": ["Analysis", "Development", "Test", "User Education", "User Experience"],
       "helpText": "The discipline to which the bug belongs",
       "alwaysRequired": false,
       "dependentFields": [],
@@ -838,9 +812,7 @@
     },
     {
       "defaultValue": null,
-      "allowedValues": [
-        "<None>"
-      ],
+      "allowedValues": ["<None>"],
       "helpText": "The build in which the bug was found",
       "alwaysRequired": false,
       "dependentFields": [],
@@ -850,9 +822,7 @@
     },
     {
       "defaultValue": null,
-      "allowedValues": [
-        "<None>"
-      ],
+      "allowedValues": ["<None>"],
       "helpText": "The build in which the bug was fixed",
       "alwaysRequired": false,
       "dependentFields": [],
@@ -902,10 +872,7 @@
     },
     {
       "defaultValue": "No",
-      "allowedValues": [
-        "No",
-        "Yes"
-      ],
+      "allowedValues": ["No", "Yes"],
       "alwaysRequired": false,
       "dependentFields": [],
       "referenceName": "Microsoft.VSTS.CMMI.Blocked",
@@ -956,10 +923,7 @@
     },
     {
       "defaultValue": "Business",
-      "allowedValues": [
-        "Architectural",
-        "Business"
-      ],
+      "allowedValues": ["Architectural", "Business"],
       "helpText": "The type should be set to Business primarily to represent customer-facing issues. Work to change the architecture should be added as a Requirement",
       "alwaysRequired": true,
       "dependentFields": [],

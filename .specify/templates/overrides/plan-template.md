@@ -47,7 +47,7 @@
 
 ## Constitution Check
 
-*GATE: Must pass before the Decisions. Re-check after Data and Messages.*
+_GATE: Must pass before the Decisions. Re-check after Data and Messages._
 
 [Gates determined based on constitution file]
 
@@ -65,6 +65,7 @@ specs/[###-feature]/
 ```
 
 ### Source Code (repository root)
+
 <!--
   List only the files this feature adds or changes, in the layout of docs/architecture.md
   (Modules). Tests sit next to their module (*.test.ts, *.browser.test.tsx, *.stories.tsx).
@@ -86,9 +87,9 @@ src/
 
 **UI** (constitution VIII, IX; paths in docs/design-system.md): one row per component or screen this feature adds or changes. No UI: write "No UI".
 
-| Component / screen | Path | Reference | States |
-| ------------------ | ---- | --------- | ------ |
-| [Name] | new design / port / variant | [canvas board, old component + screenshot, or approved component] | [loading, empty, error, disabled…] |
+| Component / screen | Path                        | Reference                                                         | States                             |
+| ------------------ | --------------------------- | ----------------------------------------------------------------- | ---------------------------------- |
+| [Name]             | new design / port / variant | [canvas board, old component + screenshot, or approved component] | [loading, empty, error, disabled…] |
 
 ## Decisions
 
@@ -108,12 +109,11 @@ src/
 
 <!-- Replaces quickstart.md. The manual checks of the finished feature on the test organization, at most 6 numbered lines. -->
 
-
 ## Complexity Tracking
 
 > **Fill ONLY if Constitution Check has violations that must be justified**
 
-| Violation | Why Needed | Simpler Alternative Rejected Because |
-|-----------|------------|-------------------------------------|
-| [e.g., 4th project] | [current need] | [why 3 projects insufficient] |
-| [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |
+| Violation                  | Why Needed         | Simpler Alternative Rejected Because |
+| -------------------------- | ------------------ | ------------------------------------ |
+| [e.g., 4th project]        | [current need]     | [why 3 projects insufficient]        |
+| [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient]  |

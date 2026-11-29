@@ -851,15 +851,11 @@
       },
       {
         "to": "Done",
-        "actions": [
-          "Microsoft.VSTS.Actions.Checkin"
-        ]
+        "actions": ["Microsoft.VSTS.Actions.Checkin"]
       },
       {
         "to": "To Do",
-        "actions": [
-          "Microsoft.VSTS.Actions.StopWork"
-        ]
+        "actions": ["Microsoft.VSTS.Actions.StopWork"]
       },
       {
         "to": "Removed",
@@ -891,15 +887,11 @@
       },
       {
         "to": "Done",
-        "actions": [
-          "Microsoft.VSTS.Actions.Checkin"
-        ]
+        "actions": ["Microsoft.VSTS.Actions.Checkin"]
       },
       {
         "to": "Doing",
-        "actions": [
-          "Microsoft.VSTS.Actions.StartWork"
-        ]
+        "actions": ["Microsoft.VSTS.Actions.StartWork"]
       },
       {
         "to": "Removed",

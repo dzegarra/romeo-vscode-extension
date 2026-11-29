@@ -320,13 +320,7 @@
     },
     {
       "defaultValue": "New",
-      "allowedValues": [
-        "Active",
-        "Closed",
-        "New",
-        "Removed",
-        "Resolved"
-      ],
+      "allowedValues": ["Active", "Closed", "New", "Removed", "Resolved"],
       "helpText": "New = Not started yet; Active = work remains to be done; Resolved = awaiting acceptance tests; Closed = acceptance tests passed",
       "alwaysRequired": true,
       "dependentFields": [
@@ -711,12 +705,7 @@
     },
     {
       "defaultValue": "2",
-      "allowedValues": [
-        "1",
-        "2",
-        "3",
-        "4"
-      ],
+      "allowedValues": ["1", "2", "3", "4"],
       "helpText": "Business importance. 1=must fix; 4=unimportant.",
       "alwaysRequired": false,
       "dependentFields": [],
@@ -726,11 +715,7 @@
     },
     {
       "defaultValue": null,
-      "allowedValues": [
-        "1 - High",
-        "2 - Medium",
-        "3 - Low"
-      ],
+      "allowedValues": ["1 - High", "2 - Medium", "3 - Low"],
       "helpText": "Uncertainty in requirement or design",
       "alwaysRequired": false,
       "dependentFields": [],
@@ -770,10 +755,7 @@
     },
     {
       "defaultValue": "Business",
-      "allowedValues": [
-        "Architectural",
-        "Business"
-      ],
+      "allowedValues": ["Architectural", "Business"],
       "helpText": "Business = delivers value to a user or another system; Architectural = work to support other stories or components",
       "alwaysRequired": true,
       "dependentFields": [],
@@ -783,9 +765,7 @@
     },
     {
       "defaultValue": null,
-      "allowedValues": [
-        "<None>"
-      ],
+      "allowedValues": ["<None>"],
       "helpText": "The build in which the bug was fixed",
       "alwaysRequired": false,
       "dependentFields": [],
