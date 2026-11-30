@@ -22,17 +22,17 @@ description: "Tasks of 018: Cards"
 ## Phase 1: Setup
 
 - [ ] T001 Add `@radix-ui/react-popover` (exact version, notices updated) and the settings `romeo-azdo.cards.asleepAfterDays`, `romeo-azdo.cards.priorityField` (plan Messages) to `package.json` and the settings doc.
-- [ ] T002 Check, without adding a request, which person data the stores already hold for PersonCard (FR-011): email or sign-in name (`avatarStore`, `teamPeopleStore`, identities in `sidebarFacts`), followed teams (`teamStore`), days off this sprint (`daysOffStore`), reviewer vote and role (API-PR-7 response); also unresolved-thread counts for the PRs tab (US4 scenario 2). Record the answer in plan.md Decisions (per field: held where, or left out). **Blocks T026, T028.**
+- [ ] T002 Confirm, without a request, the person data of plan Decisions (FR-011): `uniqueName` in `src/core/answers.ts` (dropped by `toFact` in `core/pullRequests/facts.ts` and `person()` in `core/myWork/fields.ts`, kept in `core/team/people.ts`), followed teams, days off; note any difference in plan.md. **Blocks T029.**
 
 ---
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T003 Request budget: a test in `src/store/myWorkStore.test.ts` (pattern: "the request budget" of `teamWorkStore.test.ts`) pins the request count of a sidebar refresh with items, tasks, PRs, reviewers and CI before any 018 change; it must stay equal at the end (FR-009, SC-002).
+- [ ] T003 Request budget: a test in `src/store/myWorkStore.test.ts` (pattern: "the request budget" of `teamWorkStore.test.ts`) pins the request count of a sidebar refresh with items, tasks, PRs, reviewers and CI before any 018 change; at the end it is equal, plus exactly the thread re-reads of T026 (FR-009, SC-002).
 - [ ] T004 [P] Test first, then `src/core/cards/models.ts`: port `OLD/webview-shared/cardModels.ts` and `workCardTypes.ts` (plan Logic ported, Data): level + type name, fold rows with a PR chip, your-move flag; no CI foot, rule notes, clock or size.
 - [ ] T005 [P] Test first, then `src/core/track/{stations,track}.ts`: port `OLD/rules/track.ts` and `OLD/shared/trackStations.ts` (+ tests); keep 010's ownership, unknown and `isFinish` rules of `src/core/sidebar/track.ts`; FR-004 (Done by category, Resolved with `resolvedCountsAsDone`); a removed item: all not reached, Done "removed"; `broken` unused.
 - [ ] T006 [P] Test first, then `src/core/cards/teamInitials.ts`: initials and colour from the team name; same initials → one more letter of the last word (spec Edge Cases).
-- [ ] T007 [P] `src/store/sidebarFacts.ts` (+ test): keep the API-PR-7 reviewers (identity, vote, required) on `PullRequestFact` from the response already read; no new request.
+- [ ] T007 [P] Keep from answers already read (+ tests): `createdBy` and `reviewers[]` (identity, `uniqueName`, vote, required) in `toFact` of `src/core/pullRequests/facts.ts`; the identity's `uniqueName` in `person()` of `src/core/myWork/fields.ts`; no new request.
 - [ ] T008 [UI:variant] FR-014: `scrollbar-gutter: stable` on the sidebar's scroll container in `src/webview/myWork/page.css`; browser test in `src/webview/myWork/App.browser.test.tsx`: a card's left edge does not move when the list outgrows the view (SC-005). Reference: board. Self-check: ui-check.
 
 ---
@@ -79,8 +79,9 @@ description: "Tasks of 018: Cards"
 
 **Independent Test**: a required reviewer who approved and an optional one waiting: two rings, solid green and dashed neutral, required first.
 
-- [ ] T026 [US4] Test first, then `src/core/cards/pullRequestCard.ts`: port `OLD/pullRequests/pullRequestCard.ts` (+ test): from `PullRequestFact` and T007's reviewers; 016 person keys; required first; unresolved comments only when held (FR-005). `src/core/sidebar/prs.ts` uses it.
-- [ ] T027 [US4] [UI:port] PullRequestCard: port `OC/PullRequestCard/` (no foot, size, clock) over ours `src/webview/components/PullRequestCard/`; ring thickens on hover or focus as a CSS transition without layout shift, tooltip vote + role; swap in `src/webview/myWork/prCards.tsx`. Browser tests: US4 scenarios. Reference: board. Self-check: ui-check.
+- [ ] T026 [US4] Thread TTL in `src/store/pullRequestStore.ts` (+ test): threads re-read about every 10 min while the PRs tab is visible,; add `unresolvedComments` to `ReviewFact` (FR-009).
+- [ ] T027 [US4] Test first, then `src/core/cards/pullRequestCard.ts`: port `OLD/pullRequests/pullRequestCard.ts` (+ test): from `PullRequestFact` and T007's reviewers; 016 person keys; required first; unresolved comments from T026 (FR-005). Depends on T026. `src/core/sidebar/prs.ts` uses it.
+- [ ] T028 [US4] [UI:port] PullRequestCard: port `OC/PullRequestCard/` (no foot, size, clock) over ours `src/webview/components/PullRequestCard/`; ring thickens on hover or focus as a CSS transition without layout shift, tooltip vote + role; swap in `src/webview/myWork/prCards.tsx`. Browser tests: US4 scenarios. Reference: board. Self-check: ui-check.
 
 ---
 
@@ -88,26 +89,26 @@ description: "Tasks of 018: Cards"
 
 **Independent Test**: an item with an open predecessor in a later sprint: its hover card lists it in red.
 
-- [ ] T028 [US5] Test first, then `src/core/cards/person.ts`: the PersonCard model from the data T002 found (FR-011); missing data leaves its line out. Depends on T002.
-- [ ] T029 [P] [US5] [UI:variant] Avatar `lg` 44 px (photo, initials) in ours `src/webview/components/Avatar/`. Reference: board. Self-check: ui-check.
-- [ ] T030 [US5] [UI:new] PersonCard (design approved on the board) in `src/webview/components/PersonCard/` on `@radix-ui/react-popover`, opened from every avatar; "Copy email" uses the webview clipboard and says "Copied" for 2 s; no photo, no email, reviewer. Reference: board. Self-check: ui-check. Depends on T028, T029.
-- [ ] T031 [US5] [UI:port] Hover card: port `OC/Popover/`, `OLD/views/sidebar/webview/sidebarPopovers.ts` and `OLD/shared/{popoverPlacement,popoverDelay}.ts` (+ tests) to `src/webview/popover/` and `src/webview/components/Popover/`; chain sprints via `src/core/timeline/sprintShort.ts`, red/amber (FR-010); chain line → `openDetails`; none at ≤ 260 px (`useNarrow`). Reference: board. Self-check: ui-check.
-- [ ] T032 [US5] Hover cards on the card ID and waiting chip (`WorkTab`, `NowTab`, replacing `WaitingTooltip`), `TimelineRow` and `DependencyList` from the data each view holds (plan Decisions). Browser tests: US5 scenarios in the three webviews. Depends on T031.
-- [ ] T033 [P] [US5] [UI:variant] ZzBadge: port `OC/ZzBadge/` as a variant of ours `Badge`; rule from `src/core/timeline/asleep.ts` in `workItemCard.ts` (FR-012, off at 0). Reference: board. Self-check: ui-check.
+- [ ] T029 [US5] Test first, then `src/core/cards/person.ts`: the PersonCard model from the data T002 found (FR-011); missing data leaves its line out. Depends on T002.
+- [ ] T030 [P] [US5] [UI:variant] Avatar `lg` 44 px (photo, initials) in ours `src/webview/components/Avatar/`. Reference: board. Self-check: ui-check.
+- [ ] T031 [US5] [UI:new] PersonCard (design approved on the board) in `src/webview/components/PersonCard/` on `@radix-ui/react-popover`, opened from every avatar; "Copy email" uses the webview clipboard and says "Copied" for 2 s; no photo, no email, reviewer. Reference: board. Self-check: ui-check. Depends on T029, T030.
+- [ ] T032 [US5] [UI:port] Hover card: port `OC/Popover/`, `OLD/views/sidebar/webview/sidebarPopovers.ts` and `OLD/shared/{popoverPlacement,popoverDelay}.ts` (+ tests) to `src/webview/popover/` and `src/webview/components/Popover/`; chain sprints via `src/core/timeline/sprintShort.ts`, red/amber (FR-010); chain line → `openDetails`; none at ≤ 260 px (`useNarrow`). Reference: board. Self-check: ui-check.
+- [ ] T033 [US5] Hover cards on the card ID and waiting chip (`WorkTab`, `NowTab`, replacing `WaitingTooltip`), `TimelineRow` and `DependencyList` from the data each view holds (plan Decisions). Browser tests: US5 scenarios in the three webviews. Depends on T032.
+- [ ] T034 [P] [US5] [UI:variant] ZzBadge: port `OC/ZzBadge/` as a variant of ours `Badge`; rule from `src/core/timeline/asleep.ts` in `workItemCard.ts` (FR-012, off at 0). Reference: board. Self-check: ui-check.
 
 ---
 
 ## Phase 8: Polish
 
-- [ ] T034 Remove `Track`, `WaitingTooltip`, `StatusSection` (+ stories, `components/index.ts`); extend `src/core/timeline/noProcessNames.test.ts` to `src/core/cards` and `src/core/track` (SC-004).
-- [ ] T035 `npm run check`; T003 passes unchanged; plan Checks 1–5 on the test org.
-- [ ] T036 `npm run design:build`; list the canvas boards to update (work-_, Main, agile-_, scrum-_, custom-_, states-_, parts-_, motion-*) under this task for the orchestrator's designer run. Do not edit the canvas.
+- [ ] T035 Remove `Track`, `WaitingTooltip`, `StatusSection` (+ stories, `components/index.ts`); extend `src/core/timeline/noProcessNames.test.ts` to `src/core/cards` and `src/core/track` (SC-004).
+- [ ] T036 `npm run check`; T003 passes unchanged; plan Checks 1–5 on the test org.
+- [ ] T037 `npm run design:build`; list the canvas boards to update (work-_, Main, agile-_, scrum-_, custom-_, states-_, parts-_, motion-*) under this task for the orchestrator's designer run. Do not edit the canvas.
 
 ---
 
 ## Dependencies & Execution Order
 
-- Setup → Foundational → stories. T002 blocks T026, T028; T003 runs first.
+- Setup → Foundational → stories. T002 blocks T029; T003 runs first.
 - US1 first (MVP). US2 and US3 build on US1's card; US4 needs T007; US5 needs US1.
 
 ## Implementation Strategy
