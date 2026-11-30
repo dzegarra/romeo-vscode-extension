@@ -8,7 +8,6 @@ import {
   SearchBox,
   SprintGroup,
   SprintTree,
-  StatusSection,
   WorkItemCard,
   type FilterGroup,
   type FilterGroupId,
@@ -62,9 +61,7 @@ export function toggleFilter(f: FilterSet, group: FilterGroupId, value: string):
 }
 
 const listedIds = (groups: readonly GroupModel[]): Set<number> =>
-  new Set(
-    groups.flatMap((g) => [...g.sections.flatMap((s) => s.cards), ...g.closed]).map((c) => c.id),
-  );
+  new Set(groups.flatMap((g) => [...g.cards, ...g.closed]).map((c) => c.id));
 
 /**
  * The cards a refresh changed (004/FR-021): by id and revision, against the last model drawn. The
@@ -76,7 +73,7 @@ function useChangedAt(groups: readonly GroupModel[]): ReadonlyMap<number, number
   const stamps = useRef(new Map<number, number>());
   const clock = useRef(0);
   for (const g of groups)
-    for (const c of [...g.sections.flatMap((s) => s.cards), ...g.closed]) {
+    for (const c of [...g.cards, ...g.closed]) {
       if (c.rev === undefined) continue;
       const before = revs.current.get(c.id);
       if (before !== undefined && before !== c.rev) stamps.current.set(c.id, ++clock.current);
@@ -146,7 +143,7 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
       };
     });
 
-  const card = ({ rev: _rev, ...c }: CardModel, level: number) => {
+  const card = ({ rev: _rev, card: _card, ...c }: CardModel, level: number) => {
     const key = `card:${c.id}`;
     const stamp = changedAt.get(c.id);
     const expanded = ui.folds[key] === undefined ? undefined : !ui.folds[key];
@@ -270,22 +267,7 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
               collapsed={folded(`group:${g.key}`, false)}
               onToggle={toggle(`group:${g.key}`, false)}
             >
-              <AnimatePresence initial={false}>
-                {g.sections.map((s) => {
-                  const k = `section:${g.key}:${s.category}`;
-                  return (
-                    <StatusSection
-                      key={s.category}
-                      category={s.category}
-                      count={s.cards.length}
-                      expanded={!folded(k, false)}
-                      onToggle={toggle(k, false)}
-                    >
-                      {s.cards.map((c) => card(c, 3))}
-                    </StatusSection>
-                  );
-                })}
-              </AnimatePresence>
+              {g.cards.map((c) => card(c, 3))}
               <AnimatePresence initial={false}>
                 {g.closed.length > 0 ? (
                   <ClosedRow
@@ -311,7 +293,7 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
 }
 
 /**
- * The folds to open so that a work item is drawn: its group, its section or closed fold, and its
+ * The folds to open so that a work item is drawn: its group, its closed fold, and its
  * card when it is a task row inside one (010 reveal, research R8). Undefined when it is not listed.
  */
 export function unfoldFor(
@@ -321,15 +303,8 @@ export function unfoldFor(
   for (const g of groups) {
     const hit = (c: CardModel) => c.id === id || (c.tasks ?? []).some((t) => t.id === id);
     const cardFolds = (c: CardModel) => (c.id === id ? {} : { [`card:${c.id}`]: false });
-    for (const s of g.sections) {
-      const c = s.cards.find(hit);
-      if (c)
-        return {
-          [`group:${g.key}`]: false,
-          [`section:${g.key}:${s.category}`]: false,
-          ...cardFolds(c),
-        };
-    }
+    const open = g.cards.find(hit);
+    if (open) return { [`group:${g.key}`]: false, ...cardFolds(open) };
     const c = g.closed.find(hit);
     if (c)
       return {

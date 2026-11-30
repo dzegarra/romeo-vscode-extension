@@ -1,5 +1,6 @@
 import {
   NO_FILTERS,
+  type TrackModel,
   type FilterSet,
   type CardModel,
   type GroupModel,
@@ -27,7 +28,9 @@ import {
 } from "./inputs";
 import { buildStrip } from "./strip";
 import { buildTabs } from "./tabs";
-import { buildTrack } from "./track";
+import { buildWorkItemCard } from "../cards/workItemCard";
+import { stationStateLabel, STATION_NAMES, STATIONS, type Station } from "../track/stations";
+import { buildTrack, type Track } from "../track/track";
 import { workingOn as workingOnOf } from "./workingOn";
 
 // The sidebar's view model (010, contracts/view-model.md): 004's list as the Work tab, under the
@@ -50,7 +53,35 @@ export interface SidebarInput extends ViewModelInput {
   revealId?: number;
   /** The cards with a "changed" dot (004/FR-017, from the seen revisions). */
   changed?: ReadonlySet<number>;
+  /** `romeo-azdo.resolvedCountsAsDone`: a Resolved item counts as Completed (the track's Done). */
+  resolvedCountsAsDone?: boolean;
+  /** `romeo-azdo.cards.priorityField`: the field shown as the priority; empty: off (018 FR-012). */
+  priorityField?: string;
 }
+
+/** The track of core/track as the page's current Track component reads it (until T018 swaps it). */
+export function trackModelOf(track: Track): TrackModel {
+  const station = (s: Station) => ({
+    id: s.id === "done" ? ("finished" as const) : s.id,
+    state: s.state === "broken" ? ("notReached" as const) : s.state,
+    ...(s.note ? { label: s.note } : {}),
+    text: `${STATION_NAMES[s.id]}: ${[stationStateLabel(s.state), s.note].filter(Boolean).join(", ")}`,
+  });
+  return {
+    stations: track.stations.map(station),
+    ...(track.followed ? { followed: track.followed } : {}),
+    lookAt: track.lookAt === "done" ? "finished" : track.lookAt,
+    caption: track.caption,
+    ...(track.morePrs !== undefined ? { morePrs: track.morePrs } : {}),
+  };
+}
+
+/** What a card says before the linked pull requests are read: nothing reached, nothing claimed. */
+const UNREAD_TRACK: Track = {
+  stations: STATIONS.map((id) => ({ id, state: "notReached" as const })),
+  lookAt: "branch",
+  caption: "",
+};
 
 /**
  * 004's groups with only the passing cards. A group or section that the search or the filters
@@ -62,23 +93,18 @@ export function pruneGroups(
 ): GroupModel[] {
   const out: GroupModel[] = [];
   for (const g of groups) {
-    const before = g.closed.length + g.sections.reduce((n, s) => n + s.cards.length, 0);
-    const sections = g.sections
-      .map((s) => ({ ...s, cards: s.cards.filter((c) => passing.has(c.id)) }))
-      .filter((s) => s.cards.length > 0);
+    const before = g.closed.length + g.cards.length;
+    const cards = g.cards.filter((c) => passing.has(c.id));
     const closed = g.closed.filter((c) => passing.has(c.id));
-    if (before > 0 && sections.length === 0 && closed.length === 0) continue;
-    out.push({ ...g, sections, closed });
+    if (before > 0 && cards.length === 0 && closed.length === 0) continue;
+    out.push({ ...g, cards, closed });
   }
   return out;
 }
 
 /** The cards a Work tab lists: every section and closed fold of every group. */
 export const cardCount = (groups: readonly GroupModel[]): number =>
-  groups.reduce(
-    (n, g) => n + g.closed.length + g.sections.reduce((m, s) => m + s.cards.length, 0),
-    0,
-  );
+  groups.reduce((n, g) => n + g.closed.length + g.cards.length, 0);
 
 /** Every card of the list, in backlog order: each group's cards, then its "Other items". */
 const cardsOf = (list: MyWorkList): WorkItemCard[] =>
@@ -110,7 +136,8 @@ function slice(
   reviews: ReviewFacts,
   branches: BranchFacts,
   changed: ReadonlySet<number> | undefined,
-  backlogs?: ReadonlyMap<string, TeamBacklogModel | undefined>,
+  backlogs: ReadonlyMap<string, TeamBacklogModel | undefined> | undefined,
+  settings: { resolvedCountsAsDone: boolean; priorityField: string; followedTeams: string[] },
 ) {
   const cards = cardsOf(list);
   // The team of each card's group, for its menu level (017).
@@ -123,13 +150,30 @@ function slice(
       ]);
     }),
   );
+  // The followed team whose sprint holds each card (the team badge, 018 FR-006).
+  const teamNameById = new Map<number, string>(
+    list.groups.flatMap((g) => {
+      const t = g.teams.find((x) => backlogs?.get(x.id)) ?? g.teams[0];
+      return t ? cardsOf({ groups: [g] }).map((c): [number, string] => [c.id, t.name]) : [];
+    }),
+  );
+  const visibleIds = new Set(cards.map((c) => c.id));
   const working = workingOnOf(cards, branches);
   // No track before the first read of the linked pull requests: stations "not reached" would
   // claim more than is known (constitution II).
   const trackOf = new Map(
     pullRequests.linked.status === "unknown"
       ? []
-      : cards.map((c) => [c.id, buildTrack({ card: c, process, pullRequests, branches })]),
+      : cards.map((c) => [
+          c.id,
+          buildTrack({
+            card: c,
+            process,
+            pullRequests,
+            branches,
+            ...(settings.resolvedCountsAsDone ? { resolvedCountsAsDone: true } : {}),
+          }),
+        ]),
   );
   /** A card with its track, and its branch or worktree mark (story 3). */
   const decorate = (m: CardModel): CardModel => {
@@ -139,9 +183,29 @@ function slice(
       : working.worktree.includes(m.id)
         ? "worktree"
         : undefined;
+    const card = byCardId.get(m.id);
+    const team = teamNameById.get(m.id);
     return {
       ...m,
-      ...(track ? { track } : {}),
+      ...(card
+        ? {
+            card: buildWorkItemCard({
+              card,
+              process,
+              pullRequests,
+              branches,
+              track: track ?? UNREAD_TRACK,
+              ...(mark
+                ? { here: mark === "here" ? ("current" as const) : ("worktree" as const) }
+                : {}),
+              ...(team ? { team } : {}),
+              followedTeams: settings.followedTeams,
+              priorityField: settings.priorityField,
+              visibleIds,
+            }),
+          }
+        : {}),
+      ...(track ? { track: trackModelOf(track) } : {}),
       ...(mark ? { workingOn: mark } : {}),
       ...(changed?.has(m.id) ? { changed: true } : {}),
     };
@@ -260,15 +324,23 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
           input.branches ?? NO_BRANCH_FACTS,
           input.changed,
           list.data.backlogs,
+          {
+            resolvedCountsAsDone: input.resolvedCountsAsDone === true,
+            priorityField: input.priorityField ?? "",
+            followedTeams: [
+              ...new Set(
+                [...list.data.list.groups, ...list.data.groups].flatMap((g) =>
+                  g.teams.map((t) => t.name),
+                ),
+              ),
+            ],
+          },
         )
       : undefined;
   const groups = sliceB
     ? pruned.map((g) => ({
         ...g,
-        sections: g.sections.map((sec) => ({
-          ...sec,
-          cards: sec.cards.map(sliceB.decorate),
-        })),
+        cards: g.cards.map(sliceB.decorate),
         closed: g.closed.map(sliceB.decorate),
       }))
     : pruned;

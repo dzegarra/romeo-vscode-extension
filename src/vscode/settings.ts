@@ -106,8 +106,17 @@ export function reviewOverdueDays(): number {
   return typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : 2;
 }
 
+/** 018 FR-012: the reference name of the field shown as the priority on a card; empty: off. */
+export function cardsPriorityField(): string {
+  const v = config().get<string>("cards.priorityField");
+  return typeof v === "string" ? v.trim() : "";
+}
+
 export function affectsSidebar(e: vscode.ConfigurationChangeEvent): boolean {
-  return e.affectsConfiguration(`${SECTION}.reviews.overdueAfterDays`);
+  return (
+    e.affectsConfiguration(`${SECTION}.reviews.overdueAfterDays`) ||
+    e.affectsConfiguration(`${SECTION}.cards.priorityField`)
+  );
 }
 
 /** 014 T054: the raw `states.colors` value of this window; core validates it (`parseStateColors`). */

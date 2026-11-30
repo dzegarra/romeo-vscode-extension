@@ -1,0 +1,57 @@
+/* Outlined like RefBadge, and exactly as high: md 20 px, sm 16 px. */
+.root {
+  --h: 210;
+  --t: hsl(var(--h) 60% 50%);
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  box-sizing: border-box;
+  max-width: 12ch;
+  padding: 0 var(--space-1\.5);
+  border: 1px solid color-mix(in oklab, var(--t) 70%, transparent);
+  border-radius: var(--radius-xs);
+  background: color-mix(in oklab, var(--t) 10%, transparent);
+  color: color-mix(in oklab, var(--t) 65%, var(--fg));
+  font: 600 10px/1 var(--font-sans);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+.md {
+  height: 20px;
+}
+.sm {
+  height: 16px;
+  padding: 0 5px;
+}
+/* The six colours of the palette: the same lightness and saturation as the avatars', a hue each. */
+.c0 {
+  --h: 210;
+}
+.c1 {
+  --h: 150;
+}
+.c2 {
+  --h: 35;
+}
+.c3 {
+  --h: 280;
+}
+.c4 {
+  --h: 340;
+}
+.c5 {
+  --h: 90;
+}
+:global(
+    :is(
+      .vscode-high-contrast,
+      .vscode-high-contrast-light,
+      [data-contrast="high"],
+      [data-theme^="hc"]
+    )
+  )
+  .root {
+  box-shadow: inset 0 0 0 1px var(--outline);
+}

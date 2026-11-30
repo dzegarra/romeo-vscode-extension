@@ -1,0 +1,88 @@
+/* The track: six stations as bars, their names, and the station to look at in words. */
+.track {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.bars,
+.names {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.station {
+  height: 5px;
+  border-radius: var(--radius-xs);
+  background: var(--station-color, var(--track));
+}
+.passed {
+  --station-color: var(--success);
+}
+.inFlight {
+  --station-color: var(--link);
+}
+.yourMove {
+  --station-color: var(--warning);
+}
+.broken {
+  --station-color: var(--danger);
+}
+/* The station to look at. */
+.current {
+  outline: 1px solid var(--station-color, var(--fg));
+  outline-offset: 1px;
+}
+.names {
+  font: 400 10px/12px var(--font-sans);
+  color: var(--fg-muted);
+}
+.names li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.names .on {
+  font-weight: 600;
+  color: var(--fg);
+}
+.names .textInFlight {
+  color: var(--link);
+}
+.names .textYourMove {
+  color: var(--warning-fg);
+}
+.names .textBroken {
+  color: var(--danger);
+}
+.caption {
+  margin: 0;
+  overflow: hidden;
+  color: var(--fg-muted);
+  font: 400 11px/14px var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.caption b {
+  font-weight: 600;
+  color: var(--fg);
+}
+.caption .textInFlight {
+  color: var(--link);
+}
+.caption .textYourMove {
+  color: var(--warning-fg);
+}
+.caption .textBroken {
+  color: var(--danger);
+}
+.more {
+  font-family: var(--font-mono);
+}
+@media (forced-colors: active) {
+  .station {
+    border: 1px solid CanvasText;
+  }
+}

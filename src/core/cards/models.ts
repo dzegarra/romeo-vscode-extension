@@ -91,7 +91,8 @@ export interface WorkItemCardModel extends CardShell {
   /** The value of the setting's priority field (FR-012); absent when the setting is off or empty. */
   priority?: string;
   team?: CardTeam;
-  assignee?: { name: string; person?: PersonKey };
+  /** Absent: unassigned. `uniqueName` is the email of the PersonCard, when the answer had it. */
+  assignee?: { name: string; person?: PersonKey; uniqueName?: string };
   /** Its branch is checked out here or in a worktree. */
   here: boolean;
   hereKind?: HereKind;

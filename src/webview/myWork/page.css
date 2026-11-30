@@ -9,6 +9,12 @@ body {
 body {
   overflow-y: auto;
 }
+/* The scrollbar's room is kept whether or not the list outgrows the view: a card's left edge never
+   moves when a fold opens or a filter changes the length (018 FR-014). */
+html,
+body {
+  scrollbar-gutter: stable;
+}
 
 /* A listed item reached from a #id chip (flash.ts): an accent ring that fades out. */
 [data-flash] {

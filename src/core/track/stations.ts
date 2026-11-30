@@ -29,7 +29,7 @@ export const STATION_NAMES: Record<StationId, string> = {
   pullRequest: "Pull request",
   ci: "CI",
   review: "Review",
-  readyToMerge: "Ready to merge",
+  readyToMerge: "Ready to be merged",
   done: "Done",
 };
 

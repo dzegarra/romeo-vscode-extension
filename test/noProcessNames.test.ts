@@ -66,6 +66,9 @@ const UI_COPY = new Set([
   '"Ready to merge"',
   // The short name of the track's last station, not a work item state.
   '"Done"',
+  // 018's track (the board "Cards (spec 018)"): the names of the fifth station, not work item states.
+  '"Ready to be merged"',
+  '"Ready"',
   // 012's action bar: the verb "open" of a pull request, not a work item state.
   "`Open PR${pr}`",
   // 013's Branches button (story 2): the adjective of a branch to create, not a work item state.

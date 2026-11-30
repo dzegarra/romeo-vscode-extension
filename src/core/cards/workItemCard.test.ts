@@ -1,0 +1,216 @@
+import { describe, expect, it } from "vitest";
+import { listOf } from "../../../test/support/myWorkFixtures";
+import { processModelOf } from "../../../test/support/processFixtures";
+import type { ProjectSlug } from "../../../test/fixtures";
+import { allCards } from "../../store/sidebarFacts";
+import type { WorkItemCard } from "../myWork/model";
+import { NO_PULL_REQUEST_FACTS, known, UNKNOWN } from "../sidebar/inputs";
+import { AS_OF, branchFacts, pullRequest } from "../sidebar/testing/facts";
+import { buildTrack } from "../track/track";
+import { buildWorkItemCard, priorityOf, teamOf, type WorkItemCardInput } from "./workItemCard";
+
+const SLUGS: ProjectSlug[] = ["basic", "agile", "scrum", "cmmi", "agile-custom"];
+
+const input = (slug: ProjectSlug, card: WorkItemCard, over: Partial<WorkItemCardInput> = {}) => ({
+  card,
+  process: processModelOf(slug),
+  pullRequests: NO_PULL_REQUEST_FACTS,
+  branches: branchFacts(),
+  ...over,
+});
+const cards = (slug: ProjectSlug) => allCards(listOf(slug));
+
+describe("buildWorkItemCard on the four processes (018 FR-001, FR-002)", () => {
+  it.each(SLUGS)(
+    "%s: every card carries its type, level, state and category from the data",
+    (slug) => {
+      for (const card of cards(slug)) {
+        const m = buildWorkItemCard(input(slug, card));
+        expect(m).toMatchObject({
+          key: String(card.id),
+          workItem: card.id,
+          id: String(card.id),
+          type: card.type,
+          level: card.level,
+          title: card.title,
+          state: card.state,
+          category: card.category,
+          tags: card.tags,
+          fold: [],
+        });
+        expect(m.track.stations).toHaveLength(6);
+        expect(m.asleep).toBeUndefined();
+      }
+    },
+  );
+
+  it.each(SLUGS)("%s: the track is core/track's, with its caption", (slug) => {
+    const card = cards(slug)[0]!;
+    const track = buildTrack(input(slug, card));
+    expect(buildWorkItemCard(input(slug, card)).track).toEqual({
+      stations: track.stations,
+      caption: track.caption,
+    });
+  });
+
+  it("the assignee: name, person key and uniqueName; none is unassigned", () => {
+    const card = cards("agile")[0]!;
+    const who = { displayName: "User 1", personKey: "k1", uniqueName: "user-1@example.test" };
+    const m = buildWorkItemCard(input("agile", { ...card, assignee: who }));
+    expect(m.assignee).toEqual({ name: "User 1", person: "k1", uniqueName: "user-1@example.test" });
+    const { assignee: _a, ...bare } = card;
+    expect(buildWorkItemCard(input("agile", bare)).assignee).toBeUndefined();
+  });
+
+  it("somebody else's item is read-only; the user's is not", () => {
+    const card = cards("agile")[0]!;
+    expect(buildWorkItemCard(input("agile", { ...card, notAssignedToMe: true })).readOnly).toBe(
+      true,
+    );
+    expect(buildWorkItemCard(input("agile", { ...card, notAssignedToMe: false })).readOnly).toBe(
+      undefined,
+    );
+  });
+
+  it("the here mark and its kind", () => {
+    const card = cards("agile")[0]!;
+    expect(buildWorkItemCard(input("agile", card)).here).toBe(false);
+    expect(buildWorkItemCard(input("agile", card, { here: "worktree" }))).toMatchObject({
+      here: true,
+      hereKind: "worktree",
+    });
+  });
+
+  it("the parent shows unless it is a card of the view", () => {
+    const card: WorkItemCard = {
+      ...cards("agile")[0]!,
+      breadcrumb: [
+        { id: 1, type: "Top", title: "Top" },
+        { id: 2, type: "Mid", title: "Mid" },
+      ],
+    };
+    expect(buildWorkItemCard(input("agile", card)).parent).toEqual({
+      id: 2,
+      title: "Mid",
+      type: "Mid",
+    });
+    expect(
+      buildWorkItemCard(input("agile", card, { visibleIds: new Set([2]) })).parent,
+    ).toBeUndefined();
+  });
+
+  it("the open predecessors are blockers, and a card with none has none", () => {
+    const card: WorkItemCard = {
+      ...cards("agile")[0]!,
+      waitingOn: [{ id: 7, title: "First", state: "Active", category: "InProgress" }],
+    };
+    expect(buildWorkItemCard(input("agile", card)).blockers).toEqual([
+      { kind: "waits", text: "Waits on #7 · First · Active" },
+    ]);
+    expect(buildWorkItemCard(input("agile", { ...card, waitingOn: [] })).blockers).toEqual([]);
+  });
+
+  it("the tasks line counts by category, the removed ones left out", () => {
+    const row = (id: number, category: WorkItemCard["category"]) => ({
+      id,
+      title: "t",
+      type: "T",
+      state: "s",
+      category,
+      mine: true,
+      depth: 1 as const,
+    });
+    const card: WorkItemCard = {
+      ...cards("agile")[0]!,
+      rows: [row(1, "Proposed"), row(2, "InProgress"), row(3, "Completed"), row(4, "Removed")],
+      pullRequestRefs: [{ repoId: "r", id: 1 }],
+    };
+    expect(buildWorkItemCard(input("agile", card)).tasks).toEqual({
+      todo: 1,
+      doing: 1,
+      done: 1,
+      prs: 1,
+    });
+    expect(buildWorkItemCard(input("agile", { ...card, rows: [] })).tasks).toBeUndefined();
+  });
+});
+
+describe("your move and the tone (FR-001)", () => {
+  it("a PR of the user with CI failed is the user's move: amber", () => {
+    const pr = pullRequest({ mine: true, status: "active", isDraft: false, ci: "failed" });
+    const card: WorkItemCard = {
+      ...cards("agile")[0]!,
+      pullRequestRefs: [{ repoId: pr.repoId, id: pr.id }],
+    };
+    const m = buildWorkItemCard(
+      input("agile", card, {
+        pullRequests: { mine: known([pr], AS_OF), linked: known({ [pr.key]: pr }, AS_OF) },
+      }),
+    );
+    expect(m.yourMove).toBe(true);
+    expect(m.tone).toBe("amber");
+  });
+
+  it("unknown pull requests: no move claimed", () => {
+    const card = { ...cards("agile")[0]!, pullRequestRefs: [{ repoId: "r", id: 1 }] };
+    const m = buildWorkItemCard(
+      input("agile", card, { pullRequests: { mine: UNKNOWN, linked: UNKNOWN } }),
+    );
+    expect(m.yourMove).toBe(false);
+  });
+
+  it("a Completed item is faded and green", () => {
+    const card: WorkItemCard = { ...cards("agile")[0]!, category: "Completed" };
+    const m = buildWorkItemCard(input("agile", card));
+    expect(m.faded).toBe(true);
+    expect(m.tone).toBe("green");
+  });
+});
+
+describe("the team badge (FR-006)", () => {
+  it("shows only with two or more followed teams, for the team of the sprint", () => {
+    expect(teamOf("Team A", ["Team A"])).toBeUndefined();
+    expect(teamOf("Team A", undefined)).toBeUndefined();
+    expect(teamOf(undefined, ["Team A", "Team B"])).toBeUndefined();
+    expect(teamOf("Team Alpha", ["Team Alpha", "Team Beta"])).toMatchObject({
+      name: "Team Alpha",
+      initials: expect.any(String),
+      colour: expect.any(Number),
+    });
+  });
+
+  it("the card carries it", () => {
+    const card = cards("agile")[0]!;
+    const m = buildWorkItemCard(
+      input("agile", card, { team: "Team B", followedTeams: ["Team A", "Team B"] }),
+    );
+    expect(m.team?.name).toBe("Team B");
+    expect(
+      buildWorkItemCard(input("agile", card, { team: "Team B", followedTeams: ["Team B"] })).team,
+    ).toBeUndefined();
+  });
+});
+
+describe("the priority (FR-012)", () => {
+  const card = (fields: Record<string, unknown>): WorkItemCard => ({
+    ...cards("agile")[0]!,
+    fields,
+  });
+  it("only when the setting names a field the item has", () => {
+    const c = card({ "Example.Priority": 2 });
+    expect(priorityOf(c, "Example.Priority")).toBe("2");
+    expect(priorityOf(c, "")).toBeUndefined();
+    expect(priorityOf(c, undefined)).toBeUndefined();
+    expect(priorityOf(c, "Example.Other")).toBeUndefined();
+    expect(priorityOf(card({ "Example.Priority": "High" }), " Example.Priority ")).toBe("High");
+    expect(priorityOf(card({ "Example.Priority": null }), "Example.Priority")).toBeUndefined();
+  });
+
+  it("the card carries it only with the setting", () => {
+    const c = card({ "Example.Priority": 1 });
+    expect(
+      buildWorkItemCard(input("agile", c, { priorityField: "Example.Priority" })).priority,
+    ).toBe("1");
+    expect(buildWorkItemCard(input("agile", c)).priority).toBeUndefined();
+  });
+});

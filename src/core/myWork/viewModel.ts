@@ -2,7 +2,6 @@ import type {
   CardModel,
   GroupModel,
   MyWorkViewModel,
-  SectionModel,
   ViewStateModel,
 } from "../../webview/protocol";
 import type { CrumbItem, StateInfo as StateProps, TypeInfo } from "../../webview/components/types";
@@ -15,7 +14,7 @@ import { menuLevelOf } from "../menu/target";
 import type { SprintGroup } from "../sprints/model";
 import { sprintStatus } from "../sprints/teamSprints";
 import type { MyWorkGroup, MyWorkList, WorkItemCard } from "./model";
-import { statusSections } from "./sections";
+import { SECTION_ORDER } from "../../webview/components/StatusSection/sections";
 
 // The sidebar's view model (004 T012, FR-010, FR-013): everything the page draws, as the
 // components' props. Names, colours and icons come from the process (002/FR-006); texts here
@@ -184,15 +183,20 @@ export function cardModel(
   };
 }
 
-function sections(
+/** The open cards of a sprint, in progress first, then proposed, then the rest; each keeps its own order. */
+function ordered(
   cards: readonly WorkItemCard[],
   process: ProcessModel,
   team?: TeamBacklogModel,
-): SectionModel[] {
-  return statusSections(cards).map((s) => ({
-    category: s.category,
-    cards: s.cards.map((c) => cardModel(c, process, team)),
-  }));
+): CardModel[] {
+  const rank = (c: WorkItemCard) => {
+    const i = SECTION_ORDER.indexOf(c.category as (typeof SECTION_ORDER)[number]);
+    return i < 0 ? SECTION_ORDER.length : i;
+  };
+  return cards
+    .map((c, at) => ({ c, at }))
+    .sort((x, y) => rank(x.c) - rank(y.c) || x.at - y.at)
+    .map(({ c }) => cardModel(c, process, team));
 }
 
 function sprintHeader(
@@ -251,7 +255,7 @@ function groups(
     out.push({
       key: `sprint:${g.sprint.path.toLowerCase()}`,
       header: sprintHeader(g, sg, today),
-      sections: sections(g.cards.open, process, team),
+      cards: ordered(g.cards.open, process, team),
       closed: g.cards.closed.map((c) => cardModel(c, process, team)),
     });
     const other = [...g.other.open, ...g.other.closed];
@@ -264,7 +268,7 @@ function groups(
           subtitle: `${g.sprint.name} · on no backlog of your teams`,
           total: other.length,
         },
-        sections: sections(g.other.open, process, team),
+        cards: ordered(g.other.open, process, team),
         closed: g.other.closed.map((c) => cardModel(c, process, team)),
       });
   }

@@ -37,20 +37,24 @@ function input(
 }
 
 describe("buildViewModel (004 T012)", () => {
-  it("splits a sprint into status sections in category order, then the closed fold (FR-016)", () => {
+  it("lists a sprint's open cards in progress first, then proposed, no sections, then the closed fold (018 FR-001)", () => {
     const vm = buildViewModel(input("scrum", "2026-11-14"));
     const g = vm.groups[0]!;
-    expect(g.sections.map((s) => s.category)).toEqual(["InProgress", "Proposed"]);
-    expect(g.sections[0]!.cards.map((c) => c.id)).toEqual(expect.arrayContaining([24]));
+    expect(g).not.toHaveProperty("sections");
+    const rank = ["InProgress", "Proposed", "Resolved", "Unknown"];
+    const ranks = g.cards.map((c) => rank.indexOf(c.state.category));
+    expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+    expect(new Set(ranks).size).toBeGreaterThan(1);
+    expect(g.cards.map((c) => c.id)).toEqual(expect.arrayContaining([24]));
     expect(
       g.closed.every((c) => c.state.category === "Completed" || c.state.category === "Removed"),
     ).toBe(true);
   });
 
   it("a waiting card carries its open predecessors for the tooltip, and its revision (FR-019, FR-021)", () => {
-    const card = buildViewModel(input("scrum", "2026-11-14"))
-      .groups[0]!.sections.flatMap((s) => s.cards)
-      .find((c) => c.id === 24)!;
+    const card = buildViewModel(input("scrum", "2026-11-14")).groups[0]!.cards.find(
+      (c) => c.id === 24,
+    )!;
     expect(card.predecessors).toEqual([
       {
         id: 28,
@@ -62,7 +66,7 @@ describe("buildViewModel (004 T012)", () => {
   });
 
   it("uses the process's names, colours and icons, with # added", () => {
-    const card = buildViewModel(input("scrum", "2026-11-14")).groups[0]!.sections[0]!.cards.find(
+    const card = buildViewModel(input("scrum", "2026-11-14")).groups[0]!.cards.find(
       (c) => c.id === 24,
     )!;
     expect(card.type).toEqual({
@@ -75,7 +79,7 @@ describe("buildViewModel (004 T012)", () => {
   });
 
   it("marks my tasks as 'You', others by name, unassigned with no assignee", () => {
-    const card = buildViewModel(input("scrum", "2026-11-14")).groups[0]!.sections[0]!.cards.find(
+    const card = buildViewModel(input("scrum", "2026-11-14")).groups[0]!.cards.find(
       (c) => c.id === 24,
     )!;
     const who = card.tasks!.map((t) => t.assignee);
