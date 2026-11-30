@@ -50,9 +50,9 @@ A feature starts as a spec in `specs/<nnn>-<name>/spec.md` (user stories, functi
 ## IX. UI
 
 - Design tokens only ([docs/design-system.md](../../docs/design-system.md)): no hard-coded colours, spacing, font sizes or radii. Inline styles only for values computed at runtime (a width, a position, a colour from the process passed as a CSS variable).
-- Reuse an approved component before making a new one.
+- Reuse an approved component before making a new one. When the old project has the piece (UI or logic), port it and generalize it rather than rebuild it (design-system.md, "Port first").
 - Every component and screen handles its relevant states: loading, empty, error, disabled.
 - A new visual pattern needs an approved design before it is implemented.
 - Components are generic: no organization, project, team or workflow of one user built in (I).
 
-**Version**: 1.3.0 · **Ratified**: 2026-11-14 · **Amended**: 2026-11-15 (VIII: design paths and references; IX: UI)
+**Version**: 1.4.0 · **Ratified**: 2026-11-14 · **Amended**: 2026-11-30 (IX: port first)
