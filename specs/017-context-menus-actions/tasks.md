@@ -81,8 +81,8 @@ description: "Tasks of 017: Context menus and actions"
 
 **Independent Test**: with a work item's branch checked out, Pull latest and Rebase over the default branch work from its menu.
 
-- [ ] T029 [US4] `src/vscode/syncBranch.ts` (+ test): port `OLD/commands/syncBranch.ts`: pull with `repository.pull()`; rebase = fetch, then `git rebase origin/<default>` through the `execFile` helper of `src/vscode/branchUi.ts`; default branch from API-GIT-1; a stopped rebase is left to Source Control with a message; nothing pushed (FR-011).
-- [ ] T030 [US4] Branch entries in `src/commands/menu.ts` on branch targets and items whose branch is in this workspace: Checkout (013's flow), Pull latest changes, Rebase over <base branch>, Create pull request (`romeo-azdo.createPullRequest`), Delete branch (`romeo-azdo.deleteBranches`); port `branchTargetOf`, `onBranch`, `checkout`, `deleteBranchOf`, `createFor` of `OLD/commands/contextMenu.ts`. Hidden when the repository is not open or the default branch unknown. Depends on T007, T029.
+- [x] T029 [US4] `src/vscode/syncBranch.ts` (+ test): port `OLD/commands/syncBranch.ts`: pull with `repository.pull()`; rebase = fetch, then `git rebase origin/<default>` through the `execFile` helper of `src/vscode/branchUi.ts`; default branch from API-GIT-1; a stopped rebase is left to Source Control with a message; nothing pushed (FR-011).
+- [x] T030 [US4] Branch entries in `src/commands/menu.ts` on branch targets and items whose branch is in this workspace: Checkout (013's flow), Pull latest changes, Rebase over <base branch>, Create pull request (`romeo-azdo.createPullRequest`), Delete branch (`romeo-azdo.deleteBranches`); port `branchTargetOf`, `onBranch`, `checkout`, `deleteBranchOf`, `createFor` of `OLD/commands/contextMenu.ts`. Hidden when the repository is not open or the default branch unknown. Depends on T007, T029.
 
 ---
 
@@ -90,7 +90,7 @@ description: "Tasks of 017: Context menus and actions"
 
 **Independent Test**: on a PR with a failed run, Open last CI run opens that run.
 
-- [ ] T031 [US5] Open last CI run: the pick (a failed one first among runs of one push) in `src/core/actions/` (+ test), the handler in `src/commands/menu.ts`, the `hasRun` flag in T004's module; port `runsOfPullRequest`, `runToOpen`, `openRunOf` of `OLD/commands/contextMenu.ts`; builds already held (API-BLD-2), URL per API-BLD-7 (FR-012). Depends on T007.
+- [x] T031 [US5] Open last CI run: the pick (a failed one first among runs of one push) in `src/core/actions/` (+ test), the handler in `src/commands/menu.ts`, the `hasRun` flag in T004's module; port `runsOfPullRequest`, `runToOpen`, `openRunOf` of `OLD/commands/contextMenu.ts`; builds already held (API-BLD-2), URL per API-BLD-7 (FR-012). Depends on T007.
 
 ---
 

@@ -45,6 +45,11 @@ import { createAsDraft } from "../vscode/settings";
 
 const enc = encodeURIComponent;
 
+/** The page of a run in the browser (API-BLD-7): also the menu's Open last CI run. */
+export function buildUrl(c: { org: string; project: string }, buildId: number): string {
+  return `https://dev.azure.com/${enc(c.org)}/${enc(c.project)}/_build/results?buildId=${buildId}`;
+}
+
 export function registerPullRequestCommands(
   context: vscode.ExtensionContext,
   d: {
@@ -113,8 +118,7 @@ export function registerPullRequestCommands(
     },
     pullRequestUrl: (c, repoName, id) =>
       `https://dev.azure.com/${enc(c.org)}/${enc(c.project)}/_git/${enc(repoName)}/pullrequest/${id}`,
-    buildUrl: (c, buildId) =>
-      `https://dev.azure.com/${enc(c.org)}/${enc(c.project)}/_build/results?buildId=${buildId}`,
+    buildUrl,
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   };
   context.subscriptions.push(

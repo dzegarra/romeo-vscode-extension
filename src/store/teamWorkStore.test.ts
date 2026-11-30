@@ -868,6 +868,21 @@ describe("CI (TEAM-7, API-BLD-8)", () => {
     expect(r.calls["builds"]).toBe(3);
   });
 
+  it("holds the runs it read for each PR, to open one later without a request", async () => {
+    const r = rig({
+      world: world([1, 3]),
+      people: PEOPLE,
+      active: [pr(1), pr(3)],
+      builds: [build(1, 1, "succeeded")],
+    });
+    r.store.request();
+    await settle();
+    const k = (id: number) => prKeyOf(BASE.repository.id, id);
+    expect(r.store.runsOf(k(1)).map((b) => b.id)).toHaveLength(1);
+    expect(r.store.runsOf(k(3))).toEqual([]);
+    expect(r.calls["builds"]).toBe(1);
+  });
+
   it("asks no build when every state is already kept", async () => {
     const r = rig({
       world: world([1]),

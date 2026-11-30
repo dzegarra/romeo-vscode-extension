@@ -62,7 +62,7 @@ export interface PullRequestMenuInput {
   };
   /** One of its work items is on the timeline. */
   onTimeline?: boolean;
-  /** US5 (spec 017) reads this; nothing computes it yet. */
+  /** A run is held for it (the CI already read): Open last CI run. */
   hasRun?: boolean;
 }
 

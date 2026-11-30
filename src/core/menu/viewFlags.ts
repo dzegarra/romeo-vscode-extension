@@ -35,9 +35,11 @@ export interface MenuViewContext {
   branches: BranchFacts;
   pullRequests: PullRequestFacts;
   reviews?: ReviewFacts;
-  /** The default branch of the open repository (API-GIT-1); not held anywhere yet. */
+  /** The default branch of the open repository (API-GIT-1), read once per project. */
   defaultBranch?: string;
   onTimeline?: ReadonlySet<number>;
+  /** Whether a run is held for the PR (by key), from the CI already read; unset: not known. */
+  hasRun?: (key: string) => boolean;
 }
 
 /** The repository open in this window is the one of the checked out branch (no extra request). */
@@ -102,7 +104,7 @@ export function workItemInput(
 export function pullRequestInput(
   p: PullRequestFact,
   review: boolean,
-  ctx: Pick<MenuViewContext, "onTimeline">,
+  ctx: Pick<MenuViewContext, "onTimeline" | "hasRun">,
 ): PullRequestMenuInput {
   return {
     key: p.key,
@@ -117,12 +119,13 @@ export function pullRequestInput(
       review,
     },
     ...(ctx.onTimeline ? { onTimeline: p.workItemIds.some((id) => ctx.onTimeline?.has(id)) } : {}),
+    ...(ctx.hasRun?.(p.key) ? { hasRun: true } : {}),
   };
 }
 
 /** Every pull request 008 and 009 hold, once (mine first), for the views that draw them. */
 export function pullRequestInputs(
-  ctx: Pick<MenuViewContext, "pullRequests" | "reviews" | "onTimeline">,
+  ctx: Pick<MenuViewContext, "pullRequests" | "reviews" | "onTimeline" | "hasRun">,
   only?: (p: PullRequestFact) => boolean,
 ): PullRequestMenuInput[] {
   const waiting = new Set(

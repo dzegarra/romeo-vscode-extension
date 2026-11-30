@@ -142,6 +142,8 @@ export class TeamWorkStore {
   private readonly unreachable = new Set<string>();
   /** CI by `<PR key>:<last commit>`, kept only when no run was pending. */
   private readonly ciKept = new Map<string, CiState>();
+  /** The runs of each PR's last merge commit, as read for the CI (no new request: 017 FR-012). */
+  private readonly runsHeld = new Map<string, BuildLite[]>();
   /** When a PR left draft (null: it never was one), read once and kept for the session (TEAM-6). */
   private readonly published = new Map<string, string | null>();
   /** PRs whose threads could not be read: the creation date, silently, until Retry or Refresh. */
@@ -151,6 +153,11 @@ export class TeamWorkStore {
 
   constructor(private readonly deps: TeamWorkDeps) {
     deps.people.onDidChange(() => this.request());
+  }
+
+  /** The runs of the last merge commit of a PR, as held from the CI read (none: not held). */
+  runsOf(key: string): readonly BuildLite[] {
+    return this.runsHeld.get(key) ?? [];
   }
 
   get snapshot(): TeamSnapshot {
@@ -329,6 +336,7 @@ export class TeamWorkStore {
     this.closed.clear();
     this.unreachable.clear();
     this.ciKept.clear();
+    this.runsHeld.clear();
     this.published.clear();
     this.publicationFailed.clear();
     this.loadingGen = undefined;
@@ -742,13 +750,15 @@ export class TeamWorkStore {
         const runs = byPr.get(pr.pullRequestId);
         const ofCommit = runs?.filter((b) => commit !== undefined && b.sourceVersion === commit);
         if (runs && runs.length > 0 && ofCommit?.length === 0) continue;
+        const key = prKeyOf(pr.repository.id, pr.pullRequestId);
+        if (ofCommit && ofCommit.length > 0 && !this.dropped(generation))
+          this.runsHeld.set(key, ofCommit);
         const r = ciOf(ofCommit, {
           complete,
           createdMs,
           nowMs,
         });
         if (!r) continue;
-        const key = prKeyOf(pr.repository.id, pr.pullRequestId);
         ci.set(key, r.state);
         // "none" is never kept: a build queued later on the same commit must be seen.
         if (r.final && r.state !== "none" && commit !== undefined && !this.dropped(generation))

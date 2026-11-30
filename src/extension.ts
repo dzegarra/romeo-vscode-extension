@@ -66,6 +66,9 @@ import {
   publishPullRequest as publishPullRequestFlow,
   type PullRequestDeps,
 } from "./vscode/pullRequestActions";
+import { syncDeps } from "./vscode/branchUi";
+import { pullLatestChanges, rebaseOverDefault } from "./vscode/syncBranch";
+import { headsName } from "./core/branches/key";
 import { usageReport } from "./azdo/usageReport";
 import { DiskCache } from "./azdo/diskCache";
 import { currentFeature } from "./azdo/feature";
@@ -115,7 +118,8 @@ import { GitState } from "./vscode/gitState";
 import { StatusBarStore } from "./store/statusBarStore";
 import { registerStatusBarCommand, WorkItemStatusBarItem } from "./vscode/statusBarItem";
 import { registerBranchCommands } from "./commands/branches";
-import { registerPullRequestCommands } from "./commands/pullRequests";
+import { buildUrl, registerPullRequestCommands } from "./commands/pullRequests";
+import { runToOpen } from "./core/actions/lastRun";
 import { registerReviewCommands } from "./commands/reviews";
 import { registerSidebarCommands } from "./commands/sidebar";
 import { MY_WORK_VIEW, MyWorkView } from "./views/myWorkView";
@@ -521,16 +525,45 @@ export function activate(context: vscode.ExtensionContext): void {
   // request (SC-004). The ids on the sprint timeline are those of its last model; unknown until
   // the timeline was opened (its entries stay hidden).
   let timelineIds: ReadonlySet<number> | undefined;
+  // The default branch of each repository of the project (API-GIT-1): one read, kept; the menu
+  // flags and Rebase use it (SC-004: no request per menu). A failed read is not repeated.
+  const defaultBranches = new Map<string, string>();
+  let defaultsOf: string | undefined;
+  let defaultsRead: Promise<void> = Promise.resolve();
+  const readDefaultBranches = (): Promise<void> => {
+    const c = connection.ready?.connection;
+    if (!c) return Promise.resolve();
+    const key = `${c.org}/${c.project}`;
+    if (defaultsOf === key) return defaultsRead;
+    defaultsOf = key;
+    defaultBranches.clear();
+    defaultsRead = withFeature("branches", () => repositories(gateway, c.org, c.project)).then(
+      (repos) => {
+        for (const r of repos) {
+          const name = r.defaultBranch ? headsName(r.defaultBranch) : undefined;
+          if (name) defaultBranches.set(r.id.toLowerCase(), name);
+        }
+        renderSidebar();
+      },
+      () => undefined,
+    );
+    return defaultsRead;
+  };
   const menuView = (): MenuViewContext => {
     const i = sidebar.inputs;
     const list = myWork.state;
+    const open = i.branches.current.status === "known" ? i.branches.current.value : null;
+    if (open) void readDefaultBranches();
+    const defaultBranch = open ? defaultBranches.get(open.repoId.toLowerCase()) : undefined;
     return {
       ...(connection.ready ? { project: connection.ready.connection.project } : {}),
       ...(list.kind === "ready" ? { process: list.data.process } : {}),
       branches: i.branches,
       pullRequests: i.pullRequests,
       reviews: i.reviews,
+      ...(defaultBranch !== undefined ? { defaultBranch } : {}),
       ...(timelineIds ? { onTimeline: timelineIds } : {}),
+      hasRun: (key) => runToOpen(teamWork.runsOf(key)) !== undefined,
     };
   };
   let menuDeps: MenuDeps;
@@ -1118,6 +1151,35 @@ export function activate(context: vscode.ExtensionContext): void {
     return typeof p === "string" && p !== "" ? p : fallback;
   };
   menuDeps = {
+    lastRunUrl: (key) => {
+      const c = connection.ready?.connection;
+      const run = runToOpen(teamWork.runsOf(key));
+      return c && run ? buildUrl(c, run.id) : undefined;
+    },
+    branch: {
+      checkOut: async (b) => {
+        const deps = flowDeps.branch;
+        const c = connection.ready?.connection;
+        if (!deps || !c) return;
+        const repos = await deps.api.repositories(c.org, c.project).catch(() => []);
+        const repo = repos.find((r) => r.id.toLowerCase() === b.repoId.toLowerCase());
+        if (repo) await checkOutBranch(deps, repo, b.name);
+        else void vscode.window.showErrorMessage(`The repository of ${b.name} could not be read.`);
+      },
+      createPullRequest: async (b) => {
+        if (flowDeps.pr)
+          await createPullRequestForBranch(flowDeps.pr, { repoId: b.repoId, branch: b.name });
+      },
+      deleteBranch: async (b) => {
+        if (flowDeps.branch)
+          await deleteBranchesFlow(flowDeps.branch, { repoId: b.repoId, branch: b.name });
+      },
+      pull: (branch) => pullLatestChanges(syncDeps, branch),
+      rebase: async (b) => {
+        await readDefaultBranches();
+        await rebaseOverDefault(syncDeps, b.name, defaultBranches.get(b.repoId.toLowerCase()));
+      },
+    },
     page: onPageMessage,
     openDetails: (id) => detailsPanels.open(id),
     openTimeline: (id) => timelinePanel.reveal(id),
