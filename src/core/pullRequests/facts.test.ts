@@ -50,6 +50,50 @@ describe("toFact (008 data-model, T006)", () => {
     expect(by({ descriptor: undefined, _links: undefined })).not.toHaveProperty("personKey");
   });
 
+  it("keeps the author's uniqueName and the people reviewers, with vote and required (018 T007)", () => {
+    const pr = prByBranch("scrum", "24-ci-fail");
+    const f = toFact(
+      {
+        ...pr,
+        createdBy: { ...pr.createdBy, uniqueName: "user-1@example.test" },
+        reviewers: [
+          {
+            id: "u2",
+            displayName: "User 2",
+            uniqueName: "user-2@example.test",
+            descriptor: "aad.two",
+            vote: 10,
+            isRequired: true,
+          },
+          { id: "g1", displayName: "[Project]\\Group 1", vote: 0, isContainer: true },
+          { id: "u3", displayName: "User 3", vote: -5 },
+        ],
+      },
+      undefined,
+      ME,
+      [],
+    );
+    expect(f.authorUniqueName).toBe("user-1@example.test");
+    expect(f.reviewers).toEqual([
+      {
+        id: "u2",
+        displayName: "User 2",
+        uniqueName: "user-2@example.test",
+        personKey: "aad.two",
+        vote: 10,
+        isRequired: true,
+      },
+      { id: "u3", displayName: "User 3", vote: -5, isRequired: false },
+    ]);
+    const bare = toFact(
+      { ...pr, createdBy: { id: "x", displayName: "User 9" } },
+      undefined,
+      ME,
+      [],
+    );
+    expect(bare).not.toHaveProperty("authorUniqueName");
+  });
+
   it("keeps the source head of the last merge for 007's delete (FR-006)", () => {
     const pr = {
       ...prByBranch("scrum", "24-merged-kept"),

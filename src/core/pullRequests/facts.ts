@@ -1,7 +1,7 @@
 import type { PolicyEvaluation, PullRequestAnswer, PullRequestThread } from "../answers";
 import { descriptorOf } from "../avatars/descriptor";
 import type { WorkItemCard } from "../myWork/model";
-import type { PullRequestFact } from "../sidebar/inputs";
+import type { PullRequestFact, PullRequestReviewer } from "../sidebar/inputs";
 import { prStatus } from "./status";
 
 // A pull request as the sidebar reads it (008 data-model): the PR of the list, its evaluations
@@ -35,6 +35,19 @@ export function toFact(
   workItemIds: readonly number[],
 ): PullRequestFact {
   const authorKey = descriptorOf(pr.createdBy);
+  const reviewers: PullRequestReviewer[] = (pr.reviewers ?? [])
+    .filter((r) => r.isContainer !== true)
+    .map((r) => {
+      const personKey = descriptorOf(r);
+      return {
+        id: r.id,
+        displayName: r.displayName,
+        ...(r.uniqueName ? { uniqueName: r.uniqueName } : {}),
+        ...(personKey ? { personKey } : {}),
+        vote: r.vote,
+        isRequired: r.isRequired === true,
+      };
+    });
   const s = prStatus(pr, details?.evaluations);
   const published = publishedAt(pr, details?.threads);
   const unresolved = (details?.threads ?? []).filter(
@@ -51,6 +64,8 @@ export function toFact(
     mine: pr.createdBy.id === meId,
     author: pr.createdBy.displayName,
     ...(authorKey ? { personKey: authorKey } : {}),
+    ...(pr.createdBy.uniqueName ? { authorUniqueName: pr.createdBy.uniqueName } : {}),
+    ...(reviewers.length ? { reviewers } : {}),
     isDraft: pr.isDraft === true,
     status: pr.status,
     ...(published ? { publishedAt: published } : {}),

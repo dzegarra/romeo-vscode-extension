@@ -11,6 +11,12 @@ import { processModelOf, teamBacklogOf } from "../../test/support/processFixture
 import { teamOf } from "../../test/support/teamFixtures";
 import type { Connection, Me } from "./connectionStore";
 import { MyWorkStore, type MyWorkDeps } from "./myWorkStore";
+import { PullRequestStore } from "./pullRequestStore";
+import {
+  recordedAnswers,
+  recordedEvaluations,
+  recordedThreads,
+} from "../../test/support/pullRequestFixtures";
 import { ProcessStore } from "./processStore";
 import { fixtureGateway } from "../../test/support/processGateway";
 
@@ -362,5 +368,67 @@ describe("MyWorkStore recolor (014 T054)", () => {
     const s = store.state;
     if (s.kind !== "ready") throw new Error("not ready");
     expect(stateOf(s.data.process, name).color).toBe("#123456");
+  });
+});
+
+describe("the request budget of a sidebar refresh (018 T003, SC-002)", () => {
+  it("costs a pinned number of requests for items, tasks, pull requests, reviewers and CI", async () => {
+    const { store, calls } = storeOf("scrum");
+    const state = await store.refresh(connectionOf("scrum"), me);
+    expect(state.kind).toBe("ready");
+    const cards =
+      state.kind === "ready" ? state.data.list.groups.flatMap((g) => [...g.cards.open]) : [];
+    const all = recordedAnswers("scrum");
+    const active = all.filter((p) => p.status === "active");
+    const done = all.filter((p) => p.status === "completed");
+    const pr = { list: 0, byId: 0, evaluations: 0, threads: 0, iterations: 0 };
+    const prs = new PullRequestStore({
+      list: async (_o, _p, c) => {
+        pr.list++;
+        if (c.status === "active") return active;
+        return c.reviewerId ? [] : done.filter((p) => p.createdBy.id === c.creatorId);
+      },
+      byId: async (_o, id) => {
+        pr.byId++;
+        return all.find((p) => p.pullRequestId === id)!;
+      },
+      evaluations: async (_o, _p, _pid, id) => {
+        pr.evaluations++;
+        return recordedEvaluations("scrum", id);
+      },
+      threads: async (_o, _r, id) => {
+        pr.threads++;
+        return recordedThreads("scrum", id);
+      },
+      iterations: async () => {
+        pr.iterations++;
+        return [];
+      },
+      now: () => Date.parse("2026-11-15T20:00:00Z"),
+    });
+    // Every active PR is linked to the first card: items, tasks and their pull requests.
+    const linked = cards.map((c, i) => ({
+      id: c.id,
+      pullRequestRefs: i
+        ? []
+        : active.map((p) => ({ repoId: p.repository.id, id: p.pullRequestId })),
+    }));
+    await prs.refresh({
+      connection: { org: "example-org", project: "My Scrum project", projectId: "p" },
+      meId: ME,
+      cards: linked,
+    });
+    const total = calls.query + calls.batches.length + Object.values(pr).reduce((a, b) => a + b, 0);
+    // Pinned before any 018 change; the breakdown is printed on failure.
+    expect({ query: calls.query, batches: calls.batches.length, ...pr, total }).toEqual({
+      query: 1,
+      batches: 3,
+      list: 3,
+      byId: 0,
+      evaluations: 9,
+      threads: 9,
+      iterations: 0,
+      total: 25,
+    });
   });
 });
