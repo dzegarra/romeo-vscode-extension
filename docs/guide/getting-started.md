@@ -4,7 +4,10 @@ This guide takes you from installing Romeo to seeing your sprint work in VS Code
 
 ## Install Romeo
 
-Open the Extensions view in VS Code (`Ctrl+Shift+X`), search for "Romeo for Azure DevOps" and select **Install**. You need VS Code 1.95 or newer.
+Romeo is published on [Open VSX](https://open-vsx.org/extension/dzegarra/romeo-azdo). You need VS Code 1.95 or newer.
+
+- **VSCodium and other editors that use Open VSX**: open the Extensions view (`Ctrl+Shift+X`), search for "Romeo" and select **Install**.
+- **VS Code**: download the `.vsix` file from Open VSX or from the [GitHub releases](https://github.com/dzegarra/romeo-vscode-extension/releases). In the Extensions view, select **…** > **Install from VSIX…** and pick the file.
 
 Romeo adds a **Romeo** icon to the activity bar. Select it to open the **My sprint work** view. This is the sidebar. You can open it without any folder. Until you sign in and choose a project, it shows "Sign in to Azure DevOps" or "Choose a project".
 

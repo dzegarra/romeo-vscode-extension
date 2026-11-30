@@ -1,8 +1,17 @@
 # Changelog
 
-All notable changes to Romeo for Azure DevOps are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+All notable changes to Romeo are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## 0.1.0 (pre-release) - unreleased
+## 0.1.1 (pre-release) - unreleased
+
+### Changed
+
+- The display name is now "Romeo: Boards & Pull Requests". The extension id `dzegarra.romeo-azdo`, settings and commands do not change.
+- Install from Open VSX, or in VS Code from a VSIX file (see the README).
+
+## 0.1.0 (pre-release) - 2026-11-30
+
+Published on Open VSX.
 
 First public pre-release.
 

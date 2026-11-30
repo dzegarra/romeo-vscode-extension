@@ -1,18 +1,14 @@
 {
   "name": "romeo-azdo",
-  "displayName": "Romeo for Azure DevOps",
-  "version": "0.1.0",
-  "description": "Work items, branches, pull requests and sprints of Azure DevOps in VS Code, for any process (Basic, Agile, Scrum, CMMI and inherited ones).",
+  "displayName": "Romeo: Boards & Pull Requests",
+  "version": "0.1.1",
+  "description": "Work items, branches, pull requests and sprints of Azure DevOps in VS Code, for any process (Basic, Agile, Scrum, CMMI and inherited ones). Not affiliated with Microsoft.",
   "categories": [
     "Other",
     "SCM Providers",
     "Visualization"
   ],
   "keywords": [
-    "ado",
-    "azure",
-    "azure boards",
-    "azure devops",
     "devops",
     "kanban",
     "pull requests",
