@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   error: vi.fn(),
   createQuickPick: vi.fn(),
   warn: vi.fn(),
+  open: vi.fn(),
 }));
 
 vi.mock("vscode", () => ({
@@ -21,7 +22,8 @@ vi.mock("vscode", () => ({
     },
     executeCommand: h.execute,
   },
-  env: { clipboard: { writeText: h.writeText } },
+  env: { clipboard: { writeText: h.writeText }, openExternal: h.open },
+  Uri: { parse: (s: string) => s },
   QuickPickItemKind: { Separator: -1 },
   ThemeIcon: class {
     constructor(public id: string) {}
@@ -111,6 +113,14 @@ function deps(over: Partial<WriteDeps> = {}) {
       },
     })),
     taskAdded: vi.fn(),
+    lastRunUrl: vi.fn((key: string) => (key === "repo-1/51" ? "https://run.test/9" : undefined)),
+    branch: {
+      checkOut: vi.fn(async () => undefined),
+      createPullRequest: vi.fn(async () => undefined),
+      deleteBranch: vi.fn(async () => undefined),
+      pull: vi.fn(async () => undefined),
+      rebase: vi.fn(async () => undefined),
+    },
     addDependency: vi.fn(async (fresh: BatchItem) => ({
       ok: true as const,
       item: { ...fresh, rev: fresh.rev + 1 },
@@ -292,11 +302,15 @@ describe("the menu's commands (017 T007)", () => {
     expect(h.info).not.toHaveBeenCalled();
   });
 
-  it("an entry of a later story says it is not available yet", async () => {
+  it("Open last CI run opens the run held for the pull request, or says there is none", async () => {
     const { menu } = deps();
     registerMenuCommands({ subscriptions: [] } as unknown as vscode.ExtensionContext, menu);
-    await h.handlers.get("romeo-azdo.menu.checkout")!(arg(WORK_ITEM));
-    expect(h.info).toHaveBeenCalledWith("This action is not available yet.");
+    const pr = (key: string): MenuTarget => ({ kind: "pullRequest", key, id: 51, workItems: [] });
+    await h.handlers.get("romeo-azdo.menu.openRun")!(arg(pr("repo-1/51")));
+    expect(h.open).toHaveBeenCalledWith("https://run.test/9");
+    await h.handlers.get("romeo-azdo.menu.openRun")!(arg(pr("repo-1/99")));
+    expect(h.open).toHaveBeenCalledTimes(1);
+    expect(h.info).toHaveBeenCalledWith("This pull request has no CI run yet.");
   });
 
   it("runEntry calls the command of another module with the target's context", async () => {
@@ -1150,5 +1164,57 @@ describe("Link branch to a task… and to a work item… (017 FR-009)", () => {
       workItems: [],
     });
     expect(h.info).toHaveBeenCalledWith("There is no branch here to link.");
+  });
+});
+
+describe("the branch entries (017 US4)", () => {
+  const BRANCH: MenuTarget = { kind: "branch", repoId: "repo-1", name: "feature/a" };
+  const go = (menu: MenuDeps, action: string, target: MenuTarget = BRANCH) => {
+    registerMenuCommands({ subscriptions: [] }, menu);
+    const entry = ACTION_CATALOG.find((e) => e.action === action);
+    return h.handlers.get(entry?.command ?? "")?.(arg(target));
+  };
+  const REF = { repoId: "repo-1", name: "feature/a" };
+
+  it("runs each flow with the branch of a branch target", async () => {
+    const { menu } = deps();
+    await go(menu, "checkout");
+    await go(menu, "createPullRequest");
+    await go(menu, "deleteBranch");
+    await go(menu, "pullLatest");
+    await go(menu, "rebase");
+    expect(menu.branch.checkOut).toHaveBeenCalledWith(REF);
+    expect(menu.branch.createPullRequest).toHaveBeenCalledWith(REF);
+    expect(menu.branch.deleteBranch).toHaveBeenCalledWith(REF);
+    expect(menu.branch.pull).toHaveBeenCalledWith("feature/a");
+    expect(menu.branch.rebase).toHaveBeenCalledWith(REF);
+  });
+
+  it("uses the source branch of a pull request", async () => {
+    const { menu } = deps();
+    await go(menu, "checkout", { kind: "pullRequest", key: "repo-1/57", id: 57, workItems: [] });
+    expect(menu.branch.checkOut).toHaveBeenCalledWith({
+      repoId: "repo-1",
+      name: "feature/24-saved-card",
+    });
+  });
+
+  it("uses the only branch of a work item and picks among several", async () => {
+    const { menu } = deps();
+    vi.mocked(menu.link.branchesOf).mockReturnValueOnce([REF]);
+    await go(menu, "pullLatest", WORK_ITEM);
+    expect(menu.branch.pull).toHaveBeenCalledWith("feature/a");
+    const other = { repoId: "repo-1", name: "feature/b" };
+    vi.mocked(menu.link.branchesOf).mockReturnValueOnce([REF, other]);
+    h.pick.mockImplementationOnce(async (items: { branch: unknown }[]) => items[1]);
+    await go(menu, "deleteBranch", WORK_ITEM);
+    expect(menu.branch.deleteBranch).toHaveBeenCalledWith(other);
+  });
+
+  it("says when the target has no branch here, and runs nothing", async () => {
+    const { menu } = deps();
+    await go(menu, "checkout", WORK_ITEM);
+    expect(h.info).toHaveBeenCalledWith("There is no branch here.");
+    expect(menu.branch.checkOut).not.toHaveBeenCalled();
   });
 });

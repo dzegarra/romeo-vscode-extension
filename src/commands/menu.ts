@@ -100,6 +100,23 @@ export interface MenuDeps {
   link: LinkDeps;
   /** The dependency write (API-WI-22): adds `rel` to `otherUrl` on the item, testing its revision. */
   addDependency: (fresh: BatchItem, rel: string, otherUrl: string) => Promise<WriteResult>;
+  branch: BranchMenuDeps;
+  /** The page of the run to open for a pull request, from the runs already held (none: no run). */
+  lastRunUrl: (key: string) => string | undefined;
+}
+
+/** The branch entries (FR-011): 013's flows and the sync flows, called, not copied. */
+export interface BranchMenuDeps {
+  /** Check out (013's flow, which asks about uncommitted changes). */
+  checkOut: (branch: { repoId: string; name: string }) => Promise<void>;
+  /** The pull request flow of a branch of a repository. */
+  createPullRequest: (branch: { repoId: string; name: string }) => Promise<void>;
+  /** The delete flow narrowed to that one branch (it confirms and keeps a branch that moved). */
+  deleteBranch: (branch: { repoId: string; name: string }) => Promise<void>;
+  /** Pull latest changes (US4's sync flow). */
+  pull: (branch: string) => Promise<void>;
+  /** Rebase over the default branch of the repository (US4's sync flow). */
+  rebase: (branch: { repoId: string; name: string }) => Promise<void>;
 }
 
 /** What the link entries read and write (FR-009, FR-015): lists already held, one read for a typed PR. */
@@ -145,15 +162,6 @@ export interface AssignDeps {
 type Handler = (deps: MenuDeps, run: MenuRun) => Promise<void> | void;
 
 const COPIED_MS = 3000;
-
-/** The entry of a later story: says so instead of failing; `task` is the one that builds it. */
-const notYet = (task: string): Handler & { task: string } =>
-  Object.assign<Handler, { task: string }>(
-    async () => {
-      await vscode.window.showInformationMessage("This action is not available yet.");
-    },
-    { task },
-  );
 
 const onWorkItem =
   (run: (deps: MenuDeps, id: number) => Promise<void> | void): Handler =>
@@ -700,6 +708,18 @@ async function branchOf(deps: MenuDeps, target: MenuTarget): Promise<BranchRefOf
   return picked?.branch;
 }
 
+/** Runs `run` with the branch of the target, or says that there is none (port of `onBranch`). */
+const onBranch =
+  (run: (deps: MenuDeps, branch: BranchRefOf) => Promise<void>): Handler =>
+  async (deps, { target }) => {
+    const branch = await branchOf(deps, target);
+    if (!branch) {
+      await vscode.window.showInformationMessage("There is no branch here.");
+      return;
+    }
+    await run(deps, branch);
+  };
+
 /** Links the branch to the work item picked, when the branch is in the remote (API-DEV-4). */
 async function linkBranch(deps: MenuDeps, id: number, branch: BranchRefOf): Promise<void> {
   if (!(await deps.link.branchExists(branch.repoId, branch.name))) {
@@ -851,15 +871,22 @@ const HANDLERS: Record<Exclude<CatalogAction, ElsewhereAction>, Handler> = {
   openWorkItemInTimeline: onPickedItem((deps, id) => deps.openTimeline(id)),
   openWorkItemInAzure: onPickedItem((deps, id) => deps.openWeb(id)),
   copyIdAndTitle,
-  openRun: notYet("T031"),
+  openRun: onPullRequest(async (deps, key) => {
+    const url = deps.lastRunUrl(key);
+    if (url === undefined) {
+      await vscode.window.showInformationMessage("This pull request has no CI run yet.");
+      return;
+    }
+    await vscode.env.openExternal(vscode.Uri.parse(url));
+  }),
   changeState,
   assignTo,
   addTask,
-  createPullRequest: notYet("T030"),
-  checkout: notYet("T030"),
-  pullLatest: notYet("T030"),
-  rebase: notYet("T030"),
-  deleteBranch: notYet("T030"),
+  createPullRequest: onBranch((deps, branch) => deps.branch.createPullRequest(branch)),
+  checkout: onBranch((deps, branch) => deps.branch.checkOut(branch)),
+  pullLatest: onBranch((deps, branch) => deps.branch.pull(branch.name)),
+  rebase: onBranch((deps, branch) => deps.branch.rebase(branch)),
+  deleteBranch: onBranch((deps, branch) => deps.branch.deleteBranch(branch)),
   linkToPullRequest,
   linkToWorkItem,
   linkBranchToTask,

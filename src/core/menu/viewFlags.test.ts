@@ -195,6 +195,16 @@ describe("pullRequestInputs", () => {
     expect(inputs[1]!.state.review).toBe(true);
   });
 
+  it("marks a pull request with a held run, no other", () => {
+    const other = pr({ key: `${REPO}/52`, id: 52 });
+    const inputs = pullRequestInputs({
+      pullRequests: { mine: known([pr(), other], NOW), linked: known({}, NOW) },
+      hasRun: (key) => key === `${REPO}/51`,
+    });
+    expect(inputs[0]!.hasRun).toBe(true);
+    expect(inputs[1]!.hasRun).toBeUndefined();
+  });
+
   it("nothing known gives none", () => {
     expect(pullRequestInputs({ pullRequests: NO_PULL_REQUEST_FACTS })).toEqual([]);
   });

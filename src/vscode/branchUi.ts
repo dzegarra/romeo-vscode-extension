@@ -4,7 +4,14 @@ import { pickerEntries } from "../core/branches/workspace";
 import { parseRemoteUrl } from "../core/connection/remoteUrl";
 import type { BranchUi, LocalRepo, Validation } from "./branchActions";
 import type { PushRepo } from "./pullRequestActions";
-import { folderRepository, gitApi, type ApiGit, type ApiRepository } from "./gitState";
+import {
+  folderRepository,
+  gitApi,
+  windowRepository,
+  type ApiGit,
+  type ApiRepository,
+} from "./gitState";
+import type { SyncDeps, SyncRepo } from "./syncBranch";
 
 // The VS Code side of 007's write slice: the input box with its Change base… button, quick picks,
 // modals, and the clone of this window through the built-in git extension. Thin by design; the
@@ -151,7 +158,9 @@ interface FullRepository extends ApiRepository {
     workingTreeChanges: unknown[];
     indexChanges: unknown[];
     mergeChanges: unknown[];
+    HEAD?: { upstream?: { remote: string } };
   };
+  pull(): Promise<void>;
   fetch(options?: { remote?: string }): Promise<void>;
   checkout(treeish: string): Promise<void>;
   createBranch(name: string, checkout: boolean, ref?: string): Promise<void>;
@@ -251,3 +260,45 @@ export async function openPushRepo(target: {
   const found = await findClone(target);
   return found ? { push: (branch) => found.repo.push(found.remoteName, branch, true) } : undefined;
 }
+
+/** The clone of this window for Pull latest changes and Rebase (017 US4); none when git is not ready. */
+async function windowSyncRepo(): Promise<SyncRepo | undefined> {
+  if (!vscode.workspace.isTrusted) return undefined;
+  const api = await gitApi();
+  if (!api || api.state !== "initialized") return undefined;
+  const repo = windowRepository(api) as FullRepository | undefined;
+  if (!repo) return undefined;
+  const cwd = repo.rootUri.fsPath;
+  const git = api.git?.path ?? "git";
+  const head = () => repo.state.HEAD;
+  return {
+    currentBranch: () => (head()?.type === 0 ? head()?.name : undefined),
+    hasChanges: () =>
+      repo.state.workingTreeChanges.length +
+        repo.state.indexChanges.length +
+        repo.state.mergeChanges.length >
+      0,
+    remote: () => head()?.upstream?.remote ?? "origin",
+    pull: () => repo.pull(),
+    fetch: async (remote, branch) => {
+      await run(git, cwd, ["fetch", remote, branch]);
+    },
+    rebase: async (onto) => {
+      await run(git, cwd, ["rebase", onto]);
+    },
+  };
+}
+
+export const syncDeps: SyncDeps = {
+  repo: windowSyncRepo,
+  ui: {
+    progress: (title, task) =>
+      Promise.resolve(
+        vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title }, task),
+      ),
+    info: (message) => void vscode.window.showInformationMessage(message),
+    modal: async (message, detail) => {
+      await vscode.window.showWarningMessage(message, { modal: true, detail });
+    },
+  },
+};
