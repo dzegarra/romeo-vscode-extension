@@ -110,9 +110,9 @@ Hovering a work item (card id or waiting chip, timeline row, Details dependency 
 - **FR-006**: Team badge: the followed team whose sprint holds the item, only when more than one team is followed; initials, full name in its tooltip, colour from the name. Team and priority badges are as high as the RefBadge beside them.
 - **FR-007**: State pill: opens 017's Change state… where 017's menu offers it; a label on other people's items. Border on hover or focus only, background only while pressed.
 - **FR-008**: Every drawn target (card, task row, PR chip, chain line) carries 017's target attributes; the cards add no menu of their own.
-- **FR-009**: Cost: **no request** beyond what the stores already read (reviewers per API-PR-7, CI per API-BLD-8, links, predecessors, people, days off). Hover cards and PersonCards show only what their view holds and leave the rest out.
+- **FR-009**: Cost: **no request** beyond what the stores already read (reviewers per API-PR-7, CI per API-BLD-8, links, predecessors, people, days off), except PR threads: re-read about every 10 min while the PRs tab is visible (≤ N requests per 10 min for N PRs read today, 0 otherwise). Hover cards and PersonCards show only what their view holds.
 - **FR-010**: Hover cards on a sidebar card's ID and waiting chip, a timeline row and a Details dependency row, hidden when the sidebar is 260 px wide or less: head, assignee, the chain of predecessors and successors with their short sprint (red when a predecessor ends after the item's sprint, amber without a sprint).
-- **FR-011**: PersonCard on any avatar: 44 px photo, name, email (sign-in name) with a copy button, followed teams, days off this sprint, and for a reviewer the vote and role.
+- **FR-011**: PersonCard on any avatar: 44 px photo, name, email (the `uniqueName` already read) with a copy button only when known, followed teams, days off this sprint, and for a reviewer the vote and role.
 - **FR-012**: Asleep badge: an in-progress item whose `System.ChangedDate` is older than `romeo-azdo.cards.asleepAfterDays` working days; 0 (default) is off. Priority badge: only when `romeo-azdo.cards.priorityField` names a field of the item's type; empty by default.
 - **FR-013**: Motion per the board (density switch, fold open and close, ring), on the motion tokens; reduced motion gives short fades or none.
 - **FR-014**: The sidebar's scroll container keeps a stable scrollbar gutter: content does not move when the scrollbar appears or goes.
@@ -121,7 +121,7 @@ Hovering a work item (card id or waiting chip, timeline row, Details dependency 
 ## Success Criteria _(mandatory)_
 
 - **SC-001**: On the four test projects, every card in the three tabs and every track in the Details panel is the ported one.
-- **SC-002**: A refresh makes the same number of requests as before 018 (request log).
+- **SC-002**: A refresh makes the same number of requests as before 018, plus only FR-009's thread re-reads (request log).
 - **SC-003**: For 10 items across the stations, the sidebar strip and the Details track agree.
 - **SC-004**: No type, state, team or field name of one process in the card code.
 - **SC-005**: A list that grows past the view height moves no card sideways (test or story).

@@ -8,7 +8,7 @@ Port the old cards, card models, builders and actions, the Track rules, hover ca
 
 ## Technical Context
 
-New dependency: `@radix-ui/react-popover` (Decisions). **Requests** (FR-009): 0 per refresh beyond today's; the CI run opens only through 017's Open last CI run. **Scope**: ~16 components, 3 webviews.
+New dependency: `@radix-ui/react-popover` (Decisions). **Requests** (FR-009): 0 per refresh beyond today's, except threads re-read every ~10 min while the PRs tab is visible; the CI run opens only through 017's Open last CI run. **Scope**: ~16 components, 3 webviews.
 
 ## Constitution Check
 
@@ -22,7 +22,8 @@ New dependency: `@radix-ui/react-popover` (Decisions). **Requests** (FR-009): 0 
 src/core/cards/      models.ts, workItemCard.ts, pullRequestCard.ts, prChip.ts, teamInitials.ts, person.ts (+ tests)
 src/core/track/      track.ts, stations.ts (+ tests); replaces src/core/sidebar/track.ts
 src/core/sidebar/    viewModel.ts (no state sections), prs.ts; core/details/viewModel.ts, core/timeline/rows.ts → core/track
-src/store/sidebarFacts.ts  keeps API-PR-7 reviewers on PullRequestFact
+src/core/pullRequests/facts.ts, core/myWork/fields.ts  keep uniqueName and reviewers; ReviewFact.unresolvedComments
+src/store/pullRequestStore.ts  thread TTL ~10 min (PRs tab visible)
 src/webview/components/    WorkCard, WorkItemCard (+ TasksLine, TaskFold), PullRequestCard, MiniTrack, TrackBars, TrackSteps, Popover, PersonCard, StateButton, RefBadge, Avatar, TeamBadge, MetaBadge, ZzBadge; SprintGroup; StatusSection removed
 src/webview/         myWork/ (WorkTab, NowTab, prCards, page.css: gutter), details/App.tsx, timeline/App.tsx, motion.tsx, protocol.ts; TimelineRow, DependencyList (hover)
 package.json         romeo-azdo.cards.asleepAfterDays, romeo-azdo.cards.priorityField
@@ -61,7 +62,7 @@ package.json         romeo-azdo.cards.asleepAfterDays, romeo-azdo.cards.priority
 
 - `@radix-ui/react-popover` for hover cards and PersonCard: their lines and copy button are clickable, which a tooltip forbids.
 - The old track module replaces `core/sidebar/track.ts`, keeping 010's ownership, unknown and `isFinish` rules; rejected keeping both.
-- Hover and PersonCard data, 0 requests: cards from the `WorkItemCard` the view holds (predecessors from the batch already read; successors titled when in the list, else id only); a Details dependency row from its own row; PersonCard from `AvatarStore`, `teamPeopleStore`, `daysOffStore` and the reviewer facts.
+- Hover and PersonCard data, 0 requests: cards from the `WorkItemCard` the view holds (predecessors from the batch already read; successors titled when in the list, else id only); a Details dependency row from its own row; PersonCard from `AvatarStore`, `teamPeopleStore`, `daysOffStore` and reviewer facts; email = `uniqueName` from answers already read (PR `createdBy`/`reviewers[]`, item identities, team people), shown only when known (owner). Keyed freshness of policies, links, CI: 019b.
 - Motion: `motion.tsx` tokens (`DURATION`, `EASE`, `FOLD`, `CHILD_STAGGER`); values and the stagger cap of 4 per the board; the ring is a CSS transition.
 - Gutter: on the sidebar's scroll container; a browser test checks a card's left edge does not move when the list outgrows the view (SC-005).
 
@@ -83,6 +84,6 @@ type PrChipState = "draft" | "inReview" | "ciFailed" | "ready" | "completed";
 
 1. Four projects: only ported cards and tracks in the sidebar and Details; Work tab without separators.
 2. One item per station: sidebar strip and Details track agree.
-3. Request log of a refresh before and after 018: same count.
+3. Request log of a refresh before and after 018: same count, plus the thread re-reads.
 4. A PR in each chip state: chip, tooltip, click opens the PR, menu opens the CI run.
 5. Hover a waiting chip, a timeline row, a Details dependency row, an avatar: cards show; none at 260 px.
