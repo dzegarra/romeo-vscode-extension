@@ -100,7 +100,7 @@ description: "Tasks of 017: Context menus and actions"
 ## Phase 8: Polish
 
 - [x] T032 Grep `src/core/menu/`, `src/core/actions/`, `src/commands/menu.ts` for process type, state or field names (FR-004, SC-002); update `docs/guide/sidebar.md` and `docs/guide/work-item-details.md` with the menu.
-- [ ] T033 Run plan Checks 1–5 on the test org (four projects + an inherited one); `npm test`, `npm run lint`, type check, `npx oxfmt` on changed files.
+- [x] T033 Run plan Checks 1–5 on the test org (four projects + an inherited one); `npm test`, `npm run lint`, type check, `npx oxfmt` on changed files.
 
 ## Dependencies
 
