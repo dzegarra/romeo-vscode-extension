@@ -52,17 +52,18 @@ The sidebar of 010 frames 007–009, so phase two is built around their **read**
 
 Decided 2026-11-16. These come from the old project (located in `vscode-azdo-workitems/`, see its README and the port classes in [docs/design-system.md](../docs/design-system.md)). Each one gets its own spec, plan and tasks, in its own chat. None is specified yet. The old project's design canvas (private to its owner) is at#page-d5ed57b4c88e>: look there for how each feature looked. Take the old component classes (port as-is, generalize, redesign, don't bring over) from design-system.md, and the old README section named below for what the feature did.
 
-| Feature                      | Old README section                                   | Status                                                                                                                               |
-| ---------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Work item details panel      | 3. Work Item Details panel                           | [012](012-work-item-details/spec.md) implemented; the owner's quickstart is pending                                                  |
-| Track board                  | 4. Track board                                       | to specify                                                                                                                           |
-| Sprint timeline              | 5. Sprint timeline                                   | [014](014-sprint-timeline/spec.md) first slice implemented                                                                           |
-| Whole team                   | 5. Sprint timeline: Whole team; rules TEAM-1..8      | [015](015-whole-team/spec.md) implemented 2026-11-28; live checks on the test org pending a second identity; shared with Track board |
-| User avatars                 | New (not in the old project)                         | [016](016-user-avatars/spec.md) specified and planned 2026-11-29; design approved; implemented; the live checks (T027, T028) open    |
-| Release planner              | Settings: Release planner                            | to specify                                                                                                                           |
-| Status bar and notifications | 7. Status bar & notifications                        | item: [011](011-status-bar-item/spec.md) implemented and checked by hand; notifications to specify                                   |
-| Worktrees                    | General rules: Worktrees                             | to specify                                                                                                                           |
-| CI and coverage              | General rules: CI pipelines; Settings: CI & Coverage | to specify                                                                                                                           |
+| Feature                      | Old README section                                                        | Status                                                                                                                                                                                               |
+| ---------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Work item details panel      | 3. Work Item Details panel                                                | [012](012-work-item-details/spec.md) implemented; the owner's quickstart is pending                                                                                                                  |
+| Track board                  | 4. Track board                                                            | to specify                                                                                                                                                                                           |
+| Sprint timeline              | 5. Sprint timeline                                                        | [014](014-sprint-timeline/spec.md) first slice implemented                                                                                                                                           |
+| Whole team                   | 5. Sprint timeline: Whole team; rules TEAM-1..8                           | [015](015-whole-team/spec.md) implemented 2026-11-28; live checks on the test org pending a second identity; shared with Track board                                                                 |
+| User avatars                 | New (not in the old project)                                              | [016](016-user-avatars/spec.md) specified and planned 2026-11-29; design approved; implemented; the live checks (T027, T028) open                                                                    |
+| Release planner              | Settings: Release planner                                                 | to specify                                                                                                                                                                                           |
+| Status bar and notifications | 7. Status bar & notifications                                             | item: [011](011-status-bar-item/spec.md) implemented and checked by hand; notifications to specify                                                                                                   |
+| Worktrees                    | General rules: Worktrees                                                  | to specify                                                                                                                                                                                           |
+| CI and coverage              | General rules: CI pipelines; Settings: CI & Coverage                      | to specify                                                                                                                                                                                           |
+| Main sidebar (port)          | 2. Sidebar; [docs/migration-inventory.md](../docs/migration-inventory.md) | to specify. Owner, 2026-11-30: the rebuilt sidebar (010) is weaker than the old one; port the old one (tabs, cards, filters, PR panels) under the port-first rule, with the required-reviewer filter |
 
 Left out on purpose: team rules and the other extras (alerts, "Fun", diagnostics, skills editor).
 
@@ -87,6 +88,14 @@ One spec at a time, in this order:
 7. **CI and coverage**, with the base-branch alert and the timeline's DEVELOP lane.
 8. **Pull request notifications**.
 9. **Release planner**, with its edits.
+
+Added 2026-11-30 (owner), before 7–9: the **port-first** rule (design-system.md) and these, in this order, one spec each:
+
+1. **Choose teams** in the sidebar's title bar: a one-line change, no spec.
+2. **Shared context menus**: port the old target model and catalogue for every webview.
+3. **Main sidebar (port)**: the old sidebar and its cards replace the rebuilt ones, with "only where I'm a required reviewer".
+4. **Parallel sprints**: one header per running sprint, the sprint strip merged into it (`[UI:new]`).
+5. **CI and coverage** (7 above) takes the base-branch status (old DevelopStatus), the branch from a setting or the repository's default branch.
 
 Every migrated feature follows the constitution: no process, team or company specifics carried over (constitution I; the open-source hygiene rules in design-system.md).
 
