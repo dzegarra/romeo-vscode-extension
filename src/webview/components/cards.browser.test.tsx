@@ -232,7 +232,7 @@ describe("TeamBadge and MetaBadge", () => {
 
 describe("MiniTrack", () => {
   it("draws six segments, each state in its own colour, and tells the stations in its tooltip", async () => {
-    const h = await draw(<MiniTrack stations={CI_FAILED_MINE} />);
+    const h = await draw(<MiniTrack stations={CI_FAILED_MINE} compact />);
     const mini = h.querySelector("[role=img]")!;
     expect(mini.children).toHaveLength(6);
     const [passed, , yourMove, notReached] = [...mini.children].map(

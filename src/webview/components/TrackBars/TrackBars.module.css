@@ -57,32 +57,3 @@
 .names .textBroken {
   color: var(--danger);
 }
-.caption {
-  margin: 0;
-  overflow: hidden;
-  color: var(--fg-muted);
-  font: 400 11px/14px var(--font-sans);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.caption b {
-  font-weight: 600;
-  color: var(--fg);
-}
-.caption .textInFlight {
-  color: var(--link);
-}
-.caption .textYourMove {
-  color: var(--warning-fg);
-}
-.caption .textBroken {
-  color: var(--danger);
-}
-.more {
-  font-family: var(--font-mono);
-}
-@media (forced-colors: active) {
-  .station {
-    border: 1px solid CanvasText;
-  }
-}

@@ -1,17 +1,65 @@
-/* The track of a compact row: six small segments. The colours are the board's: green passed, blue in
-   flight, amber your move, red broken, grey not reached or not known. */
+/* The track of a card: six 4 px bars with their short names, the station to look at outlined and bold.
+   Colours: green passed, blue in flight, amber your move, red broken, grey not reached or not known. */
+.strip {
+  display: grid;
+  gap: var(--space-0\.5);
+  min-width: 0;
+}
+.stations {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.station {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.bar {
+  display: block;
+  width: 8px;
+  height: 4px;
+  border-radius: var(--radius-xs);
+  background: var(--station-color, var(--track));
+}
+.stations .bar {
+  width: auto;
+}
+.current {
+  outline: 1px solid var(--station-color, var(--fg));
+  outline-offset: 1px;
+}
+.name {
+  overflow: hidden;
+  color: var(--fg-muted);
+  font: 400 10px/12px var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on .name {
+  font-weight: 600;
+  color: var(--fg);
+}
+.on.inFlight .name {
+  color: var(--link);
+}
+.on.yourMove .name {
+  color: var(--warning-fg);
+}
+.on.broken .name {
+  color: var(--danger);
+}
+/* Bars only, for a compact row. */
 .mini {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: var(--space-0\.5);
   vertical-align: middle;
-}
-.station {
-  width: 8px;
-  height: 4px;
-  border-radius: var(--radius-xs);
-  background: var(--station-color, var(--track));
 }
 .passed {
   --station-color: var(--success);
@@ -24,9 +72,4 @@
 }
 .broken {
   --station-color: var(--danger);
-}
-@media (forced-colors: active) {
-  .station {
-    border: 1px solid CanvasText;
-  }
 }
