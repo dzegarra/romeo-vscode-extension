@@ -1,6 +1,6 @@
 # Romeo user guides
 
-Guides for Romeo for Azure DevOps, the VS Code extension that brings your Azure DevOps sprint work into the editor.
+Guides for Romeo, the VS Code extension that brings your Azure DevOps sprint work into the editor.
 
 - [Getting started](getting-started.md): install, sign in, choose your project and teams.
 - [The sidebar](sidebar.md): the sprint strip and the Now, Work and PRs tabs.

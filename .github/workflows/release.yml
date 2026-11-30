@@ -61,7 +61,9 @@ jobs:
       # documents `vsce publish --oidc` under "Publish with GitHub Actions and Trusted Publishing".
       # It needs a Trusted Publishing policy on the publisher (repository, workflow release.yml,
       # environment release). --pre-release is only a check here: vsce errors if the VSIX is not a pre-release package.
+      # Repository variable PUBLISH_MARKETPLACE=false skips this step (Open VSX and the GitHub release still run).
       - name: Publish to the Visual Studio Marketplace
+        if: vars.PUBLISH_MARKETPLACE != 'false'
         run: npx vsce publish --packagePath "$VSIX" --pre-release --oidc
       # Pre-release is read from the VSIX; ovsx ignores --pre-release for a prepackaged file (it only warns).
       - name: Publish to Open VSX

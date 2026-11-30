@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest pre-release of Romeo for Azure DevOps gets security fixes. Update before you report, if you can.
+Only the latest pre-release of Romeo gets security fixes. Update before you report, if you can.
 
 ## Report a vulnerability
 

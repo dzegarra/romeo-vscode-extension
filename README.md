@@ -1,4 +1,4 @@
-# Romeo for Azure DevOps
+# Romeo: Boards & Pull Requests
 
 <img src="https://raw.githubusercontent.com/dzegarra/romeo-vscode-extension/main/media/icon.png" alt="Romeo icon" width="128">
 
@@ -24,7 +24,7 @@ Romeo brings your Azure DevOps Boards work into VS Code: the items assigned to y
 
 ## Get started in 3 steps
 
-1. **Install** Romeo from the Extensions view, then open a folder cloned from Azure DevOps.
+1. **Install** Romeo from [Open VSX](https://open-vsx.org/extension/dzegarra/romeo-azdo), then open a folder cloned from Azure DevOps. In VS Code, download the `.vsix` file from Open VSX or from the [GitHub releases](https://github.com/dzegarra/romeo-vscode-extension/releases), then in the Extensions view select **…** > **Install from VSIX…**.
 2. **Sign in** with your Microsoft account: select the Romeo icon in the activity bar, then **Sign in**.
 3. **Choose the organization and project** if Romeo does not find them in your git remote. Select **Choose project…** in the sidebar, or run **Romeo: Choose project…** from the Command Palette. A cloned folder is not required.
 

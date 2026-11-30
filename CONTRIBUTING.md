@@ -1,4 +1,4 @@
-# Contributing to Romeo for Azure DevOps
+# Contributing to Romeo
 
 Thanks for helping. This page explains how to build, run and test Romeo. To use the extension, read the [user guides](docs/guide/README.md).
 
@@ -60,7 +60,7 @@ To re-record them you need your own test organization and an organization-scoped
 
 CI (`.github/workflows/ci.yml`) runs on every push to `main` and every pull request. On Linux it runs `npm run check` (type check, tests including the browser and story tests, lint, format, build, package check, settings doc and notices) and keeps the VSIX as an artifact. Windows and macOS run the same checks without the browser tests, whose screenshot references are recorded on Linux. A separate job, `npm run check:words`, scans the whole history for words kept in repository secrets; it prints only where a match is, never the word.
 
-A release is cut by pushing a tag `v<version>` that matches `package.json`. The workflow builds and checks the VSIX, then waits for approval in the `release` environment before publishing to the Visual Studio Marketplace and Open VSX and creating the GitHub release from the matching `CHANGELOG.md` section.
+A release is cut by pushing a tag `v<version>` that matches `package.json`. The workflow builds and checks the VSIX, then waits for approval in the `release` environment before publishing to the Visual Studio Marketplace and Open VSX and creating the GitHub release from the matching `CHANGELOG.md` section. Set the repository variable `PUBLISH_MARKETPLACE` to `false` to skip the Marketplace.
 
 ## License
 
