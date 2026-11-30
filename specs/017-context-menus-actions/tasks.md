@@ -54,13 +54,13 @@ description: "Tasks of 017: Context menus and actions"
 
 **Independent Test**: on the four test projects, change a state, assign and add a task from the sidebar menu; a concurrent browser edit makes the write refuse.
 
-- [ ] T016 [P] [US2] Test first, then `src/core/actions/stateChoices.ts`: the states of the item's type from the process metadata, the current one marked (FR-006); from `changeState` of `OLD/commands/workItemEdits.ts`.
-- [ ] T017 [US2] [UI:port] Change state… in `src/commands/menu.ts`: QuickPick from T016, write with `updateState` (API-WI-16) through T007's helper. Reference: board section 2 (loading, empty, error, busy). Self-check: ui-check. Depends on T007, T016.
-- [ ] T018 [P] [US2] Test first, then `src/core/actions/assignChoices.ts`: port `OLD/actions/assignChoices.ts` (+ test); generalize per plan: ancestors above the requirement level, followed teams (`teamStore.followedTeams`), order and Unassigned of FR-007, each person once, current marked.
-- [ ] T019 [US2] `updateAssignee` in `src/azdo/endpoints/wit.ts` (+ test): json-patch with `test /rev` as recorded in T001. Depends on T001.
-- [ ] T020 [P] [US2] Round SVG of a photo data URI, pure in `src/core/avatars/` (+ test); `src/vscode/avatarIcons.ts` writes one file per person in globalStorage for QuickPick `iconPath`; none without a photo (plan UI).
-- [ ] T021 [US2] [UI:port] Assign to… in `src/commands/menu.ts`: port `assignTo` of `OLD/commands/assignTo.ts` (planner parts dropped); link queries and team members cached with team metadata (FR-015); `$(account)` until the icon of T020 is ready, items updated in place. Reference: board section 2. Self-check: ui-check. Depends on T018–T020.
-- [ ] T022 [US2] [UI:port] Add task… in `src/commands/menu.ts`: port `addTask` of `OLD/commands/workItemEdits.ts`; offered per FR-008 (flag from T004), task type from the task level (pick when several), `createChild` (API-WI-18) in the item's sprint and area, assigned to me. Reference: board section 2. Self-check: ui-check. Depends on T007.
+- [x] T016 [P] [US2] Test first, then `src/core/actions/stateChoices.ts`: the states of the item's type from the process metadata, the current one marked (FR-006); from `changeState` of `OLD/commands/workItemEdits.ts`.
+- [x] T017 [US2] [UI:port] Change state… in `src/commands/menu.ts`: QuickPick from T016, write with `updateState` (API-WI-16) through T007's helper. Reference: board section 2 (loading, empty, error, busy). Self-check: ui-check. Depends on T007, T016.
+- [x] T018 [P] [US2] Test first, then `src/core/actions/assignChoices.ts`: port `OLD/actions/assignChoices.ts` (+ test); generalize per plan: ancestors above the requirement level, followed teams (`teamStore.followedTeams`), order and Unassigned of FR-007, each person once, current marked.
+- [x] T019 [US2] `updateAssignee` in `src/azdo/endpoints/wit.ts` (+ test): json-patch with `test /rev` as recorded in T001. Depends on T001.
+- [x] T020 [P] [US2] Round SVG of a photo data URI, pure in `src/core/avatars/` (+ test); `src/vscode/avatarIcons.ts` writes one file per person in globalStorage for QuickPick `iconPath`; none without a photo (plan UI).
+- [x] T021 [US2] [UI:port] Assign to… in `src/commands/menu.ts`: port `assignTo` of `OLD/commands/assignTo.ts` (planner parts dropped); link queries and team members cached with team metadata (FR-015); `$(account)` until the icon of T020 is ready, items updated in place. Reference: board section 2. Self-check: ui-check. Depends on T018–T020.
+- [x] T022 [US2] [UI:port] Add task… in `src/commands/menu.ts`: port `addTask` of `OLD/commands/workItemEdits.ts`; offered per FR-008 (flag from T004), task type from the task level (pick when several), `createChild` (API-WI-18) in the item's sprint and area, assigned to me. Reference: board section 2. Self-check: ui-check. Depends on T007.
 
 ---
 

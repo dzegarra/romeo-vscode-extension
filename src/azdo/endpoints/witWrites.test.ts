@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { isErrorAnswer, workItemUpdatesAnswer, writeAnswer } from "../../../test/fixtures";
 import { makeGateway, sentBody } from "../../../test/support/fakeGateway";
-import { createChild, updateState, workItemUpdates, type WorkItemUpdate } from "./wit";
+import {
+  createChild,
+  updateAssignee,
+  updateState,
+  workItemUpdates,
+  type WorkItemUpdate,
+} from "./wit";
 
 // Writes of spec 012 on the recorded answers (API-WI-16/17).
 
@@ -215,5 +221,63 @@ describe("workItemUpdates (API-WI-6)", () => {
     ]);
     expect(await workItemUpdates(gateway, "o", "p", 75)).toHaveLength(200);
     expect(calls).toHaveLength(2);
+  });
+});
+
+describe("updateAssignee (API-WI-20, API-WI-21)", () => {
+  const item = { id: 12, rev: 4, fields: { "System.Title": "T" } };
+
+  it("adds the name behind a test of the rev", async () => {
+    const { gateway, calls } = makeGateway([{ status: 200, body: item }]);
+    const r = await updateAssignee(gateway, "o", "My Project", 12, 3, "ann@example.com");
+    expect(r).toEqual({ ok: true, item });
+    expect(calls[0]!.init.method).toBe("PATCH");
+    expect(calls[0]!.url.pathname).toBe("/o/My%20Project/_apis/wit/workitems/12");
+    expect((calls[0]!.init.headers as Record<string, string>)["Content-Type"]).toBe(
+      "application/json-patch+json",
+    );
+    expect(sentBody(calls[0]!.init)).toEqual([
+      { op: "test", path: "/rev", value: 3 },
+      { op: "add", path: "/fields/System.AssignedTo", value: "ann@example.com" },
+    ]);
+  });
+
+  it("removes the field to unassign", async () => {
+    const { gateway, calls } = makeGateway([{ status: 200, body: item }]);
+    await updateAssignee(gateway, "o", "p", 12, 3, undefined);
+    expect(sentBody(calls[0]!.init)).toEqual([
+      { op: "test", path: "/rev", value: 3 },
+      { op: "remove", path: "/fields/System.AssignedTo" },
+    ]);
+  });
+
+  it("412 is a conflict", async () => {
+    const { gateway } = makeGateway([
+      {
+        status: 412,
+        body: {
+          message: "VS403351: Test Operation for path /rev failed",
+          typeKey: "TestPatchOperationFailedException",
+        },
+      },
+    ]);
+    expect(await updateAssignee(gateway, "o", "p", 12, 2, "x")).toEqual({
+      ok: false,
+      error: { kind: "conflict" },
+    });
+  });
+
+  it("400 is refused with the message", async () => {
+    const { gateway } = makeGateway([
+      {
+        status: 400,
+        body: {
+          message: "The identity value 'x' for field 'Assigned To' is an unknown identity.",
+          typeKey: "WorkItemFieldInvalidException",
+        },
+      },
+    ]);
+    const r = await updateAssignee(gateway, "o", "p", 12, 3, "x");
+    expect(r).toMatchObject({ ok: false, error: { kind: "refused" } });
   });
 });

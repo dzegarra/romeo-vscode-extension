@@ -8,7 +8,14 @@ import type { Team } from "./core/sprints/model";
 import type { TeamBacklogModel } from "./core/process/model";
 import { registerTeamCommands } from "./commands/teams";
 import { registerConnectionCommands } from "./commands/connection";
-import { readWorkItems } from "./azdo/batch";
+import { readWorkItems, type BatchItem } from "./azdo/batch";
+import type { WorkItem } from "./core/myWork/model";
+import { typeInfo } from "./core/process/processModel";
+import { levelOfType } from "./core/process/teamBacklog";
+import { classify, isRemoved } from "./core/process/stateCategory";
+import { personOf, readDescendants, readHeads } from "./azdo/assignReads";
+import { teamBadge } from "./core/actions/assignChoices";
+import { AvatarIcons } from "./vscode/avatarIcons";
 import { project as readProject } from "./azdo/endpoints/core";
 import { typeRules as readTypeRules } from "./azdo/endpoints/process";
 import { cardSettings as readCardSettings, teamCapacity, teamDaysOff } from "./azdo/endpoints/work";
@@ -18,6 +25,7 @@ import {
   typeFields as readTypeFields,
   typeXmlForm,
   updateState,
+  updateAssignee,
   createChild,
   workItemUpdates,
 } from "./azdo/endpoints/wit";
@@ -1097,6 +1105,11 @@ export function activate(context: vscode.ExtensionContext): void {
   registerConnectionCommands(context, { store: connection, auth, gateway });
   registerTeamCommands(context, { connection, teams });
   registerSidebarCommands(context, { view, sidebar });
+  const avatarIcons = new AvatarIcons(context.globalStorageUri);
+  const projectOf = (item: BatchItem, fallback: string): string => {
+    const p = item.fields["System.TeamProject"];
+    return typeof p === "string" && p !== "" ? p : fallback;
+  };
   menuDeps = {
     page: onPageMessage,
     openDetails: (id) => detailsPanels.open(id),
@@ -1121,6 +1134,122 @@ export function activate(context: vscode.ExtensionContext): void {
         (mine.status === "known" ? mine.value : []).find((p) => p.key === key) ??
         (linked.status === "known" ? linked.value[key] : undefined)
       )?.title;
+    },
+    statesOf: (type) => {
+      const s = myWork.state;
+      return s.kind === "ready" && s.data.process
+        ? typeInfo(s.data.process, type)?.states
+        : undefined;
+    },
+    taskTypesFor: (type) => {
+      const s = myWork.state;
+      const backlogs = s.kind === "ready" ? [...(s.data.backlogs?.values() ?? [])] : [];
+      const team = backlogs.find((b) => b && levelOfType(b, type)) ?? backlogs.find((b) => b);
+      return team?.levels.find((l) => l.kind === "task")?.types ?? [];
+    },
+    me: () => connection.ready?.me.uniqueName,
+    writeState: async (fresh, to) => {
+      const c = connection.ready?.connection;
+      if (!c) return { ok: false, error: { kind: "refused", message: "Not connected." } };
+      const project = projectOf(fresh, c.project);
+      return withFeature("details", () =>
+        updateState(gateway, c.org, project, fresh.id, fresh.rev, to),
+      );
+    },
+    createChild: async (parent, type, fields) => {
+      const c = connection.ready?.connection;
+      if (!c) return { ok: false, error: { kind: "refused", message: "Not connected." } };
+      const project = projectOf(parent, c.project);
+      return withFeature("details", () =>
+        createChild(gateway, c.org, project, type, fields, parent.url),
+      );
+    },
+    taskAdded: (parent, child) => {
+      const item = (b: BatchItem): WorkItem => ({
+        id: b.id,
+        rev: b.rev,
+        fields: b.fields,
+        ...(b.relations ? { relations: b.relations } : {}),
+      });
+      myWork.applyChild(
+        {
+          ...item(parent),
+          relations: [
+            ...(parent.relations ?? []),
+            { rel: "System.LinkTypes.Hierarchy-Forward", url: child.url },
+          ],
+        },
+        item(child),
+      );
+    },
+    assign: {
+      heads: async (ids) => {
+        const c = connection.ready?.connection;
+        return c ? withFeature("details", () => readHeads(gateway, c.org, ids)) : [];
+      },
+      isAboveRequirement: (type) => {
+        const s = myWork.state;
+        const backlogs = s.kind === "ready" ? [...(s.data.backlogs?.values() ?? [])] : [];
+        return backlogs.some((b) => b && levelOfType(b, type)?.kind === "portfolio");
+      },
+      descendants: async (root) => {
+        const c = connection.ready?.connection;
+        if (!c) throw new Error("Not connected.");
+        const s = myWork.state;
+        const process = s.kind === "ready" ? s.data.process : undefined;
+        return withFeature("details", () =>
+          readDescendants(
+            gateway,
+            c.org,
+            c.project,
+            root,
+            (type, state) => process !== undefined && isRemoved(classify(process, type, state)),
+          ),
+        );
+      },
+      teams: async () => {
+        const c = connection.ready?.connection;
+        if (!c) return [];
+        const key = { org: c.org, project: c.project, projectId: c.projectId };
+        const refs = await teams.followedTeams(key, followedTeams(c.org, c.project));
+        return Promise.all(
+          refs.map(async (ref) => ({
+            name: ref.name,
+            badge: teamBadge(ref.name),
+            members: (await teams.teamMembers(key, ref)).flatMap((m) => {
+              const person = personOf(m.identity);
+              return person ? [person] : [];
+            }),
+          })),
+        );
+      },
+      icon: async (photoKey) => {
+        if (!avatarStore) return undefined;
+        const store = avatarStore;
+        if (!store.photos().has(photoKey)) {
+          store.want([photoKey]);
+          await new Promise<void>((resolve) => {
+            const timer = setTimeout(done, 5000);
+            const sub = store.onDidChange((keys) => {
+              if (keys.includes(photoKey)) done();
+            });
+            function done(): void {
+              clearTimeout(timer);
+              sub.dispose();
+              resolve();
+            }
+          });
+        }
+        return avatarIcons.iconFor(photoKey, store.photos().get(photoKey));
+      },
+      write: async (fresh, to) => {
+        const c = connection.ready?.connection;
+        if (!c) return { ok: false, error: { kind: "refused", message: "Not connected." } };
+        const project = projectOf(fresh, c.project);
+        return withFeature("details", () =>
+          updateAssignee(gateway, c.org, project, fresh.id, fresh.rev, to),
+        );
+      },
     },
     write: {
       read: async (id) => {
