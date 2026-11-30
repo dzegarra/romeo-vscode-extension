@@ -51,9 +51,10 @@ Open them with **Romeo: Open settings**, or search for `romeo-azdo.` in the VS C
 
 ## Branches
 
-| Setting                            | Type   | Default          | What it does                                                                                                                                                                                                                                      |
-| ---------------------------------- | ------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `romeo-azdo.branches.nameTemplate` | string | `"{id}-{title}"` | The proposed name of a branch made from a work item. `{id}`, `{title}`, `{type}` and `{user}` are filled in, in lower case with dashes instead of other characters, at most 50 characters. You can still change the name before Romeo creates it. |
+| Setting                                | Type    | Default          | What it does                                                                                                                                                                                                                                      |
+| -------------------------------------- | ------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `romeo-azdo.branches.nameTemplate`     | string  | `"{id}-{title}"` | The proposed name of a branch made from a work item. `{id}`, `{title}`, `{type}` and `{user}` are filled in, in lower case with dashes instead of other characters, at most 50 characters. You can still change the name before Romeo creates it. |
+| `romeo-azdo.branches.alsoLinkToParent` | boolean | `false`          | When you link a branch to a task, also link it to the task's parent work item. A parent that already has the branch is left as it is.                                                                                                             |
 
 ## Status bar
 

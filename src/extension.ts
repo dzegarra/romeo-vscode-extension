@@ -153,6 +153,7 @@ import {
   statusBarSettings,
   teamPeopleSettings,
   timelineSettings,
+  alsoLinkBranchToParent,
 } from "./vscode/settings";
 
 // Activation wires the stores, views and commands together; nothing else lives here.
@@ -1439,6 +1440,7 @@ export function activate(context: vscode.ExtensionContext): void {
           addArtifactLink(gateway, c.org, project, fresh.id, url, name),
         );
       },
+      alsoLinkToParent: () => alsoLinkBranchToParent(),
       changed: () => void facts.refresh(),
     },
     write: {

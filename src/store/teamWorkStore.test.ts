@@ -883,6 +883,132 @@ describe("CI (TEAM-7, API-BLD-8)", () => {
     expect(r.calls["builds"]).toBe(1);
   });
 
+  describe("last CI run of draft, completed and abandoned PRs (FR-012)", () => {
+    const k = (id: number) => prKeyOf(BASE.repository.id, id);
+    const closed = (id: number, status: "completed" | "abandoned", created: string) =>
+      prAnswer(BASE, id, {
+        status,
+        creationDate: created,
+        closedDate: "2026-11-26T10:00:00Z",
+        lastMergeCommit: { commitId: `c${id}` },
+      });
+
+    it("holds the runs of a draft, with no CI state", async () => {
+      const r = rig({
+        world: world([4]),
+        people: PEOPLE,
+        active: [pr(4, { isDraft: true })],
+        builds: [build(4, 4, "succeeded")],
+      });
+      r.store.request();
+      await settle();
+      expect(r.store.runsOf(k(4))).toHaveLength(1);
+      expect(r.store.snapshot.ci.has(k(4))).toBe(false);
+      expect(r.calls["builds"]).toBe(1);
+    });
+
+    it("holds the runs of a completed PR, read once then kept", async () => {
+      const r = rig({
+        world: world([5]),
+        people: PEOPLE,
+        active: [],
+        completed: [closed(5, "completed", "2026-11-20T09:00:00Z")],
+        builds: [build(5, 5, "succeeded")],
+      });
+      r.store.request();
+      await settle();
+      expect(r.store.runsOf(k(5))).toHaveLength(1);
+      expect(r.store.snapshot.ci.has(k(5))).toBe(false);
+      expect(r.calls["builds"]).toBe(1);
+      r.store.refresh();
+      await settle();
+      expect(r.calls["builds"]).toBe(1);
+      expect(r.store.runsOf(k(5))).toHaveLength(1);
+    });
+
+    it("takes an abandoned PR's runs from a list already read, with no request of its own", async () => {
+      const r = rig({
+        world: world([1, 6]),
+        people: PEOPLE,
+        active: [pr(1, { creationDate: "2026-11-20T09:00:00Z" })],
+        prs: [closed(6, "abandoned", "2026-11-25T09:00:00Z")],
+        builds: [build(1, 1, "succeeded"), build(6, 6, "succeeded")],
+      });
+      r.store.request();
+      await settle();
+      expect(r.calls["builds"]).toBe(1);
+      expect(r.store.runsOf(k(6))).toHaveLength(1);
+      expect(r.store.snapshot.ci.get(k(1))).toBe("succeeded");
+    });
+
+    it("asks nothing for an abandoned PR no list covers", async () => {
+      const r = rig({
+        world: world([1, 6]),
+        people: PEOPLE,
+        active: [pr(1)],
+        prs: [closed(6, "abandoned", "2026-11-01T09:00:00Z")],
+        builds: [build(1, 1, "succeeded"), build(6, 6, "succeeded")],
+      });
+      r.store.request();
+      await settle();
+      expect(r.calls["builds"]).toBe(1);
+      expect(r.store.runsOf(k(6))).toEqual([]);
+      expect(r.store.snapshot.ci.get(k(1))).toBe("succeeded");
+    });
+
+    it.each(["completed", "draft"] as const)(
+      "asks once for an old %s PR a cut list does not cover, not again on Refresh",
+      async (kind) => {
+        let calls = 0;
+        const old = "2026-11-01T09:00:00Z";
+        const cut = Array.from({ length: 500 }, (_, i) => ({
+          ...build(1000 + i, 900, "succeeded"),
+          queueTime: "2026-11-26T10:00:00Z",
+        }));
+        const r = rig({
+          world: world([7]),
+          people: PEOPLE,
+          active: kind === "draft" ? [pr(7, { isDraft: true, creationDate: old })] : [],
+          completed: kind === "completed" ? [closed(7, "completed", old)] : [],
+          over: {
+            builds: async () => {
+              calls++;
+              return cut;
+            },
+          },
+        });
+        r.store.request();
+        await settle();
+        expect(calls).toBe(1);
+        expect(r.store.runsOf(k(7))).toEqual([]);
+        r.store.refresh();
+        await settle();
+        expect(calls).toBe(1);
+      },
+    );
+
+    it("keeps the active window: an old completed PR gets its own request", async () => {
+      const since: string[] = [];
+      const r = rig({
+        world: world([1, 5]),
+        people: PEOPLE,
+        active: [pr(1)],
+        completed: [closed(5, "completed", "2026-11-01T09:00:00Z")],
+        builds: [build(1, 1, "succeeded"), build(5, 5, "succeeded")],
+        over: {
+          builds: async (_o, _p, s) => {
+            since.push(s);
+            return [build(1, 1, "succeeded"), build(5, 5, "succeeded")];
+          },
+        },
+      });
+      r.store.request();
+      await settle();
+      expect(since).toEqual(["2026-11-27T09:00:00.000Z", "2026-11-01T09:00:00.000Z"]);
+      expect(r.store.runsOf(k(5))).toHaveLength(1);
+    });
+  });
+
   it("asks no build when every state is already kept", async () => {
     const r = rig({
       world: world([1]),
@@ -953,7 +1079,7 @@ describe("CI (TEAM-7, API-BLD-8)", () => {
 });
 
 describe("the request budget (SC-002)", () => {
-  it("costs 11 requests (at most 12) for 5 people, 40 items and their tasks, builds and 3 publication dates included, and 0 members again", async () => {
+  it("costs 12 requests (at most 12) for 5 people, 40 items and their tasks, builds and 3 publication dates included, and 0 members again", async () => {
     const w = worldOf("agile");
     const template = w.all.get(w.requirement[0]!)!;
     w.requirement.length = 0;
@@ -1062,17 +1188,18 @@ describe("the request budget (SC-002)", () => {
       batch: 2,
       completedList: 1,
       pr: 2,
-      builds: 1,
+      // The active PRs' builds, and one more for the completed PRs older than their window (FR-012).
+      builds: 2,
       threads: 3,
     });
     expect(r.store.snapshot.people[0]!.waiting).toHaveLength(3);
-    expect(r.total()).toBe(11);
+    expect(r.total()).toBe(12);
     expect(r.total()).toBeLessThanOrEqual(12);
     expect(r.log.every((l) => l.feature === "teamView")).toBe(true);
 
     // The days off (US4) are not part of this count: their own store reads them, logged as
-    // sprintTimeline (see timelineController.daysOff.test.ts). The teamView total stays 11.
-    expect(r.total()).toBe(11);
+    // sprintTimeline (see timelineController.daysOff.test.ts). The teamView total stays 12.
+    expect(r.total()).toBe(12);
 
     // Reopening within the hour (a new attempt for the same people): no members again.
     const before = r.calls["members"];

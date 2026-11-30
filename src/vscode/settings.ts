@@ -139,6 +139,11 @@ export function branchNameTemplate(): string {
   return typeof v === "string" && v.trim() !== "" ? v : DEFAULT_NAME_TEMPLATE;
 }
 
+/** 017 FR-009: a branch linked to a task is linked to the task's parent too (off unless the setting says so). */
+export function alsoLinkBranchToParent(): boolean {
+  return config().get<boolean>("branches.alsoLinkToParent") === true;
+}
+
 /** 008 FR-004: a new pull request starts as a draft unless the setting says otherwise. */
 export function createAsDraft(): boolean {
   return config().get<boolean>("pullRequests.createAsDraft") !== false;

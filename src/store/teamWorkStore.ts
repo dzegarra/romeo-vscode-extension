@@ -52,6 +52,13 @@ export const TEAM_FEATURE = "teamView";
 export const TEAM_IN_FLIGHT = 6;
 /** The build list is cut here; a PR it cannot vouch for has no CI state (API-BLD-8). */
 export const BUILDS_TOP = 500;
+
+interface BuildsRead {
+  sinceMs: number;
+  cut: boolean;
+  oldest: number;
+  byPr: Map<number, BuildLite[]>;
+}
 /** Completed-list pages read at most (200 PRs each). */
 export const COMPLETED_PAGES = 5;
 
@@ -144,6 +151,10 @@ export class TeamWorkStore {
   private readonly ciKept = new Map<string, CiState>();
   /** The runs of each PR's last merge commit, as read for the CI (no new request: 017 FR-012). */
   private readonly runsHeld = new Map<string, BuildLite[]>();
+  /** The runs of a completed or abandoned PR's last commit: final, read once (FR-012). */
+  private readonly runsKept = new Map<string, BuildLite[]>();
+  /** Drafts (by `<key>:<commit>`) whose extra read found no cover: not asked again (FR-012). */
+  private readonly runsAsked = new Set<string>();
   /** When a PR left draft (null: it never was one), read once and kept for the session (TEAM-6). */
   private readonly published = new Map<string, string | null>();
   /** PRs whose threads could not be read: the creation date, silently, until Retry or Refresh. */
@@ -336,6 +347,8 @@ export class TeamWorkStore {
     this.closed.clear();
     this.unreachable.clear();
     this.ciKept.clear();
+    this.runsKept.clear();
+    this.runsAsked.clear();
     this.runsHeld.clear();
     this.published.clear();
     this.publicationFailed.clear();
@@ -710,33 +723,123 @@ export class TeamWorkStore {
   ): Promise<Map<string, CiState>> {
     const ci = new Map<string, CiState>();
     const toRead = new Map<string, PullRequestAnswer[]>();
+    // Draft, completed and abandoned PRs: only their runs (to open one), never a CI state.
+    const others = new Map<string, PullRequestAnswer[]>();
     for (const [key, pr] of prs) {
-      if (pr.status !== "active" || pr.isDraft) continue;
-      const kept = this.ciKept.get(`${key}:${pr.lastMergeCommit?.commitId ?? ""}`);
-      if (kept) ci.set(key, kept);
-      else {
-        const project = pr.repository.project?.name ?? ctx.project;
-        toRead.set(project, [...(toRead.get(project) ?? []), pr]);
+      const commitId = pr.lastMergeCommit?.commitId ?? "";
+      const project = pr.repository.project?.name ?? ctx.project;
+      if (pr.status !== "active" || pr.isDraft) {
+        const kept = this.runsKept.get(`${key}:${commitId}`);
+        if (kept) {
+          if (kept.length > 0) this.runsHeld.set(key, kept);
+        } else if (this.runsAsked.has(`${key}:${commitId}`)) {
+          // Asked once without cover: not again until the commit changes.
+        } else others.set(project, [...(others.get(project) ?? []), pr]);
+        continue;
       }
+      const kept = this.ciKept.get(`${key}:${commitId}`);
+      if (kept) ci.set(key, kept);
+      else toRead.set(project, [...(toRead.get(project) ?? []), pr]);
     }
     const nowMs = (this.deps.now ?? Date.now)();
-    for (const [project, list] of toRead) {
+    const projects = new Set([...toRead.keys(), ...others.keys()]);
+    for (const project of projects) {
+      const list = toRead.get(project) ?? [];
+      const rest = [...(others.get(project) ?? [])];
+      const reads: BuildsRead[] = [];
       const since = buildsSince(list);
-      if (!since || this.dropped(generation)) continue;
-      let builds: BuildLite[];
-      try {
-        builds = await this.limited(async () => {
-          if (this.dropped(generation)) return [];
-          return this.deps.builds(ctx.org, project, since, BUILDS_TOP);
-        });
-      } catch {
-        continue; // unreadable: no CI state, silently
+      if (since && !this.dropped(generation)) {
+        const read = await this.readBuilds(ctx, project, since, generation);
+        if (read) {
+          reads.push(read);
+          this.applyCi(read, list, nowMs, generation, ci);
+        }
       }
-      const cut = builds.length >= BUILDS_TOP;
-      const oldest = Math.min(
-        ...builds.map((b) => Date.parse(b.queueTime ?? "")).filter((t) => !Number.isNaN(t)),
-      );
-      const byPr = buildsOfPrs(builds);
+      let open = this.holdRuns(rest, reads, generation);
+      // One more request for the draft and completed PRs no list covered; never for abandoned.
+      const wanted = open.filter((p) => p.status !== "abandoned");
+      const extraSince = buildsSince(wanted);
+      if (extraSince && !this.dropped(generation)) {
+        const read = await this.readBuilds(ctx, project, extraSince, generation);
+        if (!this.dropped(generation)) {
+          if (read) open = this.holdRuns(open, [read], generation);
+          // Still uncovered (cut list, or unreadable): not asked again for the same commit.
+          for (const pr of open) {
+            if (pr.status === "abandoned") continue;
+            const commit = pr.lastMergeCommit?.commitId ?? "";
+            const id = `${prKeyOf(pr.repository.id, pr.pullRequestId)}:${commit}`;
+            if (pr.status === "completed") this.runsKept.set(id, []);
+            else this.runsAsked.add(id);
+          }
+        }
+      }
+    }
+    return ci;
+  }
+
+  private async readBuilds(
+    ctx: TeamWorkContext,
+    project: string,
+    since: string,
+    generation: number,
+  ): Promise<BuildsRead | undefined> {
+    let builds: BuildLite[];
+    try {
+      builds = await this.limited(async () => {
+        if (this.dropped(generation)) return [];
+        return this.deps.builds(ctx.org, project, since, BUILDS_TOP);
+      });
+    } catch {
+      return undefined; // unreadable: no CI state, silently
+    }
+    const oldest = Math.min(
+      ...builds.map((b) => Date.parse(b.queueTime ?? "")).filter((t) => !Number.isNaN(t)),
+    );
+    return {
+      sinceMs: Date.parse(since),
+      cut: builds.length >= BUILDS_TOP,
+      oldest,
+      byPr: buildsOfPrs(builds),
+    };
+  }
+
+  /** The runs of the draft, completed and abandoned PRs a list covers; the others are returned. */
+  private holdRuns(
+    prs: readonly PullRequestAnswer[],
+    reads: readonly BuildsRead[],
+    generation: number,
+  ): PullRequestAnswer[] {
+    const open: PullRequestAnswer[] = [];
+    for (const pr of prs) {
+      const createdMs = Date.parse(pr.creationDate);
+      const read = reads.find((r) => createdMs >= r.sinceMs && (!r.cut || createdMs >= r.oldest));
+      if (!read) {
+        open.push(pr);
+        continue;
+      }
+      if (this.dropped(generation)) continue;
+      const key = prKeyOf(pr.repository.id, pr.pullRequestId);
+      const commit = pr.lastMergeCommit?.commitId;
+      const runs = read.byPr
+        .get(pr.pullRequestId)
+        ?.filter((b) => commit !== undefined && b.sourceVersion === commit);
+      if (runs && runs.length > 0) this.runsHeld.set(key, runs);
+      // A draft may still be given a run; a closed PR's last commit will not.
+      if (pr.status !== "active" && commit !== undefined)
+        this.runsKept.set(`${key}:${commit}`, runs ?? []);
+    }
+    return open;
+  }
+
+  private applyCi(
+    read: BuildsRead,
+    list: readonly PullRequestAnswer[],
+    nowMs: number,
+    generation: number,
+    ci: Map<string, CiState>,
+  ): void {
+    {
+      const { cut, oldest, byPr } = read;
       for (const pr of list) {
         const createdMs = Date.parse(pr.creationDate);
         if (Number.isNaN(createdMs)) continue;
@@ -765,7 +868,6 @@ export class TeamWorkStore {
           this.ciKept.set(`${key}:${commit}`, r.state);
       }
     }
-    return ci;
   }
 
   private async limited<T>(task: () => Promise<T>): Promise<T> {

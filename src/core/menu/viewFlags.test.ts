@@ -205,6 +205,19 @@ describe("pullRequestInputs", () => {
     expect(inputs[1]!.hasRun).toBeUndefined();
   });
 
+  it("marks a draft, a completed and an abandoned pull request with a held run (FR-012)", () => {
+    const facts = [
+      pr({ key: `${REPO}/61`, id: 61, isDraft: true, ci: undefined }),
+      pr({ key: `${REPO}/62`, id: 62, status: "completed", ci: undefined }),
+      pr({ key: `${REPO}/63`, id: 63, status: "abandoned", ci: undefined }),
+    ];
+    const inputs = pullRequestInputs({
+      pullRequests: { mine: known(facts, NOW), linked: known({}, NOW) },
+      hasRun: (key) => key !== `${REPO}/63`,
+    });
+    expect(inputs.map((i) => i.hasRun)).toEqual([true, true, undefined]);
+  });
+
   it("nothing known gives none", () => {
     expect(pullRequestInputs({ pullRequests: NO_PULL_REQUEST_FACTS })).toEqual([]);
   });

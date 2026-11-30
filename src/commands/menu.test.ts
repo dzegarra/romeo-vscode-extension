@@ -194,6 +194,7 @@ function deps(over: Partial<WriteDeps> = {}) {
       pullRequestBranch: vi.fn(() => ({ repoId: "repo-1", name: "feature/24-saved-card" })),
       branchExists: vi.fn(async () => true),
       addLink: vi.fn(async () => ({ linked: true })),
+      alsoLinkToParent: vi.fn(() => false),
       changed: vi.fn(),
     },
     assign: {
@@ -1105,6 +1106,56 @@ describe("Link branch to a task… and to a work item… (017 FR-009)", () => {
       "Branch",
     );
     expect(write.info).toHaveBeenCalledWith("26: branch feature/24-saved-card linked");
+  });
+
+  describe("also to the parent (romeo-azdo.branches.alsoLinkToParent)", () => {
+    const pickFirst = () => h.pick.mockImplementationOnce(async (items: unknown[]) => items[0]);
+    const idsLinked = (menu: MenuDeps) =>
+      vi.mocked(menu.link.addLink).mock.calls.map(([fresh]) => (fresh as { id: number }).id);
+
+    it("off: only the task is linked", async () => {
+      const { menu } = deps({ read: vi.fn(async (id: number) => ({ ...item(5), id })) });
+      pickFirst();
+      await go(menu, "linkBranchToTask");
+      expect(idsLinked(menu)).toEqual([26]);
+    });
+
+    it("on: the task and its parent are linked", async () => {
+      const { menu } = deps({ read: vi.fn(async (id: number) => ({ ...item(5), id })) });
+      vi.mocked(menu.link.alsoLinkToParent).mockReturnValue(true);
+      pickFirst();
+      await go(menu, "linkBranchToTask");
+      expect(idsLinked(menu)).toEqual([26, 24]);
+    });
+
+    it("on: a parent that has the branch is skipped without a word", async () => {
+      const { menu, write } = deps({ read: vi.fn(async (id: number) => ({ ...item(5), id })) });
+      vi.mocked(menu.link.alsoLinkToParent).mockReturnValue(true);
+      const listed = menu.link.listed();
+      vi.mocked(menu.link.listed).mockReturnValue(
+        listed.map((i) => (i.id === 24 ? { ...i, branches: [BRANCH.name] } : i)),
+      );
+      pickFirst();
+      await go(menu, "linkBranchToTask");
+      expect(idsLinked(menu)).toEqual([26]);
+      expect(write.info).toHaveBeenCalledTimes(1);
+      expect(h.warn).not.toHaveBeenCalled();
+    });
+
+    it("on: a failure on the parent keeps the task's link and warns", async () => {
+      const { menu } = deps({ read: vi.fn(async (id: number) => ({ ...item(5), id })) });
+      vi.mocked(menu.link.alsoLinkToParent).mockReturnValue(true);
+      vi.mocked(menu.link.addLink)
+        .mockResolvedValueOnce({ linked: true })
+        .mockRejectedValueOnce(new Error("Access denied"));
+      pickFirst();
+      await go(menu, "linkBranchToTask");
+      expect(menu.link.addLink).toHaveBeenCalledTimes(2);
+      expect(menu.link.changed).toHaveBeenCalledTimes(1);
+      expect(h.warn).toHaveBeenCalledWith(
+        "The branch feature/24-saved-card is linked to 26, but not to its parent 24: Access denied.",
+      );
+    });
   });
 
   it("lists the requirement level and bugs, then another one by its number", async () => {
