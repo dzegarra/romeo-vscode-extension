@@ -15,7 +15,7 @@ No new dependency. **Requests** (FR-015): a menu 0; an action 1 fresh read + 1 w
 - I: conditions use the target's level (from category ids and the backlog config), never a type name. The old per-type "Open PBI in…" commands become one per place; `idAndTitle` uses the process's type name.
 - II: an unknown level, state list or branch hides the entry. III: writes with `test /rev` (API-WI-16), on explicit choice. IV: FR-015. VI: model, catalogue, choices, patches pure in `src/core`.
 - V: the assign write and the dependency link write are verified on the four projects first and added to docs/azure-devops-api.md (blocks their tasks).
-- IX: every UI row has a path and a reference; the design task (canvas board "Menus 017") blocks the UI tasks.
+- IX: every UI row has a path and a reference; design approved 2026-11-30 (see UI).
 
 ## Project Structure
 
@@ -32,16 +32,16 @@ src/webview/{myWork,details,timeline}/, components/ActionBar/
 
 **Structure Decision**: old `shared/contextMenu.ts` splits into `core/menu/target.ts` (pure) and `webview/contextMenu.ts` (DOM, exists); `actions/` → `core/actions/`; `commands/contextMenu.ts` → `commands/menu.ts`. Not ported: planner, skills, worktree (024), rule-fix, skip-tag (023), retarget, restart merge (020).
 
-**UI**:
+**UI** (approved 2026-11-30: canvas <https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL>, Sprint sidebar page, boards "Context menus (spec 017)"; ⋯ on the Details page, 013 board):
 
-| Component / screen                                                                                                            | Path             | Reference                                                                                       | States                                                 |
-| ----------------------------------------------------------------------------------------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Right-click menu per target (work item, task, PR, branch)                                                                     | [UI:port]        | old `src/actions/actionCatalog.ts` entries; board "Menus 017"                                   | entries hidden when unknown                            |
-| QuickPicks: Change state, Assign to, Link to a PR / work item, Link branch, Add task, Add predecessor / successor             | [UI:port]        | old `src/commands/contextMenu.ts`, `src/actions/assignChoices.ts`, `linkChoices.ts`; same board | loading ("counting…"), empty (type an id), error, busy |
-| ActionBar ⋯ + "All actions…" (Details)                                                                                        | [UI:variant]     | `ActionBar` stories (013)                                                                       | enabled, hidden with no item                           |
-| Targets on `TaskRow`, `DetailsTaskRow`, `BranchList`, `DependencyList`, `TimelineRow`, `TimelineChildRows`, `PullRequestCard` | no visual change | data attributes only                                                                            | –                                                      |
+| Piece                                                                                                                         | Path         | Reference            | States                      |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------------- | --------------------------- |
+| Right-click menu per target                                                                                                   | [UI:port]    | board, section 1     | hidden when unknown         |
+| QuickPicks (state, assign, links, task, dependencies)                                                                         | [UI:port]    | board, section 2     | loading, empty, error, busy |
+| Details ⋯ "All actions…" (first) + its QuickPick                                                                              | [UI:variant] | 013 board; section 3 | enabled, dimmed, no item    |
+| Targets on `TaskRow`, `DetailsTaskRow`, `BranchList`, `DependencyList`, `TimelineRow`, `TimelineChildRows`, `PullRequestCard` | none         | data attributes      | –                           |
 
-VS Code draws menus and QuickPicks: the board shows the entries per target, not a new look.
+VS Code draws menus and QuickPicks: the board fixes entries, order and wording. Renamed: Open → Open in Details panel, Copy id → Copy ID, Open in browser → Open PR in Azure DevOps. Assign to… avatars: `iconPath` = a round SVG file per person in globalStorage (photo from `AvatarStore`'s data URI), `$(account)` until loaded or without one; items updated in place.
 
 ## Logic ported (old `src/` → new)
 
