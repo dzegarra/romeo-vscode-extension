@@ -24,7 +24,7 @@ src/core/menu/        target.ts (model, keys, parse), catalog.ts (+ test: compar
 src/core/actions/     assignChoices.ts, linkChoices.ts, dependencyLink.ts, idAndTitle.ts, stateChoices.ts (+ tests)
 src/azdo/endpoints/wit.ts   + updateAssignee, addDependency (json-patch, test /rev)
 src/commands/menu.ts  one handler per entry; takes the menu wiring out of sidebar.ts, details.ts, pullRequests.ts
-src/vscode/syncBranch.ts    pull latest, rebase
+src/vscode/syncBranch.ts    pull latest, rebase; avatarIcons.ts (Assign to… icons)
 src/views/            menu flags in the three view models
 src/webview/contextMenu.ts  marks workItem, pullRequest, branch targets (data-id, data-pr-key, data-branch)
 src/webview/{myWork,details,timeline}/, components/ActionBar/
