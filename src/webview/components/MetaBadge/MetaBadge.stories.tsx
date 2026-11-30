@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { T } from "../../../../design/data.ts";
@@ -5,8 +6,16 @@ import { componentDocs } from "../storyFrames.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import { MetaBadge } from "./MetaBadge.tsx";
 
+/** The badges sit with a gap, as they do in a card. */
+const gap = (Story: () => ReactNode) => (
+  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--space-1)" }}>
+    <Story />
+  </div>
+);
+
 const meta = {
   title: "Markers/MetaBadge",
+  decorators: [gap],
   component: MetaBadge,
   args: { tag: "checkout" },
   parameters: {

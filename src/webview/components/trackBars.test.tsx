@@ -76,11 +76,29 @@ describe("TrackBars (018 T015)", () => {
 
 describe("MiniTrack tooltip", () => {
   it("has one line per station, and takes a tooltip of its own", () => {
-    const out = html(<MiniTrack stations={BRANCH_PUSHED} />);
+    const out = html(<MiniTrack stations={BRANCH_PUSHED} compact />);
     expect(out).toContain("Branch: passed");
     expect(out).toContain("Ready to be merged: not reached");
-    expect(html(<MiniTrack stations={DONE} title="PR 57 · merged" />)).toContain(
+    expect(html(<MiniTrack stations={DONE} compact title="PR 57 · merged" />)).toContain(
       'aria-label="PR 57 · merged"',
+    );
+  });
+});
+
+describe("MiniTrack strip", () => {
+  it("labels the bars with the short names, bolds the station to look at, and names it below", () => {
+    const out = html(<MiniTrack stations={CI_FAILED_MINE} />);
+    expect(
+      [...out.matchAll(/<b [^>]*aria-hidden="true"[^>]*>(.*?)<\/b>/g)].map((m) => m[1]),
+    ).toEqual(["Branch", "PR", "CI", "Review", "Ready", "Done"]);
+    expect(caption(out)).toBe("CI · failed on PR 57");
+    expect(out).toContain('data-look-at="ci"');
+    expect(caption(html(<MiniTrack stations={BRANCH_PUSHED} />))).toBe(
+      "Next: Pull request · branch pushed",
+    );
+    expect(caption(html(<MiniTrack stations={REMOVED} removed />))).toBe("Done · removed");
+    expect(caption(html(<MiniTrack stations={track("xxxxxx")} notKnown="links not read" />))).toBe(
+      "Not known: links not read",
     );
   });
 });

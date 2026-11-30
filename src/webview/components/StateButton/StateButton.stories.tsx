@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import readme from "./README.md?raw";
-import { COMMITTED, DONE, NEW, S } from "../../../../design/data.ts";
+import { ACTIVE, CLOSED, COMMITTED, DONE, NEW, S } from "../../../../design/data.ts";
 import { componentDocs } from "../storyFrames.tsx";
 import { StateButton } from "./StateButton.tsx";
 
 const REMOVED = S("Removed", "Removed", "#e5484d");
+const RESOLVED = S("Resolved", "Resolved", "#ff9d00");
+const QA = S("Ready for QA", "Unknown");
 const GONE = S("Retired", "Unknown");
 
 const meta = {
@@ -30,16 +32,19 @@ export const LabelHovered: Story = { args: { readOnly: true, hovered: true } };
 export const Unknown: Story = { args: { state: GONE } };
 export const UnknownHover: Story = { args: { state: GONE, hovered: true } };
 export const UnknownLabel: Story = { args: { state: GONE, readOnly: true } };
-/** Each state category, as a button and as a label. */
+const EVERY = [NEW, ACTIVE, COMMITTED, RESOLVED, DONE, CLOSED, REMOVED];
+
+/** Every state as a button (your items), then as a label, then a state the process no longer has. */
 export const EveryState: Story = {
   render: (a) => (
     <>
-      {[NEW, COMMITTED, DONE, REMOVED].map((state) => (
+      {EVERY.map((state) => (
         <StateButton key={state.name} {...a} state={state} />
       ))}
-      {[NEW, COMMITTED, DONE, REMOVED].map((state) => (
+      {EVERY.map((state) => (
         <StateButton key={`${state.name}-label`} state={state} readOnly />
       ))}
+      <StateButton state={QA} readOnly />
     </>
   ),
 };

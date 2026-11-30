@@ -117,4 +117,5 @@ Old screenshots are used as references from outside the repo and are never commi
 - Typography is not tokenized. About 50 `font:` shorthands are written as literals, some off the scale (11.5 px, 9 px). The type scale should be emitted as CSS variables from `TYPE`, and the components moved to them.
 - About 110 spacing values on the 4 px scale are written as px instead of `--space-*`, and about 45 are off the scale (3, 5, 7, 10, 22 px). The most are in WorkItemCard, PullRequestCard, NeedsYouQueue, ViewState and FilterPanel.
 - 013 follow-up: `ActionBar.module.css` still has 012 literals (24 px heights, a 200 px min-width, 12.5 px fonts).
+- 018 card parts: a 3 px gap between the six bars of `TrackBars` and `MiniTrack` and between a bar and its label (no token between 2 and 4 px), and a 1 px hairline padding in `MetaBadge`.
 - Literal colours: `Avatar` (`#fff`) and `Button` (an inset `rgba` highlight). Literal radii: `Track`, `FilterChip`, `ViewState`. Literal skeleton heights in `ViewState`.

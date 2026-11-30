@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
-import { componentDocs } from "../storyFrames.tsx";
+import { componentDocs, width } from "../storyFrames.tsx";
 import {
   BRANCH_PUSHED,
   CI_FAILED_MINE,
@@ -20,9 +20,10 @@ const meta = {
   title: "Rows/MiniTrack",
   component: MiniTrack,
   args: { stations: IN_REVIEW },
+  decorators: [width(300)],
   parameters: {
     docs: { description: { component: componentDocs(readme) } },
-    boardsUI: { layout: "row" },
+    boardsUI: { layout: "stack" },
   },
 } satisfies Meta<typeof MiniTrack>;
 export default meta;
@@ -38,11 +39,12 @@ export const MyVoteIsNeeded: Story = { args: { stations: VOTE_NEEDED } };
 export const MergedMyMoveDone: Story = { args: { stations: MERGED_MY_MOVE } };
 export const Done: Story = { args: { stations: DONE } };
 export const Removed: Story = { args: { stations: REMOVED, removed: true } };
-export const NotKnown: Story = { args: { stations: track("xxxxxx"), notKnown: true } };
-/** Every state side by side. */
-export const EveryState: Story = {
+export const MoreThanOnePr: Story = { args: { stations: IN_REVIEW, more: "+1 PR" } };
+export const NotKnown: Story = { args: { stations: track("xxxxxx"), notKnown: "links not read" } };
+/** The strip of a compact row: bars only, the details in the tooltip. */
+export const CompactBars: Story = {
   render: () => (
-    <>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
       {[
         NO_BRANCH,
         BRANCH_PUSHED,
@@ -54,9 +56,9 @@ export const EveryState: Story = {
         MERGED_MY_MOVE,
         DONE,
       ].map((stations, i) => (
-        <MiniTrack key={i} stations={stations} />
+        <MiniTrack key={i} stations={stations} compact />
       ))}
-      <MiniTrack stations={REMOVED} removed />
-    </>
+      <MiniTrack stations={REMOVED} removed compact />
+    </div>
   ),
 };

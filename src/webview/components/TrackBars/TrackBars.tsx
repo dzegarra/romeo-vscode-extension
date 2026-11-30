@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
 import { currentStation, type Station, type StationState } from "../../../core/track/stations.ts";
 import { cx } from "../cx.ts";
 import s from "./TrackBars.module.css";
+import { TrackCaption } from "./TrackCaption.tsx";
 import { FULL_NAMES, SHORT_NAMES, stationText } from "./trackText.ts";
 
 export interface TrackBarsProps {
@@ -34,65 +34,6 @@ const TEXT_CLASS: Record<StationState, string | undefined> = {
   broken: s.textBroken,
   notReached: undefined,
 };
-
-/** The line under the strip: the station to look at, and why. */
-function Caption({
-  current,
-  stations,
-  more,
-  notKnown,
-  removed,
-}: {
-  current: Station | undefined;
-  stations: readonly Station[];
-  more: string | undefined;
-  notKnown: string | undefined;
-  removed: boolean | undefined;
-}) {
-  let text: ReactNode;
-  if (notKnown) text = `Not known: ${notKnown}`;
-  else if (removed)
-    text = (
-      <>
-        <b>Done</b> · removed
-      </>
-    );
-  else if (!current) {
-    // Everything passed: Done, with what the last station says ("PR merged, every task done").
-    const note = stations.find((st) => st.id === "done")?.note;
-    text = (
-      <>
-        <b>Done</b>
-        {note ? ` · ${note}` : ""}
-      </>
-    );
-  } else if (current.state === "notReached") {
-    text = (
-      <>
-        Next: <b>{FULL_NAMES[current.id]}</b>
-        {current.note ? ` · ${current.note}` : ""}
-      </>
-    );
-  } else {
-    text = (
-      <>
-        <b className={TEXT_CLASS[current.state]}>{FULL_NAMES[current.id]}</b>
-        {current.note ? ` · ${current.note}` : ""}
-      </>
-    );
-  }
-  return (
-    <p className={s.caption} data-caption="">
-      {text}
-      {more ? (
-        <>
-          {" "}
-          <span className={s.more}>{more}</span>
-        </>
-      ) : null}
-    </p>
-  );
-}
 
 /** The six stations: one segment each, then the station to look at in words. */
 export function TrackBars({
@@ -132,7 +73,7 @@ export function TrackBars({
           ))}
         </ol>
       ) : null}
-      <Caption
+      <TrackCaption
         current={current}
         stations={stations}
         more={more}
