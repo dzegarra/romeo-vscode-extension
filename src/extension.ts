@@ -12,6 +12,10 @@ import { readWorkItems, type BatchItem } from "./azdo/batch";
 import type { WorkItem } from "./core/myWork/model";
 import { typeInfo } from "./core/process/processModel";
 import { levelOfType } from "./core/process/teamBacklog";
+import { menuLevelOf } from "./core/menu/target";
+import type { ListedItem } from "./core/actions/linkChoices";
+import type { PullRequestFact } from "./core/sidebar/inputs";
+import { readTasksNear } from "./azdo/linkReads";
 import { classify, isRemoved } from "./core/process/stateCategory";
 import { personOf, readDescendants, readHeads } from "./azdo/assignReads";
 import { teamBadge } from "./core/actions/assignChoices";
@@ -26,6 +30,8 @@ import {
   typeXmlForm,
   updateState,
   updateAssignee,
+  addArtifactLink,
+  addDependency,
   createChild,
   workItemUpdates,
 } from "./azdo/endpoints/wit";
@@ -90,6 +96,7 @@ import {
 import { allCards, SidebarFacts } from "./store/sidebarFacts";
 import {
   policyConfigurations,
+  refHead,
   refCreator,
   refs as gitRefs,
   repositories,
@@ -1164,6 +1171,14 @@ export function activate(context: vscode.ExtensionContext): void {
         createChild(gateway, c.org, project, type, fields, parent.url),
       );
     },
+    addDependency: async (fresh, rel, otherUrl) => {
+      const c = connection.ready?.connection;
+      if (!c) return { ok: false, error: { kind: "refused", message: "Not connected." } };
+      const project = projectOf(fresh, c.project);
+      return withFeature("details", () =>
+        addDependency(gateway, c.org, project, fresh.id, fresh.rev, rel, otherUrl),
+      );
+    },
     taskAdded: (parent, child) => {
       const item = (b: BatchItem): WorkItem => ({
         id: b.id,
@@ -1250,6 +1265,119 @@ export function activate(context: vscode.ExtensionContext): void {
           updateAssignee(gateway, c.org, project, fresh.id, fresh.rev, to),
         );
       },
+    },
+    link: {
+      pullRequests: () => {
+        const { pullRequests, reviews } = sidebar.inputs;
+        const choice = (p: PullRequestFact) => ({
+          id: p.id,
+          repoId: p.repoId,
+          title: p.title,
+          sourceBranch: p.sourceBranch,
+        });
+        return {
+          mine: (pullRequests.mine.status === "known" ? pullRequests.mine.value : [])
+            .filter((p) => p.status === "active")
+            .map(choice),
+          reviews: (reviews.waiting.status === "known" ? reviews.waiting.value : []).map((r) =>
+            choice(r.pr),
+          ),
+        };
+      },
+      pullRequestRef: async (id) => {
+        const c = connection.ready?.connection;
+        if (!c) throw new Error("Not connected.");
+        const pr = await withFeature("details", () => pullRequestById(gateway, c.org, id));
+        const projectId = pr.repository.project?.id;
+        if (!projectId) throw new Error(`The project of PR ${String(id)} is not known.`);
+        return { repoId: pr.repository.id, projectId };
+      },
+      projectId: () => connection.ready?.connection.projectId,
+      listed: () => {
+        const s = myWork.state;
+        if (s.kind !== "ready") return [];
+        const backlogs = [...(s.data.backlogs?.values() ?? [])];
+        const me = connection.ready?.me.displayName.toLowerCase();
+        const who = (name: string | undefined) =>
+          name === undefined ? undefined : name.toLowerCase() === me ? "You" : name;
+        const out: ListedItem[] = [];
+        for (const card of allCards(s.data.list)) {
+          const team = backlogs.find((b) => b && levelOfType(b, card.type));
+          const assignee = who(card.assignee?.displayName);
+          out.push({
+            id: card.id,
+            title: card.title,
+            type: card.type,
+            level: menuLevelOf(team, card.type),
+            state: card.state,
+            ...(assignee ? { assignee } : {}),
+            branches: card.branchRefs.map((b) => b.branch),
+          });
+          for (const row of card.rows) {
+            const owner = row.mine ? "You" : who(row.assignee?.displayName);
+            out.push({
+              id: row.id,
+              title: row.title,
+              type: row.type,
+              level: "task",
+              parentId: card.id,
+              state: row.state,
+              ...(owner ? { assignee: owner } : {}),
+              branches: [],
+            });
+          }
+        }
+        return out;
+      },
+      tasksNear: async (ids) => {
+        const c = connection.ready;
+        const s = myWork.state;
+        if (!c || s.kind !== "ready") return [];
+        const backlogs = [...(s.data.backlogs?.values() ?? [])];
+        const process = s.data.process;
+        return withFeature("details", () =>
+          readTasksNear(gateway, c.connection.org, ids, {
+            isTask: (type) => backlogs.some((b) => b && levelOfType(b, type)?.kind === "task"),
+            isRemoved: (type, state) =>
+              process !== undefined && isRemoved(classify(process, type, state)),
+            me: c.me.uniqueName,
+          }),
+        );
+      },
+      branchesOf: (id) => {
+        const s = myWork.state;
+        const card =
+          s.kind === "ready" ? allCards(s.data.list).find((c) => c.id === id) : undefined;
+        return (card?.branchRefs ?? []).map((b) => ({ repoId: b.repoId, name: b.branch }));
+      },
+      pullRequestBranch: (key) => {
+        const { pullRequests, reviews } = sidebar.inputs;
+        const facts = [
+          ...(pullRequests.mine.status === "known" ? pullRequests.mine.value : []),
+          ...(pullRequests.linked.status === "known"
+            ? Object.values(pullRequests.linked.value)
+            : []),
+          ...(reviews.waiting.status === "known" ? reviews.waiting.value.map((r) => r.pr) : []),
+        ];
+        const pr = facts.find((p) => p.key === key);
+        return pr ? { repoId: pr.repoId, name: pr.sourceBranch } : undefined;
+      },
+      branchExists: async (repoId, name) => {
+        const c = connection.ready?.connection;
+        if (!c) return false;
+        return (
+          (await withFeature("details", () => refHead(gateway, c.org, repoId, name))) !== undefined
+        );
+      },
+      addLink: async (fresh, url, name) => {
+        const c = connection.ready?.connection;
+        if (!c) throw new Error("Not connected.");
+        const project = projectOf(fresh, c.project);
+        return withFeature("details", () =>
+          addArtifactLink(gateway, c.org, project, fresh.id, url, name),
+        );
+      },
+      changed: () => void facts.refresh(),
     },
     write: {
       read: async (id) => {

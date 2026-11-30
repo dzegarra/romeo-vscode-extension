@@ -180,6 +180,44 @@ export async function createChild(
   }
 }
 
+/**
+ * Adds a dependency link on the item (API-WI-22): `test /rev` then `add /relations/-` with the
+ * relation `rel` to `otherUrl`; the server adds the opposite link on the other item. 412 is a
+ * `conflict`; a refusal (own id, a loop, an item that does not exist: API-WI-23) carries Azure
+ * DevOps' own message. A link that already exists is not refused by the server (200, nothing
+ * changes): the caller checks that first.
+ */
+export async function addDependency(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  id: number,
+  rev: number,
+  rel: string,
+  otherUrl: string,
+): Promise<UpdateStateResult> {
+  try {
+    const item = await gateway.json<BatchItem>({
+      org,
+      method: "PATCH",
+      path: `/${enc(project)}/_apis/wit/workitems/${id}`,
+      contentType: "application/json-patch+json",
+      body: [
+        { op: "test", path: "/rev", value: rev },
+        { op: "add", path: "/relations/-", value: { rel, url: otherUrl } },
+      ],
+      apiVersion: "7.1",
+    });
+    return { ok: true, item };
+  } catch (e) {
+    if (isAzdoError(e, "http")) {
+      if (e.status === 412) return { ok: false, error: { kind: "conflict" } };
+      return { ok: false, error: { kind: "refused", message: e.message } };
+    }
+    throw e;
+  }
+}
+
 /** One update of an item (API-WI-6, API-WI-19). */
 export interface WorkItemUpdate {
   id: number;

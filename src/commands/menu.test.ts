@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   input: vi.fn(),
   error: vi.fn(),
   createQuickPick: vi.fn(),
+  warn: vi.fn(),
 }));
 
 vi.mock("vscode", () => ({
@@ -29,6 +30,7 @@ vi.mock("vscode", () => ({
   window: {
     setStatusBarMessage: h.status,
     showInformationMessage: h.info,
+    showWarningMessage: h.warn,
     showQuickPick: h.pick,
     showInputBox: h.input,
     createQuickPick: h.createQuickPick,
@@ -109,6 +111,81 @@ function deps(over: Partial<WriteDeps> = {}) {
       },
     })),
     taskAdded: vi.fn(),
+    addDependency: vi.fn(async (fresh: BatchItem) => ({
+      ok: true as const,
+      item: { ...fresh, rev: fresh.rev + 1 },
+    })),
+    link: {
+      pullRequests: vi.fn(() => ({
+        mine: [
+          {
+            id: 57,
+            repoId: "repo-1",
+            title: "Add the saved card form",
+            sourceBranch: "feature/24-saved-card",
+          },
+          {
+            id: 58,
+            repoId: "repo-1",
+            title: "Store the card token",
+            sourceBranch: "feature/24-card-token",
+          },
+        ],
+        reviews: [
+          {
+            id: 61,
+            repoId: "repo-1",
+            title: "Retry a failed payment",
+            sourceBranch: "feature/27-retry",
+          },
+        ],
+      })),
+      pullRequestRef: vi.fn(async () => ({ repoId: "repo-9", projectId: "proj-9" })),
+      projectId: vi.fn(() => "proj-1"),
+      listed: vi.fn(() => [
+        {
+          id: 24,
+          title: "Pay with a saved card",
+          type: "Mid",
+          level: "requirement" as const,
+          state: "Open",
+          assignee: "You",
+          branches: [],
+        },
+        {
+          id: 33,
+          title: "Remember the last address",
+          type: "Defect",
+          level: "bug" as const,
+          state: "Open",
+          branches: ["other"],
+        },
+        {
+          id: 26,
+          title: "Call the payments API",
+          type: "Leaf",
+          level: "task" as const,
+          parentId: 24,
+          branches: [],
+        },
+        {
+          id: 29,
+          title: "Handle an expired card",
+          type: "Leaf",
+          level: "task" as const,
+          parentId: 31,
+          branches: [],
+        },
+      ]),
+      tasksNear: vi.fn(async () => [
+        { id: 28, title: "Write the end-to-end test", type: "Leaf", state: "Open" },
+      ]),
+      branchesOf: vi.fn(() => []),
+      pullRequestBranch: vi.fn(() => ({ repoId: "repo-1", name: "feature/24-saved-card" })),
+      branchExists: vi.fn(async () => true),
+      addLink: vi.fn(async () => ({ linked: true })),
+      changed: vi.fn(),
+    },
     assign: {
       heads: vi.fn(async (ids: readonly number[]) =>
         ids.flatMap((id) => (id === 40 ? [PARENT] : id === 41 ? [TOP] : [])),
@@ -218,7 +295,7 @@ describe("the menu's commands (017 T007)", () => {
   it("an entry of a later story says it is not available yet", async () => {
     const { menu } = deps();
     registerMenuCommands({ subscriptions: [] } as unknown as vscode.ExtensionContext, menu);
-    await h.handlers.get("romeo-azdo.menu.linkToWorkItem")!(arg(WORK_ITEM));
+    await h.handlers.get("romeo-azdo.menu.checkout")!(arg(WORK_ITEM));
     expect(h.info).toHaveBeenCalledWith("This action is not available yet.");
   });
 
@@ -328,6 +405,9 @@ function fakeQuickPick() {
     matchOnDescription: false,
     matchOnDetail: false,
     selectedItems: [] as unknown[],
+    value: "",
+    change: () => undefined as void,
+    onDidChangeValue: (f: () => void) => void (qp.change = f),
     accept: () => undefined as void,
     hide: () => undefined as void,
     onDidAccept: (f: () => void) => void (qp.accept = f),
@@ -497,6 +577,124 @@ describe("Add task… (017 FR-008)", () => {
     await add(menu);
     expect(write.error).toHaveBeenCalledWith("Story 24 was not changed: No.");
     expect(menu.taskAdded).not.toHaveBeenCalled();
+  });
+});
+
+describe("Add a predecessor / successor by ID… (017 FR-010)", () => {
+  const run = (menu: MenuDeps, action: "addPredecessor" | "addSuccessor") =>
+    runEntry(
+      menu,
+      ACTION_CATALOG.find((e) => e.action === action)!,
+      WORK_ITEM,
+    );
+  const other = (id: number): BatchItem => ({
+    id,
+    rev: 1,
+    fields: { "System.WorkItemType": "Product Backlog Item", "System.Title": "Show the history" },
+    url: `https://example.test/org/_apis/wit/workItems/${id}`,
+  });
+  const own = (relations: BatchItem["relations"] = []): BatchItem => ({
+    ...item(5),
+    url: "https://example.test/org/_apis/wit/workItems/24",
+    relations,
+  });
+  const readBoth = (relations?: BatchItem["relations"]) =>
+    vi.fn(async (id: number) => (id === 24 ? own(relations) : id === 31 ? other(31) : undefined));
+
+  it("asks for the id, confirms in a modal, then writes the reverse link behind the rev", async () => {
+    const { menu, write } = deps({ read: readBoth() });
+    h.input.mockResolvedValueOnce("31");
+    h.info.mockResolvedValueOnce("Add");
+    await run(menu, "addPredecessor");
+    const options = h.input.mock.calls[0]![0] as {
+      title: string;
+      prompt: string;
+      validateInput: (v: string) => string | undefined;
+    };
+    expect(options.title).toBe("Add a predecessor to 24");
+    expect(options.prompt).toBe("The ID of the predecessor work item");
+    expect(options.validateInput("24")).toBe("A work item cannot be its own predecessor");
+    expect(options.validateInput("12a")).toBe("Type a number");
+    expect(options.validateInput("31")).toBeUndefined();
+    expect(h.info).toHaveBeenCalledWith(
+      "Add predecessor?",
+      {
+        modal: true,
+        detail:
+          "Product Backlog Item 31: Show the history\nbecomes a predecessor of\nProduct Backlog Item 24: Pay with a saved card",
+      },
+      "Add",
+    );
+    expect(menu.addDependency).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 24, rev: 5 }),
+      "System.LinkTypes.Dependency-Reverse",
+      "https://example.test/org/_apis/wit/workItems/31",
+    );
+    expect(write.info).toHaveBeenCalledWith("24: 31 added as predecessor");
+  });
+
+  it("a successor uses the forward link", async () => {
+    const { menu, write } = deps({ read: readBoth() });
+    h.input.mockResolvedValueOnce("31");
+    h.info.mockResolvedValueOnce("Add");
+    await run(menu, "addSuccessor");
+    expect(menu.addDependency).toHaveBeenCalledWith(
+      expect.anything(),
+      "System.LinkTypes.Dependency-Forward",
+      expect.any(String),
+    );
+    expect(write.info).toHaveBeenCalledWith("24: 31 added as successor");
+  });
+
+  it("says when the other item is not found, and writes nothing", async () => {
+    const { menu, write } = deps({ read: readBoth() });
+    h.input.mockResolvedValueOnce("99");
+    await run(menu, "addPredecessor");
+    expect(write.error).toHaveBeenCalledWith("Work item 99 was not found.");
+    expect(h.info).not.toHaveBeenCalled();
+    expect(menu.addDependency).not.toHaveBeenCalled();
+  });
+
+  it("writes nothing when the input or the modal is dismissed", async () => {
+    const { menu } = deps({ read: readBoth() });
+    h.input.mockResolvedValueOnce(undefined);
+    await run(menu, "addPredecessor");
+    h.input.mockResolvedValueOnce("31");
+    h.info.mockResolvedValueOnce(undefined);
+    await run(menu, "addPredecessor");
+    expect(menu.addDependency).not.toHaveBeenCalled();
+  });
+
+  it("refuses the reverse link and an existing link from the fresh relations", async () => {
+    const relations = [
+      {
+        rel: "System.LinkTypes.Dependency-Forward",
+        url: "https://example.test/org/_apis/wit/workItems/31",
+      },
+    ];
+    const { menu, write } = deps({ read: readBoth(relations) });
+    h.input.mockResolvedValue("31");
+    h.info.mockResolvedValue("Add");
+    await run(menu, "addPredecessor");
+    expect(write.error).toHaveBeenCalledWith(
+      "#31 is already a successor of 24: it cannot be both.",
+    );
+    await run(menu, "addSuccessor");
+    expect(write.error).toHaveBeenCalledWith("#31 is already a successor of 24.");
+    expect(menu.addDependency).not.toHaveBeenCalled();
+    expect(write.info).not.toHaveBeenCalled();
+  });
+
+  it("a stale revision says so and writes nothing more", async () => {
+    const { menu, write } = deps({ read: readBoth() });
+    vi.mocked(menu.addDependency).mockResolvedValueOnce({
+      ok: false,
+      error: { kind: "conflict" },
+    });
+    h.input.mockResolvedValueOnce("31");
+    h.info.mockResolvedValueOnce("Add");
+    await run(menu, "addSuccessor");
+    expect(write.error).toHaveBeenCalledWith(expect.stringContaining("changed in Azure DevOps"));
   });
 });
 
@@ -743,5 +941,214 @@ describe("Assign to… (017 FR-007)", () => {
     expect(qp.items.some((i) => i.label.startsWith("Cy Roe"))).toBe(true);
     qp.hide();
     await done;
+  });
+});
+
+describe("Link to a PR… and Link to a work item… (017 FR-009)", () => {
+  const prTarget = (workItems: number[] = [24]): MenuTarget => ({
+    kind: "pullRequest",
+    key: "repo-1/57",
+    id: 57,
+    workItems,
+  });
+  const read = vi.fn(async () => item(5));
+  const go = (menu: MenuDeps, action: string, target: MenuTarget) => {
+    registerMenuCommands({ subscriptions: [] }, menu);
+    const entry = ACTION_CATALOG.find((e) => e.action === action);
+    return h.handlers.get(entry?.command ?? "")?.(arg(target));
+  };
+
+  it("offers my PRs and the ones I review, then the typed one, and links the picked PR", async () => {
+    const { menu, write } = deps({ read });
+    h.pick.mockImplementationOnce(async (items: { label: string; pr?: unknown }[]) => items[0]);
+    await go(menu, "linkToPullRequest", WORK_ITEM);
+    const [items, options] = h.pick.mock.calls[0] as [
+      { label: string; detail?: string }[],
+      { title: string },
+    ];
+    expect(options.title).toBe("Link a PR to work item 24");
+    expect(items.map((i) => i.label)).toEqual([
+      "PR 57: Add the saved card form",
+      "PR 58: Store the card token",
+      "PR 61: Retry a failed payment",
+      "Another one, by its number…",
+    ]);
+    expect(items[0]?.detail).toBe("feature/24-saved-card");
+    expect(menu.link.addLink).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 24 }),
+      "vstfs:///Git/PullRequestId/proj-1%2frepo-1%2f57",
+      "Pull Request",
+    );
+    expect(write.info).toHaveBeenCalledWith("24: PR 57 linked");
+    expect(menu.link.changed).toHaveBeenCalled();
+  });
+
+  it("leaves out the PRs the item already has and asks a number for another one", async () => {
+    const linked: BatchItem = {
+      ...item(5),
+      relations: [
+        {
+          rel: "ArtifactLink",
+          url: "vstfs:///Git/PullRequestId/proj-1%2frepo-1%2f57",
+          attributes: { name: "Pull Request" },
+        },
+      ],
+    };
+    const { menu } = deps({ read: vi.fn(async () => linked) });
+    h.pick.mockImplementationOnce(async (items: { label: string }[]) => items.at(-1));
+    h.input.mockResolvedValueOnce("70");
+    await go(menu, "linkToPullRequest", WORK_ITEM);
+    const [items] = h.pick.mock.calls[0] as [{ label: string }[]];
+    expect(items.map((i) => i.label)).not.toContain("PR 57: Add the saved card form");
+    const box = h.input.mock.calls[0]?.[0] as {
+      title: string;
+      placeHolder: string;
+      validateInput: (v: string) => string | undefined;
+    };
+    expect(box.placeHolder).toBe("PR to link to work item 24");
+    expect(box.validateInput("12a")).toBe("Type a number");
+    expect(box.validateInput("12")).toBeUndefined();
+    expect(menu.link.pullRequestRef).toHaveBeenCalledWith(70);
+    expect(menu.link.addLink).toHaveBeenCalledWith(
+      expect.anything(),
+      "vstfs:///Git/PullRequestId/proj-9%2frepo-9%2f70",
+      "Pull Request",
+    );
+  });
+
+  it("writes nothing when the pick is closed, and says when the link was already there", async () => {
+    const { menu, write } = deps({ read });
+    h.pick.mockResolvedValueOnce(undefined);
+    await go(menu, "linkToPullRequest", WORK_ITEM);
+    expect(menu.link.addLink).not.toHaveBeenCalled();
+    h.pick.mockImplementationOnce(async (items: unknown[]) => items[0]);
+    vi.mocked(menu.link.addLink).mockResolvedValueOnce({ linked: false });
+    await go(menu, "linkToPullRequest", WORK_ITEM);
+    expect(write.info).toHaveBeenCalledWith("24: PR 57 is already linked");
+  });
+
+  it("Link to a work item…: the typed number first, the tasks near the PR, then the list", async () => {
+    const { menu, write } = deps({ read });
+    const qp = fakeQuickPick();
+    const done = go(menu, "linkToWorkItem", prTarget());
+    await vi.waitFor(() => expect(qp.show).toHaveBeenCalled());
+    expect(qp.title).toBe("Link PR 57 to a work item");
+    expect(qp.placeholder).toBe("Type a work item number, or pick one");
+    await vi.waitFor(() => expect(qp.busy).toBe(false));
+    const labels = qp.items.map((i) => i.label);
+    expect(labels).toEqual([
+      "Tasks of the PR's work items",
+      "28 Write the end-to-end test",
+      "Your list",
+      "33 Remember the last address",
+    ]);
+    expect(qp.items.find((i) => i.label.startsWith("33"))?.description).toBe("Defect · Open");
+    // typed, even when no list has it
+    qp.value = "45";
+    (qp as unknown as { change: () => void }).change();
+    expect(qp.items[0]).toMatchObject({ label: "45", description: "Link PR 57 to it" });
+    qp.selectedItems = [qp.items[0]];
+    qp.accept();
+    await done;
+    expect(menu.link.addLink).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 24 }),
+      "vstfs:///Git/PullRequestId/proj-1%2frepo-1%2f57",
+      "Pull Request",
+    );
+    expect(write.info).toHaveBeenCalledWith("45: PR 57 linked");
+  });
+});
+
+describe("Link branch to a task… and to a work item… (017 FR-009)", () => {
+  const BRANCH: MenuTarget = {
+    kind: "branch",
+    repoId: "repo-1",
+    name: "feature/24-saved-card",
+    workItem: 24,
+  };
+  const go = (menu: MenuDeps, action: string, target: MenuTarget = BRANCH) => {
+    registerMenuCommands({ subscriptions: [] }, menu);
+    const entry = ACTION_CATALOG.find((e) => e.action === action);
+    return h.handlers.get(entry?.command ?? "")?.(arg(target));
+  };
+
+  it("lists the tasks, those of the branch's work item first, and links the picked one", async () => {
+    const { menu, write } = deps({ read: vi.fn(async () => ({ ...item(5), id: 26 })) });
+    h.pick.mockImplementationOnce(async (items: unknown[]) => items[0]);
+    await go(menu, "linkBranchToTask");
+    const [items, options] = h.pick.mock.calls[0] as [
+      { label: string; detail?: string }[],
+      { title: string },
+    ];
+    expect(options.title).toBe("Link feature/24-saved-card to a task");
+    expect(items.map((i) => [i.label, i.detail])).toEqual([
+      ["26 Call the payments API", "Task of 24"],
+      ["29 Handle an expired card", "Task of 31"],
+    ]);
+    expect(menu.link.addLink).toHaveBeenCalledWith(
+      expect.anything(),
+      "vstfs:///Git/Ref/proj-1%2Frepo-1%2FGBfeature%2F24-saved-card",
+      "Branch",
+    );
+    expect(write.info).toHaveBeenCalledWith("26: branch feature/24-saved-card linked");
+  });
+
+  it("lists the requirement level and bugs, then another one by its number", async () => {
+    const { menu } = deps();
+    h.pick.mockResolvedValueOnce(undefined);
+    await go(menu, "linkBranchToWorkItem");
+    const [items, options] = h.pick.mock.calls[0] as [
+      { label: string; detail?: string }[],
+      { title: string },
+    ];
+    expect(options.title).toBe("Link feature/24-saved-card to a work item");
+    expect(items.map((i) => [i.label, i.detail])).toEqual([
+      ["24 Pay with a saved card", "Mid"],
+      ["33 Remember the last address", "Defect"],
+      ["Another one, by its number…", undefined],
+    ]);
+  });
+
+  it("asks a number for another work item", async () => {
+    const { menu } = deps({ read: vi.fn(async () => ({ ...item(5), id: 45 })) });
+    h.pick.mockImplementationOnce(async (items: { label: string }[]) => items.at(-1));
+    h.input.mockResolvedValueOnce("45");
+    await go(menu, "linkBranchToWorkItem");
+    expect(menu.link.addLink).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.stringContaining("GBfeature"),
+      "Branch",
+    );
+  });
+
+  it("says to push first when the branch is not in the remote, and writes nothing", async () => {
+    const { menu } = deps();
+    vi.mocked(menu.link.branchExists).mockResolvedValueOnce(false);
+    h.pick.mockImplementationOnce(async (items: unknown[]) => items[0]);
+    await go(menu, "linkBranchToTask");
+    expect(h.warn).toHaveBeenCalledWith(
+      "The branch feature/24-saved-card is not in the remote: push it first, then link it.",
+    );
+    expect(menu.link.addLink).not.toHaveBeenCalled();
+  });
+
+  it("uses a pull request's source branch and says when there is none", async () => {
+    const { menu } = deps();
+    h.pick.mockResolvedValueOnce(undefined);
+    await go(menu, "linkBranchToTask", {
+      kind: "pullRequest",
+      key: "repo-1/57",
+      id: 57,
+      workItems: [24],
+    });
+    expect(menu.link.pullRequestBranch).toHaveBeenCalledWith("repo-1/57");
+    vi.mocked(menu.link.pullRequestBranch).mockReturnValueOnce(undefined);
+    await go(menu, "linkBranchToWorkItem", {
+      kind: "pullRequest",
+      key: "repo-1/57",
+      id: 57,
+      workItems: [],
+    });
+    expect(h.info).toHaveBeenCalledWith("There is no branch here to link.");
   });
 });

@@ -68,12 +68,12 @@ description: "Tasks of 017: Context menus and actions"
 
 **Independent Test**: from the sidebar menu, link a PR to a work item and add a predecessor; both show in Details after the refresh.
 
-- [ ] T023 [P] [US3] Test first, then `src/core/actions/linkChoices.ts`: port `OLD/actions/linkChoices.ts` (+ test): my open PRs; for a PR, tasks near its linked items and my sprint work (FR-009).
-- [ ] T024 [P] [US3] Test first, then `src/core/actions/dependencyLink.ts`: port `OLD/actions/dependencyLink.ts` (+ test) to `System.LinkTypes.Dependency-*`; refuse its own id, an existing link, the reverse link (US3 scenario 4).
-- [ ] T025 [US3] `addDependency` in `src/azdo/endpoints/wit.ts` (+ test) as recorded in T001. Depends on T001.
-- [ ] T026 [US3] [UI:port] Link to a PR… and Link to a work item… in `src/commands/menu.ts`: port `linkWorkItemToPullRequest`, `linkPullRequestToWorkItem`, `tasksNearPullRequest`, `askNumber` of `OLD/commands/contextMenu.ts` and `OLD/commands/linkTaskPullRequest.ts`; `addArtifactLink` (API-DEV-1). Reference: board section 2. Self-check: ui-check. Depends on T007, T023.
-- [ ] T027 [US3] [UI:port] Link branch to a task… and Link branch to a work item…: port `OLD/commands/linkBranch.ts`, `OLD/commands/linkBranchToTask.ts`, `linkBranchToTaskOf`/`linkBranchToBacklogItem` of `OLD/commands/contextMenu.ts`; `addArtifactLink` (API-DEV-4). Reference: board section 2. Self-check: ui-check. Depends on T007, T023.
-- [ ] T028 [US3] [UI:port] Add a predecessor by ID… and Add a successor by ID…: port `addDependency` of `OLD/commands/menuIdActions.ts`, offered per FR-010. Reference: board section 2. Self-check: ui-check. Depends on T024, T025.
+- [x] T023 [P] [US3] Test first, then `src/core/actions/linkChoices.ts`: port `OLD/actions/linkChoices.ts` (+ test): my open PRs; for a PR, tasks near its linked items and my sprint work (FR-009).
+- [x] T024 [P] [US3] Test first, then `src/core/actions/dependencyLink.ts`: port `OLD/actions/dependencyLink.ts` (+ test) to `System.LinkTypes.Dependency-*`; refuse its own id, an existing link, the reverse link (US3 scenario 4).
+- [x] T025 [US3] `addDependency` in `src/azdo/endpoints/wit.ts` (+ test) as recorded in T001. Depends on T001.
+- [x] T026 [US3] [UI:port] Link to a PR… and Link to a work item… in `src/commands/menu.ts`: port `linkWorkItemToPullRequest`, `linkPullRequestToWorkItem`, `tasksNearPullRequest`, `askNumber` of `OLD/commands/contextMenu.ts` and `OLD/commands/linkTaskPullRequest.ts`; `addArtifactLink` (API-DEV-1). Reference: board section 2. Self-check: ui-check. Depends on T007, T023.
+- [x] T027 [US3] [UI:port] Link branch to a task… and Link branch to a work item…: port `OLD/commands/linkBranch.ts`, `OLD/commands/linkBranchToTask.ts`, `linkBranchToTaskOf`/`linkBranchToBacklogItem` of `OLD/commands/contextMenu.ts`; `addArtifactLink` (API-DEV-4). Reference: board section 2. Self-check: ui-check. Depends on T007, T023.
+- [x] T028 [US3] [UI:port] Add a predecessor by ID… and Add a successor by ID…: port `addDependency` of `OLD/commands/menuIdActions.ts`, offered per FR-010. Reference: board section 2. Self-check: ui-check. Depends on T024, T025.
 
 ---
 
