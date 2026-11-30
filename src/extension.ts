@@ -71,6 +71,14 @@ import { SidebarStore } from "./store/sidebarStore";
 import { SeenStore } from "./store/seenStore";
 import { BranchStore } from "./store/branchStore";
 import { PullRequestStore } from "./store/pullRequestStore";
+import {
+  detailsMenuFlags,
+  sameIds,
+  sidebarMenuFlags,
+  timelineItems,
+  timelineMenuFlags,
+  type MenuViewContext,
+} from "./core/menu/viewFlags";
 import { allCards, SidebarFacts } from "./store/sidebarFacts";
 import {
   policyConfigurations,
@@ -98,7 +106,7 @@ import { registerSidebarCommands } from "./commands/sidebar";
 import { MY_WORK_VIEW, MyWorkView } from "./views/myWorkView";
 import type { PageMessage } from "./webview/protocol";
 import { PAGE_COMMANDS } from "./webview/protocol";
-import { menuTargetId, menuTargetKey } from "./webview/contextMenu";
+import { registerMenuCommands } from "./commands/menu";
 import { GitRemotes } from "./vscode/gitRemotes";
 import {
   affectsConnection,
@@ -493,7 +501,27 @@ export function activate(context: vscode.ExtensionContext): void {
   // The ports of 007's and 008's flows are made by their commands (below); the page's action
   // buttons run the same flows (012, research R7).
   const flowDeps: { branch?: BranchDeps; pr?: PullRequestDeps } = {};
+  // What each view knows of its right-click targets (017 FR-003): from data the views hold, no
+  // request (SC-004). The ids on the sprint timeline are those of its last model; unknown until
+  // the timeline was opened (its entries stay hidden).
+  let timelineIds: ReadonlySet<number> | undefined;
+  const menuView = (): MenuViewContext => {
+    const i = sidebar.inputs;
+    const list = myWork.state;
+    return {
+      ...(connection.ready ? { project: connection.ready.connection.project } : {}),
+      ...(list.kind === "ready" ? { process: list.data.process } : {}),
+      branches: i.branches,
+      pullRequests: i.pullRequests,
+      reviews: i.reviews,
+      ...(timelineIds ? { onTimeline: timelineIds } : {}),
+    };
+  };
   const detailsPanels = new DetailsPanels({
+    menuFlags: (id) => {
+      const inputs = detailsStore.inputs(id);
+      return inputs ? detailsMenuFlags(inputs, menuView()) : {};
+    },
     flows: createDetailsFlows({
       inputs: (id) => detailsStore.inputs(id),
       createBranch: async (id) => {
@@ -799,6 +827,29 @@ export function activate(context: vscode.ExtensionContext): void {
       set: (w) => void context.globalState.update(TIMELINE_LABEL_WIDTH_KEY, w),
     },
     model: () => timelineController.model(),
+    menuFlags: (model) => {
+      const items = timelineItems(model);
+      const ids = new Set(items.map((i) => i.id));
+      const changed = timelineIds === undefined || !sameIds(timelineIds, ids);
+      timelineIds = ids;
+      // The sidebar and Details offer "Open in Sprint timeline" for these: they draw again.
+      if (changed)
+        queueMicrotask(() => {
+          renderSidebar();
+          detailsPanels.update();
+        });
+      const list = myWork.state;
+      const backlogs = list.kind === "ready" ? list.data.backlogs : undefined;
+      const cards = new Map(
+        list.kind === "ready" ? allCards(list.data.list).map((c) => [c.id, c]) : [],
+      );
+      return timelineMenuFlags(
+        model,
+        backlogs ? [...backlogs.values()].find((b) => b !== undefined) : undefined,
+        menuView(),
+        (id) => cards.get(id)?.branchRefs,
+      );
+    },
     onMessage: (m) => void timelineController.handle(m),
   });
   let peopleOrg: string | undefined;
@@ -883,6 +934,12 @@ export function activate(context: vscode.ExtensionContext): void {
       ...(i.revealId !== undefined ? { revealId: i.revealId } : {}),
     };
   };
+  const renderSidebar = () => {
+    const list = myWork.state;
+    view.setMenuFlags(
+      list.kind === "ready" ? sidebarMenuFlags(list.data.list, list.data.backlogs, menuView()) : {},
+    );
+  };
   const render = () => {
     const ready = connection.ready;
     const until = ready ? gateway.throttledUntil(ready.connection.org) : undefined;
@@ -898,6 +955,7 @@ export function activate(context: vscode.ExtensionContext): void {
         clock,
       }),
     );
+    renderSidebar();
   };
   /** Set by the Refresh command: the next load reads even if another window just did. */
   let forceList = false;
@@ -1024,6 +1082,23 @@ export function activate(context: vscode.ExtensionContext): void {
   registerConnectionCommands(context, { store: connection, auth, gateway });
   registerTeamCommands(context, { connection, teams });
   registerSidebarCommands(context, { view, sidebar });
+  registerMenuCommands(context, {
+    page: onPageMessage,
+    openDetails: (id) => detailsPanels.open(id),
+    write: {
+      read: async (id) => {
+        const ready = connection.ready;
+        if (!ready) return undefined;
+        const [item] = await readWorkItems(gateway, ready.connection.org, [id], {
+          expand: "relations",
+        });
+        return item;
+      },
+      applied: (item) => detailsStore.adopt(item),
+      info: (text) => void vscode.window.showInformationMessage(text),
+      error: (text) => void vscode.window.showErrorMessage(text),
+    },
+  });
   flowDeps.branch = registerBranchCommands(context, {
     gateway,
     connection,
@@ -1054,26 +1129,6 @@ export function activate(context: vscode.ExtensionContext): void {
   });
   context.subscriptions.push(
     // Refresh reads everything again, the caches of 002 and 003 included (006 story 1).
-    // The right-click menu of a work item row (004 T014): the argument is the row's menu context.
-    vscode.commands.registerCommand("romeo-azdo.copyId", async (arg: unknown) => {
-      const id = menuTargetId(arg);
-      if (id === undefined) return;
-      await vscode.env.clipboard.writeText(String(id));
-      vscode.window.setStatusBarMessage(`Copied #${id}`, 3000);
-    }),
-    vscode.commands.registerCommand("romeo-azdo.copyLink", async (arg: unknown) => {
-      const id = menuTargetId(arg);
-      if (id !== undefined) await onPageMessage({ type: "copyLink", id });
-    }),
-    // The right-click menu of a pull request card (010 T051).
-    vscode.commands.registerCommand("romeo-azdo.openPullRequest", async (arg: unknown) => {
-      const key = menuTargetKey(arg);
-      if (key !== undefined) await onPageMessage({ type: "openPullRequest", key });
-    }),
-    vscode.commands.registerCommand("romeo-azdo.copyPullRequestLink", async (arg: unknown) => {
-      const key = menuTargetKey(arg);
-      if (key !== undefined) await onPageMessage({ type: "copyPullRequestLink", key });
-    }),
     // Show Azure DevOps usage (006 story 3): a read-only Markdown preview of the request log.
     vscode.commands.registerCommand("romeo-azdo.showUsage", async () => {
       const content = usageReport({

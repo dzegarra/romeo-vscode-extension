@@ -2,6 +2,7 @@ import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from
 import { CleanRow, NeedsYouGroup, NeedsYouQueue, WorkItemCard } from "../components/index.ts";
 import type { NeedsYouEntryModel, NeedsYouVerb, SidebarViewModel } from "../protocol.ts";
 import { markMenuTargets, NO_TARGET } from "../contextMenu.ts";
+import type { MenuFlagsMap } from "../menuFlagsMessage.ts";
 import { post } from "../vscode.ts";
 import { cardElementOf, prCardElement, unfoldKeyOf } from "./prCards.tsx";
 import { ensureTabStop, onTreeKey } from "./treeKeys.ts";
@@ -21,16 +22,18 @@ export interface NowTabProps {
   now: NonNullable<SidebarViewModel["now"]>;
   selected?: number;
   open: (id: number) => void;
+  /** What the host knows of each target (`menuFlags`, 017). */
+  menuFlags?: MenuFlagsMap;
 }
 
-export function NowTab({ now, selected, open }: NowTabProps) {
+export function NowTab({ now, selected, open, menuFlags }: NowTabProps) {
   const root = useRef<HTMLDivElement>(null);
   const [unfolded, setUnfolded] = useState<string[]>([]);
 
   useEffect(() => {
     if (!root.current) return;
     ensureTabStop(root.current);
-    markMenuTargets(root.current);
+    markMenuTargets(root.current, menuFlags);
   });
 
   const toggle = (key: string, on: boolean) =>

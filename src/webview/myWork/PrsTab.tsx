@@ -4,6 +4,7 @@ import { DensityToggle } from "../components/index.ts";
 import { Glyph } from "../components/icons.tsx";
 import type { PullRequestSectionModel, SidebarViewModel } from "../protocol.ts";
 import { markMenuTargets, NO_TARGET } from "../contextMenu.ts";
+import type { MenuFlagsMap } from "../menuFlagsMessage.ts";
 import { post } from "../vscode.ts";
 import type { UiState } from "./App.tsx";
 import { cardElementOf, prCardElement, prUnfoldKey } from "./prCards.tsx";
@@ -27,9 +28,11 @@ export interface PrsTabProps {
   prs: NonNullable<SidebarViewModel["prs"]>;
   ui: UiState;
   setUi: (change: Partial<UiState> | ((u: UiState) => Partial<UiState>)) => void;
+  /** What the host knows of each target (`menuFlags`, 017). */
+  menuFlags?: MenuFlagsMap;
 }
 
-export function PrsTab({ prs, ui, setUi }: PrsTabProps) {
+export function PrsTab({ prs, ui, setUi, menuFlags }: PrsTabProps) {
   const root = useRef<HTMLDivElement>(null);
   const compactMode = ui.density === "compact";
   const unfolded = ui.unfolded ?? [];
@@ -37,7 +40,7 @@ export function PrsTab({ prs, ui, setUi }: PrsTabProps) {
   useEffect(() => {
     if (!root.current) return;
     ensureTabStop(root.current);
-    markMenuTargets(root.current);
+    markMenuTargets(root.current, menuFlags);
   });
 
   const setUnfolded = (key: string, on: boolean) =>

@@ -6,6 +6,7 @@ import {
   type AvatarsHostMessage,
   type AvatarsWantedMessage,
 } from "./avatarMessages.ts";
+import type { MenuFlagsHostMessage } from "./menuFlagsMessage.ts";
 import type { BannerProps } from "./components/Banner/Banner.tsx";
 import type { SprintGroupHeaderProps } from "./components/SprintGroupHeader/SprintGroupHeader.tsx";
 import type { SectionCategory } from "./components/StatusSection/sections.ts";
@@ -237,6 +238,7 @@ export interface SidebarViewModel {
 export type HostMessage =
   | { type: "state"; model: SidebarViewModel }
   | { type: "reveal"; id: number } // research R8
+  | MenuFlagsHostMessage
   | AvatarsHostMessage;
 
 /** Page → host. The host validates every message before acting on it. */

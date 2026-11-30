@@ -12,6 +12,7 @@ import {
 } from "../components/index.ts";
 import type { HostMessage, SidebarViewModel, TabCount } from "../protocol.ts";
 import { DURATION, EASE } from "../motion.tsx";
+import { menuFlagsOf, type MenuFlagsMap } from "../menuFlagsMessage.ts";
 import { post, useHostMessages, useVsCodeState } from "../vscode.ts";
 import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
 import { NowTab } from "./NowTab.tsx";
@@ -84,6 +85,8 @@ export function App() {
 
 function AppBody({ avatars }: { avatars: AvatarStore }) {
   const [model, setModel] = useState<SidebarViewModel | undefined>();
+  /** What the host knows of each target, for the right-click menu (017). */
+  const [menuFlags, setMenuFlags] = useState<MenuFlagsMap>({});
   const [ui, setUi] = useVsCodeState<UiState>({ tab: "now", folds: {} });
   /** A revealed item to scroll to and flash once the Work tab draws it. */
   const [flashId, setFlashId] = useState<number | undefined>();
@@ -96,7 +99,9 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
       (data: unknown) => {
         const m = data as HostMessage | undefined;
         if (avatars.receive(data)) return;
-        if (m?.type === "state") setModel(m.model);
+        const flags = menuFlagsOf(data);
+        if (flags) setMenuFlags(flags);
+        else if (m?.type === "state") setModel(m.model);
         else if (m?.type === "reveal" && Number.isInteger(m.id) && m.id > 0) {
           const unfold = latest.current ? unfoldFor(latest.current.work.groups, m.id) : undefined;
           setUi((u) => ({
@@ -179,6 +184,7 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
               ui={ui}
               setUi={setUi}
               open={open}
+              menuFlags={menuFlags}
               {...(flashId === undefined ? {} : { flashId })}
               onFlashed={flashed}
             />
@@ -187,9 +193,10 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
               now={model.now}
               {...(ui.selected === undefined ? {} : { selected: ui.selected })}
               open={open}
+              menuFlags={menuFlags}
             />
           ) : tab === "prs" && model.prs ? (
-            <PrsTab prs={model.prs} ui={ui} setUi={setUi} />
+            <PrsTab prs={model.prs} ui={ui} setUi={setUi} menuFlags={menuFlags} />
           ) : null}
         </motion.div>
       </AnimatePresence>

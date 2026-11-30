@@ -677,6 +677,28 @@ describe("DetailsStore requirements (012 T049, R3)", () => {
   });
 });
 
+describe("DetailsStore.adopt (017 T007)", () => {
+  it("a write made by the menu is the item now: panels draw it, the sidebar follows, nothing is read", async () => {
+    const written = vi.fn<(item: WorkItem) => void>();
+    const t = setup(listed, { written });
+    await t.store.open(1);
+    const reads = t.batches();
+    const seen: DetailsInputs[] = [];
+    t.store.onDidChange((u) => seen.push(u.inputs));
+    await t.store.adopt({
+      id: 1,
+      rev: 9,
+      url: "",
+      fields: { ...world.get(1)!.fields, "System.State": "Closed" },
+    });
+    expect(seen.at(-1)?.item?.rev).toBe(9);
+    expect(seen.at(-1)?.item?.fields["System.State"]).toBe("Closed");
+    expect(seen.at(-1)?.linked.map((l) => l.id)).toEqual([2, 10]); // relations kept
+    expect(written).toHaveBeenCalledWith(expect.objectContaining({ id: 1, rev: 9 }));
+    expect(t.batches()).toBe(reads);
+  });
+});
+
 describe("DetailsStore.moveState (012 US2, FR-019, R1)", () => {
   const answer = (state: string): UpdateStateResult => ({
     ok: true,

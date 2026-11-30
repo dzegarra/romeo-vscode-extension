@@ -421,6 +421,27 @@ export class DetailsStore {
   }
 
   /**
+   * A write made elsewhere (the right-click menu, 017): its answer is the item now. The sidebar's
+   * copy follows (`written`) and the panels showing the item, or listing it as a child, draw it
+   * again; nothing is read. Never throws.
+   */
+  adopt(answer: BatchItem): Promise<void> {
+    return withFeature(FEATURE, async () => {
+      const connection = this.deps.connection();
+      if (!connection) return;
+      const before = this.copy(answer.id, true) ?? this.copy(answer.id, false);
+      const written = toItem(answer);
+      const item =
+        written.relations || !before?.relations
+          ? written
+          : { ...written, relations: before.relations };
+      this.own.set(answer.id, { item, at: this.now() });
+      this.deps.written?.(item);
+      await this.emitWithParents(answer.id, connection);
+    });
+  }
+
+  /**
    * Emits an item when a panel has it, then the known parents that list it as a child (a task's
    * state move shows in its parent's rows, 012 US5).
    */

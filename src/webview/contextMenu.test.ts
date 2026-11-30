@@ -1,56 +1,110 @@
 import { describe, expect, it } from "vitest";
-import {
-  menuTargetId,
-  menuTargetKey,
-  NO_TARGET,
-  pullRequestTarget,
-  workItemTarget,
-} from "./contextMenu";
+import { MENU_FLAGS, flagKey, parseMenuTarget } from "../core/menu/target";
+import { markMenuTargets, NO_TARGET } from "./contextMenu";
 
-describe("context menu targets (004 T014)", () => {
-  it("every key is always written, so a nested row never inherits its parent's", () => {
-    expect(Object.keys(NO_TARGET).sort()).toEqual(Object.keys(workItemTarget(1)).sort());
-    expect(Object.keys(NO_TARGET).sort()).toEqual(Object.keys(pullRequestTarget("r/1", 1)).sort());
+// A minimal stand-in for the DOM: the unit tests run in Node. The browser tests of the pages
+// check the real elements (T015).
+interface FakeEl {
+  dataset: Record<string, string>;
+}
+const el = (dataset: Record<string, string>): FakeEl => ({ dataset });
+const rootOf = (els: Record<string, FakeEl[]>) =>
+  ({
+    querySelectorAll: (selector: string) => els[selector] ?? [],
+  }) as unknown as ParentNode;
+const ctx = (e: FakeEl): Record<string, unknown> =>
+  JSON.parse(e.dataset["vscodeContext"] ?? "null") as Record<string, unknown>;
+
+describe("markMenuTargets (017 T005)", () => {
+  it("a work item gets every key, with the flags of the host", () => {
+    const row = el({ id: "24", level: "requirement", typeName: "Story" });
+    markMenuTargets(rootOf({ "[data-id]": [row] }), {
+      "workItem:24": { sameProject: true, canAddTask: true },
+    });
+    const c = ctx(row);
+    expect(c).toMatchObject({
+      adoKind: "workItem",
+      adoId: 24,
+      adoLevel: "requirement",
+      adoTypeName: "Story",
+      adoSameProject: true,
+      adoCanAddTask: true,
+      adoCanCheckout: false,
+      adoHasWorkItem: true,
+    });
+    for (const key of Object.keys(NO_TARGET)) expect(c).toHaveProperty(key);
+    for (const f of MENU_FLAGS) expect(c).toHaveProperty(flagKey(f));
   });
 
-  it("a pull request target carries what its menu needs (008 FR-004)", () => {
-    expect(pullRequestTarget("r/1", 1)).toMatchObject({
-      adoPrOpen: false,
-      adoPrDraft: false,
-      adoPrMine: false,
-      adoPrReady: false,
-      adoPrAuto: false,
-      adoPrCiFailed: false,
-      adoPrReview: false,
+  it("without flags nothing is offered but what needs none; an unknown level is other", () => {
+    const row = el({ id: "5", level: "nonsense" });
+    markMenuTargets(rootOf({ "[data-id]": [row] }));
+    expect(ctx(row)).toMatchObject({ adoLevel: "other", adoSameProject: false });
+    expect(parseMenuTarget(ctx(row))).toEqual({
+      kind: "workItem",
+      id: 5,
+      level: "other",
+      typeName: "",
     });
-    expect(pullRequestTarget("r/1", 1, { open: true, review: true })).toMatchObject({
-      adoPrReview: true,
+  });
+
+  it("a pull request keeps what its card says and takes the host's flags and work items", () => {
+    const card = el({
+      pr: "51",
+      prKey: "repo-1/51",
+      prOpen: "1",
+      prMine: "1",
+      prReady: "0",
+      prItems: "24,x,25",
     });
-    expect(pullRequestTarget("r/1", 1, { open: true, mine: true, ciFailed: true })).toMatchObject({
+    markMenuTargets(rootOf({ "[data-pr-key]": [card] }), {
+      "pullRequest:repo-1/51": { canCheckout: true, prDraft: true },
+    });
+    expect(ctx(card)).toMatchObject({
+      adoKind: "pullRequest",
+      adoId: 51,
+      adoKey: "repo-1/51",
+      adoWorkItems: [24, 25],
+      adoHasWorkItem: true,
       adoPrOpen: true,
       adoPrMine: true,
-      adoPrCiFailed: true,
-      adoPrDraft: false,
+      adoPrDraft: true,
+      adoPrReady: false,
+      adoCanCheckout: true,
     });
   });
 
-  it("a command acts only on a work item target with a valid id", () => {
-    expect(menuTargetId(workItemTarget(24))).toBe(24);
-    for (const bad of [
-      undefined,
-      null,
-      "24",
-      NO_TARGET,
-      { adoKind: "workItem", adoId: "24" },
-      { adoKind: "workItem", adoId: -1 },
-    ])
-      expect(menuTargetId(bad)).toBeUndefined();
+  it("a branch is found by repository and name, whatever the case of the repository", () => {
+    const row = el({ branch: "feature/24-x", repoId: "Repo-1", workItem: "24" });
+    markMenuTargets(rootOf({ "[data-branch]": [row] }), {
+      "branch:repo-1/feature/24-x": { canRebase: true, defaultBranch: "main" },
+    });
+    expect(ctx(row)).toMatchObject({
+      adoKind: "branch",
+      adoRepoId: "Repo-1",
+      adoBranch: "feature/24-x",
+      adoWorkItem: 24,
+      adoCanRebase: true,
+      adoDefaultBranch: "main",
+    });
+    expect(parseMenuTarget(ctx(row))).toEqual({
+      kind: "branch",
+      repoId: "Repo-1",
+      name: "feature/24-x",
+      workItem: 24,
+    });
   });
 
-  it("a pull request command acts only on a pull request target with a valid key (010 T051)", () => {
-    expect(menuTargetKey(pullRequestTarget("repo-1/51", 51))).toBe("repo-1/51");
-    expect(menuTargetId(pullRequestTarget("repo-1/51", 51))).toBeUndefined();
-    for (const bad of [NO_TARGET, workItemTarget(24), { adoKind: "pullRequest", adoKey: "../x/2" }])
-      expect(menuTargetKey(bad)).toBeUndefined();
+  it("an element without what identifies its target is left alone; an identical call writes nothing", () => {
+    const bad = el({ id: "0" });
+    const noRepo = el({ branch: "main" });
+    const good = el({ id: "3" });
+    const root = rootOf({ "[data-id]": [bad, good], "[data-branch]": [noRepo] });
+    markMenuTargets(root);
+    expect(bad.dataset["vscodeContext"]).toBeUndefined();
+    expect(noRepo.dataset["vscodeContext"]).toBeUndefined();
+    const first = good.dataset["vscodeContext"];
+    markMenuTargets(root);
+    expect(good.dataset["vscodeContext"]).toBe(first);
   });
 });

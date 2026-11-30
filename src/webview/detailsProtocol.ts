@@ -7,6 +7,7 @@ import {
   type AvatarsWantedMessage,
 } from "./avatarMessages.ts";
 import type { PersonKey } from "../core/avatars/descriptor.ts";
+import type { MenuFlagsHostMessage } from "./menuFlagsMessage.ts";
 import type { Category, StateInfo } from "./components/types.ts";
 import type { TrackModel } from "./protocol.ts";
 
@@ -281,7 +282,10 @@ export interface DetailsViewModel {
 }
 
 /** Host → page. */
-export type DetailsHostMessage = { type: "state"; model: DetailsViewModel } | AvatarsHostMessage;
+export type DetailsHostMessage =
+  | { type: "state"; model: DetailsViewModel }
+  | MenuFlagsHostMessage
+  | AvatarsHostMessage;
 
 /** Page → host. */
 export type DetailsMessage =
@@ -306,6 +310,8 @@ export type DetailsMessage =
   | { type: "reload" }
   | { type: "signIn" }
   | { type: "activityVisible" }
+  /** The ⋯ menu's "All actions…" (017 FR-013): the host shows the item's entries in a QuickPick. */
+  | { type: "allActions" }
   | AvatarsWantedMessage;
 
 const MAX_TEXT = 1000;
@@ -328,6 +334,7 @@ export function parseDetailsMessage(raw: unknown): DetailsMessage | undefined {
     case "reload":
     case "signIn":
     case "activityVisible":
+    case "allActions":
       return { type: o["type"] };
     case "avatarsWanted":
       return parseAvatarsWanted(o);

@@ -23,7 +23,7 @@ import type { MyWorkStore } from "../store/myWorkStore";
 import type { PullRequestStore } from "../store/pullRequestStore";
 import { allCards } from "../store/sidebarFacts";
 import type { SidebarStore } from "../store/sidebarStore";
-import { menuTargetKey } from "../webview/contextMenu";
+import { menuTargetKey } from "../core/menu/target";
 import { openPushRepo } from "../vscode/branchUi";
 import { CI_SCHEME, CiLogProvider } from "../vscode/ciLogProvider";
 import type { GitState } from "../vscode/gitState";

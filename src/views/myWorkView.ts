@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import type { MenuFlagsMap } from "../core/menu/viewFlags";
 import { isPageMessage, type PageMessage, type SidebarViewModel } from "../webview/protocol";
 import type { AvatarLink, AvatarLinks } from "./avatarLinks";
 import { shellHtml } from "./shell";
@@ -12,6 +13,8 @@ export const MY_WORK_VIEW = "romeo-azdo.myWork";
 export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable {
   private view: vscode.WebviewView | undefined;
   private model: SidebarViewModel | undefined;
+  /** What the host knows of each target (017 `menuFlags`), posted after the model. */
+  private menuFlags: MenuFlagsMap | undefined;
   /** A reveal asked for before the page was ready: posted after the next state. */
   private pendingReveal: number | undefined;
   /** The project name shown as the view's title; undefined while the connection is not ready. */
@@ -91,6 +94,19 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
     this.flush();
   }
 
+  /** The flags of the targets the sidebar draws (017): posted now, or when the page is ready. */
+  setMenuFlags(flags: MenuFlagsMap): void {
+    // The same flags again post nothing: the page would draw for no reason.
+    if (this.menuFlags && JSON.stringify(this.menuFlags) === JSON.stringify(flags)) return;
+    this.menuFlags = flags;
+    this.postMenuFlags();
+  }
+
+  private postMenuFlags(): void {
+    if (this.view && this.pageReady && this.menuFlags)
+      void this.view.webview.postMessage({ type: "menuFlags", flags: this.menuFlags });
+  }
+
   /** Shows the view and asks the page to reveal a work item (010 research R8). */
   async reveal(id: number): Promise<void> {
     this.pendingReveal = id;
@@ -106,6 +122,7 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
   private flush(): void {
     if (!this.view || !this.model) return;
     void this.view.webview.postMessage({ type: "state", model: this.model });
+    this.postMenuFlags();
     if (this.pendingReveal !== undefined && this.pageReady && this.view.visible) {
       void this.view.webview.postMessage({
         type: "reveal",

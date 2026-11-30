@@ -1,4 +1,5 @@
 import { Emitter } from "../core/emitter";
+import type { MenuFlagsMap } from "../core/menu/viewFlags";
 import {
   parseDetailsMessage,
   type DetailsActionName,
@@ -91,6 +92,8 @@ export interface DetailsPanelsDeps {
    * kept for them can be forgotten.
    */
   closed?: (ids: number[]) => void;
+  /** What the host knows of each target the panel of this item draws (017); posted after the model. */
+  menuFlags?: (id: number) => MenuFlagsMap;
   /** The flows of the page's `action` message. */
   flows?: DetailsFlows;
   /** The messages of later stories (`addTask`, `activityVisible`) with the panel's item. */
@@ -340,6 +343,8 @@ export class DetailsPanels implements Disposable {
     entry.panel.title = base.header ? `#${entry.id} ${base.header.title}` : titleOf(entry.id);
     if (!entry.ready || !entry.panel.visible) return;
     void entry.panel.webview.postMessage({ type: "state", model });
+    const flags = this.deps.menuFlags?.(entry.id);
+    if (flags) void entry.panel.webview.postMessage({ type: "menuFlags", flags });
   }
 
   private receive(entry: Entry, raw: unknown): void {

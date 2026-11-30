@@ -185,7 +185,7 @@
       },
       {
         "command": "romeo-azdo.copyId",
-        "title": "Copy id",
+        "title": "Copy ID",
         "category": "Romeo"
       },
       {
@@ -195,7 +195,7 @@
       },
       {
         "command": "romeo-azdo.openPullRequest",
-        "title": "Open in browser",
+        "title": "Open PR in Azure DevOps",
         "category": "Romeo"
       },
       {
@@ -265,12 +265,117 @@
       },
       {
         "command": "romeo-azdo.details.openCard",
-        "title": "Open",
+        "title": "Open in Details panel",
         "category": "Romeo"
       },
       {
         "command": "romeo-azdo.details.pin",
         "title": "Pin",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.openRun",
+        "title": "Open last CI run",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.openInTimeline",
+        "title": "Open in Sprint timeline",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.openInAzure",
+        "title": "Open in Azure DevOps",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.openWorkItemInDetails",
+        "title": "Open work item in Details panel",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.openWorkItemInTimeline",
+        "title": "Open work item in Sprint timeline",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.openWorkItemInAzure",
+        "title": "Open work item in Azure DevOps",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.copyIdAndTitle",
+        "title": "Copy ID and title",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.changeState",
+        "title": "Change state…",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.assignTo",
+        "title": "Assign to…",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.addTask",
+        "title": "Add task…",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.createPullRequest",
+        "title": "Create pull request",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.checkout",
+        "title": "Checkout branch",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.pullLatest",
+        "title": "Pull latest changes",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.rebase",
+        "title": "Rebase over the default branch",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.linkToPullRequest",
+        "title": "Link to a PR…",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.linkToWorkItem",
+        "title": "Link to a work item…",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.linkBranchToTask",
+        "title": "Link branch to a task…",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.linkBranchToWorkItem",
+        "title": "Link branch to a work item…",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.addPredecessor",
+        "title": "Add a predecessor by ID…",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.addSuccessor",
+        "title": "Add a successor by ID…",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.deleteBranch",
+        "title": "Delete branch…",
         "category": "Romeo"
       }
     ],
@@ -299,69 +404,174 @@
       ],
       "webview/context": [
         {
-          "command": "romeo-azdo.copyId",
-          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'workItem'",
-          "group": "1_copy@1"
-        },
-        {
-          "command": "romeo-azdo.copyLink",
-          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'workItem'",
-          "group": "1_copy@2"
-        },
-        {
-          "command": "romeo-azdo.createBranch",
-          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'workItem'",
-          "group": "2_branch@1"
-        },
-        {
           "command": "romeo-azdo.openPullRequest",
-          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'pullRequest'",
-          "group": "0_open@1"
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest'",
+          "group": "1_pr@1"
         },
         {
-          "command": "romeo-azdo.copyPullRequestLink",
-          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'pullRequest'",
-          "group": "1_copy@1"
-        },
-        {
-          "command": "romeo-azdo.publishPullRequest",
-          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && adoPrDraft",
-          "group": "2_write@1"
-        },
-        {
-          "command": "romeo-azdo.completePullRequest",
-          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && !adoPrDraft && adoPrReady && !adoPrAuto",
-          "group": "2_write@2"
-        },
-        {
-          "command": "romeo-azdo.autoCompletePullRequest",
-          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && !adoPrDraft && !adoPrReady && !adoPrAuto",
-          "group": "2_write@3"
-        },
-        {
-          "command": "romeo-azdo.cancelAutoComplete",
-          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && adoPrAuto",
-          "group": "2_write@4"
+          "command": "romeo-azdo.menu.openRun",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoHasRun",
+          "group": "1_pr@2"
         },
         {
           "command": "romeo-azdo.showCiFailure",
-          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'pullRequest' && adoPrOpen && adoPrCiFailed",
-          "group": "3_ci@1"
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoPrOpen && adoPrCiFailed",
+          "group": "1_pr@3"
+        },
+        {
+          "command": "romeo-azdo.publishPullRequest",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && adoPrDraft",
+          "group": "2_pr@1"
+        },
+        {
+          "command": "romeo-azdo.completePullRequest",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && !adoPrDraft && adoPrReady && !adoPrAuto",
+          "group": "2_pr@2"
+        },
+        {
+          "command": "romeo-azdo.autoCompletePullRequest",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && !adoPrDraft && !adoPrReady && !adoPrAuto",
+          "group": "2_pr@3"
+        },
+        {
+          "command": "romeo-azdo.cancelAutoComplete",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && adoPrAuto",
+          "group": "2_pr@4"
         },
         {
           "command": "romeo-azdo.reviewPullRequest",
-          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'pullRequest' && adoPrReview",
-          "group": "4_review@1"
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoPrReview",
+          "group": "2_pr@5"
         },
         {
           "command": "romeo-azdo.votePullRequest",
-          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'pullRequest' && adoPrReview",
-          "group": "4_review@2"
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoPrReview",
+          "group": "2_pr@6"
         },
         {
           "command": "romeo-azdo.details.openCard",
-          "when": "webviewId == 'romeo-azdo.myWork' && adoKind == 'workItem'",
-          "group": "0_open@1"
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem'",
+          "group": "3_open@1"
+        },
+        {
+          "command": "romeo-azdo.menu.openInTimeline",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoOnTimeline",
+          "group": "3_open@2"
+        },
+        {
+          "command": "romeo-azdo.menu.openInAzure",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem'",
+          "group": "3_open@3"
+        },
+        {
+          "command": "romeo-azdo.menu.openWorkItemInDetails",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoHasWorkItem",
+          "group": "3_open@4"
+        },
+        {
+          "command": "romeo-azdo.menu.openWorkItemInTimeline",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoHasWorkItem && adoOnTimeline",
+          "group": "3_open@5"
+        },
+        {
+          "command": "romeo-azdo.menu.openWorkItemInAzure",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoHasWorkItem",
+          "group": "3_open@6"
+        },
+        {
+          "command": "romeo-azdo.menu.copyIdAndTitle",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest'",
+          "group": "4_copy@1"
+        },
+        {
+          "command": "romeo-azdo.copyId",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem'",
+          "group": "4_copy@2"
+        },
+        {
+          "command": "romeo-azdo.copyLink",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem'",
+          "group": "4_copy@3"
+        },
+        {
+          "command": "romeo-azdo.copyPullRequestLink",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest'",
+          "group": "4_copy@3"
+        },
+        {
+          "command": "romeo-azdo.menu.changeState",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoHasStateList",
+          "group": "5_edit@1"
+        },
+        {
+          "command": "romeo-azdo.menu.assignTo",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject",
+          "group": "5_edit@2"
+        },
+        {
+          "command": "romeo-azdo.menu.addTask",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoCanAddTask",
+          "group": "6_create@1"
+        },
+        {
+          "command": "romeo-azdo.createBranch",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoCanCreateBranch",
+          "group": "6_create@2"
+        },
+        {
+          "command": "romeo-azdo.menu.createPullRequest",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoCanCreatePullRequest || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'branch' && adoCanCreatePullRequest",
+          "group": "6_create@3"
+        },
+        {
+          "command": "romeo-azdo.menu.checkout",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoCanCheckout || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoCanCheckout || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'branch' && adoCanCheckout",
+          "group": "7_branch@1"
+        },
+        {
+          "command": "romeo-azdo.menu.pullLatest",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoIsCurrent || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoIsCurrent || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'branch' && adoIsCurrent",
+          "group": "7_branch@2"
+        },
+        {
+          "command": "romeo-azdo.menu.rebase",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoCanRebase || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoCanRebase || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'branch' && adoCanRebase",
+          "group": "7_branch@3"
+        },
+        {
+          "command": "romeo-azdo.menu.linkToPullRequest",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject",
+          "group": "8_link@1"
+        },
+        {
+          "command": "romeo-azdo.menu.linkToWorkItem",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest'",
+          "group": "8_link@2"
+        },
+        {
+          "command": "romeo-azdo.menu.linkBranchToTask",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoCanLinkBranch || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoCanLinkBranch || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'branch' && adoCanLinkBranch",
+          "group": "8_link@3"
+        },
+        {
+          "command": "romeo-azdo.menu.linkBranchToWorkItem",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoCanLinkBranch || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoCanLinkBranch || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'branch' && adoCanLinkBranch",
+          "group": "8_link@4"
+        },
+        {
+          "command": "romeo-azdo.menu.addPredecessor",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoCanHaveDependencies",
+          "group": "8_link@5"
+        },
+        {
+          "command": "romeo-azdo.menu.addSuccessor",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoCanHaveDependencies",
+          "group": "8_link@6"
+        },
+        {
+          "command": "romeo-azdo.menu.deleteBranch",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoCanDeleteBranch || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoCanDeleteBranch || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'branch' && adoCanDeleteBranch",
+          "group": "9_remove@1"
         }
       ],
       "commandPalette": [
@@ -395,6 +605,90 @@
         },
         {
           "command": "romeo-azdo.details.pin",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.openRun",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.openInTimeline",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.openInAzure",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.openWorkItemInDetails",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.openWorkItemInTimeline",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.openWorkItemInAzure",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.copyIdAndTitle",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.changeState",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.assignTo",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.addTask",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.createPullRequest",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.checkout",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.pullLatest",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.rebase",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.linkToPullRequest",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.linkToWorkItem",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.linkBranchToTask",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.linkBranchToWorkItem",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.addPredecessor",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.addSuccessor",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.deleteBranch",
           "when": "false"
         }
       ]

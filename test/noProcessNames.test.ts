@@ -70,6 +70,16 @@ const UI_COPY = new Set([
   "`Open PR${pr}`",
   // 013's Branches button (story 2): the adjective of a branch to create, not a work item state.
   '"New branch"',
+  // 017's menu titles (core/menu/catalog.ts): the verbs "open" and "review", not work item states.
+  '"Open PR in Azure DevOps"',
+  '"Open last CI run"',
+  '"Review pull request…"',
+  '"Open in Details panel"',
+  '"Open in Sprint timeline"',
+  '"Open in Azure DevOps"',
+  '"Open work item in Details panel"',
+  '"Open work item in Sprint timeline"',
+  '"Open work item in Azure DevOps"',
 ]);
 
 const LITERAL = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;
