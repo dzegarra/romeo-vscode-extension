@@ -15,7 +15,7 @@ import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import { Hint } from "../Tooltip/Hint.tsx";
-import { Badge, Bar, MarkView, day } from "../TimelineRow/parts.tsx";
+import { Badge, Bar, MarkView, day, itemTarget } from "../TimelineRow/parts.tsx";
 import r from "../TimelineRow/TimelineRow.module.css";
 import s from "./TimelineChildRows.module.css";
 
@@ -163,6 +163,7 @@ function ChildRow({
       )}
       style={{ ["--days" as string]: dayCount }}
       data-row-id={row.id}
+      {...itemTarget(row)}
       data-read-only={row.readOnly || undefined}
       data-pr={key}
       aria-busy={row.busy || undefined}

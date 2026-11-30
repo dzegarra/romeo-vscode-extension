@@ -118,6 +118,7 @@ export function PullRequestCard(p: PullRequestCardProps) {
       )}
       data-pr={p.id}
       data-pr-key={p.pullRequestKey}
+      data-pr-items={items.length > 0 ? items.join(",") : undefined}
       {...flags(p)}
       data-tone={p.tone}
       data-density={compact ? "compact" : "normal"}

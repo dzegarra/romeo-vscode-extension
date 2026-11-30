@@ -1,4 +1,5 @@
 import type { ChildRowModel, ChildrenModel, TypeMarker } from "../../webview/detailsProtocol";
+import { menuLevelOf } from "../menu/target";
 import { parseArtifactLink } from "../links/devLinks";
 import { parseRelations } from "../links/parseRelations";
 import { includesName } from "../process/names";
@@ -83,6 +84,7 @@ export function buildChildren(item: Item, inputs: DetailsInputs): ChildrenModel 
     const row: ChildRowModel = {
       id,
       type: c.type,
+      menuLevel: menuLevelOf(inputs.team, c.type),
       title: c.title,
       state: c.state,
       ...(color ? { stateColor: color } : {}),

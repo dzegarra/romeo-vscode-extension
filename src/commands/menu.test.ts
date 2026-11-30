@@ -6,6 +6,7 @@ const h = vi.hoisted(() => ({
   writeText: vi.fn(),
   status: vi.fn(),
   info: vi.fn(),
+  pick: vi.fn(),
 }));
 
 vi.mock("vscode", () => ({
@@ -17,7 +18,7 @@ vi.mock("vscode", () => ({
     executeCommand: h.execute,
   },
   env: { clipboard: { writeText: h.writeText } },
-  window: { setStatusBarMessage: h.status, showInformationMessage: h.info },
+  window: { setStatusBarMessage: h.status, showInformationMessage: h.info, showQuickPick: h.pick },
 }));
 
 import type * as vscode from "vscode";
@@ -48,7 +49,21 @@ function deps(over: Partial<WriteDeps> = {}) {
     error: vi.fn(),
     ...over,
   };
-  const menu: MenuDeps = { page: vi.fn(async () => undefined), openDetails: vi.fn(), write };
+  const menu: MenuDeps = {
+    page: vi.fn(async () => undefined),
+    openDetails: vi.fn(),
+    openTimeline: vi.fn(),
+    openWeb: vi.fn(),
+    headOf: vi.fn((id: number) =>
+      id === 24
+        ? { type: "Product Backlog Item", title: " Pay with a saved card " }
+        : id === 31
+          ? { type: "Story", title: "Show the order history" }
+          : undefined,
+    ),
+    pullRequestTitle: vi.fn((key: string) => (key === "repo-1/61" ? "Fix the login" : undefined)),
+    write,
+  };
   return { menu, write };
 }
 
@@ -133,6 +148,84 @@ describe("the menu's commands (017 T007)", () => {
     const entry = ACTION_CATALOG.find((e) => e.action === "createBranch")!;
     await runEntry(menu, entry, WORK_ITEM);
     expect(h.execute).toHaveBeenCalledWith("romeo-azdo.createBranch", arg(WORK_ITEM));
+  });
+});
+
+describe("the open and copy entries (017 US1)", () => {
+  const run = (menu: MenuDeps, action: string, target: MenuTarget) =>
+    runEntry(
+      menu,
+      ACTION_CATALOG.find((e) => e.action === action)!,
+      target,
+    );
+  const pr = (workItems: number[]): MenuTarget => ({
+    kind: "pullRequest",
+    key: "repo-1/61",
+    id: 61,
+    workItems,
+  });
+
+  it("opens a work item in the timeline and in Azure DevOps", async () => {
+    const { menu } = deps();
+    await run(menu, "openInTimeline", WORK_ITEM);
+    await run(menu, "openInAzure", WORK_ITEM);
+    expect(menu.openTimeline).toHaveBeenCalledWith(24);
+    expect(menu.openWeb).toHaveBeenCalledWith(24);
+  });
+
+  it("copies the type as the process names it, the id and the trimmed title", async () => {
+    const { menu } = deps();
+    await run(menu, "copyIdAndTitle", WORK_ITEM);
+    expect(h.writeText).toHaveBeenCalledWith("Product Backlog Item 24: Pay with a saved card");
+    expect(h.status).toHaveBeenCalledWith(
+      "Copied: Product Backlog Item 24: Pay with a saved card",
+      3000,
+    );
+  });
+
+  it("copies PR <id>: <title> for a pull request", async () => {
+    const { menu } = deps();
+    await run(menu, "copyIdAndTitle", pr([]));
+    expect(h.writeText).toHaveBeenCalledWith("PR 61: Fix the login");
+  });
+
+  it("copies nothing and says so when the title is not held", async () => {
+    const { menu } = deps();
+    await run(menu, "copyIdAndTitle", { ...WORK_ITEM, id: 99 });
+    expect(h.writeText).not.toHaveBeenCalled();
+    expect(h.info).toHaveBeenCalled();
+  });
+
+  it("a pull request with one work item opens it at once", async () => {
+    const { menu } = deps();
+    await run(menu, "openWorkItemInDetails", pr([24]));
+    await run(menu, "openWorkItemInAzure", pr([24]));
+    expect(menu.openDetails).toHaveBeenCalledWith(24);
+    expect(menu.openWeb).toHaveBeenCalledWith(24);
+    expect(h.pick).not.toHaveBeenCalled();
+  });
+
+  it("a pull request with several work items asks which", async () => {
+    const { menu } = deps();
+    h.pick.mockImplementationOnce(async (items: { id: number }[]) => items[1]);
+    await run(menu, "openWorkItemInTimeline", pr([24, 31]));
+    const [items, options] = h.pick.mock.calls[0]!;
+    expect(items.map((i: { label: string }) => i.label)).toEqual([
+      "#24 Pay with a saved card",
+      "#31 Show the order history",
+    ]);
+    expect(options).toEqual({
+      title: "PR 61 is linked to several work items",
+      placeHolder: "Select a work item",
+    });
+    expect(menu.openTimeline).toHaveBeenCalledWith(31);
+  });
+
+  it("does nothing when the pick is cancelled", async () => {
+    const { menu } = deps();
+    h.pick.mockResolvedValueOnce(undefined);
+    await run(menu, "openWorkItemInDetails", pr([24, 31]));
+    expect(menu.openDetails).not.toHaveBeenCalled();
   });
 });
 

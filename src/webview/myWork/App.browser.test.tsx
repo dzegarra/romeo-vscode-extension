@@ -237,6 +237,58 @@ describe("sidebar page (004 T016)", () => {
     }
     expect(ctx(document.querySelector('[role="tree"]')!.parentElement)).toEqual(blankMenuContext());
   });
+
+  it("writes the level, the type and the host's flags on a card, and a task row keeps its own (017 T011)", async () => {
+    const h = installHarness();
+    const withLevels = (c: CardModel): CardModel =>
+      c.id === 24
+        ? {
+            ...c,
+            menuLevel: "requirement",
+            tasks: c.tasks?.map((t) => ({ ...t, menuLevel: "task" as const })),
+          }
+        : c;
+    await mount(
+      h,
+      sidebar(
+        groups.map((g) => ({
+          ...g,
+          sections: g.sections.map((sec) => ({ ...sec, cards: sec.cards.map(withLevels) })),
+          closed: g.closed.map(withLevels),
+        })),
+      ),
+    );
+    await act(async () =>
+      h.send({
+        type: "menuFlags",
+        flags: { "workItem:24": { sameProject: true, canAddTask: true } },
+      }),
+    );
+    const ctx = (id: number) =>
+      JSON.parse(
+        document.querySelector(`[data-id="${id}"]`)?.getAttribute("data-vscode-context") ?? "null",
+      ) as Record<string, unknown>;
+    const card = ctx(24);
+    expect(card).toMatchObject({
+      adoKind: "workItem",
+      adoId: 24,
+      adoLevel: "requirement",
+      adoTypeName: expect.any(String),
+      adoSameProject: true,
+      adoCanAddTask: true,
+    });
+    expect(card["adoTypeName"]).not.toBe("");
+    // The task row inside the card is its own target: nothing of the card leaks into it.
+    const task = ctx(25);
+    expect(task).toMatchObject({
+      adoKind: "workItem",
+      adoId: 25,
+      adoLevel: "task",
+      adoSameProject: false,
+      adoCanAddTask: false,
+    });
+    expect(Object.keys(task).sort()).toEqual(Object.keys(card).sort());
+  });
 });
 
 // ---- 010 story 1: the strip and the tabs (T022) --------------------------------------------

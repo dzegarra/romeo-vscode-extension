@@ -106,6 +106,7 @@ import { registerSidebarCommands } from "./commands/sidebar";
 import { MY_WORK_VIEW, MyWorkView } from "./views/myWorkView";
 import type { PageMessage } from "./webview/protocol";
 import { PAGE_COMMANDS } from "./webview/protocol";
+import { headOfItem } from "./core/actions/idAndTitle";
 import { registerMenuCommands } from "./commands/menu";
 import { GitRemotes } from "./vscode/gitRemotes";
 import {
@@ -1085,6 +1086,29 @@ export function activate(context: vscode.ExtensionContext): void {
   registerMenuCommands(context, {
     page: onPageMessage,
     openDetails: (id) => detailsPanels.open(id),
+    // The timeline has no reveal message yet: the tab opens (or comes forward) on the item's sprint.
+    openTimeline: () => timelinePanel.open(),
+    openWeb: (id) => {
+      const c = connection.ready?.connection;
+      const project = detailsStore.inputs(id)?.item?.project ?? c?.project;
+      if (c && project)
+        void vscode.env.openExternal(vscode.Uri.parse(workItemUrl(c.org, project, id)));
+    },
+    headOf: (id) => {
+      const s = myWork.state;
+      const held = s.kind === "ready" ? headOfItem(s.data.list, id) : undefined;
+      if (held) return held;
+      const item = detailsStore.inputs(id)?.item;
+      const title = item?.fields["System.Title"];
+      return item && typeof title === "string" ? { type: item.type, title } : undefined;
+    },
+    pullRequestTitle: (key) => {
+      const { mine, linked } = sidebar.inputs.pullRequests;
+      return (
+        (mine.status === "known" ? mine.value : []).find((p) => p.key === key) ??
+        (linked.status === "known" ? linked.value[key] : undefined)
+      )?.title;
+    },
     write: {
       read: async (id) => {
         const ready = connection.ready;

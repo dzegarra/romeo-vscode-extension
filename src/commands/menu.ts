@@ -1,8 +1,9 @@
 import * as vscode from "vscode";
 import type { BatchItem } from "../azdo/batch";
 import type { DetailsError } from "../core/details/inputs";
+import { idAndTitle } from "../core/actions/idAndTitle";
 import { ACTION_CATALOG, type CatalogAction, type CatalogEntry } from "../core/menu/catalog";
-import { menuContext, parseMenuTarget, type MenuTarget } from "../core/menu/target";
+import { menuContext, parseMenuTarget, workItemsOf, type MenuTarget } from "../core/menu/target";
 import type { PageMessage } from "../webview/protocol";
 
 // The right-click menu's commands (017 FR-002, port of `registerContextMenuCommands` and
@@ -22,6 +23,14 @@ export interface MenuDeps {
   page: (message: PageMessage) => Promise<void>;
   /** Opens or reveals the Details panel of the item. */
   openDetails: (id: number) => void;
+  /** Opens the Sprint timeline and, when it can, brings the item into view. */
+  openTimeline: (id: number) => void;
+  /** Opens the work item's page in Azure DevOps. */
+  openWeb: (id: number) => void;
+  /** Type and title of an item, from data already held (no request: FR-015). */
+  headOf: (id: number) => { type: string; title: string } | undefined;
+  /** Title of a pull request, from the lists already held. */
+  pullRequestTitle: (key: string) => string | undefined;
   write: WriteDeps;
 }
 
@@ -62,25 +71,65 @@ const ELSEWHERE_ACTIONS = [
 type ElsewhereAction = (typeof ELSEWHERE_ACTIONS)[number];
 const ELSEWHERE: ReadonlySet<CatalogAction> = new Set(ELSEWHERE_ACTIONS);
 
-// TODO(T010): the open and copy entries of story 1 (the first four existing ones moved here).
+const copied = async (text: string, shown: string): Promise<void> => {
+  await vscode.env.clipboard.writeText(text);
+  vscode.window.setStatusBarMessage(shown, COPIED_MS);
+};
+
+/** The work item an entry stands for; a pull request with several asks which (undefined: none). */
+async function pickWorkItemOf(deps: MenuDeps, target: MenuTarget): Promise<number | undefined> {
+  const ids = workItemsOf(target);
+  if (ids.length <= 1) return ids[0];
+  const picked = await vscode.window.showQuickPick(
+    ids.map((id) => ({ label: `#${id} ${deps.headOf(id)?.title.trim() ?? ""}`.trim(), id })),
+    {
+      title: `PR ${target.kind === "pullRequest" ? target.id : ""} is linked to several work items`,
+      placeHolder: "Select a work item",
+    },
+  );
+  return picked?.id;
+}
+
+const onPickedItem =
+  (run: (deps: MenuDeps, id: number) => Promise<void> | void): Handler =>
+  async (deps, { target }) => {
+    const id = await pickWorkItemOf(deps, target);
+    if (id !== undefined) await run(deps, id);
+  };
+
+const copyIdAndTitle: Handler = async (deps, { target }) => {
+  let text: string | undefined;
+  if (target.kind === "pullRequest") {
+    const title = deps.pullRequestTitle(target.key);
+    if (title !== undefined) text = idAndTitle("PR", target.id, title);
+  } else if (target.kind === "workItem") {
+    const head = deps.headOf(target.id);
+    if (head) text = idAndTitle(head.type, target.id, head.title);
+  } else return;
+  if (text === undefined) {
+    await vscode.window.showInformationMessage("The title is not known yet: nothing was copied.");
+    return;
+  }
+  await copied(text, `Copied: ${text}`);
+};
+
 // TODO(T017, T021, T022, T026, T027, T028, T030, T031): the entries of the later stories.
 const HANDLERS: Record<Exclude<CatalogAction, ElsewhereAction>, Handler> = {
   openInDetails: onWorkItem((deps, id) => deps.openDetails(id)),
   copyId: onWorkItem(async (_deps, id) => {
-    await vscode.env.clipboard.writeText(String(id));
-    vscode.window.setStatusBarMessage(`Copied #${id}`, COPIED_MS);
+    await copied(String(id), `Copied #${id}`);
   }),
   copyLink: onWorkItem((deps, id) => deps.page({ type: "copyLink", id })),
   openPullRequest: onPullRequest((deps, key) => deps.page({ type: "openPullRequest", key })),
   copyPullRequestLink: onPullRequest((deps, key) =>
     deps.page({ type: "copyPullRequestLink", key }),
   ),
-  openInTimeline: notYet("T010"),
-  openInAzure: notYet("T010"),
-  openWorkItemInDetails: notYet("T010"),
-  openWorkItemInTimeline: notYet("T010"),
-  openWorkItemInAzure: notYet("T010"),
-  copyIdAndTitle: notYet("T010"),
+  openInTimeline: onWorkItem((deps, id) => deps.openTimeline(id)),
+  openInAzure: onWorkItem((deps, id) => deps.openWeb(id)),
+  openWorkItemInDetails: onPickedItem((deps, id) => deps.openDetails(id)),
+  openWorkItemInTimeline: onPickedItem((deps, id) => deps.openTimeline(id)),
+  openWorkItemInAzure: onPickedItem((deps, id) => deps.openWeb(id)),
+  copyIdAndTitle,
   openRun: notYet("T031"),
   changeState: notYet("T017"),
   assignTo: notYet("T021"),

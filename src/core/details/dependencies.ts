@@ -1,4 +1,5 @@
 import type { DependencyRow } from "../../webview/detailsProtocol";
+import { menuLevelOf } from "../menu/target";
 import { parseRelations } from "../links/parseRelations";
 import { classify, stateInfo } from "../process/stateCategory";
 import { samePath } from "../sprints/paths";
@@ -46,6 +47,8 @@ export function buildDependencies(
     const color = st?.color ? (st.color.startsWith("#") ? st.color : `#${st.color}`) : undefined;
     return {
       id: l.id,
+      typeName: l.type,
+      menuLevel: menuLevelOf(inputs.team, l.type),
       title: l.title,
       state: l.state,
       ...(st ? { category: st.category } : {}),

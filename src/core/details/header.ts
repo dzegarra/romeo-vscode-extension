@@ -1,4 +1,5 @@
 import type { HeaderModel, PlaceModel, TypeMarker } from "../../webview/detailsProtocol";
+import { menuLevelOf } from "../menu/target";
 import { keyOfUnknown } from "../avatars/descriptor";
 import { tagsOf, parentOf } from "../myWork/fields";
 import { parseRelations } from "../links/parseRelations";
@@ -164,6 +165,7 @@ function place(path: string | undefined): PlaceModel | undefined {
 export function buildHeader(item: Item, inputs: DetailsInputs): HeaderModel {
   const header: HeaderModel = {
     type: marker(inputs, item.type),
+    menuLevel: menuLevelOf(inputs.team, item.type),
     id: item.id,
     title: fieldText(item.fields["System.Title"]) ?? "",
     badges: [],

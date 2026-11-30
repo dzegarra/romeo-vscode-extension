@@ -38,13 +38,13 @@ export function markMenuTargets(root: ParentNode, flags: MenuFlagsMap = {}): voi
   for (const el of root.querySelectorAll<HTMLElement>("[data-id]")) {
     const id = Number(el.dataset["id"]);
     if (!id) continue;
-    const level: MenuLevel = MENU_LEVELS.find((l) => l === el.dataset["level"]) ?? "other";
+    const known = flags[menuStateKey("workItem", id)] ?? {};
+    // The level the host knows (its flags), else the one the component wrote.
+    const level: MenuLevel =
+      MENU_LEVELS.find((l) => l === (known.level ?? el.dataset["level"])) ?? "other";
     set(
       el,
-      menuContext(
-        { kind: "workItem", id, level, typeName: el.dataset["typeName"] ?? "" },
-        flags[menuStateKey("workItem", id)] ?? {},
-      ),
+      menuContext({ kind: "workItem", id, level, typeName: el.dataset["typeName"] ?? "" }, known),
     );
   }
   for (const el of root.querySelectorAll<HTMLElement>("[data-pr-key]")) {

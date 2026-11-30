@@ -201,8 +201,14 @@ export function buildMenuFlags(
   const put = (key: string, flags: MenuFlags) => {
     if (Object.keys(flags).length > 0) out[key] ??= flags;
   };
-  for (const w of input.workItems ?? [])
-    put(menuStateKey("workItem", w.id), workItemMenuFlags(w, env));
+  for (const w of input.workItems ?? []) {
+    const flags = workItemMenuFlags(w, env);
+    // The level rides along only with flags: with none the menu is Open and Copy for any level.
+    put(
+      menuStateKey("workItem", w.id),
+      Object.keys(flags).length > 0 && w.level !== "other" ? { ...flags, level: w.level } : flags,
+    );
+  }
   // The first source of a pull request wins (the caller orders them).
   for (const p of input.pullRequests ?? [])
     put(menuStateKey("pullRequest", p.key), pullRequestMenuFlags(p, env));

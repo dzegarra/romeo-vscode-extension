@@ -1,4 +1,4 @@
-import type { Mark, RefInfo, Span } from "../../../core/timeline/types.ts";
+import type { Mark, RefInfo, Span, TimelineRow } from "../../../core/timeline/types.ts";
 import { dayText } from "../../../core/timeline/phases.ts";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
@@ -140,4 +140,13 @@ export function MarkView({ mark }: { mark: Mark }) {
       {mark.count > 1 ? mark.count : null}
     </span>
   );
+}
+
+/**
+ * The row of a work item (an item or a task row) is a menu target (017): the attributes
+ * `markMenuTargets` reads. A pull request row has none here (the model holds no repository).
+ */
+export function itemTarget(row: TimelineRow): Record<string, string | number> {
+  const ref = row.label.ref;
+  return ref.kind === "item" ? { "data-id": ref.id, "data-type-name": ref.type.name } : {};
 }

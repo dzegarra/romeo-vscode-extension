@@ -2,6 +2,7 @@ import type { PersonKey } from "../../../core/avatars/descriptor";
 import * as RadixTooltip from "@radix-ui/react-tooltip";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import type { MenuLevel } from "../../../core/menu/target";
 import { FOLD } from "../../motion.tsx";
 import type { TrackModel } from "../../protocol.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
@@ -30,6 +31,8 @@ export interface WorkItemCardProps {
   id: number;
   title: string;
   type: TypeInfo;
+  /** The level the right-click menu keys on (017), from the team's backlog on the host. */
+  menuLevel?: MenuLevel;
   state: StateInfo;
   /** Shown only when it is not you. */
   assignee?: Assignee;
@@ -180,6 +183,8 @@ export function WorkItemCard(p: WorkItemCardProps) {
         flash && s.flash,
       )}
       data-id={p.id}
+      data-level={p.menuLevel}
+      data-type-name={p.type.name}
       data-updated={flash ? "" : undefined}
       data-density={compact ? "compact" : "normal"}
       role="treeitem"

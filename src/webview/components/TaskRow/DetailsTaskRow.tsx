@@ -1,6 +1,7 @@
 import type { PersonKey } from "../../../core/avatars/descriptor";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { StateOption } from "../../detailsProtocol.ts";
+import type { MenuLevel } from "../../../core/menu/target.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
@@ -75,6 +76,8 @@ export interface DetailsTaskRowProps {
   id: number;
   title: string;
   type: TypeInfo;
+  /** The level the right-click menu keys on (017). */
+  menuLevel?: MenuLevel;
   /** A name, "You", or nothing for unassigned. */
   assignee?: Assignee;
   /** The assignee's photo key (016). */
@@ -112,6 +115,7 @@ export function DetailsTaskRow({
   id,
   title,
   type,
+  menuLevel,
   assignee,
   personKey,
   states,
@@ -184,6 +188,8 @@ export function DetailsTaskRow({
     <li
       className={cx(s.row, (asking !== undefined || refused !== undefined) && s.tall)}
       data-id={id}
+      data-level={menuLevel}
+      data-type-name={type.name}
       aria-busy={busy || undefined}
       onKeyDown={(e) => {
         if (e.key === "Escape" && asking !== undefined) {

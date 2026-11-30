@@ -9,7 +9,7 @@ import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import { SprintChip } from "../SprintChip/SprintChip.tsx";
 import { TimelineChildRows } from "../TimelineChildRows/TimelineChildRows.tsx";
-import { Badge, Bar, MarkView, TONE_CLASS, day } from "./parts.tsx";
+import { Badge, Bar, MarkView, TONE_CLASS, day, itemTarget } from "./parts.tsx";
 import s from "./TimelineRow.module.css";
 
 export interface TimelineRowProps {
@@ -96,6 +96,7 @@ export function TimelineRow({
           ...(colour ? { ["--t" as string]: colour } : null),
         }}
         data-row-id={row.id}
+        {...itemTarget(row)}
         data-read-only={row.readOnly || undefined}
         aria-busy={row.busy || undefined}
       >
