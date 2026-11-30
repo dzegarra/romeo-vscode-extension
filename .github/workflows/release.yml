@@ -61,11 +61,12 @@ jobs:
       # documents `vsce publish --oidc` under "Publish with GitHub Actions and Trusted Publishing".
       # It needs a Trusted Publishing policy on the publisher (repository, workflow release.yml,
       # environment release). --pre-release is only a check here: vsce errors if the VSIX is not a pre-release package.
+      # PAUSED until the Marketplace approves the extension: uncomment this step and the last one to publish there again.
       # A Marketplace refusal must not block Open VSX and the GitHub release: the last step fails the job instead.
-      - name: Publish to the Visual Studio Marketplace
-        id: marketplace
-        continue-on-error: true
-        run: npx vsce publish --packagePath "$VSIX" --pre-release --oidc
+      # - name: Publish to the Visual Studio Marketplace
+      #   id: marketplace
+      #   continue-on-error: true
+      #   run: npx vsce publish --packagePath "$VSIX" --pre-release --oidc
       # Pre-release is read from the VSIX; ovsx ignores --pre-release for a prepackaged file (it only warns).
       # Open VSX trusted publishing: `ovsx publish --help` (1.4.0) lists --trusted-publishing ("Exchange an OIDC ID
       # token for a short-lived publishing token"). The repository is registered as a trusted publisher on open-vsx.org.
@@ -87,8 +88,8 @@ jobs:
             fs.writeFileSync("release-notes.md", lines.slice(start + 1, end).join("\n").trim() + "\n");
           '
           gh release create "$GITHUB_REF_NAME" "$VSIX" --prerelease --title "$GITHUB_REF_NAME" --notes-file release-notes.md
-      - name: Fail if the Marketplace refused the VSIX
-        if: steps.marketplace.outcome == 'failure'
-        run: |
-          echo "::error::The Visual Studio Marketplace refused the VSIX. Open VSX and the GitHub release are published."
-          exit 1
+      # - name: Fail if the Marketplace refused the VSIX
+      #   if: steps.marketplace.outcome == 'failure'
+      #   run: |
+      #     echo "::error::The Visual Studio Marketplace refused the VSIX. Open VSX and the GitHub release are published."
+      #     exit 1
