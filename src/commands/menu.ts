@@ -1,6 +1,26 @@
 import * as vscode from "vscode";
 import type { BatchItem } from "../azdo/batch";
+import type { ChildFields } from "../azdo/endpoints/wit";
 import type { DetailsError } from "../core/details/inputs";
+import type { StateInfo } from "../core/process/model";
+import { stateChoices } from "../core/actions/stateChoices";
+import {
+  ancestorChain,
+  assignTitle,
+  buildAssignRows,
+  countAssignees,
+  countingText,
+  descendantsOf,
+  samePerson,
+  type AssignAncestor,
+  type AssigneeCount,
+  type AssignRow,
+  type AssignTeam,
+  type LinkEdge,
+  type WorkFacts,
+  type WorkHead,
+} from "../core/actions/assignChoices";
+import { headOf as headOfFresh } from "../azdo/assignReads";
 import { idAndTitle } from "../core/actions/idAndTitle";
 import {
   ACTION_CATALOG,
@@ -44,6 +64,35 @@ export interface MenuDeps {
   /** Title of a pull request, from the lists already held. */
   pullRequestTitle: (key: string) => string | undefined;
   write: WriteDeps;
+  /** The visible states of a type, in process order, from the process held (none: not known). */
+  statesOf: (type: string) => readonly StateInfo[] | undefined;
+  /** The task level's types of the team that shows the item's type (none: no task level). */
+  taskTypesFor: (type: string) => readonly string[];
+  /** The signed-in user's `uniqueName`, the assignee of a new task. */
+  me: () => string | undefined;
+  /** The state write (API-WI-16): tests the revision of the item it is given. */
+  writeState: (fresh: BatchItem, to: string) => Promise<WriteResult>;
+  /** The child write (API-WI-18) under `parent`, in its sprint and area. */
+  createChild: (parent: BatchItem, type: string, fields: ChildFields) => Promise<WriteResult>;
+  /** A task was created: the sidebar's parent and list follow at once. */
+  taskAdded: (parent: BatchItem, child: BatchItem) => void;
+  assign: AssignDeps;
+}
+
+/** What Assign to… reads and writes (FR-007, FR-015). */
+export interface AssignDeps {
+  /** Heads (title, type, parent, assignee) of work items: one batch read. */
+  heads: (ids: readonly number[]) => Promise<WorkHead[]>;
+  /** The type is on a portfolio level of the team's backlog, i.e. above the requirement level. */
+  isAboveRequirement: (type: string) => boolean;
+  /** The work under `root`: one tree query, then the assignee and state of what it found. */
+  descendants: (root: number) => Promise<{ edges: LinkEdge[]; facts: Map<number, WorkFacts> }>;
+  /** The followed teams with their members (cached with the team metadata). */
+  teams: () => Promise<AssignTeam[]>;
+  /** The round photo icon of a person (by photo key), once their photo is known; none without one. */
+  icon: (photoKey: string) => Promise<vscode.Uri | undefined>;
+  /** The assignee write (API-WI-20, API-WI-21): tests the revision of the item it is given. */
+  write: (fresh: BatchItem, to: string | undefined) => Promise<WriteResult>;
 }
 
 type Handler = (deps: MenuDeps, run: MenuRun) => Promise<void> | void;
@@ -125,7 +174,290 @@ const copyIdAndTitle: Handler = async (deps, { target }) => {
   await copied(text, `Copied: ${text}`);
 };
 
-// TODO(T017, T021, T022, T026, T027, T028, T030, T031): the entries of the later stories.
+const stateOf = (item: BatchItem): string => {
+  const state = item.fields["System.State"];
+  return typeof state === "string" ? state : "";
+};
+
+interface StatePick extends vscode.QuickPickItem {
+  name?: string;
+  current?: boolean;
+}
+
+/**
+ * Change state… (FR-006, port of `changeState`): the QuickPick opens busy while the item is read
+ * (one fresh read), lists the states of its type with the current one marked, stays busy while the
+ * write runs; no states known: says so (empty). Nothing is written for the current state or when
+ * the QuickPick is closed.
+ */
+const changeState: Handler = async (deps, { target }) => {
+  if (target.kind !== "workItem") return;
+  const { id } = target;
+  const head = deps.headOf(id);
+  const qp = vscode.window.createQuickPick<StatePick>();
+  qp.title = head ? idAndTitle(head.type, id, head.title) : `Work item ${String(id)}`;
+  qp.placeholder = "Change state";
+  qp.busy = true;
+  qp.ignoreFocusOut = true;
+  const answer = new Promise<StatePick | undefined>((resolve) => {
+    qp.onDidAccept(() => resolve(qp.selectedItems[0]));
+    qp.onDidHide(() => resolve(undefined));
+  });
+  qp.show();
+  let to = "";
+  try {
+    await writeItem(deps.write, id, {
+      write: async (fresh) => {
+        const type = fresh.fields["System.WorkItemType"];
+        const states = deps.statesOf(typeof type === "string" ? type : target.typeName) ?? [];
+        qp.busy = false;
+        if (states.length === 0) {
+          qp.items = [{ label: "No states are known for this type", alwaysShow: true }];
+          await answer;
+          return undefined;
+        }
+        qp.placeholder = `Change state (now ${stateOf(fresh)})`;
+        qp.items = stateChoices(states, stateOf(fresh)).map((c) => ({
+          label: c.name,
+          description: c.description,
+          name: c.name,
+          current: c.current,
+        }));
+        const picked = await answer;
+        if (!picked?.name || picked.current) return undefined;
+        to = picked.name;
+        qp.busy = true;
+        qp.enabled = false;
+        return deps.writeState(fresh, picked.name);
+      },
+      done: (_before, after) => `${String(after.id)} moved to ${stateOf(after) || to}.`,
+    });
+  } finally {
+    qp.dispose();
+  }
+};
+
+/**
+ * Add task… (FR-008, port of `addTask`): the task type of the task level (a pick with several), the
+ * title, then one create in the item's sprint and area, assigned to me.
+ */
+const addTask: Handler = async (deps, { target }) => {
+  if (target.kind !== "workItem") return;
+  const { id } = target;
+  const types = deps.taskTypesFor(target.typeName);
+  if (types.length === 0) {
+    await vscode.window.showInformationMessage("The team has no task type to add.");
+    return;
+  }
+  const me = deps.me();
+  if (!me) {
+    await vscode.window.showInformationMessage("Sign in to add a task.");
+    return;
+  }
+  const head = deps.headOf(id);
+  const under = head ? `${head.type} ${String(id)}` : `#${String(id)}`;
+  const type =
+    types.length === 1
+      ? types[0]
+      : (
+          await vscode.window.showQuickPick(
+            types.map((label) => ({ label })),
+            { title: `Add a task under ${under}`, placeHolder: "Which kind of task?" },
+          )
+        )?.label;
+  if (type === undefined) return;
+  const title = (
+    await vscode.window.showInputBox({
+      title: `Add a task under ${head ? idAndTitle(head.type, id, head.title) : under}`,
+      prompt: `${type} title`,
+      ignoreFocusOut: true,
+      validateInput: (value) => (value.trim() ? undefined : "Title is required"),
+    })
+  )?.trim();
+  if (!title) return;
+  const text = (item: BatchItem, field: string): string => {
+    const v = item.fields[field];
+    return typeof v === "string" ? v : "";
+  };
+  await vscode.window.withProgress(
+    { location: vscode.ProgressLocation.Window, title: `Creating ${type}` },
+    () =>
+      writeItem(deps.write, id, {
+        write: async (parent) => {
+          const result = await deps.createChild(parent, type, {
+            title,
+            assignedTo: me,
+            iterationPath: text(parent, "System.IterationPath"),
+            areaPath: text(parent, "System.AreaPath"),
+          });
+          if (result.ok) deps.taskAdded(parent, result.item);
+          return result;
+        },
+        done: (before, after) => `${labelOf(after.id, after)} created under ${String(id)}.`,
+      }),
+  );
+};
+
+interface AssignPick extends vscode.QuickPickItem {
+  row?: AssignRow;
+}
+
+const MAX_ANCESTORS = 8;
+const PLACEHOLDER = "Pick a person";
+
+/** The parents of the item, nearest first: one head read per level, up to the top. */
+async function ancestorsOf(deps: AssignDeps, item: WorkHead): Promise<WorkHead[]> {
+  const heads = new Map<number, WorkHead>();
+  let current = item;
+  for (let i = 0; i < MAX_ANCESTORS && current.parentId !== undefined; i++) {
+    const [parent] = await deps.heads([current.parentId]);
+    if (!parent || heads.has(parent.id)) break;
+    heads.set(parent.id, parent);
+    current = parent;
+  }
+  return ancestorChain(item, heads);
+}
+
+/**
+ * Assign to… (FR-007, port of `assignTo`): the QuickPick opens busy while the item is read (one fresh
+ * read); the parent's assignee and the followed teams show first, the people with most work under each
+ * ancestor above the requirement level (one tree query, under the top one) and the photo icons fill in
+ * as they arrive. Picking the current assignee writes nothing.
+ */
+const assignTo: Handler = async (deps, { target }) => {
+  if (target.kind !== "workItem") return;
+  const { id } = target;
+  const a = deps.assign;
+  const head = deps.headOf(id);
+  const qp = vscode.window.createQuickPick<AssignPick>();
+  qp.title = head ? `Assign ${head.type} #${String(id)} · ${head.title}` : `Assign #${String(id)}`;
+  qp.placeholder = PLACEHOLDER;
+  qp.matchOnDescription = true;
+  qp.matchOnDetail = true;
+  qp.busy = true;
+  qp.ignoreFocusOut = true;
+  let closed = false;
+  const answer = new Promise<AssignPick | undefined>((resolve) => {
+    qp.onDidAccept(() => {
+      const picked = qp.selectedItems[0];
+      if (picked?.row?.kind === "person" || picked?.row?.kind === "unassign") resolve(picked);
+    });
+    qp.onDidHide(() => {
+      closed = true;
+      resolve(undefined);
+    });
+  });
+  qp.show();
+  let who = "";
+  try {
+    await writeItem(deps.write, id, {
+      write: async (fresh) => {
+        const item = headOfFresh(fresh);
+        qp.title = assignTitle(item);
+        const teamsRead = a.teams().catch((): AssignTeam[] => []);
+        const chain = await ancestorsOf(a, item).catch((): WorkHead[] => []);
+        const teams = await teamsRead;
+        const above = chain.filter((h) => a.isAboveRequirement(h.type));
+        const counts = new Map<number, readonly AssigneeCount[]>();
+        const icons = new Map<string, vscode.Uri>();
+        const asked = new Set<string>();
+        const draw = (): void => {
+          if (closed) return;
+          const active = qp.activeItems[0]?.row;
+          const rows = buildAssignRows({
+            item,
+            ...(chain[0] ? { parent: chain[0] } : {}),
+            ancestors: above.map((head): AssignAncestor => {
+              const known = counts.get(head.id);
+              return { head, ...(known ? { counts: known } : {}) };
+            }),
+            teams,
+          });
+          const items = rows.map((row) => assignPick(row, icons));
+          qp.items = items;
+          const kept = items.find(
+            (entry) =>
+              active !== undefined &&
+              entry.row !== undefined &&
+              (entry.row.kind === "person" && active.kind === "person"
+                ? samePerson(entry.row.person, active.person)
+                : entry.row.kind === active.kind),
+          );
+          if (kept) qp.activeItems = [kept];
+          for (const row of rows) {
+            const key = row.kind === "person" ? row.person.photoKey : undefined;
+            if (!key || asked.has(key)) continue;
+            asked.add(key);
+            void a
+              .icon(key)
+              .then((uri) => {
+                if (!uri) return;
+                icons.set(key, uri);
+                draw();
+              })
+              .catch(() => undefined);
+          }
+        };
+        draw();
+        const top = above.at(-1);
+        if (top) {
+          qp.placeholder = countingText(above.map((head) => ({ head })));
+          void a
+            .descendants(top.id)
+            .then(({ edges, facts }) => {
+              for (const head of above)
+                counts.set(head.id, countAssignees(descendantsOf(head.id, edges), facts));
+            })
+            .catch(() => {
+              // The pick still works without the counts.
+              for (const head of above) counts.set(head.id, []);
+            })
+            .finally(() => {
+              if (closed) return;
+              qp.busy = false;
+              qp.placeholder = PLACEHOLDER;
+              draw();
+            });
+        } else qp.busy = false;
+        const picked = await answer;
+        const row = picked?.row;
+        if (row?.kind !== "person" && row?.kind !== "unassign") return undefined;
+        if (row.kind === "person" && row.current) return undefined;
+        who = row.kind === "person" ? row.person.name : "";
+        qp.busy = true;
+        qp.enabled = false;
+        return a.write(fresh, row.choice.kind === "assign" ? row.choice.value : undefined);
+      },
+      done: (_before, after) =>
+        `${labelOf(after.id, after)} ${who ? `assigned to ${who}` : "unassigned"}.`,
+    });
+  } finally {
+    qp.dispose();
+  }
+};
+
+function assignPick(row: AssignRow, icons: ReadonlyMap<string, vscode.Uri>): AssignPick {
+  switch (row.kind) {
+    case "separator":
+      return { label: row.label, kind: vscode.QuickPickItemKind.Separator };
+    case "person": {
+      const photo = row.person.photoKey ? icons.get(row.person.photoKey) : undefined;
+      return {
+        label: row.person.name,
+        description: row.description,
+        ...(row.detail ? { detail: row.detail } : {}),
+        iconPath: photo ?? new vscode.ThemeIcon("account"),
+        row,
+      };
+    }
+    case "busy":
+      return { label: "$(loading~spin) Counting…", row };
+    case "unassign":
+      return { label: "$(circle-slash) Unassigned", description: row.description, row };
+  }
+}
+
+// TODO(T026, T027, T028, T030, T031): the entries of the later stories.
 const HANDLERS: Record<Exclude<CatalogAction, ElsewhereAction>, Handler> = {
   openInDetails: onWorkItem((deps, id) => deps.openDetails(id)),
   copyId: onWorkItem(async (_deps, id) => {
@@ -143,9 +475,9 @@ const HANDLERS: Record<Exclude<CatalogAction, ElsewhereAction>, Handler> = {
   openWorkItemInAzure: onPickedItem((deps, id) => deps.openWeb(id)),
   copyIdAndTitle,
   openRun: notYet("T031"),
-  changeState: notYet("T017"),
-  assignTo: notYet("T021"),
-  addTask: notYet("T022"),
+  changeState,
+  assignTo,
+  addTask,
   createPullRequest: notYet("T030"),
   checkout: notYet("T030"),
   pullLatest: notYet("T030"),
@@ -245,13 +577,19 @@ export interface WriteDeps {
 }
 
 export interface ItemChange {
-  /** The one write: it tests the `rev` of the item it is given (API-WI-16, API-WI-20). */
-  write: (fresh: BatchItem) => Promise<WriteResult>;
+  /** The one write: it tests the `rev` of the item it is given (API-WI-16, API-WI-20). Undefined: chosen not to write. */
+  write: (fresh: BatchItem) => Promise<WriteResult | undefined>;
   /** What changed, for the confirmation ("#24 changed"). */
   done: (before: BatchItem, after: BatchItem) => string;
 }
 
-export type WriteOutcome = "written" | "conflict" | "refused" | "unreadable" | "failed";
+export type WriteOutcome =
+  | "cancelled"
+  | "written"
+  | "conflict"
+  | "refused"
+  | "unreadable"
+  | "failed";
 
 const TYPE_FIELD = "System.WorkItemType";
 
@@ -282,13 +620,14 @@ export async function writeItem(
     deps.error(`${labelOf(id)} could not be read: nothing was written.`);
     return "unreadable";
   }
-  let result: WriteResult;
+  let result: WriteResult | undefined;
   try {
     result = await change.write(fresh);
   } catch (e) {
     deps.error(`${labelOf(id, fresh)} was not changed: ${messageOf(e)}`);
     return "failed";
   }
+  if (!result) return "cancelled";
   if (result.ok) {
     await deps.applied(result.item);
     deps.info(change.done(fresh, result.item));

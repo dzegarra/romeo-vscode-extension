@@ -1,9 +1,9 @@
 import { isAzdoError } from "../azdo/errors";
-import type { TeamSettings } from "../core/answers";
+import type { TeamMemberAnswer, TeamSettings } from "../core/answers";
 import type { Team } from "../core/sprints/model";
 import { buildTeam } from "../core/sprints/teamSprints";
 import type { DateRange } from "../core/sprints/workingDays";
-import { myTeams, projectTeams, type TeamRef } from "../azdo/endpoints/teams";
+import { myTeams, projectTeams, teamMembers, type TeamRef } from "../azdo/endpoints/teams";
 import { teamDaysOff, teamFieldValues, teamIterations, teamSettings } from "../azdo/endpoints/work";
 import { currentFeature, withFeature } from "../azdo/feature";
 import type { Gateway } from "../azdo/gateway";
@@ -32,6 +32,7 @@ export class TeamStore {
   private readonly all: TtlCache<TeamRef[]>;
   private readonly teams: TtlCache<LoadedTeam>;
   private readonly daysOff: TtlCache<DateRange[]>;
+  private readonly members: TtlCache<TeamMemberAnswer[]>;
 
   constructor(
     private readonly gateway: Gateway,
@@ -42,10 +43,11 @@ export class TeamStore {
     this.all = new TtlCache(HOUR_MS, now, hit);
     this.teams = new TtlCache(HOUR_MS, now, hit);
     this.daysOff = new TtlCache(HOUR_MS, now, hit);
+    this.members = new TtlCache(HOUR_MS, now, hit);
   }
 
   get cacheHits(): number {
-    return this.mine.hits + this.all.hits + this.teams.hits + this.daysOff.hits;
+    return this.mine.hits + this.all.hits + this.teams.hits + this.daysOff.hits + this.members.hits;
   }
 
   /** The user's teams of this project (API-TEAM-1 answers for every project at once). */
@@ -107,6 +109,13 @@ export class TeamStore {
     );
   }
 
+  /** The members of a team (API-PPL-1), cached with the team metadata (017 FR-015). */
+  teamMembers(p: ProjectKey, ref: TeamRef): Promise<TeamMemberAnswer[]> {
+    return this.members.get(`${p.org}/${p.project}/${ref.id}`.toLowerCase(), () =>
+      withFeature(FEATURE, () => teamMembers(this.gateway, p.org, p.project, ref.id)),
+    );
+  }
+
   /** Team days off of one sprint (003 story 3, P3): only when the setting asks for it. */
   teamDaysOff(p: ProjectKey, team: Team, sprintId: string): Promise<DateRange[]> {
     return this.daysOff.get(`${p.org}/${p.project}/${team.id}/${sprintId}`.toLowerCase(), () =>
@@ -131,5 +140,6 @@ export class TeamStore {
     this.all.clear();
     this.teams.clear();
     this.daysOff.clear();
+    this.members.clear();
   }
 }

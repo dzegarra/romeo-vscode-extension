@@ -7,6 +7,9 @@ const h = vi.hoisted(() => ({
   status: vi.fn(),
   info: vi.fn(),
   pick: vi.fn(),
+  input: vi.fn(),
+  error: vi.fn(),
+  createQuickPick: vi.fn(),
 }));
 
 vi.mock("vscode", () => ({
@@ -19,12 +22,24 @@ vi.mock("vscode", () => ({
   },
   env: { clipboard: { writeText: h.writeText } },
   QuickPickItemKind: { Separator: -1 },
-  window: { setStatusBarMessage: h.status, showInformationMessage: h.info, showQuickPick: h.pick },
+  ThemeIcon: class {
+    constructor(public id: string) {}
+  },
+  ProgressLocation: { Window: 10 },
+  window: {
+    setStatusBarMessage: h.status,
+    showInformationMessage: h.info,
+    showQuickPick: h.pick,
+    showInputBox: h.input,
+    createQuickPick: h.createQuickPick,
+    withProgress: async (_o: unknown, task: () => Promise<unknown>) => task(),
+  },
 }));
 
 import type * as vscode from "vscode";
 import type { BatchItem } from "../azdo/batch";
 import { ACTION_CATALOG } from "../core/menu/catalog";
+import type { ChildFields } from "../azdo/endpoints/wit";
 import { menuContext, type MenuTarget } from "../core/menu/target";
 import {
   MENU_COMMANDS,
@@ -35,6 +50,11 @@ import {
   type MenuDeps,
   type WriteDeps,
 } from "./menu";
+
+const ANN = { name: "Ann Lee", uniqueName: "ann@example.test", photoKey: "aad.ann" };
+const LEE = { name: "Lee Chen", uniqueName: "lee@example.test" };
+const PARENT = { id: 40, title: "Parent", type: "Mid", parentId: 41, assignee: ANN };
+const TOP = { id: 41, title: "Top title", type: "Top" };
 
 const item = (rev: number, type = "Story"): BatchItem => ({
   id: 24,
@@ -65,6 +85,62 @@ function deps(over: Partial<WriteDeps> = {}) {
     ),
     pullRequestTitle: vi.fn((key: string) => (key === "repo-1/61" ? "Fix the login" : undefined)),
     write,
+    statesOf: vi.fn((type: string) =>
+      type === "Story"
+        ? [
+            { name: "Alpha", category: "Proposed" as const },
+            { name: "Beta", category: "InProgress" as const },
+          ]
+        : undefined,
+    ),
+    taskTypesFor: vi.fn(() => ["Job"]),
+    me: vi.fn(() => "me@example.test"),
+    writeState: vi.fn(async (fresh: BatchItem, to: string) => ({
+      ok: true as const,
+      item: { ...fresh, rev: fresh.rev + 1, fields: { ...fresh.fields, "System.State": to } },
+    })),
+    createChild: vi.fn(async (parent: BatchItem, type: string, fields: ChildFields) => ({
+      ok: true as const,
+      item: {
+        id: 90,
+        rev: 1,
+        fields: { "System.WorkItemType": type, "System.Title": fields.title },
+        url: "child",
+      },
+    })),
+    taskAdded: vi.fn(),
+    assign: {
+      heads: vi.fn(async (ids: readonly number[]) =>
+        ids.flatMap((id) => (id === 40 ? [PARENT] : id === 41 ? [TOP] : [])),
+      ),
+      isAboveRequirement: vi.fn((type: string) => type === "Top"),
+      descendants: vi.fn(async () => ({
+        edges: [
+          { source: null, target: 41 },
+          { source: 41, target: 40 },
+          { source: 40, target: 24 },
+          { source: 41, target: 50 },
+        ],
+        facts: new Map([
+          [50, { assignee: LEE, removed: false }],
+          [24, { assignee: LEE, removed: false }],
+        ]),
+      })),
+      teams: vi.fn(async () => [
+        { name: "Team One", badge: "TO", members: [ANN, LEE, { name: "Cy Roe" }] },
+      ]),
+      icon: vi.fn(async (key: string) =>
+        key === "aad.ann" ? ({ fsPath: "/ann.svg" } as never) : undefined,
+      ),
+      write: vi.fn(async (fresh: BatchItem, to: string | undefined) => ({
+        ok: true as const,
+        item: {
+          ...fresh,
+          rev: fresh.rev + 1,
+          fields: { ...fresh.fields, "System.AssignedTo": to ? { displayName: to } : undefined },
+        },
+      })),
+    },
   };
   return { menu, write };
 }
@@ -130,6 +206,7 @@ describe("the menu's commands (017 T007)", () => {
     for (const bad of [undefined, "24", { adoKind: "none" }]) {
       await h.handlers.get("romeo-azdo.copyId")!(bad);
       await h.handlers.get("romeo-azdo.menu.changeState")!(bad);
+      await h.handlers.get("romeo-azdo.menu.addTask")!(bad);
     }
     await h.handlers.get("romeo-azdo.copyId")!(
       arg({ kind: "pullRequest", key: "r/1", id: 1, workItems: [] }),
@@ -141,7 +218,7 @@ describe("the menu's commands (017 T007)", () => {
   it("an entry of a later story says it is not available yet", async () => {
     const { menu } = deps();
     registerMenuCommands({ subscriptions: [] } as unknown as vscode.ExtensionContext, menu);
-    await h.handlers.get("romeo-azdo.menu.changeState")!(arg(WORK_ITEM));
+    await h.handlers.get("romeo-azdo.menu.linkToWorkItem")!(arg(WORK_ITEM));
     expect(h.info).toHaveBeenCalledWith("This action is not available yet.");
   });
 
@@ -228,6 +305,198 @@ describe("the open and copy entries (017 US1)", () => {
     h.pick.mockResolvedValueOnce(undefined);
     await run(menu, "openWorkItemInDetails", pr([24, 31]));
     expect(menu.openDetails).not.toHaveBeenCalled();
+  });
+});
+
+function fakeQuickPick() {
+  const qp = {
+    title: "",
+    placeholder: "",
+    busy: false,
+    enabled: true,
+    ignoreFocusOut: false,
+    items: [] as {
+      label: string;
+      name?: string;
+      current?: boolean;
+      description?: string;
+      detail?: string;
+      iconPath?: unknown;
+      row?: unknown;
+    }[],
+    activeItems: [] as unknown[],
+    matchOnDescription: false,
+    matchOnDetail: false,
+    selectedItems: [] as unknown[],
+    accept: () => undefined as void,
+    hide: () => undefined as void,
+    onDidAccept: (f: () => void) => void (qp.accept = f),
+    onDidHide: (f: () => void) => void (qp.hide = f),
+    show: vi.fn(),
+    dispose: vi.fn(),
+  };
+  h.createQuickPick.mockReturnValue(qp);
+  return qp;
+}
+
+describe("Change state… (017 FR-006)", () => {
+  const start = async (menu: MenuDeps) => {
+    const qp = fakeQuickPick();
+    const done = runEntry(
+      menu,
+      ACTION_CATALOG.find((e) => e.action === "changeState")!,
+      WORK_ITEM,
+    );
+    await vi.waitFor(() => expect(qp.items.length).toBeGreaterThan(0));
+    return { qp, done };
+  };
+
+  it("lists the states of the type, marks the current one and writes the picked one", async () => {
+    const { menu, write } = deps({
+      read: vi.fn(async () => ({
+        ...item(5),
+        fields: { "System.WorkItemType": "Story", "System.State": "Alpha" },
+      })),
+    });
+    const { qp, done } = await start(menu);
+    expect(qp.busy).toBe(false);
+    expect(qp.items.map((i) => [i.label, i.description])).toEqual([
+      ["Alpha", "current"],
+      ["Beta", "In progress"],
+    ]);
+    qp.selectedItems = [qp.items[1]];
+    qp.accept();
+    await done;
+    expect(menu.writeState).toHaveBeenCalledWith(expect.objectContaining({ rev: 5 }), "Beta");
+    expect(write.read).toHaveBeenCalledTimes(1);
+    expect(write.applied).toHaveBeenCalledWith(expect.objectContaining({ rev: 6 }));
+    expect(write.info).toHaveBeenCalledWith("24 moved to Beta.");
+    expect(qp.dispose).toHaveBeenCalled();
+  });
+
+  it("picking the current state, or closing, writes nothing", async () => {
+    const { menu } = deps({
+      read: vi.fn(async () => ({
+        ...item(5),
+        fields: { "System.WorkItemType": "Story", "System.State": "Alpha" },
+      })),
+    });
+    const { qp, done } = await start(menu);
+    qp.selectedItems = [qp.items[0]];
+    qp.accept();
+    await done;
+    expect(menu.writeState).not.toHaveBeenCalled();
+    const second = deps();
+    const again = fakeQuickPick();
+    const closed = runEntry(
+      second.menu,
+      ACTION_CATALOG.find((e) => e.action === "changeState")!,
+      WORK_ITEM,
+    );
+    await vi.waitFor(() => expect(again.items.length).toBeGreaterThan(0));
+    again.hide();
+    await closed;
+    expect(second.menu.writeState).not.toHaveBeenCalled();
+  });
+
+  it("says when no state is known for the type", async () => {
+    const { menu } = deps({ read: vi.fn(async () => item(5, "Unknown")) });
+    const qp = fakeQuickPick();
+    const done = runEntry(
+      menu,
+      ACTION_CATALOG.find((e) => e.action === "changeState")!,
+      {
+        ...WORK_ITEM,
+        typeName: "Unknown",
+      },
+    );
+    await vi.waitFor(() => expect(qp.items.length).toBeGreaterThan(0));
+    expect(qp.items[0]?.label).toBe("No states are known for this type");
+    qp.hide();
+    await done;
+    expect(menu.writeState).not.toHaveBeenCalled();
+  });
+
+  it("a stale revision says so and is not a success", async () => {
+    const { menu, write } = deps({
+      read: vi.fn(async () => ({
+        ...item(5),
+        fields: { "System.WorkItemType": "Story", "System.State": "Alpha" },
+      })),
+    });
+    vi.mocked(menu.writeState).mockResolvedValueOnce({ ok: false, error: { kind: "conflict" } });
+    const { qp, done } = await start(menu);
+    qp.selectedItems = [qp.items[1]];
+    qp.accept();
+    await done;
+    expect(write.error).toHaveBeenCalledWith(expect.stringContaining("changed in Azure DevOps"));
+    expect(write.info).not.toHaveBeenCalled();
+    expect(write.read).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Add task… (017 FR-008)", () => {
+  const add = (menu: MenuDeps) =>
+    runEntry(
+      menu,
+      ACTION_CATALOG.find((e) => e.action === "addTask")!,
+      WORK_ITEM,
+    );
+  const parent = {
+    ...item(5),
+    fields: {
+      "System.WorkItemType": "Story",
+      "System.IterationPath": "P\\Sprint 1",
+      "System.AreaPath": "P\\Area",
+    },
+  };
+
+  it("creates the task in the item's sprint and area, assigned to me", async () => {
+    const { menu, write } = deps({ read: vi.fn(async () => parent) });
+    h.input.mockResolvedValueOnce("  Wire it up ");
+    await add(menu);
+    expect(h.pick).not.toHaveBeenCalled();
+    expect(menu.createChild).toHaveBeenCalledWith(parent, "Job", {
+      title: "Wire it up",
+      assignedTo: "me@example.test",
+      iterationPath: "P\\Sprint 1",
+      areaPath: "P\\Area",
+    });
+    expect(menu.taskAdded).toHaveBeenCalledWith(parent, expect.objectContaining({ id: 90 }));
+    expect(write.info).toHaveBeenCalledWith("Job 90 created under 24.");
+  });
+
+  it("asks which task type when the level has several", async () => {
+    const { menu } = deps({ read: vi.fn(async () => parent) });
+    vi.mocked(menu.taskTypesFor).mockReturnValue(["Job", "Chore"]);
+    h.pick.mockImplementationOnce(async (items: { label: string }[]) => items[1]);
+    h.input.mockResolvedValueOnce("Title");
+    await add(menu);
+    expect(menu.createChild).toHaveBeenCalledWith(parent, "Chore", expect.anything());
+  });
+
+  it("writes nothing without a title, a task type or a signed-in user", async () => {
+    const { menu } = deps({ read: vi.fn(async () => parent) });
+    h.input.mockResolvedValueOnce(undefined);
+    await add(menu);
+    vi.mocked(menu.taskTypesFor).mockReturnValueOnce([]);
+    await add(menu);
+    vi.mocked(menu.me).mockReturnValueOnce(undefined);
+    await add(menu);
+    expect(menu.createChild).not.toHaveBeenCalled();
+    expect(menu.taskAdded).not.toHaveBeenCalled();
+  });
+
+  it("a refusal is shown and no task is added to the views", async () => {
+    const { menu, write } = deps({ read: vi.fn(async () => parent) });
+    vi.mocked(menu.createChild).mockResolvedValueOnce({
+      ok: false,
+      error: { kind: "refused", message: "No." },
+    });
+    h.input.mockResolvedValueOnce("Title");
+    await add(menu);
+    expect(write.error).toHaveBeenCalledWith("Story 24 was not changed: No.");
+    expect(menu.taskAdded).not.toHaveBeenCalled();
   });
 });
 
@@ -343,5 +612,136 @@ describe("All actions… of the Details panel (017 FR-013)", () => {
       "Reload",
     ]);
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Assign to… (017 FR-007)", () => {
+  const read = vi.fn(async () => ({
+    ...item(5),
+    fields: {
+      "System.WorkItemType": "Story",
+      "System.Title": "Pay",
+      "System.Parent": 40,
+      "System.AssignedTo": { displayName: "Lee Chen", uniqueName: "lee@example.test" },
+    },
+  }));
+  const start = async (menu: MenuDeps) => {
+    const qp = fakeQuickPick();
+    const done = runEntry(
+      menu,
+      ACTION_CATALOG.find((e) => e.action === "assignTo")!,
+      WORK_ITEM,
+    );
+    await vi.waitFor(() => expect(qp.items.length).toBeGreaterThan(0));
+    return { qp, done };
+  };
+  const shape = (qp: ReturnType<typeof fakeQuickPick>) =>
+    qp.items.map((i) =>
+      i.label === "" || !i.description ? i.label : `${i.label} | ${i.description}`,
+    );
+
+  it("shows the parent's assignee and the team, then the counts, in place, with Unassigned last", async () => {
+    const { menu } = deps({ read });
+    const { qp, done } = await start(menu);
+    await vi.waitFor(() => expect(qp.busy).toBe(false));
+    expect(shape(qp)).toEqual([
+      "Assigned to the parent · Mid #40",
+      "Ann Lee | TO",
+      "Most work under Top #41 · Top title",
+      "Lee Chen | current",
+      "Team members",
+      "Cy Roe | TO",
+      "",
+      "$(circle-slash) Unassigned | remove the assignee",
+    ]);
+    expect(menu.assign.descendants).toHaveBeenCalledTimes(1);
+    expect(menu.assign.descendants).toHaveBeenCalledWith(41);
+    qp.hide();
+    await done;
+  });
+
+  it("first draws without counts, a Counting row, then replaces the items", async () => {
+    const { menu } = deps({ read });
+    let release: (v: never) => void = () => undefined;
+    vi.mocked(menu.assign.descendants).mockReturnValueOnce(
+      new Promise((resolve) => (release = resolve as never)),
+    );
+    const { qp, done } = await start(menu);
+    expect(qp.busy).toBe(true);
+    expect(qp.items.some((i) => i.label.includes("Counting"))).toBe(true);
+    release({ edges: [], facts: new Map() } as never);
+    await vi.waitFor(() => expect(qp.busy).toBe(false));
+    expect(qp.items.some((i) => i.label.includes("Counting"))).toBe(false);
+    qp.hide();
+    await done;
+  });
+
+  it("puts the photo icon of a person in once it is ready, `account` until then", async () => {
+    const { menu } = deps({ read });
+    const { qp, done } = await start(menu);
+    await vi.waitFor(() =>
+      expect(qp.items.find((i) => i.label === "Ann Lee")?.iconPath).toEqual({ fsPath: "/ann.svg" }),
+    );
+    expect(qp.items.find((i) => i.label === "Cy Roe")?.iconPath).toMatchObject({ id: "account" });
+    qp.hide();
+    await done;
+  });
+
+  it("writes the sign-in name of the picked person and says so", async () => {
+    const { menu, write } = deps({ read });
+    const { qp, done } = await start(menu);
+    await vi.waitFor(() => expect(qp.busy).toBe(false));
+    qp.selectedItems = [qp.items.find((i) => i.label === "Ann Lee")];
+    qp.accept();
+    await done;
+    expect(menu.assign.write).toHaveBeenCalledWith(
+      expect.objectContaining({ rev: 5 }),
+      "ann@example.test",
+    );
+    expect(write.read).toHaveBeenCalledTimes(1);
+    expect(write.info).toHaveBeenCalledWith("Story 24 assigned to Ann Lee.");
+  });
+
+  it("Unassigned removes the assignee", async () => {
+    const { menu, write } = deps({ read });
+    const { qp, done } = await start(menu);
+    await vi.waitFor(() => expect(qp.busy).toBe(false));
+    qp.selectedItems = [qp.items.at(-1)];
+    qp.accept();
+    await done;
+    expect(menu.assign.write).toHaveBeenCalledWith(expect.anything(), undefined);
+    expect(write.info).toHaveBeenCalledWith("Story 24 unassigned.");
+  });
+
+  it("the current assignee, or closing, writes nothing", async () => {
+    const { menu } = deps({ read });
+    const { qp, done } = await start(menu);
+    await vi.waitFor(() => expect(qp.busy).toBe(false));
+    qp.selectedItems = [qp.items.find((i) => i.label === "Lee Chen")];
+    qp.accept();
+    await done;
+    expect(menu.assign.write).not.toHaveBeenCalled();
+  });
+
+  it("a stale revision says so and is not a success", async () => {
+    const { menu, write } = deps({ read });
+    vi.mocked(menu.assign.write).mockResolvedValueOnce({ ok: false, error: { kind: "conflict" } });
+    const { qp, done } = await start(menu);
+    await vi.waitFor(() => expect(qp.busy).toBe(false));
+    qp.selectedItems = [qp.items.find((i) => i.label === "Ann Lee")];
+    qp.accept();
+    await done;
+    expect(write.error).toHaveBeenCalledWith(expect.stringContaining("changed in Azure DevOps"));
+    expect(write.info).not.toHaveBeenCalled();
+  });
+
+  it("works without counts when the query fails", async () => {
+    const { menu } = deps({ read });
+    vi.mocked(menu.assign.descendants).mockRejectedValueOnce(new Error("x"));
+    const { qp, done } = await start(menu);
+    await vi.waitFor(() => expect(qp.busy).toBe(false));
+    expect(qp.items.some((i) => i.label.startsWith("Cy Roe"))).toBe(true);
+    qp.hide();
+    await done;
   });
 });
