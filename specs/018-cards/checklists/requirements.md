@@ -32,4 +32,4 @@
 ## Notes
 
 - Port spec: component names (StateButton, MetaBadge…) and setting ids are named on purpose (constitution VIII, port first).
-- Owner questions provisionally answered, marked ⚑ (FR-010, FR-011, FR-012).
+- Owner answers (2026-11-30) folded into FR-010, FR-011, FR-012.

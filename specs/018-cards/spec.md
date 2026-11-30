@@ -8,15 +8,17 @@
 
 **Input**: Migration spec 018 (specs/README.md, "Migration plan"), port first: the old project's work item card, pull request card, card parts, card models and actions, the Track, the hover cards and the badges, generalized for any process. They replace the rebuilt cards and Track wherever they are shown.
 
+**Clarifications** (owner, 2026-11-30): hover cards on sidebar cards, timeline rows and Details dependency rows; asleep badge now, opt-in; priority through an opt-in field setting.
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - The ported work item card (Priority: P1)
 
 In the Work and Now tabs each work item is drawn by the ported card: type, id, a state pill, its team when several are followed, "your move" pill, branch-checked-out mark, title, parent line, badges (effort, tags), what blocks it, and the tasks bar that opens its task rows.
 
-**Why this priority**: the card is what the sidebar shows most; every other story adds to it.
+**Why this priority**: the sidebar's main element; the other stories add to it.
 
-**Independent Test**: open the Work tab on the four test projects; every card is the ported one, with the content of FR-002.
+**Independent Test**: the Work tab on the four test projects shows only ported cards (FR-002).
 
 **Acceptance Scenarios**:
 
@@ -78,7 +80,7 @@ In the PRs tab each pull request is drawn by the ported card: head (id, draft, i
 
 ### User Story 5 - Hover cards and the asleep badge (Priority: P3)
 
-Hovering a card's id or its waiting chip shows the hover card: type, id, state, team, assignee, and the dependency chain (what it waits on, what waits on it, each with its sprint, out-of-order sprints in red). ⚑ An item not updated for N days shows a "zZ Nd" badge.
+Hovering a work item (card id or waiting chip, timeline row, Details dependency row) shows its hover card: head, assignee, and the dependency chain with sprints, out-of-order ones in red. An item not updated for N days shows "zZ Nd".
 
 **Why this priority**: context that saves a click; the rest of the card works without it.
 
@@ -94,7 +96,7 @@ Hovering a card's id or its waiting chip shows the hover card: type, id, state, 
 - A process without an effort role: no effort badge (002/FR-007).
 - A PR in a repository the user cannot read: no row, no warning (constitution II).
 - A type with no Resolved state: Done follows Completed only.
-- Compact density: the strip and badges stay, task rows and PR rows fold to one line.
+- Compact density: task and PR rows fold to one line.
 - A removed item: every station not reached, Done says "removed".
 
 ## Requirements _(mandatory)_
@@ -110,16 +112,10 @@ Hovering a card's id or its waiting chip shows the hover card: type, id, state, 
 - **FR-007**: The state pill opens 017's Change state… pick, only where 017's menu offers it; elsewhere it is a label. It shows the state's colour from the process (002).
 - **FR-008**: Every drawn target (card, task row, PR row, branch, chain line) carries 017's target attributes; the cards add no menu of their own.
 - **FR-009**: Cost: the cards make **no request** on a refresh beyond what the stores already read; all data (reviewers and votes per API-PR-7, CI per API-BLD-8, links, predecessors) comes from them. A click that opens something may read as 017 does.
-- **FR-010**: Hover cards (Popover) on a work item card's id and waiting chip ⚑ (sidebar only): head, assignee, chain of predecessors and successors with their sprint; red when a predecessor ends after the item's sprint, amber without a sprint.
-- **FR-011**: ⚑ Asleep badge (ZzBadge): an in-progress item whose `System.ChangedDate` is older than `romeo-azdo.cards.asleepAfterDays` working days; 0 (the default) turns it off.
-- **FR-012**: ⚑ Priority badge: shown only when `romeo-azdo.cards.priorityField` names a field the item's type has; empty by default.
+- **FR-010**: Hover cards (Popover) on a sidebar card's id and waiting chip, a timeline row and a Details dependency row: head, assignee, chain of predecessors and successors with their sprint (red when a predecessor ends after the item's sprint, amber without a sprint). Each view uses only what it already holds (FR-009): a part it does not hold is left out.
+- **FR-011**: Asleep badge (ZzBadge): an in-progress item whose `System.ChangedDate` is older than `romeo-azdo.cards.asleepAfterDays` working days; 0 (the default) turns it off.
+- **FR-012**: Priority badge: shown only when `romeo-azdo.cards.priorityField` names a field the item's type has; empty by default.
 - **FR-013**: Every ported component handles loading (skeleton), empty, error and disabled states and has its stories with generic data.
-
-### Key Entities
-
-- **Work item card model**: shell (key, tone, faded, dashed), head, badges, blockers, tasks, PR rows, strip.
-- **Pull request card model**: shell, head, people (author, reviewers with vote and required), status, notes, strip.
-- **Station**: id, state (passed, in flight, your move, broken, not reached), note.
 
 ## Success Criteria _(mandatory)_
 
@@ -131,6 +127,6 @@ Hovering a card's id or its waiting chip shows the hover card: type, id, state, 
 ## Assumptions
 
 - 017 is done: its menu model, catalogue and target attributes are reused as they are.
-- The Details panel (012) and the timeline (014, 015) keep their layout; the timeline draws rows, not cards, so it only takes the targets it already has.
+- The Details panel (012) and the timeline (014, 015) keep their layout; the timeline draws rows, not cards: it takes the hover cards (FR-010) and the ported track rules.
 - 022 owns the CI run detail (progress, failure cause, tests, coverage) for the card foot; the CI station uses only the status the store holds.
 - Old pieces not ported: card confetti, the review clock in working time (020), PR size (020), team-rule notes (023).
