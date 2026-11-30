@@ -29,9 +29,9 @@ description: "Tasks of 018: Cards"
 ## Phase 2: Foundational (blocks every story)
 
 - [x] T003 Request budget: a test in `src/store/myWorkStore.test.ts` (pattern: "the request budget" of `teamWorkStore.test.ts`) pins the request count of a sidebar refresh with items, tasks, PRs, reviewers and CI before any 018 change; at the end it is equal, plus exactly the thread re-reads of T026 (FR-009, SC-002).
-- [ ] T004 [P] Test first, then `src/core/cards/models.ts`: port `OLD/webview-shared/cardModels.ts` and `workCardTypes.ts` (plan Logic ported, Data): level + type name, fold rows with a PR chip, your-move flag; no CI foot, rule notes, clock or size.
-- [ ] T005 [P] Test first, then `src/core/track/{stations,track}.ts`: port `OLD/rules/track.ts` and `OLD/shared/trackStations.ts` (+ tests); keep 010's ownership, unknown and `isFinish` rules of `src/core/sidebar/track.ts`; FR-004 (Done by category, Resolved with `resolvedCountsAsDone`); a removed item: all not reached, Done "removed"; `broken` unused.
-- [ ] T006 [P] Test first, then `src/core/cards/teamInitials.ts`: initials and colour from the team name; same initials → one more letter of the last word (spec Edge Cases).
+- [x] T004 [P] Test first, then `src/core/cards/models.ts`: port `OLD/webview-shared/cardModels.ts` and `workCardTypes.ts` (plan Logic ported, Data): level + type name, fold rows with a PR chip, your-move flag; no CI foot, rule notes, clock or size.
+- [x] T005 [P] Test first, then `src/core/track/{stations,track}.ts`: port `OLD/rules/track.ts` and `OLD/shared/trackStations.ts` (+ tests); keep 010's ownership, unknown and `isFinish` rules of `src/core/sidebar/track.ts`; FR-004 (Done by category, Resolved with `resolvedCountsAsDone`); a removed item: all not reached, Done "removed"; `broken` unused.
+- [x] T006 [P] Test first, then `src/core/cards/teamInitials.ts`: initials and colour from the team name; same initials → one more letter of the last word (spec Edge Cases).
 - [x] T007 [P] Keep from answers already read (+ tests): `createdBy` and `reviewers[]` (identity, `uniqueName`, vote, required) in `toFact` of `src/core/pullRequests/facts.ts`; the identity's `uniqueName` in `person()` of `src/core/myWork/fields.ts`; no new request.
 - [ ] T008 [UI:variant] FR-014: `scrollbar-gutter: stable` on the sidebar's scroll container in `src/webview/myWork/page.css`; browser test in `src/webview/myWork/App.browser.test.tsx`: a card's left edge does not move when the list outgrows the view (SC-005). Reference: board. Self-check: ui-check.
 
