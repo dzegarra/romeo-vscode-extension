@@ -44,7 +44,7 @@ jobs:
     # The owner adds required reviewers to this environment: publishing waits for approval.
     environment: release
     permissions:
-      id-token: write # Marketplace trusted publishing (OIDC)
+      id-token: write # Marketplace and Open VSX trusted publishing (OIDC)
       contents: write # the GitHub release
     env:
       VSIX: romeo-azdo-${{ needs.build.outputs.version }}.vsix
@@ -67,10 +67,10 @@ jobs:
         continue-on-error: true
         run: npx vsce publish --packagePath "$VSIX" --pre-release --oidc
       # Pre-release is read from the VSIX; ovsx ignores --pre-release for a prepackaged file (it only warns).
+      # Open VSX trusted publishing: `ovsx publish --help` (1.4.0) lists --trusted-publishing ("Exchange an OIDC ID
+      # token for a short-lived publishing token"). The repository is registered as a trusted publisher on open-vsx.org.
       - name: Publish to Open VSX
-        run: npx --yes ovsx@1.4.0 publish "$VSIX" -p "$OVSX_PAT"
-        env:
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: npx --yes ovsx@1.4.0 publish "$VSIX" --trusted-publishing
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
