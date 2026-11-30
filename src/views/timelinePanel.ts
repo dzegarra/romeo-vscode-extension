@@ -58,6 +58,8 @@ export const LOADING_MODEL: TimelineModel = {
 export class TimelinePanel implements Disposable {
   private panel: TimelinePanelLike | undefined;
   private ready = false;
+  /** An item to bring into view as soon as the page is ready (017: Open in Sprint timeline). */
+  private pendingReveal: number | undefined;
   private subscriptions: Disposable[] = [];
   private readonly visibleEmitter = new Emitter<boolean>();
   /** Fires when the panel shows or hides (or closes: false); the store reads only while shown. */
@@ -94,6 +96,13 @@ export class TimelinePanel implements Disposable {
     this.visibleEmitter.fire(panel.visible);
   }
 
+  /** Opens the tab (or brings it forward) and has the page scroll to the item's row and flash it. */
+  reveal(id: number): void {
+    this.open();
+    if (this.ready && this.panel?.visible) this.post({ type: "reveal", id });
+    else this.pendingReveal = id;
+  }
+
   /** Posts the current model (e.g. after an iteration change or a refresh). */
   update(): void {
     const model = this.deps.model?.() ?? LOADING_MODEL;
@@ -125,6 +134,10 @@ export class TimelinePanel implements Disposable {
     if (m.type === "ready") {
       this.ready = true;
       this.update();
+      if (this.pendingReveal !== undefined) {
+        this.post({ type: "reveal", id: this.pendingReveal });
+        this.pendingReveal = undefined;
+      }
       return;
     }
     if (m.type === "setLabelWidth") {
@@ -138,6 +151,7 @@ export class TimelinePanel implements Disposable {
     if (!this.panel) return;
     this.panel = undefined;
     this.ready = false;
+    this.pendingReveal = undefined;
     for (const s of this.subscriptions) s.dispose();
     this.subscriptions = [];
     this.visibleEmitter.fire(false);

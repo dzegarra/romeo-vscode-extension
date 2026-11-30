@@ -97,6 +97,22 @@ describe("the Sprint timeline's panel (014 T011)", () => {
     expect(p.posted.at(-1)).toEqual({ type: "patch", rows: [] });
   });
 
+  it("reveal opens the tab and tells the page once it is ready", () => {
+    const { panel, panels } = setup();
+    panel.reveal(24);
+    expect(panels).toHaveLength(1);
+    expect(panels[0]?.posted).toEqual([]);
+    panels[0]?.post({ type: "ready" });
+    expect(panels[0]?.posted).toEqual([
+      { type: "model", model: LOADING_MODEL },
+      { type: "reveal", id: 24 },
+    ]);
+    // Open and ready: told at once, and the tab comes forward.
+    panel.reveal(31);
+    expect(panels[0]?.posted.at(-1)).toEqual({ type: "reveal", id: 31 });
+    expect(panels[0]?.revealed).toBe(1);
+  });
+
   it("routes valid messages and drops the rest", () => {
     const { panel, panels, onMessage } = setup();
     panel.open();

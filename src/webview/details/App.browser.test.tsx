@@ -22,6 +22,12 @@ import {
   wantedKeys,
 } from "../testing/avatars.ts";
 import { installHarness, type Harness } from "../testing/harness.ts";
+import {
+  SHARED_FLAGS,
+  contextMenuOn,
+  contextOf as sharedContextOf,
+  sharedContext,
+} from "../testing/menuContract.ts";
 import { App } from "./App.tsx";
 
 // The details page in a real browser (012 T030): each status, the links that post, Back and Pin.
@@ -141,6 +147,57 @@ describe("details page (012 T030)", () => {
     });
     // A branch row with no repository is no target.
     expect(host!.querySelectorAll("[data-branch]").length).toBe(1);
+  });
+
+  it("the item's context is the shared one; a task row never inherits it; a context menu posts nothing (017 SC-001, SC-004)", async () => {
+    const h = installHarness();
+    await mount(h, DETAILS.scrum);
+    const m = DETAILS.scrum;
+    await act(async () =>
+      h.send({ type: "menuFlags", flags: { [`workItem:${m.header!.id}`]: SHARED_FLAGS } }),
+    );
+    const header = host!.querySelector("header")!;
+    expect(sharedContextOf(header)).toEqual(sharedContext(m.header!.id, m.header!.type.name));
+    const row = host!.querySelector<HTMLElement>("li[data-id]")!;
+    const own = sharedContextOf(row);
+    expect(Object.keys(own).sort()).toEqual(Object.keys(sharedContextOf(header)).sort());
+    expect(own).toMatchObject({
+      adoId: Number(row.dataset["id"]),
+      adoSameProject: false,
+      adoCanAddTask: false,
+      adoHasStateList: false,
+      adoOnTimeline: false,
+    });
+    h.posted.length = 0;
+    contextMenuOn(header);
+    contextMenuOn(row);
+    expect(h.posted).toEqual([]);
+  });
+
+  it("the pull request badge of a branch row is a pull request target (017)", async () => {
+    const h = installHarness();
+    await mount(h, {
+      ...DETAILS.scrum,
+      branches: {
+        canNewBranch: true,
+        rows: [
+          {
+            name: "25-card-picker",
+            repoId: "Repo-1",
+            pullRequests: [{ id: 57, isDraft: true, status: "Draft" }],
+          },
+        ],
+      },
+    });
+    const badge = host!.querySelector<HTMLElement>("[data-pr-key]")!;
+    expect(badge.dataset["prKey"]).toBe("repo-1/57");
+    expect(sharedContextOf(badge)).toMatchObject({
+      adoKind: "pullRequest",
+      adoId: 57,
+      adoKey: "repo-1/57",
+      adoPrOpen: true,
+      adoPrDraft: true,
+    });
   });
 
   it("a breadcrumb or child link posts open with its id", async () => {
@@ -592,15 +649,16 @@ describe("details page (012 T030)", () => {
     const items = [...host.querySelectorAll<HTMLElement>('[role="menuitem"]')].map(
       (x) => x.textContent,
     );
-    expect(items[0]).toMatch(/^Checked out: /);
-    expect(items.slice(1, 3)).toEqual(["Delete branch…", "Reload"]);
+    expect(items[0]).toBe("All actions…");
+    expect(items[1]).toMatch(/^Checked out: /);
+    expect(items.slice(2, 4)).toEqual(["Delete branch…", "Reload"]);
     host.style.width = "800px";
     await vi.waitFor(() =>
       expect(head.querySelector('[aria-label="Branch actions"]')).not.toBeNull(),
     );
   });
 
-  it("an item not listed: no track; the more menu has Reload only (the header opens the web)", async () => {
+  it("an item not listed: no track; the more menu has All actions… and Reload (the header opens the web)", async () => {
     const h = installHarness();
     await mount(h, NEXT_STEPS.notListed);
     expect(host?.querySelector('[aria-label="Track"]')).toBeNull();
@@ -611,7 +669,10 @@ describe("details page (012 T030)", () => {
     const items = [...host!.querySelectorAll<HTMLElement>('[role="menuitem"]')].map(
       (x) => x.textContent,
     );
-    expect(items).toEqual(["Reload"]);
+    expect(items).toEqual(["All actions…", "Reload"]);
+    h.posted.length = 0;
+    await userEvent.click(host!.querySelector<HTMLElement>('[role="menuitem"]')!);
+    expect(h.posted).toEqual([{ type: "allActions" }]);
   });
 
   it("no branch section when none is linked", async () => {

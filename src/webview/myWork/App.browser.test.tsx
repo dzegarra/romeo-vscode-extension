@@ -30,6 +30,12 @@ import {
   wantedKeys,
 } from "../testing/avatars.ts";
 import { installHarness, type Harness } from "../testing/harness.ts";
+import {
+  SHARED_FLAGS,
+  contextMenuOn,
+  contextOf as sharedContextOf,
+  sharedContext,
+} from "../testing/menuContract.ts";
 import { App } from "./App.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 
@@ -236,6 +242,20 @@ describe("sidebar page (004 T016)", () => {
       });
     }
     expect(ctx(document.querySelector('[role="tree"]')!.parentElement)).toEqual(blankMenuContext());
+  });
+
+  it("the item's context is the shared one; a context menu posts nothing (017 SC-001, SC-004)", async () => {
+    const h = installHarness();
+    await mount(h);
+    await act(async () => h.send({ type: "menuFlags", flags: { "workItem:24": SHARED_FLAGS } }));
+    const card = document.querySelector<HTMLElement>('[data-id="24"]')!;
+    expect(sharedContextOf(card)).toEqual(sharedContext(24, card.dataset["typeName"] ?? ""));
+    const task = document.querySelector<HTMLElement>('[data-id="25"]')!;
+    expect(sharedContextOf(task)).toMatchObject({ adoSameProject: false, adoCanAddTask: false });
+    h.posted.length = 0;
+    contextMenuOn(card);
+    contextMenuOn(task);
+    expect(h.posted).toEqual([]);
   });
 
   it("writes the level, the type and the host's flags on a card, and a task row keeps its own (017 T011)", async () => {

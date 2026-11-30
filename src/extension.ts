@@ -107,7 +107,7 @@ import { MY_WORK_VIEW, MyWorkView } from "./views/myWorkView";
 import type { PageMessage } from "./webview/protocol";
 import { PAGE_COMMANDS } from "./webview/protocol";
 import { headOfItem } from "./core/actions/idAndTitle";
-import { registerMenuCommands } from "./commands/menu";
+import { registerMenuCommands, showActionsQuickPick, type MenuDeps } from "./commands/menu";
 import { GitRemotes } from "./vscode/gitRemotes";
 import {
   affectsConnection,
@@ -518,7 +518,26 @@ export function activate(context: vscode.ExtensionContext): void {
       ...(timelineIds ? { onTimeline: timelineIds } : {}),
     };
   };
+  let menuDeps: MenuDeps;
+  const reloadDetails = (id: number): void => {
+    // The cached branches and closed PRs are read again too: a branch just linked may be new.
+    branches.clear();
+    pullRequests.invalidate();
+    void detailsStore.reload(id).then(() => facts.refresh({ asked: true }));
+  };
   const detailsPanels = new DetailsPanels({
+    // The ⋯ menu's All actions…: the entries of the item with the flags the panel already holds.
+    onMessage: (id, m) => {
+      if (m.type !== "allActions") return;
+      const inputs = detailsStore.inputs(id);
+      const flags = (inputs ? detailsMenuFlags(inputs, menuView()) : {})[`workItem:${id}`] ?? {};
+      void showActionsQuickPick(
+        menuDeps,
+        { kind: "workItem", id, level: flags.level ?? "other", typeName: inputs?.item?.type ?? "" },
+        flags,
+        () => reloadDetails(id),
+      );
+    },
     menuFlags: (id) => {
       const inputs = detailsStore.inputs(id);
       return inputs ? detailsMenuFlags(inputs, menuView()) : {};
@@ -572,12 +591,7 @@ export function activate(context: vscode.ExtensionContext): void {
       seen.seen(id);
       void detailsStore.open(id);
     },
-    reload: (id) => {
-      // The cached branches and closed PRs are read again too: a branch just linked may be new.
-      branches.clear();
-      pullRequests.invalidate();
-      void detailsStore.reload(id).then(() => facts.refresh({ asked: true }));
-    },
+    reload: reloadDetails,
     moveState: (id, to, rev) => void detailsStore.moveState(id, to, rev),
     addTask: (id, title, taskType) => void detailsStore.addTask(id, title, taskType),
     pickTaskType: (types) =>
@@ -1083,11 +1097,10 @@ export function activate(context: vscode.ExtensionContext): void {
   registerConnectionCommands(context, { store: connection, auth, gateway });
   registerTeamCommands(context, { connection, teams });
   registerSidebarCommands(context, { view, sidebar });
-  registerMenuCommands(context, {
+  menuDeps = {
     page: onPageMessage,
     openDetails: (id) => detailsPanels.open(id),
-    // The timeline has no reveal message yet: the tab opens (or comes forward) on the item's sprint.
-    openTimeline: () => timelinePanel.open(),
+    openTimeline: (id) => timelinePanel.reveal(id),
     openWeb: (id) => {
       const c = connection.ready?.connection;
       const project = detailsStore.inputs(id)?.item?.project ?? c?.project;
@@ -1122,7 +1135,8 @@ export function activate(context: vscode.ExtensionContext): void {
       info: (text) => void vscode.window.showInformationMessage(text),
       error: (text) => void vscode.window.showErrorMessage(text),
     },
-  });
+  };
+  registerMenuCommands(context, menuDeps);
   flowDeps.branch = registerBranchCommands(context, {
     gateway,
     connection,
