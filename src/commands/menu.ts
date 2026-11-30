@@ -23,6 +23,26 @@ import {
 import { headOf as headOfFresh } from "../azdo/assignReads";
 import { idAndTitle } from "../core/actions/idAndTitle";
 import {
+  backlogChoices,
+  linkWorkItemRows,
+  parseTypedId,
+  pullRequestChoices,
+  taskChoices,
+  toWorkItemChoice,
+  type LinkWorkItemRow,
+  type ListedItem,
+  type PullRequestChoice,
+  type WorkItemChoice,
+} from "../core/actions/linkChoices";
+import { branchLinkUrl, pullRequestLinkUrl } from "../core/branches/linkUrl";
+import { parseRelations } from "../core/links/parseRelations";
+import {
+  dependencyCheck,
+  dependencyTarget,
+  DEPENDENCY_REL,
+  type DependencyKind,
+} from "../core/actions/dependencyLink";
+import {
   ACTION_CATALOG,
   entriesFor,
   titleOf,
@@ -77,6 +97,33 @@ export interface MenuDeps {
   /** A task was created: the sidebar's parent and list follow at once. */
   taskAdded: (parent: BatchItem, child: BatchItem) => void;
   assign: AssignDeps;
+  link: LinkDeps;
+  /** The dependency write (API-WI-22): adds `rel` to `otherUrl` on the item, testing its revision. */
+  addDependency: (fresh: BatchItem, rel: string, otherUrl: string) => Promise<WriteResult>;
+}
+
+/** What the link entries read and write (FR-009, FR-015): lists already held, one read for a typed PR. */
+export interface LinkDeps {
+  /** The signed-in user's open pull requests and the ones they review (lists already held). */
+  pullRequests: () => { mine: PullRequestChoice[]; reviews: PullRequestChoice[] };
+  /** Repository and project of a pull request typed by its number (one read). */
+  pullRequestRef: (id: number) => Promise<{ repoId: string; projectId: string }>;
+  /** The open project's id, for the links of held pull requests and branches. */
+  projectId: () => string | undefined;
+  /** The work items of the user's list and their tasks, from the list already held. */
+  listed: () => ListedItem[];
+  /** The tasks near a pull request's work items (two or three batch reads). */
+  tasksNear: (ids: readonly number[]) => Promise<WorkItemChoice[]>;
+  /** The branches linked to a listed item, by repository. */
+  branchesOf: (id: number) => { repoId: string; name: string }[];
+  /** The source branch of a pull request held by the sidebar. */
+  pullRequestBranch: (key: string) => { repoId: string; name: string } | undefined;
+  /** The branch is in the remote (one exact read). */
+  branchExists: (repoId: string, name: string) => Promise<boolean>;
+  /** The ArtifactLink write (API-DEV-4): `linked: false` when the item already has it. */
+  addLink: (fresh: BatchItem, url: string, name: string) => Promise<{ linked: boolean }>;
+  /** A link was written: the sidebar reads the pull request and branch facts again. */
+  changed: () => void;
 }
 
 /** What Assign to… reads and writes (FR-007, FR-015). */
@@ -457,7 +504,337 @@ function assignPick(row: AssignRow, icons: ReadonlyMap<string, vscode.Uri>): Ass
   }
 }
 
-// TODO(T026, T027, T028, T030, T031): the entries of the later stories.
+const OTHER_ONE = "Another one, by its number…";
+
+/** The number of another PR or work item, typed by the user (undefined: cancelled). */
+async function askNumber(title: string, placeHolder: string): Promise<number | undefined> {
+  const typed = await vscode.window.showInputBox({
+    title,
+    placeHolder,
+    ignoreFocusOut: true,
+    validateInput: (value) => (parseTypedId(value) === undefined ? "Type a number" : undefined),
+  });
+  return typed === undefined ? undefined : parseTypedId(typed);
+}
+
+/** The pull requests the item already has in its Development section. */
+const linkedPullRequestsOf = (item: BatchItem): number[] =>
+  parseRelations(item.relations).development.flatMap((d) =>
+    d.kind === "pullRequest" ? [d.pullRequestId] : [],
+  );
+
+/** Adds one development link to a work item and says what changed; the item is read again after. */
+async function writeLink(
+  deps: MenuDeps,
+  id: number,
+  link: (fresh: BatchItem) => Promise<{ url: string; name: string; text: string } | undefined>,
+): Promise<void> {
+  let said = "";
+  const outcome = await writeItem(deps.write, id, {
+    write: async (fresh) => {
+      const what = await link(fresh);
+      if (!what) return undefined;
+      const { linked } = await deps.link.addLink(fresh, what.url, what.name);
+      said = linked
+        ? `${String(id)}: ${what.text} linked`
+        : `${String(id)}: ${what.text} is already linked`;
+      const after = (await deps.write.read(id)) ?? fresh;
+      return { ok: true, item: after };
+    },
+    done: () => said,
+  });
+  if (outcome === "written") deps.link.changed();
+}
+
+interface PrPick extends vscode.QuickPickItem {
+  pr?: PullRequestChoice;
+}
+
+/**
+ * Link to a PR… (FR-009, port of `linkWorkItemToPullRequest`): my open PRs and the ones I review,
+ * minus those already linked, then "Another one, by its number…". The PR goes to the item's
+ * Development section (API-DEV-1).
+ */
+const linkToPullRequest: Handler = async (deps, { target }) => {
+  if (target.kind !== "workItem") return;
+  const { id } = target;
+  const l = deps.link;
+  const title = `Link a PR to work item ${String(id)}`;
+  await writeLink(deps, id, async (fresh) => {
+    const held = l.pullRequests();
+    const choices = pullRequestChoices(held.mine, held.reviews, linkedPullRequestsOf(fresh));
+    const picked = await vscode.window.showQuickPick<PrPick>(
+      [
+        ...choices.map((pr) => ({
+          label: `PR ${String(pr.id)}: ${pr.title}`,
+          detail: pr.sourceBranch,
+          pr,
+        })),
+        { label: OTHER_ONE },
+      ],
+      { title, matchOnDetail: true, ignoreFocusOut: true },
+    );
+    if (!picked) return undefined;
+    let prId = picked.pr?.id;
+    let ref: { repoId: string; projectId: string } | undefined;
+    if (picked.pr) {
+      const projectId = l.projectId();
+      if (projectId) ref = { repoId: picked.pr.repoId, projectId };
+    } else {
+      prId = await askNumber(title, `PR to link to work item ${String(id)}`);
+      if (prId === undefined) return undefined;
+      ref = await l.pullRequestRef(prId);
+    }
+    if (prId === undefined || !ref) throw new Error("The project of the PR is not known.");
+    return {
+      url: pullRequestLinkUrl(ref.projectId, ref.repoId, prId),
+      name: "Pull Request",
+      text: `PR ${String(prId)}`,
+    };
+  });
+};
+
+interface WorkItemPick extends vscode.QuickPickItem {
+  id?: number;
+}
+
+function linkPick(row: LinkWorkItemRow, prId: number): WorkItemPick {
+  switch (row.kind) {
+    case "typed":
+      return {
+        label: String(row.id),
+        description: row.known
+          ? `${row.known.type} · ${row.known.title}`
+          : `Link PR ${String(prId)} to it`,
+        alwaysShow: true,
+        id: row.id,
+      };
+    case "separator":
+      return { label: row.label, kind: vscode.QuickPickItemKind.Separator };
+    case "choice":
+      return {
+        label: `${String(row.choice.id)} ${row.choice.title}`,
+        description: [row.choice.type, row.choice.state, row.choice.assignee]
+          .filter(Boolean)
+          .join(" · "),
+        id: row.choice.id,
+      };
+  }
+}
+
+/**
+ * Link to a work item… on a PR (FR-009, port of `linkPullRequestToWorkItem`): the QuickPick opens
+ * with the typed number first, "Your list" and, once read, the tasks near the PR's work items.
+ */
+const linkToWorkItem: Handler = async (deps, { target }) => {
+  if (target.kind !== "pullRequest") return;
+  const l = deps.link;
+  const prId = target.id;
+  const repoId = target.key.slice(0, target.key.lastIndexOf("/"));
+  const list = l
+    .listed()
+    .filter((i) => i.level !== "task")
+    .map(toWorkItemChoice);
+  let near: WorkItemChoice[] = [];
+  const qp = vscode.window.createQuickPick<WorkItemPick>();
+  qp.title = `Link PR ${String(prId)} to a work item`;
+  qp.placeholder = "Type a work item number, or pick one";
+  qp.matchOnDescription = true;
+  qp.ignoreFocusOut = true;
+  qp.busy = true;
+  const draw = (): void => {
+    qp.items = linkWorkItemRows({ typed: qp.value, near, list, linked: target.workItems }).map(
+      (row) => linkPick(row, prId),
+    );
+  };
+  draw();
+  qp.onDidChangeValue(draw);
+  const answer = new Promise<number | undefined>((resolve) => {
+    qp.onDidAccept(() => {
+      const id = qp.selectedItems[0]?.id;
+      if (id === undefined) return;
+      resolve(id);
+      qp.hide();
+    });
+    qp.onDidHide(() => resolve(undefined));
+  });
+  qp.show();
+  l.tasksNear(target.workItems)
+    .then((tasks) => {
+      near = tasks;
+      draw();
+    })
+    .catch(() => undefined)
+    .finally(() => {
+      qp.busy = false;
+    });
+  const workItemId = await answer;
+  qp.dispose();
+  if (workItemId === undefined) return;
+  const projectId = l.projectId();
+  await writeLink(deps, workItemId, async () => {
+    if (!projectId) throw new Error("The project of the PR is not known.");
+    return {
+      url: pullRequestLinkUrl(projectId, repoId, prId),
+      name: "Pull Request",
+      text: `PR ${String(prId)}`,
+    };
+  });
+};
+
+interface BranchRefOf {
+  repoId: string;
+  name: string;
+}
+
+/** The branch a target stands for: its own, a PR's source branch, an item's (a pick with several). */
+async function branchOf(deps: MenuDeps, target: MenuTarget): Promise<BranchRefOf | undefined> {
+  if (target.kind === "branch") return { repoId: target.repoId, name: target.name };
+  if (target.kind === "pullRequest") return deps.link.pullRequestBranch(target.key);
+  const branches = deps.link.branchesOf(target.id);
+  if (branches.length <= 1) return branches[0];
+  const picked = await vscode.window.showQuickPick(
+    branches.map((b) => ({ label: b.name, branch: b })),
+    { title: `Branch of work item ${String(target.id)}`, ignoreFocusOut: true },
+  );
+  return picked?.branch;
+}
+
+/** Links the branch to the work item picked, when the branch is in the remote (API-DEV-4). */
+async function linkBranch(deps: MenuDeps, id: number, branch: BranchRefOf): Promise<void> {
+  if (!(await deps.link.branchExists(branch.repoId, branch.name))) {
+    await vscode.window.showWarningMessage(
+      `The branch ${branch.name} is not in the remote: push it first, then link it.`,
+    );
+    return;
+  }
+  const projectId = deps.link.projectId();
+  await writeLink(deps, id, async () => {
+    if (!projectId) throw new Error("The project is not known.");
+    return {
+      url: branchLinkUrl(projectId, branch.repoId, branch.name),
+      name: "Branch",
+      text: `branch ${branch.name}`,
+    };
+  });
+}
+
+interface ListedPick extends vscode.QuickPickItem {
+  id?: number;
+}
+
+/** Link branch to a task… (FR-009, port of `linkBranchToTaskOf`): a task of the list, those under the target's items first. */
+const linkBranchToTask: Handler = async (deps, { target }) => {
+  const branch = await branchOf(deps, target);
+  if (!branch) {
+    await vscode.window.showInformationMessage("There is no branch here to link.");
+    return;
+  }
+  const tasks = taskChoices(deps.link.listed(), workItemsOf(target));
+  if (tasks.length === 0) {
+    await vscode.window.showInformationMessage("Your list has no task to link the branch to.");
+    return;
+  }
+  const picked = await vscode.window.showQuickPick<ListedPick>(
+    tasks.map((t) => ({
+      label: `${String(t.id)} ${t.title}`,
+      detail: `Task of ${String(t.parentId)}`,
+      id: t.id,
+    })),
+    { title: `Link ${branch.name} to a task`, matchOnDetail: true, ignoreFocusOut: true },
+  );
+  if (picked?.id !== undefined) await linkBranch(deps, picked.id, branch);
+};
+
+/** Link branch to a work item… (FR-009, port of `linkBranchToBacklogItem`): the requirement level and bugs of the list. */
+const linkBranchToWorkItem: Handler = async (deps, { target }) => {
+  const branch = await branchOf(deps, target);
+  if (!branch) {
+    await vscode.window.showInformationMessage("There is no branch here to link.");
+    return;
+  }
+  const title = `Link ${branch.name} to a work item`;
+  const picked = await vscode.window.showQuickPick<ListedPick>(
+    [
+      ...backlogChoices(deps.link.listed(), branch.name).map((i) => ({
+        label: `${String(i.id)} ${i.title}`,
+        detail: i.type,
+        id: i.id,
+      })),
+      { label: OTHER_ONE },
+    ],
+    { title, matchOnDetail: true, ignoreFocusOut: true },
+  );
+  if (!picked) return;
+  const id = picked.id ?? (await askNumber(title, `Work item to link ${branch.name} to`));
+  if (id !== undefined) await linkBranch(deps, id, branch);
+};
+
+// TODO(T030, T031): the entries of the later stories.
+
+/**
+ * Add a predecessor / successor by ID… (FR-010, port of `addDependency`): asks for the other id,
+ * reads it (not found: says so), confirms in a modal, then one write on a fresh read of the item,
+ * after the own id, an existing link and the reverse link are refused from its relations.
+ */
+const addDependencyOf =
+  (kind: DependencyKind): Handler =>
+  async (deps, { target }) => {
+    if (target.kind !== "workItem") return;
+    const { id } = target;
+    const typed = await vscode.window.showInputBox({
+      title: `Add a ${kind} to ${String(id)}`,
+      prompt: `The ID of the ${kind} work item`,
+      ignoreFocusOut: true,
+      validateInput: (value) => {
+        const n = parseTypedId(value);
+        if (n === undefined) return "Type a number";
+        return n === id ? `A work item cannot be its own ${kind}` : undefined;
+      },
+    });
+    const other = typed === undefined ? undefined : parseTypedId(typed);
+    if (other === undefined) return;
+    let them: BatchItem | undefined;
+    try {
+      them = await deps.write.read(other);
+    } catch {
+      them = undefined;
+    }
+    if (!them) {
+      deps.write.error(`Work item ${String(other)} was not found.`);
+      return;
+    }
+    const text = (item: BatchItem, field: string): string => {
+      const v = item.fields[field];
+      return typeof v === "string" ? v : "";
+    };
+    const head = deps.headOf(id);
+    const selfText = head ? idAndTitle(head.type, id, head.title) : labelOf(id);
+    const otherText = idAndTitle(
+      text(them, TYPE_FIELD) || "Work item",
+      other,
+      text(them, "System.Title"),
+    );
+    const confirm = "Add";
+    const answer = await vscode.window.showInformationMessage(
+      `Add ${kind}?`,
+      { modal: true, detail: `${otherText}\nbecomes a ${kind} of\n${selfText}` },
+      confirm,
+    );
+    if (answer !== confirm) return;
+    await writeItem(deps.write, id, {
+      write: (fresh) => {
+        const refusal = dependencyCheck(fresh, kind, other);
+        if (refusal) {
+          deps.write.error(refusal);
+          return Promise.resolve(undefined);
+        }
+        return deps.addDependency(fresh, DEPENDENCY_REL[kind], dependencyTarget(fresh.url, other));
+      },
+      done: () => `${String(id)}: ${String(other)} added as ${kind}`,
+    });
+  };
+
 const HANDLERS: Record<Exclude<CatalogAction, ElsewhereAction>, Handler> = {
   openInDetails: onWorkItem((deps, id) => deps.openDetails(id)),
   copyId: onWorkItem(async (_deps, id) => {
@@ -483,12 +860,12 @@ const HANDLERS: Record<Exclude<CatalogAction, ElsewhereAction>, Handler> = {
   pullLatest: notYet("T030"),
   rebase: notYet("T030"),
   deleteBranch: notYet("T030"),
-  linkToPullRequest: notYet("T026"),
-  linkToWorkItem: notYet("T026"),
-  linkBranchToTask: notYet("T027"),
-  linkBranchToWorkItem: notYet("T027"),
-  addPredecessor: notYet("T028"),
-  addSuccessor: notYet("T028"),
+  linkToPullRequest,
+  linkToWorkItem,
+  linkBranchToTask,
+  linkBranchToWorkItem,
+  addPredecessor: addDependencyOf("predecessor"),
+  addSuccessor: addDependencyOf("successor"),
 };
 
 /** Runs an entry for a target (the menu, and later the Details "All actions…" QuickPick). */

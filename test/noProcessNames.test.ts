@@ -80,6 +80,9 @@ const UI_COPY = new Set([
   '"Open work item in Details panel"',
   '"Open work item in Sprint timeline"',
   '"Open work item in Azure DevOps"',
+  // 017's link pickers (approved board, section 2): the generic word "task" for the task level, not a type name.
+  '"Tasks of the PR\'s work items"',
+  "`Task of ${String(t.parentId)}`",
 ]);
 
 const LITERAL = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;

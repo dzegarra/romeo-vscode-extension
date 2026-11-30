@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseArtifactLink } from "../links/devLinks";
-import { branchLinkUrl } from "./linkUrl";
+import { branchLinkUrl, pullRequestLinkUrl } from "./linkUrl";
 
 describe("branchLinkUrl (API-DEV-1)", () => {
   it("is the URL Azure DevOps writes: slashes as %2F, GB before the branch", () => {
@@ -19,4 +19,17 @@ describe("branchLinkUrl (API-DEV-1)", () => {
       });
     },
   );
+});
+
+describe("pullRequestLinkUrl (API-DEV-1)", () => {
+  it("is the URL Azure DevOps writes and round trips through the parser", () => {
+    const url = pullRequestLinkUrl("p-id", "r-id", 57);
+    expect(url).toBe("vstfs:///Git/PullRequestId/p-id%2fr-id%2f57");
+    expect(parseArtifactLink(url, "Pull Request")).toMatchObject({
+      kind: "pullRequest",
+      projectId: "p-id",
+      repositoryId: "r-id",
+      pullRequestId: 57,
+    });
+  });
 });

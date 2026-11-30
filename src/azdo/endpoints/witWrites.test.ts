@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isErrorAnswer, workItemUpdatesAnswer, writeAnswer } from "../../../test/fixtures";
 import { makeGateway, sentBody } from "../../../test/support/fakeGateway";
 import {
+  addDependency,
   createChild,
   updateAssignee,
   updateState,
@@ -278,6 +279,58 @@ describe("updateAssignee (API-WI-20, API-WI-21)", () => {
       },
     ]);
     const r = await updateAssignee(gateway, "o", "p", 12, 3, "x");
+    expect(r).toMatchObject({ ok: false, error: { kind: "refused" } });
+  });
+});
+
+describe("addDependency (API-WI-22, API-WI-23)", () => {
+  const item = { id: 12, rev: 4, fields: { "System.Title": "T" } };
+  const rel = "System.LinkTypes.Dependency-Forward";
+  const url = "https://example.test/o/_apis/wit/workItems/31";
+
+  it("adds the relation behind a test of the rev", async () => {
+    const { gateway, calls } = makeGateway([{ status: 200, body: item }]);
+    const r = await addDependency(gateway, "o", "My Project", 12, 3, rel, url);
+    expect(r).toEqual({ ok: true, item });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.init.method).toBe("PATCH");
+    expect(calls[0]!.url.pathname).toBe("/o/My%20Project/_apis/wit/workitems/12");
+    expect((calls[0]!.init.headers as Record<string, string>)["Content-Type"]).toBe(
+      "application/json-patch+json",
+    );
+    expect(sentBody(calls[0]!.init)).toEqual([
+      { op: "test", path: "/rev", value: 3 },
+      { op: "add", path: "/relations/-", value: { rel, url } },
+    ]);
+  });
+
+  it("412 is a conflict", async () => {
+    const { gateway } = makeGateway([
+      {
+        status: 412,
+        body: {
+          message: "VS403351: Test Operation for path /rev failed",
+          typeKey: "TestPatchOperationFailedException",
+        },
+      },
+    ]);
+    expect(await addDependency(gateway, "o", "p", 12, 2, rel, url)).toEqual({
+      ok: false,
+      error: { kind: "conflict" },
+    });
+  });
+
+  it("a loop or an own id is refused with the server's message", async () => {
+    const { gateway } = makeGateway([
+      {
+        status: 500,
+        body: {
+          message: "TF201035: Adding a Predecessor link would result in a circular relationship.",
+          typeKey: "WorkItemLinkCircularException",
+        },
+      },
+    ]);
+    const r = await addDependency(gateway, "o", "p", 12, 3, rel, url);
     expect(r).toMatchObject({ ok: false, error: { kind: "refused" } });
   });
 });
