@@ -8,6 +8,8 @@ import s from "./BranchList.module.css";
 
 export interface BranchListProps {
   branches: BranchRowModel[];
+  /** The work item the branches are drawn under: the menu's "Create PR…" and "Link" read it (017). */
+  workItem?: number;
   /** A click on a pull request badge (013 story 4). */
   onOpenPullRequest?: (repoId: string, branch: string, prId: number) => void;
   /** A click on Create PR. */
@@ -25,7 +27,12 @@ export function aheadBehindText(b: Pick<BranchRowModel, "ahead" | "behind">): st
  * it is checked out here and how far it is from its remote. A branch that is not in the user's list
  * has the name only. None linked: nothing (the page hides the section).
  */
-export function BranchList({ branches, onOpenPullRequest, onCreatePullRequest }: BranchListProps) {
+export function BranchList({
+  branches,
+  workItem,
+  onOpenPullRequest,
+  onCreatePullRequest,
+}: BranchListProps) {
   if (branches.length === 0) return null;
   return (
     <ul className={s.list} aria-label="Branches">
@@ -36,7 +43,13 @@ export function BranchList({ branches, onOpenPullRequest, onCreatePullRequest }:
           ? [b.repository, "deleted"].filter(Boolean).join(" · ")
           : b.repository;
         return (
-          <li key={`${b.repository ?? ""}/${b.name}`} className={s.row}>
+          <li
+            key={`${b.repository ?? ""}/${b.name}`}
+            className={s.row}
+            data-branch={repoId ? b.name : undefined}
+            data-repo-id={repoId || undefined}
+            data-work-item={repoId ? workItem : undefined}
+          >
             <code className={cx(s.name, b.deleted && s.gone)} title={b.name}>
               {b.name}
             </code>
@@ -83,6 +96,8 @@ export function BranchList({ branches, onOpenPullRequest, onCreatePullRequest }:
 
 export interface BranchSectionProps {
   branches: BranchRowModel[];
+  /** The work item the branches are drawn under (017). */
+  workItem?: number;
   /** The item is in the user's list: the heading has New branch. */
   canNewBranch: boolean;
   /** New branch's flow is running: "Creating branch…" replaces the button. */
@@ -95,6 +110,7 @@ export interface BranchSectionProps {
 /** The Branches section: the heading with its count and New branch, then the list (013 story 2). */
 export function BranchSection({
   branches,
+  workItem,
   canNewBranch,
   creating,
   onNewBranch,
@@ -128,6 +144,7 @@ export function BranchSection({
       ) : (
         <BranchList
           branches={branches}
+          {...(workItem !== undefined ? { workItem } : {})}
           {...(onOpenPullRequest ? { onOpenPullRequest } : {})}
           {...(onCreatePullRequest ? { onCreatePullRequest } : {})}
         />

@@ -10,7 +10,8 @@ import type { MarkerProps } from "../../webview/components/Marker/Marker";
 import { typeInfo } from "../process/processModel";
 import { isClosed } from "../process/stateCategory";
 import { stateInfo } from "../process/stateCategory";
-import type { Classified, ProcessModel } from "../process/model";
+import type { Classified, ProcessModel, TeamBacklogModel } from "../process/model";
+import { menuLevelOf } from "../menu/target";
 import type { SprintGroup } from "../sprints/model";
 import { sprintStatus } from "../sprints/teamSprints";
 import type { MyWorkGroup, MyWorkList, WorkItemCard } from "./model";
@@ -36,7 +37,14 @@ export type ListView =
   | { kind: "error"; message: string }
   | {
       kind: "ready";
-      data: { list: MyWorkList; groups: SprintGroup[]; process: ProcessModel; loadedAt: number };
+      data: {
+        list: MyWorkList;
+        groups: SprintGroup[];
+        process: ProcessModel;
+        loadedAt: number;
+        /** The teams' backlogs: the menu level of each card (017). */
+        backlogs?: ReadonlyMap<string, TeamBacklogModel | undefined>;
+      };
       stale?: { since: number; message: string };
     };
 
@@ -105,7 +113,23 @@ function markers(card: WorkItemCard): MarkerProps[] {
   return out;
 }
 
-export function cardModel(card: WorkItemCard, process: ProcessModel): CardModel {
+/** The backlog of a group's first team that has one (the team the menu levels are read from). */
+export function teamOfGroup(
+  group: MyWorkGroup,
+  backlogs: ReadonlyMap<string, TeamBacklogModel | undefined> | undefined,
+): TeamBacklogModel | undefined {
+  for (const t of group.teams) {
+    const b = backlogs?.get(t.id);
+    if (b) return b;
+  }
+  return undefined;
+}
+
+export function cardModel(
+  card: WorkItemCard,
+  process: ProcessModel,
+  team?: TeamBacklogModel,
+): CardModel {
   const crumbs: CrumbItem[] = card.breadcrumb.map((c) => ({
     id: c.id,
     type: typeOf(process, c.type),
@@ -116,6 +140,7 @@ export function cardModel(card: WorkItemCard, process: ProcessModel): CardModel 
     id: card.id,
     title: card.title,
     type: typeOf(process, card.type),
+    menuLevel: menuLevelOf(team, card.type),
     state: stateOf(process, card.type, card.state, card.category),
     ...(card.notAssignedToMe && card.assignee
       ? {
@@ -130,6 +155,7 @@ export function cardModel(card: WorkItemCard, process: ProcessModel): CardModel 
             id: r.id,
             title: r.title,
             type: typeOf(process, r.type),
+            menuLevel: menuLevelOf(team, r.type),
             state: stateOf(process, r.type, r.state, r.category),
             depth: r.depth,
             ...(r.mine
@@ -158,10 +184,14 @@ export function cardModel(card: WorkItemCard, process: ProcessModel): CardModel 
   };
 }
 
-function sections(cards: readonly WorkItemCard[], process: ProcessModel): SectionModel[] {
+function sections(
+  cards: readonly WorkItemCard[],
+  process: ProcessModel,
+  team?: TeamBacklogModel,
+): SectionModel[] {
   return statusSections(cards).map((s) => ({
     category: s.category,
-    cards: s.cards.map((c) => cardModel(c, process)),
+    cards: s.cards.map((c) => cardModel(c, process, team)),
   }));
 }
 
@@ -210,17 +240,19 @@ function groups(
   sprintGroups: readonly SprintGroup[],
   process: ProcessModel,
   today: string,
+  backlogs?: ReadonlyMap<string, TeamBacklogModel | undefined>,
 ): GroupModel[] {
   const out: GroupModel[] = [];
   for (const g of list.groups) {
+    const team = teamOfGroup(g, backlogs);
     const sg = sprintGroups.find(
       (x) => x.sprint.path.toLowerCase() === g.sprint.path.toLowerCase(),
     );
     out.push({
       key: `sprint:${g.sprint.path.toLowerCase()}`,
       header: sprintHeader(g, sg, today),
-      sections: sections(g.cards.open, process),
-      closed: g.cards.closed.map((c) => cardModel(c, process)),
+      sections: sections(g.cards.open, process, team),
+      closed: g.cards.closed.map((c) => cardModel(c, process, team)),
     });
     const other = [...g.other.open, ...g.other.closed];
     if (other.length)
@@ -232,8 +264,8 @@ function groups(
           subtitle: `${g.sprint.name} · on no backlog of your teams`,
           total: other.length,
         },
-        sections: sections(g.other.open, process),
-        closed: g.other.closed.map((c) => cardModel(c, process)),
+        sections: sections(g.other.open, process, team),
+        closed: g.other.closed.map((c) => cardModel(c, process, team)),
       });
   }
   return out;
@@ -328,7 +360,13 @@ export function buildViewModel(input: ViewModelInput): MyWorkViewModel {
       const banner = throttled ?? stale;
       return {
         ...(banner ? { banner } : {}),
-        groups: groups(list.data.list, list.data.groups, list.data.process, input.today),
+        groups: groups(
+          list.data.list,
+          list.data.groups,
+          list.data.process,
+          input.today,
+          list.data.backlogs,
+        ),
         itemUrl: base,
       };
     }

@@ -75,6 +75,8 @@ export type MenuFlag = (typeof MENU_FLAGS)[number];
 export type MenuFlags = Partial<Record<MenuFlag, boolean>> & {
   /** Name of the repository's default branch, for "Rebase over <name>" (the menu title is static). */
   defaultBranch?: string;
+  /** A work item's level when the host knows it, for a page that has no backlog to read it from. */
+  level?: MenuLevel;
 };
 
 /** The key of a flag in `data-vscode-context`: `canCheckout` becomes `adoCanCheckout`. */

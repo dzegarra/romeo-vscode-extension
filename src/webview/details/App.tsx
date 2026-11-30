@@ -273,6 +273,7 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
         ))}
         <BranchSection
           branches={branches}
+          {...(shownId !== undefined ? { workItem: shownId } : {})}
           canNewBranch={model.branches.canNewBranch}
           creating={running === "newBranch"}
           onNewBranch={() => act("newBranch")}
@@ -315,6 +316,7 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
                     color: r.typeColor ?? "var(--fg-muted)",
                     icon: r.typeIcon ?? "",
                   }}
+                  {...(r.menuLevel ? { menuLevel: r.menuLevel } : {})}
                   {...(r.assignee ? { assignee: r.assignee } : {})}
                   {...(r.personKey ? { personKey: r.personKey } : {})}
                   states={r.states ?? []}
@@ -356,7 +358,13 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
             </h2>
             <ul className="children-list">
               {children.rows.map((c) => (
-                <li key={c.id} className="children-row">
+                <li
+                  key={c.id}
+                  className="children-row"
+                  data-id={c.id}
+                  data-level={c.menuLevel}
+                  data-type-name={c.type}
+                >
                   <TypeMarker
                     type={{
                       name: c.type,

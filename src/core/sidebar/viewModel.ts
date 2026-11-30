@@ -15,7 +15,8 @@ import { isFinish } from "./finish";
 import { prCard, prsTab, REVIEW_OVERDUE_DAYS, reviewCard, type PrContext } from "./prs";
 import { buildQueue } from "./queue";
 import { applyFilters, searchHints } from "./filters";
-import { buildViewModel, cardModel, type ViewModelInput } from "../myWork/viewModel";
+import { buildViewModel, cardModel, teamOfGroup, type ViewModelInput } from "../myWork/viewModel";
+import type { TeamBacklogModel } from "../process/model";
 import {
   NO_BRANCH_FACTS,
   NO_PULL_REQUEST_FACTS,
@@ -109,8 +110,19 @@ function slice(
   reviews: ReviewFacts,
   branches: BranchFacts,
   changed: ReadonlySet<number> | undefined,
+  backlogs?: ReadonlyMap<string, TeamBacklogModel | undefined>,
 ) {
   const cards = cardsOf(list);
+  // The team of each card's group, for its menu level (017).
+  const teamById = new Map<number, TeamBacklogModel | undefined>(
+    list.groups.flatMap((g) => {
+      const team = teamOfGroup(g, backlogs);
+      return cardsOf({ groups: [g] }).map((c): [number, TeamBacklogModel | undefined] => [
+        c.id,
+        team,
+      ]);
+    }),
+  );
   const working = workingOnOf(cards, branches);
   // No track before the first read of the linked pull requests: stations "not reached" would
   // claim more than is known (constitution II).
@@ -166,7 +178,7 @@ function slice(
           reason: e.reason,
           subject: {
             kind: "workItem",
-            card: decorate(cardModel(card, process)),
+            card: decorate(cardModel(card, process, teamById.get(card.id))),
           },
         });
     } else {
@@ -198,7 +210,7 @@ function slice(
       ...(loading ? { loading } : {}),
       workingOn: [...working.here, ...working.worktree].flatMap((id) => {
         const card = byCardId.get(id);
-        return card ? [decorate(cardModel(card, process))] : [];
+        return card ? [decorate(cardModel(card, process, teamById.get(card.id)))] : [];
       }),
     },
     decorate,
@@ -247,6 +259,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
           reviews,
           input.branches ?? NO_BRANCH_FACTS,
           input.changed,
+          list.data.backlogs,
         )
       : undefined;
   const groups = sliceB

@@ -114,6 +114,34 @@ describe("timeline page (014 T021)", () => {
     expect(text()).toContain("Renamed");
   });
 
+  it("an item row and a task row write their menu context; a pull request row has none (017 T013)", async () => {
+    const h = installHarness();
+    await mount(h, EXPANDED);
+    await act(async () =>
+      h.send({
+        type: "menuFlags",
+        flags: { "workItem:124": { sameProject: true, level: "requirement" } },
+      }),
+    );
+    const ctxOf = (el: Element) =>
+      JSON.parse(el.getAttribute("data-vscode-context") ?? "null") as Record<string, unknown>;
+    const targets = [...(host?.querySelectorAll<HTMLElement>("[data-id]") ?? [])];
+    expect(targets.length).toBeGreaterThan(1);
+    for (const el of targets)
+      expect(ctxOf(el)).toMatchObject({
+        adoKind: "workItem",
+        adoId: Number(el.dataset["id"]),
+        adoTypeName: el.dataset["typeName"],
+      });
+    const flagged = host?.querySelector<HTMLElement>('[data-id="124"]');
+    expect(flagged && ctxOf(flagged)).toMatchObject({
+      adoLevel: "requirement",
+      adoSameProject: true,
+    });
+    // Nothing is drawn as a work item twice, and a pull request row is no work item target.
+    expect(host?.querySelectorAll("[data-pr] [data-id], [data-id] [data-id]").length).toBe(0);
+  });
+
   it("a click on a work item's badge posts openItem", async () => {
     const h = installHarness();
     await mount(h, READY);

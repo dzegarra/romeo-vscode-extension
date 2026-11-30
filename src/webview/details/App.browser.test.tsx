@@ -100,6 +100,49 @@ describe("details page (012 T030)", () => {
     expect(host?.querySelector("h1")).toBeNull();
   });
 
+  it("every drawn target writes its menu context: header, task rows, dependencies, branches (017 T012)", async () => {
+    const h = installHarness();
+    const m: DetailsViewModel = {
+      ...DETAILS.scrum,
+      header: { ...DETAILS.scrum.header!, menuLevel: "requirement" },
+      children: {
+        ...DETAILS.scrum.children,
+        rows: DETAILS.scrum.children.rows.map((r) => ({ ...r, menuLevel: "task" as const })),
+      },
+      branches: {
+        canNewBranch: true,
+        rows: [{ name: "25-card-picker", repoId: "repo-1" }, { name: "unlisted-branch" }],
+      },
+    };
+    await mount(h, m);
+    const ctx = (el: Element | null) =>
+      JSON.parse(el?.getAttribute("data-vscode-context") ?? "null") as Record<string, unknown>;
+    const headerId = m.header!.id;
+    const header = ctx(host!.querySelector("header"));
+    expect(header).toMatchObject({
+      adoKind: "workItem",
+      adoId: headerId,
+      adoLevel: "requirement",
+      adoTypeName: m.header!.type.name,
+    });
+    const row = host!.querySelector<HTMLElement>("li[data-id]")!;
+    expect(ctx(row)).toMatchObject({
+      adoKind: "workItem",
+      adoId: Number(row.dataset["id"]),
+      adoLevel: "task",
+    });
+    const branch = host!.querySelector<HTMLElement>("[data-branch]")!;
+    expect(ctx(branch)).toMatchObject({
+      adoKind: "branch",
+      adoRepoId: "repo-1",
+      adoBranch: "25-card-picker",
+      adoWorkItem: headerId,
+      adoHasWorkItem: true,
+    });
+    // A branch row with no repository is no target.
+    expect(host!.querySelectorAll("[data-branch]").length).toBe(1);
+  });
+
   it("a breadcrumb or child link posts open with its id", async () => {
     const h = installHarness();
     await mount(h, DETAILS.scrum);

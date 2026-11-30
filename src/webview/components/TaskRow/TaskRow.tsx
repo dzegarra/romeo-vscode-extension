@@ -1,4 +1,5 @@
 import type { PersonKey } from "../../../core/avatars/descriptor";
+import type { MenuLevel } from "../../../core/menu/target";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
@@ -9,6 +10,8 @@ export interface TaskRowProps {
   id: number;
   title: string;
   type: TypeInfo;
+  /** The level the right-click menu keys on (017), from the team's backlog on the host. */
+  menuLevel?: MenuLevel;
   state: StateInfo;
   /** "You" (no avatar: it is your list), a name, or undefined for unassigned. */
   assignee?: Assignee;
@@ -27,6 +30,7 @@ export function TaskRow({
   id,
   title,
   type,
+  menuLevel,
   state,
   assignee,
   personKey,
@@ -48,6 +52,8 @@ export function TaskRow({
         hovered && s.hovered,
       )}
       data-id={id}
+      data-level={menuLevel}
+      data-type-name={type.name}
       role="treeitem"
       aria-level={level}
       aria-selected={selected ?? false}

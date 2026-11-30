@@ -19,7 +19,12 @@ const typeOf = (t: DependencyRow["type"]) => ({
 
 function Row({ row, onOpen }: { row: DependencyRow; onOpen?: (id: number) => void }) {
   return (
-    <li className={s.row}>
+    <li
+      className={s.row}
+      data-id={row.id}
+      data-level={row.menuLevel}
+      data-type-name={row.typeName ?? row.type?.name}
+    >
       {row.category ? (
         <StateMarker
           state={{

@@ -105,7 +105,12 @@ export function DetailsHeader({
     );
 
   return (
-    <header className={s.root}>
+    <header
+      className={s.root}
+      data-id={id}
+      data-level={header.menuLevel}
+      data-type-name={type.name}
+    >
       {breadcrumb.length > 0 ? (
         <Breadcrumb
           items={breadcrumb.map((c) => ({

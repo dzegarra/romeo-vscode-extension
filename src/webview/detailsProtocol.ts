@@ -7,6 +7,7 @@ import {
   type AvatarsWantedMessage,
 } from "./avatarMessages.ts";
 import type { PersonKey } from "../core/avatars/descriptor.ts";
+import type { MenuLevel } from "../core/menu/target.ts";
 import type { MenuFlagsHostMessage } from "./menuFlagsMessage.ts";
 import type { Category, StateInfo } from "./components/types.ts";
 import type { TrackModel } from "./protocol.ts";
@@ -29,6 +30,8 @@ export interface PlaceModel {
 export interface HeaderModel {
   /** Every ancestor, the top one first; empty: no parent, or none could be read (FR-002). */
   breadcrumb: { id: number; type: TypeMarker; title: string }[];
+  /** The level the right-click menu keys on (017), from the team's backlog. */
+  menuLevel?: MenuLevel;
   type: TypeMarker;
   id: number;
   title: string;
@@ -120,6 +123,8 @@ export interface BranchesModel {
 export interface ChildRowModel {
   id: number;
   type: string;
+  /** The level the right-click menu keys on (017), from the team's backlog. */
+  menuLevel?: MenuLevel;
   title: string;
   state: string;
   stateColor?: string;
@@ -177,6 +182,10 @@ export interface DependencyRow {
   title: string;
   /** The item's type, for its badge; without it the badge shows a neutral dot. */
   type?: TypeMarker;
+  /** The type's name for the right-click menu (017); `type` is only the badge's look. */
+  typeName?: string;
+  /** The level the right-click menu keys on (017), from the team's backlog. */
+  menuLevel?: MenuLevel;
   state: string;
   /** The state's category and colour from the process: draw the ring. */
   category?: Category;

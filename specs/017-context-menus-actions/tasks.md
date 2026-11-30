@@ -40,11 +40,11 @@ description: "Tasks of 017: Context menus and actions"
 
 **Independent Test**: right-click one item in the sidebar, the Details panel and the timeline: same entries, groups and order; a task row inside a card gets the task's menu.
 
-- [ ] T009 [P] [US1] Test first, then `src/core/actions/idAndTitle.ts`: port `OLD/actions/idAndTitle.ts`; the process's type name, "PR <id>: <title>" for a PR (US1 scenario 4).
-- [ ] T010 [US1] In `src/commands/menu.ts`: Open in Details panel, Open in the timeline (only when on it), Open in Azure DevOps, Open PR in Azure DevOps, Copy ID, Copy ID and title. Port `open`, `pickWorkItemOf` (a PR with several items asks which) of `OLD/commands/contextMenu.ts` and `copyIdAndTitle` of `OLD/commands/menuIdActions.ts`. Depends on T007, T009.
-- [ ] T011 [P] [US1] Targets in the sidebar: `WorkItemCard`, `TaskRow`, `PullRequestCard` and `src/webview/myWork/{WorkTab,NowTab,PrsTab}.tsx` write the full context from T005 and the flags from T008; no visual change. Depends on T005, T008.
-- [ ] T012 [P] [US1] Targets in Details: `DetailsHeader`, `DetailsTaskRow` (`TaskRow/`), `BranchList`, `DependencyList`, `PullRequestCard` rows in `src/webview/details/`; no visual change. Depends on T005, T008.
-- [ ] T013 [P] [US1] Targets in the timeline: `TimelineRow`, `TimelineChildRows` in `src/webview/timeline/`; no visual change. Depends on T005, T008.
+- [x] T009 [P] [US1] Test first, then `src/core/actions/idAndTitle.ts`: port `OLD/actions/idAndTitle.ts`; the process's type name, "PR <id>: <title>" for a PR (US1 scenario 4).
+- [x] T010 [US1] In `src/commands/menu.ts`: Open in Details panel, Open in the timeline (only when on it), Open in Azure DevOps, Open PR in Azure DevOps, Copy ID, Copy ID and title. Port `open`, `pickWorkItemOf` (a PR with several items asks which) of `OLD/commands/contextMenu.ts` and `copyIdAndTitle` of `OLD/commands/menuIdActions.ts`. Depends on T007, T009.
+- [x] T011 [P] [US1] Targets in the sidebar: `WorkItemCard`, `TaskRow`, `PullRequestCard` and `src/webview/myWork/{WorkTab,NowTab,PrsTab}.tsx` write the full context from T005 and the flags from T008; no visual change. Depends on T005, T008.
+- [x] T012 [P] [US1] Targets in Details: `DetailsHeader`, `DetailsTaskRow` (`TaskRow/`), `BranchList`, `DependencyList`, `PullRequestCard` rows in `src/webview/details/`; no visual change. Depends on T005, T008.
+- [x] T013 [P] [US1] Targets in the timeline: `TimelineRow`, `TimelineChildRows` in `src/webview/timeline/`; no visual change. Depends on T005, T008.
 - [ ] T014 [US1] [UI:variant] Details ⋯ in `src/webview/components/ActionBar/`: "All actions…" first, enabled, dimmed and no-item states (stories, dark and light); it posts `allActions`, and the host shows a QuickPick of the item's catalogue entries (port `showActionsQuickPick` of `OLD/commands/contextMenu.ts`) in `src/commands/menu.ts` (FR-013). Reference: 013 board and board section 3. Self-check: ui-check. Depends on T007, T012.
 - [ ] T015 [US1] Extend `App.browser.test.tsx` of `src/webview/{myWork,details,timeline}/`: one item gives the same context in the three views; a task row never inherits its card's keys; opening a menu posts nothing (SC-001, SC-004). Depends on T011–T014.
 
