@@ -170,7 +170,8 @@
       {
         "command": "romeo-azdo.chooseTeams",
         "title": "Choose teams…",
-        "category": "Romeo"
+        "category": "Romeo",
+        "icon": "$(organization)"
       },
       {
         "command": "romeo-azdo.showUsage",
@@ -279,6 +280,11 @@
           "command": "romeo-azdo.timeline.open",
           "when": "view == romeo-azdo.myWork",
           "group": "navigation@1"
+        },
+        {
+          "command": "romeo-azdo.chooseTeams",
+          "when": "view == romeo-azdo.myWork",
+          "group": "navigation@2"
         },
         {
           "command": "romeo-azdo.refresh",
