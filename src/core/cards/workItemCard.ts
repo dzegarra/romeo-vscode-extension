@@ -1,0 +1,148 @@
+// The model of the work item card (018 FR-001, FR-002, FR-004, FR-006, FR-012). Ported from the old
+// project's workItems/workItemCard.ts, generalized: the type name and the backlog level come from the
+// process data on the card, never from a name written here; the stations from core/track; the PR rows
+// of the fold are the next story. Pure: no "vscode", no React.
+
+import type { WorkItemCard } from "../myWork/model";
+import type { Classified, ProcessModel } from "../process/model";
+import type { BranchFacts, PullRequestFacts } from "../sidebar/inputs";
+import { buildTrack, type Track } from "../track/track";
+import {
+  toneOf,
+  type CardBlocker,
+  type CardTeam,
+  type HereKind,
+  type WorkItemCardModel,
+} from "./models";
+import { teamBadges } from "./teamInitials";
+
+export interface WorkItemCardInput {
+  card: WorkItemCard;
+  process: Pick<ProcessModel, "types">;
+  pullRequests: PullRequestFacts;
+  branches: Pick<BranchFacts, "current" | "worktrees">;
+  resolvedCountsAsDone?: boolean;
+  /** A track already built for the card (the sidebar builds it once); else built here. */
+  track?: Track;
+  /** Where the item's branch is checked out. */
+  here?: HereKind;
+  /** The followed team whose sprint holds the item, by name. */
+  team?: string;
+  /** Every followed team, by name: the badge shows only with two or more (FR-006). */
+  followedTeams?: readonly string[];
+  /** `romeo-azdo.cards.priorityField`: the reference name of a field; empty: off (FR-012). */
+  priorityField?: string;
+  /** The ids of the cards of the view: a parent among them is not repeated on the card. */
+  visibleIds?: ReadonlySet<number>;
+}
+
+/** The text of a field value: a string, a number, or an identity's name; else none. */
+function textOf(value: unknown): string | undefined {
+  if (typeof value === "string") return value.trim() || undefined;
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  if (typeof value === "object" && value !== null) {
+    const name = (value as Record<string, unknown>)["displayName"];
+    return typeof name === "string" && name ? name : undefined;
+  }
+  return undefined;
+}
+
+/** The value of the priority field the setting names, when the item has it. */
+export function priorityOf(
+  card: Pick<WorkItemCard, "fields">,
+  field: string | undefined,
+): string | undefined {
+  const name = field?.trim();
+  return name ? textOf(card.fields?.[name]) : undefined;
+}
+
+/** The team badge: only with two or more followed teams, for the team of the item's sprint. */
+export function teamOf(
+  team: string | undefined,
+  followedTeams: readonly string[] | undefined,
+): CardTeam | undefined {
+  const names = [...new Set(followedTeams ?? [])];
+  if (!team || names.length < 2) return undefined;
+  const badge = teamBadges(names.includes(team) ? names : [...names, team]).get(team);
+  return badge ? { initials: badge.initials, name: team, colour: badge.colour } : undefined;
+}
+
+/** Tasks by state category, the removed ones left out; absent without tasks. */
+function tasksOf(card: WorkItemCard): WorkItemCardModel["tasks"] {
+  const rows = card.rows.filter((r) => r.category !== "Removed");
+  if (rows.length === 0) return undefined;
+  const count = (...categories: Classified[]) =>
+    rows.filter((r) => categories.includes(r.category)).length;
+  return {
+    todo: count("Proposed", "Unknown"),
+    doing: count("InProgress", "Resolved"),
+    done: count("Completed"),
+    prs: card.pullRequestRefs.length,
+  };
+}
+
+/** What is in the way: the open predecessors, one line each. */
+function blockersOf(card: WorkItemCard): CardBlocker[] {
+  return card.waitingOn.map((w) => ({
+    kind: "waits",
+    text: `Waits on #${w.id} · ${w.title ? `${w.title} · ` : ""}${w.state}`,
+  }));
+}
+
+export function buildWorkItemCard(input: WorkItemCardInput): WorkItemCardModel {
+  const { card } = input;
+  const track =
+    input.track ??
+    buildTrack({
+      card,
+      process: input.process,
+      pullRequests: input.pullRequests,
+      branches: input.branches,
+      ...(input.resolvedCountsAsDone ? { resolvedCountsAsDone: true } : {}),
+    });
+  const yourMove = track.stations.some((s) => s.state === "yourMove");
+  const inFlight = track.stations.some((s) => s.state === "inFlight");
+  const parentCrumb = card.breadcrumb.at(-1);
+  const parent =
+    parentCrumb && !input.visibleIds?.has(parentCrumb.id)
+      ? { id: parentCrumb.id, title: parentCrumb.title, type: parentCrumb.type }
+      : undefined;
+  const team = teamOf(input.team, input.followedTeams);
+  const priority = priorityOf(card, input.priorityField);
+  const tasks = tasksOf(card);
+  const done = card.category === "Completed" || card.category === "Removed";
+  return {
+    key: String(card.id),
+    workItem: card.id,
+    tone: toneOf({ yourMove, category: card.category, inFlight }),
+    ...(done ? { faded: true } : {}),
+    level: card.level,
+    type: card.type,
+    id: String(card.id),
+    title: card.title,
+    state: card.state,
+    category: card.category,
+    ...(card.notAssignedToMe ? { readOnly: true } : {}),
+    yourMove,
+    ...(priority ? { priority } : {}),
+    ...(team ? { team } : {}),
+    ...(card.assignee?.displayName
+      ? {
+          assignee: {
+            name: card.assignee.displayName,
+            ...(card.assignee.personKey ? { person: card.assignee.personKey } : {}),
+            ...(card.assignee.uniqueName ? { uniqueName: card.assignee.uniqueName } : {}),
+          },
+        }
+      : {}),
+    here: input.here !== undefined,
+    ...(input.here ? { hereKind: input.here } : {}),
+    ...(parent ? { parent } : {}),
+    tags: card.tags,
+    blockers: blockersOf(card),
+    ...(tasks ? { tasks } : {}),
+    ...(card.effort !== undefined ? { effort: String(card.effort) } : {}),
+    fold: [],
+    track: { stations: track.stations, caption: track.caption },
+  };
+}

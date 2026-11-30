@@ -44,10 +44,7 @@ import { ErrorBoundary } from "./ErrorBoundary.tsx";
 const groups: GroupModel[] = SCRUM.groups.map(({ cards, closed, ...header }) => ({
   key: `sprint:${header.title}`,
   header,
-  sections: SECTION_ORDER.map((category) => ({
-    category,
-    cards: cards.filter((c) => c.state.category === category),
-  })).filter((s) => s.cards.length),
+  cards: SECTION_ORDER.flatMap((category) => cards.filter((c) => c.state.category === category)),
   closed,
 }));
 const sidebar = (
@@ -86,6 +83,22 @@ const rows = () => document.querySelectorAll('[role="treeitem"]').length;
 const label = (el: Element | null) => el?.getAttribute("aria-label");
 
 describe("sidebar page (004 T016)", () => {
+  it("keeps a card's left edge where it is when the list outgrows the view (018 SC-005)", async () => {
+    const h = installHarness();
+    const small = sidebar([{ ...groups[0]!, cards: groups[0]!.cards.slice(0, 1), closed: [] }]);
+    await mount(h, small);
+    const left = () => document.querySelector('[role="treeitem"]')!.getBoundingClientRect().left;
+    const before = left();
+    const many = sidebar(
+      [0, 1, 2, 3, 4, 5].flatMap((n) => groups.map((g) => ({ ...g, key: `${g.key}:${n}` }))),
+    );
+    await act(async () => h.send({ type: "state", model: many }));
+    const scrolling = document.scrollingElement!;
+    expect(scrolling.scrollHeight).toBeGreaterThan(scrolling.clientHeight);
+    expect(getComputedStyle(document.documentElement).scrollbarGutter).toBe("stable");
+    expect(left()).toBe(before);
+  });
+
   it("says it is ready, then draws the model it is sent", async () => {
     const h = installHarness();
     await mount(h);
@@ -94,19 +107,14 @@ describe("sidebar page (004 T016)", () => {
     expect(rows()).toBeGreaterThan(5);
   });
 
-  it("folds a section on click and keeps drawing (VS Code's setState returns the state)", async () => {
-    const h = installHarness();
-    await mount(h);
-    const before = rows();
-    const header = document.querySelector<HTMLElement>(
-      '[aria-label^="Not started"] [data-toggle]',
-    )!;
-    await act(async () => header.click());
-    expect(rows()).toBeLessThan(before);
-    expect(rows()).toBeGreaterThan(0);
-    await act(async () => header.click());
-    expect(rows()).toBe(before);
-    expect(JSON.stringify(h.saved())).toContain("section:");
+  it("draws no state sections: the open cards follow the sprint header, in progress first (018 FR-001)", async () => {
+    await mount(installHarness());
+    expect(document.querySelector('[aria-label^="Not started"]')).toBeNull();
+    expect(document.querySelector('[aria-label^="In progress"]')).toBeNull();
+    const ids = [...document.querySelectorAll('[role="treeitem"][data-id]')].map((el) =>
+      Number(el.getAttribute("data-id")),
+    );
+    expect(ids[0]).toBe(24);
   });
 
   it("selects an item on click and does not open it", async () => {
@@ -134,17 +142,17 @@ describe("sidebar page (004 T016)", () => {
     expect(label(document.activeElement)).toBe("Compact cards");
     await userEvent.keyboard("{Tab}");
     expect(label(document.activeElement)).toBe("Sprint 2");
-    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    await userEvent.keyboard("{ArrowDown}");
     expect(label(document.activeElement)).toBe(
       "Product Backlog Item 24, [scrum] Pay with a saved card, Committed",
     );
     await userEvent.keyboard("{Enter}");
     expect(h.posted).toContainEqual({ type: "open", id: 24 });
-    // ← folds the card's tasks first, then goes to its section, then folds the section.
+    // ← folds the card's tasks first, then goes to its sprint, then folds the sprint.
     await userEvent.keyboard("{ArrowLeft}");
     expect(document.activeElement?.getAttribute("aria-expanded")).toBe("false");
     await userEvent.keyboard("{ArrowLeft}");
-    expect(label(document.activeElement)).toBe("In progress, 2");
+    expect(label(document.activeElement)).toBe("Sprint 2");
     await userEvent.keyboard("{ArrowLeft}");
     expect(document.activeElement?.getAttribute("aria-expanded")).toBe("false");
   });
@@ -273,7 +281,7 @@ describe("sidebar page (004 T016)", () => {
       sidebar(
         groups.map((g) => ({
           ...g,
-          sections: g.sections.map((sec) => ({ ...sec, cards: sec.cards.map(withLevels) })),
+          cards: g.cards.map(withLevels),
           closed: g.closed.map(withLevels),
         })),
       ),
@@ -1101,10 +1109,10 @@ describe("Track and Working on (010 T060, story 3)", () => {
 const card24 = () => document.querySelector<HTMLElement>('[role="treeitem"][data-id="24"]')!;
 const actionsOf = (el: Element) =>
   el.querySelector<HTMLElement>('span[aria-hidden="true"]:has(button)')!;
-/** Keyboard focus on card 24: the tab bar, search, density, the list's tab stop, two arrows down. */
+/** Keyboard focus on card 24: the tab bar, search, density, the list's tab stop, one arrow down. */
 async function focusCard24() {
   for (let i = 0; i < 4; i++) await userEvent.keyboard("{Tab}");
-  await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+  await userEvent.keyboard("{ArrowDown}");
 }
 /** The pointer stays where a test left it: park it away from the page so later screenshots are at rest. */
 async function parkPointer() {
@@ -1117,10 +1125,7 @@ async function parkPointer() {
 const withRevs = (gs: GroupModel[], revs: Record<number, number>): GroupModel[] =>
   gs.map((g) => ({
     ...g,
-    sections: g.sections.map((sec) => ({
-      ...sec,
-      cards: sec.cards.map((c) => (revs[c.id] === undefined ? c : { ...c, rev: revs[c.id]! })),
-    })),
+    cards: g.cards.map((c) => (revs[c.id] === undefined ? c : { ...c, rev: revs[c.id]! })),
   }));
 
 describe("quick actions (004 T026, FR-020)", () => {
@@ -1235,21 +1240,18 @@ describe("motion of a refresh (004 T026, FR-021)", () => {
     await mount(h, sidebar(withRevs(groups, { 24: 3, 28: 5 })));
     const next = withRevs(groups, { 24: 4, 28: 5 }).map((g) => ({
       ...g,
-      sections: g.sections.map((sec) => ({
-        ...sec,
-        cards: sec.cards.map((c) =>
-          c.id === 24
-            ? {
-                ...c,
-                state: {
-                  name: "Done",
-                  category: "Completed" as const,
-                  color: "#339933",
-                },
-              }
-            : c,
-        ),
-      })),
+      cards: g.cards.map((c) =>
+        c.id === 24
+          ? {
+              ...c,
+              state: {
+                name: "Done",
+                category: "Completed" as const,
+                color: "#339933",
+              },
+            }
+          : c,
+      ),
     }));
     await act(async () => h.send({ type: "state", model: sidebar(next) }));
     await vi.waitFor(() => expect(updated()).toEqual(["24"]));
@@ -1268,15 +1270,11 @@ describe("motion of a refresh (004 T026, FR-021)", () => {
   it("a card that leaves is gone and a new one is drawn; the others do not flash", async () => {
     const h = installHarness();
     await mount(h, sidebar(withRevs(groups, { 24: 3, 28: 5 })));
-    const ids = (g: GroupModel[]) =>
-      g.flatMap((x) => x.sections.flatMap((sec) => sec.cards.map((c) => c.id)));
+    const ids = (g: GroupModel[]) => g.flatMap((x) => x.cards.map((c) => c.id));
     const gone = ids(groups).find((id) => id !== 24 && id !== 28)!;
     const next = withRevs(groups, { 24: 3, 28: 5 }).map((g) => ({
       ...g,
-      sections: g.sections.map((sec) => ({
-        ...sec,
-        cards: sec.cards.filter((c) => c.id !== gone),
-      })),
+      cards: g.cards.filter((c) => c.id !== gone),
     }));
     await act(async () => h.send({ type: "state", model: sidebar(next) }));
     await vi.waitFor(() => expect(document.querySelector(`[data-id="${gone}"]`)).toBeNull());
@@ -1364,19 +1362,15 @@ describe("avatars on the sidebar page (016 T022)", () => {
     {
       key: "sprint:Avatars",
       header: { ...groups[0]!.header, title: "Avatars" },
-      sections: [
-        {
-          category: "InProgress",
-          cards: [
-            card(1, "Ada Lovelace", ADA1),
-            card(2, "Ada Lovelace", ADA2),
-            card(3, "Grace Hopper", GRACE),
-            card(4, "Nora Nokey"),
-            card(5, "Fay Broken", FAY),
-            ...filler,
-          ],
-        },
-        { category: "Proposed", cards: [card(6, "Grace Hopper", GRACE), card(7)] },
+      cards: [
+        card(1, "Ada Lovelace", ADA1),
+        card(2, "Ada Lovelace", ADA2),
+        card(3, "Grace Hopper", GRACE),
+        card(4, "Nora Nokey"),
+        card(5, "Fay Broken", FAY),
+        ...filler,
+        card(6, "Grace Hopper", GRACE),
+        card(7),
       ],
       closed: [],
     },
@@ -1401,11 +1395,7 @@ describe("avatars on the sidebar page (016 T022)", () => {
     await mount(h, AVATAR_MODEL);
     const ada = boxOf(1);
     expect(lettersOf(ada)).toBe("AL");
-    // A fold, a focused row and a scrolled page, before the photos come.
-    await act(async () =>
-      document.querySelector<HTMLElement>('[aria-label^="Not started"] [data-toggle]')!.click(),
-    );
-    expect(document.querySelector('[data-id="6"]')).toBeNull();
+    // A focused row and a scrolled page, before the photos come.
     const focused = document.querySelector<HTMLElement>('[data-id="2"]')!;
     focused.focus();
     const sc = scroller(focused);
@@ -1426,7 +1416,6 @@ describe("avatars on the sidebar page (016 T022)", () => {
     expect(all()).toEqual(before);
     expect(sc.scrollTop).toBe(top);
     expect(document.activeElement).toBe(focused);
-    expect(document.querySelector('[data-id="6"]')).toBeNull();
     expect(document.querySelectorAll('[role="treeitem"]')).toHaveLength(rows);
   });
 
@@ -1471,12 +1460,7 @@ describe("avatars on the sidebar page (016 T022)", () => {
 
   it('"You" has no avatar on a card, so the user\'s photo is not drawn there', async () => {
     const h = installHarness();
-    await mount(
-      h,
-      sidebar([
-        { ...AVATAR_GROUPS[0]!, sections: [{ category: "InProgress", cards: [card(9, "You")] }] },
-      ]),
-    );
+    await mount(h, sidebar([{ ...AVATAR_GROUPS[0]!, cards: [card(9, "You")] }]));
     await act(async () => sendAvatars(h, { "aad.me": PHOTO_A }, { me: "aad.me" }));
     expect(document.querySelectorAll("img[src^='data:image']")).toHaveLength(0);
   });

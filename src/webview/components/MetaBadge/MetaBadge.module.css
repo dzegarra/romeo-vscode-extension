@@ -1,0 +1,40 @@
+/* A tag or the priority: a tinted rounded square, exactly as high as a RefBadge (md 20 px, sm 16 px). */
+.root {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  box-sizing: border-box;
+  padding: 0 var(--space-1\.5);
+  border-radius: var(--radius-xs);
+  background: color-mix(in oklab, var(--fg) 12%, transparent);
+  color: color-mix(in oklab, var(--fg) 85%, transparent);
+  font: 500 11px/1 var(--font-sans);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.md {
+  height: 20px;
+}
+.sm {
+  height: 16px;
+  padding: 0 5px;
+}
+.p1 {
+  background: color-mix(in oklab, var(--danger) 22%, transparent);
+  color: color-mix(in oklab, var(--danger) 55%, var(--fg));
+}
+.p2 {
+  background: color-mix(in oklab, var(--warning) 22%, transparent);
+  color: var(--warning-fg);
+}
+:global(
+    :is(
+      .vscode-high-contrast,
+      .vscode-high-contrast-light,
+      [data-contrast="high"],
+      [data-theme^="hc"]
+    )
+  )
+  .root {
+  box-shadow: inset 0 0 0 1px var(--outline);
+}

@@ -43,7 +43,13 @@ describe("buildSidebarViewModel wraps 004's view model (010 T009)", () => {
       const input = sidebarInput(slug);
       const base = buildViewModel(input);
       const vm = buildSidebarViewModel(input);
-      expect(vm.work.groups).toEqual(base.groups);
+      // 004's groups, each card with the shared card model beside it (018).
+      const bare = vm.work.groups.map((g) => ({
+        ...g,
+        cards: g.cards.map(({ card: _c, ...c }) => c),
+        closed: g.closed.map(({ card: _c, ...c }) => c),
+      }));
+      expect(bare).toEqual(base.groups);
       expect(vm.now).toEqual({ queue: [], missing: [], loading: true, workingOn: [] });
       expect(vm.prs).toEqual({ reviews: { unknown: true }, mine: { unknown: true } });
       expect(vm.itemUrl).toBe(base.itemUrl);
@@ -53,12 +59,9 @@ describe("buildSidebarViewModel wraps 004's view model (010 T009)", () => {
 
   it("a card with a higher revision by someone else carries the changed dot (004/FR-017)", () => {
     const input = sidebarInput("agile");
-    const first = buildSidebarViewModel(input).work.groups[0]!.sections[0]!.cards[0]!;
+    const first = buildSidebarViewModel(input).work.groups[0]!.cards[0]!;
     const vm = buildSidebarViewModel({ ...input, changed: new Set([first.id]) });
-    const cards = vm.work.groups.flatMap((g) => [
-      ...g.sections.flatMap((x) => x.cards),
-      ...g.closed,
-    ]);
+    const cards = vm.work.groups.flatMap((g) => [...g.cards, ...g.closed]);
     expect(cards.filter((c) => c.changed).map((c) => c.id)).toEqual([first.id]);
   });
 
@@ -93,10 +96,7 @@ describe("strip and tabs in the sidebar view model (010 T019)", () => {
 
   it.each(SLUGS)("%s: Work counts every card listed, closed included", (slug) => {
     const vm = buildSidebarViewModel(sidebarInput(slug));
-    const cards = vm.work.groups.flatMap((g) => [
-      ...g.sections.flatMap((s) => s.cards),
-      ...g.closed,
-    ]);
+    const cards = vm.work.groups.flatMap((g) => [...g.cards, ...g.closed]);
     expect(vm.tabs.work.count).toBe(cards.length);
   });
 
@@ -118,15 +118,13 @@ describe("strip and tabs in the sidebar view model (010 T019)", () => {
 
 describe("search and filters in the sidebar view model (010 T030, FR-010)", () => {
   const ids = (vm: ReturnType<typeof buildSidebarViewModel>) =>
-    vm.work.groups
-      .flatMap((g) => [...g.sections.flatMap((s) => s.cards), ...g.closed])
-      .map((c) => c.id);
+    vm.work.groups.flatMap((g) => [...g.cards, ...g.closed]).map((c) => c.id);
 
   it("CMMI: a search on an id leaves one card; the Work count follows", () => {
     const vm = buildSidebarViewModel({ ...sidebarInput("cmmi"), search: "41" });
     expect(ids(vm)).toEqual([41]);
     expect(vm.tabs.work.count).toBe(1);
-    expect(vm.work.groups[0]!.sections.map((s) => s.category)).toEqual(["Proposed"]);
+    expect(vm.work.groups[0]!.cards.map((c) => c.state.category)).toEqual(["Proposed"]);
     expect(vm.work.groups[0]!.header).toEqual(
       buildViewModel(sidebarInput("cmmi")).groups[0]!.header,
     );
@@ -137,7 +135,7 @@ describe("search and filters in the sidebar view model (010 T030, FR-010)", () =
       ...sidebarInput("cmmi"),
       filters: { hiddenTypes: [], hiddenCategories: ["Proposed"], hiddenPrStatuses: [] },
     });
-    expect(vm.work.groups[0]!.sections.map((s) => s.category)).not.toContain("Proposed");
+    expect(vm.work.groups[0]!.cards.map((c) => c.state.category)).not.toContain("Proposed");
     expect(vm.work.filters?.hiddenInUse).toBe(1);
     expect(vm.work.hiddenByFilters).toBe(2);
   });
@@ -413,7 +411,7 @@ describe("overdue reviews follow the user's setting (romeo-azdo.reviews.overdueA
 describe("the track and Working on in the view model (010 T059, story 3)", () => {
   const cardsOf = (slug: ProjectSlug) => allCards(listOf(slug));
   const workCards = (vm: ReturnType<typeof buildSidebarViewModel>) =>
-    vm.work.groups.flatMap((g) => [...g.sections.flatMap((s) => s.cards), ...g.closed]);
+    vm.work.groups.flatMap((g) => [...g.cards, ...g.closed]);
 
   it.each(SLUGS)(
     "%s: every card of the Work tab has a track once the linked PRs are known",
@@ -544,5 +542,85 @@ describe("009's write slice in the sidebar: updated since your vote, reviewed re
       });
       expect(vm.prs!.reviewed).toBeUndefined();
     }
+  });
+});
+
+describe("the cards of the Work tab (018 T010, FR-001)", () => {
+  const all = (vm: ReturnType<typeof buildSidebarViewModel>) =>
+    vm.work.groups.flatMap((g) => [...g.cards, ...g.closed]);
+
+  it.each(SLUGS)("%s: no state sections; in progress first, then proposed, closed last", (slug) => {
+    const vm = buildSidebarViewModel(sidebarInput(slug));
+    for (const g of vm.work.groups) {
+      expect(g).not.toHaveProperty("sections");
+      const rank = ["InProgress", "Proposed", "Resolved", "Unknown"];
+      const ranks = g.cards.map((c) => rank.indexOf(c.state.category));
+      expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+      expect(g.closed.every((c) => ["Completed", "Removed"].includes(c.state.category))).toBe(true);
+    }
+  });
+
+  it.each(SLUGS)("%s: every card carries the shared card model from the process data", (slug) => {
+    const vm = buildSidebarViewModel(sidebarInput(slug));
+    for (const c of all(vm)) {
+      expect(c.card).toMatchObject({ workItem: c.id, type: c.type.name, state: c.state.name });
+      // The linked pull requests are not read: nothing reached, nothing said.
+      expect(c.card!.track.caption).toBe("");
+      expect(c.card!.track.stations.every((s) => s.state === "notReached")).toBe(true);
+    }
+  });
+
+  it("the track of the card is core/track's once the linked PRs are known", () => {
+    const vm = buildSidebarViewModel({
+      ...sidebarInput("agile"),
+      pullRequests: { mine: known([], AS_OF), linked: known({}, AS_OF) },
+    });
+    for (const c of all(vm)) {
+      expect(c.card!.track.stations.map((s) => s.id)).toEqual([
+        "branch",
+        "pullRequest",
+        "ci",
+        "review",
+        "readyToMerge",
+        "done",
+      ]);
+      expect(c.track?.stations.at(-1)?.id).toBe("finished");
+    }
+  });
+
+  it("the team badge only with two or more followed teams; the priority only by the setting", () => {
+    const one = buildSidebarViewModel(sidebarInput("agile"));
+    expect(all(one).every((c) => c.card!.team === undefined)).toBe(true);
+    expect(all(one).every((c) => c.card!.priority === undefined)).toBe(true);
+    const field = "Example.Priority";
+    const base = sidebarInput("agile");
+    if (base.list.kind !== "ready") throw new Error("ready expected");
+    const { list } = base.list.data;
+    const withField = {
+      ...list,
+      groups: list.groups.map((g) => ({
+        ...g,
+        teams: [...g.teams, { id: "team-2", name: "Team 2" }],
+        cards: {
+          open: g.cards.open.map((c) => ({ ...c, fields: { ...c.fields, [field]: 2 } })),
+          closed: g.cards.closed,
+        },
+      })),
+    };
+    const input = {
+      ...base,
+      list: { ...base.list, data: { ...base.list.data, list: withField } },
+      priorityField: field,
+    };
+    const vm = buildSidebarViewModel(input);
+    const open = vm.work.groups.flatMap((g) => g.cards);
+    expect(open.length).toBeGreaterThan(0);
+    expect(open.every((c) => c.card!.priority === "2")).toBe(true);
+    expect(open.every((c) => c.card!.team !== undefined)).toBe(true);
+    expect(
+      buildSidebarViewModel({ ...input, priorityField: "" })
+        .work.groups.flatMap((g) => g.cards)
+        .some((c) => c.card!.priority),
+    ).toBe(false);
   });
 });

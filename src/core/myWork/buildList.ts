@@ -209,6 +209,7 @@ export function buildList(input: BuildListInput): MyWorkList {
       waitingFor: waiting.open,
       waitingOn,
       tags: tagsOf(w),
+      fields: w.fields,
       ...(effort !== undefined ? { effort } : {}),
       waitingUnknown: waiting.unknown,
       ...(links.duplicateOf !== undefined ? { duplicateOf: links.duplicateOf } : {}),

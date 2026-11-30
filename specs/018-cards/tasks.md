@@ -33,7 +33,7 @@ description: "Tasks of 018: Cards"
 - [x] T005 [P] Test first, then `src/core/track/{stations,track}.ts`: port `OLD/rules/track.ts` and `OLD/shared/trackStations.ts` (+ tests); keep 010's ownership, unknown and `isFinish` rules of `src/core/sidebar/track.ts`; FR-004 (Done by category, Resolved with `resolvedCountsAsDone`); a removed item: all not reached, Done "removed"; `broken` unused.
 - [x] T006 [P] Test first, then `src/core/cards/teamInitials.ts`: initials and colour from the team name; same initials → one more letter of the last word (spec Edge Cases).
 - [x] T007 [P] Keep from answers already read (+ tests): `createdBy` and `reviewers[]` (identity, `uniqueName`, vote, required) in `toFact` of `src/core/pullRequests/facts.ts`; the identity's `uniqueName` in `person()` of `src/core/myWork/fields.ts`; no new request.
-- [ ] T008 [UI:variant] FR-014: `scrollbar-gutter: stable` on the sidebar's scroll container in `src/webview/myWork/page.css`; browser test in `src/webview/myWork/App.browser.test.tsx`: a card's left edge does not move when the list outgrows the view (SC-005). Reference: board. Self-check: ui-check.
+- [x] T008 [UI:variant] FR-014: `scrollbar-gutter: stable` on the sidebar's scroll container in `src/webview/myWork/page.css`; browser test in `src/webview/myWork/App.browser.test.tsx`: a card's left edge does not move when the list outgrows the view (SC-005). Reference: board. Self-check: ui-check.
 
 ---
 
@@ -41,8 +41,8 @@ description: "Tasks of 018: Cards"
 
 **Independent Test**: the Work tab on the four test projects shows only ported cards, in both densities, no state separators.
 
-- [ ] T009 [US1] Test first, then `src/core/cards/workItemCard.ts`: port `OLD/workItems/workItemCard.ts` (+ test): type, state category, assignee person key, here mark, parent, tags, blockers, stations from T005, team badge only with two or more followed teams (FR-006), priority only by setting (FR-012). Depends on T004–T006.
-- [ ] T010 [US1] `src/core/sidebar/viewModel.ts` (+ test): cards from T009, no state sections, in-progress first under the iteration header (FR-001); `core/track` instead of `core/sidebar/track.ts`. Depends on T009.
+- [x] T009 [US1] Test first, then `src/core/cards/workItemCard.ts`: port `OLD/workItems/workItemCard.ts` (+ test): type, state category, assignee person key, here mark, parent, tags, blockers, stations from T005, team badge only with two or more followed teams (FR-006), priority only by setting (FR-012). Depends on T004–T006.
+- [x] T010 [US1] `src/core/sidebar/viewModel.ts` (+ test): cards from T009, no state sections, in-progress first under the iteration header (FR-001); `core/track` instead of `core/sidebar/track.ts`. Depends on T009.
 - [ ] T011 [P] [US1] [UI:port] WorkCard shell: port `OC/WorkCard/` (no confetti) to `src/webview/components/WorkCard/`: skeleton, faded, selected, amber your-move tone, compact 48 px. Reference: board. Self-check: ui-check.
 - [ ] T012 [P] [US1] [UI:variant] StateButton: port `OC/StateButton/` to `src/webview/components/StateButton/`, replacing the state pill of ours `WorkItemCard`: border on hover or focus, background while pressed, a label when read-only (FR-007). Reference: board. Self-check: ui-check.
 - [ ] T013 [P] [US1] [UI:variant] Avatar `xs` and the empty avatar in ours `src/webview/components/Avatar/`. Reference: board. Self-check: ui-check.

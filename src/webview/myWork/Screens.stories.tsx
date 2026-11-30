@@ -82,10 +82,9 @@ const groupsOf = (p: Pick<Project, "groups"> & { title: string }): GroupModel[] 
   p.groups.map(({ cards, closed, ...header }) => ({
     key: `sprint:${header.title}`,
     header,
-    sections: SECTION_ORDER.map((category) => ({
-      category,
-      cards: cards.filter((c) => c.state.category === category).map((c) => withTrack(p.title, c)),
-    })).filter((s) => s.cards.length > 0),
+    cards: SECTION_ORDER.flatMap((category) =>
+      cards.filter((c) => c.state.category === category).map((c) => withTrack(p.title, c)),
+    ),
     closed: closed.map((c) => withTrack(p.title, c)),
   }));
 

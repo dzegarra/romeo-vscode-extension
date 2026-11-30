@@ -1,0 +1,145 @@
+/* The shell of every card, normal and compact, in every view (018 T011). */
+.card {
+  --card-bg: var(--raised);
+  --tone: var(--hairline-strong);
+  /* The highlight keeps the colour of the border: light, so the text stays easy to read. */
+  --wash: color-mix(in oklab, var(--tone) 4%, transparent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--tone);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-card);
+  color: var(--fg);
+  list-style: none;
+  isolation: isolate;
+  transition:
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+/* The faces of the card (WorkCard.tsx): the one of the density shown, and the old one fading out over it. */
+.stack {
+  position: relative;
+  min-width: 0;
+}
+.face {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1\.5);
+  min-width: 0;
+}
+.faceCompact {
+  gap: var(--space-0\.5);
+  line-height: 1.35;
+}
+.leaving {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+}
+/* The wash is a layer under the content whose opacity changes, because a background-image cannot transition. */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--wash);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card::before {
+    transition: none;
+  }
+}
+
+.toneRed {
+  --tone: var(--danger);
+  --card-bg: color-mix(in oklab, var(--danger) 6%, var(--raised));
+}
+.toneAmber {
+  --tone: var(--warning);
+  --card-bg: color-mix(in oklab, var(--warning) 8%, var(--raised));
+}
+.toneBlue {
+  --tone: color-mix(in oklab, var(--link) 55%, var(--hairline-strong));
+  --card-bg: color-mix(in oklab, var(--link) 6%, var(--raised));
+}
+.toneGreen {
+  --tone: var(--success);
+  --card-bg: color-mix(in oklab, var(--success) 8%, var(--raised));
+}
+
+/* Only a card that a click selects or unfolds reacts to the pointer. */
+.selectable {
+  cursor: pointer;
+}
+.selectable:hover::before,
+.lit::before,
+.card:focus-visible::before {
+  opacity: 1;
+}
+.selectable:hover,
+.card:focus-visible {
+  box-shadow: var(--shadow-hover);
+}
+.card:focus-visible {
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Your move on the Now queue's current card: the amber double frame. */
+.current {
+  --tone: var(--warning);
+  padding: calc(var(--space-2) - 1px);
+  border-width: 2px;
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--warning) 18%, transparent);
+}
+/* Selected: its work item is in the Details panel. */
+.selected {
+  --tone: var(--ring);
+  padding: calc(var(--space-2) - 1px);
+  border-width: 2px;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--link) 22%, transparent);
+}
+/* Completed: green and faded. */
+.faded {
+  opacity: 0.6;
+}
+/* Removed: dashed. */
+.dashed {
+  border-style: dashed;
+}
+
+/* The compact card: two lines in one fixed height. */
+.compact {
+  height: 48px;
+  justify-content: center;
+  padding: var(--space-1) var(--space-1\.5);
+  border-radius: var(--radius-sm);
+}
+.compact.current,
+.compact.selected {
+  padding: calc(var(--space-1) - 1px) calc(var(--space-1\.5) - 1px);
+}
+
+/* Loading: grey lines where the text will be. */
+.skeleton {
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+}
+.line {
+  display: block;
+  height: 8px;
+  border-radius: var(--radius-xs);
+  background: var(--track);
+}

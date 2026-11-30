@@ -1,0 +1,32 @@
+/* The track of a compact row: six small segments. The colours are the board's: green passed, blue in
+   flight, amber your move, red broken, grey not reached or not known. */
+.mini {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-0\.5);
+  vertical-align: middle;
+}
+.station {
+  width: 8px;
+  height: 4px;
+  border-radius: var(--radius-xs);
+  background: var(--station-color, var(--track));
+}
+.passed {
+  --station-color: var(--success);
+}
+.inFlight {
+  --station-color: var(--link);
+}
+.yourMove {
+  --station-color: var(--warning);
+}
+.broken {
+  --station-color: var(--danger);
+}
+@media (forced-colors: active) {
+  .station {
+    border: 1px solid CanvasText;
+  }
+}

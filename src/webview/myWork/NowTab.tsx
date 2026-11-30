@@ -103,7 +103,7 @@ export function NowTab({ now, selected, open, menuFlags }: NowTabProps) {
         workingOn={
           now.workingOn.length > 0 ? (
             <NeedsYouGroup verb="workingOn">
-              {now.workingOn.map((c) => (
+              {now.workingOn.map(({ card: _card, ...c }) => (
                 <WorkItemCard
                   key={c.id}
                   {...c}
