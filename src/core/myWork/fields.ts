@@ -25,6 +25,9 @@ export function person(w: WorkItem, field: string): Person | undefined {
   return {
     ...(typeof o["id"] === "string" ? { id: o["id"] } : {}),
     displayName,
+    ...(typeof o["uniqueName"] === "string" && o["uniqueName"]
+      ? { uniqueName: o["uniqueName"] }
+      : {}),
     ...(personKey ? { personKey } : {}),
   };
 }

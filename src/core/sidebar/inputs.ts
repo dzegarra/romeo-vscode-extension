@@ -48,6 +48,18 @@ export type CiStatus =
   | "succeeded"
   | "unknown";
 
+/** A person who reviews a PR (API-PR-7's `reviewers`; a group is not one). */
+export interface PullRequestReviewer {
+  id: string;
+  displayName: string;
+  uniqueName?: string;
+  /** The photo key (016): absent when the answer has none. */
+  personKey?: PersonKey;
+  /** 10 approved, 5 with suggestions, 0 none, -5 waiting for the author, -10 rejected. */
+  vote: number;
+  isRequired: boolean;
+}
+
 /** 008: one pull request, as its pure status module sees it. */
 export interface PullRequestFact {
   /** `<repoId>/<id>`. */
@@ -64,6 +76,10 @@ export interface PullRequestFact {
   author?: string;
   /** The author's photo key (016): absent when the answer has none. */
   personKey?: PersonKey;
+  /** The author's sign-in name (`createdBy.uniqueName`), when the answer has it. */
+  authorUniqueName?: string;
+  /** The people who review it (groups left out), as the list answered; absent: none known. */
+  reviewers?: PullRequestReviewer[];
   isDraft: boolean;
   status: "active" | "completed" | "abandoned";
   /** Drafts have none. */

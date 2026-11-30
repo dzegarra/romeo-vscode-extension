@@ -16,6 +16,8 @@ export interface WorkItem {
 export interface Person {
   id?: string;
   displayName: string;
+  /** The sign-in name of the identity, when the answer has it. */
+  uniqueName?: string;
   /** The photo key; absent when the identity read has no descriptor (016 FR-003). */
   personKey?: PersonKey;
 }

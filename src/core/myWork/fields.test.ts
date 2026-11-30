@@ -13,6 +13,17 @@ describe("person (016 FR-003)", () => {
       person(item({ id: "u1", displayName: "Ana", descriptor: "aad.abc" }), "System.AssignedTo"),
     ).toEqual({ id: "u1", displayName: "Ana", personKey: "aad.abc" });
   });
+  it("keeps the uniqueName of the identity when it has one (018 T007)", () => {
+    expect(
+      person(
+        item({ id: "u1", displayName: "User 1", uniqueName: "user-1@example.test" }),
+        "System.AssignedTo",
+      ),
+    ).toEqual({ id: "u1", displayName: "User 1", uniqueName: "user-1@example.test" });
+    expect(
+      person(item({ id: "u1", displayName: "User 1" }), "System.AssignedTo"),
+    ).not.toHaveProperty("uniqueName");
+  });
   it("a name with no identity has no key: two of one name stay apart", () => {
     const a = person(
       item({ id: "u1", displayName: "Ana", descriptor: "aad.one" }),
