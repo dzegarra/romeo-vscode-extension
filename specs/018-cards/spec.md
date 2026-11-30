@@ -4,129 +4,131 @@
 
 **Created**: 2026-11-30
 
-**Status**: Draft
+**Status**: Design approved 2026-12-01 (canvas v181, board "Cards (spec 018)": the visual reference; this spec does not restate it)
 
-**Input**: Migration spec 018 (specs/README.md, "Migration plan"), port first: the old project's work item card, pull request card, card parts, card models and actions, the Track, the hover cards and the badges, generalized for any process. They replace the rebuilt cards and Track wherever they are shown.
+**Input**: Migration spec 018 (specs/README.md, "Migration plan"), port first: the old project's cards, card parts, models and actions, the Track, hover cards and badges, generalized for any process. They replace the rebuilt cards and Track wherever they are shown.
 
-**Clarifications** (owner, 2026-11-30): hover cards on sidebar cards, timeline rows and Details dependency rows; asleep badge now, opt-in; priority through an opt-in field setting.
+**Clarifications** (owner): 2026-11-30: hover cards on sidebar cards, timeline rows and Details dependency rows; asleep badge and priority opt-in. 2026-12-01 (design): PRs as state chips in the tasks fold; no "your move" pill; no state separators; PersonCard; motion; stable gutter.
 
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - The ported work item card (Priority: P1)
 
-In the Work and Now tabs each work item is drawn by the ported card: type, id, a state pill, its team when several are followed, "your move" pill, branch-checked-out mark, title, parent line, badges (effort, tags), what blocks it, and the tasks bar that opens its task rows.
+In the Work and Now tabs each item is drawn by the ported card (FR-002). In the Work tab the cards stack under their iteration header, in-progress first, with no per-state separators: the state pill carries the state.
 
 **Why this priority**: the sidebar's main element; the other stories add to it.
 
-**Independent Test**: the Work tab on the four test projects shows only ported cards (FR-002).
+**Independent Test**: the Work tab on the four test projects shows only ported cards, in both densities.
 
 **Acceptance Scenarios**:
 
-1. **Given** an item with tasks, **When** I click its tasks bar, **Then** its task rows open (TasksLine), each with its state, assignee and 017's task menu.
-2. **Given** my item, **When** I click its state pill, **Then** 017's Change state… pick opens for it.
-3. **Given** someone else's item (FR-007), **When** I look at its state pill, **Then** it is a label, not a button.
-4. **Given** I follow one team, **Then** no team badge shows; with two teams, each card shows its sprint's team.
-5. **Given** any part of a card, **When** I right-click it, **Then** 017's menu for that target opens (card, task row, PR row, branch).
+1. **Given** my item, **When** I click its state pill, **Then** 017's Change state… pick opens; on someone else's item the pill is a label.
+2. **Given** I follow one team, **Then** no team badge shows; with two, each card shows its sprint's team.
+3. **Given** an unassigned item, **Then** the empty avatar shows.
+4. **Given** compact density, **Then** every card is two lines and 48 px high.
+5. **Given** any part of a card, **When** I right-click it, **Then** 017's menu for that target opens.
 
 ---
 
-### User Story 2 - Pull requests on the work item card (Priority: P1)
+### User Story 2 - Tasks and pull requests in the fold (Priority: P1)
 
-Under each card, its open pull requests (two at most, the one that needs me first): each with its six-station strip, what holds it ("CI failed", "1 of 2 approvals", "draft") and a status icon that opens the CI run or the PR; then "N merged", or a "no PR yet" row that says how far the work got (no branch, branch).
+The card's tasks line (task summary, PR count, effort at the right) opens a fold: one row per task (ID chip, its linked PR's state chip, title, assignee avatar), then one row per PR linked to no task (state chip, PR title, author avatar).
 
-**Why this priority**: today the card only counts development links; the PR rows are the old card's main value.
+**Why this priority**: today the card only counts development links.
 
-**Independent Test**: an item with a draft PR, one with a failed CI run and one with no PR: each card shows the matching row.
+**Independent Test**: an item with a task whose PR is a draft and a PR on the item itself: the fold shows both rows.
 
 **Acceptance Scenarios**:
 
-1. **Given** an item with three open PRs, **Then** two rows show, the one that needs me first, then "+1".
-2. **Given** a PR row whose CI failed, **When** I click its status icon, **Then** that run opens in the browser (017's Open last CI run when the run is not yet known).
-3. **Given** an item whose PRs are all merged, **Then** a "2 merged" line shows and no PR row.
+1. **Given** a PR whose last CI run failed, **Then** its chip is the CI-failed chip; **When** I click it, **Then** the PR opens. The run opens only from the chip's right-click menu (017's Open last CI run).
+2. **Given** an item with no task and no PR, **Then** the tasks line says so and has no fold.
 
 ---
 
 ### User Story 3 - The ported Track (Priority: P1)
 
-The six stations (Branch, Pull request, CI, Review, Ready to merge, Done) are computed by the ported track rules and drawn by the ported components: a strip on the cards and PR rows, the named steps in the Details panel.
+The six stations (Branch, Pull request, CI, Review, Ready to merge, Done) come from the ported track rules: a strip on the card with a line naming the station to look at, and per-station bars in the Details panel.
 
-**Why this priority**: the Track exists twice today (rebuilt); the port must replace it everywhere at once.
+**Why this priority**: the Track exists twice today; the port must replace it everywhere at once.
 
 **Independent Test**: one item at each station on the four projects; sidebar card and Details panel agree.
 
 **Acceptance Scenarios**:
 
-1. **Given** a PR whose CI is running, **Then** the CI station is in flight and the strip points at it.
+1. **Given** a PR whose CI is running, **Then** the CI station is in flight and the line names it.
 2. **Given** my item with every PR merged and every task closed (010's finish rule), **Then** Done is my move.
 3. **Given** an item in a Resolved category, **Then** Done is passed only when `romeo-azdo.resolvedCountsAsDone` is on.
-4. **Given** the Details panel of an item, **Then** its track shows each station's name and note (TrackSteps).
 
 ---
 
 ### User Story 4 - The ported pull request card (Priority: P2)
 
-In the PRs tab each pull request is drawn by the ported card: head (id, draft, its work item with team), title, author or age, every reviewer's avatar and vote (required first), status icon, a note for unresolved comments, and its track strip.
+In the PRs tab each PR is drawn by the ported card (FR-005): the author's avatar in the head, every reviewer's ring showing vote and role.
 
-**Why this priority**: the PRs tab works today; the port adds the reviewer line and the status icon.
+**Why this priority**: the PRs tab works today; the port adds the reviewers.
 
-**Independent Test**: a PR with two reviewers (one approved, one waiting): the card shows both avatars with their votes.
+**Independent Test**: a PR with a required reviewer who approved and an optional one waiting: two rings, solid green and dashed neutral, required first.
 
 **Acceptance Scenarios**:
 
-1. **Given** a PR with a required reviewer who rejected, **Then** that avatar carries the rejected ring and the status says so.
+1. **Given** a reviewer ring, **When** I hover or focus it, **Then** it thickens without moving anything, and its tooltip gives the vote and the role.
 2. **Given** a PR with 3 unresolved comments, **Then** a note "3 open comments" shows.
 
 ---
 
-### User Story 5 - Hover cards and the asleep badge (Priority: P3)
+### User Story 5 - Hover cards, person cards, asleep badge (Priority: P3)
 
-Hovering a work item (card id or waiting chip, timeline row, Details dependency row) shows its hover card: head, assignee, and the dependency chain with sprints, out-of-order ones in red. An item not updated for N days shows "zZ Nd".
+Hovering a work item (card id or waiting chip, timeline row, Details dependency row) shows its hover card; hovering any avatar shows the PersonCard (FR-011). An item not updated for N days shows "zZ Nd".
 
-**Why this priority**: context that saves a click; the rest of the card works without it.
+**Why this priority**: context; the cards work without it.
 
-**Independent Test**: an item with one open predecessor in a later sprint: the hover card lists it in red.
+**Independent Test**: an item with an open predecessor in a later sprint: its hover card lists it in red.
 
 **Acceptance Scenarios**:
 
 1. **Given** a chain line, **When** I click it, **Then** that item opens in the Details panel.
-2. **Given** a predecessor the store has not read, **Then** its line shows its id only (FR-009).
+2. **Given** the sidebar at 260 px wide, **Then** no hover card opens.
+3. **Given** a PersonCard, **When** I press "Copy email", **Then** the email is copied and the button says "Copied" for 2 s.
 
 ### Edge Cases
 
-- A process without an effort role: no effort badge (002/FR-007).
-- A PR in a repository the user cannot read: no row, no warning (constitution II).
-- A type with no Resolved state: Done follows Completed only.
-- Compact density: task and PR rows fold to one line.
+- A process without an effort role: no effort on the tasks line (002/FR-007).
+- A PR in a repository the user cannot read: no chip, no warning (constitution II).
 - A removed item: every station not reached, Done says "removed".
+- Two followed teams with the same initials: one more letter of the last word.
+- A person with no photo: initials; with no email: no email line.
 
 ## Requirements _(mandatory)_
 
 ### Functional Requirements
 
-- **FR-001**: The ported cards (work item, pull request) and the ported Track replace the rebuilt `WorkItemCard`, `PullRequestCard` and `Track` in the sidebar's Work, Now and PRs tabs and in the Details panel; no view keeps a rebuilt one.
-- **FR-002**: The work item card shows: type marker, id, state pill (StateButton), team badge (FR-006), "your move" pill, here mark, title, parent line when the parent is not on the list, effort and tag badges (MetaBadge), blockers (waiting, blocking tags), the tasks bar and its task rows, PR rows (FR-003) and the strip.
-- **FR-003**: PR rows: open PRs linked to the item or its tasks, at most 2 (the user's move first), "+N" beyond, "N merged", or the "no PR yet" row; each with its strip, short status and status icon.
-- **FR-004**: The Track has six stations: Branch, Pull request, CI, Review, Ready to merge, Done. Done is passed when the item's state category is Completed, or Resolved with `romeo-azdo.resolvedCountsAsDone`; never by a state or type name (constitution I). 010's rules stay: a station is the user's move only on the user's own PR or item; an unknown input leaves its station not reached (constitution II). The "breaks a team rule" state stays unused until 023.
-- **FR-005**: The pull request card shows: head, title, author (review cards) or age (mine), reviewers with avatars (016) and votes, required first, status icon, an unresolved-comments note, and the strip. Notes about team rules (023), acceptance criteria to verify (020) and the CI foot (022) are out.
-- **FR-006**: The team badge shows the short name of the followed team whose sprint holds the item, only when more than one team is followed; its colour comes from the name, no team built in.
-- **FR-007**: The state pill opens 017's Change state… pick, only where 017's menu offers it; elsewhere it is a label. It shows the state's colour from the process (002).
-- **FR-008**: Every drawn target (card, task row, PR row, branch, chain line) carries 017's target attributes; the cards add no menu of their own.
-- **FR-009**: Cost: the cards make **no request** on a refresh beyond what the stores already read; all data (reviewers and votes per API-PR-7, CI per API-BLD-8, links, predecessors) comes from them. A click that opens something may read as 017 does.
-- **FR-010**: Hover cards (Popover) on a sidebar card's id and waiting chip, a timeline row and a Details dependency row: head, assignee, chain of predecessors and successors with their sprint (red when a predecessor ends after the item's sprint, amber without a sprint). Each view uses only what it already holds (FR-009): a part it does not hold is left out.
-- **FR-011**: Asleep badge (ZzBadge): an in-progress item whose `System.ChangedDate` is older than `romeo-azdo.cards.asleepAfterDays` working days; 0 (the default) turns it off.
-- **FR-012**: Priority badge: shown only when `romeo-azdo.cards.priorityField` names a field the item's type has; empty by default.
-- **FR-013**: Every ported component handles loading (skeleton), empty, error and disabled states and has its stories with generic data.
+- **FR-001**: The ported cards and Track replace the rebuilt `WorkItemCard`, `PullRequestCard` and `Track` in the Work, Now and PRs tabs and the Details panel. The Work tab drops its per-state separators (cards in-progress first under the iteration header).
+- **FR-002**: Work item card: type, ID, state pill, team badge, xs assignee avatar (after the team badge; the empty avatar when unassigned), here mark, title, parent line, tag and priority badges, blockers, the tasks line (FR-003) and the station strip with the line naming the station to look at. No "your move" pill anywhere: the model keeps a your-move flag for the amber card tone and the Now queue. Compact: two lines, 48 px.
+- **FR-003**: Tasks line and fold as in US2. A PR state chip (RefBadge variant) is one of Draft, In review, CI failed, Ready to merge, Completed, told by icon and edge as well as colour, its tooltip naming the state; a click opens the PR.
+- **FR-004**: Six stations; Done is passed when the item's category is Completed, or Resolved with `romeo-azdo.resolvedCountsAsDone`, never by a name (constitution I). 010's rules stay: the user's move only on the user's own PR or item; an unknown input leaves its station not reached (II). "Breaks a team rule" stays unused until 023.
+- **FR-005**: PR card: head (IDs, author avatar), title, age or author, reviewer rings (colour = vote, line = role: solid required, dashed optional; required first), an unresolved-comments note, the strip. Team-rule notes (023), criteria to verify (020) and the CI foot (022) are out.
+- **FR-006**: Team badge: the followed team whose sprint holds the item, only when more than one team is followed; initials, full name in its tooltip, colour from the name. Team and priority badges are as high as the RefBadge beside them.
+- **FR-007**: State pill: opens 017's Change state… where 017's menu offers it; a label on other people's items. Border on hover or focus only, background only while pressed.
+- **FR-008**: Every drawn target (card, task row, PR chip, chain line) carries 017's target attributes; the cards add no menu of their own.
+- **FR-009**: Cost: **no request** beyond what the stores already read (reviewers per API-PR-7, CI per API-BLD-8, links, predecessors, people, days off). Hover cards and PersonCards show only what their view holds and leave the rest out.
+- **FR-010**: Hover cards on a sidebar card's ID and waiting chip, a timeline row and a Details dependency row, hidden when the sidebar is 260 px wide or less: head, assignee, the chain of predecessors and successors with their short sprint (red when a predecessor ends after the item's sprint, amber without a sprint).
+- **FR-011**: PersonCard on any avatar: 44 px photo, name, email (sign-in name) with a copy button, followed teams, days off this sprint, and for a reviewer the vote and role.
+- **FR-012**: Asleep badge: an in-progress item whose `System.ChangedDate` is older than `romeo-azdo.cards.asleepAfterDays` working days; 0 (default) is off. Priority badge: only when `romeo-azdo.cards.priorityField` names a field of the item's type; empty by default.
+- **FR-013**: Motion per the board (density switch, fold open and close, ring), on the motion tokens; reduced motion gives short fades or none.
+- **FR-014**: The sidebar's scroll container keeps a stable scrollbar gutter: content does not move when the scrollbar appears or goes.
+- **FR-015**: Every component handles loading, empty, error and disabled states and has stories with generic data.
 
 ## Success Criteria _(mandatory)_
 
 - **SC-001**: On the four test projects, every card in the three tabs and every track in the Details panel is the ported one.
-- **SC-002**: A refresh with the cards makes the same number of requests as before 018 (request log).
-- **SC-003**: For 10 items across the stations, the sidebar strip and the Details track agree on every station.
-- **SC-004**: No type, state, team or field name of one process in the card code (constitution I review).
+- **SC-002**: A refresh makes the same number of requests as before 018 (request log).
+- **SC-003**: For 10 items across the stations, the sidebar strip and the Details track agree.
+- **SC-004**: No type, state, team or field name of one process in the card code.
+- **SC-005**: A list that grows past the view height moves no card sideways (test or story).
 
 ## Assumptions
 
-- 017 is done: its menu model, catalogue and target attributes are reused as they are.
-- The Details panel (012) and the timeline (014, 015) keep their layout; the timeline draws rows, not cards: it takes the hover cards (FR-010) and the ported track rules.
-- 022 owns the CI run detail (progress, failure cause, tests, coverage) for the card foot; the CI station uses only the status the store holds.
-- Old pieces not ported: card confetti, the review clock in working time (020), PR size (020), team-rule notes (023).
+- 017's menu model, catalogue and target attributes are reused as they are.
+- The Details panel (012) and the timeline (014, 015) keep their layout; the timeline takes the hover cards and the track rules.
+- 022 owns the CI run detail; the CI station and chip use only the status the store holds.
+- Not ported: card confetti, the review clock (020), PR size (020), team-rule notes (023), per-PR strips and status icons.
