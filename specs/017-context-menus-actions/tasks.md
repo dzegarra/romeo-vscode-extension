@@ -20,7 +20,7 @@ description: "Tasks of 017: Context menus and actions"
 
 ## Phase 1: Setup
 
-- [ ] T001 On the test org (four system projects + an inherited one), with a throwaway script (not committed), verify: `System.AssignedTo` set and removed with `test /rev` (and the 412/400 on a stale rev), and a `System.LinkTypes.Dependency-Forward`/`-Reverse` relation added with `test /rev`, including the answers for its own id, an existing link and the reverse link. Record both as new API-WI entries in `docs/azure-devops-api.md`. **Blocks T019 and T025.**
+- [x] T001 On the test org (four system projects + an inherited one), with a throwaway script (not committed), verify: `System.AssignedTo` set and removed with `test /rev` (and the 412/400 on a stale rev), and a `System.LinkTypes.Dependency-Forward`/`-Reverse` relation added with `test /rev`, including the answers for its own id, an existing link and the reverse link. Record both as new API-WI entries in `docs/azure-devops-api.md`. **Blocks T019 and T025.**
 
 ---
 
