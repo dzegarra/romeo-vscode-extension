@@ -12,7 +12,7 @@ No new dependency. **Requests** (FR-015): a menu 0; an action 1 fresh read + 1 w
 
 ## Constitution Check
 
-- I: conditions use the target's level (`portfolio`, `requirement`, `bug`, `task`, from category ids and the backlog config), never a type name. The old per-type "Open PBI in…" commands become one per place; `idAndTitle` uses the process's type name.
+- I: conditions use the target's level (from category ids and the backlog config), never a type name. The old per-type "Open PBI in…" commands become one per place; `idAndTitle` uses the process's type name.
 - II: an unknown level, state list or branch hides the entry. III: writes with `test /rev` (API-WI-16), on explicit choice. IV: FR-015. VI: model, catalogue, choices, patches pure in `src/core`.
 - V: the assign write and the dependency link write are verified on the four projects first and added to docs/azure-devops-api.md (blocks their tasks).
 - IX: every UI row has a path and a reference; the design task (canvas board "Menus 017") blocks the UI tasks.
@@ -80,7 +80,7 @@ type MenuTarget =
 
 ## Checks
 
-1. One item in sidebar, Details and timeline: same menu. An inherited process with a renamed requirement type: Add task offered.
+1. One item in sidebar, Details and timeline: same menu; an inherited process: Add task offered.
 2. Change state, Assign to…, Add task… on Basic and CMMI; a concurrent browser edit makes the write refuse.
 3. Link a PR to a work item, add a predecessor; both show in Details.
 4. Branch checked out: Pull latest, Rebase over the default branch.
