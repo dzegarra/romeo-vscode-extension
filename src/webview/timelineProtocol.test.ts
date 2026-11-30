@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_ID, MAX_LIST, MAX_NAME, parseTimelineMessage } from "./timelineProtocol";
+import { MAX_ID, MAX_LIST, MAX_NAME, parseTimelineMessage, revealOf } from "./timelineProtocol";
 
 describe("page messages of the Sprint timeline are validated by the host (014 T009)", () => {
   it("accepts the known messages and returns them", () => {
@@ -131,5 +131,15 @@ describe("page messages of the Sprint timeline are validated by the host (014 T0
       type: "expand",
       ids,
     });
+  });
+});
+
+describe("the reveal message of the host (017)", () => {
+  it("gives the id of a well-formed message only", () => {
+    expect(revealOf({ type: "reveal", id: 24 })).toBe(24);
+    expect(revealOf({ type: "reveal", id: "24" })).toBeUndefined();
+    expect(revealOf({ type: "reveal", id: 0 })).toBeUndefined();
+    expect(revealOf({ type: "model", id: 24 })).toBeUndefined();
+    expect(revealOf(null)).toBeUndefined();
   });
 });

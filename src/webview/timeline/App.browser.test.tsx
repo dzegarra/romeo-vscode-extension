@@ -19,6 +19,12 @@ import {
   wantedKeys,
 } from "../testing/avatars.ts";
 import { installHarness, type Harness } from "../testing/harness.ts";
+import {
+  SHARED_FLAGS,
+  contextMenuOn,
+  contextOf as sharedContextOf,
+  sharedContext,
+} from "../testing/menuContract.ts";
 import { App } from "./App.tsx";
 import {
   ASLEEP,
@@ -140,6 +146,50 @@ describe("timeline page (014 T021)", () => {
     });
     // Nothing is drawn as a work item twice, and a pull request row is no work item target.
     expect(host?.querySelectorAll("[data-pr] [data-id], [data-id] [data-id]").length).toBe(0);
+  });
+
+  it("the item's context is the shared one; a task row never inherits it; a context menu posts nothing (017 SC-001, SC-004)", async () => {
+    const h = installHarness();
+    await mount(h, EXPANDED);
+    await act(async () => h.send({ type: "menuFlags", flags: { "workItem:124": SHARED_FLAGS } }));
+    const item = host!.querySelector<HTMLElement>('[data-id="124"]')!;
+    expect(sharedContextOf(item)).toEqual(sharedContext(124, item.dataset["typeName"] ?? ""));
+    const other = [...host!.querySelectorAll<HTMLElement>("[data-id]")].find(
+      (el) => el.dataset["id"] !== "124",
+    )!;
+    expect(sharedContextOf(other)).toMatchObject({
+      adoSameProject: false,
+      adoCanAddTask: false,
+      adoOnTimeline: false,
+    });
+    h.posted.length = 0;
+    contextMenuOn(item);
+    contextMenuOn(other);
+    expect(h.posted).toEqual([]);
+  });
+
+  it("reveal scrolls the item's row into view and flashes it (017 US1 scenario 3)", async () => {
+    const h = installHarness();
+    // The host's item rows are keyed by the item's id (the fixtures prefix it).
+    await mount(h, {
+      ...EXPANDED,
+      sections: EXPANDED.sections.map((sec) => ({
+        ...sec,
+        rows: sec.rows.map((r) => (r.id === "i124" ? { ...r, id: "124" } : r)),
+      })),
+    });
+    const scrolled = vi.fn();
+    const proto = Element.prototype as { scrollIntoView?: () => void };
+    const before = proto.scrollIntoView;
+    proto.scrollIntoView = scrolled;
+    try {
+      await act(async () => h.send({ type: "reveal", id: 124 }));
+      expect(scrolled).toHaveBeenCalled();
+      const row = host!.querySelector<HTMLElement>('[data-row-id="124"]')!;
+      expect(row.className).toMatch(/flashed/);
+    } finally {
+      proto.scrollIntoView = before!;
+    }
   });
 
   it("a click on a work item's badge posts openItem", async () => {

@@ -18,6 +18,7 @@ vi.mock("vscode", () => ({
     executeCommand: h.execute,
   },
   env: { clipboard: { writeText: h.writeText } },
+  QuickPickItemKind: { Separator: -1 },
   window: { setStatusBarMessage: h.status, showInformationMessage: h.info, showQuickPick: h.pick },
 }));
 
@@ -29,6 +30,7 @@ import {
   MENU_COMMANDS,
   registerMenuCommands,
   runEntry,
+  showActionsQuickPick,
   writeItem,
   type MenuDeps,
   type WriteDeps,
@@ -291,5 +293,55 @@ describe("the write helper (017 FR-014, FR-015)", () => {
     expect(write.error).toHaveBeenCalledWith("Story 24 was not changed: offline");
     const bad = deps({ read: vi.fn().mockRejectedValue(new Error("offline")) }).write;
     expect(await writeItem(bad, 24, c)).toBe("unreadable");
+  });
+});
+
+describe("All actions… of the Details panel (017 FR-013)", () => {
+  it("lists the catalogue entries of the item with separators, then Reload; a pick runs it", async () => {
+    const { menu } = deps();
+    const reload = vi.fn();
+    h.pick.mockImplementationOnce(async (items: { label: string }[]) =>
+      items.find((i) => i.label === "Copy ID"),
+    );
+    const flags = { sameProject: true, onTimeline: true, canAddTask: true, defaultBranch: "main" };
+    await showActionsQuickPick(menu, WORK_ITEM, flags, reload);
+    const [items, options] = h.pick.mock.calls.at(-1) as [
+      { label: string; kind?: number }[],
+      { title: string },
+    ];
+    expect(options.title).toBe("Product Backlog Item 24: Pay with a saved card");
+    const labels = items.map((i) => (i.kind === -1 ? "-" : i.label));
+    expect(labels.slice(0, 7)).toEqual([
+      "Open in Details panel",
+      "Open in Sprint timeline",
+      "Open in Azure DevOps",
+      "-",
+      "Copy ID and title",
+      "Copy ID",
+      "Copy link",
+    ]);
+    expect(labels.slice(-4)).toEqual(["-", "Link to a PR…", "-", "Reload"]);
+    expect(labels).toContain("Add task…");
+    expect(h.writeText).toHaveBeenCalledWith("24");
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("Reload runs the reload; an item of another project has Open and Copy only", async () => {
+    const { menu } = deps();
+    const reload = vi.fn();
+    h.pick.mockImplementationOnce(async (items: { label: string }[]) =>
+      items.find((i) => i.label === "Reload"),
+    );
+    await showActionsQuickPick(menu, WORK_ITEM, {}, reload);
+    const [items] = h.pick.mock.calls.at(-1) as [{ label: string; kind?: number }[]];
+    expect(items.map((i) => i.label).filter(Boolean)).toEqual([
+      "Open in Details panel",
+      "Open in Azure DevOps",
+      "Copy ID and title",
+      "Copy ID",
+      "Copy link",
+      "Reload",
+    ]);
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });

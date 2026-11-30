@@ -45,8 +45,8 @@ description: "Tasks of 017: Context menus and actions"
 - [x] T011 [P] [US1] Targets in the sidebar: `WorkItemCard`, `TaskRow`, `PullRequestCard` and `src/webview/myWork/{WorkTab,NowTab,PrsTab}.tsx` write the full context from T005 and the flags from T008; no visual change. Depends on T005, T008.
 - [x] T012 [P] [US1] Targets in Details: `DetailsHeader`, `DetailsTaskRow` (`TaskRow/`), `BranchList`, `DependencyList`, `PullRequestCard` rows in `src/webview/details/`; no visual change. Depends on T005, T008.
 - [x] T013 [P] [US1] Targets in the timeline: `TimelineRow`, `TimelineChildRows` in `src/webview/timeline/`; no visual change. Depends on T005, T008.
-- [ ] T014 [US1] [UI:variant] Details ⋯ in `src/webview/components/ActionBar/`: "All actions…" first, enabled, dimmed and no-item states (stories, dark and light); it posts `allActions`, and the host shows a QuickPick of the item's catalogue entries (port `showActionsQuickPick` of `OLD/commands/contextMenu.ts`) in `src/commands/menu.ts` (FR-013). Reference: 013 board and board section 3. Self-check: ui-check. Depends on T007, T012.
-- [ ] T015 [US1] Extend `App.browser.test.tsx` of `src/webview/{myWork,details,timeline}/`: one item gives the same context in the three views; a task row never inherits its card's keys; opening a menu posts nothing (SC-001, SC-004). Depends on T011–T014.
+- [x] T014 [US1] [UI:variant] Details ⋯ in `src/webview/components/ActionBar/`: "All actions…" first, enabled, dimmed and no-item states (stories, dark and light); it posts `allActions`, and the host shows a QuickPick of the item's catalogue entries (port `showActionsQuickPick` of `OLD/commands/contextMenu.ts`) in `src/commands/menu.ts` (FR-013). Reference: 013 board and board section 3. Self-check: ui-check. Depends on T007, T012.
+- [x] T015 [US1] Extend `App.browser.test.tsx` of `src/webview/{myWork,details,timeline}/`: one item gives the same context in the three views; a task row never inherits its card's keys; opening a menu posts nothing (SC-001, SC-004). Depends on T011–T014.
 
 ---
 

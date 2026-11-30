@@ -183,13 +183,12 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
   const act = (name: ActionBarName) => {
     if (name === "reload") send({ type: "reload" });
     else if (name === "openWeb") send({ type: "openWeb" });
+    else if (name === "allActions") send({ type: "allActions" });
     else {
       setRunning(name);
       send({ type: "action", action: name });
     }
   };
-  const hasActions =
-    actions.primary !== undefined || actions.checkout !== undefined || actions.more.length > 0;
   return (
     <DetailsLayout
       {...bar}
@@ -201,19 +200,15 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
             onOpen={open}
             onOpenWeb={() => send({ type: "openWeb" })}
             onOpenLink={openLink}
-            {...(hasActions
-              ? {
-                  actions: (
-                    <ActionBar
-                      actions={actions}
-                      narrow={narrow}
-                      {...(running ? { running } : {})}
-                      {...(branches.some((b) => b.checkedOut) ? { checkedOut: true } : {})}
-                      onAction={act}
-                    />
-                  ),
-                }
-              : {})}
+            actions={
+              <ActionBar
+                actions={actions}
+                narrow={narrow}
+                {...(running ? { running } : {})}
+                {...(branches.some((b) => b.checkedOut) ? { checkedOut: true } : {})}
+                onAction={act}
+              />
+            }
           />
           {stateBar ? (
             <StateBar

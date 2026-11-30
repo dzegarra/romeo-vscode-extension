@@ -50,6 +50,7 @@ import type {
   TimelineModel,
   TimelineRow as Row,
 } from "../timelineProtocol.ts";
+import { revealOf } from "../timelineProtocol.ts";
 import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
 import { markMenuTargets } from "../contextMenu.ts";
 import { menuFlagsOf, type MenuFlagsMap } from "../menuFlagsMessage.ts";
@@ -269,6 +270,11 @@ function AppBody({
         const flags = menuFlagsOf(data);
         if (flags) {
           setMenuFlags(flags);
+          return;
+        }
+        const revealId = revealOf(data);
+        if (revealId !== undefined) {
+          setJumpTo(String(revealId));
           return;
         }
         const m = data as TimelineHostMessage | undefined;

@@ -7,7 +7,7 @@ import { Glyph, type GlyphName } from "../icons.tsx";
 import { Spinner } from "../StateBar/StateBar.tsx";
 import s from "./ActionBar.module.css";
 
-export type ActionBarName = DetailsActionName | "reload" | "openWeb";
+export type ActionBarName = DetailsActionName | "reload" | "openWeb" | "allActions";
 
 export interface ActionBarProps {
   actions: ActionsModel;
@@ -107,7 +107,9 @@ function Menu({
     >
       {items.map((it, i) => (
         <div key={it.name} role="none">
-          {it.name === "reload" && i > 0 ? <div className={s.sep} role="separator" /> : null}
+          {it.name === "reload" && i > 0 && items[i - 1]?.name !== "allActions" ? (
+            <div className={s.sep} role="separator" />
+          ) : null}
           <button
             type="button"
             role="menuitem"
@@ -119,6 +121,7 @@ function Menu({
             {it.checked ? <Glyph name="check" size={14} /> : null}
             <span className={s.itemText}>{it.text}</span>
           </button>
+          {it.name === "allActions" ? <div className={s.sep} role="separator" /> : null}
         </div>
       ))}
     </div>
@@ -160,7 +163,8 @@ export function ActionBar({
 
   // Narrow: what no longer fits beside See in Azure DevOps comes first in ⋯ (headerOverflow).
   const { overflow } = headerOverflow(actions, narrow);
-  const moreItems: MenuItem[] = [];
+  // All actions… is always first (017 FR-013): the item's whole right-click menu in a QuickPick.
+  const moreItems: MenuItem[] = [{ name: "allActions", text: "All actions…" }];
   for (const m of overflow) {
     if (m === "checkout" && checkedOut && checkout)
       moreItems.push({

@@ -29,6 +29,12 @@ export interface PullRequestRefProps extends Common {
   state: RefBadgePrState;
   /** Why the PR needs the user (`NEEDS_YOU_TEXT`); set turns the badge amber. */
   needsYou?: string;
+  /**
+   * Makes the badge a right-click target of the pull request (017): `data-pr-key` (`<repoId>/<id>`)
+   * and `data-pr`, plus `data-pr-open` / `data-pr-draft` and the ids of its work items. Attributes
+   * only: `markMenuTargets` writes the menu context from them.
+   */
+  menu?: { key: string; open?: boolean; draft?: boolean; workItems?: number[] };
 }
 
 export type RefBadgeProps = WorkItemRefProps | PullRequestRefProps;
@@ -82,10 +88,27 @@ export function RefBadge(p: RefBadgeProps) {
       <span className={s.id}>{p.id}</span>
     </>
   );
+  const menu =
+    p.kind === "pr" && p.menu
+      ? {
+          "data-pr": p.id,
+          "data-pr-key": p.menu.key,
+          "data-pr-open": p.menu.open ? "1" : "0",
+          "data-pr-draft": p.menu.draft ? "1" : "0",
+          "data-pr-items": p.menu.workItems?.length ? p.menu.workItems.join(",") : undefined,
+        }
+      : undefined;
   const className = cx(s.root, s[size], tone, p.onClick && s.button);
   if (!p.onClick)
     return (
-      <span className={className} style={style} title={tooltip} role="img" aria-label={tooltip}>
+      <span
+        className={className}
+        style={style}
+        title={tooltip}
+        role="img"
+        aria-label={tooltip}
+        {...menu}
+      >
         {content}
       </span>
     );
@@ -98,6 +121,7 @@ export function RefBadge(p: RefBadgeProps) {
       title={tooltip}
       aria-label={tooltip}
       tabIndex={p.tabIndex}
+      {...menu}
       onClick={(e) => {
         e.stopPropagation();
         onClick();

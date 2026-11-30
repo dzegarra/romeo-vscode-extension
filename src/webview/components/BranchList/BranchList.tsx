@@ -1,4 +1,5 @@
 import type { BranchRowModel } from "../../detailsProtocol.ts";
+import { prKey } from "../../../core/pullRequests/facts.ts";
 import { Badge } from "../Badge/Badge.tsx";
 import { Button } from "../Button/Button.tsx";
 import { Spinner } from "../StateBar/StateBar.tsx";
@@ -70,6 +71,16 @@ export function BranchList({
                     id={pr.id}
                     state={pr.isDraft ? "draft" : "active"}
                     title={pr.status}
+                    {...(repoId
+                      ? {
+                          menu: {
+                            key: prKey(repoId, pr.id),
+                            open: true,
+                            draft: pr.isDraft,
+                            ...(workItem !== undefined ? { workItems: [workItem] } : {}),
+                          },
+                        }
+                      : {})}
                     onClick={() => onOpenPullRequest?.(repoId, b.name, pr.id)}
                   />
                 ))}

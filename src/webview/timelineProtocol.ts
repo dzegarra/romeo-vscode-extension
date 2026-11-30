@@ -54,8 +54,20 @@ export type TimelineOptionName = TimelineOption["name"];
 export type TimelineHostMessage =
   | { type: "model"; model: TimelineModel }
   | { type: "patch"; rows: TimelineRow[] }
+  /** Open in Sprint timeline (017): scroll the item's row into view and flash it. */
+  | { type: "reveal"; id: number }
   | MenuFlagsHostMessage
   | AvatarsHostMessage;
+
+/** The id of a `reveal` message, or `undefined` for any other message or a malformed one. */
+export function revealOf(data: unknown): number | undefined {
+  if (typeof data !== "object" || data === null) return undefined;
+  const o = data as Record<string, unknown>;
+  const id = o["id"];
+  return o["type"] === "reveal" && typeof id === "number" && Number.isInteger(id) && id > 0
+    ? id
+    : undefined;
+}
 
 /** Page → host. */
 export type TimelineMessage =

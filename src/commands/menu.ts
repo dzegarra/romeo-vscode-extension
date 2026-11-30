@@ -2,8 +2,20 @@ import * as vscode from "vscode";
 import type { BatchItem } from "../azdo/batch";
 import type { DetailsError } from "../core/details/inputs";
 import { idAndTitle } from "../core/actions/idAndTitle";
-import { ACTION_CATALOG, type CatalogAction, type CatalogEntry } from "../core/menu/catalog";
-import { menuContext, parseMenuTarget, workItemsOf, type MenuTarget } from "../core/menu/target";
+import {
+  ACTION_CATALOG,
+  entriesFor,
+  titleOf,
+  type CatalogAction,
+  type CatalogEntry,
+} from "../core/menu/catalog";
+import {
+  menuContext,
+  parseMenuTarget,
+  workItemsOf,
+  type MenuFlags,
+  type MenuTarget,
+} from "../core/menu/target";
 import type { PageMessage } from "../webview/protocol";
 
 // The right-click menu's commands (017 FR-002, port of `registerContextMenuCommands` and
@@ -160,6 +172,42 @@ export async function runEntry(
   }
   const handler = HANDLERS[entry.action as keyof typeof HANDLERS];
   await handler(deps, { target, argument: menuContext(target, {}) });
+}
+
+interface ActionPick extends vscode.QuickPickItem {
+  run?: () => Promise<void> | void;
+}
+
+/**
+ * The Details panel's "All actions…" (017 FR-013, port of `showActionsQuickPick`): the entries the
+ * right-click menu offers for the item, in its order, a separator between groups, then Reload.
+ * `flags` are the ones the panel already holds: nothing is requested.
+ */
+export async function showActionsQuickPick(
+  deps: MenuDeps,
+  target: MenuTarget,
+  flags: MenuFlags,
+  reload: () => void,
+): Promise<void> {
+  const items: ActionPick[] = [];
+  let group: string | undefined;
+  for (const entry of entriesFor(target, flags)) {
+    if (group !== undefined && group !== entry.group)
+      items.push({ label: "", kind: vscode.QuickPickItemKind.Separator });
+    group = entry.group;
+    items.push({ label: titleOf(entry, flags), run: () => runEntry(deps, entry, target) });
+  }
+  if (items.length > 0) items.push({ label: "", kind: vscode.QuickPickItemKind.Separator });
+  items.push({ label: "Reload", run: reload });
+  const head = target.kind === "workItem" ? deps.headOf(target.id) : undefined;
+  const title =
+    target.kind === "workItem" && head
+      ? idAndTitle(head.type, target.id, head.title)
+      : target.kind === "workItem"
+        ? `Work item ${String(target.id)}`
+        : "Actions";
+  const picked = await vscode.window.showQuickPick(items, { title, ignoreFocusOut: true });
+  await picked?.run?.();
 }
 
 /** The commands of the catalogue that this module registers (the others have their module). */

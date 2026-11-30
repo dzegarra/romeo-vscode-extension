@@ -70,12 +70,44 @@ export const OpenPullRequestMore: Story = {
   args: { ...OpenPullRequest.args!, defaultOpen: "more" },
   decorators: [(S) => <div style={{ minHeight: 190 }}>{S()}</div>],
 };
+// The Details header puts the bar at the right edge of the panel, so the ⋯ menu (right-aligned to
+// ⋯, about 220 px) opens leftwards inside it: the stories do the same.
+const atRight = (minHeight: number) => (S: () => React.ReactElement) =>
+  (
+    // The bar at the right edge of a 300 px panel, as in the Details header: ⋯ opens leftwards.
+    <div
+      style={{
+        minHeight,
+        width: 300,
+        maxWidth: "100%",
+        display: "flex",
+        justifyContent: "flex-end",
+        alignItems: "flex-start",
+      }}
+    >
+      {S()}
+    </div>
+  );
+export const AllActionsMore: Story = {
+  args: { ...CreateBranch.args!, defaultOpen: "more" },
+  decorators: [atRight(200)],
+};
+export const AllActionsMoreNarrow: Story = {
+  args: { ...CreatePullRequest.args!, narrow: true, defaultOpen: "more" },
+  decorators: [atRight(270)],
+};
+// An item not in my list: no next step, ⋯ holds All actions…, a separator and Reload.
+export const NotInMyList: Story = {
+  args: { actions: { more: [...MORE] }, defaultOpen: "more" },
+  decorators: [atRight(160)],
+};
 export const RunningCreateBranch: Story = {
   args: { ...CreateBranch.args!, running: "createBranch" },
 };
 export const RunningCheckout: Story = {
   args: { ...Checkout.args!, running: "checkout" },
 };
+// Disabled: the whole bar is dimmed, ⋯ (with All actions…) included, and its menu does not open.
 export const Disabled: Story = {
   args: { ...CreateBranch.args!, disabled: true },
 };
