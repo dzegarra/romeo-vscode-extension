@@ -16,6 +16,7 @@ import {
 import type { CardModel, FilterSet, GroupModel, SidebarViewModel } from "../protocol.ts";
 import { flashItem } from "../flash.ts";
 import { markMenuTargets, NO_TARGET } from "../contextMenu.ts";
+import type { MenuFlagsMap } from "../menuFlagsMessage.ts";
 import { ensureTabStop, onTreeKey } from "./treeKeys.ts";
 import { post } from "../vscode.ts";
 import type { UiState } from "./App.tsx";
@@ -45,6 +46,8 @@ export interface WorkTabProps {
   ui: UiState;
   setUi: (change: Partial<UiState> | ((u: UiState) => Partial<UiState>)) => void;
   open: (id: number) => void;
+  /** What the host knows of each target (`menuFlags`, 017). */
+  menuFlags?: MenuFlagsMap;
   /** A revealed item to scroll to and flash once it is drawn (research R8). */
   flashId?: number;
   onFlashed?: () => void;
@@ -82,7 +85,7 @@ function useChangedAt(groups: readonly GroupModel[]): ReadonlyMap<number, number
   return stamps.current;
 }
 
-export function WorkTab({ work, ui, setUi, open, flashId, onFlashed }: WorkTabProps) {
+export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }: WorkTabProps) {
   const { groups } = work;
   const tree = useRef<HTMLDivElement>(null);
   const [text, setText] = useState(ui.search ?? "");
@@ -94,7 +97,7 @@ export function WorkTab({ work, ui, setUi, open, flashId, onFlashed }: WorkTabPr
   useEffect(() => {
     if (!tree.current) return;
     ensureTabStop(tree.current);
-    markMenuTargets(tree.current);
+    markMenuTargets(tree.current, menuFlags);
   });
   useEffect(() => {
     if (flashId !== undefined && tree.current && flashItem(flashId, tree.current)) onFlashed?.();

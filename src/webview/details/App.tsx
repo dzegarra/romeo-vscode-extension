@@ -30,6 +30,8 @@ import type {
 } from "../detailsProtocol.ts";
 import { useNarrow } from "../useNarrow.ts";
 import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
+import { markMenuTargets } from "../contextMenu.ts";
+import { menuFlagsOf, type MenuFlagsMap } from "../menuFlagsMessage.ts";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
 
 /** What the page keeps while it is hidden: where it was scrolled and which texts were unfolded. */
@@ -60,6 +62,8 @@ export function App() {
 
 function AppBody({ avatars }: { avatars: AvatarStore }) {
   const [model, setModel] = useState<DetailsViewModel | undefined>();
+  /** What the host knows of each target, for the right-click menu (017). */
+  const [menuFlags, setMenuFlags] = useState<MenuFlagsMap>({});
   const [ui, setUi] = useVsCodeState<UiState>({ scroll: 0, folds: {} });
   const restored = useRef(false);
   // The panel's width decides which action buttons stay in the header (013 FR-002).
@@ -71,6 +75,11 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
     useCallback(
       (data: unknown) => {
         if (avatars.receive(data)) return;
+        const flags = menuFlagsOf(data);
+        if (flags) {
+          setMenuFlags(flags);
+          return;
+        }
         const m = data as DetailsHostMessage | undefined;
         if (m?.type === "state") {
           setModel(m.model);
@@ -83,6 +92,8 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
   useEffect(() => {
     send({ type: "ready" });
   }, []);
+  // The targets drawn now get their menu context (017; the components write what identifies them).
+  useEffect(() => markMenuTargets(document.body, menuFlags));
 
   const drawn = model?.status === "ready" && model.header !== undefined;
 

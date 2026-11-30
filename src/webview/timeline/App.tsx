@@ -51,6 +51,8 @@ import type {
   TimelineRow as Row,
 } from "../timelineProtocol.ts";
 import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
+import { markMenuTargets } from "../contextMenu.ts";
+import { menuFlagsOf, type MenuFlagsMap } from "../menuFlagsMessage.ts";
 import { useHostMessages, vsCodeApi } from "../vscode.ts";
 import {
   DEFAULT_LABEL_WIDTH,
@@ -252,6 +254,8 @@ function AppBody({
   // The reader moved the view (scroll, drag, zoom): the opening position is not applied again.
   const handsOff = useRef(false);
   const applied = useRef<number | undefined>(undefined);
+  /** What the host knows of each target, for the right-click menu (017). */
+  const [menuFlags, setMenuFlags] = useState<MenuFlagsMap>({});
   const [pickerOpen, setPickerOpen] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [flashed, setFlashed] = useState<string | undefined>();
@@ -262,6 +266,11 @@ function AppBody({
     useCallback(
       (data: unknown) => {
         if (avatars.receive(data)) return;
+        const flags = menuFlagsOf(data);
+        if (flags) {
+          setMenuFlags(flags);
+          return;
+        }
         const m = data as TimelineHostMessage | undefined;
         if (m?.type === "model") setModel(m.model);
         else if (m?.type === "patch")
@@ -279,6 +288,8 @@ function AppBody({
       [avatars],
     ),
   );
+  // The targets drawn now get their menu context (017; the components write what identifies them).
+  useEffect(() => markMenuTargets(document.body, menuFlags));
   useEffect(() => {
     send({ type: "ready" });
     return () => clearTimeout(flashTimer.current);

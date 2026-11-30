@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../tokens.css";
+import { blankMenuContext } from "../../core/menu/target.ts";
 import "./page.css";
 import { SCRUM, SCRUM_PRS, TRACKS, withTrack } from "../../../design/data.ts";
 import { SECTION_ORDER } from "../components/StatusSection/sections.ts";
@@ -220,45 +221,21 @@ describe("sidebar page (004 T016)", () => {
     await mount(h);
     const ctx = (el: Element | null) =>
       JSON.parse(el?.getAttribute("data-vscode-context") ?? "null") as unknown;
-    expect(ctx(document.querySelector('[data-id="24"]'))).toEqual({
-      adoKind: "workItem",
-      adoId: 24,
-      adoKey: "",
-      adoPrOpen: false,
-      adoPrDraft: false,
-      adoPrMine: false,
-      adoPrReady: false,
-      adoPrAuto: false,
-      adoPrCiFailed: false,
-      adoPrReview: false,
-      preventDefaultContextMenuItems: true,
-    });
-    expect(ctx(document.querySelector('[data-id="25"]'))).toEqual({
-      adoKind: "workItem",
-      adoId: 25,
-      adoKey: "",
-      adoPrOpen: false,
-      adoPrDraft: false,
-      adoPrMine: false,
-      adoPrReady: false,
-      adoPrAuto: false,
-      adoPrCiFailed: false,
-      adoPrReview: false,
-      preventDefaultContextMenuItems: true,
-    });
-    expect(ctx(document.querySelector('[role="tree"]')!.parentElement)).toEqual({
-      adoKind: "none",
-      adoId: 0,
-      adoKey: "",
-      adoPrOpen: false,
-      adoPrDraft: false,
-      adoPrMine: false,
-      adoPrReady: false,
-      adoPrAuto: false,
-      adoPrCiFailed: false,
-      adoPrReview: false,
-      preventDefaultContextMenuItems: true,
-    });
+    // Every key is always written (017 FR-001): a row never inherits what its card says.
+    const same = Object.keys(blankMenuContext()).sort();
+    for (const id of [24, 25]) {
+      const c = ctx(document.querySelector(`[data-id="${id}"]`)) as Record<string, unknown>;
+      expect(Object.keys(c).sort()).toEqual(same);
+      expect(c).toMatchObject({
+        adoKind: "workItem",
+        adoId: id,
+        adoKey: "",
+        adoPrOpen: false,
+        adoSameProject: false,
+        preventDefaultContextMenuItems: true,
+      });
+    }
+    expect(ctx(document.querySelector('[role="tree"]')!.parentElement)).toEqual(blankMenuContext());
   });
 });
 
@@ -923,7 +900,8 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
     const ctx = JSON.parse(
       document.querySelector(`[data-pr-key="${REQ.key}"]`)!.getAttribute("data-vscode-context")!,
     ) as unknown;
-    expect(ctx).toEqual({
+    expect(Object.keys(ctx as object).sort()).toEqual(Object.keys(blankMenuContext()).sort());
+    expect(ctx).toMatchObject({
       adoKind: "pullRequest",
       adoId: REQ.id,
       adoKey: REQ.key,

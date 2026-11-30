@@ -13,7 +13,7 @@ import type { ConnectionStore } from "../store/connectionStore";
 import type { MyWorkStore } from "../store/myWorkStore";
 import { allCards } from "../store/sidebarFacts";
 import type { SidebarStore } from "../store/sidebarStore";
-import { menuTargetId } from "../webview/contextMenu";
+import { menuTargetId } from "../core/menu/target";
 import { createBranch, deleteBranches, type BranchDeps } from "../vscode/branchActions";
 import { branchUi, openLocalRepo } from "../vscode/branchUi";
 import type { GitState } from "../vscode/gitState";

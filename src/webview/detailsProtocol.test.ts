@@ -11,6 +11,7 @@ describe("page messages of the details panel are validated by the host (012 T004
       { type: "reload" },
       { type: "signIn" },
       { type: "activityVisible" },
+      { type: "allActions" },
       { type: "open", id: 24 },
       { type: "moveState", to: "Active", rev: 7 },
       { type: "addTask", title: "Write it" },

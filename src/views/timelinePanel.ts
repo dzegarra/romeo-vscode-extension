@@ -1,4 +1,5 @@
 import { Emitter } from "../core/emitter";
+import type { MenuFlagsMap } from "../core/menu/viewFlags";
 import { sanitizeLabelWidth } from "../core/timeline/labelWidth";
 import { DEFAULT_VIEW, NO_TEAM, type TimelineModel } from "../core/timeline/types";
 import {
@@ -39,6 +40,8 @@ export interface TimelinePanelDeps {
   labelWidth?: { get(): unknown; set(width: number): void };
   /** What the page draws now; until the view model is wired, a loading model. */
   model?: () => TimelineModel;
+  /** What the host knows of each target the page draws (017); posted after the model. */
+  menuFlags?: (model: TimelineModel) => MenuFlagsMap;
   /** A validated page message other than `ready`. */
   onMessage?: (message: Exclude<TimelineMessage, { type: "ready" | "setLabelWidth" }>) => void;
 }
@@ -93,7 +96,10 @@ export class TimelinePanel implements Disposable {
 
   /** Posts the current model (e.g. after an iteration change or a refresh). */
   update(): void {
-    this.post({ type: "model", model: this.deps.model?.() ?? LOADING_MODEL });
+    const model = this.deps.model?.() ?? LOADING_MODEL;
+    this.post({ type: "model", model });
+    const flags = this.deps.menuFlags?.(model);
+    if (flags) this.post({ type: "menuFlags", flags });
   }
 
   /** Posts changed rows (a history arrived). */

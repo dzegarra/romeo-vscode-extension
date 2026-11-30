@@ -5,7 +5,7 @@ import {
   pullRequestWorkItemIds,
   setVote,
 } from "../azdo/endpoints/pullRequests";
-import { menuTargetKey } from "../webview/contextMenu";
+import { menuTargetKey } from "../core/menu/target";
 import { checkOutBranch } from "../vscode/branchActions";
 import { reviewPullRequest, votePullRequest, type ReviewDeps } from "../vscode/reviewActions";
 import { openWorktreeRepo, reviewUi } from "../vscode/reviewUi";

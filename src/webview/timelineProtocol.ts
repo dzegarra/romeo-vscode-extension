@@ -30,6 +30,7 @@ import {
   type AvatarsHostMessage,
   type AvatarsWantedMessage,
 } from "./avatarMessages";
+import type { MenuFlagsHostMessage } from "./menuFlagsMessage";
 import type { Scope } from "../core/team/scope";
 import { LABEL_WIDTH_LIMIT, MIN_LABEL_WIDTH } from "../core/timeline/labelWidth";
 import type { TimelineModel, TimelineRow } from "../core/timeline/types";
@@ -53,6 +54,7 @@ export type TimelineOptionName = TimelineOption["name"];
 export type TimelineHostMessage =
   | { type: "model"; model: TimelineModel }
   | { type: "patch"; rows: TimelineRow[] }
+  | MenuFlagsHostMessage
   | AvatarsHostMessage;
 
 /** Page → host. */
