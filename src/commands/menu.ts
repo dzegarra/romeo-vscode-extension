@@ -139,6 +139,8 @@ export interface LinkDeps {
   branchExists: (repoId: string, name: string) => Promise<boolean>;
   /** The ArtifactLink write (API-DEV-4): `linked: false` when the item already has it. */
   addLink: (fresh: BatchItem, url: string, name: string) => Promise<{ linked: boolean }>;
+  /** `romeo-azdo.branches.alsoLinkToParent`: a branch linked to a task is linked to its parent too. */
+  alsoLinkToParent: () => boolean;
   /** A link was written: the sidebar reads the pull request and branch facts again. */
   changed: () => void;
 }
@@ -536,7 +538,7 @@ async function writeLink(
   deps: MenuDeps,
   id: number,
   link: (fresh: BatchItem) => Promise<{ url: string; name: string; text: string } | undefined>,
-): Promise<void> {
+): Promise<WriteOutcome> {
   let said = "";
   const outcome = await writeItem(deps.write, id, {
     write: async (fresh) => {
@@ -552,6 +554,7 @@ async function writeLink(
     done: () => said,
   });
   if (outcome === "written") deps.link.changed();
+  return outcome;
 }
 
 interface PrPick extends vscode.QuickPickItem {
@@ -721,15 +724,15 @@ const onBranch =
   };
 
 /** Links the branch to the work item picked, when the branch is in the remote (API-DEV-4). */
-async function linkBranch(deps: MenuDeps, id: number, branch: BranchRefOf): Promise<void> {
+async function linkBranch(deps: MenuDeps, id: number, branch: BranchRefOf): Promise<boolean> {
   if (!(await deps.link.branchExists(branch.repoId, branch.name))) {
     await vscode.window.showWarningMessage(
       `The branch ${branch.name} is not in the remote: push it first, then link it.`,
     );
-    return;
+    return false;
   }
   const projectId = deps.link.projectId();
-  await writeLink(deps, id, async () => {
+  const outcome = await writeLink(deps, id, async () => {
     if (!projectId) throw new Error("The project is not known.");
     return {
       url: branchLinkUrl(projectId, branch.repoId, branch.name),
@@ -737,6 +740,7 @@ async function linkBranch(deps: MenuDeps, id: number, branch: BranchRefOf): Prom
       text: `branch ${branch.name}`,
     };
   });
+  return outcome === "written";
 }
 
 interface ListedPick extends vscode.QuickPickItem {
@@ -763,8 +767,51 @@ const linkBranchToTask: Handler = async (deps, { target }) => {
     })),
     { title: `Link ${branch.name} to a task`, matchOnDetail: true, ignoreFocusOut: true },
   );
-  if (picked?.id !== undefined) await linkBranch(deps, picked.id, branch);
+  const task = tasks.find((t) => t.id === picked?.id);
+  if (!task) return;
+  const linked = await linkBranch(deps, task.id, branch);
+  if (linked && task.parentId !== undefined && deps.link.alsoLinkToParent()) {
+    await linkBranchToParent(deps, task.parentId, task.id, branch);
+  }
 };
+
+/**
+ * Also links the branch to the task's parent (the setting is on). A parent that has it is skipped
+ * without a word; a failure is a warning that names the parent and leaves the task's link alone.
+ */
+async function linkBranchToParent(
+  deps: MenuDeps,
+  parentId: number,
+  taskId: number,
+  branch: BranchRefOf,
+): Promise<void> {
+  const held = deps.link.listed().find((i) => i.id === parentId);
+  if (held?.branches.includes(branch.name)) return;
+  const projectId = deps.link.projectId();
+  const said = `${String(parentId)}: branch ${branch.name} linked`;
+  let reason: string | undefined;
+  const outcome = await writeItem(deps.write, parentId, {
+    write: async (fresh) => {
+      try {
+        if (!projectId) throw new Error("The project is not known.");
+        const url = branchLinkUrl(projectId, branch.repoId, branch.name);
+        const { linked } = await deps.link.addLink(fresh, url, "Branch");
+        if (!linked) return undefined;
+        return { ok: true, item: (await deps.write.read(parentId)) ?? fresh };
+      } catch (e) {
+        reason = messageOf(e);
+        return undefined;
+      }
+    },
+    done: () => said,
+  });
+  if (outcome === "written") deps.link.changed();
+  if (reason !== undefined) {
+    await vscode.window.showWarningMessage(
+      `The branch ${branch.name} is linked to ${String(taskId)}, but not to its parent ${String(parentId)}: ${reason}.`,
+    );
+  }
+}
 
 /** Link branch to a work item… (FR-009, port of `linkBranchToBacklogItem`): the requirement level and bugs of the list. */
 const linkBranchToWorkItem: Handler = async (deps, { target }) => {
@@ -789,8 +836,6 @@ const linkBranchToWorkItem: Handler = async (deps, { target }) => {
   const id = picked.id ?? (await askNumber(title, `Work item to link ${branch.name} to`));
   if (id !== undefined) await linkBranch(deps, id, branch);
 };
-
-// TODO(T030, T031): the entries of the later stories.
 
 /**
  * Add a predecessor / successor by ID… (FR-010, port of `addDependency`): asks for the other id,

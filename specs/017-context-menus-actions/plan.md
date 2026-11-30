@@ -61,7 +61,7 @@ VS Code draws menus and QuickPicks: the board fixes entries, order and wording. 
 - The catalogue generates package.json menus and commands; rejected hand-written entries (drift).
 - Reuse: Change state → `updateState` (API-WI-16), Add task → `createChild` (API-WI-18), branch and PR links → `addArtifactLink` (API-DEV-1, API-DEV-4).
 - Rebase: `git rebase origin/<default>` after a fetch, through the `execFile` helper of `vscode/branchUi.ts` (the git API has no rebase); pull: `repository.pull()`. Nothing pushed.
-- Open last CI run: the PR builds already held (API-BLD-2), a failed one first; URL per API-BLD-7.
+- Open last CI run: runs of its last commit (API-BLD-2), a failed one first; URL per API-BLD-7. Draft, completed PRs: one more builds read per project if needed.
 
 ## Data
 

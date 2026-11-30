@@ -24,6 +24,8 @@ If Azure DevOps refuses the move, Romeo shows the server's message about the fie
 
 The "Next step" box offers the main action for the item: create a branch, check it out, create a pull request, publish it, or open the pull request. The "More actions" menu has the rest, including **Reload** and **Delete branch…**.
 
+The "⋯" menu also has **All actions…**: a list with the same actions as the right-click menu in the sidebar (change state, assign, add a task, link, open, copy). Entries that do not apply to the item are left out.
+
 ## Read the description and fields
 
 The description shows rich text and images from your organization. Links to hosts listed in `romeo-azdo.details.designLinkHosts` (Figma by default) show as design links.

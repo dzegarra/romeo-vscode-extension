@@ -106,10 +106,10 @@ On a PR with a CI run, Open last CI run opens it in the browser.
 - **FR-006**: Change state… lists the states of the item's type from the process metadata and writes with a revision test (API-WI-16, API-WI-17).
 - **FR-007**: Assign to… lists, in order and each person once: the parent's assignee; the people with the most work under each ancestor above the requirement level; the members of the followed teams; Unassigned when the item has an assignee. The current assignee is marked. The write has a revision test.
 - **FR-008**: Add task… is offered on items of the requirement level, and on bugs when the team shows bugs with requirements. The task type comes from the task level; with several, I pick one (API-WI-18).
-- **FR-009**: Link to a PR…, Link to a work item…, Link branch to a task…, Link branch to a work item… add development links (API-DEV-1, API-DEV-4). The choices are ported from the old link choices.
+- **FR-009**: Link to a PR…, Link to a work item…, Link branch to a task…, Link branch to a work item… add development links (API-DEV-1, API-DEV-4). The choices are ported from the old link choices. With `romeo-azdo.branches.alsoLinkToParent` on (off by default), Link branch to a task… also links the task's parent: skipped when it has the link; a failure there keeps the task link and is reported.
 - **FR-010**: Add a predecessor by ID… and Add a successor by ID… add a dependency link (API-PROC-10) behind a revision test, on the same items as FR-008.
 - **FR-011**: Checkout branch, Pull latest changes, Rebase over <base branch>, Create pull request and Delete branch act on branch targets and on items whose branch is in this workspace. The base branch is the repository's default branch (API-GIT-1); 022 makes it a setting. Rebase pushes nothing.
-- **FR-012**: Open last CI run on a PR with runs (API-BLD-2, API-BLD-7).
+- **FR-012**: Open last CI run on an open, draft or completed PR with runs; on an abandoned PR only when its runs are in a list already read (API-BLD-2, API-BLD-7).
 - **FR-013**: The Details panel's ⋯ adds All actions…, a list of the same catalogue entries for the item.
 - **FR-014**: Every write is an explicit choice, says what it changed, and refreshes the views that show the item (constitution III).
 - **FR-015**: Request cost: building a menu costs no request (it reads what the views hold). Each action costs one fresh read of the item and one write; Assign to… adds at most one link query per ancestor level and one team members read per followed team, cached with team metadata (006).

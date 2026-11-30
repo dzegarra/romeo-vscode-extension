@@ -44,7 +44,17 @@ A card shows the item, its tasks, its parent and its branch and pull request pro
 
 To find an item, type in the search box: an id, a title or a branch. Press `Esc` to clear it. The **Filters** panel narrows the list by Type, State and Pull request. The "Compact cards" toggle makes cards smaller. Filters are kept per project.
 
-Right-click a card to **Open** it, copy its id or link, or **Create branch for work item…**.
+Right-click a card, a task, a branch or a pull request for the actions that apply. Entries that do not apply are left out. The same menu appears in the sprint timeline.
+
+- **Open**: in the Details panel, in the sprint timeline (only when the item is on it) or in Azure DevOps. On a pull request, the same three open its work item.
+- **Copy**: the ID and title, the ID, or the link.
+- **Change state…** (when the item's type has states) and **Assign to…**.
+- **Add task…**, on items that can have child tasks.
+- **Create branch for work item…** and **Create pull request**, when they are possible for the item or branch.
+- **Checkout branch**, **Pull latest changes**, **Rebase over the default branch** and **Delete branch…**, on the branches they fit.
+- **Link to a PR…**, **Link to a work item…**, **Link branch to a task…**, **Link branch to a work item…**, and **Add a predecessor by ID…** or **Add a successor by ID…**.
+
+By default, **Link branch to a task…** links only the task. To also link the task's parent, turn on `romeo-azdo.branches.alsoLinkToParent`.
 
 Items under "Other items" belong to a sprint that none of your teams' boards shows. A mark such as "On no sprint board" says which team did not select the sprint. Turn this check off with `romeo-azdo.myWork.boardVisibilityCheck`.
 
@@ -53,6 +63,8 @@ Items under "Other items" belong to a sprint that none of your teams' boards sho
 **PRs** has three sections: "Waiting for your review", "My pull requests" and a folded "Reviewed recently". A review that waits longer than `romeo-azdo.reviews.overdueAfterDays` working days turns amber.
 
 Right-click a pull request for the actions that apply to it. See [Branches and pull requests](branches-and-pull-requests.md).
+
+**Open last CI run** opens the latest run of a pull request whose runs Romeo knows, whether it is a draft, open or completed.
 
 ## Related guides
 

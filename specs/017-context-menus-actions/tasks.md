@@ -90,13 +90,16 @@ description: "Tasks of 017: Context menus and actions"
 
 **Independent Test**: on a PR with a failed run, Open last CI run opens that run.
 
-- [x] T031 [US5] Open last CI run: the pick (a failed one first among runs of one push) in `src/core/actions/` (+ test), the handler in `src/commands/menu.ts`, the `hasRun` flag in T004's module; port `runsOfPullRequest`, `runToOpen`, `openRunOf` of `OLD/commands/contextMenu.ts`; builds already held (API-BLD-2), URL per API-BLD-7 (FR-012). Depends on T007.
+- [x] T031 [US5] Open last CI run: the pick (a failed one first) in `src/core/actions/` (+ test), handler in `menu.ts`, `hasRun` flag; port `runsOfPullRequest`, `runToOpen`, `openRunOf` of `OLD/commands/contextMenu.ts`; builds already held (API-BLD-2), URL per API-BLD-7 (FR-012). Depends on T007.
 
 ---
 
+- [x] T034 [US3] `romeo-azdo.branches.alsoLinkToParent` (off): also link the task's parent (port of `OLD/commands/linkBranchToTask.ts`) (FR-009).
+- [x] T035 [US5] Open last CI run on draft and completed PRs too (FR-012).
+
 ## Phase 8: Polish
 
-- [ ] T032 Grep `src/core/menu/`, `src/core/actions/`, `src/commands/menu.ts` for type, state or field names of a process (FR-004, SC-002); update `docs/guide/sidebar.md` and `docs/guide/work-item-details.md` with the menu entries.
+- [x] T032 Grep `src/core/menu/`, `src/core/actions/`, `src/commands/menu.ts` for process type, state or field names (FR-004, SC-002); update `docs/guide/sidebar.md` and `docs/guide/work-item-details.md` with the menu.
 - [ ] T033 Run plan Checks 1–5 on the test org (four projects + an inherited one); `npm test`, `npm run lint`, type check, `npx oxfmt` on changed files.
 
 ## Dependencies

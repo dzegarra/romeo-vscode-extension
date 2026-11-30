@@ -844,6 +844,13 @@
             "scope": "application",
             "order": 1,
             "markdownDescription": "The proposed name of a branch made from a work item. `{id}`, `{title}`, `{type}` and `{user}` are filled in (lower case, dashes instead of other characters; at most 50 characters). You can still change the name before it is created."
+          },
+          "romeo-azdo.branches.alsoLinkToParent": {
+            "type": "boolean",
+            "default": false,
+            "scope": "application",
+            "order": 2,
+            "markdownDescription": "When you link a branch to a task, also link it to the task's parent work item."
           }
         }
       },

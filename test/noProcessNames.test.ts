@@ -104,6 +104,9 @@ describe("no process names in the code (constitution I, 002/FR-010)", () => {
   // 012/SC-003: the details panel's code is in the scan.
   it.each([
     "src/core/details/",
+    "src/core/menu/",
+    "src/core/actions/",
+    "src/commands/menu.ts",
     "src/store/detailsStore.ts",
     "src/views/detailsPanels.ts",
     "src/webview/details/",
