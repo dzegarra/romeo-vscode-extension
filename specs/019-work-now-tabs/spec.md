@@ -1,6 +1,6 @@
 # Feature Specification: Sidebar: Work and Now tabs
 
-**Feature Branch**: `sidebar-upgrade` (migration branch)
+**Feature Branch**: `sidebar-upgrade`
 
 **Created**: 2026-12-01
 
@@ -12,7 +12,7 @@
 
 ### User Story 1 - The Work tab in a useful order, with every filter (Priority: P1)
 
-Inside each sprint group the cards are sorted by state: by category (in progress, not started, resolved; closed stay in the closed fold), then by the state's place in its type's workflow, then by priority when a priority field is set (018/FR-012), then in backlog order. The filter panel offers, besides Type: State, Pull request (the five chip states of 018/FR-003 plus "No PR"), Priority (only with a priority field), Waiting (open predecessors / none open) and Duplicates (only when a listed item is a duplicate). Each chip shows its count and the cards' marker.
+Inside each sprint group the cards are sorted by state: by category (in progress, not started, resolved; closed stay in the closed fold), then by the state's place in its type's workflow, then by priority when a priority field is set (018/FR-012), then in backlog order. The filter panel offers FR-002's groups. Each chip shows its count and the cards' marker.
 
 **Independent Test**: Scrum, two in-progress items in different states, one with an open predecessor: order follows the workflow; hiding "Waiting: open predecessors" hides that item, "1 hidden by filters" appears.
 
@@ -78,18 +78,18 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 ### Functional Requirements
 
 - **FR-001** (sort): Each sprint group MUST order its open cards by category (004/FR-016 order), then by the state's index in its type's process states, then by priority when `romeo-azdo.cards.priorityField` is set (numbers ascending, then text, then none), then backlog order (Q1).
-- **FR-002** (filters): The filter panel MUST offer Type, State (Q2), PR (018's chip states + No PR), Priority (only with a priority field), Waiting (only when some predecessor is known) and Duplicates (only when a listed item is a duplicate), with counts and the cards' markers. Values come from the listed items and the process, not from names in code (constitution I).
+- **FR-002** (filters): The filter panel MUST offer Type, State (Q2), PR (018/FR-003's five chip states + No PR), Priority (only with a priority field), Waiting (open predecessors / none open, only when some predecessor is known) and Duplicates (only when a listed item is a duplicate), with counts and the cards' markers. Values come from the listed items and the process, not from names in code (constitution I).
 - **FR-003** (persist): Filter choices MUST stay per project as today (010); new groups are added to the stored set, old stored sets still load.
 - **FR-004** (search): The search MUST keep 010's match (id, title, linked branch) and apply before the filters; a working-on item never skips it.
 - **FR-005** (working on): An item MUST be working on when 007's rule matches, or when a linked active PR's source branch, in that PR's repository, is checked out here (here) or in another worktree (worktree). Here wins over worktree.
 - **FR-006** (exempt): Working-on items MUST skip every filter but Type and the search, and MUST stay listed under a collapsed sprint group header.
 - **FR-007** (settings): `romeo-azdo.workingOn.ignoreFilters`, `.showWorktrees`, `.includeLinked` (booleans, default true) MUST turn off FR-006, the worktree level and the PR/id matches of FR-005 respectively (Q3).
 - **FR-008** (tasks): Expand all and Collapse all MUST set every listed card's task list; each card's choice MUST be remembered in the view state (at most 200 cards) and survive refreshes and reloads.
-- **FR-009** (Now): A work item MUST be drawn once in the Now tab, in the queue when it is there; "Working on" cards MUST fold to Compact on the user's choice, remembered; each failed source line MUST offer Retry for that source, except branches when the PR list failed.
+- **FR-009** (Now): A work item MUST be drawn once in the Now tab, in the queue when it is there; "Working on" cards MUST fold to Compact on the user's choice, remembered; each failed source line MUST offer Retry for that source (under 340 px a running one is its glyph only), except branches when the PR list failed.
 - **FR-010** (cards): The Work and Now tabs MUST draw work item cards through one shared wrapper (old SidebarCards) so density, task list, state pill and PR chips act the same in both.
 - **FR-011** (requests): A refresh MUST add only FR-014's counts: one Analytics request per shown sprint (fixture, one sprint: 25 → 26); refused: 3 WIQL (29 on the refresh meeting the refusal, then 28). Retry, on click only, PR sources: 1 (details held), 7 past 60 s (6 running policies), 9 past 10 min (+2 lists); nothing held 19, or 21 (3 lists). Branches: 1 per refused or unread repository.
 - **FR-012** (design): Views MUST follow the approved board (constitution VIII, IX).
-- **FR-013** (layout): Card head: Normal id, team, avatar, priority, then here mark and state pill at the end (tags on their own line); Compact id, avatar, title, then here mark and state dot. Filter groups 12 px apart, labels in a left column, sentence case. Sprint header edges, progress bar included, MUST align with the cards.
+- **FR-013** (layout): Card head: Normal id, team, avatar, priority, then here mark and state pill at the end (tags on their own line); Compact id, avatar, title, then here mark and state dot. Filter panel: a line per group (name; "3 shown" or bold "1 of 6 hidden"), one open, Type first, its chips below; choice kept in memory only; at most half the view's height, the groups scroll, actions pinned. Sprint header edges, progress bar included, MUST align with the cards.
 - **FR-014** (progress): The sprint bar MUST be on the whole sprint's scale (its items of every assignee in the team's area, by state category), the user's share solid in front; the count shows the sprint (12/40); the tooltip gives both. Counts: one Analytics request per sprint; if refused (401/403: no Basic access, PAT without `vso.analytics`), one WIQL per state category, and later refreshes of the session skip Analytics.
 - **FR-015** (sticky): The Work toolbar MUST stick; the current sprint header (collapsed too) sticks under it until the next pushes it up, with the scroll only (no animation). Only while stuck: page background, hairline, card shadow. Toolbar and open filter panel above the header, header above cards.
 
