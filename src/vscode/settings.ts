@@ -127,8 +127,23 @@ export function affectsSidebar(e: vscode.ConfigurationChangeEvent): boolean {
     e.affectsConfiguration(`${SECTION}.reviews.overdueAfterDays`) ||
     e.affectsConfiguration(`${SECTION}.cards.asleepAfterDays`) ||
     e.affectsConfiguration(`${SECTION}.cards.priorityField`) ||
-    e.affectsConfiguration(`${SECTION}.teams.colors`)
+    e.affectsConfiguration(`${SECTION}.teams.colors`) ||
+    e.affectsConfiguration(`${SECTION}.workingOn`)
   );
+}
+
+/** 019 FR-005..007: how "working on" is found and shown; a value that is not a boolean reads as true. */
+export function workingOnSettings(): {
+  ignoreFilters: boolean;
+  showWorktrees: boolean;
+  includeLinked: boolean;
+} {
+  const flag = (key: string) => config().get<unknown>(`workingOn.${key}`) !== false;
+  return {
+    ignoreFilters: flag("ignoreFilters"),
+    showWorktrees: flag("showWorktrees"),
+    includeLinked: flag("includeLinked"),
+  };
 }
 
 /** 014 T054: the raw `states.colors` value of this window; core validates it (`parseStateColors`). */

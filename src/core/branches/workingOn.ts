@@ -14,13 +14,14 @@ export const numbersInBranch = (branch: string): Set<number> =>
 export function itemsOfBranch(
   ref: BranchRef,
   cards: readonly Pick<WorkItemCard, "id" | "branchRefs">[],
+  options: { byName?: boolean } = {},
 ): number[] {
   const linked = cards
     .filter((c) =>
       c.branchRefs.some((b) => sameRepo(b.repoId, ref.repoId) && b.branch === ref.branch),
     )
     .map((c) => c.id);
-  if (linked.length) return [...new Set(linked)];
+  if (linked.length || options.byName === false) return [...new Set(linked)];
   const numbers = numbersInBranch(ref.branch);
   return [...new Set(cards.filter((c) => numbers.has(c.id)).map((c) => c.id))];
 }
