@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { designCardOf } from "./prCardDesign.ts";
 import { useEffect, useState } from "react";
+import { expect } from "storybook/test";
 import "./page.css";
 import {
   AGILE,
@@ -531,19 +532,51 @@ export const WorkFoldedWorkingOnCompact: Story = {
     ui: { ...WorkFoldedWorkingOn.args!.ui, density: "compact" },
   },
 };
+/** Every sprint's cards repeated `times` over (new ids), so the page is long enough to scroll past a sprint. */
+function tallModel(p: Project, times: number): SidebarViewModel {
+  const model = modelOf(p);
+  const tall = (g: GroupModel): GroupModel => ({
+    ...g,
+    cards: Array.from({ length: times }, (_, i) =>
+      g.cards.map((c) => ({ ...c, id: c.id + (i + 1) * 1000 })),
+    ).flat(),
+  });
+  return { ...model, work: { ...model.work, groups: model.work.groups.map(tall) } };
+}
 /** Scrolled until the second sprint's header pushes the first one up under the toolbar (019 FR-015). */
 export const WorkHeaderPushed: Story = {
-  args: { model: modelOf(SCRUM), width: 300 },
+  args: { model: tallModel(SCRUM, 6), width: 300 },
   play: async ({ canvasElement }) => {
     const heads = () => [...canvasElement.querySelectorAll<HTMLElement>("[data-sticky]")];
     for (let i = 0; i < 60 && heads().length < 2; i++) await new Promise((r) => setTimeout(r, 50));
     const [first, second] = heads();
     const toolbar = canvasElement.querySelector<HTMLElement>(".work-toolbar");
-    if (!first || !second || !toolbar) return;
-    const place = second.closest("li")!.getBoundingClientRect().top;
-    const line = toolbar.getBoundingClientRect().bottom;
-    // Half a header below the line: the first header is half pushed up.
-    window.scrollBy(0, place - line - first.getBoundingClientRect().height / 2);
+    await expect(first, "first sprint header").toBeTruthy();
+    await expect(second, "second sprint header").toBeTruthy();
+    await expect(toolbar, "toolbar").toBeTruthy();
+    const headH = first!.getBoundingClientRect().height;
+    // The line is the stuck toolbar's bottom. Half a header below it is the second sprint's place:
+    // the first header is half pushed up. Layout settles over a few frames, so aim again.
+    for (let i = 0; i < 5; i++) {
+      const line = toolbar!.getBoundingClientRect().bottom;
+      const place = second!.closest("li")!.getBoundingClientRect().top;
+      window.scrollBy({ top: place - line - headH / 2, behavior: "instant" });
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    const line = toolbar!.getBoundingClientRect().bottom;
+    await expect(window.scrollY, "the page scrolled").toBeGreaterThan(100);
+    await expect(
+      toolbar!.getBoundingClientRect().top,
+      "toolbar stuck at the top",
+    ).toBeLessThanOrEqual(0);
+    await expect(
+      first!.getBoundingClientRect().top,
+      "first header pushed above the line",
+    ).toBeLessThan(line - 4);
+    await expect(
+      second!.getBoundingClientRect().top,
+      "second header below the line",
+    ).toBeGreaterThan(line);
   },
 };
 export const StripLoading: Story = {

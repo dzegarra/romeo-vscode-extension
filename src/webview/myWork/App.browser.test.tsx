@@ -2155,6 +2155,48 @@ describe("Work tab, 019 T015 sticky details (FR-015)", () => {
     return c;
   };
 
+  it.each([260, 300, 340])(
+    "%i px: the stuck header sits at 44 px as on the board (toolbar 8 + 36, its gap as padding), and the resting layout is the one measured before",
+    async (px) => {
+      const h = installHarness();
+      await mount(
+        h,
+        sidebar([tallOf(groups[0]!), tallOf(groups[1]!)], {
+          work: {
+            groups: [tallOf(groups[0]!), tallOf(groups[1]!)],
+            filters: PANEL(),
+            hiddenByFilters: 0,
+          },
+        }),
+      );
+      host!.style.width = `${px}px`;
+      for (const open of [false, true]) {
+        if (open !== (document.querySelector('[role="group"][aria-label="Filters"]') !== null))
+          await userEvent.click(funnel());
+        await new Promise((r) => setTimeout(r, 300));
+        await at(0);
+        const tb = toolbarEl();
+        const css = getComputedStyle(tb);
+        expect(css.marginBottom).toBe("0px");
+        expect(css.paddingBottom).toBe("8px");
+        // The toolbar's own box holds the gap, so offsetHeight is what the headers stick under.
+        expect(tb.offsetHeight).toBe(open ? 275 : 44);
+        // Resting layout, as measured before the gap became padding: first header and first card.
+        expect(heads()[0]!.getBoundingClientRect().top).toBe(open ? 316 : 85);
+        expect(
+          document.querySelector('[role="treeitem"][data-density]')!.getBoundingClientRect().top,
+        ).toBe(open ? 400 : 169);
+        await at(300);
+        await vi.waitFor(() => expect(heads()[0]!.hasAttribute("data-stuck")).toBe(true));
+        expect(heads()[0]!.getBoundingClientRect().top).toBeCloseTo(
+          tb.getBoundingClientRect().top + tb.getBoundingClientRect().height,
+          1,
+        );
+        if (!open) expect(heads()[0]!.getBoundingClientRect().top).toBeCloseTo(44, 0);
+      }
+    },
+  );
+
   it("data-stuck is absent at rest and set only while stuck; the dress (background, hairline, shadow) follows it", async () => {
     const h = installHarness();
     await mount(h, sidebar([tallOf(groups[0]!), tallOf(groups[1]!)]));
@@ -2174,6 +2216,10 @@ describe("Work tab, 019 T015 sticky details (FR-015)", () => {
     // The card shadow (0 1px 2px) and the hairline (0 1px 0, no blur) are both there.
     expect(css.boxShadow).toMatch(/0px 1px 2px 0px/);
     expect(css.boxShadow).toMatch(/0px 1px 0px 0px/);
+    // 1 px of background above the header, under the toolbar: covers the seam a fractional device
+    // pixel ratio can leave between them (measured with Playwright at 1.25 and 1.5; the test browser's
+    // ratio is 1, so only the rule is pinned here).
+    expect(css.boxShadow).toMatch(/0px -1px 0px 0px/);
     await at(0);
     await vi.waitFor(() => expect(a.hasAttribute("data-stuck")).toBe(false));
     expect(getComputedStyle(a).boxShadow).toBe("none");
@@ -2238,10 +2284,11 @@ describe("Work tab, 019 T015 sticky details (FR-015)", () => {
     const li = head.closest<HTMLElement>('[role="treeitem"]')!;
     await new Promise((r) => setTimeout(r, 400));
     const natural = scroller(toolbarEl()) as HTMLElement;
-    // Settle: put the sprint's place 12 px above the stick line (layout settles over a few frames).
+    // Settle: put the sprint's place 12 px above the stick line (layout settles over a few frames;
+    // the toolbar's own gap is padding now, so the page needs more than one step to get there).
     for (let i = 0; i < 5; i++) {
       natural.scrollTop +=
-        li.getBoundingClientRect().top - toolbarEl().getBoundingClientRect().bottom + 6;
+        li.getBoundingClientRect().top - toolbarEl().getBoundingClientRect().bottom + 12;
       await new Promise((r) => setTimeout(r, 150));
     }
     expect(li.getBoundingClientRect().top).toBeLessThan(toolbarEl().getBoundingClientRect().bottom);
@@ -2272,6 +2319,98 @@ describe("Work tab, 019 T015 sticky details (FR-015)", () => {
     expect(Math.round(b.getBoundingClientRect().top)).toBe(tb());
     expect(Math.round(a.getBoundingClientRect().bottom)).toBeLessThanOrEqual(tb());
     await vi.waitFor(() => expect(b.hasAttribute("data-stuck")).toBe(true));
+  });
+
+  describe("folding a stuck header (board: a click on a stuck header folds its sprint and scrolls back to it)", () => {
+    const line = () => Math.round(toolbarEl().getBoundingClientRect().bottom);
+    const li = (i: number) => heads()[i]!.closest<HTMLElement>('[role="treeitem"]')!;
+    const expandedOf = (i: number) => li(i).getAttribute("aria-expanded");
+    const toggleOf = (i: number) => heads()[i]!.querySelector<HTMLElement>("[data-toggle]")!;
+    const settle = () => new Promise((r) => setTimeout(r, 500)); // the fold animation and the observers
+    const open = async () => {
+      const h = installHarness();
+      const third = tallOf(groups[0]!, 14);
+      const more = {
+        ...third,
+        key: "sprint:third",
+        cards: third.cards.map((c) => ({ ...c, id: c.id + 50000 })),
+      };
+      await mount(h, sidebar([tallOf(groups[0]!, 14), tallOf(groups[1]!, 14), more]));
+      await new Promise((r) => setTimeout(r, 300));
+    };
+
+    it("a click on the stuck first header folds it and leaves its header right under the toolbar, in view", async () => {
+      await open();
+      await at(600);
+      await vi.waitFor(() => expect(heads()[0]!.hasAttribute("data-stuck")).toBe(true));
+      await userEvent.click(toggleOf(0));
+      await vi.waitFor(() => expect(expandedOf(0)).toBe("false"));
+      await settle();
+      expect(Math.round(li(0).getBoundingClientRect().top)).toBe(line());
+      expect(Math.round(heads()[0]!.getBoundingClientRect().top)).toBe(line());
+      expect(heads()[0]!.getBoundingClientRect().bottom).toBeLessThan(window.innerHeight);
+      // Unfolding again by a click does not scroll.
+      const sc = scroller(toolbarEl()) as HTMLElement;
+      const before = sc.scrollTop;
+      await userEvent.click(toggleOf(0));
+      await vi.waitFor(() => expect(expandedOf(0)).toBe("true"));
+      await settle();
+      expect(sc.scrollTop).toBe(before);
+      expect(Math.round(heads()[0]!.getBoundingClientRect().top)).toBe(line());
+    });
+
+    it("the second sprint's stuck header folds to the line too, and the fold stays still while it animates", async () => {
+      await open();
+      const sc = scroller(toolbarEl()) as HTMLElement;
+      await at(sc.scrollTop + li(1).getBoundingClientRect().top - line() + 700);
+      await vi.waitFor(() => expect(heads()[1]!.hasAttribute("data-stuck")).toBe(true));
+      await userEvent.click(toggleOf(1));
+      // During the fold the header never leaves the line (no jump out and back).
+      const tops: number[] = [];
+      for (let i = 0; i < 12; i++) {
+        tops.push(Math.round(heads()[1]!.getBoundingClientRect().top));
+        await new Promise((r) => setTimeout(r, 30));
+      }
+      await vi.waitFor(() => expect(expandedOf(1)).toBe("false"));
+      await settle();
+      expect(Math.round(heads()[1]!.getBoundingClientRect().top)).toBe(line());
+      expect(new Set(tops).size, `tops ${tops.join(",")}`).toBe(1);
+      expect(tops[0]).toBe(line());
+    });
+
+    it("the keyboard folds the same way (ArrowLeft on the sprint row)", async () => {
+      await open();
+      await at(600);
+      await vi.waitFor(() => expect(heads()[0]!.hasAttribute("data-stuck")).toBe(true));
+      const row = li(0);
+      row.focus();
+      await userEvent.keyboard("{ArrowLeft}");
+      await vi.waitFor(() => expect(expandedOf(0)).toBe("false"));
+      await settle();
+      expect(Math.round(heads()[0]!.getBoundingClientRect().top)).toBe(line());
+    });
+
+    it("a header at rest folds and unfolds without scrolling the page", async () => {
+      await open();
+      const sc = scroller(toolbarEl()) as HTMLElement;
+      expect(sc.scrollTop).toBe(0);
+      await userEvent.click(toggleOf(0));
+      await vi.waitFor(() => expect(expandedOf(0)).toBe("false"));
+      await settle();
+      expect(sc.scrollTop).toBe(0);
+      await userEvent.click(toggleOf(0));
+      await vi.waitFor(() => expect(expandedOf(0)).toBe("true"));
+      await settle();
+      expect(sc.scrollTop).toBe(0);
+      // Scrolled, but the second header is not stuck yet: its fold does not move the page either.
+      await at(sc.scrollTop + li(1).getBoundingClientRect().top - line() - 150);
+      const top = sc.scrollTop;
+      expect(heads()[1]!.hasAttribute("data-stuck")).toBe(false);
+      await userEvent.click(toggleOf(1));
+      await vi.waitFor(() => expect(expandedOf(1)).toBe("false"));
+      await settle();
+      expect(sc.scrollTop).toBe(top);
+    });
   });
 
   it("layers: toolbar 3 over header 2 over cards; the stuck header has no transition or animation", async () => {
