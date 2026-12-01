@@ -38,6 +38,18 @@ import { workingOn as workingOnOf } from "./workingOn";
 // sprint strip and the tabs, and the Now and PRs tabs from the facts of 007–009 (slice B). Now and
 // PRs are there whenever the list is: a source not read yet reads as loading, never as empty.
 
+export interface WorkingOnSettings {
+  ignoreFilters: boolean;
+  showWorktrees: boolean;
+  includeLinked: boolean;
+}
+
+const WORKING_ON_DEFAULTS: WorkingOnSettings = {
+  ignoreFilters: true,
+  showWorktrees: true,
+  includeLinked: true,
+};
+
 export interface SidebarInput extends ViewModelInput {
   /** 008's facts; unknown until 008 exists. */
   pullRequests?: PullRequestFacts;
@@ -56,6 +68,8 @@ export interface SidebarInput extends ViewModelInput {
   changed?: ReadonlySet<number>;
   /** `romeo-azdo.resolvedCountsAsDone`: a Resolved item counts as Completed (the track's Done). */
   resolvedCountsAsDone?: boolean;
+  /** `romeo-azdo.workingOn.*` (019 FR-005..007); default all true. */
+  workingOnSettings?: WorkingOnSettings;
   /** `romeo-azdo.cards.asleepAfterDays`: working days without a change for the asleep badge; 0: off (018 FR-012). */
   asleepAfterDays?: number;
   /** `romeo-azdo.teams.colors`, parsed: a colour per team name for the team badge (018 FR-006). */
@@ -108,8 +122,17 @@ const cardsOf = (list: MyWorkList): WorkItemCard[] =>
   ]);
 
 /** Ids of the items being worked on, here or in another worktree. */
-const workingSet = (cards: readonly WorkItemCard[], branches: BranchFacts): Set<number> => {
-  const w = workingOnOf(cards, branches);
+const workingSet = (
+  cards: readonly WorkItemCard[],
+  branches: BranchFacts,
+  pullRequests: PullRequestFacts,
+  settings: WorkingOnSettings,
+): Set<number> => {
+  const w = workingOnOf(cards, branches, {
+    pullRequests,
+    showWorktrees: settings.showWorktrees,
+    includeLinked: settings.includeLinked,
+  });
   return new Set([...w.here, ...w.worktree]);
 };
 
@@ -136,6 +159,7 @@ function slice(
     teamColors?: TeamColors;
     now: number;
     followedTeams: string[];
+    workingOn: WorkingOnSettings;
   },
 ) {
   const cards = cardsOf(list);
@@ -157,7 +181,11 @@ function slice(
     }),
   );
   const visibleIds = new Set(cards.map((c) => c.id));
-  const working = workingOnOf(cards, branches);
+  const working = workingOnOf(cards, branches, {
+    pullRequests,
+    showWorktrees: settings.workingOn.showWorktrees,
+    includeLinked: settings.workingOn.includeLinked,
+  });
   // No track before the first read of the linked pull requests: stations "not reached" would
   // claim more than is known (constitution II).
   const trackOf = new Map(
@@ -297,6 +325,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
           ? buildStrip({ groups: [], today: input.today, loading: true })
           : undefined;
   const pullRequestsKnown = input.pullRequests ?? NO_PULL_REQUEST_FACTS;
+  const workingOnSettings = input.workingOnSettings ?? WORKING_ON_DEFAULTS;
   // The PR group exists once the linked pull requests are read (unknown: no group, II).
   const prFacts =
     pullRequestsKnown.linked.status === "unknown" ? undefined : factsByKey(pullRequestsKnown);
@@ -308,7 +337,16 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
           process: list.data.process,
           filters: input.filters ?? NO_FILTERS,
           search: input.search ?? "",
-          workingOn: workingSet(cardsOf(list.data.list), input.branches ?? NO_BRANCH_FACTS),
+          ...(workingOnSettings.ignoreFilters
+            ? {
+                workingOn: workingSet(
+                  cardsOf(list.data.list),
+                  input.branches ?? NO_BRANCH_FACTS,
+                  pullRequestsKnown,
+                  workingOnSettings,
+                ),
+              }
+            : {}),
           ...(prStatusOf ? { prStatusOf } : {}),
           ...(input.priorityField ? { priorityField: input.priorityField } : {}),
           ...(input.revealId !== undefined ? { revealId: input.revealId } : {}),
@@ -343,6 +381,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
             asleepAfterDays: input.asleepAfterDays ?? 0,
             ...(input.teamColors ? { teamColors: input.teamColors } : {}),
             now: input.now ?? Date.now(),
+            workingOn: workingOnSettings,
             followedTeams: [
               ...new Set(
                 [...list.data.list.groups, ...list.data.groups].flatMap((g) =>

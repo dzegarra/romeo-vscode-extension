@@ -55,7 +55,7 @@ description: "Tasks of 019: Work and Now tabs"
 
 **Independent Test**: check out the source branch of a PR linked to an item: its card shows the here mark and stays when its group is collapsed.
 
-- [ ] T017 [US2] Test first, then `src/core/sidebar/workingOn.ts`: port `workItemsOfBranch`, `workingOnLevels`, `splitWorkingOn` of `OLD/rules/workingOn.ts` on top of 007's `itemsOfBranch`: an active PR of `pullRequests.mine` or `linked` whose repository id and source branch equal the current (here) or a worktree branch (worktree) marks its linked items; here wins; `includeLinked` off drops PR and id-in-name matches, `showWorktrees` off drops the worktree level; no repository → none (FR-005, FR-007).
+- [x] T017 [US2] Test first, then `src/core/sidebar/workingOn.ts`: port `workItemsOfBranch`, `workingOnLevels`, `splitWorkingOn` of `OLD/rules/workingOn.ts` on top of 007's `itemsOfBranch`: an active PR of `pullRequests.mine` or `linked` whose repository id and source branch equal the current (here) or a worktree branch (worktree) marks its linked items; here wins; `includeLinked` off drops PR and id-in-name matches, `showWorktrees` off drops the worktree level; no repository → none (FR-005, FR-007).
 - [ ] T018 [US2] Exemption (+ tests) in `src/core/sidebar/{filters,viewModel}.ts`: working-on items skip every group but Type and the search, unless `ignoreFilters` is off; a collapsed group keeps its working-on cards (FR-006). `src/views/` reads the three settings and refreshes on change. Depends on T017.
 - [ ] T019 [US2] [UI:port] Here mark pulse: port the pulse CSS of `OW/components/WorkTab.tsx` onto the here mark and the Compact state dot of `src/webview/components/WorkItemCard/`; none under reduced motion (Q3). Self-check: ui-check. Depends on T018.
 - [ ] T020 [US2] [UI:variant] Collapsed SprintGroup header (ours `src/webview/components/SprintGroup/`) with the working-on cards listed under it. Browser tests: US2 scenarios 1–3, SC-003. Self-check: ui-check. Depends on T018.
@@ -84,6 +84,7 @@ description: "Tasks of 019: Work and Now tabs"
 ## Phase 7: Polish
 
 - [ ] T026 Live check on the test org dzegarra.visualstudio.com (free to use), plan Checks 1–7; Check 7: sprint counts with the Microsoft sign-in, a PAT with `vso.analytics`, and one without (WIQL, then no Analytics request); results in plan.md.
+  - 2026-12-01, Check 7 in part: `sprintCounts`'s URL (`_odata/v4.0-preview/WorkItems`, `$apply`, `api-version=7.1`) answers 200 with a full-scope PAT (Scrum, one sprint: counts per category); `api-version` is accepted, not needed; a bad PAT answers 401 (refusal). No change.
 - [ ] T027 `npm run check` (oxlint, types, tests); T003 passes at 26, 29 and 28; `npx oxfmt` on changed files.
 - [ ] T028 `npm run design:build`; boards for the designer to refresh (canvas not edited): `Main`, `agile-*`, `scrum-*`, `custom-*` (sorted cards, new head row, sprint bar), `work-*` (filter groups), `parts-*`, `motion-*` (card head, SprintGroup header); `states-*` unchanged.
 

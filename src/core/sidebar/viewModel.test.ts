@@ -573,6 +573,61 @@ describe("the track and Working on in the view model (010 T059, story 3)", () =>
       workCards(buildSidebarViewModel({ ...input, branches: branchFacts() })).map((c) => c.id),
     ).not.toContain(a.id);
   });
+
+  describe("working on settings (019 FR-005..007)", () => {
+    const a = cardsOf("agile").find((c) => c.category === "InProgress" && !c.notAssignedToMe)!;
+    const pr = pullRequest({ sourceBranch: "refs/heads/topic", workItemIds: [a.id] });
+    const base = {
+      ...sidebarInput("agile"),
+      pullRequests: { mine: known([pr], AS_OF), linked: known({}, AS_OF) },
+      reviews: { waiting: known([], AS_OF) },
+      branches: branchFacts({ current: known({ repoId: "repo-1", branch: "topic" }, AS_OF) }),
+      filters: { ...NO_FILTERS, hiddenStates: [a.state] },
+    };
+    const ids = (vm: ReturnType<typeof buildSidebarViewModel>) => workCards(vm).map((c) => c.id);
+
+    it("a here item found by its PR's source branch stays listed with its state hidden", () => {
+      const vm = buildSidebarViewModel(base);
+      expect(ids(vm)).toContain(a.id);
+      expect(workCards(vm).find((c) => c.id === a.id)?.workingOn).toBe("here");
+    });
+
+    it("ignoreFilters off: it is filtered like the rest", () => {
+      const settings = { ignoreFilters: false, showWorktrees: true, includeLinked: true };
+      expect(ids(buildSidebarViewModel({ ...base, workingOnSettings: settings }))).not.toContain(
+        a.id,
+      );
+    });
+
+    it("showWorktrees off: no card is marked worktree", () => {
+      const input = {
+        ...base,
+        filters: NO_FILTERS,
+        branches: branchFacts({
+          current: known({ repoId: "repo-1", branch: "main" }, AS_OF),
+          worktrees: known([{ repoId: "repo-1", branch: "topic", path: "/wt" }], AS_OF),
+        }),
+      };
+      expect(workCards(buildSidebarViewModel(input)).find((c) => c.id === a.id)?.workingOn).toBe(
+        "worktree",
+      );
+      const off = buildSidebarViewModel({
+        ...input,
+        workingOnSettings: { ignoreFilters: true, showWorktrees: false, includeLinked: true },
+      });
+      expect(workCards(off).some((c) => c.workingOn === "worktree")).toBe(false);
+      expect(off.now!.workingOn).toEqual([]);
+    });
+
+    it("includeLinked off: the PR match is gone", () => {
+      const vm = buildSidebarViewModel({
+        ...base,
+        filters: NO_FILTERS,
+        workingOnSettings: { ignoreFilters: true, showWorktrees: true, includeLinked: false },
+      });
+      expect(workCards(vm).find((c) => c.id === a.id)?.workingOn).toBeUndefined();
+    });
+  });
 });
 
 describe("009's write slice in the sidebar: updated since your vote, reviewed recently", () => {
