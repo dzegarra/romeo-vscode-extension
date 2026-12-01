@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { prCard } from "./prs";
+import { prCard, reviewCard, reviewedCard } from "./prs";
+
+const CLOCK = { meId: "me", now: Date.parse("2026-11-15T20:00:00Z") };
 import { pullRequest } from "./testing/facts";
 
 describe("prCard flags for the right-click menu (008 FR-004, FR-005)", () => {
   it("carries auto-complete and a failed CI only when they hold", () => {
-    const plain = prCard(pullRequest());
+    const plain = prCard(pullRequest(), CLOCK);
     expect(plain).not.toHaveProperty("autoComplete");
     expect(plain).not.toHaveProperty("ciFailed");
-    const card = prCard(pullRequest({ autoComplete: true, ci: "failed" }));
+    const card = prCard(pullRequest({ autoComplete: true, ci: "failed" }), CLOCK);
     expect(card.autoComplete).toBe(true);
     expect(card.ciFailed).toBe(true);
   });
@@ -15,7 +17,21 @@ describe("prCard flags for the right-click menu (008 FR-004, FR-005)", () => {
 
 describe("prCard personKey (016 FR-003)", () => {
   it("carries the author's key only when the fact has one", () => {
-    expect(prCard(pullRequest({ personKey: "aad.abc" })).personKey).toBe("aad.abc");
-    expect(prCard(pullRequest())).not.toHaveProperty("personKey");
+    expect(prCard(pullRequest({ personKey: "aad.abc" }), CLOCK).personKey).toBe("aad.abc");
+    expect(prCard(pullRequest(), CLOCK)).not.toHaveProperty("personKey");
+  });
+});
+
+describe("the shared card of each protocol card (018 FR-005)", () => {
+  it("mine, review and reviewed carry the core PullRequestCardModel with their role", () => {
+    const pr = pullRequest({ mine: false, author: "User 2" });
+    expect(prCard(pr, CLOCK).card.role).toBe("mine");
+    const r = reviewCard(
+      { pr, required: true, publishedAt: "2026-11-12T10:00:00Z", order: 0 },
+      { ...CLOCK, today: "2026-11-15", workingDays: [], overdueAfterDays: 2 },
+    );
+    expect(r.card).toMatchObject({ role: "review", required: true });
+    const d = reviewedCard({ pr, vote: 10, at: "2026-11-14T10:00:00Z" }, CLOCK);
+    expect(d.card).toMatchObject({ role: "reviewed", myVote: "approved" });
   });
 });

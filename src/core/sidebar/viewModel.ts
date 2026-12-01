@@ -56,6 +56,9 @@ export interface SidebarInput extends ViewModelInput {
   resolvedCountsAsDone?: boolean;
   /** `romeo-azdo.cards.priorityField`: the field shown as the priority; empty: off (018 FR-012). */
   priorityField?: string;
+  /** The signed-in user's id (the "You" of the reviewers) and the clock of the ages (018 FR-005). */
+  meId?: string;
+  now?: number;
 }
 
 /** What a card says before the linked pull requests are read: nothing reached, nothing claimed. */
@@ -229,7 +232,7 @@ function slice(
     } else {
       const review = reviewsByKey.get(s.key);
       const pr = review ? undefined : mineByKey.get(s.key);
-      const card = review ? reviewCard(review, ctx) : pr ? prCard(pr) : undefined;
+      const card = review ? reviewCard(review, ctx) : pr ? prCard(pr, ctx) : undefined;
       if (card)
         entries.push({
           verb: e.verb,
@@ -299,6 +302,8 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
             today: input.today,
             workingDays: workingDaysOf(list.data.groups),
             overdueAfterDays: input.reviewOverdueDays ?? REVIEW_OVERDUE_DAYS,
+            meId: input.meId ?? "",
+            now: input.now ?? Date.parse(`${input.today}T12:00:00`),
           },
           pullRequests,
           reviews,

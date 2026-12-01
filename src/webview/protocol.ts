@@ -17,7 +17,10 @@ import type { MenuLevel } from "../core/menu/target.ts";
 import type { ViewStateProps } from "./components/ViewState/ViewState.tsx";
 import type { PersonKey } from "../core/avatars/descriptor.ts";
 import type { TaskRowProps } from "./components/TaskRow/TaskRow.tsx";
-import type { WorkItemCardModel } from "../core/cards/models.ts";
+import type {
+  PullRequestCardModel as CorePullRequestCardModel,
+  WorkItemCardModel,
+} from "../core/cards/models.ts";
 
 /**
  * A work item card as data: what the host knows of one item. `card` is the model every view draws
@@ -130,6 +133,8 @@ export interface FilterPanelModel {
 }
 
 export interface PullRequestCardModel {
+  /** The card as the shared PullRequestCard draws it (018 FR-005); the fields below are the older reading. */
+  card: CorePullRequestCardModel;
   key: string;
   id: number;
   repoName: string;
@@ -242,6 +247,7 @@ export type PageMessage =
   | { type: "changeState"; id: number } // the state pill: runs 017's Change state… on the item
   | { type: "seen"; id: number } // a card was selected or opened (004/FR-017)
   | { type: "refresh" }
+  | { type: "tab"; tab: "now" | "work" | "prs" } // the drawn tab; the host re-reads PR threads while "prs" (018 FR-009)
   | { type: "command"; command: string }
   | { type: "setSearch"; text: string } // debounced 150 ms by the page
   | { type: "setFilters"; filters: FilterSet } // the host keeps them (research R7)
@@ -293,6 +299,8 @@ export function isPageMessage(m: unknown): m is PageMessage {
     case "refresh":
     case "openCleanup":
       return true;
+    case "tab":
+      return o["tab"] === "now" || o["tab"] === "work" || o["tab"] === "prs";
     case "avatarsWanted":
       return parseAvatarsWanted(o) !== undefined;
     case "setSearch":

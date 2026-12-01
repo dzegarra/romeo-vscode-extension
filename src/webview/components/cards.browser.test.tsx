@@ -3,10 +3,12 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../tokens.css";
-import { COMMITTED, DONE, S, T } from "../../../design/data.ts";
+import { COMMITTED, DONE, S, SCRUM_PRS, T } from "../../../design/data.ts";
 import type { CardShell } from "../../core/cards/models.ts";
 import { MetaBadge } from "./MetaBadge/MetaBadge.tsx";
+import { designCardOf, designPropsOf } from "../myWork/prCardDesign.ts";
 import { MiniTrack } from "./MiniTrack/MiniTrack.tsx";
+import { PullRequestCard } from "./PullRequestCard/PullRequestCard.tsx";
 import { RefBadge } from "./RefBadge/RefBadge.tsx";
 import { StateButton } from "./StateButton/StateButton.tsx";
 import { TeamBadge } from "./TeamBadge/TeamBadge.tsx";
@@ -17,6 +19,7 @@ import { CI_FAILED_MINE } from "./TrackBars/storyTracks.ts";
 // The theme variables the tokens read (no VS Code here): a dark theme.
 const THEME: Record<string, string> = {
   "--vscode-editor-background": "#1f1f1f",
+  "--vscode-sideBar-background": "#252526",
   "--vscode-foreground": "#cccccc",
   "--vscode-editorWarning-foreground": "#cca700",
   "--vscode-errorForeground": "#f85149",
@@ -240,5 +243,118 @@ describe("MiniTrack", () => {
     );
     expect(new Set([passed, yourMove, notReached]).size).toBe(3);
     expect(mini.getAttribute("title")).toContain("CI: your move, failed on PR 57");
+  });
+});
+
+describe("PullRequestCard (018 US4)", () => {
+  const [required] = SCRUM_PRS.reviews;
+  const mine = SCRUM_PRS.mine[0]!;
+  const rowOf = (h: HTMLElement) => [...h.querySelectorAll<HTMLElement>("[data-reviewer]")];
+  const box = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return [r.x, r.y, r.width, r.height];
+  };
+  const drawCard = (more: Parameters<typeof designCardOf>[1], pr = required!) =>
+    draw(
+      <ul style={{ width: 300, listStyle: "none", padding: 0 }}>
+        <PullRequestCard {...designPropsOf(pr, more)} />
+      </ul>,
+    );
+
+  it("draws a ring per reviewer: required first and solid, optional dashed, the colour is the vote", async () => {
+    const h = await drawCard({
+      reviewers: [
+        {
+          name: "User 2",
+          vote: "approved",
+          required: true,
+          you: false,
+          tip: "User 2 approved · required",
+        },
+        {
+          name: "User 3",
+          vote: "wait",
+          required: false,
+          you: false,
+          tip: "User 3 waits for the author · optional",
+        },
+      ],
+    });
+    const [a, b] = rowOf(h) as [HTMLElement, HTMLElement];
+    expect(rowOf(h)).toHaveLength(2);
+    expect(getComputedStyle(a).outlineStyle).toBe("solid");
+    expect(getComputedStyle(b).outlineStyle).toBe("dashed");
+    expect(getComputedStyle(a).outlineColor).not.toBe(getComputedStyle(b).outlineColor);
+    expect(getComputedStyle(a).outlineWidth).toBe("2px");
+  });
+
+  it("thickens a ring on hover and on focus without moving it or its siblings; the tooltip says vote and role", async () => {
+    const h = await drawCard({});
+    const rings = rowOf(h);
+    expect(rings.length).toBeGreaterThan(1);
+    const before = [...rings.map(box), box(h.querySelector("[data-card-head]")!)];
+    await userEvent.hover(rings[0]!);
+    await vi.waitFor(() => expect(getComputedStyle(rings[0]!).outlineWidth).toBe("3px"));
+    expect(getComputedStyle(rings[1]!).outlineWidth).toBe("2px");
+    expect([...rings.map(box), box(h.querySelector("[data-card-head]")!)]).toEqual(before);
+    expect(rings[0]!.getAttribute("aria-label")).toMatch(/ · (required|optional)$/);
+    await userEvent.hover(h.querySelector("[data-card-head]")!);
+    await vi.waitFor(() => expect(getComputedStyle(rings[0]!).outlineWidth).toBe("2px"));
+    await act(async () => rings[1]!.focus());
+    await vi.waitFor(() => expect(getComputedStyle(rings[1]!).outlineWidth).toBe("3px"));
+    expect([...rings.map(box), box(h.querySelector("[data-card-head]")!)]).toEqual(before);
+  });
+
+  it("says 'You have not voted' for the user and the vote then the role in the tip", async () => {
+    const h = await drawCard({});
+    const tips = rowOf(h).map((r) => r.getAttribute("aria-label"));
+    expect(tips).toContain("You have not voted · required");
+    expect(tips).toContain("User 3 approved · optional");
+  });
+
+  it("says '3 open comments' for three unresolved threads, and nothing without them", async () => {
+    const h = await drawCard({ unresolvedComments: 3 });
+    expect(h.textContent).toContain("3 open comments");
+    await act(async () => root!.unmount());
+    host?.remove();
+    const none = await drawCard({});
+    expect(none.textContent).not.toContain("comment");
+  });
+
+  it("a required approval and an optional wait: two rings, the first solid and approved, the second dashed", async () => {
+    const h = await drawCard(
+      {
+        reviewers: [
+          {
+            name: "User 2",
+            vote: "approved",
+            required: true,
+            you: false,
+            tip: "User 2 approved · required",
+          },
+          {
+            name: "User 3",
+            vote: "wait",
+            required: false,
+            you: false,
+            tip: "User 3 waits for the author · optional",
+          },
+        ],
+      },
+      mine,
+    );
+    const rings = rowOf(h);
+    expect(rings.map((r) => [r.dataset["vote"], getComputedStyle(r).outlineStyle])).toEqual([
+      ["approved", "solid"],
+      ["wait", "dashed"],
+    ]);
+  });
+
+  it("draws less when the work item is not on the page: no work item badge", async () => {
+    const h = await drawCard({});
+    expect(
+      h.querySelectorAll("[data-card-head] [role='img'], [data-card-head] button").length,
+    ).toBeGreaterThan(0);
+    expect(h.textContent).not.toContain("Team");
   });
 });

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { designCardOf } from "./prCardDesign.ts";
 import { useEffect, useState } from "react";
 import "./page.css";
 import {
@@ -111,7 +112,8 @@ const PRS = new Map<Project, ProjectPrs>([
 
 const prModel = (c: PrCard): PullRequestCardModel => ({
   ...c,
-  statusId: c.tone,
+  card: designCardOf(c),
+  statusId: c.statusId ?? c.tone,
   workItemIds: c.workItemIds ?? [],
 });
 

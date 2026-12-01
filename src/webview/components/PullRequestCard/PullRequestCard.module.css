@@ -1,194 +1,209 @@
-/* The same surface as WorkItemCard: one look for every card of the sidebar. */
-.root {
-  position: relative;
+/* The lines of a pull request card, normal and compact (the shell is WorkCard). Tokens only. */
+.line {
   display: flex;
-  flex-direction: column;
-  border-radius: var(--radius-md);
-  background: var(--raised);
-  border: 1px solid var(--hairline);
-  box-shadow: var(--shadow-card);
-  overflow: hidden;
-  outline: none;
-  list-style: none;
-  transition:
-    background 0.15s,
-    border-color 0.15s,
-    box-shadow 0.15s;
-  --card-bg: var(--raised-hover);
-  --tone: var(--fg-muted);
-}
-.root[data-tone="yourMove"] {
-  --tone: var(--danger);
-}
-.root[data-tone="inFlight"] {
-  --tone: var(--accent);
-}
-.root[data-tone="ready"],
-.root[data-tone="auto"] {
-  --tone: var(--success);
-}
-.body {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-}
-.root:hover,
-.hovered {
-  background: var(--raised-hover);
-  border-color: var(--hairline-strong);
-  box-shadow: var(--shadow-hover);
-}
-.root:hover::before,
-.hovered::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    220px circle at var(--sx, 70%) var(--sy, 20%),
-    color-mix(in oklab, var(--accent) 14%, transparent),
-    transparent 70%
-  );
-}
-.selected {
-  background: color-mix(in oklab, var(--raised) 80%, var(--accent-soft));
-  border-color: var(--accent-line);
-  box-shadow:
-    0 0 0 3px color-mix(in oklab, var(--accent) 16%, transparent),
-    var(--shadow-card);
-  --card-bg: color-mix(in oklab, var(--raised) 80%, var(--accent-soft));
-}
-.root:focus-visible,
-.focused {
-  box-shadow: 0 0 0 2px var(--ring);
-}
-.completed {
-  background: transparent;
-  box-shadow: none;
-}
-.completed .title {
-  color: var(--fg-muted);
-}
-.head {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-.title {
-  flex: 1;
+  align-items: center;
+  gap: var(--space-1\.5);
   min-width: 0;
-  font: 500 13px/18px var(--font-sans);
-  letter-spacing: -0.005em;
-  color: var(--fg);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: anywhere;
+  font-size: 11px;
+  line-height: 16px;
 }
-.meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  font: 400 12px/16px var(--font-sans);
-  color: var(--fg-muted);
-}
-.status {
-  color: var(--tone);
-  font-weight: 500;
-}
-.root[data-tone="inFlight"] .status,
-.root[data-tone="done"] .status {
-  color: var(--fg-muted);
-  font-weight: 400;
-}
-.waited {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-variant-numeric: tabular-nums;
-}
-.updated,
-.vote {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-weight: 500;
-}
-.updated {
-  color: var(--link);
-}
-.updated svg,
-.vote svg {
-  flex: none;
-}
-.vote {
+.grow {
+  flex: 1 1 0;
   min-width: 0;
 }
-.vote {
-  color: var(--fg-muted);
-}
-.vote[data-vote="approve"] {
-  color: var(--success);
-}
-.vote[data-vote="wait"] {
-  color: var(--warning);
-}
-.vote[data-vote="reject"] {
-  color: var(--danger);
-}
-.overdue {
-  color: var(--warning);
-  font-weight: 500;
-}
-.repo {
-  margin-left: auto;
-  align-self: center;
-  color: var(--fg-muted);
-  font: 400 11px/14px var(--font-sans);
+.clip {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-.chip {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 7px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--hairline-strong);
-  color: var(--fg-muted);
-  font: 500 11px/1 var(--font-sans);
-  font-variant-numeric: tabular-nums;
+.nowrap {
   white-space: nowrap;
 }
-.required {
-  border-color: var(--accent-line);
-  background: var(--accent-soft);
-  color: var(--fg);
+.muted {
+  color: var(--fg-muted);
 }
+.soft {
+  color: color-mix(in oklab, var(--fg) 72%, transparent);
+}
+.req {
+  color: color-mix(in oklab, var(--link) 70%, var(--fg));
+}
+
+.head {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
+.headRight {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  margin-left: auto;
+  white-space: nowrap;
+}
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  letter-spacing: -0.005em;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* The people line: your role or the age at the left, every reviewer's ring at the right. */
+.people {
+  line-height: 20px;
+}
+.rings {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  padding-left: var(--space-1);
+}
+/* The ring is the vote (colour) and the role (line): an outline, so the avatar's box never changes. */
+.ring {
+  --v: var(--hairline-strong);
+  display: inline-flex;
+  border-radius: var(--radius-full);
+  outline: 2px solid var(--v);
+  outline-offset: 1px;
+  transition:
+    outline-width 0.15s cubic-bezier(0.2, 0.8, 0.2, 1),
+    outline-offset 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.optional {
+  outline-style: dashed;
+}
+/* Hover or focus: 2 px + 1 px offset becomes 3 px + 0 offset, inside the same footprint. */
+.ring:hover,
+.ring:focus,
+.ring:focus-visible,
+.ringHover {
+  outline-width: 3px;
+  outline-offset: 0;
+}
+.approved {
+  --v: var(--success);
+}
+.suggestions {
+  --v: color-mix(in oklab, var(--success) 55%, transparent);
+}
+.wait {
+  --v: var(--warning);
+}
+.rejected {
+  --v: var(--danger);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring {
+    transition: none;
+  }
+}
+
+/* The status line: the strip, the status glyph and what holds the pull request. */
+.status {
+  --part: var(--fg-muted);
+  gap: var(--space-2);
+  padding-top: var(--space-1\.5);
+  border-top: 1px solid var(--hairline);
+}
+.danger {
+  --part: var(--danger);
+}
+.warn {
+  --part: var(--warning-fg);
+}
+.ready {
+  --part: var(--success);
+}
+.pending {
+  --part: var(--fg-muted);
+}
+.tone {
+  color: var(--part);
+}
+.statusIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin: -2px 0;
+  border-radius: var(--radius-sm);
+  color: var(--part);
+}
+.statusText {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--space-1\.5);
+  min-width: 0;
+}
+.note {
+  color: color-mix(in oklab, var(--fg) 72%, transparent);
+}
+.noteIcon {
+  display: inline-flex;
+  flex: none;
+}
+.updated {
+  color: var(--link);
+}
+.vote {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+.vote[data-vote="approve"] {
+  color: var(--success);
+}
+.vote[data-vote="wait"] {
+  color: var(--warning-fg);
+}
+.vote[data-vote="reject"] {
+  color: var(--danger);
+}
+
+/* Compact: two lines, the card is 48 px high (WorkCard). */
+.compactHead {
+  font-size: 12px;
+}
+.compactSignals {
+  gap: var(--space-1\.5);
+  min-height: 14px;
+}
+.dot {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--sc, var(--fg-muted));
+}
+.signal {
+  display: inline-flex;
+  color: var(--fg-muted);
+}
+
+/* Quick actions: top right, on hover and keyboard focus only (004/FR-020). */
 .actions {
   position: absolute;
-  top: 7px;
-  right: 8px;
+  top: calc(var(--space-1) * -1);
+  right: calc(var(--space-1) * -1);
+  z-index: 1;
   display: none;
-  gap: 2px;
-  padding-left: 20px;
-  background: linear-gradient(90deg, transparent, var(--card-bg) 18px);
+  gap: var(--space-0\.5);
+  padding-left: var(--space-4);
+  background: linear-gradient(90deg, transparent, var(--card-bg) var(--space-4));
 }
 .actions button {
-  width: 22px;
-  height: 22px;
+  width: calc(var(--space-6) - var(--space-0\.5));
+  height: calc(var(--space-6) - var(--space-0\.5));
   background: var(--card-bg);
   border: 1px solid var(--hairline-strong);
 }
@@ -198,71 +213,6 @@
 .focused .actions {
   display: flex;
 }
-
-/* Compact density (010 FR-013): the title line and one line of signals. */
-.compact .body {
-  gap: 3px;
-  padding: 7px 10px;
-}
-.compact .title {
-  -webkit-line-clamp: 1;
-}
-.compact .meta {
-  flex-wrap: nowrap;
-  overflow: hidden;
-}
-.compact .status {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
-
-:global(
-    :is(
-      .vscode-high-contrast,
-      .vscode-high-contrast-light,
-      [data-contrast="high"],
-      [data-theme^="hc"]
-    )
-  )
-  .root {
-  border-color: var(--outline);
-}
-:global(
-    :is(
-      .vscode-high-contrast,
-      .vscode-high-contrast-light,
-      [data-contrast="high"],
-      [data-theme^="hc"]
-    )
-  )
-  .hovered,
-:global(:is(.vscode-high-contrast, .vscode-high-contrast-light, [data-contrast="high"]))
-  .root:hover {
-  outline: 1px dashed var(--ring);
-  outline-offset: 1px;
-}
-:global(
-    :is(
-      .vscode-high-contrast,
-      .vscode-high-contrast-light,
-      [data-contrast="high"],
-      [data-theme^="hc"]
-    )
-  )
-  .selected {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
-}
-:global(
-    :is(
-      .vscode-high-contrast,
-      .vscode-high-contrast-light,
-      [data-contrast="high"],
-      [data-theme^="hc"]
-    )
-  )
-  .chip {
-  box-shadow: inset 0 0 0 1px var(--outline);
+.author {
+  display: inline-flex;
 }

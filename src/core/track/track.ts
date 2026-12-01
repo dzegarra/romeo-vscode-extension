@@ -74,6 +74,101 @@ export interface Track {
   morePrs?: number;
 }
 
+/** The user's move on a pull request, or someone else's in flight. */
+function move(p: PullRequestFact, label: string): Draft {
+  return p.mine
+    ? { state: "yourMove", label }
+    : {
+        state: "inFlight",
+        label,
+        other: p.author ? `${p.author}'s move` : "Someone else's move",
+      };
+}
+
+const notReached = (unknown = false): Draft => ({
+  state: "notReached",
+  ...(unknown ? { unknown } : {}),
+});
+
+/** CI, review and ready to merge of a published pull request (none: all not reached). */
+function publishedStations(published: PullRequestFact | undefined): {
+  ci: Draft;
+  review: Draft;
+  readyToMerge: Draft;
+} {
+  if (!published) return { ci: notReached(), review: notReached(), readyToMerge: notReached() };
+  const completed = published.status === "completed";
+  // CI starts when the pull request is published (story 3.2).
+  let ci: Draft;
+  if (completed) ci = { state: "passed" };
+  else
+    switch (published.ci) {
+      case "queued":
+      case "running":
+        ci = { state: "inFlight", label: published.ci };
+        break;
+      case "failed":
+        ci = move(published, "failed");
+        break;
+      case "partial":
+        ci = move(published, "partly failed");
+        break;
+      case "succeeded":
+        ci = { state: "passed" };
+        break;
+      case "unknown":
+        ci = notReached(true);
+        break;
+      default:
+        ci = notReached(); // no build
+    }
+  // Review does not wait for CI (story 3.4).
+  let review: Draft;
+  if (completed) review = { state: "passed" };
+  else if (published.changesRequested) review = move(published, "changes requested");
+  else if (published.approvals === "in") review = { state: "passed" };
+  else if (published.approvals === "waiting")
+    review = { state: "inFlight", label: "waiting for votes" };
+  else review = notReached(true);
+  // Ready to merge
+  let readyToMerge: Draft;
+  if (completed) readyToMerge = { state: "passed" };
+  else if (published.nothingBlocks)
+    readyToMerge = published.autoComplete
+      ? { state: "inFlight", label: "auto-complete" }
+      : move(published, "ready");
+  else readyToMerge = notReached();
+  return { ci, review, readyToMerge };
+}
+
+/** The six stations of a pull request seen alone (a PR card): its branch and PR passed, then as `buildTrack`. */
+export function pullRequestStations(pr: PullRequestFact): Station[] {
+  const published = pr.isDraft ? undefined : pr;
+  const drafts: Record<StationId, Draft> = {
+    branch: { state: "passed" },
+    pullRequest: pr.isDraft ? { state: "inFlight", label: "draft" } : { state: "passed" },
+    ...publishedStations(published),
+    done: pr.status === "completed" ? { state: "passed" } : notReached(),
+  };
+  return toStations(drafts);
+}
+
+function toStations(drafts: Record<StationId, Draft>): Station[] {
+  return STATIONS.map((id) => {
+    const s = drafts[id];
+    // Someone else's move alone (Done on an item not assigned to the user) is the lead.
+    const lead = s.label ?? s.other;
+    const detail = s.label ? s.other : undefined;
+    return {
+      id,
+      state: s.state,
+      ...(lead ? { lead } : {}),
+      ...(lead && s.labelIsBranch ? { leadIsBranch: true } : {}),
+      ...(detail ? { detail } : {}),
+    };
+  });
+}
+
 export function buildTrack(input: TrackInput): Track {
   const { card, process, pullRequests, branches } = input;
   const removed = card.category === "Removed";
@@ -94,19 +189,6 @@ export function buildTrack(input: TrackInput): Track {
   const morePrs = open >= 2 ? open - 1 : undefined;
 
   const stations = {} as Record<StationId, Draft>;
-  const notReached = (unknown = false): Draft => ({
-    state: "notReached",
-    ...(unknown ? { unknown } : {}),
-  });
-  /** The user's move on a pull request, or someone else's in flight. */
-  const move = (p: PullRequestFact, label: string): Draft =>
-    p.mine
-      ? { state: "yourMove", label }
-      : {
-          state: "inFlight",
-          label,
-          other: p.author ? `${p.author}'s move` : "Someone else's move",
-        };
   const published = pr && !pr.isDraft ? pr : undefined;
 
   // Branch
@@ -127,48 +209,10 @@ export function buildTrack(input: TrackInput): Track {
       ? { state: "inFlight", label: "draft" }
       : { state: "passed" };
 
-  // CI starts when the pull request is published (story 3.2).
-  if (!published) stations.ci = notReached();
-  else if (published.status === "completed") stations.ci = { state: "passed" };
-  else
-    switch (published.ci) {
-      case "queued":
-      case "running":
-        stations.ci = { state: "inFlight", label: published.ci };
-        break;
-      case "failed":
-        stations.ci = move(published, "failed");
-        break;
-      case "partial":
-        stations.ci = move(published, "partly failed");
-        break;
-      case "succeeded":
-        stations.ci = { state: "passed" };
-        break;
-      case "unknown":
-        stations.ci = notReached(true);
-        break;
-      default:
-        stations.ci = notReached(); // no build
-    }
-
-  // Review does not wait for CI (story 3.4).
-  if (!published) stations.review = notReached();
-  else if (published.status === "completed") stations.review = { state: "passed" };
-  else if (published.changesRequested) stations.review = move(published, "changes requested");
-  else if (published.approvals === "in") stations.review = { state: "passed" };
-  else if (published.approvals === "waiting")
-    stations.review = { state: "inFlight", label: "waiting for votes" };
-  else stations.review = notReached(true);
-
-  // Ready to merge
-  if (!published) stations.readyToMerge = notReached();
-  else if (published.status === "completed") stations.readyToMerge = { state: "passed" };
-  else if (published.nothingBlocks)
-    stations.readyToMerge = published.autoComplete
-      ? { state: "inFlight", label: "auto-complete" }
-      : move(published, "ready");
-  else stations.readyToMerge = notReached();
+  const { ci, review, readyToMerge } = publishedStations(published);
+  stations.ci = ci;
+  stations.review = review;
+  stations.readyToMerge = readyToMerge;
 
   // Done (research R3)
   const merged =
@@ -231,19 +275,7 @@ export function buildTrack(input: TrackInput): Track {
   }
 
   return {
-    stations: STATIONS.map((id) => {
-      const s = stations[id];
-      // Someone else's move alone (Done on an item not assigned to the user) is the lead.
-      const lead = s.label ?? s.other;
-      const detail = s.label ? s.other : undefined;
-      return {
-        id,
-        state: s.state,
-        ...(lead ? { lead } : {}),
-        ...(lead && s.labelIsBranch ? { leadIsBranch: true } : {}),
-        ...(detail ? { detail } : {}),
-      };
-    }),
+    stations: toStations(stations),
     ...(pr ? { followed: pr.key } : {}),
     lookAt,
     caption,

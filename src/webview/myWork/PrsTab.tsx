@@ -7,7 +7,7 @@ import { markMenuTargets, NO_TARGET } from "../contextMenu.ts";
 import type { MenuFlagsMap } from "../menuFlagsMessage.ts";
 import { post } from "../vscode.ts";
 import type { UiState } from "./App.tsx";
-import { cardElementOf, prCardElement, prUnfoldKey } from "./prCards.tsx";
+import { cardElementOf, type LinkedLookup, prCardElement, prUnfoldKey } from "./prCards.tsx";
 import { ensureTabStop, onTreeKey } from "./treeKeys.ts";
 
 // The PRs tab (010 T050, FR-012): "Waiting for your review" (009), then "My pull requests"
@@ -30,9 +30,11 @@ export interface PrsTabProps {
   setUi: (change: Partial<UiState> | ((u: UiState) => Partial<UiState>)) => void;
   /** What the host knows of each target (`menuFlags`, 017). */
   menuFlags?: MenuFlagsMap;
+  /** The work item cards the page holds, for the PR card's linked work item. */
+  linked?: LinkedLookup;
 }
 
-export function PrsTab({ prs, ui, setUi, menuFlags }: PrsTabProps) {
+export function PrsTab({ prs, ui, setUi, menuFlags, linked }: PrsTabProps) {
   const root = useRef<HTMLDivElement>(null);
   const compactMode = ui.density === "compact";
   const unfolded = ui.unfolded ?? [];
@@ -125,6 +127,7 @@ export function PrsTab({ prs, ui, setUi, menuFlags }: PrsTabProps) {
                   compact: compactMode && !unfolded.includes(prUnfoldKey(c.key)),
                   selected: false,
                   level: 2,
+                  ...(linked ? { linked } : {}),
                 }),
               )}
             </AnimatePresence>

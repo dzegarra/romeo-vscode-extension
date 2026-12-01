@@ -5,7 +5,6 @@
 import type {
   FilterGroup,
   MarkerProps,
-  PullRequestCardProps,
   SidebarTab,
   SprintStripProps,
   StripDay,
@@ -18,7 +17,7 @@ import type {
   DetailsViewModel,
   StateOption,
 } from "../src/webview/detailsProtocol.ts";
-import type { CardModel } from "../src/webview/protocol.ts";
+import type { CardModel, PullRequestTone } from "../src/webview/protocol.ts";
 import type { StationState } from "../src/core/track/stations.ts";
 import type { Track as TrackModel } from "../src/core/track/track.ts";
 import type { CrumbItem, StateInfo, TypeInfo } from "../src/webview/components/types.ts";
@@ -492,7 +491,29 @@ export function searchHints(p: Pick<Project, "groups">): string[] {
 
 // ---- Pull requests (008) and reviews (009): the seeded PRs of each project (010 T035), with
 // readable titles. Reviews come from User 2; "waited" counts the team's working days.
-export type PrCard = PullRequestCardProps & { key: string };
+/** A pull request of the design data: what 008 and 009 say of it (the page's card model adds the rest). */
+export interface PrCard {
+  key: string;
+  id: number;
+  repoName: string;
+  title: string;
+  statusLabel: string;
+  /** 008's status id; "ci" while the check runs. */
+  statusId?: string;
+  tone: PullRequestTone;
+  mine: boolean;
+  author?: string;
+  isDraft: boolean;
+  completed: boolean;
+  autoComplete?: boolean;
+  ciFailed?: boolean;
+  required?: boolean;
+  waitedDays?: number;
+  overdue?: boolean;
+  updatedSinceVote?: boolean;
+  vote?: { label: string; kind: "approve" | "wait" | "reject" };
+  workItemIds?: number[];
+}
 
 const pr = (
   repoName: string,
@@ -563,6 +584,7 @@ const prsOf = (repo: string, wi: number, ids: number[]): ProjectPrs => {
         workItemIds: [wi],
       }),
       pr(repo, slow, "Empty state of the card picker", "CI running", "inFlight", {
+        statusId: "ci",
         workItemIds: [wi],
       }),
       pr(repo, pass, "Check the card's expiry date", "Waiting for approval", "inFlight", {

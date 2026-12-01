@@ -1,63 +1,86 @@
-import type { PersonKey } from "../../../core/avatars/descriptor";
-import { AnimatePresence, motion } from "motion/react";
-import type { PointerEvent } from "react";
-import { FOLD } from "../../motion.tsx";
+import type { CSSProperties } from "react";
+import type { CardDensity, CardReviewer, CardTeam } from "../../../core/cards/models.ts";
+import type { PullRequestCardModel as CoreCard } from "../../../core/cards/models.ts";
 import type { PullRequestTone } from "../../protocol.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { Glyph, type GlyphName } from "../icons.tsx";
-import { RefBadge, type RefBadgeProps } from "../RefBadge/RefBadge.tsx";
+import { MiniTrack } from "../MiniTrack/MiniTrack.tsx";
+import { RefBadge } from "../RefBadge/RefBadge.tsx";
+import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
+import { Hint } from "../Tooltip/Hint.tsx";
+import type { StateInfo, TypeInfo } from "../types.ts";
+import { WorkCard } from "../WorkCard/WorkCard.tsx";
+import { HereMark } from "../WorkItemCard/HereMark.tsx";
 import s from "./PullRequestCard.module.css";
 
-export interface PullRequestCardProps {
+/** The work item a pull request is linked to, as the page holds it (the card draws less when it is not). */
+export interface LinkedWorkItem {
   id: number;
-  /** `<repoId>/<id>`, written as `data-pr-key` for the page (menus, keyboard). */
-  pullRequestKey?: string;
-  repoName: string;
   title: string;
-  /** 008's status text: "Changes requested", "CI failed", "Ready to complete"… */
+  type: TypeInfo;
+  state: StateInfo;
+  team?: CardTeam;
+}
+
+export interface PullRequestCardProps {
+  /** What the card says: the same model in every view (018 FR-005). */
+  card: CoreCard;
+  /** 008's status text: "Changes requested", "CI failed", "Ready to complete"... */
   statusLabel: string;
+  /** 008's status id: a running CI check (`ci` while in flight) has no glyph; other pending states have the clock. */
+  statusId?: string;
+  /** 008's reading of the status: the glyph and colour of the status line. */
   tone: PullRequestTone;
-  mine: boolean;
-  /** Shown on someone else's pull request (a review). */
-  author?: string;
-  /** The author's photo key (016). */
-  personKey?: PersonKey;
-  isDraft: boolean;
-  completed: boolean;
   /** Auto-complete is set (008 FR-004: the menu offers to cancel it). */
   autoComplete?: boolean;
   /** CI failed (008 FR-005: the menu offers the reason). */
   ciFailed?: boolean;
-  /** Review cards: required or optional reviewer. */
-  required?: boolean;
-  /** Review cards: working days since publication. */
-  waitedDays?: number;
-  overdue?: boolean;
   /** Review cards: the author pushed after my -5 vote (009 scenario 4). */
   updatedSinceVote?: boolean;
   /** The history of reviews: my vote, said after the fact ("You approved"). */
   vote?: { label: string; kind: "approve" | "wait" | "reject" };
-  workItemIds?: number[];
-  /** `compact`: the title line and one line of signals (010 FR-013). */
-  density?: "normal" | "compact";
+  /** The first work item the pull request links to, when the page holds its card. */
+  linked?: LinkedWorkItem;
+  density?: CardDensity;
   level?: number;
   selected?: boolean;
+  /** Keyboard focus and hover looks (stories, canvas). */
   focused?: boolean;
   hovered?: boolean;
+  /** Draws the ring of this reviewer (by index) as on hover (stories, canvas). */
+  ringHover?: number;
   onOpen?: () => void;
   onCopyLink?: () => void;
 }
 
-const MAX_ITEMS = 2;
+const VOTE_GLYPH: Record<NonNullable<PullRequestCardProps["vote"]>["kind"], GlyphName> = {
+  approve: "check",
+  wait: "alert",
+  reject: "x",
+};
 
-function refState(
-  p: Pick<PullRequestCardProps, "isDraft" | "completed" | "tone">,
-): Extract<RefBadgeProps, { kind: "pr" }>["state"] {
-  if (p.completed) return "merged";
-  if (p.tone === "done") return "abandoned";
-  return p.isDraft ? "draft" : "active";
+/** The glyph and colour of the status line from 008's reading of the status. */
+function statusOf(p: Pick<PullRequestCardProps, "tone" | "card" | "statusId">): {
+  icon?: GlyphName;
+  className: string;
+} {
+  if (p.card.draft) return { className: s.pending! };
+  switch (p.tone) {
+    case "yourMove":
+      return { icon: "circle-x", className: s.danger! };
+    case "ready":
+    case "auto":
+      return { icon: "circle-check", className: s.ready! };
+    case "done":
+      return { icon: "circle-check", className: s.pending! };
+    default:
+      // A running check is not waiting for anybody: the strip and the text say it.
+      return p.statusId === "ci"
+        ? { className: s.pending! }
+        : { icon: "clock", className: s.pending! };
+  }
 }
 
 /**
@@ -66,153 +89,285 @@ function refState(
  */
 const flags = (p: PullRequestCardProps) => ({
   "data-pr-open": p.tone !== "done" ? "1" : "0",
-  "data-pr-draft": p.isDraft ? "1" : "0",
-  "data-pr-mine": p.mine ? "1" : "0",
+  "data-pr-draft": p.card.draft ? "1" : "0",
+  "data-pr-mine": p.card.role === "mine" ? "1" : "0",
   "data-pr-ready": p.tone === "ready" ? "1" : "0",
   "data-pr-auto": p.autoComplete ? "1" : "0",
   "data-pr-ci-failed": p.ciFailed ? "1" : "0",
   // A review card (someone else's, with its role or my vote): Review and Vote apply (009).
   "data-pr-review":
-    !p.mine && p.tone !== "done" && !p.isDraft && (p.required !== undefined || p.vote !== undefined)
-      ? "1"
-      : "0",
+    p.card.role !== "mine" && p.tone !== "done" && !p.card.draft && !p.card.merged ? "1" : "0",
 });
 
-const VOTE_GLYPH: Record<NonNullable<PullRequestCardProps["vote"]>["kind"], GlyphName> = {
-  approve: "check",
-  wait: "alert",
-  reject: "x",
-};
+export const commentsText = (n: number): string => `${n} open comment${n === 1 ? "" : "s"}`;
 
-export const waitedText = (days: number): string =>
-  days === 0 ? "Published today" : days === 1 ? "Waiting 1 day" : `Waiting ${days} days`;
-
-export function PullRequestCard(p: PullRequestCardProps) {
-  const compact = p.density === "compact";
-  const review = !p.mine;
-  const items = p.workItemIds ?? [];
-  const level = p.level ?? 2;
-
-  const spotlight = (e: PointerEvent<HTMLLIElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty("--sx", `${e.clientX - r.left}px`);
-    e.currentTarget.style.setProperty("--sy", `${e.clientY - r.top}px`);
-  };
-
-  const who = review && p.author ? `by ${p.author}, ` : "";
-  const role = p.required === undefined ? "" : p.required ? ", required" : ", optional";
-  const waited = p.waitedDays === undefined ? "" : `, ${waitedText(p.waitedDays).toLowerCase()}`;
-  const updated = p.updatedSinceVote ? ", updated since your vote" : "";
-  const voted = p.vote ? `, ${p.vote.label.toLowerCase()}` : "";
-
+/** One reviewer in a ring: colour is the vote, solid is required, dashed optional; the tip says both. */
+function Ring({ r, hover }: { r: CardReviewer; hover: boolean }) {
   return (
-    <motion.li
-      {...FOLD}
-      className={cx(
-        s.root,
-        p.completed && s.completed,
-        compact && s.compact,
-        p.selected && s.selected,
-        p.focused && s.focused,
-        p.hovered && s.hovered,
-      )}
-      data-pr={p.id}
-      data-pr-key={p.pullRequestKey}
-      data-pr-items={items.length > 0 ? items.join(",") : undefined}
-      {...flags(p)}
-      data-tone={p.tone}
-      data-density={compact ? "compact" : "normal"}
-      role="treeitem"
-      aria-level={level}
-      aria-selected={p.selected ?? false}
-      aria-label={`Pull request ${p.id}, ${p.title}, ${who}${p.statusLabel}${role}${waited}${updated}${voted}`}
-      tabIndex={p.focused ? 0 : -1}
-      onPointerMove={spotlight}
-    >
-      <div className={s.body}>
-        <div className={s.head} data-card-head="">
-          <span className={s.title}>{p.title}</span>
-          {review && p.author ? <Avatar name={p.author} person={p.personKey} /> : null}
-        </div>
-        <div className={s.meta}>
-          <RefBadge kind="pr" id={p.id} state={refState(p)} size="sm" title={p.title} />
-          <span className={s.status}>{p.statusLabel}</span>
-          {p.updatedSinceVote ? (
-            <span
-              className={s.updated}
-              title="Updated since your vote"
-              {...(compact ? { role: "img", "aria-label": "Updated since your vote" } : {})}
-            >
-              <Glyph name="refresh" size={11} />
-              {compact ? null : "Updated since your vote"}
-            </span>
-          ) : null}
-          {p.vote ? (
-            <span
-              className={s.vote}
-              data-vote={p.vote.kind}
-              title={p.vote.label}
-              {...(compact ? { role: "img", "aria-label": p.vote.label } : {})}
-            >
-              <Glyph name={VOTE_GLYPH[p.vote.kind]} size={11} />
-              {compact ? null : p.vote.label}
-            </span>
-          ) : null}
-          {review && p.waitedDays !== undefined ? (
-            <span className={cx(s.waited, p.overdue && s.overdue)}>
-              <Glyph name="clock" size={11} />
-              {compact ? `${p.waitedDays}d` : waitedText(p.waitedDays)}
-            </span>
-          ) : null}
-        </div>
-        <AnimatePresence initial={false}>
-          {!compact ? (
-            <motion.div key="chips" className={s.chips} {...FOLD} style={{ overflow: "hidden" }}>
-              {p.required === undefined ? null : (
-                <span className={cx(s.chip, p.required && s.required)}>
-                  {p.required ? "Required" : "Optional"}
-                </span>
-              )}
-              {items.slice(0, MAX_ITEMS).map((id) => (
-                <span key={id} className={s.chip}>
-                  #{id}
-                </span>
-              ))}
-              {items.length > MAX_ITEMS ? (
-                <span
-                  className={s.chip}
-                  title={items
-                    .slice(MAX_ITEMS)
-                    .map((i) => `#${i}`)
-                    .join(", ")}
-                >
-                  +{items.length - MAX_ITEMS}
-                </span>
-              ) : null}
-              <span className={s.repo} title={`Repository ${p.repoName}`}>
-                {p.repoName}
-              </span>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
-        {/* Pointer shortcuts: Enter and the context menu do the same (004/FR-020). */}
-        <span className={s.actions} aria-hidden="true">
-          <Button
-            variant="icon"
-            icon="external"
-            label="Open in browser"
-            tabIndex={-1}
-            onClick={p.onOpen}
-          />
-          <Button
-            variant="icon"
-            icon="link"
-            label="Copy link"
-            tabIndex={-1}
-            onClick={p.onCopyLink}
-          />
+    <Hint text={r.tip}>
+      <span
+        className={cx(s.ring, s[r.vote], !r.required && s.optional, hover && s.ringHover)}
+        tabIndex={-1}
+        role="img"
+        aria-label={r.tip}
+        data-reviewer=""
+        data-vote={r.vote}
+        data-required={r.required ? "1" : "0"}
+      >
+        <Avatar size="xs" name={r.name} {...(r.person ? { person: r.person } : {})} />
+      </span>
+    </Hint>
+  );
+}
+
+function StatusLine({ p, compact }: { p: PullRequestCardProps; compact?: boolean }) {
+  const { icon, className } = statusOf(p);
+  return (
+    <div className={cx(s.line, !compact && s.status, className)} title={p.statusLabel}>
+      <MiniTrack compact stations={p.card.stations} />
+      <span className={s.statusText}>
+        {icon ? (
+          <span className={s.statusIcon}>
+            <Glyph name={icon} size={12} />
+          </span>
+        ) : null}
+        <span className={cx(s.tone, s.clip)}>{p.statusLabel}</span>
+      </span>
+    </div>
+  );
+}
+
+function Notes({ p }: { p: PullRequestCardProps }) {
+  const n = p.card.unresolvedComments;
+  return (
+    <>
+      {n ? (
+        <span className={cx(s.line, s.note)} data-notes="comments">
+          <span className={s.noteIcon}>
+            <Glyph name="comment" size={11} />
+          </span>
+          <span className={cx(s.grow, s.clip)}>{commentsText(n)}</span>
         </span>
+      ) : null}
+      {p.updatedSinceVote ? (
+        <span className={cx(s.line, s.updated)}>
+          <span className={s.noteIcon}>
+            <Glyph name="refresh" size={11} />
+          </span>
+          <span className={cx(s.grow, s.clip)}>Updated since your vote</span>
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+function Author({ p }: { p: PullRequestCardProps }) {
+  const a = p.card.author;
+  const mine = p.card.role === "mine";
+  return (
+    <span title={`Author: ${mine ? "You" : (a?.name ?? "Someone")}`} className={s.author}>
+      <Avatar
+        size="xs"
+        name={mine ? "You" : (a?.name ?? "Someone")}
+        {...(a?.person ? { person: a.person } : {})}
+      />
+    </span>
+  );
+}
+
+/** The age (mine), your role (a review) or your vote (reviewed), then every reviewer in a ring. */
+function PeopleLine({ p }: { p: PullRequestCardProps }) {
+  const { card } = p;
+  const left =
+    card.role === "review" ? (
+      <span className={cx(s.nowrap, card.required ? s.req : s.muted)}>
+        {card.required ? "Required" : "Optional"}
+      </span>
+    ) : card.role === "reviewed" ? (
+      p.vote ? (
+        <span className={s.vote} data-vote={p.vote.kind}>
+          <Glyph name={VOTE_GLYPH[p.vote.kind]} size={11} />
+          {p.vote.label}
+        </span>
+      ) : null
+    ) : card.age ? (
+      <span className={cx(s.nowrap, s.muted)}>{card.age}</span>
+    ) : null;
+  const none = card.role === "mine" && card.reviewers.length === 0 && !card.merged;
+  if (!left && card.reviewers.length === 0 && !none) return null;
+  return (
+    <div className={cx(s.line, s.soft, s.people)}>
+      {left}
+      {card.reviewers.length > 0 ? (
+        <span className={s.rings} data-reviewers="">
+          {card.reviewers.map((r, i) => (
+            <Ring key={`${r.name}:${i}`} r={r} hover={p.ringHover === i} />
+          ))}
+        </span>
+      ) : none ? (
+        <span className={cx(s.rings, s.muted)}>no reviewers yet</span>
+      ) : null}
+    </div>
+  );
+}
+
+function QuickActions(p: PullRequestCardProps) {
+  return (
+    <span className={s.actions} aria-hidden="true">
+      <Button
+        variant="icon"
+        icon="external"
+        label="Open in browser"
+        tabIndex={-1}
+        {...(p.onOpen ? { onClick: p.onOpen } : {})}
+      />
+      <Button
+        variant="icon"
+        icon="link"
+        label="Copy link"
+        tabIndex={-1}
+        {...(p.onCopyLink ? { onClick: p.onCopyLink } : {})}
+      />
+    </span>
+  );
+}
+
+function PrChip({ p }: { p: PullRequestCardProps }) {
+  return (
+    <RefBadge
+      kind="prChip"
+      id={p.card.id}
+      chip={p.card.chip}
+      size="sm"
+      {...(p.onOpen ? { onClick: p.onOpen, tabIndex: -1 as const } : {})}
+    />
+  );
+}
+
+function NormalFace({ p }: { p: PullRequestCardProps }) {
+  const { card, linked } = p;
+  return (
+    <>
+      <QuickActions {...p} />
+      <div className={cx(s.line, s.head)} data-card-head="">
+        <PrChip p={p} />
+        {linked ? (
+          <RefBadge
+            kind="item"
+            id={linked.id}
+            type={linked.type}
+            category={linked.state.category}
+            stateName={linked.state.name}
+            title={linked.title}
+            size="sm"
+          />
+        ) : null}
+        {linked?.team ? (
+          <TeamBadge
+            name={linked.team.name}
+            initials={linked.team.initials}
+            colour={linked.team.colour}
+            size="sm"
+          />
+        ) : null}
+        <Author p={p} />
+        {card.hereKind || card.merged ? (
+          <span className={s.headRight}>
+            {card.hereKind ? <HereMark kind={card.hereKind} /> : null}
+            {card.merged ? <span className={s.muted}>Done</span> : null}
+          </span>
+        ) : null}
       </div>
-    </motion.li>
+      <span className={s.title} title={card.title}>
+        {card.title}
+      </span>
+      <PeopleLine p={p} />
+      <StatusLine p={p} />
+      <Notes p={p} />
+    </>
+  );
+}
+
+function CompactFace({ p }: { p: PullRequestCardProps }) {
+  const { card, linked } = p;
+  const n = card.unresolvedComments;
+  return (
+    <>
+      <div className={cx(s.line, s.compactHead)} data-card-head="">
+        <PrChip p={p} />
+        <span className={cx(s.grow, s.clip)} title={card.title}>
+          {card.title}
+        </span>
+        {card.hereKind ? <HereMark kind={card.hereKind} /> : null}
+        {linked ? (
+          <span
+            className={s.dot}
+            style={
+              linked.state.color
+                ? ({ ["--sc" as string]: linked.state.color } as CSSProperties)
+                : {}
+            }
+            role="img"
+            aria-label={`State: ${linked.state.name}`}
+            title={linked.state.name}
+          />
+        ) : null}
+      </div>
+      <div className={cx(s.line, s.compactSignals)}>
+        <StatusLine p={p} compact />
+        {n ? (
+          <span className={s.signal} title={commentsText(n)}>
+            <Glyph name="comment" size={11} />
+          </span>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+/** The accessible name: the number, title, author, status, role or vote, comments and every reviewer. */
+function labelOf(p: PullRequestCardProps): string {
+  const { card } = p;
+  const who = card.role !== "mine" && card.author ? `by ${card.author.name}, ` : "";
+  const role = card.role === "review" ? (card.required ? ", required" : ", optional") : "";
+  const voted = p.vote ? `, ${p.vote.label.toLowerCase()}` : "";
+  const updated = p.updatedSinceVote ? ", updated since your vote" : "";
+  const notes = card.unresolvedComments ? `, ${commentsText(card.unresolvedComments)}` : "";
+  const reviewers = card.reviewers.length
+    ? `, reviewers: ${card.reviewers.map((r) => r.tip).join(", ")}`
+    : "";
+  return `Pull request ${card.id}, ${card.title}, ${who}${p.statusLabel}${role}${voted}${updated}${notes}${reviewers}`;
+}
+
+/**
+ * A pull request as a card, drawn from the shared model (018 FR-005). The shell (tone, frame, density
+ * morph) is WorkCard; the parts are RefBadge, TeamBadge, Avatar, MiniTrack and the reviewers' rings. The
+ * root carries the right-click target (`data-pr-key` and the `data-pr-*` flags, 017).
+ */
+export function PullRequestCard(p: PullRequestCardProps) {
+  const { card, density = "normal" } = p;
+  const items = card.workItems;
+  return (
+    <WorkCard
+      as="li"
+      card={card}
+      density={density}
+      clickable
+      className={cx(s.root, p.focused && s.focused, p.hovered && s.hovered)}
+      selected={p.selected ?? false}
+      label={labelOf(p)}
+      rootProps={{
+        tabIndex: -1,
+        "aria-level": p.level ?? 2,
+        "aria-selected": p.selected ?? false,
+        "data-pr": card.id,
+        "data-pr-key": card.key,
+        "data-pr-items": items.length > 0 ? items.join(",") : undefined,
+        ...flags(p),
+        "data-density": density,
+      }}
+    >
+      {density === "compact" ? <CompactFace p={p} /> : <NormalFace p={p} />}
+    </WorkCard>
   );
 }

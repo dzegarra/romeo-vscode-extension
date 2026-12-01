@@ -133,7 +133,7 @@ export interface CardReviewer extends CardPerson {
   required: boolean;
   /** The user. */
   you: boolean;
-  /** "Anna Nowak (required) · approved". */
+  /** The vote, then the role: "User 4 rejected · required", "You have not voted · optional". */
   tip: string;
 }
 

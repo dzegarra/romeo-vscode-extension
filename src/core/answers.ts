@@ -224,7 +224,12 @@ export interface PullRequestThread {
   publishedDate?: string;
   lastUpdatedDate?: string;
   properties?: Record<string, { $value?: unknown } | undefined>;
-  comments?: { commentType?: string; content?: string; author?: { id?: string } }[];
+  comments?: {
+    commentType?: string;
+    content?: string;
+    isDeleted?: boolean;
+    author?: { id?: string };
+  }[];
 }
 
 /** One push (or other update) of a PR (API-PR-5, API-PR-13). */

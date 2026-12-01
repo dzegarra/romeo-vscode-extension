@@ -4,7 +4,7 @@ import type { CardModel, NeedsYouEntryModel, NeedsYouVerb, SidebarViewModel } fr
 import { markMenuTargets, NO_TARGET } from "../contextMenu.ts";
 import type { MenuFlagsMap } from "../menuFlagsMessage.ts";
 import { post } from "../vscode.ts";
-import { cardElementOf, prCardElement, unfoldKeyOf } from "./prCards.tsx";
+import { cardElementOf, type LinkedLookup, prCardElement, unfoldKeyOf } from "./prCards.tsx";
 import { ensureTabStop, onTreeKey } from "./treeKeys.ts";
 
 // The Now tab (010 T050, story 2): the queue of what needs the user, as compact cards that
@@ -24,9 +24,11 @@ export interface NowTabProps {
   open: (id: number) => void;
   /** What the host knows of each target (`menuFlags`, 017). */
   menuFlags?: MenuFlagsMap;
+  /** The work item cards the page holds, for the PR card's linked work item. */
+  linked?: LinkedLookup;
 }
 
-export function NowTab({ now, selected, open, menuFlags }: NowTabProps) {
+export function NowTab({ now, selected, open, menuFlags, linked }: NowTabProps) {
   const root = useRef<HTMLDivElement>(null);
   const [unfolded, setUnfolded] = useState<string[]>([]);
 
@@ -70,7 +72,13 @@ export function NowTab({ now, selected, open, menuFlags }: NowTabProps) {
   const entry = (e: NeedsYouEntryModel) => {
     const compact = !unfolded.includes(e.key);
     const s = e.subject;
-    if (s.kind === "pr") return prCardElement(s.card, { compact, selected: false, level: 2 });
+    if (s.kind === "pr")
+      return prCardElement(s.card, {
+        compact,
+        selected: false,
+        level: 2,
+        ...(linked ? { linked } : {}),
+      });
     if (s.kind === "workItem")
       return workItemCard(s.card, {
         key: e.key,

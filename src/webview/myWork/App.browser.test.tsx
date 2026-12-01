@@ -1,4 +1,5 @@
 import { act } from "react";
+import { designCardOf } from "./prCardDesign.ts";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
@@ -739,7 +740,8 @@ describe("Work tab toolbar (010 T032, story 4)", () => {
 
 const prModel = (c: (typeof SCRUM_PRS.mine)[number]): PullRequestCardModel => ({
   ...c,
-  statusId: c.tone,
+  card: designCardOf(c),
+  statusId: c.statusId ?? c.tone,
   workItemIds: c.workItemIds ?? [],
 });
 const [REQ, OPT] = SCRUM_PRS.reviews.map(prModel) as [PullRequestCardModel, PullRequestCardModel];
@@ -852,19 +854,28 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
   });
 
   describe("Reviewed recently (009 story 3, T014)", () => {
+    const reviewedOf = (
+      key: string,
+      id: number,
+      vote: { label: string; kind: "approve" | "wait" },
+    ) => {
+      const base = prModel(SCRUM_PRS.reviews[1]!);
+      return {
+        ...base,
+        key,
+        id,
+        card: { ...designCardOf({ ...SCRUM_PRS.reviews[1]!, vote }), key, id },
+      };
+    };
     const VOTED = {
-      ...prModel(SCRUM_PRS.reviews[1]!),
-      key: "r9/39",
-      id: 39,
+      ...reviewedOf("r9/39", 39, { label: "You approved", kind: "approve" }),
       statusLabel: "Completed",
       tone: "done" as const,
       completed: true,
       vote: { label: "You approved", kind: "approve" as const },
     };
     const OPEN = {
-      ...prModel(SCRUM_PRS.reviews[1]!),
-      key: "r9/41",
-      id: 41,
+      ...reviewedOf("r9/41", 41, { label: "You are waiting for the author", kind: "wait" }),
       vote: { label: "You are waiting for the author", kind: "wait" as const },
     };
     const withReviewed = (): SidebarViewModel => {

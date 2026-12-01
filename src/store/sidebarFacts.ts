@@ -10,7 +10,7 @@ import type { SidebarStore } from "./sidebarStore";
 // The facts of 007–009 for the sidebar (010 T041): refreshed when the list changes, when the
 // sidebar becomes visible, and every 120 s while it stays visible (006's default interval);
 // nothing while it is hidden (FR-011, 006/FR-006). Tabs are the page's own state: a tab switch
-// sends nothing to the host, so it costs nothing.
+// sends only the tab (`prsTabVisible` of the context, 018 FR-009); it costs nothing and starts no refresh.
 
 export const POLL_MS = 120_000;
 
@@ -19,6 +19,8 @@ export interface FactsContext {
   meId: string;
   cards: readonly Pick<WorkItemCard, "id" | "branchRefs" | "pullRequestRefs">[];
   git: GitWindowState;
+  /** The PRs tab is the drawn one: the store re-reads the threads after their TTL (018 FR-009). */
+  prsTabVisible?: boolean;
 }
 
 export interface SidebarFactsDeps {

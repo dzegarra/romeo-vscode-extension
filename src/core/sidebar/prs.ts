@@ -4,6 +4,7 @@ import type {
   PullRequestTone,
   SidebarViewModel,
 } from "../../webview/protocol";
+import { buildPullRequestCard } from "../cards/pullRequestCard";
 import { voteKind, votedText } from "../reviews/vote";
 import { workingDaysWaited } from "../reviews/waiting";
 import type {
@@ -42,8 +43,16 @@ export function toneOf(pr: Pick<PullRequestFact, "statusId" | "ci">): PullReques
   return TONES[pr.statusId] ?? "inFlight";
 }
 
-export function prCard(pr: PullRequestFact): PullRequestCardModel {
+/** Who the cards are for and when: the reviewers' "You" and the age (018 FR-005). */
+export interface CardClock {
+  meId: string;
+  /** Epoch ms. */
+  now: number;
+}
+
+export function prCard(pr: PullRequestFact, clock: CardClock): PullRequestCardModel {
   return {
+    card: buildPullRequestCard({ pr, role: "mine", ...clock }),
     key: pr.key,
     id: pr.id,
     repoName: pr.repoName,
@@ -62,7 +71,7 @@ export function prCard(pr: PullRequestFact): PullRequestCardModel {
   };
 }
 
-export interface PrContext {
+export interface PrContext extends CardClock {
   today: string;
   /** The team's working days (003), for the waiting time (009 FR-003). */
   workingDays: readonly string[];
@@ -73,7 +82,8 @@ export interface PrContext {
 export function reviewCard(r: ReviewFact, ctx: PrContext): PullRequestCardModel {
   const waitedDays = workingDaysWaited(r.publishedAt, ctx.today, ctx.workingDays);
   return {
-    ...prCard(r.pr),
+    ...prCard(r.pr, ctx),
+    card: buildPullRequestCard({ pr: r.pr, role: "review", required: r.required, ...ctx }),
     required: r.required,
     waitedDays,
     overdue: ctx.overdueAfterDays > 0 && waitedDays >= ctx.overdueAfterDays,
@@ -82,11 +92,12 @@ export function reviewCard(r: ReviewFact, ctx: PrContext): PullRequestCardModel 
 }
 
 /** A card of "Reviewed recently": the PR with my vote said after the fact (009 story 3). */
-export function reviewedCard(r: ReviewedFact): PullRequestCardModel {
+export function reviewedCard(r: ReviewedFact, clock: CardClock): PullRequestCardModel {
   const label = votedText(r.vote);
   const kind = voteKind(r.vote);
   return {
-    ...prCard(r.pr),
+    ...prCard(r.pr, clock),
+    card: buildPullRequestCard({ pr: r.pr, role: "reviewed", myVote: r.vote, ...clock }),
     ...(label !== undefined && kind !== undefined ? { vote: { label, kind } } : {}),
   };
 }
@@ -100,10 +111,13 @@ const RANK: Record<PullRequestTone, number> = {
 };
 
 /** My pull requests: your move first, then ready, auto, in flight; newest first; completed last. */
-export function mineCards(prs: readonly PullRequestFact[]): PullRequestCardModel[] {
+export function mineCards(
+  prs: readonly PullRequestFact[],
+  clock: CardClock,
+): PullRequestCardModel[] {
   return prs
     .filter((p) => p.status !== "abandoned")
-    .map((p) => ({ p, card: prCard(p) }))
+    .map((p) => ({ p, card: prCard(p, clock) }))
     .slice()
     .sort(
       (a, b) =>
@@ -126,7 +140,10 @@ const section = <T>(
       : { unknown: true };
 
 /** Folded at the end of the tab; absent while unknown, failed or empty (constitution II). */
-function reviewedSection(reviews: ReviewFacts): PullRequestSectionModel | undefined {
+function reviewedSection(
+  reviews: ReviewFacts,
+  clock: CardClock,
+): PullRequestSectionModel | undefined {
   const r = reviews.reviewed;
   if (r?.status !== "known" || r.value.length === 0) return undefined;
   return {
@@ -134,7 +151,7 @@ function reviewedSection(reviews: ReviewFacts): PullRequestSectionModel | undefi
     cards: r.value
       .slice()
       .sort((a, b) => b.at.localeCompare(a.at) || b.pr.id - a.pr.id)
-      .map(reviewedCard),
+      .map((r) => reviewedCard(r, clock)),
   };
 }
 
@@ -143,6 +160,7 @@ export function prsTab(
   pullRequests: Pick<PullRequestFacts, "mine">,
   ctx: PrContext,
 ): NonNullable<SidebarViewModel["prs"]> {
+  const reviewed = reviewedSection(reviews, ctx);
   return {
     reviews: section(reviews.waiting, "Couldn't load reviews", (v) => ({
       title: "Waiting for your review",
@@ -153,8 +171,8 @@ export function prsTab(
     })),
     mine: section(pullRequests.mine, "Couldn't load your pull requests", (v) => ({
       title: "My pull requests",
-      cards: mineCards(v),
+      cards: mineCards(v, ctx),
     })),
-    ...(reviewedSection(reviews) ? { reviewed: reviewedSection(reviews)! } : {}),
+    ...(reviewed ? { reviewed } : {}),
   };
 }

@@ -79,9 +79,9 @@ description: "Tasks of 018: Cards"
 
 **Independent Test**: a required reviewer who approved and an optional one waiting: two rings, solid green and dashed neutral, required first.
 
-- [ ] T026 [US4] Thread TTL in `src/store/pullRequestStore.ts` (+ test): re-read about every 10 min while the PRs tab is visible; add `unresolvedComments` to `ReviewFact` (FR-009).
-- [ ] T027 [US4] Test first, then `src/core/cards/pullRequestCard.ts`: port `OLD/pullRequests/pullRequestCard.ts` (+ test): from `PullRequestFact` and T007's reviewers; 016 person keys; required first; unresolved comments from T026 (FR-005). Depends on T026. `src/core/sidebar/prs.ts` uses it.
-- [ ] T028 [US4] [UI:port] PullRequestCard: port `OC/PullRequestCard/` (no foot, size, clock) over ours `src/webview/components/PullRequestCard/`; ring thickens on hover or focus as a CSS transition without layout shift, tooltip vote + role; swap in `src/webview/myWork/prCards.tsx`. Browser tests: US4 scenarios.
+- [x] T026 [US4] Thread TTL in `src/store/pullRequestStore.ts` (+ test): re-read about every 10 min while the PRs tab is visible; add `unresolvedComments` to `ReviewFact` (FR-009). Built: threads only, `prsTabVisible` from a page `tab` message; the count is the old `countUnresolvedThreads`, carried by `ReviewFact.pr` (no second field); budget 25, +0 threads inside the TTL beyond the 60 s poll of running evaluations, 9 after it.
+- [x] T027 [US4] Test first, then `src/core/cards/pullRequestCard.ts`: port `OLD/pullRequests/pullRequestCard.ts` (+ test): from `PullRequestFact` and T007's reviewers; 016 person keys; required first; unresolved comments from T026 (FR-005). Depends on T026. `src/core/sidebar/prs.ts` uses it.
+- [x] T028 [US4] [UI:port] PullRequestCard: port `OC/PullRequestCard/` (no foot, size, clock) over ours `src/webview/components/PullRequestCard/`; ring thickens on hover or focus as a CSS transition without layout shift, tooltip vote + role; swap in `src/webview/myWork/prCards.tsx`. Browser tests: US4 scenarios.
 
 ---
 
