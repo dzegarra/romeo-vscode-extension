@@ -48,9 +48,9 @@ description: "Tasks of 018: Cards"
 - [x] T013 [P] [US1] [UI:variant] Avatar `xs` and the empty avatar in ours `src/webview/components/Avatar/`. Reference: board. Self-check: ui-check.
 - [x] T014 [P] [US1] [UI:variant] TeamBadge and MetaBadge: port `OC/TeamBadge/`, `OC/MetaBadge/` as variants of ours `Badge` in `src/webview/components/{TeamBadge,MetaBadge}/`; as high as RefBadge; full team name in the tooltip (FR-006). Reference: board. Self-check: ui-check.
 - [x] T015 [P] [US1] [UI:port] MiniTrack and TrackBars: port `OC/MiniTrack/`, `OC/TrackBars/` to `src/webview/components/{MiniTrack,TrackBars}/`, plus the line naming the station to look at; each station state, removed. Reference: board. Self-check: ui-check.
-- [ ] T016 [US1] [UI:port] WorkItemCard: port `OC/WorkItemCard/` (no PR rows, no YouPill) over ours `src/webview/components/WorkItemCard/` with T011–T015 (FR-002); compact two lines, 48 px; density switch motion per the board. Reference: board. Self-check: ui-check.
-- [ ] T017 [US1] [UI:variant] Ours `src/webview/components/SprintGroup/` without `StatusSection`: cards in-progress first (FR-001). Reference: board. Self-check: ui-check.
-- [ ] T018 [US1] Swap in `src/webview/myWork/{WorkTab,NowTab}.tsx`: ported card; 017's target attributes on every part (FR-008); state pill runs `romeo-azdo.menu.changeState`. Browser tests: US1 scenarios 1–5. Depends on T010, T016, T017.
+- [x] T016 [US1] [UI:port] WorkItemCard: port `OC/WorkItemCard/` (no PR rows, no YouPill) over ours `src/webview/components/WorkItemCard/` with T011–T015 (FR-002); compact two lines, 48 px; density switch motion per the board. Reference: board. Self-check: ui-check.
+- [x] T017 [US1] [UI:variant] Ours `src/webview/components/SprintGroup/` without `StatusSection`: cards in-progress first (FR-001). Reference: board. Self-check: ui-check.
+- [x] T018 [US1] Swap in `src/webview/myWork/{WorkTab,NowTab}.tsx`: ported card; 017's target attributes on every part (FR-008); state pill runs `romeo-azdo.menu.changeState`. Browser tests: US1 scenarios 1–5. Depends on T010, T016, T017.
 
 ---
 
