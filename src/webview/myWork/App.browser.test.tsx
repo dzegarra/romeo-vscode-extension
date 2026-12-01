@@ -15,6 +15,7 @@ import type {
   PullRequestCardModel,
   SidebarViewModel,
 } from "../protocol.ts";
+import { NO_FILTERS } from "../protocol.ts";
 import {
   BROKEN,
   PHOTO_A,
@@ -493,11 +494,14 @@ describe("sidebar tabs and strip (010 T022, story 1)", () => {
 
 const FILTERS = {
   filters: {
-    hiddenTypes: [],
+    ...NO_FILTERS,
     hiddenCategories: ["Proposed" as const],
-    hiddenPrStatuses: [],
   },
   groups: {
+    state: [],
+    priority: [],
+    waiting: [],
+    duplicates: [],
     type: [
       {
         value: "Product Backlog Item",
@@ -587,16 +591,16 @@ describe("Work tab toolbar (010 T032, story 4)", () => {
     expect(posted(h, "setFilters").at(-1)).toEqual({
       type: "setFilters",
       filters: {
+        ...NO_FILTERS,
         hiddenTypes: ["Bug"],
         hiddenCategories: ["Proposed"],
-        hiddenPrStatuses: [],
       },
     });
     chip("Not started").focus();
     await userEvent.keyboard(" ");
     expect(posted(h, "setFilters").at(-1)).toEqual({
       type: "setFilters",
-      filters: { hiddenTypes: [], hiddenCategories: [], hiddenPrStatuses: [] },
+      filters: { ...NO_FILTERS, hiddenCategories: [] },
     });
   });
 

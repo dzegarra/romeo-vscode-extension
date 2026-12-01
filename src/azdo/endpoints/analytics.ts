@@ -1,0 +1,74 @@
+import type { Gateway } from "../gateway";
+import { AzdoError } from "../errors";
+import type { StateCategory } from "../../core/answers";
+import type { AreaValue, SprintCounts } from "../../core/sprints/model";
+
+// Analytics OData (019 FR-011, API-ANA-1): the count of a sprint's work items per state category,
+// in one request. Same PAT as REST; the data is about 30 s behind.
+
+const CATEGORIES: readonly StateCategory[] = [
+  "Proposed",
+  "InProgress",
+  "Resolved",
+  "Completed",
+  "Removed",
+];
+
+/** Analytics answered 401 or 403: the user has no access to it (not a failure to retry). */
+export class AnalyticsRefused extends Error {
+  override readonly name = "AnalyticsRefused";
+}
+
+const quote = (s: string): string => `'${s.replace(/'/g, "''")}'`;
+
+function areaFilter(areas: readonly AreaValue[]): string {
+  const parts = areas.map((a) => {
+    const root = a.value.replace(/\\+$/, "");
+    return a.includeChildren
+      ? `(Area/AreaPath eq ${quote(root)} or startswith(Area/AreaPath,${quote(root + "\\")}))`
+      : `Area/AreaPath eq ${quote(root)}`;
+  });
+  return parts.length ? ` and (${parts.join(" or ")})` : "";
+}
+
+interface Row {
+  StateCategory?: string;
+  Count?: number;
+}
+
+export async function sprintCounts(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  sprintPath: string,
+  areas: readonly AreaValue[],
+): Promise<SprintCounts> {
+  let answer: { value?: Row[] };
+  try {
+    answer = await gateway.json<{ value?: Row[] }>({
+      org,
+      method: "GET",
+      baseUrl: `https://analytics.dev.azure.com/${encodeURIComponent(org)}`,
+      path: `/${encodeURIComponent(project)}/_odata/v4.0-preview/WorkItems`,
+      query: {
+        $apply: `filter(Iteration/IterationPath eq ${quote(sprintPath)} and StateCategory ne 'Removed'${areaFilter(areas)})/groupby((StateCategory),aggregate($count as Count))`,
+      },
+      apiVersion: "7.1",
+    });
+  } catch (e) {
+    if (e instanceof AzdoError && (e.status === 401 || e.status === 403))
+      throw new AnalyticsRefused(e.message);
+    if (e instanceof AzdoError && (e.kind === "signInRequired" || e.kind === "identityNotAccepted"))
+      throw new AnalyticsRefused(e.message);
+    throw e;
+  }
+  const byCategory: SprintCounts["byCategory"] = {};
+  let total = 0;
+  for (const r of answer.value ?? []) {
+    const c = CATEGORIES.find((x) => x === r.StateCategory);
+    if (!c || c === "Removed" || typeof r.Count !== "number") continue;
+    byCategory[c] = (byCategory[c] ?? 0) + r.Count;
+    total += r.Count;
+  }
+  return { byCategory, total };
+}

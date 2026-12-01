@@ -342,13 +342,23 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
           },
         )
       : undefined;
-  const groups = sliceB
+  const decorated = sliceB
     ? pruned.map((g) => ({
         ...g,
         cards: g.cards.map(sliceB.decorate),
         closed: g.closed.map(sliceB.decorate),
       }))
     : pruned;
+  // Whole-sprint counts (019 FR-014): the sprint's own group only, never "Other items".
+  const counts = list.kind === "ready" ? list.data.sprintCounts : undefined;
+  const groups = counts
+    ? decorated.map((g) => {
+        const c = g.key.startsWith("sprint:")
+          ? counts.get(g.key.slice("sprint:".length))
+          : undefined;
+        return c ? { ...g, sprintCounts: c } : g;
+      })
+    : decorated;
   const tabs = buildTabs({
     workCount: cardCount(groups),
     ...(sliceB?.queueCount !== undefined ? { queueCount: sliceB.queueCount } : {}),

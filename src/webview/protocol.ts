@@ -6,6 +6,7 @@ import {
   type AvatarsHostMessage,
   type AvatarsWantedMessage,
 } from "./avatarMessages.ts";
+import type { SprintCounts } from "../core/sprints/model.ts";
 import type { Track } from "../core/track/track.ts";
 import type { MenuFlagsHostMessage } from "./menuFlagsMessage.ts";
 import type { BannerProps } from "./components/Banner/Banner.tsx";
@@ -58,6 +59,8 @@ export interface GroupModel {
   /** Stable across refreshes: the key of the group's fold state. */
   key: string;
   header: Omit<SprintGroupHeaderProps, "collapsed" | "onToggle">;
+  /** The whole sprint's items per state category (019 FR-014); absent: unknown, the user's bar alone. */
+  sprintCounts?: SprintCounts;
   /** The open cards, no state sections: in progress first, then proposed, then the rest (018 FR-001). */
   cards: CardModel[];
   /** Completed and Removed, folded at the end. */
@@ -91,16 +94,28 @@ export type SprintStripModel = Omit<SprintStripProps, "skeleton">;
 /** The filter choices of a project (data-model.md FilterSet), kept by the host (research R7). */
 export interface FilterSet {
   hiddenTypes: string[];
-  /** The five state categories plus `Unknown`, never state names (FR-020). */
-  hiddenCategories: Category[];
+  /** Process state names, chips coloured by category (019 Q2). */
+  hiddenStates: string[];
+  /**
+   * Legacy (010): the category group is replaced by `hiddenStates`. An old stored set still loads;
+   * nothing writes it any more. Dropped with the filter rewrite (019 T009).
+   */
+  hiddenCategories?: Category[];
   /** 008's status ids, plus `none` for "No PR". */
   hiddenPrStatuses: string[];
+  /** Priority values, or `none` (019). */
+  hiddenPriorities: string[];
+  hiddenWaiting: ("open" | "none")[];
+  hiddenDuplicates: "duplicates"[];
 }
 
 export const NO_FILTERS: FilterSet = {
   hiddenTypes: [],
-  hiddenCategories: [],
+  hiddenStates: [],
   hiddenPrStatuses: [],
+  hiddenPriorities: [],
+  hiddenWaiting: [],
+  hiddenDuplicates: [],
 };
 
 export const FILTER_CATEGORIES: readonly Category[] = [
@@ -125,8 +140,14 @@ export interface FilterPanelModel {
   /** Only the values some card has, in process order (FR-020). No `prStatus` until 008. */
   groups: {
     type: FilterValueModel[];
+    /** Legacy until 019 T009. */
     category: FilterValueModel[];
+    /** Process states some card has, in process order, coloured by category (019 Q2). */
+    state: FilterValueModel[];
     prStatus?: FilterValueModel[];
+    priority: FilterValueModel[];
+    waiting: FilterValueModel[];
+    duplicates: FilterValueModel[];
   };
   /** Hidden values that are present: the funnel's badge. */
   hiddenInUse: number;
@@ -247,6 +268,7 @@ export type PageMessage =
   | { type: "changeState"; id: number } // the state pill: runs 017's Change state… on the item
   | { type: "seen"; id: number } // a card was selected or opened (004/FR-017)
   | { type: "refresh" }
+  | { type: "retry"; source: MissingSource } // read that source again (019 FR-017)
   | { type: "tab"; tab: "now" | "work" | "prs" } // the drawn tab; the host re-reads PR threads while "prs" (018 FR-009)
   | { type: "command"; command: string }
   | { type: "setSearch"; text: string } // debounced 150 ms by the page
@@ -279,17 +301,49 @@ const isStringList = (v: unknown, ok: (s: string) => boolean = () => true): v is
   v.length <= MAX_FILTER_VALUES &&
   v.every((x) => typeof x === "string" && x.length > 0 && x.length <= 200 && ok(x));
 
-export function isFilterSet(f: unknown): f is FilterSet {
-  if (typeof f !== "object" || f === null) return false;
+/**
+ * A filter set from a stored value or a message: a key that is missing reads as empty (019 FR-003),
+ * an old `hiddenCategories` is kept as is (ignored once 019 T009 lands). Undefined when a key that
+ * is present is not a valid list.
+ */
+export function parseFilterSet(f: unknown): FilterSet | undefined {
+  if (typeof f !== "object" || f === null) return undefined;
   const o = f as Record<string, unknown>;
-  return (
-    isStringList(o["hiddenTypes"]) &&
-    isStringList(o["hiddenCategories"], (c) =>
-      (FILTER_CATEGORIES as readonly string[]).includes(c),
-    ) &&
-    isStringList(o["hiddenPrStatuses"])
+  const list = <T extends string>(key: string, ok: (x: string) => boolean = () => true) => {
+    const v = o[key];
+    return v === undefined ? ([] as T[]) : isStringList(v, ok) ? (v as T[]) : undefined;
+  };
+  const hiddenTypes = list("hiddenTypes");
+  const hiddenStates = list("hiddenStates");
+  const hiddenCategories = list<Category>("hiddenCategories", (c) =>
+    (FILTER_CATEGORIES as readonly string[]).includes(c),
   );
+  const hiddenPrStatuses = list("hiddenPrStatuses");
+  const hiddenPriorities = list("hiddenPriorities");
+  const hiddenWaiting = list<"open" | "none">("hiddenWaiting", (x) => x === "open" || x === "none");
+  const hiddenDuplicates = list<"duplicates">("hiddenDuplicates", (x) => x === "duplicates");
+  if (
+    !hiddenTypes ||
+    !hiddenStates ||
+    !hiddenCategories ||
+    !hiddenPrStatuses ||
+    !hiddenPriorities ||
+    !hiddenWaiting ||
+    !hiddenDuplicates
+  )
+    return undefined;
+  return {
+    hiddenTypes,
+    hiddenStates,
+    ...(hiddenCategories.length ? { hiddenCategories } : {}),
+    hiddenPrStatuses,
+    hiddenPriorities,
+    hiddenWaiting,
+    hiddenDuplicates,
+  };
 }
+
+export const isFilterSet = (f: unknown): f is FilterSet => parseFilterSet(f) !== undefined;
 
 export function isPageMessage(m: unknown): m is PageMessage {
   if (typeof m !== "object" || m === null) return false;
@@ -307,6 +361,10 @@ export function isPageMessage(m: unknown): m is PageMessage {
       return typeof o["text"] === "string" && o["text"].length <= MAX_SEARCH;
     case "setFilters":
       return isFilterSet(o["filters"]);
+    case "retry":
+      return (
+        o["source"] === "reviews" || o["source"] === "pullRequests" || o["source"] === "branches"
+      );
     case "resetFilters":
       return typeof o["clearSearch"] === "boolean";
     case "openPullRequest":

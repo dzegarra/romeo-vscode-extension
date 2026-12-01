@@ -81,6 +81,7 @@ import { personSource } from "./views/personSource";
 import { SharedRecordStore } from "./vscode/sharedRecordStore";
 import { LIST_KINDS } from "./store/listSnapshot";
 import { RefreshSchedule } from "./core/freshness/schedule";
+import { sprintCounts } from "./azdo/endpoints/analytics";
 import { queryIds } from "./azdo/endpoints/wiql";
 import { buildSidebarViewModel } from "./core/sidebar/viewModel";
 import { teamPlan } from "./core/myWork/boardVisibility";
@@ -279,6 +280,7 @@ export function activate(context: vscode.ExtensionContext): void {
     processes,
     query: (org, project, wiql, options) => queryIds(gateway, org, project, wiql, options),
     read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
+    sprintCounts: (org, project, path, areas) => sprintCounts(gateway, org, project, path, areas),
     followed: followedTeams,
     doneForDependencies,
     resolvedCountsAsDone,

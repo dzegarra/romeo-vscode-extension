@@ -872,6 +872,27 @@
             "order": 1,
             "markdownDescription": "The proposed name of a branch made from a work item. `{id}`, `{title}`, `{type}` and `{user}` are filled in (lower case, dashes instead of other characters; at most 50 characters). You can still change the name before it is created."
           },
+          "romeo-azdo.workingOn.ignoreFilters": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 7,
+            "markdownDescription": "Work you are on shows even when a filter would hide it."
+          },
+          "romeo-azdo.workingOn.showWorktrees": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 8,
+            "markdownDescription": "Count a branch checked out in another git worktree as work you are on."
+          },
+          "romeo-azdo.workingOn.includeLinked": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 9,
+            "markdownDescription": "Count a work item linked to your branch or your active pull request as work you are on."
+          },
           "romeo-azdo.branches.alsoLinkToParent": {
             "type": "boolean",
             "default": false,

@@ -1,3 +1,5 @@
+import type { SprintCounts } from "../sprints/model";
+
 // The WIQL of the sprint list (004/FR-001, FR-002): one query for every current sprint, always
 // limited to the project (API-WIQL-1), sprint paths in one IN with quotes doubled (API-WIQL-10).
 // No sprint → no query at all (`1=1` is not valid WIQL, API-WIQL-9).
@@ -34,3 +36,33 @@ export function myWorkQuery(
 /** The query needs `timePrecision=true` when it compares a time (API-WIQL-6). */
 export const needsTimePrecision = (options: MyWorkQueryOptions): boolean =>
   options.changedSince !== undefined;
+
+/** Count of a whole sprint (019 FR-011): its items in these states (ids only; count = number of ids). */
+export function sprintCountQuery(
+  sprintPath: string,
+  areas: readonly { value: string; includeChildren: boolean }[],
+  states: readonly string[],
+): string {
+  const conditions = [
+    "[System.TeamProject] = @project",
+    `[System.IterationPath] = ${quote(sprintPath)}`,
+    `[System.State] IN (${states.map(quote).join(", ")})`,
+  ];
+  if (areas.length > 0)
+    conditions.push(
+      `(${areas
+        .map((a) => `[System.AreaPath] ${a.includeChildren ? "UNDER" : "="} ${quote(a.value)}`)
+        .join(" OR ")})`,
+    );
+  return `SELECT [System.Id] FROM WorkItems WHERE ${conditions.join(" AND ")}`;
+}
+
+/**
+ * The bar shows three groups (not started, in progress, done): Resolved goes with done when
+ * `resolvedCountsAsDone` is on, else with in progress. The same fold for both count sources.
+ */
+export function foldCounts(counts: SprintCounts, resolvedDone: boolean): SprintCounts {
+  const { Resolved = 0, ...rest } = counts.byCategory;
+  const into = resolvedDone ? "Completed" : "InProgress";
+  return { ...counts, byCategory: { ...rest, [into]: (rest[into] ?? 0) + Resolved } };
+}

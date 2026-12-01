@@ -33,6 +33,11 @@ export interface UiState {
   density?: "normal" | "compact";
   /** Cards unfolded to normal in the compact density: `wi:<id>` or `pr:<key>`, at most 200. */
   unfolded?: string[];
+  /** Work item ids whose task list is open / closed against its default, at most 200 each (019). */
+  tasksOpen?: number[];
+  tasksClosed?: number[];
+  /** Now tab working-on cards folded to Compact by their head (019). */
+  foldedWorking?: number[];
   filterPanelOpen?: boolean;
   /** The search text, restored after a reload; the host filters. */
   search?: string;

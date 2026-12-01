@@ -69,6 +69,21 @@ describe("the sidebar's messages (010 T008, contracts/view-model.md)", () => {
         type: "setFilters",
         filters: { ...filters, hiddenCategories: ["Unknown", "Removed"] },
       },
+      // A set from before 019, with missing keys, still passes: a missing key reads as empty.
+      { type: "setFilters", filters: { hiddenTypes: [], hiddenPrStatuses: [] } },
+      {
+        type: "setFilters",
+        filters: {
+          ...filters,
+          hiddenStates: ["Active"],
+          hiddenPriorities: ["1", "none"],
+          hiddenWaiting: ["open", "none"],
+          hiddenDuplicates: ["duplicates"],
+        },
+      },
+      { type: "retry", source: "reviews" },
+      { type: "retry", source: "pullRequests" },
+      { type: "retry", source: "branches" },
       { type: "resetFilters", clearSearch: true },
       { type: "resetFilters", clearSearch: false },
       {
@@ -92,10 +107,11 @@ describe("the sidebar's messages (010 T008, contracts/view-model.md)", () => {
       { type: "setSearch", text: "x".repeat(201) },
       { type: "setFilters" },
       { type: "setFilters", filters: null },
-      {
-        type: "setFilters",
-        filters: { hiddenTypes: [], hiddenCategories: [] },
-      },
+      { type: "setFilters", filters: { ...filters, hiddenWaiting: ["later"] } },
+      { type: "setFilters", filters: { ...filters, hiddenDuplicates: ["other"] } },
+      { type: "setFilters", filters: { ...filters, hiddenStates: [1] } },
+      { type: "retry" },
+      { type: "retry", source: "tasks" },
       { type: "setFilters", filters: { ...filters, hiddenTypes: "x" } },
       { type: "setFilters", filters: { ...filters, hiddenTypes: [1] } },
       {

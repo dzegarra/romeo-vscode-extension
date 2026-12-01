@@ -7,7 +7,7 @@ import {
   type PullRequestFacts,
   type ReviewFacts,
 } from "../core/sidebar/inputs";
-import { isFilterSet, NO_FILTERS, type FilterSet } from "../webview/protocol";
+import { NO_FILTERS, parseFilterSet, type FilterSet } from "../webview/protocol";
 import type { MyWorkState } from "./myWorkStore";
 
 // The sidebar's inputs (010 T011): the list of 004 (whose sprint groups carry 003's teams), the
@@ -81,14 +81,14 @@ export class SidebarStore {
   get filters(): FilterSet {
     const p = this.deps.project();
     if (!p) return NO_FILTERS;
-    const saved = this.deps.storage.get<unknown>(filtersKey(p));
-    return isFilterSet(saved) ? saved : NO_FILTERS;
+    // A missing key reads as empty; an old set (before 019) still loads (FR-003).
+    return parseFilterSet(this.deps.storage.get<unknown>(filtersKey(p))) ?? NO_FILTERS;
   }
 
   async setFilters(filters: FilterSet): Promise<void> {
     const p = this.deps.project();
     if (!p) return;
-    await this.deps.storage.update(filtersKey(p), filters);
+    await this.deps.storage.update(filtersKey(p), parseFilterSet(filters) ?? NO_FILTERS);
     this.revealId = undefined;
     this.fire();
   }

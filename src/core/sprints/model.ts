@@ -1,4 +1,5 @@
 // Teams and sprints as the extension understands them (003).
+import type { StateCategory } from "../answers";
 
 export interface AreaValue {
   value: string;
@@ -42,4 +43,10 @@ export interface Team {
 export interface SprintGroup {
   sprint: Sprint;
   teams: Team[];
+}
+
+/** Work items of a whole sprint (every assignee) per state category: the bar of its header (019). */
+export interface SprintCounts {
+  byCategory: Partial<Record<StateCategory, number>>;
+  total: number;
 }
