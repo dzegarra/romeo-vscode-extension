@@ -68,6 +68,10 @@ export interface NeedsYouQueueProps {
   missing?: MissingSource[];
   /** Reviews or pull requests not read yet: a quiet line, and no empty state. */
   loading?: boolean;
+  /** Retry on a failed line: reads only that source again (019 FR-009). */
+  onRetry?: (source: MissingSource) => void;
+  /** Sources being read again: their Retry is a turning glyph and "Retrying…". */
+  retrying?: MissingSource[];
   /** NeedsYouGroup elements, then the CleanRow. */
   children?: ReactNode;
   /** The "Working on" group, under the queue and its empty state (010 story 3). */
@@ -77,6 +81,8 @@ export interface NeedsYouQueueProps {
 export function NeedsYouQueue({
   missing = [],
   loading = false,
+  onRetry,
+  retrying = [],
   children,
   workingOn,
 }: NeedsYouQueueProps) {
@@ -87,8 +93,18 @@ export function NeedsYouQueue({
         <ul className={s.missing} aria-label="Not loaded">
           {missing.map((m) => (
             <li key={m} className={s.missingRow}>
-              <Glyph name="alert" size={13} />
-              <span>{MISSING_TEXT[m]}</span>
+              <Glyph name="alert-triangle" size={13} />
+              <span className={s.missingText}>{MISSING_TEXT[m]}</span>
+              {retrying.includes(m) ? (
+                <span className={cx(s.retry, s.busy)} role="status">
+                  <Glyph name="refresh" size={12} className={s.spin} />
+                  Retrying…
+                </span>
+              ) : onRetry ? (
+                <button type="button" className={s.retry} onClick={() => onRetry(m)}>
+                  Retry
+                </button>
+              ) : null}
             </li>
           ))}
         </ul>

@@ -295,13 +295,18 @@ function slice(
         ? branches.deletable.status === "failed"
         : pullRequests.mine.status === "failed" || pullRequests.linked.status === "failed",
   );
+  const queued = new Set(
+    entries.flatMap((e) => (e.subject.kind === "workItem" ? [e.subject.card.id] : [])),
+  );
   const loading = reviews.waiting.status === "unknown" || pullRequests.mine.status === "unknown";
   return {
     now: {
       queue: entries,
       missing: failed,
       ...(loading ? { loading } : {}),
+      // An item in the queue is drawn once, there (019 US4).
       workingOn: [...working.here, ...working.worktree].flatMap((id) => {
+        if (queued.has(id)) return [];
         const card = byCardId.get(id);
         return card ? [decorate(cardModel(card, process, teamById.get(card.id)))] : [];
       }),

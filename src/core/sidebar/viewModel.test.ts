@@ -454,6 +454,21 @@ describe("the Now and PRs tabs (010 T049, story 2, FR-012)", () => {
     expect(finish[0]!.subject.kind === "workItem" && finish[0]!.subject.card.title).toBe(
       card.title,
     );
+    // The same item on this branch is drawn once, in the queue (019 US4).
+    const here = buildSidebarViewModel({
+      ...base,
+      list: { ...base.list, data: { ...base.list.data, list: patched } },
+      ...facts,
+      pullRequests: {
+        ...facts.pullRequests,
+        linked: known({ [key]: toFact(merged, undefined, ME, [card.id]) }, AS_OF),
+      },
+      branches: branchFacts({
+        current: known({ repoId: "repo-1", branch: `bug_${card.id}` }, AS_OF),
+      }),
+    });
+    expect(here.now!.queue.some((e) => e.key === `wi:${card.id}`)).toBe(true);
+    expect(here.now!.workingOn.map((c) => c.id)).not.toContain(card.id);
   });
 
   it("unknown PRs and reviews before their first read: the sections are unknown, not empty", () => {

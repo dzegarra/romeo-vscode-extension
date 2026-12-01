@@ -4,7 +4,7 @@ The Now tab's queue (010 story 2): everything waiting for the user's move, one g
 
 ## Props
 
-- `NeedsYouQueue`: the container. Props: `missing?` (`"reviews" | "pullRequests" | "branches"`: sources that failed), `loading?` (reviews or pull requests not read yet), `children` (the groups, then a CleanRow), `workingOn?` (one `NeedsYouGroup` with `verb="workingOn"`, drawn under the queue and its empty state).
+- `NeedsYouQueue`: the container. Props: `missing?` (`"reviews" | "pullRequests" | "branches"`: sources that failed), `onRetry?` (Retry on each failed line) and `retrying?` (sources being read again: a turning glyph and "Retrying…"), `loading?` (reviews or pull requests not read yet), `children` (the groups, then a CleanRow), `workingOn?` (one `NeedsYouGroup` with `verb="workingOn"`, drawn under the queue and its empty state).
 - `NeedsYouGroup`: one verb. Props: `verb` (`review` | `unblock` | `finish` | `ship` | `workingOn`), `hint?` (a quiet line after the count: "PR merged · every task closed", "Nothing blocks"), `children` (compact cards, level 2).
 
 ## Layout

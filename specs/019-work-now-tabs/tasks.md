@@ -75,9 +75,9 @@ description: "Tasks of 019: Work and Now tabs"
 
 **Independent Test**: a finish item on the checked-out branch shows once; a failed reviews read offers Retry.
 
-- [ ] T023 [US4] Now dedupe and Retry (+ tests): port the queue dedupe of `OW/components/NowTab.tsx` into `src/core/sidebar/viewModel.ts` (an item in the queue is not repeated under "Working on"); `retry` in `src/views/` re-runs only that source's store read, on click (FR-009, FR-011).
-- [ ] T024 [US4] [UI:variant] NeedsYouQueue Retry (ours `src/webview/components/NeedsYouQueue/`, from `EmptyMessage` of `OW/components/NowTab.tsx`): Retry on each failed source line, busy while reading. Self-check: ui-check. Depends on T023.
-- [ ] T025 [US4] [UI:variant] Now "Working on" cards (`src/webview/myWork/NowTab.tsx` on `SidebarCards`): a click on the head folds to Compact and back, remembered in `foldedWorking`. Browser tests: US4 scenarios 1–2. Self-check: ui-check. Depends on T007, T023.
+- [x] T023 [US4] Now dedupe and Retry (+ tests): port the queue dedupe of `OW/components/NowTab.tsx` into `src/core/sidebar/viewModel.ts` (an item in the queue is not repeated under "Working on"); `retry` in `src/views/` re-runs only that source's store read, on click (FR-009, FR-011).
+- [x] T024 [US4] [UI:variant] NeedsYouQueue Retry (ours `src/webview/components/NeedsYouQueue/`, from `EmptyMessage` of `OW/components/NowTab.tsx`): Retry on each failed source line, busy while reading. Self-check: ui-check. Depends on T023.
+- [x] T025 [US4] [UI:variant] Now "Working on" cards (`src/webview/myWork/NowTab.tsx` on `SidebarCards`): a click on the head folds to Compact and back, remembered in `foldedWorking`. Browser tests: US4 scenarios 1–2. Self-check: ui-check. Depends on T007, T023.
 
 ---
 

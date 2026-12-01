@@ -75,12 +75,26 @@ export class SidebarFacts {
       this.again = true;
       return this.running;
     }
+    return this.run(undefined);
+  }
+
+  /**
+   * The one run loop: `first` (a retry) or a cycle, then one full cycle for every call that came
+   * during it. A retry that rejects does not stop the cycle that waits (its caller swallows it).
+   */
+  private run(first: (() => Promise<void>) | undefined): Promise<void> {
     this.running = (async () => {
+      let step = first;
       do {
         this.again = false;
-        const asked = this.asked;
-        this.asked = false;
-        await this.cycle(asked);
+        if (step) {
+          await step().catch(() => undefined);
+          step = undefined;
+        } else {
+          const asked = this.asked;
+          this.asked = false;
+          await this.cycle(asked);
+        }
       } while (this.again);
     })().finally(() => {
       this.running = undefined;
@@ -88,13 +102,55 @@ export class SidebarFacts {
     return this.running;
   }
 
+  /** The context of a read is still the one the sidebar shows (project, user): else its answer is dropped. */
+  private same(ctx: FactsContext): FactsContext | undefined {
+    const now = this.deps.context();
+    return now &&
+      now.connection.org === ctx.connection.org &&
+      now.connection.project === ctx.connection.project &&
+      now.connection.projectId === ctx.connection.projectId &&
+      now.meId === ctx.meId
+      ? now
+      : undefined;
+  }
+
+  private branchSeq = 0;
+  /** Branch facts: the latest read started wins; an answer of another context is dropped. */
+  private async publishBranches(ctx: FactsContext, mine: PullRequestFacts["mine"]): Promise<void> {
+    const seq = ++this.branchSeq;
+    const facts = await this.deps.branches.update({ ...ctx, mine });
+    if (seq !== this.branchSeq || !this.same(ctx)) return;
+    this.deps.sidebar.setBranchFacts(facts);
+  }
+
   /** The window's branch changed: the branch facts only (refs come from their cache). */
   async gitChanged(): Promise<void> {
     const ctx = this.deps.context();
     if (!ctx || !this.deps.visible()) return;
-    const { sidebar } = this.deps;
-    const mine = (this.lastMine ?? NO_PULL_REQUEST_FACTS).mine;
-    sidebar.setBranchFacts(await this.deps.branches.update({ ...ctx, mine }));
+    await this.publishBranches(ctx, (this.lastMine ?? NO_PULL_REQUEST_FACTS).mine);
+  }
+
+  /**
+   * Retry of a failed source (019 FR-011), on click, never on a timer. Branches: the branch facts
+   * only. Reviews and pull requests share the PR store's read: its lists, then the details it does
+   * not hold (requests pinned in myWorkStore.test.ts). Nothing starts while a read runs. Never rejects.
+   */
+  retry(source: "reviews" | "pullRequests" | "branches"): Promise<void> {
+    if (this.running) return Promise.resolve();
+    return this.run(() => this.retryRead(source)).catch(() => undefined);
+  }
+
+  private async retryRead(source: "reviews" | "pullRequests" | "branches"): Promise<void> {
+    const ctx = this.deps.context();
+    if (!ctx || !this.deps.visible()) return;
+    if (source === "branches") {
+      await this.publishBranches(ctx, (this.lastMine ?? NO_PULL_REQUEST_FACTS).mine);
+      return;
+    }
+    const prFacts = await this.deps.prs.refresh(ctx);
+    if (!this.same(ctx)) return;
+    this.lastMine = { mine: prFacts.mine };
+    this.publishPullRequests(ctx, prFacts);
   }
 
   /** Starts the poll when the sidebar is shown (and refreshes), stops it when hidden. */
@@ -113,6 +169,7 @@ export class SidebarFacts {
     const ctx = this.deps.context();
     if (!ctx || !this.deps.visible() || this.running) return;
     if (!(await this.deps.prs.rereadStale())) return;
+    if (!this.same(ctx)) return;
     this.publishPullRequests(ctx, this.deps.prs.value);
   }
 
@@ -129,9 +186,11 @@ export class SidebarFacts {
     }
     if (!asked && !this.deps.visible()) return;
     const prFacts = await this.deps.prs.refresh(ctx);
+    // Another project or user now: the next refresh covers it.
+    if (!this.same(ctx)) return;
     this.lastMine = { mine: prFacts.mine };
     this.publishPullRequests(ctx, prFacts);
-    sidebar.setBranchFacts(await this.deps.branches.update({ ...ctx, mine: prFacts.mine }));
+    await this.publishBranches(ctx, prFacts.mine);
   }
 
   private publishPullRequests(ctx: FactsContext, prFacts: PullRequestFacts): void {

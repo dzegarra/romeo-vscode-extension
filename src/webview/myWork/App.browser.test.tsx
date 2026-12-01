@@ -1023,13 +1023,145 @@ describe("Track and Working on (010 T060, story 3)", () => {
     ).not.toBeNull();
   });
 
-  it("a click on a Working on card neither opens the item nor folds it", async () => {
+  it("a click on a Working on card's head folds it to Compact, a click on a Compact one unfolds it; it never opens the item", async () => {
     const h = installHarness();
     await mount(h, SLICE_B({ workingOn: WORKING }));
-    const card = document.querySelector<HTMLElement>('[aria-label="Working on"] [data-id="24"]')!;
-    await act(async () => (card.querySelector("[data-card-head]") as HTMLElement).click());
+    const card = () =>
+      document.querySelector<HTMLElement>('[aria-label="Working on"] [data-id="24"]')!;
+    await act(async () => (card().querySelector("[data-card-head]") as HTMLElement).click());
+    expect(card().dataset["density"]).toBe("compact");
+    await act(async () => card().click());
+    expect(card().dataset["density"]).toBe("normal");
     expect(h.posted).not.toContainEqual({ type: "open", id: 24 });
-    expect(card.dataset["density"]).toBe("normal");
+  });
+
+  it("US4 scenario 1: an item in the queue and on this branch is drawn once, in the queue", async () => {
+    const queued = {
+      verb: "finish" as const,
+      key: "wi:24",
+      reason: "PR merged · every task closed",
+      subject: { kind: "workItem" as const, card: working(24) },
+    };
+    // The host sends it under the queue only (core/sidebar dedupe).
+    await mount(
+      installHarness(),
+      SLICE_B({ queue: [queued], workingOn: [{ ...working(33), workingOn: "here" as const }] }),
+    );
+    const drawn = document.querySelectorAll('[data-id="24"][data-density]');
+    expect(drawn).toHaveLength(1);
+    expect(drawn[0]!.closest('[aria-label="Working on"]')).toBeNull();
+  });
+
+  it("US4 scenario 2: a folded Working on card stays Compact across a new state and a reload", async () => {
+    const h = installHarness();
+    await mount(h, SLICE_B({ workingOn: WORKING }));
+    const card = () =>
+      document.querySelector<HTMLElement>('[aria-label="Working on"] [data-id="24"]')!;
+    await act(async () => (card().querySelector("[data-card-head]") as HTMLElement).click());
+    await act(async () => h.send({ type: "state", model: SLICE_B({ workingOn: WORKING }) }));
+    expect(card().dataset["density"]).toBe("compact");
+    expect(
+      document.querySelector<HTMLElement>('[aria-label="Working on"] [data-id="33"]')!.dataset[
+        "density"
+      ],
+    ).toBe("normal");
+    await act(async () => root!.unmount());
+    host!.remove();
+    await mount(installHarness("dark", h.saved()), SLICE_B({ workingOn: WORKING }));
+    expect(card().dataset["density"]).toBe("compact");
+  });
+
+  it("Retry posts one retry of its source per click and shows busy until the source is read", async () => {
+    const h = installHarness();
+    const failed = SLICE_B({ missing: ["reviews", "pullRequests"] });
+    await mount(h, failed);
+    const retries = () => h.posted.filter((m) => (m as { type: string }).type === "retry");
+    const buttons = () =>
+      [...document.querySelectorAll<HTMLButtonElement>("button")].filter(
+        (b) => b.textContent === "Retry",
+      );
+    expect(buttons()).toHaveLength(2);
+    await act(async () => buttons()[0]!.click());
+    expect(retries()).toEqual([{ type: "retry", source: "reviews" }]);
+    expect(document.body.textContent).toContain("Retrying…");
+    expect(buttons()).toHaveLength(1);
+    // The source is read: a model without it ends the busy state.
+    await act(async () => h.send({ type: "state", model: SLICE_B({ missing: ["pullRequests"] }) }));
+    expect(document.body.textContent).not.toContain("Retrying…");
+    await act(async () => buttons()[0]!.click());
+    expect(retries()).toHaveLength(2);
+  });
+
+  const retryButtons = () =>
+    [...document.querySelectorAll<HTMLButtonElement>("button")].filter(
+      (b) => b.textContent === "Retry",
+    );
+  const retriesOf = (h: Harness) =>
+    h.posted.filter((m) => (m as { type: string }).type === "retry");
+
+  it("Retry: Enter and Space on the button post once each", async () => {
+    const h = installHarness();
+    await mount(h, SLICE_B({ missing: ["reviews", "pullRequests"] }));
+    retryButtons()[0]!.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(retriesOf(h)).toEqual([{ type: "retry", source: "reviews" }]);
+    retryButtons()[0]!.focus();
+    await userEvent.keyboard(" ");
+    expect(retriesOf(h)).toEqual([
+      { type: "retry", source: "reviews" },
+      { type: "retry", source: "pullRequests" },
+    ]);
+  });
+
+  it("Retry: a timer of an earlier click does not end a later busy state, and unmounting clears timers", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const h = installHarness();
+      const failed = SLICE_B({ missing: ["reviews"] });
+      await mount(h, failed);
+      await act(async () => retryButtons()[0]!.click()); // t=0, timer due at 4000
+      await act(async () => h.send({ type: "state", model: SLICE_B({}) }));
+      expect(document.body.textContent).not.toContain("Retrying…");
+      await act(async () => h.send({ type: "state", model: failed }));
+      await act(async () => vi.advanceTimersByTime(3000));
+      await act(async () => retryButtons()[0]!.click()); // t=3000, due at 7000
+      await act(async () => vi.advanceTimersByTime(1500)); // t=4500: the first timer has fired
+      expect(document.body.textContent).toContain("Retrying…");
+      await act(async () => vi.advanceTimersByTime(3000)); // t=7500
+      expect(document.body.textContent).not.toContain("Retrying…");
+      await act(async () => retryButtons()[0]!.click());
+      await act(async () => root!.unmount());
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("the task list of a Now card is remembered like the Work tab's (FR-008, FR-010)", async () => {
+    const h = installHarness();
+    const withTasks = [WORKING[0]!, WORKING[1]!].find(
+      (c) => (c.card?.tasks ? c.card.tasks.todo + c.card.tasks.doing + c.card.tasks.done : 0) > 0,
+    )!;
+    const model = SLICE_B({ workingOn: [withTasks] });
+    await mount(h, model);
+    const list = () => document.querySelector(`[data-id="${withTasks.id}"] [data-fold]`);
+    expect(list()).toBeNull();
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>(`[data-id="${withTasks.id}"] [data-tasks] button`)!,
+    );
+    await vi.waitFor(() => expect(list()).not.toBeNull());
+    await act(async () => root!.unmount());
+    host!.remove();
+    await mount(installHarness("dark", h.saved()), model);
+    await vi.waitFor(() => expect(list()).not.toBeNull());
+    // Switch to Work: the same item's list is open there too.
+    await act(async () =>
+      document
+        .querySelector<HTMLElement>('[role="tab"][id$="-work"], [role="tab"]:nth-child(2)')!
+        .click(),
+    );
+    await vi.waitFor(() => expect(document.querySelector('[aria-label="Working on"]')).toBeNull());
+    await vi.waitFor(() => expect(list()).not.toBeNull());
   });
 
   it("the strip names its six stations and the caption names the one to look at", async () => {
@@ -1933,6 +2065,57 @@ describe("Work tab, 019 US1", () => {
     expect(Math.round(heads[0]!.getBoundingClientRect().top)).toBe(
       Math.round(toolbar.getBoundingClientRect().bottom),
     );
+  });
+});
+
+describe("stuck toolbar and Retry focus (019 review)", () => {
+  it.each([false, true])(
+    "340 px, scrolled, filter panel open %s: the toolbar is on top of the sprint header and cards at its own rect",
+    async (panelOpen) => {
+      const h = installHarness();
+      const first = groups[0]!;
+      const many = Array.from({ length: 10 }, (_, i) =>
+        first.cards.map((c) => ({ ...c, id: c.id + (i + 1) * 1000 })),
+      ).flat();
+      const tall = [{ ...first, cards: many }, groups[1]!];
+      await mount(
+        h,
+        sidebar(tall, { work: { groups: tall, filters: PANEL(), hiddenByFilters: 0 } }),
+      );
+      host!.style.width = "340px";
+      if (panelOpen) await userEvent.click(funnel());
+      const toolbar = document.querySelector<HTMLElement>(".work-toolbar")!;
+      const scrolled = scroller(toolbar) as HTMLElement;
+      scrolled.scrollTop = 400;
+      await vi.waitFor(() => expect(scrolled.scrollTop).toBeGreaterThan(100));
+      await vi.waitFor(() =>
+        expect(Math.round(toolbar.getBoundingClientRect().top)).toBeLessThanOrEqual(0),
+      );
+      const r = toolbar.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      // Down the toolbar's own rect: nothing of a header or card shows through.
+      for (const y of [r.top + 2, r.top + r.height / 2, r.bottom - 2]) {
+        if (y < 0) continue;
+        const hit = document.elementFromPoint(x, y)!;
+        expect(toolbar.contains(hit), `${hit.tagName}.${hit.className} at y=${Math.round(y)}`).toBe(
+          true,
+        );
+      }
+    },
+  );
+
+  it("real Tab focus on Retry shows a visible outline", async () => {
+    await mount(installHarness(), SLICE_B({ missing: ["reviews"] }));
+    const retry = [...document.querySelectorAll<HTMLButtonElement>("button")].find(
+      (b) => b.textContent === "Retry",
+    )!;
+    for (let i = 0; i < 30 && document.activeElement !== retry; i++)
+      await userEvent.keyboard("{Tab}");
+    expect(document.activeElement).toBe(retry);
+    const css = getComputedStyle(retry);
+    const ring =
+      css.boxShadow !== "none" || (css.outlineStyle !== "none" && parseFloat(css.outlineWidth) > 0);
+    expect(ring, `box-shadow: ${css.boxShadow}; outline: ${css.outline}`).toBe(true);
   });
 });
 

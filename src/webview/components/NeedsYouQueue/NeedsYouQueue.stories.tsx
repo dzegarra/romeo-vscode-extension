@@ -92,7 +92,7 @@ export const Empty: Story = { args: {} };
 export const Loading: Story = { args: { loading: true } };
 export const ReviewsFailed: Story = {
   render: () => (
-    <NeedsYouQueue missing={["reviews"]}>
+    <NeedsYouQueue missing={["reviews"]} onRetry={() => {}}>
       {unblock}
       {ship}
     </NeedsYouQueue>
@@ -100,4 +100,12 @@ export const ReviewsFailed: Story = {
 };
 export const EverythingFailed: Story = {
   args: { missing: ["reviews", "pullRequests", "branches"] },
+};
+/** Two failed sources: Retry on one, the other being read again. */
+export const RetryOneRunning: Story = {
+  args: {
+    missing: ["reviews", "pullRequests"],
+    retrying: ["pullRequests"],
+    onRetry: () => {},
+  },
 };

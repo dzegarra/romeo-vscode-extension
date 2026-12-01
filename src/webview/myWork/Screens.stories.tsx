@@ -584,6 +584,71 @@ export const NowReviewsFailed: Story = {
     ui: now,
   },
 };
+/** Two sources failed: a warning line each, with Retry at the right. */
+export const NowTwoFailed: Story = {
+  args: {
+    model: modelOf(SCRUM, { slice: { failed: ["reviews", "pullRequests"] } }),
+    width: 300,
+    ui: now,
+  },
+};
+/** The same, narrow: the label ellipsizes and Retry stays. */
+export const NowTwoFailed260: Story = {
+  args: { ...NowTwoFailed.args!, width: 260 },
+};
+/** Retry clicked on the first line: a turning glyph and "Retrying…". */
+export const NowRetrying: Story = {
+  args: NowTwoFailed.args!,
+  // Story only: the busy state is kept (the 4 s reset of the page is not armed), so a screenshot
+  // never races it. The page's own timing is unchanged.
+  play: async ({ canvasElement }) => {
+    const find = () =>
+      [...canvasElement.querySelectorAll<HTMLButtonElement>("button")].find(
+        (b) => b.textContent === "Retry",
+      );
+    for (let i = 0; i < 100 && !find(); i++) await new Promise((r) => setTimeout(r, 20));
+    const real = window.setTimeout;
+    window.setTimeout = ((fn: TimerHandler, ms?: number, ...a: unknown[]) =>
+      ms === 4000 ? 0 : real(fn, ms, ...a)) as typeof window.setTimeout;
+    try {
+      find()?.click();
+    } finally {
+      window.setTimeout = real;
+    }
+    for (let i = 0; i < 100 && !canvasElement.textContent?.includes("Retrying…"); i++)
+      await new Promise((r) => setTimeout(r, 20));
+    if (!canvasElement.textContent?.includes("Retrying…")) throw new Error("Retrying… not shown");
+  },
+};
+/** A working-on card folded to Compact by its head, the other still Normal. */
+export const NowWorkingFolded: Story = {
+  args: { model: modelOf(SCRUM), width: 300, ui: { ...now, foldedWorking: [24] } },
+};
+/** An item both in the queue (finish) and on this branch: drawn once, in the queue, not under Working on. */
+const queuedOnce = (): SidebarViewModel => {
+  const base = modelOf(SCRUM);
+  const card = workingOnOf(SCRUM).find((c) => c.id === 24)!;
+  const now = base.now!;
+  return {
+    ...base,
+    now: {
+      ...now,
+      queue: [
+        ...now.queue.filter((e) => e.key !== "wi:24"),
+        {
+          verb: "finish",
+          key: "wi:24",
+          reason: "PR merged · every task closed",
+          subject: { kind: "workItem", card },
+        },
+      ],
+      workingOn: now.workingOn.filter((c) => c.id !== 24),
+    },
+  };
+};
+export const NowQueuedOnce: Story = {
+  args: { model: queuedOnce(), width: 300, ui: now },
+};
 /** Before the first read of 008 and 009. */
 export const NowLoading: Story = {
   args: {

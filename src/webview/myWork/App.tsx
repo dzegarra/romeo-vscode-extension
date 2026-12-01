@@ -208,6 +208,8 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
                 open={open}
                 menuFlags={menuFlags}
                 linked={linkedLookup(model)}
+                ui={ui}
+                setUi={setUi}
               />
             ) : tab === "prs" && model.prs ? (
               <PrsTab

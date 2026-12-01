@@ -12,7 +12,9 @@ import { teamOf } from "../../test/support/teamFixtures";
 import type { Connection, Me } from "./connectionStore";
 import { AnalyticsRefused } from "../azdo/endpoints/analytics";
 import { MyWorkStore, type MyWorkDeps } from "./myWorkStore";
+import { BranchStore } from "./branchStore";
 import { PullRequestStore } from "./pullRequestStore";
+import { SidebarFacts } from "./sidebarFacts";
 import {
   recordedAnswers,
   recordedEvaluations,
@@ -717,5 +719,189 @@ describe("the request budget of a sidebar refresh (018 T003, SC-002)", () => {
     const first = evaluations;
     await prs.refresh(input);
     expect(evaluations - first).toBe(0);
+  });
+});
+
+// Retry reads the store of one failed source (019 FR-011): what it costs on the scrum budget fixture,
+// measured with the real stores through SidebarFacts.retry.
+describe("the cost of a Retry (019 FR-011)", () => {
+  const T0 = Date.parse("2026-11-15T20:00:00Z");
+  const all = recordedAnswers("scrum");
+  const active = all.filter((p) => p.status === "active");
+  const done = all.filter((p) => p.status === "completed");
+  const refs = active.map((p) => ({ repoId: p.repository.id, id: p.pullRequestId }));
+  const cards = [
+    {
+      id: 1,
+      pullRequestRefs: refs,
+      branchRefs: [{ repoId: active[0]!.repository.id, branch: "x" }],
+    },
+  ];
+  const conn = { org: "example-org", project: "My Scrum project", projectId: "p" };
+
+  /** The real PR and branch stores behind a SidebarFacts, with a counter per endpoint. */
+  function rig() {
+    let clock = T0;
+    const fail = { active: false, completed: false, refs: undefined as unknown };
+    const n = {
+      list: 0,
+      byId: 0,
+      evaluations: 0,
+      threads: 0,
+      iterations: 0,
+      refs: 0,
+      repos: 0,
+      policies: 0,
+    };
+    const prs = new PullRequestStore({
+      list: async (_o, _p, c) => {
+        n.list++;
+        if (c.status === "active") {
+          if (fail.active) throw new AzdoError("http", "boom", 500);
+          return active;
+        }
+        if (fail.completed) throw new AzdoError("http", "boom", 500);
+        return c.reviewerId ? [] : done.filter((p) => p.createdBy.id === c.creatorId);
+      },
+      byId: async (_o, id) => {
+        n.byId++;
+        return all.find((p) => p.pullRequestId === id)!;
+      },
+      evaluations: async (_o, _p, _pid, id) => {
+        n.evaluations++;
+        return recordedEvaluations("scrum", id);
+      },
+      threads: async (_o, _r, id) => {
+        n.threads++;
+        return recordedThreads("scrum", id);
+      },
+      iterations: async () => {
+        n.iterations++;
+        return [];
+      },
+      now: () => clock,
+    });
+    const branches = new BranchStore({
+      refs: async () => {
+        n.refs++;
+        if (fail.refs) throw fail.refs;
+        return { refs: [], complete: true };
+      },
+      repositories: async () => {
+        n.repos++;
+        return [];
+      },
+      policies: async () => {
+        n.policies++;
+        return [];
+      },
+      now: () => clock,
+    });
+    const sidebar = { setPullRequestFacts() {}, setReviewFacts() {}, setBranchFacts() {} };
+    const facts = new SidebarFacts({
+      prs,
+      branches,
+      sidebar,
+      context: () => ({ connection: conn, meId: ME, cards, git: { kind: "none" } }),
+      visible: () => true,
+      every: () => ({ dispose() {} }),
+      now: () => clock,
+    });
+    const counted = async (run: () => Promise<void>) => {
+      const before = { ...n };
+      await run();
+      const d = Object.fromEntries(
+        Object.entries(n).map(([k, v]) => [k, v - before[k as keyof typeof n]]),
+      ) as typeof n;
+      return { ...d, total: Object.values(d).reduce((a, b) => a + b, 0) };
+    };
+    return { facts, fail, counted, at: (ms: number) => (clock = T0 + ms) };
+  }
+
+  /** The per-endpoint counts of a read, zero where not named, with their total. */
+  const cost = (
+    c: Partial<
+      Record<
+        "list" | "byId" | "evaluations" | "threads" | "iterations" | "refs" | "repos" | "policies",
+        number
+      >
+    >,
+  ) => {
+    const full = {
+      list: 0,
+      byId: 0,
+      evaluations: 0,
+      threads: 0,
+      iterations: 0,
+      refs: 0,
+      repos: 0,
+      policies: 0,
+      ...c,
+    };
+    return { ...full, total: Object.values(full).reduce((a, b) => a + b, 0) };
+  };
+  const PR_READ = cost({ list: 1, evaluations: 9, threads: 9 });
+  it.each(["reviews", "pullRequests"] as const)(
+    "%s: all three lists failed on the first read",
+    async (src) => {
+      const r = rig();
+      r.fail.active = r.fail.completed = true;
+      await r.facts.refresh();
+      r.fail.active = r.fail.completed = false;
+      // Three lists and the nine details: nothing was held to reuse.
+      expect(await r.counted(() => r.facts.retry(src))).toEqual(
+        cost({ list: 3, evaluations: 9, threads: 9 }),
+      );
+    },
+  );
+  it.each(["reviews", "pullRequests"] as const)(
+    "%s: only the active list failed on the first read",
+    async (src) => {
+      const r = rig();
+      r.fail.active = true;
+      await r.facts.refresh();
+      r.fail.active = false;
+      // The completed lists were read by the first read: only the active list and the details.
+      expect(await r.counted(() => r.facts.retry(src))).toEqual(PR_READ);
+    },
+  );
+  // Retry at +30 s and +90 s from the details read: both read them again.
+  it.each([
+    ["reviews", 30_000],
+    ["reviews", 90_000],
+    ["pullRequests", 30_000],
+    ["pullRequests", 90_000],
+  ] as const)("%s: warm store, later active read failed, retry at +%i ms", async (src, later) => {
+    const r = rig();
+    await r.facts.refresh();
+    r.at(1000);
+    r.fail.active = true;
+    await r.facts.refresh();
+    r.fail.active = false;
+    r.at(later);
+    // A failed active list leaves no PR shown, so the store drops every held detail: the retry reads
+    // all nine again, before and after 60 s.
+    expect(await r.counted(() => r.facts.retry(src))).toEqual(PR_READ);
+  });
+  it("branches: transient, lasting and mine-failed", async () => {
+    const t = rig();
+    t.fail.refs = new AzdoError("http", "boom", 500);
+    await t.facts.refresh();
+    t.fail.refs = undefined;
+    // Not cached: the retry reads the refs again, and nothing else.
+    expect(await t.counted(() => t.facts.retry("branches"))).toEqual(cost({ refs: 1 }));
+    const l = rig();
+    l.fail.refs = new AzdoError("http", "no", 403);
+    await l.facts.refresh();
+    l.fail.refs = undefined;
+    // A 403 is cached as the answer: the retry makes no request until the cache expires.
+    expect(await l.counted(() => l.facts.retry("branches"))).toEqual(cost({}));
+    const m = rig();
+    m.fail.active = true;
+    await m.facts.refresh();
+    // The refs answered in the first read are cached for 10 minutes: no request.
+    expect(await m.counted(() => m.facts.retry("branches"))).toEqual(cost({}));
+    m.at(3_600_000);
+    expect(await m.counted(() => m.facts.retry("branches"))).toEqual(cost({ refs: 1 }));
   });
 });
