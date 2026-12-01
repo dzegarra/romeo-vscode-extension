@@ -1,3 +1,4 @@
+import { parseTeamColors } from "./teamColors";
 import { describe, expect, it } from "vitest";
 import { listOf } from "../../../test/support/myWorkFixtures";
 import { processModelOf } from "../../../test/support/processFixtures";
@@ -150,6 +151,27 @@ describe("buildWorkItemCard on the four processes (018 FR-001, FR-002)", () => {
     expect(chain.notes).toHaveLength(1);
     const { deps: _deps, ...bare } = card;
     expect(buildWorkItemCard(input("agile", bare)).chain).toBeUndefined();
+  });
+
+  it("a linked item whose type the process does not know has no colour: none is made up (II)", () => {
+    const card: WorkItemCard = {
+      ...cards("agile")[0]!,
+      deps: {
+        predecessors: [
+          {
+            id: 7,
+            title: "First",
+            type: "Type nobody defined",
+            state: "Active",
+            category: "InProgress",
+          },
+        ],
+        successors: [],
+      },
+    };
+    const line = buildWorkItemCard(input("agile", card)).chain!.lines[0]!;
+    expect(line.type).toEqual({ name: "Type nobody defined", icon: "" });
+    expect(line.type).not.toHaveProperty("color");
   });
 
   it("the tasks line counts by category, the removed ones left out", () => {
@@ -328,6 +350,37 @@ describe("the team badge (FR-006)", () => {
       initials: expect.any(String),
       colour: expect.any(Number),
     });
+  });
+
+  it("the configured colour reaches the card, the chain lines and the self line", () => {
+    const base = cards("agile")[0]!;
+    const card: WorkItemCard = {
+      ...base,
+      deps: {
+        predecessors: [
+          {
+            id: 7,
+            title: "First",
+            type: "Type nobody defined",
+            state: "Active",
+            category: "InProgress",
+            team: "Alpha Team",
+          },
+        ],
+        successors: [],
+      },
+    };
+    const m = buildWorkItemCard(
+      input("agile", card, {
+        team: "Beta Team",
+        followedTeams: ["Alpha Team", "Beta Team"],
+        teamColors: parseTeamColors({ "alpha team": "#112233", "Beta Team": "#445566" }),
+      }),
+    );
+    expect(m.team?.override).toBe("#445566");
+    const lines = m.chain!.lines;
+    expect(lines.find((l) => l.id === 7)?.team?.override).toBe("#112233");
+    expect(lines.find((l) => l.dir === "self")?.team?.override).toBe("#445566");
   });
 
   it("the card carries it", () => {

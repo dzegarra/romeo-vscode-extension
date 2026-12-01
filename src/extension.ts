@@ -1,3 +1,4 @@
+import { parseTeamColors } from "./core/cards/teamColors";
 import * as vscode from "vscode";
 import { Auth } from "./azdo/auth";
 import { Gateway } from "./azdo/gateway";
@@ -153,6 +154,7 @@ import {
   reviewOverdueDays,
   cardsPriorityField,
   cardsAsleepAfterDays,
+  teamColors,
   statusBarSettings,
   teamPeopleSettings,
   timelineSettings,
@@ -890,6 +892,7 @@ export function activate(context: vscode.ExtensionContext): void {
         adoKey: key,
       }),
     settings: timelineSettings,
+    teamColors: () => parseTeamColors(teamColors()),
     resolvedCountsAsDone,
     saveOption: (name, value) =>
       vscode.workspace
@@ -994,6 +997,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.workspace.onDidChangeConfiguration((e) => {
       // A hand edit of the people or teams (our own writes are ignored by the store).
       if (affectsTeamPeople(e)) teamPeople.settingsChanged();
+      if (e.affectsConfiguration("romeo-azdo.teams.colors")) timelinePanel.update();
       if (!affectsTimeline(e)) return;
       // The page's own zoom write comes back as a change: the page draws it already.
       const zoom = e.affectsConfiguration("romeo-azdo.timeline.zoom");
@@ -1023,6 +1027,7 @@ export function activate(context: vscode.ExtensionContext): void {
       resolvedCountsAsDone: resolvedCountsAsDone(),
       priorityField: cardsPriorityField(),
       asleepAfterDays: cardsAsleepAfterDays(),
+      teamColors: parseTeamColors(teamColors()),
       branches: i.branches,
       filters: i.filters,
       search: i.search,

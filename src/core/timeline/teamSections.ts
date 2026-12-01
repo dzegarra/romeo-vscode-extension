@@ -296,6 +296,7 @@ export function buildPersonSections(input: PersonSectionsInput): PersonSectionsR
       now: base.now,
       ...(base.expanded ? { expanded: base.expanded } : {}),
       ...(base.view ? { view: base.view } : {}),
+      ...(base.teamColors ? { teamColors: base.teamColors } : {}),
       ...(base.asleepAfterDays !== undefined ? { asleepAfterDays: base.asleepAfterDays } : {}),
     };
     const { entries, sleeping } = rowEntries(cards, { ...ctx, input: personInput }, mode);

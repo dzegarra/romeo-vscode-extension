@@ -88,6 +88,9 @@ export const SPACING = [
   { name: "avatar-sm", value: "20px", usage: "Avatar in lines of text, the axis strip, the timeline." },
   { name: "avatar-md", value: "22px", usage: "Avatar on cards, the person section, the people picker." },
   { name: "avatar-lg", value: "44px", usage: "Avatar in the person card." },
+  { name: "tasks-bar-width", value: "56px", usage: "Tasks bar of a work item card." },
+  { name: "tasks-bar-height", value: "4px", usage: "Tasks bar of a work item card." },
+  { name: "signals-line", value: "14px", usage: "Compact card signals line (min height)." },
 ];
 
 // prettier-ignore
@@ -97,6 +100,17 @@ export const RADIUS = [
   { name: "radius-md", value: "8px", usage: "Cards." },
   { name: "radius-lg", value: "12px", usage: "Banners, view state panels." },
   { name: "radius-full", value: "999px", usage: "Avatars, pills, progress bars." },
+];
+
+/** The default team palette (TeamBadge): dark and light only, hc themes take the matching one. */
+// prettier-ignore
+export const TEAM_PALETTE: { name: string; values: { dark: string; light: string }; usage: string }[] = [
+  { name: "team-0", values: { dark: "#5c99d6", light: "#2966a3" }, usage: "Team badge colour 0 (blue)." },
+  { name: "team-1", values: { dark: "#5cd699", light: "#29a366" }, usage: "Team badge colour 1 (green)." },
+  { name: "team-2", values: { dark: "#d6a35c", light: "#a37029" }, usage: "Team badge colour 2 (amber)." },
+  { name: "team-3", values: { dark: "#ad5cd6", light: "#7a29a3" }, usage: "Team badge colour 3 (purple)." },
+  { name: "team-4", values: { dark: "#d65c85", light: "#a32952" }, usage: "Team badge colour 4 (pink)." },
+  { name: "team-5", values: { dark: "#99d65c", light: "#66a329" }, usage: "Team badge colour 5 (lime)." },
 ];
 
 type Kind = "dark" | "light" | "hc";
@@ -165,8 +179,9 @@ export function themeCss(): string {
     const colors = names.map((n) => `--${n}:${colorValue(n, id)};`).join("");
     const shadows = SHADOWS.map((s) => `--${s.name}:${s.values[kindOf(id)]};`).join("");
     const scheme = id.includes("light") ? "light" : "dark";
+    const team = TEAM_PALETTE.map((t) => `--${t.name}:${t.values[scheme]};`).join("");
     const contrast = HC.includes(id) ? "high" : "normal";
-    return `.bu-theme-${id}{${colors}${shadows}color-scheme:${scheme};--contrast:${contrast}}`;
+    return `.bu-theme-${id}{${colors}${shadows}${team}color-scheme:${scheme};--contrast:${contrast}}`;
   });
   return [...blocks, `:root{${constantsCss()}}`].join("\n");
 }
@@ -197,12 +212,14 @@ export function webviewTokensCss(): string {
     ":root {",
     ...baseDecl,
     ...layerDecl,
+    ...TEAM_PALETTE.map((t) => `  --${t.name}: ${t.values.dark};`),
     ...constantsCss()
       .split(";")
       .filter(Boolean)
       .map((d) => `  ${d.replace(":", ": ")};`),
     "}",
     `body.vscode-dark {\n${shadow("dark")}\n}`,
+    `body.vscode-light, body.vscode-high-contrast-light {\n${TEAM_PALETTE.map((t) => `  --${t.name}: ${t.values.light};`).join("\n")}\n}`,
     `body.vscode-light {\n${shadow("light")}\n${BASE.filter((b) => b.webviewLight)
       .map((b) => `  --${b.name}: ${b.webviewLight};`)
       .join("\n")}\n}`,

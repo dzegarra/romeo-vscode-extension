@@ -31,10 +31,10 @@ export function teamInitials(name: string): string {
     .toUpperCase();
 }
 
-/** A stable palette index (0 to 5) from the name. */
+/** A stable palette index (0 to 5) from the name; the case of the name does not change it. */
 export function teamColour(name: string): number {
   let hash = 0;
-  for (const letter of name) hash = (hash * 31 + (letter.codePointAt(0) ?? 0)) % 9973;
+  for (const letter of name.toLowerCase()) hash = (hash * 31 + (letter.codePointAt(0) ?? 0)) % 9973;
   return hash % TEAM_COLOURS;
 }
 

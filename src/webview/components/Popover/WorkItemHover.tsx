@@ -1,15 +1,16 @@
-import { Fragment, type ReactElement } from "react";
+import { Fragment, useContext, type ReactElement } from "react";
 import type { CardTeam } from "../../../core/cards/models.ts";
 import type { HoverChain, HoverChainLine } from "../../../core/cards/hoverCard.ts";
 import type { PersonKey } from "../../../core/avatars/descriptor.ts";
 import type { Station } from "../../../core/track/stations.ts";
-import { menuContext } from "../../../core/menu/target.ts";
+import { menuContext, menuStateKey } from "../../../core/menu/target.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
 import { MiniTrack } from "../MiniTrack/MiniTrack.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import type { StateInfo, TypeInfo } from "../types.ts";
+import { MenuFlagsContext } from "./menuFlagsContext.ts";
 import { HoverPopover, type HoverPopoverProps } from "./Popover.tsx";
 import s from "./Popover.module.css";
 
@@ -45,6 +46,7 @@ const TIP = {
 } as const;
 
 function Line({ line, onOpen }: { line: HoverChainLine; onOpen?: (id: number) => void }) {
+  const flags = useContext(MenuFlagsContext);
   const inner = (
     <>
       <span
@@ -62,7 +64,7 @@ function Line({ line, onOpen }: { line: HoverChainLine; onOpen?: (id: number) =>
           kind="item"
           id={line.id}
           size="sm"
-          type={line.type}
+          type={{ ...line.type, color: line.type.color ?? NEUTRAL.color }}
           {...(line.state ? { category: line.state.category, stateName: line.state.name } : {})}
         />
       ) : (
@@ -79,6 +81,7 @@ function Line({ line, onOpen }: { line: HoverChainLine; onOpen?: (id: number) =>
             name={line.team.name}
             initials={line.team.initials}
             colour={line.team.colour}
+            {...(line.team.override ? { override: line.team.override } : {})}
             size="sm"
           />
         ) : null}
@@ -94,11 +97,16 @@ function Line({ line, onOpen }: { line: HoverChainLine; onOpen?: (id: number) =>
         className={s.line}
         data-chain-line={line.id}
         // Right-click (017): the card is portalled out of the page's `markMenuTargets` root, so the
-        // line writes its own context; the level is not known for a linked item.
+        // line writes its own context, with the flags the host sent for its item (read-only, ...).
         data-vscode-context={JSON.stringify(
           menuContext(
-            { kind: "workItem", id: line.id, level: "other", typeName: line.type?.name ?? "" },
-            {},
+            {
+              kind: "workItem",
+              id: line.id,
+              level: flags[menuStateKey("workItem", line.id)]?.level ?? "other",
+              typeName: line.type?.name ?? "",
+            },
+            flags[menuStateKey("workItem", line.id)] ?? {},
           ),
         )}
         data-id={line.id}
@@ -133,6 +141,7 @@ export function WorkItemHoverCard(p: WorkItemHoverCardProps) {
               name={p.team.name}
               initials={p.team.initials}
               colour={p.team.colour}
+              {...(p.team.override ? { override: p.team.override } : {})}
               size="sm"
             />
           </span>
@@ -199,11 +208,11 @@ export interface WorkItemHoverProps
   extends
     WorkItemHoverCardProps,
     Pick<HoverPopoverProps, "disabled" | "open" | "delay" | "minWidth" | "side" | "align"> {
-  /** The one element the pointer rests on: the id, the waiting line, a timeline label, a dependency row. */
+  /** The work item's ID RefBadge: the only element that opens the card (hover or keyboard focus). */
   children: ReactElement;
 }
 
-/** `HoverPopover` with a work item's card: wrap the id, the waiting chip or a row. */
+/** `HoverPopover` with a work item's card: wraps the item's ID badge, and only it, in the trigger. */
 export function WorkItemHover({
   children,
   disabled,
@@ -224,8 +233,11 @@ export function WorkItemHover({
       {...(minWidth !== undefined ? { minWidth } : {})}
       {...(side ? { side } : {})}
       {...(align ? { align } : {})}
+      openOnFocus
     >
-      {children}
+      <span className={s.trigger} data-hover-trigger={card.id}>
+        {children}
+      </span>
     </HoverPopover>
   );
 }

@@ -54,6 +54,7 @@ import { revealOf } from "../timelineProtocol.ts";
 import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
 import { markMenuTargets } from "../contextMenu.ts";
 import { menuFlagsOf, type MenuFlagsMap } from "../menuFlagsMessage.ts";
+import { MenuFlagsContext } from "../components/Popover/menuFlagsContext.ts";
 import { useHostMessages, vsCodeApi } from "../vscode.ts";
 import {
   DEFAULT_LABEL_WIDTH,
@@ -748,174 +749,176 @@ function AppBody({
 
   const drawn = state === "ready" || loading;
   return (
-    <div
-      ref={screenRef}
-      className="tl-screen"
-      style={{ ["--label-width" as string]: `${String(labelWidth)}px` }}
-      role={loading ? "status" : undefined}
-      aria-busy={loading || undefined}
-      aria-label={loading ? "Loading the sprint timeline" : undefined}
-    >
-      <div className="tl-head">
-        <TimelineHeader
-          picker={picker}
-          scope={scopeToggle || undefined}
-          people={people || undefined}
-          density={view.density}
-          onDensity={(value) => setOption({ name: "density", value })}
-          zoom={
-            <TimelineZoom
-              zoom={view.zoom}
-              fit={fit}
-              keyName={zoomKeyName(view.zoomModifier, isMac())}
-              onZoomOut={() => applyZoom(nextZoomOut(view.zoom, fit))}
-              onZoomIn={() => applyZoom(nextZoomIn(view.zoom, fit))}
-              onReset={() => applyZoom(DEFAULT_ZOOM)}
+    <MenuFlagsContext.Provider value={menuFlags}>
+      <div
+        ref={screenRef}
+        className="tl-screen"
+        style={{ ["--label-width" as string]: `${String(labelWidth)}px` }}
+        role={loading ? "status" : undefined}
+        aria-busy={loading || undefined}
+        aria-label={loading ? "Loading the sprint timeline" : undefined}
+      >
+        <div className="tl-head">
+          <TimelineHeader
+            picker={picker}
+            scope={scopeToggle || undefined}
+            people={people || undefined}
+            density={view.density}
+            onDensity={(value) => setOption({ name: "density", value })}
+            zoom={
+              <TimelineZoom
+                zoom={view.zoom}
+                fit={fit}
+                keyName={zoomKeyName(view.zoomModifier, isMac())}
+                onZoomOut={() => applyZoom(nextZoomOut(view.zoom, fit))}
+                onZoomIn={() => applyZoom(nextZoomIn(view.zoom, fit))}
+                onReset={() => applyZoom(DEFAULT_ZOOM)}
+              />
+            }
+            legendOpen={panel === "legend"}
+            optionsOpen={panel === "options"}
+            onLegend={() => setPanel((p) => (p === "legend" ? undefined : "legend"))}
+            onOptions={() => setPanel((p) => (p === "options" ? undefined : "options"))}
+            onRefresh={() => send({ type: "refresh" })}
+            loading={loading}
+            refreshing={loading || model?.refreshing === true}
+          />
+          {panel && (
+            <div
+              ref={popRef}
+              className={`tl-pop tl-pop-${panel}`}
+              tabIndex={-1}
+              style={popMax ? { maxHeight: popMax } : undefined}
+            >
+              {panel === "legend" ? (
+                <TimelineLegend
+                  {...(model && legendStates(drawnSections(model)).length
+                    ? { states: legendStates(drawnSections(model)) }
+                    : {})}
+                />
+              ) : (
+                <OptionsPanel
+                  value={view}
+                  onChange={(name: ViewOptionName, value: boolean) => setOption({ name, value })}
+                />
+              )}
+            </div>
+          )}
+        </div>
+        {state === "empty" && (
+          <div className="tl-state">
+            <ViewState
+              kind="noSprint"
+              title="Nothing in the current sprint"
+              text="Items planned in your sprints show here, on the days of the sprint."
             />
-          }
-          legendOpen={panel === "legend"}
-          optionsOpen={panel === "options"}
-          onLegend={() => setPanel((p) => (p === "legend" ? undefined : "legend"))}
-          onOptions={() => setPanel((p) => (p === "options" ? undefined : "options"))}
-          onRefresh={() => send({ type: "refresh" })}
-          loading={loading}
-          refreshing={loading || model?.refreshing === true}
-        />
-        {panel && (
-          <div
-            ref={popRef}
-            className={`tl-pop tl-pop-${panel}`}
-            tabIndex={-1}
-            style={popMax ? { maxHeight: popMax } : undefined}
-          >
-            {panel === "legend" ? (
-              <TimelineLegend
-                {...(model && legendStates(drawnSections(model)).length
-                  ? { states: legendStates(drawnSections(model)) }
-                  : {})}
-              />
-            ) : (
-              <OptionsPanel
-                value={view}
-                onChange={(name: ViewOptionName, value: boolean) => setOption({ name, value })}
-              />
-            )}
           </div>
         )}
-      </div>
-      {state === "empty" && (
-        <div className="tl-state">
-          <ViewState
-            kind="noSprint"
-            title="Nothing in the current sprint"
-            text="Items planned in your sprints show here, on the days of the sprint."
-          />
-        </div>
-      )}
-      {state === "noDates" && (
-        <div className="tl-state">
-          <ViewState
-            kind="noSprint"
-            title="This sprint has no dates"
-            text="The timeline needs the start and finish dates of the sprint. Set them in the team's sprint settings in Azure DevOps."
-          />
-        </div>
-      )}
-      {drawn && (
-        <div className="tl-view">
-          <div className="tl-scroll" ref={setScrollEl}>
-            <div
-              className="tl-grid"
-              style={{
-                ...gridVars(dayWidth, days),
-                ["--axis-height" as string]: `${String(axisHeight)}px`,
-              }}
-            >
-              {axis && (
-                <div className="tl-axis-row" ref={setAxisRow}>
-                  <div className="tl-axis-label">
-                    <TimelineCorner
-                      canFold={toFold !== undefined}
-                      canUnfold={toUnfold !== undefined}
-                      canToday={todayIndex >= 0}
-                      loading={loading}
-                      onFold={() => setLevel(toFold, false)}
-                      onUnfold={() => setLevel(toUnfold, true)}
-                      onToday={scrollToToday}
+        {state === "noDates" && (
+          <div className="tl-state">
+            <ViewState
+              kind="noSprint"
+              title="This sprint has no dates"
+              text="The timeline needs the start and finish dates of the sprint. Set them in the team's sprint settings in Azure DevOps."
+            />
+          </div>
+        )}
+        {drawn && (
+          <div className="tl-view">
+            <div className="tl-scroll" ref={setScrollEl}>
+              <div
+                className="tl-grid"
+                style={{
+                  ...gridVars(dayWidth, days),
+                  ["--axis-height" as string]: `${String(axisHeight)}px`,
+                }}
+              >
+                {axis && (
+                  <div className="tl-axis-row" ref={setAxisRow}>
+                    <div className="tl-axis-label">
+                      <TimelineCorner
+                        canFold={toFold !== undefined}
+                        canUnfold={toUnfold !== undefined}
+                        canToday={todayIndex >= 0}
+                        loading={loading}
+                        onFold={() => setLevel(toFold, false)}
+                        onUnfold={() => setLevel(toUnfold, true)}
+                        onToday={scrollToToday}
+                      />
+                    </div>
+                    <TimelineAxis
+                      axis={axis}
+                      dayWidth={dayWidth}
+                      off={model?.scope === "team" ? "team" : "mine"}
                     />
                   </div>
-                  <TimelineAxis
-                    axis={axis}
-                    dayWidth={dayWidth}
-                    off={model?.scope === "team" ? "team" : "mine"}
-                  />
-                </div>
-              )}
-              <div className="tl-body">
-                <div className="tl-pinned-track" aria-hidden="true">
-                  <div className="tl-pinned" />
-                </div>
-                {axis && (
-                  <div className="tl-lines">
-                    <TimelineGrid axis={axis} dayWidth={dayWidth} />
-                  </div>
                 )}
-                {/* Mine: the user's own days off, striped over every row (TIMELINE-62). */}
-                {!loading &&
-                  model &&
-                  !(model.scope === "team" && model.personSections.length > 0) && (
-                    <DaysOffLayer spans={Object.values(model.daysOff.byPerson).flat()} />
+                <div className="tl-body">
+                  <div className="tl-pinned-track" aria-hidden="true">
+                    <div className="tl-pinned" />
+                  </div>
+                  {axis && (
+                    <div className="tl-lines">
+                      <TimelineGrid axis={axis} dayWidth={dayWidth} />
+                    </div>
                   )}
-                <div className="tl-rows">
-                  {loading || !model ? (
-                    <Skeleton />
-                  ) : model.scope === "team" && model.personSections.length > 0 ? (
-                    model.personSections.map((p) => (
-                      <PersonSection
-                        key={p.id}
-                        person={p}
-                        count={countOf(p.sections)}
-                        empty={p.sections.every((s) => s.id === "waiting" || s.rows.length === 0)}
-                        onFold={(id) => send({ type: "foldPerson", id })}
-                        off={model.daysOff.byPerson[p.id] ?? []}
-                        bandRuns={axis ? dayOffRuns(axis.days) : []}
-                      >
-                        {drawSections(
-                          p.sections,
-                          p.you
-                            ? (id) => send({ type: "fold", section: id })
-                            : (id, folded) =>
-                                send({
-                                  type: "foldPersonSection",
-                                  id: p.id,
-                                  section: id,
-                                  folded,
-                                }),
-                        )}
-                      </PersonSection>
-                    ))
-                  ) : (
-                    drawSections(model.sections, (id) => send({ type: "fold", section: id }))
-                  )}
+                  {/* Mine: the user's own days off, striped over every row (TIMELINE-62). */}
+                  {!loading &&
+                    model &&
+                    !(model.scope === "team" && model.personSections.length > 0) && (
+                      <DaysOffLayer spans={Object.values(model.daysOff.byPerson).flat()} />
+                    )}
+                  <div className="tl-rows">
+                    {loading || !model ? (
+                      <Skeleton />
+                    ) : model.scope === "team" && model.personSections.length > 0 ? (
+                      model.personSections.map((p) => (
+                        <PersonSection
+                          key={p.id}
+                          person={p}
+                          count={countOf(p.sections)}
+                          empty={p.sections.every((s) => s.id === "waiting" || s.rows.length === 0)}
+                          onFold={(id) => send({ type: "foldPerson", id })}
+                          off={model.daysOff.byPerson[p.id] ?? []}
+                          bandRuns={axis ? dayOffRuns(axis.days) : []}
+                        >
+                          {drawSections(
+                            p.sections,
+                            p.you
+                              ? (id) => send({ type: "fold", section: id })
+                              : (id, folded) =>
+                                  send({
+                                    type: "foldPersonSection",
+                                    id: p.id,
+                                    section: id,
+                                    folded,
+                                  }),
+                          )}
+                        </PersonSection>
+                      ))
+                    ) : (
+                      drawSections(model.sections, (id) => send({ type: "fold", section: id }))
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
+            {/* Over the scroll area, not in it: the pinned column's edge never moves on screen. */}
+            <LabelResizer
+              width={labelWidth}
+              panelWidth={panelWidth}
+              onResize={setStoredWidth}
+              onCommit={(width) => send({ type: "setLabelWidth", width })}
+            />
           </div>
-          {/* Over the scroll area, not in it: the pinned column's edge never moves on screen. */}
-          <LabelResizer
-            width={labelWidth}
-            panelWidth={panelWidth}
-            onResize={setStoredWidth}
-            onCommit={(width) => send({ type: "setLabelWidth", width })}
-          />
-        </div>
-      )}
-      <TimelineFooter
-        footer={model?.footer}
-        asleepAfterDays={model?.view.asleepAfterDays}
-        onJump={jump}
-        onRetry={() => send({ type: "retryTeam" })}
-      />
-    </div>
+        )}
+        <TimelineFooter
+          footer={model?.footer}
+          asleepAfterDays={model?.view.asleepAfterDays}
+          onJump={jump}
+          onRetry={() => send({ type: "retryTeam" })}
+        />
+      </div>
+    </MenuFlagsContext.Provider>
   );
 }

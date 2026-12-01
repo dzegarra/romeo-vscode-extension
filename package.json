@@ -841,6 +841,17 @@
             "order": 5,
             "markdownDescription": "A work item in progress that has not changed for this many working days shows the asleep badge on its card. `0`: never."
           },
+          "romeo-azdo.teams.colors": {
+            "type": "object",
+            "default": {},
+            "scope": "window",
+            "order": 7,
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "markdownDescription": "Your own colour for a team's badge on the cards, as `#rrggbb`: `{ \"<team name>\": \"#rrggbb\" }`. A team without an entry keeps the default palette colour. Team names ignore case; invalid entries are ignored."
+          },
           "romeo-azdo.cards.priorityField": {
             "type": "string",
             "default": "",

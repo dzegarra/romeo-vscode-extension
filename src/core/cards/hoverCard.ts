@@ -6,7 +6,7 @@
 
 import type { Classified } from "../process/model";
 import type { CardTeam } from "./models";
-import { sprintShort } from "../timeline/sprintShort";
+import { sprintShort } from "../timeline/sprintShort.ts";
 
 export interface ChainSprint {
   name: string;
@@ -20,7 +20,8 @@ export interface ChainDep {
   id: number;
   /** Absent: the view does not hold the item. */
   title?: string;
-  type?: { name: string; color: string; icon: string };
+  /** `color` absent: the process does not give the type one. */
+  type?: { name: string; color?: string; icon: string };
   state?: { name: string; category: Classified; color?: string };
   /** Absent for a held item: it has no sprint. */
   sprint?: ChainSprint;

@@ -25,6 +25,12 @@
   --info-soft: color-mix(in oklab, var(--bg), var(--link) 14%);
   --success-soft: color-mix(in oklab, var(--bg), var(--success) 14%);
   --track: color-mix(in oklab, var(--bg), var(--fg) 12%);
+  --team-0: #5c99d6;
+  --team-1: #5cd699;
+  --team-2: #d6a35c;
+  --team-3: #ad5cd6;
+  --team-4: #d65c85;
+  --team-5: #99d65c;
   --space-0\.5: 2px;
   --space-1: 4px;
   --space-1\.5: 6px;
@@ -39,6 +45,9 @@
   --avatar-sm: 20px;
   --avatar-md: 22px;
   --avatar-lg: 44px;
+  --tasks-bar-width: 56px;
+  --tasks-bar-height: 4px;
+  --signals-line: 14px;
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -51,6 +60,14 @@ body.vscode-dark {
   --shadow-card: 0 1px 2px rgba(0,0,0,0.35);
   --shadow-hover: 0 4px 14px -4px rgba(0,0,0,0.55);
   --shadow-pop: 0 12px 32px -8px rgba(0,0,0,0.6);
+}
+body.vscode-light, body.vscode-high-contrast-light {
+  --team-0: #2966a3;
+  --team-1: #29a366;
+  --team-2: #a37029;
+  --team-3: #7a29a3;
+  --team-4: #a32952;
+  --team-5: #66a329;
 }
 body.vscode-light {
   --shadow-card: 0 1px 2px rgba(15,23,42,0.06);

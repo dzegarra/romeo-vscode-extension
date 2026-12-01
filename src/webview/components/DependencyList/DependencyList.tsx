@@ -24,7 +24,7 @@ function Row({ row, onOpen }: { row: DependencyRow; onOpen?: (id: number) => voi
     category: row.category ?? ("Unknown" as const),
     ...(row.stateColor ? { color: row.stateColor } : {}),
   };
-  return (
+  const badge = (
     <WorkItemHover
       id={row.id}
       type={typeOf(row.type)}
@@ -57,50 +57,54 @@ function Row({ row, onOpen }: { row: DependencyRow; onOpen?: (id: number) => voi
         : {})}
       {...(onOpen ? { onOpen } : {})}
     >
-      <li
-        className={s.row}
-        data-id={row.id}
-        data-level={row.menuLevel}
-        data-type-name={row.typeName ?? row.type?.name}
-      >
-        {row.category ? (
-          <StateMarker
-            state={{
-              name: row.state,
-              category: row.category,
-              ...(row.stateColor ? { color: row.stateColor } : {}),
-            }}
-            ringOnly
-            size="sm"
-          />
-        ) : null}
-        <span className={s.text}>
-          <RefBadge
-            kind="item"
-            id={row.id}
-            type={typeOf(row.type)}
-            {...(row.category ? { category: row.category } : {})}
-            stateName={row.state}
-            size="sm"
-          />{" "}
-          <button type="button" className={s.link} onClick={() => onOpen?.(row.id)}>
-            {row.title}
-          </button>
-          <br />
-          <span className={s.meta}>
-            {row.state}, {row.sprint ?? "no sprint"}
-          </span>
-        </span>
-        {row.risk ? (
-          <span className={s.risk} title="Its sprint ends after this item’s sprint starts">
-            <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-              <path d="M8 1.5 15 14H1Z" />
-            </svg>
-            risk
-          </span>
-        ) : null}
-      </li>
+      <RefBadge
+        kind="item"
+        id={row.id}
+        type={typeOf(row.type)}
+        {...(row.category ? { category: row.category } : {})}
+        stateName={row.state}
+        size="sm"
+        tabIndex={0}
+      />
     </WorkItemHover>
+  );
+  return (
+    <li
+      className={s.row}
+      data-id={row.id}
+      data-level={row.menuLevel}
+      data-type-name={row.typeName ?? row.type?.name}
+    >
+      {row.category ? (
+        <StateMarker
+          state={{
+            name: row.state,
+            category: row.category,
+            ...(row.stateColor ? { color: row.stateColor } : {}),
+          }}
+          ringOnly
+          size="sm"
+        />
+      ) : null}
+      <span className={s.text}>
+        {badge}{" "}
+        <button type="button" className={s.link} onClick={() => onOpen?.(row.id)}>
+          {row.title}
+        </button>
+        <br />
+        <span className={s.meta}>
+          {row.state}, {row.sprint ?? "no sprint"}
+        </span>
+      </span>
+      {row.risk ? (
+        <span className={s.risk} title="Its sprint ends after this item’s sprint starts">
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 1.5 15 14H1Z" />
+          </svg>
+          risk
+        </span>
+      ) : null}
+    </li>
   );
 }
 

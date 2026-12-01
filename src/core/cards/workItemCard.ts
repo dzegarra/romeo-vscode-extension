@@ -24,6 +24,7 @@ import { asleepOf } from "../timeline/asleep";
 import type { AxisDay } from "../timeline/types";
 import { factsByKey, prChipOf } from "./prChip";
 import { teamBadges } from "./teamInitials";
+import { teamColorOverride, type TeamColors } from "./teamColors";
 
 export interface WorkItemCardInput {
   card: WorkItemCard;
@@ -39,6 +40,8 @@ export interface WorkItemCardInput {
   team?: string;
   /** Every followed team, by name: the badge shows only with two or more (FR-006). */
   followedTeams?: readonly string[];
+  /** `romeo-azdo.teams.colors`, parsed: a colour per team name over the palette pick (FR-006). */
+  teamColors?: TeamColors;
   /** `romeo-azdo.cards.priorityField`: the reference name of a field; empty: off (FR-012). */
   priorityField?: string;
   /** The ids of the cards of the view: a parent among them is not repeated on the card. */
@@ -128,11 +131,19 @@ export function asleepOfCard(
 export function teamOf(
   team: string | undefined,
   followedTeams: readonly string[] | undefined,
+  colors?: TeamColors,
 ): CardTeam | undefined {
   const names = [...new Set(followedTeams ?? [])];
   if (!team || names.length < 2) return undefined;
   const badge = teamBadges(names.includes(team) ? names : [...names, team]).get(team);
-  return badge ? { initials: badge.initials, name: team, colour: badge.colour } : undefined;
+  if (!badge) return undefined;
+  const override = teamColorOverride(team, colors);
+  return {
+    initials: badge.initials,
+    name: team,
+    colour: badge.colour,
+    ...(override ? { override } : {}),
+  };
 }
 
 /** Tasks by state category, the removed ones left out; absent without tasks. */
@@ -239,6 +250,7 @@ export function chainOf(
   process: Pick<ProcessModel, "types">,
   followedTeams?: readonly string[],
   ownTeam?: string,
+  teamColors?: TeamColors,
 ) {
   if (!card.deps) return undefined;
   const resolve = (d: NonNullable<WorkItemCard["deps"]>["predecessors"][number]): ChainDep => {
@@ -252,7 +264,14 @@ export function chainOf(
       id: d.id,
       title: d.title,
       ...(d.type
-        ? { type: { name: d.type, color: hex(t?.color) ?? "#888888", icon: t?.icon ?? "" } }
+        ? {
+            type: {
+              name: d.type,
+              // A colour the process does not give is left out, never made up (II).
+              ...(hex(t?.color) ? { color: hex(t?.color)! } : {}),
+              icon: t?.icon ?? "",
+            },
+          }
         : {}),
       ...(d.state && d.category
         ? {
@@ -264,14 +283,18 @@ export function chainOf(
           }
         : {}),
       ...(d.sprint ? { sprint: d.sprint } : {}),
-      ...(teamOf(d.team, followedTeams) ? { team: teamOf(d.team, followedTeams)! } : {}),
+      ...(teamOf(d.team, followedTeams, teamColors)
+        ? { team: teamOf(d.team, followedTeams, teamColors)! }
+        : {}),
     };
   };
   return buildChain({
     self: {
       id: card.id,
       title: card.title,
-      ...(teamOf(ownTeam, followedTeams) ? { team: teamOf(ownTeam, followedTeams)! } : {}),
+      ...(teamOf(ownTeam, followedTeams, teamColors)
+        ? { team: teamOf(ownTeam, followedTeams, teamColors)! }
+        : {}),
       ...(card.deps.sprint ? { sprint: card.deps.sprint } : {}),
     },
     predecessors: card.deps.predecessors.map(resolve),
@@ -297,10 +320,10 @@ export function buildWorkItemCard(input: WorkItemCardInput): WorkItemCardModel {
     parentCrumb && !input.visibleIds?.has(parentCrumb.id)
       ? { id: parentCrumb.id, title: parentCrumb.title, type: parentCrumb.type }
       : undefined;
-  const team = teamOf(input.team, input.followedTeams);
+  const team = teamOf(input.team, input.followedTeams, input.teamColors);
   const priority = priorityOf(card, input.priorityField);
   const tasks = tasksOf(card);
-  const chain = chainOf(card, input.process, input.followedTeams, input.team);
+  const chain = chainOf(card, input.process, input.followedTeams, input.team, input.teamColors);
   const asleep = asleepOfCard(card, input.asleepAfterDays, input.now ?? Date.now());
   const done = card.category === "Completed" || card.category === "Removed";
   return {

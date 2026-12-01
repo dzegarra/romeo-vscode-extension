@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type FocusEvent,
   type PointerEvent,
   type ReactElement,
   type ReactNode,
@@ -42,6 +43,11 @@ export interface HoverPopoverProps {
   open?: boolean;
   /** A click in the card does not reach the card of the list behind it. */
   className?: string;
+  /**
+   * Keyboard focus on the trigger opens it at once, and blur closes it (018 FR-010). The button
+   * inside the trigger gets `aria-haspopup` and `aria-expanded`.
+   */
+  openOnFocus?: boolean;
 }
 
 /**
@@ -61,6 +67,7 @@ export function HoverPopover({
   align = "start",
   open: forced,
   className,
+  openOnFocus,
 }: HoverPopoverProps) {
   const [open, setOpen] = useState(false);
   const [narrowRef, narrow] = useNarrow(minWidth);
@@ -69,6 +76,7 @@ export function HoverPopover({
   const anchorRef = useCallback(
     (el: HTMLElement | null) => {
       narrowRef(el);
+      anchorEl.current = el;
       setThemed(el?.closest<HTMLElement>('[class*="bu-theme-"]') ?? null);
     },
     [narrowRef],
@@ -96,8 +104,33 @@ export function HoverPopover({
     schedule(true, delay);
   };
   const leave = () => schedule(false, CLOSE_GRACE_MS);
+  // Only keyboard focus (`:focus-visible`) opens it: a click focuses the badge too and must not.
+  const focusedOpen = useRef(false);
+  const focusIn = (e: FocusEvent) => {
+    if (off || !openOnFocus || !(e.target as Element).matches(":focus-visible")) return;
+    clear();
+    focusedOpen.current = true;
+    setOpen(true);
+  };
+  const focusOut = () => {
+    if (!focusedOpen.current) return;
+    focusedOpen.current = false;
+    clear();
+    setOpen(false);
+  };
 
   const shown = !off && (forced ?? open);
+  const anchorEl = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!openOnFocus) return;
+    const button = anchorEl.current?.querySelector("button");
+    // Only a changed value is written: an identical refresh leaves the DOM untouched (004/FR-021).
+    const set = (name: string, value: string) => {
+      if (button && button.getAttribute(name) !== value) button.setAttribute(name, value);
+    };
+    set("aria-haspopup", "dialog");
+    set("aria-expanded", String(shown));
+  });
   const width = placePopover({
     anchorLeft: 0,
     anchorRight: 0,
@@ -112,7 +145,14 @@ export function HoverPopover({
 
   return (
     <RadixPopover.Root open={shown} onOpenChange={(next) => !next && setOpen(false)}>
-      <RadixPopover.Anchor asChild onPointerEnter={enter} onPointerLeave={leave} ref={anchorRef}>
+      <RadixPopover.Anchor
+        asChild
+        onPointerEnter={enter}
+        onPointerLeave={leave}
+        onFocus={focusIn}
+        onBlur={focusOut}
+        ref={anchorRef}
+      >
         {children}
       </RadixPopover.Anchor>
       <AnimatePresence>

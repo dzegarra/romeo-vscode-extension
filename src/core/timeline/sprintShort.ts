@@ -1,4 +1,4 @@
-import { isCurrent } from "./axis";
+import { isCurrent } from "./axis.ts";
 
 export type SprintChipStatus = "current" | "finished" | "future" | "nodates";
 

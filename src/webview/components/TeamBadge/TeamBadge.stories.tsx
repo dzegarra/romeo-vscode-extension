@@ -79,3 +79,15 @@ export const BesideRefBadge: Story = {
     </>
   ),
 };
+/** The user's own colours (`romeo-azdo.teams.colors`) replace the palette pick; a team without one keeps it. */
+export const Override: Story = {
+  render: () => (
+    <>
+      <TeamBadge name="Alpha Team" override="#e5484d" />
+      <TeamBadge name="Beta Squad" override="#30a46c" />
+      <TeamBadge name="Gamma Crew" />
+      <TeamBadge name="Alpha Team" override="#e5484d" size="sm" />
+      <TeamBadge name="Beta Squad" override="#30a46c" size="sm" />
+    </>
+  ),
+};

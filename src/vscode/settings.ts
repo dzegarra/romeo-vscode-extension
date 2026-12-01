@@ -117,11 +117,17 @@ export function cardsAsleepAfterDays(): number {
   return normalizeAsleepDays(config().get("cards.asleepAfterDays"));
 }
 
+/** 018 FR-006: the raw `teams.colors` value; core validates it (`parseTeamColors`). */
+export function teamColors(): unknown {
+  return config().get<unknown>("teams.colors");
+}
+
 export function affectsSidebar(e: vscode.ConfigurationChangeEvent): boolean {
   return (
     e.affectsConfiguration(`${SECTION}.reviews.overdueAfterDays`) ||
     e.affectsConfiguration(`${SECTION}.cards.asleepAfterDays`) ||
-    e.affectsConfiguration(`${SECTION}.cards.priorityField`)
+    e.affectsConfiguration(`${SECTION}.cards.priorityField`) ||
+    e.affectsConfiguration(`${SECTION}.teams.colors`)
   );
 }
 

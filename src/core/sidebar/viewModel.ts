@@ -15,6 +15,7 @@ import { isFinish } from "./finish";
 import { prCard, prsTab, REVIEW_OVERDUE_DAYS, reviewCard, type PrContext } from "./prs";
 import { buildQueue } from "./queue";
 import { applyFilters, searchHints } from "./filters";
+import type { TeamColors } from "../cards/teamColors";
 import { buildViewModel, cardModel, teamOfGroup, type ViewModelInput } from "../myWork/viewModel";
 import type { TeamBacklogModel } from "../process/model";
 import {
@@ -58,6 +59,8 @@ export interface SidebarInput extends ViewModelInput {
   priorityField?: string;
   /** `romeo-azdo.cards.asleepAfterDays`: working days without a change for the asleep badge; 0: off (018 FR-012). */
   asleepAfterDays?: number;
+  /** `romeo-azdo.teams.colors`, parsed: a colour per team name for the team badge (018 FR-006). */
+  teamColors?: TeamColors;
   /** The signed-in user's id (the "You" of the reviewers) and the clock of the ages (018 FR-005). */
   meId?: string;
   now?: number;
@@ -128,6 +131,7 @@ function slice(
     resolvedCountsAsDone: boolean;
     priorityField: string;
     asleepAfterDays: number;
+    teamColors?: TeamColors;
     now: number;
     followedTeams: string[];
   },
@@ -195,6 +199,7 @@ function slice(
               followedTeams: settings.followedTeams,
               priorityField: settings.priorityField,
               asleepAfterDays: settings.asleepAfterDays,
+              ...(settings.teamColors ? { teamColors: settings.teamColors } : {}),
               now: settings.now,
               visibleIds,
             }),
@@ -324,6 +329,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
             resolvedCountsAsDone: input.resolvedCountsAsDone === true,
             priorityField: input.priorityField ?? "",
             asleepAfterDays: input.asleepAfterDays ?? 0,
+            ...(input.teamColors ? { teamColors: input.teamColors } : {}),
             now: input.now ?? Date.now(),
             followedTeams: [
               ...new Set(

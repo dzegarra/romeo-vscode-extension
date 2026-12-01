@@ -100,13 +100,13 @@ description: "Tasks of 018: Cards"
 
 ## Phase 8: Owner follow-ups (after US1)
 
-- [ ] T038 [P] [UI:variant] Tasks-bar tokens: `WorkItemCard`'s tasks bar (56 × 4 px) and compact signals line (14 px) become size tokens in `design/tokens.ts` and docs/design-system.md (off Gaps); the card uses them.
-- [ ] T039 [P] Team palette: TeamBadge's six colours become tokens in `design/tokens.ts`, the default team palette in docs/design-system.md; test: `teamColour(name)` (`src/core/cards/teamInitials.ts`) always picks the same index for a name.
-- [ ] T040 Setting `romeo-azdo.teams.colors` (team → `#rrggbb`, case-insensitive, invalid ignored, 0 requests) in `package.json` and the settings doc (`check:settings-doc`); test first: an entry wins, a team without one keeps the palette pick. Depends on T039.
-- [ ] T041 [UI:variant] TeamBadge: the override colour (inline variable) else the palette token; stories: palette, override. Depends on T040.
-- [ ] T042 [UI:variant] Hover card trigger (owner, after US5): only the item's ID RefBadge, on hover (500 ms) or keyboard focus, on cards, waiting line, `TimelineRow`, `DependencyList`; Escape closes, blur closes a focus-opened card; none at ≤ 260 px; no card on PR IDs; PersonCard unchanged. Browser tests: badge hover opens, rest of row not, focus opens, Escape closes.
-- [ ] T043 Chain lines' right-click menu: the card menu's host flags (017, e.g. read-only) (+ tests).
-- [ ] T044 `chainOf` in `src/core/cards/workItemCard.ts`: no `#888888` fallback, unknown type colour left out (II) (+ test).
+- [x] T038 [P] [UI:variant] Tasks-bar tokens: `WorkItemCard`'s tasks bar (56 × 4 px) and compact signals line (14 px) become size tokens in `design/tokens.ts` and docs/design-system.md (off Gaps); the card uses them.
+- [x] T039 [P] Team palette: TeamBadge's six colours become tokens in `design/tokens.ts`, the default team palette in docs/design-system.md; test: `teamColour(name)` (`src/core/cards/teamInitials.ts`) always picks the same index for a name.
+- [x] T040 Setting `romeo-azdo.teams.colors` (team → `#rrggbb`, case-insensitive, invalid ignored, 0 requests) in `package.json` and the settings doc (`check:settings-doc`); test first: an entry wins, a team without one keeps the palette pick. Depends on T039.
+- [x] T041 [UI:variant] TeamBadge: the override colour (inline variable) else the palette token; stories: palette, override. Depends on T040.
+- [x] T042 [UI:variant] Hover card trigger (owner, after US5): only the item's ID RefBadge, on hover (500 ms) or keyboard focus, on cards, waiting line, `TimelineRow`, `DependencyList`; Escape closes, blur closes a focus-opened card; none at ≤ 260 px; no card on PR IDs; PersonCard unchanged. Browser tests: badge hover opens, rest of row not, focus opens, Escape closes.
+- [x] T043 Chain lines' right-click menu: the card menu's host flags (017, e.g. read-only) (+ tests).
+- [x] T044 `chainOf` in `src/core/cards/workItemCard.ts`: no `#888888` fallback, unknown type colour left out (II) (+ test).
 
 ---
 

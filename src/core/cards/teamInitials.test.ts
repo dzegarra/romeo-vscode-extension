@@ -32,6 +32,17 @@ describe("teamColour", () => {
   });
 });
 
+describe("teamColour: always the same index for a name", () => {
+  it("is the same on every call and whatever the case of the name", () => {
+    for (const n of ["Alpha Team", "Beta Squad", "Checkout", ""]) {
+      const first = teamColour(n);
+      for (let i = 0; i < 5; i++) expect(teamColour(n)).toBe(first);
+      expect(teamColour(n.toUpperCase())).toBe(first);
+      expect(teamColour(n.toLowerCase())).toBe(first);
+    }
+  });
+});
+
 describe("teamBadges: the same initials (spec Edge Cases)", () => {
   it("two teams with the same initials get one more letter of the last word", () => {
     const badges = teamBadges(["Mobile Apps", "Marketing Analytics"]);
