@@ -4,7 +4,7 @@ import { chipClickMessage, idClickMessage } from "../../../core/cards/actions.ts
 import type { FoldRow, WorkItemCardModel } from "../../../core/cards/models.ts";
 import type { MenuLevel } from "../../../core/menu/target.ts";
 import { prKey } from "../../../core/pullRequests/facts.ts";
-import { CHILD_ENTER, DURATION, EASE, FOLD } from "../../motion.tsx";
+import { CARD_FOLD, CARD_FOLD_REDUCED, FOLD_ROW, TREE_DRAW } from "../../motion.tsx";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
@@ -101,7 +101,7 @@ function Row({
   p: TasksLineProps;
 }) {
   const motionProps = {
-    variants: CHILD_ENTER,
+    variants: FOLD_ROW,
     initial: "enter",
     animate: "open",
     exit: "exit",
@@ -196,14 +196,7 @@ export function TasksLine(p: TasksLineProps) {
       </span>
     ) : null;
   const markers = new Map((p.tasks ?? []).map((t) => [t.id, t]));
-  const motionFold = reduce
-    ? {
-        initial: { opacity: 0 },
-        animate: { opacity: 1 },
-        exit: { opacity: 0 },
-        transition: { duration: DURATION.fast, ease: EASE },
-      }
-    : FOLD;
+  const motionFold = reduce ? CARD_FOLD_REDUCED : CARD_FOLD;
   return (
     <>
       <div className={cx(s.line, s.soft, s.tasksLine)} data-tasks="">
@@ -221,7 +214,14 @@ export function TasksLine(p: TasksLineProps) {
           >
             {label}
             {count}
-            <Glyph name="chevron-down" size={8} className={cx(s.chevron, open && s.chevronOpen)} />
+            <motion.span
+              className={s.chevron}
+              initial={false}
+              animate={{ rotate: open ? 180 : 0 }}
+              transition={reduce ? { duration: 0 } : TREE_DRAW}
+            >
+              <Glyph name="chevron-down" size={8} />
+            </motion.span>
           </button>
         ) : (
           label

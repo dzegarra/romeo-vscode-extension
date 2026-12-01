@@ -77,6 +77,19 @@ export const CHILD_ENTER: Variants = {
   }),
   exit: (c: ChildMotion) => ({ opacity: 0, transition: out(c) }),
 };
+/**
+ * A fold row ("Fold opens" on the board): each row from opacity 0 and 5 px higher, settling with
+ * the stagger, so mid-way later rows are fainter and higher. Reduced motion: opacity only.
+ */
+export const FOLD_ROW: Variants = {
+  enter: (c: ChildMotion) => ({ opacity: 0, y: c.reduce ? 0 : -5 }),
+  open: (c: ChildMotion) => ({
+    opacity: 1,
+    y: 0,
+    transition: { duration: c.reduce ? REDUCED : ROW_IN, ease: EASE, delay: start(c) },
+  }),
+  exit: (c: ChildMotion) => ({ opacity: 0, transition: out(c) }),
+};
 /** A child's bars and marks: fade only, a beat behind the label. */
 export const CHILD_LANE: Variants = {
   enter: { opacity: 0 },
@@ -142,3 +155,25 @@ export function MotionRoot({ children }: { children: ReactNode }) {
     </MotionConfig>
   );
 }
+
+/**
+ * The fold of a card's tasks ("Fold closes" on the board): opens as `FOLD`; closes with the rows
+ * fading first (together, `ROW_OUT`), then the height going to nothing. Reduced motion: a short fade.
+ */
+export const CARD_FOLD = {
+  ...FOLD,
+  exit: {
+    height: 0,
+    opacity: 0,
+    transition: {
+      opacity: { duration: ROW_OUT, ease: EASE },
+      height: { duration: DURATION.fast, ease: EASE, delay: ROW_OUT },
+    },
+  },
+} as const;
+export const CARD_FOLD_REDUCED = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+  transition: { duration: REDUCED, ease: EASE },
+} as const;
