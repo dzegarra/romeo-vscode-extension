@@ -15,6 +15,7 @@ import {
   toFact,
   type PrDetails,
 } from "../core/pullRequests/facts";
+import { policiesSettled } from "../core/pullRequests/refresh";
 import {
   known,
   NO_PULL_REQUEST_FACTS,
@@ -82,8 +83,6 @@ interface DetailsEntry {
   /** An evaluation was queued or running: read again after 60 s. */
   pending: boolean;
 }
-
-const PENDING = new Set(["queued", "running"]);
 
 export class PullRequestStore {
   private facts: PullRequestFacts = NO_PULL_REQUEST_FACTS;
@@ -404,7 +403,7 @@ export class PullRequestStore {
         at: now,
         threadsAt: now,
         value: { evaluations, threads },
-        pending: evaluations.some((e) => e.configuration.isEnabled && PENDING.has(e.status)),
+        pending: !policiesSettled(evaluations),
       });
     } catch {
       // Kept as it was: the fact says "unknown" CI until a read succeeds.

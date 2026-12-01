@@ -2,6 +2,7 @@ import type { PolicyEvaluation, PullRequestAnswer, PullRequestThread } from "../
 import { descriptorOf } from "../avatars/descriptor";
 import type { WorkItemCard } from "../myWork/model";
 import type { PullRequestFact, PullRequestReviewer } from "../sidebar/inputs";
+import { policyKey, type PolicyInputs } from "./refresh";
 import { prStatus } from "./status";
 
 // A pull request as the sidebar reads it (008 data-model): the PR of the list, its evaluations
@@ -92,16 +93,37 @@ export function toFact(
   };
 }
 
-/** What can change a PR's status: its details are read again when this changes (research R6). */
+/** The inputs of a PR's policy key: what the PR itself carries, plus what the caller has read. */
+export function policyInputsOf(
+  pr: PullRequestAnswer,
+  extra: { unresolvedThreads?: number; workItemIds?: readonly number[] } = {},
+): PolicyInputs {
+  return {
+    ...(pr.lastMergeSourceCommit ? { sourceCommit: pr.lastMergeSourceCommit.commitId } : {}),
+    ...(pr.lastMergeTargetCommit ? { targetCommit: pr.lastMergeTargetCommit.commitId } : {}),
+    isDraft: pr.isDraft === true,
+    ...(pr.mergeStatus ? { mergeStatus: pr.mergeStatus } : {}),
+    ...(pr.autoCompleteSetBy ? { autoCompleteBy: pr.autoCompleteSetBy.id } : {}),
+    reviewers: (pr.reviewers ?? []).map((r) => ({
+      id: r.id,
+      vote: r.vote,
+      isRequired: r.isRequired === true,
+    })),
+    ...(extra.unresolvedThreads !== undefined
+      ? { unresolvedThreads: extra.unresolvedThreads }
+      : {}),
+    ...(extra.workItemIds ? { workItemIds: extra.workItemIds } : {}),
+  };
+}
+
+/**
+ * What can change a PR's status: its details are read again when this changes (research R6). The
+ * policy key without the target commit, unresolved count and links, so 009's iterations keep
+ * their behaviour.
+ */
 export function fingerprint(pr: PullRequestAnswer): string {
-  return JSON.stringify([
-    pr.status,
-    pr.isDraft === true,
-    pr.mergeStatus ?? "",
-    pr.lastMergeSourceCommit?.commitId ?? "",
-    (pr.reviewers ?? []).map((r) => `${r.id}:${r.vote}`).sort((a, b) => a.localeCompare(b)),
-    pr.autoCompleteSetBy?.id ?? "",
-  ]);
+  const { targetCommit: _t, ...inputs } = policyInputsOf(pr);
+  return JSON.stringify([pr.status, policyKey(inputs)]);
 }
 
 /** The PRs the cards link (item or task rows), by key, with the cards that link them. */
