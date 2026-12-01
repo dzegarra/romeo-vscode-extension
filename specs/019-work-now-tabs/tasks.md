@@ -84,7 +84,7 @@ description: "Tasks of 019: Work and Now tabs"
 
 ## Phase 7: Approved additions (board 2, 6)
 
-- [ ] T029 [UI:variant] FilterPanel option B (board 2, FR-002, FR-013, FR-015): a line per group, one open, `aria-expanded`; cap 50% of the view, actions pinned; choice in App memory. Browser tests: keys, one open, cap, reload. Self-check: ui-check.
+- [x] T029 [UI:variant] FilterPanel option B (board 2, FR-002, FR-013, FR-015): a line per group, one open, `aria-expanded`; cap 50% of the view, actions pinned; choice in App memory. Browser tests: keys, one open, cap, reload. Self-check: ui-check.
 - [ ] T030 [UI:variant] NeedsYouQueue "Retrying…" (board 6, FR-009): under 340 px only the glyph, tooltip and screen-reader text; own container width. Self-check: ui-check.
 
 ---
