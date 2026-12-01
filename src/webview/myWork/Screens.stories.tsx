@@ -463,6 +463,33 @@ export const WorkCompact: Story = {
 export const WorkCompactNarrow: Story = {
   args: { model: modelOf(AGILE), width: 260, ui: { density: "compact" } },
 };
+/** The sprint holding the working-on cards, with its id list for `keepWhenFolded` (019 FR-006). */
+function keptModel(p: Project): { model: SidebarViewModel; key: string } {
+  const model = modelOf(p);
+  const groups = model.work.groups.map((g) => {
+    const listed = [...g.cards, ...g.closed];
+    const kept = (["here", "worktree"] as const).flatMap((mark) =>
+      listed.filter((c) => c.workingOn === mark).map((c) => c.id),
+    );
+    return kept.length ? { ...g, keepWhenFolded: kept } : g;
+  });
+  const key = groups.find((g) => g.keepWhenFolded)!.key;
+  return { model: { ...model, work: { ...model.work, groups } }, key };
+}
+const KEPT = keptModel(SCRUM);
+/** A sprint folded keeps what you are working on under its header: here first, then the worktree (019 FR-006). */
+export const WorkFoldedWorkingOn: Story = {
+  args: { model: KEPT.model, width: 300, ui: { folds: { [`group:${KEPT.key}`]: true } } },
+};
+export const WorkFoldedWorkingOn260: Story = {
+  args: { ...WorkFoldedWorkingOn.args, width: 260 } as Story["args"],
+};
+export const WorkFoldedWorkingOnCompact: Story = {
+  args: {
+    ...WorkFoldedWorkingOn.args,
+    ui: { ...WorkFoldedWorkingOn.args!.ui, density: "compact" },
+  },
+};
 export const StripLoading: Story = {
   args: {
     model: {

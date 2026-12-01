@@ -123,6 +123,13 @@ export function toggleFilter(f: FilterSet, group: FilterGroupId, value: string):
 const allHidden = (g: GroupModel): boolean =>
   g.cards.length === 0 && g.closed.length === 0 && (g.hiddenCount ?? 0) > 0;
 
+/** The group's working-on cards that stay under a folded header, in the host's order (019 FR-006). */
+const keptCards = (g: GroupModel): CardModel[] =>
+  (g.keepWhenFolded ?? []).flatMap((id) => {
+    const c = g.cards.find((x) => x.id === id) ?? g.closed.find((x) => x.id === id);
+    return c ? [c] : [];
+  });
+
 const listedIds = (groups: readonly GroupModel[]): Set<number> =>
   new Set(groups.flatMap((g) => [...g.cards, ...g.closed]).map((c) => c.id));
 
@@ -331,6 +338,7 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
                 {...(allHidden(g) ? { allHidden: true, hiddenByFilters: g.hiddenCount ?? 0 } : {})}
                 onShowHidden={showFilters}
                 {...(toolbarH === undefined ? {} : { stickyTop: toolbarH })}
+                {...(g.keepWhenFolded?.length ? { kept: keptCards(g).map(card) } : {})}
                 collapsed={folded(`group:${g.key}`, false)}
                 onToggle={toggle(`group:${g.key}`, false)}
               >

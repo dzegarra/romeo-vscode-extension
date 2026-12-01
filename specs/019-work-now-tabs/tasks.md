@@ -56,9 +56,9 @@ description: "Tasks of 019: Work and Now tabs"
 **Independent Test**: check out the source branch of a PR linked to an item: its card shows the here mark and stays when its group is collapsed.
 
 - [x] T017 [US2] Test first, then `src/core/sidebar/workingOn.ts`: port `workItemsOfBranch`, `workingOnLevels`, `splitWorkingOn` of `OLD/rules/workingOn.ts` on top of 007's `itemsOfBranch`: an active PR of `pullRequests.mine` or `linked` whose repository id and source branch equal the current (here) or a worktree branch (worktree) marks its linked items; here wins; `includeLinked` off drops PR and id-in-name matches, `showWorktrees` off drops the worktree level; no repository → none (FR-005, FR-007).
-- [ ] T018 [US2] Exemption (+ tests) in `src/core/sidebar/{filters,viewModel}.ts`: working-on items skip every group but Type and the search, unless `ignoreFilters` is off; a collapsed group keeps its working-on cards (FR-006). `src/views/` reads the three settings and refreshes on change. Depends on T017.
-- [ ] T019 [US2] [UI:port] Here mark pulse: port the pulse CSS of `OW/components/WorkTab.tsx` onto the here mark and the Compact state dot of `src/webview/components/WorkItemCard/`; none under reduced motion (Q3). Self-check: ui-check. Depends on T018.
-- [ ] T020 [US2] [UI:variant] Collapsed SprintGroup header (ours `src/webview/components/SprintGroup/`) with the working-on cards listed under it. Browser tests: US2 scenarios 1–3, SC-003. Self-check: ui-check. Depends on T018.
+- [x] T018 [US2] Exemption (+ tests) in `src/core/sidebar/{filters,viewModel}.ts`: working-on items skip every group but Type and the search, unless `ignoreFilters` is off; a collapsed group keeps its working-on cards (FR-006). `src/views/` reads the three settings and refreshes on change. Depends on T017.
+- [x] T019 [US2] [UI:port] Here mark pulse: port the pulse CSS of `OW/components/WorkTab.tsx` onto the here mark and the Compact state dot of `src/webview/components/WorkItemCard/`; none under reduced motion (Q3). Self-check: ui-check. Depends on T018.
+- [x] T020 [US2] [UI:variant] Collapsed SprintGroup header (ours `src/webview/components/SprintGroup/`) with the working-on cards listed under it. Browser tests: US2 scenarios 1–3, SC-003. Self-check: ui-check. Depends on T018.
 
 ---
 

@@ -16,6 +16,11 @@ export interface SprintGroupProps extends SprintGroupHeaderProps {
    * until the next sprint pushes it up (019 FR-015). Absent: it scrolls with the list.
    */
   stickyTop?: number;
+  /**
+   * The working-on cards (here first, then worktrees) that stay under the header while the group is
+   * folded (019 FR-006); not drawn while it is open (they are in `children`).
+   */
+  kept?: ReactNode;
   /** Every card of the sprint is hidden by the filters: says so instead of "nothing assigned". */
   allHidden?: boolean;
   /** The cards the filters hide, for "N hidden by filters". */
@@ -63,6 +68,7 @@ function useStuck(top: number | undefined) {
 /** A sprint (tree level 1): its header, then its cards directly (no state sections); an empty sprint says so and stays visible. */
 export function SprintGroup({
   children,
+  kept,
   stickyTop,
   allHidden,
   hiddenByFilters,
@@ -89,7 +95,15 @@ export function SprintGroup({
         <SprintGroupHeader {...header} />
       </div>
       <AnimatePresence initial={false}>
-        {header.collapsed ? null : (
+        {header.collapsed ? (
+          Children.toArray(kept).length > 0 ? (
+            <motion.div key="kept" {...FOLD} className={`${s.body} ${s.kept}`}>
+              <ul className={s.list} role="group">
+                {kept}
+              </ul>
+            </motion.div>
+          ) : null
+        ) : (
           <motion.div key="body" {...FOLD} className={s.body}>
             {empty && !allHidden ? (
               <div className={s.empty}>Nothing assigned to you in this sprint.</div>

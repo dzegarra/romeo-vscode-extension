@@ -10,6 +10,10 @@
   overflow: clip;
   overflow-clip-margin: var(--space-1);
 }
+.kept {
+  /* The board's fold-cards: 6 px under a folded header, not the open group's 8 px. */
+  margin-top: calc(var(--space-0\.5) * -1);
+}
 .list {
   list-style: none;
   margin: 0;
