@@ -29,21 +29,19 @@ src/extension.ts                      hasRun and lastRunUrl: team runs, else pol
 docs/azure-devops-api.md              lastMergeTargetCommit, isExpired (verified on the test org)
 ```
 
-**Structure Decision**: the freshness rules are pure and shared (020, 022, 026 import `refresh.ts`), so they sit in `core/pullRequests/` next to `facts.ts`; the store only holds the parts.
+**Structure Decision**: pure shared rules in `core/pullRequests/` (020, 022, 026 import them); the store only holds the parts.
 
 **UI**: No UI. `PullRequestCard` already draws `hereKind` (018, approved, canvas v181 board "Cards (spec 018)"); 019b only sets it. Open last CI run is 017's entry.
 
 ### Logic ported (old project → here)
 
-| Old                                                            | Here                                                           | Generalized                                                                                                                                                      |
-| -------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pullRequests/pullRequestRefresh.ts` (`CachedPart`, `isFresh`) | `core/pullRequests/refresh.ts`                                 | the TTL is a parameter (threads and settled evaluations 10 min, PRs tab shown only)                                                                              |
-| `policyKey`, `PolicyInputs`                                    | same file                                                      | + merge status and auto-complete setter (our fingerprint); `runs` dropped: the sidebar holds none, pending evaluations already re-read every 60 s                |
-| `policiesSettled`                                              | same file                                                      | `PENDING` of the store moves here; only enabled evaluations count                                                                                                |
-| `shouldReadCompleted`                                          | same file                                                      | replaces the store's `COMPLETED_EVERY_MS` checks: also re-read my completed PRs when an active one left the list (old MYPR-LIST-8), 0 extra on the first refresh |
-| `pullRequestExtras.ts` `fetchPolicies`                         | `PullRequestStore.readDetails`                                 | project-scoped as today                                                                                                                                          |
-| `pullRequestExtras.ts` `fetchWorkItems` (links part)           | not ported now: 020 reads PR → work items through `refresh.ts` | –                                                                                                                                                                |
-| `pullRequests/pullRequestCard.ts` `pullRequestHereKind`        | `core/cards/pullRequestCard.ts` `prHereKind`                   | from `BranchFacts.current` / `worktrees` (repo id + branch), not the old git model                                                                               |
+- `pullRequests/pullRequestRefresh.ts` (`CachedPart`, `isFresh`) → `core/pullRequests/refresh.ts`: the TTL is a parameter (threads and settled evaluations 10 min, PRs tab shown only)
+- `policyKey`, `PolicyInputs` → same file: + merge status and auto-complete setter (our fingerprint); `runs` dropped: the sidebar holds none, pending evaluations already re-read every 60 s
+- `policiesSettled` → same file: `PENDING` of the store moves here; only enabled evaluations count
+- `shouldReadCompleted` → same file: replaces the store's `COMPLETED_EVERY_MS` checks: also re-read my completed PRs when an active one left the list (old MYPR-LIST-8), 0 extra on the first refresh
+- `pullRequestExtras.ts` `fetchPolicies` → `PullRequestStore.readDetails`: project-scoped as today
+- `pullRequestExtras.ts` `fetchWorkItems` (links part) → not ported now: 020 reads PR → work items through `refresh.ts`
+- `pullRequests/pullRequestCard.ts` `pullRequestHereKind` → `core/cards/pullRequestCard.ts` `prHereKind`: from `BranchFacts.current` / `worktrees` (repo id + branch), not the old git model
 
 ## Decisions
 
@@ -74,10 +72,6 @@ interface PolicyInputs {
 }
 // store: details: Map<prKey, { evaluations: CachedPart<PolicyEvaluation[]>; threads: CachedPart<PullRequestThread[]> }>
 ```
-
-## Messages
-
-None new: `hereKind` is already in the PR card model; `hasRun` is already a menu flag.
 
 ## Checks
 
