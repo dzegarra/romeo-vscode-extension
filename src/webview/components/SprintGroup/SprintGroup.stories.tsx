@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { useEffect, useRef, type ReactNode } from "react";
-import { fn } from "storybook/test";
+import { expect, fn } from "storybook/test";
 import { AGILE, SCRUM } from "../../../../design/data.ts";
 import { SearchBox } from "../SearchBox/SearchBox.tsx";
 import { SprintTree } from "../SprintTree/SprintTree.tsx";
@@ -147,6 +147,7 @@ function Viewport({ scroll, children }: { scroll: number; children: ReactNode })
       }}
     >
       <div
+        data-testid="story-toolbar"
         style={{
           position: "sticky",
           top: 0,
@@ -169,10 +170,26 @@ const sticky = (scroll: number, collapsed = false): Story => ({
   render: () => (
     <Viewport scroll={scroll}>
       <SprintTree>
-        <SprintGroup {...ITERATION} sprint={SPRINT} stickyTop={TOOLBAR} collapsed={collapsed}>
-          {AGILE.groups[0]!.cards.map((c) => (
-            <WorkItemCard key={c.id} {...cardProps(c)} />
-          ))}
+        <SprintGroup
+          {...ITERATION}
+          sprint={SPRINT}
+          stickyTop={TOOLBAR}
+          collapsed={collapsed}
+          {...(collapsed
+            ? {
+                // A folded sprint keeps its working-on cards under the header; they scroll under it.
+                kept: AGILE.groups[0]!.cards.map((c, i) => (
+                  <WorkItemCard
+                    key={c.id}
+                    {...cardProps(c, { here: true, hereKind: i % 2 ? "worktree" : "current" })}
+                  />
+                )),
+              }
+            : {})}
+        >
+          {collapsed
+            ? null
+            : AGILE.groups[0]!.cards.map((c) => <WorkItemCard key={c.id} {...cardProps(c)} />)}
         </SprintGroup>
         <SprintGroup
           {...ITERATION}
@@ -194,8 +211,21 @@ const sticky = (scroll: number, collapsed = false): Story => ({
 export const StickyAtTop: Story = sticky(0);
 /** Scrolled: the header is stuck under the toolbar with the page background, a hairline and the card shadow. */
 export const StickyStuck: Story = sticky(260);
-/** A collapsed sprint's header sticks the same way. */
-export const StickyCollapsed: Story = sticky(8, true);
+/** A collapsed sprint's header sticks the same way, over its working-on cards (board section 9). */
+export const StickyCollapsed: Story = {
+  ...sticky(40, true),
+  play: async ({ canvasElement }) => {
+    const head = () => canvasElement.querySelector<HTMLElement>("[data-sticky]");
+    for (let i = 0; i < 60 && !head()?.hasAttribute("data-stuck"); i++)
+      await new Promise((r) => setTimeout(r, 50));
+    const toolbar = canvasElement.querySelector<HTMLElement>('[data-testid="story-toolbar"]');
+    await expect(head()?.hasAttribute("data-stuck"), "the header is stuck").toBe(true);
+    await expect(
+      head()!.getBoundingClientRect().top,
+      "header top at the toolbar's bottom",
+    ).toBeCloseTo(toolbar!.getBoundingClientRect().bottom, 0);
+  },
+};
 
 const KEPT = (
   <>
