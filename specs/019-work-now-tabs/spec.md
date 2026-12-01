@@ -78,7 +78,7 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 ### Functional Requirements
 
 - **FR-001** (sort): Each sprint group MUST order its open cards by category (004/FR-016 order), then by the state's index in its type's process states, then by priority when `romeo-azdo.cards.priorityField` is set (numbers ascending, then text, then none), then backlog order (Q1).
-- **FR-002** (filters): The filter panel MUST offer Type, State (Q2), Pull request (018's chip states + No PR), Priority (only with a priority field), Waiting (only when some predecessor is known) and Duplicates (only when a listed item is a duplicate), with counts and the cards' markers. Values come from the listed items and the process, not from names in code (constitution I).
+- **FR-002** (filters): The filter panel MUST offer Type, State (Q2), PR (018's chip states + No PR), Priority (only with a priority field), Waiting (only when some predecessor is known) and Duplicates (only when a listed item is a duplicate), with counts and the cards' markers. Values come from the listed items and the process, not from names in code (constitution I).
 - **FR-003** (persist): Filter choices MUST stay per project as today (010); new groups are added to the stored set, old stored sets still load.
 - **FR-004** (search): The search MUST keep 010's match (id, title, linked branch) and apply before the filters; a working-on item never skips it.
 - **FR-005** (working on): An item MUST be working on when 007's rule matches, or when a linked active PR's source branch, in that PR's repository, is checked out here (here) or in another worktree (worktree). Here wins over worktree.
