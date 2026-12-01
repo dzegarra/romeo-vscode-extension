@@ -1191,6 +1191,24 @@ describe("Track and Working on (010 T060, story 3)", () => {
     expect(retryButtons()).toHaveLength(1);
   });
 
+  it("Retrying: the word shows from a 340 px page (324 px list) and is only the glyph one pixel under (019 T030)", async () => {
+    const h = installHarness();
+    await mount(h, SLICE_B({ missing: ["reviews"] }));
+    await act(async () => retryButtons()[0]!.click());
+    const word = () =>
+      document
+        .querySelector<HTMLElement>('[aria-label="Not loaded"] [role="status"] > span')!
+        .getBoundingClientRect();
+    for (const [px, shown] of [
+      [340, true],
+      [339, false],
+    ] as const) {
+      host!.style.width = `${px}px`;
+      await new Promise((r) => setTimeout(r, 50));
+      expect(word().width > 1, `${px} px`).toBe(shown);
+    }
+  });
+
   const retryButtons = () =>
     [...document.querySelectorAll<HTMLButtonElement>("button")].filter(
       (b) => b.textContent === "Retry",

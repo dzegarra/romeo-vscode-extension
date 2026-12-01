@@ -725,6 +725,16 @@ export const NowRetrying: Story = {
     if (!canvasElement.textContent?.includes("Retrying…")) throw new Error("Retrying… not shown");
   },
 };
+/** The same at 260 px: only the turning glyph (the word is its tooltip and for screen readers). */
+export const NowRetrying260: Story = {
+  args: { ...NowTwoFailed.args!, width: 260 },
+  play: NowRetrying.play,
+};
+/** The same at 340 px: the glyph and "Retrying…". */
+export const NowRetrying340: Story = {
+  args: { ...NowTwoFailed.args!, width: 340 },
+  play: NowRetrying.play,
+};
 /** A working-on card folded to Compact by its head, the other still Normal. */
 export const NowWorkingFolded: Story = {
   args: { model: modelOf(SCRUM), width: 300, ui: { ...now, foldedWorking: [24] } },

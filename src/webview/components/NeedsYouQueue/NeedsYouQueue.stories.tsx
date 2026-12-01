@@ -117,3 +117,35 @@ export const RetryOneRunning: Story = {
     onRetry: () => {},
   },
 };
+/** Retrying under 340 px of sidebar: only the turning glyph (the word stays for screen readers and as the tooltip). */
+export const Retrying260: Story = {
+  args: { ...RetryOneRunning.args, retrying: ["reviews"] },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 260 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+export const Retrying300: Story = {
+  args: Retrying260.args,
+  decorators: [
+    (Story) => (
+      <div style={{ width: 300 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+/** From 340 px the glyph and the word. */
+export const Retrying340: Story = {
+  args: Retrying260.args,
+  decorators: [
+    (Story) => (
+      <div style={{ width: 340 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
