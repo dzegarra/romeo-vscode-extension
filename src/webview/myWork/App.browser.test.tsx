@@ -1931,3 +1931,52 @@ describe("Work tab, 019 US1", () => {
     );
   });
 });
+
+// ---- 019 US2: what you are working on stays listed (T020) ------------------------------------
+
+describe("Work tab, 019 US2", () => {
+  const sprint = groups[0]!;
+  const here = { ...sprint.cards[0]!, workingOn: "here" as const };
+  const wt = { ...sprint.cards[1]!, workingOn: "worktree" as const };
+  const other = sprint.cards.slice(2, 4);
+  const listed = (g: GroupModel) => sidebar([g], { work: { groups: [g], hiddenByFilters: 0 } });
+  const kept = {
+    ...sprint,
+    cards: [wt, ...other, here],
+    closed: [],
+    keepWhenFolded: [here.id, wt.id],
+  };
+
+  it("a here item whose state the filter hides is still listed (scenario 1)", async () => {
+    await mount(installHarness(), listed({ ...kept, cards: [here] }));
+    expect(cardIds()).toEqual([here.id]);
+    expect(document.querySelector(`[data-id="${here.id}"]`)).not.toBeNull();
+  });
+
+  it("without the exemption the host sends no such card: it is gone", async () => {
+    await mount(installHarness(), listed({ ...sprint, cards: other, closed: [], hiddenCount: 1 }));
+    expect(cardIds()).not.toContain(here.id);
+  });
+
+  it("a folded group keeps its working-on cards under the header, here before worktree (scenario 2, SC-003)", async () => {
+    const h = installHarness();
+    await mount(h, listed(kept));
+    expect(cardIds()).toEqual([wt.id, ...other.map((c) => c.id), here.id]);
+    const head = document.querySelector<HTMLElement>('[role="treeitem"][aria-level="1"]')!;
+    await userEvent.click(head.querySelector("[data-toggle]")!);
+    await vi.waitFor(() => expect(cardIds()).toEqual([here.id, wt.id]));
+    expect(head.getAttribute("aria-expanded")).toBe("false");
+    // The kept cards still select on click.
+    await userEvent.click(document.querySelector(`[data-id="${wt.id}"]`)!);
+    expect(document.querySelector(`[data-id="${wt.id}"]`)?.getAttribute("aria-selected")).toBe(
+      "true",
+    );
+  });
+
+  it("a folded group with nothing kept lists no card", async () => {
+    await mount(installHarness(), listed({ ...sprint, cards: other, closed: [] }));
+    const head = document.querySelector<HTMLElement>('[role="treeitem"][aria-level="1"]')!;
+    await userEvent.click(head.querySelector("[data-toggle]")!);
+    await vi.waitFor(() => expect(cardIds()).toEqual([]));
+  });
+});

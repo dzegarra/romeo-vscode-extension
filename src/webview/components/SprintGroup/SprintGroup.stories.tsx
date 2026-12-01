@@ -195,3 +195,35 @@ export const StickyAtTop: Story = sticky(0);
 export const StickyStuck: Story = sticky(260);
 /** A collapsed sprint's header sticks the same way. */
 export const StickyCollapsed: Story = sticky(8, true);
+
+const KEPT = (
+  <>
+    <WorkItemCard {...cardProps(cardsOf(1)[0]!, { here: true, hereKind: "current" })} />
+    <WorkItemCard
+      {...cardProps(AGILE.groups[0]!.cards[1]!, { here: true, hereKind: "worktree" })}
+    />
+  </>
+);
+/** Folded: the header, then the working-on cards (this window's branch first, then worktrees) (019 FR-006). */
+export const CollapsedWorkingOn: Story = {
+  args: { ...ITERATION, sprint: SPRINT, collapsed: true, kept: KEPT },
+};
+export const CollapsedWorkingOnCompact: Story = {
+  args: {
+    ...ITERATION,
+    sprint: SPRINT,
+    collapsed: true,
+    kept: (
+      <>
+        <WorkItemCard
+          {...cardProps(cardsOf(1)[0]!, { here: true, hereKind: "current" })}
+          density="compact"
+        />
+        <WorkItemCard
+          {...cardProps(AGILE.groups[0]!.cards[1]!, { here: true, hereKind: "worktree" })}
+          density="compact"
+        />
+      </>
+    ),
+  },
+};

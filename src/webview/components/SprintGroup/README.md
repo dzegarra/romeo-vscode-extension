@@ -4,7 +4,7 @@ A sprint in the list: its header, then its cards (in progress first) and the clo
 
 ## Props
 
-Every prop of SprintGroupHeader, plus `children` (WorkItemCards in order, then the ClosedRow); `stickyTop?` (px under the page top where the header sticks: the sticky toolbar's height); `allHidden?`, `hiddenByFilters?`, `onShowHidden?`.
+Every prop of SprintGroupHeader, plus `children` (WorkItemCards in order, then the ClosedRow); `kept?` (the working-on cards, here first, drawn under the header only while it is folded; 019 FR-006); `stickyTop?` (px under the page top where the header sticks: the sticky toolbar's height); `allHidden?`, `hiddenByFilters?`, `onShowHidden?`.
 
 ## Rules
 
