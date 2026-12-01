@@ -47,7 +47,7 @@ description: "Tasks of 019: Work and Now tabs"
 - [x] T013 [US1] [UI:variant] WorkItemCard Compact (018 card): id, avatar, title, then here mark and state dot; Compact keeps the avatar (FR-013). Self-check: ui-check. Depends on T012.
 - [ ] T014 [P] [US1] [UI:variant] SprintGroup header and empty (ours `src/webview/components/{SprintGroup,SprintGroupHeader}/`, header from `OW/components/WorkTab.tsx`): edges and progress bar aligned with the cards; whole-sprint bar by state category with the user's share solid in front, count "12/40", tooltip with both; no counts → the user's bar alone; every card hidden → dashed "Every card of this sprint is hidden by filters." then "N hidden by filters" (FR-013, FR-014). Self-check: ui-check.
 - [ ] T015 [US1] [UI:variant] Sticky Work toolbar and sprint header (010's toolbar, `SprintGroup`, `src/webview/myWork/page.css`): toolbar sticks; current header (collapsed too) sticks under it until the next pushes it up, scroll only; while stuck only: page background, hairline, card shadow; layers toolbar and open filter panel > header > cards (FR-015). Self-check: ui-check. Depends on T014.
-- [ ] T016 [US1] `src/webview/myWork/WorkTab.tsx` on `SidebarCards` (T007) with T010–T015; "N hidden by filters" opens the panel. Browser tests: US1 scenarios 1–4, sticky header. Depends on T007, T010–T015.
+- [x] T016 [US1] `src/webview/myWork/WorkTab.tsx` on `SidebarCards` (T007) with T010–T015; "N hidden by filters" opens the panel. Browser tests: US1 scenarios 1–4, sticky header. Depends on T007, T010–T015.
 
 ---
 

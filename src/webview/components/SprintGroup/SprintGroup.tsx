@@ -48,7 +48,11 @@ function useStuck(top: number | undefined) {
       ([entry]) => {
         if (entry) setStuck(entry.boundingClientRect.top < (entry.rootBounds?.top ?? top));
       },
-      { root: scrollParent(el), rootMargin: `-${top}px 0px 0px 0px`, threshold: [0, 1] },
+      {
+        root: scrollParent(el) ?? el.ownerDocument,
+        rootMargin: `-${top}px 0px 0px 0px`,
+        threshold: [0, 1],
+      },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -65,7 +69,7 @@ export function SprintGroup({
   onShowHidden,
   ...header
 }: SprintGroupProps) {
-  const empty = Children.toArray(children).length === 0;
+  const empty = allHidden === true || Children.toArray(children).length === 0;
   const { sentinel, stuck } = useStuck(stickyTop);
   return (
     <li

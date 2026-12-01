@@ -114,7 +114,6 @@ export function FilterPanel(p: FilterPanelProps) {
             aria-label="Filters"
             className={s.panel}
             {...FOLD}
-            style={{ overflow: "hidden" }}
           >
             <div className={s.inner}>
               <div className={s.grid}>
