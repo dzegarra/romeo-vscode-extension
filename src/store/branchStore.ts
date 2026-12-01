@@ -98,6 +98,16 @@ export class BranchStore {
   }
 
   /**
+   * Forgets only the refs answers that FAILED (a cached 403/404), so the next update asks again.
+   * Called only by a Retry click (019 FR-011), never by a cycle or a git change: those keep the
+   * 10 minutes of a refused repository.
+   */
+  forgetFailedRefs(): void {
+    for (const [id, e] of this.refsCache)
+      if (e.value.status === "failed") this.refsCache.delete(id);
+  }
+
+  /**
    * This window's branch with its repository id, for the status bar (011 R9): the repository of
    * the git remote by name, from the project's repositories (cached an hour, shared with `update`).
    * null: no repository of this project or no branch; undefined: not known (unread, or failed).

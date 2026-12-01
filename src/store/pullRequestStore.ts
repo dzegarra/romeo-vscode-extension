@@ -108,7 +108,10 @@ export class PullRequestStore {
   private watched: (pr: PullRequestAnswer, meId: string) => boolean = () => false;
   private meId = "";
   private workItemsOf = new Map<string, number[]>();
+  /** Org, project and user of what is held; a change clears everything (019 FR-011). */
   private projectKey = "";
+  /** Bumped when the key changes: a details read that started before it is dropped. */
+  private epoch = 0;
   /** What the last refresh held, for the facts rebuilt without a request (rereadStaleThreads). */
   private held:
     | {
@@ -149,11 +152,16 @@ export class PullRequestStore {
     const k = key.toLowerCase();
     const d = this.details.get(k);
     const i = this.iterations.get(k);
+    if (this.activeList.status !== "known") return undefined;
     return d?.threads && i ? { threads: d.threads.value, iterations: i.value } : undefined;
   }
 
-  /** The evaluations held for a PR of the active list (019b FR-006); none until read. 0 requests. */
+  /**
+   * The evaluations held for a PR of the active list (019b FR-006); none until read, and none while
+   * the active list is not known: held details are never shown as current (constitution II). 0 requests.
+   */
   policyRunsOf(key: string): readonly PolicyEvaluation[] {
+    if (this.activeList.status !== "known") return [];
     return this.details.get(key.toLowerCase())?.evaluations?.value ?? [];
   }
 
@@ -227,9 +235,10 @@ export class PullRequestStore {
       this.held = undefined;
       return this.set(NO_PULL_REQUEST_FACTS);
     }
-    const key = `${connection.org}/${connection.project}`.toLowerCase();
+    const key = `${connection.org}/${connection.project}/${input.meId}`.toLowerCase();
     if (key !== this.projectKey) {
       this.projectKey = key;
+      this.epoch++;
       this.clear();
       this.activeList = { status: "unknown" };
       this.facts = NO_PULL_REQUEST_FACTS;
@@ -319,6 +328,8 @@ export class PullRequestStore {
       ]),
     );
     const listKnown = this.activeList.status === "known";
+    // A PR seen active again is no closed one (the closed entry would outlive its status).
+    for (const k of activeByKey.keys()) this.closed.delete(k);
     await Promise.all(
       [...linked].map(async ([k, ref]) => {
         if (activeByKey.has(k) || !listKnown) return;
@@ -326,8 +337,10 @@ export class PullRequestStore {
         if (hit && (hit.pr.status === "completed" || now - hit.at < ABANDONED_TTL_MS)) return;
         try {
           const pr = await withFeature(FEATURE, () => this.deps.byId(org, ref.id));
-          if (pr.status === "active") activeByKey.set(k, pr);
-          else this.closed.set(k, { at: now, pr });
+          if (pr.status === "active") {
+            activeByKey.set(k, pr);
+            this.closed.delete(k);
+          } else this.closed.set(k, { at: now, pr });
         } catch {
           // Unreadable (another project, no access): it stays absent from `linked`.
         }
@@ -340,7 +353,9 @@ export class PullRequestStore {
       return p.createdBy.id === input.meId || linked.has(k) || this.watched(p, input.meId);
     });
     const shownKeys = new Set(shown.map((p) => prKey(p.repository.id, p.pullRequestId)));
-    for (const k of this.details.keys()) if (!shownKeys.has(k)) this.details.delete(k);
+    // Held details go only after a list that was read: a failed list shows none, and keeps them.
+    if (listKnown)
+      for (const k of this.details.keys()) if (!shownKeys.has(k)) this.details.delete(k);
     await Promise.all(
       shown.map((p) => this.readDetails(connection, p, now, input.prsTabVisible === true, true)),
     );
@@ -403,7 +418,11 @@ export class PullRequestStore {
 
   private toFact(pr: PullRequestAnswer): PullRequestFact {
     const k = prKey(pr.repository.id, pr.pullRequestId);
-    const d = this.details.get(k);
+    // Details are those of an active PR, and only while the active list is known (never old ones as current).
+    const d =
+      pr.status === "active" && this.activeList.status === "known"
+        ? this.details.get(k)
+        : undefined;
     return toFact(
       pr,
       d?.evaluations && d.threads
@@ -426,6 +445,7 @@ export class PullRequestStore {
     poll: boolean,
   ): Promise<boolean> {
     const k = prKey(pr.repository.id, pr.pullRequestId);
+    const epoch = this.epoch;
     const d: DetailsEntry = this.details.get(k) ?? {};
     const threadsDue = !d.threads || (prsTabVisible && now - d.threads.readAt >= THREADS_TTL_MS);
     const readThreads = threadsDue
@@ -444,6 +464,7 @@ export class PullRequestStore {
     const early = !d.evaluations ? evaluate() : undefined;
     let read = false;
     const threads = await readThreads;
+    if (epoch !== this.epoch) return false;
     if (threads) {
       d.threads = { value: threads, key: "", readAt: now };
       read = true;
@@ -462,6 +483,7 @@ export class PullRequestStore {
       this.evaluationsAged(held, pr, now, prsTabVisible, poll);
     if (due) {
       const value = await (early ?? evaluate());
+      if (epoch !== this.epoch) return false;
       if (value) {
         d.evaluations = { value, key, readAt: now };
         read = true;

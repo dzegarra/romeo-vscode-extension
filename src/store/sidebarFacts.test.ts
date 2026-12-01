@@ -8,6 +8,7 @@ function setup(visible = true) {
   let shown = visible;
   const timers: { fn: () => void; ms: number; live: boolean }[] = [];
   const calls = { prs: 0, branches: 0, stale: 0 };
+  const forgot = { n: 0 };
   let stale = true;
   const sidebar = {
     setPullRequestFacts: vi.fn(),
@@ -34,6 +35,9 @@ function setup(visible = true) {
       reviewedClosed: known([], T),
     },
     branches: {
+      forgetFailedRefs: () => {
+        forgot.n++;
+      },
       update: async () => {
         calls.branches++;
         return { exists: known({}, T) } as unknown as BranchFacts;
@@ -57,6 +61,7 @@ function setup(visible = true) {
   return {
     facts,
     calls,
+    forgot,
     sidebar,
     timers,
     setStale: (v: boolean) => (stale = v),
@@ -152,6 +157,17 @@ describe("SidebarFacts (010 T041, FR-011)", () => {
     expect(c.calls).toEqual({ prs: 1, branches: 1, stale: 0 });
   });
 
+  it("only a branches Retry forgets the failed refs; a cycle and a git change never do (019 FR-011)", async () => {
+    const h = setup();
+    await h.facts.refresh();
+    await h.facts.gitChanged();
+    await h.facts.retry("reviews");
+    await h.facts.retry("pullRequests");
+    expect(h.forgot.n).toBe(0);
+    await h.facts.retry("branches");
+    expect(h.forgot.n).toBe(1);
+  });
+
   it("refreshes do not overlap: one more runs after the current one", async () => {
     const { facts, calls } = setup();
     await Promise.all([facts.refresh(), facts.refresh(), facts.refresh()]);
@@ -211,6 +227,42 @@ describe("SidebarFacts retry: serialization, stale answers, rejections", () => {
     // The retry's read, then exactly one cycle (reviews and branches).
     expect(reads).toBe(2);
     expect(h.calls.branches).toBe(1);
+  });
+
+  it("retry resolves when its own read ends, not after the cycle queued behind it", async () => {
+    const h = setup();
+    const d = wire(h);
+    const first = deferred<unknown>();
+    const second = deferred<unknown>();
+    let n = 0;
+    d.prs.refresh = async () => (++n === 1 ? first.promise : second.promise);
+    let retried = false;
+    const r = h.facts.retry("reviews").then(() => (retried = true));
+    const queued = h.facts.refresh();
+    first.resolve(PRS);
+    await r;
+    // The queued cycle has started its read (n = 2) but has not ended.
+    expect(retried).toBe(true);
+    expect(n).toBe(2);
+    expect(h.sidebar.setPullRequestFacts).toHaveBeenCalledTimes(1);
+    second.resolve(PRS);
+    await queued;
+  });
+
+  it("retry resolves at once when refused, hidden or without a context; and after a rejection", async () => {
+    const h = setup();
+    const d = wire(h);
+    const gate = deferred<unknown>();
+    d.prs.refresh = async () => gate.promise;
+    const running = h.facts.retry("reviews");
+    await expect(h.facts.retry("pullRequests")).resolves.toBeUndefined(); // refused
+    gate.reject(new Error("boom"));
+    await expect(running).resolves.toBeUndefined();
+    d.context = () => undefined;
+    await expect(h.facts.retry("reviews")).resolves.toBeUndefined();
+    const hidden = setup(false);
+    await expect(hidden.facts.retry("branches")).resolves.toBeUndefined();
+    expect(hidden.calls.branches).toBe(0);
   });
 
   it("asked survives a retry: the follow-up cycle reads even hidden, also when the retry rejects", async () => {

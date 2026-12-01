@@ -14,8 +14,6 @@
 
 Inside each sprint group the cards are sorted by state: by category (in progress, not started, resolved; closed stay in the closed fold), then by the state's place in its type's workflow, then by priority when a priority field is set (018/FR-012), then in backlog order. The filter panel offers, besides Type: State, Pull request (the five chip states of 018/FR-003 plus "No PR"), Priority (only with a priority field), Waiting (open predecessors / none open) and Duplicates (only when a listed item is a duplicate). Each chip shows its count and the cards' marker.
 
-**Why this priority**: the Work tab is the daily list; it has no state order nor PR filter.
-
 **Independent Test**: Scrum, two in-progress items in different states, one with an open predecessor: order follows the workflow; hiding "Waiting: open predecessors" hides that item, "1 hidden by filters" appears.
 
 **Acceptance Scenarios**:
@@ -30,8 +28,6 @@ Inside each sprint group the cards are sorted by state: by category (in progress
 ### User Story 2 - What I am working on stays in sight (Priority: P1)
 
 An item is "working on" (here, or in another worktree) by 007's rule (its branch or a task's branch is checked out, else its id in the branch name) and also when one of its linked active PRs has the checked-out branch as source (019b). Working-on items skip the State, Pull request, Priority, Waiting and Duplicates filters (not Type nor the search) and stay listed when their sprint group is collapsed. Three settings, on by default, can turn this off (Q3): ignore filters, count other worktrees, count linked items (PR source and id in the name).
-
-**Why this priority**: the item of the open code is never hidden by a filter or a fold.
 
 **Independent Test**: check out the source branch of a PR linked to an item: its card shows the here mark and stays when its group is collapsed.
 
@@ -89,9 +85,9 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 - **FR-006** (exempt): Working-on items MUST skip every filter but Type and the search, and MUST stay listed under a collapsed sprint group header.
 - **FR-007** (settings): `romeo-azdo.workingOn.ignoreFilters`, `.showWorktrees`, `.includeLinked` (booleans, default true) MUST turn off FR-006, the worktree level and the PR/id matches of FR-005 respectively (Q3).
 - **FR-008** (tasks): Expand all and Collapse all MUST set every listed card's task list; each card's choice MUST be remembered in the view state (at most 200 cards) and survive refreshes and reloads.
-- **FR-009** (Now): A work item MUST be drawn once in the Now tab, in the queue when it is there; "Working on" cards MUST fold to Compact on the user's choice, remembered; each failed source line MUST offer Retry for that source.
+- **FR-009** (Now): A work item MUST be drawn once in the Now tab, in the queue when it is there; "Working on" cards MUST fold to Compact on the user's choice, remembered; each failed source line MUST offer Retry for that source, except branches when the PR list failed.
 - **FR-010** (cards): The Work and Now tabs MUST draw work item cards through one shared wrapper (old SidebarCards) so density, task list, state pill and PR chips act the same in both.
-- **FR-011** (requests): A refresh MUST add only FR-014's counts: one Analytics request per shown sprint (fixture, one sprint: 25 → 26); refused: 3 WIQL (29 on the refresh meeting the refusal, then 28). Retry: one read of the failed source, on click.
+- **FR-011** (requests): A refresh MUST add only FR-014's counts: one Analytics request per shown sprint (fixture, one sprint: 25 → 26); refused: 3 WIQL (29 on the refresh meeting the refusal, then 28). Retry, on click only, PR sources: 1 (details held), 7 past 60 s (6 running policies), 9 past 10 min (+2 lists); nothing held 19, or 21 (3 lists). Branches: 1 per refused or unread repository.
 - **FR-012** (design): Views MUST follow the approved board (constitution VIII, IX).
 - **FR-013** (layout): Card head: Normal id, team, avatar, priority, then here mark and state pill at the end (tags on their own line); Compact id, avatar, title, then here mark and state dot. Filter groups 12 px apart, labels in a left column, sentence case. Sprint header edges, progress bar included, MUST align with the cards.
 - **FR-014** (progress): The sprint bar MUST be on the whole sprint's scale (its items of every assignee in the team's area, by state category), the user's share solid in front; the count shows the sprint (12/40); the tooltip gives both. Counts: one Analytics request per sprint; if refused (401/403: no Basic access, PAT without `vso.analytics`), one WIQL per state category, and later refreshes of the session skip Analytics.

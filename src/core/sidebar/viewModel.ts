@@ -295,6 +295,10 @@ function slice(
         ? branches.deletable.status === "failed"
         : pullRequests.mine.status === "failed" || pullRequests.linked.status === "failed",
   );
+  // Branches that failed because the PR list did (their input is 008's list): a Retry of branches
+  // reads nothing new, so the line is drawn without one (019 FR-011).
+  const noRetry: MissingSource[] =
+    failed.includes("branches") && pullRequests.mine.status === "failed" ? ["branches"] : [];
   const queued = new Set(
     entries.flatMap((e) => (e.subject.kind === "workItem" ? [e.subject.card.id] : [])),
   );
@@ -303,6 +307,7 @@ function slice(
     now: {
       queue: entries,
       missing: failed,
+      ...(noRetry.length > 0 ? { noRetry } : {}),
       ...(loading ? { loading } : {}),
       // An item in the queue is drawn once, there (019 US4).
       workingOn: [...working.here, ...working.worktree].flatMap((id) => {

@@ -166,6 +166,8 @@ import {
 // Activation wires the stores, views and commands together; nothing else lives here.
 
 const OFFLINE_RETRY_MS = 60_000;
+/** A Retry shows busy at most this long on the host's side, if its read never settles (019 FR-009). */
+const RETRY_GIVE_UP_MS = 90_000;
 const TIMELINE_LABEL_WIDTH_KEY = "romeo-azdo.timeline.labelWidth";
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -1139,9 +1141,22 @@ export function activate(context: vscode.ExtensionContext): void {
         if ((PAGE_COMMANDS as readonly string[]).includes(m.command))
           await vscode.commands.executeCommand(m.command);
         return;
-      case "retry":
-        await facts.retry(m.source);
+      case "retry": {
+        // The page shows "Retrying…" until it hears this, whatever came of the read: done, failed,
+        // refused (a read is running), dropped (hidden, no context, another project). The safety
+        // timer ends it too, for a read that never settles (the gateway has no request timeout).
+        let giveUp: NodeJS.Timeout | undefined;
+        try {
+          await Promise.race([
+            facts.retry(m.source),
+            new Promise<void>((resolve) => (giveUp = setTimeout(resolve, RETRY_GIVE_UP_MS))),
+          ]);
+        } finally {
+          clearTimeout(giveUp);
+          view.retryEnded(m.source);
+        }
         return;
+      }
       case "setSearch":
         sidebar.setSearch(m.text);
         return;

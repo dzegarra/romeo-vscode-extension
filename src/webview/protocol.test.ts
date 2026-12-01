@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPageMessage } from "./protocol";
+import { isPageMessage, parseRetryEnded } from "./protocol";
 
 describe("page messages are validated by the host (004 T014)", () => {
   it("accepts the known messages", () => {
@@ -133,5 +133,23 @@ describe("the sidebar's messages (010 T008, contracts/view-model.md)", () => {
       { type: "copyPullRequestLink", key: "repo/0" },
     ])
       expect(isPageMessage(m), JSON.stringify(m)).toBe(false);
+  });
+});
+
+describe("the host's retryEnded message (019 FR-009)", () => {
+  it("is read for the three sources and for nothing else", () => {
+    for (const source of ["reviews", "pullRequests", "branches"] as const)
+      expect(parseRetryEnded({ type: "retryEnded", source })).toBe(source);
+    for (const m of [
+      undefined,
+      null,
+      "retryEnded",
+      { type: "retryEnded" },
+      { type: "retryEnded", source: "tasks" },
+      { type: "retryEnded", source: 3 },
+      { type: "state", source: "reviews" },
+      { source: "reviews" },
+    ])
+      expect(parseRetryEnded(m), JSON.stringify(m)).toBeUndefined();
   });
 });

@@ -146,6 +146,36 @@ describe("BranchStore: existence (007 US1, T008)", () => {
   });
 });
 
+describe("forgetFailedRefs (019 FR-011)", () => {
+  const forbidden = () => {
+    const h = setup({
+      refs: async (_org, repoId) => {
+        h.calls.refs.push(repoId);
+        if (repoId === "forbidden") throw new AzdoError("http", "no", 403);
+        return { refs: recordedRefs("agile"), complete: true };
+      },
+    });
+    return h;
+  };
+  const cards = [
+    ...linked("feature/16-store-cards"),
+    { branchRefs: [{ repoId: "forbidden", branch: "x" }] },
+  ];
+
+  it("a cycle right after a 403 makes no refs request; only the forgotten failure is asked again", async () => {
+    const { store, calls } = forbidden();
+    await store.update(input({ cards }));
+    expect(calls.refs).toHaveLength(2);
+    // What a cycle or a git change does: the cache answers both, 0 requests.
+    await store.update(input({ cards }));
+    expect(calls.refs).toHaveLength(2);
+    store.forgetFailedRefs();
+    await store.update(input({ cards }));
+    // Only the refused repository: the good one stays cached.
+    expect(calls.refs.slice(2)).toEqual(["forbidden"]);
+  });
+});
+
 const repoState = (
   over: Partial<Extract<GitWindowState, { kind: "repository" }>> = {},
 ): GitWindowState => ({

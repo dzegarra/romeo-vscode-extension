@@ -42,7 +42,7 @@ export interface SidebarFactsDeps {
     | "reviewedClosed"
   > &
     Partial<Pick<PullRequestStore, "watch">>;
-  branches: Pick<BranchStore, "update">;
+  branches: Pick<BranchStore, "update" | "forgetFailedRefs">;
   sidebar: Pick<SidebarStore, "setPullRequestFacts" | "setReviewFacts" | "setBranchFacts">;
   /** For the age of the history. */
   now?: () => number;
@@ -75,21 +75,26 @@ export class SidebarFacts {
       this.again = true;
       return this.running;
     }
-    return this.run(undefined);
+    return this.run();
   }
 
   /**
    * The one run loop: `first` (a retry) or a cycle, then one full cycle for every call that came
    * during it. A retry that rejects does not stop the cycle that waits (its caller swallows it).
+   * `firstEnded` is called when `first` ended and, with no call waiting, the loop is already free:
+   * a caller that hears it may start the next retry at once.
    */
-  private run(first: (() => Promise<void>) | undefined): Promise<void> {
-    this.running = (async () => {
+  private run(first?: () => Promise<void>, firstEnded?: () => void): Promise<void> {
+    let loop: Promise<void> | undefined;
+    loop = (async () => {
       let step = first;
       do {
         this.again = false;
         if (step) {
           await step().catch(() => undefined);
           step = undefined;
+          if (!this.again && this.running === loop) this.running = undefined;
+          firstEnded?.();
         } else {
           const asked = this.asked;
           this.asked = false;
@@ -97,9 +102,10 @@ export class SidebarFacts {
         }
       } while (this.again);
     })().finally(() => {
-      this.running = undefined;
+      if (this.running === loop) this.running = undefined;
     });
-    return this.running;
+    this.running = loop;
+    return loop;
   }
 
   /** The context of a read is still the one the sidebar shows (project, user): else its answer is dropped. */
@@ -132,18 +138,25 @@ export class SidebarFacts {
 
   /**
    * Retry of a failed source (019 FR-011), on click, never on a timer. Branches: the branch facts
-   * only. Reviews and pull requests share the PR store's read: its lists, then the details it does
-   * not hold (requests pinned in myWorkStore.test.ts). Nothing starts while a read runs. Never rejects.
+   * only, with the refused repositories asked again. Reviews and pull requests share the PR store's
+   * read: its lists, then the details it does not hold (requests pinned in myWorkStore.test.ts).
+   * Nothing starts while a read runs (it resolves at once). Resolves when ITS read ends and its
+   * facts are published, not after a cycle queued behind it. Never rejects.
    */
   retry(source: "reviews" | "pullRequests" | "branches"): Promise<void> {
     if (this.running) return Promise.resolve();
-    return this.run(() => this.retryRead(source)).catch(() => undefined);
+    let ended!: () => void;
+    const own = new Promise<void>((resolve) => (ended = resolve));
+    this.run(() => this.retryRead(source), ended).catch(() => undefined);
+    return own;
   }
 
   private async retryRead(source: "reviews" | "pullRequests" | "branches"): Promise<void> {
     const ctx = this.deps.context();
     if (!ctx || !this.deps.visible()) return;
     if (source === "branches") {
+      // Only here: a cycle or a git change keeps the 10 minutes of a refused repository.
+      this.deps.branches.forgetFailedRefs();
       await this.publishBranches(ctx, (this.lastMine ?? NO_PULL_REQUEST_FACTS).mine);
       return;
     }

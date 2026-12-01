@@ -259,7 +259,13 @@ import { allCards } from "../../store/sidebarFacts";
 import type { PullRequestAnswer } from "../answers";
 import { prKey, toFact } from "../pullRequests/facts";
 import { reviewFacts } from "../reviews/reviews";
-import { known, UNKNOWN, type PullRequestFacts, type ReviewFacts } from "./inputs";
+import {
+  known,
+  UNKNOWN,
+  type BranchFacts,
+  type PullRequestFacts,
+  type ReviewFacts,
+} from "./inputs";
 import { AS_OF, branchFacts, pullRequest, review } from "./testing/facts";
 
 function recordedFacts(slug: PrSlug): { pullRequests: PullRequestFacts; reviews: ReviewFacts } {
@@ -396,6 +402,28 @@ describe("the Now and PRs tabs (010 T049, story 2, FR-012)", () => {
     expect(vm.now!.missing).toEqual(["reviews"]);
     expect(vm.now!.queue.some((e) => e.verb === "review")).toBe(false);
     expect(vm.tabs.now!.count).toBeUndefined();
+  });
+
+  it("the branches line has no Retry while the PR list is its cause (019 FR-011)", () => {
+    const facts = recordedFacts("agile");
+    const down = { status: "failed", reason: "server" } as const;
+    const fail = (mine: PullRequestFacts["mine"], deletable: BranchFacts["deletable"]) =>
+      buildSidebarViewModel({
+        ...sidebarInput("agile"),
+        ...facts,
+        pullRequests: { ...facts.pullRequests, mine },
+        branches: branchFacts({ deletable }),
+      }).now!;
+    // The refs failed on their own: Retry is offered (no noRetry).
+    const alone = fail(facts.pullRequests.mine, down);
+    expect(alone.missing).toEqual(["branches"]);
+    expect(alone.noRetry).toBeUndefined();
+    // The PR list failed, so the branches could not be read: its Retry would read nothing new.
+    const caused = fail(down, down);
+    expect(caused.missing).toEqual(["pullRequests", "branches"]);
+    expect(caused.noRetry).toEqual(["branches"]);
+    // Branches not missing: nothing to hold back.
+    expect(fail(down, known([], AS_OF)).noRetry).toBeUndefined();
   });
 
   it("unknown branches (no repository open): no clean row, no failure line, the count stands", () => {
