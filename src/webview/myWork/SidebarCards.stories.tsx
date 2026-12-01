@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
 import { SCRUM } from "../../../design/data.ts";
-import { inList, width } from "../components/storyFrames.tsx";
+import { inList, fluid } from "../components/storyFrames.tsx";
 import { SidebarWorkItemCard } from "./SidebarCards.tsx";
 
 const item = SCRUM.groups[0]!.cards[0]!;
@@ -11,7 +11,7 @@ const meta = {
   title: "Screens/SidebarWorkItemCard",
   component: SidebarWorkItemCard,
   args: { item, density: "normal", onOpen: fn() },
-  decorators: [inList, width(300)],
+  decorators: [inList, fluid],
 } satisfies Meta<typeof SidebarWorkItemCard>;
 export default meta;
 type Story = StoryObj<typeof meta>;

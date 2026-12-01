@@ -39,6 +39,13 @@ export const width = (px: number) => (Story: Story) => (
   </div>
 );
 
+/** The width of the viewport the board gives the story (260, 300, 340…), as a sidebar of that size. */
+export const fluid = (Story: Story) => (
+  <div style={{ width: "100%" }}>
+    <Story />
+  </div>
+);
+
 /** Room above a story for a popover that opens upward; goes inside `inList` (stories only). */
 export const withRoomAbove = (px: number) => (Story: Story) => (
   <li role="presentation" style={{ listStyle: "none", paddingTop: px }}>

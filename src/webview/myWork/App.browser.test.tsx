@@ -1967,6 +1967,48 @@ const PANEL = (
   hiddenInUse: 0,
 });
 
+describe("Work tab filter chips, from the host's model (T011)", () => {
+  const m = (c: HTMLElement) => c.style.getPropertyValue("--m");
+  it("a Type chip carries the type marker of its icon, one without icon keeps the swatch; Priority swatches take the card badge's colours", async () => {
+    const h = installHarness();
+    const first = groups[0]!;
+    const panel = PANEL({
+      type: [
+        {
+          value: "Bug",
+          label: "Bug",
+          hidden: false,
+          color: "#CC293D",
+          icon: "icon_book",
+          count: 3,
+        },
+        { value: "Chore", label: "Chore", hidden: false, color: "#009CCC", count: 1 },
+      ],
+      priority: [
+        { value: "1", label: "P1", hidden: false, count: 1 },
+        { value: "2", label: "P2", hidden: false, count: 1 },
+        { value: "3", label: "P3", hidden: false, count: 1 },
+        { value: "none", label: "None", hidden: false, count: 1, hollow: true },
+      ],
+    });
+    await mount(
+      h,
+      sidebar([first], { work: { groups: [first], filters: panel, hiddenByFilters: 0 } }),
+    );
+    await userEvent.click(funnel());
+    const bug = chip("Bug");
+    expect(bug.querySelector('[role="img"][aria-label="Bug"]')).not.toBeNull();
+    expect(chip("Chore").querySelector('[role="img"]')).toBeNull();
+    expect(chip("Chore").querySelector("span[class*='sw']")).not.toBeNull();
+    expect(m(chip("P1"))).toBe("var(--danger)");
+    expect(m(chip("P2"))).toBe("var(--warning)");
+    expect(m(chip("P3"))).toBe("var(--fg-muted)");
+    expect(m(chip("None"))).toBe("var(--fg-subtle)");
+    expect(chip("None").querySelector("span[class*='hollow']")).not.toBeNull();
+    expect(chip("P1").querySelector("span[class*='hollow']")).toBeNull();
+  });
+});
+
 describe("Work tab, 019 US1", () => {
   it("draws the cards in the host's order, not its own", async () => {
     const h = installHarness();

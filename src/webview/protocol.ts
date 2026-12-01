@@ -133,6 +133,8 @@ export interface FilterValueModel {
   label: string;
   hidden: boolean;
   color?: string;
+  /** A Type value: the process's icon id, as the cards' type marker takes it. Absent: the process gives none. */
+  icon?: string;
   /** How many listed cards have this value (019 FR-002). */
   count?: number;
   /** A State value: the category of the state, for the chip's colour (019 Q2). */

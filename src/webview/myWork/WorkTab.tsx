@@ -66,6 +66,11 @@ const WAITING_COLORS: Record<string, string> = {
   none: "var(--success)",
 };
 
+/** Priority swatches as the cards' badge: P1 red, P2 amber, the rest muted, None a hollow outline. */
+function priorityColor(value: string): string {
+  return value === "1" ? "var(--danger)" : value === "2" ? "var(--warning)" : "var(--fg-muted)";
+}
+
 /** A host filter value as the panel draws it: the host's data, plus the marker of its group. */
 function chipOf(group: FilterGroupId, v: FilterValueModel): FilterValue {
   const extra: Partial<Pick<FilterValue, "glyph" | "color">> =
@@ -73,12 +78,15 @@ function chipOf(group: FilterGroupId, v: FilterValueModel): FilterValue {
       ? (PR_CHIPS[v.value] ?? {})
       : group === "waiting" && WAITING_COLORS[v.value]
         ? { color: WAITING_COLORS[v.value]! }
-        : {};
+        : group === "priority"
+          ? { color: v.hollow ? "var(--fg-subtle)" : priorityColor(v.value) }
+          : {};
   return {
     value: v.value,
     label: v.label,
     hidden: v.hidden,
     ...(v.color ? { color: v.color } : {}),
+    ...(v.icon ? { icon: v.icon } : {}),
     ...(v.count === undefined ? {} : { count: v.count }),
     ...(v.hollow ? { hollow: true } : {}),
     ...(v.notInProcess ? { notInProcess: true } : {}),

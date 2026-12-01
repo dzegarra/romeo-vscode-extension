@@ -99,7 +99,15 @@ export const ReviewsFailed: Story = {
   ),
 };
 export const EverythingFailed: Story = {
-  args: { missing: ["reviews", "pullRequests", "branches"] },
+  args: { missing: ["reviews", "pullRequests", "branches"], onRetry: () => {} },
+};
+/** Branches failed because the PR list did: its line has no Retry (the list's Retry reads both). */
+export const BranchesNoRetry: Story = {
+  args: {
+    missing: ["pullRequests", "branches"],
+    noRetry: ["branches"],
+    onRetry: () => {},
+  },
 };
 /** Two failed sources: Retry on one, the other being read again. */
 export const RetryOneRunning: Story = {
