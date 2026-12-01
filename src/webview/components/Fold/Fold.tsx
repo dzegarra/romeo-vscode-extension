@@ -1,0 +1,43 @@
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { type ReactNode, type Ref, useRef } from "react";
+import { CARD_FOLD, CARD_FOLD_REDUCED } from "../../motion.tsx";
+import s from "./Fold.module.css";
+
+const TAGS = { div: motion.div, ul: motion.ul } as const;
+
+export interface FoldProps {
+  open: boolean;
+  as?: keyof typeof TAGS;
+  className?: string;
+  children: ReactNode;
+}
+
+/**
+ * A part of a card or box that opens to its natural height and folds back, and is just there while
+ * open. It clips its content only while it moves (a hover card or a focus ring of what is inside
+ * must not be cut when it rests). Nothing animates on the first draw or when the same view is
+ * posted again: only a real toggle does. Reduced motion: a short fade.
+ */
+export function Fold({ open, as = "div", className, children }: FoldProps) {
+  const ref = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion() ?? false;
+  const Tag = TAGS[as] as typeof motion.div;
+  const motionProps = reduce ? CARD_FOLD_REDUCED : CARD_FOLD;
+  return (
+    <AnimatePresence initial={false}>
+      {open ? (
+        <Tag
+          key="fold"
+          ref={ref as Ref<HTMLDivElement>}
+          className={[s.fold, className].filter(Boolean).join(" ")}
+          data-fold=""
+          {...motionProps}
+          onAnimationStart={() => ref.current?.style.setProperty("overflow", "hidden")}
+          onAnimationComplete={() => ref.current?.style.removeProperty("overflow")}
+        >
+          {children}
+        </Tag>
+      ) : null}
+    </AnimatePresence>
+  );
+}

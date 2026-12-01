@@ -99,7 +99,25 @@ export const HereWorktree: Story = {
 export const Selected: Story = { args: { selected: true } };
 export const Loading: Story = { args: { skeleton: true } };
 
+/** 019 head row: id, team, avatar, priority, then the here mark and the state pill; tags below. */
+export const HeadRow: Story = {
+  args: cardProps(NORMAL, {
+    priority: "1",
+    tags: ["Blocked", "UX"],
+    team: { initials: "PL", name: "Platform Team", colour: 2 },
+    here: true,
+    hereKind: "current",
+  }),
+};
+
 export const Compact: Story = { args: { density: "compact" } };
+/** 019 compact head: id, avatar, title, then the here mark and the state dot. */
+export const CompactHead: Story = {
+  args: {
+    ...cardProps(NORMAL, { here: true, hereKind: "current", priority: "1" }),
+    density: "compact",
+  },
+};
 export const CompactYourMove: Story = { args: { ...cardProps(YOUR_MOVE), density: "compact" } };
 export const CompactUnknownState: Story = {
   args: { ...cardProps(UNKNOWN_STATE), density: "compact" },

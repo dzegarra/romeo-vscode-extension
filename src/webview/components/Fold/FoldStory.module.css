@@ -1,0 +1,27 @@
+/* Stories only: a card-like frame with a header that says what is folded. */
+.frame {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  color: var(--fg);
+  font: 400 var(--text-body-size) / var(--text-body-line) var(--font-sans);
+}
+
+.head {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-muted);
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  cursor: pointer;
+}
+
+.rows {
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+}

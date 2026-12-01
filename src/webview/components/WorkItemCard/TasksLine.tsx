@@ -29,6 +29,9 @@ export interface TasksLineProps {
   onOpenPullRequest?: (key: string) => void;
   /** Open at first (stories, canvas). */
   defaultOpen?: boolean;
+  /** Controlled: the list is open or not as the page says; `onToggle` asks it to change. */
+  open?: boolean;
+  onToggle?: () => void;
 }
 
 const NEUTRAL_TYPE = (name: string): TypeInfo => ({ name, color: "var(--fg-muted)", icon: "" });
@@ -175,7 +178,12 @@ export function TasksLine(p: TasksLineProps) {
   const { card } = p;
   const { tasks, fold } = card;
   const total = tasks ? taskTotal(tasks) : 0;
-  const [open, setOpen] = useState(p.defaultOpen ?? false);
+  const [inner, setInner] = useState(p.defaultOpen ?? false);
+  const open = p.open ?? inner;
+  const toggle = () => {
+    if (p.onToggle) p.onToggle();
+    if (p.open === undefined) setInner((o) => !o);
+  };
   const reduce = useReducedMotion() ?? false;
   const hasFold = fold.length > 0;
   const prs = prsTip(fold);
@@ -209,7 +217,7 @@ export function TasksLine(p: TasksLineProps) {
             tabIndex={-1}
             onClick={(e) => {
               e.stopPropagation();
-              setOpen((o) => !o);
+              toggle();
             }}
           >
             {label}
