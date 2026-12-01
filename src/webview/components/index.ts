@@ -12,6 +12,7 @@ export {
   type DensityToggleProps,
   type Density,
 } from "./DensityToggle/DensityToggle.tsx";
+export { Fold, type FoldProps } from "./Fold/Fold.tsx";
 export { FilterChip, type FilterChipProps } from "./FilterChip/FilterChip.tsx";
 export {
   FilterPanel,

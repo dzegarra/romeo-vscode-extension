@@ -57,6 +57,9 @@ export interface WorkItemCardProps {
   onOpenPullRequest?: (key: string) => void;
   /** The fold starts open (stories, canvas). */
   foldOpen?: boolean;
+  /** The task list is driven from outside (Expand all, Collapse all, a remembered choice). */
+  tasksOpen?: boolean;
+  onToggleTasks?: () => void;
   /** The state pill of one's own item runs 017's Change state... */
   onChangeState?: () => void;
 }
@@ -203,6 +206,7 @@ function NormalFace(p: WorkItemCardProps) {
           />
         ) : null}
         <Assignee card={card} size="xs" />
+        {card.priority ? <MetaBadge size="sm" priority={card.priority} /> : null}
         <span className={s.headRight}>
           {card.hereKind ? <HereMark kind={card.hereKind} /> : null}
           {card.asleep ? <ZzBadge text={card.asleep.text} title={card.asleep.title} /> : null}
@@ -227,9 +231,8 @@ function NormalFace(p: WorkItemCardProps) {
           <span className={cx(s.grow, s.clip)}>{card.parent.title}</span>
         </span>
       ) : null}
-      {card.priority || card.tags.length > 0 ? (
+      {card.tags.length > 0 ? (
         <span className={s.badges}>
-          {card.priority ? <MetaBadge size="sm" priority={card.priority} /> : null}
           {card.tags.map((tag) => (
             <MetaBadge key={tag} size="sm" tag={tag} />
           ))}
@@ -260,6 +263,8 @@ function NormalFace(p: WorkItemCardProps) {
         {...(p.onOpenDetails ? { onOpenDetails: p.onOpenDetails } : {})}
         {...(p.onOpenPullRequest ? { onOpenPullRequest: p.onOpenPullRequest } : {})}
         {...(p.foldOpen ? { defaultOpen: true } : {})}
+        {...(p.tasksOpen !== undefined ? { open: p.tasksOpen } : {})}
+        {...(p.onToggleTasks ? { onToggle: p.onToggleTasks } : {})}
       />
     </>
   );
@@ -285,13 +290,13 @@ function CompactFace(p: WorkItemCardProps) {
             tabIndex={-1}
           />
         </CardHover>
+        <Assignee card={card} size="xs" />
         <span className={cx(s.grow, s.clip)} title={card.title}>
           {card.title}
         </span>
         {card.hereKind ? <HereMark kind={card.hereKind} /> : null}
         {card.asleep ? <ZzBadge text={card.asleep.text} title={card.asleep.title} /> : null}
         <StateDot state={state} />
-        <Assignee card={card} size="xs" />
       </div>
       <div className={cx(s.line, s.compactSignals)}>
         <MiniTrack compact stations={card.track.stations} removed={card.category === "Removed"} />
