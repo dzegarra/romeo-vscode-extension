@@ -185,8 +185,17 @@ export function buildList(input: BuildListInput): MyWorkList {
     const effort = num(w, backlog?.fieldRoles.effort);
     const waitingOn = waiting.open.flatMap((id) => {
       const p = items.get(id);
+      const who = p ? person(p, "System.AssignedTo")?.displayName : undefined;
       return p
-        ? [{ id, title: str(p, "System.Title"), state: stateOf(p), category: category(p) }]
+        ? [
+            {
+              id,
+              title: str(p, "System.Title"),
+              state: stateOf(p),
+              category: category(p),
+              ...(who ? { assignee: who } : {}),
+            },
+          ]
         : [];
     });
     return {

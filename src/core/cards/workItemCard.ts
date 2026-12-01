@@ -85,7 +85,7 @@ function tasksOf(card: WorkItemCard): WorkItemCardModel["tasks"] {
 function blockersOf(card: WorkItemCard): CardBlocker[] {
   return card.waitingOn.map((w) => ({
     kind: "waits",
-    text: `Waits on #${w.id} · ${w.title ? `${w.title} · ` : ""}${w.state}`,
+    text: `Waits on #${w.id} · ${w.assignee ? `${w.assignee} · ` : ""}${w.state}`,
   }));
 }
 

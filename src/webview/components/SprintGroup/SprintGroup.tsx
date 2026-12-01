@@ -27,7 +27,7 @@ export function SprintGroup({ children, ...header }: SprintGroupProps) {
       <SprintGroupHeader {...header} />
       <AnimatePresence initial={false}>
         {header.collapsed ? null : (
-          <motion.div key="body" {...FOLD} style={{ overflow: "clip", overflowClipMargin: 4 }}>
+          <motion.div key="body" {...FOLD} className={s.body}>
             {empty ? (
               <div className={s.empty}>Nothing assigned to you in this sprint.</div>
             ) : (

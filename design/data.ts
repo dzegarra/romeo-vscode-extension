@@ -754,7 +754,7 @@ export function cardModelOf(project: string, card: Card): WorkItemCardModel {
     tags: card.tags ?? [],
     blockers: (card.predecessors ?? []).map((w) => ({
       kind: "waits" as const,
-      text: `Waits on #${w.id} · ${w.title} · ${w.state.name}`,
+      text: `Waits on #${w.id} · User 2 · ${w.state.name}`,
     })),
     ...(rows.length
       ? {

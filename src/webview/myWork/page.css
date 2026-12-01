@@ -7,6 +7,7 @@ body {
   color: var(--fg);
 }
 body {
+  overflow-x: clip;
   overflow-y: auto;
 }
 /* The scrollbar's room is kept whether or not the list outgrows the view: a card's left edge never
