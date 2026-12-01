@@ -99,6 +99,8 @@ function filtersOf(p: Pick<Project, "groups">, hidden: string[]): FilterPanelMod
     cards.filter((c) => pick(c) === v).length;
   // The listed items' states, as the host gives them (019 Q2): a hidden category hides its states.
   const states = new Map(cards.map((c) => [c.state.name, c.state]));
+  // The type's icon, as the host gives it (filters.ts: the process's icon id of the type).
+  const iconOf = new Map(cards.map((c) => [c.type.name, c.type.icon]));
   const state: FilterValueModel[] = [...states.values()].map((st) => ({
     value: st.name,
     label: st.name,
@@ -107,8 +109,9 @@ function filtersOf(p: Pick<Project, "groups">, hidden: string[]): FilterPanelMod
     category: st.category as Category,
     count: countOf((c) => c.state.name, st.name),
   }));
-  const typeValues = type!.values.map((v) => ({
+  const typeValues: FilterValueModel[] = type!.values.map((v) => ({
     ...v,
+    ...(iconOf.get(v.value) ? { icon: iconOf.get(v.value)! } : {}),
     count: countOf((c) => c.type.name, v.value),
   }));
   const generic = (rows: [string, string, number, boolean?][]): FilterValueModel[] =>

@@ -127,6 +127,45 @@ describe("applyFilters: the values present (FR-002, FR-020)", () => {
   });
 });
 
+describe("applyFilters: what the chips draw from (T011)", () => {
+  it.each(SLUGS)(
+    "%s: Type values carry the process's icon and colour, States its colour",
+    (slug) => {
+      const process = processModelOf(slug);
+      const r = applyFilters(input(slug));
+      for (const v of r.panel.groups.type) {
+        const t = process.types.find((x) => x.name.toLowerCase() === v.value.toLowerCase());
+        // The process's icon id as is; none given means no `icon` key, never a made-up one.
+        expect(v.icon, v.value).toBe(t?.icon || undefined);
+        expect("icon" in v).toBe(Boolean(t?.icon));
+      }
+      const card = (name: string) => cardsOf(listOf(slug)).find((c) => stateValueOf(c) === name)!;
+      for (const v of r.panel.groups.state.filter((x) => x.category !== "Unknown")) {
+        const c = card(v.value);
+        const st = process.types
+          .find((t) => t.name.toLowerCase() === c.type.toLowerCase())
+          ?.states.find((x) => x.name.toLowerCase() === c.state.toLowerCase());
+        const want = st?.color ? (st.color.startsWith("#") ? st.color : `#${st.color}`) : undefined;
+        expect(v.color, v.value).toBe(want);
+      }
+    },
+  );
+
+  it("a type whose process entry has no icon gets none", () => {
+    const process = processModelOf("scrum");
+    const bare = {
+      ...process,
+      types: process.types.map((t) => {
+        const { icon: _icon, ...rest } = t;
+        return rest;
+      }),
+    };
+    const r = applyFilters({ ...input("scrum"), process: bare });
+    expect(r.panel.groups.type.length).toBeGreaterThan(0);
+    expect(r.panel.groups.type.every((v) => !("icon" in v))).toBe(true);
+  });
+});
+
 describe("applyFilters: hiding values", () => {
   it("CMMI: hiding a state removes its cards, and the badge reads 1", () => {
     const r = applyFilters(input("cmmi", { filters: hide({ hiddenStates: ["Proposed"] }) }));

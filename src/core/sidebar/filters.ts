@@ -229,13 +229,16 @@ export function applyFilters(input: FilterInput): FilterResult {
   const typeValues: FilterValueModel[] = [...types.values()]
     .sort((a, b) => a.level - b.level || typeOrder(a.name) - typeOrder(b.name))
     .map(({ name, count }) => {
-      const color = hex(typeInfo(process, name)?.color);
+      const info = typeInfo(process, name);
+      const color = hex(info?.color);
       return {
         value: name,
         label: name,
         hidden: hiddenTypes.has(name.toLowerCase()),
         count,
         ...(color ? { color } : {}),
+        // As the card's type marker takes it; a type the process gives no icon keeps the swatch.
+        ...(info?.icon ? { icon: info.icon } : {}),
       };
     });
 

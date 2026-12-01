@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
-import { componentDocs, width } from "../storyFrames.tsx";
+import { componentDocs, fluid } from "../storyFrames.tsx";
 import { FilterPanel, type FilterGroup } from "./FilterPanel.tsx";
 
 /** Rendered inside a wrapping toolbar row, as the Work tab does. */
@@ -154,7 +154,7 @@ const only = (...ids: FilterGroup["id"][]) => ALL.filter((g) => ids.includes(g.i
 const meta = {
   title: "Controls/FilterPanel",
   component: FilterPanel,
-  decorators: [toolbar, width(300)],
+  decorators: [toolbar, fluid],
   parameters: {
     docs: { description: { component: componentDocs(readme) } },
     boardsUI: { layout: "column", gap: 16, padding: 8 },
@@ -182,7 +182,7 @@ export const ValuesHidden: Story = {
 };
 /** No priority field and no links read: no Priority, Waiting or Duplicates group (FR-013). */
 export const FewGroups: Story = {
-  decorators: [width(300)],
+  decorators: [fluid],
   args: {
     open: true,
     groups: only("type", "state").concat(
@@ -196,7 +196,7 @@ export const FewGroups: Story = {
 };
 /** A state the process no longer lists comes last under its own line, with a hollow dot. */
 export const StateNotInProcess: Story = {
-  decorators: [width(340)],
+  decorators: [fluid],
   args: {
     open: true,
     hiddenInUse: 1,

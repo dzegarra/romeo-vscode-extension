@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { NEW, SCRUM } from "../../../../design/data.ts";
 import readme from "./README.md?raw";
-import { componentDocs, inList, width } from "../storyFrames.tsx";
+import { componentDocs, inList, fluid } from "../storyFrames.tsx";
 import {
   COMPLETED,
   FOLD_ROWS,
@@ -26,7 +26,7 @@ const meta = {
     onOpenPullRequest: fn(),
   },
   argTypes: { density: { control: "inline-radio", options: ["normal", "compact"] } },
-  decorators: [inList, width(300)],
+  decorators: [inList, fluid],
   parameters: {
     docs: { description: { component: componentDocs(readme) } },
     boardsUI: { layout: "stack" },
