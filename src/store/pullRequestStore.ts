@@ -31,7 +31,8 @@ import { failReason } from "./branchStore";
 // (completed) or every 10 minutes (abandoned). Evaluations and threads of a shown PR: when it
 // changed, and at most every 60 s while an evaluation runs (FR-003). The threads alone (one request
 // per shown PR) are read again every 10 minutes while the PRs tab is visible, never while it is
-// hidden (018 FR-009: the unresolved count of the cards). For 009: every 10 minutes
+// hidden (018 FR-009: the unresolved count of the cards); when the tab becomes shown, only the
+// stale threads are read, from what the last refresh held (rereadStaleThreads). For 009: every 10 minutes
 // the PRs closed in the last 14 days that I reviewed (API-PR-15), and the iterations of an active
 // PR where my vote is -5, when it changed (API-PR-13). The store reads only when asked: the sidebar asks while it is visible (010 FR-011).
 
@@ -100,6 +101,17 @@ export class PullRequestStore {
   private meId = "";
   private workItemsOf = new Map<string, number[]>();
   private projectKey = "";
+  /** What the last refresh held, for the facts rebuilt without a request (rereadStaleThreads). */
+  private held:
+    | {
+        connection: { org: string; project: string; projectId: string };
+        shown: PullRequestAnswer[];
+        linked: ReturnType<typeof linkedPullRequests>;
+        activeByKey: Map<string, PullRequestAnswer>;
+        listKnown: boolean;
+        asOf: string;
+      }
+    | undefined;
 
   constructor(private readonly deps: PullRequestStoreDeps) {}
 
@@ -174,12 +186,31 @@ export class PullRequestStore {
     this.closed.clear();
     this.details.clear();
     this.iterations.clear();
+    this.held = undefined;
+  }
+
+  /**
+   * The PRs tab became shown: reads only the threads past their TTL, one request per stale shown PR
+   * (none when all are fresh), then rebuilds the facts from what is held. No list, evaluation, byId,
+   * iteration. False when nothing was read (or never refreshed).
+   */
+  async rereadStaleThreads(): Promise<boolean> {
+    const held = this.held;
+    if (!held) return false;
+    const now = this.now();
+    const read = await Promise.all(
+      held.shown.map((p) => this.rereadThreads(held.connection, p, now)),
+    );
+    if (!read.some(Boolean)) return false;
+    this.set(this.buildFacts(held));
+    return true;
   }
 
   async refresh(input: PullRequestStoreInput): Promise<PullRequestFacts> {
     const { connection } = input;
     if (!connection) {
       this.activeList = { status: "unknown" };
+      this.held = undefined;
       return this.set(NO_PULL_REQUEST_FACTS);
     }
     const key = `${connection.org}/${connection.project}`.toLowerCase();
@@ -281,6 +312,18 @@ export class PullRequestStore {
     );
 
     // 5. The facts.
+    this.held = { connection, shown, linked, activeByKey, listKnown, asOf };
+    return this.set(this.buildFacts(this.held));
+  }
+
+  private buildFacts(held: {
+    linked: ReturnType<typeof linkedPullRequests>;
+    activeByKey: Map<string, PullRequestAnswer>;
+    listKnown: boolean;
+    asOf: string;
+  }): PullRequestFacts {
+    const { linked, activeByKey, listKnown, asOf } = held;
+    const input = { meId: this.meId };
     const completedPrs = this.completedMine?.prs ?? [];
     const mine: Known<PullRequestFact[]> =
       this.activeList.status === "failed"
@@ -315,7 +358,7 @@ export class PullRequestStore {
           ? this.activeList
           : { status: "unknown" };
 
-    return this.set({ mine, linked: linkedKnown });
+    return { mine, linked: linkedKnown };
   }
 
   private toFact(pr: PullRequestAnswer): PullRequestFact {
@@ -341,16 +384,7 @@ export class PullRequestStore {
     const due = !d || d.fp !== fp || (d.pending && !pr.isDraft && now - d.at >= POLL_RUNNING_MS);
     if (!due) {
       // Only the threads: the count of unresolved comments moves without the PR changing.
-      if (d && prsTabVisible && now - d.threadsAt >= THREADS_TTL_MS) {
-        try {
-          const threads = await withFeature(FEATURE, () =>
-            this.deps.threads(connection.org, pr.repository.id, pr.pullRequestId),
-          );
-          this.details.set(k, { ...d, threadsAt: now, value: { ...d.value, threads } });
-        } catch {
-          // Kept as it was.
-        }
-      }
+      if (prsTabVisible) await this.rereadThreads(connection, pr, now);
       return;
     }
     try {
@@ -374,6 +408,26 @@ export class PullRequestStore {
       });
     } catch {
       // Kept as it was: the fact says "unknown" CI until a read succeeds.
+    }
+  }
+
+  /** The threads of a PR whose entry is past the TTL; true when they were read. */
+  private async rereadThreads(
+    connection: { org: string },
+    pr: PullRequestAnswer,
+    now: number,
+  ): Promise<boolean> {
+    const k = prKey(pr.repository.id, pr.pullRequestId);
+    const d = this.details.get(k);
+    if (!d || now - d.threadsAt < THREADS_TTL_MS) return false;
+    try {
+      const threads = await withFeature(FEATURE, () =>
+        this.deps.threads(connection.org, pr.repository.id, pr.pullRequestId),
+      );
+      this.details.set(k, { ...d, threadsAt: now, value: { ...d.value, threads } });
+      return true;
+    } catch {
+      return false; // Kept as it was.
     }
   }
 

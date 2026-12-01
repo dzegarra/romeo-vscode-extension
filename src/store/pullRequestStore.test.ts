@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { AzdoError } from "../azdo/errors";
 import type { PullRequestAnswer, PullRequestIteration, PullRequestThread } from "../core/answers";
 import type { WorkItemCard } from "../core/myWork/model";
@@ -145,6 +145,60 @@ describe("the thread TTL (018 FR-009)", () => {
     tick(THREADS_TTL_MS);
     const next = await store.refresh(tabInput(true));
     expect(valueOf(next.mine)!.find((p) => p.status === "active")!.unresolvedComments).toBe(3);
+  });
+});
+
+describe("the PRs tab shown (018 FR-009)", () => {
+  const tabInput = { ...input(), prsTabVisible: false };
+  const open = (n: number): PullRequestThread[] =>
+    Array.from({ length: n }, (_, i) => ({
+      id: i + 1,
+      status: "active",
+      comments: [{ commentType: "text" }],
+    }));
+  const total = (c: ReturnType<typeof setup>["calls"]) =>
+    c.active +
+    c.completed +
+    c.reviewed +
+    c.byId.length +
+    c.evaluations.length +
+    c.threads.length +
+    c.iterations.length;
+
+  it("with every thread fresh no request of any kind is made", async () => {
+    const { store, calls, tick } = setup({ evaluations: async () => [] });
+    await store.refresh(tabInput);
+    const before = total(calls);
+    tick(THREADS_TTL_MS - 1000);
+    expect(await store.rereadStaleThreads()).toBe(false);
+    expect(total(calls)).toBe(before);
+  });
+
+  it("never refreshed: nothing, false", async () => {
+    const { store, calls } = setup();
+    expect(await store.rereadStaleThreads()).toBe(false);
+    expect(total(calls)).toBe(0);
+  });
+
+  it("after the TTL: one thread request per shown PR, nothing else, and the count updates", async () => {
+    let n = 1;
+    const { store, calls, tick } = setup({
+      evaluations: async () => [],
+      threads: async () => open(n),
+    });
+    const first = await store.refresh(tabInput);
+    expect(valueOf(first.mine)!.find((p) => p.status === "active")!.unresolvedComments).toBe(1);
+    const fired = vi.fn();
+    store.onDidChange(fired);
+    const before = { ...calls, threads: [...calls.threads] };
+    n = 3;
+    tick(THREADS_TTL_MS);
+    expect(await store.rereadStaleThreads()).toBe(true);
+    expect({ ...calls, threads: [] }).toEqual({ ...before, threads: [] });
+    expect(fired).toHaveBeenCalledOnce();
+    expect(valueOf(store.value.mine)!.find((p) => p.status === "active")!.unresolvedComments).toBe(
+      3,
+    );
   });
 });
 

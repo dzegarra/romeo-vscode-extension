@@ -1059,7 +1059,11 @@ export function activate(context: vscode.ExtensionContext): void {
     const ready = connection.ready;
     switch (m.type) {
       case "tab":
-        prsTabVisible = m.tab === "prs";
+        {
+          const was = prsTabVisible;
+          prsTabVisible = m.tab === "prs";
+          if (prsTabVisible && !was) void facts.prsTabShown();
+        }
         return;
       case "seen":
         seen.seen(m.id);
