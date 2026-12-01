@@ -14,7 +14,7 @@ import { type Predecessor, type StateInfo, type TypeInfo, isUnknown } from "../t
 import { WorkCard } from "../WorkCard/WorkCard.tsx";
 import { WaitingChip } from "./WaitingChip.tsx";
 import { HereMark } from "./HereMark.tsx";
-import { TasksLine } from "./TasksLine.tsx";
+import { TasksLine, type TaskMarker } from "./TasksLine.tsx";
 import { taskTotal } from "./tasksTip.ts";
 import s from "./WorkItemCard.module.css";
 
@@ -52,6 +52,12 @@ export interface WorkItemCardProps {
   onCopyLink?: () => void;
   /** The id is a link to the Details panel (012). */
   onOpenDetails?: (id: number) => void;
+  /** The process marker and menu level of the tasks in the fold (the model carries only names). */
+  tasks?: readonly TaskMarker[];
+  /** A PR chip in the fold opens its pull request, by key (018 FR-008). */
+  onOpenPullRequest?: (key: string) => void;
+  /** The fold starts open (stories, canvas). */
+  foldOpen?: boolean;
   /** The state pill of one's own item runs 017's Change state... */
   onChangeState?: () => void;
 }
@@ -227,7 +233,13 @@ function NormalFace(p: WorkItemCardProps & { cardFocused: boolean }) {
           {...(p.trackNotKnown ? { notKnown: p.trackNotKnown } : {})}
         />
       </div>
-      <TasksLine card={card} />
+      <TasksLine
+        card={card}
+        {...(p.tasks ? { tasks: p.tasks } : {})}
+        {...(p.onOpenDetails ? { onOpenDetails: p.onOpenDetails } : {})}
+        {...(p.onOpenPullRequest ? { onOpenPullRequest: p.onOpenPullRequest } : {})}
+        {...(p.foldOpen ? { defaultOpen: true } : {})}
+      />
     </>
   );
 }

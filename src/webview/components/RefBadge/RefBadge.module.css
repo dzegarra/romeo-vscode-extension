@@ -103,6 +103,42 @@
   text-decoration: line-through;
 }
 
+/* PR chip (FR-003, board "Cards (spec 018)"): glyph, edge and colour each tell the state. */
+.chipdraft,
+.chipinReview,
+.chipciFailed,
+.chipready,
+.chipcompleted {
+  border-color: color-mix(in oklab, var(--tone) 45%, transparent);
+  color: color-mix(in oklab, var(--tone) 55%, var(--fg));
+}
+.chipdraft {
+  --tone: var(--fg-muted);
+  border-style: dashed;
+  background: transparent;
+}
+.chipinReview {
+  --tone: var(--link);
+}
+.chipciFailed {
+  --tone: var(--danger);
+  border-color: var(--danger);
+  background: color-mix(in oklab, var(--danger) 14%, transparent);
+}
+.chipready {
+  --tone: var(--success);
+  border-color: var(--success);
+}
+.chipcompleted {
+  --tone: var(--success);
+  border-color: var(--success);
+  background: var(--success);
+  color: var(--success-fg);
+}
+.chipcompleted .icon {
+  color: var(--success-fg);
+}
+
 .button {
   font-family: var(--font-mono);
   cursor: pointer;
@@ -124,4 +160,8 @@
   )
   .root {
   box-shadow: inset 0 0 0 1px var(--outline);
+}
+:is(.chipdraft, .chipinReview, .chipciFailed, .chipready, .chipcompleted) .icon svg {
+  /* The board's 1.8 on a 16-unit glyph; ours are 24 units. */
+  stroke-width: 2.7;
 }

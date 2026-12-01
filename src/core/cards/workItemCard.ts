@@ -1,19 +1,23 @@
 // The model of the work item card (018 FR-001, FR-002, FR-004, FR-006, FR-012). Ported from the old
 // project's workItems/workItemCard.ts, generalized: the type name and the backlog level come from the
-// process data on the card, never from a name written here; the stations from core/track; the PR rows
-// of the fold are the next story. Pure: no "vscode", no React.
+// process data on the card, never from a name written here; the stations from core/track; the fold rows carry
+// the PR chips (core/cards/prChip). Pure: no "vscode", no React.
 
 import type { WorkItemCard } from "../myWork/model";
+import { prKey } from "../pullRequests/facts";
 import type { Classified, ProcessModel } from "../process/model";
-import type { BranchFacts, PullRequestFacts } from "../sidebar/inputs";
+import type { BranchFacts, PullRequestFact, PullRequestFacts } from "../sidebar/inputs";
 import { buildTrack, type Track } from "../track/track";
 import {
   toneOf,
   type CardBlocker,
   type CardTeam,
+  type FoldPullRequest,
+  type FoldRow,
   type HereKind,
   type WorkItemCardModel,
 } from "./models";
+import { factsByKey, prChipOf } from "./prChip";
 import { teamBadges } from "./teamInitials";
 
 export interface WorkItemCardInput {
@@ -81,6 +85,82 @@ function tasksOf(card: WorkItemCard): WorkItemCardModel["tasks"] {
   };
 }
 
+/** A pull request of a fold row, told by its chip; none when the store has no fact for it (II). */
+function foldPr(
+  ref: { repoId: string; id: number },
+  facts: ReadonlyMap<string, PullRequestFact>,
+): FoldPullRequest | undefined {
+  const fact = facts.get(prKey(ref.repoId, ref.id));
+  const chip = prChipOf(fact);
+  return fact && chip
+    ? {
+        id: fact.id,
+        repoId: fact.repoId,
+        chip,
+        open: fact.status === "active",
+        draft: fact.isDraft,
+        workItems: fact.workItemIds,
+      }
+    : undefined;
+}
+
+/**
+ * The fold: one row per task (removed ones left out) with the chips of its own pull requests, then a
+ * row for each pull request linked to no task (those of the item itself, or of a task not listed).
+ * No tasks and no pull requests: empty, no fold.
+ */
+function foldOf(card: WorkItemCard, pullRequests: PullRequestFacts): FoldRow[] {
+  const facts = factsByKey(pullRequests);
+  const taskRows = card.rows.filter((r) => r.category !== "Removed");
+  const taskKeys = new Set<string>();
+  const tasks: FoldRow[] = taskRows.map((r) => {
+    const prs = (r.pullRequestRefs ?? []).flatMap((ref) => {
+      taskKeys.add(prKey(ref.repoId, ref.id));
+      return foldPr(ref, facts) ?? [];
+    });
+    return {
+      kind: "task",
+      id: r.id,
+      title: r.title,
+      category: r.category,
+      ...(r.assignee?.displayName
+        ? {
+            person: {
+              name: r.assignee.displayName,
+              ...(r.assignee.personKey ? { person: r.assignee.personKey } : {}),
+            },
+          }
+        : {}),
+      prs,
+    };
+  });
+  const loose = card.pullRequestRefs
+    .filter((ref) => !taskKeys.has(prKey(ref.repoId, ref.id)))
+    .flatMap((ref): FoldRow[] => {
+      const pr = foldPr(ref, facts);
+      const fact = facts.get(prKey(ref.repoId, ref.id));
+      return pr && fact
+        ? [
+            {
+              kind: "pullRequest",
+              id: pr.id,
+              title: fact.title,
+              ...(fact.author
+                ? {
+                    person: {
+                      name: fact.author,
+                      ...(fact.personKey ? { person: fact.personKey } : {}),
+                    },
+                  }
+                : {}),
+              prs: [pr],
+            },
+          ]
+        : [];
+    });
+  return [...tasks, ...loose];
+}
+
 /** What is in the way: the open predecessors, one line each. */
 function blockersOf(card: WorkItemCard): CardBlocker[] {
   return card.waitingOn.map((w) => ({
@@ -142,7 +222,7 @@ export function buildWorkItemCard(input: WorkItemCardInput): WorkItemCardModel {
     blockers: blockersOf(card),
     ...(tasks ? { tasks } : {}),
     ...(card.effort !== undefined ? { effort: String(card.effort) } : {}),
-    fold: [],
+    fold: foldOf(card, input.pullRequests),
     track: { stations: track.stations, caption: track.caption },
   };
 }

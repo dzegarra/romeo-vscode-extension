@@ -58,10 +58,10 @@ description: "Tasks of 018: Cards"
 
 **Independent Test**: an item with a task whose PR is a draft and a PR on the item itself: the fold shows both rows.
 
-- [ ] T019 [P] [US2] Test first, then `src/core/cards/prChip.ts`: port `prStatusOf` of `OLD/pullRequests/pullRequestCard.ts`: the five chip states (plan Data) from the PR fact and the CI status the store holds; an unreadable repository gives no chip (Edge Cases).
-- [ ] T020 [US2] `src/core/cards/workItemCard.ts` (+ test): tasks line (summary, PR count, effort only with an effort role), fold rows (tasks with their PR chip, then PRs linked to no task); none → no fold. Port `OLD/webview-shared/cardActions.ts` (+ test) to `src/core/cards/actions.ts`: chip → `openPullRequest`, ID → `openDetails`. Depends on T019.
-- [ ] T021 [P] [US2] [UI:variant] PR chip in ours `src/webview/components/RefBadge/`: draft, in review, CI failed, ready, completed, told by icon, edge and colour; tooltip names the state (FR-003).
-- [ ] T022 [US2] [UI:port] TasksLine and TaskFold: port from `OC/WorkItemCard/` to `src/webview/components/WorkItemCard/`; fold motion `FOLD` + `CHILD_STAGGER`, stagger cap 4; targets on rows and chips (FR-008), the CI run only from 017's chip menu. Browser tests: US2 scenarios. Depends on T020, T021.
+- [x] T019 [P] [US2] Test first, then `src/core/cards/prChip.ts`: port `prStatusOf` of `OLD/pullRequests/pullRequestCard.ts`: the five chip states (plan Data) from the PR fact and the CI status the store holds; an unreadable repository gives no chip (Edge Cases).
+- [x] T020 [US2] `src/core/cards/workItemCard.ts` (+ test): tasks line (summary, PR count, effort only with an effort role), fold rows (tasks with their PR chip, then PRs linked to no task); none → no fold. Port `OLD/webview-shared/cardActions.ts` (+ test) to `src/core/cards/actions.ts`: chip → `openPullRequest`, ID → `openDetails`. Depends on T019.
+- [x] T021 [P] [US2] [UI:variant] PR chip in ours `src/webview/components/RefBadge/`: draft, in review, CI failed, ready, completed, told by icon, edge and colour; tooltip names the state (FR-003).
+- [x] T022 [US2] [UI:port] TasksLine and TaskFold: port from `OC/WorkItemCard/` to `src/webview/components/WorkItemCard/`; fold motion `FOLD` + `CHILD_STAGGER`, stagger cap 4; targets on rows and chips (FR-008), the CI run only from 017's chip menu. Browser tests: US2 scenarios. Depends on T020, T021.
 
 ---
 

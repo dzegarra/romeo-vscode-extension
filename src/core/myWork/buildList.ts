@@ -231,6 +231,7 @@ export function buildList(input: BuildListInput): MyWorkList {
 
   function taskRow(c: WorkItem, depth: 1 | 2): TaskRow {
     const assignee = person(c, "System.AssignedTo");
+    const { pullRequestRefs } = devRefs([c]);
     return {
       id: c.id,
       title: str(c, "System.Title"),
@@ -240,6 +241,7 @@ export function buildList(input: BuildListInput): MyWorkList {
       ...(assignee ? { assignee } : {}),
       mine: isMine(c),
       depth,
+      ...(pullRequestRefs.length ? { pullRequestRefs } : {}),
     };
   }
 }

@@ -3,13 +3,28 @@ import { fn } from "storybook/test";
 import { NEW, SCRUM } from "../../../../design/data.ts";
 import readme from "./README.md?raw";
 import { componentDocs, inList, width } from "../storyFrames.tsx";
-import { COMPLETED, NORMAL, UNKNOWN_STATE, YOUR_MOVE, cardProps } from "./storyCards.ts";
+import {
+  COMPLETED,
+  FOLD_ROWS,
+  NORMAL,
+  foldPr,
+  lonePr,
+  UNKNOWN_STATE,
+  YOUR_MOVE,
+  cardProps,
+} from "./storyCards.ts";
 import { WorkItemCard } from "./WorkItemCard.tsx";
 
 const meta = {
   title: "Cards/WorkItemCard",
   component: WorkItemCard,
-  args: { ...cardProps(NORMAL), onChangeState: fn(), onOpenDetails: fn() },
+  args: {
+    ...cardProps(NORMAL),
+    tasks: NORMAL.tasks ?? [],
+    onChangeState: fn(),
+    onOpenDetails: fn(),
+    onOpenPullRequest: fn(),
+  },
   argTypes: { density: { control: "inline-radio", options: ["normal", "compact"] } },
   decorators: [inList, width(300)],
   parameters: {
@@ -91,3 +106,48 @@ export const CompactUnassigned: Story = {
 };
 export const CompactSelected: Story = { args: { density: "compact", selected: true } };
 export const CompactLoading: Story = { args: { density: "compact", skeleton: true } };
+
+const prCount = (fold: typeof FOLD_ROWS) => fold.flatMap((r) => r.prs).length;
+const withFold = (fold: typeof FOLD_ROWS) =>
+  cardProps(NORMAL, { fold, tasks: { todo: 1, doing: 1, done: 1, prs: prCount(fold) } });
+const ONE_OF_EACH = [
+  lonePr(71, "Draft pull request", "draft"),
+  lonePr(72, "In review pull request", "inReview"),
+  lonePr(73, "CI failed pull request", "ciFailed"),
+  lonePr(74, "Ready pull request", "ready"),
+  lonePr(75, "Completed pull request", "completed"),
+];
+
+/** The fold closed: bar, summary, PR count, chevron. */
+export const FoldClosed: Story = { args: withFold(FOLD_ROWS) };
+/** US2 independent test: a task whose PR is a draft, and a PR on the item itself. */
+export const FoldOpen: Story = {
+  args: {
+    ...withFold([
+      { ...FOLD_ROWS[2]!, prs: [foldPr(58, "draft")] },
+      lonePr(61, "Show the saved cards at checkout", "inReview"),
+    ]),
+    foldOpen: true,
+  },
+};
+/** Every row of the fold: a task with a completed PR, a failed CI, a draft, and a PR on the item. */
+export const FoldFull: Story = { args: { ...withFold(FOLD_ROWS), foldOpen: true } };
+/** One of each chip state. */
+export const FoldChipStates: Story = { args: { ...withFold(ONE_OF_EACH), foldOpen: true } };
+/** A PR the store has no fact for has no chip: its task row shows none. */
+export const FoldUnknownPr: Story = {
+  args: {
+    ...cardProps(NORMAL, {
+      fold: FOLD_ROWS.map((r) => (r.kind === "task" ? { ...r, prs: [] } : r)).slice(0, 3),
+    }),
+    foldOpen: true,
+  },
+};
+/** No task and no PR: the line says so and has no fold. */
+export const FoldNone: Story = {
+  args: cardProps({ ...NORMAL, state: NEW }, { tasks: undefined, fold: [] }),
+};
+/** Compact has no tasks line: the count only. */
+export const CompactWithFold: Story = {
+  args: { ...withFold(FOLD_ROWS), density: "compact" },
+};

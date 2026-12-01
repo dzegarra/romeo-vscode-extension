@@ -41,3 +41,31 @@ export const YOUR_MOVE = AGILE.groups[0]!.cards[0]!;
 export const COMPLETED = SCRUM.groups[0]!.closed[0] ?? AGILE.groups[0]!.closed[0]!;
 /** A state the process no longer has. */
 export const UNKNOWN_STATE = CUSTOM.groups[0]!.cards[2]!;
+
+type Fold = WorkItemCardModel["fold"];
+type FoldPr = Fold[number]["prs"][number];
+/** A pull request of a fold row, by id and chip. */
+export const foldPr = (id: number, chip: FoldPr["chip"]): FoldPr => ({
+  id,
+  repoId: "repo-1",
+  chip,
+  open: chip !== "completed",
+  draft: chip === "draft",
+  workItems: [],
+});
+/** A fold row of a pull request linked to no task. */
+export const lonePr = (id: number, title: string, chip: FoldPr["chip"], author = "User 2") => ({
+  kind: "pullRequest" as const,
+  id,
+  title,
+  person: { name: author },
+  prs: [foldPr(id, chip)],
+});
+
+/** The fold of the scrum card: a task whose PR is a draft, a task with a CI-failed PR, and a PR on the item itself. */
+export const FOLD_ROWS: Fold = [
+  { ...NORMAL.card!.fold[0]!, prs: [foldPr(52, "completed")] },
+  { ...NORMAL.card!.fold[1]!, prs: [foldPr(57, "ciFailed")] },
+  { ...NORMAL.card!.fold[2]!, prs: [foldPr(58, "draft")] },
+  lonePr(61, "Show the saved cards at checkout", "inReview"),
+];
