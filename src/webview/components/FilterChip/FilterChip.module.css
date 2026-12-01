@@ -1,50 +1,85 @@
 .root {
+  --m: var(--fg-muted);
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   max-width: 100%;
-  height: 22px;
-  padding: 0 8px;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 0 7px 0 5px;
   border-radius: var(--radius-full);
-  border: 1px solid var(--hairline-strong);
-  background: var(--raised);
+  border: 1px solid color-mix(in oklab, var(--m) 60%, transparent);
+  background: color-mix(in oklab, var(--m) 16%, transparent);
   color: var(--fg);
-  font: 500 11.5px/1 var(--font-sans);
+  font: 500 var(--text-caption-size) / 1 var(--font-sans);
+  white-space: nowrap;
   cursor: pointer;
 }
 .root:hover {
-  background: var(--raised-hover);
+  background: color-mix(in oklab, var(--m) 26%, transparent);
 }
 .root:focus-visible,
 .focused {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
-.swatch {
+.dot,
+.sw,
+.mk {
   flex: none;
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: var(--m);
+}
+.sw {
   width: 8px;
   height: 8px;
   border-radius: 2px;
-  background: var(--c, var(--fg-subtle));
+  background: var(--m);
+}
+.hollow {
+  box-sizing: border-box;
+  background: transparent;
+  border: 1px solid var(--fg-muted);
+}
+.mk {
+  color: var(--m);
 }
 .label {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+.count {
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
 }
 .hidden {
   background: transparent;
-  border-style: dashed;
+  border: 1px dashed var(--hairline-strong);
   color: var(--fg-subtle);
+}
+.hidden:hover {
+  background: var(--raised-hover);
 }
 .hidden .label {
   text-decoration: line-through;
 }
-.hidden .swatch {
+.hidden .count {
+  color: var(--fg-subtle);
+}
+.hidden .dot,
+.hidden .sw,
+.hidden .mk,
+.hidden > :first-child:not(.label) {
   opacity: 0.4;
+  filter: grayscale(1);
 }
 .off {
   flex: none;
+  color: var(--fg-subtle);
 }
 :global(
     :is(

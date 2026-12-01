@@ -495,10 +495,9 @@ describe("sidebar tabs and strip (010 T022, story 1)", () => {
 const FILTERS = {
   filters: {
     ...NO_FILTERS,
-    hiddenCategories: ["Proposed" as const],
+    hiddenStates: ["Proposed"],
   },
   groups: {
-    state: [],
     priority: [],
     waiting: [],
     duplicates: [],
@@ -511,7 +510,7 @@ const FILTERS = {
       },
       { value: "Bug", label: "Bug", hidden: false, color: "#CC293D" },
     ],
-    category: [
+    state: [
       { value: "InProgress", label: "In progress", hidden: false },
       { value: "Proposed", label: "Not started", hidden: true },
       { value: "Completed", label: "Completed", hidden: false },
@@ -593,14 +592,14 @@ describe("Work tab toolbar (010 T032, story 4)", () => {
       filters: {
         ...NO_FILTERS,
         hiddenTypes: ["Bug"],
-        hiddenCategories: ["Proposed"],
+        hiddenStates: ["Proposed"],
       },
     });
     chip("Not started").focus();
     await userEvent.keyboard(" ");
     expect(posted(h, "setFilters").at(-1)).toEqual({
       type: "setFilters",
-      filters: { ...NO_FILTERS, hiddenCategories: [] },
+      filters: { ...NO_FILTERS },
     });
   });
 

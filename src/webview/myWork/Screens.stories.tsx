@@ -96,17 +96,12 @@ function filtersOf(p: Pick<Project, "groups">, hidden: string[]): FilterPanelMod
     filters: {
       ...NO_FILTERS,
       hiddenTypes: type!.values.filter((v) => v.hidden).map((v) => v.value),
-      hiddenCategories: category!.values
-        .filter((v) => v.hidden)
-        .map(
-          (v) => v.value as NonNullable<FilterPanelModel["filters"]["hiddenCategories"]>[number],
-        ),
+      hiddenStates: category!.values.filter((v) => v.hidden).map((v) => v.value),
       hiddenPrStatuses: [],
     },
     groups: {
       type: type!.values,
-      category: category!.values,
-      state: [],
+      state: category!.values,
       priority: [],
       waiting: [],
       duplicates: [],

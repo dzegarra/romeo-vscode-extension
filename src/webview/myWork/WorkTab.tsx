@@ -26,16 +26,22 @@ import type { UiState } from "./App.tsx";
 
 const SEARCH_DEBOUNCE_MS = 150;
 const MAX_UNFOLDED = 200;
-const GROUP_TITLES: Record<FilterGroupId, string> = {
-  type: "Type",
-  category: "State",
-  prStatus: "Pull request",
-};
 const FILTER_KEYS: Record<FilterGroupId, keyof FilterSet> = {
   type: "hiddenTypes",
-  category: "hiddenCategories",
+  state: "hiddenStates",
   prStatus: "hiddenPrStatuses",
+  priority: "hiddenPriorities",
+  waiting: "hiddenWaiting",
+  duplicates: "hiddenDuplicates",
 };
+const PANEL_GROUPS: readonly FilterGroupId[] = [
+  "type",
+  "state",
+  "prStatus",
+  "priority",
+  "waiting",
+  "duplicates",
+];
 
 /** The key of a card in `unfolded` (data-model.md SidebarState). */
 export const cardKey = (id: number) => `wi:${id}`;
@@ -87,6 +93,9 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
   const tree = useRef<HTMLDivElement>(null);
   const [text, setText] = useState(ui.search ?? "");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const toolbar = useRef<HTMLDivElement>(null);
+  // The sprint headers stick under the toolbar, whose height changes with the filter panel.
+  const [toolbarH, setToolbarH] = useState<number | undefined>(undefined);
   const compactMode = ui.density === "compact";
   const unfolded = ui.unfolded ?? [];
   const changedAt = useChangedAt(groups);
@@ -96,6 +105,16 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
     ensureTabStop(tree.current);
     markMenuTargets(tree.current, menuFlags);
   });
+  useEffect(() => {
+    const el = toolbar.current;
+    if (!el) return;
+    const measure = () => setToolbarH(el.offsetHeight);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   useEffect(() => {
     if (flashId !== undefined && tree.current && flashItem(flashId, tree.current)) onFlashed?.();
   }, [flashId, groups, ui, onFlashed]);
@@ -123,9 +142,9 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
   };
   const filters = work.filters;
   const panelGroups: FilterGroup[] = filters
-    ? (["type", "category", "prStatus"] as const).flatMap((id) => {
+    ? PANEL_GROUPS.flatMap((id) => {
         const values = filters.groups[id];
-        return values ? [{ id, title: GROUP_TITLES[id], values }] : [];
+        return values ? [{ id, values }] : [];
       })
     : [];
 
@@ -216,7 +235,7 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
   const noMatch = text.trim() !== "" && groups.length === 0;
   return (
     <>
-      <div className="work-toolbar">
+      <div ref={toolbar} className="work-toolbar">
         <SearchBox
           value={text}
           {...(work.searchHints ? { placeholders: work.searchHints } : {})}
@@ -260,6 +279,7 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
             <SprintGroup
               key={g.key}
               {...g.header}
+              {...(toolbarH === undefined ? {} : { stickyTop: toolbarH })}
               collapsed={folded(`group:${g.key}`, false)}
               onToggle={toggle(`group:${g.key}`, false)}
             >

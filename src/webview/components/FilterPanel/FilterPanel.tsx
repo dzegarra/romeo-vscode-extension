@@ -1,18 +1,67 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useId } from "react";
+import { Fragment, useId } from "react";
 import { FOLD } from "../../motion.tsx";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
-import { FilterChip } from "../FilterChip/FilterChip.tsx";
-import { Glyph } from "../icons.tsx";
+import { FilterChip, type FilterChipMarker } from "../FilterChip/FilterChip.tsx";
+import { Glyph, type GlyphName } from "../icons.tsx";
+import { TypeMarker } from "../TypeMarker/TypeMarker.tsx";
 import s from "./FilterPanel.module.css";
 
-export type FilterGroupId = "type" | "category" | "prStatus";
+export type FilterGroupId = "type" | "state" | "prStatus" | "priority" | "waiting" | "duplicates";
+
+export interface FilterValue {
+  value: string;
+  label: string;
+  hidden: boolean;
+  /** A process colour `#rrggbb`, or a colour token such as `var(--danger)`. */
+  color?: string;
+  /** The cards that have the value. */
+  count?: number;
+  /** A type's process icon id: the chip carries the type tile. */
+  icon?: string;
+  /** A pull request status: the glyph of its chip on the card. */
+  glyph?: GlyphName;
+  /** The marker is an empty outline: "No PR", "None" priority. */
+  hollow?: boolean;
+  /** A state the process no longer lists: drawn after a "Not in the process" line. */
+  notInProcess?: boolean;
+}
 
 export interface FilterGroup {
   id: FilterGroupId;
-  title: string;
-  values: { value: string; label: string; hidden: boolean; color?: string }[];
+  values: FilterValue[];
+}
+
+const TITLES: Record<FilterGroupId, string> = {
+  type: "Type",
+  state: "State",
+  prStatus: "PR",
+  priority: "Priority",
+  waiting: "Waiting",
+  duplicates: "Duplicates",
+};
+
+function markerOf(id: FilterGroupId, v: FilterValue): FilterChipMarker {
+  const hollow = v.hollow ? { hollow: true } : {};
+  switch (id) {
+    case "type":
+      return v.icon
+        ? {
+            node: (
+              <TypeMarker type={{ name: v.label, color: v.color ?? "", icon: v.icon }} size="sm" />
+            ),
+          }
+        : { kind: "swatch" };
+    case "prStatus":
+      return v.glyph ? { glyph: v.glyph } : { kind: "dot", ...hollow };
+    case "priority":
+      return { kind: "swatch", ...hollow };
+    case "duplicates":
+      return { glyph: v.glyph ?? "copy" };
+    default:
+      return { kind: "dot", ...hollow };
+  }
 }
 
 export interface FilterPanelProps {
@@ -68,22 +117,33 @@ export function FilterPanel(p: FilterPanelProps) {
             style={{ overflow: "hidden" }}
           >
             <div className={s.inner}>
-              {groups.map((g) => (
-                <div key={g.id} className={s.group} role="group" aria-label={g.title}>
-                  <span className={s.title}>{g.title}</span>
-                  <div className={s.chips}>
-                    {g.values.map((v) => (
-                      <FilterChip
-                        key={v.value}
-                        label={v.label}
-                        hidden={v.hidden}
-                        {...(v.color ? { color: v.color } : {})}
-                        onToggle={() => p.onToggleValue?.(g.id, v.value)}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ))}
+              <div className={s.grid}>
+                {groups.map((g) => {
+                  const chip = (v: FilterValue) => (
+                    <FilterChip
+                      key={v.value}
+                      label={v.label}
+                      hidden={v.hidden}
+                      marker={markerOf(g.id, v)}
+                      {...(v.color ? { color: v.color } : {})}
+                      {...(v.count === undefined ? {} : { count: v.count })}
+                      onToggle={() => p.onToggleValue?.(g.id, v.value)}
+                    />
+                  );
+                  const listed = g.values.filter((v) => !v.notInProcess);
+                  const gone = g.values.filter((v) => v.notInProcess);
+                  return (
+                    <Fragment key={g.id}>
+                      <div className={s.title}>{TITLES[g.id]}</div>
+                      <div className={s.chips} role="group" aria-label={TITLES[g.id]}>
+                        {listed.map(chip)}
+                        {gone.length > 0 ? <div className={s.sub}>Not in the process</div> : null}
+                        {gone.map(chip)}
+                      </div>
+                    </Fragment>
+                  );
+                })}
+              </div>
               <div className={s.footer}>
                 <span className={s.summary}>
                   {badge === undefined
