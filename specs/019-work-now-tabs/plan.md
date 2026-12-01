@@ -8,9 +8,7 @@ Port the old Work and Now tabs' rules onto 018's cards: a pure sort and filter m
 
 ## Technical Context
 
-**Requests** (FR-011): +1 per shown sprint (Analytics), else +3 (WIQL). The scrum fixture shows one sprint: first refresh 26; on the fallback 29 the first time (the refused request counts), then 28. The budget test in `src/store/myWorkStore.test.ts` pins `total: 26` with `count: 1`, plus a fallback case at 29, then 28. No count query exists (old project, `src/azdo/`; WIQL answers ids only): new `sprintCounts` in `src/azdo/endpoints/analytics.ts`, OData `WorkItems?$apply=filter(iteration, team areas)/groupby((StateCategory),aggregate($count as Count))` (API-ANA-1, `baseUrl` analytics.dev.azure.com). 015's team data (members' items, not the area's): unused. All else is held. Retry: one read of the failed source, on click only.
-
-**Scale**: ~200 listed cards (the caps).
+**Requests** (FR-011): +1 per shown sprint (Analytics), else +3 (WIQL). The scrum fixture shows one sprint: first refresh 26; on the fallback 29 the first time (the refused request counts), then 28. The budget test in `src/store/myWorkStore.test.ts` pins `total: 26` with `count: 1`, plus a fallback case at 29, then 28. No count query exists (old project, `src/azdo/`; WIQL answers ids only): new `sprintCounts` in `src/azdo/endpoints/analytics.ts`, OData `WorkItems?$apply=filter(iteration, team areas)/groupby((StateCategory),aggregate($count as Count))` (API-ANA-1, `baseUrl` analytics.dev.azure.com). 015's team data (members' items, not the area's): unused. All else is held. Retry (click only): 1 to 9 warm, 19–21 cold (FR-011).
 
 ## Constitution Check
 
@@ -48,24 +46,20 @@ package.json                   romeo-azdo.workingOn.ignoreFilters, .showWorktree
 
 Story states: loading (skeleton), empty (no match, all hidden), error (failed source), disabled (no tasks).
 
-## Logic ported (old `src/` → new)
+## Logic ported (old `src/` → new; files and functions per task in tasks.md)
 
-- `rules/priority.ts` `sortWorkItems`, `rules/states.ts` `stateRank` → `core/sidebar/sort.ts`: the configured state list becomes the process state index within the category order; priority from the setting's field, not a fixed one; severity dropped (one process).
-- `views/sidebar/viewModel.ts` `isVisible`, `webview/workList.ts` (`isCardVisible`, `toggledFilter`), `webview/components/Filters.tsx` counting → `core/sidebar/filters.ts`: groups Priority (`rules/priority.ts` values), Waiting (`workItems/predecessors.ts`), Duplicates (`workItems/duplicates.ts`); `onlyAlerts` and `alwaysShowAlerts` wait for 023.
-- `rules/workingOn.ts` (`workItemsOfBranch`, `workingOnLevels`, `splitWorkingOn`) → `core/sidebar/workingOn.ts` on top of 007's `itemsOfBranch`: PR source match, `includeLinked`, `showWorktrees`; status bar parts stay with 011.
-- `webview/taskRows.ts` `isTasksOpen`, `sidebarState.ts` (`expandedTasks`, `collapsedTasks`, `flipCard`, `MAX_FLIPPED_CARDS`), `sidebar.tsx` `setTasksExpanded` → `webview/myWork/` UiState helpers; alert-driven opening waits for 023.
-- `webview/components/SidebarCards.tsx` `SidebarWorkItemCard` → `webview/myWork/SidebarCards.tsx`; PR wrappers are 020's.
-- `webview/components/NowTab.tsx` (dedupe against the queue, `EmptyMessage` retry per source) → `NowTab.tsx`, `NeedsYouQueue`.
+- Sort: the configured state list becomes the process state index within the category order; priority from the setting's field; severity dropped (one process).
+- Filters: `onlyAlerts`, `alwaysShowAlerts` wait for 023. Working on: status bar parts stay with 011. Task lists: alert-driven opening waits for 023. PR card wrappers are 020's.
 - Not ported: `Banners.tsx` (010's sprint strip), the alerts banner (023), the card animations, the fun countdown.
 
 ## Decisions
 
 - Sort and filters run on the host, as in 010, so counts and list agree; rejected sorting on the page.
 - `TasksLine` takes `open` and `onToggle` (controlled); the page keeps `tasksOpen: number[]` and `tasksClosed: number[]`, capped at 200 each; rejected keeping its internal state (Expand all could not reach it).
-- Working-on PR match: a PR of `pullRequests.mine` or `linked` that is active, whose repository id and source branch equal the current or a worktree branch; its linked work item ids are marked. Same facts as 019b's `prHereKind`.
+- Working-on PR match: a PR of `pullRequests.mine` or `linked` that is active, whose repository id and source branch equal the current or a worktree branch; its linked work item ids are marked.
 - FilterSet gains `hiddenStates` (Q2), plus `hiddenPriorities`, `hiddenWaiting`, `hiddenDuplicates`; a stored set missing a key reads as empty.
 - Sprint counts: Analytics (PAT-verified only, ~30 s behind). On 401/403 the store falls back for that sprint to 3 `queryIds` (iteration, team areas, `[System.State] IN` the category's process states; count = ids) and remembers the refusal for the session: later refreshes go straight to WIQL.
-- Retry: `{ type: "retry", source }` re-runs that store's read; rejected a full refresh (more requests).
+- Retry: `{ type: "retry", source }` re-runs that store's read. A failed list keeps the held details (shown as missing). Branches ask refused repositories again; no Retry when the PR list is the cause.
 
 ## Data
 
@@ -89,7 +83,7 @@ interface WorkingOnSettings {
 ## Messages
 
 - Settings: `romeo-azdo.workingOn.ignoreFilters`, `.showWorktrees`, `.includeLinked` (boolean, default true).
-- Page → host: `retry` with `source: MissingSource`. Existing `setFilters`, `resetFilters`, `setSearch` unchanged.
+- Page → host: `retry` with `source: MissingSource`; host → page: `retryEnded`, however it ends. Existing `setFilters`, `resetFilters`, `setSearch` unchanged.
 
 ## Checks
 

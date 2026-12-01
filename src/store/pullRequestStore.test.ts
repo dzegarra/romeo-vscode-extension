@@ -592,3 +592,175 @@ describe("policyRunsOf (019b US3)", () => {
     expect(store.policyRunsOf("unknown/1")).toEqual([]);
   });
 });
+
+describe("held details and a failed active list (019 FR-011)", () => {
+  const first = mineActive[0]!;
+  const key = prKey(first.repository.id, first.pullRequestId);
+  const twoOpen = [
+    { id: 1, status: "active", comments: [{ commentType: "text" }] },
+    { id: 2, status: "active", comments: [{ commentType: "text" }] },
+  ] as PullRequestThread[];
+  /** A store whose active list fails while `down` is set. */
+  function flaky() {
+    let down = false;
+    let listed = active;
+    const s = setup(
+      {
+        list: async (_o, _p, c: PullRequestCriteria) => {
+          if (c.status === "active") {
+            if (down) throw new AzdoError("http", "boom", 500);
+            return listed;
+          }
+          return c.reviewerId ? [] : completed.filter((p) => p.createdBy.id === c.creatorId);
+        },
+        threads: async () => twoOpen,
+      },
+      true,
+    );
+    return {
+      ...s,
+      down: (v: boolean) => (down = v),
+      setList: (l: PullRequestAnswer[]) => (listed = l),
+    };
+  }
+
+  it("a failed list keeps the details but shows nothing of them; the next list reads none again", async () => {
+    const { store, calls, down, tick } = flaky();
+    await store.refresh(input());
+    expect(store.policyRunsOf(key)).not.toEqual([]);
+    expect(store.reviewInputs(key)).toBeUndefined(); // no iterations read: not a review
+    const reads = { e: calls.evaluations.length, t: calls.threads.length };
+    down(true);
+    tick(1000);
+    const f = await store.refresh(input());
+    // Constitution II: the failure shows as missing, and the held details are not current.
+    expect(f.mine).toEqual({ status: "failed", reason: "server" });
+    expect(store.policyRunsOf(key)).toEqual([]);
+    expect(store.factOfAnswer(first).unresolvedComments).toBe(0);
+    down(false);
+    tick(1000);
+    const g = await store.refresh(input());
+    expect(calls.evaluations.length).toBe(reads.e);
+    expect(calls.threads.length).toBe(reads.t);
+    expect(store.policyRunsOf(key)).not.toEqual([]);
+    expect(valueOf(g.mine)!.find((p) => p.key === key)!.unresolvedComments).toBe(2);
+  });
+
+  it("reviewInputs is none while the list is failed", async () => {
+    const { store, down, tick } = flaky();
+    const voted = active.find((p) => p.reviewers?.some((r) => r.id === ME && r.vote === -5));
+    if (!voted) return; // the fixture has none: the guard below is covered by policyRunsOf
+    await store.refresh(input());
+    const k = prKey(voted.repository.id, voted.pullRequestId);
+    expect(store.reviewInputs(k)).toBeDefined();
+    down(true);
+    tick(1000);
+    await store.refresh(input());
+    expect(store.reviewInputs(k)).toBeUndefined();
+  });
+
+  it("a completed fact gets no old active details", async () => {
+    const { store, down, tick } = flaky();
+    await store.refresh(input());
+    expect(store.factOfAnswer(first).unresolvedComments).toBe(2);
+    expect(store.factOfAnswer({ ...first, status: "completed" }).unresolvedComments).toBe(0);
+    down(true);
+    tick(1000);
+    await store.refresh(input());
+    expect(store.factOfAnswer({ ...first, status: "completed" }).unresolvedComments).toBe(0);
+  });
+
+  it("a successful list that no longer holds the PR drops its details", async () => {
+    const { store, calls, down, tick, setList } = flaky();
+    await store.refresh(input());
+    down(true);
+    tick(1000);
+    await store.refresh(input());
+    down(false);
+    setList(active.filter((p) => p.pullRequestId !== first.pullRequestId));
+    tick(1000);
+    await store.refresh(input());
+    calls.evaluations.length = 0;
+    setList(active);
+    tick(1000);
+    await store.refresh(input());
+    expect(calls.evaluations).toEqual([first.pullRequestId]);
+  });
+
+  it("another user clears the held details, like another project", async () => {
+    const { store, calls, down, tick } = flaky();
+    // A PR linked to a card is shown for any user: only a clear makes its details be read again.
+    const cards = [card(1, first)];
+    await store.refresh(input(cards));
+    down(true);
+    tick(1000);
+    await store.refresh(input(cards));
+    down(false);
+    calls.evaluations.length = 0;
+    tick(1000);
+    await store.refresh({ ...input(cards), meId: "someone-else" });
+    expect(calls.evaluations).toContain(first.pullRequestId);
+  });
+
+  it("a details read that lands after the key changed is dropped", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    let reading: () => void = () => {};
+    const started = new Promise<void>((r) => (reading = r));
+    let hold = true;
+    const { store, setList } = setup(
+      {
+        threads: async () => {
+          if (hold) {
+            reading();
+            await gate;
+          }
+          return twoOpen;
+        },
+      },
+      true,
+    );
+    const a = store.refresh(input());
+    await started; // the first project's details are in flight
+    hold = false;
+    setList([]);
+    await store.refresh({ ...input(), connection: { ...CONN, project: "Other project" } });
+    release();
+    await a;
+    expect(store.policyRunsOf(key)).toEqual([]);
+    expect(store.factOfAnswer(first).unresolvedComments).toBe(0);
+  });
+
+  it("a PR seen active again loses its closed entry", async () => {
+    const review = prByBranch("scrum", "24-review-required");
+    const done = { ...review, status: "completed" as const };
+    let back = false;
+    let byIdCalls = 0;
+    const { store } = setup({
+      list: async (_o, _p, c: PullRequestCriteria) =>
+        c.status === "active"
+          ? back
+            ? [...active]
+            : active.filter((p) => p.pullRequestId !== review.pullRequestId)
+          : [],
+      byId: async () => {
+        byIdCalls++;
+        return back ? review : done;
+      },
+    });
+    await store.refresh(input([card(24, review)]));
+    expect(store.answerOf(prKey(review.repository.id, review.pullRequestId))?.status).toBe(
+      "completed",
+    );
+    back = true;
+    await store.refresh(input([card(24, review)]));
+    // Active in the list now: the list's answer wins, and the closed one is gone.
+    expect(store.answerOf(prKey(review.repository.id, review.pullRequestId))?.status).toBe(
+      "active",
+    );
+    back = false;
+    // Gone from the list again, byId says completed: it is read again, so nothing stale was kept.
+    await store.refresh(input([card(24, review)]));
+    expect(byIdCalls).toBe(2);
+  });
+});

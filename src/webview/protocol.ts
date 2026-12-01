@@ -236,6 +236,8 @@ export interface SidebarViewModel {
     queue: NeedsYouEntryModel[];
     /** Sources that failed: a line each (constitution II). */
     missing: MissingSource[];
+    /** The missing sources drawn without Retry: branches, when the PR list is what failed. */
+    noRetry?: MissingSource[];
     /** Reviews or pull requests not read yet: no empty state until they are. */
     loading?: boolean;
     workingOn: CardModel[];
@@ -262,6 +264,7 @@ export interface SidebarViewModel {
 export type HostMessage =
   | { type: "state"; model: SidebarViewModel }
   | { type: "reveal"; id: number } // research R8
+  | { type: "retryEnded"; source: MissingSource } // the read of a Retry ended, whatever came of it (019 FR-009)
   | MenuFlagsHostMessage
   | AvatarsHostMessage;
 
@@ -274,7 +277,7 @@ export type PageMessage =
   | { type: "changeState"; id: number } // the state pill: runs 017's Change state… on the item
   | { type: "seen"; id: number } // a card was selected or opened (004/FR-017)
   | { type: "refresh" }
-  | { type: "retry"; source: MissingSource } // read that source again (019 FR-017)
+  | { type: "retry"; source: MissingSource } // read that source again (019 FR-009, FR-011)
   | { type: "tab"; tab: "now" | "work" | "prs" } // the drawn tab; the host re-reads PR threads while "prs" (018 FR-009)
   | { type: "command"; command: string }
   | { type: "setSearch"; text: string } // debounced 150 ms by the page
@@ -284,6 +287,17 @@ export type PageMessage =
   | { type: "copyPullRequestLink"; key: string }
   | { type: "openCleanup" } // 007 story 4's command
   | AvatarsWantedMessage;
+
+/** The source of a `retryEnded` host message; undefined for anything else (the page checks what it receives). */
+export function parseRetryEnded(data: unknown): MissingSource | undefined {
+  if (typeof data !== "object" || data === null) return undefined;
+  const o = data as Record<string, unknown>;
+  if (o["type"] !== "retryEnded") return undefined;
+  const source = o["source"];
+  return source === "reviews" || source === "pullRequests" || source === "branches"
+    ? source
+    : undefined;
+}
 
 /** The commands a page may ask for (anything else is ignored). */
 export const PAGE_COMMANDS = [

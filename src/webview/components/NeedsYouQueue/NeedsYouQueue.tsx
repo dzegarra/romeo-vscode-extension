@@ -70,6 +70,8 @@ export interface NeedsYouQueueProps {
   loading?: boolean;
   /** Retry on a failed line: reads only that source again (019 FR-009). */
   onRetry?: (source: MissingSource) => void;
+  /** Failed lines drawn without Retry (branches, when the PR list is the cause): nothing to read again. */
+  noRetry?: MissingSource[];
   /** Sources being read again: their Retry is a turning glyph and "Retrying…". */
   retrying?: MissingSource[];
   /** NeedsYouGroup elements, then the CleanRow. */
@@ -82,6 +84,7 @@ export function NeedsYouQueue({
   missing = [],
   loading = false,
   onRetry,
+  noRetry = [],
   retrying = [],
   children,
   workingOn,
@@ -95,7 +98,7 @@ export function NeedsYouQueue({
             <li key={m} className={s.missingRow}>
               <Glyph name="alert-triangle" size={13} />
               <span className={s.missingText}>{MISSING_TEXT[m]}</span>
-              {retrying.includes(m) ? (
+              {noRetry.includes(m) ? null : retrying.includes(m) ? (
                 <span className={cx(s.retry, s.busy)} role="status">
                   <Glyph name="refresh" size={12} className={s.spin} />
                   Retrying…

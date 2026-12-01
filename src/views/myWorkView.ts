@@ -1,6 +1,11 @@
 import * as vscode from "vscode";
 import type { MenuFlagsMap } from "../core/menu/viewFlags";
-import { isPageMessage, type PageMessage, type SidebarViewModel } from "../webview/protocol";
+import {
+  isPageMessage,
+  type MissingSource,
+  type PageMessage,
+  type SidebarViewModel,
+} from "../webview/protocol";
 import type { AvatarLink, AvatarLinks } from "./avatarLinks";
 import { shellHtml } from "./shell";
 
@@ -105,6 +110,17 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
   private postMenuFlags(): void {
     if (this.view && this.pageReady && this.menuFlags)
       void this.view.webview.postMessage({ type: "menuFlags", flags: this.menuFlags });
+  }
+
+  /**
+   * The read of a Retry ended (019 FR-009): the page stops showing "Retrying…". Posted after the
+   * state of that read (the sidebar store fires synchronously), so the line has changed first. A hidden
+   * view is not retained (no `retainContextWhenHidden`): its page starts again when shown, with no
+   * busy state, so a message it cannot receive is not needed.
+   */
+  retryEnded(source: MissingSource): void {
+    if (this.view && this.pageReady && this.view.visible)
+      void this.view.webview.postMessage({ type: "retryEnded", source });
   }
 
   /** Shows the view and asks the page to reveal a work item (010 research R8). */

@@ -1071,7 +1071,7 @@ describe("Track and Working on (010 T060, story 3)", () => {
     expect(card().dataset["density"]).toBe("compact");
   });
 
-  it("Retry posts one retry of its source per click and shows busy until the source is read", async () => {
+  it("Retry posts one retry of its source per click and shows busy until the host ends the read", async () => {
     const h = installHarness();
     const failed = SLICE_B({ missing: ["reviews", "pullRequests"] });
     await mount(h, failed);
@@ -1090,6 +1090,51 @@ describe("Track and Working on (010 T060, story 3)", () => {
     expect(document.body.textContent).not.toContain("Retrying…");
     await act(async () => buttons()[0]!.click());
     expect(retries()).toHaveLength(2);
+    // Still failed after the read: the host's `retryEnded` ends the busy state, the line stays.
+    await act(async () => h.send({ type: "retryEnded", source: "pullRequests" }));
+    expect(document.body.textContent).not.toContain("Retrying…");
+    expect(buttons()).toHaveLength(1);
+  });
+
+  it("Retry: the host's retryEnded ends only its source, a bad one nothing, and no timer ends it", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const h = installHarness();
+      await mount(h, SLICE_B({ missing: ["reviews", "pullRequests"] }));
+      await act(async () => retryButtons()[0]!.click());
+      await act(async () => retryButtons()[0]!.click());
+      expect(document.body.textContent?.match(/Retrying…/g)).toHaveLength(2);
+      // A long wait is not an end: only the host's word is (the host always sends it).
+      await act(async () => vi.advanceTimersByTime(10 * 60_000));
+      expect(document.body.textContent?.match(/Retrying…/g)).toHaveLength(2);
+      await act(async () => h.send({ type: "retryEnded", source: "branches" }));
+      await act(async () => h.send({ type: "retryEnded", source: "other" }));
+      await act(async () => h.send({ type: "retryEnded" }));
+      expect(document.body.textContent?.match(/Retrying…/g)).toHaveLength(2);
+      await act(async () => h.send({ type: "retryEnded", source: "reviews" }));
+      expect(document.body.textContent?.match(/Retrying…/g)).toHaveLength(1);
+      expect(retryButtons()).toHaveLength(1);
+      await act(async () => h.send({ type: "retryEnded", source: "pullRequests" }));
+      expect(document.body.textContent).not.toContain("Retrying…");
+      expect(retryButtons()).toHaveLength(2);
+      // The click after an end posts a new retry.
+      await act(async () => retryButtons()[0]!.click());
+      expect(retriesOf(h)).toHaveLength(3);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("the branches line has no Retry when the model says the PR list is its cause", async () => {
+    const h = installHarness();
+    await mount(h, SLICE_B({ missing: ["pullRequests", "branches"], noRetry: ["branches"] }));
+    const lines = [...document.querySelectorAll('[aria-label="Not loaded"] li')];
+    expect(lines).toHaveLength(2);
+    expect(lines[0]!.textContent).toContain("Retry");
+    expect(lines[1]!.textContent).toContain("Couldn't load branches");
+    expect(lines[1]!.querySelector("button")).toBeNull();
+    expect(retryButtons()).toHaveLength(1);
   });
 
   const retryButtons = () =>
@@ -1111,30 +1156,6 @@ describe("Track and Working on (010 T060, story 3)", () => {
       { type: "retry", source: "reviews" },
       { type: "retry", source: "pullRequests" },
     ]);
-  });
-
-  it("Retry: a timer of an earlier click does not end a later busy state, and unmounting clears timers", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    try {
-      const h = installHarness();
-      const failed = SLICE_B({ missing: ["reviews"] });
-      await mount(h, failed);
-      await act(async () => retryButtons()[0]!.click()); // t=0, timer due at 4000
-      await act(async () => h.send({ type: "state", model: SLICE_B({}) }));
-      expect(document.body.textContent).not.toContain("Retrying…");
-      await act(async () => h.send({ type: "state", model: failed }));
-      await act(async () => vi.advanceTimersByTime(3000));
-      await act(async () => retryButtons()[0]!.click()); // t=3000, due at 7000
-      await act(async () => vi.advanceTimersByTime(1500)); // t=4500: the first timer has fired
-      expect(document.body.textContent).toContain("Retrying…");
-      await act(async () => vi.advanceTimersByTime(3000)); // t=7500
-      expect(document.body.textContent).not.toContain("Retrying…");
-      await act(async () => retryButtons()[0]!.click());
-      await act(async () => root!.unmount());
-      expect(vi.getTimerCount()).toBe(0);
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it("the task list of a Now card is remembered like the Work tab's (FR-008, FR-010)", async () => {

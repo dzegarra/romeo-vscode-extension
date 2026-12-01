@@ -1,15 +1,23 @@
-import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { CleanRow, NeedsYouGroup, NeedsYouQueue } from "../components/index.ts";
-import type {
-  CardModel,
-  MissingSource,
-  NeedsYouEntryModel,
-  NeedsYouVerb,
-  SidebarViewModel,
+import {
+  type CardModel,
+  type MissingSource,
+  type NeedsYouEntryModel,
+  type NeedsYouVerb,
+  parseRetryEnded,
+  type SidebarViewModel,
 } from "../protocol.ts";
 import { markMenuTargets, NO_TARGET } from "../contextMenu.ts";
 import type { MenuFlagsMap } from "../menuFlagsMessage.ts";
-import { post } from "../vscode.ts";
+import { post, useHostMessages } from "../vscode.ts";
 import { SidebarWorkItemCard } from "./SidebarCards.tsx";
 import type { UiState } from "./App.tsx";
 import { isTasksOpen, toggledTasks } from "./taskLists.ts";
@@ -41,8 +49,6 @@ export interface NowTabProps {
 }
 
 const MAX_FOLDED = 200;
-/** A Retry shows busy at most this long when the source is still missing after it (019 FR-009). */
-const RETRY_BUSY_MS = 4000;
 
 export function NowTab({ now, selected, open, menuFlags, linked, ui, setUi }: NowTabProps) {
   const root = useRef<HTMLDivElement>(null);
@@ -54,35 +60,26 @@ export function NowTab({ now, selected, open, menuFlags, linked, ui, setUi }: No
     markMenuTargets(root.current, menuFlags);
   });
 
-  // Retry: busy from the click until that source leaves the missing list or a few seconds pass.
+  // Retry: busy from the click until the host says the read ended (`retryEnded`, whatever came of
+  // it) or that source leaves the missing list. No timer: the host always ends it (019 FR-009).
   const [retrying, setRetrying] = useState<MissingSource[]>([]);
   useEffect(() => {
     setRetrying((r) =>
       r.every((m) => now.missing.includes(m)) ? r : r.filter((m) => now.missing.includes(m)),
     );
   }, [now.missing]);
-  // One timer per source: a later click replaces the earlier one, and none outlives the tab.
-  const timers = useRef(new Map<MissingSource, ReturnType<typeof setTimeout>>());
-  useEffect(() => {
-    const held = timers.current;
-    return () => {
-      for (const t of held.values()) clearTimeout(t);
-      held.clear();
-    };
-  }, []);
+  useHostMessages(
+    useCallback((data: unknown) => {
+      const ended = parseRetryEnded(data);
+      if (ended) setRetrying((r) => (r.includes(ended) ? r.filter((m) => m !== ended) : r));
+    }, []),
+  );
   const retry = (source: MissingSource) => {
-    const stop = () => {
-      clearTimeout(timers.current.get(source));
-      timers.current.delete(source);
-      setRetrying((r) => r.filter((m) => m !== source));
-    };
-    clearTimeout(timers.current.get(source));
     setRetrying((r) => (r.includes(source) ? r : [...r, source]));
-    timers.current.set(source, setTimeout(stop, RETRY_BUSY_MS));
     try {
       post({ type: "retry", source });
     } catch {
-      stop();
+      setRetrying((r) => r.filter((m) => m !== source));
     }
   };
 
@@ -197,6 +194,7 @@ export function NowTab({ now, selected, open, menuFlags, linked, ui, setUi }: No
         missing={now.missing}
         loading={now.loading ?? false}
         onRetry={retry}
+        noRetry={now.noRetry ?? []}
         retrying={retrying}
         workingOn={
           now.workingOn.length > 0 ? (

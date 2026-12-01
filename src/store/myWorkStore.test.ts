@@ -14,6 +14,7 @@ import { AnalyticsRefused } from "../azdo/endpoints/analytics";
 import { MyWorkStore, type MyWorkDeps } from "./myWorkStore";
 import { BranchStore } from "./branchStore";
 import { PullRequestStore } from "./pullRequestStore";
+import type { BranchFacts, PullRequestFacts, ReviewFacts } from "../core/sidebar/inputs";
 import { SidebarFacts } from "./sidebarFacts";
 import {
   recordedAnswers,
@@ -797,7 +798,17 @@ describe("the cost of a Retry (019 FR-011)", () => {
       },
       now: () => clock,
     });
-    const sidebar = { setPullRequestFacts() {}, setReviewFacts() {}, setBranchFacts() {} };
+    // What the sidebar was last told, to check the facts report failed before a Retry.
+    const told: {
+      pr?: PullRequestFacts;
+      reviews?: ReviewFacts;
+      branches?: BranchFacts;
+    } = {};
+    const sidebar = {
+      setPullRequestFacts: (f: PullRequestFacts) => (told.pr = f),
+      setReviewFacts: (f: ReviewFacts) => (told.reviews = f),
+      setBranchFacts: (f: BranchFacts) => (told.branches = f),
+    };
     const facts = new SidebarFacts({
       prs,
       branches,
@@ -815,7 +826,7 @@ describe("the cost of a Retry (019 FR-011)", () => {
       ) as typeof n;
       return { ...d, total: Object.values(d).reduce((a, b) => a + b, 0) };
     };
-    return { facts, fail, counted, at: (ms: number) => (clock = T0 + ms) };
+    return { facts, fail, counted, told, at: (ms: number) => (clock = T0 + ms) };
   }
 
   /** The per-endpoint counts of a read, zero where not named, with their total. */
@@ -840,48 +851,64 @@ describe("the cost of a Retry (019 FR-011)", () => {
     };
     return { ...full, total: Object.values(full).reduce((a, b) => a + b, 0) };
   };
-  const PR_READ = cost({ list: 1, evaluations: 9, threads: 9 });
+  /** The sidebar was told the source failed: what the Now tab draws as "Couldn't load". */
+  const reportsFailed = (r: ReturnType<typeof rig>, src: "reviews" | "pullRequests") =>
+    src === "reviews" ? r.told.reviews?.waiting.status : r.told.pr?.mine.status; // the linked PRs stay known from the last read
+  const FAILED = () => "failed";
+
+  // Cold: the first read failed, nothing is held. The list(s), then all nine details.
   it.each(["reviews", "pullRequests"] as const)(
-    "%s: all three lists failed on the first read",
+    "%s: cold, only the active list failed on the first read",
+    async (src) => {
+      const r = rig();
+      r.fail.active = true;
+      await r.facts.refresh();
+      r.fail.active = false;
+      expect(reportsFailed(r, src)).toEqual(FAILED());
+      // The completed lists were read by the first read: one list, nine evaluations, nine threads.
+      expect(await r.counted(() => r.facts.retry(src))).toEqual(
+        cost({ list: 1, evaluations: 9, threads: 9 }),
+      );
+    },
+  );
+  it.each(["reviews", "pullRequests"] as const)(
+    "%s: cold, all three lists failed on the first read",
     async (src) => {
       const r = rig();
       r.fail.active = r.fail.completed = true;
       await r.facts.refresh();
       r.fail.active = r.fail.completed = false;
+      expect(reportsFailed(r, src)).toEqual(FAILED());
       // Three lists and the nine details: nothing was held to reuse.
       expect(await r.counted(() => r.facts.retry(src))).toEqual(
         cost({ list: 3, evaluations: 9, threads: 9 }),
       );
     },
   );
-  it.each(["reviews", "pullRequests"] as const)(
-    "%s: only the active list failed on the first read",
-    async (src) => {
-      const r = rig();
-      r.fail.active = true;
-      await r.facts.refresh();
-      r.fail.active = false;
-      // The completed lists were read by the first read: only the active list and the details.
-      expect(await r.counted(() => r.facts.retry(src))).toEqual(PR_READ);
-    },
-  );
-  // Retry at +30 s and +90 s from the details read: both read them again.
+  // Warm: the details were read at +0, the active list failed at +1 s. The held details are kept (not
+  // shown), so the retry reads the list and only the details that are due. Measured, not chosen: a
+  // running evaluation is read again from 60 s on (6 of the 9 PRs run on this fixture), and past
+  // 10 minutes the two completed lists are read again too. The threads are not (PRs tab hidden).
   it.each([
-    ["reviews", 30_000],
-    ["reviews", 90_000],
-    ["pullRequests", 30_000],
-    ["pullRequests", 90_000],
-  ] as const)("%s: warm store, later active read failed, retry at +%i ms", async (src, later) => {
+    ["reviews", 30_000, cost({ list: 1 })],
+    ["reviews", 90_000, cost({ list: 1, evaluations: 6 })],
+    ["reviews", 11 * 60_000, cost({ list: 3, evaluations: 6 })],
+    ["pullRequests", 30_000, cost({ list: 1 })],
+    ["pullRequests", 90_000, cost({ list: 1, evaluations: 6 })],
+    ["pullRequests", 11 * 60_000, cost({ list: 3, evaluations: 6 })],
+  ] as const)("%s: warm, later active read failed, retry at +%i ms", async (src, later, want) => {
     const r = rig();
     await r.facts.refresh();
     r.at(1000);
     r.fail.active = true;
     await r.facts.refresh();
     r.fail.active = false;
+    // Constitution II: the failed list shows as failed before the retry, held details or not.
+    expect(reportsFailed(r, src)).toEqual(FAILED());
     r.at(later);
-    // A failed active list leaves no PR shown, so the store drops every held detail: the retry reads
-    // all nine again, before and after 60 s.
-    expect(await r.counted(() => r.facts.retry(src))).toEqual(PR_READ);
+    expect(await r.counted(() => r.facts.retry(src))).toEqual(want);
+    // And the retry answered: no longer failed.
+    expect(reportsFailed(r, src)).not.toEqual(FAILED());
   });
   it("branches: transient, lasting and mine-failed", async () => {
     const t = rig();
@@ -894,8 +921,10 @@ describe("the cost of a Retry (019 FR-011)", () => {
     l.fail.refs = new AzdoError("http", "no", 403);
     await l.facts.refresh();
     l.fail.refs = undefined;
-    // A 403 is cached as the answer: the retry makes no request until the cache expires.
-    expect(await l.counted(() => l.facts.retry("branches"))).toEqual(cost({}));
+    // A 403 is cached as the answer for a cycle: it makes no refs request until the cache expires.
+    expect((await l.counted(() => l.facts.refresh())).refs).toBe(0);
+    // A Retry asks again, the refused repository only (the click is the user's word that it may differ).
+    expect(await l.counted(() => l.facts.retry("branches"))).toEqual(cost({ refs: 1 }));
     const m = rig();
     m.fail.active = true;
     await m.facts.refresh();
