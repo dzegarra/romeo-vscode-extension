@@ -8,9 +8,9 @@ Port the old Work and Now tabs' rules onto 018's cards: a pure sort and filter m
 
 ## Technical Context
 
-**Requests** (FR-011): +1 per shown sprint: the scrum fixture shows one, so its first refresh goes 25 → 26; update the pinned `total` of the budget test in `src/store/myWorkStore.test.ts` ("the request budget of a sidebar refresh") and add `count: 1`. No count or aggregate query exists in the old project or in `src/azdo/` (WIQL answers ids only): add `sprintCounts` in `src/azdo/endpoints/analytics.ts`, Analytics OData `WorkItems?$apply=filter(iteration, team areas)/groupby((StateCategory),aggregate($count as Count))` (API-ANA-1, `baseUrl` analytics.dev.azure.com). 015's team data is not used: it reads team members' items, not the area's. Everything else is already held. Retry: one read of the failed source, on click only.
+**Requests** (FR-011): +1 per shown sprint (Analytics), else +3 (WIQL). The scrum fixture shows one sprint: first refresh 26, or 28 on the fallback. The budget test in `src/store/myWorkStore.test.ts` pins `total: 26` with `count: 1`, plus a fallback case at 28. No count query exists (old project, `src/azdo/`; WIQL answers ids only): new `sprintCounts` in `src/azdo/endpoints/analytics.ts`, OData `WorkItems?$apply=filter(iteration, team areas)/groupby((StateCategory),aggregate($count as Count))` (API-ANA-1, `baseUrl` analytics.dev.azure.com). 015's team data reads members' items, not the area's: unused. All else is held. Retry: one read of the failed source, on click only.
 
-**Scale**: up to ~200 listed cards (the unfolded and task-list caps).
+**Scale**: ~200 listed cards (the caps).
 
 ## Constitution Check
 
@@ -46,7 +46,7 @@ package.json                   romeo-azdo.workingOn.ignoreFilters, .showWorktree
 - Now working-on folded [UI:variant] (`NowTab.tsx`): click on the head folds to Compact
 - Fold, SidebarCards [UI:port] (`Fold.tsx`, `SidebarCards.tsx`): nothing (motion only; wrapper)
 
-States for stories: loading (skeleton cards), empty (no match, all hidden), error (failed source), disabled (buttons with no tasks).
+States for stories: loading (skeleton), empty (no match, all hidden), error (failed source), disabled (no tasks).
 
 ## Logic ported (old `src/` → new)
 
@@ -64,7 +64,7 @@ States for stories: loading (skeleton cards), empty (no match, all hidden), erro
 - `TasksLine` takes `open` and `onToggle` (controlled); the page keeps `tasksOpen: number[]` and `tasksClosed: number[]`, capped at 200 each; rejected keeping its internal state (Expand all could not reach it).
 - Working-on PR match: a PR of `pullRequests.mine` or `linked` that is active, whose repository id and source branch equal the current or a worktree branch; its linked work item ids are marked. Same facts as 019b's `prHereKind`.
 - FilterSet gains `hiddenStates` (Q2), plus `hiddenPriorities`, `hiddenWaiting`, `hiddenDuplicates`; a stored set missing a key reads as empty.
-- Sprint counts: Analytics, verified with a PAT only (API-ANA-1), ~30 s behind, needs Basic access; rejected 3 WIQL per sprint (one per category). Check 7 tries it with the Microsoft sign-in.
+- Sprint counts: Analytics (PAT-verified only, ~30 s behind). On 401/403 the store falls back for that sprint to 3 `queryIds` (iteration, team areas, `[System.State] IN` the category's process states; count = ids) and remembers the refusal for the session: later refreshes go straight to WIQL.
 - Retry: `{ type: "retry", source }` re-runs that store's read; rejected a full refresh (more requests).
 
 ## Data
@@ -99,4 +99,4 @@ interface WorkingOnSettings {
 4. Expand all, reload: lists open; Collapse all closes them.
 5. Fail the reviews read: Retry reads only it.
 6. A finish item on the checked-out branch shows once in Now.
-7. Sprint counts with the Microsoft sign-in and a PAT; a Stakeholder user gets the user's bar alone.
+7. Sprint counts with the Microsoft sign-in, a PAT and one without `vso.analytics` (WIQL, then no Analytics request).
