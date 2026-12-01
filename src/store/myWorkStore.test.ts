@@ -10,6 +10,7 @@ import { listOf, ME, shape } from "../../test/support/myWorkFixtures";
 import { processModelOf, teamBacklogOf } from "../../test/support/processFixtures";
 import { teamOf } from "../../test/support/teamFixtures";
 import type { Connection, Me } from "./connectionStore";
+import { AnalyticsRefused } from "../azdo/endpoints/analytics";
 import { MyWorkStore, type MyWorkDeps } from "./myWorkStore";
 import { PullRequestStore } from "./pullRequestStore";
 import {
@@ -44,13 +45,20 @@ function storeOf(
     processes?: MyWorkDeps["processes"];
     /** Awaited by the query: lets a test change something while a load is in flight. */
     gate?: () => Promise<void>;
+    /** The Analytics sprint count: answers, or refuses like a 403 (019 FR-011). */
+    analytics?: "ok" | "refused";
   } = {},
 ) {
   const p = projectFixture(slug);
   const all = projectAnswer<{ value: WorkItem[] }>(slug, "workitems.json").value;
   const byId = new Map(all.map((w) => [w.id, w]));
   const defaultTeam = p.teams.find((t) => t.isDefault)!;
-  const calls = { plans: 0, query: 0, batches: [] as { ids: number[]; shape: BatchShape }[] };
+  const calls = {
+    plans: 0,
+    query: 0,
+    count: 0,
+    batches: [] as { ids: number[]; shape: BatchShape }[],
+  };
   let failQuery = opts.failQuery ?? false;
   const teamRef = (t: (typeof p.teams)[number]) => ({ id: t.id, name: t.name });
   const deps: MyWorkDeps = {
@@ -93,6 +101,11 @@ function storeOf(
         const w = byId.get(id);
         return w ? [{ ...structuredClone(w), rev: w.rev ?? 1, url: "" } as BatchItem] : [];
       });
+    },
+    sprintCounts: async () => {
+      calls.count++;
+      if (opts.analytics === "refused") throw new AnalyticsRefused("no access");
+      return { byCategory: { Proposed: 1, InProgress: 2, Completed: 3 }, total: 6 };
     },
     followed: () => opts.followed,
     doneForDependencies: () => ["Completed", "Removed"],
@@ -371,6 +384,41 @@ describe("MyWorkStore recolor (014 T054)", () => {
   });
 });
 
+describe("the sprint counts of a refresh (019 FR-011, SC-002)", () => {
+  it("one Analytics request per shown sprint, in the data of each sprint", async () => {
+    const { store, calls } = storeOf("scrum");
+    const state = await store.refresh(connectionOf("scrum"), me);
+    if (state.kind !== "ready") throw new Error("not ready");
+    expect(calls.count).toBe(state.data.groups.length);
+    expect(calls.query).toBe(1);
+    expect([...(state.data.sprintCounts?.values() ?? [])]).toEqual(
+      state.data.groups.map(() => ({
+        byCategory: { Proposed: 1, InProgress: 2, Completed: 3 },
+        total: 6,
+      })),
+    );
+  });
+
+  it("a refusal falls back to three WIQL counts per sprint and is remembered for the session", async () => {
+    const { store, calls } = storeOf("scrum", { analytics: "refused" });
+    const state = await store.refresh(connectionOf("scrum"), me);
+    if (state.kind !== "ready") throw new Error("not ready");
+    const sprints = state.data.groups.length;
+    expect(calls.count).toBe(sprints); // the one refused request
+    expect(calls.query).toBe(1 + 3 * sprints);
+    // The one-sprint fixture: the budget's 26 = 24 others + the query + the count. On the first
+    // refresh with a refusal the refused request still counts: 24 + 1 + 4 = 29; later refreshes
+    // of the session skip Analytics: 24 + 4 = 28.
+    expect({ sprints, total: 24 + calls.count + calls.query }).toEqual({ sprints: 1, total: 29 });
+    expect(state.data.sprintCounts?.size).toBe(sprints);
+    const [count1, query1] = [calls.count, calls.query];
+    const second = await store.refresh(connectionOf("scrum"), me, { force: true });
+    expect(second.kind).toBe("ready");
+    expect(calls.count).toBe(count1); // no Analytics request again
+    expect(24 + calls.count - count1 + calls.query - query1).toBe(28);
+  });
+});
+
 describe("the request budget of a sidebar refresh (018 T003, SC-002)", () => {
   it("costs a pinned number of requests for items, tasks, pull requests, reviewers and CI", async () => {
     const { store, calls } = storeOf("scrum");
@@ -419,17 +467,28 @@ describe("the request budget of a sidebar refresh (018 T003, SC-002)", () => {
       meId: ME,
       cards: linked,
     });
-    const total = calls.query + calls.batches.length + Object.values(pr).reduce((a, b) => a + b, 0);
+    const total =
+      calls.query +
+      calls.count +
+      calls.batches.length +
+      Object.values(pr).reduce((a, b) => a + b, 0);
     // Pinned before any 018 change; the breakdown is printed on failure.
-    expect({ query: calls.query, batches: calls.batches.length, ...pr, total }).toEqual({
+    expect({
+      query: calls.query,
+      count: calls.count,
+      batches: calls.batches.length,
+      ...pr,
+      total,
+    }).toEqual({
       query: 1,
+      count: 1,
       batches: 3,
       list: 3,
       byId: 0,
       evaluations: 9,
       threads: 9,
       iterations: 0,
-      total: 25,
+      total: 26,
     });
     // FR-009: the threads alone are read again after the TTL, while the PRs tab is visible.
     const again = (now: number) => {

@@ -6,6 +6,7 @@ import type { ProjectSlug } from "../../../test/fixtures";
 import { buildViewModel, type ViewModelInput } from "../myWork/viewModel";
 import { groupCurrentSprints } from "../sprints/group";
 import { buildSidebarViewModel } from "./viewModel";
+import { NO_FILTERS } from "../../webview/protocol";
 
 const SLUGS: ProjectSlug[] = ["basic", "agile", "scrum", "cmmi", "agile-custom"];
 const clock = (ms: number) => new Date(ms).toISOString().slice(11, 16);
@@ -133,7 +134,7 @@ describe("search and filters in the sidebar view model (010 T030, FR-010)", () =
   it("CMMI: hiding Proposed: no Not started section, the badge 1, 2 hidden by filters", () => {
     const vm = buildSidebarViewModel({
       ...sidebarInput("cmmi"),
-      filters: { hiddenTypes: [], hiddenCategories: ["Proposed"], hiddenPrStatuses: [] },
+      filters: { ...NO_FILTERS, hiddenCategories: ["Proposed"] },
     });
     expect(vm.work.groups[0]!.cards.map((c) => c.state.category)).not.toContain("Proposed");
     expect(vm.work.filters?.hiddenInUse).toBe(1);
@@ -170,7 +171,7 @@ describe("search and filters in the sidebar view model (010 T030, FR-010)", () =
     const vm = buildSidebarViewModel({
       ...sidebarInput("cmmi"),
       search: "zzz",
-      filters: { hiddenTypes: [], hiddenCategories: ["Proposed"], hiddenPrStatuses: [] },
+      filters: { ...NO_FILTERS, hiddenCategories: ["Proposed"] },
       revealId: 40,
     });
     expect(ids(vm)).toEqual([40]);
@@ -510,9 +511,8 @@ describe("the track and Working on in the view model (010 T059, story 3)", () =>
         current: known({ repoId: "repo-1", branch: `bug_${a.id}` }, AS_OF),
       }),
       filters: {
-        hiddenTypes: [],
+        ...NO_FILTERS,
         hiddenCategories: ["InProgress" as const],
-        hiddenPrStatuses: [],
       },
     };
     expect(workCards(buildSidebarViewModel(input)).map((c) => c.id)).toContain(a.id);

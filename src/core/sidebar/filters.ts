@@ -137,6 +137,10 @@ export function applyFilters(input: FilterInput): FilterResult {
       groups: {
         type: typeValues,
         category: categoryValues,
+        state: [], // 019 T009
+        priority: [],
+        waiting: [],
+        duplicates: [],
         ...(prValues ? { prStatus: prValues } : {}),
       },
       hiddenInUse,

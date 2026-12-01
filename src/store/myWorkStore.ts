@@ -1,5 +1,6 @@
 import type { BatchItem, BatchShape } from "../azdo/batch";
 import type { WiqlAnswer } from "../azdo/endpoints/wiql";
+import { AnalyticsRefused } from "../azdo/endpoints/analytics";
 import { isAzdoError } from "../azdo/errors";
 import { withFeature } from "../azdo/feature";
 import type { StateCategory } from "../core/answers";
@@ -9,11 +10,16 @@ import { missingAncestors } from "../core/myWork/breadcrumbs";
 import { buildList } from "../core/myWork/buildList";
 import { parentOf, str } from "../core/myWork/fields";
 import type { MyWorkList, WorkItem } from "../core/myWork/model";
-import { myWorkQuery, needsTimePrecision } from "../core/myWork/query";
+import {
+  foldCounts,
+  myWorkQuery,
+  needsTimePrecision,
+  sprintCountQuery,
+} from "../core/myWork/query";
 import { Watermarks } from "../core/freshness/watermark";
 import type { ProcessModel, TeamBacklogModel } from "../core/process/model";
 import { groupCurrentSprints } from "../core/sprints/group";
-import type { SprintGroup, Team } from "../core/sprints/model";
+import type { AreaValue, SprintCounts, SprintGroup, Team } from "../core/sprints/model";
 import type { ProcessStore } from "./processStore";
 import type { Connection, Me } from "./connectionStore";
 import type { TeamStore } from "./teamStore";
@@ -68,6 +74,8 @@ export interface MyWorkData {
   taskTypes?: string[];
   /** The backlog model of each team of `groups` (002), for the whole-team views' query (015). */
   backlogs?: ReadonlyMap<string, TeamBacklogModel | undefined>;
+  /** The whole-sprint counts by lower-case sprint path (019); absent: none known. */
+  sprintCounts?: ReadonlyMap<string, SprintCounts>;
   me: Me;
   connection: Connection;
 }
@@ -105,6 +113,17 @@ export interface MyWorkDeps {
     enabled: () => boolean;
     plans: (key: { org: string; project: string; projectId: string }) => Promise<TeamPlan[]>;
   };
+  /**
+   * 019 FR-011: the count of a whole sprint's work items per state category (Analytics, one request
+   * per sprint). Throws `AnalyticsRefused` on 401/403: the store then counts with WIQL. Without it,
+   * no counts.
+   */
+  sprintCounts?: (
+    org: string,
+    project: string,
+    sprintPath: string,
+    areas: readonly AreaValue[],
+  ) => Promise<SprintCounts>;
   now?: () => number;
   /** The fetch shared by the windows of the project (006 T026); without it, each reads alone. */
   shared?: {
@@ -279,6 +298,8 @@ interface ListContext {
   backlogs: Map<string, TeamBacklogModel | undefined>;
   /** The sprint paths: the "query shape" of the watermark (006 T007). */
   shape: string;
+  /** Whole-sprint counts by lower-case sprint path; a sprint without an entry has none (II). */
+  counts?: ReadonlyMap<string, SprintCounts>;
   /** Every project team's areas and sprints; undefined = not asked or not readable (silent). */
   plans?: TeamPlan[];
 }
@@ -317,6 +338,8 @@ export class MyWorkStore {
   private run = 0;
   private inFlight = 0;
   private basis: Basis | undefined;
+  /** Analytics refused this session (401/403): sprint counts go straight to WIQL. */
+  private analyticsRefused = false;
   private readonly watermarks = new Watermarks();
 
   constructor(private readonly deps: MyWorkDeps) {}
@@ -505,7 +528,85 @@ export class MyWorkStore {
       .sort()
       .join("\n");
     const plans = await this.boardPlans(key);
-    return { groups, process, backlogs, shape, ...(plans ? { plans } : {}) };
+    const counts = await this.sprintCountsOf(connection, groups, process);
+    return {
+      groups,
+      process,
+      backlogs,
+      shape,
+      ...(plans ? { plans } : {}),
+      ...(counts ? { counts } : {}),
+    };
+  }
+
+  /**
+   * One Analytics request per shown sprint; after a 401/403 (remembered for the session) three WIQL
+   * counts per sprint instead. A failed sprint has no counts: silent (constitution II).
+   */
+  private async sprintCountsOf(
+    connection: Connection,
+    groups: readonly SprintGroup[],
+    process: ProcessModel,
+  ): Promise<Map<string, SprintCounts> | undefined> {
+    const count = this.deps.sprintCounts;
+    if (!count) return undefined;
+    const { org, project } = connection;
+    const resolvedDone = this.deps.resolvedCountsAsDone?.() === true;
+    const out = new Map<string, SprintCounts>();
+    await Promise.all(
+      groups.map(async (g) => {
+        const areas = g.teams.flatMap((t) => t.areas);
+        const key = g.sprint.path.toLowerCase();
+        const done = (c: SprintCounts | undefined) => c && out.set(key, c);
+        if (!this.analyticsRefused) {
+          try {
+            return done(foldCounts(await count(org, project, g.sprint.path, areas), resolvedDone));
+          } catch (e) {
+            if (!(e instanceof AnalyticsRefused)) return;
+            this.analyticsRefused = true;
+          }
+        }
+        done(await this.wiqlCounts(connection, g.sprint.path, areas, process, resolvedDone));
+      }),
+    );
+    return out;
+  }
+
+  /**
+   * The bar shows three groups: not started (Proposed), in progress, done. Resolved goes with done
+   * when `resolvedCountsAsDone` is on, else with in progress. One WIQL per group; count = ids.
+   */
+  private async wiqlCounts(
+    connection: Connection,
+    sprintPath: string,
+    areas: readonly AreaValue[],
+    process: ProcessModel,
+    resolvedDone: boolean,
+  ): Promise<SprintCounts | undefined> {
+    const groups: [StateCategory, StateCategory[]][] = [
+      ["Proposed", ["Proposed"]],
+      ["InProgress", resolvedDone ? ["InProgress"] : ["InProgress", "Resolved"]],
+      ["Completed", resolvedDone ? ["Completed", "Resolved"] : ["Completed"]],
+    ];
+    try {
+      const byCategory: SprintCounts["byCategory"] = {};
+      for (const [key, categories] of groups) {
+        const states = [
+          ...new Set(
+            process.types.flatMap((t) =>
+              t.states.filter((s) => categories.includes(s.category)).map((s) => s.name),
+            ),
+          ),
+        ];
+        if (states.length === 0) continue;
+        const wiql = sprintCountQuery(sprintPath, areas, states);
+        const a = await this.deps.query(connection.org, connection.project, wiql, {});
+        byCategory[key] = a.ids.length;
+      }
+      return { byCategory, total: Object.values(byCategory).reduce((n, v) => n + v, 0) };
+    } catch {
+      return undefined;
+    }
   }
 
   private async boardPlans(key: {
@@ -709,7 +810,7 @@ export class MyWorkStore {
 
   private ready(basis: Basis, fresh = false): ListOutcome {
     const asOf = basis.asOf;
-    const { groups, process, backlogs, plans } = basis.context;
+    const { groups, process, backlogs, plans, counts } = basis.context;
     const list = buildList({
       meId: basis.me.id,
       mine: basis.mine,
@@ -750,6 +851,7 @@ export class MyWorkStore {
             ),
           ],
           backlogs,
+          ...(counts ? { sprintCounts: counts } : {}),
           me: basis.me,
           connection: basis.connection,
         },

@@ -30,6 +30,7 @@ import type {
   PullRequestCardModel,
   SidebarViewModel,
 } from "../protocol.ts";
+import { NO_FILTERS } from "../protocol.ts";
 import { App, type UiState } from "./App.tsx";
 
 // Screens: the real sidebar page (App), fed a view model built from the recorded design data
@@ -93,13 +94,23 @@ function filtersOf(p: Pick<Project, "groups">, hidden: string[]): FilterPanelMod
   const [type, category] = filterGroups(p, hidden);
   return {
     filters: {
+      ...NO_FILTERS,
       hiddenTypes: type!.values.filter((v) => v.hidden).map((v) => v.value),
       hiddenCategories: category!.values
         .filter((v) => v.hidden)
-        .map((v) => v.value as FilterPanelModel["filters"]["hiddenCategories"][number]),
+        .map(
+          (v) => v.value as NonNullable<FilterPanelModel["filters"]["hiddenCategories"]>[number],
+        ),
       hiddenPrStatuses: [],
     },
-    groups: { type: type!.values, category: category!.values },
+    groups: {
+      type: type!.values,
+      category: category!.values,
+      state: [],
+      priority: [],
+      waiting: [],
+      duplicates: [],
+    },
     hiddenInUse: hidden.length,
   };
 }

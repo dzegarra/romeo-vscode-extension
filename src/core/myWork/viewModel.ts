@@ -11,7 +11,7 @@ import { isClosed } from "../process/stateCategory";
 import { stateInfo } from "../process/stateCategory";
 import type { Classified, ProcessModel, TeamBacklogModel } from "../process/model";
 import { menuLevelOf } from "../menu/target";
-import type { SprintGroup } from "../sprints/model";
+import type { SprintCounts, SprintGroup } from "../sprints/model";
 import { sprintStatus } from "../sprints/teamSprints";
 import type { MyWorkGroup, MyWorkList, WorkItemCard } from "./model";
 import { SECTION_ORDER } from "./sectionOrder";
@@ -41,6 +41,8 @@ export type ListView =
         groups: SprintGroup[];
         process: ProcessModel;
         loadedAt: number;
+        /** Whole-sprint counts by lower-case sprint path (019). */
+        sprintCounts?: ReadonlyMap<string, SprintCounts>;
         /** The teams' backlogs: the menu level of each card (017). */
         backlogs?: ReadonlyMap<string, TeamBacklogModel | undefined>;
       };

@@ -91,7 +91,7 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 - **FR-008** (tasks): Expand all and Collapse all MUST set every listed card's task list; each card's choice MUST be remembered in the view state (at most 200 cards) and survive refreshes and reloads.
 - **FR-009** (Now): A work item MUST be drawn once in the Now tab, in the queue when it is there; "Working on" cards MUST fold to Compact on the user's choice, remembered; each failed source line MUST offer Retry for that source.
 - **FR-010** (cards): The Work and Now tabs MUST draw work item cards through one shared wrapper (old SidebarCards) so density, task list, state pill and PR chips act the same in both.
-- **FR-011** (requests): A refresh MUST add only FR-014's counts: one Analytics request per shown sprint (fixture, one sprint: 25 → 26); when refused, 3 WIQL (28). Retry: one read of the failed source, on click.
+- **FR-011** (requests): A refresh MUST add only FR-014's counts: one Analytics request per shown sprint (fixture, one sprint: 25 → 26); when refused, 3 WIQL (29 on the refresh that meets the refusal, then 28). Retry: one read of the failed source, on click.
 - **FR-012** (design): Views MUST follow the approved board (constitution VIII, IX).
 - **FR-013** (layout): Card head: Normal id, team, avatar, priority, then here mark and state pill at the end (tags on their own line); Compact id, avatar, title, then here mark and state dot. Filter groups 12 px apart, labels in a left column, sentence case. Sprint header edges, progress bar included, MUST align with the cards.
 - **FR-014** (progress): The sprint bar MUST be on the whole sprint's scale (its items of every assignee in the team's area, by state category), the user's share solid in front; the count shows the sprint (12/40); the tooltip gives both. Counts: one Analytics request per sprint; if refused (401/403: no Basic access, PAT without `vso.analytics`), one WIQL per state category, and later refreshes of the session skip Analytics.
@@ -105,7 +105,7 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 ## Success Criteria _(mandatory)_
 
 - **SC-001**: On the four test projects, order and chips use only process names.
-- **SC-002**: First refresh on the fixture: 26 (Analytics), 28 (WIQL fallback); the budget test pins both.
+- **SC-002**: First refresh on the fixture: 26 (Analytics), 29 then 28 (WIQL fallback: the refused request counts once per session); the budget test pins them.
 - **SC-003**: A here item is visible with any filter but Type and any group fold, in a browser test.
 - **SC-004**: Expand all opens every task list in one click, and the choice survives a reload.
 

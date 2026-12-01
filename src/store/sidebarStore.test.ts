@@ -49,6 +49,29 @@ function setup(start: ProjectRef | null = AGILE) {
 
 const HIDE_PROPOSED: FilterSet = { ...NO_FILTERS, hiddenCategories: ["Proposed"] };
 
+describe("SidebarStore filters from before 019 (FR-003)", () => {
+  it("a stored set with missing keys reads as empty there and keeps the rest", () => {
+    const { store, saved } = setup();
+    saved.set("sidebar.filters:example-org/my agile project", {
+      hiddenTypes: ["Thing"],
+      hiddenCategories: ["Proposed"],
+      hiddenPrStatuses: [],
+    });
+    expect(store.filters).toEqual({
+      ...NO_FILTERS,
+      hiddenTypes: ["Thing"],
+      hiddenCategories: ["Proposed"],
+    });
+    expect(store.filters.hiddenStates).toEqual([]);
+  });
+
+  it("an invalid stored set reads as the default", () => {
+    const { store, saved } = setup();
+    saved.set("sidebar.filters:example-org/my agile project", { hiddenTypes: "x" });
+    expect(store.filters).toEqual(NO_FILTERS);
+  });
+});
+
 describe("SidebarStore (010 T011)", () => {
   it("facts of 007–009 start unknown", () => {
     const { store } = setup();

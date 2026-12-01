@@ -23,3 +23,27 @@ describe("myWorkQuery (004/FR-001, FR-002)", () => {
     expect(needsTimePrecision({})).toBe(false);
   });
 });
+
+describe("sprint counts (019 FR-011)", () => {
+  it("counts a state set of one sprint under the team areas, states from the process", async () => {
+    const { sprintCountQuery } = await import("./query");
+    const q = sprintCountQuery(
+      "P\\S 1",
+      [
+        { value: "P\\A", includeChildren: true },
+        { value: "P\\B", includeChildren: false },
+      ],
+      ["One", "Tw'o"],
+    );
+    expect(q).toContain("[System.IterationPath] = 'P\\S 1'");
+    expect(q).toContain("[System.State] IN ('One', 'Tw''o')");
+    expect(q).toContain("([System.AreaPath] UNDER 'P\\A' OR [System.AreaPath] = 'P\\B')");
+  });
+
+  it("folds Resolved into done or in progress by the setting, for both sources", async () => {
+    const { foldCounts } = await import("./query");
+    const c = { byCategory: { Proposed: 1, InProgress: 2, Resolved: 3, Completed: 4 }, total: 10 };
+    expect(foldCounts(c, false).byCategory).toEqual({ Proposed: 1, InProgress: 5, Completed: 4 });
+    expect(foldCounts(c, true).byCategory).toEqual({ Proposed: 1, InProgress: 2, Completed: 7 });
+  });
+});
