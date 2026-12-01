@@ -2,7 +2,7 @@ import type { DetailsInputs } from "./inputs";
 import { branchKey } from "../branches/key";
 import { prKey } from "../pullRequests/facts";
 import type { BranchRef, PullRequestFact } from "../sidebar/inputs";
-import { followedPullRequest } from "../sidebar/track";
+import { followedPullRequest } from "../track/track";
 
 // What the details panel's actions act on (012, research R7): the item's branch and its followed
 // pull request, by the same rules as the sidebar's track (010). The buttons (actions.ts) and the

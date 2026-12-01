@@ -13,7 +13,7 @@ import { isFinish } from "./finish";
 import { known, type PullRequestFact } from "./inputs";
 import { buildStrip } from "./strip";
 import { AS_OF, branchFacts, pullRequest } from "./testing/facts";
-import { buildTrack } from "./track";
+import { buildTrack } from "../track/track";
 
 // The same sidebar on every process (010 story 6, T061): what the sidebar shows is read from the
 // recorded process of each project (constitution I), so the rules hold on Basic, Agile, Scrum,
@@ -136,7 +136,7 @@ describe("Agile (project my-agile-project)", () => {
     expect(under("agile", story)).toBe(false);
     expect(trackOf("agile", mergedWork(story)).stations[5]).toMatchObject({
       state: "inFlight",
-      label: "Resolved",
+      note: "Resolved",
     });
     // Its first InProgress state, with the same work, is under finish.
     expect(under("agile", at("agile", cardOf("agile", 12), "Active"))).toBe(true);
@@ -192,7 +192,7 @@ describe("Custom (project my-custom-project, an inherited Agile)", () => {
     expect(under("agile-custom", card)).toBe(false);
     expect(trackOf("agile-custom", mergedWork(card)).stations[5]).toMatchObject({
       state: "inFlight",
-      label: "In Review",
+      note: "In Review",
     });
   });
 

@@ -6,6 +6,11 @@ import { allCards } from "../../store/sidebarFacts";
 import type { TaskRow, WorkItemCard } from "../myWork/model";
 import { known, UNKNOWN, type PullRequestFact } from "../sidebar/inputs";
 import { AS_OF, branchFacts, pullRequest } from "../sidebar/testing/facts";
+import { projectAnswer } from "../../../test/fixtures";
+import { DEFAULT_DETAILS_SETTINGS, type DetailsInputs } from "../details/inputs";
+import { buildDetailsViewModel } from "../details/viewModel";
+import { buildWorkItemCard } from "../cards/workItemCard";
+import type { WorkItem } from "../myWork/model";
 import { buildTrack } from "./track";
 
 const SLUGS: ProjectSlug[] = ["basic", "agile", "scrum", "cmmi", "agile-custom"];
@@ -336,5 +341,124 @@ describe("buildTrack: someone else's pull request (story 3.6)", () => {
     expect(s.state).toBe("inFlight");
     expect(s.note).toContain("User 2's move");
     expect(states(t)).not.toContain("yourMove");
+  });
+});
+
+// 018 T025: one track for the sidebar card and the Details panel (SC-003) and the US3 scenarios.
+
+const FOUR: ProjectSlug[] = ["basic", "agile", "scrum", "cmmi"];
+
+/** The Details model of `card`, built from the same facts the sidebar card gets. */
+function detailsOf(
+  slug: ProjectSlug,
+  card: WorkItemCard,
+  prs: PullRequestFact[],
+  resolvedCountsAsDone = false,
+) {
+  const w = projectAnswer<{ value: WorkItem[] }>(slug, "workitems.json").value[0]!;
+  const inputs: DetailsInputs = {
+    item: {
+      ...w,
+      project: String(w.fields["System.TeamProject"]),
+      type: String(w.fields["System.WorkItemType"]),
+      state: String(w.fields["System.State"]),
+    },
+    linked: [],
+    sprints: [],
+    fieldMeta: [],
+    now: Date.UTC(2026, 10, 27, 12, 0, 0),
+    settings: DEFAULT_DETAILS_SETTINGS,
+    card,
+    process: processModelOf(slug),
+    prFacts: facts(...prs),
+    branchFacts: branchFacts(),
+    ...(resolvedCountsAsDone ? { resolvedCountsAsDone } : {}),
+  };
+  return buildDetailsViewModel(inputs).track!;
+}
+
+describe("the sidebar card and the Details model show the same stations (SC-003)", () => {
+  it.each(FOUR)("%s: 10 items across the stations", (slug) => {
+    const pending = pullRequest({ id: 3, ci: "running", nothingBlocks: false });
+    const failed = pullRequest({ id: 4, ci: "failed" });
+    const draft = pullRequest({ id: 5, isDraft: true });
+    const ready = pullRequest({ id: 6, nothingBlocks: true, autoComplete: false });
+    const merged = pullRequest({ id: 7, status: "completed" });
+    const base = bare(slug);
+    const cases: [WorkItemCard, PullRequestFact[]][] = [
+      [base, []],
+      [{ ...base, branchRefs: [{ repoId: "repo-1", name: "feature/1" } as never] }, []],
+      [withPr(base, draft), [draft]],
+      [withPr(base, pending), [pending]],
+      [withPr(base, failed), [failed]],
+      [withPr(base, ready), [ready]],
+      [withPr(base, merged), [merged]],
+      [withPr(base, pending, failed), [pending, failed]],
+      [{ ...base, notAssignedToMe: true }, []],
+      [{ ...base, category: "Removed" }, []],
+    ];
+    expect(cases).toHaveLength(10);
+    for (const [card, prs] of cases) {
+      const input = {
+        card,
+        process: processModelOf(slug),
+        pullRequests: facts(...prs),
+        branches: branchFacts(),
+      };
+      const onCard = buildWorkItemCard(input).track;
+      const onDetails = detailsOf(slug, card, prs);
+      expect(onDetails.stations).toEqual(onCard.stations);
+      expect(onDetails.caption).toBe(onCard.caption);
+    }
+  });
+});
+
+describe("US3 scenarios", () => {
+  it.each(FOUR)(
+    "%s: a PR whose CI is running puts the CI station in flight and names it",
+    (slug) => {
+      const pr = pullRequest({ id: 3, ci: "running", nothingBlocks: false });
+      const t = track(slug, withPr(bare(slug), pr), [pr]);
+      expect(t.stations.find((s) => s.id === "ci")).toMatchObject({
+        state: "inFlight",
+        note: "running",
+      });
+      expect(t.lookAt).toBe("ci");
+      expect(t.caption).toContain("CI");
+      expect(t.caption).toContain("running");
+    },
+  );
+
+  it.each(FOUR)("%s: all PRs merged and every task closed: Done is my move", (slug) => {
+    const first = processModelOf(slug)
+      .types.find((x) => x.name === cardOf(slug).type)!
+      .states.find((x) => x.category === "InProgress")!;
+    const card = at(slug, bare(slug), first.name);
+    const pr = pullRequest({ id: 3, status: "completed" });
+    const t = track(slug, withPr(card, pr), [pr]);
+    expect(t.stations.find((s) => s.id === "done")!.state).toBe("yourMove");
+    expect(t.lookAt).toBe("done");
+  });
+
+  it.each(FOUR)("%s: Resolved is Done only with resolvedCountsAsDone", (slug) => {
+    const type = processModelOf(slug).types.find((x) => x.name === cardOf(slug).type)!;
+    const resolved = type.states.find((x) => x.category === "Resolved");
+    if (!resolved) return; // this process has no Resolved category on this type
+    const card = at(slug, bare(slug), resolved.name);
+    const input = {
+      card,
+      process: processModelOf(slug),
+      pullRequests: facts(),
+      branches: branchFacts(),
+    };
+    const done = (on: boolean) =>
+      buildTrack({ ...input, ...(on ? { resolvedCountsAsDone: true } : {}) }).stations.find(
+        (s) => s.id === "done",
+      )!.state;
+    expect(done(false)).not.toBe("passed");
+    expect(done(true)).toBe("passed");
+    expect(detailsOf(slug, card, [], true).stations.find((s) => s.id === "done")!.state).toBe(
+      "passed",
+    );
   });
 });

@@ -1,5 +1,5 @@
 import type { ActionsModel, DetailsActionName } from "../../webview/detailsProtocol";
-import type { TrackModel } from "../../webview/protocol";
+import type { Track } from "../track/track";
 import type { PullRequestFact } from "../sidebar/inputs";
 import { valueOf } from "../sidebar/inputs";
 import type { DetailsInputs } from "./inputs";
@@ -11,7 +11,7 @@ import { itemBranch } from "./targets";
 // See in Azure DevOps is the header's own button: ⋯ does not repeat it (013 board).
 const BASE: ActionsModel["more"] = ["reload"];
 
-function followedFact(inputs: DetailsInputs, track: TrackModel): PullRequestFact | undefined {
+function followedFact(inputs: DetailsInputs, track: Track): PullRequestFact | undefined {
   if (!track.followed || !inputs.prFacts) return undefined;
   const mine = valueOf(inputs.prFacts.mine) ?? [];
   return (
@@ -19,7 +19,7 @@ function followedFact(inputs: DetailsInputs, track: TrackModel): PullRequestFact
   );
 }
 
-export function buildActions(inputs: DetailsInputs, track: TrackModel | undefined): ActionsModel {
+export function buildActions(inputs: DetailsInputs, track: Track | undefined): ActionsModel {
   const card = inputs.card;
   // Not listed: See in Azure DevOps is the header's button alone (owner, 2026-11-27).
   if (!card || !track) return { more: ["reload"] };

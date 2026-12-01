@@ -18,7 +18,9 @@ import type {
   DetailsViewModel,
   StateOption,
 } from "../src/webview/detailsProtocol.ts";
-import type { CardModel, StationId, StationState, TrackModel } from "../src/webview/protocol.ts";
+import type { CardModel } from "../src/webview/protocol.ts";
+import type { StationState } from "../src/core/track/stations.ts";
+import type { Track as TrackModel } from "../src/core/track/track.ts";
 import type { CrumbItem, StateInfo, TypeInfo } from "../src/webview/components/types.ts";
 import { toneOf, type WorkItemCardModel } from "../src/core/cards/models.ts";
 import { STATIONS, type Station } from "../src/core/track/stations.ts";
@@ -603,6 +605,8 @@ export const COMPLETED_PR: PrCard = pr(
 
 // ---- Tracks and "Working on" (010 story 3)
 
+/** The ids a spec is written with (kept for the stories); the track says `done` for `finished`. */
+type StationId = "branch" | "pullRequest" | "ci" | "review" | "readyToMerge" | "finished";
 const STATION_NAMES: Record<StationId, string> = {
   branch: "Branch",
   pullRequest: "Pull request",
@@ -612,35 +616,29 @@ const STATION_NAMES: Record<StationId, string> = {
   finished: "Finished",
 };
 const STATION_IDS = Object.keys(STATION_NAMES) as StationId[];
-const STATE_WORDS: Record<StationState, string> = {
-  passed: "passed",
-  inFlight: "in flight",
-  yourMove: "your move",
-  notReached: "not reached",
-};
 
 /** The stations of a track: a state, or a state with its label; absent means not reached. */
 export type TrackSpec = Partial<Record<StationId, StationState | [StationState, string]>>;
 
-/** A track as the host builds it (core/sidebar/track.ts), from a short spec. */
+/** A track as the host builds it (core/track/track.ts), from a short spec. */
 export function trackOf(spec: TrackSpec, caption?: string, morePrs?: number): TrackModel {
-  const stations = STATION_IDS.map((id) => {
+  const drafts = STATION_IDS.map((id) => {
     const v = spec[id] ?? "notReached";
     const [state, label] = Array.isArray(v) ? v : ([v, undefined] as const);
-    return {
-      id,
-      state,
-      ...(label ? { label } : {}),
-      text: `${STATION_NAMES[id]}: ${STATE_WORDS[state]}${label ? `, ${label}` : ""}`,
-    };
+    return { id, state, label };
   });
   const look =
-    stations.find((st) => st.state === "yourMove") ??
-    stations.find((st) => st.state !== "passed") ??
-    stations[5]!;
+    drafts.find((st) => st.state === "yourMove") ??
+    drafts.find((st) => st.state !== "passed") ??
+    drafts[5]!;
+  const toId = (id: StationId): TrackModel["lookAt"] => (id === "finished" ? "done" : id);
   return {
-    stations,
-    lookAt: look.id,
+    stations: drafts.map((st) => ({
+      id: toId(st.id),
+      state: st.state,
+      ...(st.label ? { note: st.label } : {}),
+    })),
+    lookAt: toId(look.id),
     caption:
       caption ??
       [STATION_NAMES[look.id], look.label ?? (look.state === "yourMove" ? "your move" : undefined)]
@@ -697,25 +695,9 @@ export const withTrack = (project: string, card: Card): Card => {
 
 // ---- The card model of every card (018 FR-002): the legacy fields above, told as the shared model.
 
-const STATION_OF: Record<StationId, Station["id"]> = {
-  branch: "branch",
-  pullRequest: "pullRequest",
-  ci: "ci",
-  review: "review",
-  readyToMerge: "readyToMerge",
-  finished: "done",
-};
-
-/** The stations of a card from its legacy track; none: nothing reached. */
+/** The stations of a card from its track; none: nothing reached. */
 const stationsOf = (track: TrackModel | undefined): Station[] =>
-  STATIONS.map((id) => {
-    const found = track?.stations.find((st) => STATION_OF[st.id] === id);
-    return {
-      id,
-      state: found?.state ?? "notReached",
-      ...(found?.label ? { note: found.label } : {}),
-    };
-  });
+  STATIONS.map((id) => track?.stations.find((st) => st.id === id) ?? { id, state: "notReached" });
 
 /** A work item card of the design data as the model the cards draw (name and category, tone, parts). */
 export function cardModelOf(project: string, card: Card): WorkItemCardModel {

@@ -6,6 +6,7 @@ import {
   type AvatarsHostMessage,
   type AvatarsWantedMessage,
 } from "./avatarMessages.ts";
+import type { Track } from "../core/track/track.ts";
 import type { MenuFlagsHostMessage } from "./menuFlagsMessage.ts";
 import type { BannerProps } from "./components/Banner/Banner.tsx";
 import type { SprintGroupHeaderProps } from "./components/SprintGroupHeader/SprintGroupHeader.tsx";
@@ -128,23 +129,6 @@ export interface FilterPanelModel {
   hiddenInUse: number;
 }
 
-export type StationId = "branch" | "pullRequest" | "ci" | "review" | "readyToMerge" | "finished";
-export type StationState = "passed" | "inFlight" | "yourMove" | "notReached";
-
-/** The six-station track of a card (data-model.md Track), with its texts. */
-export interface TrackModel {
-  stations: {
-    id: StationId;
-    state: StationState;
-    label?: string;
-    text: string;
-  }[];
-  followed?: string;
-  lookAt: StationId;
-  caption: string;
-  morePrs?: number;
-}
-
 export interface PullRequestCardModel {
   key: string;
   id: number;
@@ -178,7 +162,7 @@ export interface PullRequestCardModel {
   updatedSinceVote?: boolean;
   /** The "Reviewed recently" cards: my vote, said after the fact (009 story 3). */
   vote?: { label: string; kind: "approve" | "wait" | "reject" };
-  track?: TrackModel;
+  track?: Track;
   workItemIds: number[];
 }
 
