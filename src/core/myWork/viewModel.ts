@@ -14,7 +14,7 @@ import { menuLevelOf } from "../menu/target";
 import type { SprintCounts, SprintGroup } from "../sprints/model";
 import { sprintStatus } from "../sprints/teamSprints";
 import type { MyWorkGroup, MyWorkList, WorkItemCard } from "./model";
-import { SECTION_ORDER } from "./sectionOrder";
+import { sortCards } from "../sidebar/sort";
 
 // The sidebar's view model (004 T012, FR-010, FR-013): everything the page draws, as the
 // components' props. Names, colours and icons come from the process (002/FR-006); texts here
@@ -58,6 +58,8 @@ export interface ViewModelInput {
   throttledUntil?: number;
   /** Formats an epoch time as the user's clock time ("14:32"). */
   clock: (ms: number) => string;
+  /** `romeo-azdo.cards.priorityField`: the field shown as the priority; empty: off (018 FR-012, 019 FR-001). */
+  priorityField?: string;
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -185,20 +187,17 @@ export function cardModel(
   };
 }
 
-/** The open cards of a sprint, in progress first, then proposed, then the rest; each keeps its own order. */
+/**
+ * The open cards of a sprint in the order of 019 FR-001: category, the state's place in its type's
+ * process, the priority field of the setting, then the backlog order (`sort.ts`).
+ */
 function ordered(
   cards: readonly WorkItemCard[],
   process: ProcessModel,
   team?: TeamBacklogModel,
+  priorityField?: string,
 ): CardModel[] {
-  const rank = (c: WorkItemCard) => {
-    const i = SECTION_ORDER.indexOf(c.category as (typeof SECTION_ORDER)[number]);
-    return i < 0 ? SECTION_ORDER.length : i;
-  };
-  return cards
-    .map((c, at) => ({ c, at }))
-    .sort((x, y) => rank(x.c) - rank(y.c) || x.at - y.at)
-    .map(({ c }) => cardModel(c, process, team));
+  return sortCards(cards, process, priorityField).map((c) => cardModel(c, process, team));
 }
 
 function sprintHeader(
@@ -247,6 +246,7 @@ function groups(
   process: ProcessModel,
   today: string,
   backlogs?: ReadonlyMap<string, TeamBacklogModel | undefined>,
+  priorityField?: string,
 ): GroupModel[] {
   const out: GroupModel[] = [];
   for (const g of list.groups) {
@@ -257,7 +257,7 @@ function groups(
     out.push({
       key: `sprint:${g.sprint.path.toLowerCase()}`,
       header: sprintHeader(g, sg, today),
-      cards: ordered(g.cards.open, process, team),
+      cards: ordered(g.cards.open, process, team, priorityField),
       closed: g.cards.closed.map((c) => cardModel(c, process, team)),
     });
     const other = [...g.other.open, ...g.other.closed];
@@ -270,7 +270,7 @@ function groups(
           subtitle: `${g.sprint.name} · on no backlog of your teams`,
           total: other.length,
         },
-        cards: ordered(g.other.open, process, team),
+        cards: ordered(g.other.open, process, team, priorityField),
         closed: g.other.closed.map((c) => cardModel(c, process, team)),
       });
   }
@@ -372,6 +372,7 @@ export function buildViewModel(input: ViewModelInput): MyWorkViewModel {
           list.data.process,
           input.today,
           list.data.backlogs,
+          input.priorityField,
         ),
         itemUrl: base,
       };

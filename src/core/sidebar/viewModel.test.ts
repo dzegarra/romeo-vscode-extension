@@ -5,7 +5,7 @@ import { teamOf } from "../../../test/support/teamFixtures";
 import type { ProjectSlug } from "../../../test/fixtures";
 import { buildViewModel, type ViewModelInput } from "../myWork/viewModel";
 import { groupCurrentSprints } from "../sprints/group";
-import { buildSidebarViewModel } from "./viewModel";
+import { buildSidebarViewModel, cardCount } from "./viewModel";
 import { NO_FILTERS } from "../../webview/protocol";
 
 const SLUGS: ProjectSlug[] = ["basic", "agile", "scrum", "cmmi", "agile-custom"];
@@ -131,14 +131,26 @@ describe("search and filters in the sidebar view model (010 T030, FR-010)", () =
     );
   });
 
-  it("CMMI: hiding Proposed: no Not started section, the badge 1, 2 hidden by filters", () => {
+  it("CMMI: hiding the Proposed state: no not-started card, the badge 1, 2 hidden by filters", () => {
     const vm = buildSidebarViewModel({
       ...sidebarInput("cmmi"),
-      filters: { ...NO_FILTERS, hiddenCategories: ["Proposed"] },
+      filters: { ...NO_FILTERS, hiddenStates: ["Proposed"] },
     });
     expect(vm.work.groups[0]!.cards.map((c) => c.state.category)).not.toContain("Proposed");
     expect(vm.work.filters?.hiddenInUse).toBe(1);
     expect(vm.work.hiddenByFilters).toBe(2);
+    expect(vm.work.groups[0]!.hiddenCount).toBe(2); // the hidden count of the sprint (FR-010)
+  });
+
+  it("every card of a sprint hidden by the filters: the group stays with its hidden count", () => {
+    const vm = buildSidebarViewModel({
+      ...sidebarInput("basic"),
+      filters: { ...NO_FILTERS, hiddenTypes: ["Issue"] },
+    });
+    expect(vm.work.groups).toHaveLength(1);
+    expect(vm.work.groups[0]!.cards).toEqual([]);
+    expect(vm.work.groups[0]!.hiddenCount).toBe(3);
+    expect(vm.work.hiddenByFilters).toBe(3);
   });
 
   it("a search that matches nothing leaves no group", () => {
@@ -171,7 +183,7 @@ describe("search and filters in the sidebar view model (010 T030, FR-010)", () =
     const vm = buildSidebarViewModel({
       ...sidebarInput("cmmi"),
       search: "zzz",
-      filters: { ...NO_FILTERS, hiddenCategories: ["Proposed"] },
+      filters: { ...NO_FILTERS, hiddenStates: ["Proposed"] },
       revealId: 40,
     });
     expect(ids(vm)).toEqual([40]);
@@ -180,7 +192,48 @@ describe("search and filters in the sidebar view model (010 T030, FR-010)", () =
   it.each(SLUGS)("%s: the filter panel offers the values present", (slug) => {
     const vm = buildSidebarViewModel(sidebarInput(slug));
     expect(vm.work.filters?.groups.type.length).toBeGreaterThan(0);
-    expect(vm.work.filters?.groups.category.length).toBeGreaterThan(0);
+    expect(vm.work.filters?.groups.state.length).toBeGreaterThan(0);
+  });
+});
+
+describe("019 T010: PR status, priority and waiting in the filter panel", () => {
+  it("PR facts not read: no PR group; read: the cards' chip states and No PR, counted", () => {
+    expect(
+      buildSidebarViewModel(sidebarInput("agile")).work.filters?.groups.prStatus,
+    ).toBeUndefined();
+    const vm = buildSidebarViewModel({ ...sidebarInput("agile"), ...recordedFacts("agile") });
+    const group = vm.work.filters?.groups.prStatus ?? [];
+    expect(group.length).toBeGreaterThan(0);
+    expect(group.reduce((n, v) => n + (v.count ?? 0), 0)).toBeLessThanOrEqual(
+      cardCount(vm.work.groups),
+    );
+  });
+
+  it("hiding a PR status hides its cards and counts them in the group's hidden count", () => {
+    const facts = recordedFacts("agile");
+    const all = buildSidebarViewModel({ ...sidebarInput("agile"), ...facts });
+    const value = all.work.filters!.groups.prStatus![0]!;
+    const vm = buildSidebarViewModel({
+      ...sidebarInput("agile"),
+      ...facts,
+      filters: { ...NO_FILTERS, hiddenPrStatuses: [value.value] },
+    });
+    expect(vm.work.hiddenByFilters).toBe(value.count);
+    expect(vm.work.groups.reduce((n, g) => n + (g.hiddenCount ?? 0), 0)).toBe(value.count);
+  });
+
+  it("the Priority group follows the setting", () => {
+    expect(buildSidebarViewModel(sidebarInput("scrum")).work.filters!.groups.priority).toEqual([]);
+    const vm = buildSidebarViewModel(
+      sidebarInput("scrum", "2026-11-14", { priorityField: "Example.Priority" }),
+    );
+    expect(vm.work.filters!.groups.priority.map((v) => v.value)).toEqual(["none"]);
+  });
+
+  it("CMMI: Waiting and Duplicates groups come from the links", () => {
+    const g = buildSidebarViewModel(sidebarInput("cmmi")).work.filters!.groups;
+    expect(g.waiting.map((v) => v.value)).toEqual(["open", "none"]);
+    expect(g.duplicates.map((v) => v.value)).toEqual(["duplicates"]);
   });
 });
 
@@ -501,7 +554,7 @@ describe("the track and Working on in the view model (010 T059, story 3)", () =>
     expect(vm.now!.workingOn).toEqual([]);
   });
 
-  it("a category filter does not hide an item being worked on (story 4.5)", () => {
+  it("a state filter does not hide an item being worked on (story 4.5)", () => {
     const a = cardsOf("agile").find((c) => c.category === "InProgress" && !c.notAssignedToMe)!;
     const input = {
       ...sidebarInput("agile"),
@@ -512,7 +565,7 @@ describe("the track and Working on in the view model (010 T059, story 3)", () =>
       }),
       filters: {
         ...NO_FILTERS,
-        hiddenCategories: ["InProgress" as const],
+        hiddenStates: [a.state],
       },
     };
     expect(workCards(buildSidebarViewModel(input)).map((c) => c.id)).toContain(a.id);

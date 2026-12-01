@@ -14,6 +14,9 @@ const dir = dirname(fileURLToPath(import.meta.url));
 const teamDir = join(dir, "..", "team");
 const cardsDir = join(dir, "..", "cards");
 const trackDir = join(dir, "..", "track");
+const sidebarDir = join(dir, "..", "sidebar");
+// 019 SC-001: the sort and the filters of the Work tab.
+const SIDEBAR_FILES = ["sort.ts", "filters.ts"];
 const PROCESSES = ["basic", "agile", "scrum", "cmmi"] as const;
 
 const stationLabels = new Set<string>(Object.values(STATION_NAMES));
@@ -42,7 +45,7 @@ const sourcesOf = (folder: string): { folder: string; file: string }[] =>
         .map((file) => ({ folder, file }))
     : [];
 
-describe("core/timeline, team, cards and track name no process", () => {
+describe("core/timeline, team, cards and track, and the sort and filters of core/sidebar, name no process", () => {
   it("the fixtures give names to look for", () => {
     const names = forbidden();
     expect(names.size).toBeGreaterThan(10);
@@ -56,8 +59,10 @@ describe("core/timeline, team, cards and track name no process", () => {
       ...sourcesOf(teamDir),
       ...sourcesOf(cardsDir),
       ...sourcesOf(trackDir),
+      ...sourcesOf(sidebarDir).filter(({ file }) => SIDEBAR_FILES.includes(file)),
     ];
     expect(files.length).toBeGreaterThan(3);
+    expect(files.filter(({ folder }) => folder === sidebarDir)).toHaveLength(2);
     const found = files.flatMap(({ folder, file }) =>
       literals(readFileSync(join(folder, file), "utf8"))
         // The track's own station labels are its vocabulary, whatever a process calls its states.

@@ -42,12 +42,16 @@ export function sprintCountQuery(
   sprintPath: string,
   areas: readonly { value: string; includeChildren: boolean }[],
   states: readonly string[],
+  /** Types left out: those of the task level, which the user's cards never include (019 FR-014). */
+  excludedTypes: readonly string[] = [],
 ): string {
   const conditions = [
     "[System.TeamProject] = @project",
     `[System.IterationPath] = ${quote(sprintPath)}`,
     `[System.State] IN (${states.map(quote).join(", ")})`,
   ];
+  if (excludedTypes.length > 0)
+    conditions.push(`[System.WorkItemType] NOT IN (${excludedTypes.map(quote).join(", ")})`);
   if (areas.length > 0)
     conditions.push(
       `(${areas

@@ -30,6 +30,16 @@ describe("sprintCounts (API-ANA-1)", () => {
     expect(apply).toContain("groupby((StateCategory),aggregate($count as Count))");
   });
 
+  it("leaves out the task-level types, quotes doubled", async () => {
+    const { gateway, calls } = makeGateway([{ body: { value: [] } }]);
+    await sprintCounts(gateway, "o", "p", "P\\S", areas, ["Thing", "Bob's thing"]);
+    const apply = calls[0]!.url.searchParams.get("$apply")!;
+    expect(apply).toContain("and WorkItemType ne 'Thing' and WorkItemType ne 'Bob''s thing'");
+    const none = makeGateway([{ body: { value: [] } }]);
+    await sprintCounts(none.gateway, "o", "p", "P\\S", areas);
+    expect(none.calls[0]!.url.searchParams.get("$apply")).not.toContain("WorkItemType");
+  });
+
   it("tolerates an answer without rows", async () => {
     const { gateway } = makeGateway([{ body: {} }]);
     expect(await sprintCounts(gateway, "o", "p", "P\\S", [])).toEqual({ byCategory: {}, total: 0 });

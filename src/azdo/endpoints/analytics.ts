@@ -31,6 +31,11 @@ function areaFilter(areas: readonly AreaValue[]): string {
   return parts.length ? ` and (${parts.join(" or ")})` : "";
 }
 
+/** `and WorkItemType ne '…'` per excluded type: the bar counts the cards, never task-level items. */
+function typeFilter(excluded: readonly string[]): string {
+  return excluded.map((t) => ` and WorkItemType ne ${quote(t)}`).join("");
+}
+
 interface Row {
   StateCategory?: string;
   Count?: number;
@@ -42,6 +47,7 @@ export async function sprintCounts(
   project: string,
   sprintPath: string,
   areas: readonly AreaValue[],
+  excludedTypes: readonly string[] = [],
 ): Promise<SprintCounts> {
   let answer: { value?: Row[] };
   try {
@@ -51,7 +57,7 @@ export async function sprintCounts(
       baseUrl: `https://analytics.dev.azure.com/${encodeURIComponent(org)}`,
       path: `/${encodeURIComponent(project)}/_odata/v4.0-preview/WorkItems`,
       query: {
-        $apply: `filter(Iteration/IterationPath eq ${quote(sprintPath)} and StateCategory ne 'Removed'${areaFilter(areas)})/groupby((StateCategory),aggregate($count as Count))`,
+        $apply: `filter(Iteration/IterationPath eq ${quote(sprintPath)} and StateCategory ne 'Removed'${typeFilter(excludedTypes)}${areaFilter(areas)})/groupby((StateCategory),aggregate($count as Count))`,
       },
       apiVersion: "7.1",
     });

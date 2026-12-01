@@ -39,7 +39,7 @@ function priorityKey(value: unknown): [number, number, string] {
   return [2, 0, ""];
 }
 
-function comparePriority(a: unknown, b: unknown): number {
+export function comparePriority(a: unknown, b: unknown): number {
   const [ka, na, ta] = priorityKey(a);
   const [kb, nb, tb] = priorityKey(b);
   return ka - kb || na - nb || (ta < tb ? -1 : ta > tb ? 1 : 0);

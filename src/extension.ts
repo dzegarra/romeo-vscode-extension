@@ -280,7 +280,8 @@ export function activate(context: vscode.ExtensionContext): void {
     processes,
     query: (org, project, wiql, options) => queryIds(gateway, org, project, wiql, options),
     read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
-    sprintCounts: (org, project, path, areas) => sprintCounts(gateway, org, project, path, areas),
+    sprintCounts: (org, project, path, areas, excluded) =>
+      sprintCounts(gateway, org, project, path, areas, excluded),
     followed: followedTeams,
     doneForDependencies,
     resolvedCountsAsDone,

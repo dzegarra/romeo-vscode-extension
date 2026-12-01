@@ -61,6 +61,8 @@ export interface GroupModel {
   header: Omit<SprintGroupHeaderProps, "collapsed" | "onToggle">;
   /** The whole sprint's items per state category (019 FR-014); absent: unknown, the user's bar alone. */
   sprintCounts?: SprintCounts;
+  /** Cards of this sprint that match the search and that the filters hide (019 FR-010); absent: none. */
+  hiddenCount?: number;
   /** The open cards, no state sections: in progress first, then proposed, then the rest (018 FR-001). */
   cards: CardModel[];
   /** Completed and Removed, folded at the end. */
@@ -96,11 +98,6 @@ export interface FilterSet {
   hiddenTypes: string[];
   /** Process state names, chips coloured by category (019 Q2). */
   hiddenStates: string[];
-  /**
-   * Legacy (010): the category group is replaced by `hiddenStates`. An old stored set still loads;
-   * nothing writes it any more. Dropped with the filter rewrite (019 T009).
-   */
-  hiddenCategories?: Category[];
   /** 008's status ids, plus `none` for "No PR". */
   hiddenPrStatuses: string[];
   /** Priority values, or `none` (019). */
@@ -118,7 +115,8 @@ export const NO_FILTERS: FilterSet = {
   hiddenDuplicates: [],
 };
 
-export const FILTER_CATEGORIES: readonly Category[] = [
+/** The values an old stored `hiddenCategories` could hold (010); the parser checks and drops them. */
+const LEGACY_CATEGORIES: readonly Category[] = [
   "Proposed",
   "InProgress",
   "Resolved",
@@ -133,6 +131,10 @@ export interface FilterValueModel {
   label: string;
   hidden: boolean;
   color?: string;
+  /** How many listed cards have this value (019 FR-002). */
+  count?: number;
+  /** A State value: the category of the state, for the chip's colour (019 Q2). */
+  category?: Category;
 }
 
 export interface FilterPanelModel {
@@ -140,8 +142,6 @@ export interface FilterPanelModel {
   /** Only the values some card has, in process order (FR-020). No `prStatus` until 008. */
   groups: {
     type: FilterValueModel[];
-    /** Legacy until 019 T009. */
-    category: FilterValueModel[];
     /** Process states some card has, in process order, coloured by category (019 Q2). */
     state: FilterValueModel[];
     prStatus?: FilterValueModel[];
@@ -303,7 +303,7 @@ const isStringList = (v: unknown, ok: (s: string) => boolean = () => true): v is
 
 /**
  * A filter set from a stored value or a message: a key that is missing reads as empty (019 FR-003),
- * an old `hiddenCategories` is kept as is (ignored once 019 T009 lands). Undefined when a key that
+ * an old `hiddenCategories` still loads and is dropped. Undefined when a key that
  * is present is not a valid list.
  */
 export function parseFilterSet(f: unknown): FilterSet | undefined {
@@ -316,7 +316,7 @@ export function parseFilterSet(f: unknown): FilterSet | undefined {
   const hiddenTypes = list("hiddenTypes");
   const hiddenStates = list("hiddenStates");
   const hiddenCategories = list<Category>("hiddenCategories", (c) =>
-    (FILTER_CATEGORIES as readonly string[]).includes(c),
+    (LEGACY_CATEGORIES as readonly string[]).includes(c),
   );
   const hiddenPrStatuses = list("hiddenPrStatuses");
   const hiddenPriorities = list("hiddenPriorities");
@@ -335,7 +335,6 @@ export function parseFilterSet(f: unknown): FilterSet | undefined {
   return {
     hiddenTypes,
     hiddenStates,
-    ...(hiddenCategories.length ? { hiddenCategories } : {}),
     hiddenPrStatuses,
     hiddenPriorities,
     hiddenWaiting,

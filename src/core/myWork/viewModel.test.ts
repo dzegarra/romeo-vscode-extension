@@ -51,6 +51,32 @@ describe("buildViewModel (004 T012)", () => {
     ).toBe(true);
   });
 
+  it("019 FR-001: the order follows the category, the state's place in the process, then the priority field", () => {
+    const withPriority = (values: Record<number, number>): ViewModelInput => {
+      const base = input("scrum", "2026-11-14", { priorityField: "Example.Priority" });
+      if (base.list.kind !== "ready") throw new Error("ready expected");
+      const mapCards = (cs: (typeof base.list.data.list.groups)[number]["cards"]["open"]) =>
+        cs.map((c) => ({ ...c, fields: { ...c.fields, "Example.Priority": values[c.id] } }));
+      const groups = base.list.data.list.groups.map((g) => ({
+        ...g,
+        cards: { ...g.cards, open: mapCards(g.cards.open) },
+      }));
+      return {
+        ...base,
+        list: { ...base.list, data: { ...base.list.data, list: { groups } } },
+      };
+    };
+    const open = (vm: ViewModelInput) => buildViewModel(vm).groups[0]!.cards.map((c) => c.id);
+    // #28, #33 and #48 are not started, in one state: the list order, then the priority field
+    // (numbers ascending, no value last).
+    const plain = open(input("scrum", "2026-11-14"));
+    expect(plain).toEqual([24, 32, 28, 33, 48]);
+    expect(open(withPriority({ 33: 3, 48: 1 }))).toEqual([24, 32, 48, 33, 28]);
+    // Without the setting the field plays no part.
+    const off = withPriority({ 33: 3, 48: 1 });
+    expect(open({ ...off, priorityField: "" })).toEqual(plain);
+  });
+
   it("a waiting card carries its open predecessors for the tooltip, and its revision (FR-019, FR-021)", () => {
     const card = buildViewModel(input("scrum", "2026-11-14")).groups[0]!.cards.find(
       (c) => c.id === 24,
