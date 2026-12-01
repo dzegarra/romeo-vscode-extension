@@ -8,7 +8,7 @@ Port the old Work and Now tabs' rules onto 018's cards: a pure sort and filter m
 
 ## Technical Context
 
-**Requests** (FR-011): +1 per shown sprint (Analytics), else +3 (WIQL). The scrum fixture shows one sprint: first refresh 26; on the fallback 29 the first time (the refused request counts), then 28. The budget test in `src/store/myWorkStore.test.ts` pins `total: 26` with `count: 1`, plus a fallback case at 29, then 28. No count query exists (old project, `src/azdo/`; WIQL answers ids only): new `sprintCounts` in `src/azdo/endpoints/analytics.ts`, OData `WorkItems?$apply=filter(iteration, team areas)/groupby((StateCategory),aggregate($count as Count))` (API-ANA-1, `baseUrl` analytics.dev.azure.com). 015's team data reads members' items, not the area's: unused. All else is held. Retry: one read of the failed source, on click only.
+**Requests** (FR-011): +1 per shown sprint (Analytics), else +3 (WIQL). The scrum fixture shows one sprint: first refresh 26; on the fallback 29 the first time (the refused request counts), then 28. The budget test in `src/store/myWorkStore.test.ts` pins `total: 26` with `count: 1`, plus a fallback case at 29, then 28. No count query exists (old project, `src/azdo/`; WIQL answers ids only): new `sprintCounts` in `src/azdo/endpoints/analytics.ts`, OData `WorkItems?$apply=filter(iteration, team areas)/groupby((StateCategory),aggregate($count as Count))` (API-ANA-1, `baseUrl` analytics.dev.azure.com). 015's team data (members' items, not the area's): unused. All else is held. Retry: one read of the failed source, on click only.
 
 **Scale**: ~200 listed cards (the caps).
 
@@ -17,7 +17,7 @@ Port the old Work and Now tabs' rules onto 018's cards: a pure sort and filter m
 - I: order by the state's index in the type's process states and by category; chips from the listed items; Waiting and Duplicates from link type reference names only; priority only through the setting. No type or state name in code.
 - II: unknown predecessors leave an item out of both Waiting chips; no repository leaves working-on empty; a state not in the process sorts last in its category; no sprint count (no Analytics access, failure): the user's bar alone.
 - III: nothing writes. IV: FR-011. VI: `sort.ts`, `filters.ts`, `workingOn.ts` pure, tested on the four fixtures.
-- IX: design approved 2026-12-01 (canvas v195); views follow the final board.
+- IX: design approved 2026-12-01 (canvas v196); views follow the board.
 
 ## Project Structure
 
@@ -33,7 +33,7 @@ src/webview/components/        FilterPanel, FilterChip, SprintGroup, NeedsYouQue
 package.json                   romeo-azdo.workingOn.ignoreFilters, .showWorktrees, .includeLinked
 ```
 
-**UI**: approved board "Work and Now tabs (spec 019)" (canvas v195) is the reference of every row; old files in `src/views/sidebar/webview/components/`.
+**UI**: board "Work and Now tabs (spec 019)" (canvas v196) is the reference of every row; old files in `src/views/sidebar/webview/components/`.
 
 - WorkItemCard head [UI:variant] (018, `src/webview/components/WorkItemCard/`): Normal: id, team, avatar, priority, then here mark, state pill; tags own line. Compact: id, avatar, title, then here mark, state dot
 - FilterPanel, FilterChip [UI:port] (`Filters.tsx`): State, PR (5 + No PR), Priority, Waiting, Duplicates; counts; groups 12 px apart, labels left, sentence case
@@ -44,9 +44,9 @@ package.json                   romeo-azdo.workingOn.ignoreFilters, .showWorktree
 - Here mark pulse [UI:port] (pulse CSS): here mark and compact dot; none under reduced motion
 - NeedsYouQueue Retry [UI:variant] (`NowTab.tsx`): Retry per failed source; busy
 - Now working-on folded [UI:variant] (`NowTab.tsx`): click on the head folds to Compact
-- Fold, SidebarCards [UI:port] (`Fold.tsx`, `SidebarCards.tsx`): nothing (motion only; wrapper)
+- Fold, SidebarCards [UI:port] (`Fold.tsx`, `SidebarCards.tsx`): motion only; wrapper
 
-States for stories: loading (skeleton), empty (no match, all hidden), error (failed source), disabled (no tasks).
+Story states: loading (skeleton), empty (no match, all hidden), error (failed source), disabled (no tasks).
 
 ## Logic ported (old `src/` → new)
 
@@ -56,11 +56,11 @@ States for stories: loading (skeleton), empty (no match, all hidden), error (fai
 - `webview/taskRows.ts` `isTasksOpen`, `sidebarState.ts` (`expandedTasks`, `collapsedTasks`, `flipCard`, `MAX_FLIPPED_CARDS`), `sidebar.tsx` `setTasksExpanded` → `webview/myWork/` UiState helpers; alert-driven opening waits for 023.
 - `webview/components/SidebarCards.tsx` `SidebarWorkItemCard` → `webview/myWork/SidebarCards.tsx`; PR wrappers are 020's.
 - `webview/components/NowTab.tsx` (dedupe against the queue, `EmptyMessage` retry per source) → `NowTab.tsx`, `NeedsYouQueue`.
-- Not ported: `Banners.tsx` (the sprint strip, built in 010), the alerts banner (023), the card animations and the fun countdown.
+- Not ported: `Banners.tsx` (010's sprint strip), the alerts banner (023), the card animations, the fun countdown.
 
 ## Decisions
 
-- Sort and filters run on the host, as 010 does, so the counts and the list agree; rejected sorting on the page.
+- Sort and filters run on the host, as in 010, so counts and list agree; rejected sorting on the page.
 - `TasksLine` takes `open` and `onToggle` (controlled); the page keeps `tasksOpen: number[]` and `tasksClosed: number[]`, capped at 200 each; rejected keeping its internal state (Expand all could not reach it).
 - Working-on PR match: a PR of `pullRequests.mine` or `linked` that is active, whose repository id and source branch equal the current or a worktree branch; its linked work item ids are marked. Same facts as 019b's `prHereKind`.
 - FilterSet gains `hiddenStates` (Q2), plus `hiddenPriorities`, `hiddenWaiting`, `hiddenDuplicates`; a stored set missing a key reads as empty.

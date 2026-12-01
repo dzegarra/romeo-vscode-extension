@@ -4,9 +4,9 @@
 
 **Created**: 2026-12-01
 
-**Status**: Draft; Q1–Q4 answered (A); design approved 2026-12-01 (canvas v195, board "Work and Now tabs (spec 019)")
+**Status**: Draft; Q1–Q4 answered (A); design approved 2026-12-01 (board "Work and Now tabs (spec 019)", canvas v196)
 
-**Input**: Migration spec 019, port first: old WorkTab, NowTab, Filters, SidebarCards, Fold, Banners, generalized. Needs 018 (cards) and 019b (PR source branch), both done.
+**Input**: Migration 019, port first: old WorkTab, NowTab, Filters, SidebarCards, Fold, Banners. Needs 018 (cards) and 019b (PR source branch), done.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -14,14 +14,14 @@
 
 Inside each sprint group the cards are sorted by state: by category (in progress, not started, resolved; closed stay in the closed fold), then by the state's place in its type's workflow, then by priority when a priority field is set (018/FR-012), then in backlog order. The filter panel offers, besides Type: State, Pull request (the five chip states of 018/FR-003 plus "No PR"), Priority (only with a priority field), Waiting (open predecessors / none open) and Duplicates (only when a listed item is a duplicate). Each chip shows its count and the cards' marker.
 
-**Why this priority**: the Work tab is the daily list; today it has no state order and no PR filter.
+**Why this priority**: the Work tab is the daily list; it has no state order nor PR filter.
 
 **Independent Test**: Scrum, two in-progress items in different states, one with an open predecessor: order follows the workflow; hiding "Waiting: open predecessors" hides that item, "1 hidden by filters" appears.
 
 **Acceptance Scenarios**:
 
 1. **Given** items of one category in two states, **When** the tab draws, **Then** the state earlier in the workflow comes first, and items in one state keep backlog order (or priority order when set).
-2. **Given** a card whose PR is "CI failed", **When** the user hides that PR chip, **Then** the card is hidden, the funnel badge counts 1 and "1 hidden by filters" opens the panel.
+2. **Given** a card whose PR is "CI failed", **When** the user hides that PR chip, **Then** it is hidden, the funnel badge counts 1 and "1 hidden by filters" opens the panel.
 3. **Given** no priority field set, **Then** no Priority group is shown and priority plays no part in the order.
 4. **Given** the user filters by State, **Then** the chips are the states of the listed items, from the process, coloured as the cards (Q2).
 
@@ -31,7 +31,7 @@ Inside each sprint group the cards are sorted by state: by category (in progress
 
 An item is "working on" (here, or in another worktree) by 007's rule (its branch or a task's branch is checked out, else its id in the branch name) and also when one of its linked active PRs has the checked-out branch as source (019b). Working-on items skip the State, Pull request, Priority, Waiting and Duplicates filters (not Type nor the search) and stay listed when their sprint group is collapsed. Three settings, on by default, can turn this off (Q3): ignore filters, count other worktrees, count linked items (PR source and id in the name).
 
-**Why this priority**: the item of the open code must never be hidden by a filter or a fold.
+**Why this priority**: the item of the open code is never hidden by a filter or a fold.
 
 **Independent Test**: check out the source branch of a PR linked to an item: its card shows the here mark and stays when its group is collapsed.
 
@@ -45,7 +45,7 @@ An item is "working on" (here, or in another worktree) by 007's rule (its branch
 
 ### User Story 3 - Open or close every task list at once (Priority: P2)
 
-The Work toolbar has Expand all and Collapse all tasks: two icon buttons between the density switch and the funnel, after a hairline; hidden when the sidebar is narrower than 340 px. A card's task list keeps the user's last choice (opened or closed) across refreshes and reloads; closed by default.
+The Work toolbar has Expand all and Collapse all tasks: two icon buttons after a hairline, between the density switch and the funnel; hidden under 340 px. A card's task list keeps the user's last choice (opened or closed) across refreshes and reloads; closed by default.
 
 **Independent Test**: Expand all, reload the sidebar: every list is open; close one, refresh: it stays closed.
 
@@ -71,10 +71,10 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 
 - A state the process no longer lists: sorted after the known ones of its category, its chip under "State not in the process" (constitution II).
 - Priority values that are not numbers: sorted as text after the numbers; no value: last.
-- Predecessors not read: in neither Waiting chip.
+- Predecessors not read: in no Waiting chip.
 - No repository open: no working-on item.
 - No card with tasks: the two buttons are disabled.
-- Every card of a sprint hidden by filters: its header, a dashed line "Every card of this sprint is hidden by filters.", then "N hidden by filters".
+- Every card of a sprint hidden: its header, a dashed line "Every card of this sprint is hidden by filters.", then "N hidden by filters".
 - Sprint counts not read: the user's bar alone (constitution II).
 
 ## Requirements _(mandatory)_
@@ -82,7 +82,7 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 ### Functional Requirements
 
 - **FR-001** (sort): Each sprint group MUST order its open cards by category (004/FR-016 order), then by the state's index in its type's process states, then by priority when `romeo-azdo.cards.priorityField` is set (numbers ascending, then text, then none), then backlog order (Q1).
-- **FR-002** (filters): The filter panel MUST offer Type, State (Q2), Pull request (018's chip states + No PR), Priority (only with a priority field), Waiting (only when some predecessor is known) and Duplicates (only when a listed item is a duplicate), with counts and the cards' markers. Values come from the listed items and the process, never from names in the code (constitution I).
+- **FR-002** (filters): The filter panel MUST offer Type, State (Q2), Pull request (018's chip states + No PR), Priority (only with a priority field), Waiting (only when some predecessor is known) and Duplicates (only when a listed item is a duplicate), with counts and the cards' markers. Values come from the listed items and the process, not from names in code (constitution I).
 - **FR-003** (persist): Filter choices MUST stay per project as today (010); new groups are added to the stored set, old stored sets still load.
 - **FR-004** (search): The search MUST keep 010's match (id, title, linked branch) and apply before the filters; a working-on item never skips it.
 - **FR-005** (working on): An item MUST be working on when 007's rule matches, or when a linked active PR's source branch, in that PR's repository, is checked out here (here) or in another worktree (worktree). Here wins over worktree.
@@ -91,7 +91,7 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 - **FR-008** (tasks): Expand all and Collapse all MUST set every listed card's task list; each card's choice MUST be remembered in the view state (at most 200 cards) and survive refreshes and reloads.
 - **FR-009** (Now): A work item MUST be drawn once in the Now tab, in the queue when it is there; "Working on" cards MUST fold to Compact on the user's choice, remembered; each failed source line MUST offer Retry for that source.
 - **FR-010** (cards): The Work and Now tabs MUST draw work item cards through one shared wrapper (old SidebarCards) so density, task list, state pill and PR chips act the same in both.
-- **FR-011** (requests): A refresh MUST add only FR-014's counts: one Analytics request per shown sprint (fixture, one sprint: 25 → 26); when refused, 3 WIQL (29 on the refresh that meets the refusal, then 28). Retry: one read of the failed source, on click.
+- **FR-011** (requests): A refresh MUST add only FR-014's counts: one Analytics request per shown sprint (fixture, one sprint: 25 → 26); refused: 3 WIQL (29 on the refresh meeting the refusal, then 28). Retry: one read of the failed source, on click.
 - **FR-012** (design): Views MUST follow the approved board (constitution VIII, IX).
 - **FR-013** (layout): Card head: Normal id, team, avatar, priority, then here mark and state pill at the end (tags on their own line); Compact id, avatar, title, then here mark and state dot. Filter groups 12 px apart, labels in a left column, sentence case. Sprint header edges, progress bar included, MUST align with the cards.
 - **FR-014** (progress): The sprint bar MUST be on the whole sprint's scale (its items of every assignee in the team's area, by state category), the user's share solid in front; the count shows the sprint (12/40); the tooltip gives both. Counts: one Analytics request per sprint; if refused (401/403: no Basic access, PAT without `vso.analytics`), one WIQL per state category, and later refreshes of the session skip Analytics.
@@ -111,7 +111,7 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 
 ## Assumptions
 
-- Old Banners is 010's SprintStrip: nothing to port. The alerts banner and task lists opening for alerts wait for 023.
+- Old Banners is 010's SprintStrip: no port. The alerts banner and task lists opening for alerts wait for 023.
 - One group per sprint stays as today; parallel sprint headers are 021.
 - The PRs tab is 020; base-branch status is 022.
 
