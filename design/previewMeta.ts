@@ -35,7 +35,7 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   CleanRow: { group: "Rows", height: 160 },
   ActionBar: { group: "Controls", height: 1100, width: 520 },
   BranchList: { group: "Rows", height: 300, width: 520 },
-  Track: { group: "Rows", height: 1300 },
+  TrackSteps: { group: "Rows", height: 1800, width: 760 },
   TaskRow: { group: "Rows", height: 130 },
   ClosedRow: { group: "Rows", height: 220 },
   TypeMarker: { group: "Markers", height: 70 },

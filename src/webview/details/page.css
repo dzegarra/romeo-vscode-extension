@@ -127,17 +127,3 @@ a:hover {
   background: var(--raised);
   box-shadow: var(--shadow-card);
 }
-/* Below 560 px of panel width: the sidebar's compact track, (the header's buttons follow it through useNarrow). The
-   container is the DetailsLayout root. */
-.track-compact {
-  display: none;
-}
-@container (max-width: 559px) {
-  .track-wide {
-    display: none;
-  }
-  .track-compact {
-    display: block;
-    min-width: 0;
-  }
-}

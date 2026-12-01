@@ -16,7 +16,7 @@ import {
   StateBar,
   StateMarker,
   TaskList,
-  Track,
+  TrackSteps,
   TypeMarker,
 } from "../components/index.ts";
 import type { ActionBarName } from "../components/ActionBar/ActionBar.tsx";
@@ -226,14 +226,7 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
           ) : null}
           {track ? (
             <section className="next-box" aria-label="Next step">
-              {/* Both densities are drawn; page.css shows one by the panel's width (display:none
-                  keeps the other out of the accessibility tree). */}
-              <div className="track-wide">
-                <Track track={track} density="wide" />
-              </div>
-              <div className="track-compact">
-                <Track track={track} density="compact" />
-              </div>
+              <TrackSteps track={track} />
             </section>
           ) : null}
         </div>
