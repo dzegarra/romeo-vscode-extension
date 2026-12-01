@@ -49,12 +49,12 @@
   background: var(--bg);
   /* The first shadow is 1 px of page background above the header, under the toolbar (z-index 3):
      at a fractional device pixel ratio the toolbar's bottom row is not always painted, and the
-     cards would show in that row. The last two cover the side columns the same way (a card's
-     coloured border showed there at 1.25 and 1.5), under the card shadow so it looks as before. */
+     cards would show in that row. The last two cover the sides and bottom corners the same way (a
+     card's coloured border showed there at 1.25 and 1.5), under the card shadow so it looks as before. */
   box-shadow:
     0 -1px 0 var(--bg),
     var(--shadow-card),
     0 1px 0 var(--hairline),
-    -1px 0 0 var(--bg),
-    1px 0 0 var(--bg);
+    -1px 1px 0 var(--bg),
+    1px 1px 0 var(--bg);
 }

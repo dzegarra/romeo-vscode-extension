@@ -57,14 +57,18 @@ body {
   /* The 8 px below it are padding too, so offsetHeight (what the headers stick under) holds them. */
   padding-bottom: var(--space-2);
   background: var(--bg);
-  /* 1 px of page background at each side: at a fractional device pixel ratio the edge columns are
-     not always painted and a card's coloured border showed there. Sides only, so the tabs' line
-     above is not covered. */
-  box-shadow:
-    -1px 0 0 var(--bg),
-    1px 0 0 var(--bg);
   /* The tasks group below hides by the toolbar's own width, so a story at 260 px matches a webview. */
   container-type: inline-size;
+}
+/* Only while a header is stuck, so nothing changes at rest (the tabs' line above stays uncovered).
+   Overlaps the box by 1 px on every side: at a fractional pixel ratio edge rows and columns are not
+   always fully painted. */
+body:has([data-stuck]) .work-toolbar::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  background: var(--bg);
+  z-index: -1;
 }
 /* Expand all / Collapse all tasks (019 FR-008): after the density switch, behind a hairline. The
    search box takes the free width, so the group and the funnel stay at the right. */
