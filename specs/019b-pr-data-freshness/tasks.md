@@ -19,16 +19,16 @@ description: "Tasks of 019b: PR data freshness"
 
 ## Phase 1: Setup
 
-- [ ] T001 Verify on the test org (dzegarra.visualstudio.com, four projects) that the active PR list carries `lastMergeTargetCommit` and that a policy evaluation carries `context.isExpired` (build) and `context.buildId`; add them to the API-PR-7 / API-PR-3 rows of `docs/azure-devops-api.md` with the date (constitution V). Differences go into plan.md.
-- [ ] T002 [P] Add `lastMergeTargetCommit?` to `PullRequestAnswer` and `context.isExpired?` to `PolicyEvaluation` in `src/core/answers.ts` (plan Project Structure).
+- [x] T001 Verify on the test org (dzegarra.visualstudio.com, four projects) that the active PR list carries `lastMergeTargetCommit` and that a policy evaluation carries `context.isExpired` (build) and `context.buildId`; add them to the API-PR-7 / API-PR-3 rows of `docs/azure-devops-api.md` with the date (constitution V). Differences go into plan.md.
+- [x] T002 [P] Add `lastMergeTargetCommit?` to `PullRequestAnswer` and `context.isExpired?` to `PolicyEvaluation` in `src/core/answers.ts` (plan Project Structure).
 
 ---
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T003 Request budget, test first in `src/store/myWorkStore.test.ts`: keep the first sidebar refresh at 25 requests (018 pin) and add an unchanged second refresh at 0 evaluation reads (SC-001). It stays green after every later task.
-- [ ] T004 Test first, then `src/core/pullRequests/refresh.ts` (+ `refresh.test.ts`): port `OLD/pullRequests/pullRequestRefresh.ts` and its test (`CachedPart`, `isFresh` with the TTL as a parameter, `PolicyInputs`, `policyKey` order-free, `policiesSettled` with enabled evaluations only, `shouldReadCompleted`) per plan Logic ported and Data: + merge status and auto-complete setter, `runs` dropped, unknown unresolved count / linked ids → `null` slot (FR-002, constitution II). Tests on the four fixtures.
-- [ ] T005 In `src/core/pullRequests/facts.ts`: build the `PolicyInputs` of a PR (source and target commit, draft, merge status, reviewers, auto-complete setter) and keep `fingerprint` as an alias of the key without unresolved count and links, for 009's iterations (+ test).
+- [x] T003 Request budget, test first in `src/store/myWorkStore.test.ts`: keep the first sidebar refresh at 25 requests (018 pin) and add an unchanged second refresh at 0 evaluation reads (SC-001). It stays green after every later task.
+- [x] T004 Test first, then `src/core/pullRequests/refresh.ts` (+ `refresh.test.ts`): port `OLD/pullRequests/pullRequestRefresh.ts` and its test (`CachedPart`, `isFresh` with the TTL as a parameter, `PolicyInputs`, `policyKey` order-free, `policiesSettled` with enabled evaluations only, `shouldReadCompleted`) per plan Logic ported and Data: + merge status and auto-complete setter, `runs` dropped, unknown unresolved count / linked ids → `null` slot (FR-002, constitution II). Tests on the four fixtures.
+- [x] T005 In `src/core/pullRequests/facts.ts`: build the `PolicyInputs` of a PR (source and target commit, draft, merge status, reviewers, auto-complete setter) and keep `fingerprint` as an alias of the key without unresolved count and links, for 009's iterations (+ test).
 
 ---
 

@@ -194,6 +194,8 @@ export interface PullRequestAnswer {
   }[];
   autoCompleteSetBy?: { id: string };
   lastMergeSourceCommit?: { commitId: string };
+  /** Head of the target branch at the last merge check: a build policy expires when it moves. */
+  lastMergeTargetCommit?: { commitId: string };
   /** The merge commit: the `sourceVersion` of the PR's builds (API-BLD-2). */
   lastMergeCommit?: { commitId: string };
   /** What completion will do, once set (API-PR-6, API-PR-10). */
@@ -214,7 +216,11 @@ export interface PolicyEvaluation {
     isBlocking: boolean;
     type: { id: string; displayName?: string };
   };
-  context?: { buildId?: number };
+  context?: {
+    buildId?: number;
+    /** A build policy whose run is out of date (the target moved). */
+    isExpired?: boolean;
+  };
 }
 
 /** One thread of a PR (API-PR-4). */

@@ -6,7 +6,14 @@ import {
   recordedThreads,
 } from "../../../test/support/pullRequestFixtures";
 import type { PullRequestAnswer } from "../answers";
-import { countUnresolvedThreads, fingerprint, linkedPullRequests, toFact } from "./facts";
+import {
+  countUnresolvedThreads,
+  fingerprint,
+  linkedPullRequests,
+  policyInputsOf,
+  toFact,
+} from "./facts";
+import { policyKey } from "./refresh";
 
 const details = (pr: PullRequestAnswer) => ({
   evaluations: recordedEvaluations("scrum", pr.pullRequestId),
@@ -196,6 +203,41 @@ describe("fingerprint (research R6)", () => {
       { ...base, reviewers: [{ id: "u2", displayName: "User 2", vote: 10 }] },
     ])
       expect(fingerprint(changed)).not.toBe(f);
+  });
+});
+
+describe("policyInputsOf", () => {
+  const base = prByBranch("scrum", "24-ci-pass");
+  it("takes commits, draft, merge status, reviewers and the auto-complete setter from the PR", () => {
+    const pr = {
+      ...base,
+      isDraft: true,
+      mergeStatus: "conflicts",
+      lastMergeSourceCommit: { commitId: "s1" },
+      lastMergeTargetCommit: { commitId: "t1" },
+      autoCompleteSetBy: { id: "me" },
+      reviewers: [{ id: "u2", displayName: "User 2", vote: 10, isRequired: true }],
+    };
+    expect(policyInputsOf(pr)).toEqual({
+      sourceCommit: "s1",
+      targetCommit: "t1",
+      isDraft: true,
+      mergeStatus: "conflicts",
+      autoCompleteBy: "me",
+      reviewers: [{ id: "u2", vote: 10, isRequired: true }],
+    });
+  });
+  it("adds the unresolved count and links only when given", () => {
+    expect(policyInputsOf(base)).not.toHaveProperty("unresolvedThreads");
+    expect(policyInputsOf(base, { unresolvedThreads: 0, workItemIds: [1] })).toMatchObject({
+      unresolvedThreads: 0,
+      workItemIds: [1],
+    });
+  });
+  it("the fingerprint ignores the target commit, count and links the key follows", () => {
+    const moved = { ...base, lastMergeTargetCommit: { commitId: "other" } };
+    expect(fingerprint(moved)).toBe(fingerprint(base));
+    expect(policyKey(policyInputsOf(moved))).not.toBe(policyKey(policyInputsOf(base)));
   });
 });
 

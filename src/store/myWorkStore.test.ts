@@ -490,4 +490,40 @@ describe("the request budget of a sidebar refresh (018 T003, SC-002)", () => {
       iterations: 0,
     });
   });
+
+  it("an unchanged second refresh reads no policy evaluation (019b SC-001)", async () => {
+    const all = recordedAnswers("scrum");
+    const active = all.filter((p) => p.status === "active");
+    let evaluations = 0;
+    const clock = Date.parse("2026-11-15T20:00:00Z");
+    const prs = new PullRequestStore({
+      list: async (_o, _p, c) => (c.status === "active" ? active : []),
+      byId: async (_o, id) => all.find((p) => p.pullRequestId === id)!,
+      evaluations: async (_o, _p, _pid, id) => {
+        evaluations++;
+        // Settled: a running evaluation is read again after 60 s by design (008 FR-003).
+        return recordedEvaluations("scrum", id).map((e) =>
+          e.status === "running" || e.status === "queued" ? { ...e, status: "approved" } : e,
+        );
+      },
+      threads: async (_o, _r, id) => recordedThreads("scrum", id),
+      iterations: async () => [],
+      now: () => clock,
+    });
+    const input = {
+      connection: { org: "example-org", project: "My Scrum project", projectId: "p" },
+      meId: ME,
+      cards: [
+        {
+          id: 1,
+          pullRequestRefs: active.map((p) => ({ repoId: p.repository.id, id: p.pullRequestId })),
+        },
+      ],
+    };
+    await prs.refresh(input);
+    expect(evaluations).toBeGreaterThan(0);
+    const first = evaluations;
+    await prs.refresh(input);
+    expect(evaluations - first).toBe(0);
+  });
 });
