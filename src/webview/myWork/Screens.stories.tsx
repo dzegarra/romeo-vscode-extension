@@ -20,7 +20,7 @@ import {
   type Project,
   type ProjectPrs,
 } from "../../../design/data.ts";
-import { SECTION_ORDER } from "../components/StatusSection/sections.ts";
+import { SECTION_ORDER } from "../../core/myWork/sectionOrder.ts";
 import type {
   CardModel,
   FilterPanelModel,

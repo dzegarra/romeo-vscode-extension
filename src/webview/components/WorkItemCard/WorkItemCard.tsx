@@ -116,6 +116,9 @@ function QuickActions(p: WorkItemCardProps) {
   );
 }
 
+/** Said by a screen reader on the card: → in the sidebar trees focuses the ID badge (treeKeys.ts). */
+const HOVER_HINT = "Right arrow: hover card of the ID.";
+
 /** The hover card of the card's ID badge, and only it (018 FR-010): from the card's own model. */
 function CardHover({ p, children }: { p: WorkItemCardProps; children: ReactElement }) {
   const { card, type, state } = p;
@@ -340,7 +343,7 @@ export function WorkItemCard(p: WorkItemCardProps) {
         "data-type-name": p.type.name,
         "data-density": density,
         "data-updated": flash ? "" : undefined,
-        "aria-description": p.changed ? "Changed since you last looked." : undefined,
+        "aria-description": p.changed ? `Changed since you last looked. ${HOVER_HINT}` : HOVER_HINT,
       }}
     >
       {density === "compact" ? <CompactFace {...p} /> : <NormalFace {...p} />}

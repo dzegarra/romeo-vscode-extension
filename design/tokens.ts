@@ -194,7 +194,10 @@ function constantsCss(): string {
   const fams = Object.entries(FAMILIES)
     .map(([k, v]) => `--font-${k}:${v};`)
     .join("");
-  return sizes + fams;
+  const text = TYPE.map(
+    (t) => `--text-${t.name}-size:${t.size};--text-${t.name}-line:${t.line};`,
+  ).join("");
+  return sizes + fams + text;
 }
 
 /** The webview's tokens.css: the same names over the user's real VS Code theme. */

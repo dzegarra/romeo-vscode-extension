@@ -1,5 +1,5 @@
 import type { FilterPanelModel, FilterSet, FilterValueModel } from "../../webview/protocol";
-import { SECTION_LABELS, SECTION_ORDER } from "../../webview/components/StatusSection/sections";
+import { SECTION_LABELS, SECTION_ORDER } from "../myWork/sectionOrder";
 import type { MyWorkList, WorkItemCard } from "../myWork/model";
 import type { Classified, ProcessModel } from "../process/model";
 import { typeInfo } from "../process/processModel";

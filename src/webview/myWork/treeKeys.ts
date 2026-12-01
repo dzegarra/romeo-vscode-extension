@@ -1,7 +1,10 @@
 // Keyboard of the sidebar tree (004/FR-014): one tab stop, ↑/↓, Home/End, → unfold or enter,
 // ← fold or go to the parent, Enter opens, Space folds. Works on the DOM the components draw:
 // every row is a `[role="treeitem"]`, the element that folds a row carries `data-toggle`, cards
-// and task rows carry `data-id`.
+// and task rows carry `data-id`. A work item card has no aria-expanded: → there focuses its ID
+// badge (`[data-hover-trigger] button`, tabIndex -1, so the card stays the tab stop) and the hover
+// card opens on that keyboard focus; on the badge, ← or Escape give the focus back to the card
+// (the hover card closes on blur) and → does nothing.
 
 const ROW = '[role="treeitem"]';
 
@@ -25,6 +28,7 @@ export function ensureTabStop(root: HTMLElement): void {
   focusRow(root, all[0], false);
 }
 
+const BADGE = "[data-hover-trigger] button";
 const toggleOf = (row: HTMLElement) => row.querySelector<HTMLElement>("[data-toggle]");
 
 export function onTreeKey(e: KeyboardEvent, root: HTMLElement, open: (id: number) => void): void {
@@ -33,10 +37,15 @@ export function onTreeKey(e: KeyboardEvent, root: HTMLElement, open: (id: number
   const all = rows(root);
   const i = all.indexOf(current);
   const expanded = current.getAttribute("aria-expanded");
+  const onBadge = (e.target as HTMLElement).closest(BADGE) !== null;
   const go = (el: HTMLElement | undefined) => {
     e.preventDefault();
     focusRow(root, el);
   };
+  if (onBadge) {
+    if (e.key === "ArrowLeft" || e.key === "Escape") return go(current);
+    if (e.key === "ArrowRight") return e.preventDefault();
+  }
   switch (e.key) {
     case "ArrowDown":
       return go(all[i + 1]);
@@ -48,7 +57,8 @@ export function onTreeKey(e: KeyboardEvent, root: HTMLElement, open: (id: number
       return go(all.at(-1));
     case "ArrowRight":
       e.preventDefault();
-      if (expanded === "false") toggleOf(current)?.click();
+      if (expanded === null) current.querySelector<HTMLElement>(BADGE)?.focus();
+      else if (expanded === "false") toggleOf(current)?.click();
       else if (expanded === "true")
         focusRow(root, current.querySelector<HTMLElement>(ROW) ?? undefined);
       return;

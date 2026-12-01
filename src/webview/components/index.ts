@@ -44,12 +44,6 @@ export {
 } from "./SprintStrip/SprintStrip.tsx";
 export { SprintTree, type SprintTreeProps } from "./SprintTree/SprintTree.tsx";
 export { StateMarker, type StateMarkerProps } from "./StateMarker/StateMarker.tsx";
-export {
-  StatusSection,
-  type StatusSectionProps,
-  SECTION_ORDER,
-  SECTION_LABELS,
-} from "./StatusSection/StatusSection.tsx";
 export { TrackSteps, type TrackStepsProps } from "./TrackSteps/TrackSteps.tsx";
 export { TaskRow, type TaskRowProps } from "./TaskRow/TaskRow.tsx";
 export { DetailsTaskRow, TaskList, type DetailsTaskRowProps } from "./TaskRow/DetailsTaskRow.tsx";

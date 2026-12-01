@@ -54,14 +54,14 @@ The design system of the extension's webviews. Calm, precise and quick to scan, 
 
 ## Behaviour
 
-- **One tab stop.** The list is an ARIA `tree`: sprint groups (level 1), status sections and the closed row (level 2), cards (level 3), task rows (level 4), with a roving `tabindex`.
+- **One tab stop.** The list is an ARIA `tree`: sprint groups (level 1), the closed row (level 2), cards (level 3), task rows (level 4), with a roving `tabindex`.
 - **Keys**: ↑/↓ previous/next row; → unfold or enter; ← fold or go to the parent; Home/End; Enter opens the item in the browser; Space folds; Shift+F10 or the context menu key opens VS Code's context menu for the row (Copy id, Copy link).
 - **States of a row**: hover (lift, spotlight, quick actions), selected (accent soft fill, border and glow), keyboard focus (2 px `ring`).
 - **Names** read as a sentence: "Product Backlog Item 24, Pay with a saved card, Committed"; chips are the description. Banners are `role="status"`, error states `role="alert"`, loading `aria-busy`.
 
 ## Components
 
-Primitives: `Button`, `Badge`, `Avatar`, `Tooltip`, `Progress`. Layout: `SidebarView`, `SprintTree`. Phase one: `SprintGroup`, `SprintGroupHeader`, `StatusSection`, `WorkItemCard`, `TaskRow`, `ClosedRow`, `TypeMarker`, `StateMarker`, `Marker`, `Popover`, `Breadcrumb`, `Banner`, `ViewState`. Each has a page here with its props, rules and behaviour.
+Primitives: `Button`, `Badge`, `Avatar`, `Tooltip`, `Progress`. Layout: `SidebarView`, `SprintTree`. Phase one: `SprintGroup`, `SprintGroupHeader`, `WorkItemCard`, `TaskRow`, `ClosedRow`, `TypeMarker`, `StateMarker`, `Marker`, `Popover`, `Breadcrumb`, `Banner`, `ViewState`. Each has a page here with its props, rules and behaviour.
 
 ## Consuming this system
 

@@ -13,7 +13,7 @@ Read this before writing any UI (constitution IX). It is short on purpose: the d
 - **Radii**: `--radius-xs` (chips), `-sm` (buttons, rows), `-md` (cards), `-lg` (banners), `-full` (avatars, pills).
 - **Shadows**: `--shadow-card`, `--shadow-hover`, `--shadow-pop`.
 - **Themes**: dark and light only (decided 2026-11-26). High contrast is not supported: designs, stories, ui-check and screenshots use dark and light, and new components add no high-contrast rules. The high-contrast rules already in the code stay until they are removed.
-- **Type**: the `TYPE` scale in `design/tokens.ts`: group, title, body, meta, caption, heading, id. It is not yet emitted as CSS variables (see Gaps), so use exactly these values.
+- **Type**: the `TYPE` scale in `design/tokens.ts`: group, title, body, meta, caption, heading, id. Emitted as `--text-<name>-size` and `--text-<name>-line` (e.g. `font: 500 var(--text-caption-size)/var(--text-caption-line) var(--font-sans)`); weight and tracking stay literal.
 - **Allowed literals**: `0`, `1px` hairlines, percentages, and values computed at runtime (a width, a position, a colour from the process) set inline or passed as a CSS variable.
 
 ## The three paths
@@ -114,7 +114,7 @@ Old screenshots are used as references from outside the repo and are never commi
 
 ## Gaps (follow-up work)
 
-- Typography is not tokenized. About 50 `font:` shorthands are written as literals, some off the scale (11.5 px, 9 px). The type scale should be emitted as CSS variables from `TYPE`, and the components moved to them.
+- Typography: the type variables exist and the Popover uses them. About 50 other `font:` shorthands are still literals, some off the scale (11.5 px, 9 px); move them to the variables.
 - About 110 spacing values on the 4 px scale are written as px instead of `--space-*`, and about 45 are off the scale (3, 5, 7, 10, 22 px). The most are in WorkItemCard, PullRequestCard, NeedsYouQueue, ViewState and FilterPanel.
 - 013 follow-up: `ActionBar.module.css` still has 012 literals (24 px heights, a 200 px min-width, 12.5 px fonts).
 - 018 card parts: a 3 px gap between the six bars of `TrackBars` and `MiniTrack` and between a bar and its label (no token between 2 and 4 px), and a 1 px hairline padding in `MetaBadge`.

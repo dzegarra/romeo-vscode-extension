@@ -1,0 +1,11 @@
+/* Frames of the Popover stories only. */
+.narrow {
+  box-sizing: content-box;
+  width: 260px;
+  padding: var(--space-2);
+  outline: 1px dashed var(--hairline-strong);
+}
+.open {
+  width: 340px;
+  min-height: 420px;
+}

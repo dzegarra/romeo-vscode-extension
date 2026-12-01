@@ -1,4 +1,4 @@
-import type { Category } from "../types.ts";
+import type { Category } from "../../webview/components/types.ts";
 
 export type SectionCategory = Extract<Category, "InProgress" | "Proposed" | "Resolved" | "Unknown">;
 

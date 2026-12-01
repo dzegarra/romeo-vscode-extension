@@ -8,7 +8,7 @@ description: "Tasks of 018: Cards"
 
 **Tests**: `src/core/` modules test first (constitution VI) on the four projects' fixtures; pages extend `App.browser.test.tsx` of their webview.
 
-**Organization**: by user story; US1 is the MVP. Design approved 2026-12-01 (plan UI): board "Cards (spec 018)" on the Sprint sidebar page of <https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL> (`#artboard-cards-018-dark` / `-light`, "the board"). `OLD = /home/dzegarra/Projects/vscode-azdo-workitems/src`, `OC = OLD/webview-shared/components`; port = copy and adapt, not rebuild.
+**Organization**: by story; US1 is the MVP. Design approved 2026-12-01 (plan UI): board "Cards (spec 018)" on the Sprint sidebar page of <https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL> (`#artboard-cards-018-dark` / `-light`, "the board"). `OLD = /home/dzegarra/Projects/vscode-azdo-workitems/src`, `OC = OLD/webview-shared/components`; port = copy and adapt, not rebuild.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -21,14 +21,14 @@ description: "Tasks of 018: Cards"
 
 ## Phase 1: Setup
 
-- [x] T001 Add `@radix-ui/react-popover` (exact version, notices updated) and the settings `romeo-azdo.cards.asleepAfterDays`, `romeo-azdo.cards.priorityField` (plan Messages) to `package.json` and the settings doc.
+- [x] T001 Add `@radix-ui/react-popover` (exact version, notices) and the settings `romeo-azdo.cards.asleepAfterDays`, `romeo-azdo.cards.priorityField` (plan Messages) to `package.json`, settings doc.
 - [x] T002 Confirm, without a request, the person data of plan Decisions (FR-011): `uniqueName`, followed teams, days off; differences in plan.md. **Blocks T029.**
 
 ---
 
 ## Phase 2: Foundational (blocks every story)
 
-- [x] T003 Request budget: a test in `src/store/myWorkStore.test.ts` pins the request count of a sidebar refresh with items, tasks, PRs, reviewers and CI before any 018 change; at the end equal, plus the thread re-reads of T026 (FR-009, SC-002).
+- [x] T003 Request budget: a test in `src/store/myWorkStore.test.ts` pins the request count of a sidebar refresh with items, tasks, PRs, reviewers and CI before 018; at the end equal, plus T026's thread re-reads (FR-009, SC-002).
 - [x] T004 [P] Test first, then `src/core/cards/models.ts`: port `OLD/webview-shared/cardModels.ts` and `workCardTypes.ts` (plan Logic ported, Data): level + type name, fold rows with a PR chip, your-move flag; no CI foot, rule notes, clock or size.
 - [x] T005 [P] Test first, then `src/core/track/{stations,track}.ts`: port `OLD/rules/track.ts` and `OLD/shared/trackStations.ts` (+ tests); keep 010's ownership, unknown and `isFinish` rules of `src/core/sidebar/track.ts`; FR-004 (Done by category, Resolved with `resolvedCountsAsDone`); a removed item: all not reached, Done "removed"; `broken` unused.
 - [x] T006 [P] Test first, then `src/core/cards/teamInitials.ts`: initials and colour from the team name; same initials → one more letter of the last word (spec Edge Cases).
@@ -79,7 +79,7 @@ description: "Tasks of 018: Cards"
 
 **Independent Test**: a required reviewer who approved and an optional one waiting: two rings, solid green and dashed neutral, required first.
 
-- [x] T026 [US4] Thread TTL in `src/store/pullRequestStore.ts` (+ test): re-read about every 10 min while the PRs tab is visible; add `unresolvedComments` to `ReviewFact` (FR-009). Built: `prsTabVisible` from a page `tab` message; count in `ReviewFact.pr`; budget 25, +0 threads inside the TTL, 9 after.
+- [x] T026 [US4] Thread TTL in `src/store/pullRequestStore.ts` (+ test): re-read about every 10 min while the PRs tab is visible; add `unresolvedComments` to `ReviewFact` (FR-009).
 - [x] T027 [US4] Test first, then `src/core/cards/pullRequestCard.ts`: port `OLD/pullRequests/pullRequestCard.ts` (+ test): from `PullRequestFact` and T007's reviewers; 016 person keys; required first; unresolved comments from T026 (FR-005). Depends on T026. `src/core/sidebar/prs.ts` uses it.
 - [x] T028 [US4] [UI:port] PullRequestCard: port `OC/PullRequestCard/` (no foot, size, clock) over ours `src/webview/components/PullRequestCard/`; ring thickens on hover or focus as a CSS transition without layout shift, tooltip vote + role; swap in `src/webview/myWork/prCards.tsx`. Browser tests: US4 scenarios.
 
@@ -104,21 +104,22 @@ description: "Tasks of 018: Cards"
 - [x] T039 [P] Team palette: TeamBadge's six colours become tokens in `design/tokens.ts`, the default team palette in docs/design-system.md; test: `teamColour(name)` (`src/core/cards/teamInitials.ts`) always picks the same index for a name.
 - [x] T040 Setting `romeo-azdo.teams.colors` (team → `#rrggbb`, case-insensitive, invalid ignored, 0 requests) in `package.json` and the settings doc (`check:settings-doc`); test first: an entry wins, a team without one keeps the palette pick. Depends on T039.
 - [x] T041 [UI:variant] TeamBadge: the override colour (inline variable) else the palette token; stories: palette, override. Depends on T040.
-- [x] T042 [UI:variant] Hover card trigger (owner, after US5): only the item's ID RefBadge, on hover (500 ms) or keyboard focus, on cards, waiting line, `TimelineRow`, `DependencyList`; Escape closes, blur closes a focus-opened card; none at ≤ 260 px; no card on PR IDs; PersonCard unchanged. Browser tests: badge hover opens, rest of row not, focus opens, Escape closes.
+- [x] T042 [UI:variant] Hover card trigger (owner, after US5): only the item's ID RefBadge, on hover (500 ms) or keyboard focus, on cards, waiting line, `TimelineRow`, `DependencyList`; Escape closes, blur closes a focus-opened card; none at ≤ 260 px; no card on PR IDs; PersonCard unchanged. Browser tests.
 - [x] T043 Chain lines' right-click menu: the card menu's host flags (017, e.g. read-only) (+ tests).
 - [x] T044 `chainOf` in `src/core/cards/workItemCard.ts`: no `#888888` fallback, unknown type colour left out (II) (+ test).
+- [x] T045 [UI:variant] Sidebar trees, one Tab stop kept: → on a card focuses its ID badge (hover card at once), ← or Escape back to the card; the card's description says so. Browser tests.
 
 ---
 
 ## Phase 9: Polish
 
-- [ ] T035 Remove `Track`, `WaitingTooltip`, `StatusSection` (+ stories, `components/index.ts`); extend `src/core/timeline/noProcessNames.test.ts` to `src/core/cards` and `src/core/track` (SC-004).
-- [ ] T036 `npm run check`; T003 passes unchanged; plan Checks 1–5 on the test org.
-- [ ] T037 `npm run design:build`; list the canvas boards to update (work-_, Main, agile-_, scrum-_, custom-_, states-_, parts-_, motion-*) under this task for the designer run; do not edit the canvas.
+- [x] T035 Remove `Track`, `WaitingTooltip`, `StatusSection` (+ stories, `components/index.ts`; order → `core/myWork/sectionOrder.ts`); extend `src/core/timeline/noProcessNames.test.ts` to `src/core/cards` and `src/core/track` (SC-004).
+- [x] T036 `npm run check`; T003 passes unchanged; plan Checks 1–5 on the test org (pass).
+- [x] T037 `npm run design:build`; boards for the designer run (canvas not edited): `work-*`, `Main`, `agile-*`, `scrum-*`, `custom-*`, `motion-*` (ported cards, no sections); `parts-*` (no section header or "status sections" column); `states-*` unchanged.
 
 ---
 
 ## Dependencies & Execution Order
 
-- Setup → Foundational → stories. T002 blocks T029; T003 runs first.
-- US1 first (MVP); US2 and US3 build on its card (P1 swap, Details included); US4 needs T007; US5 and T038–T041 need US1.
+- Setup → Foundational → stories.
+- US1 first; US2, US3 build on its card; US4 needs T007; US5, T038–T041 need US1.
