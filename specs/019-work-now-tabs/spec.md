@@ -4,19 +4,19 @@
 
 **Created**: 2026-12-01
 
-**Status**: Draft (owner answered Q1–Q4 on 2026-12-01: A for all)
+**Status**: Draft; Q1–Q4 answered (A); design approved 2026-12-01 (canvas v195, board "Work and Now tabs (spec 019)")
 
-**Input**: Migration spec 019 (specs/README.md), port first: the old project's WorkTab, NowTab, Filters, SidebarCards, Fold and Banners, generalized: sort by state, the filters, the search, the working-on rules, expand or collapse every task list. Needs 018 (cards) and 019b (PR source branch), both done.
+**Input**: Migration spec 019, port first: old WorkTab, NowTab, Filters, SidebarCards, Fold, Banners, generalized. Needs 018 (cards) and 019b (PR source branch), both done.
 
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - The Work tab in a useful order, with every filter (Priority: P1)
 
-Inside each sprint group the cards are sorted by state: by category (in progress, not started, resolved; closed stay in the closed fold), then by the state's place in its type's workflow, then by priority when a priority field is set (018/FR-012), then in backlog order. The filter panel offers, besides Type: State, Pull request (the five chip states of 018/FR-003 plus "No PR"), Priority (only with a priority field), Waiting (open predecessors / none open) and Duplicates (only when a listed item is a duplicate). Each chip shows its count and the marker the cards use, so a chip matches its cards at a glance.
+Inside each sprint group the cards are sorted by state: by category (in progress, not started, resolved; closed stay in the closed fold), then by the state's place in its type's workflow, then by priority when a priority field is set (018/FR-012), then in backlog order. The filter panel offers, besides Type: State, Pull request (the five chip states of 018/FR-003 plus "No PR"), Priority (only with a priority field), Waiting (open predecessors / none open) and Duplicates (only when a listed item is a duplicate). Each chip shows its count and the cards' marker.
 
-**Why this priority**: the Work tab is the daily list. Today it has no state order inside a group and the PR filter is never offered.
+**Why this priority**: the Work tab is the daily list; today it has no state order and no PR filter.
 
-**Independent Test**: on the Scrum test project, with two in-progress items in different workflow states and one item with an open predecessor, the order follows the workflow; hiding "Waiting: open predecessors" hides that item and "1 hidden by filters" appears.
+**Independent Test**: Scrum project, two in-progress items in different states and one with an open predecessor: the order follows the workflow; hiding "Waiting: open predecessors" hides that item, "1 hidden by filters" appears.
 
 **Acceptance Scenarios**:
 
@@ -31,24 +31,21 @@ Inside each sprint group the cards are sorted by state: by category (in progress
 
 An item is "working on" (here, or in another worktree) by 007's rule (its branch or a task's branch is checked out, else its id in the branch name) and also when one of its linked active PRs has the checked-out branch as source (019b). Working-on items skip the State, Pull request, Priority, Waiting and Duplicates filters (not Type nor the search) and stay listed when their sprint group is collapsed. Three settings, on by default, can turn this off (Q3): ignore filters, count other worktrees, count linked items (PR source and id in the name).
 
-**Why this priority**: the item of the open code must never be hidden by a filter or a fold; it is the reason to look at the sidebar while coding.
+**Why this priority**: the item of the open code must never be hidden by a filter or a fold.
 
-**Independent Test**: check out the source branch of a PR linked to an item whose own branch is not linked; the item's card shows the here mark, and stays when its sprint group is collapsed.
+**Independent Test**: check out the source branch of a PR linked to an item: its card shows the here mark and stays when its group is collapsed.
 
 **Acceptance Scenarios**:
 
-1. **Given** the window is on an active PR's source branch, **Then** every listed item linked to that PR is marked here.
-2. **Given** a here item and its state hidden by a filter, **Then** its card is still listed; **Given** the "ignore filters" setting off, **Then** it is hidden like the rest.
-3. **Given** its sprint group collapsed, **Then** the header stays folded and the working-on cards are listed under it.
-4. **Given** "count other worktrees" off, **Then** no card shows the worktree mark.
+1. **Given** a here item and its state hidden by a filter, **Then** its card is still listed; **Given** the "ignore filters" setting off, **Then** it is hidden like the rest.
+2. **Given** its sprint group collapsed, **Then** the header stays folded and the working-on cards are listed under it.
+3. **Given** "count other worktrees" off, **Then** no card shows the worktree mark.
 
 ---
 
 ### User Story 3 - Open or close every task list at once (Priority: P2)
 
-The Work toolbar has Expand all tasks and Collapse all tasks (Q4). A card's task list keeps the user's last choice (opened or closed) across refreshes and reloads; closed by default.
-
-**Why this priority**: opening twenty folds one by one is slow.
+The Work toolbar has Expand all and Collapse all tasks: two icon buttons between the density switch and the funnel, after a hairline; hidden when the sidebar is narrower than 340 px. A card's task list keeps the user's last choice (opened or closed) across refreshes and reloads; closed by default.
 
 **Independent Test**: Expand all, reload the sidebar: every list is open; close one, refresh: it stays closed.
 
@@ -61,9 +58,9 @@ The Work toolbar has Expand all tasks and Collapse all tasks (Q4). A card's task
 
 ### User Story 4 - The Now tab as in the old sidebar (Priority: P3)
 
-The Now tab keeps 010's queue and groups and ports what the old one did beyond them: an item in the queue is not repeated under "Working on"; a "Working on" card can be folded to Compact and back, remembered; a source that could not be read shows its line with Retry, which reads that source again.
+The Now tab keeps 010's queue and groups and ports what the old one did beyond them: an item in the queue is not repeated under "Working on"; a "Working on" card folds to Compact and back by a click on its head (no extra button), remembered; a source that could not be read shows its line with Retry, which reads that source again.
 
-**Independent Test**: a finish item on the checked-out branch shows once; a failed reviews read shows Retry, which reads them again.
+**Independent Test**: a finish item on the checked-out branch shows once; a failed reviews read offers Retry.
 
 **Acceptance Scenarios**:
 
@@ -75,8 +72,10 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 - A state the process no longer lists: sorted after the known ones of its category, its chip under "State not in the process" (constitution II).
 - Priority values that are not numbers: sorted as text after the numbers; no value: last.
 - Predecessors that could not be read: the item is in neither Waiting chip and never hidden by it.
-- No repository open: no working-on item; the settings change nothing.
+- No repository open: no working-on item.
 - No card with tasks: the two buttons are disabled.
+- Every card of a sprint hidden by filters: its header, a dashed line "Every card of this sprint is hidden by filters.", then "N hidden by filters".
+- Sprint count not read: the bar shows the user's items alone (constitution II).
 
 ## Requirements _(mandatory)_
 
@@ -92,8 +91,11 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 - **FR-008** (tasks): Expand all and Collapse all MUST set every listed card's task list; each card's choice MUST be remembered in the view state (at most 200 cards) and survive refreshes and reloads.
 - **FR-009** (Now): A work item MUST be drawn once in the Now tab, in the queue when it is there; "Working on" cards MUST fold to Compact on the user's choice, remembered; each failed source line MUST offer Retry for that source.
 - **FR-010** (cards): The Work and Now tabs MUST draw work item cards through one shared wrapper (old SidebarCards) so density, task list, state pill and PR chips act the same in both.
-- **FR-011** (requests): This spec MUST add no request to a refresh (first sidebar refresh stays 25). Retry costs one read of the failed source, on the user's click only.
-- **FR-012** (design): Before view code, the designer MUST draw the UI rows of plan.md and the owner approve them (constitution VIII, IX).
+- **FR-011** (requests): A refresh MUST add one count request per shown sprint (FR-014), nothing else: the first sidebar refresh of the test fixture (one sprint) goes from 25 to 26. Retry: one read of the failed source, on click only.
+- **FR-012** (design): Views MUST follow the approved board (constitution VIII, IX).
+- **FR-013** (layout): Card head: Normal id, team, avatar, priority, then here mark and state pill at the end (tags on their own line); Compact id, avatar, title, then here mark and state dot. Filter groups 12 px apart, labels in a left column, sentence case. Sprint header edges, progress bar included, MUST align with the cards.
+- **FR-014** (progress): The sprint bar MUST be on the whole sprint's scale (its items of every assignee in the team's area, by state category), the user's share solid in front; the count shows the sprint (12/40); the tooltip gives both.
+- **FR-015** (sticky): The Work toolbar MUST stick; the current sprint header (collapsed too) sticks under it until the next pushes it up, with the scroll only (no animation). Only while stuck: page background, hairline, card shadow. Toolbar and open filter panel above the header, header above cards.
 
 ### Key Entities
 
@@ -102,18 +104,17 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 
 ## Success Criteria _(mandatory)_
 
-- **SC-001**: On the four test projects, the order and filter chips use only process names; no type or state name is in the code.
-- **SC-002**: A refresh's request count is unchanged (25 first, then 006's incremental cost).
+- **SC-001**: On the four test projects, order and chips use only process names.
+- **SC-002**: First refresh 26 on the fixture (25 + one per shown sprint); the budget test is updated to it.
 - **SC-003**: A here item is visible with any filter but Type and any group fold, in a browser test.
 - **SC-004**: Expand all opens every task list in one click, and the choice survives a reload.
 
 ## Assumptions
 
-- Old Banners is the sprint strip, already built (010 SprintStrip): nothing to port. The alerts banner ("N need attention · show only these") and any task list opening by itself for alerts wait for 023.
-- The card animations of the old "working on" setting are left out; only the pulse of the here mark is considered (Q3).
+- Old Banners is 010's SprintStrip: nothing to port. The alerts banner and task lists opening for alerts wait for 023.
 - One group per sprint stays as today; parallel sprint headers are 021.
 - The PRs tab is 020; base-branch status is 022.
 
 ## Owner questions
 
-Answered 2026-12-01, option A for each: Q1 sort by category, workflow position, priority, backlog; Q2 state names from the process, coloured by category; Q3 three switches plus the here mark's pulse (none under reduced motion), no card animations; Q4 two icon buttons in the Work toolbar.
+Answered 2026-12-01, A for each: Q1 the sort of FR-001; Q2 process state names, coloured by category; Q3 three switches and the here mark's pulse (none under reduced motion), no card animations; Q4 two icon buttons.
