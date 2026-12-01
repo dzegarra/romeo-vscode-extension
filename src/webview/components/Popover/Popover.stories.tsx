@@ -1,9 +1,11 @@
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { buildChain } from "../../../core/cards/hoverCard.ts";
 import { IN_REVIEW } from "../TrackBars/storyTracks.ts";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { PopoverCard } from "./Popover.tsx";
+import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import { WorkItemHover, WorkItemHoverCard, type WorkItemHoverCardProps } from "./WorkItemHover.tsx";
 
 const type = { name: "Task", color: "#f2cb1d", icon: "icon_clipboard" };
@@ -26,6 +28,21 @@ const base: WorkItemHoverCardProps = {
   stations: IN_REVIEW,
   onOpen: () => {},
 };
+
+/** The item's ID badge, the anchor `WorkItemCard` wraps in `WorkItemHover`. */
+function IdBadge() {
+  return (
+    <RefBadge
+      kind="item"
+      id={24}
+      size="md"
+      type={story}
+      category={active.category}
+      stateName={active.name}
+      tabIndex={0}
+    />
+  );
+}
 
 const chain = buildChain({
   self: { id: 24, title: base.title, sprint: it2, team: checkout },
@@ -124,7 +141,7 @@ export const HiddenAt260: Story = {
         style={{ width: 260, outline: "1px dashed var(--hairline-strong)", padding: 8 }}
       >
         <WorkItemHover {...base}>
-          <button type="button">#24 (no hover card at 260 px)</button>
+          <IdBadge />
         </WorkItemHover>
         <div hidden>
           <Story />
@@ -140,7 +157,7 @@ export const OpenFromId: Story = {
     (Story) => (
       <div style={{ width: 340, minHeight: 420 }}>
         <WorkItemHover {...base} chain={chain!} open>
-          <button type="button">#24</button>
+          <IdBadge />
         </WorkItemHover>
         <div hidden>
           <Story />
@@ -148,4 +165,28 @@ export const OpenFromId: Story = {
       </div>
     ),
   ],
+};
+
+/** Keyboard focus on the ID badge (Tab): the focus ring shows and the card opens at once. */
+export const OpenOnKeyboardFocus: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ width: 340, minHeight: 420 }}>
+        <WorkItemHover {...base} chain={chain!}>
+          <IdBadge />
+        </WorkItemHover>
+        <div hidden>
+          <Story />
+        </div>
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await userEvent.tab();
+    const badge = within(canvasElement).getAllByText("24")[0]!.closest("[tabindex]");
+    await expect(badge).toHaveFocus();
+    await waitFor(() =>
+      expect(document.querySelector('[role="dialog"][aria-label^="#"]')).not.toBeNull(),
+    );
+  },
 };
