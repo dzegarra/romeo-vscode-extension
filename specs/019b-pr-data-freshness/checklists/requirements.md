@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain (Q1, Q2: owner's answers pending)
+- [x] No [NEEDS CLARIFICATION] markers remain (Q1 = B, Q2 = A, owner 2026-12-01)
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -32,4 +32,4 @@
 ## Notes
 
 - FR-002 names the PR fields the key follows: a freshness spec cannot say what changes without them.
-- Q1 and Q2 are the owner's; the spec and plan carry the recommended answers until then.
+- Q1 and Q2 answered by the owner on 2026-12-01 (spec Clarifications).

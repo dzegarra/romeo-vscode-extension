@@ -8,7 +8,7 @@ Port the old keyed freshness (`OLD/pullRequests/pullRequestRefresh.ts`) into `sr
 
 ## Technical Context
 
-**Requests** (FR-007): first refresh 25, unchanged (pinned test, `src/store/myWorkStore.test.ts`). Then per refresh: 1 evaluation read per shown PR whose policy key changed (old fingerprint + target commit + unresolved count + linked ids); 60 s re-reads of pending evaluations as today; thread re-reads as 018 (≤ N per 10 min for N shown PRs, PRs tab shown only). Here mark and CI run: 0. **Scope**: one pure module, one store, two view-model inputs, the menu wiring.
+**Requests** (FR-007): first refresh 25, unchanged (pinned test, `src/store/myWorkStore.test.ts`). Then per refresh: 1 evaluation read per shown PR whose policy key changed (old fingerprint + target commit + unresolved count + linked ids); while the PRs tab is shown, ≤ 1 evaluation and ≤ 1 thread read per shown PR per 10 min (FR-003, FR-004), 0 while hidden; 60 s re-reads of pending evaluations as today; thread re-reads as 018 (≤ N per 10 min for N shown PRs, PRs tab shown only). Here mark and CI run: 0. **Scope**: one pure module, one store, two view-model inputs, the menu wiring.
 
 ## Constitution Check
 
@@ -37,7 +37,7 @@ docs/azure-devops-api.md              lastMergeTargetCommit, isExpired (verified
 
 | Old                                                            | Here                                                           | Generalized                                                                                                                                                      |
 | -------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pullRequests/pullRequestRefresh.ts` (`CachedPart`, `isFresh`) | `core/pullRequests/refresh.ts`                                 | the TTL is a parameter (threads 10 min; settled evaluations none, Q1)                                                                                            |
+| `pullRequests/pullRequestRefresh.ts` (`CachedPart`, `isFresh`) | `core/pullRequests/refresh.ts`                                 | the TTL is a parameter (threads and settled evaluations 10 min, PRs tab shown only)                                                                              |
 | `policyKey`, `PolicyInputs`                                    | same file                                                      | + merge status and auto-complete setter (our fingerprint); `runs` dropped: the sidebar holds none, pending evaluations already re-read every 60 s                |
 | `policiesSettled`                                              | same file                                                      | `PENDING` of the store moves here; only enabled evaluations count                                                                                                |
 | `shouldReadCompleted`                                          | same file                                                      | replaces the store's `COMPLETED_EVERY_MS` checks: also re-read my completed PRs when an active one left the list (old MYPR-LIST-8), 0 extra on the first refresh |
@@ -48,10 +48,10 @@ docs/azure-devops-api.md              lastMergeTargetCommit, isExpired (verified
 ## Decisions
 
 - Fold 018's thread TTL into `CachedPart`: one model for every part; `THREADS_TTL_MS` and `rereadStaleThreads` keep their behaviour and counts (FR-004); rejected keeping a separate `threadsAt` field because 020 adds parts of its own.
-- Target commit in the key: a build policy expires when the target moves (old PR-POLICY-4); costs only when it moved. Rejected a 10 min TTL on settled evaluations (Q1 recommendation A).
+- Target commit in the key: a build policy expires when the target moves (old PR-POLICY-4); costs only when it moved. Settled evaluations also age out after 10 min while the PRs tab is shown (owner, FR-003): `rereadStaleThreads` becomes `rereadStale`, same tab-shown hook, reading threads and evaluations past their age.
 - A thread re-read that changes the unresolved count re-reads that PR's evaluations in the same cycle (spec US1-2): the comment policy follows it; ≤ the thread re-reads that changed something.
 - Linked ids in the key: the ids the cards link (`workItemsOf`); a PR no card links has them unknown (slot `null`, as old).
-- Sidebar CI run from the build evaluations (API-PR-3, API-BLD-2): rejected one first, then the highest `buildId`; team runs win when held (more complete: every run of the push). Rejected a build list read per refresh (API-BLD-8, +1 request: Q2 option B).
+- Sidebar CI run from the build evaluations (API-PR-3, API-BLD-2): rejected one first, then the highest `buildId`; team runs win when held (more complete: every run of the push). Rejected a build list read per refresh (API-BLD-8, +1 request; owner chose 0 requests).
 - `shouldReadCompleted` (old MYPR-LIST-8): port, as the old project's own freshness rule for the completed list; never adds a request on the first refresh.
 
 ## Data
@@ -81,7 +81,7 @@ None new: `hereKind` is already in the PR card model; `hasRun` is already a menu
 
 ## Checks
 
-1. Request log: first sidebar refresh 25 requests; an idle second refresh reads no evaluation.
+1. Request log: first sidebar refresh 25 requests; an idle second refresh reads no evaluation; with the PRs tab shown, each shown PR's evaluations and threads once per ~10 min, none while hidden.
 2. Resolve a comment on a PR with a comment policy, PRs tab shown: within ~10 min its evaluations are read once and the card's status moves.
 3. Merge into a PR's target branch with a build policy: the next refresh reads that PR's evaluations; the card no longer says CI passed when the policy expired.
 4. Check out a PR's source branch: its card shows the here mark; in another worktree, the worktree mark; on the four test projects.

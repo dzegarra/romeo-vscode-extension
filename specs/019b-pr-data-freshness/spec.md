@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-01
 
-**Status**: Draft
+**Status**: Clarified 2026-12-01
 
 **Input**: Migration spec 019b (specs/README.md), port first: the old project's keyed freshness of the parts of a pull request (a part read before, the key of what it was read for, and its age), for policies, threads, links and CI, shared by 020, 022 and 026. It takes in 018's thread re-read (018/FR-009). Also the PR's source branch for the here mark on PR cards (deferred from 018), and the CI runs already read so the sidebar's "Open last CI run" shows there.
 
@@ -23,7 +23,7 @@ The status of a PR card (CI, policies, "nothing blocks") follows what can change
 1. **Given** a PR with a passed build policy, **When** its target branch moves and the policy expires, **Then** the next refresh reads its evaluations and the card no longer says CI passed.
 2. **Given** the PRs tab is shown and a thread re-read finds one comment fewer unresolved, **Then** that PR's evaluations are read again in the same cycle.
 3. **Given** nothing changed on any shown PR, **When** the sidebar refreshes, **Then** no evaluation and no thread inside its age limit is read.
-4. **Given** the PRs tab is hidden, **Then** no thread is read for its age alone (018/FR-009 unchanged).
+4. **Given** the PRs tab is hidden, **Then** no thread and no settled evaluation is read for its age alone; **When** it is shown, only those past 10 min are read.
 
 ---
 
@@ -71,11 +71,11 @@ On a PR target in the sidebar (PR card, PR chip of a work item card), the menu s
 
 - **FR-001**: A part of a PR (policies, threads; later links and CI) is held with the key of what it was read for and when it was read. It is shown as held while its key is the same and it is within its age limit; else it is read again. 020, 022 and 026 use the same model for their parts.
 - **FR-002**: The policy key of a PR is made of: its last-merge source commit, its last-merge target commit, draft or not, merge status, the reviewers with their vote and required flag, the auto-complete setter, the unresolved comment count when known, and the linked work item ids when known. Evaluations still queued or running are read again every 60 s (008/FR-003).
-- **FR-003**: Settled evaluations have no age limit: only their key re-reads them. [NEEDS CLARIFICATION: Q1]
+- **FR-003**: Settled evaluations also have an age limit of about 10 min, applied only while the PRs tab is shown (the same tab-shown re-read as the threads, FR-004); never while it is hidden (owner, 2026-12-01).
 - **FR-004**: Threads: age limit about 10 min, read again for their age only while the PRs tab is shown, and the stale ones when it becomes shown (018/FR-009 moved into FR-001's model, same counts).
 - **FR-005**: A PR card's here mark: `current` when the source branch and repository match this window's branch; else `worktree` when another worktree of the open repository has it; else none. From facts already held: 0 requests.
-- **FR-006**: The sidebar's run for Open last CI run: the whole-team runs held for the PR (017's choice); else among the PR's build-policy evaluations held that name a build, a rejected one first, then the newest build. The entry shows only when such a run exists. 0 requests. [NEEDS CLARIFICATION: Q2]
-- **FR-007**: Cost: the first sidebar refresh stays at 25 requests (018 SC-002 pin). After it: one evaluation read per shown PR whose policy key changed, plus 018's thread re-reads. No new endpoint.
+- **FR-006**: The sidebar's run for Open last CI run: the whole-team runs held for the PR (017's choice); else among the PR's build-policy evaluations held that name a build, a rejected one first, then the newest build. The entry shows only when such a run exists. 0 requests: a PR with no build policy and no team runs held has no entry (owner, 2026-12-01).
+- **FR-007**: Cost: the first sidebar refresh stays at 25 requests (018 SC-002 pin). After it: one evaluation read per shown PR whose policy key changed; while the PRs tab is shown, at most one evaluation read and one thread read per shown PR per 10 min (FR-003, FR-004), none while it is hidden. No new endpoint.
 - **FR-008**: My completed PRs are read again when an active one of mine left the active list (completed or abandoned), besides every 10 min as today.
 
 ### Key Entities
@@ -90,10 +90,9 @@ On a PR target in the sidebar (PR card, PR chip of a work item card), the menu s
 - **SC-003**: On the four test projects, a checked-out PR branch shows the here mark on its card within one refresh.
 - **SC-004**: On a PR with a build policy, Open last CI run shows in the sidebar menu without the timeline ever opened.
 
-## Open questions (owner)
+## Clarifications
 
-- **Q1** (FR-003): settled evaluations: (A) re-read only when their key changes, 0 extra (recommended); (B) also every 10 min while the PRs tab is shown, ≤ N per 10 min as the old project did; (C) every 10 min always.
-- **Q2** (FR-006): a PR with no build policy has no run in the sidebar unless the timeline loaded runs: (A) accept, entry hidden, 0 requests (recommended); (B) read the project's PR builds once per refresh (API-BLD-8), first refresh 26.
+- 2026-12-01 (owner): FR-003 settled evaluations re-read by key and every 10 min while the PRs tab is shown; FR-006 only runs already read, 0 requests; FR-008 stays in 019b.
 
 ## Assumptions
 
