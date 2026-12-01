@@ -37,6 +37,21 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
 }
 
 /**
+ * Puts the sprint's place at the stick line, at once (no smooth scroll): the header of a stuck sprint
+ * that folds would otherwise be pushed out of view by the shrinking sprint (019 FR-015).
+ */
+function scrollToLine(el: HTMLElement, top: number): void {
+  const scroller = scrollParent(el);
+  const line = (scroller?.getBoundingClientRect().top ?? 0) + top;
+  const delta = el.getBoundingClientRect().top - line;
+  if (Math.abs(delta) < 0.5) return;
+  (scroller ?? el.ownerDocument.defaultView ?? window).scrollBy({
+    top: delta,
+    behavior: "instant",
+  });
+}
+
+/**
  * True while the sprint's header is stuck under the toolbar: its sentinel (the header's place in the
  * flow) is above the stick line, however far (a jump scroll cannot skip it). Computed from the
  * positions on scroll (any scroller, passive), resize and a change of size of the sprint, once per
@@ -92,8 +107,17 @@ export function SprintGroup({
 }: SprintGroupProps) {
   const empty = allHidden === true || Children.toArray(children).length === 0;
   const { sentinel, stuck } = useStuck(stickyTop);
+  const root = useRef<HTMLLIElement>(null);
+  // Folding a stuck header: the sprint's place goes to the stick line first, so the header stays
+  // where it is while the cards fold away (a header at rest, an unfold: no scroll).
+  const toggle = () => {
+    if (stuck && !header.collapsed && stickyTop !== undefined && root.current)
+      scrollToLine(root.current, stickyTop);
+    header.onToggle?.();
+  };
   return (
     <li
+      ref={root}
       className={s.root}
       role="treeitem"
       aria-level={1}
@@ -107,7 +131,7 @@ export function SprintGroup({
         {...(stickyTop === undefined ? {} : { "data-sticky": "", style: { top: stickyTop } })}
         {...(stuck ? { "data-stuck": "" } : {})}
       >
-        <SprintGroupHeader {...header} />
+        <SprintGroupHeader {...header} onToggle={toggle} />
       </div>
       <AnimatePresence initial={false}>
         {header.collapsed ? (
