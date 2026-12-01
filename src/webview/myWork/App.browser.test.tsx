@@ -137,13 +137,17 @@ describe("sidebar page (004 T016)", () => {
     await mount(h);
     expect(document.querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1);
     expect(document.querySelectorAll('[role="tab"][tabindex="0"]')).toHaveLength(1);
-    // The tab bar, then the toolbar (search, density), then the tree (010).
+    // The tab bar, then the toolbar (search, density, tasks), then the tree (010).
     await userEvent.keyboard("{Tab}");
     expect(document.activeElement?.getAttribute("role")).toBe("tab");
     await userEvent.keyboard("{Tab}");
     expect(label(document.activeElement)).toBe("Search work items by id, title or branch");
     await userEvent.keyboard("{Tab}");
     expect(label(document.activeElement)).toBe("Compact cards");
+    await userEvent.keyboard("{Tab}");
+    expect(label(document.activeElement)).toBe("Expand all tasks");
+    await userEvent.keyboard("{Tab}");
+    expect(label(document.activeElement)).toBe("Collapse all tasks");
     await userEvent.keyboard("{Tab}");
     expect(label(document.activeElement)).toBe("Sprint 2");
     await userEvent.keyboard("{ArrowDown}");
@@ -1069,9 +1073,9 @@ describe("Track and Working on (010 T060, story 3)", () => {
 const card24 = () => document.querySelector<HTMLElement>('[role="treeitem"][data-id="24"]')!;
 const actionsOf = (el: Element) =>
   el.querySelector<HTMLElement>('span[aria-hidden="true"]:has(button)')!;
-/** Keyboard focus on card 24: the tab bar, search, density, the list's tab stop, one arrow down. */
+/** Keyboard focus on card 24: the tab bar, search, density, Expand all, Collapse all, the list's tab stop, one arrow down. */
 async function focusCard24() {
-  for (let i = 0; i < 4; i++) await userEvent.keyboard("{Tab}");
+  for (let i = 0; i < 6; i++) await userEvent.keyboard("{Tab}");
   await userEvent.keyboard("{ArrowDown}");
 }
 /** The pointer stays where a test left it: park it away from the page so later screenshots are at rest. */
@@ -1978,5 +1982,110 @@ describe("Work tab, 019 US2", () => {
     const head = document.querySelector<HTMLElement>('[role="treeitem"][aria-level="1"]')!;
     await userEvent.click(head.querySelector("[data-toggle]")!);
     await vi.waitFor(() => expect(cardIds()).toEqual([]));
+  });
+});
+
+// ---- 019 US3: Expand all / Collapse all tasks -----------------------------------------------------
+
+describe("Expand all and Collapse all tasks (019 US3)", () => {
+  const hasTasks = (c: CardModel) =>
+    (c.card?.tasks ? c.card.tasks.todo + c.card.tasks.doing + c.card.tasks.done : 0) > 0;
+  const one = groups.flatMap((g) => [...g.cards, ...g.closed]).filter(hasTasks)[0]!;
+  // Two cards with tasks: the design data's, and a copy of it under another id.
+  const copy: CardModel = {
+    ...one,
+    id: 990,
+    card: { ...one.card!, workItem: 990, id: "990", key: "990" },
+  };
+  const tasked = [one, copy];
+  const bare = (c: CardModel): CardModel => {
+    const { tasks: _t, ...rest } = c;
+    return { ...rest, card: { ...c.card!, tasks: undefined, fold: [] } } as CardModel;
+  };
+  const listOf = (id: number) => document.querySelector(`[data-id="${id}"] [data-fold]`);
+  const expandAll = () =>
+    document.querySelector<HTMLButtonElement>('button[aria-label="Expand all tasks"]')!;
+  const collapseAll = () =>
+    document.querySelector<HTMLButtonElement>('button[aria-label="Collapse all tasks"]')!;
+  const openIds = () =>
+    tasked.filter((c) => listOf(c.id) !== null && document.querySelector(`[data-id="${c.id}"]`));
+  const noTasks = sidebar(
+    groups.map((g) => ({ ...g, cards: g.cards.map(bare), closed: g.closed.map(bare) })),
+  );
+  const withCopy = sidebar(
+    groups.map((g, i) => (i === 0 ? { ...g, cards: [...g.cards, copy] } : g)),
+    {
+      work: {
+        groups: groups.map((g, i) => (i === 0 ? { ...g, cards: [...g.cards, copy] } : g)),
+        hiddenByFilters: 0,
+      },
+    },
+  );
+
+  it("scenario 1: Expand all opens every list, a compact card's once unfolded", async () => {
+    const h = installHarness();
+    await mount(h, withCopy);
+    expect(openIds()).toHaveLength(0);
+    await userEvent.click(expandAll());
+    const shown = tasked.filter((c) => document.querySelector(`[data-id="${c.id}"]`));
+    await vi.waitFor(() => expect(shown.every((c) => listOf(c.id) !== null)).toBe(true));
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')!,
+    );
+    const id = shown[0]!.id;
+    expect(document.querySelector(`[data-id="${id}"]`)!.getAttribute("data-density")).toBe(
+      "compact",
+    );
+    expect(listOf(id)).toBeNull();
+    await act(async () =>
+      document.querySelector<HTMLElement>(`[data-id="${id}"] [data-card-head]`)!.click(),
+    );
+    await vi.waitFor(() => expect(listOf(id)).not.toBeNull());
+  });
+
+  it("scenario 2: Collapse all closes them; one opened afterwards is remembered", async () => {
+    const h = installHarness();
+    await mount(h, withCopy);
+    await userEvent.click(expandAll());
+    await userEvent.click(collapseAll());
+    await vi.waitFor(() => expect(tasked.filter((c) => listOf(c.id))).toHaveLength(0));
+    const id = tasked[0]!.id;
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>(`[data-id="${id}"] [data-tasks] button`)!,
+    );
+    await vi.waitFor(() => expect(listOf(id)).not.toBeNull());
+    await act(async () => root!.unmount());
+    host!.remove();
+    await mount(installHarness("dark", h.saved()), withCopy);
+    await vi.waitFor(() => expect(listOf(id)).not.toBeNull());
+    expect(tasked.filter((c) => c.id !== id && listOf(c.id))).toHaveLength(0);
+  });
+
+  it("SC-004: the lists are still open after a reload", async () => {
+    const h = installHarness();
+    await mount(h, withCopy);
+    await userEvent.click(expandAll());
+    await act(async () => root!.unmount());
+    host!.remove();
+    await mount(installHarness("dark", h.saved()), withCopy);
+    await vi.waitFor(() => expect(listOf(tasked[0]!.id)).not.toBeNull());
+  });
+
+  it("is disabled with no card with tasks", async () => {
+    await mount(installHarness(), noTasks);
+    expect(expandAll().disabled).toBe(true);
+    expect(collapseAll().disabled).toBe(true);
+  });
+
+  it("is enabled with tasks, and hidden under 340 px", async () => {
+    await mount(installHarness(), withCopy);
+    expect(expandAll().disabled).toBe(false);
+    const group = () => document.querySelector<HTMLElement>(".work-toolbar__tasks")!;
+    host!.style.width = "340px";
+    await vi.waitFor(() => expect(getComputedStyle(group()).display).not.toBe("none"));
+    host!.style.width = "339px";
+    await vi.waitFor(() => expect(getComputedStyle(group()).display).toBe("none"));
+    host!.style.width = "260px";
+    await vi.waitFor(() => expect(getComputedStyle(group()).display).toBe("none"));
   });
 });
