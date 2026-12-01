@@ -70,7 +70,7 @@ description: "Tasks of 018: Cards"
 **Independent Test**: one item at each station on the four projects; sidebar card and Details panel agree.
 
 - [x] T023 [US3] Move `src/core/details/viewModel.ts`, `src/core/details/targets.ts`, `src/core/timeline/rows.ts` to `core/track` (+ tests); delete `src/core/sidebar/track.ts` (+ test).
-- [ ] T024 [US3] [UI:variant] TrackSteps: variant of TrackBars (T015), starting from `OC/TrackSteps/`, in `src/webview/components/TrackSteps/`: unknown, "+N PRs"; replaces `Track` in `src/webview/details/App.tsx`.
+- [x] T024 [US3] [UI:variant] TrackSteps: variant of TrackBars (T015), starting from `OC/TrackSteps/`, in `src/webview/components/TrackSteps/`: unknown, "+N PRs"; replaces `Track` in `src/webview/details/App.tsx`.
 - [x] T025 [US3] Test in `src/core/track/track.test.ts`: 10 items across the stations on the four fixtures: same stations on the sidebar card and the Details model (SC-003); US3 scenarios 1–3.
 
 ---

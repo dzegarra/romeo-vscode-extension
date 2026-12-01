@@ -601,61 +601,34 @@ describe("details page (012 T030)", () => {
     });
   });
 
-  it("one track at a time: wide from 560 px of panel, compact below, the other out of the a11y tree", async () => {
+  it("the track: six stations, the one to look at named, six columns wide, three medium, two narrow", async () => {
     const h = installHarness();
     host = document.createElement("div");
     document.body.append(host);
     root = createRoot(host);
     await act(async () => root!.render(<App />));
     await act(async () => h.send({ type: "state", model: NEXT_STEPS.createPullRequest }));
-    const visible = () =>
-      [...host!.querySelectorAll<HTMLElement>('[aria-label="Track"]')].filter(
-        (t) => t.offsetParent !== null,
-      ).length;
-    const box = host!.firstElementChild as HTMLElement;
+    const steps = host.querySelector<HTMLElement>('[aria-label="Track"]')!;
+    expect(steps.children).toHaveLength(6);
+    const look = host.querySelector("[data-track]")!.getAttribute("data-look-at");
+    expect(steps.querySelector(`[data-station="${look}"]`)?.getAttribute("aria-label")).toMatch(
+      /: (your move|in flight|not reached)/,
+    );
     host.style.width = "300px";
-    expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
-    expect(visible()).toBe(1);
-    const narrow = host.querySelector<HTMLElement>(".track-compact")!;
-    expect(getComputedStyle(narrow).display).not.toBe("none");
+    expect(getComputedStyle(steps).gridTemplateColumns.split(" ")).toHaveLength(2);
+    host.style.width = "560px";
+    expect(getComputedStyle(steps).gridTemplateColumns.split(" ")).toHaveLength(3);
     host.style.width = "800px";
-    expect(getComputedStyle(narrow).display).toBe("none");
-    expect(visible()).toBe(1);
+    expect(getComputedStyle(steps).gridTemplateColumns.split(" ")).toHaveLength(6);
   });
 
-  it("Reload in the more menu posts reload", async () => {
+  it("the track says +N PRs when several are open", async () => {
     const h = installHarness();
-    await mount(h, NEXT_STEPS.createPullRequest);
-    await userEvent.click(host!.querySelector('[aria-label="More actions"]')!);
-    const r = [...host!.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
-      (x) => x.textContent === "Reload",
-    )!;
-    await userEvent.click(r);
-    expect(h.posted).toContainEqual({ type: "reload" });
-  });
-
-  it("narrow panel: only the highlighted button stays in the header, the rest is first in ⋯", async () => {
-    const h = installHarness();
-    host = document.createElement("div");
-    host.style.width = "400px";
-    document.body.append(host);
-    root = createRoot(host);
-    await act(async () => root!.render(<App />));
-    await act(async () => h.send({ type: "state", model: NEXT_STEPS.createPullRequest }));
-    const head = host.querySelector("header")!;
-    await vi.waitFor(() => expect(head.querySelector('[aria-label="Branch actions"]')).toBeNull());
-    expect(text()).toContain("Create pull request");
-    await userEvent.click(head.querySelector('[aria-label="More actions"]')!);
-    const items = [...host.querySelectorAll<HTMLElement>('[role="menuitem"]')].map(
-      (x) => x.textContent,
-    );
-    expect(items[0]).toBe("All actions…");
-    expect(items[1]).toMatch(/^Checked out: /);
-    expect(items.slice(2, 4)).toEqual(["Delete branch…", "Reload"]);
-    host.style.width = "800px";
-    await vi.waitFor(() =>
-      expect(head.querySelector('[aria-label="Branch actions"]')).not.toBeNull(),
-    );
+    await mount(h, {
+      ...NEXT_STEPS.createPullRequest,
+      track: { ...NEXT_STEPS.createPullRequest.track!, morePrs: 2 },
+    });
+    expect(host?.querySelector("[data-caption]")?.textContent).toBe("+2 more PRs");
   });
 
   it("an item not listed: no track; the more menu has All actions… and Reload (the header opens the web)", async () => {

@@ -50,7 +50,7 @@ export {
   SECTION_ORDER,
   SECTION_LABELS,
 } from "./StatusSection/StatusSection.tsx";
-export { Track, type TrackProps } from "./Track/Track.tsx";
+export { TrackSteps, type TrackStepsProps } from "./TrackSteps/TrackSteps.tsx";
 export { TaskRow, type TaskRowProps } from "./TaskRow/TaskRow.tsx";
 export { DetailsTaskRow, TaskList, type DetailsTaskRowProps } from "./TaskRow/DetailsTaskRow.tsx";
 export { AddTaskRow, type AddTaskRowProps } from "./TaskRow/AddTaskRow.tsx";

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { AvatarProvider, createAvatarStore } from "../avatars.tsx";
 import { CONTEXT_CARD, SCRUM_24, T } from "../../../design/data.ts";
 import { cardProps } from "./WorkItemCard/storyCards.ts";
-import { trackOf } from "../../../design/data.ts";
 import {
   ActionBar,
   Button,
@@ -12,7 +11,6 @@ import {
   BeforeCompletion,
   BranchList,
   DependencyList,
-  Track,
   ClosedRow,
   SearchBox,
   StatusSection,
@@ -157,25 +155,6 @@ describe("SearchBox (010 story 4)", () => {
     const out = renderToStaticMarkup(<SearchBox value="41" placeholders={["#36"]} />);
     expect(out).not.toContain("#36");
     expect(out).toContain('aria-label="Clear the search"');
-  });
-});
-
-describe("Track, wide (012)", () => {
-  it("names every station in full with its note", () => {
-    const out = html(
-      <Track
-        density="wide"
-        track={trackOf({
-          branch: "passed",
-          pullRequest: "passed",
-          ci: ["yourMove", "failed: 2 tests"],
-        })}
-      />,
-    );
-    for (const name of ["Branch", "Pull request", "CI", "Review", "Ready to merge", "Done"])
-      expect(out).toContain(`>${name}</span>`);
-    expect(out).toContain("failed: 2 tests");
-    expect(out.match(/<li /g)).toHaveLength(6);
   });
 });
 
