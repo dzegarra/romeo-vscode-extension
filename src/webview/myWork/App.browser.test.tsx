@@ -2089,6 +2089,137 @@ describe("Work tab, 019 US1", () => {
   });
 });
 
+describe("Work tab, 019 T015 sticky details (FR-015)", () => {
+  const tallOf = (g: GroupModel, times = 10): GroupModel => ({
+    ...g,
+    cards: Array.from({ length: times }, (_, i) =>
+      g.cards.map((c) => ({ ...c, id: c.id + (i + 1) * 1000 })),
+    ).flat(),
+  });
+  const heads = () => [...document.querySelectorAll<HTMLElement>("[data-sticky]")];
+  const toolbarEl = () => document.querySelector<HTMLElement>(".work-toolbar")!;
+  const at = async (top: number) => {
+    const sc = scroller(toolbarEl()) as HTMLElement;
+    sc.scrollTop = top;
+    await vi.waitFor(() => expect(Math.abs(sc.scrollTop - top)).toBeLessThan(2));
+    await new Promise((r) => setTimeout(r, 120)); // the observer reports after the scroll
+  };
+  /** The page background as the browser resolves it (--bg). */
+  const pageBg = () => {
+    const probe = document.body.appendChild(document.createElement("div"));
+    probe.style.background = "var(--bg)";
+    const c = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return c;
+  };
+
+  it("data-stuck is absent at rest and set only while stuck; the dress (background, hairline, shadow) follows it", async () => {
+    const h = installHarness();
+    await mount(h, sidebar([tallOf(groups[0]!), tallOf(groups[1]!)]));
+    const [a, b] = heads() as [HTMLElement, HTMLElement];
+    for (const e of [a, b]) {
+      expect(e.hasAttribute("data-stuck")).toBe(false);
+      expect(getComputedStyle(e).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+      expect(getComputedStyle(e).boxShadow).toBe("none");
+    }
+    await at(300);
+    await vi.waitFor(() => expect(a.hasAttribute("data-stuck")).toBe(true));
+    expect(b.hasAttribute("data-stuck")).toBe(false);
+    const css = getComputedStyle(a);
+    expect(css.backgroundColor).toBe(pageBg());
+    expect(pageBg()).not.toBe("rgba(0, 0, 0, 0)");
+    expect(css.boxShadow).not.toBe("none");
+    // The card shadow (0 1px 2px) and the hairline (0 1px 0, no blur) are both there.
+    expect(css.boxShadow).toMatch(/0px 1px 2px 0px/);
+    expect(css.boxShadow).toMatch(/0px 1px 0px 0px/);
+    await at(0);
+    await vi.waitFor(() => expect(a.hasAttribute("data-stuck")).toBe(false));
+    expect(getComputedStyle(a).boxShadow).toBe("none");
+    expect(getComputedStyle(a).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+  });
+
+  it("a collapsed header sticks under the toolbar too", async () => {
+    const h = installHarness();
+    // A folded sprint has only its header and the working-on cards kept under it: it sticks over those.
+    const sprint = groups[0]!;
+    const here = { ...sprint.cards[0]!, workingOn: "here" as const };
+    const wt = { ...sprint.cards[1]!, workingOn: "worktree" as const };
+    const a = { ...sprint, cards: [wt, here], closed: [], keepWhenFolded: [here.id, wt.id] };
+    const b = tallOf(groups[1]!, 14);
+    await mount(h, sidebar([a, b]));
+    await userEvent.click(heads()[0]!.querySelector("[data-toggle]")!);
+    await vi.waitFor(() =>
+      expect(heads()[0]!.closest('[role="treeitem"]')!.getAttribute("aria-expanded")).toBe("false"),
+    );
+    const head = heads()[0]!;
+    const li = head.closest<HTMLElement>('[role="treeitem"]')!;
+    await new Promise((r) => setTimeout(r, 400));
+    const natural = scroller(toolbarEl()) as HTMLElement;
+    // Settle: put the sprint's place 12 px above the stick line (layout settles over a few frames).
+    for (let i = 0; i < 5; i++) {
+      natural.scrollTop +=
+        li.getBoundingClientRect().top - toolbarEl().getBoundingClientRect().bottom + 6;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    expect(li.getBoundingClientRect().top).toBeLessThan(toolbarEl().getBoundingClientRect().bottom);
+    expect(Math.round(head.getBoundingClientRect().top)).toBe(
+      Math.round(toolbarEl().getBoundingClientRect().bottom),
+    );
+    await vi.waitFor(() => expect(head.hasAttribute("data-stuck")).toBe(true));
+    expect(cardIds().slice(0, 2)).toEqual([here.id, wt.id]);
+  });
+
+  it("the next header pushes the current one up, then takes its place", async () => {
+    const h = installHarness();
+    await mount(h, sidebar([tallOf(groups[0]!), tallOf(groups[1]!)]));
+    const [a, b] = heads() as [HTMLElement, HTMLElement];
+    const liB = b.closest<HTMLElement>('[role="treeitem"]')!;
+    const tb = () => Math.round(toolbarEl().getBoundingClientRect().bottom);
+    const sc = scroller(toolbarEl()) as HTMLElement;
+    const headH = a.getBoundingClientRect().height;
+    // The next sprint's place is half a header below the stick line: the current header is half pushed up.
+    await at(sc.scrollTop + liB.getBoundingClientRect().top - tb() - headH / 2);
+    const ra = a.getBoundingClientRect();
+    expect(ra.top).toBeLessThan(tb() - 4);
+    expect(ra.top).toBeGreaterThan(tb() - headH);
+    expect(Math.round(ra.bottom)).toBeLessThanOrEqual(Math.round(liB.getBoundingClientRect().top));
+    expect(Math.round(b.getBoundingClientRect().top)).toBeGreaterThan(tb());
+    // Past it: the next one is the one at the line, the first is out of the way.
+    await at(sc.scrollTop + liB.getBoundingClientRect().top - tb() + 40);
+    expect(Math.round(b.getBoundingClientRect().top)).toBe(tb());
+    expect(Math.round(a.getBoundingClientRect().bottom)).toBeLessThanOrEqual(tb());
+    await vi.waitFor(() => expect(b.hasAttribute("data-stuck")).toBe(true));
+  });
+
+  it("layers: toolbar 3 over header 2 over cards; the stuck header has no transition or animation", async () => {
+    const h = installHarness();
+    await mount(
+      h,
+      sidebar([tallOf(groups[0]!), groups[1]!], {
+        work: { groups, filters: PANEL(), hiddenByFilters: 0 },
+      }),
+    );
+    await userEvent.click(funnel());
+    const z = (e: Element) => getComputedStyle(e).zIndex;
+    expect(z(toolbarEl())).toBe("3");
+    expect(
+      toolbarEl().contains(document.querySelector('[role="group"][aria-label="Filters"]')),
+    ).toBe(true);
+    expect(z(heads()[0]!)).toBe("2");
+    for (const card of document.querySelectorAll('[role="treeitem"][data-density]')) {
+      const v = z(card);
+      expect(v === "auto" || Number(v) < 2, `card z-index ${v}`).toBe(true);
+    }
+    await at(300);
+    await vi.waitFor(() => expect(heads()[0]!.hasAttribute("data-stuck")).toBe(true));
+    for (const e of [heads()[0]!, heads()[0]!.firstElementChild!]) {
+      const css = getComputedStyle(e);
+      expect(css.transitionDuration.split(",").every((d) => parseFloat(d) === 0)).toBe(true);
+      expect(css.animationName).toBe("none");
+    }
+  });
+});
+
 describe("stuck toolbar and Retry focus (019 review)", () => {
   it.each([false, true])(
     "340 px, scrolled, filter panel open %s: the toolbar is on top of the sprint header and cards at its own rect",
