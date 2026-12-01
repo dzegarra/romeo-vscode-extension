@@ -39,12 +39,12 @@ package.json                   romeo-azdo.workingOn.ignoreFilters, .showWorktree
 - Work toolbar, SprintGroup sticky [UI:variant] (010): FR-015; collapsed headers too
 - SprintGroup header [UI:variant] (`WorkTab.tsx`): edges on the cards; whole-sprint bar, user share solid, 12/40, tooltip both; collapsed with here cards under it
 - SprintGroup empty [UI:variant] (010): dashed "Every card of this sprint is hidden by filters.", "N hidden by filters"
-- Here mark pulse [UI:port] (pulse CSS): here mark and compact dot; none under reduced motion
+- Here mark pulse [UI:port] (pulse CSS): here mark only (board 5); none under reduced motion
 - NeedsYouQueue Retry [UI:variant] (`NowTab.tsx`): Retry per failed source; busy
 - Now working-on folded [UI:variant] (`NowTab.tsx`): click on the head folds to Compact
 - Fold, SidebarCards [UI:port] (`Fold.tsx`, `SidebarCards.tsx`): motion only; wrapper
 
-Story states: loading (skeleton), empty (no match, all hidden), error (failed source), disabled (no tasks).
+Story states: loading, empty (no match, all hidden), error, disabled.
 
 ## Logic ported (old `src/` → new; files and functions per task in tasks.md)
 
@@ -54,7 +54,7 @@ Story states: loading (skeleton), empty (no match, all hidden), error (failed so
 
 ## Decisions
 
-- Sort and filters run on the host, as in 010, so counts and list agree; rejected sorting on the page.
+- Sort and filters run on the host, as in 010, so counts and list agree.
 - `TasksLine` takes `open` and `onToggle` (controlled); the page keeps `tasksOpen: number[]` and `tasksClosed: number[]`, capped at 200 each; rejected keeping its internal state (Expand all could not reach it).
 - Working-on PR match: a PR of `pullRequests.mine` or `linked` that is active, whose repository id and source branch equal the current or a worktree branch; its linked work item ids are marked.
 - FilterSet gains `hiddenStates` (Q2), plus `hiddenPriorities`, `hiddenWaiting`, `hiddenDuplicates`; a stored set missing a key reads as empty.
@@ -94,3 +94,13 @@ interface WorkingOnSettings {
 5. Fail the reviews read: Retry reads only it.
 6. A finish item on the checked-out branch shows once in Now.
 7. Sprint counts with the Microsoft sign-in, a PAT and one without `vso.analytics` (WIQL, then no Analytics request).
+
+**Live results (2026-12-01)**, test org, real Gateway and stores, PAT:
+
+1. Five projects: order follows each workflow (few pairs; only Custom has two states in one category); chips show only process names.
+2. My Scrum, one sprint: 38 with 6 context reads the fixture stubs; counts once per shown sprint per refresh, equal to a direct WIQL count. Over 26: 10 PRs not 9, one by-id, one refs read. Second refresh 7.
+3. Real PR and item, synthetic git: here, worktree, filter skipped, kept when folded (model only), settings off.
+4. Not run live (no VS Code window): browser tests.
+5. Simulated failures, real Retry: warm 1, 7 past 60 s, 9 past 10 min; cold 24 (10 PRs, one by-id); branches 403 asked again on Retry only.
+6. A finish item with its branch checked out (synthetic git) shows once, in the queue.
+7. PAT with Analytics: real. Simulated 403: 3 WIQL, then no Analytics, same counts. Not run: Microsoft sign-in, a real PAT without `vso.analytics`.
