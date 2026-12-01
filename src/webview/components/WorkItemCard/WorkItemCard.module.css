@@ -282,11 +282,10 @@
 .chevron {
   display: inline-flex;
   flex: none;
-  /* The board's 2.2 on a 16-unit glyph; ours are 24 units. */
-  stroke-width: 3.3;
 }
-.chevronOpen {
-  transform: rotate(180deg);
+/* The board's 2.2 on a 16-unit glyph; ours are 24 units. */
+.chevron > svg {
+  stroke-width: 3.3;
 }
 
 /* The fold: a hairline above, rows one space apart (FOLD motion clips it while it opens). */
