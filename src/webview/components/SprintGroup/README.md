@@ -1,10 +1,10 @@
 # SprintGroup
 
-A sprint in the list: its header, then its status sections and the closed row.
+A sprint in the list: its header, then its cards (in progress first) and the closed row at the end. No state sections (018 FR-001).
 
 ## Props
 
-Every prop of SprintGroupHeader, plus `children` (StatusSections, then the ClosedRow).
+Every prop of SprintGroupHeader, plus `children` (WorkItemCards in order, then the ClosedRow).
 
 ## Rules
 

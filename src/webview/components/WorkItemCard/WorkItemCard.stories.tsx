@@ -1,14 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
+import { NEW, SCRUM } from "../../../../design/data.ts";
 import readme from "./README.md?raw";
-import { componentDocs } from "../storyFrames.tsx";
-import { CONTEXT_CARD, SCRUM, SCRUM_24, TRACKS, UNKNOWN_CARD } from "../../../../design/data.ts";
-import { inList, inTree, withRoomAbove } from "../storyFrames.tsx";
+import { componentDocs, inList, width } from "../storyFrames.tsx";
+import { COMPLETED, NORMAL, UNKNOWN_STATE, YOUR_MOVE, cardProps } from "./storyCards.ts";
 import { WorkItemCard } from "./WorkItemCard.tsx";
 
 const meta = {
   title: "Cards/WorkItemCard",
   component: WorkItemCard,
-  decorators: [inList, inTree],
+  args: { ...cardProps(NORMAL), onChangeState: fn(), onOpenDetails: fn() },
+  argTypes: { density: { control: "inline-radio", options: ["normal", "compact"] } },
+  decorators: [inList, width(300)],
   parameters: {
     docs: { description: { component: componentDocs(readme) } },
     boardsUI: { layout: "stack" },
@@ -17,65 +20,56 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const WithTasks: Story = { args: SCRUM_24 };
-export const ContextSelected: Story = {
-  args: { ...CONTEXT_CARD, selected: true },
+export const Normal: Story = {};
+/** The next move is the user's: the amber tone, CI failed on their PR. */
+export const YourMove: Story = { args: cardProps(YOUR_MOVE) };
+export const Completed: Story = { args: cardProps(COMPLETED) };
+export const Removed: Story = {
+  args: cardProps(COMPLETED, {
+    category: "Removed",
+    state: "Removed",
+    tone: "neutral",
+    dashed: true,
+    faded: true,
+  }),
 };
-/** Keyboard focus: the quick actions and the waiting tooltip (004/FR-019, FR-020). */
-export const WaitingFocused: Story = {
-  args: { ...CONTEXT_CARD, focused: true },
-  decorators: [withRoomAbove(96)],
+/** A state the process no longer has: a dashed pill. */
+export const UnknownState: Story = { args: cardProps(UNKNOWN_STATE) };
+/** Somebody else's item: the state is a label, not a button. */
+export const OtherPersons: Story = {
+  args: cardProps(SCRUM.groups[1]!.cards[0]!, { readOnly: true, assignee: { name: "User 2" } }),
 };
-const OPEN_DETAILS = { onOpenDetails: () => undefined };
-/** 012: on hover the id is a link to the details panel (underlined, link colour). */
-export const IdLinkHovered: Story = {
-  args: { ...SCRUM_24, hovered: true, ...OPEN_DETAILS },
+export const Priority: Story = { args: cardProps(NORMAL, { priority: "1" }) };
+export const PriorityTwo: Story = { args: cardProps(NORMAL, { priority: "2" }) };
+/** Two followed teams: the team badge shows. */
+export const TwoTeams: Story = {
+  args: cardProps(NORMAL, { team: { initials: "PL", name: "Platform Team", colour: 2 } }),
 };
-/** 012: on hover the Open icon is the first quick action. */
-export const OpenIconOnHover: Story = {
-  args: { ...SCRUM_24, hovered: true, ...OPEN_DETAILS },
-  decorators: [withRoomAbove(96)],
+export const Unassigned: Story = {
+  args: cardProps(NORMAL, { assignee: undefined }),
 };
-/** 012: on keyboard focus the quick actions, with the Open icon, show too. */
-export const OpenIconOnFocus: Story = {
-  args: { ...SCRUM_24, focused: true, ...OPEN_DETAILS },
-  decorators: [withRoomAbove(96)],
+export const NoTasks: Story = {
+  args: cardProps({ ...NORMAL, state: NEW }, { tasks: undefined, effort: undefined }),
 };
-export const Bug: Story = { args: SCRUM.groups[0]!.cards[2]! };
-export const UnknownStateHovered: Story = {
-  args: { ...UNKNOWN_CARD, hovered: true },
+export const HereCurrent: Story = {
+  args: cardProps(NORMAL, { here: true, hereKind: "current" }),
 };
-export const Compact: Story = { args: { ...SCRUM_24, density: "compact" } };
-export const CompactUnfolded: Story = {
-  args: { ...SCRUM_24, density: "normal", selected: true },
+export const HereWorktree: Story = {
+  args: cardProps(NORMAL, { here: true, hereKind: "worktree" }),
 };
-export const CompactBug: Story = {
-  args: { ...SCRUM.groups[0]!.cards[2]!, density: "compact" },
-};
+export const Selected: Story = { args: { selected: true } };
+export const Loading: Story = { args: { skeleton: true } };
 
-// ---- Track and working on (010 story 3)
-export const WithTrack: Story = { args: { ...SCRUM_24, track: TRACKS[24]! } };
-export const WorkingHere: Story = {
-  args: { ...SCRUM_24, track: TRACKS[24]!, workingOn: "here" },
+export const Compact: Story = { args: { density: "compact" } };
+export const CompactYourMove: Story = { args: { ...cardProps(YOUR_MOVE), density: "compact" } };
+export const CompactUnknownState: Story = {
+  args: { ...cardProps(UNKNOWN_STATE), density: "compact" },
 };
-export const WorkingInWorktree: Story = {
-  args: {
-    ...SCRUM.groups[0]!.cards[2]!,
-    track: TRACKS[33]!,
-    workingOn: "worktree",
-  },
+export const CompactHere: Story = {
+  args: { ...cardProps(NORMAL, { here: true, hereKind: "current" }), density: "compact" },
 };
-export const FinishYourMove: Story = {
-  args: { ...SCRUM.groups[0]!.cards[0]!, track: TRACKS[28]! },
+export const CompactUnassigned: Story = {
+  args: { ...cardProps(NORMAL, { assignee: undefined }), density: "compact" },
 };
-export const CompactWithTrack: Story = {
-  args: { ...SCRUM_24, track: TRACKS[24]!, density: "compact" },
-};
-export const CompactWorkingHere: Story = {
-  args: {
-    ...SCRUM_24,
-    track: TRACKS[24]!,
-    workingOn: "here",
-    density: "compact",
-  },
-};
+export const CompactSelected: Story = { args: { density: "compact", selected: true } };
+export const CompactLoading: Story = { args: { density: "compact", skeleton: true } };

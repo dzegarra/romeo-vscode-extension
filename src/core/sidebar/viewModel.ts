@@ -1,6 +1,5 @@
 import {
   NO_FILTERS,
-  type TrackModel,
   type FilterSet,
   type CardModel,
   type GroupModel,
@@ -29,7 +28,7 @@ import {
 import { buildStrip } from "./strip";
 import { buildTabs } from "./tabs";
 import { buildWorkItemCard } from "../cards/workItemCard";
-import { stationStateLabel, STATION_NAMES, STATIONS, type Station } from "../track/stations";
+import { STATIONS } from "../track/stations";
 import { buildTrack, type Track } from "../track/track";
 import { workingOn as workingOnOf } from "./workingOn";
 
@@ -57,23 +56,6 @@ export interface SidebarInput extends ViewModelInput {
   resolvedCountsAsDone?: boolean;
   /** `romeo-azdo.cards.priorityField`: the field shown as the priority; empty: off (018 FR-012). */
   priorityField?: string;
-}
-
-/** The track of core/track as the page's current Track component reads it (until T018 swaps it). */
-export function trackModelOf(track: Track): TrackModel {
-  const station = (s: Station) => ({
-    id: s.id === "done" ? ("finished" as const) : s.id,
-    state: s.state === "broken" ? ("notReached" as const) : s.state,
-    ...(s.note ? { label: s.note } : {}),
-    text: `${STATION_NAMES[s.id]}: ${[stationStateLabel(s.state), s.note].filter(Boolean).join(", ")}`,
-  });
-  return {
-    stations: track.stations.map(station),
-    ...(track.followed ? { followed: track.followed } : {}),
-    lookAt: track.lookAt === "done" ? "finished" : track.lookAt,
-    caption: track.caption,
-    ...(track.morePrs !== undefined ? { morePrs: track.morePrs } : {}),
-  };
 }
 
 /** What a card says before the linked pull requests are read: nothing reached, nothing claimed. */
@@ -205,7 +187,6 @@ function slice(
             }),
           }
         : {}),
-      ...(track ? { track: trackModelOf(track) } : {}),
       ...(mark ? { workingOn: mark } : {}),
       ...(changed?.has(m.id) ? { changed: true } : {}),
     };

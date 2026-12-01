@@ -4,6 +4,7 @@ import { SCRUM, SCRUM_PRS } from "../../../../design/data.ts";
 import { CleanRow } from "../CleanRow/CleanRow.tsx";
 import { PullRequestCard } from "../PullRequestCard/PullRequestCard.tsx";
 import { SidebarView } from "../SidebarView/SidebarView.tsx";
+import { cardProps } from "../WorkItemCard/storyCards.ts";
 import { WorkItemCard } from "../WorkItemCard/WorkItemCard.tsx";
 import { componentDocs } from "../storyFrames.tsx";
 import { NeedsYouGroup, NeedsYouQueue } from "./NeedsYouQueue.tsx";
@@ -47,7 +48,7 @@ const unblock = (
 );
 const finish = (
   <NeedsYouGroup verb="finish" hint="PR merged · every task closed">
-    <WorkItemCard {...store} {...compact} level={2} />
+    <WorkItemCard {...cardProps(store)} {...compact} level={2} />
   </NeedsYouGroup>
 );
 const ship = (

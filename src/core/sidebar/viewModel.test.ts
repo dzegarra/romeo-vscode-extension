@@ -423,13 +423,15 @@ describe("the track and Working on in the view model (010 T059, story 3)", () =>
       });
       const cards = workCards(vm);
       expect(cards.length).toBeGreaterThan(0);
-      for (const c of cards) expect(c.track?.stations).toHaveLength(6);
+      for (const c of cards) expect(c.card?.track.stations).toHaveLength(6);
     },
   );
 
   it("no track before the first read of the linked PRs", () => {
     const vm = buildSidebarViewModel(sidebarInput("agile"));
-    expect(workCards(vm).some((c) => c.track)).toBe(false);
+    expect(
+      workCards(vm).every((c) => c.card?.track.stations.every((s) => s.state === "notReached")),
+    ).toBe(true);
   });
 
   it.each(SLUGS)("%s: Working on lists this window's items first, then the worktrees'", (slug) => {
@@ -447,7 +449,7 @@ describe("the track and Working on in the view model (010 T059, story 3)", () =>
       [a!.id, "here"],
       [b!.id, "worktree"],
     ]);
-    expect(vm.now!.workingOn.every((c) => c.track !== undefined)).toBe(true);
+    expect(vm.now!.workingOn.every((c) => c.card !== undefined)).toBe(true);
     // In the Work tab they stay in place, marked.
     const marked = workCards(vm).filter((c) => c.workingOn);
     expect(marked.find((c) => c.id === a!.id)?.workingOn).toBe("here");
@@ -584,7 +586,6 @@ describe("the cards of the Work tab (018 T010, FR-001)", () => {
         "readyToMerge",
         "done",
       ]);
-      expect(c.track?.stations.at(-1)?.id).toBe("finished");
     }
   });
 

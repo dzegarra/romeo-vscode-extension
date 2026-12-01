@@ -143,33 +143,28 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
       };
     });
 
-  const card = ({ rev: _rev, card: _card, ...c }: CardModel, level: number) => {
-    const key = `card:${c.id}`;
+  const card = (c: CardModel, level: number) => {
+    if (!c.card) return null;
     const stamp = changedAt.get(c.id);
-    const expanded = ui.folds[key] === undefined ? undefined : !ui.folds[key];
     return (
       <WorkItemCard
         key={c.id}
-        {...c}
+        card={c.card}
+        type={c.type}
+        state={c.state}
+        {...(c.menuLevel ? { menuLevel: c.menuLevel } : {})}
+        {...(c.predecessors ? { predecessors: c.predecessors } : {})}
+        {...(c.changed ? { changed: true } : {})}
         {...(stamp === undefined ? {} : { changedAt: stamp })}
         level={level}
         density={isCompact(c.id) ? "compact" : "normal"}
-        {...(expanded === undefined ? {} : { expanded })}
         selected={ui.selected === c.id}
-        onToggle={() => {
-          const allDone = (c.tasks ?? []).every(
-            (t) => t.state.category === "Completed" || t.state.category === "Removed",
-          );
-          toggle(key, allDone)();
-        }}
         onOpen={() => open(c.id)}
         onOpenDetails={(id) => post({ type: "openDetails", id })}
         onCopyLink={() => post({ type: "copyLink", id: c.id })}
-        onSelectId={(id) => {
-          // Listed: go there and select it; not listed: open it (Marker ids).
-          if (flashItem(id)) setUi({ selected: id });
-          else open(id);
-        }}
+        {...(c.card.readOnly
+          ? {}
+          : { onChangeState: () => post({ type: "changeState", id: c.id }) })}
       />
     );
   };

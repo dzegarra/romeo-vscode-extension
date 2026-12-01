@@ -8,6 +8,7 @@ import { Marker } from "./Marker/Marker.tsx";
 import { PullRequestCard } from "./PullRequestCard/PullRequestCard.tsx";
 import { TaskRow } from "./TaskRow/TaskRow.tsx";
 import { TimelineAxis } from "./TimelineAxis/TimelineAxis.tsx";
+import { cardProps } from "./WorkItemCard/storyCards.ts";
 import { WorkItemCard } from "./WorkItemCard/WorkItemCard.tsx";
 
 // 016 US1: the components pass the person's key to Avatar, so the photo of that key replaces the initials.
@@ -45,28 +46,15 @@ describe("components pass the key to Avatar", () => {
     expect(srcs(h)).toEqual([A]);
   });
 
-  it("WorkItemCard: its assignee, its not-assigned chip and its tasks", async () => {
+  it("WorkItemCard: its assignee", async () => {
     const h = await draw(
-      { k2: A, k3: B },
+      { k2: A },
       <WorkItemCard
-        {...SCRUM_24}
+        {...cardProps(SCRUM_24, { assignee: { name: "User 2", person: "k2" } })}
         state={COMMITTED}
-        assignee="User 2"
-        personKey="k2"
-        markers={[{ kind: "notAssigned", assignee: "User 2" }]}
-        tasks={[
-          {
-            id: 25,
-            title: "x",
-            type: T.Task,
-            state: COMMITTED,
-            assignee: "User 3",
-            personKey: "k3",
-          },
-        ]}
       />,
     );
-    expect(srcs(h)).toEqual([A, A, B]);
+    expect(srcs(h)).toEqual([A]);
   });
 
   it("Marker: the key of the person it names", async () => {

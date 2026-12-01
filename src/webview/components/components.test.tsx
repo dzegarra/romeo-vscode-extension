@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AvatarProvider, createAvatarStore } from "../avatars.tsx";
-import { CONTEXT_CARD, DONE, SCRUM_24, T } from "../../../design/data.ts";
+import { CONTEXT_CARD, SCRUM_24, T } from "../../../design/data.ts";
+import { cardProps } from "./WorkItemCard/storyCards.ts";
 import { trackOf } from "../../../design/data.ts";
 import {
   ActionBar,
@@ -27,58 +28,67 @@ const PNG = "data:image/png;base64,AAAA";
 const html = (el: React.ReactElement) => renderToStaticMarkup(el);
 
 describe("WorkItemCard", () => {
-  it("is a tree item named like a sentence, with its tasks unfolded", () => {
-    const out = html(<WorkItemCard {...SCRUM_24} />);
+  const props = (card: typeof SCRUM_24, patch = {}) => cardProps(card, patch);
+
+  it("is a tree item named like a sentence", () => {
+    const out = html(<WorkItemCard {...props(SCRUM_24)} />);
     expect(out).toContain('role="treeitem"');
     expect(out).toContain('aria-level="3"');
     expect(out).toContain(
       'aria-label="Product Backlog Item 24, [scrum] Pay with a saved card, Committed"',
     );
-    expect(out).toContain('aria-expanded="true"');
-    expect(out.match(/role="treeitem"/g)).toHaveLength(4);
+    expect(out).toContain('data-id="24"');
   });
 
-  it("folds its tasks when every task is done (004 story 3)", () => {
-    const out = html(
-      <WorkItemCard {...SCRUM_24} tasks={SCRUM_24.tasks!.map((t) => ({ ...t, state: DONE }))} />,
-    );
-    expect(out).toContain('aria-expanded="false"');
-    expect(out).toContain('title="3 of 3 tasks done"');
-    expect(out.match(/role="treeitem"/g)).toHaveLength(1);
-  });
-
-  it("describes a change since the last look (004/FR-017)", () => {
-    expect(html(<WorkItemCard {...SCRUM_24} changed />)).toContain(
-      'aria-description="Changed since you last looked."',
-    );
-    expect(html(<WorkItemCard {...SCRUM_24} />)).not.toContain("aria-description");
+  it("draws the id as a link and the Open details action only with onOpenDetails (012)", () => {
+    const id = /<button[^>]*aria-label="Product Backlog Item 24[^"]*"/;
+    const off = html(<WorkItemCard {...props(SCRUM_24)} />);
+    expect(off).not.toMatch(id);
+    expect(off).not.toContain('aria-label="Open details"');
+    const on = html(<WorkItemCard {...props(SCRUM_24)} onOpenDetails={() => undefined} />);
+    expect(on).toMatch(id);
+    expect(on).toContain('aria-label="Open details"');
   });
 
   it("keeps the quick actions out of the tab order and away from screen readers (004/FR-020)", () => {
-    const out = html(<WorkItemCard {...SCRUM_24} />);
-    expect(out).toMatch(
-      /aria-hidden="true"><button[^>]*aria-label="Open in browser"[^>]*tabindex="-1"/,
+    expect(html(<WorkItemCard {...props(SCRUM_24)} />)).toMatch(
+      /aria-hidden="true"[^>]*><button[^>]*aria-label="Open in browser"[^>]*tabindex="-1"/,
     );
   });
 
-  it("draws the id as a link and the Open icon only with onOpenDetails (012)", () => {
-    const off = html(<WorkItemCard {...SCRUM_24} />);
-    expect(off).not.toMatch(/<button[^>]*aria-label="[^"]*24[^"]*"/);
-    expect(off).not.toContain('aria-label="Open details"');
-    const on = html(<WorkItemCard {...SCRUM_24} onOpenDetails={() => undefined} />);
-    expect(on).toMatch(/<button[^>]*tabindex="-1"[^>]*>(?:(?!<\/button>).)*24<\/span><\/button>/);
-    expect(on).toMatch(/aria-hidden="true"><button[^>]*aria-label="Open details"/);
+  it("describes a change since the last look (004/FR-017)", () => {
+    expect(html(<WorkItemCard {...props(SCRUM_24)} changed />)).toContain(
+      'aria-description="Changed since you last looked."',
+    );
+    expect(html(<WorkItemCard {...props(SCRUM_24)} />)).not.toContain("aria-description");
   });
 
-  it("shows effort, two tags and +N", () => {
-    const out = html(<WorkItemCard {...SCRUM_24} tags={["a", "b", "c", "d"]} />);
-    expect(out).toContain('aria-label="Effort 8"');
-    expect(out).toContain(">+2<");
+  it("the state pill is a button on your item and a label on another person's", () => {
+    const mine = html(<WorkItemCard {...props(SCRUM_24)} onChangeState={() => undefined} />);
+    expect(mine).toMatch(/<button[^>]*title="Change state"[^>]*>Committed<\/button>/);
+    const other = html(
+      <WorkItemCard {...props(SCRUM_24, { readOnly: true })} onChangeState={() => undefined} />,
+    );
+    expect(other).not.toContain("Change state");
   });
 
-  it("shows the assignee only when it is not you", () => {
-    expect(html(<WorkItemCard {...CONTEXT_CARD} />)).toContain('aria-label="Assigned to User 2"');
-    expect(html(<WorkItemCard {...SCRUM_24} assignee="You" />)).not.toContain("Assigned to you");
+  it("shows two tags, the assignee, and no avatar glyph of someone else for yours", () => {
+    const out = html(<WorkItemCard {...props(SCRUM_24)} />);
+    expect(out).toContain(">payments<");
+    expect(out).toContain('aria-label="Assigned to you"');
+    expect(
+      html(<WorkItemCard {...props(CONTEXT_CARD, { assignee: { name: "User 2" } })} />),
+    ).toContain('aria-label="Assigned to User 2"');
+    expect(html(<WorkItemCard {...props(SCRUM_24, { assignee: undefined })} />)).toContain(
+      'aria-label="Unassigned"',
+    );
+  });
+
+  it("says 'no tasks yet' without tasks and counts them with some", () => {
+    expect(html(<WorkItemCard {...props(SCRUM_24, { tasks: undefined })} />)).toContain(
+      "no tasks yet",
+    );
+    expect(html(<WorkItemCard {...props(SCRUM_24)} />)).toContain("1 of 3 tasks done");
   });
 });
 

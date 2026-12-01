@@ -3,6 +3,7 @@ import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { SCRUM } from "../../../../design/data.ts";
 import { inTree } from "../storyFrames.tsx";
+import { cardProps } from "../WorkItemCard/storyCards.ts";
 import { WorkItemCard } from "../WorkItemCard/WorkItemCard.tsx";
 import { ClosedRow } from "./ClosedRow.tsx";
 
@@ -23,7 +24,7 @@ export const Expanded: Story = {
   args: { count: 1, expanded: true },
   render: (args) => (
     <ClosedRow {...args}>
-      <WorkItemCard {...SCRUM.groups[0]!.closed[0]!} />
+      <WorkItemCard {...cardProps(SCRUM.groups[0]!.closed[0]!)} />
     </ClosedRow>
   ),
 };

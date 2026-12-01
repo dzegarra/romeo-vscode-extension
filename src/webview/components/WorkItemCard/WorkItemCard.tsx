@@ -1,79 +1,60 @@
-import type { PersonKey } from "../../../core/avatars/descriptor";
-import * as RadixTooltip from "@radix-ui/react-tooltip";
-import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import type { MenuLevel } from "../../../core/menu/target";
-import { FOLD } from "../../motion.tsx";
-import type { TrackModel } from "../../protocol.ts";
-import { Avatar } from "../Avatar/Avatar.tsx";
-import { Breadcrumb } from "../Breadcrumb/Breadcrumb.tsx";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import type { CardDensity, WorkItemCardModel } from "../../../core/cards/models.ts";
+import type { MenuLevel } from "../../../core/menu/target.ts";
 import { Button } from "../Button/Button.tsx";
+import { Avatar } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
-import { Marker, type MarkerProps } from "../Marker/Marker.tsx";
-import { StateMarker } from "../StateMarker/StateMarker.tsx";
-import { TaskRow, type TaskRowProps } from "../TaskRow/TaskRow.tsx";
-import { Track } from "../Track/Track.tsx";
+import { MetaBadge } from "../MetaBadge/MetaBadge.tsx";
+import { MiniTrack } from "../MiniTrack/MiniTrack.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
-import { WaitingTooltip } from "../WaitingTooltip/WaitingTooltip.tsx";
-import {
-  type Assignee,
-  type CrumbItem,
-  type Predecessor,
-  type StateInfo,
-  type TypeInfo,
-  isClosed,
-  isUnknown,
-} from "../types.ts";
+import { StateButton } from "../StateButton/StateButton.tsx";
+import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
+import { type Predecessor, type StateInfo, type TypeInfo, isUnknown } from "../types.ts";
+import { WorkCard } from "../WorkCard/WorkCard.tsx";
+import { WaitingChip } from "./WaitingChip.tsx";
+import { HereMark } from "./HereMark.tsx";
+import { TasksLine } from "./TasksLine.tsx";
+import { taskTotal } from "./tasksTip.ts";
 import s from "./WorkItemCard.module.css";
 
 export interface WorkItemCardProps {
-  id: number;
-  title: string;
+  /** What the card says: the same model in every view (018 FR-002). */
+  card: WorkItemCardModel;
+  /** The process's marker of the item's type (colour and icon: the model carries only the name). */
   type: TypeInfo;
+  /** The state with the process colour (the model carries only its name and category). */
+  state: StateInfo;
   /** The level the right-click menu keys on (017), from the team's backlog on the host. */
   menuLevel?: MenuLevel;
-  state: StateInfo;
-  /** Shown only when it is not you. */
-  assignee?: Assignee;
-  /** The assignee's photo key (016). */
-  personKey?: PersonKey;
-  breadcrumb?: CrumbItem[];
-  tasks?: Omit<TaskRowProps, "level">[];
-  /** Default: folded when every task is done, else unfolded. Ignored in the compact density. */
-  expanded?: boolean;
-  /**
-   * `compact`: the title line and one line of signals (state, tasks bar); no parents, chips or
-   * tasks (010 FR-013). The page unfolds a compact card to normal on a click.
-   */
-  density?: "normal" | "compact";
-  markers?: MarkerProps[];
-  /** Open predecessors, for the waiting tooltip (004/FR-019). */
+  density?: CardDensity;
+  /** Its item is in the Details panel. */
+  selected?: boolean;
+  /** Lit by the hover of another card of its work item. */
+  highlighted?: boolean;
+  /** Loading: grey lines in place of the content. */
+  skeleton?: boolean;
+  /** The first row of the Now queue, or any tree level of the page. */
+  level?: number;
+  /** Open predecessors, for the waiting tooltip on the "Waits on" line (004/FR-019). */
   predecessors?: Predecessor[];
-  /** The value of the Effort role's field (004/FR-018). */
-  effort?: number;
-  tags?: string[];
-  devLinkCount?: number;
-  /** The six-station track of the item's work (010 story 3); absent until its facts are read. */
-  track?: TrackModel;
-  /** Being worked on: its branch is checked out in this window (`here`) or in another worktree. */
-  workingOn?: "here" | "worktree";
-  /** Changed since you last looked (004/FR-017). */
+  /** Changed since you last looked (004/FR-017): a dot left of the title. */
   changed?: boolean;
   /** Bumped by the page when a refresh changed this item: the card flashes once (004/FR-021). */
   changedAt?: number;
-  level?: number;
-  selected?: boolean;
+  /** Keyboard focus and hover looks (stories, canvas). */
   focused?: boolean;
   hovered?: boolean;
+  /** Quick actions (004/FR-020): Open in browser and Copy link. */
   onOpen?: () => void;
-  /** Opens the details panel (012): the id is a link and an Open icon joins the quick actions. */
-  onOpenDetails?: (id: number) => void;
-  onToggle?: () => void;
   onCopyLink?: () => void;
-  onSelectId?: (id: number) => void;
+  /** The id is a link to the Details panel (012). */
+  onOpenDetails?: (id: number) => void;
+  /** The state pill of one's own item runs 017's Change state... */
+  onChangeState?: () => void;
 }
 
+/** True once after `changedAt` goes up from the value of the first render (the first model animates nothing). */
 function useFlash(changedAt: number | undefined): boolean {
   const first = useRef(changedAt);
   const [flash, setFlash] = useState(false);
@@ -86,311 +67,249 @@ function useFlash(changedAt: number | undefined): boolean {
   return flash;
 }
 
-/** Counts the times `state` changed after the first render: the ring turns into its new shape (004/FR-021). */
-function useTurns(state: string): number {
-  const first = useRef(state);
-  const [turns, setTurns] = useState(0);
-  useEffect(() => {
-    if (state !== first.current) setTurns((n) => n + 1);
-  }, [state]);
-  return turns;
-}
-
-const MAX_TAGS = 2;
-const TOOLTIP_DELAY_MS = 250;
-
-/**
- * The waiting chip with what the card waits for (004/FR-019): a Radix tooltip that opens on hover
- * and while the card has keyboard focus (the chip itself is outside the tab order).
- */
-function WaitingChip({
-  predecessors,
-  cardFocused,
-  children,
-}: {
-  predecessors: Predecessor[];
-  cardFocused: boolean;
-  children: ReactNode;
-}) {
-  const [hover, setHover] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
-  // The bubble is portalled; its tokens come from the nearest themed ancestor (Storybook scopes
-  // them to a theme wrapper; the webview has them on the page root, so the body then).
-  const [themed, setThemed] = useState<HTMLElement | null>(null);
-  useEffect(() => setDismissed(false), [cardFocused]);
-  const open = hover || (cardFocused && !dismissed);
+/** The dot of a change since you last looked, left of the title (it sits in the card's padding). */
+function ChangedDot({ compact }: { compact?: boolean }) {
   return (
-    <RadixTooltip.Provider delayDuration={TOOLTIP_DELAY_MS} disableHoverableContent>
-      <RadixTooltip.Root
-        open={open}
-        onOpenChange={(next) => {
-          setHover(next);
-          if (!next) setDismissed(true);
-        }}
-      >
-        <RadixTooltip.Trigger asChild>
-          <span
-            className={s.waitTrigger}
-            data-waiting-trigger=""
-            ref={(el) => setThemed(el?.closest<HTMLElement>('[class*="bu-theme-"]') ?? null)}
-          >
-            {children}
-          </span>
-        </RadixTooltip.Trigger>
-        <RadixTooltip.Portal {...(themed ? { container: themed } : {})}>
-          <RadixTooltip.Content side="top" align="start" sideOffset={4} collisionPadding={8}>
-            <WaitingTooltip predecessors={predecessors} />
-          </RadixTooltip.Content>
-        </RadixTooltip.Portal>
-      </RadixTooltip.Root>
-    </RadixTooltip.Provider>
+    <span
+      className={cx(s.changedDot, compact && s.changedDotCompact)}
+      title="Changed since you last looked"
+      aria-hidden="true"
+    />
   );
 }
 
-export function WorkItemCard(p: WorkItemCardProps) {
-  const tasks = p.tasks ?? [];
-  const done = tasks.filter((t) => isClosed(t.state)).length;
-  const allDone = tasks.length > 0 && done === tasks.length;
-  const compact = p.density === "compact";
-  const expanded = !compact && tasks.length > 0 && (p.expanded ?? !allDone);
-  // The "not assigned to you" chip draws the card's assignee: it takes the same photo key.
-  const markers = (p.markers ?? []).map((m) =>
-    m.kind === "notAssigned" && p.personKey && !m.personKey ? { ...m, personKey: p.personKey } : m,
-  );
-  const waiting = markers.some((m) => m.kind === "waiting");
-  const tags = p.tags ?? [];
-  const level = p.level ?? 3;
-  const flash = useFlash(p.changedAt);
-  const turns = useTurns(p.state.name);
-  const [keyboardFocus, setKeyboardFocus] = useState(false);
-
-  const spotlight = (e: PointerEvent<HTMLLIElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty("--sx", `${e.clientX - r.left}px`);
-    e.currentTarget.style.setProperty("--sy", `${e.clientY - r.top}px`);
-  };
-
+/** Pointer shortcuts at the top right: Enter and the context menu do the same, so they stay out of the tab order. */
+function QuickActions(p: WorkItemCardProps) {
   return (
-    <motion.li
-      {...FOLD}
-      className={cx(
-        s.root,
-        isClosed(p.state) && s.closed,
-        compact && s.compact,
-        p.selected && s.selected,
-        p.focused && s.focused,
-        p.hovered && s.hovered,
-        flash && s.flash,
-      )}
-      data-id={p.id}
-      data-level={p.menuLevel}
-      data-type-name={p.type.name}
-      data-updated={flash ? "" : undefined}
-      data-density={compact ? "compact" : "normal"}
-      role="treeitem"
-      aria-level={level}
-      aria-selected={p.selected ?? false}
-      aria-expanded={tasks.length > 0 ? expanded : undefined}
-      aria-label={`${p.type.name} ${p.id}, ${p.title}, ${p.state.name}`}
-      aria-description={p.changed ? "Changed since you last looked." : undefined}
-      tabIndex={p.focused ? 0 : -1}
-      onPointerMove={spotlight}
-      onFocus={(e) =>
-        setKeyboardFocus(e.target === e.currentTarget && e.target.matches(":focus-visible"))
-      }
-      onBlur={(e) => e.target === e.currentTarget && setKeyboardFocus(false)}
-    >
-      <div className={s.body}>
-        {p.changed ? (
-          <span className={s.dot} title="Changed since you last looked" aria-hidden="true" />
-        ) : null}
-        <div className={s.head} data-card-head="">
-          <span
-            key={turns}
-            className={cx(s.ring, turns > 0 && s.turn)}
-            data-turned={turns > 0 ? "" : undefined}
-          >
-            <StateMarker state={p.state} ringOnly />
-            {waiting ? (
-              <span className={s.badge} aria-hidden="true">
-                <Glyph name="clock" size={9} />
-              </span>
-            ) : null}
-          </span>
-          <span className={s.title}>{p.title}</span>
-          {p.workingOn ? (
-            <span
-              className={s.working}
-              role="img"
-              title={
-                p.workingOn === "here" ? "Working on: this branch" : "Working on: another worktree"
-              }
-              aria-label={
-                p.workingOn === "here"
-                  ? "Working on, branch checked out here"
-                  : "Working on, in another worktree"
-              }
-            >
-              <Glyph name={p.workingOn === "here" ? "git-branch" : "folder-git"} size={12} />
-            </span>
-          ) : null}
-          {p.assignee && p.assignee !== "You" ? (
-            <Avatar name={p.assignee} person={p.personKey} />
-          ) : null}
-        </div>
-        <AnimatePresence initial={false}>
-          {!compact && p.breadcrumb?.length ? (
-            <motion.div key="crumb" className={s.crumb} {...FOLD} style={{ overflow: "hidden" }}>
-              <Breadcrumb items={p.breadcrumb} />
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
-        <div className={s.meta}>
-          <RefBadge
-            kind="item"
-            id={p.id}
-            type={p.type}
-            category={p.state.category}
-            stateName={p.state.name}
-            title={p.title}
+    <span className={s.actions} aria-hidden="true">
+      {p.onOpenDetails ? (
+        <Button
+          variant="icon"
+          icon="panel-right"
+          label="Open details"
+          tabIndex={-1}
+          onClick={() => p.onOpenDetails?.(p.card.workItem)}
+        />
+      ) : null}
+      <Button
+        variant="icon"
+        icon="external"
+        label="Open in browser"
+        tabIndex={-1}
+        {...(p.onOpen ? { onClick: p.onOpen } : {})}
+      />
+      <Button
+        variant="icon"
+        icon="link"
+        label="Copy link"
+        tabIndex={-1}
+        {...(p.onCopyLink ? { onClick: p.onCopyLink } : {})}
+      />
+    </span>
+  );
+}
+
+const BLOCKER_GLYPH = { waits: "clock", tag: "alert" } as const;
+
+/** The state dot of the compact card: the process colour, hollow for a state the process lost. */
+function StateDot({ state }: { state: StateInfo }) {
+  const unknown = isUnknown(state);
+  return (
+    <span
+      className={cx(s.dot, unknown && s.dotUnknown)}
+      style={state.color ? ({ ["--sc" as string]: state.color } as CSSProperties) : undefined}
+      role="img"
+      aria-label={`State: ${state.name}`}
+      title={unknown ? "This state is no longer in the process" : state.name}
+    />
+  );
+}
+
+function Assignee({ card, size }: { card: WorkItemCardModel; size: "xs" | "sm" }) {
+  return (
+    <Avatar
+      size={size}
+      {...(card.assignee ? { name: card.assignee.name } : {})}
+      {...(card.assignee?.person ? { person: card.assignee.person } : {})}
+    />
+  );
+}
+
+/** The normal face: every line the card has; lines without content are not drawn. */
+function NormalFace(p: WorkItemCardProps & { cardFocused: boolean }) {
+  const { card, type, state } = p;
+  return (
+    <>
+      {p.changed ? <ChangedDot /> : null}
+      <QuickActions {...p} />
+      <div className={cx(s.head, s.line)} data-card-head="">
+        <RefBadge
+          kind="item"
+          id={card.workItem}
+          type={type}
+          category={state.category}
+          stateName={state.name}
+          title={card.title}
+          size="sm"
+          {...(p.onOpenDetails
+            ? { onClick: () => p.onOpenDetails?.(card.workItem), tabIndex: -1 as const }
+            : {})}
+        />
+        <StateButton
+          state={state}
+          readOnly={card.readOnly ?? false}
+          {...(p.onChangeState ? { onChangeState: p.onChangeState } : {})}
+        />
+        {card.team ? (
+          <TeamBadge
+            name={card.team.name}
+            initials={card.team.initials}
+            colour={card.team.colour}
             size="sm"
-            {...(p.onOpenDetails
-              ? {
-                  onClick: () => p.onOpenDetails?.(p.id),
-                  tabIndex: -1 as const,
-                }
-              : {})}
           />
-          <span
-            className={cx(s.state, isUnknown(p.state) && s.unknown)}
-            title={isUnknown(p.state) ? "This state is no longer in the process" : undefined}
-          >
-            {p.state.name}
-          </span>
-          {compact || p.effort === undefined ? null : (
-            <span
-              className={s.effort}
-              title={`Effort ${p.effort}`}
-              role="img"
-              aria-label={`Effort ${p.effort}`}
-            >
-              <Glyph name="effort" size={11} />
-              {p.effort}
-            </span>
-          )}
-          {tasks.length > 0 || p.devLinkCount ? <span className={s.spacer} /> : null}
-          {tasks.length > 0 ? (
-            <span
-              {...(compact ? {} : { "data-toggle": "" })}
-              className={cx(s.toggle, allDone && s.allDone)}
-              title={`${done} of ${tasks.length} tasks done`}
-              onClick={compact ? undefined : p.onToggle}
-            >
-              <span className={s.minibar} aria-hidden="true">
-                {tasks.map((t) => (
-                  <i
-                    key={t.id}
-                    className={
-                      isClosed(t.state)
-                        ? s.d
-                        : t.state.category === "InProgress" || t.state.category === "Resolved"
-                          ? s.p
-                          : undefined
-                    }
-                  />
-                ))}
-              </span>
-              <span>
-                {done}/{tasks.length}
-              </span>
-              {compact ? null : (
-                <Glyph name={expanded ? "chevron-down" : "chevron-right"} size={12} />
-              )}
-            </span>
-          ) : null}
-          {p.devLinkCount ? (
-            <span className={s.toggle} title={`${p.devLinkCount} development links`}>
-              <Glyph name="git-pr" size={12} />
-              <span>{p.devLinkCount}</span>
-            </span>
-          ) : null}
-        </div>
-        {p.track ? (
-          <div className={s.track}>
-            <Track track={p.track} density={compact ? "compact" : "normal"} />
-          </div>
         ) : null}
-        <AnimatePresence initial={false}>
-          {!compact && (markers.length > 0 || tags.length > 0) ? (
-            <motion.div key="chips" className={s.chips} {...FOLD} style={{ overflow: "hidden" }}>
-              {markers.map((m) =>
-                m.kind === "waiting" && p.predecessors?.length ? (
-                  <WaitingChip
-                    key={m.kind}
-                    predecessors={p.predecessors}
-                    cardFocused={keyboardFocus || (p.focused ?? false)}
-                  >
-                    <Marker {...m} onSelectId={p.onSelectId} />
-                  </WaitingChip>
-                ) : (
-                  <Marker key={m.kind} {...m} onSelectId={p.onSelectId} />
-                ),
-              )}
-              {tags.slice(0, MAX_TAGS).map((t) => (
-                <span key={t} className={s.tag}>
-                  {t}
-                </span>
-              ))}
-              {tags.length > MAX_TAGS ? (
-                <span className={s.tag} title={tags.slice(MAX_TAGS).join(", ")}>
-                  +{tags.length - MAX_TAGS}
-                </span>
-              ) : null}
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
-        {/* Pointer shortcuts: Enter and the context menu do the same, so they stay out of the tab order (004/FR-020). */}
-        <span className={s.actions} aria-hidden="true">
-          {p.onOpenDetails ? (
-            <Button
-              variant="icon"
-              icon="panel-right"
-              label="Open details"
-              tabIndex={-1}
-              onClick={() => p.onOpenDetails?.(p.id)}
-            />
-          ) : null}
-          <Button
-            variant="icon"
-            icon="external"
-            label="Open in browser"
-            tabIndex={-1}
-            onClick={p.onOpen}
-          />
-          <Button
-            variant="icon"
-            icon="link"
-            label="Copy link"
-            tabIndex={-1}
-            onClick={p.onCopyLink}
-          />
+        <span className={s.headRight}>
+          {card.hereKind ? <HereMark kind={card.hereKind} /> : null}
+          <Assignee card={card} size="xs" />
         </span>
       </div>
-      <AnimatePresence initial={false}>
-        {expanded ? (
-          <motion.ul
-            key="tasks"
-            className={s.tasks}
-            role="group"
-            {...FOLD}
-            style={{ overflow: "hidden" }}
+      <span className={s.title} title={card.title}>
+        {card.title}
+      </span>
+      {card.parent ? (
+        <span
+          className={cx(s.line, s.muted, s.parent)}
+          title={`${card.parent.type} ${card.parent.id}: ${card.parent.title}`}
+          data-parent=""
+        >
+          <span>in</span>
+          <span className={cx(s.mono, s.noShrink)}>#{card.parent.id}</span>
+          <span className={cx(s.grow, s.clip)}>{card.parent.title}</span>
+        </span>
+      ) : null}
+      {card.priority || card.tags.length > 0 ? (
+        <span className={s.badges}>
+          {card.priority ? <MetaBadge size="sm" priority={card.priority} /> : null}
+          {card.tags.map((tag) => (
+            <MetaBadge key={tag} size="sm" tag={tag} />
+          ))}
+        </span>
+      ) : null}
+      {card.blockers.map((b) => {
+        const line = (
+          <span
+            key={`${b.kind}:${b.text}`}
+            className={cx(s.line, s.blocker, b.yourMove && s.yourMove)}
+            data-blocker={b.kind}
           >
-            {tasks.map((t) => (
-              <TaskRow key={t.id} {...t} level={level + 1} />
-            ))}
-          </motion.ul>
+            <Glyph name={BLOCKER_GLYPH[b.kind]} size={11} />
+            <span className={s.grow}>{b.text}</span>
+          </span>
+        );
+        return b.kind === "waits" && p.predecessors?.length ? (
+          <WaitingChip
+            key={`${b.kind}:${b.text}`}
+            predecessors={p.predecessors}
+            cardFocused={p.cardFocused}
+          >
+            {line}
+          </WaitingChip>
+        ) : (
+          line
+        );
+      })}
+      <TasksLine card={card} />
+      <MiniTrack stations={card.track.stations} removed={card.category === "Removed"} />
+    </>
+  );
+}
+
+/** The compact face: two lines of a fixed height (id, title, here mark, state dot, avatar; the strip). */
+function CompactFace(p: WorkItemCardProps) {
+  const { card, type, state } = p;
+  const total = card.tasks ? taskTotal(card.tasks) : 0;
+  return (
+    <>
+      {p.changed ? <ChangedDot compact /> : null}
+      <div className={cx(s.line, s.compactHead)} data-card-head="">
+        <RefBadge
+          kind="item"
+          id={card.workItem}
+          type={type}
+          category={state.category}
+          stateName={state.name}
+          title={card.title}
+          size="sm"
+        />
+        <span className={cx(s.grow, s.clip)} title={card.title}>
+          {card.title}
+        </span>
+        {card.hereKind ? <HereMark kind={card.hereKind} /> : null}
+        <StateDot state={state} />
+        <Assignee card={card} size="xs" />
+      </div>
+      <div className={cx(s.line, s.compactSignals)}>
+        <MiniTrack compact stations={card.track.stations} removed={card.category === "Removed"} />
+        {card.blockers.length > 0 ? (
+          <span
+            className={cx(s.signal, card.blockers.some((b) => b.yourMove) && s.yourMove)}
+            title={card.blockers.map((b) => b.text).join(" · ")}
+          >
+            <Glyph name="clock" size={11} />
+          </span>
         ) : null}
-      </AnimatePresence>
-    </motion.li>
+        {card.tasks && total > 0 ? (
+          <span className={cx(s.mono, s.muted)} title={`${card.tasks.done} of ${total} tasks done`}>
+            {card.tasks.done}/{total}
+          </span>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+/**
+ * A work item as a card, drawn from the shared model (018 FR-002). The shell (tone, frame, density
+ * morph) is WorkCard; the parts are StateButton, TeamBadge, MetaBadge, MiniTrack and the tasks line.
+ * The root carries the right-click target (`data-id`, `data-level`, `data-type-name`, 017), which
+ * every part inside inherits.
+ */
+export function WorkItemCard(p: WorkItemCardProps) {
+  const { card, density = "normal" } = p;
+  const flash = useFlash(p.changedAt);
+  const [keyboardFocus, setKeyboardFocus] = useState(false);
+  return (
+    <WorkCard
+      as="li"
+      card={card}
+      density={density}
+      clickable
+      className={cx(s.root, flash && s.flash, p.focused && s.focused, p.hovered && s.hovered)}
+      selected={p.selected ?? false}
+      highlighted={p.highlighted ?? false}
+      skeleton={p.skeleton ?? false}
+      label={`${p.type.name} ${card.id}, ${card.title}, ${card.state}`}
+      rootProps={{
+        // The page keeps the one tab stop of the tree (treeKeys.ts).
+        tabIndex: -1,
+        "aria-level": p.level ?? 3,
+        "aria-selected": p.selected ?? false,
+        "data-id": card.workItem,
+        "data-level": p.menuLevel,
+        "data-type-name": p.type.name,
+        "data-density": density,
+        "data-updated": flash ? "" : undefined,
+        "aria-description": p.changed ? "Changed since you last looked." : undefined,
+        onFocus: (e) =>
+          setKeyboardFocus(e.target === e.currentTarget && e.target.matches(":focus-visible")),
+        onBlur: (e) => e.target === e.currentTarget && setKeyboardFocus(false),
+      }}
+    >
+      {density === "compact" ? (
+        <CompactFace {...p} />
+      ) : (
+        <NormalFace {...p} cardFocused={keyboardFocus || (p.focused ?? false)} />
+      )}
+    </WorkCard>
   );
 }

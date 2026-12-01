@@ -5,7 +5,7 @@ import { userEvent } from "vitest/browser";
 import "../tokens.css";
 import { blankMenuContext } from "../../core/menu/target.ts";
 import "./page.css";
-import { SCRUM, SCRUM_PRS, TRACKS, withTrack } from "../../../design/data.ts";
+import { SCRUM, SCRUM_PRS, withTrack } from "../../../design/data.ts";
 import { SECTION_ORDER } from "../components/StatusSection/sections.ts";
 import type {
   CardModel,
@@ -120,10 +120,12 @@ describe("sidebar page (004 T016)", () => {
   it("selects an item on click and does not open it", async () => {
     const h = installHarness();
     await mount(h);
-    const title = [...document.querySelectorAll("[data-id]")].find(
-      (el) => el.getAttribute("data-id") === "28",
+    const card = document.querySelector('[data-id="28"]')!;
+    // The title (the id and the state are buttons of their own).
+    const title = [...card.querySelectorAll("span")].find((el) =>
+      el.textContent?.startsWith("[scrum]"),
     )!;
-    await act(async () => (title.querySelector("span") as HTMLElement).click());
+    await act(async () => title.click());
     expect(h.posted).not.toContainEqual({ type: "open", id: 28 });
     expect(document.querySelector('[data-id="28"]')?.getAttribute("aria-selected")).toBe("true");
   });
@@ -148,9 +150,7 @@ describe("sidebar page (004 T016)", () => {
     );
     await userEvent.keyboard("{Enter}");
     expect(h.posted).toContainEqual({ type: "open", id: 24 });
-    // ← folds the card's tasks first, then goes to its sprint, then folds the sprint.
-    await userEvent.keyboard("{ArrowLeft}");
-    expect(document.activeElement?.getAttribute("aria-expanded")).toBe("false");
+    // ← goes to its sprint, then folds the sprint.
     await userEvent.keyboard("{ArrowLeft}");
     expect(label(document.activeElement)).toBe("Sprint 2");
     await userEvent.keyboard("{ArrowLeft}");
@@ -217,19 +217,6 @@ describe("sidebar page (004 T016)", () => {
     }
   });
 
-  it("a #id chip of a listed item selects and flashes it; of an unlisted one opens it", async () => {
-    const h = installHarness();
-    await mount(h);
-    const chip = (id: number) =>
-      [...document.querySelectorAll("button")].find((b) => b.textContent === `#${id}`)!;
-    await act(async () => chip(28).click()); // #24 waits for #28, which is listed
-    expect(document.querySelector('[data-id="28"]')?.hasAttribute("data-flash")).toBe(true);
-    expect(document.querySelector('[data-id="28"]')?.getAttribute("aria-selected")).toBe("true");
-    expect(h.posted).not.toContainEqual({ type: "open", id: 28 });
-    await act(async () => chip(29).click()); // #28 has duplicate #29, not listed
-    expect(h.posted).toContainEqual({ type: "open", id: 29 });
-  });
-
   it("gives each work item row its right-click menu context, and the tree none (004 T014)", async () => {
     const h = installHarness();
     await mount(h);
@@ -237,7 +224,7 @@ describe("sidebar page (004 T016)", () => {
       JSON.parse(el?.getAttribute("data-vscode-context") ?? "null") as unknown;
     // Every key is always written (017 FR-001): a row never inherits what its card says.
     const same = Object.keys(blankMenuContext()).sort();
-    for (const id of [24, 25]) {
+    for (const id of [24, 28]) {
       const c = ctx(document.querySelector(`[data-id="${id}"]`)) as Record<string, unknown>;
       expect(Object.keys(c).sort()).toEqual(same);
       expect(c).toMatchObject({
@@ -258,24 +245,19 @@ describe("sidebar page (004 T016)", () => {
     await act(async () => h.send({ type: "menuFlags", flags: { "workItem:24": SHARED_FLAGS } }));
     const card = document.querySelector<HTMLElement>('[data-id="24"]')!;
     expect(sharedContextOf(card)).toEqual(sharedContext(24, card.dataset["typeName"] ?? ""));
-    const task = document.querySelector<HTMLElement>('[data-id="25"]')!;
-    expect(sharedContextOf(task)).toMatchObject({ adoSameProject: false, adoCanAddTask: false });
+    // Another card has none of its flags.
+    const other = document.querySelector<HTMLElement>('[data-id="28"]')!;
+    expect(sharedContextOf(other)).toMatchObject({ adoSameProject: false, adoCanAddTask: false });
     h.posted.length = 0;
     contextMenuOn(card);
-    contextMenuOn(task);
+    contextMenuOn(other);
     expect(h.posted).toEqual([]);
   });
 
-  it("writes the level, the type and the host's flags on a card, and a task row keeps its own (017 T011)", async () => {
+  it("writes the level, the type and the host's flags on a card (017 T011)", async () => {
     const h = installHarness();
     const withLevels = (c: CardModel): CardModel =>
-      c.id === 24
-        ? {
-            ...c,
-            menuLevel: "requirement",
-            tasks: c.tasks?.map((t) => ({ ...t, menuLevel: "task" as const })),
-          }
-        : c;
+      c.id === 24 ? { ...c, menuLevel: "requirement" } : c;
     await mount(
       h,
       sidebar(
@@ -296,8 +278,7 @@ describe("sidebar page (004 T016)", () => {
       JSON.parse(
         document.querySelector(`[data-id="${id}"]`)?.getAttribute("data-vscode-context") ?? "null",
       ) as Record<string, unknown>;
-    const card = ctx(24);
-    expect(card).toMatchObject({
+    expect(ctx(24)).toMatchObject({
       adoKind: "workItem",
       adoId: 24,
       adoLevel: "requirement",
@@ -305,17 +286,9 @@ describe("sidebar page (004 T016)", () => {
       adoSameProject: true,
       adoCanAddTask: true,
     });
-    expect(card["adoTypeName"]).not.toBe("");
-    // The task row inside the card is its own target: nothing of the card leaks into it.
-    const task = ctx(25);
-    expect(task).toMatchObject({
-      adoKind: "workItem",
-      adoId: 25,
-      adoLevel: "task",
-      adoSameProject: false,
-      adoCanAddTask: false,
-    });
-    expect(Object.keys(task).sort()).toEqual(Object.keys(card).sort());
+    expect(ctx(24)["adoTypeName"]).not.toBe("");
+    // The flags of one card never reach another.
+    expect(ctx(28)).toMatchObject({ adoSameProject: false, adoCanAddTask: false });
   });
 });
 
@@ -438,13 +411,6 @@ describe("sidebar tabs and strip (010 T022, story 1)", () => {
     const card = document.querySelector('[data-id="28"]');
     expect(card?.hasAttribute("data-flash")).toBe(true);
     expect(card?.getAttribute("aria-selected")).toBe("true");
-  });
-
-  it("a reveal of a task row unfolds its card", async () => {
-    const h = installHarness();
-    await mount(h, sidebar(groups, { strip: STRIP }));
-    await act(async () => h.send({ type: "reveal", id: 25 }));
-    expect(document.querySelector('[data-id="25"]')?.hasAttribute("data-flash")).toBe(true);
   });
 
   it("a re-posted identical model does not redraw the panel (no animation)", async () => {
@@ -1020,11 +986,9 @@ describe("Track and Working on (010 T060, story 3)", () => {
     expect(cards.map((c) => c.dataset["id"])).toEqual(["24", "33"]);
     expect(cards.every((c) => c.dataset["density"] === "normal")).toBe(true);
     expect(cards.every((c) => trackOf(c) !== null)).toBe(true);
+    expect(cards[0]!.querySelector('[aria-label^="Checked out here"]')).not.toBeNull();
     expect(
-      cards[0]!.querySelector('[aria-label^="Working on, branch checked out here"]'),
-    ).not.toBeNull();
-    expect(
-      cards[1]!.querySelector('[aria-label^="Working on, in another worktree"]'),
+      cards[1]!.querySelector('[aria-label^="Checked out in another worktree"]'),
     ).not.toBeNull();
   });
 
@@ -1037,28 +1001,20 @@ describe("Track and Working on (010 T060, story 3)", () => {
     expect(card.dataset["density"]).toBe("normal");
   });
 
-  it("the station names and states are read out; the station to look at is named in the caption", async () => {
+  it("the strip names its six stations and the caption names the one to look at", async () => {
     await mount(installHarness(), SLICE_B({ workingOn: WORKING }));
     const card = document.querySelector('[aria-label="Working on"] [data-id="24"]')!;
     const names = [...trackOf(card).querySelectorAll("[data-station]")].map((e) =>
       e.getAttribute("aria-label"),
     );
-    expect(names).toEqual(TRACKS[24]!.stations.map((st) => st.text));
-    expect(names[3]).toBe("Review: in flight, waiting for votes");
-    // The caption is the state label only, under its own segment and aligned to its left edge.
-    expect(trackOf(card).querySelector("[data-caption]")!.textContent).toBe("waiting for votes");
-    const cap = trackOf(card).querySelector("[data-caption]")!.getBoundingClientRect();
-    const seg = trackOf(card).querySelector('[data-station="review"]')!.getBoundingClientRect();
-    expect(Math.abs(cap.left - seg.left)).toBeLessThan(1);
-    // Only text colour: no fill or stripes from the segment's style behind the words.
-    for (const el of trackOf(card).querySelectorAll("[data-caption] span")) {
-      const css = getComputedStyle(el);
-      expect(css.backgroundImage).toBe("none");
-      expect(css.backgroundColor).toBe("rgba(0, 0, 0, 0)");
-    }
+    expect(names).toHaveLength(6);
+    expect(names[3]).toContain("Review");
+    expect(names[3]).toContain("waiting for votes");
+    expect(trackOf(card).getAttribute("data-look-at")).toBe("review");
+    expect(trackOf(card).textContent).toContain("waiting for votes");
   });
 
-  it("Compact: six segments, each with its tooltip, and no caption", async () => {
+  it("Compact: six bars named by their tooltip, and no caption", async () => {
     await mount(
       installHarness(),
       SLICE_B({
@@ -1074,33 +1030,10 @@ describe("Track and Working on (010 T060, story 3)", () => {
     );
     const card = document.querySelector<HTMLElement>('[data-verb="finish"] [data-id="28"]')!;
     expect(card.dataset["density"]).toBe("compact");
-    const segments = [...trackOf(card).querySelectorAll<HTMLElement>("[data-station]")];
-    expect(segments).toHaveLength(6);
-    expect(segments.map((e) => e.title)).toEqual(TRACKS[28]!.stations.map((st) => st.text));
-    expect(trackOf(card).querySelector("[data-caption]")).toBeNull();
-    // Each segment is a small flat bar.
-    const bars = segments.map((e) => {
-      const box = e.getBoundingClientRect();
-      return { state: e.dataset["state"], w: box.width, h: box.height };
-    });
-    for (const e of segments) {
-      expect(getComputedStyle(e).borderRadius).toBe("2px");
-    }
-    for (const b of bars) expect(b.w).toBeGreaterThanOrEqual(b.h * 1.3);
-    expect(new Set(bars.map((b) => b.h)).size).toBe(1);
-  });
-
-  it("each station state has its own shape, so high contrast does not lose them", async () => {
-    await mount(installHarness(), SLICE_B({ workingOn: WORKING }));
-    // Card 24: passed, passed, passed, in flight, not reached, not reached; 28 has a your move.
-    const shape = (el: Element) => {
-      const css = getComputedStyle(el);
-      return [css.backgroundImage, css.backgroundColor, css.height].join("|");
-    };
-    const card = document.querySelector('[aria-label="Working on"] [data-id="24"]')!;
-    const of = (state: string) => card.querySelector(`[data-state="${state}"]`);
-    const shapes = ["passed", "inFlight", "notReached"].map((st) => shape(of(st)!));
-    expect(new Set(shapes).size).toBe(3);
+    expect(card.querySelector("[data-track]")).toBeNull();
+    const bars = [...card.querySelectorAll<HTMLElement>("[data-station]")];
+    expect(bars).toHaveLength(6);
+    expect(new Set(bars.map((e) => e.getBoundingClientRect().height)).size).toBe(1);
   });
 });
 
@@ -1235,7 +1168,7 @@ describe("motion of a refresh (004 T026, FR-021)", () => {
     expect(updated()).toEqual([]);
   });
 
-  it("only the card whose revision went up flashes, and its ring turns when the state changed", async () => {
+  it("only the card whose revision went up flashes, and its card says so", async () => {
     const h = installHarness();
     await mount(h, sidebar(withRevs(groups, { 24: 3, 28: 5 })));
     const next = withRevs(groups, { 24: 4, 28: 5 }).map((g) => ({
@@ -1255,16 +1188,13 @@ describe("motion of a refresh (004 T026, FR-021)", () => {
     }));
     await act(async () => h.send({ type: "state", model: sidebar(next) }));
     await vi.waitFor(() => expect(updated()).toEqual(["24"]));
-    expect(card24().querySelector("[data-turned]")).not.toBeNull();
-    expect(document.querySelector('[data-id="28"] [data-turned]')).toBeNull();
   });
 
-  it("a revision that goes up on a refresh with the same state flashes without turning the ring", async () => {
+  it("a revision that goes up on a refresh with the same state flashes too", async () => {
     const h = installHarness();
     await mount(h, sidebar(withRevs(groups, { 24: 3 })));
     await act(async () => h.send({ type: "state", model: sidebar(withRevs(groups, { 24: 4 })) }));
     await vi.waitFor(() => expect(updated()).toEqual(["24"]));
-    expect(card24().querySelector("[data-turned]")).toBeNull();
   });
 
   it("a card that leaves is gone and a new one is drawn; the others do not flash", async () => {
@@ -1280,11 +1210,10 @@ describe("motion of a refresh (004 T026, FR-021)", () => {
     await vi.waitFor(() => expect(document.querySelector(`[data-id="${gone}"]`)).toBeNull());
     expect(updated()).toEqual([]);
   });
-
-  it("with reduced motion nothing moves: the flash and the turn are only declared for 'no-preference'", () => {
+  it("with reduced motion nothing moves: the flash is only declared for 'no-preference'", () => {
     const animated = (rule: CSSRule): boolean =>
       rule instanceof CSSStyleRule &&
-      /__(flash|turn)\b/.test(rule.selectorText) &&
+      /__flash\b/.test(rule.selectorText) &&
       rule.style.animationName !== "";
     const top: CSSRule[] = [];
     for (const sheet of document.styleSheets) for (const rule of sheet.cssRules) top.push(rule);
@@ -1300,7 +1229,111 @@ describe("motion of a refresh (004 T026, FR-021)", () => {
         .filter((r) => r instanceof CSSMediaRule)
         .map((r) => (r as CSSMediaRule).conditionText)
         .join(" / ")}`,
-    ).toBeGreaterThanOrEqual(2);
+    ).toBeGreaterThanOrEqual(1);
+  });
+});
+
+// ---- 018 US1: the ported card on the Work tab ----------------------------------------------------
+
+describe("work item cards (018 US1)", () => {
+  const first = SCRUM.groups[0]!.cards[0]!;
+  const withModel = (patch: Partial<NonNullable<CardModel["card"]>>): CardModel => ({
+    ...first,
+    card: { ...first.card!, ...patch },
+  });
+  const only = (c: CardModel, ...more: CardModel[]) =>
+    sidebar([{ ...groups[0]!, cards: [c, ...more], closed: [] }]);
+
+  it("my item's state pill is a button that runs Change state, another person's is a label (scenario 1)", async () => {
+    const h = installHarness();
+    const other = { ...withModel({ readOnly: true, assignee: { name: "User 2" } }), id: 99 };
+    other.card = { ...other.card!, workItem: 99, id: "99", key: "99" };
+    await mount(h, only(first, other));
+    const pill = document.querySelector<HTMLButtonElement>(
+      `[data-id="${first.id}"] button[title="Change state"]`,
+    )!;
+    expect(pill.textContent).toBe(first.state.name);
+    await act(async () => pill.click());
+    expect(h.posted).toContainEqual({ type: "changeState", id: first.id });
+    const card = document.querySelector('[data-id="99"]')!;
+    expect(card.querySelector('button[title="Change state"]')).toBeNull();
+    expect(card.textContent).toContain(first.state.name);
+    // The click did not select the card.
+    expect(document.querySelector(`[data-id="${first.id}"]`)?.getAttribute("aria-selected")).toBe(
+      "false",
+    );
+  });
+
+  it("the team badge shows only with two followed teams (scenario 2)", async () => {
+    await mount(installHarness(), only(withModel({})));
+    expect(document.querySelector('[aria-label^="Team:"]')).toBeNull();
+    await act(async () => root?.unmount());
+    host?.remove();
+    await mount(
+      installHarness(),
+      only(withModel({ team: { initials: "PL", name: "Platform Team", colour: 2 } })),
+    );
+    const badge = document.querySelector('[aria-label="Team: Platform Team"]')!;
+    expect(badge.textContent).toBe("PL");
+  });
+
+  it("an unassigned item shows the empty avatar (scenario 3)", async () => {
+    const { assignee: _a, ...model } = first.card!;
+    await mount(installHarness(), only({ ...first, card: model }));
+    const card = document.querySelector(`[data-id="${first.id}"]`)!;
+    expect(card.querySelector('[role="img"][aria-label="Unassigned"]')).not.toBeNull();
+  });
+
+  it("in the compact density every card is exactly 48 px (scenario 4)", async () => {
+    await mount(installHarness());
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')!,
+    );
+    await vi.waitFor(() => {
+      const cards = [...document.querySelectorAll<HTMLElement>("[data-id][data-density]")];
+      expect(cards.length).toBeGreaterThan(4);
+      for (const c of cards) expect(c.getBoundingClientRect().height).toBe(48);
+    });
+  });
+
+  it("every part of a card is the right-click target of its item (scenario 5)", async () => {
+    await mount(installHarness());
+    const card = document.querySelector<HTMLElement>(`[data-id="${first.id}"]`)!;
+    const parts = [
+      card.querySelector('[data-card-head] button[title^="Product"]') ??
+        card.querySelector("[data-card-head] button"),
+      card.querySelector('button[title="Change state"]'),
+      card.querySelector('[role="img"][aria-label^="Assigned"]'),
+      card.querySelector("[data-track] [data-station]"),
+      card.querySelector("[data-tasks]"),
+      [...card.querySelectorAll("span")].find((e) => e.textContent?.startsWith("[scrum]")),
+    ];
+    for (const part of parts) {
+      expect(part).not.toBeNull();
+      const target = part!.closest<HTMLElement>("[data-id]")!;
+      expect(target).toBe(card);
+      const context = JSON.parse(target.getAttribute("data-vscode-context") ?? "null") as unknown;
+      expect(context).toMatchObject({ adoKind: "workItem", adoId: first.id });
+      expect(card.dataset["typeName"]).not.toBe("");
+    }
+  });
+
+  it("a changed card has the dot left of its title and says so; an id click opens details without selecting (004/FR-017, 012)", async () => {
+    const h = installHarness();
+    await mount(h, only({ ...first, changed: true }));
+    const card = document.querySelector<HTMLElement>(`[data-id="${first.id}"]`)!;
+    expect(card.getAttribute("aria-description")).toBe("Changed since you last looked.");
+    const dot = card.querySelector('[title="Changed since you last looked"]')!;
+    const title = [...card.querySelectorAll("span")].find((e) =>
+      e.textContent?.startsWith("[scrum]"),
+    )!;
+    expect(dot.getBoundingClientRect().right).toBeLessThanOrEqual(
+      title.getBoundingClientRect().left,
+    );
+    const id = card.querySelector<HTMLButtonElement>("[data-card-head] button")!;
+    await act(async () => id.click());
+    expect(h.posted).toContainEqual({ type: "openDetails", id: first.id });
+    expect(card.getAttribute("aria-selected")).toBe("false");
   });
 });
 
@@ -1346,17 +1379,25 @@ describe("avatars on the sidebar page (016 T022)", () => {
   const ADA2 = "aad.ada-2";
   const GRACE = "aad.grace";
   const FAY = "aad.fay";
-  const card = (id: number, assignee?: string, personKey?: string): CardModel => ({
-    ...SCRUM.groups[0]!.cards[0]!,
-    id,
-    title: `Item ${id}`,
-    ...(assignee ? { assignee } : { assignee: undefined }),
-    ...(personKey ? { personKey } : {}),
-    markers: [],
-    breadcrumb: undefined,
-    predecessors: undefined,
-    tasks: undefined,
-  });
+  const card = (id: number, assignee?: string, personKey?: string): CardModel => {
+    const base = SCRUM.groups[0]!.cards[0]!;
+    const { assignee: _a, ...model } = base.card!;
+    return {
+      ...base,
+      id,
+      title: `Item ${id}`,
+      card: {
+        ...model,
+        key: String(id),
+        workItem: id,
+        id: String(id),
+        title: `Item ${id}`,
+        ...(assignee
+          ? { assignee: { name: assignee, ...(personKey ? { person: personKey } : {}) } }
+          : {}),
+      },
+    };
+  };
   const filler = Array.from({ length: 40 }, (_, i) => card(500 + i));
   const AVATAR_GROUPS: GroupModel[] = [
     {
@@ -1458,11 +1499,11 @@ describe("avatars on the sidebar page (016 T022)", () => {
     );
   });
 
-  it('"You" has no avatar on a card, so the user\'s photo is not drawn there', async () => {
+  it("the user's own card draws the user's photo in its avatar (018 FR-002)", async () => {
     const h = installHarness();
     await mount(h, sidebar([{ ...AVATAR_GROUPS[0]!, cards: [card(9, "You")] }]));
     await act(async () => sendAvatars(h, { "aad.me": PHOTO_A }, { me: "aad.me" }));
-    expect(document.querySelectorAll("img[src^='data:image']")).toHaveLength(0);
+    expect(document.querySelectorAll("img[src^='data:image']")).toHaveLength(1);
   });
 
   it("photos off: initials within a second, nothing moves, no reload; on: photos return (SC-005)", async () => {
