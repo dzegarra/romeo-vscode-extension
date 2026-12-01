@@ -24,6 +24,7 @@ import { SECTION_ORDER } from "../../core/myWork/sectionOrder.ts";
 import type {
   CardModel,
   FilterPanelModel,
+  FilterValueModel,
   GroupModel,
   MissingSource,
   NeedsYouEntryModel,
@@ -31,6 +32,7 @@ import type {
   SidebarViewModel,
 } from "../protocol.ts";
 import { NO_FILTERS } from "../protocol.ts";
+import type { Category } from "../components/types.ts";
 import { App, type UiState } from "./App.tsx";
 
 // Screens: the real sidebar page (App), fed a view model built from the recorded design data
@@ -91,20 +93,58 @@ const groupsOf = (p: Pick<Project, "groups"> & { title: string }): GroupModel[] 
   }));
 
 function filtersOf(p: Pick<Project, "groups">, hidden: string[]): FilterPanelModel {
-  const [type, category] = filterGroups(p, hidden);
+  const [type] = filterGroups(p, hidden);
+  const cards = p.groups.flatMap((g) => [...g.cards, ...g.closed]);
+  const countOf = (pick: (c: (typeof cards)[number]) => string | undefined, v: string) =>
+    cards.filter((c) => pick(c) === v).length;
+  // The listed items' states, as the host gives them (019 Q2): a hidden category hides its states.
+  const states = new Map(cards.map((c) => [c.state.name, c.state]));
+  const state: FilterValueModel[] = [...states.values()].map((st) => ({
+    value: st.name,
+    label: st.name,
+    hidden: hidden.includes(st.category),
+    color: st.color,
+    category: st.category as Category,
+    count: countOf((c) => c.state.name, st.name),
+  }));
+  const typeValues = type!.values.map((v) => ({
+    ...v,
+    count: countOf((c) => c.type.name, v.value),
+  }));
+  const generic = (rows: [string, string, number, boolean?][]): FilterValueModel[] =>
+    rows.map(([value, label, count, hollow]) => ({
+      value,
+      label,
+      hidden: false,
+      count,
+      ...(hollow ? { hollow: true } : {}),
+    }));
   return {
     filters: {
       ...NO_FILTERS,
-      hiddenTypes: type!.values.filter((v) => v.hidden).map((v) => v.value),
-      hiddenStates: category!.values.filter((v) => v.hidden).map((v) => v.value),
+      hiddenTypes: typeValues.filter((v) => v.hidden).map((v) => v.value),
+      hiddenStates: state.filter((v) => v.hidden).map((v) => v.value),
       hiddenPrStatuses: [],
     },
     groups: {
-      type: type!.values,
-      state: category!.values,
-      priority: [],
-      waiting: [],
-      duplicates: [],
+      type: typeValues,
+      state,
+      prStatus: generic([
+        ["inReview", "In review", 2],
+        ["ciFailed", "CI failed", 1],
+        ["ready", "Ready to merge", 1],
+        ["none", "No PR", 3, true],
+      ]),
+      priority: generic([
+        ["1", "P1", 2],
+        ["2", "P2", 3],
+        ["none", "None", 2, true],
+      ]),
+      waiting: generic([
+        ["open", "Unfinished predecessors", 1],
+        ["none", "None open", 4],
+      ]),
+      duplicates: generic([["duplicates", "Duplicates", 1]]),
     },
     hiddenInUse: hidden.length,
   };

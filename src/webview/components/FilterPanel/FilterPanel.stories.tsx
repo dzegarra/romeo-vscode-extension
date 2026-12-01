@@ -123,7 +123,7 @@ const ALL: FilterGroup[] = [
     values: [
       {
         value: "open",
-        label: "Open predecessors",
+        label: "Unfinished predecessors",
         hidden: false,
         color: "var(--warning)",
         count: 1,
