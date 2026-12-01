@@ -1,7 +1,6 @@
 import type { DetailsViewModel } from "../../webview/detailsProtocol";
-import type { TrackModel } from "../../webview/protocol";
 import { NO_BRANCH_FACTS, NO_PULL_REQUEST_FACTS } from "../sidebar/inputs";
-import { buildTrack as buildCardTrack } from "../sidebar/track";
+import { buildTrack as buildCardTrack, type Track } from "../track/track";
 import { buildActions } from "./actions";
 import { buildActivity } from "./activity";
 import { buildBeforeCompletion } from "./beforeCompletion";
@@ -19,14 +18,15 @@ import { buildStateBar } from "./stateBar";
 
 const NAV = { canGoBack: false, pinned: false };
 
-/** 010's track of the listed card, not copied; absent when the item is not listed. */
-const buildTrack = (inputs: DetailsInputs): TrackModel | undefined =>
+/** The card's track (core/track), not copied; absent when the item is not listed. */
+const buildTrack = (inputs: DetailsInputs): Track | undefined =>
   inputs.card
     ? buildCardTrack({
         card: inputs.card,
         process: inputs.process ?? { types: [] },
         pullRequests: inputs.prFacts ?? NO_PULL_REQUEST_FACTS,
         branches: inputs.branchFacts ?? NO_BRANCH_FACTS,
+        ...(inputs.resolvedCountsAsDone ? { resolvedCountsAsDone: true } : {}),
       })
     : undefined;
 

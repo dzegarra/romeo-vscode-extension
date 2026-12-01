@@ -10,7 +10,7 @@ import type { PersonKey } from "../core/avatars/descriptor.ts";
 import type { MenuLevel } from "../core/menu/target.ts";
 import type { MenuFlagsHostMessage } from "./menuFlagsMessage.ts";
 import type { Category, StateInfo } from "./components/types.ts";
-import type { TrackModel } from "./protocol.ts";
+import type { Track } from "../core/track/track.ts";
 
 export type DetailsStatus = "loading" | "ready" | "unreadable" | "signedOut";
 
@@ -271,7 +271,7 @@ export interface DetailsViewModel {
   stateBar?: StateBarModel;
   richText: RichTextModel[];
   /** Listed items only. */
-  track?: TrackModel;
+  track?: Track;
   actions: ActionsModel;
   branches: BranchesModel;
   children: ChildrenModel;

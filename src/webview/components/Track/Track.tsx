@@ -1,6 +1,8 @@
 import { AnimatePresence, motion } from "motion/react";
 import { FOLD } from "../../motion.tsx";
-import type { StationId, StationState, TrackModel } from "../../protocol.ts";
+import type { StationId, StationState } from "../../../core/track/stations.ts";
+import { stationTitle } from "../../../core/track/stations.ts";
+import type { Track as TrackModel } from "../../../core/track/track.ts";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import s from "./Track.module.css";
@@ -18,6 +20,7 @@ const STATE_CLASS: Record<StationState, string | undefined> = {
   passed: s.passed,
   inFlight: s.inFlight,
   yourMove: s.yourMove,
+  broken: undefined,
   notReached: undefined,
 };
 
@@ -28,7 +31,7 @@ const SHORT: Record<StationId, string> = {
   ci: "CI",
   review: "Review",
   readyToMerge: "Merge",
-  finished: "Done",
+  done: "Done",
 };
 
 /** The colour of a label: only the colour, none of the segment's fill, stripes or height. */
@@ -36,6 +39,7 @@ const TEXT_CLASS: Record<StationState, string | undefined> = {
   passed: s.textPassed,
   inFlight: s.textInFlight,
   yourMove: s.textYourMove,
+  broken: undefined,
   notReached: undefined,
 };
 
@@ -46,7 +50,7 @@ const FULL: Record<StationId, string> = {
   ci: "CI",
   review: "Review",
   readyToMerge: "Ready to merge",
-  finished: "Completed",
+  done: "Done",
 };
 
 const MORE = /^\+\d+ PRs?$/;
@@ -111,8 +115,8 @@ export function Track({ track, density }: TrackProps) {
             )}
             data-station={st.id}
             data-state={st.state}
-            title={st.text}
-            aria-label={st.text}
+            title={stationTitle(st)}
+            aria-label={stationTitle(st)}
           />
         ))}
       </ol>
@@ -138,7 +142,7 @@ export function Track({ track, density }: TrackProps) {
 
 /** The note under a station's name: its own label, else what the caption says of the station to look at. */
 function noteOf(track: TrackModel, st: TrackModel["stations"][number]): string | undefined {
-  if (st.label) return st.label;
+  if (st.note) return st.note;
   if (st.id !== track.lookAt || st.state === "passed") return undefined;
   const [, ...rest] = track.caption.split(" · ");
   if (rest.length > 0 && MORE.test(rest[rest.length - 1]!)) rest.pop();
@@ -149,6 +153,7 @@ const MARK_CLASS: Record<StationState, string> = {
   passed: s.markPassed!,
   inFlight: s.markInFlight!,
   yourMove: s.markYourMove!,
+  broken: s.markYourMove!,
   notReached: s.markNotReached!,
 };
 
@@ -170,8 +175,8 @@ function WideTrack({ track }: { track: TrackModel }) {
             className={s.step}
             data-station={st.id}
             data-state={st.state}
-            title={st.text}
-            aria-label={st.text}
+            title={stationTitle(st)}
+            aria-label={stationTitle(st)}
           >
             <div className={s.rail}>
               <span className={cx(s.mark, MARK_CLASS[st.state])} aria-hidden="true">

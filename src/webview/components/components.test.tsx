@@ -172,7 +172,7 @@ describe("Track, wide (012)", () => {
         })}
       />,
     );
-    for (const name of ["Branch", "Pull request", "CI", "Review", "Ready to merge", "Completed"])
+    for (const name of ["Branch", "Pull request", "CI", "Review", "Ready to merge", "Done"])
       expect(out).toContain(`>${name}</span>`);
     expect(out).toContain("failed: 2 tests");
     expect(out.match(/<li /g)).toHaveLength(6);

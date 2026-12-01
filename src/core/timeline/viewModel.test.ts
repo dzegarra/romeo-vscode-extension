@@ -5,7 +5,7 @@ import { processModelOf } from "../../../test/support/processFixtures";
 import { teamOf } from "../../../test/support/teamFixtures";
 import type { WorkItem, WorkItemCard } from "../myWork/model";
 import { NO_REVIEW_FACTS, known } from "../sidebar/inputs";
-import { STATION_NAMES } from "../sidebar/track";
+import { STATION_NAMES } from "../track/stations";
 import { AS_OF, branchFacts, pullRequest, review } from "../sidebar/testing/facts";
 import { allCards } from "../../store/sidebarFacts";
 import { buildSections } from "./sections";

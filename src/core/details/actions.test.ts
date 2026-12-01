@@ -7,7 +7,7 @@ import { allCards } from "../../store/sidebarFacts";
 import type { WorkItemCard } from "../myWork/model";
 import { known, NO_BRANCH_FACTS, type PullRequestFact } from "../sidebar/inputs";
 import { AS_OF, branchFacts, pullRequest } from "../sidebar/testing/facts";
-import { buildTrack } from "../sidebar/track";
+import { buildTrack } from "../track/track";
 import { buildActions, headerOverflow } from "./actions";
 import { DEFAULT_DETAILS_SETTINGS, type DetailsInputs } from "./inputs";
 

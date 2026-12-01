@@ -123,7 +123,7 @@ export const SomeoneElsesMove: Story = {
       ...make({ ...PASSED, ci: ["inFlight", "failed"] }),
       caption: "CI · failed",
       stations: make({ ...PASSED, ci: ["inFlight", "failed"] }).stations.map((s) =>
-        s.id === "ci" ? { ...s, text: "CI: in flight, failed, Ana's move" } : s,
+        s.id === "ci" ? { ...s, note: "failed, Ana's move" } : s,
       ),
     },
   },
