@@ -123,6 +123,8 @@ export interface MyWorkDeps {
     project: string,
     sprintPath: string,
     areas: readonly AreaValue[],
+    /** The task-level types of the team backlogs, left out so the counts match the cards. */
+    excludedTypes: readonly string[],
   ) => Promise<SprintCounts>;
   now?: () => number;
   /** The fetch shared by the windows of the project (006 T026); without it, each reads alone. */
@@ -328,6 +330,15 @@ type ListOutcome = Outcome & { basis: Basis; watermark: { asOf: string; fresh: b
 
 type CycleKind = keyof typeof LIST_KINDS;
 
+/** The types of the task level of the team backlogs, from the metadata only (002). */
+const taskTypesOf = (backlogs: ReadonlyMap<string, TeamBacklogModel | undefined>): string[] => [
+  ...new Set(
+    [...backlogs.values()].flatMap((b) =>
+      (b?.levels ?? []).filter((l) => l.kind === "task").flatMap((l) => l.types),
+    ),
+  ),
+];
+
 export class MyWorkStore {
   private current: MyWorkState = { kind: "idle" };
   private readonly changed = new Emitter<MyWorkState>();
@@ -528,7 +539,7 @@ export class MyWorkStore {
       .sort()
       .join("\n");
     const plans = await this.boardPlans(key);
-    const counts = await this.sprintCountsOf(connection, groups, process);
+    const counts = await this.sprintCountsOf(connection, groups, process, taskTypesOf(backlogs));
     return {
       groups,
       process,
@@ -547,6 +558,7 @@ export class MyWorkStore {
     connection: Connection,
     groups: readonly SprintGroup[],
     process: ProcessModel,
+    excluded: readonly string[],
   ): Promise<Map<string, SprintCounts> | undefined> {
     const count = this.deps.sprintCounts;
     if (!count) return undefined;
@@ -560,13 +572,17 @@ export class MyWorkStore {
         const done = (c: SprintCounts | undefined) => c && out.set(key, c);
         if (!this.analyticsRefused) {
           try {
-            return done(foldCounts(await count(org, project, g.sprint.path, areas), resolvedDone));
+            return done(
+              foldCounts(await count(org, project, g.sprint.path, areas, excluded), resolvedDone),
+            );
           } catch (e) {
             if (!(e instanceof AnalyticsRefused)) return;
             this.analyticsRefused = true;
           }
         }
-        done(await this.wiqlCounts(connection, g.sprint.path, areas, process, resolvedDone));
+        done(
+          await this.wiqlCounts(connection, g.sprint.path, areas, process, resolvedDone, excluded),
+        );
       }),
     );
     return out;
@@ -582,6 +598,7 @@ export class MyWorkStore {
     areas: readonly AreaValue[],
     process: ProcessModel,
     resolvedDone: boolean,
+    excluded: readonly string[],
   ): Promise<SprintCounts | undefined> {
     const groups: [StateCategory, StateCategory[]][] = [
       ["Proposed", ["Proposed"]],
@@ -599,7 +616,7 @@ export class MyWorkStore {
           ),
         ];
         if (states.length === 0) continue;
-        const wiql = sprintCountQuery(sprintPath, areas, states);
+        const wiql = sprintCountQuery(sprintPath, areas, states, excluded);
         const a = await this.deps.query(connection.org, connection.project, wiql, {});
         byCategory[key] = a.ids.length;
       }
@@ -843,13 +860,7 @@ export class MyWorkStore {
           process,
           asOf,
           loadedAt: (this.deps.now ?? Date.now)(),
-          taskTypes: [
-            ...new Set(
-              [...backlogs.values()].flatMap((b) =>
-                (b?.levels ?? []).filter((l) => l.kind === "task").flatMap((l) => l.types),
-              ),
-            ),
-          ],
+          taskTypes: taskTypesOf(backlogs),
           backlogs,
           ...(counts ? { sprintCounts: counts } : {}),
           me: basis.me,

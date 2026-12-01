@@ -96,8 +96,8 @@ describe("Basic (project my-basic-project)", () => {
     expect(trackOf("basic", card, false).stations).toHaveLength(6);
   });
 
-  it("the filters offer no Resolved or Removed", () => {
-    const categories = panelOf("basic").groups.category.map((v) => v.value);
+  it("the filters offer no Resolved or Removed state", () => {
+    const categories = panelOf("basic").groups.state.map((v) => v.category);
     expect(categories).not.toContain("Resolved");
     expect(categories).not.toContain("Removed");
   });
@@ -151,8 +151,8 @@ describe("Scrum (project my-scrum-project)", () => {
     expect(trackOf("scrum", card, false).stations).toHaveLength(6);
   });
 
-  it("the filters offer no Resolved", () => {
-    expect(panelOf("scrum").groups.category.map((v) => v.value)).not.toContain("Resolved");
+  it("the filters offer no Resolved state", () => {
+    expect(panelOf("scrum").groups.state.map((v) => v.category)).not.toContain("Resolved");
   });
 
   it("#24 in Committed is under finish", () => {

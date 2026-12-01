@@ -58,6 +58,8 @@ function storeOf(
     query: 0,
     count: 0,
     batches: [] as { ids: number[]; shape: BatchShape }[],
+    wiql: [] as string[],
+    excluded: [] as string[][],
   };
   let failQuery = opts.failQuery ?? false;
   const teamRef = (t: (typeof p.teams)[number]) => ({ id: t.id, name: t.name });
@@ -81,6 +83,7 @@ function storeOf(
     },
     query: async (_o, _p, wiql) => {
       calls.query++;
+      calls.wiql.push(wiql);
       await opts.gate?.();
       if (failQuery) throw new AzdoError("offline", "Azure DevOps cannot be reached.");
       const paths = [...wiql.matchAll(/'((?:[^']|'')*)'/g)].map((m) =>
@@ -102,8 +105,9 @@ function storeOf(
         return w ? [{ ...structuredClone(w), rev: w.rev ?? 1, url: "" } as BatchItem] : [];
       });
     },
-    sprintCounts: async () => {
+    sprintCounts: async (_o, _p, _path, _areas, excluded) => {
       calls.count++;
+      calls.excluded.push([...excluded]);
       if (opts.analytics === "refused") throw new AnalyticsRefused("no access");
       return { byCategory: { Proposed: 1, InProgress: 2, Completed: 3 }, total: 6 };
     },
@@ -416,6 +420,29 @@ describe("the sprint counts of a refresh (019 FR-011, SC-002)", () => {
     expect(second.kind).toBe("ready");
     expect(calls.count).toBe(count1); // no Analytics request again
     expect(24 + calls.count - count1 + calls.query - query1).toBe(28);
+  });
+});
+
+describe("the sprint counts leave out the task level (019 FR-014)", () => {
+  const taskTypes = (state: Awaited<ReturnType<MyWorkStore["refresh"]>>) =>
+    state.kind === "ready" ? (state.data.taskTypes ?? []) : [];
+
+  it("Analytics gets the task types of the team backlogs, from the metadata", async () => {
+    const { store, calls } = storeOf("scrum");
+    const state = await store.refresh(connectionOf("scrum"), me);
+    expect(taskTypes(state).length).toBeGreaterThan(0);
+    expect(calls.excluded).toEqual([taskTypes(state)]);
+  });
+
+  it("the WIQL fallback says NOT IN the same types", async () => {
+    const { store, calls } = storeOf("scrum", { analytics: "refused" });
+    const state = await store.refresh(connectionOf("scrum"), me);
+    const counting = calls.wiql.filter((w) => w.includes("[System.State] IN"));
+    expect(counting).toHaveLength(3);
+    const list = taskTypes(state)
+      .map((t) => `'${t.replace(/'/g, "''")}'`)
+      .join(", ");
+    for (const w of counting) expect(w).toContain(`[System.WorkItemType] NOT IN (${list})`);
   });
 });
 

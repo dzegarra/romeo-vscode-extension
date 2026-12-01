@@ -47,7 +47,7 @@ function setup(start: ProjectRef | null = AGILE) {
   };
 }
 
-const HIDE_PROPOSED: FilterSet = { ...NO_FILTERS, hiddenCategories: ["Proposed"] };
+const HIDE_PROPOSED: FilterSet = { ...NO_FILTERS, hiddenStates: ["Proposed"] };
 
 describe("SidebarStore filters from before 019 (FR-003)", () => {
   it("a stored set with missing keys reads as empty there and keeps the rest", () => {
@@ -57,11 +57,8 @@ describe("SidebarStore filters from before 019 (FR-003)", () => {
       hiddenCategories: ["Proposed"],
       hiddenPrStatuses: [],
     });
-    expect(store.filters).toEqual({
-      ...NO_FILTERS,
-      hiddenTypes: ["Thing"],
-      hiddenCategories: ["Proposed"],
-    });
+    // The category group is gone (019 Q2): an old hiddenCategories loads and is dropped.
+    expect(store.filters).toEqual({ ...NO_FILTERS, hiddenTypes: ["Thing"] });
     expect(store.filters.hiddenStates).toEqual([]);
   });
 

@@ -14,7 +14,8 @@ import type { SprintGroup } from "../sprints/model";
 import { isFinish } from "./finish";
 import { prCard, prsTab, REVIEW_OVERDUE_DAYS, reviewCard, type PrContext } from "./prs";
 import { buildQueue } from "./queue";
-import { applyFilters, searchHints } from "./filters";
+import { applyFilters, cardPrStatus, searchHints } from "./filters";
+import { factsByKey } from "../cards/prChip";
 import type { TeamColors } from "../cards/teamColors";
 import { buildViewModel, cardModel, teamOfGroup, type ViewModelInput } from "../myWork/viewModel";
 import type { TeamBacklogModel } from "../process/model";
@@ -55,8 +56,6 @@ export interface SidebarInput extends ViewModelInput {
   changed?: ReadonlySet<number>;
   /** `romeo-azdo.resolvedCountsAsDone`: a Resolved item counts as Completed (the track's Done). */
   resolvedCountsAsDone?: boolean;
-  /** `romeo-azdo.cards.priorityField`: the field shown as the priority; empty: off (018 FR-012). */
-  priorityField?: string;
   /** `romeo-azdo.cards.asleepAfterDays`: working days without a change for the asleep badge; 0: off (018 FR-012). */
   asleepAfterDays?: number;
   /** `romeo-azdo.teams.colors`, parsed: a colour per team name for the team badge (018 FR-006). */
@@ -80,14 +79,17 @@ const UNREAD_TRACK: Track = {
 export function pruneGroups(
   groups: readonly GroupModel[],
   passing: ReadonlySet<number>,
+  hidden: ReadonlySet<number> = new Set(),
 ): GroupModel[] {
   const out: GroupModel[] = [];
   for (const g of groups) {
     const before = g.closed.length + g.cards.length;
     const cards = g.cards.filter((c) => passing.has(c.id));
     const closed = g.closed.filter((c) => passing.has(c.id));
-    if (before > 0 && cards.length === 0 && closed.length === 0) continue;
-    out.push({ ...g, cards, closed });
+    const hiddenCount = [...g.cards, ...g.closed].filter((c) => hidden.has(c.id)).length;
+    // Emptied by the search: not drawn. Emptied by the filters: kept, with its hidden count (FR-010).
+    if (before > 0 && cards.length === 0 && closed.length === 0 && hiddenCount === 0) continue;
+    out.push({ ...g, cards, closed, ...(hiddenCount ? { hiddenCount } : {}) });
   }
   return out;
 }
@@ -294,6 +296,11 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
         : list.kind === "loading" || list.kind === "idle"
           ? buildStrip({ groups: [], today: input.today, loading: true })
           : undefined;
+  const pullRequestsKnown = input.pullRequests ?? NO_PULL_REQUEST_FACTS;
+  // The PR group exists once the linked pull requests are read (unknown: no group, II).
+  const prFacts =
+    pullRequestsKnown.linked.status === "unknown" ? undefined : factsByKey(pullRequestsKnown);
+  const prStatusOf = prFacts ? (card: WorkItemCard) => cardPrStatus(card, prFacts) : undefined;
   const filtered =
     list.kind === "ready" && input.connection.kind === "ready"
       ? applyFilters({
@@ -302,10 +309,14 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
           filters: input.filters ?? NO_FILTERS,
           search: input.search ?? "",
           workingOn: workingSet(cardsOf(list.data.list), input.branches ?? NO_BRANCH_FACTS),
+          ...(prStatusOf ? { prStatusOf } : {}),
+          ...(input.priorityField ? { priorityField: input.priorityField } : {}),
           ...(input.revealId !== undefined ? { revealId: input.revealId } : {}),
         })
       : undefined;
-  const pruned = filtered ? pruneGroups(base.groups, filtered.passing) : base.groups;
+  const pruned = filtered
+    ? pruneGroups(base.groups, filtered.passing, filtered.hiddenIds)
+    : base.groups;
   const pullRequests = input.pullRequests ?? NO_PULL_REQUEST_FACTS;
   const reviews = input.reviews ?? NO_REVIEW_FACTS;
   const sliceB =

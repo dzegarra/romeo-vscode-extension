@@ -40,6 +40,13 @@ describe("sprint counts (019 FR-011)", () => {
     expect(q).toContain("([System.AreaPath] UNDER 'P\\A' OR [System.AreaPath] = 'P\\B')");
   });
 
+  it("leaves out the types of the task level, quotes doubled", async () => {
+    const { sprintCountQuery } = await import("./query");
+    const q = sprintCountQuery("P\\S", [], ["One"], ["Thing", "Bob's thing"]);
+    expect(q).toContain("[System.WorkItemType] NOT IN ('Thing', 'Bob''s thing')");
+    expect(sprintCountQuery("P\\S", [], ["One"])).not.toContain("WorkItemType");
+  });
+
   it("folds Resolved into done or in progress by the setting, for both sources", async () => {
     const { foldCounts } = await import("./query");
     const c = { byCategory: { Proposed: 1, InProgress: 2, Resolved: 3, Completed: 4 }, total: 10 };
