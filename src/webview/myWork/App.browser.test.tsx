@@ -2180,6 +2180,47 @@ describe("Work tab, 019 T015 sticky details (FR-015)", () => {
     expect(getComputedStyle(a).backgroundColor).toBe("rgba(0, 0, 0, 0)");
   });
 
+  it("a jump over the sentinel, a jump back and a taller toolbar are all seen (stuck follows the positions)", async () => {
+    const h = installHarness();
+    const tall = [tallOf(groups[0]!, 40), tallOf(groups[1]!, 40)];
+    await mount(
+      h,
+      sidebar(tall, {
+        work: { groups: tall, filters: PANEL(), hiddenByFilters: 0 },
+      }),
+    );
+    const [a, b] = heads() as [HTMLElement, HTMLElement];
+    const stuck = () => [a, b].map((e) => e.hasAttribute("data-stuck"));
+    const sc = scroller(toolbarEl()) as HTMLElement;
+    const liB = b.closest<HTMLElement>('[role="treeitem"]')!;
+    await new Promise((r) => setTimeout(r, 200));
+    // One jump from the top past both sprints' places.
+    const far = sc.scrollTop + liB.getBoundingClientRect().top + 60;
+    sc.scrollTop = far;
+    await vi.waitFor(() => expect(stuck()).toEqual([true, true]));
+    // One jump back to the top.
+    sc.scrollTop = 0;
+    await vi.waitFor(() => expect(stuck()).toEqual([false, false]));
+    // The filter panel opens and closes while the first header is stuck: it stays stuck, under the taller toolbar.
+    sc.scrollTop = 300;
+    await vi.waitFor(() => expect(stuck()).toEqual([true, false]));
+    const under = () =>
+      Math.round(a.getBoundingClientRect().top) ===
+      Math.round(toolbarEl().getBoundingClientRect().bottom);
+    const closedH = toolbarEl().offsetHeight;
+    await userEvent.click(funnel());
+    await vi.waitFor(() => expect(toolbarEl().offsetHeight).toBeGreaterThan(closedH + 20));
+    await vi.waitFor(() => expect(under()).toBe(true));
+    expect(stuck()).toEqual([true, false]);
+    await userEvent.click(funnel());
+    await vi.waitFor(() => expect(toolbarEl().offsetHeight).toBe(closedH));
+    await vi.waitFor(() => expect(under()).toBe(true));
+    expect(stuck()).toEqual([true, false]);
+    // Back to the top: not stuck.
+    sc.scrollTop = 0;
+    await vi.waitFor(() => expect(stuck()).toEqual([false, false]));
+  });
+
   it("a collapsed header sticks under the toolbar too", async () => {
     const h = installHarness();
     // A folded sprint has only its header and the working-on cards kept under it: it sticks over those.

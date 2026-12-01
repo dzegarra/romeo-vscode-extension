@@ -74,7 +74,8 @@ function Screen({ model, ui = {}, width }: ScreenProps) {
         width,
         border: "1px solid var(--hairline)",
         borderRadius: 4,
-        overflow: "hidden",
+        // clip, not hidden: hidden makes the frame the sticky container and nothing sticks (019 FR-015).
+        overflow: "clip",
       }}
     >
       <App />
@@ -528,6 +529,21 @@ export const WorkFoldedWorkingOnCompact: Story = {
   args: {
     ...WorkFoldedWorkingOn.args,
     ui: { ...WorkFoldedWorkingOn.args!.ui, density: "compact" },
+  },
+};
+/** Scrolled until the second sprint's header pushes the first one up under the toolbar (019 FR-015). */
+export const WorkHeaderPushed: Story = {
+  args: { model: modelOf(SCRUM), width: 300 },
+  play: async ({ canvasElement }) => {
+    const heads = () => [...canvasElement.querySelectorAll<HTMLElement>("[data-sticky]")];
+    for (let i = 0; i < 60 && heads().length < 2; i++) await new Promise((r) => setTimeout(r, 50));
+    const [first, second] = heads();
+    const toolbar = canvasElement.querySelector<HTMLElement>(".work-toolbar");
+    if (!first || !second || !toolbar) return;
+    const place = second.closest("li")!.getBoundingClientRect().top;
+    const line = toolbar.getBoundingClientRect().bottom;
+    // Half a header below the line: the first header is half pushed up.
+    window.scrollBy(0, place - line - first.getBoundingClientRect().height / 2);
   },
 };
 export const StripLoading: Story = {
