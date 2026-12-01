@@ -465,5 +465,29 @@ describe("the request budget of a sidebar refresh (018 T003, SC-002)", () => {
       byId: 0,
       iterations: 0,
     });
+    // The tab shown (rereadStaleThreads): only the threads past the TTL, no full refresh.
+    const shownAt = async (now: number) => {
+      const before = { ...pr };
+      clock = Date.parse("2026-11-15T20:00:00Z") + now;
+      await prs.rereadStaleThreads();
+      return Object.fromEntries(
+        Object.entries(pr).map(([k, v]) => [k, v - before[k as keyof typeof pr]]),
+      );
+    };
+    // The refresh at 10 min read every thread; 5 min later they are fresh.
+    expect(await shownAt(15 * 60_000)).toEqual({
+      list: 0,
+      byId: 0,
+      evaluations: 0,
+      threads: 0,
+      iterations: 0,
+    });
+    expect(await shownAt(25 * 60_000)).toEqual({
+      list: 0,
+      byId: 0,
+      evaluations: 0,
+      threads: 9,
+      iterations: 0,
+    });
   });
 });

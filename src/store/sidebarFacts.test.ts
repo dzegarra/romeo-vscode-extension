@@ -7,7 +7,8 @@ const T = "2026-11-15T20:00:00Z";
 function setup(visible = true) {
   let shown = visible;
   const timers: { fn: () => void; ms: number; live: boolean }[] = [];
-  const calls = { prs: 0, branches: 0 };
+  const calls = { prs: 0, branches: 0, stale: 0 };
+  let stale = true;
   const sidebar = {
     setPullRequestFacts: vi.fn(),
     setReviewFacts: vi.fn(),
@@ -19,6 +20,11 @@ function setup(visible = true) {
         calls.prs++;
         return { mine: known([], T), linked: known({}, T) };
       },
+      rereadStaleThreads: async () => {
+        calls.stale++;
+        return stale;
+      },
+      value: { mine: known([], T), linked: known({}, T) },
       active: known({ prs: [], complete: true }, T),
       factOf: () => undefined,
       factOfAnswer: () => {
@@ -53,6 +59,7 @@ function setup(visible = true) {
     calls,
     sidebar,
     timers,
+    setStale: (v: boolean) => (stale = v),
     show: (v: boolean) => {
       shown = v;
       facts.visibilityChanged();
@@ -64,7 +71,7 @@ describe("SidebarFacts (010 T041, FR-011)", () => {
   it("refreshes 008, 009 and 007 and hands their facts to the sidebar store", async () => {
     const { facts, calls, sidebar } = setup();
     await facts.refresh();
-    expect(calls).toEqual({ prs: 1, branches: 1 });
+    expect(calls).toEqual({ prs: 1, branches: 1, stale: 0 });
     expect(sidebar.setPullRequestFacts).toHaveBeenCalledOnce();
     expect(sidebar.setReviewFacts).toHaveBeenCalledWith({
       waiting: known([], T),
@@ -73,17 +80,36 @@ describe("SidebarFacts (010 T041, FR-011)", () => {
     expect(sidebar.setBranchFacts).toHaveBeenCalledOnce();
   });
 
+  it("the PRs tab shown publishes the PR and review facts, with no list or branch call", async () => {
+    const { facts, calls, sidebar } = setup();
+    await facts.prsTabShown();
+    expect(calls).toEqual({ prs: 0, branches: 0, stale: 1 });
+    expect(sidebar.setPullRequestFacts).toHaveBeenCalledOnce();
+    expect(sidebar.setReviewFacts).toHaveBeenCalledOnce();
+    expect(sidebar.setBranchFacts).not.toHaveBeenCalled();
+  });
+
+  it("the PRs tab shown with nothing re-read publishes nothing; hidden sidebar asks nothing", async () => {
+    const s = setup();
+    s.setStale(false);
+    await s.facts.prsTabShown();
+    expect(s.sidebar.setPullRequestFacts).not.toHaveBeenCalled();
+    const h = setup(false);
+    await h.facts.prsTabShown();
+    expect(h.calls).toEqual({ prs: 0, branches: 0, stale: 0 });
+  });
+
   it("hidden: nothing is read", async () => {
     const { facts, calls } = setup(false);
     await facts.refresh();
-    expect(calls).toEqual({ prs: 0, branches: 0 });
+    expect(calls).toEqual({ prs: 0, branches: 0, stale: 0 });
   });
 
   it("hidden but asked for (the details panel's Reload): read once", async () => {
     const { facts, calls } = setup(false);
     await facts.refresh({ asked: true });
     await facts.refresh();
-    expect(calls).toEqual({ prs: 1, branches: 1 });
+    expect(calls).toEqual({ prs: 1, branches: 1, stale: 0 });
   });
 
   it("not connected: the facts are reset, nothing is read", async () => {
@@ -107,7 +133,7 @@ describe("SidebarFacts (010 T041, FR-011)", () => {
   it("a git change only recomputes the branch facts", async () => {
     const { facts, calls } = setup();
     await facts.gitChanged();
-    expect(calls).toEqual({ prs: 0, branches: 1 });
+    expect(calls).toEqual({ prs: 0, branches: 1, stale: 0 });
   });
 
   it("refreshes do not overlap: one more runs after the current one", async () => {
@@ -120,6 +146,6 @@ describe("SidebarFacts (010 T041, FR-011)", () => {
     // Tabs are UI state of the page (webview state): the host sees no message for them, so
     // nothing here runs. The facts are only refreshed by list changes, visibility and the poll.
     const { calls } = setup();
-    expect(calls).toEqual({ prs: 0, branches: 0 });
+    expect(calls).toEqual({ prs: 0, branches: 0, stale: 0 });
   });
 });
