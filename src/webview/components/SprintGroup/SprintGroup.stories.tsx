@@ -138,7 +138,8 @@ function Viewport({ scroll, children }: { scroll: number; children: ReactNode })
       style={{
         position: "relative",
         height: 420,
-        width: 300,
+        width: "100%",
+        boxSizing: "border-box",
         overflow: "auto",
         background: "var(--bg)",
         border: "1px solid var(--hairline)",

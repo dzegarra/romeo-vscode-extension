@@ -38,29 +38,44 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
 
 /**
  * True while the sprint's header is stuck under the toolbar: its sentinel (the header's place in the
- * flow) has scrolled above the stick line. Only used to dress the stuck header.
+ * flow) is above the stick line, however far (a jump scroll cannot skip it). Computed from the
+ * positions on scroll (any scroller, passive), resize and a change of size of the sprint, once per
+ * frame. Only used to dress the stuck header.
  */
 function useStuck(top: number | undefined) {
   const sentinel = useRef<HTMLSpanElement>(null);
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
     const el = sentinel.current;
-    if (top === undefined || !el || typeof IntersectionObserver === "undefined") {
+    if (top === undefined || !el) {
       setStuck(false);
       return;
     }
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry) setStuck(entry.boundingClientRect.top < (entry.rootBounds?.top ?? top));
-      },
-      {
-        root: scrollParent(el) ?? el.ownerDocument,
-        rootMargin: `-${top}px 0px 0px 0px`,
-        threshold: [0, 1],
-      },
-    );
-    io.observe(el);
-    return () => io.disconnect();
+    const scroller = scrollParent(el);
+    const view = el.ownerDocument.defaultView ?? window;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const line = (scroller?.getBoundingClientRect().top ?? 0) + top;
+      setStuck(el.getBoundingClientRect().top < line);
+    };
+    const schedule = () => {
+      if (!frame) frame = view.requestAnimationFrame(measure);
+    };
+    measure();
+    // Capture: a scroll does not bubble, and the page or a story frame may be the one that scrolls.
+    el.ownerDocument.addEventListener("scroll", schedule, { capture: true, passive: true });
+    view.addEventListener("resize", schedule, { passive: true });
+    const ro = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(schedule);
+    ro?.observe(el.parentElement ?? el);
+    // The list too: a sprint above that folds moves this one without a scroll.
+    if (el.parentElement?.parentElement) ro?.observe(el.parentElement.parentElement);
+    return () => {
+      if (frame) view.cancelAnimationFrame(frame);
+      el.ownerDocument.removeEventListener("scroll", schedule, { capture: true });
+      view.removeEventListener("resize", schedule);
+      ro?.disconnect();
+    };
   }, [top]);
   return { sentinel, stuck };
 }
