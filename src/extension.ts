@@ -1139,6 +1139,9 @@ export function activate(context: vscode.ExtensionContext): void {
         if ((PAGE_COMMANDS as readonly string[]).includes(m.command))
           await vscode.commands.executeCommand(m.command);
         return;
+      case "retry":
+        await facts.retry(m.source);
+        return;
       case "setSearch":
         sidebar.setSearch(m.text);
         return;

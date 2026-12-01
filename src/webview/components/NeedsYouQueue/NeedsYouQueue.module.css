@@ -92,9 +92,38 @@
   color: var(--fg);
   font: 400 12px/16px var(--font-sans);
 }
-.missingRow svg {
+.missingRow > svg {
   flex: none;
   color: var(--warning);
+}
+.missingText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.retry {
+  flex: none;
+  margin-left: auto;
+  padding: 0 var(--space-0\.5);
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: 500 12px/16px var(--font-sans);
+  cursor: pointer;
+}
+.retry:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.busy {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--fg-muted);
+  cursor: default;
 }
 .empty {
   display: flex;

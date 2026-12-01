@@ -136,6 +136,22 @@ describe("SidebarFacts (010 T041, FR-011)", () => {
     expect(calls).toEqual({ prs: 0, branches: 1, stale: 0 });
   });
 
+  it("retry reads only the failed source, and nothing while a cycle runs (019 FR-011)", async () => {
+    const a = setup();
+    await a.facts.retry("branches");
+    expect(a.calls).toEqual({ prs: 0, branches: 1, stale: 0 });
+    const b = setup();
+    await b.facts.retry("reviews");
+    await b.facts.retry("pullRequests");
+    expect(b.calls).toEqual({ prs: 2, branches: 0, stale: 0 });
+    expect(b.sidebar.setBranchFacts).not.toHaveBeenCalled();
+    const c = setup();
+    const running = c.facts.refresh();
+    await c.facts.retry("reviews");
+    await running;
+    expect(c.calls).toEqual({ prs: 1, branches: 1, stale: 0 });
+  });
+
   it("refreshes do not overlap: one more runs after the current one", async () => {
     const { facts, calls } = setup();
     await Promise.all([facts.refresh(), facts.refresh(), facts.refresh()]);
@@ -147,5 +163,135 @@ describe("SidebarFacts (010 T041, FR-011)", () => {
     // nothing here runs. The facts are only refreshed by list changes, visibility and the poll.
     const { calls } = setup();
     expect(calls).toEqual({ prs: 0, branches: 0, stale: 0 });
+  });
+});
+
+// Retry shares the run loop of the cycle, and no answer outlives its context (019 FR-011).
+describe("SidebarFacts retry: serialization, stale answers, rejections", () => {
+  type Mut = {
+    prs: { refresh: (...a: unknown[]) => Promise<unknown> };
+    branches: { update: (...a: unknown[]) => Promise<unknown> };
+    context: () => unknown;
+  };
+  const wire = (h: ReturnType<typeof setup>) => (h.facts as unknown as { deps: Mut }).deps as Mut;
+  const deferred = <T>() => {
+    let resolve!: (v: T) => void;
+    let reject!: (e: unknown) => void;
+    const promise = new Promise<T>((a, b) => {
+      resolve = a;
+      reject = b;
+    });
+    return { promise, resolve, reject };
+  };
+  const PRS = { mine: known([], T), linked: known({}, T) };
+  const BR = { exists: known({}, T) } as unknown as BranchFacts;
+  const ctxOf = (project = "p", meId = "me") => ({
+    connection: { org: "o", project, projectId: project },
+    meId,
+    cards: [],
+    git: { kind: "none" },
+  });
+
+  it("a second retry during a retry starts no read; a refresh runs one full cycle right after", async () => {
+    const h = setup();
+    const d = wire(h);
+    const gate = deferred<unknown>();
+    let reads = 0;
+    d.prs.refresh = async () => {
+      reads++;
+      return reads === 1 ? gate.promise : PRS;
+    };
+    const first = h.facts.retry("reviews");
+    await h.facts.retry("reviews");
+    const tick = h.facts.refresh();
+    const tick2 = h.facts.refresh();
+    expect(reads).toBe(1);
+    gate.resolve(PRS);
+    await Promise.all([first, tick, tick2]);
+    // The retry's read, then exactly one cycle (reviews and branches).
+    expect(reads).toBe(2);
+    expect(h.calls.branches).toBe(1);
+  });
+
+  it("asked survives a retry: the follow-up cycle reads even hidden, also when the retry rejects", async () => {
+    const h = setup(false);
+    const d = wire(h);
+    // Hidden: retry reads nothing, so make it visible for the retry, then hide.
+    let shown = true;
+    (h.facts as unknown as { deps: { visible: () => boolean } }).deps.visible = () => shown;
+    const gate = deferred<unknown>();
+    let n = 0;
+    d.prs.refresh = async () => {
+      n++;
+      if (n === 1) return gate.promise;
+      return PRS;
+    };
+    const r = h.facts.retry("pullRequests");
+    shown = false;
+    const asked = h.facts.refresh({ asked: true });
+    gate.reject(new Error("boom"));
+    await r;
+    await asked;
+    expect(n).toBe(2);
+    expect(h.calls.branches).toBe(1);
+  });
+
+  it("retry never rejects: prs.refresh or branches.update rejecting leaves running cleared", async () => {
+    const h = setup();
+    const d = wire(h);
+    d.prs.refresh = async () => {
+      throw new Error("prs");
+    };
+    await expect(h.facts.retry("reviews")).resolves.toBeUndefined();
+    d.branches.update = async () => {
+      throw new Error("branches");
+    };
+    await expect(h.facts.retry("branches")).resolves.toBeUndefined();
+    // Not stuck: a later refresh reads again (and keeps its own rejection behavior).
+    d.prs.refresh = async () => PRS;
+    d.branches.update = async () => BR;
+    await h.facts.refresh();
+    expect(h.sidebar.setBranchFacts).toHaveBeenCalledTimes(1);
+  });
+
+  it("an older branch answer does not overwrite a newer one", async () => {
+    const h = setup();
+    const d = wire(h);
+    const slow = deferred<unknown>();
+    const fast = { exists: known({ a: 1 }, T) } as unknown as BranchFacts;
+    let n = 0;
+    d.branches.update = async () => (++n === 1 ? slow.promise : fast);
+    const older = h.facts.retry("branches");
+    await h.facts.gitChanged();
+    slow.resolve(BR);
+    await older;
+    expect(h.sidebar.setBranchFacts).toHaveBeenCalledTimes(1);
+    expect(h.sidebar.setBranchFacts).toHaveBeenCalledWith(fast);
+  });
+
+  it.each([
+    ["project switch", () => ctxOf("other")],
+    ["sign-out", () => undefined],
+  ])("an answer after a %s publishes nothing", async (_n, next) => {
+    for (const run of [
+      (f: SidebarFacts) => f.retry("reviews"),
+      (f: SidebarFacts) => f.retry("branches"),
+      (f: SidebarFacts) => f.gitChanged(),
+      (f: SidebarFacts) => f.refresh(),
+    ]) {
+      const h = setup();
+      const d = wire(h);
+      const gate = deferred<unknown>();
+      d.prs.refresh = async () => gate.promise;
+      d.branches.update = async () => gate.promise;
+      d.context = () => ctxOf();
+      const p = run(h.facts);
+      d.context = next;
+      gate.resolve(PRS);
+      await p;
+      expect(h.sidebar.setPullRequestFacts).not.toHaveBeenCalled();
+      expect(h.sidebar.setBranchFacts).not.toHaveBeenCalled();
+      expect((h.facts as unknown as { lastMine?: unknown }).lastMine).toBeUndefined();
+    }
   });
 });

@@ -1,9 +1,18 @@
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
-import { CleanRow, NeedsYouGroup, NeedsYouQueue, WorkItemCard } from "../components/index.ts";
-import type { CardModel, NeedsYouEntryModel, NeedsYouVerb, SidebarViewModel } from "../protocol.ts";
+import { CleanRow, NeedsYouGroup, NeedsYouQueue } from "../components/index.ts";
+import type {
+  CardModel,
+  MissingSource,
+  NeedsYouEntryModel,
+  NeedsYouVerb,
+  SidebarViewModel,
+} from "../protocol.ts";
 import { markMenuTargets, NO_TARGET } from "../contextMenu.ts";
 import type { MenuFlagsMap } from "../menuFlagsMessage.ts";
 import { post } from "../vscode.ts";
+import { SidebarWorkItemCard } from "./SidebarCards.tsx";
+import type { UiState } from "./App.tsx";
+import { isTasksOpen, toggledTasks } from "./taskLists.ts";
 import { cardElementOf, type LinkedLookup, prCardElement, unfoldKeyOf } from "./prCards.tsx";
 import { ensureTabStop, onTreeKey } from "./treeKeys.ts";
 
@@ -26,9 +35,16 @@ export interface NowTabProps {
   menuFlags?: MenuFlagsMap;
   /** The work item cards the page holds, for the PR card's linked work item. */
   linked?: LinkedLookup;
+  /** The page's saved state: `foldedWorking` holds the working-on cards folded to Compact. */
+  ui?: Pick<UiState, "foldedWorking" | "tasksOpen" | "tasksClosed">;
+  setUi?: (patch: (u: UiState) => Partial<UiState>) => void;
 }
 
-export function NowTab({ now, selected, open, menuFlags, linked }: NowTabProps) {
+const MAX_FOLDED = 200;
+/** A Retry shows busy at most this long when the source is still missing after it (019 FR-009). */
+const RETRY_BUSY_MS = 4000;
+
+export function NowTab({ now, selected, open, menuFlags, linked, ui, setUi }: NowTabProps) {
   const root = useRef<HTMLDivElement>(null);
   const [unfolded, setUnfolded] = useState<string[]>([]);
 
@@ -38,35 +54,68 @@ export function NowTab({ now, selected, open, menuFlags, linked }: NowTabProps) 
     markMenuTargets(root.current, menuFlags);
   });
 
+  // Retry: busy from the click until that source leaves the missing list or a few seconds pass.
+  const [retrying, setRetrying] = useState<MissingSource[]>([]);
+  useEffect(() => {
+    setRetrying((r) =>
+      r.every((m) => now.missing.includes(m)) ? r : r.filter((m) => now.missing.includes(m)),
+    );
+  }, [now.missing]);
+  // One timer per source: a later click replaces the earlier one, and none outlives the tab.
+  const timers = useRef(new Map<MissingSource, ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const held = timers.current;
+    return () => {
+      for (const t of held.values()) clearTimeout(t);
+      held.clear();
+    };
+  }, []);
+  const retry = (source: MissingSource) => {
+    const stop = () => {
+      clearTimeout(timers.current.get(source));
+      timers.current.delete(source);
+      setRetrying((r) => r.filter((m) => m !== source));
+    };
+    clearTimeout(timers.current.get(source));
+    setRetrying((r) => (r.includes(source) ? r : [...r, source]));
+    timers.current.set(source, setTimeout(stop, RETRY_BUSY_MS));
+    try {
+      post({ type: "retry", source });
+    } catch {
+      stop();
+    }
+  };
+
+  const folded = ui?.foldedWorking ?? [];
+  const setFolded = (id: number, on: boolean) =>
+    setUi?.((u) => {
+      const rest = (u.foldedWorking ?? []).filter((x) => x !== id);
+      return { foldedWorking: on ? [...rest, id].slice(-MAX_FOLDED) : rest };
+    });
+
   const toggle = (key: string, on: boolean) =>
     setUnfolded((u) => (on ? [...u.filter((k) => k !== key), key] : u.filter((k) => k !== key)));
 
-  /** The ported card of a model; a card without its model (not built yet) is not drawn. */
+  /** The shared sidebar card of a model; a card without its model (not built yet) is not drawn. */
   const workItemCard = (
     c: CardModel,
     at: { key: string; level: number; density: "compact" | "normal" },
-  ) =>
-    c.card ? (
-      <WorkItemCard
-        key={at.key}
-        card={c.card}
-        type={c.type}
-        state={c.state}
-        {...(c.menuLevel ? { menuLevel: c.menuLevel } : {})}
-        {...(c.changed ? { changed: true } : {})}
-        level={at.level}
-        density={at.density}
-        selected={selected === c.id}
-        onOpen={() => open(c.id)}
-        onOpenDetails={(id) => post({ type: "openDetails", id })}
-        onOpenPullRequest={(key) => post({ type: "openPullRequest", key })}
-        {...(c.tasks ? { tasks: c.tasks } : {})}
-        onCopyLink={() => post({ type: "copyLink", id: c.id })}
-        {...(c.card.readOnly
-          ? {}
-          : { onChangeState: () => post({ type: "changeState", id: c.id }) })}
-      />
-    ) : null;
+  ) => (
+    <SidebarWorkItemCard
+      key={at.key}
+      item={c}
+      level={at.level}
+      density={at.density}
+      selected={selected === c.id}
+      onOpen={() => open(c.id)}
+      {...(ui
+        ? {
+            tasksOpen: isTasksOpen(c.id, ui),
+            onToggleTasks: () => setUi?.((u) => toggledTasks(u, c.id, !isTasksOpen(c.id, u))),
+          }
+        : {})}
+    />
+  );
 
   const entry = (e: NeedsYouEntryModel) => {
     const compact = !unfolded.includes(e.key);
@@ -91,8 +140,15 @@ export function NowTab({ now, selected, open, menuFlags, linked }: NowTabProps) 
   const onClick = (e: MouseEvent) => {
     const target = e.target as HTMLElement;
     if (target.closest("[data-toggle], button")) return;
-    // "Working on" cards stay Normal: a click opens the item.
-    const card = target.closest("[data-working-on]") ? null : cardElementOf(target);
+    // A "Working on" card folds and unfolds by its head, remembered by the item id (019 US4).
+    const working = target.closest("[data-working-on]") ? cardElementOf(target) : null;
+    if (working) {
+      const id = Number(working.dataset["id"]);
+      if (working.dataset["density"] === "compact") return setFolded(id, false);
+      if (target.closest("[data-card-head]")) return setFolded(id, true);
+      return;
+    }
+    const card = cardElementOf(target);
     const key = card && unfoldKeyOf(card);
     if (card && key) {
       if (card.dataset["density"] === "compact") return toggle(key, true);
@@ -103,9 +159,21 @@ export function NowTab({ now, selected, open, menuFlags, linked }: NowTabProps) 
 
   /** Enter or Space unfolds a compact card; Enter opens an unfolded one, Space folds it. */
   const onKeyDown = (e: KeyboardEvent) => {
-    const card = (e.target as HTMLElement).closest("[data-working-on]")
-      ? null
-      : cardElementOf(e.target as HTMLElement);
+    const working = (e.target as HTMLElement).closest("[data-working-on]")
+      ? cardElementOf(e.target as HTMLElement)
+      : null;
+    if (working && working === e.target && (e.key === "Enter" || e.key === " ")) {
+      const id = Number(working.dataset["id"]);
+      if (working.dataset["density"] === "compact") {
+        e.preventDefault();
+        return setFolded(id, false);
+      }
+      if (e.key === " ") {
+        e.preventDefault();
+        return setFolded(id, true);
+      }
+    }
+    const card = working ? null : cardElementOf(e.target as HTMLElement);
     if (card && card === e.target && (e.key === "Enter" || e.key === " ")) {
       const key = unfoldKeyOf(card);
       e.preventDefault();
@@ -128,11 +196,17 @@ export function NowTab({ now, selected, open, menuFlags, linked }: NowTabProps) 
       <NeedsYouQueue
         missing={now.missing}
         loading={now.loading ?? false}
+        onRetry={retry}
+        retrying={retrying}
         workingOn={
           now.workingOn.length > 0 ? (
             <NeedsYouGroup verb="workingOn">
               {now.workingOn.map((c) =>
-                workItemCard(c, { key: String(c.id), level: 2, density: "normal" }),
+                workItemCard(c, {
+                  key: String(c.id),
+                  level: 2,
+                  density: folded.includes(c.id) ? "compact" : "normal",
+                }),
               )}
             </NeedsYouGroup>
           ) : null
