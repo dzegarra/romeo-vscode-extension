@@ -9,13 +9,21 @@ import type {
 import { Emitter } from "../core/emitter";
 import type { WorkItemCard } from "../core/myWork/model";
 import {
+  countUnresolvedThreads,
   fingerprint,
   linkedPullRequests,
+  policyInputsOf,
   prKey,
   toFact,
-  type PrDetails,
 } from "../core/pullRequests/facts";
-import { policiesSettled } from "../core/pullRequests/refresh";
+import {
+  isFresh,
+  policiesSettled,
+  policyKey,
+  PULL_REQUEST_CACHE_TTL_MS,
+  shouldReadCompleted,
+  type CachedPart,
+} from "../core/pullRequests/refresh";
 import {
   known,
   NO_PULL_REQUEST_FACTS,
@@ -28,22 +36,23 @@ import { failReason } from "./branchStore";
 
 // The read slice of 008 (PullRequestFacts of specs/010-sidebar/contracts/inputs.md). Per cycle:
 // one list of the project's active PRs (shared with 009, research R2). Every 10 minutes: my PRs
-// closed in the last 14 days. A linked PR missing from the active list: read by id once
-// (completed) or every 10 minutes (abandoned). Evaluations and threads of a shown PR: when it
-// changed, and at most every 60 s while an evaluation runs (FR-003). The threads alone (one request
-// per shown PR) are read again every 10 minutes while the PRs tab is visible, never while it is
-// hidden (018 FR-009: the unresolved count of the cards); when the tab becomes shown, only the
-// stale threads are read, from what the last refresh held (rereadStaleThreads). For 009: every 10 minutes
+// closed in the last 14 days (or sooner when an active PR of mine left the list, 019b FR-008). A
+// linked PR missing from the active list: read by id once (completed) or every 10 minutes
+// (abandoned). Per shown PR, two held parts (019b): the threads (read when missing and every 10
+// minutes while the PRs tab is visible, 018 FR-009) and the policy evaluations, read again when
+// their policy key moves (a push, a vote, the target commit, the unresolved count, the links), at
+// most every 60 s while one runs (FR-003), and every 10 minutes while the PRs tab is visible. When
+// the tab becomes shown, the parts past their TTL are read from what the last refresh held
+// (rereadStale). For 009: every 10 minutes
 // the PRs closed in the last 14 days that I reviewed (API-PR-15), and the iterations of an active
 // PR where my vote is -5, when it changed (API-PR-13). The store reads only when asked: the sidebar asks while it is visible (010 FR-011).
 
 const FEATURE = "pull requests";
-const COMPLETED_EVERY_MS = 10 * 60_000;
 const COMPLETED_WINDOW_MS = 14 * 24 * 60 * 60_000;
 const ABANDONED_TTL_MS = 10 * 60_000;
 const POLL_RUNNING_MS = 60_000;
 /** Threads re-read while the PRs tab is visible (the old PULL_REQUEST_CACHE_TTL_MS). */
-export const THREADS_TTL_MS = 10 * 60_000;
+export const THREADS_TTL_MS = PULL_REQUEST_CACHE_TTL_MS;
 const LIST_TOP = 200;
 
 export interface PullRequestStoreDeps {
@@ -74,15 +83,13 @@ export interface PullRequestStoreInput {
   prsTabVisible?: boolean;
 }
 
+/** The held parts of a shown PR; a part is missing until its first successful read. */
 interface DetailsEntry {
-  fp: string;
-  at: number;
-  /** When the threads were last read. */
-  threadsAt: number;
-  value: PrDetails;
-  /** An evaluation was queued or running: read again after 60 s. */
-  pending: boolean;
+  evaluations?: CachedPart<PolicyEvaluation[]>;
+  threads?: CachedPart<PullRequestThread[]>;
 }
+
+type Connection = { org: string; project: string; projectId: string };
 
 export class PullRequestStore {
   private facts: PullRequestFacts = NO_PULL_REQUEST_FACTS;
@@ -92,6 +99,8 @@ export class PullRequestStore {
     status: "unknown",
   };
   private completedMine: { at: number; prs: PullRequestAnswer[] } | undefined;
+  /** The ids of my active PRs in the last known active list (FR-008: one that left was completed). */
+  private previousActiveMine: number[] = [];
   private completedReviewed: { at: number; prs: PullRequestAnswer[] } | undefined;
   private readonly iterations = new Map<string, { fp: string; value: PullRequestIteration[] }>();
   private readonly closed = new Map<string, { at: number; pr: PullRequestAnswer }>();
@@ -140,7 +149,7 @@ export class PullRequestStore {
     const k = key.toLowerCase();
     const d = this.details.get(k);
     const i = this.iterations.get(k);
-    return d && i ? { threads: d.value.threads, iterations: i.value } : undefined;
+    return d?.threads && i ? { threads: d.threads.value, iterations: i.value } : undefined;
   }
 
   /** Any PR answer as a fact (a closed one has no details): for 009's history. */
@@ -185,20 +194,21 @@ export class PullRequestStore {
     this.closed.clear();
     this.details.clear();
     this.iterations.clear();
+    this.previousActiveMine = [];
     this.held = undefined;
   }
 
   /**
-   * The PRs tab became shown: reads only the threads past their TTL, one request per stale shown PR
-   * (none when all are fresh), then rebuilds the facts from what is held. No list, evaluation, byId,
-   * iteration. False when nothing was read (or never refreshed).
+   * The PRs tab became shown: reads, for each held shown PR, the threads and the settled
+   * evaluations past 10 minutes, then the evaluations whose key moved with the unresolved count.
+   * No list, byId or iteration, and no 60 s poll. False when nothing was read (or never refreshed).
    */
-  async rereadStaleThreads(): Promise<boolean> {
+  async rereadStale(): Promise<boolean> {
     const held = this.held;
     if (!held) return false;
     const now = this.now();
     const read = await Promise.all(
-      held.shown.map((p) => this.rereadThreads(held.connection, p, now)),
+      held.shown.map((p) => this.readDetails(held.connection, p, now, true, false)),
     );
     if (!read.some(Boolean)) return false;
     this.set(this.buildFacts(held));
@@ -235,7 +245,19 @@ export class PullRequestStore {
     }
 
     // 2. My completed PRs, every 10 minutes.
-    if (!this.completedMine || now - this.completedMine.at >= COMPLETED_EVERY_MS) {
+    const previousActiveIds = this.previousActiveMine;
+    const activeIds =
+      this.activeList.status === "known"
+        ? this.activeList.value.prs.map((p) => p.pullRequestId)
+        : previousActiveIds;
+    if (
+      shouldReadCompleted({
+        readAt: this.completedMine?.at,
+        previousActiveIds,
+        activeIds,
+        now,
+      })
+    ) {
       try {
         const prs = await withFeature(FEATURE, () =>
           this.deps.list(org, project, {
@@ -252,8 +274,20 @@ export class PullRequestStore {
       }
     }
 
+    if (this.activeList.status === "known")
+      this.previousActiveMine = this.activeList.value.prs
+        .filter((p) => p.createdBy.id === input.meId)
+        .map((p) => p.pullRequestId);
+
     // 2b. The PRs I reviewed that closed in the last 14 days, every 10 minutes (009 story 3).
-    if (!this.completedReviewed || now - this.completedReviewed.at >= COMPLETED_EVERY_MS) {
+    if (
+      shouldReadCompleted({
+        readAt: this.completedReviewed?.at,
+        previousActiveIds: [],
+        activeIds: [],
+        now,
+      })
+    ) {
       try {
         const prs = await withFeature(FEATURE, () =>
           this.deps.list(org, project, {
@@ -300,8 +334,10 @@ export class PullRequestStore {
       const k = prKey(p.repository.id, p.pullRequestId);
       return p.createdBy.id === input.meId || linked.has(k) || this.watched(p, input.meId);
     });
+    const shownKeys = new Set(shown.map((p) => prKey(p.repository.id, p.pullRequestId)));
+    for (const k of this.details.keys()) if (!shownKeys.has(k)) this.details.delete(k);
     await Promise.all(
-      shown.map((p) => this.readDetails(connection, p, now, input.prsTabVisible === true)),
+      shown.map((p) => this.readDetails(connection, p, now, input.prsTabVisible === true, true)),
     );
     // 4b. The pushes of the PRs where my vote is -5, when the PR changed (009 scenario 4).
     await Promise.all(
@@ -365,68 +401,89 @@ export class PullRequestStore {
     const d = this.details.get(k);
     return toFact(
       pr,
-      d && d.fp === fingerprint(pr) ? d.value : d?.value,
+      d?.evaluations && d.threads
+        ? { evaluations: d.evaluations.value, threads: d.threads.value }
+        : undefined,
       this.meId,
       this.workItemsOf.get(k) ?? [],
     );
   }
 
+  /**
+   * The threads, then the evaluations of a shown PR, each only when due; true when a part was read.
+   * `poll`: a pending evaluation is read again after 60 s (a refresh, not the tab shown).
+   */
   private async readDetails(
-    connection: { org: string; project: string; projectId: string },
+    connection: Connection,
     pr: PullRequestAnswer,
     now: number,
     prsTabVisible: boolean,
-  ): Promise<void> {
-    const k = prKey(pr.repository.id, pr.pullRequestId);
-    const fp = fingerprint(pr);
-    const d = this.details.get(k);
-    const due = !d || d.fp !== fp || (d.pending && !pr.isDraft && now - d.at >= POLL_RUNNING_MS);
-    if (!due) {
-      // Only the threads: the count of unresolved comments moves without the PR changing.
-      if (prsTabVisible) await this.rereadThreads(connection, pr, now);
-      return;
-    }
-    try {
-      const [evaluations, threads] = await withFeature(FEATURE, () =>
-        Promise.all([
-          this.deps.evaluations(
-            connection.org,
-            connection.project,
-            connection.projectId,
-            pr.pullRequestId,
-          ),
-          this.deps.threads(connection.org, pr.repository.id, pr.pullRequestId),
-        ]),
-      );
-      this.details.set(k, {
-        fp,
-        at: now,
-        threadsAt: now,
-        value: { evaluations, threads },
-        pending: !policiesSettled(evaluations),
-      });
-    } catch {
-      // Kept as it was: the fact says "unknown" CI until a read succeeds.
-    }
-  }
-
-  /** The threads of a PR whose entry is past the TTL; true when they were read. */
-  private async rereadThreads(
-    connection: { org: string },
-    pr: PullRequestAnswer,
-    now: number,
+    poll: boolean,
   ): Promise<boolean> {
     const k = prKey(pr.repository.id, pr.pullRequestId);
-    const d = this.details.get(k);
-    if (!d || now - d.threadsAt < THREADS_TTL_MS) return false;
-    try {
-      const threads = await withFeature(FEATURE, () =>
-        this.deps.threads(connection.org, pr.repository.id, pr.pullRequestId),
+    const d: DetailsEntry = this.details.get(k) ?? {};
+    const threadsDue = !d.threads || (prsTabVisible && now - d.threads.readAt >= THREADS_TTL_MS);
+    const readThreads = threadsDue
+      ? this.attempt(() => this.deps.threads(connection.org, pr.repository.id, pr.pullRequestId))
+      : undefined;
+    const evaluate = () =>
+      this.attempt(() =>
+        this.deps.evaluations(
+          connection.org,
+          connection.project,
+          connection.projectId,
+          pr.pullRequestId,
+        ),
       );
-      this.details.set(k, { ...d, threadsAt: now, value: { ...d.value, threads } });
-      return true;
+    // First read: both in parallel; the evaluations are stored under the key of the threads just read.
+    const early = !d.evaluations ? evaluate() : undefined;
+    let read = false;
+    const threads = await readThreads;
+    if (threads) {
+      d.threads = { value: threads, key: "", readAt: now };
+      read = true;
+    }
+    const key = policyKey(
+      policyInputsOf(pr, {
+        ...(d.threads ? { unresolvedThreads: countUnresolvedThreads(d.threads.value) } : {}),
+        ...(this.workItemsOf.has(k) ? { workItemIds: this.workItemsOf.get(k) } : {}),
+      }),
+    );
+    const held = d.evaluations;
+    const due =
+      early !== undefined ||
+      !held ||
+      !isFresh(held, key, now, Infinity) ||
+      this.evaluationsAged(held, pr, now, prsTabVisible, poll);
+    if (due) {
+      const value = await (early ?? evaluate());
+      if (value) {
+        d.evaluations = { value, key, readAt: now };
+        read = true;
+      }
+    }
+    if (d.threads || d.evaluations) this.details.set(k, d);
+    return read;
+  }
+
+  private evaluationsAged(
+    held: CachedPart<PolicyEvaluation[]>,
+    pr: PullRequestAnswer,
+    now: number,
+    prsTabVisible: boolean,
+    poll: boolean,
+  ): boolean {
+    const age = now - held.readAt;
+    if (!policiesSettled(held.value)) return poll && !pr.isDraft && age >= POLL_RUNNING_MS;
+    return prsTabVisible && age >= THREADS_TTL_MS;
+  }
+
+  /** A read that fails keeps the part as it was (and so its key and time): it is tried again next refresh. */
+  private async attempt<T>(read: () => Promise<T>): Promise<T | undefined> {
+    try {
+      return await withFeature(FEATURE, read);
     } catch {
-      return false; // Kept as it was.
+      return undefined;
     }
   }
 
