@@ -149,3 +149,9 @@ button.line:focus-visible {
 .lineTeam {
   display: flex;
 }
+
+/* The anchor of a work item's hover card: only the ID badge sits in it (a RefBadge takes no ref). */
+.trigger {
+  display: inline-flex;
+  flex: none;
+}

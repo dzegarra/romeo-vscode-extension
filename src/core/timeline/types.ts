@@ -129,6 +129,8 @@ export interface RowLabel {
   here?: boolean;
   /** Team name for the tooltip when two teams are drawn. */
   team?: string;
+  /** The `#rrggbb` the user set for that team (`romeo-azdo.teams.colors`). */
+  teamOverride?: string;
   /** What the item's hover card says besides the head and title (018 FR-010); item rows only. */
   hover?: {
     assignee?: { name: string; personKey?: PersonKey };

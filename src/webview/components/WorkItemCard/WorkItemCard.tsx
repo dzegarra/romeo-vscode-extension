@@ -116,7 +116,7 @@ function QuickActions(p: WorkItemCardProps) {
   );
 }
 
-/** The hover card of the card's id and its "Waits on" line (018 FR-010): from the card's own model. */
+/** The hover card of the card's ID badge, and only it (018 FR-010): from the card's own model. */
 function CardHover({ p, children }: { p: WorkItemCardProps; children: ReactElement }) {
   const { card, type, state } = p;
   return (
@@ -178,26 +178,24 @@ function NormalFace(p: WorkItemCardProps) {
       <QuickActions {...p} />
       <div className={cx(s.head, s.line)} data-card-head="">
         <CardHover p={p}>
-          <span className={s.idTrigger}>
-            <RefBadge
-              kind="item"
-              id={card.workItem}
-              type={type}
-              category={state.category}
-              stateName={state.name}
-              title={card.title}
-              size="sm"
-              {...(p.onOpenDetails
-                ? { onClick: () => p.onOpenDetails?.(card.workItem), tabIndex: -1 as const }
-                : {})}
-            />
-          </span>
+          <RefBadge
+            kind="item"
+            id={card.workItem}
+            type={type}
+            category={state.category}
+            stateName={state.name}
+            title={card.title}
+            size="sm"
+            tabIndex={-1}
+            {...(p.onOpenDetails ? { onClick: () => p.onOpenDetails?.(card.workItem) } : {})}
+          />
         </CardHover>
         {card.team ? (
           <TeamBadge
             name={card.team.name}
             initials={card.team.initials}
             colour={card.team.colour}
+            {...(card.team.override ? { override: card.team.override } : {})}
             size="sm"
           />
         ) : null}
@@ -235,7 +233,7 @@ function NormalFace(p: WorkItemCardProps) {
         </span>
       ) : null}
       {card.blockers.map((b) => {
-        const line = (
+        return (
           <span
             key={`${b.kind}:${b.text}`}
             className={cx(s.line, s.blocker, b.yourMove && s.yourMove)}
@@ -244,15 +242,6 @@ function NormalFace(p: WorkItemCardProps) {
             <Glyph name={BLOCKER_GLYPH[b.kind]} size={11} />
             <span className={cx(s.grow, s.clip)}>{b.text}</span>
           </span>
-        );
-        return b.kind === "waits" && card.chain ? (
-          <CardHover key={`${b.kind}:${b.text}`} p={p}>
-            <span className={s.waitTrigger} data-waiting-trigger="">
-              {line}
-            </span>
-          </CardHover>
-        ) : (
-          line
         );
       })}
       <div className={s.track}>
@@ -282,17 +271,16 @@ function CompactFace(p: WorkItemCardProps) {
       {p.changed ? <ChangedDot compact /> : null}
       <div className={cx(s.line, s.compactHead)} data-card-head="">
         <CardHover p={p}>
-          <span className={s.idTrigger}>
-            <RefBadge
-              kind="item"
-              id={card.workItem}
-              type={type}
-              category={state.category}
-              stateName={state.name}
-              title={card.title}
-              size="sm"
-            />
-          </span>
+          <RefBadge
+            kind="item"
+            id={card.workItem}
+            type={type}
+            category={state.category}
+            stateName={state.name}
+            title={card.title}
+            size="sm"
+            tabIndex={-1}
+          />
         </CardHover>
         <span className={cx(s.grow, s.clip)} title={card.title}>
           {card.title}

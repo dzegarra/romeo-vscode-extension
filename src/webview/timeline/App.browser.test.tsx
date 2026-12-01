@@ -132,9 +132,22 @@ describe("timeline page (014 T021)", () => {
       ),
     };
     await mount(h, model);
-    const label = host!
-      .querySelector<HTMLElement>(`[data-row-id="${row.id}"] > div`)!
-      .querySelector<HTMLElement>("span")!;
+    const labelBox = host!.querySelector<HTMLElement>(`[data-row-id="${row.id}"] > div`)!;
+    const label = labelBox.querySelector<HTMLElement>("[data-hover-trigger]")!;
+    const over = (el: Element) =>
+      act(async () => {
+        el.dispatchEvent(
+          new PointerEvent("pointerover", {
+            bubbles: true,
+            pointerType: "mouse",
+            relatedTarget: document.body,
+          }),
+        );
+      });
+    // The rest of the label does not open it.
+    await over(labelBox.querySelector<HTMLElement>("span")!);
+    await new Promise((r) => setTimeout(r, 900));
+    expect(document.querySelector('[role="dialog"][aria-label^="#"]')).toBeNull();
     await act(async () => {
       label.dispatchEvent(
         new PointerEvent("pointerover", {
@@ -150,6 +163,47 @@ describe("timeline page (014 T021)", () => {
     expect(card()!.textContent).toContain("not in this view");
     await act(async () => card()!.querySelector<HTMLElement>('[data-chain-line="901"]')!.click());
     expect(h.posted).toContainEqual({ type: "openItem", id: 901 });
+  });
+
+  it("a team with a configured colour shows it on the hover card's team badge", async () => {
+    const h = installHarness();
+    const row = READY.sections[0]!.rows.find(
+      (r) => r.kind === "item" && r.label.ref.kind === "item",
+    )!;
+    const model: TimelineModel = {
+      ...READY,
+      sections: READY.sections.map((s, i) =>
+        i === 0
+          ? {
+              ...s,
+              rows: s.rows.map((r) =>
+                r.id === row.id
+                  ? { ...r, label: { ...r.label, team: "Alpha Team", teamOverride: "#123456" } }
+                  : r,
+              ),
+            }
+          : s,
+      ),
+    };
+    await mount(h, model);
+    const label = host!.querySelector<HTMLElement>(
+      `[data-row-id="${row.id}"] > div [data-hover-trigger]`,
+    )!;
+    await act(async () => {
+      label.dispatchEvent(
+        new PointerEvent("pointerover", {
+          bubbles: true,
+          pointerType: "mouse",
+          relatedTarget: document.body,
+        }),
+      );
+    });
+    const badge = () =>
+      document.querySelector<HTMLElement>(
+        '[role="dialog"][aria-label^="#"] [aria-label="Team: Alpha Team"]',
+      );
+    await vi.waitFor(() => expect(badge()).not.toBeNull(), { timeout: 3000 });
+    expect(badge()!.style.getPropertyValue("--t")).toBe("#123456");
   });
 
   it("a patch replaces the row with the same id", async () => {

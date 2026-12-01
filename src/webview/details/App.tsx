@@ -32,6 +32,7 @@ import { useNarrow } from "../useNarrow.ts";
 import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
 import { markMenuTargets } from "../contextMenu.ts";
 import { menuFlagsOf, type MenuFlagsMap } from "../menuFlagsMessage.ts";
+import { MenuFlagsContext } from "../components/Popover/menuFlagsContext.ts";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
 
 /** What the page keeps while it is hidden: where it was scrolled and which texts were unfolded. */
@@ -190,239 +191,246 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
     }
   };
   return (
-    <DetailsLayout
-      {...bar}
-      {...pin}
-      header={
-        <div className="head-stack" ref={panelRef}>
-          <DetailsHeader
-            header={header}
-            onOpen={open}
-            onOpenWeb={() => send({ type: "openWeb" })}
-            onOpenLink={openLink}
-            actions={
-              <ActionBar
-                actions={actions}
-                narrow={narrow}
-                {...(running ? { running } : {})}
-                {...(branches.some((b) => b.checkedOut) ? { checkedOut: true } : {})}
-                onAction={act}
+    <MenuFlagsContext.Provider value={menuFlags}>
+      <DetailsLayout
+        {...bar}
+        {...pin}
+        header={
+          <div className="head-stack" ref={panelRef}>
+            <DetailsHeader
+              header={header}
+              onOpen={open}
+              onOpenWeb={() => send({ type: "openWeb" })}
+              onOpenLink={openLink}
+              actions={
+                <ActionBar
+                  actions={actions}
+                  narrow={narrow}
+                  {...(running ? { running } : {})}
+                  {...(branches.some((b) => b.checkedOut) ? { checkedOut: true } : {})}
+                  onAction={act}
+                />
+              }
+            />
+            {stateBar ? (
+              <StateBar
+                states={stateBar.states}
+                {...(header ? { id: header.id } : {})}
+                {...(stateBar.writing !== undefined ? { writing: stateBar.writing } : {})}
+                {...(stateBar.refused !== undefined ? { refused: stateBar.refused } : {})}
+                {...(stateBar.refusedTo !== undefined ? { refusedTo: stateBar.refusedTo } : {})}
+                {...(stateBar.conflict ? { conflict: true } : {})}
+                onReload={() => send({ type: "reload" })}
+                onMove={(to) => {
+                  if (model.rev !== undefined) send({ type: "moveState", to, rev: model.rev });
+                }}
               />
+            ) : null}
+            {track ? (
+              <section className="dpanel" aria-labelledby="track-heading">
+                <h2 id="track-heading" className="dpanel-title">
+                  Track
+                </h2>
+                <div className="dpanel-body">
+                  <TrackSteps track={track} />
+                </div>
+              </section>
+            ) : null}
+          </div>
+        }
+        side={
+          <>
+            <BeforeCompletion items={model.beforeCompletion.items} onOpen={open} />
+            <DependencyList
+              predecessors={model.dependencies.predecessors}
+              successors={model.dependencies.successors}
+              onOpen={open}
+            />
+            {fields.groups.length > 0 || fields.more.length > 0 ? (
+              <FieldList
+                fields={fields}
+                expanded={ui.moreFields === true}
+                onExpandedChange={(moreFields) => setUi({ moreFields })}
+              />
+            ) : null}
+          </>
+        }
+      >
+        <div className="main-stack">
+          {richText.map((r) => (
+            <RichText
+              key={r.label}
+              {...r}
+              initiallyExpanded={ui.folds[r.label] === true}
+              onExpandedChange={(open) =>
+                setUi((u) => ({ folds: { ...u.folds, [r.label]: open } }))
+              }
+              onOpenLink={openLink}
+            />
+          ))}
+          <BranchSection
+            branches={branches}
+            {...(shownId !== undefined ? { workItem: shownId } : {})}
+            canNewBranch={model.branches.canNewBranch}
+            creating={running === "newBranch"}
+            onNewBranch={() => act("newBranch")}
+            onOpenPullRequest={(repoId, branch, prId) =>
+              send({
+                type: "branchAction",
+                action: "openPullRequest",
+                repoId,
+                branch,
+                prId,
+              })
+            }
+            onCreatePullRequest={(repoId, branch) =>
+              send({
+                type: "branchAction",
+                action: "createPullRequest",
+                repoId,
+                branch,
+              })
             }
           />
-          {stateBar ? (
-            <StateBar
-              states={stateBar.states}
-              {...(header ? { id: header.id } : {})}
-              {...(stateBar.writing !== undefined ? { writing: stateBar.writing } : {})}
-              {...(stateBar.refused !== undefined ? { refused: stateBar.refused } : {})}
-              {...(stateBar.refusedTo !== undefined ? { refusedTo: stateBar.refusedTo } : {})}
-              {...(stateBar.conflict ? { conflict: true } : {})}
-              onReload={() => send({ type: "reload" })}
-              onMove={(to) => {
-                if (model.rev !== undefined) send({ type: "moveState", to, rev: model.rev });
-              }}
-            />
-          ) : null}
-          {track ? (
-            <section className="dpanel" aria-labelledby="track-heading">
-              <h2 id="track-heading" className="dpanel-title">
-                Track
+          {children.mode === "tasks" && (taskRows.length > 0 || children.canAddTask) ? (
+            <section className="children" aria-labelledby="details-tasks-heading">
+              <h2 id="details-tasks-heading" className="children-h2">
+                Tasks
+                {taskRows.length > 0 ? (
+                  <span className="children-count">
+                    {taskDone} of {taskRows.length} done
+                  </span>
+                ) : null}
               </h2>
-              <div className="dpanel-body">
-                <TrackSteps track={track} />
-              </div>
+              <TaskList>
+                {taskRows.map((r) => (
+                  <DetailsTaskRow
+                    key={r.id}
+                    id={r.id}
+                    title={r.title}
+                    type={{
+                      name: r.type,
+                      color: r.typeColor ?? "var(--fg-muted)",
+                      icon: r.typeIcon ?? "",
+                    }}
+                    {...(r.menuLevel ? { menuLevel: r.menuLevel } : {})}
+                    {...(r.assignee ? { assignee: r.assignee } : {})}
+                    {...(r.personKey ? { personKey: r.personKey } : {})}
+                    states={r.states ?? []}
+                    {...(r.writing !== undefined ? { writing: r.writing } : {})}
+                    {...(r.refused !== undefined ? { refused: r.refused } : {})}
+                    {...(r.branches?.length ? { branches: r.branches } : {})}
+                    {...(r.pullRequests?.length ? { pullRequests: r.pullRequests } : {})}
+                    disabled={taskBusy}
+                    onOpen={() => open(r.id)}
+                    onMove={(to) => {
+                      if (r.rev !== undefined)
+                        send({ type: "moveState", to, rev: r.rev, id: r.id });
+                    }}
+                  />
+                ))}
+                {children.canAddTask ? (
+                  <AddTaskRow
+                    {...(children.taskType
+                      ? {
+                          taskType: {
+                            name: children.taskType.name,
+                            color: children.taskType.color ?? "var(--fg-muted)",
+                            icon: children.taskType.icon ?? "",
+                          },
+                        }
+                      : {})}
+                    {...(children.adding !== undefined ? { adding: children.adding } : {})}
+                    {...(children.addRefused ? { refused: children.addRefused } : {})}
+                    onAdd={(title) => send({ type: "addTask", title })}
+                  />
+                ) : null}
+              </TaskList>
             </section>
           ) : null}
-        </div>
-      }
-      side={
-        <>
-          <BeforeCompletion items={model.beforeCompletion.items} onOpen={open} />
-          <DependencyList
-            predecessors={model.dependencies.predecessors}
-            successors={model.dependencies.successors}
-            onOpen={open}
-          />
-          {fields.groups.length > 0 || fields.more.length > 0 ? (
-            <FieldList
-              fields={fields}
-              expanded={ui.moreFields === true}
-              onExpandedChange={(moreFields) => setUi({ moreFields })}
-            />
+          {children.mode === "children" && children.rows.length > 0 ? (
+            <section className="children" aria-labelledby="details-children-heading">
+              <h2 id="details-children-heading" className="children-h2">
+                Children
+                <span className="children-count">{children.rows.length}</span>
+              </h2>
+              <ul className="children-list">
+                {children.rows.map((c) => (
+                  <li
+                    key={c.id}
+                    className="children-row"
+                    data-id={c.id}
+                    data-level={c.menuLevel}
+                    data-type-name={c.type}
+                  >
+                    <TypeMarker
+                      type={{
+                        name: c.type,
+                        color: c.typeColor ?? "var(--fg-muted)",
+                        icon: c.typeIcon ?? "",
+                      }}
+                      size="sm"
+                    />
+                    <span className="children-id">#{c.id}</span>
+                    <button type="button" className="children-title" onClick={() => open(c.id)}>
+                      {c.title}
+                    </button>
+                    {c.assignee ? (
+                      <Avatar name={c.assignee} person={c.personKey} size="sm" />
+                    ) : null}
+                    <span className="children-state">
+                      <StateMarker
+                        ringOnly
+                        size="sm"
+                        state={{
+                          name: c.state,
+                          category: (c.category as Category | undefined) ?? "Unknown",
+                          ...(c.stateColor ? { color: c.stateColor } : {}),
+                        }}
+                      />
+                      {c.state}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ) : null}
-        </>
-      }
-    >
-      <div className="main-stack">
-        {richText.map((r) => (
-          <RichText
-            key={r.label}
-            {...r}
-            initiallyExpanded={ui.folds[r.label] === true}
-            onExpandedChange={(open) => setUi((u) => ({ folds: { ...u.folds, [r.label]: open } }))}
-            onOpenLink={openLink}
-          />
-        ))}
-        <BranchSection
-          branches={branches}
-          {...(shownId !== undefined ? { workItem: shownId } : {})}
-          canNewBranch={model.branches.canNewBranch}
-          creating={running === "newBranch"}
-          onNewBranch={() => act("newBranch")}
-          onOpenPullRequest={(repoId, branch, prId) =>
-            send({
-              type: "branchAction",
-              action: "openPullRequest",
-              repoId,
-              branch,
-              prId,
-            })
-          }
-          onCreatePullRequest={(repoId, branch) =>
-            send({
-              type: "branchAction",
-              action: "createPullRequest",
-              repoId,
-              branch,
-            })
-          }
-        />
-        {children.mode === "tasks" && (taskRows.length > 0 || children.canAddTask) ? (
-          <section className="children" aria-labelledby="details-tasks-heading">
-            <h2 id="details-tasks-heading" className="children-h2">
-              Tasks
-              {taskRows.length > 0 ? (
+          <section
+            ref={activityBox}
+            className="children activity"
+            aria-labelledby="details-activity-heading"
+          >
+            <h2 id="details-activity-heading" className="children-h2">
+              Activity
+              {activity.state === "ready" ? (
                 <span className="children-count">
-                  {taskDone} of {taskRows.length} done
+                  {activity.events.length} {activity.events.length === 1 ? "event" : "events"}
                 </span>
               ) : null}
             </h2>
-            <TaskList>
-              {taskRows.map((r) => (
-                <DetailsTaskRow
-                  key={r.id}
-                  id={r.id}
-                  title={r.title}
-                  type={{
-                    name: r.type,
-                    color: r.typeColor ?? "var(--fg-muted)",
-                    icon: r.typeIcon ?? "",
-                  }}
-                  {...(r.menuLevel ? { menuLevel: r.menuLevel } : {})}
-                  {...(r.assignee ? { assignee: r.assignee } : {})}
-                  {...(r.personKey ? { personKey: r.personKey } : {})}
-                  states={r.states ?? []}
-                  {...(r.writing !== undefined ? { writing: r.writing } : {})}
-                  {...(r.refused !== undefined ? { refused: r.refused } : {})}
-                  {...(r.branches?.length ? { branches: r.branches } : {})}
-                  {...(r.pullRequests?.length ? { pullRequests: r.pullRequests } : {})}
-                  disabled={taskBusy}
-                  onOpen={() => open(r.id)}
-                  onMove={(to) => {
-                    if (r.rev !== undefined) send({ type: "moveState", to, rev: r.rev, id: r.id });
-                  }}
-                />
-              ))}
-              {children.canAddTask ? (
-                <AddTaskRow
-                  {...(children.taskType
-                    ? {
-                        taskType: {
-                          name: children.taskType.name,
-                          color: children.taskType.color ?? "var(--fg-muted)",
-                          icon: children.taskType.icon ?? "",
-                        },
-                      }
-                    : {})}
-                  {...(children.adding !== undefined ? { adding: children.adding } : {})}
-                  {...(children.addRefused ? { refused: children.addRefused } : {})}
-                  onAdd={(title) => send({ type: "addTask", title })}
-                />
-              ) : null}
-            </TaskList>
+            <ActivityList
+              activity={activity}
+              selectedKind={mine?.kind ?? "all"}
+              onSelectKind={(kind) =>
+                setUi({
+                  activity: { id: header.id, kind, all: mine?.all ?? false },
+                })
+              }
+              showAll={mine?.all ?? false}
+              onShowAll={() =>
+                setUi({
+                  activity: {
+                    id: header.id,
+                    kind: mine?.kind ?? "all",
+                    all: true,
+                  },
+                })
+              }
+              onOpenLink={openLink}
+            />
           </section>
-        ) : null}
-        {children.mode === "children" && children.rows.length > 0 ? (
-          <section className="children" aria-labelledby="details-children-heading">
-            <h2 id="details-children-heading" className="children-h2">
-              Children
-              <span className="children-count">{children.rows.length}</span>
-            </h2>
-            <ul className="children-list">
-              {children.rows.map((c) => (
-                <li
-                  key={c.id}
-                  className="children-row"
-                  data-id={c.id}
-                  data-level={c.menuLevel}
-                  data-type-name={c.type}
-                >
-                  <TypeMarker
-                    type={{
-                      name: c.type,
-                      color: c.typeColor ?? "var(--fg-muted)",
-                      icon: c.typeIcon ?? "",
-                    }}
-                    size="sm"
-                  />
-                  <span className="children-id">#{c.id}</span>
-                  <button type="button" className="children-title" onClick={() => open(c.id)}>
-                    {c.title}
-                  </button>
-                  {c.assignee ? <Avatar name={c.assignee} person={c.personKey} size="sm" /> : null}
-                  <span className="children-state">
-                    <StateMarker
-                      ringOnly
-                      size="sm"
-                      state={{
-                        name: c.state,
-                        category: (c.category as Category | undefined) ?? "Unknown",
-                        ...(c.stateColor ? { color: c.stateColor } : {}),
-                      }}
-                    />
-                    {c.state}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-        <section
-          ref={activityBox}
-          className="children activity"
-          aria-labelledby="details-activity-heading"
-        >
-          <h2 id="details-activity-heading" className="children-h2">
-            Activity
-            {activity.state === "ready" ? (
-              <span className="children-count">
-                {activity.events.length} {activity.events.length === 1 ? "event" : "events"}
-              </span>
-            ) : null}
-          </h2>
-          <ActivityList
-            activity={activity}
-            selectedKind={mine?.kind ?? "all"}
-            onSelectKind={(kind) =>
-              setUi({
-                activity: { id: header.id, kind, all: mine?.all ?? false },
-              })
-            }
-            showAll={mine?.all ?? false}
-            onShowAll={() =>
-              setUi({
-                activity: {
-                  id: header.id,
-                  kind: mine?.kind ?? "all",
-                  all: true,
-                },
-              })
-            }
-            onOpenLink={openLink}
-          />
-        </section>
-      </div>
-    </DetailsLayout>
+        </div>
+      </DetailsLayout>
+    </MenuFlagsContext.Provider>
   );
 }

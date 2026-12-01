@@ -13,6 +13,7 @@ import {
 import type { HostMessage, SidebarViewModel, TabCount } from "../protocol.ts";
 import { DURATION, EASE } from "../motion.tsx";
 import { menuFlagsOf, type MenuFlagsMap } from "../menuFlagsMessage.ts";
+import { MenuFlagsContext } from "../components/Popover/menuFlagsContext.ts";
 import { post, useHostMessages, useVsCodeState } from "../vscode.ts";
 import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
 import { NowTab } from "./NowTab.tsx";
@@ -158,61 +159,63 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
   );
 
   return (
-    <SidebarView>
-      {banner}
-      {model.strip ? (
-        "skeleton" in model.strip ? (
-          <SprintStrip {...STRIP_SKELETON} />
-        ) : (
-          <SprintStrip {...model.strip} />
-        )
-      ) : null}
-      <SidebarTabs
-        tabs={tabs}
-        selected={tab}
-        idPrefix={ID_PREFIX}
-        onSelect={(id) => setUi({ tab: id as TabId })}
-      />
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={tab}
-          role="tabpanel"
-          id={panelElementId(ID_PREFIX, tab)}
-          aria-labelledby={tabElementId(ID_PREFIX, tab)}
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: DURATION.fast, ease: EASE }}
-        >
-          {tab === "work" ? (
-            <WorkTab
-              work={model.work}
-              ui={ui}
-              setUi={setUi}
-              open={open}
-              menuFlags={menuFlags}
-              {...(flashId === undefined ? {} : { flashId })}
-              onFlashed={flashed}
-            />
-          ) : tab === "now" && model.now ? (
-            <NowTab
-              now={model.now}
-              {...(ui.selected === undefined ? {} : { selected: ui.selected })}
-              open={open}
-              menuFlags={menuFlags}
-              linked={linkedLookup(model)}
-            />
-          ) : tab === "prs" && model.prs ? (
-            <PrsTab
-              prs={model.prs}
-              ui={ui}
-              setUi={setUi}
-              menuFlags={menuFlags}
-              linked={linkedLookup(model)}
-            />
-          ) : null}
-        </motion.div>
-      </AnimatePresence>
-    </SidebarView>
+    <MenuFlagsContext.Provider value={menuFlags}>
+      <SidebarView>
+        {banner}
+        {model.strip ? (
+          "skeleton" in model.strip ? (
+            <SprintStrip {...STRIP_SKELETON} />
+          ) : (
+            <SprintStrip {...model.strip} />
+          )
+        ) : null}
+        <SidebarTabs
+          tabs={tabs}
+          selected={tab}
+          idPrefix={ID_PREFIX}
+          onSelect={(id) => setUi({ tab: id as TabId })}
+        />
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={tab}
+            role="tabpanel"
+            id={panelElementId(ID_PREFIX, tab)}
+            aria-labelledby={tabElementId(ID_PREFIX, tab)}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: DURATION.fast, ease: EASE }}
+          >
+            {tab === "work" ? (
+              <WorkTab
+                work={model.work}
+                ui={ui}
+                setUi={setUi}
+                open={open}
+                menuFlags={menuFlags}
+                {...(flashId === undefined ? {} : { flashId })}
+                onFlashed={flashed}
+              />
+            ) : tab === "now" && model.now ? (
+              <NowTab
+                now={model.now}
+                {...(ui.selected === undefined ? {} : { selected: ui.selected })}
+                open={open}
+                menuFlags={menuFlags}
+                linked={linkedLookup(model)}
+              />
+            ) : tab === "prs" && model.prs ? (
+              <PrsTab
+                prs={model.prs}
+                ui={ui}
+                setUi={setUi}
+                menuFlags={menuFlags}
+                linked={linkedLookup(model)}
+              />
+            ) : null}
+          </motion.div>
+        </AnimatePresence>
+      </SidebarView>
+    </MenuFlagsContext.Provider>
   );
 }

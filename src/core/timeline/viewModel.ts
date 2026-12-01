@@ -22,6 +22,7 @@ import {
   type TimelineRow,
   type TimelineView,
 } from "./types";
+import type { TeamColors } from "../cards/teamColors";
 import { axisPosition, shortDay } from "./axis";
 import { buildPersonSections, type Folds, type TeamViewInput } from "./teamSections";
 
@@ -89,6 +90,8 @@ export interface ViewModelInput {
   reviews?: ReviewFacts;
   /** Working days without an update after which an InProgress item is asleep; unset or 0: off. */
   asleepAfterDays?: number;
+  /** `romeo-azdo.teams.colors` parsed (018 FR-006): the colour of a team badge in the hover card. */
+  teamColors?: TeamColors;
   /** The user's fold choices per section, and per person in Whole team (`romeo-azdo.timeline.folds`). */
   folded?: Folds;
   /** Whole team (015 US2): the scope and the people's snapshot; absent: Mine's model, unchanged. */

@@ -4,14 +4,15 @@ The hover card (018 FR-010): `HoverPopover` opens a Radix popover after the hove
 
 ## Props
 
-`HoverPopover`: `content`, `children` (the one element the pointer rests on), `label`, `disabled?`, `delay?`, `minWidth?` (default 261: no card in a panel of 260 px or less), `side?`, `align?`, `open?` (stories). `WorkItemHover`: the card's `id`, `type`, `state`, `title`, `team?`, `assignee?`, `stations?`, `rows?`, `chain?`, `onOpen?`.
+`HoverPopover`: `content`, `children` (the trigger), `label`, `disabled?`, `delay?`, `openOnFocus?` (keyboard focus opens at once, blur closes), `minWidth?` (default 261: no card in a panel of 260 px or less), `side?`, `align?`, `open?` (stories). `WorkItemHover` wraps only the item's ID RefBadge (on cards, timeline rows, dependency rows; never a whole row or the waiting line, never a PR id), with `openOnFocus`: the card's `id`, `type`, `state`, `title`, `team?`, `assignee?`, `stations?`, `rows?`, `chain?`, `onOpen?`.
 
 ## Rules
 
 - `raised` surface, `hairline-strong` border, `shadow-pop`; 300 px wide, shrunk to the view with an 8 px margin (`popover/popoverPlacement.ts`); Radix keeps it on screen.
 - Chain: predecessors above, the item (highlighted), successors below, each with its short sprint. A predecessor planned in a sprint that ends after the item's sprint is red, with a note under the chain; a line with no sprint is amber; an item the view does not hold is its id only ("not in this view"). Built by `core/cards/hoverCard.ts` from what each view holds: no request.
 - A chain line is a button: a click goes to that item in the Details panel (`onOpen`); it carries `data-id` and `data-type-name` for the 017 right-click menu.
-- The trigger keeps its own click (the card anchors, it does not toggle). Escape closes. No focus is taken.
+- The trigger keeps its own click (the card anchors, it does not toggle); a click does not open it, only `:focus-visible` does. Escape closes. No focus is taken.
+- Chain lines write their right-click context with the host's menu flags for their item (`MenuFlagsContext`, 017).
 - Motion: a short fade and 4 px settle (`DURATION.fast`); with reduced motion the settle is dropped by `MotionRoot`.
 
 ## Behaviour

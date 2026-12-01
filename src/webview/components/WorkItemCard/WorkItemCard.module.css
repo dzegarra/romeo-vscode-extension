@@ -99,8 +99,8 @@
   display: flex;
   flex: none;
   gap: 1px;
-  width: 56px;
-  height: 4px;
+  width: var(--tasks-bar-width);
+  height: var(--tasks-bar-height);
   overflow: hidden;
   border-radius: var(--radius-xs);
   background: var(--track);
@@ -155,7 +155,7 @@
 }
 .compactSignals {
   gap: var(--space-1\.5);
-  min-height: 14px;
+  min-height: var(--signals-line);
 }
 .signal {
   display: inline-flex;
@@ -188,12 +188,6 @@
   top: var(--space-1\.5);
   left: calc(var(--space-2) * -1);
 }
-/* The tooltip trigger wraps the whole blocker line. */
-.waitTrigger {
-  display: flex;
-  min-width: 0;
-}
-
 /* Quick actions: top right, over the head, on hover and keyboard focus only (004/FR-020). */
 .actions {
   position: absolute;
@@ -305,10 +299,4 @@
 }
 .lonePr {
   gap: var(--space-1\.5);
-}
-
-/* The anchor of the id's hover card: a RefBadge takes no ref, so the card anchors to this box. */
-.idTrigger {
-  display: inline-flex;
-  flex: none;
 }

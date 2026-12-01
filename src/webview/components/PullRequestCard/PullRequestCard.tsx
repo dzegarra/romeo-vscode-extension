@@ -277,6 +277,7 @@ function NormalFace({ p }: { p: PullRequestCardProps }) {
             name={linked.team.name}
             initials={linked.team.initials}
             colour={linked.team.colour}
+            {...(linked.team.override ? { override: linked.team.override } : {})}
             size="sm"
           />
         ) : null}

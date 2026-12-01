@@ -11,6 +11,7 @@ import { axisPosition } from "./axis";
 import { hex } from "./color";
 import { sprintStatus } from "./sprintShort";
 import { codingStartOf, commitTimes, taskSpans } from "./codingStart";
+import { teamColorOverride } from "../cards/teamColors";
 import { chainOf } from "../cards/workItemCard";
 import { NEEDS_YOU_TEXT, prNeedsYou } from "./needsYou";
 import { pullRequestPhases } from "./phases";
@@ -433,6 +434,7 @@ export function rowEntries(
       process,
       ctx.drawnTeams.map((t) => t.name),
       owners[0]?.name,
+      ctx.input.teamColors,
     );
     const label: RowLabel = {
       ref: refOf(card, process),
@@ -454,6 +456,9 @@ export function rowEntries(
       ...(showNext && track ? { next: { text: track.caption, tone } } : {}),
       ...(!mode && ctx.here(card) ? { here: true } : {}),
       ...(ctx.drawnTeams.length >= 2 ? { team: owners.map((t) => t.name).join(", ") } : {}),
+      ...(ctx.drawnTeams.length >= 2 && owners.length === 1 && owners[0]
+        ? teamOverrideOf(owners[0].name, ctx.input.teamColors)
+        : {}),
       ...(ctx.showSprint
         ? {
             sprint: {
@@ -490,3 +495,8 @@ export function rowEntries(
   }
   return { entries, sleeping };
 }
+
+const teamOverrideOf = (name: string, colors: ViewModelInput["teamColors"]) => {
+  const teamOverride = teamColorOverride(name, colors);
+  return teamOverride ? { teamOverride } : {};
+};

@@ -1,3 +1,4 @@
+import type { TeamColors } from "../core/cards/teamColors";
 import { branchForTask } from "../core/timeline/taskBranch";
 import { allCards } from "./sidebarFacts";
 import { str } from "../core/myWork/fields";
@@ -150,6 +151,8 @@ export interface TimelineControllerDeps {
     branches: Pick<BranchFacts, "current" | "worktrees" | "exists">;
   };
   settings: () => TimelineView;
+  /** `romeo-azdo.teams.colors`, parsed (018 FR-006); unset: none. */
+  teamColors?: () => TeamColors;
   /** `romeo-azdo.resolvedCountsAsDone`; unset: off. */
   resolvedCountsAsDone?: () => boolean;
   /** Writes `romeo-azdo.timeline.<name>` (user settings). */
@@ -974,6 +977,7 @@ export class TimelineController {
     }
     const { pullRequests, branches, reviews } = this.deps.facts();
     const view = this.deps.settings();
+    const teamColors = this.deps.teamColors?.();
     const { prData, taskUpdates } = this.prData(current);
     const expanded = new Map(Object.entries(this.expanded()));
     const team = this.teamInput(current);
@@ -1002,6 +1006,7 @@ export class TimelineController {
       groupCompleted: view.groupCompleted,
       eventsAlwaysVisible: view.eventsAlwaysVisible,
       asleepAfterDays: view.asleepAfterDays,
+      ...(teamColors?.size ? { teamColors } : {}),
       view,
       folded: this.folds(),
       ...(team ? { team } : {}),

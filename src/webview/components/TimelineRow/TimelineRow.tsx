@@ -32,7 +32,7 @@ export interface TimelineRowProps {
   eventsAlwaysVisible?: boolean;
 }
 
-/** The hover card of an item row (018 FR-010): from what the row holds; pull request rows have none. */
+/** The hover card of an item row's ID badge (018 FR-010): from what the row holds; pull request rows have none. */
 function ItemHover({
   row,
   onOpenItem,
@@ -58,7 +58,14 @@ function ItemHover({
       title={label.title}
       rows={rows}
       {...(team
-        ? { team: { name: team, initials: teamInitials(team), colour: teamColour(team) } }
+        ? {
+            team: {
+              name: team,
+              initials: teamInitials(team),
+              colour: teamColour(team),
+              ...(label.teamOverride ? { override: label.teamOverride } : {}),
+            },
+          }
         : {})}
       {...(hover?.assignee
         ? {
@@ -186,36 +193,31 @@ export function TimelineRow({
             </>
           ) : (
             <>
-              <ItemHover row={row} onOpenItem={onOpenItem}>
-                <span className={s.l1}>
-                  {expandable ? (
-                    <motion.span
-                      className={s.chev}
-                      aria-hidden="true"
-                      initial={false}
-                      animate={{ rotate: expanded ? 90 : 0 }}
-                      transition={TREE_DRAW}
-                    >
-                      <Glyph name="chevron-right" size={14} />
-                    </motion.span>
-                  ) : (
-                    <span className={s.chev} aria-hidden="true" />
-                  )}
-                  <Badge info={label.ref} title={title} onOpenItem={onOpenItem} />
-                  {label.linkedRef ? (
-                    <Badge info={label.linkedRef} title={title} onOpenItem={onOpenItem} />
-                  ) : null}
-                  <span
-                    className={cx(s.title, row.kind === "item" && s.strong)}
-                    title={label.title}
+              <span className={s.l1}>
+                {expandable ? (
+                  <motion.span
+                    className={s.chev}
+                    aria-hidden="true"
+                    initial={false}
+                    animate={{ rotate: expanded ? 90 : 0 }}
+                    transition={TREE_DRAW}
                   >
-                    {label.title}
-                  </span>
-                  {compact && label.here ? (
-                    <span className={s.dot} title="Checked out here" />
-                  ) : null}
+                    <Glyph name="chevron-right" size={14} />
+                  </motion.span>
+                ) : (
+                  <span className={s.chev} aria-hidden="true" />
+                )}
+                <ItemHover row={row} onOpenItem={onOpenItem}>
+                  <Badge info={label.ref} title={title} onOpenItem={onOpenItem} tabIndex={0} />
+                </ItemHover>
+                {label.linkedRef ? (
+                  <Badge info={label.linkedRef} title={title} onOpenItem={onOpenItem} />
+                ) : null}
+                <span className={cx(s.title, row.kind === "item" && s.strong)} title={label.title}>
+                  {label.title}
                 </span>
-              </ItemHover>
+                {compact && label.here ? <span className={s.dot} title="Checked out here" /> : null}
+              </span>
               {compact ? null : (
                 <span className={s.l2}>
                   {sprint ? <SprintChip {...sprint} /> : null}

@@ -269,12 +269,18 @@ describe("details page (012 T030)", () => {
       });
     const card = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label^="#"]');
 
-    it("hovering a row opens its card with the state and the sprint, from the row", async () => {
+    const badgeOf = (id: number) => rowOf(id).querySelector<HTMLElement>("[data-hover-trigger]")!;
+
+    it("hovering the ID badge opens its card with the state and the sprint; the rest of the row does not", async () => {
       const h = installHarness();
       await mount(h, DETAILS.scrum);
       const li = rowOf(31);
       expect(li).toBeDefined();
       await enter(li);
+      await enter(li.querySelector("button")!);
+      await new Promise((r) => setTimeout(r, 900));
+      expect(card()).toBeNull();
+      await enter(badgeOf(31));
       await vi.waitFor(() => expect(card()).not.toBeNull(), { timeout: 3000 });
       expect(card()!.getAttribute("aria-label")).toContain("#31");
       expect(card()!.textContent).toContain("State");
@@ -282,12 +288,25 @@ describe("details page (012 T030)", () => {
       expect(card()!.querySelector("[data-chain]")).toBeNull();
     });
 
+    it("keyboard focus on the badge opens it and Escape closes it; the badge is a tab stop", async () => {
+      const h = installHarness();
+      await mount(h, DETAILS.scrum);
+      const b = badgeOf(31).querySelector<HTMLElement>("button, [tabindex]")!;
+      expect(b.tabIndex).toBe(0);
+      await userEvent.tab();
+      for (let i = 0; i < 80 && document.activeElement !== b; i++) await userEvent.tab();
+      expect(document.activeElement).toBe(b);
+      await vi.waitFor(() => expect(card()).not.toBeNull(), { timeout: 3000 });
+      await userEvent.keyboard("{Escape}");
+      await vi.waitFor(() => expect(card()).toBeNull(), { timeout: 3000 });
+    });
+
     it("draws no card when the panel is 260 px wide or less", async () => {
       const h = installHarness();
       await mount(h, DETAILS.scrum);
       host!.style.width = "260px";
       await new Promise((r) => setTimeout(r, 100));
-      await enter(rowOf(31));
+      await enter(badgeOf(31));
       await new Promise((r) => setTimeout(r, 900));
       expect(card()).toBeNull();
     });

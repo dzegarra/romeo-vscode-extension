@@ -1,7 +1,6 @@
 /* Outlined like RefBadge, and exactly as high: md 20 px, sm 16 px. */
 .root {
-  --h: 210;
-  --t: hsl(var(--h) 60% 50%);
+  --t: var(--team-0);
   display: inline-flex;
   align-items: center;
   flex: none;
@@ -25,22 +24,22 @@
   height: 16px;
   padding: 0 var(--space-1);
 }
-/* The six colours of the palette: the same lightness and saturation as the avatars', a hue each. */
+/* The six colours of the default palette: the tokens --team-0 to --team-5. A user colour sets --t inline. */
 .c0 {
-  --h: 210;
+  --t: var(--team-0);
 }
 .c1 {
-  --h: 150;
+  --t: var(--team-1);
 }
 .c2 {
-  --h: 35;
+  --t: var(--team-2);
 }
 .c3 {
-  --h: 280;
+  --t: var(--team-3);
 }
 .c4 {
-  --h: 340;
+  --t: var(--team-4);
 }
 .c5 {
-  --h: 90;
+  --t: var(--team-5);
 }

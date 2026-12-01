@@ -78,6 +78,8 @@ export interface CardTeam {
   name: string;
   /** The index of the colour in the palette, 0 to 5. */
   colour: number;
+  /** `romeo-azdo.teams.colors`: a `#rrggbb` the user set for this team; replaces the palette colour. */
+  override?: string;
 }
 
 export interface WorkItemCardModel extends CardShell {

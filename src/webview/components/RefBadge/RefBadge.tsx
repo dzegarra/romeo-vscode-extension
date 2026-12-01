@@ -13,7 +13,7 @@ interface Common {
   title?: string;
   /** Makes the badge a button; the click does not reach the card around it. */
   onClick?: () => void;
-  /** `-1` keeps the button out of the tab order (a card that is already one stop). */
+  /** `-1` keeps the badge out of the tab order (a card that is already one stop); `0` makes a plain badge a stop. */
   tabIndex?: -1 | 0;
 }
 
@@ -136,6 +136,7 @@ export function RefBadge(p: RefBadgeProps) {
         title={tooltip}
         role="img"
         aria-label={tooltip}
+        tabIndex={p.tabIndex}
         {...menu}
       >
         {content}

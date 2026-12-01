@@ -1127,7 +1127,7 @@ describe("quick actions (004 T026, FR-020)", () => {
 describe("hover cards (018 US5, FR-010)", () => {
   afterEach(parkPointer);
   const idOf = () => card24().querySelector<HTMLElement>("[data-card-head] button")!.parentElement!;
-  const trigger = () => card24().querySelector<HTMLElement>("[data-waiting-trigger]")!;
+  const badge = () => idOf().querySelector<HTMLElement>("button")!;
   const popover = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label^="#24"]');
   const open = { timeout: 3000 };
   // The pointer entering or leaving exactly this element (userEvent resolves by label, and the card shares its name).
@@ -1165,14 +1165,47 @@ describe("hover cards (018 US5, FR-010)", () => {
     await vi.waitFor(() => expect(popover()).toBeNull(), open);
   });
 
-  it("opens on the waiting line too, and stays while the pointer is on the card", async () => {
+  it("stays open while the pointer is on the card", async () => {
     await mount(installHarness());
-    await enter(trigger());
+    await enter(idOf());
     await vi.waitFor(() => expect(popover()).not.toBeNull(), open);
-    await leave(trigger());
+    await leave(idOf());
     await enter(popover()!);
     await new Promise((r) => setTimeout(r, 300));
     expect(popover()).not.toBeNull();
+  });
+
+  it("the rest of the card does not open it: not the waiting line, the title or the head", async () => {
+    await mount(installHarness());
+    const rest = [
+      card24().querySelector("[data-blocker]"),
+      card24().querySelector("[data-card-head]"),
+      card24(),
+    ];
+    for (const el of rest) if (el) await enter(el);
+    await new Promise((r) => setTimeout(r, 900));
+    expect(popover()).toBeNull();
+    expect(card24().querySelector("[data-waiting-trigger]")).toBeNull();
+  });
+
+  it("keyboard focus on the id opens it at once, blur closes it, Escape closes it", async () => {
+    await mount(installHarness());
+    // The tab stop is the card; the id is focusable but out of the tab order (one stop per tree).
+    expect(badge().getAttribute("tabindex")).toBe("-1");
+    expect(badge().getAttribute("aria-haspopup")).toBe("dialog");
+    expect(badge().getAttribute("aria-expanded")).toBe("false");
+    await focusCard24();
+    await userEvent.keyboard("{Shift>}{Tab}{/Shift}{Tab}");
+    await act(async () => badge().focus());
+    await vi.waitFor(() => expect(popover()).not.toBeNull(), open);
+    expect(badge().getAttribute("aria-expanded")).toBe("true");
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(popover()).toBeNull(), open);
+    await act(async () => badge().blur());
+    await act(async () => badge().focus());
+    await vi.waitFor(() => expect(popover()).not.toBeNull(), open);
+    await act(async () => badge().blur());
+    await vi.waitFor(() => expect(popover()).toBeNull(), open);
   });
 
   it("a click on a chain line opens that item in the Details panel", async () => {
@@ -1196,6 +1229,18 @@ describe("hover cards (018 US5, FR-010)", () => {
     expect(sharedContextOf(line)).toMatchObject({ adoKind: "workItem", adoId: 28 });
   });
 
+  it("a chain line has the host menu flags of its item, as the card has (017, FR-010)", async () => {
+    const h = installHarness();
+    await mount(h);
+    await act(async () => h.send({ type: "menuFlags", flags: { "workItem:28": SHARED_FLAGS } }));
+    await enter(idOf());
+    await vi.waitFor(() => expect(popover()).not.toBeNull(), open);
+    const line = popover()!.querySelector<HTMLElement>('[data-chain-line="28"]')!;
+    expect(sharedContextOf(line)).toEqual(sharedContext(28, line.dataset["typeName"] ?? ""));
+    const own = document.querySelector<HTMLElement>('[role="treeitem"][data-id="28"]');
+    if (own) expect(sharedContextOf(line)).toEqual(sharedContextOf(own));
+  });
+
   it("Escape closes it", async () => {
     await mount(installHarness());
     await enter(idOf());
@@ -1214,14 +1259,6 @@ describe("hover cards (018 US5, FR-010)", () => {
     expect(popover()).toBeNull();
     await act(async () => idOf().querySelector("button")!.click());
     expect(h.posted).toContainEqual({ type: "openDetails", id: 24 });
-  });
-
-  it("a card that waits on nothing has no waiting trigger", async () => {
-    await mount(installHarness());
-    const other = [...document.querySelectorAll('[role="treeitem"][data-id]')].find(
-      (el) => !el.querySelector("[data-waiting-trigger]"),
-    );
-    expect(other).toBeDefined();
   });
 });
 

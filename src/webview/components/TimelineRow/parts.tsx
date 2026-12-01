@@ -17,10 +17,13 @@ export function Badge({
   info,
   title,
   onOpenItem,
+  tabIndex,
 }: {
   info: RefInfo;
   title: string;
   onOpenItem: ((id: number, kind: "item" | "pr") => void) | undefined;
+  /** `0` where the badge opens the hover card by keyboard focus. */
+  tabIndex?: 0;
 }) {
   const onClick = onOpenItem ? () => onOpenItem(info.id, info.kind) : undefined;
   if (info.kind === "pr")
@@ -45,6 +48,7 @@ export function Badge({
       stateName={info.state.name}
       title={title}
       onClick={onClick}
+      {...(tabIndex === undefined ? {} : { tabIndex })}
     />
   );
 }
