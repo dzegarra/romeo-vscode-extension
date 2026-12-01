@@ -8,7 +8,7 @@ import { SearchBox } from "../SearchBox/SearchBox.tsx";
 import { SprintTree } from "../SprintTree/SprintTree.tsx";
 import { inTree } from "../storyFrames.tsx";
 import { ClosedRow } from "../ClosedRow/ClosedRow.tsx";
-import { cardProps } from "../WorkItemCard/storyCards.ts";
+import { NORMAL, cardProps } from "../WorkItemCard/storyCards.ts";
 import { WorkItemCard } from "../WorkItemCard/WorkItemCard.tsx";
 import { SprintGroup } from "./SprintGroup.tsx";
 
@@ -102,11 +102,11 @@ export const WithoutSprintCounts: Story = {
 };
 /** The sprint's cards are loading: its header stays, the cards are placeholders. */
 export const Loading: Story = {
-  args: { ...ITERATION, sprint: SPRINT },
+  args: { ...ITERATION, sprint: SPRINT, loading: true },
   render: (args) => (
     <SprintGroup {...args}>
       {cardsOf(2).map((c) => (
-        <WorkItemCard key={c.id} {...cardProps(c)} skeleton />
+        <WorkItemCard key={c.id} {...cardProps(NORMAL)} skeleton />
       ))}
     </SprintGroup>
   ),

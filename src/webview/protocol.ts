@@ -135,6 +135,10 @@ export interface FilterValueModel {
   count?: number;
   /** A State value: the category of the state, for the chip's colour (019 Q2). */
   category?: Category;
+  /** The marker is an empty outline: "No PR", "No priority", a state the process no longer lists. */
+  hollow?: boolean;
+  /** A State value the process no longer lists: drawn last under "Not in the process". */
+  notInProcess?: boolean;
 }
 
 export interface FilterPanelModel {

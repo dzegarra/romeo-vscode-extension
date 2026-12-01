@@ -22,6 +22,8 @@ export interface SprintGroupHeaderProps {
    * or refused): the user's bar alone.
    */
   sprint?: { done: number; inProgress: number; total: number };
+  /** The sprint's cards are loading: the header shows no bar and no count yet. */
+  loading?: boolean;
   /** Draws the progress tooltip open (stories). */
   tooltipOpen?: boolean;
   collapsed?: boolean;
@@ -66,7 +68,7 @@ export function SprintGroupHeader(p: SprintGroupHeaderProps) {
           </Badge>
         ) : null}
       </div>
-      {shown.total > 0 ? (
+      {shown.total > 0 && !p.loading ? (
         <Hint
           {...(p.tooltipOpen ? { open: true } : {})}
           text={

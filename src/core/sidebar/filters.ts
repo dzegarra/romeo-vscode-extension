@@ -3,6 +3,7 @@ import type { Category } from "../../webview/components/types";
 import type { MyWorkList, WorkItemCard } from "../myWork/model";
 import { STATE_CATEGORIES, type ProcessModel } from "../process/model";
 import { typeInfo } from "../process/processModel";
+import { stateInfo } from "../process/stateCategory";
 import { factOf, prChipOf } from "../cards/prChip";
 import { priorityOf } from "../cards/workItemCard";
 import type { PullRequestFact } from "./inputs";
@@ -163,7 +164,10 @@ export function applyFilters(input: FilterInput): FilterResult {
   const passing = new Set<number>();
   const hiddenIds = new Set<number>();
   const types = new Map<string, { level: number; name: string; count: number }>();
-  const states = new Map<string, { name: string; category: Category; count: number }>();
+  const states = new Map<
+    string,
+    { name: string; category: Category; color?: string; count: number }
+  >();
   const prStatuses = new Map<string, number>();
   const priorities = new Map<string, number>();
   const waiting = new Map<string, number>();
@@ -183,9 +187,11 @@ export function applyFilters(input: FilterInput): FilterResult {
     const stateValue = stateValueOf(c);
     const stateKey = stateValue.toLowerCase();
     const knownState = states.get(stateKey);
+    const stateColor = knownState?.color ?? hex(stateInfo(process, c.type, c.state)?.color);
     states.set(stateKey, {
       name: knownState?.name ?? stateValue,
       category: knownState?.category ?? c.category,
+      ...(stateColor ? { color: stateColor } : {}),
       count: (knownState?.count ?? 0) + 1,
     });
     const pr = prOf?.(c);
@@ -259,6 +265,8 @@ export function applyFilters(input: FilterInput): FilterResult {
       hidden: hiddenStates.has(key),
       count: s.count,
       category: s.category,
+      ...(s.color ? { color: s.color } : {}),
+      ...(s.name === STATE_NOT_IN_PROCESS ? { notInProcess: true, hollow: true } : {}),
     }));
 
   const prValues: FilterValueModel[] | undefined = prOf
@@ -269,6 +277,7 @@ export function applyFilters(input: FilterInput): FilterResult {
           label: input.prStatusLabel?.(s) ?? PR_LABELS[s] ?? s,
           hidden: hiddenPr.has(s),
           count,
+          ...(s === NO_PR ? { hollow: true } : {}),
         }))
     : undefined;
 
@@ -283,6 +292,7 @@ export function applyFilters(input: FilterInput): FilterResult {
       label: v === NO_PRIORITY ? "No priority" : v,
       hidden: hiddenPriorities.has(v.toLowerCase()),
       count,
+      ...(v === NO_PRIORITY ? { hollow: true } : {}),
     }));
 
   const waitingValues: FilterValueModel[] = anyPredecessor

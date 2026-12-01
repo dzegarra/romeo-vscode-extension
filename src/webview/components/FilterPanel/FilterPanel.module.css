@@ -6,8 +6,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: var(--control);
+  height: var(--control);
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   background: transparent;
@@ -32,28 +32,29 @@
 }
 .badge {
   position: absolute;
-  top: -5px;
-  right: -5px;
-  min-width: 15px;
-  height: 15px;
-  padding: 0 4px;
+  top: calc(-1 * var(--space-1));
+  right: calc(-1 * var(--space-1));
+  min-width: var(--space-4);
+  height: var(--space-4);
+  padding: 0 var(--space-1);
   border-radius: var(--radius-full);
   background: var(--accent);
   color: var(--accent-fg);
-  font: 600 10px/15px var(--font-sans);
+  font: 600 var(--text-caption-size) / var(--space-4) var(--font-sans);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
 .panel {
   flex-basis: 100%;
   order: 10;
+  overflow: hidden;
 }
 .inner {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 2px;
-  padding: 10px;
+  gap: var(--space-3);
+  margin-top: var(--space-0\.5);
+  padding: var(--space-3);
   border-radius: var(--radius-md);
   border: 1px solid var(--hairline);
   background: var(--sunken);
@@ -66,7 +67,7 @@
   align-items: start;
 }
 .title {
-  font: 500 var(--text-caption-size) / 20px var(--font-sans);
+  font: 500 var(--text-caption-size) / calc(var(--space-4) + var(--space-1)) var(--font-sans);
   color: var(--fg-muted);
 }
 .chips {
@@ -77,20 +78,20 @@
 }
 .sub {
   flex-basis: 100%;
-  font: 400 var(--text-caption-size) / 14px var(--font-sans);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   color: var(--fg-subtle);
 }
 .footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  padding-top: 8px;
+  gap: var(--space-1\.5);
+  padding-top: var(--space-2);
   border-top: 1px solid var(--hairline);
 }
 .summary {
   flex: 1 1 100%;
-  font: 400 12px/16px var(--font-sans);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
   color: var(--fg-muted);
   white-space: nowrap;
 }

@@ -8,11 +8,18 @@ import {
   SearchBox,
   SprintGroup,
   SprintTree,
-  WorkItemCard,
   type FilterGroup,
   type FilterGroupId,
+  type FilterValue,
 } from "../components/index.ts";
-import type { CardModel, FilterSet, GroupModel, SidebarViewModel } from "../protocol.ts";
+import type {
+  CardModel,
+  FilterSet,
+  FilterValueModel,
+  GroupModel,
+  SidebarViewModel,
+} from "../protocol.ts";
+import { SidebarWorkItemCard } from "./SidebarCards.tsx";
 import { flashItem } from "../flash.ts";
 import { markMenuTargets, NO_TARGET } from "../contextMenu.ts";
 import type { MenuFlagsMap } from "../menuFlagsMessage.ts";
@@ -43,6 +50,52 @@ const PANEL_GROUPS: readonly FilterGroupId[] = [
   "duplicates",
 ];
 
+/** The glyph and colour of a pull request chip state (018 FR-003); "No PR" has a hollow dot. */
+const PR_CHIPS: Record<string, Pick<FilterValue, "glyph" | "color">> = {
+  draft: { glyph: "git-pr-draft", color: "var(--fg-muted)" },
+  inReview: { glyph: "git-pr", color: "var(--link)" },
+  ciFailed: { glyph: "circle-x", color: "var(--danger)" },
+  ready: { glyph: "circle-check", color: "var(--success)" },
+  completed: { glyph: "git-merge", color: "var(--success)" },
+};
+/** Waiting values: `open` has open predecessors, `none` has none open. */
+const WAITING_COLORS: Record<string, string> = {
+  open: "var(--warning)",
+  none: "var(--success)",
+};
+
+/** A host filter value as the panel draws it: the host's data, plus the marker of its group. */
+function chipOf(group: FilterGroupId, v: FilterValueModel): FilterValue {
+  const extra: Partial<Pick<FilterValue, "glyph" | "color">> =
+    group === "prStatus"
+      ? (PR_CHIPS[v.value] ?? {})
+      : group === "waiting" && WAITING_COLORS[v.value]
+        ? { color: WAITING_COLORS[v.value]! }
+        : {};
+  return {
+    value: v.value,
+    label: v.label,
+    hidden: v.hidden,
+    ...(v.color ? { color: v.color } : {}),
+    ...(v.count === undefined ? {} : { count: v.count }),
+    ...(v.hollow ? { hollow: true } : {}),
+    ...(v.notInProcess ? { notInProcess: true } : {}),
+    ...extra,
+  };
+}
+
+/** The whole sprint's counts as the header's bar takes them (019 FR-014). */
+function sprintOf(g: GroupModel): { done: number; inProgress: number; total: number } | undefined {
+  const c = g.sprintCounts;
+  if (!c) return undefined;
+  const n = (k: keyof typeof c.byCategory) => c.byCategory[k] ?? 0;
+  return {
+    done: n("Completed") + n("Removed"),
+    inProgress: n("InProgress") + n("Resolved"),
+    total: c.total,
+  };
+}
+
 /** The key of a card in `unfolded` (data-model.md SidebarState). */
 export const cardKey = (id: number) => `wi:${id}`;
 
@@ -65,6 +118,10 @@ export function toggleFilter(f: FilterSet, group: FilterGroupId, value: string):
   const next = list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
   return { ...f, [key]: next };
 }
+
+/** Every card of the sprint is hidden by the filters (019 FR-010). */
+const allHidden = (g: GroupModel): boolean =>
+  g.cards.length === 0 && g.closed.length === 0 && (g.hiddenCount ?? 0) > 0;
 
 const listedIds = (groups: readonly GroupModel[]): Set<number> =>
   new Set(groups.flatMap((g) => [...g.cards, ...g.closed]).map((c) => c.id));
@@ -144,7 +201,7 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
   const panelGroups: FilterGroup[] = filters
     ? PANEL_GROUPS.flatMap((id) => {
         const values = filters.groups[id];
-        return values ? [{ id, values }] : [];
+        return values ? [{ id, values: values.map((v) => chipOf(id, v)) }] : [];
       })
     : [];
 
@@ -162,32 +219,17 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
       };
     });
 
-  const card = (c: CardModel, level: number) => {
-    if (!c.card) return null;
-    const stamp = changedAt.get(c.id);
-    return (
-      <WorkItemCard
-        key={c.id}
-        card={c.card}
-        type={c.type}
-        state={c.state}
-        {...(c.menuLevel ? { menuLevel: c.menuLevel } : {})}
-        {...(c.changed ? { changed: true } : {})}
-        {...(stamp === undefined ? {} : { changedAt: stamp })}
-        level={level}
-        density={isCompact(c.id) ? "compact" : "normal"}
-        selected={ui.selected === c.id}
-        onOpen={() => open(c.id)}
-        onOpenDetails={(id) => post({ type: "openDetails", id })}
-        onOpenPullRequest={(key) => post({ type: "openPullRequest", key })}
-        {...(c.tasks ? { tasks: c.tasks } : {})}
-        onCopyLink={() => post({ type: "copyLink", id: c.id })}
-        {...(c.card.readOnly
-          ? {}
-          : { onChangeState: () => post({ type: "changeState", id: c.id }) })}
-      />
-    );
-  };
+  const card = (c: CardModel) => (
+    <SidebarWorkItemCard
+      key={c.id}
+      item={c}
+      level={3}
+      density={isCompact(c.id) ? "compact" : "normal"}
+      selected={ui.selected === c.id}
+      onOpen={() => open(c.id)}
+      {...(changedAt.get(c.id) === undefined ? {} : { changedAt: changedAt.get(c.id)! })}
+    />
+  );
 
   /** The card element under an event, when the event is on the card itself (not a task row). */
   const cardOf = (target: HTMLElement): HTMLElement | null => {
@@ -232,6 +274,10 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
     if (tree.current) onTreeKey(e.nativeEvent, tree.current, open);
   };
 
+  const showFilters = () => setUi({ filterPanelOpen: true });
+  // A sprint whose cards are all hidden says so itself; the one line below counts the rest.
+  const inAllHidden = groups.filter(allHidden).reduce((n, g) => n + (g.hiddenCount ?? 0), 0);
+  const otherHidden = work.hiddenByFilters - inAllHidden;
   const noMatch = text.trim() !== "" && groups.length === 0;
   return (
     <>
@@ -275,33 +321,39 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
         onClick={onClick}
       >
         <SprintTree>
-          {groups.map((g) => (
-            <SprintGroup
-              key={g.key}
-              {...g.header}
-              {...(toolbarH === undefined ? {} : { stickyTop: toolbarH })}
-              collapsed={folded(`group:${g.key}`, false)}
-              onToggle={toggle(`group:${g.key}`, false)}
-            >
-              {g.cards.map((c) => card(c, 3))}
-              <AnimatePresence initial={false}>
-                {g.closed.length > 0 ? (
-                  <ClosedRow
-                    count={g.closed.length}
-                    expanded={!folded(`closed:${g.key}`, true)}
-                    onToggle={toggle(`closed:${g.key}`, true)}
-                  >
-                    {g.closed.map((c) => card(c, 3))}
-                  </ClosedRow>
-                ) : null}
-              </AnimatePresence>
-            </SprintGroup>
-          ))}
+          {groups.map((g) => {
+            const sprint = sprintOf(g);
+            return (
+              <SprintGroup
+                key={g.key}
+                {...g.header}
+                {...(sprint ? { sprint } : {})}
+                {...(allHidden(g) ? { allHidden: true, hiddenByFilters: g.hiddenCount ?? 0 } : {})}
+                onShowHidden={showFilters}
+                {...(toolbarH === undefined ? {} : { stickyTop: toolbarH })}
+                collapsed={folded(`group:${g.key}`, false)}
+                onToggle={toggle(`group:${g.key}`, false)}
+              >
+                {g.cards.map(card)}
+                <AnimatePresence initial={false}>
+                  {g.closed.length > 0 ? (
+                    <ClosedRow
+                      count={g.closed.length}
+                      expanded={!folded(`closed:${g.key}`, true)}
+                      onToggle={toggle(`closed:${g.key}`, true)}
+                    >
+                      {g.closed.map(card)}
+                    </ClosedRow>
+                  ) : null}
+                </AnimatePresence>
+              </SprintGroup>
+            );
+          })}
         </SprintTree>
       </div>
-      {work.hiddenByFilters > 0 ? (
-        <Button variant="ghost" block onClick={() => setUi({ filterPanelOpen: true })}>
-          {`${work.hiddenByFilters} hidden by filters`}
+      {otherHidden > 0 ? (
+        <Button variant="ghost" block onClick={showFilters}>
+          {`${otherHidden} hidden by filters`}
         </Button>
       ) : null}
     </>

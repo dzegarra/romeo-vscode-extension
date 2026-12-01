@@ -1778,3 +1778,156 @@ describe("avatars on the sidebar page (016 T022)", () => {
     await vi.waitFor(() => expect(wantedCount(h)).toBeGreaterThan(asked)); // the keys are asked again
   });
 });
+
+// ---- 019 US1: the Work tab as the host sorts and filters it (T016) -------------------------
+
+const cardIds = () =>
+  [...document.querySelectorAll<HTMLElement>('[role="treeitem"][data-density]')].map((e) =>
+    Number(e.dataset["id"]),
+  );
+const noteButton = (text: string) =>
+  [...document.querySelectorAll("button")].find((b) => b.textContent === text);
+const PANEL = (
+  extra: Partial<NonNullable<SidebarViewModel["work"]["filters"]>["groups"]> = {},
+) => ({
+  filters: { ...NO_FILTERS },
+  groups: {
+    type: [{ value: "Bug", label: "Bug", hidden: false, color: "#CC293D", count: 3 }],
+    state: [
+      { value: "Active", label: "Active", hidden: false, color: "#007acc", count: 2 },
+      { value: "Done", label: "Done", hidden: false, color: "#339933", count: 1 },
+      { value: "Old", label: "Old", hidden: false, count: 1, hollow: true, notInProcess: true },
+    ],
+    prStatus: [
+      { value: "ciFailed", label: "CI failed", hidden: false, count: 1 },
+      { value: "none", label: "No PR", hidden: false, count: 2, hollow: true },
+    ],
+    priority: [],
+    waiting: [],
+    duplicates: [],
+    ...extra,
+  },
+  hiddenInUse: 0,
+});
+
+describe("Work tab, 019 US1", () => {
+  it("draws the cards in the host's order, not its own", async () => {
+    const h = installHarness();
+    const first = groups[0]!;
+    const reversed = { ...first, cards: [...first.cards].reverse(), closed: [] };
+    await mount(h, sidebar([reversed]));
+    expect(cardIds()).toEqual(reversed.cards.map((c) => c.id));
+    expect(reversed.cards.length).toBeGreaterThan(1);
+  });
+
+  it("hiding a PR chip posts the filter; the host's answer leaves the funnel at 1 and one line that opens the panel", async () => {
+    const h = installHarness();
+    const first = groups[0]!;
+    const model = sidebar([first], {
+      work: { groups: [first], filters: PANEL(), hiddenByFilters: 0 },
+    });
+    await mount(h, model);
+    await userEvent.click(funnel());
+    await userEvent.click(chip("CI failed"));
+    expect(posted(h, "setFilters").at(-1)).toEqual({
+      type: "setFilters",
+      filters: { ...NO_FILTERS, hiddenPrStatuses: ["ciFailed"] },
+    });
+    const hiddenPanel = PANEL();
+    hiddenPanel.filters = { ...NO_FILTERS, hiddenPrStatuses: ["ciFailed"] };
+    hiddenPanel.groups.prStatus[0]!.hidden = true;
+    hiddenPanel.hiddenInUse = 1;
+    const rest = { ...first, cards: first.cards.slice(1), hiddenCount: 1 };
+    await act(async () =>
+      h.send({
+        type: "state",
+        model: sidebar([rest], {
+          work: { groups: [rest], filters: hiddenPanel, hiddenByFilters: 1 },
+        }),
+      }),
+    );
+    expect(cardIds()).not.toContain(first.cards[0]!.id);
+    expect(funnel().getAttribute("aria-label")).toBe("Filters, 1 value hidden");
+    expect(funnel().textContent).toBe("1");
+    await userEvent.click(funnel()); // close the panel
+    await userEvent.click(noteButton("1 hidden by filters")!);
+    expect(funnel().getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("a sprint whose cards are all hidden says so with its own line, and the global line is not repeated", async () => {
+    const h = installHarness();
+    const [a, b] = groups as [GroupModel, GroupModel];
+    const emptied = { ...a, cards: [], closed: [], hiddenCount: 5 };
+    const shown = { ...b, hiddenCount: 2 };
+    await mount(
+      h,
+      sidebar([emptied, shown], {
+        work: { groups: [emptied, shown], filters: PANEL(), hiddenByFilters: 7 },
+      }),
+    );
+    expect(document.body.textContent).toContain("Every card of this sprint is hidden by filters.");
+    const lines = [...document.querySelectorAll("button")].filter((x) =>
+      (x.textContent ?? "").endsWith("hidden by filters"),
+    );
+    expect(lines.map((x) => x.textContent)).toEqual(["5 hidden by filters", "2 hidden by filters"]);
+    await userEvent.click(lines[0]!);
+    expect(funnel().getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("no priority field: no Priority group; with values it is drawn", async () => {
+    const h = installHarness();
+    await mount(h, sidebar(groups, { work: { groups, filters: PANEL(), hiddenByFilters: 0 } }));
+    await userEvent.click(funnel());
+    const titles = () =>
+      [...document.querySelectorAll('[role="group"][aria-label]')].map((e) => label(e));
+    expect(titles()).toContain("State");
+    expect(titles()).not.toContain("Priority");
+    const withPriority = PANEL({
+      priority: [{ value: "1", label: "1", hidden: false, count: 2 }],
+    });
+    await act(async () =>
+      h.send({
+        type: "state",
+        model: sidebar(groups, { work: { groups, filters: withPriority, hiddenByFilters: 0 } }),
+      }),
+    );
+    expect(titles()).toContain("Priority");
+  });
+
+  it("State chips are the listed items' states, coloured by the process, the unlisted one last", async () => {
+    const h = installHarness();
+    await mount(h, sidebar(groups, { work: { groups, filters: PANEL(), hiddenByFilters: 0 } }));
+    await userEvent.click(funnel());
+    const state = document.querySelector('[role="group"][aria-label="State"]')!;
+    const chips = [...state.querySelectorAll<HTMLElement>("button")];
+    expect(chips.map((c) => c.textContent)).toEqual(["Active2", "Done1", "Old1"]);
+    expect(chips[0]!.style.getPropertyValue("--m")).toBe("#007acc");
+    expect(chips[1]!.style.getPropertyValue("--m")).toBe("#339933");
+    expect(state.textContent).toContain("Not in the process");
+    expect(state.textContent!.indexOf("Not in the process")).toBeLessThan(
+      state.textContent!.indexOf("Old"),
+    );
+  });
+
+  it("the toolbar sticks at the top and the current sprint header sticks under it", async () => {
+    const h = installHarness();
+    const first = groups[0]!;
+    const many = Array.from({ length: 10 }, (_, i) =>
+      first.cards.map((c) => ({ ...c, id: c.id + (i + 1) * 1000 })),
+    ).flat();
+    const tall = [{ ...first, cards: many }, groups[1]!];
+    await mount(h, sidebar(tall));
+    const toolbar = document.querySelector<HTMLElement>(".work-toolbar")!;
+    expect(getComputedStyle(toolbar).position).toBe("sticky");
+    const heads = [...document.querySelectorAll<HTMLElement>("[data-sticky]")];
+    expect(heads).toHaveLength(2);
+    expect(getComputedStyle(heads[0]!).position).toBe("sticky");
+    const scrolled = scroller(heads[0]!) as HTMLElement;
+    scrolled.scrollTop = 300;
+    await vi.waitFor(() => expect(scrolled.scrollTop).toBeGreaterThan(100));
+    expect(Math.round(toolbar.getBoundingClientRect().top)).toBeLessThanOrEqual(0);
+    expect(Math.round(heads[0]!.getBoundingClientRect().top)).toBe(
+      Math.round(toolbar.getBoundingClientRect().bottom),
+    );
+  });
+});
