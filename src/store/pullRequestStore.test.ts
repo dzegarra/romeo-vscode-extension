@@ -12,6 +12,7 @@ import {
   recordedThreads,
 } from "../../test/support/pullRequestFixtures";
 import type { PullRequestCriteria } from "../azdo/endpoints/pullRequests";
+import { prKey } from "../core/pullRequests/facts";
 import { PullRequestStore, THREADS_TTL_MS, type PullRequestStoreDeps } from "./pullRequestStore";
 
 const CONN = { org: "example-org", project: "My Scrum project", projectId: "p" };
@@ -575,5 +576,19 @@ describe("the keyed parts (019b US1)", () => {
     tick(1000);
     await store.refresh(input());
     expect(calls.completed).toBe(2);
+  });
+});
+
+describe("policyRunsOf (019b US3)", () => {
+  it("holds the evaluations read, none before, 0 requests", async () => {
+    const { store, calls } = setup({}, true);
+    const pr = mineActive[0]!;
+    const key = prKey(pr.repository.id, pr.pullRequestId);
+    expect(store.policyRunsOf(key)).toEqual([]);
+    await store.refresh(input());
+    const reads = calls.evaluations.length;
+    store.policyRunsOf(key);
+    expect(calls.evaluations.length).toBe(reads);
+    expect(store.policyRunsOf("unknown/1")).toEqual([]);
   });
 });

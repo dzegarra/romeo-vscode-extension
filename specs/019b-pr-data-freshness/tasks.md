@@ -65,8 +65,8 @@ description: "Tasks of 019b: PR data freshness"
 
 **Independent Test**: a PR with a build-policy evaluation naming a build, no team runs: the entry shows and opens that build's page.
 
-- [ ] T013 [P] [US3] Test first, then `policyRunToOpen(evaluations)` in `src/core/actions/lastRun.ts` (+ test): only evaluations with `context.buildId` (no policy type id or name, constitution I), a rejected one first, then the highest `buildId`; none named (draft without build) → undefined; US3 scenarios 1-3.
-- [ ] T014 [US3] `policyRunsOf(key)` in `src/store/pullRequestStore.ts` from the held evaluations (+ test); in `src/extension.ts` `hasRun` and `lastRunUrl`: `runToOpen(teamWork.runsOf(key))` first (017's choice, scenario 4), else `policyRunToOpen(policyRunsOf(key))`, URL from API-BLD-2; same for the PR chip of a work item card.
+- [x] T013 [P] [US3] Test first, then `policyRunToOpen(evaluations)` in `src/core/actions/lastRun.ts` (+ test): only evaluations with `context.buildId` (no policy type id or name, constitution I), a rejected one first, then the highest `buildId`; none named (draft without build) → undefined; US3 scenarios 1-3.
+- [x] T014 [US3] `policyRunsOf(key)` in `src/store/pullRequestStore.ts` from the held evaluations (+ test); in `src/extension.ts` `hasRun` and `lastRunUrl`: `runToOpen(teamWork.runsOf(key))` first (017's choice, scenario 4), else `policyRunToOpen(policyRunsOf(key))`, URL from API-BLD-2; same for the PR chip of a work item card.
 
 ---
 
