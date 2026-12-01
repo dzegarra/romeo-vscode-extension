@@ -20,7 +20,7 @@ function setup(visible = true) {
         calls.prs++;
         return { mine: known([], T), linked: known({}, T) };
       },
-      rereadStaleThreads: async () => {
+      rereadStale: async () => {
         calls.stale++;
         return stale;
       },

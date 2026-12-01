@@ -19,7 +19,7 @@ const all = recordedAnswers("scrum");
 const active = all.filter((p) => p.status === "active");
 const completed = all.filter((p) => p.status === "completed");
 
-function setup(over: Partial<PullRequestStoreDeps> = {}) {
+function setup(over: Partial<PullRequestStoreDeps> = {}, settle = false) {
   let clock = Date.parse("2026-11-15T20:00:00Z");
   const calls = {
     active: 0,
@@ -52,7 +52,13 @@ function setup(over: Partial<PullRequestStoreDeps> = {}) {
     },
     evaluations: async (_o, _p, _pid, id) => {
       calls.evaluations.push(id);
-      return recordedEvaluations("scrum", id);
+      const read = recordedEvaluations("scrum", id);
+      // settle: a running evaluation is read again after 60 s by design, so tests of keys settle them.
+      return settle
+        ? read.map((e) =>
+            e.status === "running" || e.status === "queued" ? { ...e, status: "approved" } : e,
+          )
+        : read;
     },
     threads: async (_o, _r, id) => {
       calls.threads.push(id);
@@ -170,13 +176,13 @@ describe("the PRs tab shown (018 FR-009)", () => {
     await store.refresh(tabInput);
     const before = total(calls);
     tick(THREADS_TTL_MS - 1000);
-    expect(await store.rereadStaleThreads()).toBe(false);
+    expect(await store.rereadStale()).toBe(false);
     expect(total(calls)).toBe(before);
   });
 
   it("never refreshed: nothing, false", async () => {
     const { store, calls } = setup();
-    expect(await store.rereadStaleThreads()).toBe(false);
+    expect(await store.rereadStale()).toBe(false);
     expect(total(calls)).toBe(0);
   });
 
@@ -193,7 +199,7 @@ describe("the PRs tab shown (018 FR-009)", () => {
     const before = { ...calls, threads: [...calls.threads] };
     n = 3;
     tick(THREADS_TTL_MS);
-    expect(await store.rereadStaleThreads()).toBe(true);
+    expect(await store.rereadStale()).toBe(true);
     expect({ ...calls, threads: [] }).toEqual({ ...before, threads: [] });
     expect(fired).toHaveBeenCalledOnce();
     expect(valueOf(store.value.mine)!.find((p) => p.status === "active")!.unresolvedComments).toBe(
@@ -417,5 +423,157 @@ describe("PullRequestStore (008 T008)", () => {
     const f = await store.refresh({ connection: undefined, meId: ME, cards: [] });
     expect(f.mine.status).toBe("unknown");
     expect(calls.active).toBe(0);
+  });
+});
+
+describe("the keyed parts (019b US1)", () => {
+  const tabInput = (prsTabVisible: boolean) => ({ ...input(), prsTabVisible });
+  const open = (n: number): PullRequestThread[] =>
+    Array.from({ length: n }, (_, i) => ({
+      id: i + 1,
+      status: "active",
+      comments: [{ commentType: "text" }],
+    }));
+  const first = mineActive[0]!;
+
+  it("a moved target commit reads one evaluation and no thread", async () => {
+    const { store, calls, setList, tick } = setup({}, true);
+    await store.refresh(input());
+    calls.evaluations.length = 0;
+    calls.threads.length = 0;
+    tick(60_000);
+    setList(
+      active.map((p) =>
+        p.pullRequestId === first.pullRequestId
+          ? { ...p, lastMergeTargetCommit: { commitId: "moved-target" } }
+          : p,
+      ),
+    );
+    await store.refresh(input());
+    expect(calls.evaluations).toEqual([first.pullRequestId]);
+    expect(calls.threads).toEqual([]);
+  });
+
+  it("a push or a vote does not re-read the threads", async () => {
+    const { store, calls, setList, tick } = setup({}, true);
+    await store.refresh(input());
+    calls.threads.length = 0;
+    tick(60_000);
+    setList(
+      active.map((p) =>
+        p.pullRequestId === first.pullRequestId
+          ? { ...p, reviewers: [{ id: "u2", displayName: "User 2", vote: 10 }] }
+          : p,
+      ),
+    );
+    await store.refresh(input());
+    expect(calls.threads).toEqual([]);
+  });
+
+  it("an unresolved count changed by a thread re-read reads the evaluations in the same cycle", async () => {
+    let n = 1;
+    const { store, calls, tick } = setup(
+      {
+        threads: async (_o, _r, id) => {
+          calls.threads.push(id);
+          return open(id === first.pullRequestId ? n : 1);
+        },
+      },
+      true,
+    );
+    await store.refresh(tabInput(true));
+    calls.evaluations.length = 0;
+    n = 4;
+    tick(THREADS_TTL_MS);
+    await store.refresh(tabInput(true));
+    // Every settled evaluation is past 10 minutes; the first PR is read once, not twice.
+    expect(calls.evaluations.filter((id) => id === first.pullRequestId)).toHaveLength(1);
+    expect(calls.evaluations.length).toBeLessThanOrEqual(mineActive.length);
+  });
+
+  it("nothing changed: nothing is read", async () => {
+    const { store, calls, tick } = setup({}, true);
+    await store.refresh(input());
+    calls.evaluations.length = 0;
+    calls.threads.length = 0;
+    tick(1000);
+    await store.refresh(input());
+    expect([calls.evaluations, calls.threads]).toEqual([[], []]);
+  });
+
+  it("hidden: no age re-read; shown: only the parts past 10 minutes", async () => {
+    const { store, calls, tick } = setup({}, true);
+    await store.refresh(tabInput(false));
+    calls.evaluations.length = 0;
+    calls.threads.length = 0;
+    tick(3 * THREADS_TTL_MS);
+    await store.refresh(tabInput(false));
+    expect([calls.evaluations, calls.threads]).toEqual([[], []]);
+    await store.refresh(tabInput(true));
+    expect(calls.evaluations).toHaveLength(mineActive.length);
+    expect(calls.threads).toHaveLength(mineActive.length);
+    tick(60_000);
+    calls.evaluations.length = 0;
+    calls.threads.length = 0;
+    await store.refresh(tabInput(true));
+    expect([calls.evaluations, calls.threads]).toEqual([[], []]);
+  });
+
+  it("a failed read keeps the part and is tried again at the next refresh", async () => {
+    let fail = false;
+    const { store, calls, tick } = setup({
+      evaluations: async (_o, _p, _pid, id) => {
+        calls.evaluations.push(id);
+        if (fail) throw new AzdoError("http", "boom", 500);
+        return recordedEvaluations("scrum", id).map((e) => ({ ...e, status: "approved" }));
+      },
+    });
+    const f = await store.refresh(tabInput(true));
+    const ci = valueOf(f.mine)!.map((p) => p.ci);
+    fail = true;
+    tick(THREADS_TTL_MS);
+    const failed = await store.refresh(tabInput(true));
+    expect(valueOf(failed.mine)!.map((p) => p.ci)).toEqual(ci);
+    fail = false;
+    calls.evaluations.length = 0;
+    tick(1000);
+    await store.refresh(tabInput(true));
+    expect(calls.evaluations).toHaveLength(mineActive.length);
+  });
+
+  it("a PR that leaves the shown set loses its parts; it is read again when it returns", async () => {
+    const { store, calls, setList } = setup({}, true);
+    await store.refresh(input());
+    setList(active.filter((p) => p.pullRequestId !== first.pullRequestId));
+    await store.refresh(input());
+    expect(store.reviewInputs(`${first.repository.id}/${first.pullRequestId}`)).toBeUndefined();
+    calls.evaluations.length = 0;
+    setList(active);
+    await store.refresh(input());
+    expect(calls.evaluations).toEqual([first.pullRequestId]);
+  });
+
+  it("another project clears every part", async () => {
+    const { store, calls } = setup({}, true);
+    await store.refresh(input());
+    calls.evaluations.length = 0;
+    await store.refresh({ ...input(), connection: { ...CONN, project: "Other project" } });
+    expect(calls.evaluations).toHaveLength(mineActive.length);
+  });
+
+  it("FR-008: my completed PRs are read again when an active PR of mine left the list", async () => {
+    const { store, calls, setList, tick } = setup({}, true);
+    await store.refresh(input());
+    expect(calls.completed).toBe(1);
+    tick(1000);
+    await store.refresh(input());
+    expect(calls.completed).toBe(1);
+    setList(active.filter((p) => p.pullRequestId !== first.pullRequestId));
+    tick(1000);
+    await store.refresh(input());
+    expect(calls.completed).toBe(2);
+    tick(1000);
+    await store.refresh(input());
+    expect(calls.completed).toBe(2);
   });
 });

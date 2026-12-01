@@ -33,7 +33,7 @@ export interface SidebarFactsDeps {
   prs: Pick<
     PullRequestStore,
     | "refresh"
-    | "rereadStaleThreads"
+    | "rereadStale"
     | "value"
     | "active"
     | "factOf"
@@ -112,7 +112,7 @@ export class SidebarFacts {
   async prsTabShown(): Promise<void> {
     const ctx = this.deps.context();
     if (!ctx || !this.deps.visible() || this.running) return;
-    if (!(await this.deps.prs.rereadStaleThreads())) return;
+    if (!(await this.deps.prs.rereadStale())) return;
     this.publishPullRequests(ctx, this.deps.prs.value);
   }
 

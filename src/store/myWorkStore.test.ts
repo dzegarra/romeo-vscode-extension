@@ -450,26 +450,28 @@ describe("the request budget of a sidebar refresh (018 T003, SC-002)", () => {
         };
       };
     };
-    // Six of the nine PRs have an evaluation still running in the recording: those are read in full
-    // after 60 s (008 FR-003, not the TTL), threads included. The other three have no thread
-    // request inside the TTL, and exactly one after it (9 = N, the PRs shown).
+    // Six of the nine PRs have an evaluation still running in the recording: after 60 s only their
+    // evaluations are read again (008 FR-003; 019b: the threads are no longer read with them).
+    // One of the seven PRs with a pending evaluation is a draft: it is not polled, so it is read by
+    // key only. After the TTL with the tab shown: one thread per PR (9) and 8 evaluations, the six
+    // polled ones (already due) and the two settled ones, now past 10 minutes.
     expect(await again(5 * 60_000)()).toEqual({
-      threads: 6,
+      threads: 0,
       evaluations: 6,
       byId: 0,
       iterations: 0,
     });
     expect(await again(10 * 60_000)()).toEqual({
       threads: 9,
-      evaluations: 6,
+      evaluations: 8,
       byId: 0,
       iterations: 0,
     });
-    // The tab shown (rereadStaleThreads): only the threads past the TTL, no full refresh.
+    // The tab shown (rereadStale): the threads and settled evaluations past the TTL, no poll, no list.
     const shownAt = async (now: number) => {
       const before = { ...pr };
       clock = Date.parse("2026-11-15T20:00:00Z") + now;
-      await prs.rereadStaleThreads();
+      await prs.rereadStale();
       return Object.fromEntries(
         Object.entries(pr).map(([k, v]) => [k, v - before[k as keyof typeof pr]]),
       );
@@ -485,9 +487,113 @@ describe("the request budget of a sidebar refresh (018 T003, SC-002)", () => {
     expect(await shownAt(25 * 60_000)).toEqual({
       list: 0,
       byId: 0,
-      evaluations: 0,
+      evaluations: 2, // the settled ones; the pending ones are polled by refresh only
       threads: 9,
       iterations: 0,
+    });
+  });
+
+  describe("request costs of the keyed parts (019b FR-007)", () => {
+    const T0 = Date.parse("2026-11-15T20:00:00Z");
+    const open = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        id: i + 1,
+        status: "active",
+        comments: [{ commentType: "text" }],
+      }));
+    function rig() {
+      const all = recordedAnswers("scrum");
+      let active = all.filter((p) => p.status === "active");
+      let clock = T0;
+      let unresolved = new Map<number, number>();
+      const n = { evaluations: [] as number[], threads: [] as number[] };
+      const prs = new PullRequestStore({
+        list: async (_o, _p, c) => (c.status === "active" ? active : []),
+        byId: async (_o, id) => all.find((p) => p.pullRequestId === id)!,
+        evaluations: async (_o, _p, _pid, id) => {
+          n.evaluations.push(id);
+          // Settled, so only keys and ages move the reads (the running ones poll every 60 s).
+          return recordedEvaluations("scrum", id).map((e) =>
+            e.status === "running" || e.status === "queued" ? { ...e, status: "approved" } : e,
+          );
+        },
+        threads: async (_o, _r, id) => {
+          n.threads.push(id);
+          return open(unresolved.get(id) ?? 0) as never;
+        },
+        iterations: async () => [],
+        now: () => clock,
+      });
+      const refresh = async (tab: boolean) => {
+        n.evaluations.length = 0;
+        n.threads.length = 0;
+        await prs.refresh({
+          connection: { org: "example-org", project: "My Scrum project", projectId: "p" },
+          meId: ME,
+          cards: [
+            {
+              id: 1,
+              pullRequestRefs: active.map((p) => ({
+                repoId: p.repository.id,
+                id: p.pullRequestId,
+              })),
+            },
+          ],
+          prsTabVisible: tab,
+        });
+      };
+      return {
+        n,
+        refresh,
+        shown: () => active.length,
+        at: (ms: number) => (clock = T0 + ms),
+        setUnresolved: (id: number, count: number) => unresolved.set(id, count),
+        moveTarget: (id: number) => {
+          active = active.map((p) =>
+            p.pullRequestId === id
+              ? { ...p, lastMergeTargetCommit: { commitId: "moved-target-commit" } }
+              : p,
+          );
+        },
+        firstId: () => active[0]!.pullRequestId,
+      };
+    }
+
+    it("a moved target commit costs exactly one evaluation read, no thread", async () => {
+      const r = rig();
+      await r.refresh(false);
+      expect(r.n.evaluations).toHaveLength(r.shown());
+      r.at(60_000);
+      r.moveTarget(r.firstId());
+      await r.refresh(false);
+      expect(r.n).toEqual({ evaluations: [r.firstId()], threads: [] });
+    });
+
+    it("a changed unresolved count (a thread re-read) costs one evaluation read for that PR", async () => {
+      const r = rig();
+      await r.refresh(true);
+      r.setUnresolved(r.firstId(), 2);
+      r.at(10 * 60_000);
+      await r.refresh(true);
+      // Every thread is past the TTL; the settled evaluations too, but the first PR's key moved too.
+      expect(r.n.threads).toHaveLength(r.shown());
+      expect(r.n.evaluations.filter((id) => id === r.firstId())).toHaveLength(1);
+      expect(r.n.evaluations.length).toBeLessThanOrEqual(r.shown());
+    });
+
+    it("hidden: no age re-read; shown: at most one evaluation and one thread per PR per 10 minutes", async () => {
+      const r = rig();
+      await r.refresh(false);
+      r.at(30 * 60_000);
+      await r.refresh(false);
+      expect(r.n).toEqual({ evaluations: [], threads: [] });
+      r.at(40 * 60_000);
+      await r.refresh(true);
+      expect(r.n.evaluations).toHaveLength(r.shown());
+      expect(r.n.threads).toHaveLength(r.shown());
+      r.at(45 * 60_000);
+      await r.refresh(true);
+      expect(r.n).toEqual({ evaluations: [], threads: [] });
     });
   });
 
