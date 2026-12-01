@@ -10,7 +10,6 @@ import type {
   SprintStripProps,
   StripDay,
   TaskRowProps,
-  WorkItemCardProps,
 } from "../src/webview/components/index.ts";
 import type {
   ActivityEvent,
@@ -19,8 +18,10 @@ import type {
   DetailsViewModel,
   StateOption,
 } from "../src/webview/detailsProtocol.ts";
-import type { StationId, StationState, TrackModel } from "../src/webview/protocol.ts";
+import type { CardModel, StationId, StationState, TrackModel } from "../src/webview/protocol.ts";
 import type { CrumbItem, StateInfo, TypeInfo } from "../src/webview/components/types.ts";
+import { toneOf, type WorkItemCardModel } from "../src/core/cards/models.ts";
+import { STATIONS, type Station } from "../src/core/track/stations.ts";
 
 // prettier-ignore
 export const T = {
@@ -77,7 +78,7 @@ const ids = (
   ...list: number[]
 ): MarkerProps => ({ kind, ids: list });
 
-export type Card = WorkItemCardProps;
+export type Card = CardModel;
 export interface Group {
   title: string;
   badge?: string;
@@ -688,16 +689,96 @@ export const WORKING_ON: Record<string, { id: number; mark: "here" | "worktree" 
   "My Custom project": [{ id: 56, mark: "here" }],
 };
 
-/** A card with its track and, when it is being worked on, its mark. */
+/** A card with its mark, when it is being worked on (its track comes with its `card`). */
 export const withTrack = (project: string, card: Card): Card => {
-  const track = TRACKS[card.id];
   const mark = WORKING_ON[project]?.find((w) => w.id === card.id)?.mark;
-  return {
-    ...card,
-    ...(track ? { track } : {}),
-    ...(mark ? { workingOn: mark } : {}),
-  };
+  return { ...card, ...(mark ? { workingOn: mark } : {}) };
 };
+
+// ---- The card model of every card (018 FR-002): the legacy fields above, told as the shared model.
+
+const STATION_OF: Record<StationId, Station["id"]> = {
+  branch: "branch",
+  pullRequest: "pullRequest",
+  ci: "ci",
+  review: "review",
+  readyToMerge: "readyToMerge",
+  finished: "done",
+};
+
+/** The stations of a card from its legacy track; none: nothing reached. */
+const stationsOf = (track: TrackModel | undefined): Station[] =>
+  STATIONS.map((id) => {
+    const found = track?.stations.find((st) => STATION_OF[st.id] === id);
+    return {
+      id,
+      state: found?.state ?? "notReached",
+      ...(found?.label ? { note: found.label } : {}),
+    };
+  });
+
+/** A work item card of the design data as the model the cards draw (name and category, tone, parts). */
+export function cardModelOf(project: string, card: Card): WorkItemCardModel {
+  const track = TRACKS[card.id];
+  const stations = stationsOf(track);
+  const yourMove = stations.some((st) => st.state === "yourMove");
+  const inFlight = stations.some((st) => st.state === "inFlight");
+  const mark = WORKING_ON[project]?.find((w) => w.id === card.id)?.mark;
+  const parent = card.breadcrumb?.at(-1);
+  const rows = card.tasks ?? [];
+  const count = (...c: StateInfo["category"][]) =>
+    rows.filter((r) => c.includes(r.state.category)).length;
+  const category = card.state.category;
+  const done = category === "Completed" || category === "Removed";
+  const mine = card.assignee === undefined || card.assignee === "You";
+  return {
+    key: String(card.id),
+    workItem: card.id,
+    tone: toneOf({ yourMove, category, inFlight }),
+    ...(done ? { faded: true } : {}),
+    ...(category === "Removed" ? { dashed: true } : {}),
+    level: "requirement",
+    type: card.type.name,
+    id: String(card.id),
+    title: card.title,
+    state: card.state.name,
+    category,
+    ...(mine ? {} : { readOnly: true }),
+    yourMove,
+    assignee: { name: card.assignee ?? "You" },
+    here: mark !== undefined,
+    ...(mark ? { hereKind: mark === "here" ? ("current" as const) : ("worktree" as const) } : {}),
+    ...(parent
+      ? { parent: { id: parent.id, title: parent.title ?? "", type: parent.type.name } }
+      : {}),
+    tags: card.tags ?? [],
+    blockers: (card.predecessors ?? []).map((w) => ({
+      kind: "waits" as const,
+      text: `Waits on #${w.id} · ${w.title} · ${w.state.name}`,
+    })),
+    ...(rows.length
+      ? {
+          tasks: {
+            todo: count("Proposed", "Unknown"),
+            doing: count("InProgress", "Resolved"),
+            done: count("Completed"),
+            prs: 0,
+          },
+        }
+      : {}),
+    ...(card.effort !== undefined ? { effort: String(card.effort) } : {}),
+    fold: [],
+    track: { stations, caption: track?.caption ?? "" },
+  };
+}
+
+// The cards of the projects carry their model, so a story or a test that takes a card from the data
+// draws it as the host would.
+for (const project of [AGILE, SCRUM, CUSTOM])
+  for (const group of project.groups)
+    for (const card of [...group.cards, ...group.closed])
+      card.card = cardModelOf(project.title, card);
+CONTEXT_CARD.card = cardModelOf("My Agile Project", CONTEXT_CARD);
 
 // ---- The details panel (012): view models of one listed item per process, as the host builds them.
 

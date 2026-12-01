@@ -74,30 +74,30 @@ interface Look {
   banner?: keyof typeof BANNERS;
 }
 
+/** What the ported card draws from a card of the design data. */
+const cardProps = (p: Card) => ({
+  card: p.card,
+  type: p.type,
+  state: p.state,
+  ...(p.menuLevel ? { menuLevel: p.menuLevel } : {}),
+  ...(p.predecessors ? { predecessors: p.predecessors } : {}),
+  ...(p.changed ? { changed: true } : {}),
+});
+
 const card = (p: Card, look: Look, level = 3) =>
   c("WorkItemCard", {
-    ...p,
+    ...cardProps(p),
     level,
     ...(look.density === "compact" && !look.unfolded?.includes(p.id) ? { density: "compact" } : {}),
     ...(look.selected === p.id ? { selected: true } : {}),
-    ...(look.hovered === p.id ? { hovered: true } : {}),
-    ...(look.focused === p.id ? { focused: true } : {}),
   });
 
 function group(g: Group, look: Look): Node {
   const { cards, closed, ...header } = g;
-  const sections = SECTION_ORDER.map((category) => ({
-    category,
-    cards: cards.filter((x) => x.state.category === category),
-  }))
-    .filter((s) => s.cards.length > 0)
-    .map((s) =>
-      c(
-        "StatusSection",
-        { category: s.category, count: s.cards.length },
-        ...s.cards.map((x) => card(x, look)),
-      ),
-    );
+  // No state sections: the open cards follow the sprint header, in progress first (018 FR-001).
+  const ordered = SECTION_ORDER.flatMap((category) =>
+    cards.filter((x) => x.state.category === category),
+  );
   const fold = closed.length
     ? [
         c(
@@ -107,7 +107,7 @@ function group(g: Group, look: Look): Node {
         ),
       ]
     : [];
-  return c("SprintGroup", header, ...sections, ...fold);
+  return c("SprintGroup", header, ...ordered.map((x) => card(x, look)), ...fold);
 }
 
 /** VS Code's own view title bar, drawn for context (native, not part of the webview). */
@@ -510,7 +510,11 @@ export function buildBoards(): { boards: Board[]; notes: Record<string, Note> } 
         ),
         text(explain),
       );
-    const plain = (x: Card) => ({ ...x, level: 3 });
+    const plain = (x: Card, state: Card["state"], changed = false) => ({
+      ...cardProps({ ...x, state, ...(changed ? { changed: true } : {}) }),
+      card: { ...x.card!, state: state.name, category: state.category },
+      level: 3,
+    });
     boards.push({
       file: `motion-${theme}.dc.html`,
       title: `Motion · ${theme}`,
@@ -528,8 +532,8 @@ export function buildBoards(): { boards: Board[]; notes: Record<string, Note> } 
             tree(
               c("MotionDemo", {
                 kind: "stateChange",
-                before: plain({ ...scrum.cards[1]!, markers: [], state: NEW }),
-                after: plain({ ...scrum.cards[1]!, markers: [], state: COMMITTED, changed: true }),
+                before: plain(scrum.cards[1]!, NEW),
+                after: plain(scrum.cards[1]!, COMMITTED, true),
               }),
             ),
             "The card flashes the accent tint once (600 ms) and the changed dot pops in. In the view only a real change animates.",

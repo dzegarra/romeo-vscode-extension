@@ -8,11 +8,11 @@ import {
 import s from "./SprintGroup.module.css";
 
 export interface SprintGroupProps extends SprintGroupHeaderProps {
-  /** StatusSections, then the ClosedRow. */
+  /** The open cards, in progress first, then the ClosedRow at the end. */
   children?: ReactNode;
 }
 
-/** A sprint (tree level 1): its header, then its sections; an empty sprint says so and stays visible. */
+/** A sprint (tree level 1): its header, then its cards directly (no state sections); an empty sprint says so and stays visible. */
 export function SprintGroup({ children, ...header }: SprintGroupProps) {
   const empty = Children.toArray(children).length === 0;
   return (

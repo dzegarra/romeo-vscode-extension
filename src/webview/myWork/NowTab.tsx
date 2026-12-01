@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import { CleanRow, NeedsYouGroup, NeedsYouQueue, WorkItemCard } from "../components/index.ts";
-import type { NeedsYouEntryModel, NeedsYouVerb, SidebarViewModel } from "../protocol.ts";
+import type { CardModel, NeedsYouEntryModel, NeedsYouVerb, SidebarViewModel } from "../protocol.ts";
 import { markMenuTargets, NO_TARGET } from "../contextMenu.ts";
 import type { MenuFlagsMap } from "../menuFlagsMessage.ts";
 import { post } from "../vscode.ts";
@@ -39,23 +39,42 @@ export function NowTab({ now, selected, open, menuFlags }: NowTabProps) {
   const toggle = (key: string, on: boolean) =>
     setUnfolded((u) => (on ? [...u.filter((k) => k !== key), key] : u.filter((k) => k !== key)));
 
+  /** The ported card of a model; a card without its model (not built yet) is not drawn. */
+  const workItemCard = (
+    c: CardModel,
+    at: { key: string; level: number; density: "compact" | "normal" },
+  ) =>
+    c.card ? (
+      <WorkItemCard
+        key={at.key}
+        card={c.card}
+        type={c.type}
+        state={c.state}
+        {...(c.menuLevel ? { menuLevel: c.menuLevel } : {})}
+        {...(c.predecessors ? { predecessors: c.predecessors } : {})}
+        {...(c.changed ? { changed: true } : {})}
+        level={at.level}
+        density={at.density}
+        selected={selected === c.id}
+        onOpen={() => open(c.id)}
+        onOpenDetails={(id) => post({ type: "openDetails", id })}
+        onCopyLink={() => post({ type: "copyLink", id: c.id })}
+        {...(c.card.readOnly
+          ? {}
+          : { onChangeState: () => post({ type: "changeState", id: c.id }) })}
+      />
+    ) : null;
+
   const entry = (e: NeedsYouEntryModel) => {
     const compact = !unfolded.includes(e.key);
     const s = e.subject;
     if (s.kind === "pr") return prCardElement(s.card, { compact, selected: false, level: 2 });
     if (s.kind === "workItem")
-      return (
-        <WorkItemCard
-          key={e.key}
-          {...s.card}
-          level={2}
-          density={compact ? "compact" : "normal"}
-          selected={selected === s.card.id}
-          onOpen={() => open(s.card.id)}
-          onOpenDetails={(id) => post({ type: "openDetails", id })}
-          onCopyLink={() => post({ type: "copyLink", id: s.card.id })}
-        />
-      );
+      return workItemCard(s.card, {
+        key: e.key,
+        level: 2,
+        density: compact ? "compact" : "normal",
+      });
     return null;
   };
 
@@ -103,18 +122,9 @@ export function NowTab({ now, selected, open, menuFlags }: NowTabProps) {
         workingOn={
           now.workingOn.length > 0 ? (
             <NeedsYouGroup verb="workingOn">
-              {now.workingOn.map(({ card: _card, ...c }) => (
-                <WorkItemCard
-                  key={c.id}
-                  {...c}
-                  level={2}
-                  density="normal"
-                  selected={selected === c.id}
-                  onOpen={() => open(c.id)}
-                  onOpenDetails={(id) => post({ type: "openDetails", id })}
-                  onCopyLink={() => post({ type: "copyLink", id: c.id })}
-                />
-              ))}
+              {now.workingOn.map((c) =>
+                workItemCard(c, { key: String(c.id), level: 2, density: "normal" }),
+              )}
             </NeedsYouGroup>
           ) : null
         }

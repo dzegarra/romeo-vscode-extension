@@ -3,7 +3,8 @@ import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { SCRUM } from "../../../../design/data.ts";
 import { inTree } from "../storyFrames.tsx";
-import { StatusSection } from "../StatusSection/StatusSection.tsx";
+import { ClosedRow } from "../ClosedRow/ClosedRow.tsx";
+import { cardProps } from "../WorkItemCard/storyCards.ts";
 import { WorkItemCard } from "../WorkItemCard/WorkItemCard.tsx";
 import { SprintGroup } from "./SprintGroup.tsx";
 
@@ -36,9 +37,33 @@ export const WithItems: Story = {
   },
   render: (args) => (
     <SprintGroup {...args}>
-      <StatusSection category="Proposed" count={1}>
-        <WorkItemCard {...SCRUM.groups[1]!.cards[0]!} />
-      </StatusSection>
+      <WorkItemCard {...cardProps(SCRUM.groups[1]!.cards[0]!)} />
     </SprintGroup>
   ),
+};
+/** In progress first, then the rest, then the closed fold: no state sections between them. */
+export const InProgressFirst: Story = {
+  args: {
+    title: "Sprint 2",
+    badge: "Ended 13 Nov",
+    subtitle: "3–13 Nov · My Scrum project Team",
+    total: 5,
+  },
+  render: (args) => {
+    const { cards, closed } = SCRUM.groups[0]!;
+    return (
+      <SprintGroup {...args}>
+        {cards.map((c) => (
+          <WorkItemCard key={c.id} {...cardProps(c)} />
+        ))}
+        {closed.length > 0 ? (
+          <ClosedRow count={closed.length} expanded={false} onToggle={() => undefined}>
+            {closed.map((c) => (
+              <WorkItemCard key={c.id} {...cardProps(c)} />
+            ))}
+          </ClosedRow>
+        ) : null}
+      </SprintGroup>
+    );
+  },
 };

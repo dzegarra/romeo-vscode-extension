@@ -1,0 +1,30 @@
+// The cards of the stories of the cards and the rows that hold them (stories only: not exported from
+// index.ts). Generic data of design/data.ts: a card with its model, and what the component needs.
+import { AGILE, CUSTOM, SCRUM, SCRUM_24, type Card } from "../../../../design/data.ts";
+import type { WorkItemCardModel } from "../../../core/cards/models.ts";
+import type { WorkItemCardProps } from "./WorkItemCard.tsx";
+
+/** What the card draws, taken from a card of the design data; `patch` changes its model. */
+export function cardProps(
+  card: Card,
+  patch: { [K in keyof WorkItemCardModel]?: WorkItemCardModel[K] | undefined } = {},
+): Pick<WorkItemCardProps, "card" | "type" | "state" | "menuLevel"> {
+  // A key patched to `undefined` is taken off the model (no assignee, no tasks...).
+  const model: Record<string, unknown> = { ...card.card!, ...patch };
+  for (const [key, value] of Object.entries(patch)) if (value === undefined) delete model[key];
+  return {
+    card: model as unknown as WorkItemCardModel,
+    type: card.type,
+    state: card.state,
+    ...(card.menuLevel ? { menuLevel: card.menuLevel } : {}),
+  };
+}
+
+/** The scrum card with tasks, a blocker, tags and a parent. */
+export const NORMAL = SCRUM_24;
+/** Your move: CI failed on a pull request of mine. */
+export const YOUR_MOVE = AGILE.groups[0]!.cards[0]!;
+/** A completed item. */
+export const COMPLETED = SCRUM.groups[0]!.closed[0] ?? AGILE.groups[0]!.closed[0]!;
+/** A state the process no longer has. */
+export const UNKNOWN_STATE = CUSTOM.groups[0]!.cards[2]!;

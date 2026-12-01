@@ -1,45 +1,27 @@
 # WorkItemCard
 
-A work item at the requirement level (or a task with no requirement above it): status ring, title, parents, meta, chips, and its tasks.
+A work item as a card, drawn from the shared `WorkItemCardModel` (018 FR-002): the same card in the Work tab, the Now queue and Working on. Ported from the old project's WorkItemCard; no PR rows, no "you" pills, no CI foot, no confetti.
 
 ## Props
 
-`id`, `title`, `type` (`{ name, color, icon }`), `state` (`{ name, category, color }`), `assignee?` (shown only when not you), `breadcrumb?`, `tasks?` (TaskRow props), `expanded?`, `markers?` (Marker props), `predecessors?` (`{ id, title, state }[]`, for the waiting tooltip), `effort?`, `tags?`, `devLinkCount?`, `changed`, `changedAt?`, `density` (`normal` | `compact`, default normal), `level` (default 3), `selected`, `focused`, `hovered`; `onOpen`, `onOpenDetails?` (id), `onToggle`, `onCopyLink`, `onSelectId`.
+`card` (`WorkItemCardModel`), `type` (`{ name, color, icon }`) and `state` (`{ name, category, color }`): the model carries only their names, so the process's colours and icon come as props; `menuLevel?` (017); `density` (`normal` | `compact`); `selected?`, `highlighted?`, `skeleton?` (loading); `level?` (tree level, default 3); `onOpenDetails?` (the id becomes a link) and `onChangeState?` (the state pill becomes a button; without it, or with `card.readOnly`, it is a label).
 
-## Layout
+## Normal
 
-1. Status ring (with a small clock badge when waiting), title (2 lines, then an ellipsis), the assignee's avatar when it is not you. The title comes first.
-2. Breadcrumb as a quiet line under the title: "in" + parents.
-3. Meta: type tile, `#id`, the state name as text (the ring already shows the category), the effort pill; at the right the task mini-bar ("1/3" with a fold chevron) and the development link count.
-4. Chips: assigned to someone else, waiting for N, duplicates, on no sprint board; then up to two tags and "+N".
-5. Task rows on a `sunken` strip. Folded by default when every task is done.
+Shell: WorkCard (tone, faded, removed, selected, current). Then, top to bottom, each line only when it has content:
 
-## Density (010 FR-013)
+1. Head: RefBadge (type icon and id), StateButton, TeamBadge (only when the model has a team), at the right the here mark (branch pulses here, worktree icon still) and the xs Avatar of the assignee (the empty avatar when unassigned).
+2. Title (2 lines at most).
+3. Parent line "in #22 Title" when the parent is not a card of the view.
+4. MetaBadges: priority (P1 red, P2 amber), then tags.
+5. Blockers: "Waits on #16 · User 2 · Active"; amber when resolving it is your move.
+6. Tasks line: the bar, "1 of 4 tasks done · 2 in progress" (green when all done), effort at the right ("5 pts"); "no tasks yet" without tasks. The fold of the task rows and PR rows is the next story: no chevron yet.
+7. MiniTrack with its caption.
 
-- **Normal**: everything above.
-- **Compact**: the title on one line, then one line of signals: type tile, `#id`, state, the tasks bar (without its fold chevron) and the development link count. No parents, effort, chips or task rows.
-- The page decides the density of each card: a click on a compact card unfolds it to normal; a click on the top part of a normal card (its title line, `data-card-head`) folds it back. Enter and Space do the same. The unfolded cards are kept by the view.
+## Compact
 
-## Track and working on
+Two lines, every card exactly 48 px: id, title, here mark, state dot (process colour, hollow for an unknown state) and avatar; then the compact strip, a waiting mark and the tasks count. On a density switch the card's real height tweens 0.20 s and the two faces crossfade (WorkCard); with reduced motion the height jumps and the new face fades in 0.10 s.
 
-`track` draws the Track under the signals line (full in Normal, six segments in Compact; see Track). `workingOn` (`here` or `worktree`) adds a branch icon, or a worktree icon, after the title: the item's branch is checked out in this window, or in another worktree of the open repository (010 FR-007). Both are absent when their facts are not known.
+## Right-click and clicks
 
-## States
-
-Rest; hover (lift, spotlight, quick actions); selected (accent soft fill, `accent-line` border, glow); keyboard focus (2 px ring, quick actions); changed since you last looked (6 px accent dot left of the title); closed (transparent, muted title, inside the ClosedRow fold).
-
-## Quick actions
-
-Open details (only with `onOpenDetails`), Open in browser and Copy link, as icon buttons at the top right on hover and focus. Pointer shortcuts: not in the tab order and hidden from screen readers, because Enter and the context menu do the same (004/FR-020). Open details is the first one (012). With `onOpenDetails`, the `#id` is also a link (a button out of the tab order, underlined in the link colour while the card is hovered) that calls it; a click on it neither unfolds nor selects the card. The context menu entry Open comes from the page (`data-vscode-context` with `adoKind: workItem`, set on `[data-id]` by `markMenuTargets`). "Start a branch" joins them in phase two.
-
-## Motion
-
-When the page bumps `changedAt` (a refresh raised this item's revision), the card flashes the accent tint once (600 ms); the changed dot pops in; when the state changed too, the ring turns into its new shape (400 ms). Nothing moves with reduced motion (004/FR-021).
-
-## Waiting tooltip
-
-The "Waiting for N" chip opens a WaitingTooltip (a Radix tooltip) on hover, and while the card has keyboard focus; Escape closes it. Needs `predecessors`.
-
-## Behaviour
-
-`treeitem` level 3, `aria-expanded` when it has tasks; its name reads "Product Backlog Item 24, Pay with a saved card, Committed", the changed dot is the description "Changed since you last looked". Enter opens it in the browser, Space or → shows the tasks.
+The root carries the 017 target (`data-id`, `data-level`, `data-type-name`; `markMenuTargets` adds `data-vscode-context`), and every part inside inherits it. `data-card-head` marks the head: the page folds a card back by a click on it. The id button and the state pill stop the click, so the card is not selected by them. The page keeps the tree's one tab stop (the root has `tabIndex` -1).

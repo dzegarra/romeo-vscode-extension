@@ -12,7 +12,7 @@ import { readWorkItems, type BatchItem } from "./azdo/batch";
 import type { WorkItem } from "./core/myWork/model";
 import { typeInfo } from "./core/process/processModel";
 import { levelOfType } from "./core/process/teamBacklog";
-import { menuLevelOf } from "./core/menu/target";
+import { menuContext, menuLevelOf } from "./core/menu/target";
 import type { ListedItem } from "./core/actions/linkChoices";
 import type { PullRequestFact } from "./core/sidebar/inputs";
 import { readTasksNear } from "./azdo/linkReads";
@@ -1067,6 +1067,20 @@ export function activate(context: vscode.ExtensionContext): void {
           await vscode.env.clipboard.writeText(url);
           vscode.window.setStatusBarMessage(`Copied the link to #${m.id}`, 3000);
         }
+        return;
+      }
+      case "changeState": {
+        // The state pill is the menu's Change state… (017 FR-006) on this item: the same command, with
+        // the target the right-click menu would have sent.
+        const held = myWork.state;
+        const head = held.kind === "ready" ? headOfItem(held.data.list, m.id) : undefined;
+        await vscode.commands.executeCommand(
+          "romeo-azdo.menu.changeState",
+          menuContext(
+            { kind: "workItem", id: m.id, level: "other", typeName: head?.type ?? "" },
+            {},
+          ),
+        );
         return;
       }
       case "refresh":

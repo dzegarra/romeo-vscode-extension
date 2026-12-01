@@ -10,36 +10,45 @@ import type { MenuFlagsHostMessage } from "./menuFlagsMessage.ts";
 import type { BannerProps } from "./components/Banner/Banner.tsx";
 import type { SprintGroupHeaderProps } from "./components/SprintGroupHeader/SprintGroupHeader.tsx";
 import type { SprintStripProps } from "./components/SprintStrip/SprintStrip.tsx";
-import type { Category } from "./components/types.ts";
+import type { MarkerProps } from "./components/Marker/Marker.tsx";
+import type { Category, CrumbItem, Predecessor, StateInfo, TypeInfo } from "./components/types.ts";
+import type { MenuLevel } from "../core/menu/target.ts";
 import type { ViewStateProps } from "./components/ViewState/ViewState.tsx";
 import type { PersonKey } from "../core/avatars/descriptor.ts";
 import type { TaskRowProps } from "./components/TaskRow/TaskRow.tsx";
 import type { WorkItemCardModel } from "../core/cards/models.ts";
-import type { WorkItemCardProps } from "./components/WorkItemCard/WorkItemCard.tsx";
 
-/** A card as data: the component's props without callbacks and UI state. */
-export type CardModel = Omit<
-  WorkItemCardProps,
-  | "onOpen"
-  | "onToggle"
-  | "onCopyLink"
-  | "onSelectId"
-  | "selected"
-  | "focused"
-  | "hovered"
-  | "level"
-  | "expanded"
-  | "changedAt"
-  | "tasks"
-> & {
+/**
+ * A work item card as data: what the host knows of one item. `card` is the model every view draws
+ * (018 FR-002); the other fields are the parts of 004 that the Details panel and the canvas data
+ * still read (breadcrumb, tasks, markers, predecessors, effort, tags): the card does not draw them.
+ */
+export interface CardModel {
+  id: number;
+  title: string;
+  type: TypeInfo;
+  /** The level the right-click menu keys on (017), from the team's backlog on the host. */
+  menuLevel?: MenuLevel;
+  state: StateInfo;
+  assignee?: string;
   /** The assignee's photo key (016): absent when the identity has none. */
   personKey?: PersonKey;
+  breadcrumb?: CrumbItem[];
   tasks?: (Omit<TaskRowProps, "level"> & { personKey?: PersonKey })[];
+  markers?: MarkerProps[];
+  predecessors?: Predecessor[];
+  effort?: number;
+  tags?: string[];
+  devLinkCount?: number;
+  /** Being worked on: its branch is checked out in this window (`here`) or in another worktree. */
+  workingOn?: "here" | "worktree";
+  /** Changed since you last looked (004/FR-017). */
+  changed?: boolean;
   /** `System.Rev`: the page animates a card whose revision went up on a refresh (004/FR-021). */
   rev?: number;
-  /** The card of 018 as the shared models tell it (the ported card draws from it, T018). */
+  /** The card of 018 as the shared models tell it: the card draws from it. */
   card?: WorkItemCardModel;
-};
+}
 
 export interface GroupModel {
   /** Stable across refreshes: the key of the group's fold state. */
@@ -246,6 +255,7 @@ export type PageMessage =
   | { type: "open"; id: number } // the browser (See in Azure DevOps)
   | { type: "openDetails"; id: number } // the details panel (012 FR-001)
   | { type: "copyLink"; id: number }
+  | { type: "changeState"; id: number } // the state pill: runs 017's Change state… on the item
   | { type: "seen"; id: number } // a card was selected or opened (004/FR-017)
   | { type: "refresh" }
   | { type: "command"; command: string }
@@ -312,6 +322,7 @@ export function isPageMessage(m: unknown): m is PageMessage {
       return typeof o["key"] === "string" && /^[^/\s]{1,100}\/[1-9][0-9]{0,9}$/.test(o["key"]);
     case "open":
     case "openDetails":
+    case "changeState":
     case "copyLink":
     case "seen":
       return typeof o["id"] === "number" && Number.isInteger(o["id"]) && o["id"] > 0;
