@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
-import { Children, type ReactNode } from "react";
+import { Children, useEffect, useRef, useState, type ReactNode } from "react";
 import { FOLD } from "../../motion.tsx";
+import { Button } from "../Button/Button.tsx";
 import {
   SprintGroupHeader,
   type SprintGroupHeaderProps,
@@ -10,11 +11,62 @@ import s from "./SprintGroup.module.css";
 export interface SprintGroupProps extends SprintGroupHeaderProps {
   /** The open cards, in progress first, then the ClosedRow at the end. */
   children?: ReactNode;
+  /**
+   * The header sticks this many px below the top of the page (the height of the sticky toolbar)
+   * until the next sprint pushes it up (019 FR-015). Absent: it scrolls with the list.
+   */
+  stickyTop?: number;
+  /** Every card of the sprint is hidden by the filters: says so instead of "nothing assigned". */
+  allHidden?: boolean;
+  /** The cards the filters hide, for "N hidden by filters". */
+  hiddenByFilters?: number;
+  /** Opens the filter panel. */
+  onShowHidden?: () => void;
+}
+
+/** The nearest element that scrolls its content (stories); the page itself scrolls the viewport. */
+function scrollParent(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement)
+    if (/auto|scroll|overlay/.test(getComputedStyle(p).overflowY)) return p;
+  return null;
+}
+
+/**
+ * True while the sprint's header is stuck under the toolbar: its sentinel (the header's place in the
+ * flow) has scrolled above the stick line. Only used to dress the stuck header.
+ */
+function useStuck(top: number | undefined) {
+  const sentinel = useRef<HTMLSpanElement>(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (top === undefined || !el || typeof IntersectionObserver === "undefined") {
+      setStuck(false);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry) setStuck(entry.boundingClientRect.top < (entry.rootBounds?.top ?? top));
+      },
+      { root: scrollParent(el), rootMargin: `-${top}px 0px 0px 0px`, threshold: [0, 1] },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [top]);
+  return { sentinel, stuck };
 }
 
 /** A sprint (tree level 1): its header, then its cards directly (no state sections); an empty sprint says so and stays visible. */
-export function SprintGroup({ children, ...header }: SprintGroupProps) {
+export function SprintGroup({
+  children,
+  stickyTop,
+  allHidden,
+  hiddenByFilters,
+  onShowHidden,
+  ...header
+}: SprintGroupProps) {
   const empty = Children.toArray(children).length === 0;
+  const { sentinel, stuck } = useStuck(stickyTop);
   return (
     <li
       className={s.root}
@@ -24,13 +76,20 @@ export function SprintGroup({ children, ...header }: SprintGroupProps) {
       tabIndex={-1}
       aria-label={header.title}
     >
-      <SprintGroupHeader {...header} />
+      <span ref={sentinel} className={s.sentinel} aria-hidden="true" />
+      <div
+        className={s.head}
+        {...(stickyTop === undefined ? {} : { "data-sticky": "", style: { top: stickyTop } })}
+        {...(stuck ? { "data-stuck": "" } : {})}
+      >
+        <SprintGroupHeader {...header} />
+      </div>
       <AnimatePresence initial={false}>
         {header.collapsed ? null : (
           <motion.div key="body" {...FOLD} className={s.body}>
-            {empty ? (
+            {empty && !allHidden ? (
               <div className={s.empty}>Nothing assigned to you in this sprint.</div>
-            ) : (
+            ) : empty ? null : (
               <ul className={s.list} role="group">
                 {children}
               </ul>
@@ -38,6 +97,16 @@ export function SprintGroup({ children, ...header }: SprintGroupProps) {
           </motion.div>
         )}
       </AnimatePresence>
+      {allHidden && empty ? (
+        <>
+          <div className={s.empty}>Every card of this sprint is hidden by filters.</div>
+          {hiddenByFilters ? (
+            <Button variant="ghost" block onClick={onShowHidden}>
+              {`${hiddenByFilters} hidden by filters`}
+            </Button>
+          ) : null}
+        </>
+      ) : null}
     </li>
   );
 }

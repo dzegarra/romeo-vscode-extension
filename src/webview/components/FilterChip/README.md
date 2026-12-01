@@ -1,16 +1,16 @@
 # FilterChip
 
-One value of a filter of the Work tab: a type, a state category or a pull request status (010 story 4).
+One value of a filter of the Work tab: a type, state, PR status, priority, waiting or duplicates value (010 story 4, 019).
 
 ## Props
 
-`label`; `hidden`; `color?` (a type's process colour); `focused?`; `onToggle`.
+`label`; `hidden`; `color?` (a process colour or a colour token); `marker?` (dot, swatch, hollow, glyph or node); `count?`; `focused?`; `onToggle`.
 
 ## Rules
 
-- Shown: a filled pill, with the type's colour swatch for a type.
+- Shown: a pill tinted with its colour, border at 60 %, its marker and count (019 FR-013).
 - Hidden: transparent, dashed border, struck-through label and an eye-off glyph, so hidden reads without colour (FR-015).
-- Labels are the process's type names and the category labels of 004 ("Not started", "In progress"…), never state names (FR-020).
+- Labels are the process's own type and state names, never typed in code.
 
 ## Behaviour
 

@@ -58,23 +58,27 @@
   border: 1px solid var(--hairline);
   background: var(--sunken);
 }
-.group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
+.grid {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: var(--space-2);
+  row-gap: var(--space-3);
+  align-items: start;
 }
 .title {
-  font: 600 10.5px/14px var(--font-sans);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 500 var(--text-caption-size) / 20px var(--font-sans);
   color: var(--fg-muted);
 }
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-1);
   min-width: 0;
+}
+.sub {
+  flex-basis: 100%;
+  font: 400 var(--text-caption-size) / 14px var(--font-sans);
+  color: var(--fg-subtle);
 }
 .footer {
   display: flex;

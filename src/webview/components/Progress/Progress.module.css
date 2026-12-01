@@ -13,6 +13,24 @@
 .doing {
   background: color-mix(in oklab, var(--accent) 70%, transparent);
 }
+/* With a scope: four layers on one scale, the scope's faint, the front share solid. */
+.layer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.layer[data-layer="scope-done"] {
+  background: color-mix(in oklab, var(--success) 35%, transparent);
+}
+.layer[data-layer="scope-doing"] {
+  background: color-mix(in oklab, var(--accent) 28%, transparent);
+}
+.layer[data-layer="done"] {
+  background: var(--success);
+}
+.layer[data-layer="doing"] {
+  background: color-mix(in oklab, var(--accent) 80%, transparent);
+}
 :global(
     :is(
       .vscode-high-contrast,

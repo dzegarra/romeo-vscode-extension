@@ -462,7 +462,6 @@ export function filterGroups(p: Pick<Project, "groups">, hidden: string[] = []):
   return [
     {
       id: "type",
-      title: "Type",
       values: [...types].map(([name, color]) => ({
         value: name,
         label: name,
@@ -471,8 +470,7 @@ export function filterGroups(p: Pick<Project, "groups">, hidden: string[] = []):
       })),
     },
     {
-      id: "category",
-      title: "State",
+      id: "state",
       values: CATEGORY_ORDER.filter((c) => categories.has(c)).map((c) => ({
         value: c,
         label: CATEGORY_LABELS[c] ?? c,

@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  padding: 8px 8px 4px;
+  padding: var(--space-2) 0 var(--space-1);
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
@@ -31,7 +31,6 @@
   gap: 6px;
   font: 400 11.5px/14px var(--font-sans);
   color: var(--fg-muted);
-  padding-left: 20px;
   min-width: 0;
 }
 .sub span {
@@ -40,7 +39,6 @@
   white-space: nowrap;
 }
 .bar {
-  padding-left: 20px;
   display: flex;
   align-items: center;
   gap: 8px;

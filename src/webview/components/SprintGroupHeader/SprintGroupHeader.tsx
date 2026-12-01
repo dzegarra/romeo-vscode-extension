@@ -1,6 +1,7 @@
 import { Badge } from "../Badge/Badge.tsx";
 import { Glyph } from "../icons.tsx";
 import { Progress } from "../Progress/Progress.tsx";
+import { Hint } from "../Tooltip/Hint.tsx";
 import { cx } from "../cx.ts";
 import s from "./SprintGroupHeader.module.css";
 
@@ -15,6 +16,14 @@ export interface SprintGroupHeaderProps {
   done?: number;
   inProgress?: number;
   total?: number;
+  /**
+   * The whole sprint's items by state category, every assignee (019 FR-014). The bar is on its
+   * scale with the user's share solid in front, and the count is the sprint's. Absent (not read,
+   * or refused): the user's bar alone.
+   */
+  sprint?: { done: number; inProgress: number; total: number };
+  /** Draws the progress tooltip open (stories). */
+  tooltipOpen?: boolean;
   collapsed?: boolean;
   /** `other`: the "Other items" section. */
   variant?: "sprint" | "other";
@@ -40,7 +49,9 @@ export function SprintGroupHeader(p: SprintGroupHeaderProps) {
         ) : null}
       </div>
     );
-  const total = p.total ?? 0;
+  const mine = { done: p.done ?? 0, inProgress: p.inProgress ?? 0, total: p.total ?? 0 };
+  const whole = p.sprint && p.sprint.total > 0 ? p.sprint : undefined;
+  const shown = whole ?? mine;
   return (
     <div className={s.root} data-toggle="" onClick={p.onToggle}>
       <div className={s.line}>
@@ -55,13 +66,35 @@ export function SprintGroupHeader(p: SprintGroupHeaderProps) {
           </Badge>
         ) : null}
       </div>
-      {total > 0 ? (
-        <div className={s.bar}>
-          <Progress done={p.done ?? 0} inProgress={p.inProgress ?? 0} total={total} />
-          <span className={s.count}>
-            {p.done ?? 0}/{total}
-          </span>
-        </div>
+      {shown.total > 0 ? (
+        <Hint
+          {...(p.tooltipOpen ? { open: true } : {})}
+          text={
+            whole ? (
+              <>
+                <b>Yours</b> {mine.done} done · {mine.inProgress} in progress · {mine.total}
+                <br />
+                <b>Sprint</b> {whole.done} done · {whole.inProgress} in progress · {whole.total}
+              </>
+            ) : (
+              `Yours ${mine.done} done · ${mine.inProgress} in progress · ${mine.total}`
+            )
+          }
+        >
+          <div className={s.bar}>
+            <Progress
+              done={mine.done}
+              inProgress={mine.inProgress}
+              total={shown.total}
+              {...(whole
+                ? { scope: whole, label: `Sprint ${whole.done} of ${whole.total} done` }
+                : {})}
+            />
+            <span className={s.count}>
+              {shown.done}/{shown.total}
+            </span>
+          </div>
+        </Hint>
       ) : null}
       {p.subtitle ? (
         <div className={s.sub}>
