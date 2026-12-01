@@ -445,6 +445,36 @@ export const WorkFiltersOpen: Story = {
     ui: { filterPanelOpen: true },
   },
 };
+/** The line of a filter group in the open panel. */
+const filterLine = (root: HTMLElement, name: string) =>
+  [...root.querySelectorAll<HTMLButtonElement>("button[aria-expanded][aria-controls]")].find(
+    (b) => b.children[1]?.textContent === name,
+  );
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Another group open: PR (a press on its line closes Type's and shows its chips). */
+export const WorkFiltersOtherGroup: Story = {
+  args: WorkFiltersOpen.args as Story["args"],
+  play: async ({ canvasElement }) => {
+    for (let i = 0; i < 40 && !filterLine(canvasElement, "PR"); i++) await wait(50);
+    filterLine(canvasElement, "PR")!.click();
+    for (let i = 0; i < 40 && !canvasElement.querySelector('[role="group"][aria-label="PR"]'); i++)
+      await wait(50);
+    await expect(canvasElement.querySelector('[role="group"][aria-label="PR"]')).toBeTruthy();
+    await expect(filterLine(canvasElement, "PR")!.getAttribute("aria-expanded")).toBe("true");
+  },
+};
+/** The open group pressed again: every line is closed. */
+export const WorkFiltersNoneOpen: Story = {
+  args: WorkFiltersOpen.args as Story["args"],
+  play: async ({ canvasElement }) => {
+    for (let i = 0; i < 40 && !filterLine(canvasElement, "Type"); i++) await wait(50);
+    filterLine(canvasElement, "Type")!.click();
+    for (let i = 0; i < 40 && canvasElement.querySelector('[role="group"][aria-label="Type"]'); i++)
+      await wait(50);
+    await expect(canvasElement.querySelector('[role="group"][aria-label="Type"]')).toBeNull();
+    await expect(filterLine(canvasElement, "Type")!.getAttribute("aria-expanded")).toBe("false");
+  },
+};
 export const WorkFiltersOpen260: Story = {
   args: { ...WorkFiltersOpen.args, width: 260 } as Story["args"],
 };
@@ -577,6 +607,29 @@ export const WorkHeaderPushed: Story = {
       second!.getBoundingClientRect().top,
       "second header below the line",
     ).toBeGreaterThan(line);
+  },
+};
+/** The filter panel is open while a sprint header is stuck: the header sits at the toolbar's bottom edge, the panel above it. */
+export const WorkFiltersStuck: Story = {
+  args: { model: tallModel(SCRUM, 6), width: 300, ui: { filterPanelOpen: true } },
+  play: async ({ canvasElement }) => {
+    const toolbar = () => canvasElement.querySelector<HTMLElement>(".work-toolbar")!;
+    const stuck = () => canvasElement.querySelector<HTMLElement>("[data-stuck]");
+    for (let i = 0; i < 60 && !toolbar(); i++) await wait(50);
+    for (let i = 0; i < 40 && !stuck(); i++) {
+      window.scrollBy({ top: 300, behavior: "instant" });
+      await wait(100);
+    }
+    await wait(200);
+    const head = stuck();
+    await expect(head, "a header is stuck").toBeTruthy();
+    const bar = toolbar().getBoundingClientRect();
+    await expect(Math.abs(head!.getBoundingClientRect().top - bar.bottom)).toBeLessThan(1.5);
+    const panel = toolbar().querySelector<HTMLElement>('[role="group"][aria-label="Filters"]');
+    await expect(panel, "the panel is in the toolbar").toBeTruthy();
+    await expect(panel!.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      head!.getBoundingClientRect().top + 1,
+    );
   },
 };
 export const StripLoading: Story = {

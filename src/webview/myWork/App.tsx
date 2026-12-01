@@ -6,6 +6,7 @@ import {
   SidebarView,
   SprintStrip,
   ViewState,
+  type OpenGroupChoice,
   panelElementId,
   tabElementId,
   type SidebarTab,
@@ -97,6 +98,8 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
   const [ui, setUi] = useVsCodeState<UiState>({ tab: "now", folds: {} });
   /** A revealed item to scroll to and flash once the Work tab draws it. */
   const [flashId, setFlashId] = useState<number | undefined>();
+  /** The open filter group: this page's state only, so it lives until a reload and is never saved. */
+  const [openGroup, setOpenGroup] = useState<OpenGroupChoice | undefined>();
   const flashed = useCallback(() => setFlashId(undefined), []);
   const latest = useRef<SidebarViewModel | undefined>(undefined);
   latest.current = model;
@@ -200,6 +203,8 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
                 menuFlags={menuFlags}
                 {...(flashId === undefined ? {} : { flashId })}
                 onFlashed={flashed}
+                {...(openGroup === undefined ? {} : { openGroup })}
+                onOpenGroup={setOpenGroup}
               />
             ) : tab === "now" && model.now ? (
               <NowTab

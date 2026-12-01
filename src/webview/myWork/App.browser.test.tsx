@@ -533,6 +533,19 @@ const FILTERED = sidebar(groups, {
 const funnel = () => document.querySelector<HTMLButtonElement>('button[aria-label^="Filters"]')!;
 const chip = (name: string) =>
   document.querySelector<HTMLButtonElement>(`button[aria-label^="${name},"]`)!;
+/** The line of a filter group in the open panel (019 T029). */
+const groupLine = (name: string) =>
+  [...document.querySelectorAll<HTMLButtonElement>("button[aria-expanded][aria-controls]")].find(
+    (b) => b.querySelector("span:nth-of-type(2)")?.textContent === name,
+  )!;
+/** Opens a filter group when it is closed and waits for its chips. */
+async function showGroup(name: string) {
+  if (groupLine(name).getAttribute("aria-expanded") !== "true")
+    await userEvent.click(groupLine(name));
+  await vi.waitFor(() =>
+    expect(document.querySelector(`[role="group"][aria-label="${name}"]`)).not.toBeNull(),
+  );
+}
 const search = () =>
   document.querySelector<HTMLInputElement>(
     'input[aria-label="Search work items by id, title or branch"]',
@@ -586,8 +599,10 @@ describe("Work tab toolbar (010 T032, story 4)", () => {
     const h = installHarness();
     await mount(h, FILTERED);
     await userEvent.click(funnel());
+    await showGroup("State");
     expect(chip("Not started").getAttribute("aria-label")).toBe("Not started, hidden");
     expect(chip("Not started").getAttribute("aria-pressed")).toBe("false");
+    await showGroup("Type");
     expect(chip("Bug").getAttribute("aria-label")).toBe("Bug, shown");
     chip("Bug").focus();
     await userEvent.keyboard("{Enter}");
@@ -599,6 +614,7 @@ describe("Work tab toolbar (010 T032, story 4)", () => {
         hiddenStates: ["Proposed"],
       },
     });
+    await showGroup("State");
     chip("Not started").focus();
     await userEvent.keyboard(" ");
     expect(posted(h, "setFilters").at(-1)).toEqual({
@@ -638,6 +654,44 @@ describe("Work tab toolbar (010 T032, story 4)", () => {
     expect(note).toBeDefined();
     await userEvent.click(note);
     expect(funnel().getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("the open filter group is kept across a tab switch, a closed panel and a refresh, and never saved: a reload opens Type (019 T029)", async () => {
+    const h = installHarness();
+    const model: SidebarViewModel = {
+      ...THREE_TABS,
+      work: { ...THREE_TABS.work, filters: FILTERS, hiddenByFilters: 0 },
+    };
+    await mount(h, model);
+    await act(async () => document.querySelectorAll<HTMLElement>('[role="tab"]')[1]!.click());
+    await userEvent.click(funnel());
+    await vi.waitFor(() => expect(groupLine("Type")).toBeDefined());
+    expect(groupLine("Type").getAttribute("aria-expanded")).toBe("true");
+    await showGroup("State");
+    expect(groupLine("Type").getAttribute("aria-expanded")).toBe("false");
+    // Another tab and back.
+    await act(async () => document.querySelectorAll<HTMLElement>('[role="tab"]')[0]!.click());
+    await vi.waitFor(() => expect(document.querySelector('[role="tree"]')).toBeNull());
+    await act(async () => document.querySelectorAll<HTMLElement>('[role="tab"]')[1]!.click());
+    await vi.waitFor(() => expect(groupLine("State")).toBeDefined());
+    expect(groupLine("State").getAttribute("aria-expanded")).toBe("true");
+    // Panel closed and opened again, and a refreshed model.
+    await userEvent.click(funnel());
+    await act(async () => h.send({ type: "state", model: { ...model } }));
+    await userEvent.click(funnel());
+    await vi.waitFor(() => expect(groupLine("State")).toBeDefined());
+    expect(groupLine("State").getAttribute("aria-expanded")).toBe("true");
+    // Not in the saved state, not posted.
+    expect(JSON.stringify(h.saved())).not.toMatch(/openGroup|"none"|State/);
+    expect(JSON.stringify(h.posted)).not.toMatch(/openGroup/);
+    // A reload: Type again.
+    await act(async () => root!.unmount());
+    host!.remove();
+    const again = installHarness("dark", h.saved());
+    await mount(again, model);
+    expect(funnel().getAttribute("aria-expanded")).toBe("true");
+    expect(groupLine("Type").getAttribute("aria-expanded")).toBe("true");
+    expect(groupLine("State").getAttribute("aria-expanded")).toBe("false");
   });
 
   it("Compact: cards draw compact; a click unfolds one; a click on its title line folds it back", async () => {
@@ -1996,10 +2050,12 @@ describe("Work tab filter chips, from the host's model (T011)", () => {
       sidebar([first], { work: { groups: [first], filters: panel, hiddenByFilters: 0 } }),
     );
     await userEvent.click(funnel());
+    await showGroup("Type");
     const bug = chip("Bug");
     expect(bug.querySelector('[role="img"][aria-label="Bug"]')).not.toBeNull();
     expect(chip("Chore").querySelector('[role="img"]')).toBeNull();
     expect(chip("Chore").querySelector("span[class*='sw']")).not.toBeNull();
+    await showGroup("Priority");
     expect(m(chip("P1"))).toBe("var(--danger)");
     expect(m(chip("P2"))).toBe("var(--warning)");
     expect(m(chip("P3"))).toBe("var(--fg-muted)");
@@ -2027,6 +2083,7 @@ describe("Work tab, 019 US1", () => {
     });
     await mount(h, model);
     await userEvent.click(funnel());
+    await showGroup("PR");
     await userEvent.click(chip("CI failed"));
     expect(posted(h, "setFilters").at(-1)).toEqual({
       type: "setFilters",
@@ -2078,7 +2135,9 @@ describe("Work tab, 019 US1", () => {
     await mount(h, sidebar(groups, { work: { groups, filters: PANEL(), hiddenByFilters: 0 } }));
     await userEvent.click(funnel());
     const titles = () =>
-      [...document.querySelectorAll('[role="group"][aria-label]')].map((e) => label(e));
+      [...document.querySelectorAll("button[aria-expanded][aria-controls]")]
+        .map((b) => b.querySelector("span:nth-of-type(2)")?.textContent)
+        .filter(Boolean);
     expect(titles()).toContain("State");
     expect(titles()).not.toContain("Priority");
     const withPriority = PANEL({
@@ -2097,6 +2156,7 @@ describe("Work tab, 019 US1", () => {
     const h = installHarness();
     await mount(h, sidebar(groups, { work: { groups, filters: PANEL(), hiddenByFilters: 0 } }));
     await userEvent.click(funnel());
+    await showGroup("State");
     const state = document.querySelector('[role="group"][aria-label="State"]')!;
     const chips = [...state.querySelectorAll<HTMLElement>("button")];
     expect(chips.map((c) => c.textContent)).toEqual(["Active2", "Done1", "Old1"]);
@@ -2180,12 +2240,12 @@ describe("Work tab, 019 T015 sticky details (FR-015)", () => {
         expect(css.marginBottom).toBe("0px");
         expect(css.paddingBottom).toBe("8px");
         // The toolbar's own box holds the gap, so offsetHeight is what the headers stick under.
-        expect(tb.offsetHeight).toBe(open ? 275 : 44);
+        expect(tb.offsetHeight).toBe(open ? 231 : 44);
         // Resting layout, as measured before the gap became padding: first header and first card.
-        expect(heads()[0]!.getBoundingClientRect().top).toBe(open ? 316 : 85);
+        expect(heads()[0]!.getBoundingClientRect().top).toBe(open ? 272 : 85);
         expect(
           document.querySelector('[role="treeitem"][data-density]')!.getBoundingClientRect().top,
-        ).toBe(open ? 400 : 169);
+        ).toBe(open ? 356 : 169);
         await at(300);
         await vi.waitFor(() => expect(heads()[0]!.hasAttribute("data-stuck")).toBe(true));
         expect(heads()[0]!.getBoundingClientRect().top).toBeCloseTo(

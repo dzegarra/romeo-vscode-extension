@@ -11,6 +11,7 @@ import {
   type FilterGroup,
   type FilterGroupId,
   type FilterValue,
+  type OpenGroupChoice,
 } from "../components/index.ts";
 import type {
   CardModel,
@@ -119,6 +120,9 @@ export interface WorkTabProps {
   /** A revealed item to scroll to and flash once it is drawn (research R8). */
   flashId?: number;
   onFlashed?: () => void;
+  /** The open filter group, kept by the page (not in `ui`: it is not saved). */
+  openGroup?: OpenGroupChoice;
+  onOpenGroup?: (choice: OpenGroupChoice) => void;
 }
 
 /** The filter set with one value shown or hidden. */
@@ -171,7 +175,17 @@ function useChangedAt(groups: readonly GroupModel[]): ReadonlyMap<number, number
   return stamps.current;
 }
 
-export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }: WorkTabProps) {
+export function WorkTab({
+  work,
+  ui,
+  setUi,
+  open,
+  menuFlags,
+  flashId,
+  onFlashed,
+  openGroup,
+  onOpenGroup,
+}: WorkTabProps) {
   const { groups } = work;
   const tree = useRef<HTMLDivElement>(null);
   const [text, setText] = useState(ui.search ?? "");
@@ -343,6 +357,8 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
             open={ui.filterPanelOpen ?? false}
             groups={panelGroups}
             hiddenInUse={filters.hiddenInUse}
+            {...(openGroup === undefined ? {} : { openGroup })}
+            {...(onOpenGroup ? { onOpenGroup } : {})}
             onToggleOpen={() => setUi((u) => ({ filterPanelOpen: !u.filterPanelOpen }))}
             onToggleValue={(group, value) =>
               post({

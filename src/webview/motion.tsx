@@ -177,3 +177,10 @@ export const CARD_FOLD_REDUCED = {
   exit: { opacity: 0 },
   transition: { duration: REDUCED, ease: EASE },
 } as const;
+/** A fold that changes at once under reduced motion: no fade (the filter panel's chip lists). */
+export const CARD_FOLD_INSTANT = {
+  initial: { opacity: 1 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0, transition: { duration: 0 } },
+  transition: { duration: 0 },
+} as const;

@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
 import readme from "./README.md?raw";
 import { componentDocs, fluid } from "../storyFrames.tsx";
-import { FilterPanel, type FilterGroup } from "./FilterPanel.tsx";
+import { useState } from "react";
+import { FilterPanel, type FilterGroup, type FilterPanelProps } from "./FilterPanel.tsx";
 
 /** Rendered inside a wrapping toolbar row, as the Work tab does. */
 const toolbar = (Story: () => React.ReactNode) => (
@@ -151,9 +153,22 @@ const hide = (groups: FilterGroup[], values: string[]): FilterGroup[] =>
   }));
 const only = (...ids: FilterGroup["id"][]) => ALL.filter((g) => ids.includes(g.id));
 
+/** The page keeps the open group: a press on a line changes it, as in the Work tab. */
+function Stateful(args: FilterPanelProps) {
+  const [choice, setChoice] = useState(args.openGroup);
+  return (
+    <FilterPanel
+      {...args}
+      {...(choice === undefined ? {} : { openGroup: choice })}
+      onOpenGroup={setChoice}
+    />
+  );
+}
+
 const meta = {
   title: "Controls/FilterPanel",
   component: FilterPanel,
+  render: (args) => <Stateful {...args} />,
   decorators: [toolbar, fluid],
   parameters: {
     docs: { description: { component: componentDocs(readme) } },
@@ -169,9 +184,59 @@ export const Closed: Story = {
 export const ClosedWithBadge: Story = {
   args: { open: false, groups: hide(ALL, ["state:New"]), hiddenInUse: 1 },
 };
-/** Every group, nothing hidden. */
+/** Every group, nothing hidden; Type is the group open first. */
 export const Open: Story = {
   args: { open: true, groups: ALL, hiddenInUse: 0 },
+};
+/** Another group open (PR): its chips replace Type's under their own line. */
+export const PrOpen: Story = {
+  args: { open: true, groups: ALL, hiddenInUse: 0, openGroup: "prStatus" },
+};
+/** The open group was pressed again: every line is closed. */
+export const NoneOpen: Story = {
+  args: { open: true, groups: ALL, hiddenInUse: 0, openGroup: "none" },
+};
+/** A short view (300 x 400): the box is at most half of it, the groups scroll and the actions stay pinned. */
+const SMALL = {
+  options: {
+    small: { name: "300 x 400", styles: { width: "300px", height: "400px" }, type: "mobile" },
+    tiny: { name: "300 x 320", styles: { width: "300px", height: "320px" }, type: "mobile" },
+  },
+} as const;
+const withManyTypes = (): FilterGroup[] => [
+  {
+    id: "type",
+    values: Array.from({ length: 40 }, (_, i) => ({
+      value: `Type ${i + 1}`,
+      label: `Type ${i + 1}`,
+      hidden: false,
+      count: 1,
+    })),
+  },
+  ...ALL.slice(1),
+];
+/** The panel is at most half the view, when the story's viewport is applied (it is not in a plain frame). */
+const halfView: Story["play"] = async ({ canvasElement }) => {
+  const box = canvasElement.querySelector<HTMLElement>('[role="group"][aria-label="Filters"]')
+    ?.firstElementChild as HTMLElement | null | undefined;
+  await new Promise((r) => setTimeout(r, 400));
+  if (box && window.innerHeight <= 400)
+    await expect(box.getBoundingClientRect().height).toBeLessThanOrEqual(
+      window.innerHeight / 2 + 1,
+    );
+};
+export const ManyValues: Story = {
+  args: { open: true, hiddenInUse: 0, groups: withManyTypes() },
+  parameters: { viewport: SMALL },
+  globals: { viewport: { value: "small", isRotated: false } },
+  play: halfView,
+};
+/** Under 360 px high the footer does not wrap and "N values hidden" is visually hidden (still read out). */
+export const ManyValuesTiny: Story = {
+  args: { open: true, hiddenInUse: 2, groups: hide(withManyTypes(), ["type:Type 3", "state:New"]) },
+  parameters: { viewport: SMALL },
+  globals: { viewport: { value: "tiny", isRotated: false } },
+  play: halfView,
 };
 export const ValuesHidden: Story = {
   args: {
@@ -200,6 +265,7 @@ export const StateNotInProcess: Story = {
   args: {
     open: true,
     hiddenInUse: 1,
+    openGroup: "state",
     groups: [
       {
         id: "state",

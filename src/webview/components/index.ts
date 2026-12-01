@@ -20,6 +20,7 @@ export {
   type FilterGroup,
   type FilterGroupId,
   type FilterValue,
+  type OpenGroupChoice,
 } from "./FilterPanel/FilterPanel.tsx";
 export { Marker, type MarkerProps } from "./Marker/Marker.tsx";
 export { Progress, type ProgressProps } from "./Progress/Progress.tsx";
