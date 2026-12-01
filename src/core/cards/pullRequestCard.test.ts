@@ -8,8 +8,14 @@ import {
 } from "../../../test/support/pullRequestFixtures";
 import { toFact } from "../pullRequests/facts";
 import { pullRequest } from "../sidebar/testing/facts";
-import type { PullRequestReviewer } from "../sidebar/inputs";
-import { buildPullRequestCard, cardReviewers, cardVote, formatAge } from "./pullRequestCard";
+import { known, type PullRequestReviewer } from "../sidebar/inputs";
+import {
+  buildPullRequestCard,
+  cardReviewers,
+  cardVote,
+  formatAge,
+  prHereKind,
+} from "./pullRequestCard";
 
 const NOW = Date.parse("2026-11-15T20:00:00Z");
 const reviewer = (
@@ -199,5 +205,46 @@ describe("the recorded pull requests of the five projects build a card in each r
         }
       }
     }
+  });
+});
+
+describe("prHereKind (019b FR-005)", () => {
+  const pr = { repoId: "repo-a", sourceBranch: "feature/pay" };
+  const facts = (current: unknown, worktrees: unknown[] = []) =>
+    ({
+      current: known(current, "2026-11-15T09:00:00Z"),
+      worktrees: known(worktrees, "2026-11-15T09:00:00Z"),
+    }) as Parameters<typeof prHereKind>[1];
+
+  it("current when this window's branch is the PR's, whatever the ref prefix or case of the repository", () => {
+    expect(prHereKind(pr, facts({ repoId: "repo-a", branch: "feature/pay" }))).toBe("current");
+    expect(prHereKind(pr, facts({ repoId: "REPO-A", branch: "refs/heads/feature/pay" }))).toBe(
+      "current",
+    );
+    expect(
+      prHereKind(
+        { ...pr, sourceBranch: "refs/heads/feature/pay" },
+        facts({ repoId: "repo-a", branch: "feature/pay" }),
+      ),
+    ).toBe("current");
+  });
+
+  it("worktree when another worktree has it; current wins over worktree", () => {
+    const wt = { repoId: "repo-a", branch: "feature/pay", path: "/w" };
+    expect(prHereKind(pr, facts({ repoId: "repo-a", branch: "main" }, [wt]))).toBe("worktree");
+    expect(prHereKind(pr, facts(null, [wt]))).toBe("worktree");
+    expect(prHereKind(pr, facts({ repoId: "repo-a", branch: "feature/pay" }, [wt]))).toBe(
+      "current",
+    );
+  });
+
+  it("none for the same branch in another repository, another branch, or git not read", () => {
+    expect(prHereKind(pr, facts({ repoId: "repo-b", branch: "feature/pay" }))).toBeUndefined();
+    expect(
+      prHereKind(pr, facts(null, [{ repoId: "repo-b", branch: "feature/pay", path: "/w" }])),
+    ).toBeUndefined();
+    expect(prHereKind(pr, facts({ repoId: "repo-a", branch: "feature/pay-2" }))).toBeUndefined();
+    const unread = { status: "unknown" } as unknown as Parameters<typeof prHereKind>[1]["current"];
+    expect(prHereKind(pr, { current: unread, worktrees: unread as never })).toBeUndefined();
   });
 });

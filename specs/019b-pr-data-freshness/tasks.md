@@ -54,8 +54,8 @@ description: "Tasks of 019b: PR data freshness"
 
 **Independent Test**: fixture branch facts on a PR's source branch → `current`; in another worktree → `worktree`; same name in another repository or no git facts → none.
 
-- [ ] T011 [P] [US2] Test first, then `prHereKind(pr, branches)` in `src/core/cards/pullRequestCard.ts` (+ test): port `pullRequestHereKind` of `OLD/pullRequests/pullRequestCard.ts` (and its test) on `BranchFacts.current` / `worktrees` (repository id + branch), not the old git model; US2 scenarios 1-3.
-- [ ] T012 [US2] `src/core/sidebar/prs.ts`, `src/core/sidebar/viewModel.ts`: pass the branch facts to `prCard`, `reviewCard`, `reviewedCard` and set `hereKind` from `prHereKind` (+ tests on mine, review and reviewed cards).
+- [x] T011 [P] [US2] Test first, then `prHereKind(pr, branches)` in `src/core/cards/pullRequestCard.ts` (+ test): port `pullRequestHereKind` of `OLD/pullRequests/pullRequestCard.ts` (and its test) on `BranchFacts.current` / `worktrees` (repository id + branch), not the old git model; US2 scenarios 1-3.
+- [x] T012 [US2] `src/core/sidebar/prs.ts`, `src/core/sidebar/viewModel.ts`: pass the branch facts to `prCard`, `reviewCard`, `reviewedCard` and set `hereKind` from `prHereKind` (+ tests on mine, review and reviewed cards).
 
 ---
 

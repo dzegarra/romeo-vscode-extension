@@ -319,6 +319,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
             overdueAfterDays: input.reviewOverdueDays ?? REVIEW_OVERDUE_DAYS,
             meId: input.meId ?? "",
             now: input.now ?? Date.parse(`${input.today}T12:00:00`),
+            branches: input.branches ?? NO_BRANCH_FACTS,
           },
           pullRequests,
           reviews,
