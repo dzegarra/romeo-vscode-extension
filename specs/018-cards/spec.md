@@ -6,7 +6,7 @@
 
 **Status**: Design approved 2026-12-01 (canvas v181, board "Cards (spec 018)": the visual reference; this spec does not restate it)
 
-**Input**: Migration spec 018 (specs/README.md, "Migration plan"), port first: the old project's cards, card parts, models and actions, the Track, hover cards and badges, generalized for any process. They replace the rebuilt cards and Track wherever they are shown.
+**Input**: Migration spec 018 (specs/README.md), port first: the old project's cards, card parts, models and actions, the Track, hover cards and badges, generalized for any process. They replace the rebuilt cards and Track wherever they are shown.
 
 **Clarifications** (owner): 2026-11-30: hover cards on sidebar cards, timeline rows and Details dependency rows; asleep badge and priority opt-in. 2026-12-01 (design): PRs as state chips in the tasks fold; no "your move" pill; no state separators; PersonCard; motion; stable gutter.
 
@@ -49,7 +49,7 @@ The card's tasks line (task summary, PR count, effort at the right) opens a fold
 
 The six stations (Branch, Pull request, CI, Review, Ready to merge, Done) come from the ported track rules: a strip on the card with a line naming the station to look at, and per-station bars in the Details panel.
 
-**Why this priority**: the Track exists twice today; the port must replace it everywhere at once.
+**Why this priority**: the Track exists twice today; the port replaces both at once.
 
 **Independent Test**: one item at each station on the four projects; sidebar card and Details panel agree.
 
@@ -103,11 +103,11 @@ Hovering a work item (card id or waiting chip, timeline row, Details dependency 
 ### Functional Requirements
 
 - **FR-001**: The ported cards and Track replace the rebuilt `WorkItemCard`, `PullRequestCard` and `Track` in the Work, Now and PRs tabs and the Details panel. The Work tab drops its per-state separators (cards in-progress first under the iteration header).
-- **FR-002**: Work item card: type, ID, state pill, team badge, xs assignee avatar (after the team badge; the empty avatar when unassigned), here mark, title, parent line, tag and priority badges, blockers, the tasks line (FR-003) and the station strip with the line naming the station to look at. No "your move" pill anywhere: the model keeps a your-move flag for the amber card tone and the Now queue. Compact: two lines, 48 px.
+- **FR-002**: Work item card: a head in the board's order (type and ID, team badge, xs assignee avatar or the empty one | here mark, state pill), then title, parent line, tag and priority badges, blockers, the tasks line (FR-003) and the station strip with the line naming the station to look at. No "your move" pill anywhere: the model keeps a your-move flag for the amber card tone and the Now queue. Compact: two lines, 48 px.
 - **FR-003**: Tasks line and fold as in US2. A PR state chip (RefBadge variant) is one of Draft, In review, CI failed, Ready to merge, Completed, told by icon and edge as well as colour, its tooltip naming the state; a click opens the PR.
 - **FR-004**: Six stations; Done is passed when the item's category is Completed, or Resolved with `romeo-azdo.resolvedCountsAsDone`, never by a name (constitution I). 010's rules stay: the user's move only on the user's own PR or item; an unknown input leaves its station not reached (II). "Breaks a team rule" stays unused until 023.
 - **FR-005**: PR card: head (IDs, author avatar), title, age or author, reviewer rings (colour = vote, line = role: solid required, dashed optional; required first), an unresolved-comments note, the strip. Team-rule notes (023), criteria to verify (020) and the CI foot (022) are out.
-- **FR-006**: Team badge: the followed team whose sprint holds the item, only when more than one team is followed; initials, full name in its tooltip, colour from the name. Team and priority badges are as high as the RefBadge beside them.
+- **FR-006**: Team badge: the followed team whose sprint holds the item, only when more than one team is followed; initials, full name in its tooltip. Colour: the team's `romeo-azdo.teams.colors` entry, else picked from its name in the design system's team palette (owner, 2026-12-01). Team and priority badges are as high as the RefBadge beside them.
 - **FR-007**: State pill: opens 017's Change state… where 017's menu offers it; a label on other people's items. Border on hover or focus only, background only while pressed.
 - **FR-008**: Every drawn target (card, task row, PR chip, chain line) carries 017's target attributes; the cards add no menu of their own.
 - **FR-009**: Cost: **no request** beyond what the stores already read (reviewers per API-PR-7, CI per API-BLD-8, links, predecessors, people, days off), except PR threads: re-read about every 10 min while the PRs tab is visible (≤ N requests per 10 min for N PRs read today, 0 otherwise). Hover cards and PersonCards show only what their view holds.
