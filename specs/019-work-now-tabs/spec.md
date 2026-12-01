@@ -16,7 +16,7 @@ Inside each sprint group the cards are sorted by state: by category (in progress
 
 **Why this priority**: the Work tab is the daily list; today it has no state order and no PR filter.
 
-**Independent Test**: Scrum project, two in-progress items in different states and one with an open predecessor: the order follows the workflow; hiding "Waiting: open predecessors" hides that item, "1 hidden by filters" appears.
+**Independent Test**: Scrum, two in-progress items in different states, one with an open predecessor: order follows the workflow; hiding "Waiting: open predecessors" hides that item, "1 hidden by filters" appears.
 
 **Acceptance Scenarios**:
 
@@ -71,11 +71,11 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 
 - A state the process no longer lists: sorted after the known ones of its category, its chip under "State not in the process" (constitution II).
 - Priority values that are not numbers: sorted as text after the numbers; no value: last.
-- Predecessors that could not be read: the item is in neither Waiting chip and never hidden by it.
+- Predecessors not read: in neither Waiting chip.
 - No repository open: no working-on item.
 - No card with tasks: the two buttons are disabled.
 - Every card of a sprint hidden by filters: its header, a dashed line "Every card of this sprint is hidden by filters.", then "N hidden by filters".
-- Sprint count not read: the bar shows the user's items alone (constitution II).
+- Sprint counts not read: the user's bar alone (constitution II).
 
 ## Requirements _(mandatory)_
 
@@ -91,21 +91,21 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 - **FR-008** (tasks): Expand all and Collapse all MUST set every listed card's task list; each card's choice MUST be remembered in the view state (at most 200 cards) and survive refreshes and reloads.
 - **FR-009** (Now): A work item MUST be drawn once in the Now tab, in the queue when it is there; "Working on" cards MUST fold to Compact on the user's choice, remembered; each failed source line MUST offer Retry for that source.
 - **FR-010** (cards): The Work and Now tabs MUST draw work item cards through one shared wrapper (old SidebarCards) so density, task list, state pill and PR chips act the same in both.
-- **FR-011** (requests): A refresh MUST add one count request per shown sprint (FR-014), nothing else: the first sidebar refresh of the test fixture (one sprint) goes from 25 to 26. Retry: one read of the failed source, on click only.
+- **FR-011** (requests): A refresh MUST add only FR-014's counts: one Analytics request per shown sprint (fixture, one sprint: 25 → 26); when refused, 3 WIQL (28). Retry: one read of the failed source, on click.
 - **FR-012** (design): Views MUST follow the approved board (constitution VIII, IX).
 - **FR-013** (layout): Card head: Normal id, team, avatar, priority, then here mark and state pill at the end (tags on their own line); Compact id, avatar, title, then here mark and state dot. Filter groups 12 px apart, labels in a left column, sentence case. Sprint header edges, progress bar included, MUST align with the cards.
-- **FR-014** (progress): The sprint bar MUST be on the whole sprint's scale (its items of every assignee in the team's area, by state category), the user's share solid in front; the count shows the sprint (12/40); the tooltip gives both.
+- **FR-014** (progress): The sprint bar MUST be on the whole sprint's scale (its items of every assignee in the team's area, by state category), the user's share solid in front; the count shows the sprint (12/40); the tooltip gives both. Counts: one Analytics request per sprint; if refused (401/403: no Basic access, PAT without `vso.analytics`), one WIQL per state category, and later refreshes of the session skip Analytics.
 - **FR-015** (sticky): The Work toolbar MUST stick; the current sprint header (collapsed too) sticks under it until the next pushes it up, with the scroll only (no animation). Only while stuck: page background, hairline, card shadow. Toolbar and open filter panel above the header, header above cards.
 
 ### Key Entities
 
-- **Filter set**: per project; hidden types, states (Q2), PR chip states, priorities, waiting values, duplicates.
+- **Filter set**: per project; hidden values per group.
 - **Sidebar view state**: folds, density, unfolded cards, task lists opened or closed, folded working-on cards.
 
 ## Success Criteria _(mandatory)_
 
 - **SC-001**: On the four test projects, order and chips use only process names.
-- **SC-002**: First refresh 26 on the fixture (25 + one per shown sprint); the budget test is updated to it.
+- **SC-002**: First refresh on the fixture: 26 (Analytics), 28 (WIQL fallback); the budget test pins both.
 - **SC-003**: A here item is visible with any filter but Type and any group fold, in a browser test.
 - **SC-004**: Expand all opens every task list in one click, and the choice survives a reload.
 
