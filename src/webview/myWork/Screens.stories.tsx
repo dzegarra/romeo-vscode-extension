@@ -446,6 +446,43 @@ export const WorkFiltersOpen260: Story = {
 export const WorkFiltersOpen340: Story = {
   args: { ...WorkFiltersOpen.args, width: 340 } as Story["args"],
 };
+/** Expand all tasks was pressed: every list with tasks is open (019 FR-008). */
+const WITH_TASKS = modelOf(SCRUM)
+  .work.groups.flatMap((g) => [...g.cards, ...g.closed])
+  .filter((c) => c.card?.tasks)
+  .map((c) => c.id);
+export const WorkTasksExpanded340: Story = {
+  args: { model: modelOf(SCRUM), width: 340, ui: { tasksOpen: WITH_TASKS } },
+};
+export const WorkTasksExpandedCompact340: Story = {
+  args: {
+    model: modelOf(SCRUM),
+    width: 340,
+    ui: { density: "compact", unfolded: WITH_TASKS.map((id) => `wi:${id}`), tasksOpen: WITH_TASKS },
+  },
+};
+/** No listed card has tasks: Expand all and Collapse all are disabled. */
+export const WorkNoTasks340: Story = {
+  args: {
+    model: {
+      ...modelOf(SCRUM),
+      work: {
+        ...modelOf(SCRUM).work,
+        groups: modelOf(SCRUM).work.groups.map((g) => {
+          const bare = (c: CardModel): CardModel => {
+            const { tasks: _t, ...rest } = c;
+            return {
+              ...rest,
+              ...(c.card ? { card: { ...c.card, tasks: undefined } } : {}),
+            } as CardModel;
+          };
+          return { ...g, cards: g.cards.map(bare), closed: g.closed.map(bare) };
+        }),
+      },
+    },
+    width: 340,
+  },
+};
 export const WorkSearchNoMatch: Story = {
   args: {
     model: { ...modelOf(SCRUM), work: { ...modelOf(SCRUM).work, groups: [] } },

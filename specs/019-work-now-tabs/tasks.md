@@ -66,8 +66,8 @@ description: "Tasks of 019: Work and Now tabs"
 
 **Independent Test**: Expand all, reload: every list is open; close one, refresh: it stays closed.
 
-- [ ] T021 [US3] Test first, then UiState helpers in `src/webview/myWork/`: port `isTasksOpen` (`OW/taskRows.ts`), `expandedTasks`, `collapsedTasks`, `flipCard`, `MAX_FLIPPED_CARDS` (`OW/sidebarState.ts`) and `setTasksExpanded` (`OW/sidebar.tsx`): `tasksOpen` / `tasksClosed`, 200 each, closed by default; `TasksLine` takes `open` and `onToggle` (controlled) (FR-008).
-- [ ] T022 [US3] [UI:port] Expand all / Collapse all tasks (`OW/components/WorkTab.tsx`): two icon buttons after a hairline, between the density switch and the funnel; hidden under 340 px; disabled with no card with tasks; Compact cards open once unfolded. Browser tests: US3 scenarios, SC-004 (reload). Self-check: ui-check. Depends on T021.
+- [x] T021 [US3] Test first, then UiState helpers in `src/webview/myWork/`: port `isTasksOpen` (`OW/taskRows.ts`), `expandedTasks`, `collapsedTasks`, `flipCard`, `MAX_FLIPPED_CARDS` (`OW/sidebarState.ts`) and `setTasksExpanded` (`OW/sidebar.tsx`): `tasksOpen` / `tasksClosed`, 200 each, closed by default; `TasksLine` takes `open` and `onToggle` (controlled) (FR-008).
+- [x] T022 [US3] [UI:port] Expand all / Collapse all tasks (`OW/components/WorkTab.tsx`): two icon buttons after a hairline, between the density switch and the funnel; hidden under 340 px; disabled with no card with tasks; Compact cards open once unfolded. Browser tests: US3 scenarios, SC-004 (reload). Self-check: ui-check. Depends on T021.
 
 ---
 

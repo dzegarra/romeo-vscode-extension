@@ -25,7 +25,9 @@ import { markMenuTargets, NO_TARGET } from "../contextMenu.ts";
 import type { MenuFlagsMap } from "../menuFlagsMessage.ts";
 import { ensureTabStop, onTreeKey } from "./treeKeys.ts";
 import { post } from "../vscode.ts";
+import { taskTotal } from "../components/WorkItemCard/tasksTip.ts";
 import type { UiState } from "./App.tsx";
+import { allTasks, isTasksOpen, toggledTasks } from "./taskLists.ts";
 
 // The Work tab (010 T020, T031): a toolbar (search, density, filters) over 004's sprint list.
 // The host filters, so the counts and the list agree; the page keeps only UI state (folds,
@@ -130,6 +132,15 @@ const keptCards = (g: GroupModel): CardModel[] =>
     return c ? [c] : [];
   });
 
+/** Cards with a task list (a tasks line with a count), in every group, closed ones too. */
+const withTasks = (groups: readonly GroupModel[]): number[] =>
+  groups.flatMap((g) =>
+    [...g.cards, ...g.closed]
+      .filter((c) => taskTotal(c.card?.tasks ?? EMPTY_TASKS) > 0)
+      .map((c) => c.id),
+  );
+const EMPTY_TASKS = { todo: 0, doing: 0, done: 0, prs: 0 };
+
 const listedIds = (groups: readonly GroupModel[]): Set<number> =>
   new Set(groups.flatMap((g) => [...g.cards, ...g.closed]).map((c) => c.id));
 
@@ -233,6 +244,8 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
       level={3}
       density={isCompact(c.id) ? "compact" : "normal"}
       selected={ui.selected === c.id}
+      tasksOpen={isTasksOpen(c.id, ui)}
+      onToggleTasks={() => setUi((u) => toggledTasks(u, c.id, !isTasksOpen(c.id, u)))}
       onOpen={() => open(c.id)}
       {...(changedAt.get(c.id) === undefined ? {} : { changedAt: changedAt.get(c.id)! })}
     />
@@ -285,6 +298,8 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
   // A sprint whose cards are all hidden says so itself; the one line below counts the rest.
   const inAllHidden = groups.filter(allHidden).reduce((n, g) => n + (g.hiddenCount ?? 0), 0);
   const otherHidden = work.hiddenByFilters - inAllHidden;
+  const taskIds = withTasks(groups);
+  const noTasks = taskIds.length === 0;
   const noMatch = text.trim() !== "" && groups.length === 0;
   return (
     <>
@@ -299,6 +314,22 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
           value={ui.density ?? "normal"}
           onChange={(density) => setUi({ density, unfolded: [] })}
         />
+        <div className="work-toolbar__tasks">
+          <Button
+            variant="icon"
+            icon="unfold-level"
+            label="Expand all tasks"
+            disabled={noTasks}
+            onClick={() => setUi(allTasks(taskIds, true))}
+          />
+          <Button
+            variant="icon"
+            icon="fold-level"
+            label="Collapse all tasks"
+            disabled={noTasks}
+            onClick={() => setUi(allTasks(taskIds, false))}
+          />
+        </div>
         {filters ? (
           <FilterPanel
             open={ui.filterPanelOpen ?? false}
