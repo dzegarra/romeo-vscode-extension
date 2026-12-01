@@ -1,11 +1,13 @@
-import { AnimatePresence, motion } from "motion/react";
-import { Fragment, useId } from "react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
+import { useId, type ReactNode } from "react";
 import { FOLD } from "../../motion.tsx";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { FilterChip, type FilterChipMarker } from "../FilterChip/FilterChip.tsx";
+import { Fold } from "../Fold/Fold.tsx";
 import { Glyph, type GlyphName } from "../icons.tsx";
 import { TypeMarker } from "../TypeMarker/TypeMarker.tsx";
+import { groupSummary, nextChoice, shownGroup, type OpenGroupChoice } from "./openGroup.ts";
 import s from "./FilterPanel.module.css";
 
 export type FilterGroupId = "type" | "state" | "prStatus" | "priority" | "waiting" | "duplicates";
@@ -27,6 +29,8 @@ export interface FilterValue {
   /** A state the process no longer lists: drawn after a "Not in the process" line. */
   notInProcess?: boolean;
 }
+
+export type { OpenGroupChoice } from "./openGroup.ts";
 
 export interface FilterGroup {
   id: FilterGroupId;
@@ -70,6 +74,9 @@ export interface FilterPanelProps {
   groups: FilterGroup[];
   /** Hidden values that some card has: the funnel's badge (FR-009). */
   hiddenInUse: number;
+  /** The group the user opened (`none`: they closed it); without it Type is open. Kept by the page. */
+  openGroup?: OpenGroupChoice;
+  onOpenGroup?: (choice: OpenGroupChoice) => void;
   onToggleOpen?: () => void;
   onToggleValue?: (group: FilterGroupId, value: string) => void;
   /** Clears every filter and the search. */
@@ -78,10 +85,26 @@ export interface FilterPanelProps {
   onReset?: () => void;
 }
 
+/** The chips of one group. Not a Tab stop (inert) while its fold is closing. */
+function ChipsRegion({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+  const present = useIsPresent();
+  // React 18 has no `inert` prop: the attribute goes in as a spread.
+  const inert = present ? {} : { inert: "" };
+  return (
+    <div id={id} className={s.chips} role="group" aria-label={label} {...inert}>
+      {children}
+    </div>
+  );
+}
+
 /** The funnel button of the Work tab and, when open, its filters (010 story 4). */
 export function FilterPanel(p: FilterPanelProps) {
   const panel = useId();
   const groups = p.groups.filter((g) => g.values.length > 0);
+  const shown = shownGroup(
+    p.openGroup,
+    groups.map((g) => g.id),
+  );
   const badge = p.hiddenInUse > 0 ? p.hiddenInUse : undefined;
   return (
     <div className={s.root}>
@@ -116,7 +139,7 @@ export function FilterPanel(p: FilterPanelProps) {
             {...FOLD}
           >
             <div className={s.inner}>
-              <div className={s.grid}>
+              <ul className={s.groups}>
                 {groups.map((g) => {
                   const chip = (v: FilterValue) => (
                     <FilterChip
@@ -131,18 +154,37 @@ export function FilterPanel(p: FilterPanelProps) {
                   );
                   const listed = g.values.filter((v) => !v.notInProcess);
                   const gone = g.values.filter((v) => v.notInProcess);
+                  const isOpen = g.id === shown;
+                  const summary = groupSummary(g.values);
+                  const regionId = `${panel}-${g.id}`;
                   return (
-                    <Fragment key={g.id}>
-                      <div className={s.title}>{TITLES[g.id]}</div>
-                      <div className={s.chips} role="group" aria-label={TITLES[g.id]}>
-                        {listed.map(chip)}
-                        {gone.length > 0 ? <div className={s.sub}>Not in the process</div> : null}
-                        {gone.map(chip)}
-                      </div>
-                    </Fragment>
+                    <li key={g.id}>
+                      <button
+                        type="button"
+                        className={cx(s.line, isOpen && s.lineOpen)}
+                        aria-expanded={isOpen}
+                        aria-controls={regionId}
+                        onClick={() => p.onOpenGroup?.(nextChoice(g.id, shown))}
+                      >
+                        <span className={s.chevron} aria-hidden="true">
+                          <Glyph name="chevron-down" size={14} />
+                        </span>
+                        <span className={s.name}>{TITLES[g.id]}</span>
+                        <span className={cx(s.count, summary.bold && s.countHidden)}>
+                          {summary.text}
+                        </span>
+                      </button>
+                      <Fold open={isOpen} instantWhenReduced>
+                        <ChipsRegion id={regionId} label={TITLES[g.id]}>
+                          {listed.map(chip)}
+                          {gone.length > 0 ? <div className={s.sub}>Not in the process</div> : null}
+                          {gone.map(chip)}
+                        </ChipsRegion>
+                      </Fold>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
               <div className={s.footer}>
                 <span className={s.summary}>
                   {badge === undefined

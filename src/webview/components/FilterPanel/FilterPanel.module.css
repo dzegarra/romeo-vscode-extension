@@ -50,31 +50,74 @@
   overflow: hidden;
 }
 .inner {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  max-height: 50vh;
   margin-top: var(--space-0\.5);
-  padding: var(--space-3);
+  padding: 0;
+  overflow: hidden;
   border-radius: var(--radius-md);
   border: 1px solid var(--hairline);
   background: var(--sunken);
 }
-.grid {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  column-gap: var(--space-2);
-  row-gap: var(--space-3);
-  align-items: start;
+/* The scroll area: the footer stays below it. */
+.groups {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  list-style: none;
+  overflow-y: auto;
+  scroll-padding: var(--space-3);
+  scrollbar-width: thin;
 }
-.title {
-  font: 500 var(--text-caption-size) / calc(var(--space-4) + var(--space-1)) var(--font-sans);
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  width: 100%;
+  height: var(--space-6);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 500 var(--text-caption-size) / var(--text-meta-line) var(--font-sans);
   color: var(--fg-muted);
+  text-align: left;
+  cursor: pointer;
+}
+.line:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.chevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--fg-subtle);
+  transform: rotate(-90deg);
+}
+.lineOpen .chevron {
+  transform: none;
+}
+.name {
+  flex: 1;
+  min-width: 0;
+  color: var(--fg);
+}
+.count {
+  flex: none;
+  white-space: nowrap;
+}
+.countHidden {
+  font-weight: 600;
+  color: var(--fg);
 }
 .chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
   min-width: 0;
+  padding: var(--space-0\.5) 0 var(--space-2) calc(var(--space-4) + var(--space-1));
 }
 .sub {
   flex-basis: 100%;
@@ -82,11 +125,13 @@
   color: var(--fg-subtle);
 }
 .footer {
+  position: relative;
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1\.5);
-  padding-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border-top: 1px solid var(--hairline);
 }
 .summary {
@@ -94,6 +139,21 @@
   font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
   color: var(--fg-muted);
   white-space: nowrap;
+}
+/* A short view: the actions stay on one line and the count is left to screen readers. */
+@media (max-height: 359px) {
+  .footer {
+    flex-wrap: nowrap;
+    padding: var(--space-1) var(--space-2);
+  }
+  .summary {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }
 :global(
     :is(
