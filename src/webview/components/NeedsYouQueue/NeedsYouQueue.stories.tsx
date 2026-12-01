@@ -7,7 +7,7 @@ import { PullRequestCard } from "../PullRequestCard/PullRequestCard.tsx";
 import { SidebarView } from "../SidebarView/SidebarView.tsx";
 import { cardProps } from "../WorkItemCard/storyCards.ts";
 import { WorkItemCard } from "../WorkItemCard/WorkItemCard.tsx";
-import { componentDocs } from "../storyFrames.tsx";
+import { componentDocs, width } from "../storyFrames.tsx";
 import { NeedsYouGroup, NeedsYouQueue } from "./NeedsYouQueue.tsx";
 
 const meta = {
@@ -120,32 +120,14 @@ export const RetryOneRunning: Story = {
 /** Retrying under 340 px of sidebar: only the turning glyph (the word stays for screen readers and as the tooltip). */
 export const Retrying260: Story = {
   args: { ...RetryOneRunning.args, retrying: ["reviews"] },
-  decorators: [
-    (Story) => (
-      <div style={{ width: 260 }}>
-        <Story />
-      </div>
-    ),
-  ],
+  decorators: [width(260)],
 };
 export const Retrying300: Story = {
   args: Retrying260.args,
-  decorators: [
-    (Story) => (
-      <div style={{ width: 300 }}>
-        <Story />
-      </div>
-    ),
-  ],
+  decorators: [width(300)],
 };
 /** From 340 px the glyph and the word. */
 export const Retrying340: Story = {
   args: Retrying260.args,
-  decorators: [
-    (Story) => (
-      <div style={{ width: 340 }}>
-        <Story />
-      </div>
-    ),
-  ],
+  decorators: [width(340)],
 };
