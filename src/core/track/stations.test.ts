@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   currentStation,
   STATIONS,
+  stationNote,
   stationStateLabel,
   stationTitle,
   trackStrip,
@@ -20,10 +21,19 @@ describe("stations", () => {
   it("the words of a state and the title of a station", () => {
     expect(stationStateLabel("yourMove")).toBe("your move");
     expect(stationStateLabel("broken")).toBe("breaks a team rule");
-    expect(stationTitle({ id: "ci", state: "inFlight", note: "running" })).toBe(
+    expect(stationTitle({ id: "ci", state: "inFlight", lead: "running" })).toBe(
       "CI: in flight, running",
     );
     expect(stationTitle({ id: "branch", state: "passed" })).toBe("Branch: passed");
+    expect(
+      stationTitle({ id: "ci", state: "inFlight", lead: "failed", detail: "User 2's move" }),
+    ).toBe("CI: in flight, failed, User 2's move");
+  });
+
+  it("the note joins the lead and the detail", () => {
+    expect(stationNote({})).toBe("");
+    expect(stationNote({ lead: "draft" })).toBe("draft");
+    expect(stationNote({ lead: "failed", detail: "User 2's move" })).toBe("failed, User 2's move");
   });
 
   it("the current station is the first your move or broken, else the first not passed", () => {

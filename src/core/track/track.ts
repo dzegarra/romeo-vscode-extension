@@ -35,6 +35,8 @@ export interface TrackInput {
 interface Draft {
   state: StationState;
   label?: string;
+  /** The label is a branch name. */
+  labelIsBranch?: boolean;
   /** Whose move it is, when it is someone else's. */
   other?: string;
   /** The input of this station is unknown: no caption about it. */
@@ -109,7 +111,14 @@ export function buildTrack(input: TrackInput): Track {
 
   // Branch
   const linkedBranch = card.branchRefs.length > 0;
-  stations.branch = linkedBranch || refs.length > 0 || pr ? { state: "passed" } : notReached();
+  const branchName = card.branchRefs.find((b) => b.branch)?.branch;
+  stations.branch =
+    linkedBranch || refs.length > 0 || pr
+      ? {
+          state: "passed",
+          ...(branchName ? { label: branchName, labelIsBranch: true } : {}),
+        }
+      : notReached();
 
   // Pull request
   stations.pullRequest = !pr
@@ -224,8 +233,16 @@ export function buildTrack(input: TrackInput): Track {
   return {
     stations: STATIONS.map((id) => {
       const s = stations[id];
-      const note = [s.label, s.other].filter(Boolean).join(", ");
-      return { id, state: s.state, ...(note ? { note } : {}) };
+      // Someone else's move alone (Done on an item not assigned to the user) is the lead.
+      const lead = s.label ?? s.other;
+      const detail = s.label ? s.other : undefined;
+      return {
+        id,
+        state: s.state,
+        ...(lead ? { lead } : {}),
+        ...(lead && s.labelIsBranch ? { leadIsBranch: true } : {}),
+        ...(detail ? { detail } : {}),
+      };
     }),
     ...(pr ? { followed: pr.key } : {}),
     lookAt,

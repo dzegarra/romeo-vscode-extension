@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Station, StationState } from "../../../core/track/stations.ts";
+import { stationNote, type Station, type StationState } from "../../../core/track/stations.ts";
 import s from "./TrackCaption.module.css";
 import { FULL_NAMES } from "./trackText.ts";
 
@@ -35,7 +35,8 @@ export function TrackCaption({
     );
   else if (!current) {
     // Everything passed: Done, with what the last station says ("PR merged, every task done").
-    const note = stations.find((st) => st.id === "done")?.note;
+    const done = stations.find((st) => st.id === "done");
+    const note = done ? stationNote(done) : "";
     text = (
       <>
         <b>Done</b>
@@ -46,14 +47,14 @@ export function TrackCaption({
     text = (
       <>
         Next: <b>{FULL_NAMES[current.id]}</b>
-        {current.note ? ` · ${current.note}` : ""}
+        {stationNote(current) ? ` · ${stationNote(current)}` : ""}
       </>
     );
   } else {
     text = (
       <>
         <b className={TEXT[current.state]}>{FULL_NAMES[current.id]}</b>
-        {current.note ? ` · ${current.note}` : ""}
+        {stationNote(current) ? ` · ${stationNote(current)}` : ""}
       </>
     );
   }

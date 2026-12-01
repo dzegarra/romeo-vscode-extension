@@ -44,6 +44,15 @@ describe("TrackSteps (018 T024)", () => {
     expect(out.match(/data-state="notReached"/g)).toHaveLength(4);
   });
 
+  it("a lead and a detail are two spans; a branch name lead is mono", () => {
+    const stations = strip("pxxxxx").map((st) =>
+      st.id === "branch" ? { ...st, lead: "feature/x", leadIsBranch: true, detail: "pushed" } : st,
+    );
+    const out = html(<TrackSteps track={of(stations)} />);
+    expect(out).toMatch(/class="[^"]*nt[^"]*lead[^"]*mono[^"]*">feature\/x<\/span>/);
+    expect(out).toMatch(/class="[^"]*nt[^"]*">pushed<\/span>/);
+  });
+
   it("says +N PRs", () => {
     const out = html(<TrackSteps track={of(IN_REVIEW, 2)} />);
     expect(out).toMatch(/data-caption[^>]*>\+2 more PRs</);
@@ -54,7 +63,7 @@ describe("TrackSteps (018 T024)", () => {
     expect(html(<TrackSteps track={of(DONE)} />).match(/data-state="passed"/g)).toHaveLength(6);
     const out = html(
       <TrackSteps
-        track={of(REMOVED.map((s) => (s.id === "done" ? { ...s, note: "removed" } : s)))}
+        track={of(REMOVED.map((s) => (s.id === "done" ? { ...s, lead: "removed" } : s)))}
       />,
     );
     expect(out.match(/data-state="notReached"/g)).toHaveLength(6);

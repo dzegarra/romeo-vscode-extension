@@ -53,7 +53,7 @@ export const MyVoteIsNeeded: Story = { args: { track: of(VOTE_NEEDED) } };
 export const MergedMyMoveDone: Story = { args: { track: of(MERGED_MY_MOVE) } };
 export const Completed: Story = { args: { track: of(DONE) } };
 export const Removed: Story = {
-  args: { track: of(REMOVED.map((st) => (st.id === "done" ? { ...st, note: "removed" } : st))) },
+  args: { track: of(REMOVED.map((st) => (st.id === "done" ? { ...st, lead: "removed" } : st))) },
 };
 export const MorePrs: Story = { args: { track: of(CI_RUNNING, 2) } };
 /** A narrow panel: two columns. */

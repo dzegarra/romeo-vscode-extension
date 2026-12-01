@@ -1,5 +1,6 @@
 import {
   STATION_NAMES,
+  stationNote,
   type Station,
   type StationId,
   type StationState,
@@ -29,5 +30,5 @@ const STATE_WORDS: Record<StationState, string> = {
 /** "CI: in flight, running"; with `notKnown`: "CI: not known". */
 export function stationText(station: Station, notKnown?: boolean): string {
   const state = notKnown ? "not known" : STATE_WORDS[station.state];
-  return `${FULL_NAMES[station.id]}: ${state}${station.note && !notKnown ? `, ${station.note}` : ""}`;
+  return `${FULL_NAMES[station.id]}: ${state}${stationNote(station) && !notKnown ? `, ${stationNote(station)}` : ""}`;
 }

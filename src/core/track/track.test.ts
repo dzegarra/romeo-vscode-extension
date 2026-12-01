@@ -106,7 +106,7 @@ describe("buildTrack: each station (010 T055, 018 FR-004)", () => {
     });
     const t = track("agile", withPr(bare("agile"), draft), [draft]);
     expect(states(t).slice(0, 4)).toEqual(["passed", "inFlight", "notReached", "notReached"]);
-    expect(t.stations[1]!.note).toBe("draft");
+    expect(t.stations[1]!.lead).toBe("draft");
     expect(t.caption).toBe("Pull request · draft");
   });
 
@@ -181,7 +181,7 @@ describe("buildTrack: Done on every process (research R3, FR-005)", () => {
     const card = at(slug, withPr(bare(slug), done), state);
     const f = track(slug, card, [done]).stations[5]!;
     expect(f.state).toBe("inFlight");
-    expect(f.note).toBe(state);
+    expect(f.lead).toBe(state);
   });
 
   it("Resolved is Done only with resolvedCountsAsDone, by category and never by name (FR-004)", () => {
@@ -234,8 +234,10 @@ describe("buildTrack: Done on every process (research R3, FR-005)", () => {
     const t = track("agile", removed, []);
     expect(states(t)).toEqual(Array(6).fill("notReached"));
     expect(t.caption).toBe("removed");
-    expect(t.stations[5]!.note).toBe("removed");
-    expect(t.stations.slice(0, 5).every((s) => s.note === undefined)).toBe(true);
+    expect(t.stations[5]!.lead).toBe("removed");
+    expect(
+      t.stations.slice(0, 5).every((s) => s.lead === undefined && s.detail === undefined),
+    ).toBe(true);
   });
 
   it("broken is never produced", () => {
@@ -309,6 +311,26 @@ describe("buildTrack: look at, followed PR, started items", () => {
     expect(t.caption).toBe("Pull request · branch pushed");
   });
 
+  it("a linked branch is the lead of Branch, marked as a branch name; no new fact is invented", () => {
+    const card = {
+      ...bare("agile"),
+      branchRefs: [{ repoId: "repo-1", branch: "feature/x" }],
+    };
+    const b = track("agile", card, []).stations[0]!;
+    expect(b).toMatchObject({ state: "passed", lead: "feature/x", leadIsBranch: true });
+    expect(b.detail).toBeUndefined();
+    const none = track("agile", at("agile", bare("agile"), "New"), []).stations[0]!;
+    expect(none.lead).toBeUndefined();
+    expect(none.leadIsBranch).toBeUndefined();
+  });
+
+  it("your own failed CI is a lead with no detail", () => {
+    const pr = pullRequest({ id: 7, ci: "failed" });
+    const ci = track("agile", withPr(bare("agile"), pr), [pr]).stations[2]!;
+    expect(ci).toMatchObject({ state: "yourMove", lead: "failed" });
+    expect(ci.detail).toBeUndefined();
+  });
+
   it("a started item with git unknown says nothing about local branches", () => {
     const t = buildTrack({
       card: at("agile", bare("agile"), "Active"),
@@ -316,7 +338,7 @@ describe("buildTrack: look at, followed PR, started items", () => {
       pullRequests: facts(),
       branches: { current: UNKNOWN, worktrees: UNKNOWN },
     });
-    expect(t.stations[0]!.note).toBeUndefined();
+    expect(t.stations[0]!.lead).toBeUndefined();
   });
 
   it("a bug's PR counts for its card (FR-019): the card's refs are the item's and its rows'", () => {
@@ -339,7 +361,8 @@ describe("buildTrack: someone else's pull request (story 3.6)", () => {
     const t = track("agile", withPr(bare("agile"), pr), [pr]);
     const s = t.stations[index]!;
     expect(s.state).toBe("inFlight");
-    expect(s.note).toContain("User 2's move");
+    expect(s.detail).toBe("User 2's move");
+    expect(s.lead).toBeDefined();
     expect(states(t)).not.toContain("yourMove");
   });
 });
@@ -421,7 +444,7 @@ describe("US3 scenarios", () => {
       const t = track(slug, withPr(bare(slug), pr), [pr]);
       expect(t.stations.find((s) => s.id === "ci")).toMatchObject({
         state: "inFlight",
-        note: "running",
+        lead: "running",
       });
       expect(t.lookAt).toBe("ci");
       expect(t.caption).toContain("CI");

@@ -592,7 +592,7 @@ describe("details page (012 T030)", () => {
       );
     expect(find(host!).length).toBe(1);
     expect(find(head).length).toBe(1);
-    expect(host!.querySelector(".next-box")?.querySelector("button")).toBeNull();
+    expect(host!.querySelector(".dpanel")?.querySelector("button")).toBeNull();
     expect(head.querySelector('[aria-label="Actions"]')).not.toBeNull();
     await userEvent.click(find(head)[0]!);
     expect(h.posted).toContainEqual({
