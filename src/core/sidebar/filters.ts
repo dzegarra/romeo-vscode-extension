@@ -289,7 +289,7 @@ export function applyFilters(input: FilterInput): FilterResult {
     )
     .map(([v, count]) => ({
       value: v,
-      label: v === NO_PRIORITY ? "No priority" : v,
+      label: v === NO_PRIORITY ? "None" : `P${v}`, // as the card's badge
       hidden: hiddenPriorities.has(v.toLowerCase()),
       count,
       ...(v === NO_PRIORITY ? { hollow: true } : {}),
@@ -302,7 +302,7 @@ export function applyFilters(input: FilterInput): FilterResult {
           ? [
               {
                 value: v,
-                label: v === "open" ? "Waiting" : "Not waiting",
+                label: v === "open" ? "Unfinished predecessors" : "None open",
                 hidden: hiddenWaiting.has(v),
                 count,
               },

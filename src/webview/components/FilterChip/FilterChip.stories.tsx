@@ -52,7 +52,7 @@ export const PriorityNone: Story = {
 };
 export const Waiting: Story = {
   args: {
-    label: "Open predecessors",
+    label: "Unfinished predecessors",
     hidden: false,
     color: "var(--warning)",
     marker: { kind: "dot" },
