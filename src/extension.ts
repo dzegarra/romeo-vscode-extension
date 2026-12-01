@@ -121,7 +121,7 @@ import { StatusBarStore } from "./store/statusBarStore";
 import { registerStatusBarCommand, WorkItemStatusBarItem } from "./vscode/statusBarItem";
 import { registerBranchCommands } from "./commands/branches";
 import { buildUrl, registerPullRequestCommands } from "./commands/pullRequests";
-import { runToOpen } from "./core/actions/lastRun";
+import { policyRunToOpen, runToOpen } from "./core/actions/lastRun";
 import { registerReviewCommands } from "./commands/reviews";
 import { registerSidebarCommands } from "./commands/sidebar";
 import { MY_WORK_VIEW, MyWorkView } from "./views/myWorkView";
@@ -594,7 +594,9 @@ export function activate(context: vscode.ExtensionContext): void {
       reviews: i.reviews,
       ...(defaultBranch !== undefined ? { defaultBranch } : {}),
       ...(timelineIds ? { onTimeline: timelineIds } : {}),
-      hasRun: (key) => runToOpen(teamWork.runsOf(key)) !== undefined,
+      hasRun: (key) =>
+        runToOpen(teamWork.runsOf(key)) !== undefined ||
+        policyRunToOpen(pullRequests.policyRunsOf(key)) !== undefined,
     };
   };
   let menuDeps: MenuDeps;
@@ -1213,8 +1215,9 @@ export function activate(context: vscode.ExtensionContext): void {
   menuDeps = {
     lastRunUrl: (key) => {
       const c = connection.ready?.connection;
-      const run = runToOpen(teamWork.runsOf(key));
-      return c && run ? buildUrl(c, run.id) : undefined;
+      const buildId =
+        runToOpen(teamWork.runsOf(key))?.id ?? policyRunToOpen(pullRequests.policyRunsOf(key));
+      return c && buildId !== undefined ? buildUrl(c, buildId) : undefined;
     },
     branch: {
       checkOut: async (b) => {

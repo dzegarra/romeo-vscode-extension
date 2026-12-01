@@ -152,6 +152,11 @@ export class PullRequestStore {
     return d?.threads && i ? { threads: d.threads.value, iterations: i.value } : undefined;
   }
 
+  /** The evaluations held for a PR of the active list (019b FR-006); none until read. 0 requests. */
+  policyRunsOf(key: string): readonly PolicyEvaluation[] {
+    return this.details.get(key.toLowerCase())?.evaluations?.value ?? [];
+  }
+
   /** Any PR answer as a fact (a closed one has no details): for 009's history. */
   factOfAnswer(pr: PullRequestAnswer): PullRequestFact {
     return this.toFact(pr);
