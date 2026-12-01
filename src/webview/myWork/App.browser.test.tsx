@@ -459,6 +459,19 @@ describe("sidebar tabs and strip (010 T022, story 1)", () => {
       expect(el.scrollWidth, el.getAttribute("role") ?? "").toBeLessThanOrEqual(el.clientWidth);
   });
 
+  it.each([260, 340])("no card or part of it passes the viewport at %i px", async (px) => {
+    const h = installHarness();
+    await mount(h, THREE_TABS);
+    host!.style.width = `${px}px`;
+    await act(async () => document.querySelectorAll<HTMLElement>('[role="tab"]')[1]!.click());
+    const cards = [...document.querySelectorAll<HTMLElement>("[data-id][data-density]")];
+    expect(cards.length).toBeGreaterThan(0);
+    const edge = host!.getBoundingClientRect().right;
+    for (const card of cards)
+      for (const el of [card, ...card.querySelectorAll<HTMLElement>("*")])
+        expect(el.getBoundingClientRect().right, el.className).toBeLessThanOrEqual(edge + 0.5);
+  });
+
   it.each(["dark", "light", "hc-dark", "hc-light"] as const)(
     "%s: the selected tab is marked by more than its colour, and its mark is visible",
     async (theme) => {

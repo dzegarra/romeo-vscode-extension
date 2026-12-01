@@ -4,19 +4,19 @@ A work item as a card, drawn from the shared `WorkItemCardModel` (018 FR-002): t
 
 ## Props
 
-`card` (`WorkItemCardModel`), `type` (`{ name, color, icon }`) and `state` (`{ name, category, color }`): the model carries only their names, so the process's colours and icon come as props; `menuLevel?` (017); `density` (`normal` | `compact`); `selected?`, `highlighted?`, `skeleton?` (loading); `level?` (tree level, default 3); `onOpenDetails?` (the id becomes a link) and `onChangeState?` (the state pill becomes a button; without it, or with `card.readOnly`, it is a label).
+`card` (`WorkItemCardModel`), `type` (`{ name, color, icon }`) and `state` (`{ name, category, color }`): the model carries only their names, so the process's colours and icon come as props; `menuLevel?` (017); `density` (`normal` | `compact`); `selected?`, `highlighted?`, `skeleton?` (loading); `level?` (tree level, default 3); `onOpenDetails?` (the id becomes a link) and `onChangeState?` (the state pill becomes a button; without it, or with `card.readOnly`, it is a label); `trackNotKnown?` (the strip is grey and says why, e.g. "links not read").
 
 ## Normal
 
 Shell: WorkCard (tone, faded, removed, selected, current). Then, top to bottom, each line only when it has content:
 
-1. Head: RefBadge (type icon and id), StateButton, TeamBadge (only when the model has a team), at the right the here mark (branch pulses here, worktree icon still) and the xs Avatar of the assignee (the empty avatar when unassigned).
+1. Head: RefBadge (type icon and id), TeamBadge (only when the model has a team), the xs Avatar of the assignee (the empty avatar when unassigned); at the right (wraps below when the width is short) the here mark (branch pulses here, worktree icon still), then the StateButton.
 2. Title (2 lines at most).
-3. Parent line "in #22 Title" when the parent is not a card of the view.
+3. Parent line: the up-arrow, "#22 Title" when the parent is not a card of the view.
 4. MetaBadges: priority (P1 red, P2 amber), then tags.
-5. Blockers: "Waits on #16 · User 2 · Active"; amber when resolving it is your move.
-6. Tasks line: the bar, "1 of 4 tasks done · 2 in progress" (green when all done), effort at the right ("5 pts"); "no tasks yet" without tasks. The fold of the task rows and PR rows is the next story: no chevron yet.
-7. MiniTrack with its caption.
+5. Blockers (alert-triangle, one line each, cut with an ellipsis): "Waits on #16 · User 2 · Active" (id, assignee and state of the predecessor; the tooltip has the titles); amber when resolving it is your move.
+6. MiniTrack with its caption, under a hairline.
+7. Tasks line: the bar, "1 of 4 tasks done · 2 in progress" (green when all done), effort at the right ("5 pts"); "no tasks yet" without tasks. The fold of the task rows and PR rows is the next story: no chevron yet.
 
 ## Compact
 

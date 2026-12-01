@@ -33,8 +33,26 @@ export const Removed: Story = {
     faded: true,
   }),
 };
-/** A state the process no longer has: a dashed pill. */
-export const UnknownState: Story = { args: cardProps(UNKNOWN_STATE) };
+/** A state the process no longer has: a dashed pill; the strip says the links were not read. */
+export const UnknownState: Story = {
+  args: {
+    ...cardProps(UNKNOWN_STATE, { state: "Ready for QA", category: "Unknown" }),
+    trackNotKnown: "links not read",
+  },
+};
+/** The first row of the Now queue: the amber double frame. */
+export const Current: Story = { args: cardProps(YOUR_MOVE, { current: true }) };
+/** What is in the way: a blocking tag, a duplicate, and a predecessor that is not done. */
+export const Blockers: Story = {
+  args: cardProps(NORMAL, {
+    tags: ["Blocked"],
+    blockers: [
+      { kind: "tag", text: "Tag: Blocked" },
+      { kind: "tag", text: "Duplicate of #14 · Closed" },
+      { kind: "waits", text: "Waits on #16 · User 2 · Active" },
+    ],
+  }),
+};
 /** Somebody else's item: the state is a label, not a button. */
 export const OtherPersons: Story = {
   args: cardProps(SCRUM.groups[1]!.cards[0]!, { readOnly: true, assignee: { name: "User 2" } }),

@@ -1,6 +1,6 @@
 // The cards of the stories of the cards and the rows that hold them (stories only: not exported from
 // index.ts). Generic data of design/data.ts: a card with its model, and what the component needs.
-import { AGILE, CUSTOM, SCRUM, SCRUM_24, type Card } from "../../../../design/data.ts";
+import { AGILE, CUSTOM, S, SCRUM, SCRUM_24, type Card } from "../../../../design/data.ts";
 import type { WorkItemCardModel } from "../../../core/cards/models.ts";
 import type { WorkItemCardProps } from "./WorkItemCard.tsx";
 
@@ -12,10 +12,23 @@ export function cardProps(
   // A key patched to `undefined` is taken off the model (no assignee, no tasks...).
   const model: Record<string, unknown> = { ...card.card!, ...patch };
   for (const [key, value] of Object.entries(patch)) if (value === undefined) delete model[key];
+  // The pill follows a patched state: the name and category of the model, the colour of the category.
+  const state =
+    patch.state !== undefined || patch.category !== undefined
+      ? S(
+          patch.state ?? card.state.name,
+          patch.category ?? card.state.category,
+          patch.category === "Removed"
+            ? "#8a8a8a"
+            : patch.category === "Unknown"
+              ? undefined
+              : card.state.color,
+        )
+      : card.state;
   return {
     card: model as unknown as WorkItemCardModel,
     type: card.type,
-    state: card.state,
+    state,
     ...(card.menuLevel ? { menuLevel: card.menuLevel } : {}),
   };
 }

@@ -42,6 +42,8 @@ export interface WorkItemCardProps {
   changed?: boolean;
   /** Bumped by the page when a refresh changed this item: the card flashes once (004/FR-021). */
   changedAt?: number;
+  /** The strip cannot be told (links not read): grey bars and "Not known: ..." under them. */
+  trackNotKnown?: string;
   /** Keyboard focus and hover looks (stories, canvas). */
   focused?: boolean;
   hovered?: boolean;
@@ -109,7 +111,7 @@ function QuickActions(p: WorkItemCardProps) {
   );
 }
 
-const BLOCKER_GLYPH = { waits: "clock", tag: "alert" } as const;
+const BLOCKER_GLYPH = { waits: "alert-triangle", tag: "alert" } as const;
 
 /** The state dot of the compact card: the process colour, hollow for a state the process lost. */
 function StateDot({ state }: { state: StateInfo }) {
@@ -155,11 +157,6 @@ function NormalFace(p: WorkItemCardProps & { cardFocused: boolean }) {
             ? { onClick: () => p.onOpenDetails?.(card.workItem), tabIndex: -1 as const }
             : {})}
         />
-        <StateButton
-          state={state}
-          readOnly={card.readOnly ?? false}
-          {...(p.onChangeState ? { onChangeState: p.onChangeState } : {})}
-        />
         {card.team ? (
           <TeamBadge
             name={card.team.name}
@@ -168,9 +165,14 @@ function NormalFace(p: WorkItemCardProps & { cardFocused: boolean }) {
             size="sm"
           />
         ) : null}
+        <Assignee card={card} size="xs" />
         <span className={s.headRight}>
           {card.hereKind ? <HereMark kind={card.hereKind} /> : null}
-          <Assignee card={card} size="xs" />
+          <StateButton
+            state={state}
+            readOnly={card.readOnly ?? false}
+            {...(p.onChangeState ? { onChangeState: p.onChangeState } : {})}
+          />
         </span>
       </div>
       <span className={s.title} title={card.title}>
@@ -182,7 +184,7 @@ function NormalFace(p: WorkItemCardProps & { cardFocused: boolean }) {
           title={`${card.parent.type} ${card.parent.id}: ${card.parent.title}`}
           data-parent=""
         >
-          <span>in</span>
+          <Glyph name="arrow-up" size={11} className={s.noShrink} />
           <span className={cx(s.mono, s.noShrink)}>#{card.parent.id}</span>
           <span className={cx(s.grow, s.clip)}>{card.parent.title}</span>
         </span>
@@ -203,7 +205,7 @@ function NormalFace(p: WorkItemCardProps & { cardFocused: boolean }) {
             data-blocker={b.kind}
           >
             <Glyph name={BLOCKER_GLYPH[b.kind]} size={11} />
-            <span className={s.grow}>{b.text}</span>
+            <span className={cx(s.grow, s.clip)}>{b.text}</span>
           </span>
         );
         return b.kind === "waits" && p.predecessors?.length ? (
@@ -218,8 +220,14 @@ function NormalFace(p: WorkItemCardProps & { cardFocused: boolean }) {
           line
         );
       })}
+      <div className={s.track}>
+        <MiniTrack
+          stations={card.track.stations}
+          removed={card.category === "Removed"}
+          {...(p.trackNotKnown ? { notKnown: p.trackNotKnown } : {})}
+        />
+      </div>
       <TasksLine card={card} />
-      <MiniTrack stations={card.track.stations} removed={card.category === "Removed"} />
     </>
   );
 }

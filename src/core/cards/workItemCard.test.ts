@@ -102,10 +102,12 @@ describe("buildWorkItemCard on the four processes (018 FR-001, FR-002)", () => {
   it("the open predecessors are blockers, and a card with none has none", () => {
     const card: WorkItemCard = {
       ...cards("agile")[0]!,
-      waitingOn: [{ id: 7, title: "First", state: "Active", category: "InProgress" }],
+      waitingOn: [
+        { id: 7, title: "First", state: "Active", category: "InProgress", assignee: "User 2" },
+      ],
     };
     expect(buildWorkItemCard(input("agile", card)).blockers).toEqual([
-      { kind: "waits", text: "Waits on #7 · First · Active" },
+      { kind: "waits", text: "Waits on #7 · User 2 · Active" },
     ]);
     expect(buildWorkItemCard(input("agile", { ...card, waitingOn: [] })).blockers).toEqual([]);
   });
