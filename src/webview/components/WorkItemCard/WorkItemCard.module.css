@@ -306,3 +306,9 @@
 .lonePr {
   gap: var(--space-1\.5);
 }
+
+/* The anchor of the id's hover card: a RefBadge takes no ref, so the card anchors to this box. */
+.idTrigger {
+  display: inline-flex;
+  flex: none;
+}

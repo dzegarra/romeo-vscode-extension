@@ -36,7 +36,7 @@ const VOTE_WORDS: Record<CardVote, string> = {
 };
 
 /** What the tip says of a vote: "has not voted" for others, "have not voted" for the user. */
-function voteWords(vote: CardVote, you: boolean): string {
+export function voteWords(vote: CardVote, you: boolean): string {
   if (vote === "none") return you ? "have not voted" : "has not voted";
   if (vote === "wait" && you) return "wait for the author";
   return VOTE_WORDS[vote];

@@ -54,6 +54,7 @@ import {
   WHOLE_TEAM_WORK_FAILED,
   WHOLE_TEAM_WORK_LOADING,
 } from "./fixtures.ts";
+import { buildChain } from "../../core/cards/hoverCard.ts";
 import { DEFAULT_VIEW } from "../../core/timeline/types.ts";
 import type { TimelineModel } from "../timelineProtocol.ts";
 
@@ -105,6 +106,50 @@ describe("timeline page (014 T021)", () => {
     h = installHarness();
     await mount(h, NO_DATES);
     expect(text()).toContain("This sprint has no dates");
+  });
+
+  it("hovering an item row opens its card; a chain line posts openItem (018 US5, FR-010)", async () => {
+    const h = installHarness();
+    const row = READY.sections[0]!.rows.find(
+      (r) => r.kind === "item" && r.label.ref.kind === "item",
+    )!;
+    const chain = buildChain({
+      self: { id: row.label.ref.id, title: row.label.title },
+      predecessors: [{ id: 901, title: "Plan the export format" }],
+      successors: [{ id: 902 }],
+    })!;
+    const model: TimelineModel = {
+      ...READY,
+      sections: READY.sections.map((s, i) =>
+        i === 0
+          ? {
+              ...s,
+              rows: s.rows.map((r) =>
+                r.id === row.id ? { ...r, label: { ...r.label, hover: { chain } } } : r,
+              ),
+            }
+          : s,
+      ),
+    };
+    await mount(h, model);
+    const label = host!
+      .querySelector<HTMLElement>(`[data-row-id="${row.id}"] > div`)!
+      .querySelector<HTMLElement>("span")!;
+    await act(async () => {
+      label.dispatchEvent(
+        new PointerEvent("pointerover", {
+          bubbles: true,
+          pointerType: "mouse",
+          relatedTarget: document.body,
+        }),
+      );
+    });
+    const card = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label^="#"]');
+    await vi.waitFor(() => expect(card()).not.toBeNull(), { timeout: 3000 });
+    expect(card()!.textContent).toContain("Plan the export format");
+    expect(card()!.textContent).toContain("not in this view");
+    await act(async () => card()!.querySelector<HTMLElement>('[data-chain-line="901"]')!.click());
+    expect(h.posted).toContainEqual({ type: "openItem", id: 901 });
   });
 
   it("a patch replaces the row with the same id", async () => {

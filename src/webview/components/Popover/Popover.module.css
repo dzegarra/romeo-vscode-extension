@@ -1,0 +1,151 @@
+.popover {
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  box-shadow: var(--shadow-pop);
+  color: var(--fg);
+  font: 400 13px/18px var(--font-sans);
+}
+.popover:focus-visible {
+  outline: none;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.state {
+  font: 400 11px/14px var(--font-sans);
+  color: var(--fg-muted);
+}
+.team {
+  display: flex;
+  margin-left: auto;
+}
+.title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  min-width: 0;
+  font-size: 12px;
+}
+.rows {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-0\.5) var(--space-3);
+  margin: 0;
+  font-size: 12px;
+}
+.rows dt {
+  color: var(--fg-muted);
+}
+.rows dd {
+  margin: 0;
+}
+.red {
+  color: var(--danger);
+}
+.amber {
+  color: var(--warning-fg);
+}
+.chain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1\.5);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--hairline);
+}
+.chain ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.line {
+  display: grid;
+  grid-template-columns: 40px 12px auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-1\.5);
+  width: 100%;
+  margin: 0;
+  padding: var(--space-0\.5) var(--space-1\.5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: 400 12px/16px var(--font-sans);
+  text-align: left;
+}
+button.line {
+  cursor: pointer;
+}
+button.line:hover {
+  background: var(--raised-hover);
+}
+button.line:focus-visible {
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: -1px;
+}
+.self {
+  background: var(--accent-soft);
+}
+.self .sprint,
+.self .arrow,
+.self .lineTitle {
+  color: var(--link);
+  font-weight: 600;
+}
+.sprint {
+  overflow: hidden;
+  font: 500 11px/14px var(--font-mono);
+  color: var(--fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sprint.red {
+  color: var(--danger);
+}
+.sprint.amber {
+  color: var(--warning-fg);
+}
+.arrow {
+  color: var(--fg-muted);
+  text-align: center;
+}
+.lineTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.unknown {
+  color: var(--fg-muted);
+  font-style: italic;
+}
+.note {
+  color: var(--danger);
+  font-size: 11.5px;
+  line-height: 15px;
+}
+.hint {
+  color: var(--fg-muted);
+  font-size: 11.5px;
+  line-height: 15px;
+}
+.lineTeam {
+  display: flex;
+}

@@ -53,7 +53,6 @@ export function NowTab({ now, selected, open, menuFlags, linked }: NowTabProps) 
         type={c.type}
         state={c.state}
         {...(c.menuLevel ? { menuLevel: c.menuLevel } : {})}
-        {...(c.predecessors ? { predecessors: c.predecessors } : {})}
         {...(c.changed ? { changed: true } : {})}
         level={at.level}
         density={at.density}

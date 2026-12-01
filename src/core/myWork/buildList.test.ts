@@ -272,4 +272,14 @@ describe("card fields read with the batches (004 T025, FR-018, FR-019)", () => {
       },
     ]);
   });
+
+  it("the hover chain holds the linked items the read has, id only for the rest (018 FR-010)", () => {
+    const deps = card(listOf("scrum"), 24).deps!;
+    expect(deps.predecessors).toEqual([
+      expect.objectContaining({ id: 28, title: "[scrum] Store cards securely", state: "New" }),
+    ]);
+    expect(deps.successors.every((d) => d.id > 0)).toBe(true);
+    for (const d of [...deps.predecessors, ...deps.successors])
+      if (d.title === undefined) expect(Object.keys(d)).toEqual(["id"]);
+  });
 });

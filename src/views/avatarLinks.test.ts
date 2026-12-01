@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AvatarsHostMessage } from "../webview/avatarMessages";
+import type { PersonHostMessage } from "../webview/personMessages";
 import type { AvatarChannelStore } from "./avatarChannel";
 import { AvatarLinks } from "./avatarLinks";
 
@@ -19,7 +20,7 @@ function rig() {
   let me: string | undefined;
   const links = new AvatarLinks({ store, me: () => me });
   const pages = [0, 1].map(() => {
-    const posts: AvatarsHostMessage[] = [];
+    const posts: (AvatarsHostMessage | PersonHostMessage)[] = [];
     let visible = true;
     const link = links.create(
       (m) => void posts.push(m),
@@ -87,5 +88,34 @@ describe("AvatarLinks (016 T016)", () => {
     p.show();
     p.link.shown();
     expect(p.posts).toEqual([{ type: "avatars", enabled: false, photos: {}, full: true }]);
+  });
+});
+
+describe("AvatarLinks person messages (018 FR-011)", () => {
+  it("answers personWanted and copyEmail on every page link, not passing them on", () => {
+    const copied: string[] = [];
+    const links = new AvatarLinks({
+      store: {
+        enabled: true,
+        want: () => undefined,
+        photos: () => new Map(),
+        onDidChange: () => ({ dispose: () => undefined }),
+        onDidReset: () => ({ dispose: () => undefined }),
+      },
+      me: () => undefined,
+      person: {
+        source: { uniqueName: () => undefined, teams: () => undefined, daysOff: () => undefined },
+        copyEmail: (e) => copied.push(e),
+      },
+    });
+    const posts: unknown[] = [];
+    const link = links.create(
+      (m) => void posts.push(m),
+      () => true,
+    );
+    expect(link.intercept({ type: "personWanted", key: "k", name: "User 2" })).toBe(true);
+    expect(posts).toEqual([{ type: "person", key: "k", card: { key: "k", name: "User 2" } }]);
+    expect(link.intercept({ type: "copyEmail", email: "user2@example.org" })).toBe(true);
+    expect(copied).toEqual(["user2@example.org"]);
   });
 });

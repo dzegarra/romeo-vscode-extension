@@ -3,6 +3,7 @@ import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { withPhotos } from "../storyPhotos.tsx";
 import { Avatar } from "./Avatar.tsx";
+import { AvatarFace } from "./AvatarFace.tsx";
 import styles from "./AvatarStories.module.css";
 
 const meta = {
@@ -74,4 +75,20 @@ export const TimelineAxisOverlap: Story = {
       ))}
     </span>
   ),
+};
+/** The largest size (44 px), for the person card: initials. */
+export const LargeInitials: Story = {
+  render: () => <AvatarFace name="User 3" size="lg" />,
+};
+/** The largest size with a photo. */
+export const LargePhoto: Story = {
+  render: () => <AvatarFace name="User 2" person="key-2" size="lg" />,
+};
+/** The largest size for "You" with a photo (inset accent ring). */
+export const LargeYouWithPhoto: Story = {
+  render: () => <AvatarFace name="You" person="key-me" size="lg" />,
+};
+/** No letter or digit: the person glyph at 18 px. */
+export const LargeNoLetters: Story = {
+  render: () => <AvatarFace name="<<>>" size="lg" />,
 };

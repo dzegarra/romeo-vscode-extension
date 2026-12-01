@@ -3,7 +3,9 @@
 // Positions (`from`, `to`, `at`) are in days of the axis: 1.5 is the middle of the second day.
 
 import type { PersonKey } from "../avatars/descriptor";
+import type { HoverChain } from "../cards/hoverCard";
 import type { Classified } from "../process/model";
+import type { Station } from "../track/stations";
 import type { Scope } from "../team/scope";
 
 export interface AxisDay {
@@ -127,6 +129,15 @@ export interface RowLabel {
   here?: boolean;
   /** Team name for the tooltip when two teams are drawn. */
   team?: string;
+  /** What the item's hover card says besides the head and title (018 FR-010); item rows only. */
+  hover?: {
+    assignee?: { name: string; personKey?: PersonKey };
+    /** The track strip: only for the user's own rows. */
+    stations?: Station[];
+    /** The item's own sprint, for the Sprint row of the card. */
+    sprint?: string;
+    chain?: HoverChain;
+  };
   /** The sprint of an item row, set only when the timeline draws two or more iterations. */
   sprint?: {
     name: string;

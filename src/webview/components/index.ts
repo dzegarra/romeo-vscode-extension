@@ -60,6 +60,9 @@ export { WorkCard, type WorkCardProps } from "./WorkCard/WorkCard.tsx";
 export { StateButton, type StateButtonProps } from "./StateButton/StateButton.tsx";
 export { TeamBadge, type TeamBadgeProps } from "./TeamBadge/TeamBadge.tsx";
 export { MetaBadge, type MetaBadgeProps } from "./MetaBadge/MetaBadge.tsx";
+export { PersonCard, type PersonCardProps } from "./PersonCard/PersonCard.tsx";
+export { PersonHover, type PersonHoverProps } from "./PersonCard/PersonHover.tsx";
+export { ZzBadge, type ZzBadgeProps } from "./ZzBadge/ZzBadge.tsx";
 export { MiniTrack, type MiniTrackProps } from "./MiniTrack/MiniTrack.tsx";
 export { TrackBars, type TrackBarsProps } from "./TrackBars/TrackBars.tsx";
 export { RefBadge, type RefBadgeProps } from "./RefBadge/RefBadge.tsx";
@@ -69,7 +72,21 @@ export { TimelineRow, type TimelineRowProps } from "./TimelineRow/TimelineRow.ts
 export { TimelineFooter, type TimelineFooterProps } from "./TimelineFooter/TimelineFooter.tsx";
 export { TypeMarker, type TypeMarkerProps } from "./TypeMarker/TypeMarker.tsx";
 export { ViewState, type ViewStateProps } from "./ViewState/ViewState.tsx";
-export { WaitingTooltip, type WaitingTooltipProps } from "./WaitingTooltip/WaitingTooltip.tsx";
+export {
+  HoverPopover,
+  HoverPopover as Popover,
+  PopoverCard,
+  HOVER_CARD_MIN_WIDTH,
+  type HoverPopoverProps,
+  type PopoverCardProps,
+} from "./Popover/Popover.tsx";
+export {
+  WorkItemHover,
+  WorkItemHoverCard,
+  type HoverRow,
+  type WorkItemHoverProps,
+  type WorkItemHoverCardProps,
+} from "./Popover/WorkItemHover.tsx";
 export { WorkItemCard, type WorkItemCardProps } from "./WorkItemCard/WorkItemCard.tsx";
 export type * from "./types.ts";
 export { CleanRow, type CleanRowProps, cleanText } from "./CleanRow/CleanRow.tsx";

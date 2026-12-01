@@ -312,7 +312,7 @@ export class TimelineController {
   }
 
   /** What is held of those days off. */
-  private heldDaysOff(): DaysOff | undefined {
+  heldDaysOff(): DaysOff | undefined {
     const d = this.deps.daysOff;
     return d ? d.daysOff(this.daysOffTargets()) : undefined;
   }

@@ -76,6 +76,7 @@ import { registerDiskCache } from "./vscode/diskCacheSetup";
 import { AvatarStore } from "./store/avatarStore";
 import { wireAvatarStore } from "./store/avatarWiring";
 import { AvatarLinks } from "./views/avatarLinks";
+import { personSource } from "./views/personSource";
 import { SharedRecordStore } from "./vscode/sharedRecordStore";
 import { LIST_KINDS } from "./store/listSnapshot";
 import { RefreshSchedule } from "./core/freshness/schedule";
@@ -151,6 +152,7 @@ import {
   showAvatarPhotos,
   reviewOverdueDays,
   cardsPriorityField,
+  cardsAsleepAfterDays,
   statusBarSettings,
   teamPeopleSettings,
   timelineSettings,
@@ -223,6 +225,28 @@ export function activate(context: vscode.ExtensionContext): void {
   const avatars = new AvatarLinks({
     store: avatarStore,
     me: () => connection.ready?.me.subjectDescriptor,
+    // 018 FR-011: the PersonCard's lines come from memory (0 requests); Copy email goes to the clipboard.
+    person: {
+      source: personSource({
+        cards: () => {
+          const s = myWork.state;
+          return s.kind === "ready" ? allCards(s.data.list) : [];
+        },
+        pullRequests: () => {
+          const { mine, linked } = pullRequests.value;
+          const { waiting } = sidebar.inputs.reviews;
+          return [
+            ...(mine.status === "known" ? mine.value : []),
+            ...(linked.status === "known" ? Object.values(linked.value) : []),
+            ...(waiting.status === "known" ? waiting.value.map((r) => r.pr) : []),
+          ];
+        },
+        teams: () => teamPeople.teams(),
+        members: () => teamPeople.members(),
+        daysOff: () => timelineController.heldDaysOff(),
+      }),
+      copyEmail: (email) => void vscode.env.clipboard.writeText(email),
+    },
   });
   context.subscriptions.push(
     avatarStore,
@@ -998,6 +1022,7 @@ export function activate(context: vscode.ExtensionContext): void {
       reviewOverdueDays: reviewOverdueDays(),
       resolvedCountsAsDone: resolvedCountsAsDone(),
       priorityField: cardsPriorityField(),
+      asleepAfterDays: cardsAsleepAfterDays(),
       branches: i.branches,
       filters: i.filters,
       search: i.search,

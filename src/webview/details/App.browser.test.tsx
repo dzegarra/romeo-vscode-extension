@@ -252,6 +252,47 @@ describe("details page (012 T030)", () => {
     expect(h.posted).toContainEqual({ type: "open", id: 31 });
   });
 
+  describe("hover cards on dependency rows (018 US5, FR-010)", () => {
+    const rowOf = (id: number) =>
+      [...host!.querySelectorAll<HTMLElement>('[aria-labelledby="details-deps-heading"] li')].find(
+        (li) => li.getAttribute("data-id") === String(id),
+      )!;
+    const enter = (el: Element) =>
+      act(async () => {
+        el.dispatchEvent(
+          new PointerEvent("pointerover", {
+            bubbles: true,
+            pointerType: "mouse",
+            relatedTarget: document.body,
+          }),
+        );
+      });
+    const card = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label^="#"]');
+
+    it("hovering a row opens its card with the state and the sprint, from the row", async () => {
+      const h = installHarness();
+      await mount(h, DETAILS.scrum);
+      const li = rowOf(31);
+      expect(li).toBeDefined();
+      await enter(li);
+      await vi.waitFor(() => expect(card()).not.toBeNull(), { timeout: 3000 });
+      expect(card()!.getAttribute("aria-label")).toContain("#31");
+      expect(card()!.textContent).toContain("State");
+      expect(card()!.textContent).toContain("Sprint");
+      expect(card()!.querySelector("[data-chain]")).toBeNull();
+    });
+
+    it("draws no card when the panel is 260 px wide or less", async () => {
+      const h = installHarness();
+      await mount(h, DETAILS.scrum);
+      host!.style.width = "260px";
+      await new Promise((r) => setTimeout(r, 100));
+      await enter(rowOf(31));
+      await new Promise((r) => setTimeout(r, 900));
+      expect(card()).toBeNull();
+    });
+  });
+
   it("the Details box folds the other fields, keeps the fold in the page state and unfolds back", async () => {
     const h = installHarness();
     await mount(h, DETAILS.scrum);

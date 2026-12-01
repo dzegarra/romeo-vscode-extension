@@ -78,6 +78,12 @@ export const PriorityTwo: Story = { args: cardProps(NORMAL, { priority: "2" }) }
 export const TwoTeams: Story = {
   args: cardProps(NORMAL, { team: { initials: "PL", name: "Platform Team", colour: 2 } }),
 };
+/** In progress with no change for 6 working days: the zZ badge before the state. */
+export const Asleep: Story = {
+  args: cardProps(NORMAL, {
+    asleep: { text: "zZ 6d", title: "No change for 6 working days" },
+  }),
+};
 export const Unassigned: Story = {
   args: cardProps(NORMAL, { assignee: undefined }),
 };

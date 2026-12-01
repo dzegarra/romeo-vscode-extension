@@ -203,6 +203,71 @@
       },
       "title": "[cmmi] Pay with a saved card",
       "state": "Active",
+      "hover": {
+       "assignee": {
+        "name": "User 1",
+        "personKey": "user.subject-1"
+       },
+       "stations": [
+        {
+         "id": "branch",
+         "state": "notReached",
+         "lead": "no branch yet"
+        },
+        {
+         "id": "pullRequest",
+         "state": "notReached"
+        },
+        {
+         "id": "ci",
+         "state": "notReached"
+        },
+        {
+         "id": "review",
+         "state": "notReached"
+        },
+        {
+         "id": "readyToMerge",
+         "state": "notReached"
+        },
+        {
+         "id": "done",
+         "state": "notReached"
+        }
+       ],
+       "sprint": "Iteration 1",
+       "chain": {
+        "lines": [
+         {
+          "dir": "up",
+          "id": 40,
+          "held": true,
+          "title": "[cmmi] Store cards securely",
+          "type": {
+           "name": "Requirement",
+           "color": "#0098C7",
+           "icon": "icon_sticky_note"
+          },
+          "state": {
+           "name": "Proposed",
+           "category": "Proposed",
+           "color": "#b2b2b2"
+          },
+          "sprint": "I1",
+          "sprintName": "Iteration 1"
+         },
+         {
+          "dir": "self",
+          "id": 36,
+          "held": true,
+          "title": "[cmmi] Pay with a saved card",
+          "sprint": "I1",
+          "sprintName": "Iteration 1"
+         }
+        ],
+        "notes": []
+       }
+      },
       "next": {
        "text": "Branch · no branch yet",
        "tone": "notReached"
@@ -335,7 +400,71 @@
        }
       },
       "title": "[cmmi] Store cards securely",
-      "state": "Proposed"
+      "state": "Proposed",
+      "hover": {
+       "assignee": {
+        "name": "User 1",
+        "personKey": "user.subject-1"
+       },
+       "stations": [
+        {
+         "id": "branch",
+         "state": "notReached"
+        },
+        {
+         "id": "pullRequest",
+         "state": "notReached"
+        },
+        {
+         "id": "ci",
+         "state": "notReached"
+        },
+        {
+         "id": "review",
+         "state": "notReached"
+        },
+        {
+         "id": "readyToMerge",
+         "state": "notReached"
+        },
+        {
+         "id": "done",
+         "state": "notReached"
+        }
+       ],
+       "sprint": "Iteration 1",
+       "chain": {
+        "lines": [
+         {
+          "dir": "self",
+          "id": 40,
+          "held": true,
+          "title": "[cmmi] Store cards securely",
+          "sprint": "I1",
+          "sprintName": "Iteration 1"
+         },
+         {
+          "dir": "down",
+          "id": 36,
+          "held": true,
+          "title": "[cmmi] Pay with a saved card",
+          "type": {
+           "name": "Requirement",
+           "color": "#0098C7",
+           "icon": "icon_sticky_note"
+          },
+          "state": {
+           "name": "Active",
+           "category": "InProgress",
+           "color": "#007acc"
+          },
+          "sprint": "I1",
+          "sprintName": "Iteration 1"
+         }
+        ],
+        "notes": []
+       }
+      }
      },
      "spans": [],
      "marks": [],
@@ -360,7 +489,40 @@
        }
       },
       "title": "[cmmi] Store cards securely (copy)",
-      "state": "Proposed"
+      "state": "Proposed",
+      "hover": {
+       "assignee": {
+        "name": "User 1",
+        "personKey": "user.subject-1"
+       },
+       "stations": [
+        {
+         "id": "branch",
+         "state": "notReached"
+        },
+        {
+         "id": "pullRequest",
+         "state": "notReached"
+        },
+        {
+         "id": "ci",
+         "state": "notReached"
+        },
+        {
+         "id": "review",
+         "state": "notReached"
+        },
+        {
+         "id": "readyToMerge",
+         "state": "notReached"
+        },
+        {
+         "id": "done",
+         "state": "notReached"
+        }
+       ],
+       "sprint": "Iteration 1"
+      }
      },
      "spans": [],
      "marks": [],
@@ -386,6 +548,40 @@
       },
       "title": "Card picker crashes on empty list",
       "state": "Resolved",
+      "hover": {
+       "assignee": {
+        "name": "User 1",
+        "personKey": "user.subject-1"
+       },
+       "stations": [
+        {
+         "id": "branch",
+         "state": "notReached",
+         "lead": "no branch yet"
+        },
+        {
+         "id": "pullRequest",
+         "state": "notReached"
+        },
+        {
+         "id": "ci",
+         "state": "notReached"
+        },
+        {
+         "id": "review",
+         "state": "notReached"
+        },
+        {
+         "id": "readyToMerge",
+         "state": "notReached"
+        },
+        {
+         "id": "done",
+         "state": "notReached"
+        }
+       ],
+       "sprint": "Iteration 1"
+      },
       "next": {
        "text": "Branch · no branch yet",
        "tone": "notReached"
@@ -429,7 +625,40 @@
        }
       },
       "title": "[cmmi] Show the card brand",
-      "state": "Closed"
+      "state": "Closed",
+      "hover": {
+       "assignee": {
+        "name": "User 1",
+        "personKey": "user.subject-1"
+       },
+       "stations": [
+        {
+         "id": "branch",
+         "state": "notReached"
+        },
+        {
+         "id": "pullRequest",
+         "state": "notReached"
+        },
+        {
+         "id": "ci",
+         "state": "notReached"
+        },
+        {
+         "id": "review",
+         "state": "notReached"
+        },
+        {
+         "id": "readyToMerge",
+         "state": "notReached"
+        },
+        {
+         "id": "done",
+         "state": "passed"
+        }
+       ],
+       "sprint": "Iteration 1"
+      }
      },
      "spans": [],
      "marks": [],

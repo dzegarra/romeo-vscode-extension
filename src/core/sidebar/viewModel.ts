@@ -56,6 +56,8 @@ export interface SidebarInput extends ViewModelInput {
   resolvedCountsAsDone?: boolean;
   /** `romeo-azdo.cards.priorityField`: the field shown as the priority; empty: off (018 FR-012). */
   priorityField?: string;
+  /** `romeo-azdo.cards.asleepAfterDays`: working days without a change for the asleep badge; 0: off (018 FR-012). */
+  asleepAfterDays?: number;
   /** The signed-in user's id (the "You" of the reviewers) and the clock of the ages (018 FR-005). */
   meId?: string;
   now?: number;
@@ -122,7 +124,13 @@ function slice(
   branches: BranchFacts,
   changed: ReadonlySet<number> | undefined,
   backlogs: ReadonlyMap<string, TeamBacklogModel | undefined> | undefined,
-  settings: { resolvedCountsAsDone: boolean; priorityField: string; followedTeams: string[] },
+  settings: {
+    resolvedCountsAsDone: boolean;
+    priorityField: string;
+    asleepAfterDays: number;
+    now: number;
+    followedTeams: string[];
+  },
 ) {
   const cards = cardsOf(list);
   // The team of each card's group, for its menu level (017).
@@ -186,6 +194,8 @@ function slice(
               ...(team ? { team } : {}),
               followedTeams: settings.followedTeams,
               priorityField: settings.priorityField,
+              asleepAfterDays: settings.asleepAfterDays,
+              now: settings.now,
               visibleIds,
             }),
           }
@@ -313,6 +323,8 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
           {
             resolvedCountsAsDone: input.resolvedCountsAsDone === true,
             priorityField: input.priorityField ?? "",
+            asleepAfterDays: input.asleepAfterDays ?? 0,
+            now: input.now ?? Date.now(),
             followedTeams: [
               ...new Set(
                 [...list.data.list.groups, ...list.data.groups].flatMap((g) =>

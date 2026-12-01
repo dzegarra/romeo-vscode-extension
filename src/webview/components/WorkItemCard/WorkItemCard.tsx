@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 import type { CardDensity, WorkItemCardModel } from "../../../core/cards/models.ts";
 import type { MenuLevel } from "../../../core/menu/target.ts";
 import { Button } from "../Button/Button.tsx";
@@ -10,9 +10,10 @@ import { MiniTrack } from "../MiniTrack/MiniTrack.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import { StateButton } from "../StateButton/StateButton.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
-import { type Predecessor, type StateInfo, type TypeInfo, isUnknown } from "../types.ts";
+import { type StateInfo, type TypeInfo, isUnknown } from "../types.ts";
 import { WorkCard } from "../WorkCard/WorkCard.tsx";
-import { WaitingChip } from "./WaitingChip.tsx";
+import { WorkItemHover } from "../Popover/WorkItemHover.tsx";
+import { ZzBadge } from "../ZzBadge/ZzBadge.tsx";
 import { HereMark } from "./HereMark.tsx";
 import { TasksLine, type TaskMarker } from "./TasksLine.tsx";
 import { taskTotal } from "./tasksTip.ts";
@@ -36,8 +37,6 @@ export interface WorkItemCardProps {
   skeleton?: boolean;
   /** The first row of the Now queue, or any tree level of the page. */
   level?: number;
-  /** Open predecessors, for the waiting tooltip on the "Waits on" line (004/FR-019). */
-  predecessors?: Predecessor[];
   /** Changed since you last looked (004/FR-017): a dot left of the title. */
   changed?: boolean;
   /** Bumped by the page when a refresh changed this item: the card flashes once (004/FR-021). */
@@ -117,6 +116,33 @@ function QuickActions(p: WorkItemCardProps) {
   );
 }
 
+/** The hover card of the card's id and its "Waits on" line (018 FR-010): from the card's own model. */
+function CardHover({ p, children }: { p: WorkItemCardProps; children: ReactElement }) {
+  const { card, type, state } = p;
+  return (
+    <WorkItemHover
+      id={card.workItem}
+      type={type}
+      state={state}
+      title={card.title}
+      stations={card.track.stations}
+      {...(card.team ? { team: card.team } : {})}
+      {...(card.assignee
+        ? {
+            assignee: {
+              name: card.assignee.name,
+              ...(card.assignee.person ? { person: card.assignee.person } : {}),
+            },
+          }
+        : {})}
+      {...(card.chain ? { chain: card.chain } : {})}
+      {...(p.onOpenDetails ? { onOpen: p.onOpenDetails } : {})}
+    >
+      {children}
+    </WorkItemHover>
+  );
+}
+
 const BLOCKER_GLYPH = { waits: "alert-triangle", tag: "alert" } as const;
 
 /** The state dot of the compact card: the process colour, hollow for a state the process lost. */
@@ -144,25 +170,29 @@ function Assignee({ card, size }: { card: WorkItemCardModel; size: "xs" | "sm" }
 }
 
 /** The normal face: every line the card has; lines without content are not drawn. */
-function NormalFace(p: WorkItemCardProps & { cardFocused: boolean }) {
+function NormalFace(p: WorkItemCardProps) {
   const { card, type, state } = p;
   return (
     <>
       {p.changed ? <ChangedDot /> : null}
       <QuickActions {...p} />
       <div className={cx(s.head, s.line)} data-card-head="">
-        <RefBadge
-          kind="item"
-          id={card.workItem}
-          type={type}
-          category={state.category}
-          stateName={state.name}
-          title={card.title}
-          size="sm"
-          {...(p.onOpenDetails
-            ? { onClick: () => p.onOpenDetails?.(card.workItem), tabIndex: -1 as const }
-            : {})}
-        />
+        <CardHover p={p}>
+          <span className={s.idTrigger}>
+            <RefBadge
+              kind="item"
+              id={card.workItem}
+              type={type}
+              category={state.category}
+              stateName={state.name}
+              title={card.title}
+              size="sm"
+              {...(p.onOpenDetails
+                ? { onClick: () => p.onOpenDetails?.(card.workItem), tabIndex: -1 as const }
+                : {})}
+            />
+          </span>
+        </CardHover>
         {card.team ? (
           <TeamBadge
             name={card.team.name}
@@ -174,6 +204,7 @@ function NormalFace(p: WorkItemCardProps & { cardFocused: boolean }) {
         <Assignee card={card} size="xs" />
         <span className={s.headRight}>
           {card.hereKind ? <HereMark kind={card.hereKind} /> : null}
+          {card.asleep ? <ZzBadge text={card.asleep.text} title={card.asleep.title} /> : null}
           <StateButton
             state={state}
             readOnly={card.readOnly ?? false}
@@ -214,14 +245,12 @@ function NormalFace(p: WorkItemCardProps & { cardFocused: boolean }) {
             <span className={cx(s.grow, s.clip)}>{b.text}</span>
           </span>
         );
-        return b.kind === "waits" && p.predecessors?.length ? (
-          <WaitingChip
-            key={`${b.kind}:${b.text}`}
-            predecessors={p.predecessors}
-            cardFocused={p.cardFocused}
-          >
-            {line}
-          </WaitingChip>
+        return b.kind === "waits" && card.chain ? (
+          <CardHover key={`${b.kind}:${b.text}`} p={p}>
+            <span className={s.waitTrigger} data-waiting-trigger="">
+              {line}
+            </span>
+          </CardHover>
         ) : (
           line
         );
@@ -252,19 +281,24 @@ function CompactFace(p: WorkItemCardProps) {
     <>
       {p.changed ? <ChangedDot compact /> : null}
       <div className={cx(s.line, s.compactHead)} data-card-head="">
-        <RefBadge
-          kind="item"
-          id={card.workItem}
-          type={type}
-          category={state.category}
-          stateName={state.name}
-          title={card.title}
-          size="sm"
-        />
+        <CardHover p={p}>
+          <span className={s.idTrigger}>
+            <RefBadge
+              kind="item"
+              id={card.workItem}
+              type={type}
+              category={state.category}
+              stateName={state.name}
+              title={card.title}
+              size="sm"
+            />
+          </span>
+        </CardHover>
         <span className={cx(s.grow, s.clip)} title={card.title}>
           {card.title}
         </span>
         {card.hereKind ? <HereMark kind={card.hereKind} /> : null}
+        {card.asleep ? <ZzBadge text={card.asleep.text} title={card.asleep.title} /> : null}
         <StateDot state={state} />
         <Assignee card={card} size="xs" />
       </div>
@@ -297,7 +331,6 @@ function CompactFace(p: WorkItemCardProps) {
 export function WorkItemCard(p: WorkItemCardProps) {
   const { card, density = "normal" } = p;
   const flash = useFlash(p.changedAt);
-  const [keyboardFocus, setKeyboardFocus] = useState(false);
   return (
     <WorkCard
       as="li"
@@ -320,16 +353,9 @@ export function WorkItemCard(p: WorkItemCardProps) {
         "data-density": density,
         "data-updated": flash ? "" : undefined,
         "aria-description": p.changed ? "Changed since you last looked." : undefined,
-        onFocus: (e) =>
-          setKeyboardFocus(e.target === e.currentTarget && e.target.matches(":focus-visible")),
-        onBlur: (e) => e.target === e.currentTarget && setKeyboardFocus(false),
       }}
     >
-      {density === "compact" ? (
-        <CompactFace {...p} />
-      ) : (
-        <NormalFace {...p} cardFocused={keyboardFocus || (p.focused ?? false)} />
-      )}
+      {density === "compact" ? <CompactFace {...p} /> : <NormalFace {...p} />}
     </WorkCard>
   );
 }

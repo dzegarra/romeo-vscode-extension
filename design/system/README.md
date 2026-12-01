@@ -61,7 +61,7 @@ The design system of the extension's webviews. Calm, precise and quick to scan, 
 
 ## Components
 
-Primitives: `Button`, `Badge`, `Avatar`, `Tooltip`, `Progress`. Layout: `SidebarView`, `SprintTree`. Phase one: `SprintGroup`, `SprintGroupHeader`, `StatusSection`, `WorkItemCard`, `TaskRow`, `ClosedRow`, `TypeMarker`, `StateMarker`, `Marker`, `WaitingTooltip`, `Breadcrumb`, `Banner`, `ViewState`. Each has a page here with its props, rules and behaviour.
+Primitives: `Button`, `Badge`, `Avatar`, `Tooltip`, `Progress`. Layout: `SidebarView`, `SprintTree`. Phase one: `SprintGroup`, `SprintGroupHeader`, `StatusSection`, `WorkItemCard`, `TaskRow`, `ClosedRow`, `TypeMarker`, `StateMarker`, `Marker`, `Popover`, `Breadcrumb`, `Banner`, `ViewState`. Each has a page here with its props, rules and behaviour.
 
 ## Consuming this system
 

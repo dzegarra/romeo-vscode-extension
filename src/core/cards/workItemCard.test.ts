@@ -7,7 +7,13 @@ import type { WorkItemCard } from "../myWork/model";
 import { NO_PULL_REQUEST_FACTS, known, UNKNOWN } from "../sidebar/inputs";
 import { AS_OF, branchFacts, pullRequest } from "../sidebar/testing/facts";
 import { buildTrack } from "../track/track";
-import { buildWorkItemCard, priorityOf, teamOf, type WorkItemCardInput } from "./workItemCard";
+import {
+  asleepOfCard,
+  buildWorkItemCard,
+  priorityOf,
+  teamOf,
+  type WorkItemCardInput,
+} from "./workItemCard";
 
 const SLUGS: ProjectSlug[] = ["basic", "agile", "scrum", "cmmi", "agile-custom"];
 
@@ -112,6 +118,38 @@ describe("buildWorkItemCard on the four processes (018 FR-001, FR-002)", () => {
       { kind: "waits", text: "Waits on #7 · User 2 · Active" },
     ]);
     expect(buildWorkItemCard(input("agile", { ...card, waitingOn: [] })).blockers).toEqual([]);
+  });
+
+  it("the chain is built from the card's deps: types and states from the process, no chain without deps", () => {
+    const sprint = { name: "Iteration 2", start: "2026-11-09", finish: "2026-11-20" };
+    const card: WorkItemCard = {
+      ...cards("agile")[0]!,
+      deps: {
+        sprint,
+        predecessors: [
+          {
+            id: 7,
+            title: "First",
+            type: cards("agile")[0]!.type,
+            state: "Active",
+            category: "InProgress",
+            sprint: { name: "Iteration 3", start: "2026-11-23", finish: "2026-12-04" },
+          },
+        ],
+        successors: [{ id: 9 }],
+      },
+    };
+    const chain = buildWorkItemCard(input("agile", card)).chain!;
+    expect(chain.lines.map((l) => [l.dir, l.id, l.held])).toEqual([
+      ["up", 7, true],
+      ["self", card.id, true],
+      ["down", 9, false],
+    ]);
+    expect(chain.lines[0]).toMatchObject({ tone: "red", sprint: "I3" });
+    expect(chain.lines[0]?.type?.name).toBe(card.deps!.predecessors[0]!.type);
+    expect(chain.notes).toHaveLength(1);
+    const { deps: _deps, ...bare } = card;
+    expect(buildWorkItemCard(input("agile", bare)).chain).toBeUndefined();
   });
 
   it("the tasks line counts by category, the removed ones left out", () => {
@@ -325,5 +363,40 @@ describe("the priority (FR-012)", () => {
       buildWorkItemCard(input("agile", c, { priorityField: "Example.Priority" })).priority,
     ).toBe("1");
     expect(buildWorkItemCard(input("agile", c)).priority).toBeUndefined();
+  });
+});
+
+describe("asleepOfCard (018 FR-012)", () => {
+  // Monday 2 November 2026, noon; "now" is Thursday noon: Tue, Wed, Thu are 3 idle working days.
+  const changed = new Date(2026, 10, 2, 12).toISOString();
+  const now = new Date(2026, 10, 5, 12).getTime();
+  const card = (category: string, date: unknown = changed) =>
+    ({ category, fields: date === null ? {} : { "System.ChangedDate": date } }) as never;
+
+  it("is off at 0 or without a setting", () => {
+    expect(asleepOfCard(card("InProgress"), 0, now)).toBeUndefined();
+    expect(asleepOfCard(card("InProgress"), undefined, now)).toBeUndefined();
+  });
+
+  it("needs an in-progress item with a valid change date", () => {
+    expect(asleepOfCard(card("Proposed"), 1, now)).toBeUndefined();
+    expect(asleepOfCard(card("Completed"), 1, now)).toBeUndefined();
+    expect(asleepOfCard(card("InProgress", null), 1, now)).toBeUndefined();
+    expect(asleepOfCard(card("InProgress", "nope"), 1, now)).toBeUndefined();
+  });
+
+  it("sleeps at the threshold, not under it", () => {
+    expect(asleepOfCard(card("InProgress"), 4, now)).toBeUndefined();
+    expect(asleepOfCard(card("InProgress"), 3, now)).toEqual({
+      text: "zZ 3d",
+      title: "No change for 3 working days",
+    });
+    expect(asleepOfCard(card("InProgress"), 1, now)?.text).toBe("zZ 3d");
+  });
+
+  it("does not count the weekend", () => {
+    const friday = new Date(2026, 10, 6, 12).toISOString();
+    const monday = new Date(2026, 10, 9, 12).getTime();
+    expect(asleepOfCard(card("InProgress", friday), 1, monday)?.text).toBe("zZ 1d");
   });
 });

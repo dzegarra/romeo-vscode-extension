@@ -112,9 +112,15 @@ export function cardsPriorityField(): string {
   return typeof v === "string" ? v.trim() : "";
 }
 
+/** 018 FR-012: working days without a change after which an in-progress card shows the asleep badge; 0 = off. */
+export function cardsAsleepAfterDays(): number {
+  return normalizeAsleepDays(config().get("cards.asleepAfterDays"));
+}
+
 export function affectsSidebar(e: vscode.ConfigurationChangeEvent): boolean {
   return (
     e.affectsConfiguration(`${SECTION}.reviews.overdueAfterDays`) ||
+    e.affectsConfiguration(`${SECTION}.cards.asleepAfterDays`) ||
     e.affectsConfiguration(`${SECTION}.cards.priorityField`)
   );
 }

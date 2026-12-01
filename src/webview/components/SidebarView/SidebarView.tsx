@@ -8,5 +8,9 @@ export interface SidebarViewProps {
 
 /** The page of a sidebar webview: background, type and padding. */
 export function SidebarView({ children }: SidebarViewProps) {
-  return <div className={s.root}>{children}</div>;
+  return (
+    <div className={s.root} data-panel="">
+      {children}
+    </div>
+  );
 }

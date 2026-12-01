@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { voteWords } from "../../../core/cards/pullRequestCard.ts";
 import type { CardDensity, CardReviewer, CardTeam } from "../../../core/cards/models.ts";
 import type { PullRequestCardModel as CoreCard } from "../../../core/cards/models.ts";
 import type { PullRequestTone } from "../../protocol.ts";
@@ -9,7 +10,6 @@ import { Glyph, type GlyphName } from "../icons.tsx";
 import { MiniTrack } from "../MiniTrack/MiniTrack.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
-import { Hint } from "../Tooltip/Hint.tsx";
 import type { StateInfo, TypeInfo } from "../types.ts";
 import { WorkCard } from "../WorkCard/WorkCard.tsx";
 import { HereMark } from "../WorkItemCard/HereMark.tsx";
@@ -102,21 +102,31 @@ const flags = (p: PullRequestCardProps) => ({
 export const commentsText = (n: number): string => `${n} open comment${n === 1 ? "" : "s"}`;
 
 /** One reviewer in a ring: colour is the vote, solid is required, dashed optional; the tip says both. */
-function Ring({ r, hover }: { r: CardReviewer; hover: boolean }) {
+function Ring({ r, hover, pr }: { r: CardReviewer; hover: boolean; pr: number }) {
   return (
-    <Hint text={r.tip}>
-      <span
-        className={cx(s.ring, s[r.vote], !r.required && s.optional, hover && s.ringHover)}
-        tabIndex={-1}
-        role="img"
-        aria-label={r.tip}
-        data-reviewer=""
-        data-vote={r.vote}
-        data-required={r.required ? "1" : "0"}
-      >
-        <Avatar size="xs" name={r.name} {...(r.person ? { person: r.person } : {})} />
-      </span>
-    </Hint>
+    <span
+      className={cx(s.ring, s[r.vote], !r.required && s.optional, hover && s.ringHover)}
+      tabIndex={-1}
+      role="img"
+      aria-label={r.tip}
+      data-reviewer=""
+      data-vote={r.vote}
+      data-required={r.required ? "1" : "0"}
+    >
+      <Avatar
+        size="xs"
+        name={r.name}
+        card={{
+          pr,
+          reviewer: {
+            vote: r.vote,
+            required: r.required,
+            text: `${voteWords(r.vote, r.you)} · ${r.required ? "required" : "optional"}`,
+          },
+        }}
+        {...(r.person ? { person: r.person } : {})}
+      />
+    </span>
   );
 }
 
@@ -201,7 +211,7 @@ function PeopleLine({ p }: { p: PullRequestCardProps }) {
       {card.reviewers.length > 0 ? (
         <span className={s.rings} data-reviewers="">
           {card.reviewers.map((r, i) => (
-            <Ring key={`${r.name}:${i}`} r={r} hover={p.ringHover === i} />
+            <Ring key={`${r.name}:${i}`} r={r} hover={p.ringHover === i} pr={card.id} />
           ))}
         </span>
       ) : none ? (

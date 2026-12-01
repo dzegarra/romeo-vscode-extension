@@ -30,6 +30,17 @@
   color: var(--fg);
   font-variant-numeric: tabular-nums;
 }
+/* The ZzBadge variant: a mono tag on the warning tint, 16 px like the other card badges. */
+.warning {
+  height: auto;
+  padding: 0 5px;
+  border-radius: var(--radius-xs);
+  border-color: transparent;
+  background: var(--warning-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--warning) 40%, transparent);
+  color: var(--warning-fg);
+  font: 600 11px/16px var(--font-mono);
+}
 :global(
     :is(
       .vscode-high-contrast,

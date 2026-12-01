@@ -1,4 +1,5 @@
 import type { DependencyRow } from "../../detailsProtocol.ts";
+import { WorkItemHover } from "../Popover/WorkItemHover.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
 import s from "./DependencyList.module.css";
@@ -18,50 +19,88 @@ const typeOf = (t: DependencyRow["type"]) => ({
 });
 
 function Row({ row, onOpen }: { row: DependencyRow; onOpen?: (id: number) => void }) {
+  const state = {
+    name: row.state,
+    category: row.category ?? ("Unknown" as const),
+    ...(row.stateColor ? { color: row.stateColor } : {}),
+  };
   return (
-    <li
-      className={s.row}
-      data-id={row.id}
-      data-level={row.menuLevel}
-      data-type-name={row.typeName ?? row.type?.name}
+    <WorkItemHover
+      id={row.id}
+      type={typeOf(row.type)}
+      state={state}
+      title={row.title}
+      rows={[
+        { k: "State", v: row.state },
+        {
+          k: "Sprint",
+          v: row.sprint ?? "no sprint",
+          ...(row.risk ? { tone: "red" as const } : {}),
+        },
+        ...(row.risk
+          ? [
+              {
+                k: "At risk",
+                v: "its sprint ends after this item\u2019s sprint starts",
+                tone: "red" as const,
+              },
+            ]
+          : []),
+      ]}
+      {...(row.assignee
+        ? {
+            assignee: {
+              name: row.assignee.name,
+              ...(row.assignee.personKey ? { person: row.assignee.personKey } : {}),
+            },
+          }
+        : {})}
+      {...(onOpen ? { onOpen } : {})}
     >
-      {row.category ? (
-        <StateMarker
-          state={{
-            name: row.state,
-            category: row.category,
-            ...(row.stateColor ? { color: row.stateColor } : {}),
-          }}
-          ringOnly
-          size="sm"
-        />
-      ) : null}
-      <span className={s.text}>
-        <RefBadge
-          kind="item"
-          id={row.id}
-          type={typeOf(row.type)}
-          {...(row.category ? { category: row.category } : {})}
-          stateName={row.state}
-          size="sm"
-        />{" "}
-        <button type="button" className={s.link} onClick={() => onOpen?.(row.id)}>
-          {row.title}
-        </button>
-        <br />
-        <span className={s.meta}>
-          {row.state}, {row.sprint ?? "no sprint"}
+      <li
+        className={s.row}
+        data-id={row.id}
+        data-level={row.menuLevel}
+        data-type-name={row.typeName ?? row.type?.name}
+      >
+        {row.category ? (
+          <StateMarker
+            state={{
+              name: row.state,
+              category: row.category,
+              ...(row.stateColor ? { color: row.stateColor } : {}),
+            }}
+            ringOnly
+            size="sm"
+          />
+        ) : null}
+        <span className={s.text}>
+          <RefBadge
+            kind="item"
+            id={row.id}
+            type={typeOf(row.type)}
+            {...(row.category ? { category: row.category } : {})}
+            stateName={row.state}
+            size="sm"
+          />{" "}
+          <button type="button" className={s.link} onClick={() => onOpen?.(row.id)}>
+            {row.title}
+          </button>
+          <br />
+          <span className={s.meta}>
+            {row.state}, {row.sprint ?? "no sprint"}
+          </span>
         </span>
-      </span>
-      {row.risk ? (
-        <span className={s.risk} title="Its sprint ends after this item’s sprint starts">
-          <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-            <path d="M8 1.5 15 14H1Z" />
-          </svg>
-          risk
-        </span>
-      ) : null}
-    </li>
+        {row.risk ? (
+          <span className={s.risk} title="Its sprint ends after this item’s sprint starts">
+            <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M8 1.5 15 14H1Z" />
+            </svg>
+            risk
+          </span>
+        ) : null}
+      </li>
+    </WorkItemHover>
   );
 }
 
