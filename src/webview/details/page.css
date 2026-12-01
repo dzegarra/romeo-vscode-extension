@@ -116,14 +116,20 @@ a:hover {
   white-space: nowrap;
 }
 
-/* The track: one raised box under the state bar (the page board's track box; the buttons moved to the header, 013). */
-.next-box {
+/* The track: a flat panel under the state bar (the page board's .dpanel; the buttons are in the header, 013). */
+.dpanel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  gap: var(--space-2);
+  padding: var(--space-4);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
-  background: var(--raised);
-  box-shadow: var(--shadow-card);
+  background: var(--bg);
+}
+.dpanel-title {
+  margin: 0;
+  font: 600 13px/18px var(--font-sans);
+}
+.dpanel-body {
+  padding-top: var(--space-2);
 }

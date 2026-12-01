@@ -14,7 +14,7 @@ const STATE: Record<string, StationState> = {
 export const track = (letters: string, notes: Record<number, string> = {}): Station[] =>
   STATIONS.map((id, i) => {
     const note = notes[i];
-    return { id, state: STATE[letters.charAt(i)] ?? "notReached", ...(note ? { note } : {}) };
+    return { id, state: STATE[letters.charAt(i)] ?? "notReached", ...(note ? { lead: note } : {}) };
   });
 
 export const NO_BRANCH = track("xxxxxx");

@@ -94,19 +94,26 @@
 .current.inFlight .name {
   color: var(--link);
 }
-/* The note takes the colour of the state. */
-.note {
+/* A lead and a detail under the name; the lead takes the colour of the state. */
+.nt {
   color: var(--fg-muted);
   font: 400 12px/18px var(--font-sans);
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
-.passed .note {
+.nt.mono {
+  font: 500 11px/16px var(--font-mono);
+  word-break: break-all;
+}
+.lead {
+  color: var(--fg);
+}
+.passed .lead {
   color: var(--success);
 }
-.yourMove .note {
+.yourMove .lead {
   color: var(--warning-fg);
 }
-.inFlight .note {
+.inFlight .lead {
   color: var(--link);
 }
 .more {

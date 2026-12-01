@@ -11,9 +11,17 @@ export type StationState = "passed" | "inFlight" | "yourMove" | "broken" | "notR
 export interface Station {
   id: StationId;
   state: StationState;
-  /** A short reason ("draft", "failed · User 2's move", "removed"); absent when there is nothing to add. */
-  note?: string;
+  /** The main fact ("draft", "failed", "removed", a branch name); absent when there is nothing to say. */
+  lead?: string;
+  /** The lead is a branch name: drawn in mono. */
+  leadIsBranch?: boolean;
+  /** The rest ("User 2's move"); only with a lead, except that someone else's move alone is the lead. */
+  detail?: string;
 }
+
+/** "failed, User 2's move": the lead and the detail as one line (titles, captions); "" when none. */
+export const stationNote = (station: Pick<Station, "lead" | "detail">): string =>
+  [station.lead, station.detail].filter(Boolean).join(", ");
 
 export const STATIONS: readonly StationId[] = [
   "branch",
@@ -46,7 +54,7 @@ export const stationStateLabel = (state: StationState): string => STATE_WORDS[st
 
 /** "CI: in flight, running" */
 export function stationTitle(station: Station): string {
-  return `${STATION_NAMES[station.id]}: ${STATE_WORDS[station.state]}${station.note ? `, ${station.note}` : ""}`;
+  return `${STATION_NAMES[station.id]}: ${STATE_WORDS[station.state]}${stationNote(station) ? `, ${stationNote(station)}` : ""}`;
 }
 
 /** The station to point at: the first that is the user's move or broken, else the first not passed;

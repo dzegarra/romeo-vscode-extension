@@ -636,7 +636,7 @@ export function trackOf(spec: TrackSpec, caption?: string, morePrs?: number): Tr
     stations: drafts.map((st) => ({
       id: toId(st.id),
       state: st.state,
-      ...(st.label ? { note: st.label } : {}),
+      ...(st.label ? { lead: st.label } : {}),
     })),
     lookAt: toId(look.id),
     caption:

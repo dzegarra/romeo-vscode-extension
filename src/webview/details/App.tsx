@@ -225,8 +225,13 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
             />
           ) : null}
           {track ? (
-            <section className="next-box" aria-label="Next step">
-              <TrackSteps track={track} />
+            <section className="dpanel" aria-labelledby="track-heading">
+              <h2 id="track-heading" className="dpanel-title">
+                Track
+              </h2>
+              <div className="dpanel-body">
+                <TrackSteps track={track} />
+              </div>
             </section>
           ) : null}
         </div>

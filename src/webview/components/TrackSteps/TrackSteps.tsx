@@ -29,14 +29,14 @@ function StateGlyph({ state }: { state: StationState }) {
 
 /**
  * The track of the Details panel: the six stations as bars, each with its full name, a glyph for
- * the state and its note; the station to look at is outlined. Six columns, three on a narrow box.
+ * the state and its lead and detail; the station to look at is outlined. Six columns, three on a narrow box.
  * Unknown facts leave a station not reached and say nothing about it.
  */
 export function TrackSteps({ track, label = "Track" }: TrackStepsProps) {
   // A removed item: nothing reached, and the Done station says "removed" (buildTrack).
   const removed =
     track.stations.every((st) => st.state === "notReached") &&
-    track.stations.find((st) => st.id === "done")?.note === "removed";
+    track.stations.find((st) => st.id === "done")?.lead === "removed";
   const current = removed ? undefined : currentStation(track.stations);
   const more = track.morePrs
     ? `+${track.morePrs} more PR${track.morePrs === 1 ? "" : "s"}`
@@ -62,7 +62,10 @@ export function TrackSteps({ track, label = "Track" }: TrackStepsProps) {
                 </span>
                 <span>{FULL_NAMES[st.id]}</span>
               </span>
-              {st.note ? <span className={s.note}>{st.note}</span> : null}
+              {st.lead ? (
+                <span className={cx(s.nt, s.lead, st.leadIsBranch && s.mono)}>{st.lead}</span>
+              ) : null}
+              {st.detail ? <span className={s.nt}>{st.detail}</span> : null}
             </li>
           );
         })}
