@@ -58,6 +58,8 @@ export function NowTab({ now, selected, open, menuFlags }: NowTabProps) {
         selected={selected === c.id}
         onOpen={() => open(c.id)}
         onOpenDetails={(id) => post({ type: "openDetails", id })}
+        onOpenPullRequest={(key) => post({ type: "openPullRequest", key })}
+        {...(c.tasks ? { tasks: c.tasks } : {})}
         onCopyLink={() => post({ type: "copyLink", id: c.id })}
         {...(c.card.readOnly
           ? {}

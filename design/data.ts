@@ -767,7 +767,14 @@ export function cardModelOf(project: string, card: Card): WorkItemCardModel {
         }
       : {}),
     ...(card.effort !== undefined ? { effort: String(card.effort) } : {}),
-    fold: [],
+    fold: rows.map((r) => ({
+      kind: "task" as const,
+      id: r.id,
+      title: r.title,
+      category: r.state.category,
+      ...(r.assignee ? { person: { name: r.assignee } } : {}),
+      prs: [],
+    })),
     track: { stations, caption: track?.caption ?? "" },
   };
 }

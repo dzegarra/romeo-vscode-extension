@@ -16,7 +16,7 @@ Shell: WorkCard (tone, faded, removed, selected, current). Then, top to bottom, 
 4. MetaBadges: priority (P1 red, P2 amber), then tags.
 5. Blockers (alert-triangle, one line each, cut with an ellipsis): "Waits on #16 · User 2 · Active" (id, assignee and state of the predecessor; the tooltip has the titles); amber when resolving it is your move.
 6. MiniTrack with its caption, under a hairline.
-7. Tasks line: the bar, "1 of 4 tasks done · 2 in progress" (green when all done), effort at the right ("5 pts"); "no tasks yet" without tasks. The fold of the task rows and PR rows is the next story: no chevron yet.
+7. Tasks line: the bar, "1 of 4 tasks done · 2 in progress" (green when all done), effort at the right ("5 pts"); "no tasks yet" without tasks. With tasks or pull requests the left part is a button (PR count, chevron) that opens the fold: a row per task (id, its PR chips, title, assignee) then a row per PR linked to no task (chip, title, author); FOLD motion with CHILD_ENTER stagger (cap 4), a short fade with reduced motion. Nothing to fold: no button. Chips and ids post openPullRequest / openDetails; task rows and chips are 017 targets.
 
 ## Compact
 

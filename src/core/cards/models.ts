@@ -50,6 +50,10 @@ export interface FoldPullRequest {
   chip: PrChipState;
   /** Its page in Azure DevOps, for the right-click menu. */
   url?: string;
+  /** What the right-click menu (017) needs, from the fact held: open, draft, its work items. */
+  open: boolean;
+  draft: boolean;
+  workItems: number[];
 }
 
 /** A row of the fold of a work item card: a task with the pull requests of its own, or a pull request
@@ -61,6 +65,8 @@ export interface FoldRow {
   title: string;
   /** The task's state category (a pull request row has none). */
   category?: Classified;
+  /** The assignee of a task, the author of a pull request row; absent: unassigned. */
+  person?: { name: string; person?: PersonKey };
   prs: FoldPullRequest[];
 }
 

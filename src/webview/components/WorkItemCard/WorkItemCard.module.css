@@ -26,6 +26,9 @@
 .muted {
   color: var(--fg-muted);
 }
+.strong {
+  color: color-mix(in oklab, var(--fg) 88%, transparent);
+}
 .soft {
   color: color-mix(in oklab, var(--fg) 72%, transparent);
 }
@@ -243,4 +246,64 @@
   100% {
     transform: scale(1);
   }
+}
+
+/* The tasks button (opens the fold): the board's .tbtn, a hover and focus ring, no background at rest. */
+.tasksButton {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-1\.5);
+  min-width: 0;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-1\.5);
+  margin: calc(var(--space-1) * -1) 0 calc(var(--space-1) * -1) calc(var(--space-1\.5) * -1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.tasksButton:hover {
+  background: color-mix(in oklab, var(--fg) 8%, transparent);
+}
+.tasksButton:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.prCount {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+.chevron {
+  display: inline-flex;
+  flex: none;
+  /* The board's 2.2 on a 16-unit glyph; ours are 24 units. */
+  stroke-width: 3.3;
+}
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+/* The fold: a hairline above, rows one space apart (FOLD motion clips it while it opens). */
+.fold {
+  overflow: hidden;
+}
+.foldRows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-1\.5);
+  border-top: 1px solid var(--hairline);
+}
+.foldRow {
+  gap: var(--space-2);
+  min-height: 20px;
+}
+.lonePr {
+  gap: var(--space-1\.5);
 }

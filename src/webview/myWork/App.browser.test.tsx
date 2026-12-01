@@ -1249,6 +1249,7 @@ describe("motion of a refresh (004 T026, FR-021)", () => {
 // ---- 018 US1: the ported card on the Work tab ----------------------------------------------------
 
 describe("work item cards (018 US1)", () => {
+  afterEach(parkPointer);
   const first = SCRUM.groups[0]!.cards[0]!;
   const withModel = (patch: Partial<NonNullable<CardModel["card"]>>): CardModel => ({
     ...first,
@@ -1347,6 +1348,79 @@ describe("work item cards (018 US1)", () => {
     await act(async () => id.click());
     expect(h.posted).toContainEqual({ type: "openDetails", id: first.id });
     expect(card.getAttribute("aria-selected")).toBe("false");
+  });
+
+  // ---- 018 US2: the fold of the tasks and the pull requests ----
+  const chipOf = (id: number, chip: "ciFailed" | "draft" | "inReview", draft = false) => ({
+    id,
+    repoId: "repo-1",
+    chip,
+    open: true,
+    draft,
+    workItems: [],
+  });
+  const foldCard = (): CardModel => {
+    const fold = first.card!.fold;
+    return withModel({
+      fold: [
+        { ...fold[0]!, prs: [chipOf(57, "ciFailed")] },
+        { ...fold[1]!, prs: [chipOf(58, "draft", true)] },
+        {
+          kind: "pullRequest",
+          id: 61,
+          title: "Show the saved cards",
+          person: { name: "User 2" },
+          prs: [chipOf(61, "inReview")],
+        },
+      ],
+    });
+  };
+  const openFold = async (card: Element) =>
+    userEvent.click(card.querySelector<HTMLButtonElement>("[data-tasks] button")!);
+
+  it("US2 scenario 1: the CI-failed chip shows in the fold, and a click opens the pull request", async () => {
+    const h = installHarness();
+    await mount(h, only(foldCard()));
+    const card = document.querySelector(`[data-id="${first.id}"]`)!;
+    expect(card.querySelector("[data-fold]")).toBeNull();
+    await openFold(card);
+    await vi.waitFor(() => expect(card.querySelector("[data-fold]")).not.toBeNull());
+    const chip = card.querySelector<HTMLButtonElement>('[data-pr-key="repo-1/57"]')!;
+    expect(chip.getAttribute("title")).toBe("PR 57 · CI failed");
+    expect(chip.getAttribute("data-pr-open")).toBe("1");
+    await act(async () => chip.click());
+    expect(h.posted).toContainEqual({ type: "openPullRequest", key: "repo-1/57" });
+    expect(card.getAttribute("aria-selected")).toBe("false");
+  });
+
+  it("US2 independent test: a task row with a draft PR and a PR on the item itself", async () => {
+    const h = installHarness();
+    await mount(h, only(foldCard()));
+    const card = document.querySelector(`[data-id="${first.id}"]`)!;
+    await openFold(card);
+    await vi.waitFor(() => expect(card.querySelectorAll("[data-fold-row]")).toHaveLength(3));
+    const task = card.querySelector('[data-fold-row="task"][data-pr-key], [data-fold-row="task"]');
+    expect(task?.querySelector('[data-pr-key="repo-1/57"]')).not.toBeNull();
+    const draft = card.querySelector('[data-pr-key="repo-1/58"]')!;
+    expect(draft.getAttribute("data-pr-draft")).toBe("1");
+    const lone = card.querySelector('[data-fold-row="pullRequest"]')!;
+    expect(lone.querySelector('[data-pr-key="repo-1/61"]')).not.toBeNull();
+    expect(lone.textContent).toContain("Show the saved cards");
+    // a task row is its own right-click target (017) and its id opens its details
+    const row = card.querySelector<HTMLElement>('[data-fold-row="task"]')!;
+    expect(row.dataset["id"]).toBe(String(first.card!.fold[0]!.id));
+    await act(async () => row.querySelector("button")!.click());
+    expect(h.posted).toContainEqual({ type: "openDetails", id: first.card!.fold[0]!.id });
+  });
+
+  it("US2 scenario 2: no task and no pull request: the line says so and has no fold", async () => {
+    await mount(
+      installHarness(),
+      only(withModel({ tasks: undefined, fold: [], effort: undefined })),
+    );
+    const card = document.querySelector(`[data-id="${first.id}"]`)!;
+    expect(card.querySelector("[data-tasks]")!.textContent).toContain("no tasks yet");
+    expect(card.querySelector("[data-tasks] button")).toBeNull();
   });
 });
 

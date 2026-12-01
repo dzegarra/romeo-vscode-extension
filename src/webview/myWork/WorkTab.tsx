@@ -161,6 +161,8 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
         selected={ui.selected === c.id}
         onOpen={() => open(c.id)}
         onOpenDetails={(id) => post({ type: "openDetails", id })}
+        onOpenPullRequest={(key) => post({ type: "openPullRequest", key })}
+        {...(c.tasks ? { tasks: c.tasks } : {})}
         onCopyLink={() => post({ type: "copyLink", id: c.id })}
         {...(c.card.readOnly
           ? {}

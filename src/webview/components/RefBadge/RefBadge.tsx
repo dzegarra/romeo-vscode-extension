@@ -1,3 +1,4 @@
+import type { PrChipState } from "../../../core/cards/models.ts";
 import { cx } from "../cx.ts";
 import { Glyph, TypeGlyph, type GlyphName } from "../icons.tsx";
 import type { Category, TypeInfo } from "../types.ts";
@@ -37,7 +38,31 @@ export interface PullRequestRefProps extends Common {
   menu?: { key: string; open?: boolean; draft?: boolean; workItems?: number[] };
 }
 
-export type RefBadgeProps = WorkItemRefProps | PullRequestRefProps;
+/** A pull request as the fold row of a work item card tells it (FR-003): icon, edge and colour. */
+export interface PullRequestChipProps extends Common {
+  kind: "prChip";
+  chip: PrChipState;
+  /** Same right-click target attributes as the `pr` badge (017). */
+  menu?: PullRequestRefProps["menu"];
+}
+
+export type RefBadgeProps = WorkItemRefProps | PullRequestRefProps | PullRequestChipProps;
+
+const CHIP_NAME: Record<PrChipState, string> = {
+  draft: "Draft",
+  inReview: "In review",
+  ciFailed: "CI failed",
+  ready: "Ready to merge",
+  completed: "Completed",
+};
+
+const CHIP_GLYPH: Record<PrChipState, GlyphName> = {
+  draft: "git-pr-draft",
+  inReview: "git-pr",
+  ciFailed: "circle-x",
+  ready: "circle-check",
+  completed: "git-merge",
+};
 
 const PR_NAME: Record<RefBadgePrState, string> = {
   draft: "Draft",
@@ -55,6 +80,8 @@ const PR_GLYPH: Record<RefBadgePrState, GlyphName> = {
 
 /** The native tooltip: type, id, title, state and, for a PR that needs the user, why. */
 export function refBadgeTooltip(p: RefBadgeProps): string {
+  // The chip in a fold sits next to the title: its tooltip is "PR <id> · <state>" (the board).
+  if (p.kind === "prChip") return `PR ${p.id} · ${CHIP_NAME[p.chip]}`;
   const head = p.kind === "item" ? `${p.type.name} ${p.id}` : `Pull request ${p.id}`;
   const state = p.kind === "item" ? p.stateName : PR_NAME[p.state];
   return [head, p.title, state, p.kind === "pr" ? p.needsYou : undefined]
@@ -70,9 +97,11 @@ export function RefBadge(p: RefBadgeProps) {
       ? p.category
         ? s[p.category]
         : s.neutral
-      : p.needsYou
-        ? s.needsYou
-        : s[`pr${p.state}`];
+      : p.kind === "prChip"
+        ? s[`chip${p.chip}`]
+        : p.needsYou
+          ? s.needsYou
+          : s[`pr${p.state}`];
   const style = p.kind === "item" ? { ["--type" as string]: p.type.color } : undefined;
   const content = (
     <>
@@ -82,14 +111,14 @@ export function RefBadge(p: RefBadgeProps) {
         </span>
       ) : (
         <span className={s.icon}>
-          <Glyph name={PR_GLYPH[p.state]} size={11} />
+          <Glyph name={p.kind === "prChip" ? CHIP_GLYPH[p.chip] : PR_GLYPH[p.state]} size={11} />
         </span>
       )}
       <span className={s.id}>{p.id}</span>
     </>
   );
   const menu =
-    p.kind === "pr" && p.menu
+    p.kind !== "item" && p.menu
       ? {
           "data-pr": p.id,
           "data-pr-key": p.menu.key,

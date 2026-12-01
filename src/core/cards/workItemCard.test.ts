@@ -36,8 +36,10 @@ describe("buildWorkItemCard on the four processes (018 FR-001, FR-002)", () => {
           state: card.state,
           category: card.category,
           tags: card.tags,
-          fold: [],
         });
+        expect(m.fold.filter((r) => r.kind === "task")).toHaveLength(
+          card.rows.filter((r) => r.category !== "Removed").length,
+        );
         expect(m.track.stations).toHaveLength(6);
         expect(m.asleep).toBeUndefined();
       }
@@ -134,6 +136,115 @@ describe("buildWorkItemCard on the four processes (018 FR-001, FR-002)", () => {
       prs: 1,
     });
     expect(buildWorkItemCard(input("agile", { ...card, rows: [] })).tasks).toBeUndefined();
+  });
+});
+
+describe("the fold (018 FR-003)", () => {
+  const row = (
+    id: number,
+    category: WorkItemCard["category"],
+    prs: WorkItemCard["pullRequestRefs"] = [],
+  ) => ({
+    id,
+    title: `Task ${id}`,
+    type: "T",
+    state: "s",
+    category,
+    mine: true,
+    depth: 1 as const,
+    ...(prs.length ? { pullRequestRefs: prs } : {}),
+  });
+  const pulls = (...prs: ReturnType<typeof pullRequest>[]) => ({
+    mine: known([], AS_OF),
+    linked: known(Object.fromEntries(prs.map((p) => [p.key, p])), AS_OF),
+  });
+  const base = cards("agile")[0]!;
+
+  it.each(SLUGS)("%s: tasks and PRs, tasks first, then the PRs linked to no task", (slug) => {
+    const a = pullRequest({ id: 1, ci: "failed" });
+    const b = pullRequest({ id: 2, isDraft: true });
+    const c = pullRequest({ id: 3, status: "completed" });
+    const card: WorkItemCard = {
+      ...cards(slug)[0]!,
+      rows: [
+        row(10, "InProgress", [{ repoId: "repo-1", id: 1 }]),
+        row(11, "Proposed"),
+        row(12, "Removed"),
+      ],
+      pullRequestRefs: [
+        { repoId: "repo-1", id: 1 },
+        { repoId: "repo-1", id: 2 },
+        { repoId: "repo-1", id: 3 },
+      ],
+    };
+    const m = buildWorkItemCard(input(slug, card, { pullRequests: pulls(a, b, c) }));
+    expect(m.fold).toEqual([
+      {
+        kind: "task",
+        id: 10,
+        title: "Task 10",
+        category: "InProgress",
+        prs: [
+          { id: 1, repoId: "repo-1", chip: "ciFailed", open: true, draft: false, workItems: [] },
+        ],
+      },
+      { kind: "task", id: 11, title: "Task 11", category: "Proposed", prs: [] },
+      {
+        kind: "pullRequest",
+        id: 2,
+        title: "Pull request 2",
+        person: { name: "User 1" },
+        prs: [{ id: 2, repoId: "repo-1", chip: "draft", open: true, draft: true, workItems: [] }],
+      },
+      {
+        kind: "pullRequest",
+        id: 3,
+        title: "Pull request 3",
+        person: { name: "User 1" },
+        prs: [
+          { id: 3, repoId: "repo-1", chip: "completed", open: false, draft: false, workItems: [] },
+        ],
+      },
+    ]);
+  });
+
+  it("a task row carries its assignee and its person key; a PR row, its author", () => {
+    const key = "ab.cdef";
+    const a = pullRequest({ id: 1, author: "User 2", personKey: key, workItemIds: [5, 6] });
+    const card: WorkItemCard = {
+      ...base,
+      rows: [
+        {
+          ...row(10, "InProgress"),
+          assignee: { displayName: "User 3", personKey: key },
+        },
+      ],
+      pullRequestRefs: [{ repoId: "repo-1", id: 1 }],
+    };
+    const m = buildWorkItemCard(input("agile", card, { pullRequests: pulls(a) }));
+    expect(m.fold[0]?.person).toEqual({ name: "User 3", person: key });
+    expect(m.fold[1]?.person).toEqual({ name: "User 2", person: key });
+    expect(m.fold[1]?.prs[0]).toMatchObject({ workItems: [5, 6], open: true, draft: false });
+  });
+
+  it("no tasks and no PRs: no fold and no tasks line counts", () => {
+    const m = buildWorkItemCard(input("agile", { ...base, rows: [], pullRequestRefs: [] }));
+    expect(m.fold).toEqual([]);
+    expect(m.tasks).toBeUndefined();
+  });
+
+  it("a PR the store does not know (an unreadable repository) is left out, silently", () => {
+    const card: WorkItemCard = {
+      ...base,
+      rows: [row(10, "Proposed", [{ repoId: "other", id: 9 }])],
+      pullRequestRefs: [{ repoId: "other", id: 9 }],
+    };
+    const m = buildWorkItemCard(input("agile", card, { pullRequests: pulls(pullRequest()) }));
+    expect(m.fold).toEqual([
+      { kind: "task", id: 10, title: "Task 10", category: "Proposed", prs: [] },
+    ]);
+    const unknown = buildWorkItemCard(input("agile", { ...card, rows: [] }));
+    expect(unknown.fold).toEqual([]);
   });
 });
 

@@ -3,6 +3,7 @@ import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { T } from "../../../../design/data.ts";
 import type { Category } from "../types.ts";
+import type { PrChipState } from "../../../core/cards/models.ts";
 import { RefBadge } from "./RefBadge.tsx";
 
 const meta = {
@@ -26,6 +27,7 @@ const CATEGORIES: Category[] = [
 ];
 const SIZES = ["md", "sm"] as const;
 const PR_STATES = ["draft", "active", "merged", "abandoned"] as const;
+const CHIPS: PrChipState[] = ["draft", "inReview", "ciFailed", "ready", "completed"];
 const reason = "Waiting for your review";
 
 export const Neutral: Story = {
@@ -162,6 +164,84 @@ export const EveryState: Story = {
           ))}
           <RefBadge kind="pr" id={2211} state="active" needsYou={reason} size={size} />
         </span>
+      ))}
+    </>
+  ),
+};
+
+/** The five PR chip states in both sizes; the toolbar switches theme and density. */
+export const PrChips: Story = {
+  args: { kind: "pr", id: 2210, state: "active" },
+  render: () => (
+    <>
+      {SIZES.map((size) => (
+        <span key={size} style={{ display: "inline-flex", gap: 8, flexWrap: "wrap" }}>
+          {CHIPS.map((chip) => (
+            <RefBadge
+              key={chip}
+              kind="prChip"
+              id={2210}
+              chip={chip}
+              size={size}
+              title="Sign-in fix"
+            />
+          ))}
+        </span>
+      ))}
+    </>
+  ),
+};
+
+export const PrChipDraft: Story = {
+  args: { kind: "prChip", id: 2210, chip: "draft", title: "Sign-in fix", onClick: () => {} },
+  render: (a) => (
+    <>
+      {SIZES.map((size) => (
+        <RefBadge key={size} {...a} size={size} />
+      ))}
+    </>
+  ),
+};
+
+export const PrChipInReview: Story = {
+  args: { kind: "prChip", id: 2210, chip: "inReview", title: "Sign-in fix", onClick: () => {} },
+  render: (a) => (
+    <>
+      {SIZES.map((size) => (
+        <RefBadge key={size} {...a} size={size} />
+      ))}
+    </>
+  ),
+};
+
+export const PrChipCiFailed: Story = {
+  args: { kind: "prChip", id: 2210, chip: "ciFailed", title: "Sign-in fix", onClick: () => {} },
+  render: (a) => (
+    <>
+      {SIZES.map((size) => (
+        <RefBadge key={size} {...a} size={size} />
+      ))}
+    </>
+  ),
+};
+
+export const PrChipReady: Story = {
+  args: { kind: "prChip", id: 2210, chip: "ready", title: "Sign-in fix", onClick: () => {} },
+  render: (a) => (
+    <>
+      {SIZES.map((size) => (
+        <RefBadge key={size} {...a} size={size} />
+      ))}
+    </>
+  ),
+};
+
+export const PrChipCompleted: Story = {
+  args: { kind: "prChip", id: 2210, chip: "completed", title: "Sign-in fix", onClick: () => {} },
+  render: (a) => (
+    <>
+      {SIZES.map((size) => (
+        <RefBadge key={size} {...a} size={size} />
       ))}
     </>
   ),
