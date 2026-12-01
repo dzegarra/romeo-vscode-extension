@@ -47,7 +47,7 @@ description: "Tasks of 019: Work and Now tabs"
 - [x] T013 [US1] [UI:variant] WorkItemCard Compact (018 card): id, avatar, title, then here mark and state dot; Compact keeps the avatar (FR-013). Self-check: ui-check. Depends on T012.
 - [x] T014 [P] [US1] [UI:variant] SprintGroup header and empty (ours `src/webview/components/{SprintGroup,SprintGroupHeader}/`, header from `OW/components/WorkTab.tsx`): edges and progress bar aligned with the cards; whole-sprint bar by state category with the user's share solid in front, count "12/40", tooltip with both; no counts → the user's bar alone; every card hidden → dashed "Every card of this sprint is hidden by filters." then "N hidden by filters" (FR-013, FR-014). Self-check: ui-check.
 - [x] T015 [US1] [UI:variant] Sticky Work toolbar and sprint header (010's toolbar, `SprintGroup`, `src/webview/myWork/page.css`): toolbar sticks; current header (collapsed too) sticks under it until the next pushes it up, scroll only; while stuck only: page background, hairline, card shadow; layers toolbar and open filter panel > header > cards (FR-015). Self-check: ui-check. Depends on T014.
-  - Covers only while stuck (toolbar ::before, header shadow): seam scan 0 of 684 shots at DPR 1, 1.25, 1.5; ui-check 56 of 56 images, no mismatch. Left: panel height (T029).
+  - Covers only while stuck (toolbar ::before, header shadow): seam scan 0 of 684 shots at DPR 1, 1.25, 1.5; ui-check 56 of 56 images, no mismatch. Panel height: T029.
 - [x] T016 [US1] `src/webview/myWork/WorkTab.tsx` on `SidebarCards` (T007) with T010–T015; "N hidden by filters" opens the panel. Browser tests: US1 scenarios 1–4, sticky header. Depends on T007, T010–T015.
 
 ---
@@ -82,7 +82,14 @@ description: "Tasks of 019: Work and Now tabs"
 
 ---
 
-## Phase 7: Polish
+## Phase 7: Approved additions (board 2, 6)
+
+- [ ] T029 [UI:variant] FilterPanel option B (board 2, FR-002, FR-013, FR-015): a line per group, one open, `aria-expanded`; cap 50% of the view, actions pinned; choice in App memory. Browser tests: keys, one open, cap, reload. Self-check: ui-check.
+- [ ] T030 [UI:variant] NeedsYouQueue "Retrying…" (board 6, FR-009): under 340 px only the glyph, tooltip and screen-reader text; own container width. Self-check: ui-check.
+
+---
+
+## Phase 8: Polish
 
 - [ ] T026 Live check on the test org dzegarra.visualstudio.com (free to use), plan Checks 1–7; Check 7: sprint counts with the Microsoft sign-in, a PAT with `vso.analytics`, and one without (WIQL, then no Analytics request); results in plan.md.
   - 2026-12-01, Check 7 in part: `sprintCounts`'s URL (`_odata/v4.0-preview/WorkItems`, `$apply`, `api-version=7.1`) answers 200 with a full-scope PAT (Scrum, one sprint: counts per category); `api-version` is accepted, not needed; a bad PAT answers 401 (refusal). No change.
