@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { prCard, reviewCard, reviewedCard } from "./prs";
 
 const CLOCK = { meId: "me", now: Date.parse("2026-11-15T20:00:00Z") };
-import { pullRequest } from "./testing/facts";
+import { known } from "./inputs";
+import { AS_OF, branchFacts, pullRequest } from "./testing/facts";
 
 describe("prCard flags for the right-click menu (008 FR-004, FR-005)", () => {
   it("carries auto-complete and a failed CI only when they hold", () => {
@@ -33,5 +34,34 @@ describe("the shared card of each protocol card (018 FR-005)", () => {
     expect(r.card).toMatchObject({ role: "review", required: true });
     const d = reviewedCard({ pr, vote: 10, at: "2026-11-14T10:00:00Z" }, CLOCK);
     expect(d.card).toMatchObject({ role: "reviewed", myVote: "approved" });
+  });
+});
+
+describe("the here mark of the PR cards (019b FR-005)", () => {
+  const pr = pullRequest({
+    mine: false,
+    author: "User 2",
+    repoId: "repo-a",
+    sourceBranch: "feature/pay",
+  });
+  const here = { repoId: "repo-a", branch: "feature/pay" };
+  const ctx = { today: "2026-11-15", workingDays: [], overdueAfterDays: 2 };
+  const review = { pr, required: true, publishedAt: "2026-11-12T10:00:00Z", order: 0 };
+  const reviewed = { pr, vote: 10, at: "2026-11-14T10:00:00Z" };
+
+  it("current on mine, review and reviewed when the window has the branch", () => {
+    const branches = branchFacts({ current: known(here, AS_OF) });
+    const clock = { ...CLOCK, branches };
+    expect(prCard(pr, clock).card.hereKind).toBe("current");
+    expect(reviewCard(review, { ...clock, ...ctx }).card.hereKind).toBe("current");
+    expect(reviewedCard(reviewed, clock).card.hereKind).toBe("current");
+  });
+
+  it("worktree when another worktree has it; none without facts or in another repository", () => {
+    const wt = branchFacts({ worktrees: known([{ ...here, path: "/w" }], AS_OF) });
+    expect(prCard(pr, { ...CLOCK, branches: wt }).card.hereKind).toBe("worktree");
+    expect(prCard(pr, CLOCK).card).not.toHaveProperty("hereKind");
+    const other = branchFacts({ current: known({ ...here, repoId: "repo-b" }, AS_OF) });
+    expect(prCard(pr, { ...CLOCK, branches: other }).card).not.toHaveProperty("hereKind");
   });
 });

@@ -297,6 +297,39 @@ describe("the Now and PRs tabs (010 T049, story 2, FR-012)", () => {
     expect(vm.tabs.prs).toMatchObject({ reviews: 2, highlight: true });
   });
 
+  it("the PRs tab marks the cards whose branch is checked out here or in a worktree (019b FR-005)", () => {
+    const mineHere = pullRequest({
+      id: 1,
+      key: "repo-a/1",
+      repoId: "repo-a",
+      sourceBranch: "feature/pay",
+    });
+    const mineTree = pullRequest({
+      id: 2,
+      key: "repo-a/2",
+      repoId: "repo-a",
+      sourceBranch: "feature/tree",
+    });
+    const other = pullRequest({
+      id: 3,
+      key: "repo-b/3",
+      repoId: "repo-b",
+      sourceBranch: "feature/pay",
+    });
+    const vm = buildSidebarViewModel({
+      ...sidebarInput("scrum", "2026-11-18"),
+      pullRequests: { mine: known([mineHere, mineTree, other], AS_OF), linked: UNKNOWN },
+      branches: branchFacts({
+        current: known({ repoId: "repo-a", branch: "feature/pay" }, AS_OF),
+        worktrees: known([{ repoId: "repo-a", branch: "feature/tree", path: "/w" }], AS_OF),
+      }),
+    });
+    const mine = vm.prs!.mine;
+    if (!("cards" in mine)) throw new Error("section expected");
+    const kinds = Object.fromEntries(mine.cards.map((c) => [c.id, c.card.hereKind]));
+    expect(kinds).toEqual({ 1: "current", 2: "worktree", 3: undefined });
+  });
+
   it("a failed source: its section says so, the queue lists it as missing, no Now count", () => {
     const facts = recordedFacts("agile");
     const vm = buildSidebarViewModel({

@@ -4,7 +4,7 @@ import type {
   PullRequestTone,
   SidebarViewModel,
 } from "../../webview/protocol";
-import { buildPullRequestCard } from "../cards/pullRequestCard";
+import { buildPullRequestCard, prHereKind } from "../cards/pullRequestCard";
 import { voteKind, votedText } from "../reviews/vote";
 import { workingDaysWaited } from "../reviews/waiting";
 import type {
@@ -14,6 +14,7 @@ import type {
   ReviewedFact,
   ReviewFact,
   ReviewFacts,
+  BranchFacts,
 } from "./inputs";
 
 // The pull request cards of the sidebar (010 FR-012): the PRs tab's two sections and the PR
@@ -48,11 +49,20 @@ export interface CardClock {
   meId: string;
   /** Epoch ms. */
   now: number;
+  /** Where the branches are checked out, for the "here" mark of a card (019b FR-005). */
+  branches?: Pick<BranchFacts, "current" | "worktrees">;
+}
+
+/** The card's input from the clock: who, when, and where the PR's branch is checked out. */
+function cardClock(pr: PullRequestFact, clock: CardClock) {
+  const { branches, ...rest } = clock;
+  const hereKind = branches ? prHereKind(pr, branches) : undefined;
+  return { ...rest, ...(hereKind ? { hereKind } : {}) };
 }
 
 export function prCard(pr: PullRequestFact, clock: CardClock): PullRequestCardModel {
   return {
-    card: buildPullRequestCard({ pr, role: "mine", ...clock }),
+    card: buildPullRequestCard({ pr, role: "mine", ...cardClock(pr, clock) }),
     key: pr.key,
     id: pr.id,
     repoName: pr.repoName,
@@ -83,7 +93,12 @@ export function reviewCard(r: ReviewFact, ctx: PrContext): PullRequestCardModel 
   const waitedDays = workingDaysWaited(r.publishedAt, ctx.today, ctx.workingDays);
   return {
     ...prCard(r.pr, ctx),
-    card: buildPullRequestCard({ pr: r.pr, role: "review", required: r.required, ...ctx }),
+    card: buildPullRequestCard({
+      pr: r.pr,
+      role: "review",
+      required: r.required,
+      ...cardClock(r.pr, ctx),
+    }),
     required: r.required,
     waitedDays,
     overdue: ctx.overdueAfterDays > 0 && waitedDays >= ctx.overdueAfterDays,
@@ -97,7 +112,12 @@ export function reviewedCard(r: ReviewedFact, clock: CardClock): PullRequestCard
   const kind = voteKind(r.vote);
   return {
     ...prCard(r.pr, clock),
-    card: buildPullRequestCard({ pr: r.pr, role: "reviewed", myVote: r.vote, ...clock }),
+    card: buildPullRequestCard({
+      pr: r.pr,
+      role: "reviewed",
+      myVote: r.vote,
+      ...cardClock(r.pr, clock),
+    }),
     ...(label !== undefined && kind !== undefined ? { vote: { label, kind } } : {}),
   };
 }

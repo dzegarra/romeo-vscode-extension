@@ -4,7 +4,7 @@
 // the plan says: the CI foot, the size, the review clock, the team-rule notes, the "you" verb. Pure: no
 // "vscode", no React.
 
-import type { PullRequestFact, PullRequestReviewer } from "../sidebar/inputs";
+import type { BranchFacts, PullRequestFact, PullRequestReviewer } from "../sidebar/inputs";
 import { pullRequestStations } from "../track/track";
 import {
   requiredFirst,
@@ -77,6 +77,26 @@ export function cardReviewers(
   meId: string,
 ): CardReviewer[] {
   return requiredFirst((reviewers ?? []).map((r) => reviewerOf(r, meId)));
+}
+
+const HEADS = "refs/heads/";
+const branchName = (b: string) => (b.startsWith(HEADS) ? b.slice(HEADS.length) : b);
+
+/**
+ * Where the PR's source branch is checked out (018 FR-005, 019b story 2): "current" in this window, "worktree"
+ * in another worktree of the open repository. Same repository and same branch; facts not read: no mark.
+ */
+export function prHereKind(
+  pr: Pick<PullRequestFact, "repoId" | "sourceBranch">,
+  branches: Pick<BranchFacts, "current" | "worktrees">,
+): HereKind | undefined {
+  const same = (b: { repoId: string; branch: string }) =>
+    b.repoId.toLowerCase() === pr.repoId.toLowerCase() &&
+    branchName(b.branch) === branchName(pr.sourceBranch);
+  const { current, worktrees } = branches;
+  if (current.status === "known" && current.value && same(current.value)) return "current";
+  if (worktrees.status === "known" && worktrees.value.some(same)) return "worktree";
+  return undefined;
 }
 
 export interface PullRequestCardInput {
