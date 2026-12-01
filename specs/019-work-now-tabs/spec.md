@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-01
 
-**Status**: Draft (owner questions Q1–Q4 open; recommended answers written in)
+**Status**: Draft (owner answered Q1–Q4 on 2026-12-01: A for all)
 
 **Input**: Migration spec 019 (specs/README.md), port first: the old project's WorkTab, NowTab, Filters, SidebarCards, Fold and Banners, generalized: sort by state, the filters, the search, the working-on rules, expand or collapse every task list. Needs 018 (cards) and 019b (PR source branch), both done.
 
@@ -97,7 +97,7 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 
 ### Key Entities
 
-- **Filter set**: per project; hidden types, states (or categories, Q2), PR chip states, priorities, waiting values, duplicates.
+- **Filter set**: per project; hidden types, states (Q2), PR chip states, priorities, waiting values, duplicates.
 - **Sidebar view state**: folds, density, unfolded cards, task lists opened or closed, folded working-on cards.
 
 ## Success Criteria _(mandatory)_
@@ -116,7 +116,4 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 
 ## Owner questions
 
-- **Q1 Sort**: A) category, then workflow position, then priority, then backlog (recommended); B) the old order, most advanced state first; C) category then backlog only (today).
-- **Q2 State filter**: A) state names from the process, coloured by category, one chip per name across types (recommended, port); B) keep the categories (010/FR-020).
-- **Q3 Working-on settings**: A) the three switches and the here mark's pulse (on, none under reduced motion), no card animations (recommended); B) the three switches, no pulse; C) no settings, always on.
-- **Q4 Expand / collapse all**: A) two icon buttons in the Work toolbar, as the old one (recommended); B) one toggle button; C) in the view's title bar menu.
+Answered 2026-12-01, option A for each: Q1 sort by category, workflow position, priority, backlog; Q2 state names from the process, coloured by category; Q3 three switches plus the here mark's pulse (none under reduced motion), no card animations; Q4 two icon buttons in the Work toolbar.

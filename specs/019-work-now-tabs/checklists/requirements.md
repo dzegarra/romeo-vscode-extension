@@ -31,5 +31,5 @@
 
 ## Notes
 
-- Q1–Q4 (owner questions) carry a recommended answer written into the FRs; change the FRs if the owner picks another option.
+- Q1–Q4 answered by the owner (A for all, 2026-12-01), as written into the FRs.
 - Setting ids are named in FR-007 because they are the user-facing contract.
