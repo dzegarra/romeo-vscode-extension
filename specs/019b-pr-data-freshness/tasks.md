@@ -72,9 +72,9 @@ description: "Tasks of 019b: PR data freshness"
 
 ## Phase 6: Polish
 
-- [ ] T015 Drop the high-contrast boards from `design/canvas.ts`: the `hc-dark` / `hc-light` entries of the process columns (scrum 260 → `dark`, custom 300 → `light`, as on the live canvas) and `hc-dark` of the `parts-${theme}` loop; narrow `ThemeId` to `dark | light` and remove the HC themes from `design/tokens.ts` only if nothing else uses them; `npm run design:build` builds no `hc` board (docs/design-system.md: dark and light only).
-- [ ] T016 Live checks on the test org dzegarra.visualstudio.com, request log on (plan Checks 1-5): 25 requests first refresh, idle refresh 0 evaluations; resolve a comment → evaluations once; merge into a target with a build policy → re-read, CI passed gone; here and worktree marks on the four projects; Open last CI run with the timeline never opened. Results and differences into plan.md.
-- [ ] T017 `npm test`, `npm run lint`, type check, `npx oxfmt` on changed files; tick the spec's Status; regenerate third-party notices only if a dependency changed.
+- [x] T015 Drop the high-contrast boards from `design/canvas.ts`: the `hc-dark` / `hc-light` entries of the process columns (scrum 260 → `dark`, custom 300 → `light`, as on the live canvas) and `hc-dark` of the `parts-${theme}` loop; narrow `ThemeId` to `dark | light` and remove the HC themes from `design/tokens.ts` only if nothing else uses them; `npm run design:build` builds no `hc` board (docs/design-system.md: dark and light only).
+- [x] T016 Live checks on the test org dzegarra.visualstudio.com, request log on (plan Checks 1-5): 25 requests first refresh, idle refresh 0 evaluations; resolve a comment → evaluations once; merge into a target with a build policy → re-read, CI passed gone; here and worktree marks on the four projects; Open last CI run with the timeline never opened. Results and differences into plan.md.
+- [x] T017 `npm test`, `npm run lint`, type check, `npx oxfmt` on changed files; tick the spec's Status; regenerate third-party notices only if a dependency changed.
 
 ---
 

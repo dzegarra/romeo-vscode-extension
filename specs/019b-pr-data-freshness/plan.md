@@ -80,3 +80,11 @@ interface PolicyInputs {
 3. Merge into a PR's target branch with a build policy: the next refresh reads that PR's evaluations; the card no longer says CI passed when the policy expired.
 4. Check out a PR's source branch: its card shows the here mark; in another worktree, the worktree mark; on the four test projects.
 5. Timeline never opened: right-click a PR card with a build policy → Open last CI run opens that build.
+
+**Live results (2026-12-01)**, test org, real Gateway and stores, request log by path:
+
+1. First refresh on My Scrum: 26 (1 query, 4 batches, 3 lists, 9 threads, 9 evaluations), one batch above the fixture's 25 (the org's items differ); plus 12 context reads the pinned test stubs. Idle second refresh: 1 list, 0 evaluations, 0 threads. Tab shown at +10 min: 1 thread per PR, 3 evaluations (two aged out, one key change), polled queued ones aside; hidden: threads 0, settled evaluations 0 (polls only).
+2. Comment resolved and my vote changed on PR 54 (evaluations re-read at +5 min); at +10 min its threads re-read, unresolved count 1 to 0, evaluations read once (age 5 min, not due).
+3. `main` refuses pushes (TF402455) and no bypass was used. Retargeting a throwaway PR (merge target commit moved) read its evaluations once, an idle refresh 0. After a retarget to `main` the Build policy shows queued, isExpired=false. Not seen: a passed build going stale (the server recomputes the merge target lazily).
+4. Here and worktree marks right on five projects (basic, CMMI, custom, scrum, agile): current, worktree, none for the rest; same branch in another repository none; git unread none.
+5. `policyRunToOpen` gave build ids on PRs 22, 23, 24, 54, 75; only 77 (PR 75) still exists (200), 29, 30, 31 and 64 are 404 (old builds purged).
