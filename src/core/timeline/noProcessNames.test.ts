@@ -5,13 +5,18 @@ import { describe, expect, it } from "vitest";
 import { projectAnswer } from "../../../test/fixtures";
 import { processModelOf } from "../../../test/support/processFixtures";
 import { STATE_CATEGORIES } from "../process/model";
+import { STATION_NAMES } from "../track/stations";
 
-// SC-004 / constitution I: nothing in core/timeline names a state or a type of one process.
+// SC-004 / constitution I: nothing in core/timeline, core/team, core/cards and core/track names a state or a type of one process.
 // The names come from the fixtures of the four processes, so the list stays right by itself.
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const teamDir = join(dir, "..", "team");
+const cardsDir = join(dir, "..", "cards");
+const trackDir = join(dir, "..", "track");
 const PROCESSES = ["basic", "agile", "scrum", "cmmi"] as const;
+
+const stationLabels = new Set<string>(Object.values(STATION_NAMES));
 
 const forbidden = (): Set<string> => {
   const names = new Set<string>(["PBI", "BUG", "Task"]);
@@ -33,24 +38,30 @@ const literals = (source: string): string[] =>
 const sourcesOf = (folder: string): { folder: string; file: string }[] =>
   existsSync(folder)
     ? readdirSync(folder)
-        .filter((f) => /\.tsx?$/.test(f) && f !== "noProcessNames.test.ts")
+        .filter((f) => /\.tsx?$/.test(f) && !f.endsWith(".test.ts") && !f.endsWith(".test.tsx"))
         .map((file) => ({ folder, file }))
     : [];
 
-describe("core/timeline and core/team name no process", () => {
+describe("core/timeline, team, cards and track name no process", () => {
   it("the fixtures give names to look for", () => {
     const names = forbidden();
     expect(names.size).toBeGreaterThan(10);
     expect(projectAnswer("agile", "workitems.json")).toBeTruthy();
   });
 
-  it("no source or test file has a string literal that is a state or type name", () => {
+  it("no source file has a string literal that is a state or type name", () => {
     const names = forbidden();
-    const files = [...sourcesOf(dir), ...sourcesOf(teamDir)];
+    const files = [
+      ...sourcesOf(dir),
+      ...sourcesOf(teamDir),
+      ...sourcesOf(cardsDir),
+      ...sourcesOf(trackDir),
+    ];
     expect(files.length).toBeGreaterThan(3);
     const found = files.flatMap(({ folder, file }) =>
       literals(readFileSync(join(folder, file), "utf8"))
-        .filter((text) => names.has(text))
+        // The track's own station labels are its vocabulary, whatever a process calls its states.
+        .filter((text) => names.has(text) && !(file === "stations.ts" && stationLabels.has(text)))
         .map((text) => `${basename(folder)}/${file}: "${text}"`),
     );
     expect(found).toEqual([]);

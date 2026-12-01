@@ -7,7 +7,7 @@ import "../tokens.css";
 import { blankMenuContext } from "../../core/menu/target.ts";
 import "./page.css";
 import { SCRUM, SCRUM_PRS, withTrack } from "../../../design/data.ts";
-import { SECTION_ORDER } from "../components/StatusSection/sections.ts";
+import { SECTION_ORDER } from "../../core/myWork/sectionOrder.ts";
 import type {
   CardModel,
   GroupModel,
@@ -1208,6 +1208,43 @@ describe("hover cards (018 US5, FR-010)", () => {
     await vi.waitFor(() => expect(popover()).toBeNull(), open);
   });
 
+  it("→ on a card focuses the id and opens the hover card at once; ← and Escape give the focus back", async () => {
+    await mount(installHarness());
+    await focusCard24();
+    expect(card24()).toHaveFocus();
+    expect(card24().getAttribute("aria-description")).toContain("Right arrow");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(badge()).toHaveFocus();
+    await vi.waitFor(() => expect(popover()).not.toBeNull(), { timeout: 200 });
+    // Still one tab stop, and it is the card; the badge stays out of the tab order.
+    const stops = document.querySelectorAll('[role="treeitem"][tabindex="0"]');
+    expect(stops).toHaveLength(1);
+    expect(stops[0]).toBe(card24());
+    expect(badge().getAttribute("tabindex")).toBe("-1");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(badge()).toHaveFocus();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(card24()).toHaveFocus();
+    await vi.waitFor(() => expect(popover()).toBeNull(), open);
+    await userEvent.keyboard("{ArrowRight}");
+    await vi.waitFor(() => expect(popover()).not.toBeNull(), { timeout: 200 });
+    await userEvent.keyboard("{Escape}");
+    expect(card24()).toHaveFocus();
+    await vi.waitFor(() => expect(popover()).toBeNull(), open);
+    expect(document.querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1);
+  });
+
+  it("→ on a sprint row still unfolds or enters it", async () => {
+    await mount(installHarness());
+    const sprint = document.querySelector<HTMLElement>('[aria-label="Sprint 2"][role="treeitem"]')!;
+    await act(async () => sprint.focus());
+    const was = sprint.getAttribute("aria-expanded");
+    await userEvent.keyboard("{ArrowRight}");
+    if (was === "false") expect(sprint.getAttribute("aria-expanded")).toBe("true");
+    else expect(document.activeElement).not.toBe(sprint);
+    expect(document.activeElement?.closest("[data-hover-trigger]")).toBeNull();
+  });
+
   it("a click on a chain line opens that item in the Details panel", async () => {
     const h = installHarness();
     await mount(h);
@@ -1450,7 +1487,7 @@ describe("work item cards (018 US1)", () => {
     const h = installHarness();
     await mount(h, only({ ...first, changed: true }));
     const card = document.querySelector<HTMLElement>(`[data-id="${first.id}"]`)!;
-    expect(card.getAttribute("aria-description")).toBe("Changed since you last looked.");
+    expect(card.getAttribute("aria-description")).toContain("Changed since you last looked.");
     const dot = card.querySelector('[title="Changed since you last looked"]')!;
     const title = [...card.querySelectorAll("span")].find((e) =>
       e.textContent?.startsWith("[scrum]"),

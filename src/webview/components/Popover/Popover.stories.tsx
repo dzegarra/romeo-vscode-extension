@@ -2,6 +2,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { buildChain } from "../../../core/cards/hoverCard.ts";
 import { IN_REVIEW } from "../TrackBars/storyTracks.ts";
+import frames from "./PopoverStories.module.css";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { PopoverCard } from "./Popover.tsx";
@@ -136,10 +137,7 @@ export const HiddenAt260: Story = {
   },
   decorators: [
     (Story) => (
-      <div
-        data-panel=""
-        style={{ width: 260, outline: "1px dashed var(--hairline-strong)", padding: 8 }}
-      >
+      <div data-panel="" className={frames.narrow}>
         <WorkItemHover {...base}>
           <IdBadge />
         </WorkItemHover>
@@ -155,7 +153,7 @@ export const HiddenAt260: Story = {
 export const OpenFromId: Story = {
   decorators: [
     (Story) => (
-      <div style={{ width: 340, minHeight: 420 }}>
+      <div className={frames.open}>
         <WorkItemHover {...base} chain={chain!} open>
           <IdBadge />
         </WorkItemHover>
@@ -171,7 +169,7 @@ export const OpenFromId: Story = {
 export const OpenOnKeyboardFocus: Story = {
   decorators: [
     (Story) => (
-      <div style={{ width: 340, minHeight: 420 }}>
+      <div className={frames.open}>
         <WorkItemHover {...base} chain={chain!}>
           <IdBadge />
         </WorkItemHover>

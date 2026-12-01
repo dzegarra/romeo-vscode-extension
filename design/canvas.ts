@@ -3,7 +3,7 @@
 // generator turns each tree into `<x-import component-from-global-scope="BoardsUI.<Name>">` for the
 // canvas, and the local render mounts the same tree with React.
 
-import { SECTION_ORDER } from "../src/webview/components/StatusSection/sections.ts";
+import { SECTION_ORDER } from "../src/core/myWork/sectionOrder.ts";
 import {
   BANNERS,
   CONTEXT_CARD,
@@ -204,8 +204,7 @@ const column = (title: string, ...inner: Child[]) =>
     ),
   );
 const tree = (...items: Child[]) => c("SprintTree", {}, ...items);
-const cardsIn = (...cards: Node[]) =>
-  tree(c("StatusSection", { category: "InProgress", count: cards.length }, ...cards));
+const cardsIn = (...cards: Node[]) => tree(...cards);
 
 // ---------------------------------------------------------------- boards
 
@@ -410,10 +409,7 @@ export function buildBoards(): { boards: Board[]; notes: Record<string, Note> } 
         column("changed since you last looked", cardsIn(card(scrum.cards[2]!, {}))),
         column("all tasks done: folded", cardsIn(card(allDone, {}))),
         column("assigned to someone else", cardsIn(card(CONTEXT_CARD, {}))),
-        column(
-          "state no longer in the process",
-          tree(c("StatusSection", { category: "Unknown", count: 1 }, card(UNKNOWN_CARD, {}))),
-        ),
+        column("state no longer in the process", tree(card(UNKNOWN_CARD, {}))),
         column("banners", c("Banner", { ...BANNERS.throttled }), c("Banner", { ...BANNERS.stale })),
         column(
           "closed, unfolded",
@@ -422,14 +418,6 @@ export function buildBoards(): { boards: Board[]; notes: Record<string, Note> } 
               "ClosedRow",
               { count: 2, expanded: true },
               ...AGILE.groups[0]!.closed.map((x) => card(x, {})),
-            ),
-          ),
-        ),
-        column(
-          "status sections",
-          tree(
-            ...SECTION_ORDER.map((category, i) =>
-              c("StatusSection", { category, count: [2, 3, 1, 1][i] }),
             ),
           ),
         ),

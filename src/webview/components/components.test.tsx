@@ -13,7 +13,6 @@ import {
   DependencyList,
   ClosedRow,
   SearchBox,
-  StatusSection,
   TaskRow,
   ViewState,
   WorkItemCard,
@@ -56,9 +55,9 @@ describe("WorkItemCard", () => {
 
   it("describes a change since the last look (004/FR-017)", () => {
     expect(html(<WorkItemCard {...props(SCRUM_24)} changed />)).toContain(
-      'aria-description="Changed since you last looked."',
+      'aria-description="Changed since you last looked. Right arrow: hover card of the ID."',
     );
-    expect(html(<WorkItemCard {...props(SCRUM_24)} />)).not.toContain("aria-description");
+    expect(html(<WorkItemCard {...props(SCRUM_24)} />)).not.toContain("Changed since");
   });
 
   it("the state pill is a button on your item and a label on another person's", () => {
@@ -97,12 +96,6 @@ describe("rows and sections", () => {
       'role="img" aria-label="Assigned',
     );
     expect(html(<TaskRow {...t} assignee={undefined} />)).toContain('aria-label="Unassigned"');
-  });
-
-  it("StatusSection names the category, not a process state (004/FR-016)", () => {
-    const out = html(<StatusSection category="Proposed" count={3} />);
-    expect(out).toContain('aria-label="Not started, 3"');
-    expect(out).toContain('aria-level="2"');
   });
 
   it("ClosedRow counts and folds", () => {

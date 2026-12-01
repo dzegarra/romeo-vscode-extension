@@ -14,7 +14,7 @@ import { menuLevelOf } from "../menu/target";
 import type { SprintGroup } from "../sprints/model";
 import { sprintStatus } from "../sprints/teamSprints";
 import type { MyWorkGroup, MyWorkList, WorkItemCard } from "./model";
-import { SECTION_ORDER } from "../../webview/components/StatusSection/sections";
+import { SECTION_ORDER } from "./sectionOrder";
 
 // The sidebar's view model (004 T012, FR-010, FR-013): everything the page draws, as the
 // components' props. Names, colours and icons come from the process (002/FR-006); texts here

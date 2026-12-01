@@ -1,7 +1,4 @@
-import {
-  SECTION_ORDER,
-  type SectionCategory,
-} from "../../webview/components/StatusSection/sections";
+import { SECTION_ORDER, type SectionCategory } from "./sectionOrder";
 import type { WorkItemCard } from "./model";
 
 // The status sections inside a sprint group (004/FR-016): by state category, in the order of

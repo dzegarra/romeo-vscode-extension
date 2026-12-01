@@ -55,7 +55,7 @@ export const MENU_FLAGS = [
   "canDeleteBranch",
   /** The branch is in the open repository (Link branch to…). */
   "canLinkBranch",
-  /** The PR has a CI run (017 US5, not built yet: never true). */
+  /** The PR has a CI run among the runs already read (017 US5; team work store, 0 requests). */
   "hasRun",
   // The pull request's state, for its menu (008 FR-004, 009).
   "prOpen",

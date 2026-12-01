@@ -116,7 +116,7 @@ const timeOf = (iso: string | undefined): number | undefined => {
   return Number.isNaN(t) ? undefined : t;
 };
 
-/** mine, still open: the age since it was published; absent once merged (the card says "Done") or when not known. */
+/** mine, still open: the age since it was published; absent once merged (the card says it is done) or when not known. */
 function ageOf(input: PullRequestCardInput): string | undefined {
   const { pr, role, now } = input;
   if (role !== "mine" || pr.status !== "active") return undefined;

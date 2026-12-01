@@ -28,7 +28,6 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   SprintTree: { group: "Layout", height: 180 },
   SprintGroup: { group: "Rows", height: 300 },
   SprintGroupHeader: { group: "Rows", height: 220 },
-  StatusSection: { group: "Rows", height: 170 },
   WorkItemCard: { group: "Cards", height: 900 },
   PullRequestCard: { group: "Cards", height: 1400 },
   NeedsYouQueue: { group: "Rows", height: 900 },
