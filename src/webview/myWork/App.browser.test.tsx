@@ -2220,19 +2220,22 @@ describe("Work tab, 019 T015 sticky details (FR-015)", () => {
     // pixel ratio can leave between them (measured with Playwright at 1.25 and 1.5; the test browser's
     // ratio is 1, so only the rule is pinned here).
     expect(css.boxShadow).toMatch(/0px -1px 0px 0px/);
-    // And 1 px at each side (a card's coloured border showed in the edge columns at 1.25 and 1.5).
-    expect(css.boxShadow).toMatch(/-1px 0px 0px 0px/);
-    expect(css.boxShadow).toMatch(/(?<![-\d])1px 0px 0px 0px/);
-    // The toolbar covers its sides the same way, and only the sides (no offset up or down).
-    const bar = getComputedStyle(document.querySelector(".work-toolbar")!).boxShadow;
-    expect(bar.match(/-1px 0px 0px 0px/)).not.toBeNull();
-    expect(bar.match(/(?<![-\d])1px 0px 0px 0px/)).not.toBeNull();
-    const ys = [...bar.matchAll(/\) -?\d+px (-?\d+)px/g)].map((m) => m[1]);
-    expect(ys).toEqual(["0", "0"]);
+    // And 1 px at each side and bottom corner (a card's coloured border showed there at 1.25 and 1.5).
+    expect(css.boxShadow).toMatch(/-1px 1px 0px 0px/);
+    expect(css.boxShadow).toMatch(/(?<![-\d])1px 1px 0px 0px/);
+    // The toolbar has no shadow; while stuck its ::before overlaps it by 1 px on every side.
+    const barEl = document.querySelector(".work-toolbar")!;
+    expect(getComputedStyle(barEl).boxShadow).toBe("none");
+    const before = getComputedStyle(barEl, "::before");
+    expect(before.content).not.toBe("none");
+    for (const side of ["top", "left", "right", "bottom"] as const) {
+      expect(before[side]).toBe("-1px");
+    }
     await at(0);
     await vi.waitFor(() => expect(a.hasAttribute("data-stuck")).toBe(false));
     expect(getComputedStyle(a).boxShadow).toBe("none");
     expect(getComputedStyle(a).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(getComputedStyle(barEl, "::before").content).toBe("none");
   });
 
   it("a jump over the sentinel, a jump back and a taller toolbar are all seen (stuck follows the positions)", async () => {
