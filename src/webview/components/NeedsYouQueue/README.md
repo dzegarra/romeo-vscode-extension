@@ -4,7 +4,7 @@ The Now tab's queue (010 story 2): everything waiting for the user's move, one g
 
 ## Props
 
-- `NeedsYouQueue`: the container. Props: `missing?` (`"reviews" | "pullRequests" | "branches"`: sources that failed), `onRetry?` (Retry on each failed line), `noRetry?` (failed lines drawn without Retry: branches while the PR list is what failed) and `retrying?` (sources being read again: a turning glyph and "Retrying…", until the host says the read ended), `loading?` (reviews or pull requests not read yet), `children` (the groups, then a CleanRow), `workingOn?` (one `NeedsYouGroup` with `verb="workingOn"`, drawn under the queue and its empty state).
+- `NeedsYouQueue`: the container. Props: `missing?` (`"reviews" | "pullRequests" | "branches"`: sources that failed), `onRetry?` (Retry on each failed line), `noRetry?` (failed lines drawn without Retry: branches while the PR list is what failed) and `retrying?` (sources being read again: a turning glyph and "Retrying…" (tooltip too), until the host says the read ended), `loading?` (reviews or pull requests not read yet), `children` (the groups, then a CleanRow), `workingOn?` (one `NeedsYouGroup` with `verb="workingOn"`, drawn under the queue and its empty state).
 - `NeedsYouGroup`: one verb. Props: `verb` (`review` | `unblock` | `finish` | `ship` | `workingOn`), `hint?` (a quiet line after the count: "PR merged · every task closed", "Nothing blocks"), `children` (compact cards, level 2).
 
 ## Layout
@@ -25,3 +25,5 @@ Under the queue, even when it is empty, a "Working on" group lists the items of 
 ## Behaviour
 
 A `tree` named "Needs you". Each group is a `treeitem` level 1 named "Review, 2"; its cards are level 2. The tab's count is the number of cards, without the clean row (story 2.4).
+
+The Retrying line follows the width of the failed list (not the viewport): under 324 px (a sidebar page under 340 px) only the turning glyph is drawn, and the word stays for screen readers and as the title; from 324 px, glyph and word. With reduced motion the glyph does not turn.

@@ -99,9 +99,9 @@ export function NeedsYouQueue({
               <Glyph name="alert-triangle" size={13} />
               <span className={s.missingText}>{MISSING_TEXT[m]}</span>
               {noRetry.includes(m) ? null : retrying.includes(m) ? (
-                <span className={cx(s.retry, s.busy)} role="status">
+                <span className={cx(s.retry, s.busy)} role="status" title="Retrying…">
                   <Glyph name="refresh" size={12} className={s.spin} />
-                  Retrying…
+                  <span className={s.busyWord}>Retrying…</span>
                 </span>
               ) : onRetry ? (
                 <button type="button" className={s.retry} onClick={() => onRetry(m)}>
