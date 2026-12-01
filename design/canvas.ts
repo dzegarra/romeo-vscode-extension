@@ -35,7 +35,7 @@ export interface Node {
   children?: Child[];
 }
 
-export type ThemeId = "dark" | "light" | "hc-dark" | "hc-light";
+export type ThemeId = "dark" | "light";
 
 export interface Board {
   file: string;
@@ -225,7 +225,7 @@ const SIDEBARS: [string, string, Project, [number, ThemeId, Look][], number][] =
     "Scrum",
     SCRUM,
     [
-      [260, "hc-dark", { focused: 28 }],
+      [260, "dark", { focused: 28 }],
       [300, "light", { selected: 24, banner: "stale" }],
       [340, "dark", {}],
     ],
@@ -237,7 +237,7 @@ const SIDEBARS: [string, string, Project, [number, ThemeId, Look][], number][] =
     CUSTOM,
     [
       [260, "dark", {}],
-      [300, "hc-light", {}],
+      [300, "light", {}],
       [340, "light", { expandClosed: true, banner: "throttled" }],
     ],
     1240,
@@ -388,7 +388,7 @@ export function buildBoards(): { boards: Board[]; notes: Record<string, Note> } 
     tasks: SCRUM_24.tasks!.map((t) => ({ ...t, state: DONE })),
   };
   const scrum = SCRUM.groups[0]!;
-  for (const theme of ["dark", "light", "hc-dark"] as const) {
+  for (const theme of ["dark", "light"] as const) {
     const w = 1700;
     const h = 1260;
     boards.push({

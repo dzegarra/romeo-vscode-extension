@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-01
 
-**Status**: Clarified 2026-12-01
+**Status**: Implemented 2026-12-01 (live checks in plan.md)
 
 **Input**: Migration spec 019b (specs/README.md), port first: the old project's keyed freshness of the parts of a pull request (a part read before, the key of what it was read for, and its age), for policies, threads, links and CI, shared by 020, 022 and 026. It takes in 018's thread re-read (018/FR-009). Also the PR's source branch for the here mark on PR cards (deferred from 018), and the CI runs already read so the sidebar's "Open last CI run" shows there.
 
