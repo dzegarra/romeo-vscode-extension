@@ -63,7 +63,7 @@ States for stories: loading (skeleton cards), empty (no match, all hidden), erro
 - Sort and filters run on the host, as 010 does, so the counts and the list agree; rejected sorting on the page.
 - `TasksLine` takes `open` and `onToggle` (controlled); the page keeps `tasksOpen: number[]` and `tasksClosed: number[]`, capped at 200 each; rejected keeping its internal state (Expand all could not reach it).
 - Working-on PR match: a PR of `pullRequests.mine` or `linked` that is active, whose repository id and source branch equal the current or a worktree branch; its linked work item ids are marked. Same facts as 019b's `prHereKind`.
-- FilterSet gains `hiddenStates` (Q2 A) or keeps `hiddenCategories` (Q2 B), plus `hiddenPriorities`, `hiddenWaiting`, `hiddenDuplicates`; a stored set missing a key reads as empty.
+- FilterSet gains `hiddenStates` (Q2), plus `hiddenPriorities`, `hiddenWaiting`, `hiddenDuplicates`; a stored set missing a key reads as empty.
 - Retry: `{ type: "retry", source }` re-runs that store's read; rejected a full refresh (more requests).
 
 ## Data
@@ -71,7 +71,7 @@ States for stories: loading (skeleton cards), empty (no match, all hidden), erro
 ```ts
 interface FilterSet {
   hiddenTypes: string[];
-  hiddenStates: string[]; // Q2 A; else hiddenCategories
+  hiddenStates: string[]; // Q2
   hiddenPrStatuses: string[]; // PrChipState | "none"
   hiddenPriorities: string[]; // value, or "none"
   hiddenWaiting: ("open" | "none")[];
