@@ -406,24 +406,10 @@ export function buildBoards(): { boards: Board[]; notes: Record<string, Note> } 
         column("hover: lift, spotlight, quick actions", cardsIn(card(SCRUM_24, { hovered: 24 }))),
         column("selected", cardsIn(card(SCRUM_24, { selected: 24 }))),
         column("keyboard focus", cardsIn(card(SCRUM_24, { focused: 24 }))),
-        column(
-          "waiting chip, hovered",
-          cardsIn(card(SCRUM_24, {})),
-          div(
-            { margin: "6px 0 0 30px" },
-            c("WaitingTooltip", { predecessors: SCRUM_24.predecessors }),
-          ),
-        ),
+        column("waiting chip (its hover card is the Popover)", cardsIn(card(SCRUM_24, {}))),
         column("changed since you last looked", cardsIn(card(scrum.cards[2]!, {}))),
         column("all tasks done: folded", cardsIn(card(allDone, {}))),
-        column(
-          "assigned to someone else",
-          cardsIn(card(CONTEXT_CARD, {})),
-          div(
-            { margin: "6px 0 0 30px" },
-            c("WaitingTooltip", { predecessors: CONTEXT_CARD.predecessors }),
-          ),
-        ),
+        column("assigned to someone else", cardsIn(card(CONTEXT_CARD, {}))),
         column(
           "state no longer in the process",
           tree(c("StatusSection", { category: "Unknown", count: 1 }, card(UNKNOWN_CARD, {}))),

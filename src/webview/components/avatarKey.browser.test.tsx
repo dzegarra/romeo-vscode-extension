@@ -143,7 +143,9 @@ describe("TimelineAxis days off", () => {
         off="team"
       />,
     );
-    expect(h.querySelectorAll("[data-off-day] [role=img][title=Twin]")).toHaveLength(2);
+    expect(
+      h.querySelectorAll("[data-off-day] [role=img][aria-label='Assigned to Twin']"),
+    ).toHaveLength(2);
   });
 
   it('"You" off: the user\'s photo inside the amber ring; without one, the "Y"', async () => {

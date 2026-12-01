@@ -1,5 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
-import type { KeyboardEvent, MouseEvent } from "react";
+import type { KeyboardEvent, MouseEvent, ReactElement } from "react";
+import { teamColour, teamInitials } from "../../../core/cards/teamInitials.ts";
+import { WorkItemHover, type HoverRow } from "../Popover/WorkItemHover.tsx";
 import { layoutMarks, marksAtRest, mergeSpans } from "../../../core/timeline/layout.ts";
 import type { RowAction, TimelineRow as Row } from "../../../core/timeline/types.ts";
 import { sprintLine } from "../../../core/timeline/sprintShort.ts";
@@ -28,6 +30,51 @@ export interface TimelineRowProps {
   onHoverPr?: (key: string) => void;
   /** Children: show every event of a pull request at rest. */
   eventsAlwaysVisible?: boolean;
+}
+
+/** The hover card of an item row (018 FR-010): from what the row holds; pull request rows have none. */
+function ItemHover({
+  row,
+  onOpenItem,
+  children,
+}: {
+  row: Row;
+  onOpenItem: TimelineRowProps["onOpenItem"];
+  children: ReactElement;
+}) {
+  const { label } = row;
+  if (row.kind !== "item" || label.ref.kind !== "item") return children;
+  const { ref, hover } = label;
+  const team = label.team && !label.team.includes(",") ? label.team : undefined;
+  const rows: HoverRow[] = [
+    { k: "State", v: ref.state.name },
+    ...(hover?.sprint ? [{ k: "Sprint", v: hover.sprint }] : []),
+  ];
+  return (
+    <WorkItemHover
+      id={ref.id}
+      type={ref.type}
+      state={ref.state}
+      title={label.title}
+      rows={rows}
+      {...(team
+        ? { team: { name: team, initials: teamInitials(team), colour: teamColour(team) } }
+        : {})}
+      {...(hover?.assignee
+        ? {
+            assignee: {
+              name: hover.assignee.name,
+              ...(hover.assignee.personKey ? { person: hover.assignee.personKey } : {}),
+            },
+          }
+        : {})}
+      {...(hover?.stations ? { stations: hover.stations } : {})}
+      {...(hover?.chain ? { chain: hover.chain } : {})}
+      {...(onOpenItem ? { onOpen: (id: number) => onOpenItem(id, "item") } : {})}
+    >
+      {children}
+    </WorkItemHover>
+  );
 }
 
 /**
@@ -139,29 +186,36 @@ export function TimelineRow({
             </>
           ) : (
             <>
-              <span className={s.l1}>
-                {expandable ? (
-                  <motion.span
-                    className={s.chev}
-                    aria-hidden="true"
-                    initial={false}
-                    animate={{ rotate: expanded ? 90 : 0 }}
-                    transition={TREE_DRAW}
+              <ItemHover row={row} onOpenItem={onOpenItem}>
+                <span className={s.l1}>
+                  {expandable ? (
+                    <motion.span
+                      className={s.chev}
+                      aria-hidden="true"
+                      initial={false}
+                      animate={{ rotate: expanded ? 90 : 0 }}
+                      transition={TREE_DRAW}
+                    >
+                      <Glyph name="chevron-right" size={14} />
+                    </motion.span>
+                  ) : (
+                    <span className={s.chev} aria-hidden="true" />
+                  )}
+                  <Badge info={label.ref} title={title} onOpenItem={onOpenItem} />
+                  {label.linkedRef ? (
+                    <Badge info={label.linkedRef} title={title} onOpenItem={onOpenItem} />
+                  ) : null}
+                  <span
+                    className={cx(s.title, row.kind === "item" && s.strong)}
+                    title={label.title}
                   >
-                    <Glyph name="chevron-right" size={14} />
-                  </motion.span>
-                ) : (
-                  <span className={s.chev} aria-hidden="true" />
-                )}
-                <Badge info={label.ref} title={title} onOpenItem={onOpenItem} />
-                {label.linkedRef ? (
-                  <Badge info={label.linkedRef} title={title} onOpenItem={onOpenItem} />
-                ) : null}
-                <span className={cx(s.title, row.kind === "item" && s.strong)} title={label.title}>
-                  {label.title}
+                    {label.title}
+                  </span>
+                  {compact && label.here ? (
+                    <span className={s.dot} title="Checked out here" />
+                  ) : null}
                 </span>
-                {compact && label.here ? <span className={s.dot} title="Checked out here" /> : null}
-              </span>
+              </ItemHover>
               {compact ? null : (
                 <span className={s.l2}>
                   {sprint ? <SprintChip {...sprint} /> : null}

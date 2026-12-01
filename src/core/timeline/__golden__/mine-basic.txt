@@ -196,6 +196,71 @@
       },
       "title": "[basic] Pay with a saved card",
       "state": "Doing",
+      "hover": {
+       "assignee": {
+        "name": "User 1",
+        "personKey": "user.subject-1"
+       },
+       "stations": [
+        {
+         "id": "branch",
+         "state": "notReached",
+         "lead": "no branch yet"
+        },
+        {
+         "id": "pullRequest",
+         "state": "notReached"
+        },
+        {
+         "id": "ci",
+         "state": "notReached"
+        },
+        {
+         "id": "review",
+         "state": "notReached"
+        },
+        {
+         "id": "readyToMerge",
+         "state": "notReached"
+        },
+        {
+         "id": "done",
+         "state": "notReached"
+        }
+       ],
+       "sprint": "Sprint 1",
+       "chain": {
+        "lines": [
+         {
+          "dir": "up",
+          "id": 6,
+          "held": true,
+          "title": "[basic] Store cards securely",
+          "type": {
+           "name": "Issue",
+           "color": "#339947",
+           "icon": "icon_clipboard_issue"
+          },
+          "state": {
+           "name": "To Do",
+           "category": "Proposed",
+           "color": "#b2b2b2"
+          },
+          "sprint": "S1",
+          "sprintName": "Sprint 1"
+         },
+         {
+          "dir": "self",
+          "id": 2,
+          "held": true,
+          "title": "[basic] Pay with a saved card",
+          "sprint": "S1",
+          "sprintName": "Sprint 1"
+         }
+        ],
+        "notes": []
+       }
+      },
       "next": {
        "text": "Branch · no branch yet",
        "tone": "notReached"
@@ -304,7 +369,71 @@
        }
       },
       "title": "[basic] Store cards securely",
-      "state": "To Do"
+      "state": "To Do",
+      "hover": {
+       "assignee": {
+        "name": "User 1",
+        "personKey": "user.subject-1"
+       },
+       "stations": [
+        {
+         "id": "branch",
+         "state": "notReached"
+        },
+        {
+         "id": "pullRequest",
+         "state": "notReached"
+        },
+        {
+         "id": "ci",
+         "state": "notReached"
+        },
+        {
+         "id": "review",
+         "state": "notReached"
+        },
+        {
+         "id": "readyToMerge",
+         "state": "notReached"
+        },
+        {
+         "id": "done",
+         "state": "notReached"
+        }
+       ],
+       "sprint": "Sprint 1",
+       "chain": {
+        "lines": [
+         {
+          "dir": "self",
+          "id": 6,
+          "held": true,
+          "title": "[basic] Store cards securely",
+          "sprint": "S1",
+          "sprintName": "Sprint 1"
+         },
+         {
+          "dir": "down",
+          "id": 2,
+          "held": true,
+          "title": "[basic] Pay with a saved card",
+          "type": {
+           "name": "Issue",
+           "color": "#339947",
+           "icon": "icon_clipboard_issue"
+          },
+          "state": {
+           "name": "Doing",
+           "category": "InProgress",
+           "color": "#007acc"
+          },
+          "sprint": "S1",
+          "sprintName": "Sprint 1"
+         }
+        ],
+        "notes": []
+       }
+      }
      },
      "spans": [],
      "marks": [],
@@ -344,7 +473,40 @@
        }
       },
       "title": "[basic] Show the card brand",
-      "state": "Done"
+      "state": "Done",
+      "hover": {
+       "assignee": {
+        "name": "User 1",
+        "personKey": "user.subject-1"
+       },
+       "stations": [
+        {
+         "id": "branch",
+         "state": "notReached"
+        },
+        {
+         "id": "pullRequest",
+         "state": "notReached"
+        },
+        {
+         "id": "ci",
+         "state": "notReached"
+        },
+        {
+         "id": "review",
+         "state": "notReached"
+        },
+        {
+         "id": "readyToMerge",
+         "state": "notReached"
+        },
+        {
+         "id": "done",
+         "state": "passed"
+        }
+       ],
+       "sprint": "Sprint 1"
+      }
      },
      "spans": [],
      "marks": [],

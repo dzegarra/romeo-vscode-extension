@@ -87,6 +87,7 @@ export const SPACING = [
   { name: "avatar-xs", value: "16px", usage: "Avatar in compact timeline rows." },
   { name: "avatar-sm", value: "20px", usage: "Avatar in lines of text, the axis strip, the timeline." },
   { name: "avatar-md", value: "22px", usage: "Avatar on cards, the person section, the people picker." },
+  { name: "avatar-lg", value: "44px", usage: "Avatar in the person card." },
 ];
 
 // prettier-ignore

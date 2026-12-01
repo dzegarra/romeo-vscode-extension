@@ -1124,33 +1124,99 @@ describe("quick actions (004 T026, FR-020)", () => {
   });
 });
 
-describe("waiting tooltip (004 T026, FR-019)", () => {
+describe("hover cards (018 US5, FR-010)", () => {
   afterEach(parkPointer);
+  const idOf = () => card24().querySelector<HTMLElement>("[data-card-head] button")!.parentElement!;
   const trigger = () => card24().querySelector<HTMLElement>("[data-waiting-trigger]")!;
-  const tip = () => document.querySelector<HTMLElement>('[role="tooltip"]');
+  const popover = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label^="#24"]');
+  const open = { timeout: 3000 };
+  // The pointer entering or leaving exactly this element (userEvent resolves by label, and the card shares its name).
+  const enter = (el: Element) =>
+    act(async () => {
+      el.dispatchEvent(
+        new PointerEvent("pointerover", {
+          bubbles: true,
+          pointerType: "mouse",
+          relatedTarget: document.body,
+        }),
+      );
+    });
+  const leave = (el: Element) =>
+    act(async () => {
+      el.dispatchEvent(
+        new PointerEvent("pointerout", {
+          bubbles: true,
+          pointerType: "mouse",
+          relatedTarget: document.body,
+        }),
+      );
+    });
 
-  it("lists each open predecessor with its id, title and state on hover, and closes on leave", async () => {
+  it("opens on the id after the delay with the chain, and closes on leave", async () => {
     await mount(installHarness());
-    expect(tip()).toBeNull();
-    await userEvent.hover(trigger());
-    await vi.waitFor(() => expect(tip()).not.toBeNull());
-    expect(tip()!.textContent).toContain("Waiting for");
-    expect(tip()!.textContent).toContain("#28");
-    expect(tip()!.textContent).toContain("[scrum] Store cards securely");
-    expect(tip()!.textContent).toContain("New");
-    await userEvent.unhover(trigger());
-    await vi.waitFor(() => expect(tip()).toBeNull());
+    expect(popover()).toBeNull();
+    await enter(idOf());
+    await vi.waitFor(() => expect(popover()).not.toBeNull(), open);
+    const text = popover()!.textContent!;
+    expect(text).toContain("28");
+    expect(text).toContain("[scrum] Store cards securely");
+    expect(text).toContain("[scrum] Pay with a saved card");
+    await leave(idOf());
+    await vi.waitFor(() => expect(popover()).toBeNull(), open);
   });
 
-  it("opens when the card has keyboard focus, and Escape closes it", async () => {
+  it("opens on the waiting line too, and stays while the pointer is on the card", async () => {
     await mount(installHarness());
-    await focusCard24();
-    await vi.waitFor(() => expect(tip()).not.toBeNull());
+    await enter(trigger());
+    await vi.waitFor(() => expect(popover()).not.toBeNull(), open);
+    await leave(trigger());
+    await enter(popover()!);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(popover()).not.toBeNull();
+  });
+
+  it("a click on a chain line opens that item in the Details panel", async () => {
+    const h = installHarness();
+    await mount(h);
+    await enter(idOf());
+    await vi.waitFor(() => expect(popover()).not.toBeNull(), open);
+    const line = popover()!.querySelector<HTMLElement>('[data-chain-line="28"]')!;
+    expect(line.tagName).toBe("BUTTON");
+    expect(line.getAttribute("data-id")).toBe("28");
+    await act(async () => line.click());
+    expect(h.posted).toContainEqual({ type: "openDetails", id: 28 });
+    expect(h.posted).not.toContainEqual({ type: "openDetails", id: 24 });
+  });
+
+  it("a chain line writes the 017 menu context of its work item", async () => {
+    await mount(installHarness());
+    await enter(idOf());
+    await vi.waitFor(() => expect(popover()).not.toBeNull(), open);
+    const line = popover()!.querySelector<HTMLElement>('[data-chain-line="28"]')!;
+    expect(sharedContextOf(line)).toMatchObject({ adoKind: "workItem", adoId: 28 });
+  });
+
+  it("Escape closes it", async () => {
+    await mount(installHarness());
+    await enter(idOf());
+    await vi.waitFor(() => expect(popover()).not.toBeNull(), open);
     await userEvent.keyboard("{Escape}");
-    await vi.waitFor(() => expect(tip()).toBeNull());
+    await vi.waitFor(() => expect(popover()).toBeNull(), open);
   });
 
-  it("a card that waits on nothing readable has no tooltip trigger", async () => {
+  it("draws no card at 260 px; the id keeps its click", async () => {
+    const h = installHarness();
+    await mount(h);
+    host!.style.width = "260px";
+    await new Promise((r) => setTimeout(r, 100));
+    await enter(idOf());
+    await new Promise((r) => setTimeout(r, 900));
+    expect(popover()).toBeNull();
+    await act(async () => idOf().querySelector("button")!.click());
+    expect(h.posted).toContainEqual({ type: "openDetails", id: 24 });
+  });
+
+  it("a card that waits on nothing has no waiting trigger", async () => {
     await mount(installHarness());
     const other = [...document.querySelectorAll('[role="treeitem"][data-id]')].find(
       (el) => !el.querySelector("[data-waiting-trigger]"),

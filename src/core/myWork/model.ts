@@ -60,6 +60,26 @@ export interface PullRequestRef {
   id: number;
 }
 
+/** A linked item of the hover chain: only `id` when the read does not hold it. */
+export interface DepItem {
+  id: number;
+  title?: string;
+  type?: string;
+  state?: string;
+  category?: Classified;
+  /** Absent for a held item: no sprint (or one this list does not know by path). */
+  sprint?: { name: string; start?: string; finish?: string };
+  /** The followed team that selected its sprint, by name (the team badge of the chain line). */
+  team?: string;
+}
+
+export interface CardDeps {
+  /** The item's own sprint. */
+  sprint?: { name: string; start?: string; finish?: string };
+  predecessors: DepItem[];
+  successors: DepItem[];
+}
+
 export interface WorkItemCard {
   id: number;
   title: string;
@@ -89,6 +109,8 @@ export interface WorkItemCard {
     category: Classified;
     assignee?: string;
   }[];
+  /** Predecessors and successors as the batch read holds them, for the hover chain (018 FR-010): no request. */
+  deps?: CardDeps;
   /** `System.Tags`, in the order the item has them (FR-018). */
   tags: string[];
   /** The value of the Effort role's field (002/FR-007), when the process has one and the item a value. */

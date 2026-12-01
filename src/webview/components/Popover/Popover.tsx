@@ -1,0 +1,167 @@
+import * as RadixPopover from "@radix-ui/react-popover";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactElement,
+  type ReactNode,
+} from "react";
+import { useNarrow } from "../../useNarrow.ts";
+import { DEFAULT_POPOVER_DELAY } from "../../popover/popoverDelay.ts";
+import { placePopover } from "../../popover/popoverPlacement.ts";
+import { DURATION, EASE } from "../../motion.tsx";
+import s from "./Popover.module.css";
+
+/** At or below this sidebar width there is no room for a hover card: the trigger keeps its click. */
+export const HOVER_CARD_MIN_WIDTH = 261;
+/** The card's own width, shrunk to fit the view (`placePopover`). */
+export const POPOVER_WIDTH = 300;
+const VIEW_MARGIN = 8;
+/** How long the pointer may be between the trigger and the card before it closes. */
+const CLOSE_GRACE_MS = 120;
+
+export interface HoverPopoverProps {
+  /** What the card says; drawn only while it is open. */
+  content: ReactNode;
+  /** The one element the pointer rests on (it keeps its own click; it is the anchor, not a toggle). */
+  children: ReactElement;
+  /** Accessible name of the card. */
+  label: string;
+  /** No card at all (a view that is too narrow, or an item with nothing to say). */
+  disabled?: boolean;
+  /** Milliseconds before it opens; `popoverDelay.ts` says the default. */
+  delay?: number;
+  /** Narrower panels than this get no card; `0` always shows it. */
+  minWidth?: number;
+  side?: "top" | "right" | "bottom" | "left";
+  align?: "start" | "center" | "end";
+  /** Draws the card open and keeps it (stories, canvas). */
+  open?: boolean;
+  /** A click in the card does not reach the card of the list behind it. */
+  className?: string;
+}
+
+/**
+ * The hover card shell (018 FR-010, FR-011): opens on a Radix popover after the hover delay and stays
+ * while the pointer is on it, because its lines are buttons (so it is a popover, not a tooltip).
+ * It anchors to the trigger without toggling on click. Escape closes it. No focus is taken.
+ * The pointer events are the only way in: PersonCard and the work item card both build on it.
+ */
+export function HoverPopover({
+  content,
+  children,
+  label,
+  disabled,
+  delay = DEFAULT_POPOVER_DELAY,
+  minWidth = HOVER_CARD_MIN_WIDTH,
+  side = "bottom",
+  align = "start",
+  open: forced,
+  className,
+}: HoverPopoverProps) {
+  const [open, setOpen] = useState(false);
+  const [narrowRef, narrow] = useNarrow(minWidth);
+  // The card is portalled; its tokens come from the nearest themed ancestor (Storybook), else the body.
+  const [themed, setThemed] = useState<HTMLElement | null>(null);
+  const anchorRef = useCallback(
+    (el: HTMLElement | null) => {
+      narrowRef(el);
+      setThemed(el?.closest<HTMLElement>('[class*="bu-theme-"]') ?? null);
+    },
+    [narrowRef],
+  );
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const clear = () => {
+    if (timer.current !== undefined) clearTimeout(timer.current);
+    timer.current = undefined;
+  };
+  useEffect(() => clear, []);
+  const off = disabled || (minWidth > 0 && narrow);
+  useEffect(() => {
+    if (off) {
+      clear();
+      setOpen(false);
+    }
+  }, [off]);
+
+  const schedule = useCallback((want: boolean, wait: number) => {
+    clear();
+    timer.current = setTimeout(() => setOpen(want), wait);
+  }, []);
+  const enter = (e: PointerEvent) => {
+    if (off || e.pointerType === "touch") return;
+    schedule(true, delay);
+  };
+  const leave = () => schedule(false, CLOSE_GRACE_MS);
+
+  const shown = !off && (forced ?? open);
+  const width = placePopover({
+    anchorLeft: 0,
+    anchorRight: 0,
+    viewWidth:
+      typeof document === "undefined"
+        ? POPOVER_WIDTH
+        : document.documentElement.clientWidth || POPOVER_WIDTH,
+    preferredWidth: POPOVER_WIDTH,
+    margin: VIEW_MARGIN,
+    align: "start",
+  }).width;
+
+  return (
+    <RadixPopover.Root open={shown} onOpenChange={(next) => !next && setOpen(false)}>
+      <RadixPopover.Anchor asChild onPointerEnter={enter} onPointerLeave={leave} ref={anchorRef}>
+        {children}
+      </RadixPopover.Anchor>
+      <AnimatePresence>
+        {shown ? (
+          <RadixPopover.Portal forceMount {...(themed ? { container: themed } : {})}>
+            <RadixPopover.Content
+              forceMount
+              asChild
+              side={side}
+              align={align}
+              sideOffset={6}
+              collisionPadding={VIEW_MARGIN}
+              aria-label={label}
+              onOpenAutoFocus={(e) => e.preventDefault()}
+              onCloseAutoFocus={(e) => e.preventDefault()}
+              onPointerEnter={clear}
+              onPointerLeave={leave}
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.key !== "Escape" && e.stopPropagation()}
+            >
+              <motion.div
+                className={[s.popover, className].filter(Boolean).join(" ")}
+                style={{ width }}
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, transition: { duration: DURATION.fast, ease: EASE } }}
+                transition={{ duration: DURATION.fast, ease: EASE }}
+              >
+                {content}
+              </motion.div>
+            </RadixPopover.Content>
+          </RadixPopover.Portal>
+        ) : null}
+      </AnimatePresence>
+    </RadixPopover.Root>
+  );
+}
+
+export interface PopoverCardProps {
+  children: ReactNode;
+  /** The card without Radix: stories and the canvas draw it in place. */
+  width?: number;
+}
+
+/** The surface of a hover card: the same look in the portal and in a story. */
+export function PopoverCard({ children, width }: PopoverCardProps) {
+  return (
+    <div className={s.popover} style={width ? { width } : undefined} role="dialog">
+      {children}
+    </div>
+  );
+}

@@ -79,10 +79,10 @@ const hitAtLeftEdge = (el: Element): Element | null => {
 describe("TimelineAxis stacking", () => {
   it("a photo does not cover the initials of the next avatar", async () => {
     const h = await draw([named("Ana Photo", "k1"), named("Bo Initials")]);
-    const next = h.querySelector('[data-off-day] [title="Bo Initials"]')!;
+    const next = h.querySelector('[data-off-day] [aria-label="Assigned to Bo Initials"]')!;
     expect(next.getBoundingClientRect().width).toBe(20);
     const hit = hitAtLeftEdge(next);
-    expect(hit?.closest('[title="Bo Initials"]')).not.toBeNull();
+    expect(hit?.closest('[aria-label="Assigned to Bo Initials"]')).not.toBeNull();
   });
 
   it('a photo does not cover the "+N"', async () => {
@@ -102,7 +102,7 @@ describe("TimelineAxis stacking", () => {
 
   it("the user's amber ring stays on top of the next avatar", async () => {
     const h = await draw([{ name: "You", you: true }, named("Ana Photo", "k1")]);
-    const next = h.querySelector('[data-off-day] [title="Ana Photo"]')!;
+    const next = h.querySelector('[data-off-day] [aria-label="Assigned to Ana Photo"]')!;
     const you = h.querySelector("[data-off-day] [role=img]")!.firstElementChild!;
     expect(you.getBoundingClientRect().width).toBe(20);
     expect(you.contains(hitAtLeftEdge(next))).toBe(true);

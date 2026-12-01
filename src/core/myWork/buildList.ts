@@ -10,6 +10,8 @@ import { num, parentOf, person, stateOf, str, tagsOf, typeOf } from "./fields";
 import type {
   BoardMarker,
   BranchRef,
+  CardDeps,
+  DepItem,
   PullRequestRef,
   CardList,
   MyWorkGroup,
@@ -68,6 +70,26 @@ export function buildList(input: BuildListInput): MyWorkList {
     classify(process, typeOf(w), stateOf(w), {
       resolvedCountsAsDone: input.resolvedCountsAsDone === true,
     });
+  // The sprints the followed teams know, by path: names and dates of the hover chain (018 FR-010).
+  const sprintByPath = new Map<string, { name: string; start?: string; finish?: string }>();
+  const teamByPath = new Map<string, string>();
+  for (const g of input.groups) {
+    const first = g.teams.find((t) => input.backlogs.get(t.id)) ?? g.teams[0];
+    if (first) teamByPath.set(g.sprint.path.toLowerCase(), first.name);
+  }
+  for (const g of input.groups)
+    for (const sp of [g.sprint, ...g.teams.flatMap((t) => t.sprints)])
+      sprintByPath.set(sp.path.toLowerCase(), {
+        name: sp.name,
+        ...(sp.start ? { start: sp.start } : {}),
+        ...(sp.finish ? { finish: sp.finish } : {}),
+      });
+  /** A sprint by its path: the known one, else its name from the path (no dates); the project root is no sprint. */
+  const sprintOf = (path: string): DepItem["sprint"] => {
+    const known = sprintByPath.get(path.toLowerCase());
+    if (known || !path.includes("\\")) return known;
+    return { name: path.split("\\").at(-1) ?? path };
+  };
   const mineSet = new Set(input.mine);
   const isMine = (w: WorkItem) => person(w, "System.AssignedTo")?.id === meId;
 
@@ -198,6 +220,28 @@ export function buildList(input: BuildListInput): MyWorkList {
           ]
         : [];
     });
+    const dep = (id: number): DepItem => {
+      const p = items.get(id);
+      if (!p) return { id };
+      const path = str(p, "System.IterationPath");
+      const sprint = sprintOf(path);
+      const team = teamByPath.get(path.toLowerCase());
+      return {
+        id,
+        title: str(p, "System.Title"),
+        type: typeOf(p),
+        state: stateOf(p),
+        category: category(p),
+        ...(sprint ? { sprint } : {}),
+        ...(team ? { team } : {}),
+      };
+    };
+    const ownSprint = sprintOf(str(w, "System.IterationPath"));
+    const deps: CardDeps = {
+      ...(ownSprint ? { sprint: ownSprint } : {}),
+      predecessors: [...new Set(links.predecessors)].map(dep),
+      successors: [...new Set(links.successors)].map(dep),
+    };
     return {
       id: w.id,
       title: str(w, "System.Title"),
@@ -217,6 +261,7 @@ export function buildList(input: BuildListInput): MyWorkList {
       unreadableChildren: unreadable,
       waitingFor: waiting.open,
       waitingOn,
+      ...(deps.predecessors.length || deps.successors.length ? { deps } : {}),
       tags: tagsOf(w),
       fields: w.fields,
       ...(effort !== undefined ? { effort } : {}),

@@ -226,6 +226,71 @@
       },
       "title": "[scrum] Pay with a saved card",
       "state": "Committed",
+      "hover": {
+       "assignee": {
+        "name": "User 1",
+        "personKey": "user.subject-1"
+       },
+       "stations": [
+        {
+         "id": "branch",
+         "state": "notReached",
+         "lead": "no branch yet"
+        },
+        {
+         "id": "pullRequest",
+         "state": "notReached"
+        },
+        {
+         "id": "ci",
+         "state": "notReached"
+        },
+        {
+         "id": "review",
+         "state": "notReached"
+        },
+        {
+         "id": "readyToMerge",
+         "state": "notReached"
+        },
+        {
+         "id": "done",
+         "state": "notReached"
+        }
+       ],
+       "sprint": "Sprint 2",
+       "chain": {
+        "lines": [
+         {
+          "dir": "up",
+          "id": 28,
+          "held": true,
+          "title": "[scrum] Store cards securely",
+          "type": {
+           "name": "Product Backlog Item",
+           "color": "#0098C7",
+           "icon": "icon_list"
+          },
+          "state": {
+           "name": "New",
+           "category": "Proposed",
+           "color": "#b2b2b2"
+          },
+          "sprint": "S2",
+          "sprintName": "Sprint 2"
+         },
+         {
+          "dir": "self",
+          "id": 24,
+          "held": true,
+          "title": "[scrum] Pay with a saved card",
+          "sprint": "S2",
+          "sprintName": "Sprint 2"
+         }
+        ],
+        "notes": []
+       }
+      },
       "next": {
        "text": "Branch · no branch yet",
        "tone": "notReached"
@@ -334,7 +399,71 @@
        }
       },
       "title": "[scrum] Store cards securely",
-      "state": "New"
+      "state": "New",
+      "hover": {
+       "assignee": {
+        "name": "User 1",
+        "personKey": "user.subject-1"
+       },
+       "stations": [
+        {
+         "id": "branch",
+         "state": "notReached"
+        },
+        {
+         "id": "pullRequest",
+         "state": "notReached"
+        },
+        {
+         "id": "ci",
+         "state": "notReached"
+        },
+        {
+         "id": "review",
+         "state": "notReached"
+        },
+        {
+         "id": "readyToMerge",
+         "state": "notReached"
+        },
+        {
+         "id": "done",
+         "state": "notReached"
+        }
+       ],
+       "sprint": "Sprint 2",
+       "chain": {
+        "lines": [
+         {
+          "dir": "self",
+          "id": 28,
+          "held": true,
+          "title": "[scrum] Store cards securely",
+          "sprint": "S2",
+          "sprintName": "Sprint 2"
+         },
+         {
+          "dir": "down",
+          "id": 24,
+          "held": true,
+          "title": "[scrum] Pay with a saved card",
+          "type": {
+           "name": "Product Backlog Item",
+           "color": "#0098C7",
+           "icon": "icon_list"
+          },
+          "state": {
+           "name": "Committed",
+           "category": "InProgress",
+           "color": "#007acc"
+          },
+          "sprint": "S2",
+          "sprintName": "Sprint 2"
+         }
+        ],
+        "notes": []
+       }
+      }
      },
      "spans": [],
      "marks": [],
@@ -360,6 +489,40 @@
       },
       "title": "Card picker crashes on empty list",
       "state": "Committed",
+      "hover": {
+       "assignee": {
+        "name": "User 1",
+        "personKey": "user.subject-1"
+       },
+       "stations": [
+        {
+         "id": "branch",
+         "state": "notReached",
+         "lead": "no branch yet"
+        },
+        {
+         "id": "pullRequest",
+         "state": "notReached"
+        },
+        {
+         "id": "ci",
+         "state": "notReached"
+        },
+        {
+         "id": "review",
+         "state": "notReached"
+        },
+        {
+         "id": "readyToMerge",
+         "state": "notReached"
+        },
+        {
+         "id": "done",
+         "state": "notReached"
+        }
+       ],
+       "sprint": "Sprint 2"
+      },
       "next": {
        "text": "Branch · no branch yet",
        "tone": "notReached"
@@ -388,7 +551,40 @@
        }
       },
       "title": "Wrong card brand icon",
-      "state": "New"
+      "state": "New",
+      "hover": {
+       "assignee": {
+        "name": "User 1",
+        "personKey": "user.subject-1"
+       },
+       "stations": [
+        {
+         "id": "branch",
+         "state": "notReached"
+        },
+        {
+         "id": "pullRequest",
+         "state": "notReached"
+        },
+        {
+         "id": "ci",
+         "state": "notReached"
+        },
+        {
+         "id": "review",
+         "state": "notReached"
+        },
+        {
+         "id": "readyToMerge",
+         "state": "notReached"
+        },
+        {
+         "id": "done",
+         "state": "notReached"
+        }
+       ],
+       "sprint": "Sprint 2"
+      }
      },
      "spans": [],
      "marks": [],
@@ -413,7 +609,40 @@
        }
       },
       "title": "Team B: misplaced bug (area B, team A sprint)",
-      "state": "New"
+      "state": "New",
+      "hover": {
+       "assignee": {
+        "name": "User 1",
+        "personKey": "user.subject-1"
+       },
+       "stations": [
+        {
+         "id": "branch",
+         "state": "notReached"
+        },
+        {
+         "id": "pullRequest",
+         "state": "notReached"
+        },
+        {
+         "id": "ci",
+         "state": "notReached"
+        },
+        {
+         "id": "review",
+         "state": "notReached"
+        },
+        {
+         "id": "readyToMerge",
+         "state": "notReached"
+        },
+        {
+         "id": "done",
+         "state": "notReached"
+        }
+       ],
+       "sprint": "Sprint 2"
+      }
      },
      "spans": [],
      "marks": [],
@@ -453,7 +682,40 @@
        }
       },
       "title": "[scrum] Show the card brand",
-      "state": "Done"
+      "state": "Done",
+      "hover": {
+       "assignee": {
+        "name": "User 1",
+        "personKey": "user.subject-1"
+       },
+       "stations": [
+        {
+         "id": "branch",
+         "state": "notReached"
+        },
+        {
+         "id": "pullRequest",
+         "state": "notReached"
+        },
+        {
+         "id": "ci",
+         "state": "notReached"
+        },
+        {
+         "id": "review",
+         "state": "notReached"
+        },
+        {
+         "id": "readyToMerge",
+         "state": "notReached"
+        },
+        {
+         "id": "done",
+         "state": "passed"
+        }
+       ],
+       "sprint": "Sprint 2"
+      }
      },
      "spans": [],
      "marks": [],

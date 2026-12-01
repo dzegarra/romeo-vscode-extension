@@ -204,7 +204,71 @@
        }
       },
       "title": "[agile] Store cards securely",
-      "state": "Resolved"
+      "state": "Resolved",
+      "hover": {
+       "assignee": {
+        "name": "User 1",
+        "personKey": "user.subject-1"
+       },
+       "stations": [
+        {
+         "id": "branch",
+         "state": "passed"
+        },
+        {
+         "id": "pullRequest",
+         "state": "notReached"
+        },
+        {
+         "id": "ci",
+         "state": "notReached"
+        },
+        {
+         "id": "review",
+         "state": "notReached"
+        },
+        {
+         "id": "readyToMerge",
+         "state": "notReached"
+        },
+        {
+         "id": "done",
+         "state": "notReached"
+        }
+       ],
+       "sprint": "Iteration 2",
+       "chain": {
+        "lines": [
+         {
+          "dir": "self",
+          "id": 16,
+          "held": true,
+          "title": "[agile] Store cards securely",
+          "sprint": "I2",
+          "sprintName": "Iteration 2"
+         },
+         {
+          "dir": "down",
+          "id": 12,
+          "held": true,
+          "title": "[agile] Pay with a saved card",
+          "type": {
+           "name": "User Story",
+           "color": "#0098C7",
+           "icon": "icon_book"
+          },
+          "state": {
+           "name": "Closed",
+           "category": "Completed",
+           "color": "#339933"
+          },
+          "sprint": "I2",
+          "sprintName": "Iteration 2"
+         }
+        ],
+        "notes": []
+       }
+      }
      },
      "spans": [],
      "marks": [],
@@ -297,6 +361,40 @@
       },
       "title": "Card picker crashes on empty list",
       "state": "Resolved",
+      "hover": {
+       "assignee": {
+        "name": "User 1",
+        "personKey": "user.subject-1"
+       },
+       "stations": [
+        {
+         "id": "branch",
+         "state": "notReached",
+         "lead": "no branch yet"
+        },
+        {
+         "id": "pullRequest",
+         "state": "notReached"
+        },
+        {
+         "id": "ci",
+         "state": "notReached"
+        },
+        {
+         "id": "review",
+         "state": "notReached"
+        },
+        {
+         "id": "readyToMerge",
+         "state": "notReached"
+        },
+        {
+         "id": "done",
+         "state": "notReached"
+        }
+       ],
+       "sprint": "Iteration 2"
+      },
       "next": {
        "text": "Branch · no branch yet",
        "tone": "notReached"
@@ -340,7 +438,71 @@
        }
       },
       "title": "[agile] Pay with a saved card",
-      "state": "Closed"
+      "state": "Closed",
+      "hover": {
+       "assignee": {
+        "name": "User 1",
+        "personKey": "user.subject-1"
+       },
+       "stations": [
+        {
+         "id": "branch",
+         "state": "passed"
+        },
+        {
+         "id": "pullRequest",
+         "state": "notReached"
+        },
+        {
+         "id": "ci",
+         "state": "notReached"
+        },
+        {
+         "id": "review",
+         "state": "notReached"
+        },
+        {
+         "id": "readyToMerge",
+         "state": "notReached"
+        },
+        {
+         "id": "done",
+         "state": "passed"
+        }
+       ],
+       "sprint": "Iteration 2",
+       "chain": {
+        "lines": [
+         {
+          "dir": "up",
+          "id": 16,
+          "held": true,
+          "title": "[agile] Store cards securely",
+          "type": {
+           "name": "User Story",
+           "color": "#0098C7",
+           "icon": "icon_book"
+          },
+          "state": {
+           "name": "Resolved",
+           "category": "InProgress",
+           "color": "#007acc"
+          },
+          "sprint": "I2",
+          "sprintName": "Iteration 2"
+         },
+         {
+          "dir": "self",
+          "id": 12,
+          "held": true,
+          "title": "[agile] Pay with a saved card",
+          "sprint": "I2",
+          "sprintName": "Iteration 2"
+         }
+        ],
+        "notes": []
+       }
+      }
      },
      "spans": [],
      "marks": [],
@@ -496,7 +658,40 @@
        }
       },
       "title": "[agile] Show the card's brand",
-      "state": "Closed"
+      "state": "Closed",
+      "hover": {
+       "assignee": {
+        "name": "User 1",
+        "personKey": "user.subject-1"
+       },
+       "stations": [
+        {
+         "id": "branch",
+         "state": "passed"
+        },
+        {
+         "id": "pullRequest",
+         "state": "notReached"
+        },
+        {
+         "id": "ci",
+         "state": "notReached"
+        },
+        {
+         "id": "review",
+         "state": "notReached"
+        },
+        {
+         "id": "readyToMerge",
+         "state": "notReached"
+        },
+        {
+         "id": "done",
+         "state": "passed"
+        }
+       ],
+       "sprint": "Iteration 2"
+      }
      },
      "spans": [],
      "marks": [],

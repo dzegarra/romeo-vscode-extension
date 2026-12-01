@@ -1,8 +1,10 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
+import "../../tokens.css";
 import { AvatarProvider, createAvatarStore } from "../../avatars.tsx";
 import { Avatar } from "./Avatar.tsx";
+import { AvatarFace } from "./AvatarFace.tsx";
 
 const PNG = "data:image/png;base64,AAAA";
 const PNG2 = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
@@ -44,7 +46,7 @@ describe("Avatar photo", () => {
     expect(imgs[0]?.getAttribute("alt")).toBe("");
     const roots = h.querySelectorAll("[role=img]");
     expect(roots[0]?.getAttribute("aria-label")).toBe("Assigned to User 2");
-    expect(roots[0]?.getAttribute("title")).toBe("User 2");
+    expect(roots[0]?.getAttribute("title")).toBeNull();
     expect(roots[0]?.textContent).toBe("U2");
     expect(roots[1]?.getAttribute("aria-label")).toBe("Assigned to you");
   });
@@ -71,5 +73,24 @@ describe("Avatar photo", () => {
     expect(h.textContent).toBe("U2");
     await act(async () => void store.receive({ type: "avatars", photos: { k2: PNG2 } }));
     expect(h.querySelector("img")?.getAttribute("src")).toBe(PNG2);
+  });
+});
+
+describe("Avatar lg", () => {
+  it("draws the photo and the initials at 44 px", async () => {
+    const store = createAvatarStore(() => undefined);
+    store.receive({ type: "avatars", full: true, photos: { k2: PNG } });
+    const h = await draw(
+      store,
+      <>
+        <AvatarFace name="User 2" person="k2" size="lg" />
+        <AvatarFace name="User 3" size="lg" />
+      </>,
+    );
+    const roots = h.querySelectorAll<HTMLElement>("[role=img]");
+    expect(roots[0]?.getBoundingClientRect().width).toBe(44);
+    expect(roots[0]?.querySelector("img")).not.toBeNull();
+    expect(roots[1]?.textContent).toBe("U3");
+    expect(roots[1]?.getBoundingClientRect().height).toBe(44);
   });
 });

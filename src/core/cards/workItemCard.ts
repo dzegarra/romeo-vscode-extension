@@ -17,6 +17,11 @@ import {
   type HereKind,
   type WorkItemCardModel,
 } from "./models";
+import { buildChain, type ChainDep } from "./hoverCard";
+import { stateInfo } from "../process/stateCategory";
+import { hex } from "../timeline/color";
+import { asleepOf } from "../timeline/asleep";
+import type { AxisDay } from "../timeline/types";
 import { factsByKey, prChipOf } from "./prChip";
 import { teamBadges } from "./teamInitials";
 
@@ -38,6 +43,10 @@ export interface WorkItemCardInput {
   priorityField?: string;
   /** The ids of the cards of the view: a parent among them is not repeated on the card. */
   visibleIds?: ReadonlySet<number>;
+  /** `romeo-azdo.cards.asleepAfterDays`: working days without a change; 0 or absent: off (FR-012). */
+  asleepAfterDays?: number;
+  /** The clock (ms) of the asleep rule; default: now. */
+  now?: number;
 }
 
 /** The text of a field value: a string, a number, or an identity's name; else none. */
@@ -58,6 +67,61 @@ export function priorityOf(
 ): string | undefined {
   const name = field?.trim();
   return name ? textOf(card.fields?.[name]) : undefined;
+}
+
+const DAY_MS = 86_400_000;
+const MAX_IDLE_SCAN_DAYS = 400;
+
+/** The Monday-to-Friday days from the day of `fromMs` to the day of `toMs`: the axis `asleepOf` counts. */
+function weekdaysBetween(fromMs: number, toMs: number): AxisDay[] {
+  const days: AxisDay[] = [];
+  const first = new Date(fromMs);
+  for (let i = 0; i <= MAX_IDLE_SCAN_DAYS; i++) {
+    const d = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i);
+    if (d.getTime() > toMs) break;
+    const weekend = d.getDay() === 0 || d.getDay() === 6;
+    days.push({
+      date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
+      label: "",
+      weekStart: false,
+      ...(weekend ? { dayOff: true } : {}),
+      today: false,
+      before: false,
+      after: false,
+      gap: false,
+      startMs: d.getTime(),
+      endMs: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(),
+    });
+  }
+  return days;
+}
+
+/**
+ * The asleep badge (FR-012): an in-progress item whose `System.ChangedDate` (held with the item's
+ * fields, no request) is `afterDays` working days old or more. Off at 0; without the date, none.
+ */
+export function asleepOfCard(
+  card: Pick<WorkItemCard, "category" | "fields">,
+  afterDays: number | undefined,
+  now: number,
+): { text: string; title: string } | undefined {
+  if (!afterDays || afterDays <= 0 || card.category !== "InProgress") return undefined;
+  const changed = card.fields?.["System.ChangedDate"];
+  const last = typeof changed === "string" ? Date.parse(changed) : Number.NaN;
+  if (Number.isNaN(last) || last > now) return undefined;
+  const result = asleepOf({
+    afterDays,
+    inProgress: true,
+    changedDates: [changed as string],
+    now: new Date(now),
+    days: weekdaysBetween(Math.max(last, now - MAX_IDLE_SCAN_DAYS * DAY_MS), now),
+  });
+  return result
+    ? {
+        text: `zZ ${result.days}d`,
+        title: `No change for ${result.days} working day${result.days === 1 ? "" : "s"}`,
+      }
+    : undefined;
 }
 
 /** The team badge: only with two or more followed teams, for the team of the item's sprint. */
@@ -169,6 +233,52 @@ function blockersOf(card: WorkItemCard): CardBlocker[] {
   }));
 }
 
+/** The chain of the hover card from the linked items the batch read holds (FR-010), no request. */
+export function chainOf(
+  card: WorkItemCard,
+  process: Pick<ProcessModel, "types">,
+  followedTeams?: readonly string[],
+  ownTeam?: string,
+) {
+  if (!card.deps) return undefined;
+  const resolve = (d: NonNullable<WorkItemCard["deps"]>["predecessors"][number]): ChainDep => {
+    if (d.title === undefined) return { id: d.id };
+    const t = d.type ? process.types.find((x) => x.name === d.type) : undefined;
+    const color =
+      d.type && d.state
+        ? hex(stateInfo(process as ProcessModel, d.type, d.state)?.color)
+        : undefined;
+    return {
+      id: d.id,
+      title: d.title,
+      ...(d.type
+        ? { type: { name: d.type, color: hex(t?.color) ?? "#888888", icon: t?.icon ?? "" } }
+        : {}),
+      ...(d.state && d.category
+        ? {
+            state: {
+              name: d.state,
+              category: d.category,
+              ...(color && d.category !== "Unknown" ? { color } : {}),
+            },
+          }
+        : {}),
+      ...(d.sprint ? { sprint: d.sprint } : {}),
+      ...(teamOf(d.team, followedTeams) ? { team: teamOf(d.team, followedTeams)! } : {}),
+    };
+  };
+  return buildChain({
+    self: {
+      id: card.id,
+      title: card.title,
+      ...(teamOf(ownTeam, followedTeams) ? { team: teamOf(ownTeam, followedTeams)! } : {}),
+      ...(card.deps.sprint ? { sprint: card.deps.sprint } : {}),
+    },
+    predecessors: card.deps.predecessors.map(resolve),
+    successors: card.deps.successors.map(resolve),
+  });
+}
+
 export function buildWorkItemCard(input: WorkItemCardInput): WorkItemCardModel {
   const { card } = input;
   const track =
@@ -190,6 +300,8 @@ export function buildWorkItemCard(input: WorkItemCardInput): WorkItemCardModel {
   const team = teamOf(input.team, input.followedTeams);
   const priority = priorityOf(card, input.priorityField);
   const tasks = tasksOf(card);
+  const chain = chainOf(card, input.process, input.followedTeams, input.team);
+  const asleep = asleepOfCard(card, input.asleepAfterDays, input.now ?? Date.now());
   const done = card.category === "Completed" || card.category === "Removed";
   return {
     key: String(card.id),
@@ -206,6 +318,7 @@ export function buildWorkItemCard(input: WorkItemCardInput): WorkItemCardModel {
     yourMove,
     ...(priority ? { priority } : {}),
     ...(team ? { team } : {}),
+    ...(asleep ? { asleep } : {}),
     ...(card.assignee?.displayName
       ? {
           assignee: {
@@ -222,6 +335,7 @@ export function buildWorkItemCard(input: WorkItemCardInput): WorkItemCardModel {
     blockers: blockersOf(card),
     ...(tasks ? { tasks } : {}),
     ...(card.effort !== undefined ? { effort: String(card.effort) } : {}),
+    ...(chain ? { chain } : {}),
     fold: foldOf(card, input.pullRequests),
     track: { stations: track.stations, caption: track.caption },
   };

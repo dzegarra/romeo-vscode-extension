@@ -1,20 +1,22 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
-import { CONTEXT_CARD } from "../../../../design/data.ts";
-import { WaitingTooltip } from "./WaitingTooltip.tsx";
+import { ZzBadge } from "./ZzBadge.tsx";
 
 const meta = {
-  title: "Markers/WaitingTooltip",
-  component: WaitingTooltip,
+  title: "Primitives/ZzBadge",
+  component: ZzBadge,
   parameters: {
     docs: { description: { component: componentDocs(readme) } },
     boardsUI: { layout: "row" },
   },
-} satisfies Meta<typeof WaitingTooltip>;
+} satisfies Meta<typeof ZzBadge>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
-  args: { predecessors: CONTEXT_CARD.predecessors! },
+export const ThreeDays: Story = {
+  args: { text: "zZ 3d", title: "No change for 3 working days" },
+};
+export const TwelveDays: Story = {
+  args: { text: "zZ 12d", title: "No change for 12 working days" },
 };

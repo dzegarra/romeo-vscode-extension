@@ -153,7 +153,6 @@ export function WorkTab({ work, ui, setUi, open, menuFlags, flashId, onFlashed }
         type={c.type}
         state={c.state}
         {...(c.menuLevel ? { menuLevel: c.menuLevel } : {})}
-        {...(c.predecessors ? { predecessors: c.predecessors } : {})}
         {...(c.changed ? { changed: true } : {})}
         {...(stamp === undefined ? {} : { changedAt: stamp })}
         level={level}

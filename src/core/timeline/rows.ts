@@ -11,6 +11,7 @@ import { axisPosition } from "./axis";
 import { hex } from "./color";
 import { sprintStatus } from "./sprintShort";
 import { codingStartOf, commitTimes, taskSpans } from "./codingStart";
+import { chainOf } from "../cards/workItemCard";
 import { NEEDS_YOU_TEXT, prNeedsYou } from "./needsYou";
 import { pullRequestPhases } from "./phases";
 import { linkTone } from "../team/links";
@@ -427,10 +428,29 @@ export function rowEntries(
           ? "notReached"
           : "inFlight";
 
+    const chain = chainOf(
+      card,
+      process,
+      ctx.drawnTeams.map((t) => t.name),
+      owners[0]?.name,
+    );
     const label: RowLabel = {
       ref: refOf(card, process),
       title: card.title,
       state: card.state,
+      hover: {
+        ...(card.assignee
+          ? {
+              assignee: {
+                name: card.assignee.displayName,
+                ...(card.assignee.personKey ? { personKey: card.assignee.personKey } : {}),
+              },
+            }
+          : {}),
+        ...(track ? { stations: track.stations } : {}),
+        sprint: sprint.name,
+        ...(chain ? { chain } : {}),
+      },
       ...(showNext && track ? { next: { text: track.caption, tone } } : {}),
       ...(!mode && ctx.here(card) ? { here: true } : {}),
       ...(ctx.drawnTeams.length >= 2 ? { team: owners.map((t) => t.name).join(", ") } : {}),

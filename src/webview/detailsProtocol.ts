@@ -190,6 +190,8 @@ export interface DependencyRow {
   /** The state's category and colour from the process: draw the ring. */
   category?: Category;
   stateColor?: string;
+  /** Who it is assigned to, for the hover card (018 FR-010). */
+  assignee?: { name: string; personKey?: PersonKey };
   sprint?: string;
   /** FR-013. */
   risk: boolean;

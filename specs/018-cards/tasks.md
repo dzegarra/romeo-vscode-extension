@@ -89,12 +89,12 @@ description: "Tasks of 018: Cards"
 
 **Independent Test**: an item with an open predecessor in a later sprint: its hover card lists it in red.
 
-- [ ] T029 [US5] Test first, then `src/core/cards/person.ts`: the PersonCard model from the data T002 found (FR-011); missing data leaves its line out. Depends on T002.
-- [ ] T030 [P] [US5] [UI:variant] Avatar `lg` 44 px (photo, initials) in ours `src/webview/components/Avatar/`.
-- [ ] T031 [US5] [UI:new] PersonCard (design approved on the board) in `src/webview/components/PersonCard/` on `@radix-ui/react-popover`, opened from every avatar; "Copy email" uses the webview clipboard and says "Copied" for 2 s; no photo, no email, reviewer. Depends on T029, T030.
-- [ ] T032 [US5] [UI:port] Hover card: port `OC/Popover/`, `OLD/views/sidebar/webview/sidebarPopovers.ts` and `OLD/shared/{popoverPlacement,popoverDelay}.ts` (+ tests) to `src/webview/popover/` and `src/webview/components/Popover/`; chain sprints via `src/core/timeline/sprintShort.ts`, red/amber (FR-010); chain line → `openDetails`; none at ≤ 260 px (`useNarrow`).
-- [ ] T033 [US5] Hover cards on the card ID and waiting chip (`WorkTab`, `NowTab`, replacing `WaitingTooltip`), `TimelineRow` and `DependencyList` from each view's data (plan Decisions). Browser tests: US5 scenarios, three webviews. Depends on T032.
-- [ ] T034 [P] [US5] [UI:variant] ZzBadge: port `OC/ZzBadge/` as a variant of ours `Badge`; rule from `src/core/timeline/asleep.ts` in `workItemCard.ts` (FR-012, off at 0).
+- [x] T029 [US5] Test first, then `src/core/cards/person.ts`: the PersonCard model from the data T002 found (FR-011); missing data leaves its line out. Depends on T002.
+- [x] T030 [P] [US5] [UI:variant] Avatar `lg` 44 px (photo, initials) in ours `src/webview/components/Avatar/`.
+- [x] T031 [US5] [UI:new] PersonCard (design approved on the board) in `src/webview/components/PersonCard/` on `@radix-ui/react-popover`, opened from every avatar; "Copy email" uses the webview clipboard and says "Copied" for 2 s; no photo, no email, reviewer. Depends on T029, T030.
+- [x] T032 [US5] [UI:port] Hover card: port `OC/Popover/`, `OLD/views/sidebar/webview/sidebarPopovers.ts` and `OLD/shared/{popoverPlacement,popoverDelay}.ts` (+ tests) to `src/webview/popover/` and `src/webview/components/Popover/`; chain sprints via `src/core/timeline/sprintShort.ts`, red/amber (FR-010); chain line → `openDetails`; none at ≤ 260 px (`useNarrow`).
+- [x] T033 [US5] Hover cards on the card ID and waiting chip (`WorkTab`, `NowTab`, replacing `WaitingTooltip`), `TimelineRow` and `DependencyList` from each view's data (plan Decisions). Browser tests: US5 scenarios, three webviews. Depends on T032.
+- [x] T034 [P] [US5] [UI:variant] ZzBadge: port `OC/ZzBadge/` as a variant of ours `Badge`; rule from `src/core/timeline/asleep.ts` in `workItemCard.ts` (FR-012, off at 0).
 
 ---
 

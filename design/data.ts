@@ -2,6 +2,7 @@
 // (anonymized: the signed-in user is "You", others are placeholders such as "User 2").
 // Effort values and the "changed" flags are illustrative: the fixtures have no effort values.
 
+import { buildChain } from "../src/core/cards/hoverCard.ts";
 import type {
   FilterGroup,
   MarkerProps,
@@ -735,6 +736,19 @@ export function cardModelOf(project: string, card: Card): WorkItemCardModel {
   const category = card.state.category;
   const done = category === "Completed" || category === "Removed";
   const mine = card.assignee === undefined || card.assignee === "You";
+  // What it waits for, as the hover card tells it (no sprint dates in the design data).
+  const chain = card.predecessors?.length
+    ? buildChain({
+        self: { id: card.id, title: card.title },
+        predecessors: card.predecessors.map((p) => ({
+          id: p.id,
+          title: p.title,
+          type: card.type,
+          state: p.state,
+        })),
+        successors: [],
+      })
+    : undefined;
   return {
     key: String(card.id),
     workItem: card.id,
@@ -779,6 +793,7 @@ export function cardModelOf(project: string, card: Card): WorkItemCardModel {
       ...(r.assignee ? { person: { name: r.assignee } } : {}),
       prs: [],
     })),
+    ...(chain ? { chain } : {}),
     track: { stations, caption: track?.caption ?? "" },
   };
 }

@@ -1,6 +1,8 @@
 import type { PersonKey } from "../core/avatars/descriptor";
 import type { AvatarsHostMessage } from "../webview/avatarMessages";
+import type { PersonHostMessage } from "../webview/personMessages";
 import { AvatarChannel, type AvatarChannelStore } from "./avatarChannel";
+import { PersonChannel, type PersonSource } from "./personChannel";
 
 // The avatar channels of the live pages (016 T016): one `AvatarChannel` per page, made by the
 // host that owns the page (the sidebar view, each details panel, the timeline panel). No vscode
@@ -10,6 +12,8 @@ export interface AvatarLinksDeps {
   store: AvatarChannelStore;
   /** The user's own key (the connection's `subjectDescriptor`), read at each message. */
   me: () => PersonKey | undefined;
+  /** 018: what the host holds of a person, and the clipboard; the same links answer `personWanted` and `copyEmail`. */
+  person?: { source: PersonSource; copyEmail: (email: string) => void };
 }
 
 /** What one host does with its page: before its other handling, and on visibility. */
@@ -31,8 +35,13 @@ export class AvatarLinks {
   constructor(private readonly deps: AvatarLinksDeps) {}
 
   /** A channel for one page; the host disposes it with the page. */
-  create(post: (message: AvatarsHostMessage) => void, isVisible: () => boolean): AvatarLink {
-    const entry = { channel: new AvatarChannel({ ...this.deps, post, isVisible }) };
+  create(
+    post: (message: AvatarsHostMessage | PersonHostMessage) => void,
+    isVisible: () => boolean,
+  ): AvatarLink {
+    const { person, ...avatarDeps } = this.deps;
+    const entry = { channel: new AvatarChannel({ ...avatarDeps, post, isVisible }) };
+    const persons = person ? new PersonChannel({ ...person, post, isVisible }) : undefined;
     this.links.add(entry);
     return {
       intercept: (raw) => {
@@ -42,7 +51,7 @@ export class AvatarLinks {
           entry.channel.ready();
           return false;
         }
-        return entry.channel.handle(message);
+        return entry.channel.handle(message) || (persons?.handle(message) ?? false);
       },
       shown: () => entry.channel.shown(),
       dispose: () => {

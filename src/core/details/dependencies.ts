@@ -53,6 +53,14 @@ export function buildDependencies(
       state: l.state,
       ...(st ? { category: st.category } : {}),
       ...(color ? { stateColor: color } : {}),
+      ...(l.assignee
+        ? {
+            assignee: {
+              name: l.assignee.displayName,
+              ...(l.assignee.personKey ? { personKey: l.assignee.personKey } : {}),
+            },
+          }
+        : {}),
       ...(sprint ? { sprint: sprint.name } : {}),
       risk,
     };

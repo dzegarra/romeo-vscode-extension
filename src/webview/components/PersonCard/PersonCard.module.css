@@ -1,0 +1,85 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0\.5);
+  min-width: 0;
+  flex: 1;
+}
+.name {
+  font: 600 13px/18px var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.mail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  font: 400 12px/16px var(--font-sans);
+  color: var(--fg-muted);
+}
+.clip {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: var(--space-0\.5);
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--space-0\.5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.copy:hover {
+  background: var(--raised-hover);
+  color: var(--fg);
+}
+.copy:focus-visible {
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: 1px;
+}
+.copy.ok {
+  padding: 0 var(--space-1);
+  background: var(--success-soft);
+  color: var(--success);
+  font: 500 11px/14px var(--font-sans);
+}
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  font: 400 12px/16px var(--font-sans);
+}
+.row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  column-gap: var(--space-2);
+}
+.rows dt {
+  color: var(--fg-muted);
+}
+.rows dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

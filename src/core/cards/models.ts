@@ -8,6 +8,7 @@
 import type { PersonKey } from "../avatars/descriptor";
 import type { Classified, LevelKind } from "../process/model";
 import type { Station } from "../track/stations";
+import type { HoverChain } from "./hoverCard";
 
 /** The colour of the card: amber your move, blue in flight, green done, red a broken team rule (023). */
 export type CardTone = "amber" | "blue" | "green" | "neutral" | "red";
@@ -114,6 +115,8 @@ export interface WorkItemCardModel extends CardShell {
   effort?: string;
   /** The fold: task rows, then the pull requests linked to no task. Empty: no fold. */
   fold: FoldRow[];
+  /** What it waits for and what waits for it, for the hover card (FR-010); absent: no chain. */
+  chain?: HoverChain;
   /** The six stations, the strip and the line naming the station to look at. */
   track: { stations: Station[]; caption: string };
 }

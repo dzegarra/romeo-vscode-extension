@@ -41,7 +41,9 @@ export const wantedCount = (h: Harness): number =>
 /** The avatar boxes of a person (the "Assigned to" ones), in document order. */
 export function boxes(root: ParentNode, name?: string): HTMLElement[] {
   const all = [...root.querySelectorAll<HTMLElement>('[role="img"][aria-label^="Assigned to"]')];
-  return name === undefined ? all : all.filter((b) => b.title === name);
+  return name === undefined
+    ? all
+    : all.filter((b) => b.getAttribute("aria-label") === `Assigned to ${name}`);
 }
 export const photoOf = (box: Element): string | null =>
   box.querySelector("img")?.getAttribute("src") ?? null;
