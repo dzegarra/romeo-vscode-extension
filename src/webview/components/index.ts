@@ -82,8 +82,8 @@ export {
 } from "./NeedsYouQueue/NeedsYouQueue.tsx";
 export {
   PullRequestCard,
+  type LinkedWorkItem,
   type PullRequestCardProps,
-  waitedText,
 } from "./PullRequestCard/PullRequestCard.tsx";
 export {
   DetailsLayout,

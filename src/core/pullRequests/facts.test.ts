@@ -6,7 +6,7 @@ import {
   recordedThreads,
 } from "../../../test/support/pullRequestFixtures";
 import type { PullRequestAnswer } from "../answers";
-import { fingerprint, linkedPullRequests, toFact } from "./facts";
+import { countUnresolvedThreads, fingerprint, linkedPullRequests, toFact } from "./facts";
 
 const details = (pr: PullRequestAnswer) => ({
   evaluations: recordedEvaluations("scrum", pr.pullRequestId),
@@ -158,6 +158,27 @@ describe("toFact (008 data-model, T006)", () => {
     const pr = prByBranch("scrum", "24-ship");
     const f = toFact(pr, undefined, ME, []);
     expect([f.ci, f.nothingBlocks, f.unresolvedComments]).toEqual(["unknown", false, 0]);
+  });
+});
+
+describe("countUnresolvedThreads (018 FR-009)", () => {
+  const t = (status: string, first: { commentType?: string; isDeleted?: boolean } | undefined) => ({
+    id: 1,
+    status,
+    comments: first ? [first, { commentType: "text" }] : [],
+  });
+  it("counts text threads that are active or pending by their first comment", () => {
+    expect(
+      countUnresolvedThreads([
+        t("active", { commentType: "text" }),
+        t("pending", { commentType: "text" }),
+        t("fixed", { commentType: "text" }),
+        t("closed", { commentType: "text" }),
+        t("active", { commentType: "system" }),
+        t("active", { commentType: "text", isDeleted: true }),
+        t("active", undefined),
+      ]),
+    ).toBe(2);
   });
 });
 

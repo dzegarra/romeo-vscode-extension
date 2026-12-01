@@ -29,7 +29,9 @@ import { failReason } from "./branchStore";
 // one list of the project's active PRs (shared with 009, research R2). Every 10 minutes: my PRs
 // closed in the last 14 days. A linked PR missing from the active list: read by id once
 // (completed) or every 10 minutes (abandoned). Evaluations and threads of a shown PR: when it
-// changed, and at most every 60 s while an evaluation runs (FR-003). For 009: every 10 minutes
+// changed, and at most every 60 s while an evaluation runs (FR-003). The threads alone (one request
+// per shown PR) are read again every 10 minutes while the PRs tab is visible, never while it is
+// hidden (018 FR-009: the unresolved count of the cards). For 009: every 10 minutes
 // the PRs closed in the last 14 days that I reviewed (API-PR-15), and the iterations of an active
 // PR where my vote is -5, when it changed (API-PR-13). The store reads only when asked: the sidebar asks while it is visible (010 FR-011).
 
@@ -38,6 +40,8 @@ const COMPLETED_EVERY_MS = 10 * 60_000;
 const COMPLETED_WINDOW_MS = 14 * 24 * 60 * 60_000;
 const ABANDONED_TTL_MS = 10 * 60_000;
 const POLL_RUNNING_MS = 60_000;
+/** Threads re-read while the PRs tab is visible (the old PULL_REQUEST_CACHE_TTL_MS). */
+export const THREADS_TTL_MS = 10 * 60_000;
 const LIST_TOP = 200;
 
 export interface PullRequestStoreDeps {
@@ -64,11 +68,15 @@ export interface PullRequestStoreInput {
   meId: string;
   /** 004's cards: their `pullRequestRefs` (010 T007). */
   cards: readonly Pick<WorkItemCard, "id" | "pullRequestRefs">[];
+  /** The PRs tab is the drawn one: only then are the threads read again after the TTL (018 FR-009). Default false. */
+  prsTabVisible?: boolean;
 }
 
 interface DetailsEntry {
   fp: string;
   at: number;
+  /** When the threads were last read. */
+  threadsAt: number;
   value: PrDetails;
   /** An evaluation was queued or running: read again after 60 s. */
   pending: boolean;
@@ -262,7 +270,9 @@ export class PullRequestStore {
       const k = prKey(p.repository.id, p.pullRequestId);
       return p.createdBy.id === input.meId || linked.has(k) || this.watched(p, input.meId);
     });
-    await Promise.all(shown.map((p) => this.readDetails(connection, p, now)));
+    await Promise.all(
+      shown.map((p) => this.readDetails(connection, p, now, input.prsTabVisible === true)),
+    );
     // 4b. The pushes of the PRs where my vote is -5, when the PR changed (009 scenario 4).
     await Promise.all(
       shown
@@ -323,12 +333,26 @@ export class PullRequestStore {
     connection: { org: string; project: string; projectId: string },
     pr: PullRequestAnswer,
     now: number,
+    prsTabVisible: boolean,
   ): Promise<void> {
     const k = prKey(pr.repository.id, pr.pullRequestId);
     const fp = fingerprint(pr);
     const d = this.details.get(k);
     const due = !d || d.fp !== fp || (d.pending && !pr.isDraft && now - d.at >= POLL_RUNNING_MS);
-    if (!due) return;
+    if (!due) {
+      // Only the threads: the count of unresolved comments moves without the PR changing.
+      if (d && prsTabVisible && now - d.threadsAt >= THREADS_TTL_MS) {
+        try {
+          const threads = await withFeature(FEATURE, () =>
+            this.deps.threads(connection.org, pr.repository.id, pr.pullRequestId),
+          );
+          this.details.set(k, { ...d, threadsAt: now, value: { ...d.value, threads } });
+        } catch {
+          // Kept as it was.
+        }
+      }
+      return;
+    }
     try {
       const [evaluations, threads] = await withFeature(FEATURE, () =>
         Promise.all([
@@ -344,6 +368,7 @@ export class PullRequestStore {
       this.details.set(k, {
         fp,
         at: now,
+        threadsAt: now,
         value: { evaluations, threads },
         pending: evaluations.some((e) => e.configuration.isEnabled && PENDING.has(e.status)),
       });

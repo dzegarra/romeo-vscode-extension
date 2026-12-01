@@ -1,0 +1,180 @@
+// The model of the pull request card (018 FR-005). Ported from the old project's
+// pullRequests/pullRequestCard.ts (cardReviewers, the vote words, the tone of the author's card, the age)
+// over the facts of 008/009: the chip from core/cards/prChip, the six stations from core/track. Dropped, as
+// the plan says: the CI foot, the size, the review clock, the team-rule notes, the "you" verb. Pure: no
+// "vscode", no React.
+
+import type { PullRequestFact, PullRequestReviewer } from "../sidebar/inputs";
+import { pullRequestStations } from "../track/track";
+import {
+  requiredFirst,
+  type CardPerson,
+  type CardReviewer,
+  type CardShell,
+  type CardVote,
+  type HereKind,
+  type PullRequestCardModel,
+  type PullRequestCardRole,
+} from "./models";
+import { prChipOf } from "./prChip";
+
+/** The vote of Azure DevOps as the ring draws it: 10 approved, 5 suggestions, 0 none, -5 wait, -10 rejected. */
+export function cardVote(vote: number): CardVote {
+  if (vote >= 10) return "approved";
+  if (vote > 0) return "suggestions";
+  if (vote === 0) return "none";
+  return vote <= -10 ? "rejected" : "wait";
+}
+
+const VOTE_WORDS: Record<CardVote, string> = {
+  approved: "approved",
+  declined: "declined",
+  none: "no vote yet",
+  rejected: "rejected",
+  suggestions: "approved with suggestions",
+  wait: "waits for the author",
+};
+
+/** What the tip says of a vote: "has not voted" for others, "have not voted" for the user. */
+function voteWords(vote: CardVote, you: boolean): string {
+  if (vote === "none") return you ? "have not voted" : "has not voted";
+  if (vote === "wait" && you) return "wait for the author";
+  return VOTE_WORDS[vote];
+}
+
+const MS_PER_MINUTE = 60_000;
+const MS_PER_HOUR = 60 * MS_PER_MINUTE;
+const HOURS_PER_DAY = 24;
+
+/** "25 min", "5 h", "1 d 2 h". */
+export function formatAge(milliseconds: number): string {
+  const ms = Math.max(0, milliseconds);
+  if (ms < MS_PER_HOUR) return `${Math.floor(ms / MS_PER_MINUTE)} min`;
+  const hours = Math.floor(ms / MS_PER_HOUR);
+  return hours < HOURS_PER_DAY
+    ? `${hours} h`
+    : `${Math.floor(hours / HOURS_PER_DAY)} d ${hours % HOURS_PER_DAY} h`;
+}
+
+/** One reviewer: the user is "You"; the tip follows the board: the vote, then the role ("User 4 rejected · required"). */
+function reviewerOf(r: PullRequestReviewer, meId: string): CardReviewer {
+  const you = r.id === meId;
+  const name = you ? "You" : r.displayName;
+  const vote = cardVote(r.vote);
+  return {
+    name,
+    ...(r.personKey ? { person: r.personKey } : {}),
+    vote,
+    required: r.isRequired,
+    you,
+    tip: `${name} ${voteWords(vote, you)} · ${r.isRequired ? "required" : "optional"}`,
+  };
+}
+
+/** The reviewers of a PR card: people only (the fact left the groups out), required first. */
+export function cardReviewers(
+  reviewers: readonly PullRequestReviewer[] | undefined,
+  meId: string,
+): CardReviewer[] {
+  return requiredFirst((reviewers ?? []).map((r) => reviewerOf(r, meId)));
+}
+
+export interface PullRequestCardInput {
+  pr: PullRequestFact;
+  role: PullRequestCardRole;
+  meId: string;
+  /** Milliseconds since the epoch, for the age. */
+  now: number;
+  /** review: the user's review is required, else optional. */
+  required?: boolean;
+  /** reviewed: the vote of the user (API-PR-2). */
+  myVote?: number;
+  /** Where the PR's branch is checked out. */
+  hereKind?: HereKind;
+  /** Its repository, when it is not the one open in VS Code. */
+  repo?: string;
+  url?: string;
+  /** The most urgent card of the view. */
+  current?: boolean;
+}
+
+/** The tone of the author's card: amber the user's move, green ready, neutral a draft, else blue; faded once merged. */
+function authorTone(pr: PullRequestFact, yourMove: boolean): Pick<CardShell, "faded" | "tone"> {
+  if (pr.status === "completed") return { tone: "neutral", faded: true };
+  if (yourMove) return { tone: "amber" };
+  if (pr.isDraft) return { tone: "neutral" };
+  return { tone: pr.statusId === "ready" ? "green" : "blue" };
+}
+
+const person = (pr: PullRequestFact): CardPerson => ({
+  name: pr.author ?? "Someone",
+  ...(pr.personKey ? { person: pr.personKey } : {}),
+});
+
+const timeOf = (iso: string | undefined): number | undefined => {
+  const t = iso === undefined ? NaN : Date.parse(iso);
+  return Number.isNaN(t) ? undefined : t;
+};
+
+/** mine, still open: the age since it was published; absent once merged (the card says "Done") or when not known. */
+function ageOf(input: PullRequestCardInput): string | undefined {
+  const { pr, role, now } = input;
+  if (role !== "mine" || pr.status !== "active") return undefined;
+  const since = timeOf(pr.publishedAt);
+  return since === undefined ? undefined : formatAge(now - since);
+}
+
+export function buildPullRequestCard(input: PullRequestCardInput): PullRequestCardModel {
+  const { pr, role, meId } = input;
+  const stations = pullRequestStations(pr);
+  const yourMove = stations.some((s) => s.state === "yourMove");
+  const merged = pr.status === "completed";
+  const myVote = input.myVote === undefined ? undefined : cardVote(input.myVote);
+  const reviewers = cardReviewers(pr.reviewers, meId);
+  // Reviewed: the facts may not list the user among the reviewers; the card still shows their vote.
+  const withYou =
+    role === "reviewed" && myVote && !reviewers.some((r) => r.you)
+      ? requiredFirst([
+          ...reviewers,
+          {
+            name: "You",
+            vote: myVote,
+            required: false,
+            you: true,
+            tip: `You ${voteWords(myVote, true)} · optional`,
+          },
+        ])
+      : reviewers;
+  const shell: Pick<CardShell, "faded" | "tone"> =
+    role === "mine"
+      ? authorTone(pr, yourMove)
+      : role === "reviewed"
+        ? { tone: "neutral", faded: true }
+        : { tone: input.required ? "amber" : "blue", ...(merged ? { faded: true } : {}) };
+  const age = ageOf(input);
+  const workItem = pr.workItemIds.at(0);
+  return {
+    key: pr.key,
+    ...(workItem !== undefined ? { workItem } : {}),
+    ...shell,
+    ...(input.current ? { current: true } : {}),
+    role,
+    ...(input.hereKind ? { hereKind: input.hereKind } : {}),
+    ...(input.repo ? { repo: input.repo } : {}),
+    id: pr.id,
+    title: pr.title,
+    draft: pr.isDraft,
+    merged,
+    chip: prChipOf(pr) ?? "inReview",
+    workItems: [...pr.workItemIds],
+    ...(input.url ? { url: input.url } : {}),
+    ...(age ? { age } : {}),
+    ...(role !== "mine" ? { author: person(pr) } : {}),
+    ...(role === "review" ? { required: input.required === true } : {}),
+    ...(role === "reviewed" && myVote ? { myVote } : {}),
+    reviewers: withYou,
+    // The fact cannot tell 0 from "threads never read": silent unless there are some (constitution II).
+    ...(pr.unresolvedComments > 0 ? { unresolvedComments: pr.unresolvedComments } : {}),
+    stations,
+  };
+}

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { SCRUM, SCRUM_PRS } from "../../../../design/data.ts";
 import { CleanRow } from "../CleanRow/CleanRow.tsx";
+import { designPropsOf } from "../../myWork/prCardDesign.ts";
 import { PullRequestCard } from "../PullRequestCard/PullRequestCard.tsx";
 import { SidebarView } from "../SidebarView/SidebarView.tsx";
 import { cardProps } from "../WorkItemCard/storyCards.ts";
@@ -36,14 +37,14 @@ const compact = { density: "compact" } as const;
 
 const review = (
   <NeedsYouGroup verb="review">
-    <PullRequestCard {...required!} {...compact} />
-    <PullRequestCard {...optional!} {...compact} />
+    <PullRequestCard {...designPropsOf(required!)} {...compact} />
+    <PullRequestCard {...designPropsOf(optional!)} {...compact} />
   </NeedsYouGroup>
 );
 const unblock = (
   <NeedsYouGroup verb="unblock">
-    <PullRequestCard {...changes!} {...compact} />
-    <PullRequestCard {...ciFailed!} {...compact} />
+    <PullRequestCard {...designPropsOf(changes!)} {...compact} />
+    <PullRequestCard {...designPropsOf(ciFailed!)} {...compact} />
   </NeedsYouGroup>
 );
 const finish = (
@@ -53,7 +54,7 @@ const finish = (
 );
 const ship = (
   <NeedsYouGroup verb="ship" hint="Nothing blocks">
-    <PullRequestCard {...ready!} {...compact} />
+    <PullRequestCard {...designPropsOf(ready!)} {...compact} />
   </NeedsYouGroup>
 );
 

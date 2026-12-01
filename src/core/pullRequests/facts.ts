@@ -15,6 +15,17 @@ export interface PrDetails {
 export const prKey = (repoId: string, id: number): string => `${repoId.toLowerCase()}/${id}`;
 
 const OPEN_THREAD = new Set(["active", "pending"]);
+
+/** Text threads (not the system ones, not deleted) whose status is active or pending: a thread counts by its first comment. */
+export function countUnresolvedThreads(threads: readonly PullRequestThread[]): number {
+  return threads.filter((t) => {
+    const first = (t.comments ?? []).at(0);
+    return (
+      first?.commentType === "text" && first.isDeleted !== true && OPEN_THREAD.has(t.status ?? "")
+    );
+  }).length;
+}
+
 const threadType = (t: PullRequestThread) => t.properties?.["CodeReviewThreadType"]?.$value;
 
 /** The last time the PR was published: its last `IsDraftUpdate` thread, else its creation. */
@@ -50,10 +61,7 @@ export function toFact(
     });
   const s = prStatus(pr, details?.evaluations);
   const published = publishedAt(pr, details?.threads);
-  const unresolved = (details?.threads ?? []).filter(
-    (t) =>
-      OPEN_THREAD.has(t.status ?? "") && (t.comments ?? []).some((c) => c.commentType === "text"),
-  ).length;
+  const unresolved = countUnresolvedThreads(details?.threads ?? []);
   return {
     key: prKey(pr.repository.id, pr.pullRequestId),
     repoId: pr.repository.id,

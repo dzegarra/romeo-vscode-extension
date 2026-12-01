@@ -382,6 +382,7 @@ describe("the request budget of a sidebar refresh (018 T003, SC-002)", () => {
     const active = all.filter((p) => p.status === "active");
     const done = all.filter((p) => p.status === "completed");
     const pr = { list: 0, byId: 0, evaluations: 0, threads: 0, iterations: 0 };
+    let clock = Date.parse("2026-11-15T20:00:00Z");
     const prs = new PullRequestStore({
       list: async (_o, _p, c) => {
         pr.list++;
@@ -404,7 +405,7 @@ describe("the request budget of a sidebar refresh (018 T003, SC-002)", () => {
         pr.iterations++;
         return [];
       },
-      now: () => Date.parse("2026-11-15T20:00:00Z"),
+      now: () => clock,
     });
     // Every active PR is linked to the first card: items, tasks and their pull requests.
     const linked = cards.map((c, i) => ({
@@ -429,6 +430,40 @@ describe("the request budget of a sidebar refresh (018 T003, SC-002)", () => {
       threads: 9,
       iterations: 0,
       total: 25,
+    });
+    // FR-009: the threads alone are read again after the TTL, while the PRs tab is visible.
+    const again = (now: number) => {
+      const before = { ...pr };
+      clock = Date.parse("2026-11-15T20:00:00Z") + now;
+      return async () => {
+        await prs.refresh({
+          connection: { org: "example-org", project: "My Scrum project", projectId: "p" },
+          meId: ME,
+          cards: linked,
+          prsTabVisible: true,
+        });
+        return {
+          threads: pr.threads - before.threads,
+          evaluations: pr.evaluations - before.evaluations,
+          byId: pr.byId - before.byId,
+          iterations: pr.iterations - before.iterations,
+        };
+      };
+    };
+    // Six of the nine PRs have an evaluation still running in the recording: those are read in full
+    // after 60 s (008 FR-003, not the TTL), threads included. The other three have no thread
+    // request inside the TTL, and exactly one after it (9 = N, the PRs shown).
+    expect(await again(5 * 60_000)()).toEqual({
+      threads: 6,
+      evaluations: 6,
+      byId: 0,
+      iterations: 0,
+    });
+    expect(await again(10 * 60_000)()).toEqual({
+      threads: 9,
+      evaluations: 6,
+      byId: 0,
+      iterations: 0,
     });
   });
 });

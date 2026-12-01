@@ -303,6 +303,8 @@ export function activate(context: vscode.ExtensionContext): void {
       minute: "2-digit",
     });
   const view = new MyWorkView(context.extensionUri, (m) => void onPageMessage(m), avatars);
+  /** The tab the page draws (018 FR-009): the PR threads are re-read only while it is "prs". */
+  let prsTabVisible = false;
   const facts = new SidebarFacts({
     prs: pullRequests,
     branches,
@@ -317,6 +319,7 @@ export function activate(context: vscode.ExtensionContext): void {
         meId: ready.me.id,
         cards: allCards(list.data.list),
         git: gitState.state,
+        prsTabVisible,
       };
     },
     visible: () => view.visible,
@@ -1018,6 +1021,8 @@ export function activate(context: vscode.ExtensionContext): void {
         changed: seen.changed,
         list: myWork.state,
         today: localDate(new Date()),
+        now: Date.now(),
+        ...(ready ? { meId: ready.me.id } : {}),
         ...(until !== undefined ? { throttledUntil: until } : {}),
         clock,
       }),
@@ -1053,6 +1058,9 @@ export function activate(context: vscode.ExtensionContext): void {
   async function onPageMessage(m: PageMessage): Promise<void> {
     const ready = connection.ready;
     switch (m.type) {
+      case "tab":
+        prsTabVisible = m.tab === "prs";
+        return;
       case "seen":
         seen.seen(m.id);
         return;

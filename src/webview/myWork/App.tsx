@@ -17,6 +17,7 @@ import { post, useHostMessages, useVsCodeState } from "../vscode.ts";
 import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
 import { NowTab } from "./NowTab.tsx";
 import { PrsTab } from "./PrsTab.tsx";
+import { linkedLookup } from "./prCards.tsx";
 import { WorkTab, unfoldFor } from "./WorkTab.tsx";
 
 export type TabId = "now" | "work" | "prs";
@@ -123,6 +124,17 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
     if (ui.selected !== undefined) post({ type: "seen", id: ui.selected });
   }, [ui.selected]);
 
+  const available: TabId[] = [
+    ...(model?.tabs.now ? (["now"] as const) : []),
+    "work",
+    ...(model?.tabs.prs ? (["prs"] as const) : []),
+  ];
+  const tab: TabId = available.includes(ui.tab) ? ui.tab : "work";
+  // The host reads the threads of the PRs again only while the PRs tab is drawn (018 FR-009).
+  useEffect(() => {
+    post({ type: "tab", tab });
+  }, [tab]);
+
   const open = (id: number) => {
     setUi({ selected: id });
     post({ type: "open", id });
@@ -141,12 +153,6 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
       </SidebarView>
     );
 
-  const available: TabId[] = [
-    ...(model.tabs.now ? (["now"] as const) : []),
-    "work",
-    ...(model.tabs.prs ? (["prs"] as const) : []),
-  ];
-  const tab: TabId = available.includes(ui.tab) ? ui.tab : "work";
   const tabs: SidebarTab[] = available.map((id) =>
     tabOf(id, id === "now" ? model.tabs.now! : id === "prs" ? model.tabs.prs! : model.tabs.work),
   );
@@ -194,9 +200,16 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
               {...(ui.selected === undefined ? {} : { selected: ui.selected })}
               open={open}
               menuFlags={menuFlags}
+              linked={linkedLookup(model)}
             />
           ) : tab === "prs" && model.prs ? (
-            <PrsTab prs={model.prs} ui={ui} setUi={setUi} menuFlags={menuFlags} />
+            <PrsTab
+              prs={model.prs}
+              ui={ui}
+              setUi={setUi}
+              menuFlags={menuFlags}
+              linked={linkedLookup(model)}
+            />
           ) : null}
         </motion.div>
       </AnimatePresence>

@@ -1,32 +1,29 @@
 # PullRequestCard
 
-A pull request: the user's own (008) or one waiting for their review (009). The same surface as WorkItemCard, so a list of both reads as one.
+A pull request as a card, drawn from the shared `PullRequestCardModel` (018 FR-005): the same card in the PRs tab (mine, to review, reviewed recently) and the Now queue. Ported from the old project's PullRequestCard; no CI foot, no size, no review clock, no team-rule notes.
 
 ## Props
 
-`id`, `repoName`, `title`, `statusLabel` (008's status text), `tone` (`yourMove` | `inFlight` | `ready` | `auto` | `done`), `mine`, `author?` (someone else's pull request), `isDraft`, `completed`, `required?` and `waitedDays?`, `overdue?` (reviews), `updatedSinceVote?` (009 scenario 4), `vote?` (`{ label, kind: approve | wait | reject }`, the history), `workItemIds?`, `density` (`normal` | `compact`, default normal), `level` (default 2), `selected`, `focused`, `hovered`; `onOpen`, `onCopyLink`.
+`card` (core `PullRequestCardModel`), `statusLabel` and `tone` (008's status text and reading: the glyph and colour of the status line), `autoComplete?` and `ciFailed?` (flags of the right-click menu), `updatedSinceVote?` (009 scenario 4), `vote?` (`{ label, kind }`, the history), `linked?` (the work item the PR links to as the page holds it: `{ id, title, type, state, team? }`; without it the head draws no work item badge), `density` (`normal` | `compact`), `level` (default 2), `selected`, `focused`, `hovered`, `ringHover?` (draws that reviewer's ring as on hover: stories); `onOpen`, `onCopyLink`.
 
-## Layout
+## Normal
 
-1. The pull request glyph in the tone's colour (draft, open, merged or closed shape: the shape tells the state without colour), the title (2 lines, then an ellipsis), the author's avatar on a review.
-2. Meta: `!id`, the status text (in the tone's colour when it is your move or ready), on a review the waiting time ("Waiting 3 days", in the warning colour with its clock when overdue: after the user's `romeo-azdo.reviews.overdueAfterDays`, 010 FR-022).
-   On a review the author pushed to after my -5 vote, the meta also says "Updated since your vote" (accent, with the refresh glyph; "Updated" in compact). In the history ("Reviewed recently", a folded section at the end of the PRs tab) it says my vote after the fact ("You approved", success; "You are waiting for the author", warning; "You rejected it", danger), each with its own glyph (check, alert, x) so the shape tells it without colour.
-3. Chips: "Required" (accent) or "Optional" on a review; the linked work items `#id`, up to two and "+N"; the repository as quiet text at the right of that line.
+Shell: WorkCard (tone, faded, selected, current). Tone: your move amber, ready green, in flight or a review you owe blue (required review: amber), draft neutral; a merged PR is faded.
 
-## Tones
+1. Head, left to right: the PR chip (state glyph and number; a click opens the PR), the linked work item's RefBadge, its TeamBadge, the author's xs Avatar (yours on your own PR); at the right the here mark.
+2. Title (2 lines at most).
+3. People line: "Required" (accent) or "Optional" on a review, the age on yours, your vote on a PR you reviewed; at the right every reviewer's avatar in a ring, required first. Colour is the vote (green approved, pale green with suggestions, amber waits for the author, red rejected, grey no vote); the line is the role (solid required, dashed optional). Your own PR without reviewers says "no reviewers yet".
+4. Status line, under a hairline: the compact MiniTrack, the status glyph and what holds the PR ("CI failed", "Waiting for approval", "Ready to complete").
+5. Notes: "3 open comments" (comment glyph); "Updated since your vote".
 
-The core maps 008's status to a tone: **your move** (changes requested, conflicts, CI failed) in the danger colour, **in flight** (draft, CI running, waiting for approval or a policy) muted with an accent glyph, **ready** and **auto** (will complete automatically) in the success colour, **done** (completed, abandoned) faded like a closed work item.
+## Vote rings
 
-## Density (010 FR-013)
+An `outline` (2 px, 1 px offset), so the avatar's box and its neighbours never move. On hover or focus the outline grows to 3 px and the offset to 0 inside the same footprint: a CSS transition of `outline-width` and `outline-offset`, 0.15 s on the design system's ease; with reduced motion it is instant. The tooltip (Hint) and the accessible name say the vote, then the role: "User 4 rejected · required", "You have not voted · optional". Rings take focus by script or click only (`tabIndex` -1: the page keeps the tree's one tab stop); the card's own name lists every reviewer.
 
-- **Normal**: everything above.
-- **Compact**: the title on one line, then `!id`, the status and the waiting time as "3d". No repository or chips.
-- As for WorkItemCard, the page unfolds a compact card on a click, and a click on the title line (`data-card-head`) folds it back. Enter and Space do the same.
+## Compact (010 FR-013)
 
-## States
+Two lines, every card 48 px: PR chip, title, here mark, the linked item's state dot; then the strip, status glyph and text, and a comment glyph when there are open comments. No rings: the page unfolds a compact card on a click and a click on the head (`data-card-head`) folds it back; Enter and Space do the same.
 
-Rest; hover (lift, spotlight, quick actions); selected; keyboard focus (2 px ring); completed (transparent, muted title).
+## Right-click and behaviour
 
-## Behaviour
-
-`treeitem` (level 2 by default). Its name reads "Pull request 51, Tokenize cards before saving them, by User 2, Waiting for approval, required, waiting 3 days". Enter opens it in the browser. The quick actions (Open in browser, Copy link) are pointer shortcuts, out of the tab order (004/FR-020).
+The root is a `treeitem` and the 017 target: `data-pr`, `data-pr-key`, `data-pr-items` and the `data-pr-*` flags (open, draft, mine, ready, auto, ci-failed, review), read by `markMenuTargets`. Enter opens the PR in the browser; the quick actions (Open in browser, Copy link) are pointer shortcuts, out of the tab order (004/FR-020).

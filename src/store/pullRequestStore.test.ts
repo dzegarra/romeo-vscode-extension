@@ -12,7 +12,7 @@ import {
   recordedThreads,
 } from "../../test/support/pullRequestFixtures";
 import type { PullRequestCriteria } from "../azdo/endpoints/pullRequests";
-import { PullRequestStore, type PullRequestStoreDeps } from "./pullRequestStore";
+import { PullRequestStore, THREADS_TTL_MS, type PullRequestStoreDeps } from "./pullRequestStore";
 
 const CONN = { org: "example-org", project: "My Scrum project", projectId: "p" };
 const all = recordedAnswers("scrum");
@@ -87,6 +87,66 @@ const input = (cards: Pick<WorkItemCard, "id" | "pullRequestRefs">[] = []) => ({
   cards,
 });
 const mineActive = active.filter((p) => p.createdBy.id === ME);
+
+describe("the thread TTL (018 FR-009)", () => {
+  const tabInput = (prsTabVisible: boolean) => ({ ...input(), prsTabVisible });
+  const open = (n: number): PullRequestThread[] =>
+    Array.from({ length: n }, (_, i) => ({
+      id: i + 1,
+      status: "active",
+      comments: [{ commentType: "text" }],
+    }));
+
+  it("inside the TTL no thread is read again, even with the tab visible", async () => {
+    const { store, calls, tick } = setup({ evaluations: async () => [] });
+    await store.refresh(tabInput(true));
+    const before = calls.threads.length;
+    tick(THREADS_TTL_MS - 1000);
+    await store.refresh(tabInput(true));
+    expect(calls.threads.length).toBe(before);
+  });
+
+  it("after the TTL with the tab visible: one thread request per shown PR, no evaluation", async () => {
+    const { store, calls, tick } = setup({ evaluations: async () => [] });
+    await store.refresh(tabInput(true));
+    const evaluations = calls.evaluations.length;
+    calls.threads.length = 0;
+    tick(THREADS_TTL_MS);
+    await store.refresh(tabInput(true));
+    expect(calls.threads.sort((a, b) => a - b)).toEqual(
+      mineActive.map((p) => p.pullRequestId).sort((a, b) => a - b),
+    );
+    expect(calls.evaluations.length).toBe(evaluations);
+    // The next refresh is inside a new TTL.
+    calls.threads.length = 0;
+    tick(60_000);
+    await store.refresh(tabInput(true));
+    expect(calls.threads).toEqual([]);
+  });
+
+  it("after the TTL with the tab hidden nothing is read; the tab shown reads at once", async () => {
+    const { store, calls, tick } = setup({ evaluations: async () => [] });
+    await store.refresh(tabInput(false));
+    calls.threads.length = 0;
+    tick(3 * THREADS_TTL_MS);
+    await store.refresh(tabInput(false));
+    await store.refresh(input());
+    expect(calls.threads).toEqual([]);
+    await store.refresh(tabInput(true));
+    expect(calls.threads).toHaveLength(mineActive.length);
+  });
+
+  it("a new unresolved count shows in the facts after the re-read", async () => {
+    let n = 1;
+    const { store, tick } = setup({ evaluations: async () => [], threads: async () => open(n) });
+    const first = await store.refresh(tabInput(true));
+    expect(valueOf(first.mine)!.find((p) => p.status === "active")!.unresolvedComments).toBe(1);
+    n = 3;
+    tick(THREADS_TTL_MS);
+    const next = await store.refresh(tabInput(true));
+    expect(valueOf(next.mine)!.find((p) => p.status === "active")!.unresolvedComments).toBe(3);
+  });
+});
 
 describe("PullRequestStore (008 T008)", () => {
   it("first refresh: the active list, my completed PRs, and the details of the PRs shown", async () => {

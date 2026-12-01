@@ -11,6 +11,9 @@ describe("page messages are validated by the host (004 T014)", () => {
       { type: "copyLink", id: 24 },
       { type: "changeState", id: 24 },
       { type: "seen", id: 24 },
+      { type: "tab", tab: "now" },
+      { type: "tab", tab: "work" },
+      { type: "tab", tab: "prs" },
       { type: "command", command: "romeo-azdo.signIn" },
     ])
       expect(isPageMessage(m), JSON.stringify(m)).toBe(true);
@@ -33,6 +36,9 @@ describe("page messages are validated by the host (004 T014)", () => {
       { type: "changeState" },
       { type: "command", command: "workbench.action.terminal.new" },
       { type: "command", command: "romeo-azdo.signOut" },
+      { type: "tab" },
+      { type: "tab", tab: "details" },
+      { type: "tab", tab: 1 },
       { type: "eval", code: "x" },
     ])
       expect(isPageMessage(m), JSON.stringify(m)).toBe(false);

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { COMMITTED, DONE, SCRUM_24, T } from "../../../design/data.ts";
 import type { Axis, AxisDay } from "../../core/timeline/types.ts";
 import { AvatarProvider, createAvatarStore } from "../avatars.tsx";
+import { designCardOf } from "../myWork/prCardDesign.ts";
 import { Marker } from "./Marker/Marker.tsx";
 import { PullRequestCard } from "./PullRequestCard/PullRequestCard.tsx";
 import { TaskRow } from "./TaskRow/TaskRow.tsx";
@@ -66,17 +67,25 @@ describe("components pass the key to Avatar", () => {
     const h = await draw(
       { k2: A },
       <PullRequestCard
-        id={1}
-        repoName="r"
-        title="t"
         statusLabel="s"
         tone="inFlight"
-        mine={false}
-        required
-        author="User 2"
-        personKey="k2"
-        isDraft={false}
-        completed={false}
+        card={{
+          ...designCardOf({
+            key: "r/1",
+            id: 1,
+            repoName: "r",
+            title: "t",
+            statusLabel: "s",
+            tone: "inFlight",
+            mine: false,
+            required: true,
+            author: "User 2",
+            isDraft: false,
+            completed: false,
+          }),
+          author: { name: "User 2", person: "k2" },
+          reviewers: [],
+        }}
       />,
     );
     expect(srcs(h)).toEqual([A]);
