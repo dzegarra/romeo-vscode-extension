@@ -87,4 +87,4 @@ type PrChipState = "draft" | "inReview" | "ciFailed" | "ready" | "completed";
 2. One item per station: sidebar strip and Details track agree.
 3. Request log of a refresh: same count, plus the thread re-reads.
 4. A PR per chip state: chip, tooltip, click opens it, menu opens the CI run.
-5. Hover a waiting chip, timeline row, Details dependency row, avatar: cards show; none at 260 px.
+5. Hover an ID badge (card, waiting line, timeline, Details) or avatar: cards show; none at 260 px.

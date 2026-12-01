@@ -78,7 +78,7 @@ In the PRs tab each PR is drawn by the ported card (FR-005): the author's avatar
 
 ### User Story 5 - Hover cards, person cards, asleep badge (Priority: P3)
 
-Hovering a work item (card id or waiting chip, timeline row, Details dependency row) shows its hover card; hovering any avatar shows the PersonCard (FR-011). An item not updated for N days shows "zZ Nd".
+Hovering or focusing a work item's ID badge (on a card, waiting line, timeline row, Details dependency row) shows its hover card; hovering any avatar shows the PersonCard (FR-011). An item not updated for N days shows "zZ Nd".
 
 **Why this priority**: context; the cards work without it.
 
@@ -111,7 +111,7 @@ Hovering a work item (card id or waiting chip, timeline row, Details dependency 
 - **FR-007**: State pill: opens 017's Change state… where 017's menu offers it; a label on other people's items. Border on hover or focus only, background only while pressed.
 - **FR-008**: Every drawn target (card, task row, PR chip, chain line) carries 017's target attributes; the cards add no menu of their own.
 - **FR-009**: Cost: **no request** beyond what the stores already read (reviewers per API-PR-7, CI per API-BLD-8, links, predecessors, people, days off), except PR threads: re-read about every 10 min while the PRs tab is visible (≤ N requests per 10 min for N PRs read today, 0 otherwise). Hover cards and PersonCards show only what their view holds.
-- **FR-010**: Hover cards on a sidebar card's ID and waiting chip, a timeline row and a Details dependency row, hidden when the sidebar is 260 px wide or less: head, assignee, the chain of predecessors and successors with their short sprint (red when a predecessor ends after the item's sprint, amber without a sprint).
+- **FR-010**: Hover cards open only from a work item's ID badge (hover or focus; owner, 2026-12-01) on a sidebar card, waiting line, timeline row and Details dependency row, hidden when the sidebar is 260 px wide or less: head, assignee, the chain of predecessors and successors with their short sprint (red when a predecessor ends after the item's sprint, amber without a sprint).
 - **FR-011**: PersonCard on any avatar: 44 px photo, name, email (the `uniqueName` already read) with a copy button only when known, followed teams, days off this sprint, and for a reviewer the vote and role.
 - **FR-012**: Asleep badge: an in-progress item whose `System.ChangedDate` is older than `romeo-azdo.cards.asleepAfterDays` working days; 0 (default) is off. Priority badge: only when `romeo-azdo.cards.priorityField` names a field of the item's type; empty by default.
 - **FR-013**: Motion per the board (density switch, fold open and close, ring), on the motion tokens; reduced motion gives short fades or none.
