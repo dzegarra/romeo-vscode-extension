@@ -302,7 +302,7 @@ export function applyFilters(input: FilterInput): FilterResult {
           ? [
               {
                 value: v,
-                label: v === "open" ? "Unfinished predecessors" : "None open",
+                label: v === "open" ? "Predecessors open" : "None open",
                 hidden: hiddenWaiting.has(v),
                 count,
               },

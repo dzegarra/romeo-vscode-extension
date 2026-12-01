@@ -54,7 +54,9 @@ export function FilterChip({
       onClick={onToggle}
     >
       {marker ? <Marker marker={marker} /> : null}
-      <span className={s.label}>{label}</span>
+      <span className={s.label} title={label}>
+        {label}
+      </span>
       {count === undefined ? null : <span className={s.count}>{count}</span>}
       {hidden ? <Glyph name="eye-off" size={11} className={s.off} /> : null}
     </button>

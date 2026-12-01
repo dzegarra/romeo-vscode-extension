@@ -141,7 +141,7 @@ function filtersOf(p: Pick<Project, "groups">, hidden: string[]): FilterPanelMod
         ["none", "None", 2, true],
       ]),
       waiting: generic([
-        ["open", "Unfinished predecessors", 1],
+        ["open", "Predecessors open", 1],
         ["none", "None open", 4],
       ]),
       duplicates: generic([["duplicates", "Duplicates", 1]]),
@@ -429,13 +429,22 @@ export const Custom340Throttled: Story = {
 
 // ---- The Work tab's states (story 4).
 
-/** Not started hidden: the badge reads 1, B Sprint 1 is not drawn, a note counts the hidden cards. */
+/**
+ * The not-started states hidden (the story hides their category): the badge reads 1, every group
+ * of the filter panel is drawn with counts, a sprint left empty says so, a line counts the hidden cards.
+ */
 export const WorkFiltersOpen: Story = {
   args: {
     model: modelOf(SCRUM, { hidden: ["Proposed"] }),
     width: 300,
     ui: { filterPanelOpen: true },
   },
+};
+export const WorkFiltersOpen260: Story = {
+  args: { ...WorkFiltersOpen.args, width: 260 } as Story["args"],
+};
+export const WorkFiltersOpen340: Story = {
+  args: { ...WorkFiltersOpen.args, width: 340 } as Story["args"],
 };
 export const WorkSearchNoMatch: Story = {
   args: {
