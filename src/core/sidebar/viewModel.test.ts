@@ -671,7 +671,7 @@ describe("the track and Working on in the view model (010 T059, story 3)", () =>
       expect(off.now!.workingOn).toEqual([]);
     });
 
-    it("keepWhenFolded lists the group's working-on cards, here first; absent with ignoreFilters off", () => {
+    it("keepWhenFolded lists the group's working-on cards, here first; kept whatever ignoreFilters says", () => {
       const vm = buildSidebarViewModel(base);
       const group = vm.work.groups.find((g) =>
         [...g.cards, ...g.closed].some((c) => c.id === a.id),
@@ -683,7 +683,7 @@ describe("the track and Working on in the view model (010 T059, story 3)", () =>
         filters: NO_FILTERS,
         workingOnSettings: { ignoreFilters: false, showWorktrees: true, includeLinked: true },
       });
-      expect(off.work.groups.some((g) => g.keepWhenFolded)).toBe(false);
+      expect(off.work.groups.some((g) => g.keepWhenFolded)).toBe(true);
     });
 
     it("showWorktrees off: no id of a worktree card is kept", () => {
