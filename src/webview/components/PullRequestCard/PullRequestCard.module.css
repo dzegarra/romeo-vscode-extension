@@ -164,9 +164,37 @@
 .note {
   color: color-mix(in oklab, var(--fg) 72%, transparent);
 }
+/* Review notes (020 US4): the note line; the text wraps, never clips. */
+.reviewNote {
+  color: color-mix(in oklab, var(--fg) 72%, transparent);
+  align-items: flex-start;
+}
+.reviewNoteStrong {
+  color: var(--fg);
+}
+.noteText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.noteOk {
+  color: var(--success);
+}
+.noteWarn {
+  color: var(--warning);
+}
+.verify {
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: var(--space-0\.5);
+}
 .noteIcon {
   display: inline-flex;
   flex: none;
+}
+/* A wrapping review note: the icon centred on the first line of text. */
+.reviewNote > .noteIcon {
+  align-items: center;
+  height: 1lh;
 }
 /* The fixable notes (020 US2): a sunken box, the button under the text. */
 .fix {

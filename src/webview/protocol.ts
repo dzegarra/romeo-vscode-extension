@@ -208,9 +208,16 @@ export interface PullRequestCardModel {
   retarget?: { kind: "merged" | "gone"; target: string; byPr?: number; base: string };
   /** 020: the review clock row of a review card. */
   clock?: { pct: number; tone: "fresh" | "soon" | "overdue"; at: string };
-  /** 020: review notes ("Your approval completes it"). */
-  notes?: string[];
-  /** 020: ids of the work items to verify. */
+  /** 020: review notes of a review card; absent: none or unknown (constitution II). */
+  reviewNotes?: {
+    /** "Your approval completes it". */
+    completes?: true;
+    /** My comments still open; `replied`: someone answered after my last one. */
+    myComments?: { open: number; replied: boolean };
+    /** Auto-complete is set: my approval may merge it right away. */
+    autoComplete?: true;
+  };
+  /** 020: ids of the work items whose acceptance criteria to verify (requirements and bugs). */
   verify?: number[];
   /** 020: the phases of a completed card (segments, events, total working time). */
   phases?: { segments: unknown[]; events: unknown[]; total: string };

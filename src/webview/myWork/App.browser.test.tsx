@@ -1031,6 +1031,62 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
       expect(card().querySelector("[data-clock]")).toBeNull();
       expect(card().getBoundingClientRect().height).toBe(height);
     });
+
+    const noteOf = (key: string, kind: string) =>
+      document.querySelector(`[data-pr-key="${key}"] [data-review-note="${kind}"]`);
+
+    it("review notes show when set: completes, comments with replies, auto-complete, verify", async () => {
+      const withNotes = {
+        ...REQ,
+        reviewNotes: {
+          completes: true as const,
+          myComments: { open: 2, replied: true },
+          autoComplete: true as const,
+        },
+        verify: [24, 28],
+      };
+      const { h, model } = reviewsModel([withNotes]);
+      await mount(h, model);
+      expect(noteOf(REQ.key, "completes")!.textContent).toBe("Your approval completes it");
+      expect(noteOf(REQ.key, "comments")!.textContent).toBe(
+        "2 of your comments are still open · replies since your last comment",
+      );
+      expect(noteOf(REQ.key, "auto")!.textContent).toContain("Auto-complete is set");
+      const verify = noteOf(REQ.key, "verify")!;
+      expect(verify.textContent).toContain("Verify the acceptance criteria of");
+      const badge = [...verify.querySelectorAll<HTMLElement>("button")].find((b) =>
+        b.textContent?.includes("28"),
+      )!;
+      await act(async () => badge.click());
+      expect(h.posted).toContainEqual({ type: "openDetails", id: 28 });
+    });
+
+    it("one open comment reads in the singular", async () => {
+      const one = { ...REQ, reviewNotes: { myComments: { open: 1, replied: false } } };
+      const { h, model } = reviewsModel([one]);
+      await mount(h, model);
+      expect(noteOf(REQ.key, "comments")!.textContent).toBe("1 of your comments is still open");
+    });
+
+    it("no notes when absent, and my own cards show none", async () => {
+      const { h, model } = reviewsModel([REQ]);
+      await mount(h, model);
+      expect(document.querySelector("[data-review-note]")).toBeNull();
+      await act(async () => root!.unmount());
+      host!.remove();
+      const mine = installHarness("dark", { tab: "prs", folds: {} });
+      const m = SLICE_B();
+      const first = prModel(SCRUM_PRS.mine[0]!);
+      m.prs = {
+        ...m.prs!,
+        mine: {
+          title: "My pull requests",
+          cards: [{ ...first, reviewNotes: { completes: true }, verify: [24] }],
+        },
+      };
+      await mount(mine, m);
+      expect(document.querySelector("[data-review-note]")).toBeNull();
+    });
   });
 
   describe("Reviewed recently (009 story 3, T014)", () => {

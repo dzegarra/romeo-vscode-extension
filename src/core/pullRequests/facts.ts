@@ -2,6 +2,7 @@ import type { PolicyEvaluation, PullRequestAnswer, PullRequestThread } from "../
 import { descriptorOf } from "../avatars/descriptor";
 import type { WorkItemCard } from "../myWork/model";
 import type { PullRequestFact, PullRequestReviewer } from "../sidebar/inputs";
+import { approvalCompletes, myComments } from "../reviews/reviewNotes";
 import { nextStep } from "./next";
 import { policyKey, type PolicyInputs } from "./refresh";
 import { prStatus } from "./status";
@@ -65,6 +66,16 @@ export function toFact(
   const published = publishedAt(pr, details?.threads);
   const unresolved = countUnresolvedThreads(details?.threads ?? []);
   const next = pr.createdBy.id === meId ? nextStep(pr, details?.evaluations) : undefined;
+  const mine = pr.createdBy.id === meId;
+  const comments = mine ? undefined : myComments(details?.threads, meId);
+  const completes = !mine && approvalCompletes(pr, details?.evaluations, meId);
+  const review =
+    completes || comments
+      ? {
+          ...(completes ? { approvalCompletes: true as const } : {}),
+          ...(comments ? { myComments: comments } : {}),
+        }
+      : undefined;
   return {
     key: prKey(pr.repository.id, pr.pullRequestId),
     repoId: pr.repository.id,
@@ -94,6 +105,7 @@ export function toFact(
     ...(pr.lastMergeSourceCommit ? { sourceCommit: pr.lastMergeSourceCommit.commitId } : {}),
     workItemIds: [...workItemIds],
     ...(next ? { next } : {}),
+    ...(review ? { review } : {}),
   };
 }
 

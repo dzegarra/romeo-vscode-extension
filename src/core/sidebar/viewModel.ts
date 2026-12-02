@@ -29,6 +29,7 @@ import {
   type PullRequestFacts,
   type ReviewFacts,
 } from "./inputs";
+import { workItemsToVerify } from "../reviews/reviewNotes";
 import { linkedModels, type LinkedHeld } from "./linked";
 import { buildStrip } from "./strip";
 import { buildTabs } from "./tabs";
@@ -150,6 +151,32 @@ const WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday"];
 /** The working days of the first followed team (003); Monday to Friday before it is known. */
 const workingDaysOf = (groups: readonly SprintGroup[]): readonly string[] =>
   groups[0]?.teams[0]?.workingDays ?? WEEKDAYS;
+
+/** The level of the requirements, whatever a team calls it (API-PROCX-5). */
+const REQUIREMENT_CATEGORY = "Microsoft.RequirementCategory";
+
+/**
+ * The linked items to verify (020 FR-008): of a type of the requirement level (by its category id,
+ * on any team's backlog) or of the process's bug category, wherever the team places bugs. Types are
+ * read from what is held (the list's cards and the linked items read up front); an unknown type
+ * is left out.
+ */
+function verifyOf(
+  list: MyWorkList,
+  process: ProcessModel,
+  backlogs: ReadonlyMap<string, TeamBacklogModel | undefined> | undefined,
+  linked: ReadonlyMap<number, LinkedHeld> | undefined,
+): (ids: readonly number[]) => number[] {
+  const verifyTypes = new Set(process.bugTypes.map((t) => t.toLowerCase()));
+  for (const b of backlogs?.values() ?? [])
+    for (const level of b?.levels ?? [])
+      if (level.id === REQUIREMENT_CATEGORY)
+        for (const t of level.types) verifyTypes.add(t.toLowerCase());
+  const types = new Map<number, string>();
+  for (const c of cardsOf(list)) types.set(c.id, c.type);
+  for (const e of linked?.values() ?? []) if (e.status === "read") types.set(e.id, e.type);
+  return (ids) => workItemsToVerify(ids, (id) => types.get(id), verifyTypes);
+}
 
 /** The Now tab and the PRs tab (story 2, FR-012), from the facts of 007–009. */
 function slice(
@@ -390,6 +417,12 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
             now: input.now ?? Date.parse(`${input.today}T12:00:00`),
             branches: input.branches ?? NO_BRANCH_FACTS,
             ...(input.prNotes ? { notes: input.prNotes } : {}),
+            verifyOf: verifyOf(
+              list.data.list,
+              list.data.process,
+              list.data.backlogs,
+              input.linkedItems,
+            ),
           },
           pullRequests,
           reviews,

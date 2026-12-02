@@ -181,3 +181,37 @@ describe("the reviews box (020 FR-005, FR-006)", () => {
     expect(s).not.toHaveProperty("dueSoon");
   });
 });
+
+describe("review notes of a review card (020 story 4)", () => {
+  const ctx = { ...CLOCK, today: "2026-11-15", workingDays: [], overdueAfterDays: 2 };
+  const rev = (extra = {}) =>
+    review({ pr: pullRequest({ mine: false, author: "User 2", ...extra }), required: true });
+
+  it("only the notes that hold; none: no field", () => {
+    expect(reviewCard(rev(), ctx)).not.toHaveProperty("reviewNotes");
+    expect(reviewCard(rev(), ctx)).not.toHaveProperty("verify");
+    const c = reviewCard(
+      rev({ review: { myComments: { open: 1, answered: false } }, autoComplete: true }),
+      ctx,
+    );
+    expect(c.reviewNotes).toEqual({ myComments: { open: 1, replied: false }, autoComplete: true });
+  });
+  it("auto-complete of a closed PR is no note", () => {
+    const c = reviewCard(rev({ autoComplete: true, status: "completed" }), ctx);
+    expect(c).not.toHaveProperty("reviewNotes");
+  });
+  it("my cards and the reviewed ones carry none", () => {
+    const mine = pullRequest({ review: { approvalCompletes: true } });
+    expect(prCard(mine, CLOCK)).not.toHaveProperty("reviewNotes");
+    expect(
+      reviewedCard({ pr: mine, vote: 10, at: "2026-11-14T10:00:00Z" }, CLOCK),
+    ).not.toHaveProperty("reviewNotes");
+  });
+  it("verify comes from the context's function", () => {
+    const c = reviewCard(rev({ workItemIds: [3, 1] }), {
+      ...ctx,
+      verifyOf: (ids) => ids.filter((i) => i > 1),
+    });
+    expect(c.verify).toEqual([3]);
+  });
+});

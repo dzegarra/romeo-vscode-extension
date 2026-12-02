@@ -61,6 +61,14 @@ export interface PullRequestCardProps {
   next?: string;
   /** 020 FR-006: the review clock of a required review: the share of the review time used and when it is due. */
   clock?: { pct: number; tone: "fresh" | "soon" | "overdue"; at: string };
+  /** 020 US4: notes of a review card; absent: none or unknown. */
+  reviewNotes?: {
+    completes?: true;
+    myComments?: { open: number; replied: boolean };
+    autoComplete?: true;
+  };
+  /** 020 US4: the work items whose acceptance criteria to verify, as ID badges that open Details. */
+  verify?: readonly LinkedEntry[];
   /** 020 FR-002: commits of the target the branch lacks; draws the Restart merge note. */
   behind?: { count: number; target: string };
   /** 020 FR-003: the target is gone or was merged by a completed PR; draws the Retarget note. */
@@ -214,6 +222,65 @@ function Clock({ p }: { p: PullRequestCardProps }) {
       </span>
       <span className={s.clockText}>{c.at}</span>
     </div>
+  );
+}
+
+/** Review notes (020 US4), after the clock: completes, my open comments, auto-complete, items to verify. */
+function ReviewNotes({ p }: { p: PullRequestCardProps }) {
+  const n = p.reviewNotes;
+  const verify = p.verify ?? [];
+  if (p.card.role !== "review" || (!n && verify.length === 0)) return null;
+  const c = n?.myComments;
+  return (
+    <>
+      {n?.completes ? (
+        <span className={cx(s.line, s.reviewNote, s.reviewNoteStrong)} data-review-note="completes">
+          <span className={cx(s.noteIcon, s.noteOk)}>
+            <Glyph name="circle-check" size={11} />
+          </span>
+          <span className={s.noteText}>Your approval completes it</span>
+        </span>
+      ) : null}
+      {c && c.open > 0 ? (
+        <span className={cx(s.line, s.reviewNote)} data-review-note="comments">
+          <span className={s.noteIcon}>
+            <Glyph name="comment" size={11} />
+          </span>
+          <span className={s.noteText}>
+            {c.open === 1
+              ? "1 of your comments is still open"
+              : `${c.open} of your comments are still open`}
+            {c.replied ? (
+              <>
+                {" · "}
+                <span className={s.updated}>replies since your last comment</span>
+              </>
+            ) : null}
+          </span>
+        </span>
+      ) : null}
+      {n?.autoComplete ? (
+        <span className={cx(s.line, s.reviewNote)} data-review-note="auto">
+          <span className={cx(s.noteIcon, s.noteWarn)}>
+            <Glyph name="git-merge" size={11} />
+          </span>
+          <span className={s.noteText}>
+            Auto-complete is set: your approval may merge it right away
+          </span>
+        </span>
+      ) : null}
+      {verify.length > 0 ? (
+        <span className={cx(s.line, s.reviewNote, s.verify)} data-review-note="verify">
+          <span className={s.noteIcon}>
+            <Glyph name="list-checks" size={11} />
+          </span>
+          <span>Verify the acceptance criteria of</span>
+          {verify.map((l) => (
+            <LinkedBadge key={l.id} p={p} l={l} />
+          ))}
+        </span>
+      ) : null}
+    </>
   );
 }
 
@@ -521,6 +588,7 @@ function NormalFace({ p }: { p: PullRequestCardProps }) {
       <PeopleLine p={p} />
       <StatusLine p={p} />
       <Clock p={p} />
+      <ReviewNotes p={p} />
       <Notes p={p} />
       <FixNotes p={p} />
       <NextLine p={p} />
@@ -575,11 +643,21 @@ function labelOf(p: PullRequestCardProps): string {
   const updated = p.updatedSinceVote ? ", updated since your vote" : "";
   const notes = card.unresolvedComments ? `, ${commentsText(card.unresolvedComments)}` : "";
   const due = p.clock ? `, ${p.clock.at}` : "";
+  const rn = p.reviewNotes;
+  const noteWords = [
+    rn?.completes ? "your approval completes it" : "",
+    rn?.myComments?.open
+      ? `${rn.myComments.open} of your comments still open${rn.myComments.replied ? ", with replies" : ""}`
+      : "",
+    rn?.autoComplete ? "auto-complete is set" : "",
+    p.verify?.length ? `verify ${p.verify.map((l) => l.id).join(", ")}` : "",
+  ].filter(Boolean);
+  const review = card.role === "review" && noteWords.length ? `, ${noteWords.join(", ")}` : "";
   const next = p.next ? `, next: ${p.next}` : "";
   const reviewers = card.reviewers.length
     ? `, reviewers: ${card.reviewers.map((r) => r.tip).join(", ")}`
     : "";
-  return `Pull request ${card.id}, ${card.title}, ${who}${p.statusLabel}${role}${voted}${updated}${due}${notes}${next}${reviewers}`;
+  return `Pull request ${card.id}, ${card.title}, ${who}${p.statusLabel}${role}${voted}${updated}${due}${review}${notes}${next}${reviewers}`;
 }
 
 /**

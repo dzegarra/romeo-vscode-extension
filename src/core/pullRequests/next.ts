@@ -1,5 +1,5 @@
 import type { PolicyEvaluation, PullRequestAnswer } from "../answers";
-import { BUILD_POLICY, MIN_REVIEWERS_POLICY } from "./status";
+import { BUILD_POLICY, MERGE_STRATEGY_POLICY, MIN_REVIEWERS_POLICY } from "./status";
 
 // Next (020 FR-001): what stands between my PR and its merge, in one line. Only from what Azure
 // DevOps reports (draft flag, merge status, votes, blocking policy evaluations, API-PR-3,
@@ -8,9 +8,6 @@ import { BUILD_POLICY, MIN_REVIEWERS_POLICY } from "./status";
 
 const VOTE_APPROVED_WITH_SUGGESTIONS = 5;
 const VOTE_WAITING_FOR_AUTHOR = -5;
-
-/** The "Require a merge strategy" policy type (API-PR-10). */
-const MERGE_STRATEGY_POLICY = "fa4e907d-c16b-4a4c-9dfa-4916e5d171ab";
 
 const SATISFIED = new Set(["approved", "notApplicable"]);
 
