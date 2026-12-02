@@ -110,8 +110,24 @@ export function formatRequestLine(
   return `[${clock(r.time)}] ${r.method} ${status} ${r.durationMs} ms  ${r.feature}  ${r.host ?? ""}${r.url}${throttle}${note}`;
 }
 
+/** What the Analytics sprint-count request sent and got (opt-in setting `diagnostics.logAnalytics`). */
+export interface AnalyticsDiagnostics {
+  /** The decoded `$apply` value, as sent. */
+  filter: string;
+  /** The rows as received (raw values), StateCategory and Count only. */
+  rows: { StateCategory?: unknown; Count?: unknown }[];
+  /** The total sprintCounts computed, before foldCounts. */
+  total: number;
+}
+
+/** Two indented lines for the Output channel: the filter sent and the answer received. */
+export function formatAnalyticsLines(d: AnalyticsDiagnostics): string[] {
+  return [`  filter: ${d.filter}`, `  answer: ${JSON.stringify(d.rows)} total ${d.total}`];
+}
+
 export class RequestLog {
   private writer: ((r: RequestRecord) => void) | undefined;
+  private detailWriter: ((lines: readonly string[]) => void) | undefined;
 
   private readonly records: RequestRecord[] = [];
   private readonly totals = new Map<string, FeatureTotals>();
@@ -128,6 +144,24 @@ export class RequestLog {
   /** Called with every request that was sent (not the cache hits). Undefined: nothing is built. */
   setWriter(writer: ((r: RequestRecord) => void) | undefined): void {
     this.writer = writer;
+  }
+
+  /** Extra lines under a request's line (opt-in). Undefined: nothing is built. */
+  setDetailWriter(writer: ((lines: readonly string[]) => void) | undefined): void {
+    this.detailWriter = writer;
+  }
+
+  get wantsDetail(): boolean {
+    return this.detailWriter !== undefined;
+  }
+
+  detail(lines: readonly string[]): void {
+    if (!this.detailWriter) return;
+    try {
+      this.detailWriter(lines);
+    } catch {
+      // A diagnostic: never fails the request.
+    }
   }
 
   add(record: RequestRecord): void {

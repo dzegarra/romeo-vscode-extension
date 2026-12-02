@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { makeGateway } from "../../test/support/fakeGateway";
 import { withFeature } from "./feature";
-import { RequestLog, formatRequestLine, shortenUrl, type RequestRecord } from "./requestLog";
+import {
+  RequestLog,
+  formatAnalyticsLines,
+  formatRequestLine,
+  shortenUrl,
+  type RequestRecord,
+} from "./requestLog";
 
 describe("request log (006/FR-001, SC-003)", () => {
   it("keeps the path and the names of the query parameters only", () => {
@@ -183,5 +189,64 @@ describe("the line of a request whose answer was not JSON", () => {
     expect(lines[0]).toContain("analytics.dev.azure.com");
     expect(lines[0]).toContain(" 200 ");
     expect(lines[0]).toContain("(not JSON: text/html)");
+  });
+});
+
+describe("Analytics diagnostics", () => {
+  it("formatAnalyticsLines: the filter and the rows as received with the total", () => {
+    expect(
+      formatAnalyticsLines({
+        filter: "filter(A eq 'x')/groupby((StateCategory))",
+        rows: [
+          { StateCategory: "Proposed", Count: 3 },
+          { StateCategory: "In Progress", Count: "2" },
+        ],
+        total: 3,
+      }),
+    ).toEqual([
+      "  filter: filter(A eq 'x')/groupby((StateCategory))",
+      '  answer: [{"StateCategory":"Proposed","Count":3},{"StateCategory":"In Progress","Count":"2"}] total 3',
+    ]);
+  });
+
+  it("detail writes nothing without a detail writer; wantsDetail follows the writer", () => {
+    const log = new RequestLog();
+    expect(log.wantsDetail).toBe(false);
+    expect(() => log.detail(["x"])).not.toThrow();
+    const out: string[] = [];
+    log.setDetailWriter((l) => out.push(...l));
+    expect(log.wantsDetail).toBe(true);
+    log.detail(["a", "b"]);
+    expect(out).toEqual(["a", "b"]);
+    log.setDetailWriter(undefined);
+    expect(log.wantsDetail).toBe(false);
+    log.detail(["c"]);
+    expect(out).toEqual(["a", "b"]);
+  });
+
+  it("a failing detail writer is swallowed", () => {
+    const log = new RequestLog();
+    log.setDetailWriter(() => {
+      throw new Error("boom");
+    });
+    expect(() => log.detail(["x"])).not.toThrow();
+  });
+
+  it("an ordinary request writes only its normal line: no detail, no query value, no token", async () => {
+    const written: string[] = [];
+    const { gateway } = makeGateway([{ body: { value: [] } }]);
+    gateway.log.setWriter((r) => written.push(formatRequestLine(r)));
+    gateway.log.setDetailWriter((l) => written.push(...l));
+    await gateway.json({
+      org: "o",
+      method: "GET",
+      path: "/o/p/_apis/wit/workitems",
+      query: { ids: "SECRET-QUERY-VALUE" },
+      apiVersion: "7.1",
+    });
+    expect(written).toHaveLength(1);
+    const text = written.join("\n");
+    expect(text).not.toContain("SECRET-QUERY-VALUE");
+    expect(text).not.toContain("secret-token-value-123");
   });
 });

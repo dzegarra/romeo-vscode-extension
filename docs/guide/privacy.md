@@ -51,7 +51,7 @@ Run **Romeo: Clear the cache of Azure DevOps answers**. It deletes the cache, th
 
 ## See what Romeo sent
 
-Run **Romeo: Show Azure DevOps usage** for a report of requests, failures and throttling in the last hour, and of the disk cache. It contains no tokens, titles or names.
+Run **Romeo: Show Azure DevOps usage** for a report of requests, failures and throttling in the last hour, and of the disk cache. It contains no tokens, titles or names. The opt-in setting `romeo-azdo.diagnostics.logAnalytics` (with the request log on) also logs the Analytics filter, which holds sprint and area paths, and its counts.
 
 ## Related guides
 

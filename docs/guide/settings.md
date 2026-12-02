@@ -8,13 +8,14 @@ Open them with **Romeo: Open settings**, or search for `romeo-azdo.` in the VS C
 
 ## Connection
 
-| Setting                              | Type    | Default | What it does                                                                                                                                                                                    |
-| ------------------------------------ | ------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `romeo-azdo.organization`            | string  | `""`    | The Azure DevOps organization name, as in `https://dev.azure.com/<organization>`. Empty: Romeo reads it from the git remote. Ignored in a workspace you do not trust.                           |
-| `romeo-azdo.project`                 | string  | `""`    | The project name. Empty: Romeo reads it from the git remote. Ignored in a workspace you do not trust.                                                                                           |
-| `romeo-azdo.cache.maxSizeMB`         | number  | `100`   | The size limit of the disk cache, in MB (10 to 500). The oldest entries are removed above it, once a week. See [Privacy](privacy.md).                                                           |
-| `romeo-azdo.diagnostics.logRequests` | boolean | `false` | Log every request (time, method, host and path, status, duration, feature) in the **Romeo** output channel. Never a token, a title or a query value. See [Troubleshooting](troubleshooting.md). |
-| `romeo-azdo.avatars.showPhotos`      | boolean | `true`  | Show people's Azure DevOps photos. Off: Romeo shows their initials and deletes the photos it kept.                                                                                              |
+| Setting                               | Type    | Default | What it does                                                                                                                                                                                                                             |
+| ------------------------------------- | ------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `romeo-azdo.organization`             | string  | `""`    | The Azure DevOps organization name, as in `https://dev.azure.com/<organization>`. Empty: Romeo reads it from the git remote. Ignored in a workspace you do not trust.                                                                    |
+| `romeo-azdo.project`                  | string  | `""`    | The project name. Empty: Romeo reads it from the git remote. Ignored in a workspace you do not trust.                                                                                                                                    |
+| `romeo-azdo.cache.maxSizeMB`          | number  | `100`   | The size limit of the disk cache, in MB (10 to 500). The oldest entries are removed above it, once a week. See [Privacy](privacy.md).                                                                                                    |
+| `romeo-azdo.diagnostics.logRequests`  | boolean | `false` | Log every request (time, method, host and path, status, duration, feature) in the **Romeo** output channel. Never a token, a title or a query value. See [Troubleshooting](troubleshooting.md).                                          |
+| `romeo-azdo.diagnostics.logAnalytics` | boolean | `false` | Only while `romeo-azdo.diagnostics.logRequests` is on: under the Analytics sprint-count request, also log the filter Romeo sent (sprint and area paths) and the counts it got. Never a token. See [Troubleshooting](troubleshooting.md). |
+| `romeo-azdo.avatars.showPhotos`       | boolean | `true`  | Show people's Azure DevOps photos. Off: Romeo shows their initials and deletes the photos it kept.                                                                                                                                       |
 
 ## Refresh
 

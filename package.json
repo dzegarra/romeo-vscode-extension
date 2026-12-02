@@ -730,6 +730,12 @@
             "scope": "application",
             "markdownDescription": "Log every request to Azure DevOps (time, method, host and path, status, duration, feature) in the **Romeo** output channel. Never a token, a title or a query value. Off: nothing is written."
           },
+          "romeo-azdo.diagnostics.logAnalytics": {
+            "type": "boolean",
+            "default": false,
+            "scope": "application",
+            "markdownDescription": "Only while `#romeo-azdo.diagnostics.logRequests#` is on: under the Analytics sprint-count request, also log the filter Romeo sent (it holds sprint and area paths) and the counts it got. Never a token. Off: nothing extra is written."
+          },
           "romeo-azdo.avatars.showPhotos": {
             "type": "boolean",
             "default": true,
