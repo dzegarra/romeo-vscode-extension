@@ -93,12 +93,13 @@ description: "Tasks of 019: Work and Now tabs"
 
 - [ ] T026 Live check on the test org dzegarra.visualstudio.com (free to use), plan Checks 1–7; Check 7: sprint counts with the Microsoft sign-in, a PAT with `vso.analytics`, and one without (WIQL, then no Analytics request); results in plan.md.
   - 2026-12-01: `sprintCounts`'s URL answers 200 with a full-scope PAT (counts per category), 401 with a bad PAT.
-  - 2026-12-02, owner: checks 3, 4 passed; 7a failed (no count with the Microsoft sign-in, cause unconfirmed, T032); 7b (PAT, Project and Team (Read), no Analytics): count via WIQL; one refusal then none: not yet seen (T031).
-- [x] T027 `npm run check` (oxlint, types, tests); T003 passes at 26, 29 and 28; `npx oxfmt` on changed files.
-- [x] T028 `npm run design:build`; boards to refresh (canvas not edited): `Main`, `agile-*`, `scrum-*`, `custom-*`, `work-*`, `parts-*`, `motion-*`; `states-*` unchanged.
-- [x] T031 Request log (owner 2026-12-02): `romeo-azdo.diagnostics.logRequests` (off, live), "Romeo" Output channel, **Show the request log**; a line per request with host and short path, never token, title or query value (test); host in the usage report's failures; docs.
-- [x] T032 Analytics failure (7a, FR-014): any `sprintCounts` failure → 3 WIQL for that sprint and refresh, only 401/403 remembered; `jsonOnly` (no redirect, 2xx not JSON fails, logged); `value: []` is 0. Tests: 404, 500, network, HTML 200, empty 200; 26, 29, 28 kept.
-- [x] T033 FilterPanel instant under reduced motion (owner 2026-12-02), normal motion unchanged; browser test.
+  - 2026-12-02, owner: checks 3, 4 passed; 7a failed (no count with the Microsoft sign-in, cause unconfirmed, T032); 7b (PAT, Project and Team (Read), no Analytics): count via WIQL; one refusal then none: unseen.
+- [x] T027 `npm run check` (oxlint, types, tests); T003 at 26, 29, 28; oxfmt.
+- [x] T028 `npm run design:build`; boards to refresh: `Main`, `agile-*`, `scrum-*`, `custom-*`, `work-*`, `parts-*`, `motion-*`; `states-*` unchanged.
+- [x] T031 Request log (owner 2026-12-02): `diagnostics.logRequests` (off, live), "Romeo" Output channel, **Show the request log**; a line per request with host and short path, never token, title or query value (test); host in the usage report's failures; docs.
+- [x] T032 Analytics failure (7a, FR-014): any `sprintCounts` failure → 3 WIQL for that sprint and refresh, only 401/403 remembered; `jsonOnly` (no redirect, 2xx not JSON fails, logged); `value: []` is 0. Tests: 404, 500, network, HTML 200, empty 200.
+- [x] T033 FilterPanel instant under reduced motion (owner 2026-12-02), browser test.
+- [x] T034 `diagnostics.logAnalytics` (owner 2026-12-02, off, needs logRequests): `filter:` and `answer:` lines under `sprintCounts`'s; nothing else (tests); docs.
 
 ---
 

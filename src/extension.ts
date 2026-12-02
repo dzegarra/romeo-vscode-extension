@@ -73,6 +73,7 @@ import { headsName } from "./core/branches/key";
 import { usageReport } from "./azdo/usageReport";
 import { DiskCache } from "./azdo/diskCache";
 import { currentFeature } from "./azdo/feature";
+import { formatAnalyticsLines } from "./azdo/requestLog";
 import { registerRequestLog } from "./vscode/requestLogChannel";
 import { registerDiskCache } from "./vscode/diskCacheSetup";
 import { AvatarStore } from "./store/avatarStore";
@@ -285,7 +286,9 @@ export function activate(context: vscode.ExtensionContext): void {
     query: (org, project, wiql, options) => queryIds(gateway, org, project, wiql, options),
     read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
     sprintCounts: (org, project, path, areas, excluded) =>
-      sprintCounts(gateway, org, project, path, areas, excluded),
+      sprintCounts(gateway, org, project, path, areas, excluded, (d) => {
+        if (gateway.log.wantsDetail) gateway.log.detail(formatAnalyticsLines(d));
+      }),
     followed: followedTeams,
     doneForDependencies,
     resolvedCountsAsDone,

@@ -8,26 +8,41 @@ const SECTION = "romeo-azdo";
 const SETTING = "diagnostics.logRequests";
 const FULL_SETTING = `${SECTION}.${SETTING}`;
 
+const ANALYTICS_SETTING = "diagnostics.logAnalytics";
+const FULL_ANALYTICS_SETTING = `${SECTION}.${ANALYTICS_SETTING}`;
+
+const analyticsEnabled = (): boolean =>
+  vscode.workspace.getConfiguration(SECTION).get<boolean>(ANALYTICS_SETTING, false);
+
 const logEnabled = (): boolean =>
   vscode.workspace.getConfiguration(SECTION).get<boolean>(SETTING, false);
 
 export function registerRequestLog(log: RequestLog): vscode.Disposable[] {
   let channel: vscode.OutputChannel | undefined;
   const getChannel = () => (channel ??= vscode.window.createOutputChannel("Romeo"));
-  const apply = () =>
-    log.setWriter(logEnabled() ? (r) => getChannel().appendLine(formatRequestLine(r)) : undefined);
+  const apply = () => {
+    const on = logEnabled();
+    log.setWriter(on ? (r) => getChannel().appendLine(formatRequestLine(r)) : undefined);
+    log.setDetailWriter(
+      on && analyticsEnabled()
+        ? (lines) => lines.forEach((l) => getChannel().appendLine(l))
+        : undefined,
+    );
+  };
   apply();
 
   return [
     {
       dispose: () => {
         log.setWriter(undefined);
+        log.setDetailWriter(undefined);
         channel?.dispose();
         channel = undefined;
       },
     },
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration(FULL_SETTING)) apply();
+      if (e.affectsConfiguration(FULL_SETTING) || e.affectsConfiguration(FULL_ANALYTICS_SETTING))
+        apply();
     }),
     vscode.commands.registerCommand("romeo-azdo.showRequestLog", () => {
       getChannel().show(true);

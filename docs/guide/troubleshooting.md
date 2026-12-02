@@ -50,7 +50,7 @@ When you report a problem, include the usage report. It has no tokens, titles or
 
 ## See the requests Romeo sends
 
-Run **Romeo: Show the request log**. It offers to turn on the setting `romeo-azdo.diagnostics.logRequests`, which you can also set yourself. Romeo then writes one line per request in the **Romeo** channel of the Output panel: time, method, status, duration, the feature that asked, host and path. It never logs a token, a title or a query value. **Romeo: Show Azure DevOps usage** gives the totals.
+Run **Romeo: Show the request log**. It offers to turn on the setting `romeo-azdo.diagnostics.logRequests`, which you can also set yourself. Romeo then writes one line per request in the **Romeo** channel of the Output panel: time, method, status, duration, the feature that asked, host and path. It never logs a token, a title or a query value. Turn on `romeo-azdo.diagnostics.logAnalytics` too to see, under the Analytics sprint-count request, the filter Romeo sent and the counts it got. **Romeo: Show Azure DevOps usage** gives the totals.
 
 ## Related guides
 
