@@ -42,8 +42,8 @@ description: "Tasks of 020: PRs tab"
 
 **Independent Test**: Scrum, my PR with a failed build policy and one reviewer at "waiting for author": Next reads "Answer User 2's feedback · Fix the build".
 
-- [ ] T011 [US1] Test first, then new `src/core/pullRequests/next.ts`: port `nextStep`, `feedbackReviewers`, `countApprovals`, `lacksFirstApproval` of `OP/myPullRequestSteps.ts` (FR-001): draft, conflicts, rejected / waiting-for-author names, unsatisfied blocking evaluations (API-PR-3, API-PR-10), missing approvals; none when evaluations unknown, ready or auto-complete; no "Fix the warnings" (023). Then the mine order in `src/core/sidebar/prs.ts` (FR-014): need attention (Next, behind, failed CI), waiting for approval, drafts, oldest first. Extend `src/core/timeline/noProcessNames.test.ts` to `next.ts` (SC-001).
-- [ ] T012 [US1] [UI:variant] Next line on `PullRequestCard` (018; old `OP/pullRequestCard.ts` `next`): blocked; none when ready, auto or unknown. Browser tests: US1 scenarios 1–4. Self-check: ui-check. Depends on T009–T011.
+- [x] T011 [US1] Test first, then new `src/core/pullRequests/next.ts`: port `nextStep`, `feedbackReviewers`, `countApprovals`, `lacksFirstApproval` of `OP/myPullRequestSteps.ts` (FR-001): draft, conflicts, rejected / waiting-for-author names, unsatisfied blocking evaluations (API-PR-3, API-PR-10), missing approvals; none when evaluations unknown, ready or auto-complete; no "Fix the warnings" (023). Then the mine order in `src/core/sidebar/prs.ts` (FR-014): need attention (Next, behind, failed CI), waiting for approval, drafts, oldest first. Extend `src/core/timeline/noProcessNames.test.ts` to `next.ts` (SC-001).
+- [x] T012 [US1] [UI:variant] Next line on `PullRequestCard` (018; old `OP/pullRequestCard.ts` `next`): blocked; none when ready, auto or unknown. Browser tests: US1 scenarios 1–4. Self-check: ui-check. Depends on T009–T011.
 
 ---
 

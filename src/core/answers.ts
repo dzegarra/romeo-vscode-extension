@@ -215,6 +215,8 @@ export interface PolicyEvaluation {
     isEnabled: boolean;
     isBlocking: boolean;
     type: { id: string; displayName?: string };
+    /** The reviewers policy: how many approvals, and whether the author's own vote counts (API-PR-8). */
+    settings?: { minimumApproverCount?: number; creatorVoteCounts?: boolean };
   };
   context?: {
     buildId?: number;

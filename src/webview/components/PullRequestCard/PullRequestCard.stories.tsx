@@ -75,6 +75,21 @@ export const MineChangesRequested: Story = {
 };
 export const MineWaiting: Story = { args: props(waiting) };
 export const MineCiRunning: Story = { args: props(ciRunning) };
+/** Next (020 FR-001): blocked, amber when the move is yours (board prs-020-1, 300 px). */
+export const MineNextFeedbackAndBuild: Story = { args: props(ciFailed) };
+export const MineNextApproval: Story = { args: props(waiting) };
+export const MineNextDraft: Story = { args: props(draft) };
+/** Ready, auto-complete and unknown evaluations carry no Next: no line. */
+export const MineNextNoneWhenReady: Story = { args: { ...props(ready), next: undefined } };
+export const MineNextNoneWhenAuto: Story = { args: { ...props(auto), next: undefined } };
+export const MineNextNoneWhenUnknown: Story = { args: { ...props(waiting), next: undefined } };
+export const MineNextLong260: Story = {
+  args: {
+    ...props(changes),
+    next: "Resolve the conflicts · Answer User 2's feedback · Fix the build · Get 1 more approval",
+  },
+  decorators: [width(260)],
+};
 export const MineReady: Story = { args: props(ready) };
 export const MineAutoComplete: Story = { args: props({ ...auto!, autoComplete: true }) };
 /** A draft nobody reviews yet: "no reviewers yet". */
@@ -138,6 +153,8 @@ export const CompactMine: Story = {
     density: "compact",
   },
 };
+/** Compact never draws Next. */
+export const CompactNext: Story = { args: { ...props(ciFailed), density: "compact" } };
 export const CompactDraft: Story = { args: { ...props(draft), density: "compact" } };
 export const CompactReady: Story = { args: { ...props(ready), density: "compact" } };
 export const CompactReviewed: Story = {

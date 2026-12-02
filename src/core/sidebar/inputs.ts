@@ -103,6 +103,8 @@ export interface PullRequestFact {
   /** The head of the source branch the last merge used (`lastMergeSourceCommit`): 007 deletes a branch only while it is still here. */
   sourceCommit?: string;
   workItemIds: number[];
+  /** 020 FR-001: what is missing before the merge ("Answer User 2's feedback · Fix the build"); absent: none or unknown. */
+  next?: string;
 }
 
 export interface PullRequestFacts {

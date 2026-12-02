@@ -1,5 +1,8 @@
 import { act } from "react";
 import { designCardOf } from "./prCardDesign.ts";
+import type { PolicyEvaluation, PullRequestAnswer } from "../../core/answers.ts";
+import { toFact } from "../../core/pullRequests/facts.ts";
+import { mineCards } from "../../core/sidebar/prs.ts";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
@@ -2832,5 +2835,92 @@ describe("linked work items on a PR card (canvas v208)", () => {
     await new Promise((r) => setTimeout(r, 600));
     expect(list()).toBeNull();
     expect(document.activeElement).toBe(pill());
+  });
+});
+
+// ---- 020 US1: Next on the cards of my pull requests ------------------------------------------
+
+describe("Next on my pull request cards (020 US1)", () => {
+  const BUILD = "0609b952-1397-4640-95ec-e00a01b2c241";
+  const REVIEWERS = "fa4e907d-c16b-4a4c-9dfa-4906e5d171dd";
+  const evaluation = (type: string, status: string): PolicyEvaluation => ({
+    evaluationId: type + status,
+    status,
+    configuration: { isEnabled: true, isBlocking: true, type: { id: type } },
+  });
+  const answer = (id: number, extra: Partial<PullRequestAnswer> = {}): PullRequestAnswer => ({
+    pullRequestId: id,
+    repository: { id: "repo", name: "playground" },
+    status: "active",
+    title: `Pull request ${id}`,
+    createdBy: { id: "me", displayName: "You" },
+    creationDate: "2026-11-12T10:00:00Z",
+    sourceRefName: `refs/heads/feature/${id}`,
+    targetRefName: "refs/heads/main",
+    mergeStatus: "succeeded",
+    reviewers: [{ id: "u2", displayName: "User 2", vote: 10 }],
+    ...extra,
+  });
+  const cardsOf = (list: [PullRequestAnswer, PolicyEvaluation[] | undefined][]) =>
+    mineCards(
+      list.map(([pr, evaluations]) =>
+        toFact(pr, evaluations ? { evaluations, threads: [] } : undefined, "me", []),
+      ),
+      { meId: "me", now: Date.parse("2026-11-15T10:00:00Z") },
+    );
+  const show = async (cards: PullRequestCardModel[]) => {
+    const h = installHarness("dark", { tab: "prs", folds: {} });
+    const model = SLICE_B();
+    await mount(h, {
+      ...model,
+      prs: { ...model.prs!, mine: { title: "My pull requests", cards } },
+    });
+  };
+  const nextOf = (id: number) =>
+    document.querySelector(`[data-box="mine"] [data-pr="${id}"] [data-next]`)?.textContent ?? null;
+
+  it("scenario 1: a draft with conflicts starts with publishing it", async () => {
+    const draft = answer(1, { isDraft: true, mergeStatus: "conflicts", reviewers: [] });
+    await show(cardsOf([[draft, [evaluation(BUILD, "queued")]]]));
+    expect(nextOf(1)).toMatch(/^NextPublish the draft · Resolve the conflicts/);
+  });
+
+  it("scenarios 2 and 3: every blocking policy satisfied, or the policies unknown: no Next line", async () => {
+    await show(
+      cardsOf([
+        [answer(2), [evaluation(BUILD, "approved"), evaluation(REVIEWERS, "approved")]],
+        [answer(3), undefined],
+      ]),
+    );
+    expect(document.querySelectorAll('[data-box="mine"] [data-pr]')).toHaveLength(2);
+    expect(document.querySelector("[data-next]")).toBeNull();
+  });
+
+  it("scenario 4: failed first, then ready, then the draft; the Next line is amber when it is mine to move", async () => {
+    const failed = answer(30, { reviewers: [{ id: "u2", displayName: "User 2", vote: -5 }] });
+    const ready = answer(20);
+    const draft = answer(10, { isDraft: true });
+    await show(
+      cardsOf([
+        [draft, [evaluation(BUILD, "queued")]],
+        [ready, [evaluation(BUILD, "approved"), evaluation(REVIEWERS, "approved")]],
+        [failed, [evaluation(BUILD, "rejected")]],
+      ]),
+    );
+    expect(
+      [...document.querySelectorAll('[data-box="mine"] [data-pr]')].map((c) =>
+        c.getAttribute("data-pr"),
+      ),
+    ).toEqual(["30", "20", "10"]);
+    expect(nextOf(30)).toBe("NextAnswer User 2's feedback · Fix the build");
+    expect(nextOf(20)).toBeNull();
+    const text = document.querySelector(
+      `[data-box="mine"] [data-pr="30"] [data-next] span:last-child`,
+    )!;
+    expect(getComputedStyle(text).color).not.toBe(
+      getComputedStyle(
+        document.querySelector(`[data-box="mine"] [data-pr="10"] [data-next] span:last-child`)!,
+      ).color,
+    );
   });
 });

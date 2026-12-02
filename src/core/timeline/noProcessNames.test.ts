@@ -16,7 +16,10 @@ const cardsDir = join(dir, "..", "cards");
 const trackDir = join(dir, "..", "track");
 const sidebarDir = join(dir, "..", "sidebar");
 // 019 SC-001: the sort and the filters of the Work tab.
+const pullRequestsDir = join(dir, "..", "pullRequests");
+// 020 SC-001: Next names policies, people and levels, never a process.
 const SIDEBAR_FILES = ["sort.ts", "filters.ts"];
+const PR_FILES = ["next.ts"];
 const PROCESSES = ["basic", "agile", "scrum", "cmmi"] as const;
 
 const stationLabels = new Set<string>(Object.values(STATION_NAMES));
@@ -60,9 +63,11 @@ describe("core/timeline, team, cards and track, and the sort and filters of core
       ...sourcesOf(cardsDir),
       ...sourcesOf(trackDir),
       ...sourcesOf(sidebarDir).filter(({ file }) => SIDEBAR_FILES.includes(file)),
+      ...sourcesOf(pullRequestsDir).filter(({ file }) => PR_FILES.includes(file)),
     ];
     expect(files.length).toBeGreaterThan(3);
     expect(files.filter(({ folder }) => folder === sidebarDir)).toHaveLength(2);
+    expect(files.filter(({ folder }) => folder === pullRequestsDir)).toHaveLength(1);
     const found = files.flatMap(({ folder, file }) =>
       literals(readFileSync(join(folder, file), "utf8"))
         // The track's own station labels are its vocabulary, whatever a process calls its states.

@@ -49,6 +49,8 @@ export interface PullRequestCardProps {
   autoComplete?: boolean;
   /** CI failed (008 FR-005: the menu offers the reason). */
   ciFailed?: boolean;
+  /** 020 FR-001: what still stops the merge ("Answer User 2's feedback · Fix the build"); absent: nothing known to (never drawn compact). */
+  next?: string;
   /** Review cards: the author pushed after my -5 vote (009 scenario 4). */
   updatedSinceVote?: boolean;
   /** The history of reviews: my vote, said after the fact ("You approved"). */
@@ -186,6 +188,17 @@ function Notes({ p }: { p: PullRequestCardProps }) {
         </span>
       ) : null}
     </>
+  );
+}
+
+/** Next (020 FR-001): under the status; amber when the move is yours. */
+function NextLine({ p }: { p: PullRequestCardProps }) {
+  if (!p.next) return null;
+  return (
+    <div className={cx(s.line, s.next)} data-next="">
+      <span className={s.nextLabel}>Next</span>
+      <span className={cx(s.nextText, p.tone === "yourMove" && s.nextYours)}>{p.next}</span>
+    </div>
   );
 }
 
@@ -353,6 +366,7 @@ function NormalFace({ p }: { p: PullRequestCardProps }) {
       <PeopleLine p={p} />
       <StatusLine p={p} />
       <Notes p={p} />
+      <NextLine p={p} />
     </>
   );
 }
@@ -403,10 +417,11 @@ function labelOf(p: PullRequestCardProps): string {
   const voted = p.vote ? `, ${p.vote.label.toLowerCase()}` : "";
   const updated = p.updatedSinceVote ? ", updated since your vote" : "";
   const notes = card.unresolvedComments ? `, ${commentsText(card.unresolvedComments)}` : "";
+  const next = p.next ? `, next: ${p.next}` : "";
   const reviewers = card.reviewers.length
     ? `, reviewers: ${card.reviewers.map((r) => r.tip).join(", ")}`
     : "";
-  return `Pull request ${card.id}, ${card.title}, ${who}${p.statusLabel}${role}${voted}${updated}${notes}${reviewers}`;
+  return `Pull request ${card.id}, ${card.title}, ${who}${p.statusLabel}${role}${voted}${updated}${notes}${next}${reviewers}`;
 }
 
 /**

@@ -78,6 +78,7 @@ export function prCard(pr: PullRequestFact, clock: CardClock): PullRequestCardMo
     ...(pr.autoComplete ? { autoComplete: true as const } : {}),
     ...(pr.ci === "failed" ? { ciFailed: true as const } : {}),
     workItemIds: pr.workItemIds,
+    ...(pr.mine && pr.next ? { next: pr.next } : {}),
   };
 }
 
@@ -122,15 +123,20 @@ export function reviewedCard(r: ReviewedFact, clock: CardClock): PullRequestCard
   };
 }
 
-const RANK: Record<PullRequestTone, number> = {
-  yourMove: 0,
-  ready: 1,
-  auto: 2,
-  inFlight: 3,
-  done: 4,
-};
+/** The groups of "My pull requests" (020 FR-014): a fixed order, no sort control. */
+function mineGroup(card: PullRequestCardModel): number {
+  if (card.completed) return 3;
+  // A draft's Next ("Publish the draft") is not an alarm: drafts stay last.
+  if (card.isDraft) return 2;
+  // Behind (020 story 2) joins here once the store's counts reach the cards: `card.behind`.
+  if (card.next || card.behind || card.ciFailed) return 0;
+  return 1;
+}
 
-/** My pull requests: your move first, then ready, auto, in flight; newest first; completed last. */
+/**
+ * My pull requests: need attention (Next, behind, failed CI), then waiting for approval (ready
+ * ones too), then drafts, each oldest first; completed ones last, the latest closed first.
+ */
 export function mineCards(
   prs: readonly PullRequestFact[],
   clock: CardClock,
@@ -138,12 +144,12 @@ export function mineCards(
   return prs
     .filter((p) => p.status !== "abandoned")
     .map((p) => ({ p, card: prCard(p, clock) }))
-    .slice()
     .sort(
       (a, b) =>
-        RANK[a.card.tone] - RANK[b.card.tone] ||
-        (b.p.closedAt ?? "").localeCompare(a.p.closedAt ?? "") ||
-        b.p.id - a.p.id,
+        mineGroup(a.card) - mineGroup(b.card) ||
+        (a.card.completed
+          ? (b.p.closedAt ?? "").localeCompare(a.p.closedAt ?? "") || b.p.id - a.p.id
+          : a.p.id - b.p.id),
     )
     .map((x) => x.card);
 }

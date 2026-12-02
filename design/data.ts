@@ -512,6 +512,8 @@ export interface PrCard {
   updatedSinceVote?: boolean;
   vote?: { label: string; kind: "approve" | "wait" | "reject" };
   workItemIds?: number[];
+  /** 020: what still stops the merge, as the boards show it. */
+  next?: string;
   /** The age text of a card whose rule would leave it out (a completed one). */
   age?: string;
   /** The approvers of a card whose rule would list none (a completed one). */
@@ -581,9 +583,11 @@ const prsOf = (repo: string, wi: number, ids: number[]): ProjectPrs => {
     ],
     mine: [
       pr(repo, author, "Saved cards: checkout step", "Changes requested", "yourMove", {
+        next: "Answer User 2's feedback",
         workItemIds: [wi],
       }),
       pr(repo, fail, "Saved card list endpoint", "CI failed", "yourMove", {
+        next: "Answer User 2's feedback · Fix the build",
         workItemIds: [wi],
       }),
       pr(repo, slow, "Empty state of the card picker", "CI running", "inFlight", {
@@ -591,6 +595,7 @@ const prsOf = (repo: string, wi: number, ids: number[]): ProjectPrs => {
         workItemIds: [wi],
       }),
       pr(repo, pass, "Check the card's expiry date", "Waiting for approval", "inFlight", {
+        next: "Get 1 more approval",
         workItemIds: [wi],
       }),
       pr(repo, ship, "Remember the last card used", "Ready to complete", "ready", {
@@ -601,6 +606,7 @@ const prsOf = (repo: string, wi: number, ids: number[]): ProjectPrs => {
       }),
       pr(repo, draft, "Spike: wallet SDK", "Draft", "inFlight", {
         isDraft: true,
+        next: "Publish the draft · Resolve the conflicts",
         workItemIds: [wi],
       }),
     ],

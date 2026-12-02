@@ -60,6 +60,7 @@ export function prCardElement(
       statusId={c.statusId}
       {...(c.autoComplete ? { autoComplete: true } : {})}
       {...(c.ciFailed ? { ciFailed: true } : {})}
+      {...(c.next ? { next: c.next } : {})}
       {...(c.updatedSinceVote ? { updatedSinceVote: true } : {})}
       {...(c.vote ? { vote: c.vote } : {})}
       linked={linked}
