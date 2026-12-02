@@ -6,13 +6,13 @@
 
 **Status**: Draft; Q1–Q4 answered (A); design approved 2026-12-01 (board "Work and Now tabs (spec 019)", canvas v196)
 
-**Input**: Migration 019, port first: old WorkTab, NowTab, Filters, SidebarCards, Fold, Banners. Needs 018 (cards) and 019b (PR source branch), done.
+**Input**: Migration 019, port first: old WorkTab, NowTab, Filters, SidebarCards, Fold, Banners. Needs 018 and 019b, done.
 
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - The Work tab in a useful order, with every filter (Priority: P1)
 
-Inside each sprint group the cards are sorted by state: by category (in progress, not started, resolved; closed stay in the closed fold), then by the state's place in its type's workflow, then by priority when a priority field is set (018/FR-012), then in backlog order. The filter panel offers FR-002's groups. Each chip shows its count and the cards' marker.
+Inside each sprint group the cards are sorted by state: by category (in progress, not started, resolved; closed stay in the closed fold), then by the state's place in its type's workflow, then by priority when a priority field is set (018/FR-012), then in backlog order. The filter panel offers FR-002's groups.
 
 **Independent Test**: Scrum, two in-progress items in different states, one with an open predecessor: order follows the workflow; hiding "Waiting: open predecessors" hides that item, "1 hidden by filters" appears.
 
@@ -43,7 +43,7 @@ An item is "working on" (here, or in another worktree) by 007's rule (its branch
 
 The Work toolbar has Expand all and Collapse all tasks: two icon buttons after a hairline, between the density switch and the funnel; hidden under 340 px. A card's task list keeps the user's last choice (opened or closed) across refreshes and reloads; closed by default.
 
-**Independent Test**: Expand all, reload the sidebar: every list is open; close one, refresh: it stays closed.
+**Independent Test**: Expand all, reload: every list is open; close one, refresh: it stays closed.
 
 **Acceptance Scenarios**:
 
@@ -89,8 +89,8 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 - **FR-010** (cards): The Work and Now tabs MUST draw work item cards through one shared wrapper (old SidebarCards) so density, task list, state pill and PR chips act the same in both.
 - **FR-011** (requests): A refresh MUST add only FR-014's counts: one Analytics request per shown sprint (fixture, one sprint: 25 → 26); refused: 3 WIQL (29 on the refresh meeting the refusal, then 28). Retry, on click only, PR sources: 1 (details held), 7 past 60 s (6 running policies), 9 past 10 min (+2 lists); nothing held 19, or 21 (3 lists). Branches: 1 per refused or unread repository.
 - **FR-012** (design): Views MUST follow the approved board (constitution VIII, IX).
-- **FR-013** (layout): Card head: Normal id, team, avatar, priority, then here mark and state pill at the end (tags on their own line); Compact id, avatar, title, then here mark and state dot. Filter panel: a line per group (name; "3 shown" or bold "1 of 6 hidden"), one open, Type first, its chips below; choice kept in memory only; at most half the view's height, the groups scroll, actions pinned. Sprint header edges, progress bar included, MUST align with the cards.
-- **FR-014** (progress): The sprint bar MUST be on the whole sprint's scale (its items of every assignee in the team's area, by state category), the user's share solid in front; the count shows the sprint (12/40); the tooltip gives both. Counts: one Analytics request per sprint; if refused (401/403: no Basic access, PAT without `vso.analytics`), one WIQL per state category, and later refreshes of the session skip Analytics.
+- **FR-013** (layout): Card head: Normal id, team, avatar, priority, then here mark and state pill at the end (tags on their own line); Compact id, avatar, title, then here mark and state dot. Filter panel: a line per group (name; "3 shown" or bold "1 of 6 hidden"), one open, Type first, its chips below; choice kept in memory only; at most half the view's height, groups scroll, actions pinned. Sprint header edges, progress bar included, MUST align with the cards.
+- **FR-014** (progress): The sprint bar MUST be on the whole sprint's scale (its items of every assignee in the team's area, by state category), the user's share solid in front; the count shows the sprint (12/40); the tooltip gives both. Counts: one Analytics request per sprint; if refused (401/403: no Basic access, PAT without `vso.analytics`) or failed (other status, not JSON), one WIQL per state category; after a refusal the session skips Analytics.
 - **FR-015** (sticky): The Work toolbar MUST stick; the current sprint header (collapsed too) sticks under it until the next pushes it up, with the scroll only (no animation). Only while stuck: page background, hairline, card shadow. Toolbar and open filter panel above the header, header above cards.
 
 ### Key Entities

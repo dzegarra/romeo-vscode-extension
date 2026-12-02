@@ -49,7 +49,7 @@ function storeOf(
     /** Awaited by the query: lets a test change something while a load is in flight. */
     gate?: () => Promise<void>;
     /** The Analytics sprint count: answers, or refuses like a 403 (019 FR-011). */
-    analytics?: "ok" | "refused";
+    analytics?: "ok" | "refused" | "404" | "500" | "offline" | "notJson" | "empty";
   } = {},
 ) {
   const p = projectFixture(slug);
@@ -112,6 +112,11 @@ function storeOf(
       calls.count++;
       calls.excluded.push([...excluded]);
       if (opts.analytics === "refused") throw new AnalyticsRefused("no access");
+      if (opts.analytics === "404") throw new AzdoError("http", "Not found.", 404);
+      if (opts.analytics === "500") throw new AzdoError("http", "Server error.", 500);
+      if (opts.analytics === "offline") throw new AzdoError("offline", "Cannot be reached.");
+      if (opts.analytics === "notJson") throw new SyntaxError("Unexpected token <");
+      if (opts.analytics === "empty") return { byCategory: {}, total: 0 };
       return { byCategory: { Proposed: 1, InProgress: 2, Completed: 3 }, total: 6 };
     },
     followed: () => opts.followed,
@@ -423,6 +428,42 @@ describe("the sprint counts of a refresh (019 FR-011, SC-002)", () => {
     expect(second.kind).toBe("ready");
     expect(calls.count).toBe(count1); // no Analytics request again
     expect(24 + calls.count - count1 + calls.query - query1).toBe(28);
+  });
+});
+
+describe("an Analytics failure other than a refusal (019 FR-011)", () => {
+  const failures = ["404", "500", "offline", "notJson"] as const;
+
+  it.each(failures)(
+    "%s: the WIQL counts of that refresh, asked again on the next",
+    async (mode) => {
+      const refused = storeOf("scrum", { analytics: "refused" });
+      const expected = await refused.store.refresh(connectionOf("scrum"), me);
+      const { store, calls } = storeOf("scrum", { analytics: mode });
+      const state = await store.refresh(connectionOf("scrum"), me);
+      if (state.kind !== "ready" || expected.kind !== "ready") throw new Error("not ready");
+      const sprints = state.data.groups.length;
+      expect(state.data.sprintCounts).toEqual(expected.data.sprintCounts);
+      expect(state.data.sprintCounts?.size).toBe(sprints);
+      expect(calls.count).toBe(sprints);
+      expect(calls.query).toBe(1 + 3 * sprints);
+      expect(24 + calls.count + calls.query).toBe(29);
+      const [count1, query1] = [calls.count, calls.query];
+      await store.refresh(connectionOf("scrum"), me, { force: true });
+      expect(calls.count - count1).toBe(sprints); // asked again: not remembered
+      expect(calls.query - query1).toBe(1 + 3 * sprints); // the list query + the WIQL counts
+    },
+  );
+
+  it("an empty answer is kept: total 0, no WIQL", async () => {
+    const { store, calls } = storeOf("scrum", { analytics: "empty" });
+    const state = await store.refresh(connectionOf("scrum"), me);
+    if (state.kind !== "ready") throw new Error("not ready");
+    expect([...(state.data.sprintCounts?.values() ?? [])].map((c) => c.total)).toEqual(
+      state.data.groups.map(() => 0),
+    );
+    expect(calls.query).toBe(1);
+    expect(24 + calls.count + calls.query).toBe(26);
   });
 });
 

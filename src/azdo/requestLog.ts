@@ -26,6 +26,8 @@ export interface RequestRecord {
   /** `X-RateLimit-Cost` in TSTUs (API-LIM-4), when the answer had it. */
   cost?: number;
   fromCache: boolean;
+  /** Why the answer was refused although it came back, e.g. `not JSON: text/html`. */
+  note?: string;
 }
 
 const RATE_LIMIT_HEADERS: Record<keyof RateLimitHeaders, string> = {
@@ -104,7 +106,8 @@ export function formatRequestLine(
   const status = r.status === 0 ? "network" : String(r.status);
   const wait = r.rateLimit.retryAfter ?? r.rateLimit.delay;
   const throttle = wait !== undefined ? `  throttled (wait ${wait})` : "";
-  return `[${clock(r.time)}] ${r.method} ${status} ${r.durationMs} ms  ${r.feature}  ${r.host ?? ""}${r.url}${throttle}`;
+  const note = r.note ? `  (${r.note})` : "";
+  return `[${clock(r.time)}] ${r.method} ${status} ${r.durationMs} ms  ${r.feature}  ${r.host ?? ""}${r.url}${throttle}${note}`;
 }
 
 export class RequestLog {

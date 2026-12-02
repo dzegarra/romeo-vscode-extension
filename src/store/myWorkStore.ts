@@ -551,8 +551,10 @@ export class MyWorkStore {
   }
 
   /**
-   * One Analytics request per shown sprint; after a 401/403 (remembered for the session) three WIQL
-   * counts per sprint instead. A failed sprint has no counts: silent (constitution II).
+   * One Analytics request per shown sprint. A 401/403 (remembered for the session) gives three WIQL
+   * counts per sprint instead; any other Analytics failure (404, 5xx, network, an answer that is
+   * not JSON) gives them for that sprint on this refresh only, Analytics is asked again on the next.
+   * A sprint whose WIQL counts fail has none: silent (constitution II).
    */
   private async sprintCountsOf(
     connection: Connection,
@@ -576,8 +578,8 @@ export class MyWorkStore {
               foldCounts(await count(org, project, g.sprint.path, areas, excluded), resolvedDone),
             );
           } catch (e) {
-            if (!(e instanceof AnalyticsRefused)) return;
-            this.analyticsRefused = true;
+            // Only a refusal is remembered; any other failure falls back for this refresh only.
+            if (e instanceof AnalyticsRefused) this.analyticsRefused = true;
           }
         }
         done(

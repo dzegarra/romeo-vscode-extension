@@ -162,3 +162,26 @@ describe("request line in the Output channel", () => {
       expect(line).not.toContain(secret);
   });
 });
+
+describe("the line of a request whose answer was not JSON", () => {
+  it("has the host, the status and the note", async () => {
+    const { gateway } = makeGateway([
+      { status: 200, body: "<html>", headers: { "Content-Type": "text/html" } },
+    ]);
+    const lines: string[] = [];
+    gateway.log.setWriter((r) => lines.push(formatRequestLine(r)));
+    await gateway
+      .json({
+        org: "example-org",
+        method: "GET",
+        baseUrl: "https://analytics.dev.azure.com/example-org",
+        path: "/p/_odata/v4.0-preview/WorkItems",
+        apiVersion: "7.1",
+        jsonOnly: true,
+      })
+      .catch(() => undefined);
+    expect(lines[0]).toContain("analytics.dev.azure.com");
+    expect(lines[0]).toContain(" 200 ");
+    expect(lines[0]).toContain("(not JSON: text/html)");
+  });
+});

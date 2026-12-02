@@ -43,7 +43,14 @@ export function makeGateway(
           ? step.body
           : JSON.stringify(step.body);
     return Promise.resolve(
-      new Response(body as BodyInit, { status: step.status ?? 200, headers: step.headers }),
+      new Response(body as BodyInit, {
+        status: step.status ?? 200,
+        // An object body is JSON: say so, as the server does (a string is sent as given).
+        headers:
+          typeof step.body === "object" && step.body !== null && !(step.body instanceof Uint8Array)
+            ? { "Content-Type": "application/json", ...step.headers }
+            : step.headers,
+      }),
     );
   });
   const auth: AuthProvider & { refreshes: number } = {
