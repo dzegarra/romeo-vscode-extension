@@ -809,7 +809,7 @@ export async function restartPullRequestMerge(deps: PullRequestDeps, key?: strin
     action: "restartMerge",
     confirm: {
       message: `Restart the merge of #${fact.id} ${fact.title}?`,
-      detail: `Azure DevOps merges ${fact.sourceBranch} into ${target} again, so conflicts with the commits added to ${target} since show up. The branch is not changed${behind ? `: it stays ${behind.count} commits behind until you push to it` : ""}.`,
+      detail: `Azure DevOps merges ${fact.sourceBranch} into ${target} again, so conflicts with the commits added to ${target} since show up. The branch is not changed${behind ? `: it stays ${behind.count} ${behind.count === 1 ? "commit" : "commits"} behind until you push to it` : ""}.`,
       button: RESTART_MERGE,
     },
     write: () => deps.api.restartMerge(ctx.org, fact.repoId, fact.id),

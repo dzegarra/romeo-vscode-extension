@@ -69,7 +69,7 @@ export function addWorkingMs(start: number, ms: number, workingDays: readonly st
     const next = nextLocalMidnight(cursor);
     if (days.has(new Date(cursor).getDay())) {
       const available = next - cursor;
-      if (remaining < available) return cursor + remaining;
+      if (remaining <= available) return cursor + remaining;
       remaining -= available;
     }
     cursor = next;

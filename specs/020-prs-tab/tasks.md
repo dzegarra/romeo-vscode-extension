@@ -88,8 +88,8 @@ description: "Tasks of 020: PRs tab"
 
 ## Phase 8: Polish
 
-- [ ] T024 Live check on the test org dzegarra.visualstudio.com, plan Checks 1–6 (Check 4 done in T003): Next and notes on the four projects, request log (pin + 1 stats read per pair, idle 0), push to a target then Restart merge, Retarget and its refusal, a weekend review; results in plan.md.
-- [ ] T025 `npm run check` (oxlint, types, tests), T004's pins; `npx oxfmt` on changed files; `npm run design:build` and refresh the PR boards (`prs-020-*`, `cards-018-*`).
+- [ ] T024 Live check on the test org dzegarra.visualstudio.com, plan Checks 1–6 (Check 4 done in T003): Next and notes on the four projects, request log (pin + 1 stats read per pair, idle 0), push to a target then Restart merge, Retarget and its refusal, a weekend review; results in plan.md. Harness: all passed (2026-12-02); open for the owner's checks in VS Code.
+- [x] T025 `npm run check` (oxlint, types, tests), T004's pins; `npx oxfmt` on changed files; `npm run design:build` and refresh the PR boards (`prs-020-*`, `cards-018-*`). Board refresh handed to the owner's publish (new bundle).
 
 ---
 

@@ -631,6 +631,18 @@ describe("restartPullRequestMerge and retargetPullRequest (020 story 2, SC-003)"
     expect(t.log).toContain("changed r1");
     expect(t.events.map((e) => e.state)).toEqual(["busy", "done"]);
   });
+  it("Restart merge: the modal counts the commits behind in singular and plural", async () => {
+    for (const [count, text] of [
+      [1, "stays 1 commit behind"],
+      [3, "stays 3 commits behind"],
+    ] as const) {
+      const c = ctx();
+      c.notes = { ...notes, behindOf: () => ({ count, target: "feature/a" }) };
+      const t = make({ ctx: c, pr: live });
+      await restartPullRequestMerge(t.deps, "r1/4");
+      expect(t.messages.find((m) => m.startsWith("modal:"))).toContain(text);
+    }
+  });
   it("Restart merge: no write, no read and no event without the confirmation", async () => {
     const t = make({ ctx: ctx(), pr: live });
     await restartPullRequestMerge(t.deps, "r1/4");

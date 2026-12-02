@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isErrorAnswer, projectFixture, teamAnswer } from "../../../test/fixtures";
 import {
   countLate,
+  dueAt,
   formatDueMoment,
   reviewClock,
   reviewUrgency,
@@ -118,5 +119,16 @@ describe.each(SLUGS)("SC-004 weekend on the %s fixture", (slug) => {
     expect(c(at(16, 16))).toMatchObject({ tone: "soon", pct: 50, at: "due tomorrow 16:00" });
     expect(c(at(17, 15, 59))).toMatchObject({ tone: "soon", at: "due today 16:00" });
     expect(c(at(17, 16))).toEqual({ pct: 100, tone: "overdue", at: "overdue since today 16:00" });
+  });
+});
+
+describe("due moment at the end of the last working day (020 FR-006)", () => {
+  it("5 working days from Sunday: due exactly Sat 00:00, overdue during the weekend", () => {
+    const r = { overdueAfterDays: 5, workingDays: WEEK };
+    const published = at(15, 10); // Sunday
+    const now = at(21, 12); // Saturday
+    expect(dueAt(published, r)).toBe(at(21, 0));
+    expect(reviewUrgency(published, now, r)).toBe("overdue");
+    expect(clock(published, now, { overdueAfterDays: 5 })?.at).toBe("overdue since today 00:00");
   });
 });
