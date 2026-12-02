@@ -94,7 +94,7 @@ export {
   NeedsYouQueue,
   type NeedsYouQueueProps,
 } from "./NeedsYouQueue/NeedsYouQueue.tsx";
-export { PrBox, type PrBoxProps } from "./PrBox/PrBox.tsx";
+export { LateSub, OptionalDivider, PrBox, type PrBoxProps } from "./PrBox/PrBox.tsx";
 export {
   PullRequestCard,
   type LinkedEntry,

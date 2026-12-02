@@ -285,3 +285,39 @@ export const OneOfEach: Story = {
 export const StationsAllPassed: Story = {
   args: props(ready, { stations: designStations(6, "inFlight") }),
 };
+
+// ---- Review clock (020 US3, board prs-020-2 section 3): fresh, due soon, overdue; none while CI runs or on an optional review
+const clock = {
+  fresh: { pct: 30, tone: "fresh" as const, at: "due Thu 14:30" },
+  soon: { pct: 85, tone: "soon" as const, at: "due tomorrow 14:30" },
+  overdue: { pct: 100, tone: "overdue" as const, at: "overdue since Mon 10:00" },
+};
+export const ReviewClockFresh: Story = { args: { ...props(required), clock: clock.fresh } };
+export const ReviewClockSoon: Story = { args: { ...props(required), clock: clock.soon } };
+export const ReviewClockOverdue: Story = { args: { ...props(required), clock: clock.overdue } };
+export const ReviewClockOverdue260: Story = {
+  args: { ...props(required), clock: clock.overdue },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 260, maxWidth: "100%" }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+/** A review whose CI runs has no clock: the review starts after CI. */
+export const ReviewClockCiRunning: Story = {
+  args: {
+    ...props({ ...required!, statusLabel: "CI running", statusId: "ci" }),
+  },
+};
+/** Compact keeps its height; the due text takes the status text's place (amber, red); fresh leaves it. */
+export const CompactReviewClockFresh: Story = {
+  args: { ...props(required), clock: clock.fresh, density: "compact" },
+};
+export const CompactReviewClockSoon: Story = {
+  args: { ...props(required), clock: clock.soon, density: "compact" },
+};
+export const CompactReviewClockOverdue: Story = {
+  args: { ...props(required), clock: clock.overdue, density: "compact" },
+};

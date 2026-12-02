@@ -20,6 +20,9 @@ const pullRequestsDir = join(dir, "..", "pullRequests");
 // 020 SC-001: Next names policies, people and levels, never a process.
 const SIDEBAR_FILES = ["sort.ts", "filters.ts"];
 const PR_FILES = ["next.ts"];
+// 020 SC-001: the review clock is about time, never a process.
+const reviewsDir = join(dir, "..", "reviews");
+const REVIEW_FILES = ["clock.ts"];
 const PROCESSES = ["basic", "agile", "scrum", "cmmi"] as const;
 
 const stationLabels = new Set<string>(Object.values(STATION_NAMES));
@@ -64,10 +67,12 @@ describe("core/timeline, team, cards and track, and the sort and filters of core
       ...sourcesOf(trackDir),
       ...sourcesOf(sidebarDir).filter(({ file }) => SIDEBAR_FILES.includes(file)),
       ...sourcesOf(pullRequestsDir).filter(({ file }) => PR_FILES.includes(file)),
+      ...sourcesOf(reviewsDir).filter(({ file }) => REVIEW_FILES.includes(file)),
     ];
     expect(files.length).toBeGreaterThan(3);
     expect(files.filter(({ folder }) => folder === sidebarDir)).toHaveLength(2);
     expect(files.filter(({ folder }) => folder === pullRequestsDir)).toHaveLength(1);
+    expect(files.filter(({ folder }) => folder === reviewsDir)).toHaveLength(1);
     const found = files.flatMap(({ folder, file }) =>
       literals(readFileSync(join(folder, file), "utf8"))
         // The track's own station labels are its vocabulary, whatever a process calls its states.

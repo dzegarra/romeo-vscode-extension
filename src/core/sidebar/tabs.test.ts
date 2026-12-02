@@ -84,6 +84,23 @@ describe("buildTabs (010 T017, FR-003, FR-014)", () => {
     });
   });
 
+  it("the reviews count is what the box shows: optional reviews only when the option is on (020 FR-005)", () => {
+    const input = {
+      workCount: 0,
+      pullRequests: NO_PULL_REQUEST_FACTS,
+      reviews: {
+        waiting: known([review({ required: true }), review({ order: 1, required: false })], AS_OF),
+      },
+    };
+    expect(buildTabs(input).prs).toMatchObject({ reviews: 1, label: "PRs, 1 to review" });
+    expect(buildTabs({ ...input, includeOptional: true }).prs).toMatchObject({ reviews: 2 });
+    const onlyOptional = {
+      ...input,
+      reviews: { waiting: known([review({ required: false })], AS_OF) },
+    };
+    expect(buildTabs(onlyOptional).prs).toMatchObject({ count: 0, highlight: false });
+  });
+
   it("a failed source hides its part rather than showing 0 (FR-003)", () => {
     const t = buildTabs({
       workCount: 0,

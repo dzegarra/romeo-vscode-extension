@@ -1,4 +1,5 @@
 import type { SidebarViewModel, TabCount } from "../../webview/protocol";
+import { splitOptional } from "../reviews/clock";
 import { valueOf, type PullRequestFacts, type ReviewFacts } from "./inputs";
 
 // The tab counts (010 FR-003, FR-014). A count is shown only when its source is known: an
@@ -12,6 +13,8 @@ export interface TabsInput {
   queueCount?: number;
   pullRequests: PullRequestFacts;
   reviews: ReviewFacts;
+  /** The reviews box shows the optional reviews too (020 FR-005); the count follows the box. */
+  includeOptional?: boolean;
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -34,7 +37,10 @@ export function buildTabs(input: TabsInput): SidebarViewModel["tabs"] {
           label: q > 0 ? `Now, ${q} need${q === 1 ? "s" : ""} you` : "Now, nothing needs you",
         };
 
-  const waiting = valueOf(reviews.waiting)?.length;
+  const waitingAll = valueOf(reviews.waiting);
+  const waiting = waitingAll
+    ? splitOptional(waitingAll, input.includeOptional ?? false).shown.length
+    : undefined;
   const mine = valueOf(pullRequests.mine)?.filter((p) => p.status === "active").length;
   const parts = [
     ...(waiting ? [`${waiting} to review`] : []),

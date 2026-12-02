@@ -7,7 +7,14 @@ import {
   useRef,
   useState,
 } from "react";
-import { DensityToggle, PrBox, type Density } from "../components/index.ts";
+import {
+  Button,
+  DensityToggle,
+  LateSub,
+  OptionalDivider,
+  PrBox,
+  type Density,
+} from "../components/index.ts";
 import { Glyph } from "../components/icons.tsx";
 import {
   type MissingSource,
@@ -132,21 +139,41 @@ export function PrsTab({ prs, ui, setUi, menuFlags, linked, writes }: PrsTabProp
     setUi((u) => ({ prLayout: { ...u.prLayout, [id]: layout }, unfolded: [] }));
   };
 
-  const cardList = (known: PullRequestSectionModel, compact: boolean) => (
-    <ul className="prs-list" role="group">
-      <AnimatePresence initial={false}>
-        {known.cards.map((c) =>
-          prCardElement(c, {
-            compact: compact && !unfolded.includes(prUnfoldKey(c.key)),
-            selected: false,
-            level: 2,
-            ...(linked ? { linked } : {}),
-            ...(writes ? { writes } : {}),
-          }),
-        )}
-      </AnimatePresence>
-    </ul>
-  );
+  const cardList = (known: PullRequestSectionModel, compact: boolean, divide = false) => {
+    // The reviews box: a thin line before the first optional card when required ones come before it.
+    const firstOptional = divide ? known.cards.findIndex((c) => c.required === false) : -1;
+    return (
+      <ul className="prs-list" role="group">
+        <AnimatePresence initial={false}>
+          {known.cards.flatMap((c, i) => [
+            ...(i === firstOptional && i > 0 ? [<OptionalDivider key="optional:divider" />] : []),
+            prCardElement(c, {
+              compact: compact && !unfolded.includes(prUnfoldKey(c.key)),
+              selected: false,
+              level: 2,
+              ...(linked ? { linked } : {}),
+              ...(writes ? { writes } : {}),
+            }),
+          ])}
+        </AnimatePresence>
+      </ul>
+    );
+  };
+
+  /** The reviews box's options: show or hide the optional reviews (020 FR-005, saved in the settings). */
+  const optionsOf = (known: PullRequestSectionModel | undefined) => {
+    const hidden = known?.hiddenOptional ?? 0;
+    const shown = known?.cards.some((c) => c.required === false) ?? false;
+    if (!known || (hidden === 0 && !shown)) return undefined;
+    return (
+      <Button
+        variant="mini"
+        onClick={() => post({ type: "setPrOption", key: "includeOptional", value: !shown })}
+      >
+        {shown ? "Hide optional" : `Show optional (${hidden})`}
+      </Button>
+    );
+  };
 
   const box = (
     id: "reviews" | "mine",
@@ -163,6 +190,10 @@ export function PrsTab({ prs, ui, setUi, menuFlags, linked, writes }: PrsTabProp
         className="prs-section"
         title={known?.title ?? fallbackTitle}
         {...(known ? { count: known.cards.length } : {})}
+        {...(id === "reviews" && known && (known.overdue || known.dueSoon)
+          ? { sub: <LateSub overdue={known.overdue ?? 0} dueSoon={known.dueSoon ?? 0} /> }
+          : {})}
+        {...(id === "reviews" && optionsOf(known) ? { options: optionsOf(known) } : {})}
         {...("failed" in s ? { failed: s.failed } : {})}
         loading={!known && !("failed" in s)}
         density={layout}
@@ -171,7 +202,7 @@ export function PrsTab({ prs, ui, setUi, menuFlags, linked, writes }: PrsTabProp
         empty={EMPTY[id]}
         tools={<DensityToggle value={layout} onChange={(next) => setLayout(id, next)} />}
       >
-        {known ? cardList(known, layout === "compact") : null}
+        {known ? cardList(known, layout === "compact", id === "reviews") : null}
       </PrBox>
     );
   };

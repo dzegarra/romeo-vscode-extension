@@ -7,6 +7,7 @@ import type {
 import { buildPullRequestCard, prHereKind } from "../cards/pullRequestCard";
 import { prNotes, type PrNotes, type PrNoteSource } from "../pullRequests/notes";
 import { voteKind, votedText } from "../reviews/vote";
+import { countLate, reviewClock, splitOptional, type ReviewUrgency } from "../reviews/clock";
 import { workingDaysWaited } from "../reviews/waiting";
 import type {
   Known,
@@ -97,10 +98,20 @@ export interface PrContext extends CardClock {
   workingDays: readonly string[];
   /** Working days after which a review is overdue; 0: never. */
   overdueAfterDays: number;
+  /** Show the optional reviews too (020 FR-005); absent: required only. */
+  includeOptional?: boolean;
 }
 
 export function reviewCard(r: ReviewFact, ctx: PrContext): PullRequestCardModel {
   const waitedDays = workingDaysWaited(r.publishedAt, ctx.today, ctx.workingDays);
+  const clock = reviewClock({
+    publishedAt: r.publishedAt,
+    required: r.required,
+    ci: r.pr.ci,
+    now: ctx.now,
+    overdueAfterDays: ctx.overdueAfterDays,
+    workingDays: ctx.workingDays,
+  });
   return {
     ...prCard(r.pr, ctx),
     card: buildPullRequestCard({
@@ -111,7 +122,9 @@ export function reviewCard(r: ReviewFact, ctx: PrContext): PullRequestCardModel 
     }),
     required: r.required,
     waitedDays,
-    overdue: ctx.overdueAfterDays > 0 && waitedDays >= ctx.overdueAfterDays,
+    // Only a required review is late (020 FR-006); a PR whose CI runs has no clock.
+    overdue: clock?.tone === "overdue",
+    ...(clock ? { clock } : {}),
     ...(r.updatedSinceVote ? { updatedSinceVote: true } : {}),
   };
 }
@@ -192,6 +205,39 @@ function reviewedSection(
   };
 }
 
+const URGENCY: Record<NonNullable<PullRequestCardModel["clock"]>["tone"], ReviewUrgency> = {
+  fresh: "fresh",
+  soon: "dueSoon",
+  overdue: "overdue",
+};
+
+/** The reviews box (020 FR-005, FR-006): required first, then optional (when shown), each oldest first. */
+function reviewsSection(waiting: readonly ReviewFact[], ctx: PrContext): PullRequestSectionModel {
+  const { shown, hiddenOptional } = splitOptional(waiting, ctx.includeOptional ?? false);
+  const cards = shown
+    .slice()
+    .sort(
+      (a, b) =>
+        Number(b.required) - Number(a.required) ||
+        a.publishedAt.localeCompare(b.publishedAt) ||
+        a.order - b.order,
+    )
+    .map((r) => reviewCard(r, ctx));
+  const late = countLate(
+    cards.map((c) => ({
+      required: c.required === true,
+      ...(c.clock ? { urgency: URGENCY[c.clock.tone] } : {}),
+    })),
+  );
+  return {
+    title: "Waiting for your review",
+    cards,
+    ...(late.overdue ? { overdue: late.overdue } : {}),
+    ...(late.dueSoon ? { dueSoon: late.dueSoon } : {}),
+    ...(hiddenOptional ? { hiddenOptional } : {}),
+  };
+}
+
 export function prsTab(
   reviews: ReviewFacts,
   pullRequests: Pick<PullRequestFacts, "mine">,
@@ -199,13 +245,7 @@ export function prsTab(
 ): NonNullable<SidebarViewModel["prs"]> {
   const reviewed = reviewedSection(reviews, ctx);
   return {
-    reviews: section(reviews.waiting, "Couldn't load reviews", (v) => ({
-      title: "Waiting for your review",
-      cards: v
-        .slice()
-        .sort((a, b) => a.order - b.order)
-        .map((r) => reviewCard(r, ctx)),
-    })),
+    reviews: section(reviews.waiting, "Couldn't load reviews", (v) => reviewsSection(v, ctx)),
     mine: section(pullRequests.mine, "Couldn't load your pull requests", (v) => ({
       title: "My pull requests",
       cards: mineCards(v, ctx),

@@ -71,6 +71,7 @@ export function prCardElement(
       {...(c.autoComplete ? { autoComplete: true } : {})}
       {...(c.ciFailed ? { ciFailed: true } : {})}
       {...(c.next ? { next: c.next } : {})}
+      {...(c.clock ? { clock: c.clock } : {})}
       {...(c.behind ? { behind: c.behind } : {})}
       {...(c.retarget ? { retarget: c.retarget } : {})}
       {...(opts.writes?.[key] ? { write: opts.writes[key] } : {})}

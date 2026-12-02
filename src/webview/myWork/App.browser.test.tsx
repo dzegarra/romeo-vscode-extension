@@ -917,6 +917,122 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
     expect(sections).toEqual(["Waiting for your review, 2", "My pull requests, 7"]);
   });
 
+  describe("Review clock and optional reviews (020 US3)", () => {
+    const OVERDUE = { pct: 100, tone: "overdue" as const, at: "overdue since Mon 10:00" };
+    const SOON = { pct: 85, tone: "soon" as const, at: "due tomorrow 14:30" };
+    const CI = {
+      ...REQ,
+      key: "ci-review",
+      card: { ...REQ.card, key: "ci-review" },
+      statusLabel: "CI running",
+      statusId: "ci",
+    };
+    const reviewsModel = (
+      cards: PullRequestCardModel[],
+      extra: { overdue?: number; dueSoon?: number; hiddenOptional?: number } = {},
+      layout?: "compact",
+    ) => {
+      const h = installHarness("dark", {
+        tab: "prs",
+        folds: {},
+        ...(layout ? { prLayout: { reviews: layout } } : {}),
+      });
+      const model = SLICE_B();
+      model.prs = {
+        ...model.prs!,
+        reviews: { title: "Waiting for your review", cards, ...extra },
+      };
+      return { h, model };
+    };
+    const clockOf = (key: string) => document.querySelector(`[data-pr-key="${key}"] [data-clock]`);
+
+    it("an overdue review shows the red clock text, and the head counts the late ones", async () => {
+      const late = { ...REQ, clock: OVERDUE };
+      const soon = {
+        ...REQ,
+        key: "soon-review",
+        card: { ...REQ.card, key: "soon-review" },
+        clock: SOON,
+      };
+      const { h, model } = reviewsModel([late, soon], { overdue: 1, dueSoon: 1 });
+      await mount(h, model);
+      const row = clockOf(late.key)!;
+      expect(row.getAttribute("data-clock")).toBe("overdue");
+      expect(row.getAttribute("aria-label")).toBe(
+        "overdue since Mon 10:00 · 100% of the review time used",
+      );
+      expect(row.textContent).toBe("overdue since Mon 10:00");
+      expect(clockOf("soon-review")!.getAttribute("data-clock")).toBe("soon");
+      const box = document.querySelector('[data-box="reviews"]')!;
+      expect(box.textContent).toContain("1 overdue·1 due soon");
+    });
+
+    it("optional reviews hidden: the button says how many, a click asks to show them", async () => {
+      const { h, model } = reviewsModel([REQ], { hiddenOptional: 1 });
+      await mount(h, model);
+      const button = [...document.querySelectorAll<HTMLElement>("button")].find((b) =>
+        b.textContent?.startsWith("Show optional"),
+      )!;
+      expect(button.textContent).toBe("Show optional (1)");
+      await act(async () => button.click());
+      expect(h.posted).toContainEqual({
+        type: "setPrOption",
+        key: "includeOptional",
+        value: true,
+      });
+    });
+
+    it("optional reviews shown: the divider, no clock on the optional card, Hide optional", async () => {
+      const { h, model } = reviewsModel([
+        { ...REQ, clock: SOON },
+        { ...OPT, clock: undefined },
+      ]);
+      await mount(h, model);
+      const divider = document.querySelector('[role="separator"][aria-label="Optional reviews"]')!;
+      expect(divider.textContent).toBe("Optional");
+      expect(divider.previousElementSibling?.getAttribute("data-pr-key")).toBe(REQ.key);
+      expect(divider.nextElementSibling?.getAttribute("data-pr-key")).toBe(OPT.key);
+      expect(clockOf(OPT.key)).toBeNull();
+      const hide = [...document.querySelectorAll<HTMLElement>("button")].find(
+        (b) => b.textContent === "Hide optional",
+      )!;
+      await act(async () => hide.click());
+      expect(h.posted).toContainEqual({
+        type: "setPrOption",
+        key: "includeOptional",
+        value: false,
+      });
+    });
+
+    it("no divider when the optional reviews come first or alone", async () => {
+      const { h, model } = reviewsModel([OPT]);
+      await mount(h, model);
+      expect(document.querySelector('[role="separator"]')).toBeNull();
+    });
+
+    it("a review whose CI runs has no clock row", async () => {
+      const { h, model } = reviewsModel([CI]);
+      await mount(h, model);
+      expect(clockOf("ci-review")).toBeNull();
+    });
+
+    it("compact: a review due soon shows the due text in place of the status, at the same height", async () => {
+      const plain = reviewsModel([REQ], {}, "compact");
+      await mount(plain.h, plain.model);
+      const card = () => document.querySelector<HTMLElement>(`[data-pr-key="${REQ.key}"]`)!;
+      const height = card().getBoundingClientRect().height;
+      expect(card().textContent).toContain(REQ.statusLabel);
+      await act(async () => root!.unmount());
+      host!.remove();
+      const due = reviewsModel([{ ...REQ, clock: SOON }], {}, "compact");
+      await mount(due.h, due.model);
+      expect(card().textContent).toContain("due tomorrow 14:30");
+      expect(card().textContent).not.toContain(REQ.statusLabel);
+      expect(card().querySelector("[data-clock]")).toBeNull();
+      expect(card().getBoundingClientRect().height).toBe(height);
+    });
+  });
+
   describe("Reviewed recently (009 story 3, T014)", () => {
     const reviewedOf = (
       key: string,
