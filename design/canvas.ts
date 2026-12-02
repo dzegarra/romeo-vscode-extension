@@ -209,39 +209,9 @@ const cardsIn = (...cards: Node[]) => tree(...cards);
 // ---------------------------------------------------------------- boards
 
 const SIDEBARS: [string, string, Project, [number, ThemeId, Look][], number][] = [
-  [
-    "agile",
-    "Agile",
-    AGILE,
-    [
-      [260, "light", {}],
-      [300, "dark", { hovered: 16 }],
-      [340, "dark", { selected: 20, expandClosed: true }],
-    ],
-    880,
-  ],
-  [
-    "scrum",
-    "Scrum",
-    SCRUM,
-    [
-      [260, "dark", { focused: 28 }],
-      [300, "light", { selected: 24, banner: "stale" }],
-      [340, "dark", {}],
-    ],
-    1320,
-  ],
-  [
-    "custom",
-    "Inherited process (Agile Custom)",
-    CUSTOM,
-    [
-      [260, "dark", {}],
-      [300, "light", {}],
-      [340, "light", { expandClosed: true, banner: "throttled" }],
-    ],
-    1240,
-  ],
+  ["agile", "Agile", AGILE, [[300, "dark", { hovered: 16 }]], 880],
+  ["scrum", "Scrum", SCRUM, [[300, "light", { selected: 24, banner: "stale" }]], 1320],
+  ["custom", "Inherited process (Agile Custom)", CUSTOM, [[300, "light", {}]], 1240],
 ];
 
 export interface Note {

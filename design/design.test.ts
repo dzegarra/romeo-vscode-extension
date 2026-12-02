@@ -63,11 +63,9 @@ describe("one copy of each component", () => {
     expect(readFileSync(join(ROOT, "src/webview/tokens.css"), "utf8")).toBe(webviewTokensCss());
   });
 
-  it("sidebar boards come in 260, 300 and 340 px for each process", () => {
+  it("sidebar boards come at 300 px only, one per process", () => {
     const widths = boards.filter((b) => b.sidebar).map((b) => b.w);
-    expect(widths.filter((w) => w === 260)).toHaveLength(3);
-    expect(widths.filter((w) => w === 300)).toHaveLength(3);
-    expect(widths.filter((w) => w === 340)).toHaveLength(3);
+    expect(widths).toEqual([300, 300, 300]);
   });
 
   it("uses placeholder identities only", () => {

@@ -16,7 +16,9 @@ The brief names: the task id and spec folder, what to design, its path (new desi
    - Mount the real components from the installed Boards UI wherever one exists.
    - Draw new parts in plain markup using token values only.
    - Show every relevant state: loading, empty, error, disabled.
-   - Use the sidebar widths 260, 300 and 340 px, and generic data only ("You", "User 2", example-org).
+   - Draw at 300 px only. Add 260 or 340 px only when the brief says the layout at that width is the question.
+   - One file per board, both themes: write the markup once with token variables; show light by a theme switch or a runtime clone of the dark frame, never a second copy of the markup. No `-dark`/`-light` file pairs.
+   - Keep each board file under about 30 KB: one board per screen or component, not one per spec. Use generic data only ("You", "User 2", example-org).
    - Read only the canvas files you change. Do not read the whole canvas.
 4. Stop and report (below). Do not move the board and do not tick the task: the owner has not approved it yet.
 
@@ -34,7 +36,7 @@ The final pages hold only the current design of the product: no proposals, alter
 - Remove the exploration board and any alternative the owner did not choose (file set to `null`, entries taken out of `canvas.json` `boards` and `order`).
 - In `specs/<spec>/tasks.md`, record the board's name, its page and the canvas link in the design task, and tick it. Report in one line.
 
-The approved board is the reference: implementers reproduce it and do not reinterpret it. When the implementation differs from the board on purpose (a decision made while building), update the board so it shows what was built.
+The approved board is the reference: implementers reproduce it and do not reinterpret it. Once the feature is built, its Storybook stories are the reference and the board is frozen: don't redraw boards to match what was built; touch a built board only when a new design round changes it.
 
 ## Report
 
