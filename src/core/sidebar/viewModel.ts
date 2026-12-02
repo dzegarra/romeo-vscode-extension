@@ -482,9 +482,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
   const tabs = buildTabs({
     workCount: cardCount(groups),
     ...(sliceB?.queueCount !== undefined ? { queueCount: sliceB.queueCount } : {}),
-    pullRequests,
-    reviews,
-    includeOptional: input.prOptions?.includeOptional ?? false,
+    ...(sliceB ? { prs: sliceB.prs } : {}),
   });
   const linked =
     list.kind === "ready" && input.linkedItems

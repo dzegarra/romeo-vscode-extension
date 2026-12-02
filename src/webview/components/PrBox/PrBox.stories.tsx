@@ -54,7 +54,13 @@ const cards = (density: Density) => (
     }}
   >
     {[first, second].map((c) => (
-      <PullRequestCard key={c!.key} {...designPropsOf(c!)} density={density} level={2} />
+      // Optional reviews are hidden here ("Show optional (1)"), so both cards are required ones.
+      <PullRequestCard
+        key={c!.key}
+        {...designPropsOf({ ...c!, required: true })}
+        density={density}
+        level={2}
+      />
     ))}
   </ul>
 );

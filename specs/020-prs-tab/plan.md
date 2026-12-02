@@ -96,3 +96,12 @@ type Period = "hidden" | "day" | "week" | "fortnight"; // Reviewed adds "active"
 4. Restart merge on the test org: record the answer as an API fact (constitution V).
 5. Complete a base PR: the stacked PR offers Retarget; change its target in the web first: Retarget refuses.
 6. A review over a weekend: clock and due agree with the working days.
+
+**Live results (2026-12-02)**, test org, real Gateway, PullRequestStore and the Restart merge and Retarget flows (fake UI):
+
+1. Five projects, 45 cards: no type or state name; behind and Build/Draft steps match raw reads.
+2. First refresh: Agile 37 = 019b's 36 + 1 stats (one pair); Basic, CMMI, Custom 28, Scrum 34, 1 stats each; three pairs, 3. Idle: 1 list, 0 stats.
+3. PR 86: a target push shows "1 commit behind" at the next 10-min re-read; Restart merge reruns (new lastMergeCommit), note stays; a source push re-reads that pair only and clears it.
+4. After PR 87 completed, stacked PRs 88, 89 offer Retarget to `main`; 89's target changed first: refused, nothing changed; 88 retargeted. Deleted target (PR 90): 404, Retarget offered.
+5. Required review published Sun 11-15: waiting time and due agree with a by-hand Mon–Fri count (25 cases). Fixed: a due moment at the end of Friday read "Mon 00:00"; "1 commits" in the modal.
+   Periods: all Completed/Reviewed periods, drafts and optional on five projects (clocks moved; real completed PRs are 16 days old); the tab count equals the shown cards.
