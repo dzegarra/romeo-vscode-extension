@@ -40,7 +40,7 @@ Azure DevOps limits how fast you can ask. Romeo then pauses and shows "Azure Dev
 
 ## Some pull requests, builds or photos are missing
 
-With a personal access token, check its scopes in [Getting started](getting-started.md). Missing Code scope hides pull requests. Missing Build scope hides CI status. Missing Graph scope shows initials instead of photos.
+With a personal access token, check its scopes in [Getting started](getting-started.md). Missing Code scope hides pull requests. Missing Build scope hides CI status. Missing Graph scope shows initials instead of photos. Missing Analytics scope: sprint headers count with three queries per sprint.
 
 ## Use the usage report and the cache
 

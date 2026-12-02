@@ -51,13 +51,14 @@ Use a personal access token (PAT) only if Microsoft sign-in is not possible for 
 
 A token needs these scopes. Without one, the matching feature fails and the rest keeps working.
 
-| Scope                     | What it serves                                                                                                                 |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Work Items (Read & write) | Reading work items, sprints and the process. Writing: moving a state, adding a task, linking a branch.                         |
-| Code (Read & write)       | Pull requests, reviews and policies. Writing: create and delete branches, create, publish, complete and vote on pull requests. |
-| Build (Read)              | CI status and "Why did the CI fail?".                                                                                          |
-| Project and Team (Read)   | Listing projects and teams, and connecting at all.                                                                             |
-| Graph (Read), optional    | People's photos. Without it Romeo shows initials.                                                                              |
+| Scope                      | What it serves                                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Work Items (Read & write)  | Reading work items, sprints and the process. Writing: moving a state, adding a task, linking a branch.                         |
+| Code (Read & write)        | Pull requests, reviews and policies. Writing: create and delete branches, create, publish, complete and vote on pull requests. |
+| Build (Read)               | CI status and "Why did the CI fail?".                                                                                          |
+| Project and Team (Read)    | Listing projects and teams, and connecting at all.                                                                             |
+| Graph (Read), optional     | People's photos. Without it Romeo shows initials.                                                                              |
+| Analytics (Read), optional | Whole-sprint counts in sprint headers. Without it Romeo counts with three queries per sprint.                                  |
 
 To create the token:
 
