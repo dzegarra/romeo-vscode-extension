@@ -14,7 +14,8 @@ Shell: WorkCard (tone, completed, selected, current). Tone: your move amber, rea
 2. Title (2 lines at most).
 3. People line: "Required" (accent) or "Optional" on a review, the age on yours, your vote on a PR you reviewed; at the right every reviewer's avatar in a ring, required first. Colour is the vote (green approved, pale green with suggestions, amber waits for the author, red rejected, grey no vote); the line is the role (solid required, dashed optional). Your own PR without reviewers says "no reviewers yet".
 4. Status line, under a hairline: the compact MiniTrack, the status glyph and what holds the PR ("CI failed", "Waiting for approval", "Ready to complete").
-5. Notes: "3 open comments" (comment glyph); "Updated since your vote".
+5. Review notes (020 US4, review cards only, after the clock): "Your approval completes it" (green check), "N of your comments are still open" with "replies since your last comment" in blue, "Auto-complete is set: your approval may merge it right away" (amber merge glyph), "Verify the acceptance criteria of" and ID badges that open Details. Props `reviewNotes` and `verify`. Not in compact.
+6. Notes: "3 open comments" (comment glyph); "Updated since your vote".
 
 ## Vote rings
 

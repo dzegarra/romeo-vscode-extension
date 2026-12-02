@@ -9,6 +9,7 @@ import { prNotes, type PrNotes, type PrNoteSource } from "../pullRequests/notes"
 import { voteKind, votedText } from "../reviews/vote";
 import { countLate, reviewClock, splitOptional, type ReviewUrgency } from "../reviews/clock";
 import { workingDaysWaited } from "../reviews/waiting";
+import { autoCompleteNote } from "../reviews/reviewNotes";
 import type {
   Known,
   PullRequestFact,
@@ -100,6 +101,23 @@ export interface PrContext extends CardClock {
   overdueAfterDays: number;
   /** Show the optional reviews too (020 FR-005); absent: required only. */
   includeOptional?: boolean;
+  /**
+   * The linked work items to verify (020 FR-008): the ids among them of a requirement or bug type,
+   * as far as their types are held. Absent: none.
+   */
+  verifyOf?: (ids: readonly number[]) => number[];
+}
+
+/** The notes of a review card (020 story 4); undefined when there is none. */
+function reviewNotesOf(pr: PullRequestFact): PullRequestCardModel["reviewNotes"] {
+  const notes: NonNullable<PullRequestCardModel["reviewNotes"]> = {
+    ...(pr.review?.approvalCompletes ? { completes: true as const } : {}),
+    ...(pr.review?.myComments
+      ? { myComments: { open: pr.review.myComments.open, replied: pr.review.myComments.answered } }
+      : {}),
+    ...(autoCompleteNote(pr) ? { autoComplete: true as const } : {}),
+  };
+  return Object.keys(notes).length ? notes : undefined;
 }
 
 export function reviewCard(r: ReviewFact, ctx: PrContext): PullRequestCardModel {
@@ -112,6 +130,8 @@ export function reviewCard(r: ReviewFact, ctx: PrContext): PullRequestCardModel 
     overdueAfterDays: ctx.overdueAfterDays,
     workingDays: ctx.workingDays,
   });
+  const reviewNotes = reviewNotesOf(r.pr);
+  const verify = ctx.verifyOf?.(r.pr.workItemIds) ?? [];
   return {
     ...prCard(r.pr, ctx),
     card: buildPullRequestCard({
@@ -126,6 +146,8 @@ export function reviewCard(r: ReviewFact, ctx: PrContext): PullRequestCardModel 
     overdue: clock?.tone === "overdue",
     ...(clock ? { clock } : {}),
     ...(r.updatedSinceVote ? { updatedSinceVote: true } : {}),
+    ...(reviewNotes ? { reviewNotes } : {}),
+    ...(verify.length ? { verify } : {}),
   };
 }
 

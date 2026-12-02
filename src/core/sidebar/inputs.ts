@@ -107,6 +107,8 @@ export interface PullRequestFact {
   workItemIds: number[];
   /** 020 FR-001: what is missing before the merge ("Answer User 2's feedback · Fix the build"); absent: none or unknown. */
   next?: string;
+  /** 020 FR-007: notes of a PR I review (not mine), from the held evaluations and threads; absent: none or unknown. */
+  review?: { approvalCompletes?: true; myComments?: { open: number; answered: boolean } };
 }
 
 export interface PullRequestFacts {

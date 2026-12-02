@@ -321,3 +321,42 @@ export const CompactReviewClockSoon: Story = {
 export const CompactReviewClockOverdue: Story = {
   args: { ...props(required), clock: clock.overdue, density: "compact" },
 };
+
+// ---- Review notes (020 US4, board prs-020-2 section 4): after the clock, review cards only
+const verifyItems = [linked31, linked33];
+const allNotes = {
+  reviewNotes: {
+    completes: true as const,
+    myComments: { open: 2, replied: true },
+    autoComplete: true as const,
+  },
+  verify: verifyItems,
+  clock: clock.soon,
+};
+const at260 = [
+  (Story: () => React.JSX.Element) => (
+    <div style={{ width: 260, maxWidth: "100%" }}>
+      <Story />
+    </div>
+  ),
+];
+export const ReviewNotesAll: Story = { args: { ...props(required), ...allNotes } };
+export const ReviewNotesCompletes: Story = {
+  args: { ...props(required), reviewNotes: { completes: true } },
+};
+export const ReviewNotesComments: Story = {
+  args: { ...props(required), reviewNotes: { myComments: { open: 2, replied: true } } },
+};
+export const ReviewNotesCommentsOne: Story = {
+  args: { ...props(required), reviewNotes: { myComments: { open: 1, replied: false } } },
+};
+export const ReviewNotesAutoComplete: Story = {
+  args: { ...props(required), reviewNotes: { autoComplete: true } },
+};
+export const ReviewNotesVerify: Story = {
+  args: { ...props(required), verify: verifyItems },
+};
+export const ReviewNotesAll260: Story = {
+  args: { ...props(required), ...allNotes },
+  decorators: at260,
+};

@@ -78,14 +78,14 @@ package.json                         settings, menu entries
 type Period = "hidden" | "day" | "week" | "fortnight"; // Reviewed adds "active"
 // PrBoxModel: title, count, overdue?, dueSoon?, hidden? { drafts, completed, optional }, cards | loading | failed
 // PullRequestCardModel adds: next?, behind? { count, target }, retarget? { reason, base },
-//   clock? { pct, tone, at }, notes?: string[], verify?: number[], phases? { segments, events, total }
+//   clock? { pct, tone, at }, reviewNotes? { completes, myComments, autoComplete }, verify?, phases?
 // UiState adds: prLayout?: { reviews?: Density; mine?: Density }
 ```
 
 ## Messages
 
 - Settings: `romeo-azdo.reviews.includeOptional` (false), `romeo-azdo.reviews.reviewedPeriod` ("hidden"), `romeo-azdo.pullRequests.completedPeriod` ("day"), `romeo-azdo.pullRequests.showDrafts` (true).
-- Page → host: `setPrOption { key, value }` (writes the setting); `restartMerge { key }`, `retarget { key }`; `openWorkItem` reused for "to verify".
+- Page → host: `setPrOption { key, value }` (writes the setting); `restartMerge { key }`, `retarget { key }`; `openDetails` reused for "to verify".
 - Commands: `romeo-azdo.restartPullRequestMerge`, `romeo-azdo.retargetPullRequest`; 017 menu flags `canRestartMerge`, `canRetarget`.
 
 ## Checks

@@ -71,8 +71,8 @@ description: "Tasks of 020: PRs tab"
 
 **Independent Test**: only the required-reviewers policy unsatisfied, only me pending: "Your approval completes it" shows.
 
-- [ ] T019 [US4] Test first, then new `src/core/reviews/reviewNotes.ts`: port `approvalCompletes`, `myCommentsLine`, `workItemsToVerify`, the auto-complete note (`OP/reviewCard.ts`) and `OP/reviewThreads.ts`: "completes it" only with known evaluations and every unsatisfied blocking policy a reviewer policy lacking exactly me or one approval, no unvoted required group, "Require a merge strategy" ignored (FR-007); verify = linked items in `Microsoft.RequirementCategory` / `Microsoft.BugCategory` (FR-008); unknown threads → no comment note (II). Extend `noProcessNames.test.ts` (SC-001).
-- [ ] T020 [US4] [UI:variant] Review notes on `PullRequestCard` (old PullRequestCard notes, hist. `SB/ReviewCard.tsx`); "Verify the acceptance criteria of #12, #15": a click sends `openWorkItem` (Details). Browser tests: US4 scenarios. Self-check: ui-check. Depends on T019.
+- [x] T019 [US4] Test first, then new `src/core/reviews/reviewNotes.ts`: port `approvalCompletes`, `myCommentsLine`, `workItemsToVerify`, the auto-complete note (`OP/reviewCard.ts`) and `OP/reviewThreads.ts`: "completes it" only with known evaluations and every unsatisfied blocking policy a reviewer policy lacking exactly me or one approval, no unvoted required group, "Require a merge strategy" ignored (FR-007); verify = linked items in `Microsoft.RequirementCategory` / `Microsoft.BugCategory` (FR-008); unknown threads → no comment note (II). Extend `noProcessNames.test.ts` (SC-001).
+- [x] T020 [US4] [UI:variant] Review notes on `PullRequestCard` (old PullRequestCard notes, hist. `SB/ReviewCard.tsx`); "Verify the acceptance criteria of #12, #15": a click sends `openDetails` (Details; the head badges' message). Browser tests: US4 scenarios. Self-check: ui-check. Depends on T019.
 
 ---
 

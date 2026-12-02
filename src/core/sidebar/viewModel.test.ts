@@ -861,3 +861,65 @@ describe("the cards of the Work tab (018 T010, FR-001)", () => {
     ).toBe(false);
   });
 });
+
+describe("the review notes of a review card (020 story 4)", () => {
+  const T = "2026-11-16T12:00:00Z";
+  const bug = processModelOf("scrum").bugTypes[0]!;
+  const level = (id: string, types: string[]) => ({
+    id,
+    name: id,
+    rank: 1,
+    kind: "requirement" as const,
+    types,
+    hidden: false,
+  });
+  const read = (id: number, type: string) => ({
+    status: "read" as const,
+    id,
+    title: `Item ${id}`,
+    type,
+    state: "New",
+  });
+
+  it("verify holds the requirement and bug items among the linked ones; tasks and unknown types are left out", () => {
+    const pr = pullRequest({
+      mine: false,
+      author: "User 2",
+      id: 100,
+      workItemIds: [15, 12, 13, 14, 12, 99],
+      review: { approvalCompletes: true, myComments: { open: 2, answered: true } },
+      autoComplete: true,
+    });
+    const base = sidebarInput("scrum");
+    if (base.list.kind !== "ready") throw new Error("ready");
+    const vm = buildSidebarViewModel({
+      ...base,
+      list: {
+        ...base.list,
+        data: {
+          ...base.list.data,
+          backlogs: new Map([
+            ["t1", { levels: [level("Microsoft.RequirementCategory", ["Req type"])] } as never],
+            ["t2", { levels: [level("Custom.abc", ["Portfolio type"])] } as never],
+          ]),
+        },
+      },
+      linkedItems: new Map([
+        [12, read(12, "Req type")],
+        [13, read(13, bug)],
+        [14, read(14, "Other type")],
+        [15, read(15, "Portfolio type")],
+        [16, read(16, "Req type")],
+      ]),
+      reviews: { waiting: known([review({ pr, required: true })], T) },
+    });
+    const section = vm.prs!.reviews;
+    if (!("cards" in section)) throw new Error("known");
+    expect(section.cards[0]!.verify).toEqual([12, 13]);
+    expect(section.cards[0]!.reviewNotes).toEqual({
+      completes: true,
+      myComments: { open: 2, replied: true },
+      autoComplete: true,
+    });
+  });
+});

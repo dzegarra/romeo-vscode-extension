@@ -9,6 +9,10 @@ import type { CiStatus } from "../sidebar/inputs";
 export const BUILD_POLICY = "0609b952-1397-4640-95ec-e00a01b2c241";
 /** The minimum number of reviewers policy type (API-PR-8). */
 export const MIN_REVIEWERS_POLICY = "fa4e907d-c16b-4a4c-9dfa-4906e5d171dd";
+/** The required reviewers policy type (API-PR-8). */
+export const REQUIRED_REVIEWERS_POLICY = "fd2167ab-b0be-447a-8ec8-39368250530e";
+/** The "Require a merge strategy" policy type (API-PR-10): rejected until whoever completes the PR chooses one. */
+export const MERGE_STRATEGY_POLICY = "fa4e907d-c16b-4a4c-9dfa-4916e5d171ab";
 
 export type StatusId =
   | "draft"

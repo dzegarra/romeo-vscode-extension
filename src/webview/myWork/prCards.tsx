@@ -72,6 +72,8 @@ export function prCardElement(
       {...(c.ciFailed ? { ciFailed: true } : {})}
       {...(c.next ? { next: c.next } : {})}
       {...(c.clock ? { clock: c.clock } : {})}
+      {...(c.reviewNotes ? { reviewNotes: c.reviewNotes } : {})}
+      {...(c.verify?.length && opts.linked ? { verify: c.verify.map(opts.linked) } : {})}
       {...(c.behind ? { behind: c.behind } : {})}
       {...(c.retarget ? { retarget: c.retarget } : {})}
       {...(opts.writes?.[key] ? { write: opts.writes[key] } : {})}
