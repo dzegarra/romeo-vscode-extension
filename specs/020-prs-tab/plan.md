@@ -2,7 +2,7 @@
 
 **Branch**: `sidebar-upgrade` | **Date**: 2026-12-02 | **Spec**: [spec.md](spec.md)
 
-**Status**: design approved 2026-12-02 (canvas v211; boards prs-020-1-dark/-light, prs-020-2-dark/-light; PR glyph also on cards-018); Stage B (tasks) next.
+**Status**: design approved 2026-12-02 (canvas v211; boards prs-020-1-dark/-light, prs-020-2-dark/-light; PR glyph also on cards-018); Stage C (implement) next.
 
 ## Summary
 

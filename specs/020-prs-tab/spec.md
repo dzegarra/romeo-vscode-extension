@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-02
 
-**Status**: Design approved 2026-12-02 (canvas v211); Stage B (tasks) next
+**Status**: Design approved 2026-12-02 (canvas v211); tasks 2026-12-02; Stage C (implement) next
 
 **Input**: Migration 020, port first: the old PrPanels (my PRs box, reviews box) and the card parts they drew. Needs 018 (cards); uses 019b's keyed freshness. 017 left Retarget and Restart merge to this spec.
 
