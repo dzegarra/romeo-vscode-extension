@@ -4,11 +4,11 @@
 
 ## Summary
 
-Port the old Work and Now tabs' rules onto 018's cards: a pure sort and filter model in `src/core/sidebar/`, the working-on rule extended with the PR source branch (019b) and three settings, page-held task lists with Expand / Collapse all, one card wrapper for both tabs, a whole-sprint progress bar (one count request per shown sprint) and sticky toolbar and sprint header.
+Port the old Work and Now tabs onto 018's cards: a pure sort and filter model in `src/core/sidebar/`, the working-on rule extended with the PR source branch (019b) and three settings, page-held task lists with Expand / Collapse all, one card wrapper for both tabs, a whole-sprint progress bar (one count request per shown sprint) and sticky toolbar and sprint header.
 
 ## Technical Context
 
-**Requests** (FR-011): +1 per shown sprint (Analytics), else +3 (WIQL). The scrum fixture shows one sprint: first refresh 26; on the fallback 29 the first time (the refused request counts), then 28. The budget test in `src/store/myWorkStore.test.ts` pins `total: 26` with `count: 1`, plus a fallback case at 29, then 28. No count query exists (WIQL answers ids only): new `sprintCounts` in `src/azdo/endpoints/analytics.ts`, OData `WorkItems?$apply=filter(iteration, team areas)/groupby((StateCategory),aggregate($count as Count))` (API-ANA-1, `baseUrl` analytics.dev.azure.com). 015's team data (members' items, not the area's): unused. All else is held. Retry (click only): 1 to 9 warm, 19–21 cold (FR-011).
+**Requests** (FR-011): +1 per shown sprint (Analytics), else +3 (WIQL). Scrum fixture, one sprint: 26; fallback 29 the first time (the refused request counts), then 28; pinned in `src/store/myWorkStore.test.ts`. No count query exists (WIQL answers ids only): new `sprintCounts` in `src/azdo/endpoints/analytics.ts`, OData `WorkItems?$apply=filter(iteration, team areas)/groupby((StateCategory),aggregate($count as Count))` (API-ANA-1, `baseUrl` analytics.dev.azure.com). 015's team data (members' items, not the area's): unused. All else is held. Retry (click only): 1 to 9 warm, 19–21 cold (FR-011).
 
 ## Constitution Check
 
@@ -31,7 +31,7 @@ src/webview/components/        FilterPanel, FilterChip, SprintGroup, NeedsYouQue
 package.json                   romeo-azdo.workingOn.ignoreFilters, .showWorktrees, .includeLinked
 ```
 
-**UI**: board "Work and Now tabs (spec 019)" (canvas v196) is the reference of every row; old files in `src/views/sidebar/webview/components/`.
+**UI**: board "Work and Now tabs (spec 019)" (canvas v196), every row; old files in `src/views/sidebar/webview/components/`.
 
 - WorkItemCard head [UI:variant] (018, `src/webview/components/WorkItemCard/`): Normal: id, team, avatar, priority, then here mark, state pill; tags own line. Compact: id, avatar, title, then here mark, state dot
 - FilterPanel, FilterChip [UI:port] (`Filters.tsx`): State, PR, Priority, Waiting, Duplicates; counts; FR-013 panel (T029): Fold, pure `openGroup.ts`, choice in App memory
@@ -39,7 +39,7 @@ package.json                   romeo-azdo.workingOn.ignoreFilters, .showWorktree
 - Work toolbar, SprintGroup sticky [UI:variant] (010): FR-015; collapsed headers too
 - SprintGroup header [UI:variant] (`WorkTab.tsx`): edges on the cards; whole-sprint bar, user share solid, 12/40, tooltip both; collapsed with here cards under it
 - SprintGroup empty [UI:variant] (010): dashed "Every card of this sprint is hidden by filters.", "N hidden by filters"
-- Here mark pulse [UI:port] (pulse CSS): here mark only (board 5); none under reduced motion
+- Here mark pulse [UI:port] (pulse CSS): here mark only (board 5); none under reduced motion. Panel instant under it
 - NeedsYouQueue Retry [UI:variant] (`NowTab.tsx`): Retry per failed source; busy: glyph only < 340 px (container)
 - Now working-on folded [UI:variant] (`NowTab.tsx`): click on the head folds to Compact
 - Fold, SidebarCards [UI:port] (`Fold.tsx`, `SidebarCards.tsx`): motion only; wrapper
@@ -50,7 +50,7 @@ Story states: loading, empty (no match, all hidden), error, disabled.
 
 - Sort: the configured state list becomes the process state index within the category order; priority from the setting's field; severity dropped (one process).
 - Filters: `onlyAlerts`, `alwaysShowAlerts` wait for 023. Working on: status bar parts stay with 011. Task lists: alert-driven opening waits for 023. PR card wrappers are 020's.
-- Not ported: `Banners.tsx` (010's sprint strip), the alerts banner (023), the card animations, the fun countdown.
+- Not ported: `Banners.tsx` (010's sprint strip), alerts banner (023), card animations, fun countdown.
 
 ## Decisions
 
@@ -58,7 +58,7 @@ Story states: loading, empty (no match, all hidden), error, disabled.
 - `TasksLine` takes `open` and `onToggle` (controlled); the page keeps `tasksOpen: number[]` and `tasksClosed: number[]`, capped at 200 each; rejected keeping its internal state (Expand all could not reach it).
 - Working-on PR match: a PR of `pullRequests.mine` or `linked` that is active, whose repository id and source branch equal the current or a worktree branch; its linked work item ids are marked.
 - FilterSet gains `hiddenStates` (Q2), plus `hiddenPriorities`, `hiddenWaiting`, `hiddenDuplicates`; a stored set missing a key reads as empty.
-- Sprint counts: Analytics (PAT-verified only, ~30 s behind). On 401/403 the store falls back for that sprint to 3 `queryIds` (iteration, team areas, `[System.State] IN` the category's process states; count = ids) and remembers the refusal for the session: later refreshes go straight to WIQL.
+- Sprint counts: Analytics (~30 s behind; `jsonOnly`: no redirect, a 2xx not JSON fails). Any failure: for that sprint 3 `queryIds` (iteration, team areas, `[System.State] IN` the category's process states; count = ids); only 401/403 is remembered for the session. `value: []` is 0 (my cards may be outside the team areas).
 - Retry: `{ type: "retry", source }` re-runs that store's read. A failed list keeps the held details (shown as missing). Branches ask refused repositories again; no Retry when the PR list is the cause.
 
 ## Data
@@ -98,9 +98,11 @@ interface WorkingOnSettings {
 **Live results (2026-12-01)**, test org, real Gateway and stores, PAT:
 
 1. Five projects: order follows each workflow (few pairs; only Custom has two states in one category); chips show only process names.
-2. My Scrum, one sprint: 38 with 6 context reads the fixture stubs; counts once per shown sprint per refresh, equal to a direct WIQL count. Over 26: 10 PRs not 9, one by-id, one refs read. Second refresh 7.
+2. My Scrum, one sprint: 38 with 6 context reads the fixture stubs; counts once per sprint per refresh, as a direct WIQL count. Over 26: 10 PRs, one by-id, one refs read. Second refresh 7.
 3. Real PR and item, synthetic git: here, worktree, filter skipped, kept when folded (model only), settings off.
-4. Not run live (no VS Code window): browser tests.
+4. Browser tests only.
 5. Simulated failures, real Retry: warm 1, 7 past 60 s, 9 past 10 min; cold 24 (10 PRs, one by-id); branches 403 asked again on Retry only.
-6. A finish item with its branch checked out (synthetic git) shows once, in the queue.
-7. PAT with Analytics: real. Simulated 403: 3 WIQL, then no Analytics, same counts. Not run: Microsoft sign-in, a real PAT without `vso.analytics`.
+6. A finish item on its checked-out branch (synthetic git) shows once, in the queue.
+7. PAT with Analytics: real. Simulated 403: 3 WIQL, then no Analytics, same counts.
+
+**Owner, VS Code (2026-12-02)**: 3, 4 passed. 7a (Microsoft sign-in): no count, cause unconfirmed (T032). 7b (PAT without Analytics): count via WIQL; one refusal then none: to see in the request log.
