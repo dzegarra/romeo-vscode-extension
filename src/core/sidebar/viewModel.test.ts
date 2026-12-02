@@ -610,8 +610,13 @@ describe("the track and Working on in the view model (010 T059, story 3)", () =>
         ...NO_FILTERS,
         hiddenStates: [a.state],
       },
+      workingOnSettings: { ignoreFilters: true, showWorktrees: true, includeLinked: true },
     };
     expect(workCards(buildSidebarViewModel(input)).map((c) => c.id)).toContain(a.id);
+    // The default: the filters apply to working-on cards like the rest.
+    expect(
+      workCards(buildSidebarViewModel({ ...input, workingOnSettings: undefined })).map((c) => c.id),
+    ).not.toContain(a.id);
     expect(
       workCards(buildSidebarViewModel({ ...input, branches: branchFacts() })).map((c) => c.id),
     ).not.toContain(a.id);
@@ -626,6 +631,7 @@ describe("the track and Working on in the view model (010 T059, story 3)", () =>
       reviews: { waiting: known([], AS_OF) },
       branches: branchFacts({ current: known({ repoId: "repo-1", branch: "topic" }, AS_OF) }),
       filters: { ...NO_FILTERS, hiddenStates: [a.state] },
+      workingOnSettings: { ignoreFilters: true, showWorktrees: true, includeLinked: true },
     };
     const ids = (vm: ReturnType<typeof buildSidebarViewModel>) => workCards(vm).map((c) => c.id);
 
@@ -635,9 +641,12 @@ describe("the track and Working on in the view model (010 T059, story 3)", () =>
       expect(workCards(vm).find((c) => c.id === a.id)?.workingOn).toBe("here");
     });
 
-    it("ignoreFilters off: it is filtered like the rest", () => {
+    it("ignoreFilters off (the default): it is filtered like the rest", () => {
       const settings = { ignoreFilters: false, showWorktrees: true, includeLinked: true };
       expect(ids(buildSidebarViewModel({ ...base, workingOnSettings: settings }))).not.toContain(
+        a.id,
+      );
+      expect(ids(buildSidebarViewModel({ ...base, workingOnSettings: undefined }))).not.toContain(
         a.id,
       );
     });

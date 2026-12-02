@@ -45,7 +45,7 @@ export interface WorkingOnSettings {
 }
 
 const WORKING_ON_DEFAULTS: WorkingOnSettings = {
-  ignoreFilters: true,
+  ignoreFilters: false,
   showWorktrees: true,
   includeLinked: true,
 };

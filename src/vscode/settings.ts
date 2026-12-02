@@ -132,7 +132,7 @@ export function affectsSidebar(e: vscode.ConfigurationChangeEvent): boolean {
   );
 }
 
-/** 019 FR-005..007: how "working on" is found and shown; a value that is not a boolean reads as true. */
+/** 019 FR-005..007: how "working on" is found and shown; a value that is not a boolean reads as its default (ignoreFilters false, the others true). */
 export function workingOnSettings(): {
   ignoreFilters: boolean;
   showWorktrees: boolean;
@@ -140,7 +140,7 @@ export function workingOnSettings(): {
 } {
   const flag = (key: string) => config().get<unknown>(`workingOn.${key}`) !== false;
   return {
-    ignoreFilters: flag("ignoreFilters"),
+    ignoreFilters: config().get<unknown>("workingOn.ignoreFilters") === true,
     showWorktrees: flag("showWorktrees"),
     includeLinked: flag("includeLinked"),
   };
