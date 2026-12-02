@@ -1296,8 +1296,6 @@ describe("Track and Working on (010 T060, story 3)", () => {
 // ---- 004 T026: quick actions (FR-020), waiting tooltip (FR-019), motion (FR-021) -------------
 
 const card24 = () => document.querySelector<HTMLElement>('[role="treeitem"][data-id="24"]')!;
-const actionsOf = (el: Element) =>
-  el.querySelector<HTMLElement>('span[aria-hidden="true"]:has(button)')!;
 /** Keyboard focus on card 24: the tab bar, search, density, Expand all, Collapse all, the list's tab stop, one arrow down. */
 async function focusCard24() {
   for (let i = 0; i < 6; i++) await userEvent.keyboard("{Tab}");
@@ -1317,42 +1315,21 @@ const withRevs = (gs: GroupModel[], revs: Record<number, number>): GroupModel[] 
     cards: g.cards.map((c) => (revs[c.id] === undefined ? c : { ...c, rev: revs[c.id]! })),
   }));
 
-describe("quick actions (004 T026, FR-020)", () => {
+describe("no quick actions (canvas v208)", () => {
   afterEach(parkPointer);
-  it("Open details, Open in browser and Copy link: out of the tab order and hidden from screen readers", async () => {
+  it("a card draws no Open details, Open in browser or Copy link buttons, hovered or focused", async () => {
     await mount(installHarness());
-    const box = actionsOf(card24());
-    expect(box.getAttribute("aria-hidden")).toBe("true");
-    const buttons = [...box.querySelectorAll("button")];
-    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual([
-      "Open details",
-      "Open in browser",
-      "Copy link",
-    ]);
-    expect(buttons.every((b) => b.tabIndex === -1)).toBe(true);
-  });
-
-  it("appear on hover and on keyboard focus only", async () => {
-    await mount(installHarness());
-    const box = actionsOf(card24());
-    expect(getComputedStyle(box).display).toBe("none");
+    const none = () =>
+      expect(
+        card24().querySelectorAll(
+          '[aria-label="Open details"], [aria-label="Open in browser"], [aria-label="Copy link"]',
+        ),
+      ).toHaveLength(0);
+    none();
     await userEvent.hover(card24());
-    expect(getComputedStyle(box).display).toBe("flex");
-    await userEvent.unhover(card24());
-    expect(getComputedStyle(box).display).toBe("none");
+    none();
     await focusCard24();
-    expect(document.activeElement).toBe(card24());
-    expect(getComputedStyle(box).display).toBe("flex");
-  });
-
-  it("post the open and copyLink messages of the card", async () => {
-    const h = installHarness();
-    await mount(h);
-    const [, open, copy] = [...actionsOf(card24()).querySelectorAll("button")];
-    await act(async () => open!.click());
-    await act(async () => copy!.click());
-    expect(h.posted).toContainEqual({ type: "open", id: 24 });
-    expect(h.posted).toContainEqual({ type: "copyLink", id: 24 });
+    none();
   });
 });
 

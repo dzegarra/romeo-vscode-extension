@@ -13,6 +13,7 @@ import type { Connection, Me } from "./connectionStore";
 import { AnalyticsRefused } from "../azdo/endpoints/analytics";
 import { MyWorkStore, type MyWorkDeps } from "./myWorkStore";
 import { BranchStore } from "./branchStore";
+import { LinkedItemsStore } from "./linkedItemsStore";
 import { PullRequestStore } from "./pullRequestStore";
 import type { BranchFacts, PullRequestFacts, ReviewFacts } from "../core/sidebar/inputs";
 import { SidebarFacts } from "./sidebarFacts";
@@ -561,6 +562,29 @@ describe("the request budget of a sidebar refresh (018 T003, SC-002)", () => {
       iterations: 0,
       total: 26,
     });
+    // Canvas v208: the linked work items are read up front only for the ids no card holds. Here every
+    // linked id is a card of the list: +0 requests (the total stays 26); one missing id: +1 batch.
+    const linkedReads = { n: 0 };
+    const linkedItems = new LinkedItemsStore({
+      read: async () => {
+        linkedReads.n++;
+        return [];
+      },
+    });
+    const facts = prs.value;
+    const ids = [
+      ...(facts.mine.status === "known" ? facts.mine.value : []),
+      ...(facts.linked.status === "known" ? Object.values(facts.linked.value) : []),
+    ].flatMap((p) => p.workItemIds);
+    expect(ids.length).toBeGreaterThan(0);
+    await linkedItems.readUpFront("example-org", ids, new Set(cards.map((c) => c.id)));
+    expect(linkedReads.n).toBe(0);
+    await linkedItems.readUpFront(
+      "example-org",
+      [...ids, 999_001, 999_002],
+      new Set(cards.map((c) => c.id)),
+    );
+    expect(linkedReads.n).toBe(1);
     // FR-009: the threads alone are read again after the TTL, while the PRs tab is visible.
     const again = (now: number) => {
       const before = { ...pr };

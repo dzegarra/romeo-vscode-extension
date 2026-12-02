@@ -96,6 +96,7 @@ export {
 } from "./NeedsYouQueue/NeedsYouQueue.tsx";
 export {
   PullRequestCard,
+  type LinkedEntry,
   type LinkedWorkItem,
   type PullRequestCardProps,
 } from "./PullRequestCard/PullRequestCard.tsx";

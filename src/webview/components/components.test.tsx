@@ -37,20 +37,19 @@ describe("WorkItemCard", () => {
     expect(out).toContain('data-id="24"');
   });
 
-  it("draws the id as a link and the Open details action only with onOpenDetails (012)", () => {
+  it("draws the id as a link only with onOpenDetails (012)", () => {
     const id = /<button[^>]*aria-label="Product Backlog Item 24[^"]*"/;
     const off = html(<WorkItemCard {...props(SCRUM_24)} />);
     expect(off).not.toMatch(id);
-    expect(off).not.toContain('aria-label="Open details"');
     const on = html(<WorkItemCard {...props(SCRUM_24)} onOpenDetails={() => undefined} />);
     expect(on).toMatch(id);
-    expect(on).toContain('aria-label="Open details"');
   });
 
-  it("keeps the quick actions out of the tab order and away from screen readers (004/FR-020)", () => {
-    expect(html(<WorkItemCard {...props(SCRUM_24)} />)).toMatch(
-      /aria-hidden="true"[^>]*><button[^>]*aria-label="Open in browser"[^>]*tabindex="-1"/,
-    );
+  it("has no quick actions: Enter and the context menu do the same (canvas v208)", () => {
+    const out = html(<WorkItemCard {...props(SCRUM_24)} onOpen={() => undefined} />);
+    expect(out).not.toContain('aria-label="Open in browser"');
+    expect(out).not.toContain('aria-label="Copy link"');
+    expect(out).not.toContain('aria-label="Open details"');
   });
 
   it("describes a change since the last look (004/FR-017)", () => {

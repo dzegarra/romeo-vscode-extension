@@ -90,6 +90,7 @@ import { teamPlan } from "./core/myWork/boardVisibility";
 import { localDate } from "./core/sprints/workingDays";
 import { MyWorkStore } from "./store/myWorkStore";
 import { SidebarStore } from "./store/sidebarStore";
+import { LinkedItemsStore } from "./store/linkedItemsStore";
 import { SeenStore } from "./store/seenStore";
 import { BranchStore } from "./store/branchStore";
 import { PullRequestStore } from "./store/pullRequestStore";
@@ -330,7 +331,12 @@ export function activate(context: vscode.ExtensionContext): void {
     threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
     iterations: (org, repoId, id) => pullRequestIterations(gateway, org, repoId, id),
   });
-  context.subscriptions.push(git, sidebar, gitState, branches, pullRequests);
+  // The work items the PRs link to that the list does not hold: one batch per load (canvas v208).
+  const linkedItems = new LinkedItemsStore({
+    read: (org, ids, shape) =>
+      withFeature("pull requests", () => readWorkItems(gateway, org, ids, shape)),
+  });
+  context.subscriptions.push(git, sidebar, gitState, branches, pullRequests, linkedItems);
 
   // The sidebar: the view model is rebuilt from the stores on every change and posted to the page.
   const clock = (ms: number) =>
@@ -344,6 +350,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const facts = new SidebarFacts({
     prs: pullRequests,
     branches,
+    linked: linkedItems,
     sidebar,
     context: () => {
       const ready = connection.ready;
@@ -1062,6 +1069,7 @@ export function activate(context: vscode.ExtensionContext): void {
         connection: connection.state,
         ...sidebarInputs(),
         changed: seen.changed,
+        linkedItems: linkedItems.value,
         list: myWork.state,
         today: localDate(new Date()),
         now: Date.now(),
@@ -1170,6 +1178,10 @@ export function activate(context: vscode.ExtensionContext): void {
       case "resetFilters":
         await sidebar.resetFilters(m.clearSearch);
         return;
+      case "readLinked":
+        // The hover card of a linked item the page lacks opened: one read (the store keeps the rest).
+        if (ready) await linkedItems.readOne(ready.connection.org, m.id);
+        return;
       case "openPullRequest":
       case "copyPullRequestLink": {
         if (!ready) return;
@@ -1211,6 +1223,7 @@ export function activate(context: vscode.ExtensionContext): void {
   // The sidebar store fires on every change of the list, the facts, the filters and the search.
   const onList = sidebar.onDidChange(render);
   const onSeen = seen.onDidChange(render);
+  const onLinked = linkedItems.onDidChange(render);
   // The throttled banner (006 T013) shows while the pause lasts and goes when it ends: the gateway
   // says when a pause starts, not when it is over.
   let pauseEnd: NodeJS.Timeout | undefined;
@@ -1224,6 +1237,7 @@ export function activate(context: vscode.ExtensionContext): void {
       onState.dispose();
       onList.dispose();
       onSeen.dispose();
+      onLinked.dispose();
       offThrottle();
       clearTimeout(pauseEnd);
       clearTimeout(offlineTimer);

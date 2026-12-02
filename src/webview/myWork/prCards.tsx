@@ -1,17 +1,21 @@
-import { PullRequestCard, type LinkedWorkItem } from "../components/index.ts";
-import type { PullRequestCardModel, SidebarViewModel } from "../protocol.ts";
+import { PullRequestCard, type LinkedEntry, type LinkedWorkItem } from "../components/index.ts";
+import type { CardModel, PullRequestCardModel, SidebarViewModel } from "../protocol.ts";
 import { post } from "../vscode.ts";
 
 // A pull request card as the page draws it (Now and PRs tabs): its actions post to the host.
 
 export const prUnfoldKey = (key: string) => `pr:${key}`;
 
-/** The work item a pull request links to, from the cards the page holds; none: the card draws less. */
-export type LinkedLookup = (id: number | undefined) => LinkedWorkItem | undefined;
+/** A work item a pull request links to: what the page holds of it, or why it draws less. */
+export type LinkedLookup = (id: number) => LinkedEntry;
 
-/** The work item cards of the view model by id (work, closed and working on). */
+/**
+ * The work items a pull request links to, by id: the cards of the view model (work, closed, working
+ * on and their tasks), then the items the host read up front (`model.linked`). An id the page lacks
+ * is still being read.
+ */
 export function linkedLookup(model: SidebarViewModel): LinkedLookup {
-  const byId = new Map<number, LinkedWorkItem>();
+  const byId = new Map<number, LinkedEntry>();
   const add = (c: {
     id: number;
     title: string;
@@ -28,9 +32,17 @@ export function linkedLookup(model: SidebarViewModel): LinkedLookup {
       ...(c.card?.team ? { team: c.card.team } : {}),
     });
   };
-  for (const g of model.work.groups) for (const c of [...g.cards, ...g.closed]) add(c);
-  for (const c of model.now?.workingOn ?? []) add(c);
-  return (id) => (id === undefined ? undefined : byId.get(id));
+  const addCard = (c: CardModel) => {
+    add(c);
+    for (const t of c.tasks ?? []) add(t);
+  };
+  for (const g of model.work.groups) for (const c of [...g.cards, ...g.closed]) addCard(c);
+  for (const c of model.now?.workingOn ?? []) addCard(c);
+  for (const l of Object.values(model.linked ?? {})) {
+    if (byId.has(l.id)) continue;
+    byId.set(l.id, "status" in l ? { id: l.id, missing: l.status } : l);
+  }
+  return (id) => byId.get(id) ?? { id, missing: "reading" };
 }
 
 export function prCardElement(
@@ -38,7 +50,7 @@ export function prCardElement(
   opts: { compact: boolean; selected: boolean; level: number; linked?: LinkedLookup },
 ) {
   const { key } = c;
-  const linked = opts.linked?.(c.card.workItem);
+  const linked = opts.linked ? c.card.workItems.map(opts.linked) : [];
   return (
     <PullRequestCard
       key={key}
@@ -50,12 +62,14 @@ export function prCardElement(
       {...(c.ciFailed ? { ciFailed: true } : {})}
       {...(c.updatedSinceVote ? { updatedSinceVote: true } : {})}
       {...(c.vote ? { vote: c.vote } : {})}
-      {...(linked ? { linked } : {})}
+      linked={linked}
       level={opts.level}
       density={opts.compact ? "compact" : "normal"}
       selected={opts.selected}
       onOpen={() => post({ type: "openPullRequest", key })}
       onCopyLink={() => post({ type: "copyPullRequestLink", key })}
+      onOpenDetails={(id) => post({ type: "openDetails", id })}
+      onReadLinked={(id) => post({ type: "readLinked", id })}
     />
   );
 }

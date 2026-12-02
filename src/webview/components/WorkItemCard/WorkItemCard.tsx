@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 import type { CardDensity, WorkItemCardModel } from "../../../core/cards/models.ts";
 import type { MenuLevel } from "../../../core/menu/target.ts";
-import { Button } from "../Button/Button.tsx";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
@@ -46,7 +45,7 @@ export interface WorkItemCardProps {
   /** Keyboard focus and hover looks (stories, canvas). */
   focused?: boolean;
   hovered?: boolean;
-  /** Quick actions (004/FR-020): Open in browser and Copy link. */
+  /** Enter and the context menu: Open in browser and Copy link. */
   onOpen?: () => void;
   onCopyLink?: () => void;
   /** The id is a link to the Details panel (012). */
@@ -85,37 +84,6 @@ function ChangedDot({ compact }: { compact?: boolean }) {
       title="Changed since you last looked"
       aria-hidden="true"
     />
-  );
-}
-
-/** Pointer shortcuts at the top right: Enter and the context menu do the same, so they stay out of the tab order. */
-function QuickActions(p: WorkItemCardProps) {
-  return (
-    <span className={s.actions} aria-hidden="true">
-      {p.onOpenDetails ? (
-        <Button
-          variant="icon"
-          icon="panel-right"
-          label="Open details"
-          tabIndex={-1}
-          onClick={() => p.onOpenDetails?.(p.card.workItem)}
-        />
-      ) : null}
-      <Button
-        variant="icon"
-        icon="external"
-        label="Open in browser"
-        tabIndex={-1}
-        {...(p.onOpen ? { onClick: p.onOpen } : {})}
-      />
-      <Button
-        variant="icon"
-        icon="link"
-        label="Copy link"
-        tabIndex={-1}
-        {...(p.onCopyLink ? { onClick: p.onCopyLink } : {})}
-      />
-    </span>
   );
 }
 
@@ -181,7 +149,6 @@ function NormalFace(p: WorkItemCardProps) {
   return (
     <>
       {p.changed ? <ChangedDot /> : null}
-      <QuickActions {...p} />
       <div className={cx(s.head, s.line)} data-card-head="">
         <CardHover p={p}>
           <RefBadge

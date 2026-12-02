@@ -27,6 +27,7 @@ import {
   type PullRequestFacts,
   type ReviewFacts,
 } from "./inputs";
+import { linkedModels, type LinkedHeld } from "./linked";
 import { buildStrip } from "./strip";
 import { buildTabs } from "./tabs";
 import { buildWorkItemCard } from "../cards/workItemCard";
@@ -77,6 +78,8 @@ export interface SidebarInput extends ViewModelInput {
   /** The signed-in user's id (the "You" of the reviewers) and the clock of the ages (018 FR-005). */
   meId?: string;
   now?: number;
+  /** The work items the pull requests link to that the list does not hold (canvas v208). */
+  linkedItems?: ReadonlyMap<number, LinkedHeld>;
 }
 
 /** What a card says before the linked pull requests are read: nothing reached, nothing claimed. */
@@ -431,10 +434,25 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
     pullRequests,
     reviews,
   });
+  const linked =
+    list.kind === "ready" && input.linkedItems
+      ? linkedModels(input.linkedItems, list.data.list, list.data.process, {
+          resolvedCountsAsDone: input.resolvedCountsAsDone === true,
+          followedTeams: [
+            ...new Set(
+              [...list.data.list.groups, ...list.data.groups].flatMap((g) =>
+                g.teams.map((t) => t.name),
+              ),
+            ),
+          ],
+          ...(input.teamColors ? { teamColors: input.teamColors } : {}),
+        })
+      : undefined;
   return {
     ...(base.viewState ? { viewState: base.viewState } : {}),
     ...(base.banner ? { banner: base.banner } : {}),
     ...(strip ? { strip } : {}),
+    ...(linked ? { linked } : {}),
     tabs,
     work: {
       groups,

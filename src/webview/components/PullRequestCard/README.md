@@ -26,4 +26,4 @@ Two lines, every card 48 px: PR chip, title, here mark, the linked item's state 
 
 ## Right-click and behaviour
 
-The root is a `treeitem` and the 017 target: `data-pr`, `data-pr-key`, `data-pr-items` and the `data-pr-*` flags (open, draft, mine, ready, auto, ci-failed, review), read by `markMenuTargets`. Enter opens the PR in the browser; the quick actions (Open in browser, Copy link) are pointer shortcuts, out of the tab order (004/FR-020).
+The root is a `treeitem` and the 017 target: `data-pr`, `data-pr-key`, `data-pr-items` and the `data-pr-*` flags (open, draft, mine, ready, auto, ci-failed, review), read by `markMenuTargets`. Enter opens the PR in the browser; there are no quick actions: Enter and the context menu offer Open in browser and Copy link (canvas v208).

@@ -161,3 +161,54 @@ button.line:focus-visible {
   display: inline-flex;
   flex: none;
 }
+.moreCaption {
+  color: var(--fg-muted);
+  font: 500 var(--text-caption-size)/var(--text-caption-line) var(--font-sans);
+}
+.moreList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0\.5);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.moreRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: var(--space-0\.5) var(--space-1\.5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: 400 12px/16px var(--font-sans);
+  text-align: left;
+}
+.moreRow:hover {
+  background: var(--raised-hover);
+}
+.moreRow:focus-visible {
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: -1px;
+}
+.moreTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.moreState {
+  color: var(--fg-muted);
+  font: 400 11px/14px var(--font-sans);
+  white-space: nowrap;
+}
+.grey {
+  color: var(--fg-muted);
+}
