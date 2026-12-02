@@ -31,6 +31,6 @@
 
 ## Notes
 
-- Q1–Q4 open for the owner; their recommended answers (A) are written into FR-003, FR-006, FR-009, FR-010, pending confirmation.
+- Q1–Q4 answered by the owner (A for all, 2026-12-02), as written into FR-003, FR-006, FR-009, FR-010.
 - FR-002's Restart merge write is marked not verified (constitution V); plan check 4 verifies it.
 - Setting ids are named because they are the user-facing contract.
