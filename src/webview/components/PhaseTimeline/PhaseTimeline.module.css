@@ -1,0 +1,109 @@
+/* The mini timeline of a completed pull request: bands per phase, marks, legend. Tokens only. */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1\.5);
+  min-width: 0;
+  font-size: 11px;
+  line-height: 16px;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1\.5);
+  min-width: 0;
+}
+.total {
+  color: var(--fg);
+  font-weight: 600;
+}
+.range {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.track {
+  position: relative;
+  height: 6px;
+  margin: var(--space-0\.5) 0;
+  border-radius: var(--radius-full);
+  background: var(--track);
+}
+.band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--band);
+  box-shadow: -1px 0 0 var(--ring-bg, var(--raised));
+}
+.first {
+  border-radius: var(--radius-full) 0 0 var(--radius-full);
+  box-shadow: none;
+}
+.last {
+  border-radius: 0 var(--radius-full) var(--radius-full) 0;
+}
+.first.last {
+  border-radius: var(--radius-full);
+}
+.draft {
+  --band: color-mix(in oklab, var(--fg) 28%, var(--raised));
+}
+.review {
+  --band: var(--link);
+}
+.author {
+  --band: var(--warning);
+}
+.merge {
+  --band: var(--success);
+}
+.mark {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: var(--radius-full);
+  background: var(--dot);
+  box-shadow: 0 0 0 1.5px var(--ring-bg, var(--raised));
+}
+.published {
+  --dot: var(--link);
+}
+.approve {
+  --dot: var(--success);
+}
+.wait {
+  --dot: var(--warning);
+}
+.reject {
+  --dot: var(--danger);
+}
+.push {
+  --dot: var(--fg-muted);
+}
+.autoComplete {
+  --dot: var(--fg);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-0\.5) var(--space-2);
+  color: var(--fg-muted);
+}
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+.swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--band);
+}

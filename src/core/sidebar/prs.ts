@@ -1,4 +1,5 @@
 import type {
+  PrPhasesModel,
   PullRequestCardModel,
   PullRequestSectionModel,
   PullRequestTone,
@@ -6,6 +7,9 @@ import type {
 } from "../../webview/protocol";
 import { buildPullRequestCard, prHereKind } from "../cards/pullRequestCard";
 import { prNotes, type PrNotes, type PrNoteSource } from "../pullRequests/notes";
+import { pullRequestPhases, phasesModel } from "../pullRequests/phases";
+import type { PullRequestThread } from "../answers";
+import { periodWindowMs, type CompletedPeriod, type ReviewedPeriod } from "./prOptions";
 import { voteKind, votedText } from "../reviews/vote";
 import { countLate, reviewClock, splitOptional, type ReviewUrgency } from "../reviews/clock";
 import { workingDaysWaited } from "../reviews/waiting";
@@ -106,6 +110,14 @@ export interface PrContext extends CardClock {
    * as far as their types are held. Absent: none.
    */
   verifyOf?: (ids: readonly number[]) => number[];
+  /** Completed PRs listed by `closedAt` (020 FR-009); absent: all the held ones. */
+  completedPeriod?: CompletedPeriod;
+  /** Reviewed PRs under "Reviewed · N" (020 FR-009, FR-015); absent: hidden. */
+  reviewedPeriod?: ReviewedPeriod;
+  /** Drafts of mine shown; absent: shown. */
+  showDrafts?: boolean;
+  /** The threads read once for a completed PR of mine (020 FR-011); absent or unread: no phases. */
+  completedThreadsOf?: (key: string) => readonly PullRequestThread[] | undefined;
 }
 
 /** The notes of a review card (020 story 4); undefined when there is none. */
@@ -211,20 +223,31 @@ const section = <T>(
       ? { failed }
       : { unknown: true };
 
-/** Folded at the end of the tab; absent while unknown, failed or empty (constitution II). */
-function reviewedSection(
-  reviews: ReviewFacts,
-  clock: CardClock,
-): PullRequestSectionModel | undefined {
+/** Completed within the window before `now` (a window of 0 matches nothing). */
+export function isCompletedWithin(pr: PullRequestFact, now: number, windowMs: number): boolean {
+  return (
+    windowMs > 0 &&
+    pr.status === "completed" &&
+    pr.closedAt !== undefined &&
+    now - Date.parse(pr.closedAt) <= windowMs
+  );
+}
+
+/**
+ * The PRs I voted on that the Reviewed period lists, latest first: hidden, none; active, those
+ * still open; else those whose date (`at`) is within the window. Unknown or failed: none.
+ */
+export function reviewedCards(reviews: ReviewFacts, ctx: PrContext): PullRequestCardModel[] {
   const r = reviews.reviewed;
-  if (r?.status !== "known" || r.value.length === 0) return undefined;
-  return {
-    title: "Reviewed recently",
-    cards: r.value
-      .slice()
-      .sort((a, b) => b.at.localeCompare(a.at) || b.pr.id - a.pr.id)
-      .map((r) => reviewedCard(r, clock)),
-  };
+  const period = ctx.reviewedPeriod ?? "hidden";
+  if (r?.status !== "known" || period === "hidden") return [];
+  const windowMs = periodWindowMs(period);
+  return r.value
+    .filter((x) =>
+      period === "active" ? x.pr.status === "active" : ctx.now - Date.parse(x.at) <= windowMs,
+    )
+    .sort((a, b) => b.at.localeCompare(a.at) || b.pr.id - a.pr.id)
+    .map((x) => reviewedCard(x, ctx));
 }
 
 const URGENCY: Record<NonNullable<PullRequestCardModel["clock"]>["tone"], ReviewUrgency> = {
@@ -234,7 +257,11 @@ const URGENCY: Record<NonNullable<PullRequestCardModel["clock"]>["tone"], Review
 };
 
 /** The reviews box (020 FR-005, FR-006): required first, then optional (when shown), each oldest first. */
-function reviewsSection(waiting: readonly ReviewFact[], ctx: PrContext): PullRequestSectionModel {
+function reviewsSection(
+  waiting: readonly ReviewFact[],
+  ctx: PrContext,
+  reviewed: readonly PullRequestCardModel[],
+): PullRequestSectionModel {
   const { shown, hiddenOptional } = splitOptional(waiting, ctx.includeOptional ?? false);
   const cards = shown
     .slice()
@@ -257,6 +284,59 @@ function reviewsSection(waiting: readonly ReviewFact[], ctx: PrContext): PullReq
     ...(late.overdue ? { overdue: late.overdue } : {}),
     ...(late.dueSoon ? { dueSoon: late.dueSoon } : {}),
     ...(hiddenOptional ? { hiddenOptional } : {}),
+    ...(reviewed.length ? { reviewed: [...reviewed] } : {}),
+  };
+}
+
+/** The phases of a completed PR of mine, from the threads read once; absent while unread (FR-011). */
+function phasesOf(pr: PullRequestFact, ctx: PrContext): PrPhasesModel | undefined {
+  const threads = ctx.completedThreadsOf?.(pr.key);
+  if (!threads || !pr.createdAt || !pr.closedAt) return undefined;
+  const phases = pullRequestPhases(
+    {
+      creationDate: pr.createdAt,
+      closedDate: pr.closedAt,
+      isDraft: pr.isDraft,
+      createdBy: pr.author ? { displayName: pr.author } : {},
+      reviewers: (pr.reviewers ?? []).map((r) => ({
+        displayName: r.displayName,
+        isRequired: r.isRequired,
+      })),
+    },
+    threads,
+    ctx.workingDays,
+  );
+  return phases ? phasesModel(phases) : undefined;
+}
+
+/**
+ * My pull requests with the options applied (020 FR-009): drafts when shown, completed ones by the
+ * Completed period; what they hide is counted. Completed cards carry their phases when known.
+ */
+function mineSection(prs: readonly PullRequestFact[], ctx: PrContext): PullRequestSectionModel {
+  const held = prs.filter((p) => p.status !== "abandoned");
+  const windowMs =
+    ctx.completedPeriod === undefined ? undefined : periodWindowMs(ctx.completedPeriod);
+  const listed = held.filter(
+    (p) =>
+      p.status !== "completed" || windowMs === undefined || isCompletedWithin(p, ctx.now, windowMs),
+  );
+  const shown = listed.filter((p) => ctx.showDrafts !== false || !p.isDraft);
+  const hiddenDrafts = listed.filter((p) => p.isDraft && !shown.includes(p)).length;
+  const hiddenCompleted = held.filter(
+    (p) => p.status === "completed" && !listed.includes(p),
+  ).length;
+  const byKey = new Map(shown.map((p) => [p.key, p]));
+  const cards = mineCards(shown, ctx).map((c) => {
+    const pr = c.completed ? byKey.get(c.key) : undefined;
+    const phases = pr ? phasesOf(pr, ctx) : undefined;
+    return phases ? { ...c, phases } : c;
+  });
+  return {
+    title: "My pull requests",
+    cards,
+    ...(hiddenDrafts ? { hiddenDrafts } : {}),
+    ...(hiddenCompleted ? { hiddenCompleted } : {}),
   };
 }
 
@@ -265,13 +345,23 @@ export function prsTab(
   pullRequests: Pick<PullRequestFacts, "mine">,
   ctx: PrContext,
 ): NonNullable<SidebarViewModel["prs"]> {
-  const reviewed = reviewedSection(reviews, ctx);
+  const reviewed = reviewedCards(reviews, ctx);
   return {
-    reviews: section(reviews.waiting, "Couldn't load reviews", (v) => reviewsSection(v, ctx)),
-    mine: section(pullRequests.mine, "Couldn't load your pull requests", (v) => ({
-      title: "My pull requests",
-      cards: mineCards(v, ctx),
-    })),
-    ...(reviewed ? { reviewed } : {}),
+    reviews: section(reviews.waiting, "Couldn't load reviews", (v) =>
+      reviewsSection(v, ctx, reviewed),
+    ),
+    mine: section(pullRequests.mine, "Couldn't load your pull requests", (v) =>
+      mineSection(v, ctx),
+    ),
+    ...(ctx.reviewedPeriod && ctx.completedPeriod
+      ? {
+          options: {
+            includeOptional: ctx.includeOptional ?? false,
+            reviewedPeriod: ctx.reviewedPeriod,
+            completedPeriod: ctx.completedPeriod,
+            showDrafts: ctx.showDrafts !== false,
+          },
+        }
+      : {}),
   };
 }

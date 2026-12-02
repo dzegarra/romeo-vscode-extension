@@ -69,3 +69,13 @@ export function normalizePrOptions(raw: Partial<Record<PrOptionKey, unknown>>): 
       : d.showDrafts,
   };
 }
+
+const DAY_MS = 86_400_000;
+const WINDOW_DAYS = { day: 1, week: 7, fortnight: 14 } as const;
+
+/** The window of a period in ms (24 h, 7 d, 14 d); 0 when it lists nothing or only open PRs. */
+export function periodWindowMs(period: ReviewedPeriod | CompletedPeriod): number {
+  return period === "day" || period === "week" || period === "fortnight"
+    ? WINDOW_DAYS[period] * DAY_MS
+    : 0;
+}

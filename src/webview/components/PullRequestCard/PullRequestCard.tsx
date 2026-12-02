@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { voteWords } from "../../../core/cards/pullRequestCard.ts";
 import type { CardDensity, CardReviewer, CardTeam } from "../../../core/cards/models.ts";
 import type { PullRequestCardModel as CoreCard } from "../../../core/cards/models.ts";
-import type { PullRequestTone } from "../../protocol.ts";
+import type { PrPhasesModel, PullRequestTone } from "../../protocol.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
@@ -10,6 +10,7 @@ import { MissingLinkedHover, MoreLinkedHover, type MoreEntry } from "../Popover/
 import { WorkItemHover } from "../Popover/WorkItemHover.tsx";
 import { Glyph, type GlyphName } from "../icons.tsx";
 import { MiniTrack } from "../MiniTrack/MiniTrack.tsx";
+import { PhaseTimeline } from "../PhaseTimeline/PhaseTimeline.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import type { StateInfo, TypeInfo } from "../types.ts";
@@ -69,6 +70,8 @@ export interface PullRequestCardProps {
   };
   /** 020 US4: the work items whose acceptance criteria to verify, as ID badges that open Details. */
   verify?: readonly LinkedEntry[];
+  /** 020 US5: the phases of a completed PR of mine (bands, marks, total); absent: none drawn. */
+  phases?: PrPhasesModel;
   /** 020 FR-002: commits of the target the branch lacks; draws the Restart merge note. */
   behind?: { count: number; target: string };
   /** 020 FR-003: the target is gone or was merged by a completed PR; draws the Retarget note. */
@@ -592,6 +595,7 @@ function NormalFace({ p }: { p: PullRequestCardProps }) {
       <Notes p={p} />
       <FixNotes p={p} />
       <NextLine p={p} />
+      {p.phases && card.role === "mine" ? <PhaseTimeline phases={p.phases} /> : null}
     </>
   );
 }

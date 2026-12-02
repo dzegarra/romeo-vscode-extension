@@ -91,6 +91,11 @@ export interface PullRequestStoreInput {
   prsTabVisible?: boolean;
   /** Read the threads of my completed PRs once (020: the phases of a completed card). Default false. */
   readCompletedThreads?: boolean;
+  /**
+   * With readCompletedThreads: only the PRs closed this long ago or less (the Completed period the
+   * page shows, FR-012); absent: every completed PR held.
+   */
+  completedThreadsWithinMs?: number;
 }
 
 /** The held parts of a shown PR; a part is missing until its first successful read. */
@@ -445,7 +450,8 @@ export class PullRequestStore {
     // 4a. The behind part: one read per repository and target of my active PRs.
     await this.readBehind(connection, now, input.prsTabVisible === true);
     // 4a'. The threads of my completed PRs, once each.
-    if (input.readCompletedThreads) await this.readCompletedThreads(connection);
+    if (input.readCompletedThreads)
+      await this.readCompletedThreads(connection, now, input.completedThreadsWithinMs);
     // 4b. The pushes of the PRs where my vote is -5, when the PR changed (009 scenario 4).
     await Promise.all(
       shown
@@ -649,10 +655,19 @@ export class PullRequestStore {
   }
 
   /** The threads of my completed PRs: each read once, kept (a failed read is tried at the next refresh). */
-  private async readCompletedThreads(connection: Connection): Promise<void> {
+  private async readCompletedThreads(
+    connection: Connection,
+    now: number,
+    withinMs?: number,
+  ): Promise<void> {
     const epoch = this.epoch;
+    const shown = (this.completedMine?.prs ?? []).filter(
+      (pr) =>
+        withinMs === undefined ||
+        (pr.closedDate !== undefined && now - Date.parse(pr.closedDate) <= withinMs),
+    );
     await Promise.all(
-      (this.completedMine?.prs ?? []).map(async (pr) => {
+      shown.map(async (pr) => {
         const k = prKey(pr.repository.id, pr.pullRequestId);
         if (this.completedThreads.has(k)) return;
         const threads = await this.attempt(() =>

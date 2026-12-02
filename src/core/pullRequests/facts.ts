@@ -91,6 +91,7 @@ export function toFact(
     ...(reviewers.length ? { reviewers } : {}),
     isDraft: pr.isDraft === true,
     status: pr.status,
+    ...(pr.creationDate ? { createdAt: pr.creationDate } : {}),
     ...(published ? { publishedAt: published } : {}),
     ...(pr.status !== "active" && pr.closedDate ? { closedAt: pr.closedDate } : {}),
     statusId: s.statusId,

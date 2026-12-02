@@ -23,7 +23,12 @@ import type {
   PullRequestCardModel as CorePullRequestCardModel,
   WorkItemCardModel,
 } from "../core/cards/models.ts";
-import { isPrOptionKey, isPrOptionValue, type PrOptionKey } from "../core/sidebar/prOptions.ts";
+import {
+  isPrOptionKey,
+  isPrOptionValue,
+  type PrOptionKey,
+  type PrOptions,
+} from "../core/sidebar/prOptions.ts";
 
 /**
  * A work item card as data: what the host knows of one item. `card` is the model every view draws
@@ -219,9 +224,43 @@ export interface PullRequestCardModel {
   };
   /** 020: ids of the work items whose acceptance criteria to verify (requirements and bugs). */
   verify?: number[];
-  /** 020: the phases of a completed card (segments, events, total working time). */
-  phases?: { segments: unknown[]; events: unknown[]; total: string };
+  /** 020: the phases of a completed card (bands, marks, total working time); absent: threads unknown. */
+  phases?: PrPhasesModel;
 }
+
+export type PrPhaseKind = "draft" | "review" | "author" | "merge";
+export type PrPhaseEventKind =
+  | "published"
+  | "approve"
+  | "wait"
+  | "reject"
+  | "push"
+  | "autoComplete";
+
+/** 020: the mini timeline of a completed PR; all times are working time. */
+export interface PrPhasesModel {
+  /** "1 d 6 h": the working time from creation to completion. */
+  total: string;
+  /** In order, covering the track: `from` and `width` are fractions (0 to 1) of it. */
+  segments: {
+    kind: PrPhaseKind;
+    label: string;
+    /** "3 h" */
+    duration: string;
+    /** ISO dates. */
+    start: string;
+    end: string;
+    from: number;
+    width: number;
+  }[];
+  /** Votes, pushes, the publication, auto-complete; `at` is the ISO date, `position` a fraction of the track. */
+  events: { kind: PrPhaseEventKind; text: string; at: string; position: number }[];
+  /** Working time per kind of phase, in order of first appearance. */
+  totals: { kind: PrPhaseKind; label: string; duration: string }[];
+}
+
+/** 020: the PRs-tab options as the settings hold them (read by the options rows). */
+export type PrOptionsModel = PrOptions;
 
 /** 020: one box of the PRs tab (reviews, mine). */
 export interface PrBoxModel {
@@ -256,6 +295,11 @@ export interface PullRequestSectionModel {
   dueSoon?: number;
   /** Reviews box: optional reviews the options hide; absent when none (020 FR-005). */
   hiddenOptional?: number;
+  /** Reviews box: the PRs I voted on, under "Reviewed · N" (020 FR-009); absent: none or the period hides them. */
+  reviewed?: PullRequestCardModel[];
+  /** Mine: drafts the option hides; completed ones the period hides; absent when none (020 FR-015). */
+  hiddenDrafts?: number;
+  hiddenCompleted?: number;
 }
 
 export type NeedsYouVerb = "review" | "unblock" | "finish" | "ship" | "clean";
@@ -310,8 +354,8 @@ export interface SidebarViewModel {
     /** `unknown`: not read yet (never drawn as "nothing", constitution II). */
     reviews: PullRequestSectionModel | { failed: string } | { unknown: true };
     mine: PullRequestSectionModel | { failed: string } | { unknown: true };
-    /** The PRs I voted on in the last 14 days, folded at the end. Absent: nothing to show. */
-    reviewed?: PullRequestSectionModel;
+    /** The options the boxes' rows show (020 FR-009); absent: the defaults. */
+    options?: PrOptionsModel;
   };
   itemUrl?: string;
   /** Linked work items outside the list, by id (absent: none read). */

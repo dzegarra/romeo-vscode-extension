@@ -122,12 +122,29 @@ export function LateSub({ overdue = 0, dueSoon = 0 }: { overdue?: number; dueSoo
   );
 }
 
-/** The thin line before the first optional review, when required ones come before it (020 FR-005). */
-export function OptionalDivider() {
+/** The sub line of the mine box: what the options hide, "1 draft hidden · 1 completed hidden" (020 FR-015). */
+export function HiddenSub({ drafts = 0, completed = 0 }: { drafts?: number; completed?: number }) {
+  if (!drafts && !completed) return null;
   return (
-    <li className={s.divider} role="separator" aria-label="Optional reviews">
-      <span>Optional</span>
+    <>
+      {drafts ? <span>{drafts === 1 ? "1 draft hidden" : `${drafts} drafts hidden`}</span> : null}
+      {drafts && completed ? <span className={s.dot}>·</span> : null}
+      {completed ? <span>{completed} completed hidden</span> : null}
+    </>
+  );
+}
+
+/** A thin labelled line inside a box: "Optional", "Reviewed · 2", "Completed · 1" (020 FR-005, FR-015). */
+export function BoxDivider({ label, text }: { label: string; text?: string }) {
+  return (
+    <li className={s.divider} role="separator" aria-label={label}>
+      <span>{text ?? label}</span>
       <span className={s.rule} />
     </li>
   );
+}
+
+/** The thin line before the first optional review, when required ones come before it (020 FR-005). */
+export function OptionalDivider() {
+  return <BoxDivider label="Optional reviews" text="Optional" />;
 }

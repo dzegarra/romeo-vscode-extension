@@ -6,7 +6,7 @@ import type { ProjectSlug } from "../../../test/fixtures";
 import { buildViewModel, type ViewModelInput } from "../myWork/viewModel";
 import { groupCurrentSprints } from "../sprints/group";
 import { buildSidebarViewModel, cardCount } from "./viewModel";
-import { DEFAULT_PR_OPTIONS } from "./prOptions";
+import { DEFAULT_PR_OPTIONS, type PrOptions } from "./prOptions";
 import { NO_FILTERS } from "../../webview/protocol";
 
 const SLUGS: ProjectSlug[] = ["basic", "agile", "scrum", "cmmi", "agile-custom"];
@@ -341,7 +341,7 @@ describe("the Now and PRs tabs (010 T049, story 2, FR-012)", () => {
     const vm = buildSidebarViewModel({
       ...sidebarInput("scrum", "2026-11-18"),
       ...recordedFacts("scrum"),
-      prOptions: { ...DEFAULT_PR_OPTIONS, includeOptional: true },
+      prOptions: { ...DEFAULT_PR_OPTIONS, includeOptional: true, completedPeriod: "fortnight" },
     });
     const { reviews, mine } = vm.prs!;
     if (!("cards" in reviews) || !("cards" in mine)) throw new Error("sections expected");
@@ -741,29 +741,46 @@ describe("009's write slice in the sidebar: updated since your vote, reviewed re
     expect(vm.now!.queue[0]!.reason).toBe("Updated since your vote");
   });
 
-  it("the history: a folded section at the end, my vote said after the fact, newest first", () => {
+  it("the history: under Reviewed in the reviews box by the period, my vote said after the fact, newest first", () => {
     const done = pullRequest({ mine: false, author: "User 2", id: 7, status: "completed" });
     const open = pullRequest({ mine: false, author: "User 2", id: 8 });
-    const vm = buildSidebarViewModel({
-      ...sidebarInput("scrum"),
-      ...recordedFacts("scrum"),
-      reviews: {
-        waiting: known([], T),
-        reviewed: known(
-          [
-            { pr: done, vote: 10, at: "2026-11-14T00:00:00Z" },
-            { pr: open, vote: -5, at: "2026-11-15T00:00:00Z" },
-          ],
-          T,
-        ),
-      },
-    });
-    const section = vm.prs!.reviewed;
-    expect(section?.title).toBe("Reviewed recently");
-    expect(section?.cards.map((c) => [c.id, c.vote])).toEqual([
+    const old = pullRequest({ mine: false, author: "User 2", id: 9, status: "completed" });
+    const input = (reviewedPeriod: PrOptions["reviewedPeriod"]) =>
+      buildSidebarViewModel({
+        ...sidebarInput("scrum", "2026-11-16"),
+        ...recordedFacts("scrum"),
+        prOptions: { ...DEFAULT_PR_OPTIONS, reviewedPeriod },
+        reviews: {
+          waiting: known([], T),
+          reviewed: known(
+            [
+              { pr: done, vote: 10, at: new Date(2026, 10, 14, 12).toISOString() },
+              { pr: open, vote: -5, at: new Date(2026, 10, 16, 6).toISOString() },
+              { pr: old, vote: 10, at: new Date(2026, 9, 20).toISOString() },
+            ],
+            T,
+          ),
+        },
+      });
+    const reviewedOf = (reviewedPeriod: PrOptions["reviewedPeriod"]) => {
+      const vm = input(reviewedPeriod);
+      const section = vm.prs!.reviews;
+      if (!("cards" in section)) throw new Error("known");
+      return section.reviewed?.map((c) => c.id);
+    };
+    const vm = input("fortnight");
+    expect(vm.prs!.options).toEqual({ ...DEFAULT_PR_OPTIONS, reviewedPeriod: "fortnight" });
+    const section = vm.prs!.reviews;
+    if (!("cards" in section)) throw new Error("known");
+    expect(section.reviewed?.map((c) => [c.id, c.vote])).toEqual([
       [8, { label: "You are waiting for the author", kind: "wait" }],
       [7, { label: "You approved", kind: "approve" }],
     ]);
+    expect(reviewedOf("hidden")).toBeUndefined();
+    expect(reviewedOf("active")).toEqual([8]);
+    expect(reviewedOf("week")).toEqual([8, 7]);
+    // Now is noon on the 16th: only the PR voted that morning is within 24 h.
+    expect(reviewedOf("day")).toEqual([8]);
   });
 
   it("unknown, failed or empty history: no section at all (constitution II)", () => {
@@ -778,7 +795,9 @@ describe("009's write slice in the sidebar: updated since your vote, reviewed re
         ...recordedFacts("scrum"),
         reviews: { waiting: known([], T), ...(reviewed ? { reviewed } : {}) },
       });
-      expect(vm.prs!.reviewed).toBeUndefined();
+      const section = vm.prs!.reviews;
+      if (!("cards" in section)) throw new Error("known");
+      expect(section.reviewed).toBeUndefined();
     }
   });
 });

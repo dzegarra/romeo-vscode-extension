@@ -65,6 +65,8 @@ export interface SidebarInput extends ViewModelInput {
   prOptions?: PrOptions;
   /** 020: the behind counts and default branches for the notes of my PRs; absent: no notes. */
   prNotes?: PrNoteSource;
+  /** 020 FR-011: the threads held of my completed PRs, for their phases; absent: no phases. */
+  completedThreadsOf?: PrContext["completedThreadsOf"];
   /** 007's facts; unknown until 007 exists. */
   branches?: BranchFacts;
   /** The filter choices of the project (default: nothing hidden). */
@@ -413,6 +415,14 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
             workingDays: workingDaysOf(list.data.groups),
             overdueAfterDays: input.reviewOverdueDays ?? REVIEW_OVERDUE_DAYS,
             includeOptional: input.prOptions?.includeOptional ?? false,
+            ...(input.prOptions
+              ? {
+                  completedPeriod: input.prOptions.completedPeriod,
+                  reviewedPeriod: input.prOptions.reviewedPeriod,
+                  showDrafts: input.prOptions.showDrafts,
+                }
+              : {}),
+            ...(input.completedThreadsOf ? { completedThreadsOf: input.completedThreadsOf } : {}),
             meId: input.meId ?? "",
             now: input.now ?? Date.parse(`${input.today}T12:00:00`),
             branches: input.branches ?? NO_BRANCH_FACTS,

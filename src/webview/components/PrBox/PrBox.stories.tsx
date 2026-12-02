@@ -1,13 +1,26 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Fragment, useState } from "react";
 import readme from "./README.md?raw";
-import { SCRUM_PRS } from "../../../../design/data.ts";
+import { COMPLETED_PR, SCRUM_PRS } from "../../../../design/data.ts";
 import { designPropsOf } from "../../myWork/prCardDesign.ts";
 import { Button } from "../Button/Button.tsx";
+import {
+  COMPLETED_PERIODS,
+  PeriodSelect,
+  REVIEWED_PERIODS,
+} from "../PeriodSelect/PeriodSelect.tsx";
 import { DensityToggle, type Density } from "../DensityToggle/DensityToggle.tsx";
+import { PHASES } from "../PhaseTimeline/phasesFixture.ts";
 import { PullRequestCard } from "../PullRequestCard/PullRequestCard.tsx";
 import { componentDocs, inTree } from "../storyFrames.tsx";
-import { LateSub, OptionalDivider, PrBox, type PrBoxProps } from "./PrBox.tsx";
+import {
+  BoxDivider,
+  HiddenSub,
+  LateSub,
+  OptionalDivider,
+  PrBox,
+  type PrBoxProps,
+} from "./PrBox.tsx";
 
 const meta = {
   title: "Components/PrBox",
@@ -135,5 +148,102 @@ export const ReviewsOptionalShown: Story = {
     sub: <LateSub overdue={1} />,
     options: <Button variant="mini">Hide optional</Button>,
     children: reviewCards("normal", true),
+  },
+};
+
+// ---- Options rows and periods (020 US5, board prs-020-1): Reviewed · N, Completed · N, hidden counts
+const reviewedOptions = (
+  <>
+    <Button variant="mini">Show optional (1)</Button>
+    <PeriodSelect title="Reviewed period" options={REVIEWED_PERIODS} value="fortnight" />
+  </>
+);
+const mineOptions = (showDrafts: boolean, period: "hidden" | "day" | "week") => (
+  <>
+    <Button variant="mini">{showDrafts ? "Hide drafts" : "Show drafts"}</Button>
+    <PeriodSelect title="Completed period" options={COMPLETED_PERIODS} value={period} />
+  </>
+);
+const withDividers = (density: Density, label: string, text: string) => (
+  <ul
+    role="group"
+    style={{
+      display: "flex",
+      flexDirection: "column",
+      gap: "var(--space-2)",
+      margin: 0,
+      padding: 0,
+    }}
+  >
+    <PullRequestCard {...designPropsOf(first!)} density={density} level={2} />
+    <BoxDivider label={label} text={text} />
+    <PullRequestCard {...designPropsOf(second!)} density={density} level={2} />
+  </ul>
+);
+export const ReviewsReviewed: Story = {
+  args: {
+    ...base,
+    options: reviewedOptions,
+    children: withDividers("normal", "Reviewed", "Reviewed · 1"),
+  },
+};
+export const ReviewsReviewedCompact: Story = {
+  args: {
+    ...base,
+    tools: <Toggle value="compact" />,
+    options: reviewedOptions,
+    children: withDividers("compact", "Reviewed", "Reviewed · 1"),
+  },
+};
+export const MineCompleted: Story = {
+  args: {
+    ...base,
+    title: "My pull requests",
+    options: mineOptions(true, "week"),
+    children: withDividers("normal", "Completed", "Completed · 1"),
+  },
+};
+export const MineCompletedTimeline: Story = {
+  args: {
+    ...base,
+    title: "My pull requests",
+    options: mineOptions(true, "week"),
+    children: (
+      <ul
+        role="group"
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: "var(--space-2)",
+          margin: 0,
+          padding: 0,
+        }}
+      >
+        <PullRequestCard {...designPropsOf(first!)} density="normal" level={2} />
+        <BoxDivider label="Completed" text="Completed · 1" />
+        <PullRequestCard
+          {...designPropsOf(COMPLETED_PR)}
+          phases={PHASES}
+          density="normal"
+          level={2}
+        />
+      </ul>
+    ),
+  },
+};
+export const MineHidden: Story = {
+  args: {
+    ...base,
+    title: "My pull requests",
+    sub: <HiddenSub drafts={1} completed={1} />,
+    options: mineOptions(false, "hidden"),
+    children: cards("normal"),
+  },
+};
+export const MineHiddenCompact: Story = {
+  args: {
+    ...MineHidden.args!,
+    tools: <Toggle value="compact" />,
+    children: cards("compact"),
   },
 };

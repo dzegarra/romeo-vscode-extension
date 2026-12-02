@@ -30,6 +30,10 @@ export interface FactsContext {
   git: GitWindowState;
   /** The PRs tab is the drawn one: the store re-reads the threads after their TTL (018 FR-009). */
   prsTabVisible?: boolean;
+  /** Read the threads of my completed PRs shown (020 FR-011, FR-012), once each; default false. */
+  readCompletedThreads?: boolean;
+  /** With readCompletedThreads: only those closed within this many ms (the Completed period). */
+  completedThreadsWithinMs?: number;
 }
 
 export interface SidebarFactsDeps {

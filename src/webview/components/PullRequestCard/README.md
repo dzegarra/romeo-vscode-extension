@@ -17,6 +17,8 @@ Shell: WorkCard (tone, completed, selected, current). Tone: your move amber, rea
 5. Review notes (020 US4, review cards only, after the clock): "Your approval completes it" (green check), "N of your comments are still open" with "replies since your last comment" in blue, "Auto-complete is set: your approval may merge it right away" (amber merge glyph), "Verify the acceptance criteria of" and ID badges that open Details. Props `reviewNotes` and `verify`. Not in compact.
 6. Notes: "3 open comments" (comment glyph); "Updated since your vote".
 
+7. Phases (020 US5, completed PRs of mine, normal only): prop `phases`, drawn by PhaseTimeline after the notes; absent: nothing.
+
 ## Vote rings
 
 An `outline` (2 px, 1 px offset), so the avatar's box and its neighbours never move. On hover or focus the outline grows to 3 px and the offset to 0 inside the same footprint: a CSS transition of `outline-width` and `outline-offset`, 0.15 s on the design system's ease; with reduced motion it is instant. The tooltip (Hint) and the accessible name say the vote, then the role: "User 4 rejected · required", "You have not voted · optional". Rings take focus by script or click only (`tabIndex` -1: the page keeps the tree's one tab stop); the card's own name lists every reviewer.
