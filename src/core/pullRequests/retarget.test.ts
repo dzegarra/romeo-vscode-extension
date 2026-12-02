@@ -61,6 +61,16 @@ describe("prNotes", () => {
     expect(n.behind).toEqual({ count: 2, target: "feature/a" });
     expect(n.retarget?.base).toBe("main");
   });
+  it("targetExists false (target branch gone) gives the gone note; true or unknown none", () => {
+    const mine = pullRequest({ id: 1, repoId: "r1", targetBranch: "feature/a" });
+    const gone = prNotes(mine, [mine], { ...src, targetExists: () => false });
+    expect(gone.retarget).toEqual({ kind: "gone", target: "feature/a", base: "main" });
+    expect(prNotes(mine, [mine], { ...src, targetExists: () => true }).retarget).toBeUndefined();
+    expect(
+      prNotes(mine, [mine], { ...src, targetExists: () => undefined }).retarget,
+    ).toBeUndefined();
+    expect(prNotes(mine, [mine], src).retarget).toBeUndefined();
+  });
   it("gives none for someone else's or a closed PR", () => {
     expect(prNotes(pullRequest({ mine: false }), [], src)).toEqual({});
     expect(prNotes(pullRequest({ status: "completed" }), [], src)).toEqual({});

@@ -62,7 +62,7 @@ export function registerPullRequestCommands(
     connection: Pick<ConnectionStore, "ready">;
     myWork: Pick<MyWorkStore, "state">;
     sidebar: Pick<SidebarStore, "inputs">;
-    pullRequests: Pick<PullRequestStore, "invalidate" | "behindOf">;
+    pullRequests: Pick<PullRequestStore, "invalidate" | "behindOf" | "targetExists">;
     /** The default branch of a repository (API-GIT-1), short name; unknown: undefined. */
     defaultBranch: (repoId: string) => string | undefined;
     /** Where a card shows the busy, done, refused and failed of Restart merge and Retarget. */
@@ -92,6 +92,7 @@ export function registerPullRequestCommands(
         mine: d.sidebar.inputs.pullRequests.mine,
         notes: {
           behindOf: (key) => d.pullRequests.behindOf(key),
+          targetExists: (key) => d.pullRequests.targetExists(key),
           defaultBranch: d.defaultBranch,
         },
         ...(git.kind === "repository" && git.remote ? { windowRepo: git.remote } : {}),

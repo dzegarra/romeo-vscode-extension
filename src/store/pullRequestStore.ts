@@ -1,3 +1,4 @@
+import { isAzdoError } from "../azdo/errors";
 import { withFeature } from "../azdo/feature";
 import type { PullRequestCriteria } from "../azdo/endpoints/pullRequests";
 import type {
@@ -107,6 +108,10 @@ interface BehindPair {
 }
 
 const HEADS = "refs/heads/";
+
+/** API-GIT-8: branch stats against a base branch that does not exist answer 404 GitUnresolvableToCommitException. */
+const isBaseBranchMissing = (e: unknown): boolean =>
+  isAzdoError(e) && e.status === 404 && e.typeKey === "GitUnresolvableToCommitException";
 const shortName = (ref: string) => (ref.startsWith(HEADS) ? ref.slice(HEADS.length) : ref);
 const pairId = (pr: PullRequestAnswer) =>
   `${pr.repository.id.toLowerCase()}|${shortName(pr.targetRefName)}`;
@@ -133,7 +138,10 @@ export class PullRequestStore {
    * The default branch of each repository (API-GIT-1, for Retarget) is the one 013's host already
    * keeps (`defaultBranches` in extension.ts); it is not read again here.
    */
-  private readonly behind = new Map<string, CachedPart<Map<string, number>>>();
+  private readonly behind = new Map<
+    string,
+    CachedPart<Map<string, number>> & { targetMissing?: true }
+  >();
   /** The threads of my completed PRs, read once: a completed PR cannot change (020). */
   private readonly completedThreads = new Map<string, PullRequestThread[]>();
   private watched: (pr: PullRequestAnswer, meId: string) => boolean = () => false;
@@ -210,6 +218,20 @@ export class PullRequestStore {
     if (!pair || !part || part.key !== pair.key) return undefined;
     const count = part.value.get(shortName(pr.sourceRefName));
     return count === undefined ? undefined : { count, target: pair.target };
+  }
+
+  /**
+   * Whether the PR's target branch is on the server (020 FR-003), from the branch-stats answer of
+   * its pair, no new request: false only when that answer proved it missing (API-GIT-8); true when
+   * the answer came; undefined when not read, failed otherwise, or the PR moved since.
+   */
+  targetExists(key: string): boolean | undefined {
+    const pr = this.answerOf(key);
+    if (!pr || pr.status !== "active" || this.activeList.status !== "known") return undefined;
+    const pair = this.behindPairs().get(pairId(pr));
+    const part = pair ? this.behind.get(pairId(pr)) : undefined;
+    if (!pair || !part || part.key !== pair.key) return undefined;
+    return part.targetMissing ? false : true;
   }
 
   /** The threads of one of my completed PRs when read (readCompletedThreads); 0 requests. */
@@ -603,9 +625,23 @@ export class PullRequestStore {
         const due =
           !held || held.key !== pair.key || (prsTabVisible && now - held.readAt >= THREADS_TTL_MS);
         if (!due) return false;
-        const value = await this.attempt(() => stats(connection.org, pair.repoId, pair.target));
-        if (!value || epoch !== this.epoch) return false;
-        this.behind.set(id, { value, key: pair.key, readAt: now });
+        let value: Map<string, number> | undefined;
+        let targetMissing = false;
+        try {
+          value = await withFeature(FEATURE, () => stats(connection.org, pair.repoId, pair.target));
+        } catch (e) {
+          // Only this answer proves the target branch is gone (API-GIT-8); any other failure is unknown.
+          if (!isBaseBranchMissing(e)) return false;
+          value = new Map();
+          targetMissing = true;
+        }
+        if (epoch !== this.epoch) return false;
+        this.behind.set(id, {
+          value,
+          key: pair.key,
+          readAt: now,
+          ...(targetMissing ? { targetMissing: true as const } : {}),
+        });
         return true;
       }),
     );
