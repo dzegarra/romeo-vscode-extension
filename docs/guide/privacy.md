@@ -8,6 +8,7 @@ Romeo sends requests only to Azure DevOps:
 
 - `dev.azure.com`, for work items, sprints, pull requests and builds.
 - `vssps.dev.azure.com`, for people's photos.
+- `analytics.dev.azure.com`, for the whole-sprint counts in sprint headers.
 - `{organization}.visualstudio.com`, only to load an image from your own organization that appears in a work item description.
 
 Your token goes only to these hosts. Links you select open in your browser. Git actions such as fetch and push use your local git, which talks to your remote as you configured it.
@@ -16,7 +17,7 @@ Microsoft sign-in is handled by VS Code, not by Romeo.
 
 ## No telemetry
 
-Romeo collects no usage data and has no analytics. Its pages load nothing from the internet.
+Romeo collects no usage data and sends no telemetry. Its pages load nothing from the internet.
 
 ## What is stored on disk
 
