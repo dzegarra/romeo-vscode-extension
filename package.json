@@ -180,6 +180,11 @@
         "category": "Romeo"
       },
       {
+        "command": "romeo-azdo.showRequestLog",
+        "title": "Show the request log",
+        "category": "Romeo"
+      },
+      {
         "command": "romeo-azdo.clearCache",
         "title": "Clear the cache of Azure DevOps answers",
         "category": "Romeo"
@@ -718,6 +723,12 @@
             "maximum": 500,
             "scope": "application",
             "markdownDescription": "Size of the disk cache of Azure DevOps answers that can no longer change (MB). The oldest entries are removed above it, once a week."
+          },
+          "romeo-azdo.diagnostics.logRequests": {
+            "type": "boolean",
+            "default": false,
+            "scope": "application",
+            "markdownDescription": "Log every request to Azure DevOps (time, method, host and path, status, duration, feature) in the **Romeo** output channel. Never a token, a title or a query value. Off: nothing is written."
           },
           "romeo-azdo.avatars.showPhotos": {
             "type": "boolean",
