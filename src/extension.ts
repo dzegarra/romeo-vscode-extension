@@ -607,6 +607,7 @@ export function activate(context: vscode.ExtensionContext): void {
   // The behind counts the store holds and the default branches above: the notes of my PRs (020 story 2).
   const prNotes: PrNoteSource = {
     behindOf: (key) => pullRequests.behindOf(key),
+    targetExists: (key) => pullRequests.targetExists(key),
     defaultBranch: (repoId) => defaultBranches.get(repoId.toLowerCase()),
   };
   const menuView = (): MenuViewContext => {

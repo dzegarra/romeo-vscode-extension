@@ -852,6 +852,36 @@ describe("the behind part and the completed threads (020 FR-012, SC-002)", () =>
     expect(store.behindOf(key)?.count).toBeGreaterThan(0);
   });
 
+  it("the target is missing only on 404 GitUnresolvableToCommitException (API-GIT-8)", async () => {
+    const key = prKey(mineActive[0]!.repository.id, mineActive[0]!.pullRequestId);
+    const missing = rig({
+      branchStats: async () => {
+        throw new AzdoError("http", "TF401175", 404, "GitUnresolvableToCommitException");
+      },
+    });
+    await missing.store.refresh(tab(false));
+    expect(missing.store.targetExists(key)).toBe(false);
+    expect(missing.store.behindOf(key)).toBeUndefined();
+    // Not read again while nothing changed.
+    await missing.store.refresh(tab(false));
+    for (const other of [
+      new AzdoError("http", "no repo", 404, "GitRepositoryNotFoundException"),
+      new AzdoError("http", "boom", 500),
+      new AzdoError("http", "no key", 404),
+    ]) {
+      const s = rig({
+        branchStats: async () => {
+          throw other;
+        },
+      });
+      await s.store.refresh(tab(false));
+      expect(s.store.targetExists(key)).toBeUndefined();
+    }
+    const ok = rig();
+    await ok.store.refresh(tab(false));
+    expect(ok.store.targetExists(key)).toBe(true);
+  });
+
   it("a branch missing from the answer is absent, not 0", async () => {
     const { store, answerWith } = rig();
     answerWith(() => new Map());

@@ -107,6 +107,13 @@ describe("mineCards notes (020 story 2)", () => {
     });
     expect(cards[1]).not.toHaveProperty("behind");
   });
+  it("carries the gone note when the target branch no longer exists", () => {
+    const [c] = mineCards([pullRequest({ id: 3, targetBranch: "feature/a" })], {
+      ...CLOCK,
+      notes: { ...notes, targetExists: () => false },
+    });
+    expect(c!.retarget).toEqual({ kind: "gone", target: "feature/a", base: "main" });
+  });
   it("carries none without a source", () => {
     const [c] = mineCards([pullRequest({ id: 2, targetBranch: "x" })], CLOCK);
     expect(c).not.toHaveProperty("behind");

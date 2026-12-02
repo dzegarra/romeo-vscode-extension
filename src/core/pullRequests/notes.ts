@@ -10,8 +10,11 @@ export interface PrNoteSource {
   behindOf(key: string): BehindNote | undefined;
   /** The default branch of a repository (API-GIT-1), short name; unknown: undefined. */
   defaultBranch(repoId: string): string | undefined;
-  /** Whether a branch is on the server, when known (not held today: undefined). */
-  branchExists?(repoId: string, branch: string): boolean | undefined;
+  /**
+   * Whether the target branch of a PR key is on the server, when known (`PullRequestStore.targetExists`,
+   * from the branch-stats answer already read, API-GIT-8); only false counts.
+   */
+  targetExists?(key: string): boolean | undefined;
 }
 
 export interface PrNotes {
@@ -27,11 +30,6 @@ export function prNotes(
 ): PrNotes {
   if (!pr.mine || pr.status !== "active") return {};
   const behind = behindNote(pr, src.behindOf(pr.key));
-  const retarget = retargetNote(
-    pr,
-    src.defaultBranch(pr.repoId),
-    all,
-    pr.targetBranch === undefined ? undefined : src.branchExists?.(pr.repoId, pr.targetBranch),
-  );
+  const retarget = retargetNote(pr, src.defaultBranch(pr.repoId), all, src.targetExists?.(pr.key));
   return { ...(behind ? { behind } : {}), ...(retarget ? { retarget } : {}) };
 }
