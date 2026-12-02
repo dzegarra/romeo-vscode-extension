@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-02
 
-**Status**: Draft; Q1–Q4 open (recommended answers written provisionally, pending owner confirmation)
+**Status**: Draft; Q1–Q4 answered (A), 2026-12-02; design gate next
 
 **Input**: Migration 020, port first: the old PrPanels (my PRs box, reviews box) and the card parts they drew. Needs 018 (cards); uses 019b's keyed freshness. 017 left Retarget and Restart merge to this spec.
 
@@ -121,9 +121,4 @@ Each box has its options row: reviews: Show optional, a Reviewed period (hidden,
 
 ## Owner questions
 
-Recommended answers (A) are written above, pending confirmation:
-
-- **Q1** clock: A working days of `overdueAfterDays`, due soon in the last day; B hours of working time (old: 24 h, due soon 6 h before) replacing it; C days plus a due-soon hours setting.
-- **Q2** periods: A 24 h, 7 d, 14 d from what is held; B also 30 d (completed reads widen to 30 days, same count, larger answers).
-- **Q3** retarget base: A the repository's default branch now, 022's setting later; B no Retarget until 022; C a base-branch setting now.
-- **Q4** layout per box: A view state, default normal; B settings (old), default compact.
+Answered 2026-12-02, A for each: Q1 the clock in `overdueAfterDays` working days, due soon in the last day; Q2 periods 24 h, 7 d, 14 d from the PRs held; Q3 the repository's default branch, 022's setting later; Q4 layout per box in the view state, default normal.
