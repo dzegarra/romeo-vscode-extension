@@ -399,3 +399,50 @@ describe("FilterPanel motion (019 T029)", () => {
     expect(g.isConnected).toBe(false);
   });
 });
+
+function Toggle() {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <button type="button" data-testid="toggle" onClick={() => setOpen((o) => !o)} />
+      <FilterPanel open={open} groups={GROUPS} hiddenInUse={0} />
+    </>
+  );
+}
+
+describe("FilterPanel panel fold (019 T029)", () => {
+  const drawToggle = async () => {
+    host = document.body.appendChild(document.createElement("div"));
+    host.style.width = "300px";
+    root = createRoot(host);
+    await act(async () => root!.render(<Toggle />));
+    const toggle = host.querySelector<HTMLElement>('[data-testid="toggle"]')!;
+    // Close it, wait out the fold, then it is drawn closed.
+    await act(async () => toggle.click());
+    await settle();
+    return toggle;
+  };
+
+  it("with reduced motion the panel opens and closes at once", async () => {
+    setReduced(true);
+    const toggle = await drawToggle();
+    expect(host!.querySelector('[aria-label="Filters"][role="group"]')).toBeNull();
+    await act(async () => toggle.click());
+    const el = panel();
+    expect(getComputedStyle(el).opacity).toBe("1");
+    expect(el.getBoundingClientRect().height).toBeGreaterThan(100);
+    await act(async () => toggle.click());
+    expect(el.isConnected).toBe(false);
+  });
+
+  it("without reduced motion the panel still folds", async () => {
+    const toggle = await drawToggle();
+    await act(async () => toggle.click());
+    await settle();
+    const el = panel();
+    await act(async () => toggle.click());
+    expect(el.isConnected).toBe(true);
+    await settle();
+    expect(el.isConnected).toBe(false);
+  });
+});
