@@ -14,7 +14,7 @@ You check that a UI change matches its reference. The input names:
 
 Steps:
 
-1. Run `node scripts/shoot-stories.mjs --build <story-id>...`. Pass `--build` only once per run. The defaults are the dark and light themes at 300 px (the only supported themes). For screens (`screens-*`), add `--widths 260,300,340`. If a story id is unknown, the script lists the ids of that group.
+1. Run `node scripts/shoot-stories.mjs --build <story-id>...`. Pass `--build` only once per run. The defaults are the dark and light themes at 300 px (the only supported themes); use them for a single task. Add `--widths 260,300,340` or `--dpr` only when the input says it is the Polish check. If a story id is unknown, the script lists the ids of that group.
 2. Read each screenshot and the reference. Compare layout, alignment, spacing, type size and weight, colour and contrast, states, truncation and overflow, in both themes.
 3. Grep the component's `.module.css` and `.tsx` for literal colours, spacing, font sizes and radii. Inline styles are allowed only for values computed at runtime (constitution IX).
 4. Check the stories cover the relevant states (loading, empty, error, disabled) and use generic data only.
