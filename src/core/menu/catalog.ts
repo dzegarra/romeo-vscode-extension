@@ -31,6 +31,8 @@ export type CatalogAction =
   | "completePullRequest"
   | "autoCompletePullRequest"
   | "cancelAutoComplete"
+  | "restartPullRequestMerge"
+  | "retargetPullRequest"
   | "reviewPullRequest"
   | "votePullRequest"
   | "changeState"
@@ -155,6 +157,24 @@ export const ACTION_CATALOG: readonly CatalogEntry[] = [
     4,
     [pr(...myOpenPr, flag("prAuto"))],
     "romeo-azdo.cancelAutoComplete",
+    true,
+  ),
+  entry(
+    "restartPullRequestMerge",
+    "Restart merge…",
+    "2_pr",
+    7,
+    [pr(...myOpenPr, flag("canRestartMerge"))],
+    "romeo-azdo.restartPullRequestMerge",
+    true,
+  ),
+  entry(
+    "retargetPullRequest",
+    "Retarget pull request…",
+    "2_pr",
+    8,
+    [pr(...myOpenPr, flag("canRetarget"))],
+    "romeo-azdo.retargetPullRequest",
     true,
   ),
   entry(

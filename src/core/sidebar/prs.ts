@@ -5,6 +5,7 @@ import type {
   SidebarViewModel,
 } from "../../webview/protocol";
 import { buildPullRequestCard, prHereKind } from "../cards/pullRequestCard";
+import { prNotes, type PrNotes, type PrNoteSource } from "../pullRequests/notes";
 import { voteKind, votedText } from "../reviews/vote";
 import { workingDaysWaited } from "../reviews/waiting";
 import type {
@@ -51,16 +52,22 @@ export interface CardClock {
   now: number;
   /** Where the branches are checked out, for the "here" mark of a card (019b FR-005). */
   branches?: Pick<BranchFacts, "current" | "worktrees">;
+  /** What the host holds for the behind and Retarget notes of my PRs (020 story 2); absent: none. */
+  notes?: PrNoteSource;
 }
 
 /** The card's input from the clock: who, when, and where the PR's branch is checked out. */
 function cardClock(pr: PullRequestFact, clock: CardClock) {
-  const { branches, ...rest } = clock;
+  const { branches, notes: _notes, ...rest } = clock;
   const hereKind = branches ? prHereKind(pr, branches) : undefined;
   return { ...rest, ...(hereKind ? { hereKind } : {}) };
 }
 
-export function prCard(pr: PullRequestFact, clock: CardClock): PullRequestCardModel {
+export function prCard(
+  pr: PullRequestFact,
+  clock: CardClock,
+  notes: PrNotes = {},
+): PullRequestCardModel {
   return {
     card: buildPullRequestCard({ pr, role: "mine", ...cardClock(pr, clock) }),
     key: pr.key,
@@ -79,6 +86,8 @@ export function prCard(pr: PullRequestFact, clock: CardClock): PullRequestCardMo
     ...(pr.ci === "failed" ? { ciFailed: true as const } : {}),
     workItemIds: pr.workItemIds,
     ...(pr.mine && pr.next ? { next: pr.next } : {}),
+    ...(notes.behind ? { behind: notes.behind } : {}),
+    ...(notes.retarget ? { retarget: notes.retarget } : {}),
   };
 }
 
@@ -128,7 +137,6 @@ function mineGroup(card: PullRequestCardModel): number {
   if (card.completed) return 3;
   // A draft's Next ("Publish the draft") is not an alarm: drafts stay last.
   if (card.isDraft) return 2;
-  // Behind (020 story 2) joins here once the store's counts reach the cards: `card.behind`.
   if (card.next || card.behind || card.ciFailed) return 0;
   return 1;
 }
@@ -143,7 +151,10 @@ export function mineCards(
 ): PullRequestCardModel[] {
   return prs
     .filter((p) => p.status !== "abandoned")
-    .map((p) => ({ p, card: prCard(p, clock) }))
+    .map((p) => ({
+      p,
+      card: prCard(p, clock, clock.notes ? prNotes(p, prs, clock.notes) : {}),
+    }))
     .sort(
       (a, b) =>
         mineGroup(a.card) - mineGroup(b.card) ||

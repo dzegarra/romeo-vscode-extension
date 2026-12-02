@@ -183,6 +183,8 @@ const ELSEWHERE_ACTIONS = [
   "completePullRequest",
   "autoCompletePullRequest",
   "cancelAutoComplete",
+  "restartPullRequestMerge",
+  "retargetPullRequest",
   "reviewPullRequest",
   "votePullRequest",
 ] as const satisfies readonly CatalogAction[];

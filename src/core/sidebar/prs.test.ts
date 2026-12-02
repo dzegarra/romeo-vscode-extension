@@ -81,3 +81,35 @@ describe("mineCards order (020 FR-014)", () => {
     expect(ids).toEqual([3, 4, 2, 1, 5]);
   });
 });
+
+describe("mineCards notes (020 story 2)", () => {
+  const notes = {
+    behindOf: (key: string) => (key === "repo-1/2" ? { count: 4, target: "main" } : undefined),
+    defaultBranch: () => "main",
+  };
+  it("carries behind and retarget on the card, and behind counts as need attention", () => {
+    const cards = mineCards(
+      [
+        pullRequest({ id: 1 }),
+        pullRequest({ id: 2, targetBranch: "main" }),
+        pullRequest({ id: 3, targetBranch: "feature/a" }),
+        pullRequest({ id: 9, status: "completed", sourceBranch: "feature/a" }),
+      ],
+      { ...CLOCK, notes },
+    );
+    expect(cards.map((c) => c.id)).toEqual([2, 1, 3, 9]);
+    expect(cards[0]!.behind).toEqual({ count: 4, target: "main" });
+    expect(cards[2]!.retarget).toEqual({
+      kind: "merged",
+      target: "feature/a",
+      byPr: 9,
+      base: "main",
+    });
+    expect(cards[1]).not.toHaveProperty("behind");
+  });
+  it("carries none without a source", () => {
+    const [c] = mineCards([pullRequest({ id: 2, targetBranch: "x" })], CLOCK);
+    expect(c).not.toHaveProperty("behind");
+    expect(c).not.toHaveProperty("retarget");
+  });
+});

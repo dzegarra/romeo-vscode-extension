@@ -255,6 +255,8 @@ describe("the menu's commands (017 T007)", () => {
       "romeo-azdo.completePullRequest",
       "romeo-azdo.createBranch",
       "romeo-azdo.publishPullRequest",
+      "romeo-azdo.restartPullRequestMerge",
+      "romeo-azdo.retargetPullRequest",
       "romeo-azdo.reviewPullRequest",
       "romeo-azdo.showCiFailure",
       "romeo-azdo.votePullRequest",

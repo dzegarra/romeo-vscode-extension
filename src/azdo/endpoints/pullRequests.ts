@@ -243,6 +243,27 @@ export function cancelAutoComplete(
   return patch(gateway, org, repoId, prId, { autoCompleteSetBy: { id: NO_IDENTITY } });
 }
 
+/** Restart merge (API-PR-18): `mergeStatus: queued` makes Azure DevOps merge again; the source is not touched. */
+export function restartMerge(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  prId: number,
+): Promise<PullRequestAnswer> {
+  return patch(gateway, org, repoId, prId, { mergeStatus: "queued" });
+}
+
+/** Moves an active PR to another target branch (API-PR-11); `targetBranch` is a short name. */
+export function retarget(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  prId: number,
+  targetBranch: string,
+): Promise<PullRequestAnswer> {
+  return patch(gateway, org, repoId, prId, { targetRefName: `refs/heads/${targetBranch}` });
+}
+
 function patch(
   gateway: Gateway,
   org: string,

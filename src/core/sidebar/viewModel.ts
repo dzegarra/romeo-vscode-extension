@@ -13,6 +13,7 @@ import type { ProcessModel } from "../process/model";
 import { prKey } from "../pullRequests/facts";
 import type { SprintGroup } from "../sprints/model";
 import { isFinish } from "./finish";
+import type { PrNoteSource } from "../pullRequests/notes";
 import { prCard, prsTab, REVIEW_OVERDUE_DAYS, reviewCard, type PrContext } from "./prs";
 import { buildQueue } from "./queue";
 import { applyFilters, cardPrStatus, searchHints } from "./filters";
@@ -61,6 +62,8 @@ export interface SidebarInput extends ViewModelInput {
   reviewOverdueDays?: number;
   /** 020: the PRs-tab options (periods, optional reviews, drafts); read by the boxes of 020's stories. */
   prOptions?: PrOptions;
+  /** 020: the behind counts and default branches for the notes of my PRs; absent: no notes. */
+  prNotes?: PrNoteSource;
   /** 007's facts; unknown until 007 exists. */
   branches?: BranchFacts;
   /** The filter choices of the project (default: nothing hidden). */
@@ -385,6 +388,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
             meId: input.meId ?? "",
             now: input.now ?? Date.parse(`${input.today}T12:00:00`),
             branches: input.branches ?? NO_BRANCH_FACTS,
+            ...(input.prNotes ? { notes: input.prNotes } : {}),
           },
           pullRequests,
           reviews,

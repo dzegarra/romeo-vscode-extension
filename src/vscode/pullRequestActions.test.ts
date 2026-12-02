@@ -18,6 +18,11 @@ import {
   createPullRequest,
   createPullRequestFor,
   parseKey,
+  restartPullRequestMerge,
+  retargetPullRequest,
+  RESTART_MERGE,
+  RETARGET,
+  type PrWriteEvent,
   publishPullRequest,
   showCiFailure,
   type PullRequestContext,
@@ -85,6 +90,7 @@ function make(
     steps: [] as StepResult[],
   };
   const specs: StepSpec[] = [];
+  const events: PrWriteEvent[] = [];
   const heads = opts.heads ?? { "refs/heads/main": "aaa", "refs/heads/12-pay": "bbb" };
   const pr = { ...PR, ...opts.pr } as PullRequestAnswer;
   const api = {
@@ -117,6 +123,8 @@ function make(
     ),
     setAutoComplete: vi.fn(async () => pr),
     cancelAutoComplete: vi.fn(async () => pr),
+    restartMerge: vi.fn(async () => pr),
+    retarget: vi.fn(async (_o: string, _r: string, _id: number, _t: string) => pr),
     timeline: vi.fn(async () => [] as TimelineRecord[]),
     logLineCount: vi.fn(async () => undefined as number | undefined),
     logLines: vi.fn(async () => ""),
@@ -164,11 +172,12 @@ function make(
     ui,
     local: async () => ({ push }),
     changed: (ids) => void log.push(`changed ${ids.join(",")}`),
+    outcome: (e) => void events.push(e),
     pullRequestUrl: (_c, repo, id) => `https://x/${repo}/pullrequest/${id}`,
     buildUrl: (_c, id) => `https://x/build/${id}`,
     sleep: async () => undefined,
   };
-  return { deps, api, ui, log, messages, answers, specs, push };
+  return { deps, api, ui, log, messages, answers, specs, push, events };
 }
 
 describe("parseKey", () => {
@@ -580,6 +589,112 @@ describe("cancelAutoComplete", () => {
     const u = make({ pr: { autoCompleteSetBy: { id: "me" } } });
     await cancelAutoComplete(u.deps, "r1/4");
     expect(u.api.cancelAutoComplete).not.toHaveBeenCalled();
+  });
+});
+
+describe("restartPullRequestMerge and retargetPullRequest (020 story 2, SC-003)", () => {
+  // The card was shown with these facts: the source at abcdef…, targeting feature/a, base main.
+  const fact = (o: Record<string, unknown> = {}) =>
+    pullRequest({
+      id: 4,
+      repoId: "r1",
+      title: "Pay",
+      sourceBranch: "12-pay",
+      targetBranch: "feature/a",
+      sourceCommit: "abcdef0123456789",
+      ...o,
+    });
+  const notes = {
+    behindOf: () => ({ count: 3, target: "feature/a" }),
+    defaultBranch: () => "main",
+  };
+  const merged = pullRequest({
+    id: 3,
+    repoId: "r1",
+    status: "completed",
+    sourceBranch: "feature/a",
+  });
+  const ctx = (): Partial<PullRequestContext> => ({
+    mine: { status: "known", value: [fact(), merged], asOf: "t" },
+    notes,
+  });
+  const live = { targetRefName: "refs/heads/feature/a" };
+
+  it("Restart merge: modal names the PR, one re-read, one PATCH, then the box refreshes", async () => {
+    const t = make({ ctx: ctx(), pr: live });
+    t.answers.modal.push(RESTART_MERGE);
+    await restartPullRequestMerge(t.deps, "r1/4");
+    expect(t.messages.find((m) => m.startsWith("modal:"))).toContain("Restart the merge of #4 Pay");
+    expect(t.api.pullRequest).toHaveBeenCalledTimes(1);
+    expect(t.api.restartMerge).toHaveBeenCalledTimes(1);
+    expect(t.api.restartMerge).toHaveBeenCalledWith("o", "r1", 4);
+    expect(t.log).toContain("changed r1");
+    expect(t.events.map((e) => e.state)).toEqual(["busy", "done"]);
+  });
+  it("Restart merge: no write, no read and no event without the confirmation", async () => {
+    const t = make({ ctx: ctx(), pr: live });
+    await restartPullRequestMerge(t.deps, "r1/4");
+    expect(t.api.pullRequest).not.toHaveBeenCalled();
+    expect(t.api.restartMerge).not.toHaveBeenCalled();
+    expect(t.events).toEqual([]);
+  });
+  it("Restart merge: refuses, with the reason, when the source moved since the card", async () => {
+    const t = make({ ctx: ctx(), pr: { ...live, lastMergeSourceCommit: { commitId: "ffff" } } });
+    t.answers.modal.push(RESTART_MERGE);
+    await restartPullRequestMerge(t.deps, "r1/4");
+    expect(t.api.restartMerge).not.toHaveBeenCalled();
+    expect(t.events.map((e) => e.state)).toEqual(["busy", "refused"]);
+    expect(t.events[1]!.message).toContain("pushed to since the card was shown");
+    expect(t.messages.some((m) => m.startsWith("warn:"))).toBe(true);
+  });
+  it("Restart merge: a refusal of the server is failed, shown as it is", async () => {
+    const t = make({ ctx: ctx(), pr: live });
+    t.api.restartMerge.mockRejectedValueOnce(new Error("TF401 nope"));
+    t.answers.modal.push(RESTART_MERGE);
+    await restartPullRequestMerge(t.deps, "r1/4");
+    expect(t.events.map((e) => e.state)).toEqual(["busy", "failed"]);
+    expect(t.events[1]!.message).toContain("TF401 nope");
+  });
+
+  it("Retarget: modal says from and to, one re-read, one PATCH of the base", async () => {
+    const t = make({ ctx: ctx(), pr: live });
+    t.answers.modal.push(RETARGET);
+    await retargetPullRequest(t.deps, "r1/4");
+    expect(t.messages.find((m) => m.startsWith("modal:"))).toContain(
+      "Retarget #4 Pay from feature/a to main",
+    );
+    expect(t.api.pullRequest).toHaveBeenCalledTimes(1);
+    expect(t.api.retarget).toHaveBeenCalledTimes(1);
+    expect(t.api.retarget).toHaveBeenCalledWith("o", "r1", 4, "main");
+    expect(t.events.map((e) => e.state)).toEqual(["busy", "done"]);
+  });
+  it("Retarget: no write without the confirmation", async () => {
+    const t = make({ ctx: ctx(), pr: live });
+    await retargetPullRequest(t.deps, "r1/4");
+    expect(t.api.retarget).not.toHaveBeenCalled();
+    expect(t.api.pullRequest).not.toHaveBeenCalled();
+  });
+  it("Retarget: refuses when the target changed, or the source moved, since the card", async () => {
+    const moved = make({ ctx: ctx(), pr: { targetRefName: "refs/heads/other" } });
+    moved.answers.modal.push(RETARGET);
+    await retargetPullRequest(moved.deps, "r1/4");
+    expect(moved.api.retarget).not.toHaveBeenCalled();
+    expect(moved.events[1]).toMatchObject({ state: "refused" });
+    expect(moved.events[1]!.message).toContain("now other");
+    const pushed = make({ ctx: ctx(), pr: { ...live, lastMergeSourceCommit: { commitId: "z" } } });
+    pushed.answers.modal.push(RETARGET);
+    await retargetPullRequest(pushed.deps, "r1/4");
+    expect(pushed.api.retarget).not.toHaveBeenCalled();
+    expect(pushed.events[1]).toMatchObject({ state: "refused" });
+  });
+  it("Retarget: a PR with no note is told so, with no modal", async () => {
+    const t = make({
+      ctx: { ...ctx(), mine: { status: "known", value: [fact()], asOf: "t" } },
+      pr: live,
+    });
+    await retargetPullRequest(t.deps, "r1/4");
+    expect(t.ui.modal).not.toHaveBeenCalled();
+    expect(t.messages).toContain("info: #4 has no reason to be retargeted.");
   });
 });
 

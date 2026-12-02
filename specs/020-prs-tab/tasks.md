@@ -49,12 +49,12 @@ description: "Tasks of 020: PRs tab"
 
 ## Phase 4: User Story 2 - Behind or orphaned branches, fixed from the card (P1)
 
-**Independent Test**: push to the target of my PR: "1 commit behind"; Restart merge, confirm: the merge reruns, the note goes at 0.
+**Independent Test**: push to the target of my PR: "1 commit behind"; Restart merge, confirm: the merge reruns, the note stays until a push to the source.
 
-- [ ] T013 [P] [US2] Test first, then `src/core/pullRequests/behind.ts` (port `behindCount` of `OP/myPullRequests.ts`; none on a PR in conflict) and `retarget.ts` (port `retargetWarnings` of `OP/myPullRequestWarnings.ts`): target not the base, and a completed PR of the repository had it as source or the branch is gone (API-PR-11); base unknown → none (FR-002, FR-003).
-- [ ] T014 [US2] Test first, then `restartMerge` and `retarget` in `src/azdo/endpoints/pullRequests.ts` (+ `pullRequestWrites.test.ts`): T003's PATCH; `PATCH { targetRefName }` (API-PR-11). Port `OLD/azdo/azdoPullRequests.ts`. Depends on T003.
-- [ ] T015 [US2] Commands `romeo-azdo.restartPullRequestMerge`, `romeo-azdo.retargetPullRequest` in `src/commands/pullRequests.ts` (port `OLD/commands/{restartPullRequestMerge,retargetPullRequest}.ts`); 017 flags `canRestartMerge`, `canRetarget` in `src/core/menu/flags.ts` and `package.json` menus; modal naming the PR and the change, re-read (`pullRequestById`), refuse on a changed `targetRefName` (Retarget) or `lastMergeSourceCommit` (both), box refresh after (FR-004). Tests: no write without confirm, refusal (SC-003). Depends on T013, T014.
-- [ ] T016 [US2] [UI:variant] Behind + Restart merge and retarget + Retarget notes on `PullRequestCard` (hist. `SB/MyPullRequestCard.tsx` Notes, Warnings): busy, refused; messages wired in `src/views/sidebar.ts`. Browser tests: US2 scenarios. Self-check: ui-check. Depends on T015.
+- [x] T013 [P] [US2] Test first, then `src/core/pullRequests/behind.ts` (port `behindCount` of `OP/myPullRequests.ts`; none on a PR in conflict) and `retarget.ts` (port `retargetWarnings` of `OP/myPullRequestWarnings.ts`): target not the base, and a completed PR of the repository had it as source or the branch is gone (API-PR-11); base unknown → none (FR-002, FR-003).
+- [x] T014 [US2] Test first, then `restartMerge` and `retarget` in `src/azdo/endpoints/pullRequests.ts` (+ `pullRequestWrites.test.ts`): T003's PATCH; `PATCH { targetRefName }` (API-PR-11). Port `OLD/azdo/azdoPullRequests.ts`. Depends on T003.
+- [x] T015 [US2] Commands `romeo-azdo.restartPullRequestMerge`, `romeo-azdo.retargetPullRequest` in `src/commands/pullRequests.ts` (port `OLD/commands/{restartPullRequestMerge,retargetPullRequest}.ts`); 017 flags `canRestartMerge`, `canRetarget` in `src/core/menu/flags.ts` and `package.json` menus; modal naming the PR and the change, re-read (`pullRequestById`), refuse on a changed `targetRefName` (Retarget) or `lastMergeSourceCommit` (both), box refresh after (FR-004). Tests: no write without confirm, refusal (SC-003). Depends on T013, T014.
+- [x] T016 [US2] [UI:variant] Behind + Restart merge and retarget + Retarget notes on `PullRequestCard` (hist. `SB/MyPullRequestCard.tsx` Notes, Warnings): busy, refused; messages wired in `src/views/sidebar.ts`. Browser tests: US2 scenarios. Self-check: ui-check. Depends on T015.
 
 ---
 

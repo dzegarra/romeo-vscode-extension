@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import type { MenuFlagsMap } from "../core/menu/viewFlags";
 import {
   isPageMessage,
+  type HostMessage,
   type MissingSource,
   type PageMessage,
   type SidebarViewModel,
@@ -121,6 +122,12 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
   retryEnded(source: MissingSource): void {
     if (this.view && this.pageReady && this.view.visible)
       void this.view.webview.postMessage({ type: "retryEnded", source });
+  }
+
+  /** The busy, done, refused or failed of a Restart merge or Retarget (020 US2): the card shows it. */
+  prWrite(event: Omit<Extract<HostMessage, { type: "prWrite" }>, "type">): void {
+    if (this.view && this.pageReady && this.view.visible)
+      void this.view.webview.postMessage({ type: "prWrite", ...event });
   }
 
   /** Shows the view and asks the page to reveal a work item (010 research R8). */

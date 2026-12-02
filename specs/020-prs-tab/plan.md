@@ -92,7 +92,7 @@ type Period = "hidden" | "day" | "week" | "fortnight"; // Reviewed adds "active"
 
 1. Four projects: Next and notes name no type or state.
 2. Request log: first refresh = pin + 1 stats read per repository and target; idle second refresh 0 more.
-3. Push to a PR's target: "1 commit behind"; Restart merge, confirm: the merge reruns, the note leaves.
+3. Push to a PR's target: "1 commit behind"; Restart merge, confirm: the merge reruns, the note stays until a push to the source (API-PR-18).
 4. Restart merge on the test org: record the answer as an API fact (constitution V).
 5. Complete a base PR: the stacked PR offers Retarget; change its target in the web first: Retarget refuses.
 6. A review over a weekend: clock and due agree with the working days.

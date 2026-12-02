@@ -2924,3 +2924,109 @@ describe("Next on my pull request cards (020 US1)", () => {
     );
   });
 });
+
+// ---- 020 US2: Restart merge and Retarget notes ----------------------------------------------
+
+describe("Behind and Retarget notes (020 US2)", () => {
+  const base = (id: number, extra: Partial<PullRequestCardModel> = {}): PullRequestCardModel => ({
+    ...mineCards(
+      [
+        toFact(
+          {
+            pullRequestId: id,
+            repository: { id: "repo", name: "playground" },
+            status: "active",
+            title: `Pull request ${id}`,
+            createdBy: { id: "me", displayName: "You" },
+            creationDate: "2026-11-12T10:00:00Z",
+            sourceRefName: `refs/heads/feature/${id}`,
+            targetRefName: "refs/heads/main",
+            mergeStatus: "succeeded",
+            reviewers: [{ id: "u2", displayName: "User 2", vote: 10 }],
+          },
+          undefined,
+          "me",
+          [],
+        ),
+      ],
+      { meId: "me", now: Date.parse("2026-11-15T10:00:00Z") },
+    )[0]!,
+    ...extra,
+  });
+  const wait = { timeout: 3000 };
+  let h: Harness;
+  const show = async (cards: PullRequestCardModel[]) => {
+    h = installHarness("dark", { tab: "prs", folds: {} });
+    const model = SLICE_B();
+    await mount(h, {
+      ...model,
+      prs: { ...model.prs!, mine: { title: "My pull requests", cards } },
+    });
+  };
+  const note = (id: number, kind: "behind" | "retarget") =>
+    document.querySelector<HTMLElement>(`[data-pr="${id}"] [data-fix="${kind}"]`);
+  const write = (
+    key: string,
+    action: "restartMerge" | "retarget",
+    state: string,
+    message?: string,
+  ) =>
+    act(() => {
+      h.send({ type: "prWrite", key, action, state, ...(message ? { message } : {}) });
+    });
+  const BEHIND = { count: 3, target: "main" };
+
+  it("scenario 1: a PR in conflict has no behind note (the host sends none)", async () => {
+    await show([base(1, {}), base(2, { behind: BEHIND })]);
+    expect(note(1, "behind")).toBeNull();
+    expect(note(2, "behind")?.textContent).toContain(
+      "3 commits behind main: conflicts only show after a new merge",
+    );
+    expect(note(2, "behind")?.querySelector("button")?.textContent).toBe("Restart merge");
+  });
+
+  it("says commit for one", async () => {
+    await show([base(1, { behind: { count: 1, target: "main" } })]);
+    expect(note(1, "behind")?.textContent).toContain("1 commit behind main:");
+  });
+
+  it("Restart merge and Retarget send their messages", async () => {
+    const a = base(1, { behind: BEHIND });
+    const b = base(2, { retarget: { kind: "gone", target: "feature/old-api", base: "main" } });
+    await show([a, b]);
+    expect(note(2, "retarget")?.textContent).toContain(
+      "Its target feature/old-api no longer exists",
+    );
+    await userEvent.click(note(1, "behind")!.querySelector("button")!);
+    expect(h.posted).toContainEqual({ type: "restartMerge", key: a.key });
+    await userEvent.click(note(2, "retarget")!.querySelector("button")!);
+    expect(h.posted).toContainEqual({ type: "retarget", key: b.key });
+    expect(note(2, "retarget")?.querySelector("button")?.textContent).toBe("Retarget to main");
+  });
+
+  it("busy replaces the button, refused says why and keeps it", async () => {
+    const a = base(1, { retarget: { kind: "merged", target: "x", byPr: 41, base: "main" } });
+    await show([a]);
+    write(a.key, "retarget", "busy");
+    await vi.waitFor(() => expect(note(1, "retarget")?.querySelector("button")).toBeNull(), wait);
+    expect(note(1, "retarget")?.textContent).toContain("Retargeting to main…");
+    write(a.key, "retarget", "refused", "Not retargeted: its target is now release/2.");
+    await vi.waitFor(
+      () => expect(note(1, "retarget")?.querySelector("button")).not.toBeNull(),
+      wait,
+    );
+    expect(note(1, "retarget")?.textContent).toContain(
+      "Not retargeted: its target is now release/2.",
+    );
+  });
+
+  it("the behind note stays after done", async () => {
+    const a = base(1, { behind: BEHIND });
+    await show([a]);
+    write(a.key, "restartMerge", "busy");
+    await vi.waitFor(() => expect(note(1, "behind")?.hasAttribute("data-busy")).toBe(true), wait);
+    write(a.key, "restartMerge", "done");
+    await vi.waitFor(() => expect(note(1, "behind")?.hasAttribute("data-busy")).toBe(false), wait);
+    expect(note(1, "behind")?.querySelector("button")?.textContent).toBe("Restart merge");
+  });
+});

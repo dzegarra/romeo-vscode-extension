@@ -72,6 +72,7 @@ export function toFact(
     id: pr.pullRequestId,
     title: pr.title,
     sourceBranch: pr.sourceRefName.replace(/^refs\/heads\//, ""),
+    ...(pr.targetRefName ? { targetBranch: pr.targetRefName.replace(/^refs\/heads\//, "") } : {}),
     mine: pr.createdBy.id === meId,
     author: pr.createdBy.displayName,
     ...(authorKey ? { personKey: authorKey } : {}),

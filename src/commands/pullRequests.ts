@@ -4,6 +4,8 @@ import {
   completePullRequest,
   createPullRequest,
   publishPullRequest,
+  restartMerge,
+  retarget,
   setAutoComplete,
   pullRequestWorkItemIds,
   policyEvaluations,
@@ -32,7 +34,10 @@ import {
   completePullRequest as completeFlow,
   createPullRequest as createFlow,
   publishPullRequest as publishFlow,
+  restartPullRequestMerge as restartMergeFlow,
+  retargetPullRequest as retargetFlow,
   showCiFailure,
+  type PrWriteEvent,
   type PullRequestDeps,
 } from "../vscode/pullRequestActions";
 import { pullRequestUi } from "../vscode/pullRequestUi";
@@ -57,7 +62,11 @@ export function registerPullRequestCommands(
     connection: Pick<ConnectionStore, "ready">;
     myWork: Pick<MyWorkStore, "state">;
     sidebar: Pick<SidebarStore, "inputs">;
-    pullRequests: Pick<PullRequestStore, "invalidate">;
+    pullRequests: Pick<PullRequestStore, "invalidate" | "behindOf">;
+    /** The default branch of a repository (API-GIT-1), short name; unknown: undefined. */
+    defaultBranch: (repoId: string) => string | undefined;
+    /** Where a card shows the busy, done, refused and failed of Restart merge and Retarget. */
+    outcome: (event: PrWriteEvent) => void;
     branches: Pick<BranchStore, "forgetRepository">;
     gitState: Pick<GitState, "state">;
     refreshFacts: () => Promise<void>;
@@ -81,6 +90,10 @@ export function registerPullRequestCommands(
         meId: ready.me.id,
         cards,
         mine: d.sidebar.inputs.pullRequests.mine,
+        notes: {
+          behindOf: (key) => d.pullRequests.behindOf(key),
+          defaultBranch: d.defaultBranch,
+        },
         ...(git.kind === "repository" && git.remote ? { windowRepo: git.remote } : {}),
         ...(git.kind === "repository" && git.branch ? { currentBranch: git.branch } : {}),
       };
@@ -102,6 +115,8 @@ export function registerPullRequestCommands(
       setAutoComplete: (org, repoId, id, meId, options) =>
         setAutoComplete(g, org, repoId, id, meId, options),
       cancelAutoComplete: (org, repoId, id) => cancelAutoComplete(g, org, repoId, id),
+      restartMerge: (org, repoId, id) => restartMerge(g, org, repoId, id),
+      retarget: (org, repoId, id, target) => retarget(g, org, repoId, id, target),
       timeline: (org, project, buildId) => buildTimeline(g, org, project, buildId),
       logLineCount: (org, project, buildId, logId) =>
         buildLogLineCount(g, org, project, buildId, logId),
@@ -119,6 +134,7 @@ export function registerPullRequestCommands(
     pullRequestUrl: (c, repoName, id) =>
       `https://dev.azure.com/${enc(c.org)}/${enc(c.project)}/_git/${enc(repoName)}/pullrequest/${id}`,
     buildUrl,
+    outcome: d.outcome,
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   };
   context.subscriptions.push(
@@ -136,6 +152,12 @@ export function registerPullRequestCommands(
     ),
     vscode.commands.registerCommand("romeo-azdo.cancelAutoComplete", (arg?: unknown) =>
       cancelAutoCompleteFlow(deps, menuTargetKey(arg)),
+    ),
+    vscode.commands.registerCommand("romeo-azdo.restartPullRequestMerge", (arg?: unknown) =>
+      restartMergeFlow(deps, menuTargetKey(arg)),
+    ),
+    vscode.commands.registerCommand("romeo-azdo.retargetPullRequest", (arg?: unknown) =>
+      retargetFlow(deps, menuTargetKey(arg)),
     ),
     vscode.commands.registerCommand("romeo-azdo.showCiFailure", (arg?: unknown) =>
       showCiFailure(deps, menuTargetKey(arg)),
