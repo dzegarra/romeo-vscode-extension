@@ -110,12 +110,12 @@ describe("buildPullRequestCard", () => {
     expect(m).not.toHaveProperty("unresolvedComments");
   });
 
-  it("a merged PR is faded and has no age", () => {
+  it("a merged PR has the completed frame, no fading and no age", () => {
     const pr = pullRequest({ status: "completed", closedAt: "2026-11-15T17:00:00Z" });
     const m = buildPullRequestCard({ ...base, pr, role: "mine" });
     expect(m).toMatchObject({
       merged: true,
-      faded: true,
+      completed: true,
       chip: "completed",
     });
     expect(m).not.toHaveProperty("age");
@@ -158,14 +158,14 @@ describe("buildPullRequestCard", () => {
       buildPullRequestCard({ ...base, pr: merged, role: "review", required: false }),
     ).toMatchObject({
       tone: "blue",
-      faded: true,
+      completed: true,
     });
   });
 
-  it("reviewed: faded, my vote, and my ring when the facts do not list me", () => {
+  it("reviewed: not faded, my vote, and my ring when the facts do not list me", () => {
     const pr = pullRequest({ mine: false, author: "User 2", reviewers: [reviewer("x", 10, true)] });
     const m = buildPullRequestCard({ ...base, pr, role: "reviewed", myVote: -5 });
-    expect(m).toMatchObject({ role: "reviewed", faded: true, myVote: "wait" });
+    expect(m).toMatchObject({ role: "reviewed", myVote: "wait" });
     expect(m.reviewers.map((r) => [r.name, r.vote])).toEqual([
       ["User x", "approved"],
       ["You", "wait"],

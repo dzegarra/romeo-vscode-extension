@@ -28,8 +28,10 @@ export interface CardShell {
   /** The work item of the card (the highlight finds the cards by it); a PR to review may have none. */
   workItem?: number;
   tone: CardTone;
-  /** Finished: a Completed work item, a merged PR, a reviewed PR. */
+  /** Finished: a Completed work item (faded). A pull request is never faded. */
   faded?: boolean;
+  /** A completed pull request: the 2 px success frame on the normal background (020 FR-015). */
+  completed?: boolean;
   /** Not the work itself: the tasks of a split work item. */
   dashed?: boolean;
   /** The most urgent card of the view: the first row of the Now queue. */

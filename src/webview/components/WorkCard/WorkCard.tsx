@@ -188,6 +188,7 @@ export function WorkCard(props: WorkCardProps) {
     density === "compact" && s.compact,
     skeleton && s.skeleton,
     card.faded && s.faded,
+    card.completed && s.completed,
     card.dashed && s.dashed,
     card.current && s.current,
     (selectable || clickable) && s.selectable,

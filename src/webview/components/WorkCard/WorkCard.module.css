@@ -115,6 +115,17 @@
 .faded {
   opacity: 0.6;
 }
+/* A completed pull request (020): the normal background and a 2 px success frame, never faded. */
+.completed {
+  --tone: var(--success);
+  --card-bg: var(--raised);
+  --wash: transparent;
+  padding: calc(var(--space-2) - 1px);
+  border-width: 2px;
+}
+.compact.completed {
+  padding: calc(var(--space-1) - 1px) calc(var(--space-1\.5) - 1px);
+}
 /* Removed: dashed. */
 .dashed {
   border-style: dashed;

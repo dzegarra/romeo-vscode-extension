@@ -1010,19 +1010,54 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
     });
   });
 
-  it("PRs: a failed section says so; the density toggle makes the cards compact", async () => {
+  it("PRs: a failed box says so with Retry and does not hide the other; each box has its own layout (020)", async () => {
     const h = installHarness("dark", { tab: "prs", folds: {} });
     const model = SLICE_B();
     await mount(h, {
       ...model,
       prs: { ...model.prs!, reviews: { failed: "Couldn't load reviews" } },
     });
-    expect(document.querySelector(".prs-note-failed")!.textContent).toBe("Couldn't load reviews");
-    await userEvent.click(
-      document.querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')!,
+    expect(document.querySelector(".work-toolbar")).toBeNull();
+    const failed = document.querySelector(".prs-note-failed")!;
+    expect(failed.textContent).toContain("Couldn't load reviews");
+    await userEvent.click(failed.querySelector("button")!);
+    expect(h.posted).toContainEqual({ type: "retry", source: "reviews" });
+    const cards = () => [...document.querySelectorAll<HTMLElement>("[data-pr-key]")];
+    expect(cards().length).toBeGreaterThan(0);
+    expect(cards().every((c) => c.dataset["density"] === "normal")).toBe(true);
+    const toggles = document.querySelectorAll<HTMLButtonElement>(
+      'button[aria-label="Compact cards"]',
     );
-    const cards = [...document.querySelectorAll<HTMLElement>("[data-pr-key]")];
-    expect(cards.every((c) => c.dataset["density"] === "compact")).toBe(true);
+    expect(toggles).toHaveLength(2);
+    await userEvent.click(toggles[1]!);
+    expect(cards().every((c) => c.dataset["density"] === "compact")).toBe(true);
+  });
+
+  it("PRs: a box still reading shows no count and two placeholder cards of its layout", async () => {
+    const h = installHarness("dark", { tab: "prs", folds: {} });
+    const model = SLICE_B();
+    await mount(h, { ...model, prs: { ...model.prs!, mine: { unknown: true } } });
+    const box = document.querySelector<HTMLElement>('[data-box="mine"]')!;
+    expect(box.getAttribute("aria-label")).toBe("My pull requests");
+    const status = box.querySelector('[role="status"]')!;
+    expect(status.getAttribute("aria-label")).toContain("Loading");
+    expect(status.children).toHaveLength(2);
+    expect(box.textContent).not.toContain("You have no open pull requests");
+  });
+
+  it("PRs: the toggle of one box leaves the other box and the Work density alone (020 FR-010)", async () => {
+    const h = installHarness("dark", { tab: "prs", folds: {} });
+    await mount(h, SLICE_B());
+    const toggles = document.querySelectorAll<HTMLButtonElement>(
+      'button[aria-label="Compact cards"]',
+    );
+    await userEvent.click(toggles[0]!);
+    const densityIn = (box: string) =>
+      [...document.querySelectorAll<HTMLElement>(`[data-box="${box}"] [data-pr-key]`)].map(
+        (c) => c.dataset["density"],
+      );
+    expect(new Set(densityIn("reviews"))).toEqual(new Set(["compact"]));
+    expect(new Set(densityIn("mine"))).toEqual(new Set(["normal"]));
   });
 
   it("PR cards have the pull request context menu (data-vscode-context)", async () => {

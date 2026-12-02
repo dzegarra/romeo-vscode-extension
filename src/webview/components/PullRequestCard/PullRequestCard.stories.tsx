@@ -139,6 +139,13 @@ export const CompactMine: Story = {
   },
 };
 export const CompactDraft: Story = { args: { ...props(draft), density: "compact" } };
+export const CompactReady: Story = { args: { ...props(ready), density: "compact" } };
+export const CompactReviewed: Story = {
+  args: {
+    ...props({ ...reviewed, vote: { label: "You approved", kind: "approve" } }),
+    density: "compact",
+  },
+};
 export const CompactMerged: Story = { args: { ...props(COMPLETED_PR), density: "compact" } };
 
 // ---- The vote rings: colour is the vote, solid required, dashed optional
