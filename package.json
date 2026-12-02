@@ -894,7 +894,7 @@
             "default": false,
             "scope": "application",
             "order": 7,
-            "markdownDescription": "Turn on to show work you are on even when a filter would hide it."
+            "markdownDescription": "Turn on to show work you are on even when a filter would hide it. Collapsed groups always keep it listed."
           },
           "romeo-azdo.workingOn.showWorktrees": {
             "type": "boolean",
