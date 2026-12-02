@@ -39,6 +39,11 @@ export interface BranchStoreInput {
   cards: readonly Pick<WorkItemCard, "branchRefs">[];
   /** 008: my pull requests. */
   mine: Known<PullRequestFact[]>;
+  /**
+   * Source branches of the active PRs the sidebar draws (mine and reviews): their existence is
+   * read with the linked branches, from the same refs lists, so a PR card can offer Check out.
+   */
+  prBranches?: readonly BranchRef[];
   git: GitWindowState;
 }
 
@@ -145,7 +150,7 @@ export class BranchStore {
     const { org, project } = connection;
 
     // 1. Existence of the linked branches (story 1).
-    const linked = input.cards.flatMap((c) => c.branchRefs);
+    const linked = [...input.cards.flatMap((c) => c.branchRefs), ...(input.prBranches ?? [])];
     const mine = input.mine.status === "known" ? input.mine.value : [];
     const completedRepos = mine
       .filter((p) => p.mine && p.status === "completed")
