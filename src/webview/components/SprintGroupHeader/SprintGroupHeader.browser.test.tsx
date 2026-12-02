@@ -61,8 +61,9 @@ describe("SprintGroupHeader progress (019 T014)", () => {
     expect(bar().getAttribute("aria-valuemax")).toBe("40");
     // The tooltip gives both.
     const tip = document.body.textContent!;
-    expect(tip).toContain("Yours 3 done · 2 in progress · 5");
-    expect(tip).toContain("Sprint 12 done · 8 in progress · 40");
+    expect(tip).toContain("Yours: 3 done, 2 in progress, 0 not started, 5 cards.");
+    expect(tip).toContain("Sprint: 12 done, 8 in progress, 20 not started, 40 cards.");
+    expect(tip).toContain("Tasks are not counted.");
   });
 
   it("without the sprint's counts: the user's bar alone, the tooltip has no Sprint line", async () => {
@@ -73,8 +74,51 @@ describe("SprintGroupHeader progress (019 T014)", () => {
     const fill = [...bar().children].map((c) => c.getBoundingClientRect().width);
     expect(fill[0]).toBeCloseTo((w * 3) / 5, 0);
     expect(fill[1]).toBeCloseTo((w * 2) / 5, 0);
-    expect(document.body.textContent).toContain("Yours 3 done · 2 in progress · 5");
-    expect(document.body.textContent).not.toMatch(/Sprint \d+ done/);
+    expect(document.body.textContent).toContain("Yours: 3 done, 2 in progress, 0 not started");
+    expect(document.body.textContent).not.toContain("Sprint:");
+  });
+
+  it("the tooltip's grid: Yours 2/2/1 of 5, Sprint 2/2/3 of 7; not started never goes below 0", async () => {
+    await draw(
+      <SprintGroupHeader
+        title="S"
+        done={2}
+        inProgress={2}
+        total={5}
+        sprint={{ done: 2, inProgress: 2, total: 7 }}
+        tooltipOpen
+      />,
+    );
+    const grid = document.body.querySelector<HTMLElement>('[aria-hidden="true"] > div')!;
+    expect([...grid.children].map((c) => c.textContent)).toEqual([
+      "",
+      "Yours",
+      "Sprint",
+      "Done",
+      "2",
+      "2",
+      "In progress",
+      "2",
+      "2",
+      "Not started",
+      "1",
+      "3",
+      "Total cards",
+      "5",
+      "7",
+    ]);
+    expect(document.body.textContent).toContain(
+      "Yours: 2 done, 2 in progress, 1 not started, 5 cards. Sprint: 2 done, 2 in progress, 3 not started, 7 cards.",
+    );
+    await act(async () =>
+      root!.render(
+        <div className="bu-theme-dark">
+          <SprintGroupHeader title="S" done={4} inProgress={3} total={5} tooltipOpen />
+        </div>,
+      ),
+    );
+    expect(document.body.textContent).toContain("0 not started, 5 cards.");
+    expect(document.body.textContent).not.toContain("-");
   });
 
   it("a sprint of 0 items counts as no sprint counts", async () => {
