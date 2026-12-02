@@ -501,7 +501,7 @@ describe("the request budget of a sidebar refresh (018 T003, SC-002)", () => {
     const all = recordedAnswers("scrum");
     const active = all.filter((p) => p.status === "active");
     const done = all.filter((p) => p.status === "completed");
-    const pr = { list: 0, byId: 0, evaluations: 0, threads: 0, iterations: 0 };
+    const pr = { list: 0, byId: 0, evaluations: 0, threads: 0, iterations: 0, links: 0 };
     let clock = Date.parse("2026-11-15T20:00:00Z");
     const prs = new PullRequestStore({
       list: async (_o, _p, c) => {
@@ -523,6 +523,11 @@ describe("the request budget of a sidebar refresh (018 T003, SC-002)", () => {
       },
       iterations: async () => {
         pr.iterations++;
+        return [];
+      },
+      // Canvas v208: each shown PR reads its own links once (a card's PR or not).
+      workItemIds: async () => {
+        pr.links++;
         return [];
       },
       now: () => clock,
@@ -560,7 +565,9 @@ describe("the request budget of a sidebar refresh (018 T003, SC-002)", () => {
       evaluations: 9,
       threads: 9,
       iterations: 0,
-      total: 26,
+      // Before canvas v208 (links of the PRs' own): links 0, total 26.
+      links: 9,
+      total: 35,
     });
     // Canvas v208: the linked work items are read up front only for the ids no card holds. Here every
     // linked id is a card of the list: +0 requests (the total stays 26); one missing id: +1 batch.
@@ -601,6 +608,7 @@ describe("the request budget of a sidebar refresh (018 T003, SC-002)", () => {
           evaluations: pr.evaluations - before.evaluations,
           byId: pr.byId - before.byId,
           iterations: pr.iterations - before.iterations,
+          links: pr.links - before.links,
         };
       };
     };
@@ -614,12 +622,14 @@ describe("the request budget of a sidebar refresh (018 T003, SC-002)", () => {
       evaluations: 6,
       byId: 0,
       iterations: 0,
+      links: 0, // the PRs did not change: their links are kept
     });
     expect(await again(10 * 60_000)()).toEqual({
       threads: 9,
       evaluations: 8,
       byId: 0,
       iterations: 0,
+      links: 0, // the PRs did not change: their links are kept
     });
     // The tab shown (rereadStale): the threads and settled evaluations past the TTL, no poll, no list.
     const shownAt = async (now: number) => {
@@ -637,6 +647,7 @@ describe("the request budget of a sidebar refresh (018 T003, SC-002)", () => {
       evaluations: 0,
       threads: 0,
       iterations: 0,
+      links: 0,
     });
     expect(await shownAt(25 * 60_000)).toEqual({
       list: 0,
@@ -644,6 +655,7 @@ describe("the request budget of a sidebar refresh (018 T003, SC-002)", () => {
       evaluations: 2, // the settled ones; the pending ones are polled by refresh only
       threads: 9,
       iterations: 0,
+      links: 0,
     });
   });
 

@@ -1,4 +1,5 @@
 import { useEffect, type ReactElement } from "react";
+import { cx } from "../cx.ts";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import type { StateInfo, TypeInfo } from "../types.ts";
 import { HoverPopover } from "./Popover.tsx";
@@ -84,6 +85,7 @@ export function MoreLinkedHover({ items, onOpen, onOpenChange, children, open }:
       label={`${items.length} more linked work items`}
       content={<More items={items} {...(onOpen ? { onOpen } : {})} />}
       fill
+      minWidth={0}
       openOnFocus
       openOnClick
       {...(onOpenChange ? { onOpenChange } : {})}
@@ -118,9 +120,7 @@ function Missing({
       ) : status === "failed" ? (
         <>
           Couldn't read {n}
-          <span className={s.hint} style={{ display: "block" }}>
-            Hover again to try once more
-          </span>
+          <span className={cx(s.hint, s.hintBlock)}>Hover again to try once more</span>
         </>
       ) : (
         `${n} is not available`

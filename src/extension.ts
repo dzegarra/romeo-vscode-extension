@@ -330,6 +330,7 @@ export function activate(context: vscode.ExtensionContext): void {
       policyEvaluations(gateway, org, project, projectId, id),
     threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
     iterations: (org, repoId, id) => pullRequestIterations(gateway, org, repoId, id),
+    workItemIds: (org, repoId, id) => pullRequestWorkItemIds(gateway, org, repoId, id),
   });
   // The work items the PRs link to that the list does not hold: one batch per load (canvas v208).
   const linkedItems = new LinkedItemsStore({
