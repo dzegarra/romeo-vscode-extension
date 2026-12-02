@@ -43,8 +43,29 @@ export function onTreeKey(e: KeyboardEvent, root: HTMLElement, open: (id: number
     focusRow(root, el);
   };
   if (onBadge) {
-    if (e.key === "ArrowLeft" || e.key === "Escape") return go(current);
-    if (e.key === "ArrowRight") return e.preventDefault();
+    // A card with several badges (a PR's linked items and its "+N"): → and ← walk them in order.
+    const badges = [...current.querySelectorAll<HTMLElement>(BADGE)];
+    const at = badges.indexOf((e.target as HTMLElement).closest<HTMLElement>(BADGE)!);
+    if (e.key === "Escape") return go(current);
+    if (e.key === "ArrowLeft") {
+      if (at > 0) {
+        e.preventDefault();
+        return badges[at - 1]?.focus();
+      }
+      return go(current);
+    }
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      return badges[at + 1]?.focus();
+    }
+    // The "+N" list: ↓ moves into its rows (they are buttons; Tab does not reach the portal).
+    if (e.key === "ArrowDown" && (e.target as HTMLElement).closest("[data-hover-trigger=more]")) {
+      const first = document.querySelector<HTMLElement>("[data-more-row]");
+      if (first) {
+        e.preventDefault();
+        return first.focus();
+      }
+    }
   }
   switch (e.key) {
     case "ArrowDown":

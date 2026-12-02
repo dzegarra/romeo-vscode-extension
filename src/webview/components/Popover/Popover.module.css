@@ -212,3 +212,6 @@ button.line:focus-visible {
 .grey {
   color: var(--fg-muted);
 }
+.hintBlock {
+  display: block;
+}

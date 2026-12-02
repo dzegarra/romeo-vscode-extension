@@ -69,6 +69,8 @@ export interface PullRequestStoreDeps {
     prId: number,
   ) => Promise<PolicyEvaluation[]>;
   threads: (org: string, repoId: string, prId: number) => Promise<PullRequestThread[]>;
+  /** The ids of the work items a PR links to (API-PR-10): one request per shown PR, kept while it is unchanged. */
+  workItemIds?: (org: string, repoId: string, prId: number) => Promise<number[]>;
   /** The pushes of a PR (API-PR-5); read only for the PRs where my vote is -5. */
   iterations: (org: string, repoId: string, prId: number) => Promise<PullRequestIteration[]>;
   now?: () => number;
@@ -108,6 +110,8 @@ export class PullRequestStore {
   private watched: (pr: PullRequestAnswer, meId: string) => boolean = () => false;
   private meId = "";
   private workItemsOf = new Map<string, number[]>();
+  /** The links each shown PR holds itself (not only those of my cards), keyed by what changes a PR. */
+  private readonly links = new Map<string, { key: string; ids: number[] }>();
   /** Org, project and user of what is held; a change clears everything (019 FR-011). */
   private projectKey = "";
   /** Bumped when the key changes: a details read that started before it is dropped. */
@@ -354,10 +358,16 @@ export class PullRequestStore {
     });
     const shownKeys = new Set(shown.map((p) => prKey(p.repository.id, p.pullRequestId)));
     // Held details go only after a list that was read: a failed list shows none, and keeps them.
-    if (listKnown)
+    if (listKnown) {
       for (const k of this.details.keys()) if (!shownKeys.has(k)) this.details.delete(k);
+      for (const k of this.links.keys()) if (!shownKeys.has(k)) this.links.delete(k);
+    }
+    // The links first: the evaluations' key holds them, so they are read once under their final key.
     await Promise.all(
-      shown.map((p) => this.readDetails(connection, p, now, input.prsTabVisible === true, true)),
+      shown.map(async (p) => {
+        await this.readLinks(org, p);
+        return this.readDetails(connection, p, now, input.prsTabVisible === true, true);
+      }),
     );
     // 4b. The pushes of the PRs where my vote is -5, when the PR changed (009 scenario 4).
     await Promise.all(
@@ -429,7 +439,7 @@ export class PullRequestStore {
         ? { evaluations: d.evaluations.value, threads: d.threads.value }
         : undefined,
       this.meId,
-      this.workItemsOf.get(k) ?? [],
+      this.idsOf(k),
     );
   }
 
@@ -472,7 +482,7 @@ export class PullRequestStore {
     const key = policyKey(
       policyInputsOf(pr, {
         ...(d.threads ? { unresolvedThreads: countUnresolvedThreads(d.threads.value) } : {}),
-        ...(this.workItemsOf.has(k) ? { workItemIds: this.workItemsOf.get(k) } : {}),
+        ...(this.workItemsOf.has(k) || this.links.has(k) ? { workItemIds: this.idsOf(k) } : {}),
       }),
     );
     const held = d.evaluations;
@@ -512,6 +522,25 @@ export class PullRequestStore {
     } catch {
       return undefined;
     }
+  }
+
+  /** The links of a shown PR: read when not held, and again only when it changed (a push or its status). */
+  private async readLinks(org: string, pr: PullRequestAnswer): Promise<void> {
+    if (!this.deps.workItemIds) return;
+    const k = prKey(pr.repository.id, pr.pullRequestId);
+    const key = `${pr.lastMergeSourceCommit?.commitId ?? ""}|${pr.status}`;
+    if (this.links.get(k)?.key === key) return;
+    const ids = await this.attempt(() =>
+      this.deps.workItemIds!(org, pr.repository.id, pr.pullRequestId),
+    );
+    if (ids) this.links.set(k, { key, ids });
+  }
+
+  /** The work items of a PR: those of my cards first, then the ones its own links add. */
+  private idsOf(k: string): number[] {
+    const own = this.workItemsOf.get(k) ?? [];
+    const read = this.links.get(k)?.ids ?? [];
+    return [...own, ...read.filter((id) => !own.includes(id))];
   }
 
   private async readIterations(org: string, pr: PullRequestAnswer): Promise<void> {

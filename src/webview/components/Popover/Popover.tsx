@@ -121,7 +121,9 @@ export function HoverPopover({
     focusedOpen.current = true;
     setOpen(true);
   };
-  const focusOut = () => {
+  const focusOut = (e: FocusEvent) => {
+    // Focus moving into the card (the "+N" rows) keeps it open; the card's own blur closes it.
+    if ((e.relatedTarget as Element | null)?.closest?.("[data-hover-popover]")) return;
     if (!focusedOpen.current) return;
     focusedOpen.current = false;
     clear();
@@ -192,9 +194,21 @@ export function HoverPopover({
               onPointerEnter={clear}
               onPointerLeave={leave}
               onClick={(e) => e.stopPropagation()}
-              onKeyDown={(e) => e.key !== "Escape" && e.stopPropagation()}
+              onBlur={(e) => {
+                const to = e.relatedTarget as Element | null;
+                if (to && (e.currentTarget.contains(to) || anchorEl.current?.contains(to))) return;
+                focusedOpen.current = false;
+                setOpen(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== "Escape") return e.stopPropagation();
+                // Escape inside the card: back to the trigger.
+                if (e.currentTarget.contains(document.activeElement))
+                  anchorEl.current?.querySelector("button")?.focus();
+              }}
             >
               <motion.div
+                data-hover-popover=""
                 className={[s.popover, className].filter(Boolean).join(" ")}
                 style={{ width }}
                 initial={{ opacity: 0, y: -4 }}
