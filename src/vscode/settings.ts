@@ -10,6 +10,14 @@ import { DEFAULT_NAME_TEMPLATE } from "../core/branches/name";
 import { refreshIntervals } from "../core/freshness/intervals";
 import { normalizeDetailsSettings } from "../core/details/settings";
 import type { DetailsSettings } from "../core/details/inputs";
+import {
+  isPrOptionKey,
+  isPrOptionValue,
+  normalizePrOptions,
+  PR_OPTION_SETTINGS,
+  type PrOptionKey,
+  type PrOptions,
+} from "../core/sidebar/prOptions";
 import { normalizeStatusBarSettings, type StatusBarSettings } from "../core/statusBar/settings";
 
 // Reading and writing the extension's settings (section `romeo-azdo`).
@@ -122,8 +130,29 @@ export function teamColors(): unknown {
   return config().get<unknown>("teams.colors");
 }
 
+/** 020: the four settings of the PRs tab's boxes. */
+export function prOptions(): PrOptions {
+  const c = config();
+  return normalizePrOptions(
+    Object.fromEntries(
+      (Object.keys(PR_OPTION_SETTINGS) as PrOptionKey[]).map((k) => [
+        k,
+        c.get<unknown>(PR_OPTION_SETTINGS[k]),
+      ]),
+    ),
+  );
+}
+
+/** 020: writes one of the four PRs-tab settings (user settings); any other key or value is refused (false). */
+export async function writePrOption(key: unknown, value: unknown): Promise<boolean> {
+  if (!isPrOptionKey(key) || !isPrOptionValue(key, value)) return false;
+  await config().update(PR_OPTION_SETTINGS[key], value, vscode.ConfigurationTarget.Global);
+  return true;
+}
+
 export function affectsSidebar(e: vscode.ConfigurationChangeEvent): boolean {
   return (
+    Object.values(PR_OPTION_SETTINGS).some((s) => e.affectsConfiguration(`${SECTION}.${s}`)) ||
     e.affectsConfiguration(`${SECTION}.reviews.overdueAfterDays`) ||
     e.affectsConfiguration(`${SECTION}.cards.asleepAfterDays`) ||
     e.affectsConfiguration(`${SECTION}.cards.priorityField`) ||

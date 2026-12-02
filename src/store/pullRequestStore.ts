@@ -71,6 +71,11 @@ export interface PullRequestStoreDeps {
   threads: (org: string, repoId: string, prId: number) => Promise<PullRequestThread[]>;
   /** The ids of the work items a PR links to (API-PR-10): one request per shown PR, kept while it is unchanged. */
   workItemIds?: (org: string, repoId: string, prId: number) => Promise<number[]>;
+  /**
+   * The commits each branch of a repository lacks of `target` (a short name), by branch name
+   * (API-GIT-5): one request per repository and target, not per PR (020).
+   */
+  branchStats?: (org: string, repoId: string, target: string) => Promise<Map<string, number>>;
   /** The pushes of a PR (API-PR-5); read only for the PRs where my vote is -5. */
   iterations: (org: string, repoId: string, prId: number) => Promise<PullRequestIteration[]>;
   now?: () => number;
@@ -83,6 +88,8 @@ export interface PullRequestStoreInput {
   cards: readonly Pick<WorkItemCard, "id" | "pullRequestRefs">[];
   /** The PRs tab is the drawn one: only then are the threads read again after the TTL (018 FR-009). Default false. */
   prsTabVisible?: boolean;
+  /** Read the threads of my completed PRs once (020: the phases of a completed card). Default false. */
+  readCompletedThreads?: boolean;
 }
 
 /** The held parts of a shown PR; a part is missing until its first successful read. */
@@ -90,6 +97,19 @@ interface DetailsEntry {
   evaluations?: CachedPart<PolicyEvaluation[]>;
   threads?: CachedPart<PullRequestThread[]>;
 }
+
+/** The repository and target branch my active PRs share: one branch-stats read (020). */
+interface BehindPair {
+  repoId: string;
+  target: string;
+  key: string;
+  prs: PullRequestAnswer[];
+}
+
+const HEADS = "refs/heads/";
+const shortName = (ref: string) => (ref.startsWith(HEADS) ? ref.slice(HEADS.length) : ref);
+const pairId = (pr: PullRequestAnswer) =>
+  `${pr.repository.id.toLowerCase()}|${shortName(pr.targetRefName)}`;
 
 type Connection = { org: string; project: string; projectId: string };
 
@@ -107,6 +127,15 @@ export class PullRequestStore {
   private readonly iterations = new Map<string, { fp: string; value: PullRequestIteration[] }>();
   private readonly closed = new Map<string, { at: number; pr: PullRequestAnswer }>();
   private readonly details = new Map<string, DetailsEntry>();
+  /**
+   * The behind part (020), by repository and target: the commits each branch lacks, read for the
+   * source commits of my active PRs of the pair, again after 10 minutes only while the PRs tab is shown.
+   * The default branch of each repository (API-GIT-1, for Retarget) is the one 013's host already
+   * keeps (`defaultBranches` in extension.ts); it is not read again here.
+   */
+  private readonly behind = new Map<string, CachedPart<Map<string, number>>>();
+  /** The threads of my completed PRs, read once: a completed PR cannot change (020). */
+  private readonly completedThreads = new Map<string, PullRequestThread[]>();
   private watched: (pr: PullRequestAnswer, meId: string) => boolean = () => false;
   private meId = "";
   private workItemsOf = new Map<string, number[]>();
@@ -169,6 +198,25 @@ export class PullRequestStore {
     return this.details.get(key.toLowerCase())?.evaluations?.value ?? [];
   }
 
+  /**
+   * How many commits of its target the PR's source branch lacks (020): undefined when the read
+   * failed, was not made, the branch is not in the answer, or the PR moved since (constitution II).
+   */
+  behindOf(key: string): { count: number; target: string } | undefined {
+    const pr = this.answerOf(key);
+    if (!pr || pr.status !== "active" || this.activeList.status !== "known") return undefined;
+    const pair = this.behindPairs().get(pairId(pr));
+    const part = pair ? this.behind.get(pairId(pr)) : undefined;
+    if (!pair || !part || part.key !== pair.key) return undefined;
+    const count = part.value.get(shortName(pr.sourceRefName));
+    return count === undefined ? undefined : { count, target: pair.target };
+  }
+
+  /** The threads of one of my completed PRs when read (readCompletedThreads); 0 requests. */
+  completedThreadsOf(key: string): readonly PullRequestThread[] | undefined {
+    return this.completedThreads.get(key.toLowerCase());
+  }
+
   /** Any PR answer as a fact (a closed one has no details): for 009's history. */
   factOfAnswer(pr: PullRequestAnswer): PullRequestFact {
     return this.toFact(pr);
@@ -210,6 +258,8 @@ export class PullRequestStore {
     this.completedReviewed = undefined;
     this.closed.clear();
     this.details.clear();
+    this.behind.clear();
+    this.completedThreads.clear();
     this.iterations.clear();
     this.previousActiveMine = [];
     this.held = undefined;
@@ -224,9 +274,10 @@ export class PullRequestStore {
     const held = this.held;
     if (!held) return false;
     const now = this.now();
-    const read = await Promise.all(
-      held.shown.map((p) => this.readDetails(held.connection, p, now, true, false)),
-    );
+    const read = await Promise.all([
+      ...held.shown.map((p) => this.readDetails(held.connection, p, now, true, false)),
+      this.readBehind(held.connection, now, true),
+    ]);
     if (!read.some(Boolean)) return false;
     this.set(this.buildFacts(held));
     return true;
@@ -369,6 +420,10 @@ export class PullRequestStore {
         return this.readDetails(connection, p, now, input.prsTabVisible === true, true);
       }),
     );
+    // 4a. The behind part: one read per repository and target of my active PRs.
+    await this.readBehind(connection, now, input.prsTabVisible === true);
+    // 4a'. The threads of my completed PRs, once each.
+    if (input.readCompletedThreads) await this.readCompletedThreads(connection);
     // 4b. The pushes of the PRs where my vote is -5, when the PR changed (009 scenario 4).
     await Promise.all(
       shown
@@ -501,6 +556,75 @@ export class PullRequestStore {
     }
     if (d.threads || d.evaluations) this.details.set(k, d);
     return read;
+  }
+
+  /** My active PRs by repository and target, with the key of each pair: their source commits. */
+  private behindPairs(): Map<string, BehindPair> {
+    const pairs = new Map<string, BehindPair>();
+    if (this.activeList.status !== "known") return pairs;
+    for (const pr of this.activeList.value.prs) {
+      if (pr.createdBy.id !== this.meId) continue;
+      const id = pairId(pr);
+      const pair = pairs.get(id) ?? {
+        repoId: pr.repository.id,
+        target: shortName(pr.targetRefName),
+        key: "",
+        prs: [],
+      };
+      pair.prs.push(pr);
+      pairs.set(id, pair);
+    }
+    for (const pair of pairs.values())
+      pair.key = pair.prs
+        .map((p) => `${p.pullRequestId}:${p.lastMergeSourceCommit?.commitId ?? ""}`)
+        .sort()
+        .join(",");
+    return pairs;
+  }
+
+  /**
+   * Port of the old fetchBehind (BEHIND_TTL_MS): a pair is read when never read, when a source
+   * commit of its PRs changed, or after 10 minutes while the PRs tab is shown. A failed read keeps
+   * the part as it was (its old key no longer matches: no value). True when a pair was read.
+   */
+  private async readBehind(
+    connection: Connection,
+    now: number,
+    prsTabVisible: boolean,
+  ): Promise<boolean> {
+    const stats = this.deps.branchStats;
+    if (!stats || this.activeList.status !== "known") return false;
+    const epoch = this.epoch;
+    const pairs = this.behindPairs();
+    for (const id of this.behind.keys()) if (!pairs.has(id)) this.behind.delete(id);
+    const reads = await Promise.all(
+      [...pairs].map(async ([id, pair]) => {
+        const held = this.behind.get(id);
+        const due =
+          !held || held.key !== pair.key || (prsTabVisible && now - held.readAt >= THREADS_TTL_MS);
+        if (!due) return false;
+        const value = await this.attempt(() => stats(connection.org, pair.repoId, pair.target));
+        if (!value || epoch !== this.epoch) return false;
+        this.behind.set(id, { value, key: pair.key, readAt: now });
+        return true;
+      }),
+    );
+    return reads.some(Boolean);
+  }
+
+  /** The threads of my completed PRs: each read once, kept (a failed read is tried at the next refresh). */
+  private async readCompletedThreads(connection: Connection): Promise<void> {
+    const epoch = this.epoch;
+    await Promise.all(
+      (this.completedMine?.prs ?? []).map(async (pr) => {
+        const k = prKey(pr.repository.id, pr.pullRequestId);
+        if (this.completedThreads.has(k)) return;
+        const threads = await this.attempt(() =>
+          this.deps.threads(connection.org, pr.repository.id, pr.pullRequestId),
+        );
+        if (threads && epoch === this.epoch) this.completedThreads.set(k, threads);
+      }),
+    );
   }
 
   private evaluationsAged(

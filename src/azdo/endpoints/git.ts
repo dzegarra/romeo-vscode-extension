@@ -147,3 +147,35 @@ export async function deleteRef(
   const r = a.value[0];
   return { deleted: r?.success === true, status: r?.updateStatus ?? "unknown" };
 }
+
+interface BranchStatsAnswer {
+  value: { name: string; behindCount?: number }[];
+}
+
+/**
+ * The commits each branch of a repository lacks of `target` (a short branch name), by branch
+ * name (API-GIT-5): without `name` one request answers every branch. A row with no count is left
+ * out: unknown, never 0.
+ */
+export async function branchStats(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  target: string,
+): Promise<Map<string, number>> {
+  const a = await gateway.json<BranchStatsAnswer>({
+    org,
+    method: "GET",
+    path: `/_apis/git/repositories/${enc(repoId)}/stats/branches`,
+    query: {
+      "baseVersionDescriptor.version": target,
+      "baseVersionDescriptor.versionType": "branch",
+    },
+    apiVersion: "7.1",
+  });
+  const behind = new Map<string, number>();
+  for (const row of a.value) {
+    if (typeof row.behindCount === "number") behind.set(row.name, row.behindCount);
+  }
+  return behind;
+}

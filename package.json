@@ -973,6 +973,56 @@
             "maximum": 30,
             "scope": "application",
             "markdownDescription": "A pull request waiting for your review reads as overdue (in amber) after this many working days of your team since it was published. `0`: never."
+          },
+          "romeo-azdo.reviews.includeOptional": {
+            "type": "boolean",
+            "default": false,
+            "scope": "application",
+            "markdownDescription": "Show the pull requests where your review is optional in the reviews box, under an **Optional** divider. Off: only the reviews that are required of you, or of a group you are in alone."
+          },
+          "romeo-azdo.reviews.reviewedPeriod": {
+            "type": "string",
+            "enum": [
+              "hidden",
+              "active",
+              "day",
+              "week",
+              "fortnight"
+            ],
+            "enumDescriptions": [
+              "Show none.",
+              "The pull requests you reviewed that are still open.",
+              "Also the ones completed in the last day.",
+              "Also the ones completed in the last week.",
+              "Also the ones completed in the last two weeks."
+            ],
+            "default": "hidden",
+            "scope": "application",
+            "markdownDescription": "Which pull requests you reviewed stay in the reviews box, under a **Reviewed** divider."
+          },
+          "romeo-azdo.pullRequests.completedPeriod": {
+            "type": "string",
+            "enum": [
+              "hidden",
+              "day",
+              "week",
+              "fortnight"
+            ],
+            "enumDescriptions": [
+              "Show none.",
+              "The last day.",
+              "The last week.",
+              "The last two weeks."
+            ],
+            "default": "day",
+            "scope": "application",
+            "markdownDescription": "How long your completed pull requests stay in the box of your pull requests."
+          },
+          "romeo-azdo.pullRequests.showDrafts": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "markdownDescription": "Show your draft pull requests in the box of your pull requests."
           }
         }
       },

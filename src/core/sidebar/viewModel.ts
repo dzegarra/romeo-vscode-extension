@@ -7,6 +7,7 @@ import {
   type NeedsYouEntryModel,
   type SidebarViewModel,
 } from "../../webview/protocol";
+import type { PrOptions } from "./prOptions";
 import type { MyWorkList, WorkItemCard } from "../myWork/model";
 import type { ProcessModel } from "../process/model";
 import { prKey } from "../pullRequests/facts";
@@ -58,6 +59,8 @@ export interface SidebarInput extends ViewModelInput {
   reviews?: ReviewFacts;
   /** The user's `romeo-azdo.reviews.overdueAfterDays` (default 2; 0: never). */
   reviewOverdueDays?: number;
+  /** 020: the PRs-tab options (periods, optional reviews, drafts); read by the boxes of 020's stories. */
+  prOptions?: PrOptions;
   /** 007's facts; unknown until 007 exists. */
   branches?: BranchFacts;
   /** The filter choices of the project (default: nothing hidden). */
