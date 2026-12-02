@@ -115,7 +115,14 @@ export function HoverPopover({
   const leave = () => schedule(false, CLOSE_GRACE_MS);
   // Only keyboard focus (`:focus-visible`) opens it: a click focuses the badge too and must not.
   const focusedOpen = useRef(false);
+  // Escape in the card gives the focus back to the trigger: that one focus must not open it again.
+  const escaped = useRef(false);
   const focusIn = (e: FocusEvent) => {
+    if (escaped.current) {
+      escaped.current = false;
+      return;
+    }
+    if ((e.relatedTarget as Element | null)?.closest?.("[data-hover-popover]")) return;
     if (off || !openOnFocus || !(e.target as Element).matches(":focus-visible")) return;
     clear();
     focusedOpen.current = true;
@@ -200,11 +207,16 @@ export function HoverPopover({
                 focusedOpen.current = false;
                 setOpen(false);
               }}
-              onKeyDown={(e) => {
-                if (e.key !== "Escape") return e.stopPropagation();
-                // Escape inside the card: back to the trigger.
-                if (e.currentTarget.contains(document.activeElement))
-                  anchorEl.current?.querySelector("button")?.focus();
+              onKeyDown={(e) => e.key !== "Escape" && e.stopPropagation()}
+              // Escape inside the card: back to the trigger, and that focus must not open it again.
+              onEscapeKeyDown={() => {
+                const inside = document.activeElement?.closest("[data-hover-popover]");
+                if (!inside) return;
+                escaped.current = true;
+                focusedOpen.current = false;
+                clear();
+                anchorEl.current?.querySelector("button")?.focus();
+                escaped.current = false;
               }}
             >
               <motion.div
