@@ -8,12 +8,12 @@ description: "Tasks of 020: PRs tab"
 
 **Tests**: `src/core/` modules test first (constitution VI) on the four projects' fixtures; the page extends `src/webview/myWork/App.browser.test.tsx`.
 
-**Organization**: by story; US1 is the MVP. Reference of every UI task: boards `prs-020-1-dark` / `-light` and `prs-020-2-dark` / `-light` (and `cards-018-*` for the PR glyph) on the Sprint sidebar page of <https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL> (canvas v211, "the boards"). `OLD = /home/dzegarra/Projects/vscode-azdo-workitems/src`, `OP = OLD/pullRequests`, `SB = OLD/views/sidebar/webview/components`; "hist." = the file at `6a446f7^` in the old repository (`git show 6a446f7^:<path>`). Port = copy and adapt, not rebuild.
+**Organization**: by story; US1 is the MVP. Reference of every UI task: boards `prs-020-1-dark` / `-light` and `prs-020-2-dark` / `-light` (and `cards-018-*` for the PR glyph) (canvas v211, link in T001; "the boards"). `OLD = /home/dzegarra/Projects/vscode-azdo-workitems/src`, `OP = OLD/pullRequests`, `SB = OLD/views/sidebar/webview/components`; "hist." = the file at `6a446f7^` in the old repository.
 
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: parallel (other files, no dependency on an unfinished task)
-- **[UI:port] / [UI:variant]**: plan UI path. UI tasks: tokens only, generic stories per state (loading, empty, error, disabled), both themes and densities; reference: the boards; each ends with Self-check: ui-check against the boards.
+- **[UI:port] / [UI:variant]**: plan UI path. UI tasks: tokens only, stories per state, both themes and densities; reference: the boards; each ends with Self-check: ui-check against the boards.
 - Paths from the repository root; tests next to their module.
 
 ---
@@ -53,7 +53,7 @@ description: "Tasks of 020: PRs tab"
 
 - [ ] T013 [P] [US2] Test first, then `src/core/pullRequests/behind.ts` (port `behindCount` of `OP/myPullRequests.ts`; none on a PR in conflict) and `retarget.ts` (port `retargetWarnings` of `OP/myPullRequestWarnings.ts`): target not the base, and a completed PR of the repository had it as source or the branch is gone (API-PR-11); base unknown → none (FR-002, FR-003).
 - [ ] T014 [US2] Test first, then `restartMerge` and `retarget` in `src/azdo/endpoints/pullRequests.ts` (+ `pullRequestWrites.test.ts`): T003's PATCH; `PATCH { targetRefName }` (API-PR-11). Port `OLD/azdo/azdoPullRequests.ts`. Depends on T003.
-- [ ] T015 [US2] Commands `romeo-azdo.restartPullRequestMerge`, `romeo-azdo.retargetPullRequest` in `src/commands/pullRequests.ts` (port `OLD/commands/restartPullRequestMerge.ts`, `retargetPullRequest.ts`); 017 flags `canRestartMerge`, `canRetarget` in `src/core/menu/flags.ts` and `package.json` menus; modal naming the PR and the change, re-read (`pullRequestById`), refuse on a changed `targetRefName` (Retarget) or `lastMergeSourceCommit` (both), box refresh after (FR-004). Tests: no write without confirm, refusal (SC-003). Depends on T013, T014.
+- [ ] T015 [US2] Commands `romeo-azdo.restartPullRequestMerge`, `romeo-azdo.retargetPullRequest` in `src/commands/pullRequests.ts` (port `OLD/commands/{restartPullRequestMerge,retargetPullRequest}.ts`); 017 flags `canRestartMerge`, `canRetarget` in `src/core/menu/flags.ts` and `package.json` menus; modal naming the PR and the change, re-read (`pullRequestById`), refuse on a changed `targetRefName` (Retarget) or `lastMergeSourceCommit` (both), box refresh after (FR-004). Tests: no write without confirm, refusal (SC-003). Depends on T013, T014.
 - [ ] T016 [US2] [UI:variant] Behind + Restart merge and retarget + Retarget notes on `PullRequestCard` (hist. `SB/MyPullRequestCard.tsx` Notes, Warnings): busy, refused; messages wired in `src/views/sidebar.ts`. Browser tests: US2 scenarios. Self-check: ui-check. Depends on T015.
 
 ---
@@ -88,12 +88,12 @@ description: "Tasks of 020: PRs tab"
 
 ## Phase 8: Polish
 
-- [ ] T024 Live check on the test org dzegarra.visualstudio.com (free to write), plan Checks 1–6 (Check 4 done in T003): Next and notes on the four projects, request log (pin + 1 stats read per pair, idle 0), push to a target then Restart merge, Retarget and its refusal, a weekend review; results in plan.md.
+- [ ] T024 Live check on the test org dzegarra.visualstudio.com, plan Checks 1–6 (Check 4 done in T003): Next and notes on the four projects, request log (pin + 1 stats read per pair, idle 0), push to a target then Restart merge, Retarget and its refusal, a weekend review; results in plan.md.
 - [ ] T025 `npm run check` (oxlint, types, tests), T004's pins; `npx oxfmt` on changed files; `npm run design:build` and refresh the PR boards (`prs-020-*`, `cards-018-*`).
 
 ---
 
 ## Dependencies & Execution Order
 
-- Setup → Foundational → stories. T004 red until T006. T003 before T014.
+- Setup → Foundational → stories; T004 red until T006; T003 before T014.
 - US1 first; US2 needs T006, T009; US3 needs T009; US4 needs T017's box; US5 needs T009 and T006 (threads).
