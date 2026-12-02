@@ -1,9 +1,10 @@
 // Screenshots of Storybook stories, for the ui-check self-check (docs/design-system.md).
 //
-//   node scripts/shoot-stories.mjs [--build] [--themes dark,light] [--widths 260,300,340] <story-id>...
+//   node scripts/shoot-stories.mjs [--build] [--themes dark,light] [--widths 260,300,340] [--dpr 1,1.25,1.5] <story-id>...
 //
 // Story ids are Storybook's: "rows-track--default", "screens-sidebar--work-tab". Reads storybook-static/
-// (--build runs `npm run storybook:build` first), writes .cache/shots/<id>-<theme>-<width>.png and prints the paths.
+// (--build runs `npm run storybook:build` first), writes .cache/shots/<id>-<theme>-<width>.png (…-<width>@<dpr>x.png
+// when --dpr is given) and prints the paths.
 // Defaults: themes dark and light (the supported ones; hc-dark and hc-light still work if asked); width 300 (the content width; the story's own 16 px padding comes on top).
 import { execSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
@@ -25,6 +26,7 @@ const option = (name, fallback) => {
 const build = args.includes("--build");
 const themes = option("themes", ["dark", "light"]);
 const widths = option("widths", ["300"]); // the sidebar's default width; screens: 260,300,340
+const dprs = option("dpr", undefined); // absent: 2, the file name without a suffix
 const ids = args.filter((a) => a !== "--build");
 
 if (ids.length === 0) {
@@ -88,20 +90,22 @@ try {
   for (const id of ids) {
     for (const theme of themes) {
       for (const width of widths) {
-        const page = await browser.newPage({
-          viewport: { width: Number(width) + 32, height: 900 },
-          deviceScaleFactor: 2,
-        });
-        await page.goto(
-          `${base}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story&globals=theme:${theme}`,
-        );
-        await page.waitForSelector("#storybook-root > *", { timeout: 15_000 });
-        await page.evaluate(() => document.fonts.ready);
-        await page.waitForTimeout(400); // let entry motion settle
-        const file = join(out, `${id}-${theme}-${width}.png`);
-        await page.locator("#storybook-root").screenshot({ path: file, animations: "disabled" });
-        console.log(file);
-        await page.close();
+        for (const dpr of dprs ?? ["2"]) {
+          const page = await browser.newPage({
+            viewport: { width: Number(width) + 32, height: 900 },
+            deviceScaleFactor: Number(dpr),
+          });
+          await page.goto(
+            `${base}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story&globals=theme:${theme}`,
+          );
+          await page.waitForSelector("#storybook-root > *", { timeout: 15_000 });
+          await page.evaluate(() => document.fonts.ready);
+          await page.waitForTimeout(400); // let entry motion settle
+          const file = join(out, `${id}-${theme}-${width}${dprs ? `@${dpr}x` : ""}.png`);
+          await page.locator("#storybook-root").screenshot({ path: file, animations: "disabled" });
+          console.log(file);
+          await page.close();
+        }
       }
     }
   }

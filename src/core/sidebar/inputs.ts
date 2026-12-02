@@ -84,6 +84,8 @@ export interface PullRequestFact {
   reviewers?: PullRequestReviewer[];
   isDraft: boolean;
   status: "active" | "completed" | "abandoned";
+  /** When it was created (`creationDate`): the start of the phases of a completed PR (020 US5). */
+  createdAt?: string;
   /** Drafts have none. */
   publishedAt?: string;
   closedAt?: string;

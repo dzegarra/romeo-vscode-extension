@@ -232,6 +232,8 @@ export interface PullRequestThread {
   publishedDate?: string;
   lastUpdatedDate?: string;
   properties?: Record<string, { $value?: unknown } | undefined>;
+  /** The people a system thread names, by the key its properties hold (`CodeReviewVotedByIdentity`). */
+  identities?: Record<string, { displayName?: string } | undefined>;
   comments?: {
     commentType?: string;
     content?: string;

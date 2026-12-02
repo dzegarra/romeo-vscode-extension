@@ -86,6 +86,7 @@ import { RefreshSchedule } from "./core/freshness/schedule";
 import { sprintCounts } from "./azdo/endpoints/analytics";
 import { queryIds } from "./azdo/endpoints/wiql";
 import type { PrNoteSource } from "./core/pullRequests/notes";
+import { periodWindowMs } from "./core/sidebar/prOptions";
 import { buildSidebarViewModel } from "./core/sidebar/viewModel";
 import { teamPlan } from "./core/myWork/boardVisibility";
 import { localDate } from "./core/sprints/workingDays";
@@ -363,12 +364,16 @@ export function activate(context: vscode.ExtensionContext): void {
       const list = myWork.state;
       if (!ready || list.kind !== "ready") return undefined;
       const { org, project, projectId } = ready.connection;
+      const { completedPeriod } = prOptions();
       return {
         connection: { org, project, projectId },
         meId: ready.me.id,
         cards: allCards(list.data.list),
         git: gitState.state,
         prsTabVisible,
+        // The phases of my completed PRs shown (020 FR-011): their threads, once each.
+        readCompletedThreads: completedPeriod !== "hidden",
+        completedThreadsWithinMs: periodWindowMs(completedPeriod),
       };
     },
     visible: () => view.visible,
@@ -1060,6 +1065,7 @@ export function activate(context: vscode.ExtensionContext): void {
       pullRequests: i.pullRequests,
       reviews: i.reviews,
       prNotes,
+      completedThreadsOf: (key: string) => pullRequests.completedThreadsOf(key),
       reviewOverdueDays: reviewOverdueDays(),
       prOptions: prOptions(),
       resolvedCountsAsDone: resolvedCountsAsDone(),

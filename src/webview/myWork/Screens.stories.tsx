@@ -3,6 +3,7 @@ import { designCardOf } from "./prCardDesign.ts";
 import { useEffect, useState } from "react";
 import { expect } from "storybook/test";
 import "./page.css";
+import { PHASES } from "../components/PhaseTimeline/phasesFixture.ts";
 import {
   AGILE,
   AGILE_PRS,
@@ -230,10 +231,14 @@ const REVIEWED: PrCard[] = [
 ];
 
 interface SliceOpts {
-  /** The "Reviewed recently" section at the end of the PRs tab. */
+  /** The "Reviewed · N" cards in the reviews box (Reviewed period 14 days). */
   reviewed?: boolean;
+  /** My box with drafts hidden and completed ones hidden by the period (020 FR-015). */
+  hidden?: boolean;
   /** Sources that failed. */
   failed?: MissingSource[];
+  /** The completed PR of mine carries its phases (020 US5). */
+  phases?: boolean;
   /** Nothing waits: an empty queue, no PRs of mine to fix or ship. */
   empty?: boolean;
   loading?: boolean;
@@ -312,11 +317,18 @@ function sliceOf(p: Project, opts: SliceOpts = {}) {
           label: `PRs, ${[reviews ? `${reviews} to review` : "", active ? `${active} of yours` : ""].filter(Boolean).join(", ") || "nothing open"}`,
         },
   };
+  const withExtra = <T extends object>(sec: T, extra: object): T =>
+    "cards" in sec ? { ...sec, ...extra } : sec;
   const section = (title: string, ok: boolean, cards: PrCard[], failedText: string) =>
     opts.loading
       ? { unknown: true as const }
       : ok
-        ? { title, cards: cards.map(prModel) }
+        ? {
+            title,
+            cards: cards.map((c) =>
+              opts.phases && c.completed ? { ...prModel(c), phases: PHASES } : prModel(c),
+            ),
+          }
         : { failed: failedText };
   return {
     tabs,
@@ -327,26 +339,30 @@ function sliceOf(p: Project, opts: SliceOpts = {}) {
       workingOn: workingOnOf(p),
     },
     prs: {
-      reviews: section(
-        "Waiting for your review",
-        reviewsOk || !!opts.empty,
-        opts.empty ? [] : prs.reviews,
-        "Couldn't load reviews",
+      reviews: withExtra(
+        section(
+          "Waiting for your review",
+          reviewsOk || !!opts.empty,
+          opts.empty ? [] : prs.reviews,
+          "Couldn't load reviews",
+        ),
+        opts.reviewed ? { reviewed: REVIEWED.map(prModel) } : {},
       ),
-      mine: section(
-        "My pull requests",
-        mineOk,
-        opts.empty ? [] : [...mine, COMPLETED_PR],
-        "Couldn't load your pull requests",
+      mine: withExtra(
+        section(
+          "My pull requests",
+          mineOk,
+          opts.empty ? [] : opts.hidden ? mine : [...mine, COMPLETED_PR],
+          "Couldn't load your pull requests",
+        ),
+        opts.hidden ? { hiddenDrafts: 1, hiddenCompleted: 1 } : {},
       ),
-      ...(opts.reviewed
-        ? {
-            reviewed: {
-              title: "Reviewed recently",
-              cards: REVIEWED.map(prModel),
-            },
-          }
-        : {}),
+      options: {
+        includeOptional: false,
+        reviewedPeriod: opts.reviewed ? ("fortnight" as const) : ("hidden" as const),
+        completedPeriod: opts.hidden ? ("hidden" as const) : ("week" as const),
+        showDrafts: !opts.hidden,
+      },
     },
   };
 }
@@ -803,59 +819,49 @@ export const PrsCustom300: Story = {
 export const PrsCustom340: Story = {
   args: { model: modelOf(CUSTOM), width: 340, ui: prs },
 };
+const bothCompact = { ...prs, prLayout: { reviews: "compact" as const, mine: "compact" as const } };
 export const PrsCompact: Story = {
   args: {
     model: modelOf(SCRUM),
     width: 300,
-    ui: { ...prs, density: "compact" },
+    ui: bothCompact,
   },
 };
 
-// ---- "Reviewed recently" (009 story 3): folded at the end of the PRs tab, with my vote.
+// ---- Options rows and periods (020 US5): "Reviewed · N" in the reviews box, hidden counts in mine.
 const reviewedSlice = { slice: { reviewed: true } };
-export const PrsReviewedFolded: Story = {
+export const PrsReviewed: Story = {
   args: { model: modelOf(SCRUM, reviewedSlice), width: 300, ui: prs },
 };
-export const PrsReviewedOpen: Story = {
-  args: {
-    model: modelOf(SCRUM, reviewedSlice),
-    width: 300,
-    ui: { ...prs, folds: { "prs:reviewed": false } },
-  },
-};
-export const PrsReviewedOpen260: Story = {
-  args: {
-    model: modelOf(SCRUM, reviewedSlice),
-    width: 260,
-    ui: { ...prs, folds: { "prs:reviewed": false } },
-  },
+export const PrsReviewed260: Story = {
+  args: { model: modelOf(SCRUM, reviewedSlice), width: 260, ui: prs },
 };
 export const PrsReviewedCompact: Story = {
-  args: {
-    model: modelOf(SCRUM, reviewedSlice),
-    width: 300,
-    ui: { ...prs, density: "compact", folds: { "prs:reviewed": false } },
-  },
-};
-export const PrsReviewedEmpty: Story = {
-  args: {
-    model: (() => {
-      const m = modelOf(SCRUM, reviewedSlice);
-      return {
-        ...m,
-        prs: { ...m.prs!, reviewed: { title: "Reviewed recently", cards: [] } },
-      };
-    })(),
-    width: 300,
-    ui: { ...prs, folds: { "prs:reviewed": false } },
-  },
+  args: { model: modelOf(SCRUM, reviewedSlice), width: 300, ui: bothCompact },
 };
 export const PrsReviewedCompact260: Story = {
-  args: {
-    model: modelOf(SCRUM, reviewedSlice),
-    width: 260,
-    ui: { ...prs, density: "compact", folds: { "prs:reviewed": false } },
-  },
+  args: { model: modelOf(SCRUM, reviewedSlice), width: 260, ui: bothCompact },
+};
+export const PrsCompletedTimeline: Story = {
+  args: { model: modelOf(SCRUM, { slice: { phases: true } }), width: 300, ui: prs },
+};
+export const PrsCompletedTimeline260: Story = {
+  args: { model: modelOf(SCRUM, { slice: { phases: true } }), width: 260, ui: prs },
+};
+export const PrsCompletedTimeline340: Story = {
+  args: { model: modelOf(SCRUM, { slice: { phases: true } }), width: 340, ui: prs },
+};
+export const PrsCompletedTimelineCompact: Story = {
+  args: { model: modelOf(SCRUM, { slice: { phases: true } }), width: 300, ui: bothCompact },
+};
+export const PrsHiddenDraftsCompleted: Story = {
+  args: { model: modelOf(SCRUM, { slice: { hidden: true } }), width: 300, ui: prs },
+};
+export const PrsHiddenDraftsCompleted260: Story = {
+  args: { model: modelOf(SCRUM, { slice: { hidden: true } }), width: 260, ui: prs },
+};
+export const PrsHiddenCompact: Story = {
+  args: { model: modelOf(SCRUM, { slice: { hidden: true } }), width: 300, ui: bothCompact },
 };
 export const PrsEmpty: Story = {
   args: {

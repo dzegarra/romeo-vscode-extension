@@ -1089,7 +1089,7 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
     });
   });
 
-  describe("Reviewed recently (009 story 3, T014)", () => {
+  describe("Options rows and periods (020 US5)", () => {
     const reviewedOf = (
       key: string,
       id: number,
@@ -1100,6 +1100,7 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
         ...base,
         key,
         id,
+        required: undefined,
         card: { ...designCardOf({ ...SCRUM_PRS.reviews[1]!, vote }), key, id },
       };
     };
@@ -1114,60 +1115,122 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
       ...reviewedOf("r9/41", 41, { label: "You are waiting for the author", kind: "wait" }),
       vote: { label: "You are waiting for the author", kind: "wait" as const },
     };
-    const withReviewed = (): SidebarViewModel => {
+    const options = (change: Partial<NonNullable<SidebarViewModel["prs"]>["options"]> = {}) => ({
+      includeOptional: false,
+      reviewedPeriod: "hidden" as const,
+      completedPeriod: "day" as const,
+      showDrafts: true,
+      ...change,
+    });
+    const prsModel = (
+      reviews: object,
+      mine: object,
+      opts: Partial<ReturnType<typeof options>> = {},
+    ): SidebarViewModel => {
       const model = SLICE_B();
+      const first = prModel(SCRUM_PRS.mine[0]!);
       return {
         ...model,
         prs: {
           ...model.prs!,
-          reviewed: { title: "Reviewed recently", cards: [OPEN, VOTED] },
+          reviews: { title: "Waiting for your review", cards: [REQ], ...reviews },
+          mine: { title: "My pull requests", cards: [first], ...mine },
+          options: options(opts),
         },
       };
     };
+    const box = (id: string) => document.querySelector<HTMLElement>(`[data-box="${id}"]`)!;
+    const dividers = (id: string) =>
+      [...box(id).querySelectorAll('[role="separator"]')].map((d) => d.textContent);
+    const select = (id: string, name: string) =>
+      box(id).querySelector<HTMLSelectElement>(`select[aria-label="${name}"]`)!;
 
-    it("is the last section, folded: its title and count, no cards", async () => {
+    it("the rows show the periods and Show drafts, as the settings hold them", async () => {
       const h = installHarness("dark", { tab: "prs", folds: {} });
-      await mount(h, withReviewed());
-      const sections = [...document.querySelectorAll(".prs-section")];
-      expect(sections.map(label).at(-1)).toBe("Reviewed recently, 2");
-      expect(sections.at(-1)!.getAttribute("aria-expanded")).toBe("false");
-      expect(document.querySelector('[data-pr-key="r9/39"]')).toBeNull();
+      await mount(h, prsModel({}, {}, { reviewedPeriod: "week", completedPeriod: "fortnight" }));
+      expect(select("reviews", "Reviewed period").selectedOptions[0]!.textContent).toBe(
+        "Reviewed: 7 days",
+      );
+      expect(select("mine", "Completed period").selectedOptions[0]!.textContent).toBe(
+        "Completed: 14 days",
+      );
+      expect(box("mine").textContent).toContain("Hide drafts");
     });
 
-    it("a click opens it with my vote on each card, and a second click folds it again", async () => {
+    it("picking a period posts setPrOption", async () => {
       const h = installHarness("dark", { tab: "prs", folds: {} });
-      await mount(h, withReviewed());
-      const head = () =>
-        document.querySelector<HTMLElement>(".prs-section:last-child [data-toggle]")!;
-      await act(async () => head().click());
-      expect(document.querySelector(".prs-section:last-child")!.getAttribute("aria-expanded")).toBe(
-        "true",
+      await mount(h, prsModel({}, {}));
+      await userEvent.selectOptions(select("reviews", "Reviewed period"), "active");
+      expect(h.posted).toContainEqual({
+        type: "setPrOption",
+        key: "reviewedPeriod",
+        value: "active",
+      });
+      await userEvent.selectOptions(select("mine", "Completed period"), "week");
+      expect(h.posted).toContainEqual({
+        type: "setPrOption",
+        key: "completedPeriod",
+        value: "week",
+      });
+    });
+
+    it("Show drafts posts the toggled value and the sub line counts what is hidden", async () => {
+      const h = installHarness("dark", { tab: "prs", folds: {} });
+      await mount(h, prsModel({}, { hiddenDrafts: 1, hiddenCompleted: 1 }, { showDrafts: false }));
+      expect(box("mine").textContent).toContain("1 draft hidden·1 completed hidden");
+      const button = [...box("mine").querySelectorAll<HTMLElement>("button")].find(
+        (b) => b.textContent === "Show drafts",
+      )!;
+      await act(async () => button.click());
+      expect(h.posted).toContainEqual({ type: "setPrOption", key: "showDrafts", value: true });
+    });
+
+    it('completed PRs come after the open ones under "Completed · N"', async () => {
+      const h = installHarness("dark", { tab: "prs", folds: {} });
+      const open = prModel(SCRUM_PRS.mine[0]!);
+      const done = {
+        ...open,
+        key: "m9/9",
+        id: 9,
+        card: { ...open.card, key: "m9/9", id: 9 },
+        completed: true,
+        tone: "done" as const,
+      };
+      await mount(h, prsModel({}, { cards: [open, done] }, { completedPeriod: "week" }));
+      expect(dividers("mine")).toEqual(["Completed · 1"]);
+      const keys = [...box("mine").querySelectorAll<HTMLElement>("[data-pr-key]")].map(
+        (c) => c.dataset["prKey"],
       );
-      expect(document.querySelector('[data-pr-key="r9/39"]')!.textContent).toContain(
+      expect(keys).toEqual([open.key, "m9/9"]);
+      expect(box("mine").textContent).not.toContain("completed hidden");
+    });
+
+    it('the reviews box lists the voted PRs under "Reviewed · N" at full strength, with my vote', async () => {
+      const h = installHarness("dark", { tab: "prs", folds: {} });
+      await mount(h, prsModel({ reviewed: [OPEN, VOTED] }, {}, { reviewedPeriod: "fortnight" }));
+      expect(dividers("reviews")).toEqual(["Reviewed · 2"]);
+      expect(box("reviews").querySelector('[data-pr-key="r9/39"]')!.textContent).toContain(
         "You approved",
       );
-      expect(document.querySelector('[data-pr-key="r9/41"]')!.textContent).toContain(
+      expect(box("reviews").querySelector('[data-pr-key="r9/41"]')!.textContent).toContain(
         "You are waiting for the author",
       );
-      await act(async () => head().click());
-      expect(document.querySelector('[data-pr-key="r9/39"]')).toBeNull();
+      expect(document.body.textContent).not.toContain("Reviewed recently");
+      expect(getComputedStyle(box("reviews").querySelector('[role="separator"]')!).opacity).toBe(
+        "1",
+      );
     });
 
-    it("Enter on the section row folds and unfolds it from the keyboard", async () => {
+    it("an empty reviews box with reviewed PRs shows them, not the empty line", async () => {
       const h = installHarness("dark", { tab: "prs", folds: {} });
-      await mount(h, withReviewed());
-      const row = document.querySelector<HTMLElement>(".prs-section:last-child")!;
-      row.focus();
-      await userEvent.keyboard("{Enter}");
-      expect(row.getAttribute("aria-expanded")).toBe("true");
+      await mount(h, prsModel({ cards: [], reviewed: [OPEN] }, {}, { reviewedPeriod: "week" }));
+      expect(box("reviews").textContent).not.toContain("Nothing waits for your review");
+      expect(box("reviews").querySelector('[data-pr-key="r9/41"]')).not.toBeNull();
     });
 
     it("the menu of a voted PR: Review and Vote while it is open, neither once it is closed", async () => {
-      const h = installHarness("dark", {
-        tab: "prs",
-        folds: { "prs:reviewed": false },
-      });
-      await mount(h, withReviewed());
+      const h = installHarness("dark", { tab: "prs", folds: {} });
+      await mount(h, prsModel({ reviewed: [OPEN, VOTED] }, {}, { reviewedPeriod: "fortnight" }));
       const flag = (key: string) =>
         (
           JSON.parse(
@@ -1178,10 +1241,33 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
       expect(flag("r9/39")).toBe(false);
     });
 
-    it("no section when the host sends none", async () => {
+    it("no reviewed divider when the host lists none", async () => {
       const h = installHarness("dark", { tab: "prs", folds: {} });
-      await mount(h, SLICE_B());
-      expect(document.body.textContent).not.toContain("Reviewed recently");
+      await mount(h, prsModel({}, {}));
+      expect(dividers("reviews")).toEqual([]);
+    });
+
+    it("reviews box to compact: mine stays normal; a reload keeps both", async () => {
+      const h = installHarness("dark", { tab: "prs", folds: {} });
+      await mount(h, prsModel({}, {}));
+      const densities = (id: string) => [
+        ...new Set(
+          [...box(id).querySelectorAll<HTMLElement>("[data-pr-key]")].map(
+            (c) => c.dataset["density"],
+          ),
+        ),
+      ];
+      await userEvent.click(
+        box("reviews").querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')!,
+      );
+      expect(densities("reviews")).toEqual(["compact"]);
+      expect(densities("mine")).toEqual(["normal"]);
+      await act(async () => root!.unmount());
+      host!.remove();
+      const again = installHarness("dark", h.saved());
+      await mount(again, prsModel({}, {}));
+      expect(densities("reviews")).toEqual(["compact"]);
+      expect(densities("mine")).toEqual(["normal"]);
     });
   });
 

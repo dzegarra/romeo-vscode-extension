@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../../tokens.css";
-import { SCRUM_PRS } from "../../../../design/data.ts";
+import { COMPLETED_PR, SCRUM_PRS } from "../../../../design/data.ts";
 import { designPropsOf } from "../../myWork/prCardDesign.ts";
 import { PullRequestCard, type LinkedEntry, type LinkedWorkItem } from "./PullRequestCard.tsx";
 
@@ -131,5 +131,29 @@ describe("a PR card with linked work items", () => {
       ),
     );
     expect(onRead).not.toHaveBeenCalled();
+  });
+});
+
+describe("the phases of a completed PR (020 US5)", () => {
+  it("draws the timeline with the total, bands and marks; none without phases or compact", async () => {
+    const { PHASES } = await import("../PhaseTimeline/phasesFixture.ts");
+    const mine = { ...designPropsOf(COMPLETED_PR), linked: [] };
+    let h = await draw([], { ...mine, phases: PHASES });
+    const tl = h.querySelector<HTMLElement>("[data-phases]")!;
+    expect(tl.getAttribute("aria-label")).toBe("Took 1 d 6 h");
+    expect(tl.textContent).toContain("Took 1 d 6 h");
+    expect(tl.querySelectorAll("[data-phase]").length).toBe(5);
+    expect(tl.querySelectorAll("[data-mark]").length).toBe(5);
+    expect(tl.querySelector("[data-mark=approve]")!.getAttribute("aria-label")).toContain(
+      "User 2 approved",
+    );
+    await act(async () => root?.unmount());
+    h.remove();
+    h = await draw([], { ...mine });
+    expect(h.querySelector("[data-phases]")).toBeNull();
+    await act(async () => root?.unmount());
+    h.remove();
+    h = await draw([], { ...mine, phases: PHASES, density: "compact" });
+    expect(h.querySelector("[data-phases]")).toBeNull();
   });
 });

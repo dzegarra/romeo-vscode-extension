@@ -933,6 +933,20 @@ describe("the behind part and the completed threads (020 FR-012, SC-002)", () =>
     for (const id of ids) expect(calls.threads.filter((t) => t === id)).toHaveLength(1);
   });
 
+  it("only the completed PRs within the Completed period have their threads read (FR-012)", async () => {
+    const { store, calls } = rig();
+    const mine = completed.filter((p) => p.createdBy.id === ME);
+    await store.refresh({ ...tab(true), readCompletedThreads: true, completedThreadsWithinMs: 1 });
+    for (const p of mine) expect(calls.threads).not.toContain(p.pullRequestId);
+    await store.refresh({
+      ...tab(true),
+      readCompletedThreads: true,
+      completedThreadsWithinMs: 365 * 86_400_000,
+    });
+    for (const p of mine)
+      expect(calls.threads.filter((t) => t === p.pullRequestId)).toHaveLength(1);
+  });
+
   it("completed threads are not read unless asked", async () => {
     const { store, calls } = rig();
     await store.refresh(tab(true));

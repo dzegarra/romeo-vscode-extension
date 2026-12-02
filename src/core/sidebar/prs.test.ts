@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { mineCards, prCard, prsTab, reviewCard, reviewedCard } from "./prs";
+import { isCompletedWithin, mineCards, prCard, prsTab, reviewCard, reviewedCard } from "./prs";
+import type { ReviewedPeriod } from "./prOptions";
+import { recordedThreads } from "../../../test/support/pullRequestFixtures";
 
 const CLOCK = { meId: "me", now: Date.parse("2026-11-15T20:00:00Z") };
 import { known } from "./inputs";
@@ -213,5 +215,161 @@ describe("review notes of a review card (020 story 4)", () => {
       verifyOf: (ids) => ids.filter((i) => i > 1),
     });
     expect(c.verify).toEqual([3]);
+  });
+});
+
+describe("My pull requests: periods, drafts and phases (020 US5)", () => {
+  // Now: Sunday 15 Nov 2026 20:00 UTC.
+  const ctx = {
+    ...CLOCK,
+    today: "2026-11-15",
+    workingDays: [],
+    overdueAfterDays: 2,
+  };
+  const hoursAgo = (h: number) => new Date(CLOCK.now - h * 3_600_000).toISOString();
+  const done = (id: number, h: number) =>
+    pullRequest({ id, status: "completed", closedAt: hoursAgo(h) });
+  const prs = [
+    pullRequest({ id: 1 }),
+    pullRequest({ id: 2, isDraft: true }),
+    done(3, 5),
+    done(4, 24 * 3),
+    done(5, 24 * 10),
+    done(6, 24 * 20),
+  ];
+  const mine = (extra: object = {}) => {
+    const s = prsTab(
+      { waiting: known([], AS_OF) },
+      { mine: known(prs, AS_OF) },
+      { ...ctx, ...extra },
+    ).mine;
+    if (!("cards" in s)) throw new Error("section expected");
+    return s;
+  };
+
+  it("isCompletedWithin: a window of 0 matches nothing; the edge counts", () => {
+    expect(isCompletedWithin(done(1, 24), CLOCK.now, 24 * 3_600_000)).toBe(true);
+    expect(isCompletedWithin(done(1, 25), CLOCK.now, 24 * 3_600_000)).toBe(false);
+    expect(isCompletedWithin(done(1, 1), CLOCK.now, 0)).toBe(false);
+    expect(isCompletedWithin(pullRequest(), CLOCK.now, 1e12)).toBe(false);
+  });
+
+  it.each([
+    ["hidden", [], 4],
+    ["day", [3], 3],
+    ["week", [3, 4], 2],
+    ["fortnight", [3, 4, 5], 1],
+  ] as const)("Completed %s lists %j and counts %i hidden", (period, completed, hidden) => {
+    const s = mine({ completedPeriod: period });
+    expect(s.cards.filter((c) => c.completed).map((c) => c.id)).toEqual(completed);
+    expect(s.hiddenCompleted).toBe(hidden);
+  });
+
+  it("without a period, every held completed PR is listed and none counted", () => {
+    const s = mine();
+    expect(s.cards.filter((c) => c.completed)).toHaveLength(4);
+    expect(s).not.toHaveProperty("hiddenCompleted");
+  });
+
+  it("Show drafts off hides them and counts them; the order stays", () => {
+    const s = mine({ showDrafts: false, completedPeriod: "day" });
+    expect(s.cards.map((c) => c.id)).toEqual([1, 3]);
+    expect(s.hiddenDrafts).toBe(1);
+    expect(mine({ completedPeriod: "day" }).cards.map((c) => c.id)).toEqual([1, 2, 3]);
+    expect(mine({ completedPeriod: "day" })).not.toHaveProperty("hiddenDrafts");
+  });
+
+  const created = "2026-11-12T09:00:00Z";
+  const closed = "2026-11-13T15:00:00Z";
+  const withDates = (id: number) =>
+    pullRequest({
+      id,
+      status: "completed",
+      createdAt: created,
+      closedAt: closed,
+      author: "User 2",
+    });
+
+  it("a completed card carries its phases from the threads held; none without them", () => {
+    const threads = recordedThreads("agile", 12).map((t) => ({
+      ...t,
+      publishedDate: "2026-11-13T10:00:00Z",
+    }));
+    const section = (completedThreadsOf?: (key: string) => undefined | typeof threads) => {
+      const s = prsTab(
+        { waiting: known([], AS_OF) },
+        { mine: known([withDates(8), withDates(9)], AS_OF) },
+        {
+          ...ctx,
+          completedPeriod: "fortnight",
+          ...(completedThreadsOf ? { completedThreadsOf } : {}),
+        },
+      ).mine;
+      if (!("cards" in s)) throw new Error("section expected");
+      return s;
+    };
+    const held = section((key) => (key.endsWith("/8") ? threads : undefined));
+    const [a, b] = [8, 9].map((id) => held.cards.find((c) => c.id === id)!);
+    expect(a!.phases?.segments.at(-1)).toMatchObject({ kind: "merge" });
+    expect(a!.phases?.events.map((e) => e.kind)).toContain("approve");
+    expect(a!.phases?.total).toMatch(/^\d+ (h|min)|\d+ d \d+ h$/);
+    expect(b).not.toHaveProperty("phases");
+    expect(section().cards.every((c) => !("phases" in c))).toBe(true);
+  });
+
+  it("an active card has no phases even when threads are held", () => {
+    const s = prsTab(
+      { waiting: known([], AS_OF) },
+      { mine: known([pullRequest({ id: 1, createdAt: created })], AS_OF) },
+      { ...ctx, completedThreadsOf: () => [] },
+    ).mine;
+    if (!("cards" in s)) throw new Error("section expected");
+    expect(s.cards[0]).not.toHaveProperty("phases");
+  });
+});
+
+describe("Reviewed in the reviews box (020 FR-009, FR-015)", () => {
+  const ctx = { ...CLOCK, today: "2026-11-15", workingDays: [], overdueAfterDays: 2 };
+  const at = (h: number) => new Date(CLOCK.now - h * 3_600_000).toISOString();
+  const row = (id: number, h: number, status: "active" | "completed" = "completed") => ({
+    pr: pullRequest({ id, mine: false, author: "User 2", status }),
+    vote: 10,
+    at: at(h),
+  });
+  const reviewed = known([row(1, 2), row(2, 30), row(3, 24 * 9, "active"), row(4, 24 * 13)], AS_OF);
+  const ids = (reviewedPeriod?: ReviewedPeriod) => {
+    const s = prsTab(
+      { waiting: known([], AS_OF), reviewed },
+      { mine: known([], AS_OF) },
+      { ...ctx, ...(reviewedPeriod ? { reviewedPeriod } : {}) },
+    ).reviews;
+    if (!("cards" in s)) throw new Error("section expected");
+    return s.reviewed?.map((c) => c.id);
+  };
+
+  it.each([
+    [undefined, undefined],
+    ["hidden", undefined],
+    ["active", [3]],
+    ["day", [1]],
+    ["week", [1, 2]],
+    ["fortnight", [1, 2, 3, 4]],
+  ] as const)("period %s lists %j, latest first", (period, expected) => {
+    expect(ids(period)).toEqual(expected);
+  });
+
+  it("an unread or failed history lists nothing", () => {
+    for (const r of [
+      { status: "unknown" } as const,
+      { status: "failed", reason: "network" } as const,
+    ]) {
+      const s = prsTab(
+        { waiting: known([], AS_OF), reviewed: r },
+        { mine: known([], AS_OF) },
+        { ...ctx, reviewedPeriod: "fortnight" },
+      ).reviews;
+      if (!("cards" in s)) throw new Error("section expected");
+      expect(s.reviewed).toBeUndefined();
+    }
   });
 });

@@ -97,12 +97,21 @@ describe("approvalCompletes (020 FR-007)", () => {
     expect(approvalCompletes(pr({ mergeStatus: "conflicts" }), e, ME)).toBe(false);
     expect(approvalCompletes(pr({ status: "completed" }), e, ME)).toBe(false);
   });
-  it("on the recorded PRs of the four processes: never with a failed build", () => {
+  it("on the recorded PRs of the four processes: a rejected build blocks, an approved one does not", () => {
     for (const slug of ["basic", "agile", "scrum", "cmmi"] as const) {
       const p = prByBranch(slug, "-ci-fail");
       const evals = recordedEvaluations(slug, p.pullRequestId);
       const me = { id: ME, displayName: "Me", vote: 0, isRequired: true };
+      const isBuild = (e: PolicyEvaluation) => e.configuration.type.id === BUILD_POLICY;
+      // The recording really holds the failed build the test is about, and a reviewers policy beside it.
+      expect(
+        evals.some((e) => isBuild(e) && e.configuration.isBlocking && e.status === "rejected"),
+      ).toBe(true);
+      expect(evals.some((e) => e.configuration.type.id === MIN_REVIEWERS_POLICY)).toBe(true);
       expect(approvalCompletes({ ...p, reviewers: [me] }, evals, ME)).toBe(false);
+      // The same answers with the builds passing: only the reviewers policy lacks me, so it completes.
+      const passing = evals.map((e) => (isBuild(e) ? { ...e, status: "approved" } : e));
+      expect(approvalCompletes({ ...p, reviewers: [me] }, passing, ME)).toBe(true);
     }
   });
 });

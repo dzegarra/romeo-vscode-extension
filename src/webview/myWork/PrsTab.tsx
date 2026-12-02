@@ -8,20 +8,26 @@ import {
   useState,
 } from "react";
 import {
+  BoxDivider,
   Button,
+  COMPLETED_PERIODS,
   DensityToggle,
+  HiddenSub,
   LateSub,
   OptionalDivider,
+  PeriodSelect,
   PrBox,
+  REVIEWED_PERIODS,
   type Density,
 } from "../components/index.ts";
-import { Glyph } from "../components/icons.tsx";
 import {
   type MissingSource,
   parseRetryEnded,
+  type PrOptionsModel,
   type PullRequestSectionModel,
   type SidebarViewModel,
 } from "../protocol.ts";
+import { DEFAULT_PR_OPTIONS } from "../../core/sidebar/prOptions.ts";
 import { markMenuTargets, NO_TARGET } from "../contextMenu.ts";
 import type { MenuFlagsMap } from "../menuFlagsMessage.ts";
 import { post, useHostMessages } from "../vscode.ts";
@@ -37,15 +43,14 @@ import { ensureTabStop, onTreeKey } from "./treeKeys.ts";
 
 // The PRs tab (010 T050, FR-012; 020): two boxes, "Waiting for your review" then "My pull
 // requests" (PrBox), each with its own layout toggle (`UiState.prLayout`); a failed box does not
-// hide the other. A third section, "Reviewed recently" (009 story 3), comes last and is folded
-// until opened (020 US5 moves it into the reviews box).
+// hide the other. Each box has its options row (020 US5): Show optional and the Reviewed period
+// in the reviews box, Show drafts and the Completed period in mine; what a period lists comes
+// after the open cards under "Reviewed · N" and "Completed · N".
 
 const MAX_UNFOLDED = 200;
-const REVIEWED_FOLD = "prs:reviewed";
 type Section = NonNullable<SidebarViewModel["prs"]>["reviews"];
 
-const EMPTY: Record<"reviews" | "mine" | "reviewed", string> = {
-  reviewed: "Nothing reviewed lately.",
+const EMPTY: Record<"reviews" | "mine", string> = {
   reviews: "Nothing waits for your review.",
   mine: "You have no open pull requests.",
 };
@@ -65,6 +70,7 @@ export interface PrsTabProps {
 export function PrsTab({ prs, ui, setUi, menuFlags, linked, writes }: PrsTabProps) {
   const root = useRef<HTMLDivElement>(null);
   const unfolded = ui.unfolded ?? [];
+  const options: PrOptionsModel = prs.options ?? DEFAULT_PR_OPTIONS;
 
   useEffect(() => {
     if (!root.current) return;
@@ -78,7 +84,7 @@ export function PrsTab({ prs, ui, setUi, menuFlags, linked, writes }: PrsTabProp
       return { unfolded: on ? [...rest, key].slice(-MAX_UNFOLDED) : rest };
     });
 
-  /** The layout of the box a card is in (the reviewed section follows the reviews box). */
+  /** Whether the box a card is in is compact. */
   const compactAt = (card: HTMLElement) =>
     layoutOf(
       card.closest<HTMLElement>("[data-box]")?.dataset["box"] === "mine" ? "mine" : "reviews",
@@ -111,12 +117,6 @@ export function PrsTab({ prs, ui, setUi, menuFlags, linked, writes }: PrsTabProp
     if (root.current) onTreeKey(e.nativeEvent, root.current, () => undefined);
   };
 
-  const folded = ui.folds[REVIEWED_FOLD] ?? true;
-  const toggleReviewed = () =>
-    setUi((u) => ({
-      folds: { ...u.folds, [REVIEWED_FOLD]: !(u.folds[REVIEWED_FOLD] ?? true) },
-    }));
-
   // Retry: busy from the click until the host says the read ended (019 FR-009), as in the Now tab.
   const [retrying, setRetrying] = useState<MissingSource[]>([]);
   useHostMessages(
@@ -139,40 +139,103 @@ export function PrsTab({ prs, ui, setUi, menuFlags, linked, writes }: PrsTabProp
     setUi((u) => ({ prLayout: { ...u.prLayout, [id]: layout }, unfolded: [] }));
   };
 
-  const cardList = (known: PullRequestSectionModel, compact: boolean, divide = false) => {
-    // The reviews box: a thin line before the first optional card when required ones come before it.
-    const firstOptional = divide ? known.cards.findIndex((c) => c.required === false) : -1;
+  const cardList = (known: PullRequestSectionModel, compact: boolean, id: "reviews" | "mine") => {
+    const card = (c: PullRequestSectionModel["cards"][number]) =>
+      prCardElement(c, {
+        compact: compact && !unfolded.includes(prUnfoldKey(c.key)),
+        selected: false,
+        level: 2,
+        ...(linked ? { linked } : {}),
+        ...(writes ? { writes } : {}),
+      });
+    // Reviews: a thin line before the first optional card when required ones come before it.
+    const firstOptional =
+      id === "reviews" ? known.cards.findIndex((c) => c.required === false) : -1;
+    // Mine: the completed cards come last, under "Completed · N".
+    const completed = id === "mine" ? known.cards.filter((c) => c.completed).length : 0;
+    const firstCompleted = completed ? known.cards.findIndex((c) => c.completed) : -1;
+    const reviewed = id === "reviews" ? (known.reviewed ?? []) : [];
     return (
       <ul className="prs-list" role="group">
         <AnimatePresence initial={false}>
           {known.cards.flatMap((c, i) => [
             ...(i === firstOptional && i > 0 ? [<OptionalDivider key="optional:divider" />] : []),
-            prCardElement(c, {
-              compact: compact && !unfolded.includes(prUnfoldKey(c.key)),
-              selected: false,
-              level: 2,
-              ...(linked ? { linked } : {}),
-              ...(writes ? { writes } : {}),
-            }),
+            ...(i === firstCompleted
+              ? [
+                  <BoxDivider
+                    key="completed:divider"
+                    label="Completed"
+                    text={`Completed · ${completed}`}
+                  />,
+                ]
+              : []),
+            card(c),
           ])}
+          {reviewed.length
+            ? [
+                <BoxDivider
+                  key="reviewed:divider"
+                  label="Reviewed"
+                  text={`Reviewed · ${reviewed.length}`}
+                />,
+                ...reviewed.map(card),
+              ]
+            : []}
         </AnimatePresence>
       </ul>
     );
   };
 
-  /** The reviews box's options: show or hide the optional reviews (020 FR-005, saved in the settings). */
-  const optionsOf = (known: PullRequestSectionModel | undefined) => {
-    const hidden = known?.hiddenOptional ?? 0;
-    const shown = known?.cards.some((c) => c.required === false) ?? false;
-    if (!known || (hidden === 0 && !shown)) return undefined;
+  const setOption = (key: keyof PrOptionsModel, value: boolean | string) =>
+    post({ type: "setPrOption", key, value });
+
+  /** The options row of a box (020 FR-005, FR-009): saved in the settings, the box redraws from them. */
+  const optionsOf = (id: "reviews" | "mine", known: PullRequestSectionModel | undefined) => {
+    if (!known) return undefined;
+    if (id === "reviews") {
+      const hidden = known.hiddenOptional ?? 0;
+      const shown = known.cards.some((c) => c.required === false);
+      return (
+        <>
+          {hidden === 0 && !shown ? null : (
+            <Button variant="mini" onClick={() => setOption("includeOptional", !shown)}>
+              {shown ? "Hide optional" : `Show optional (${hidden})`}
+            </Button>
+          )}
+          <PeriodSelect
+            title="Reviewed period"
+            options={REVIEWED_PERIODS}
+            value={options.reviewedPeriod}
+            onChange={(v) => setOption("reviewedPeriod", v)}
+          />
+        </>
+      );
+    }
     return (
-      <Button
-        variant="mini"
-        onClick={() => post({ type: "setPrOption", key: "includeOptional", value: !shown })}
-      >
-        {shown ? "Hide optional" : `Show optional (${hidden})`}
-      </Button>
+      <>
+        <Button variant="mini" onClick={() => setOption("showDrafts", !options.showDrafts)}>
+          {options.showDrafts ? "Hide drafts" : "Show drafts"}
+        </Button>
+        <PeriodSelect
+          title="Completed period"
+          options={COMPLETED_PERIODS}
+          value={options.completedPeriod}
+          onChange={(v) => setOption("completedPeriod", v)}
+        />
+      </>
     );
+  };
+
+  /** The sub line of a box: what its head counts or its options hide. */
+  const subOf = (id: "reviews" | "mine", known: PullRequestSectionModel | undefined) => {
+    if (!known) return undefined;
+    if (id === "reviews")
+      return known.overdue || known.dueSoon ? (
+        <LateSub overdue={known.overdue ?? 0} dueSoon={known.dueSoon ?? 0} />
+      ) : undefined;
+    return known.hiddenDrafts || known.hiddenCompleted ? (
+      <HiddenSub drafts={known.hiddenDrafts ?? 0} completed={known.hiddenCompleted ?? 0} />
+    ) : undefined;
   };
 
   const box = (
@@ -190,48 +253,18 @@ export function PrsTab({ prs, ui, setUi, menuFlags, linked, writes }: PrsTabProp
         className="prs-section"
         title={known?.title ?? fallbackTitle}
         {...(known ? { count: known.cards.length } : {})}
-        {...(id === "reviews" && known && (known.overdue || known.dueSoon)
-          ? { sub: <LateSub overdue={known.overdue ?? 0} dueSoon={known.dueSoon ?? 0} /> }
-          : {})}
-        {...(id === "reviews" && optionsOf(known) ? { options: optionsOf(known) } : {})}
+        {...(subOf(id, known) ? { sub: subOf(id, known) } : {})}
+        {...(optionsOf(id, known) ? { options: optionsOf(id, known) } : {})}
         {...("failed" in s ? { failed: s.failed } : {})}
         loading={!known && !("failed" in s)}
         density={layout}
         onRetry={() => retry(source)}
         retrying={retrying.includes(source)}
-        empty={EMPTY[id]}
+        {...(known?.reviewed?.length ? {} : { empty: EMPTY[id] })}
         tools={<DensityToggle value={layout} onChange={(next) => setLayout(id, next)} />}
       >
-        {known ? cardList(known, layout === "compact", id === "reviews") : null}
+        {known ? cardList(known, layout === "compact", id) : null}
       </PrBox>
-    );
-  };
-
-  const reviewedSection = (s: PullRequestSectionModel) => {
-    const open = !folded;
-    return (
-      <li
-        key="reviewed"
-        data-box="reviewed"
-        className="prs-section"
-        role="treeitem"
-        aria-level={1}
-        aria-expanded={open}
-        tabIndex={-1}
-        aria-label={`${s.title}, ${s.cards.length}`}
-      >
-        <div className="prs-section-head prs-section-fold" data-toggle="" onClick={toggleReviewed}>
-          <span className="prs-section-title">{s.title}</span>
-          <span className="prs-section-count">{s.cards.length}</span>
-          <span className="prs-section-rule" />
-          <Glyph name={open ? "chevron-down" : "chevron-right"} size={14} />
-        </div>
-        {!open ? null : s.cards.length === 0 ? (
-          <div className="prs-note">{EMPTY.reviewed}</div>
-        ) : (
-          cardList(s, layoutOf("reviews") === "compact")
-        )}
-      </li>
     );
   };
 
@@ -246,7 +279,6 @@ export function PrsTab({ prs, ui, setUi, menuFlags, linked, writes }: PrsTabProp
         <ul className="prs-tree" role="tree" aria-label="Pull requests">
           {box("reviews", prs.reviews, "Waiting for your review", "reviews")}
           {box("mine", prs.mine, "My pull requests", "pullRequests")}
-          {prs.reviewed ? reviewedSection(prs.reviewed) : null}
         </ul>
       </div>
     </>

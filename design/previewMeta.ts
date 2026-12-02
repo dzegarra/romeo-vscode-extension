@@ -19,6 +19,8 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   PeopleButton: { group: "Controls", height: 90 },
   PeoplePicker: { group: "Controls", height: 1700, width: 420 },
   DensityToggle: { group: "Controls", height: 70 },
+  PeriodSelect: { group: "Controls", height: 70 },
+  PhaseTimeline: { group: "Markers", height: 130, width: 300 },
   RefreshButton: { group: "Controls", height: 70 },
   SprintChip: { group: "Markers", height: 70 },
   TimelineCorner: { group: "Layout", height: 90 },
