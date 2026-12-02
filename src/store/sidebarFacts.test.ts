@@ -59,6 +59,7 @@ function setup(visible = true) {
   };
   const facts = new SidebarFacts(deps);
   return {
+    deps,
     facts,
     calls,
     forgot,
@@ -71,6 +72,32 @@ function setup(visible = true) {
     },
   };
 }
+
+const baseDeps = (): SidebarFactsDeps => setup().deps;
+
+describe("SidebarFacts: the linked work items read up front (canvas v208)", () => {
+  it("asks the store for the PRs' linked ids with the ids the list holds, once per cycle", async () => {
+    const readUpFront = vi.fn(async () => undefined);
+    const fact = { workItemIds: [24, 31] } as never;
+    const facts = new SidebarFacts({
+      ...baseDeps(),
+      prs: {
+        ...baseDeps().prs,
+        refresh: async () => ({ mine: known([fact], T), linked: known({}, T) }),
+      },
+      linked: { readUpFront },
+      context: () => ({
+        connection: { org: "o", project: "p", projectId: "pid" },
+        meId: "me",
+        cards: [{ id: 24, branchRefs: [], pullRequestRefs: [] }],
+        git: { kind: "none" },
+      }),
+    });
+    await facts.refresh();
+    expect(readUpFront).toHaveBeenCalledTimes(1);
+    expect(readUpFront).toHaveBeenCalledWith("o", [24, 31], new Set([24]));
+  });
+});
 
 describe("SidebarFacts (010 T041, FR-011)", () => {
   it("refreshes 008, 009 and 007 and hands their facts to the sidebar store", async () => {

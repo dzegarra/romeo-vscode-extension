@@ -120,9 +120,11 @@ export function designPropsOf(
   | "ciFailed"
   | "updatedSinceVote"
   | "vote"
+  | "linked"
 > {
   return {
     card: designCardOf(c, more),
+    linked: [],
     statusLabel: c.statusLabel,
     ...(c.statusId ? { statusId: c.statusId } : {}),
     tone: c.tone,

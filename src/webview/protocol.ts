@@ -19,6 +19,7 @@ import type { ViewStateProps } from "./components/ViewState/ViewState.tsx";
 import type { PersonKey } from "../core/avatars/descriptor.ts";
 import type { TaskRowProps } from "./components/TaskRow/TaskRow.tsx";
 import type {
+  CardTeam,
   PullRequestCardModel as CorePullRequestCardModel,
   WorkItemCardModel,
 } from "../core/cards/models.ts";
@@ -200,6 +201,15 @@ export interface PullRequestCardModel {
   workItemIds: number[];
 }
 
+/**
+ * A work item a pull request links to that no card of the list holds (canvas v208): read up front
+ * with the pull requests, or on the hover of its badge. `status`: still being read, the read failed
+ * (read again on the next hover), or it is deleted or out of reach.
+ */
+export type LinkedItemModel =
+  | { id: number; title: string; type: TypeInfo; state: StateInfo; team?: CardTeam }
+  | { id: number; status: "reading" | "failed" | "unavailable" };
+
 export type PullRequestTone = "yourMove" | "inFlight" | "ready" | "auto" | "done";
 
 export interface PullRequestSectionModel {
@@ -260,6 +270,8 @@ export interface SidebarViewModel {
     reviewed?: PullRequestSectionModel;
   };
   itemUrl?: string;
+  /** Linked work items outside the list, by id (absent: none read). */
+  linked?: Record<number, LinkedItemModel>;
 }
 
 /** Host → page. */
@@ -287,6 +299,7 @@ export type PageMessage =
   | { type: "resetFilters"; clearSearch: boolean } // Reset to default / Show all
   | { type: "openPullRequest"; key: string } // the browser, until 008's details exist
   | { type: "copyPullRequestLink"; key: string }
+  | { type: "readLinked"; id: number } // the hover card of a linked item the page lacks opened (canvas v208)
   | { type: "openCleanup" } // 007 story 4's command
   | AvatarsWantedMessage;
 
@@ -396,6 +409,7 @@ export function isPageMessage(m: unknown): m is PageMessage {
     case "changeState":
     case "copyLink":
     case "seen":
+    case "readLinked":
       return typeof o["id"] === "number" && Number.isInteger(o["id"]) && o["id"] > 0;
     case "command":
       return (

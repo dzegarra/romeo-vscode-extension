@@ -67,6 +67,7 @@ describe("components pass the key to Avatar", () => {
     const h = await draw(
       { k2: A },
       <PullRequestCard
+        linked={[]}
         statusLabel="s"
         tone="inFlight"
         card={{

@@ -11,6 +11,7 @@ import {
 } from "../core/sidebar/inputs";
 import type { GitWindowState } from "../vscode/gitState";
 import type { BranchStore } from "./branchStore";
+import type { LinkedItemsStore } from "./linkedItemsStore";
 import type { PullRequestStore } from "./pullRequestStore";
 import type { SidebarStore } from "./sidebarStore";
 
@@ -45,6 +46,8 @@ export interface SidebarFactsDeps {
   > &
     Partial<Pick<PullRequestStore, "watch">>;
   branches: Pick<BranchStore, "update" | "forgetFailedRefs">;
+  /** The work items the PRs link to that the list does not hold: read once per load (canvas v208). */
+  linked?: Pick<LinkedItemsStore, "readUpFront">;
   sidebar: Pick<SidebarStore, "setPullRequestFacts" | "setReviewFacts" | "setBranchFacts">;
   /** For the age of the history. */
   now?: () => number;
@@ -220,6 +223,23 @@ export class SidebarFacts {
     this.lastMine = { mine: prFacts.mine };
     this.publishPullRequests(ctx, prFacts);
     await this.publishBranches(ctx, prFacts.mine);
+    await this.readLinked(ctx, prFacts);
+  }
+
+  /** The linked work items no card holds: one batch for the ids not read yet, after the PR facts are drawn. */
+  private async readLinked(ctx: FactsContext, prFacts: PullRequestFacts): Promise<void> {
+    if (!this.deps.linked) return;
+    const prs = [
+      ...(prFacts.mine.status === "known" ? prFacts.mine.value : []),
+      ...(prFacts.linked.status === "known" ? Object.values(prFacts.linked.value) : []),
+      ...(this.lastReviewPrs ?? []),
+    ];
+    const ids = prs.flatMap((p) => p.workItemIds);
+    await this.deps.linked.readUpFront(
+      ctx.connection.org,
+      ids,
+      new Set(ctx.cards.map((c) => c.id)),
+    );
   }
 
   private publishPullRequests(ctx: FactsContext, prFacts: PullRequestFacts): void {

@@ -5,7 +5,7 @@ import type { CardReviewer, CardVote } from "../../../core/cards/models.ts";
 import { designCardOf, designPropsOf, designStations } from "../../myWork/prCardDesign.ts";
 import { componentDocs, inList, inTree, width } from "../storyFrames.tsx";
 import { cardProps, NORMAL } from "../WorkItemCard/storyCards.ts";
-import { PullRequestCard, type PullRequestCardProps } from "./PullRequestCard.tsx";
+import { PullRequestCard, type LinkedEntry, type LinkedWorkItem } from "./PullRequestCard.tsx";
 
 const meta = {
   title: "Cards/PullRequestCard",
@@ -26,14 +26,25 @@ const [required, optional] = SCRUM_PRS.reviews as [...typeof SCRUM_PRS.reviews];
 
 /** The work item the pull requests link to (24), as the page finds it among its cards. */
 const item = cardProps(NORMAL);
-const linked: NonNullable<PullRequestCardProps["linked"]> = {
+const linked24: LinkedWorkItem = {
   id: 24,
   title: NORMAL.title,
   type: item.type,
   state: item.state,
   team: { name: "Checkout", initials: "CHE", colour: 2 },
 };
-const withLink = (p: ReturnType<typeof designPropsOf>) => ({ ...p, linked });
+/** The other items a pull request links to: same look, their own ids and titles. */
+const other = (id: number, title: string): LinkedWorkItem => ({ ...linked24, id, title });
+const linked31 = other(31, "Show the delivery estimate in the basket");
+const linked33 = other(33, "Handle a declined card without losing the basket");
+const linked35 = other(35, "Cache the shipping rates for a minute");
+const withLink = (
+  p: ReturnType<typeof designPropsOf>,
+  linked: readonly LinkedEntry[] = [linked24],
+) => ({
+  ...p,
+  linked,
+});
 
 const props = (c: typeof required, more?: Parameters<typeof designCardOf>[1]) =>
   withLink(designPropsOf(c!, more));
@@ -74,6 +85,44 @@ export const HereWorktree: Story = {
   args: props(waiting, { hereKind: "worktree" }),
 };
 export const NoLinkedWorkItem: Story = { args: designPropsOf(waiting!) };
+
+// ---- Linked work items (canvas v208): the head draws two, "+N" lists the rest
+export const LinkedOne: Story = { args: props(waiting) };
+export const LinkedTwo: Story = { args: withLink(designPropsOf(waiting!), [linked24, linked31]) };
+/** 1, 2 and 4 items: two badges and "+2". */
+export const LinkedFour: Story = {
+  args: withLink(designPropsOf(waiting!), [linked24, linked31, linked33, linked35]),
+};
+/** The "+N" list open: the caption, one row per item and the hint. */
+export const LinkedMoreListOpen: Story = {
+  args: {
+    ...withLink(designPropsOf(waiting!), [linked24, linked31, linked33, linked35]),
+    linkedOpen: "more",
+  },
+};
+export const LinkedFourNarrow260: Story = {
+  args: withLink(designPropsOf(waiting!), [linked24, linked31, linked33, linked35]),
+  decorators: [width(260)],
+};
+/** An item the page does not hold: neutral badge, grey "Reading #31…" while it is read once. */
+export const LinkedMissingReading: Story = {
+  args: {
+    ...withLink(designPropsOf(waiting!), [linked24, { id: 31, missing: "reading" }]),
+    linkedOpen: 31,
+  },
+};
+export const LinkedMissingFailed: Story = {
+  args: {
+    ...withLink(designPropsOf(waiting!), [linked24, { id: 31, missing: "failed" }]),
+    linkedOpen: 31,
+  },
+};
+export const LinkedMissingUnavailable: Story = {
+  args: {
+    ...withLink(designPropsOf(waiting!), [linked24, { id: 31, missing: "unavailable" }]),
+    linkedOpen: 31,
+  },
+};
 export const Selected: Story = { args: { ...props(ciFailed), selected: true } };
 
 // ---- Widths and density (010 FR-013)

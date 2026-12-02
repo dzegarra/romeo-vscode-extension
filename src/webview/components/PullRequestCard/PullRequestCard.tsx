@@ -1,11 +1,12 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { voteWords } from "../../../core/cards/pullRequestCard.ts";
 import type { CardDensity, CardReviewer, CardTeam } from "../../../core/cards/models.ts";
 import type { PullRequestCardModel as CoreCard } from "../../../core/cards/models.ts";
 import type { PullRequestTone } from "../../protocol.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
-import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
+import { MissingLinkedHover, MoreLinkedHover, type MoreEntry } from "../Popover/LinkedHover.tsx";
+import { WorkItemHover } from "../Popover/WorkItemHover.tsx";
 import { Glyph, type GlyphName } from "../icons.tsx";
 import { MiniTrack } from "../MiniTrack/MiniTrack.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
@@ -24,6 +25,17 @@ export interface LinkedWorkItem {
   team?: CardTeam;
 }
 
+/** A linked work item the page does not hold (yet): still read, the read failed, or it is out of reach. */
+export interface LinkedMissing {
+  id: number;
+  missing: "reading" | "failed" | "unavailable";
+}
+
+/** One of the work items a pull request links to, in the PR's order. */
+export type LinkedEntry = LinkedWorkItem | LinkedMissing;
+
+const isMissing = (l: LinkedEntry): l is LinkedMissing => "missing" in l;
+
 export interface PullRequestCardProps {
   /** What the card says: the same model in every view (018 FR-005). */
   card: CoreCard;
@@ -41,8 +53,14 @@ export interface PullRequestCardProps {
   updatedSinceVote?: boolean;
   /** The history of reviews: my vote, said after the fact ("You approved"). */
   vote?: { label: string; kind: "approve" | "wait" | "reject" };
-  /** The first work item the pull request links to, when the page holds its card. */
-  linked?: LinkedWorkItem;
+  /** Every work item the pull request links to, in its order (the head draws two, "+N" lists the rest). */
+  linked: readonly LinkedEntry[];
+  /** The id badges and the "+N" rows open the Details panel. */
+  onOpenDetails?: (id: number) => void;
+  /** The hover card of a missing item opened: the page asks the host to read it once. */
+  onReadLinked?: (id: number) => void;
+  /** Draws the hover card of this linked item, or the "+N" list (`"more"`), open (stories, canvas). */
+  linkedOpen?: number | "more";
   density?: CardDensity;
   level?: number;
   selected?: boolean;
@@ -221,24 +239,70 @@ function PeopleLine({ p }: { p: PullRequestCardProps }) {
   );
 }
 
-function QuickActions(p: PullRequestCardProps) {
+const NEUTRAL: TypeInfo = { name: "Work item", color: "var(--fg-muted)", icon: "" };
+
+/** One linked item's ID badge in its hover card (the same card, delay and focus as on a work item card). */
+function LinkedBadge({ p, l }: { p: PullRequestCardProps; l: LinkedEntry }) {
+  const open = p.onOpenDetails ? { onClick: () => p.onOpenDetails?.(l.id) } : {};
+  if (isMissing(l))
+    return (
+      <MissingLinkedHover
+        id={l.id}
+        status={l.missing}
+        {...(p.linkedOpen === l.id ? { open: true } : {})}
+        {...(p.onReadLinked ? { onRead: p.onReadLinked } : {})}
+      >
+        <RefBadge kind="item" id={l.id} type={NEUTRAL} size="sm" tabIndex={-1} {...open} />
+      </MissingLinkedHover>
+    );
   return (
-    <span className={s.actions} aria-hidden="true">
-      <Button
-        variant="icon"
-        icon="external"
-        label="Open in browser"
+    <WorkItemHover
+      id={l.id}
+      type={l.type}
+      state={l.state}
+      title={l.title}
+      {...(p.linkedOpen === l.id ? { open: true } : {})}
+      {...(l.team ? { team: l.team } : {})}
+      {...(p.onOpenDetails ? { onOpen: p.onOpenDetails } : {})}
+    >
+      <RefBadge
+        kind="item"
+        id={l.id}
+        type={l.type}
+        category={l.state.category}
+        stateName={l.state.name}
+        title={l.title}
+        size="sm"
         tabIndex={-1}
-        {...(p.onOpen ? { onClick: p.onOpen } : {})}
+        {...open}
       />
-      <Button
-        variant="icon"
-        icon="link"
-        label="Copy link"
+    </WorkItemHover>
+  );
+}
+
+/** "+N": the items past the first two; a pill that opens their list. */
+function MorePill({ p, more }: { p: PullRequestCardProps; more: readonly LinkedEntry[] }) {
+  const [open, setOpen] = useState(false);
+  const rows: MoreEntry[] = more.map((l) =>
+    isMissing(l) ? l : { id: l.id, title: l.title, type: l.type, state: l.state },
+  );
+  return (
+    <MoreLinkedHover
+      items={rows}
+      onOpenChange={setOpen}
+      {...(p.linkedOpen === "more" ? { open: true } : {})}
+      {...(p.onOpenDetails ? { onOpen: p.onOpenDetails } : {})}
+    >
+      <button
+        type="button"
         tabIndex={-1}
-        {...(p.onCopyLink ? { onClick: p.onCopyLink } : {})}
-      />
-    </span>
+        className={cx(s.more, open && s.moreOpen)}
+        aria-label={`${more.length} more linked work items`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        +{more.length}
+      </button>
+    </MoreLinkedHover>
   );
 }
 
@@ -256,28 +320,22 @@ function PrChip({ p }: { p: PullRequestCardProps }) {
 
 function NormalFace({ p }: { p: PullRequestCardProps }) {
   const { card, linked } = p;
+  const first = linked[0];
+  const team = first && !isMissing(first) ? first.team : undefined;
   return (
     <>
-      <QuickActions {...p} />
       <div className={cx(s.line, s.head)} data-card-head="">
         <PrChip p={p} />
-        {linked ? (
-          <RefBadge
-            kind="item"
-            id={linked.id}
-            type={linked.type}
-            category={linked.state.category}
-            stateName={linked.state.name}
-            title={linked.title}
-            size="sm"
-          />
-        ) : null}
-        {linked?.team ? (
+        {linked.slice(0, 2).map((l) => (
+          <LinkedBadge key={l.id} p={p} l={l} />
+        ))}
+        {linked.length > 2 ? <MorePill p={p} more={linked.slice(2)} /> : null}
+        {team ? (
           <TeamBadge
-            name={linked.team.name}
-            initials={linked.team.initials}
-            colour={linked.team.colour}
-            {...(linked.team.override ? { override: linked.team.override } : {})}
+            name={team.name}
+            initials={team.initials}
+            colour={team.colour}
+            {...(team.override ? { override: team.override } : {})}
             size="sm"
           />
         ) : null}
@@ -300,7 +358,8 @@ function NormalFace({ p }: { p: PullRequestCardProps }) {
 }
 
 function CompactFace({ p }: { p: PullRequestCardProps }) {
-  const { card, linked } = p;
+  const { card } = p;
+  const linked = p.linked.find((l): l is LinkedWorkItem => !isMissing(l));
   const n = card.unresolvedComments;
   return (
     <>

@@ -48,6 +48,12 @@ export interface HoverPopoverProps {
    * inside the trigger gets `aria-haspopup` and `aria-expanded`.
    */
   openOnFocus?: boolean;
+  /** A click on the trigger opens it too (the "+N" list); it stays open until the pointer or focus leaves. */
+  openOnClick?: boolean;
+  /** The card is as wide as the view allows (view width minus the margins), not the usual 300 px. */
+  fill?: boolean;
+  /** Told when it opens or closes (the "+N" pill draws its open look). */
+  onOpenChange?: (open: boolean) => void;
 }
 
 /**
@@ -68,6 +74,9 @@ export function HoverPopover({
   open: forced,
   className,
   openOnFocus,
+  openOnClick,
+  fill,
+  onOpenChange,
 }: HoverPopoverProps) {
   const [open, setOpen] = useState(false);
   const [narrowRef, narrow] = useNarrow(minWidth);
@@ -121,6 +130,9 @@ export function HoverPopover({
 
   const shown = !off && (forced ?? open);
   const anchorEl = useRef<HTMLElement | null>(null);
+  const told = useRef(onOpenChange);
+  told.current = onOpenChange;
+  useEffect(() => told.current?.(shown), [shown]);
   useEffect(() => {
     if (!openOnFocus) return;
     const button = anchorEl.current?.querySelector("button");
@@ -138,7 +150,7 @@ export function HoverPopover({
       typeof document === "undefined"
         ? POPOVER_WIDTH
         : document.documentElement.clientWidth || POPOVER_WIDTH,
-    preferredWidth: POPOVER_WIDTH,
+    preferredWidth: fill ? Number.MAX_SAFE_INTEGER : POPOVER_WIDTH,
     margin: VIEW_MARGIN,
     align: "start",
   }).width;
@@ -151,6 +163,15 @@ export function HoverPopover({
         onPointerLeave={leave}
         onFocus={focusIn}
         onBlur={focusOut}
+        {...(openOnClick
+          ? {
+              onClick: () => {
+                if (off) return;
+                clear();
+                setOpen(true);
+              },
+            }
+          : {})}
         ref={anchorRef}
       >
         {children}

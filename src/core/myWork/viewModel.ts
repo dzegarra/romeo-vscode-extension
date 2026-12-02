@@ -79,12 +79,12 @@ export function dateRange(start: string, finish: string): string {
 const hex = (c: string | undefined): string | undefined =>
   c ? (c.startsWith("#") ? c : `#${c}`) : undefined;
 
-function typeOf(process: ProcessModel, name: string): TypeInfo {
+export function typeOf(process: ProcessModel, name: string): TypeInfo {
   const t = typeInfo(process, name);
   return { name, color: hex(t?.color) ?? "#888888", icon: t?.icon ?? "" };
 }
 
-function stateOf(
+export function stateOf(
   process: ProcessModel,
   type: string,
   state: string,

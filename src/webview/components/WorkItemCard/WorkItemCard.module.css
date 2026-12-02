@@ -188,30 +188,6 @@
   top: var(--space-1\.5);
   left: calc(var(--space-2) * -1);
 }
-/* Quick actions: top right, over the head, on hover and keyboard focus only (004/FR-020). */
-.actions {
-  position: absolute;
-  top: calc(var(--space-1) * -1);
-  right: calc(var(--space-1) * -1);
-  z-index: 1;
-  display: none;
-  gap: var(--space-0\.5);
-  padding-left: var(--space-4);
-  background: linear-gradient(90deg, transparent, var(--card-bg) var(--space-4));
-}
-.actions button {
-  width: calc(var(--space-6) - var(--space-0\.5));
-  height: calc(var(--space-6) - var(--space-0\.5));
-  background: var(--card-bg);
-  border: 1px solid var(--hairline-strong);
-}
-.root:hover .actions,
-.hovered .actions,
-.root:focus-visible .actions,
-.focused .actions {
-  display: flex;
-}
-
 /* A refresh changed the item: the card flashes the accent tint once (004/FR-021). */
 @keyframes flash {
   0%,
