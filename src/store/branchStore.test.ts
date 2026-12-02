@@ -98,6 +98,35 @@ describe("BranchStore: existence (007 US1, T008)", () => {
     expect(calls.refs).toHaveLength(2);
   });
 
+  it("knows the source branches of the PRs held with the same refs request per repository", async () => {
+    const { store, calls } = setup();
+    const f = await store.update(
+      input({
+        cards: linked("feature/16-store-cards"),
+        prBranches: [
+          { repoId: AGILE.id, branch: "feature/16-store-cards" },
+          { repoId: AGILE.id, branch: "gone" },
+        ],
+      }),
+    );
+    expect(valueOf(f.exists)).toEqual({
+      [`${AGILE.id.toLowerCase()}/feature/16-store-cards`]: true,
+      [`${AGILE.id.toLowerCase()}/gone`]: false,
+    });
+    expect(calls.refs).toHaveLength(1);
+  });
+
+  it("a PR's source branch alone asks for its repository's refs once", async () => {
+    const { store, calls } = setup();
+    const f = await store.update(
+      input({ prBranches: [{ repoId: AGILE.id, branch: "feature/16-store-cards" }] }),
+    );
+    expect(valueOf(f.exists)).toEqual({
+      [`${AGILE.id.toLowerCase()}/feature/16-store-cards`]: true,
+    });
+    expect(calls.refs).toHaveLength(1);
+  });
+
   it("a refused repository is failed for 10 minutes and its branches say nothing; another stays known", async () => {
     const { store, calls, tick } = setup({
       refs: async (_org, repoId) => {

@@ -239,6 +239,17 @@ describe("pullRequestMenuFlags", () => {
     expect(flags).toMatchObject({ prReview: true, canCheckout: true });
   });
 
+  it("Check out needs the source branch known to exist; not the current branch, not a worktree", () => {
+    const state = { open: true, review: true };
+    const other = { ...pr, branch: ref("feature/9-y"), state };
+    expect(pullRequestMenuFlags(other, env()).canCheckout).toBe(true);
+    const unknown = branches({ exists: known({}, NOW) });
+    expect(pullRequestMenuFlags(other, env({ branches: unknown })).canCheckout).toBeUndefined();
+    expect(pullRequestMenuFlags({ ...pr, state }, env()).canCheckout).toBeUndefined();
+    const wt = branches({ worktrees: known([{ ...ref("feature/9-y"), path: "/w" }], NOW) });
+    expect(pullRequestMenuFlags(other, env({ branches: wt })).canCheckout).toBeUndefined();
+  });
+
   it("has no run flag unless it is given", () => {
     expect(pullRequestMenuFlags({ ...pr, state: {} }, env()).hasRun).toBeUndefined();
   });

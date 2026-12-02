@@ -5,6 +5,8 @@ import {
   NO_BRANCH_FACTS,
   NO_PULL_REQUEST_FACTS,
   NO_REVIEW_FACTS,
+  type BranchRef,
+  type PullRequestFact,
   type PullRequestFacts,
 } from "../core/sidebar/inputs";
 import type { GitWindowState } from "../vscode/gitState";
@@ -124,10 +126,24 @@ export class SidebarFacts {
   /** Branch facts: the latest read started wins; an answer of another context is dropped. */
   private async publishBranches(ctx: FactsContext, mine: PullRequestFacts["mine"]): Promise<void> {
     const seq = ++this.branchSeq;
-    const facts = await this.deps.branches.update({ ...ctx, mine });
+    const prBranches = this.prBranches(mine);
+    const facts = await this.deps.branches.update({ ...ctx, mine, prBranches });
     if (seq !== this.branchSeq || !this.same(ctx)) return;
     this.deps.sidebar.setBranchFacts(facts);
   }
+
+  /** Source branches of my active PRs and of the reviews drawn (waiting, reviewed): for Check out. */
+  private prBranches(mine: PullRequestFacts["mine"]): BranchRef[] {
+    const prs: PullRequestFact[] = [
+      ...(mine.status === "known" ? mine.value : []),
+      ...(this.lastReviewPrs ?? []),
+    ];
+    return prs
+      .filter((p) => p.status === "active")
+      .map((p) => ({ repoId: p.repoId, branch: p.sourceBranch }));
+  }
+
+  private lastReviewPrs: PullRequestFact[] | undefined;
 
   /** The window's branch changed: the branch facts only (refs come from their cache). */
   async gitChanged(): Promise<void> {
@@ -215,19 +231,22 @@ export class SidebarFacts {
       (k) => prs.factOf(k),
       (k) => prs.reviewInputs(k),
     );
-    sidebar.setReviewFacts({
-      waiting,
-      reviewed: reviewedRecently({
-        active: prs.active,
-        closed: prs.reviewedClosed,
-        meId: ctx.meId,
-        now: (this.deps.now ?? Date.now)(),
-        waitingKeys: new Set(
-          waiting.status === "known" ? waiting.value.map((r) => r.pr.key.toLowerCase()) : [],
-        ),
-        factOf: (pr) => prs.factOfAnswer(pr),
-      }),
+    const reviewed = reviewedRecently({
+      active: prs.active,
+      closed: prs.reviewedClosed,
+      meId: ctx.meId,
+      now: (this.deps.now ?? Date.now)(),
+      waitingKeys: new Set(
+        waiting.status === "known" ? waiting.value.map((r) => r.pr.key.toLowerCase()) : [],
+      ),
+      factOf: (pr) => prs.factOfAnswer(pr),
     });
+    sidebar.setReviewFacts({ waiting, reviewed });
+    const held = [
+      ...(waiting.status === "known" ? waiting.value.map((r) => r.pr) : []),
+      ...(reviewed.status === "known" ? reviewed.value.map((r) => r.pr) : []),
+    ];
+    this.lastReviewPrs = held;
   }
 
   dispose(): void {

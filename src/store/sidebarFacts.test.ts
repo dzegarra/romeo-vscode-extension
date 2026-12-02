@@ -306,6 +306,28 @@ describe("SidebarFacts retry: serialization, stale answers, rejections", () => {
     expect(h.sidebar.setBranchFacts).toHaveBeenCalledTimes(1);
   });
 
+  it("hands the branch store the source branches of my active PRs", async () => {
+    const h = setup();
+    const d = wire(h);
+    const pr = (id: number, sourceBranch: string, status: string) => ({
+      key: `r1/${id}`,
+      repoId: "r1",
+      sourceBranch,
+      status,
+    });
+    d.prs.refresh = async () => ({
+      mine: known([pr(1, "a", "active"), pr(2, "b", "completed")], T),
+      linked: known({}, T),
+    });
+    let seen: unknown;
+    d.branches.update = async (input: unknown) => {
+      seen = (input as { prBranches: unknown }).prBranches;
+      return BR;
+    };
+    await h.facts.refresh();
+    expect(seen).toEqual([{ repoId: "r1", branch: "a" }]);
+  });
+
   it("an older branch answer does not overwrite a newer one", async () => {
     const h = setup();
     const d = wire(h);
