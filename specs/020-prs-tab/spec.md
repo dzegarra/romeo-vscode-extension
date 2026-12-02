@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-02
 
-**Status**: Design approved 2026-12-02 (canvas v211); tasks 2026-12-02; Stage C (implement) next
+**Status**: Design approved (canvas v211), tasks done 2026-12-02; Stage C next
 
 **Input**: Migration 020, port first: the old PrPanels (my PRs box, reviews box) and the card parts they drew. Needs 018 (cards); uses 019b's keyed freshness. 017 left Retarget and Restart merge to this spec.
 
@@ -97,13 +97,13 @@ Each box has its options row: reviews: Show optional, a Reviewed period (hidden,
 - **FR-006** (clock): The review time MUST be `romeo-azdo.reviews.overdueAfterDays` working days (009) from publication; due soon in its last working day; 0 turns the clock off (Q1). Only required reviews count as late. A compact card keeps 48 px; due soon or overdue, the due text replaces the status text (amber, red).
 - **FR-007** (notes): Review notes MUST follow US4; "completes it" only when the evaluations are known and every unsatisfied blocking policy is a reviewer policy that lacks exactly me or one approval; "Require a merge strategy" ignored.
 - **FR-008** (to verify): The items to verify MUST be the PR's linked work items in the requirement or bug category (constitution I), not tasks.
-- **FR-009** (periods): Completed and Reviewed periods MUST filter the PRs already held (the 14-day windows of 008 and 009) (Q2); stored in `romeo-azdo.pullRequests.completedPeriod` (default 24 h) and `romeo-azdo.reviews.reviewedPeriod` (default hidden); drafts in `romeo-azdo.pullRequests.showDrafts` (default on).
+- **FR-009** (periods): Completed and Reviewed periods MUST filter the PRs already held (the 14-day windows of 008 and 009) (Q2); Reviewed "active": still open; stored in `romeo-azdo.pullRequests.completedPeriod` (default 24 h) and `romeo-azdo.reviews.reviewedPeriod` (default hidden); drafts in `romeo-azdo.pullRequests.showDrafts` (default on).
 - **FR-010** (layout): Each box MUST keep its own layout, compact or normal, in the view state (Q4), default normal, switched by its own DensityToggle, which replaces the tab's toolbar; the Work tab density stays separate.
 - **FR-015** (states): No card is faded. Completed: 2 px green frame; ready: 1 px green edge and tint. Reviewed PRs: the reviews box, "Reviewed · N" divider, by the Reviewed period; 009's folded section goes.
 - **FR-016** (PR glyph): The PR state badge (RefBadge) MUST use the git-pr glyph for every state but draft and abandoned, wherever it is drawn (cards, fold chips, timeline PR rows, Details branch list).
 - **FR-011** (mini timeline): A completed PR of mine MUST show its phases and events from its system threads (API-PR-4), durations in the team's working time.
 - **FR-012** (requests): Beyond 019b: behind counts, one request per repository and target branch of my active PRs, again when a source commit changes or after 10 min while the PRs tab is shown; threads of a completed PR shown, once (cannot change); writes on click only, each with one re-read. Periods, notes, clock, Next: 0.
-- **FR-014** (order): "My pull requests" MUST have a fixed order, no sort control (owner, 2026-12-02): need attention (FR-001's conditions, plus commits behind and failed CI), then waiting for approval, then drafts; oldest first in each.
+- **FR-014** (order): "My pull requests" MUST have a fixed order, no sort control (owner, 2026-12-02): need attention (FR-001's, plus behind and failed CI), then waiting for approval (ready ones too), then drafts; oldest first in each.
 - **FR-013** (design): Views MUST follow the approved board (constitution VIII, IX).
 
 ## Success Criteria _(mandatory)_
@@ -120,4 +120,4 @@ Each box has its options row: reviews: Show optional, a Reviewed period (hidden,
 
 ## Owner questions
 
-Answered 2026-12-02, A for each (Q1 FR-006, Q2 FR-009, Q3 FR-003, Q4 FR-010).
+Answered 2026-12-02, A each (FR-006, 009, 003, 010).
