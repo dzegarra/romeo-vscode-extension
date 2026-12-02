@@ -891,10 +891,10 @@
           },
           "romeo-azdo.workingOn.ignoreFilters": {
             "type": "boolean",
-            "default": true,
+            "default": false,
             "scope": "application",
             "order": 7,
-            "markdownDescription": "Work you are on shows even when a filter would hide it."
+            "markdownDescription": "Turn on to show work you are on even when a filter would hide it."
           },
           "romeo-azdo.workingOn.showWorktrees": {
             "type": "boolean",

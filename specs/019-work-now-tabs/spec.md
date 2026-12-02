@@ -27,7 +27,7 @@ Inside each sprint group the cards are sorted by state: by category (in progress
 
 ### User Story 2 - What I am working on stays in sight (Priority: P1)
 
-An item is "working on" (here, or in another worktree) by 007's rule (its branch or a task's branch is checked out, else its id in the branch name) and also when one of its linked active PRs has the checked-out branch as source (019b). Working-on items skip the State, Pull request, Priority, Waiting and Duplicates filters (not Type nor the search) and stay listed when their sprint group is collapsed. Three settings, on by default, can turn this off (Q3): ignore filters, count other worktrees, count linked items (PR source and id in the name).
+An item is "working on" (here, or in another worktree) by 007's rule (its branch or a task's branch is checked out, else its id in the branch name) and also when one of its linked active PRs has the checked-out branch as source (019b). Filters apply to working-on items like the rest; with `ignoreFilters` on, they skip all but Type and the search and stay listed under a collapsed group. Settings (Q3): ignore filters (off), count other worktrees, count linked items (PR source, id in the name; both on).
 
 **Independent Test**: check out the source branch of a PR linked to an item: its card shows the here mark and stays when its group is collapsed.
 
@@ -82,8 +82,8 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 - **FR-003** (persist): Filter choices MUST stay per project as today (010); new groups are added to the stored set, old stored sets still load.
 - **FR-004** (search): The search MUST keep 010's match (id, title, linked branch) and apply before the filters; a working-on item never skips it.
 - **FR-005** (working on): An item MUST be working on when 007's rule matches, or when a linked active PR's source branch, in that PR's repository, is checked out here (here) or in another worktree (worktree). Here wins over worktree.
-- **FR-006** (exempt): Working-on items MUST skip every filter but Type and the search, and MUST stay listed under a collapsed sprint group header.
-- **FR-007** (settings): `romeo-azdo.workingOn.ignoreFilters`, `.showWorktrees`, `.includeLinked` (booleans, default true) MUST turn off FR-006, the worktree level and the PR/id matches of FR-005 respectively (Q3).
+- **FR-006** (exempt): Filters MUST apply to working-on items by default. With `ignoreFilters` on they MUST skip all but Type and the search, and stay listed under a collapsed group header.
+- **FR-007** (settings): `romeo-azdo.workingOn.ignoreFilters`, `.showWorktrees`, `.includeLinked` (booleans; `ignoreFilters` default false, the others true) MUST turn on FR-006 / turn off the worktree level and the PR/id matches of FR-005 (Q3).
 - **FR-008** (tasks): Expand all and Collapse all MUST set every listed card's task list; each card's choice MUST be remembered in the view state (at most 200 cards) and survive refreshes and reloads.
 - **FR-009** (Now): A work item MUST be drawn once in the Now tab, in the queue when it is there; "Working on" cards MUST fold to Compact on the user's choice, remembered; each failed source line MUST offer Retry for that source (under 340 px a running one is its glyph only), except branches when the PR list failed.
 - **FR-010** (cards): The Work and Now tabs MUST draw work item cards through one shared wrapper (old SidebarCards) so density, task list, state pill and PR chips act the same in both.
@@ -102,7 +102,7 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 
 - **SC-001**: On the four test projects, order and chips use only process names.
 - **SC-002**: First refresh on the fixture: 26 (Analytics), 29 then 28 (WIQL fallback: the refused request counts once per session); the budget test pins them.
-- **SC-003**: A here item is visible with any filter but Type and any group fold, in a browser test.
+- **SC-003**: With `ignoreFilters` on, a here item shows through any filter but Type and any fold; off, filters hide it.
 - **SC-004**: Expand all opens every task list in one click, and the choice survives a reload.
 
 ## Assumptions
@@ -113,4 +113,4 @@ The Now tab keeps 010's queue and groups and ports what the old one did beyond t
 
 ## Owner questions
 
-Answered 2026-12-01, A for each: Q1 the sort of FR-001; Q2 process state names, coloured by category; Q3 three switches and the here mark's pulse (none under reduced motion), no card animations; Q4 two icon buttons.
+Answered 2026-12-01 (A each): Q1 the sort of FR-001; Q2 process state names, coloured by category; Q3 three switches and the here mark's pulse (none under reduced motion), no card animations; Q4 two icon buttons.

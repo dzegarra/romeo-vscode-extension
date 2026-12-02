@@ -82,7 +82,7 @@ interface WorkingOnSettings {
 
 ## Messages
 
-- Settings: `romeo-azdo.workingOn.ignoreFilters`, `.showWorktrees`, `.includeLinked` (boolean, default true).
+- Settings: `romeo-azdo.workingOn.ignoreFilters`, `.showWorktrees`, `.includeLinked` (boolean; default true, but `ignoreFilters` false).
 - Page → host: `retry` with `source: MissingSource`; host → page: `retryEnded`, however it ends. Existing `setFilters`, `resetFilters`, `setSearch` unchanged.
 
 ## Checks
