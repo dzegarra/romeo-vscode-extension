@@ -66,14 +66,34 @@ export const WithoutSprintCounts: Story = {
 export const SprintOnly: Story = {
   args: { ...WithSprintCounts.args, done: 0, inProgress: 0, total: 0 },
 };
-/** The tooltip, drawn open: yours, then the sprint. */
+const tipFrame = [
+  (Story: React.ComponentType) => (
+    <div style={{ paddingBottom: 130 }}>
+      <Story />
+    </div>
+  ),
+];
+/** The tooltip, drawn open: Yours alone (2/2/1 of 5). */
+export const TooltipOpenYours: Story = {
+  args: {
+    ...WithSprintCounts.args,
+    done: 2,
+    inProgress: 2,
+    total: 5,
+    sprint: undefined,
+    tooltipOpen: true,
+  },
+  decorators: tipFrame,
+};
+/** The tooltip, drawn open: Yours (2/2/1 of 5) and Sprint (2/2/3 of 7). */
 export const TooltipOpen: Story = {
-  args: { ...WithSprintCounts.args, tooltipOpen: true },
-  decorators: [
-    (Story) => (
-      <div style={{ paddingBottom: 56 }}>
-        <Story />
-      </div>
-    ),
-  ],
+  args: {
+    ...WithSprintCounts.args,
+    done: 2,
+    inProgress: 2,
+    total: 5,
+    sprint: { done: 2, inProgress: 2, total: 7 },
+    tooltipOpen: true,
+  },
+  decorators: tipFrame,
 };

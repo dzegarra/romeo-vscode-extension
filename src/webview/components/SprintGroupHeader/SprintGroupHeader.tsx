@@ -32,6 +32,56 @@ export interface SprintGroupHeaderProps {
   onToggle?: () => void;
 }
 
+type Counts = { done: number; inProgress: number; total: number };
+const notStarted = (c: Counts) => Math.max(0, c.total - c.done - c.inProgress);
+const sentence = (who: string, c: Counts) =>
+  `${who}: ${c.done} done, ${c.inProgress} in progress, ${notStarted(c)} not started, ${c.total} cards.`;
+
+/** The progress tooltip: a grid of the counts (tasks are not counted), one sentence for screen readers. */
+function SprintTip({ mine, whole }: { mine: Counts; whole: Counts | undefined }) {
+  const cols = whole ? [mine, whole] : [mine];
+  const rows: [string, string, (c: Counts) => number][] = [
+    ["done", "Done", (c) => c.done],
+    ["doing", "In progress", (c) => c.inProgress],
+    ["todo", "Not started", notStarted],
+  ];
+  return (
+    <>
+      <span className={s.srOnly}>
+        {sentence("Yours", mine)}
+        {whole ? ` ${sentence("Sprint", whole)}` : ""}
+      </span>
+      <div aria-hidden="true">
+        <div className={s.tip} data-cols={cols.length} data-solo={whole ? undefined : ""}>
+          <span />
+          <b className={s.num}>Yours</b>
+          {whole ? <b className={s.num}>Sprint</b> : null}
+          {rows.map(([k, label, f]) => (
+            <Row key={k} k={k} label={label} vals={cols.map(f)} />
+          ))}
+          <Row k="total" label="Total cards" vals={cols.map((c) => c.total)} total />
+        </div>
+        <div className={s.note}>Tasks are not counted.</div>
+      </div>
+    </>
+  );
+}
+function Row(p: { k: string; label: string; vals: number[]; total?: boolean }) {
+  return (
+    <>
+      <span className={cx(s.label, p.total && s.totalRow)}>
+        {p.total ? null : <i className={s.swatch} data-k={p.k} />}
+        {p.label}
+      </span>
+      {p.vals.map((v, i) => (
+        <span key={i} className={cx(s.num, p.total && s.totalRow, p.total && s.totalNum)}>
+          {v}
+        </span>
+      ))}
+    </>
+  );
+}
+
 export function SprintGroupHeader(p: SprintGroupHeaderProps) {
   const chevron = (
     <Glyph name={p.collapsed ? "chevron-right" : "chevron-down"} size={14} className={s.chev} />
@@ -71,17 +121,7 @@ export function SprintGroupHeader(p: SprintGroupHeaderProps) {
       {shown.total > 0 && !p.loading ? (
         <Hint
           {...(p.tooltipOpen ? { open: true } : {})}
-          text={
-            whole ? (
-              <>
-                <b>Yours</b> {mine.done} done · {mine.inProgress} in progress · {mine.total}
-                <br />
-                <b>Sprint</b> {whole.done} done · {whole.inProgress} in progress · {whole.total}
-              </>
-            ) : (
-              `Yours ${mine.done} done · ${mine.inProgress} in progress · ${mine.total}`
-            )
-          }
+          text={<SprintTip mine={mine} whole={whole} />}
         >
           <div className={s.bar}>
             <Progress

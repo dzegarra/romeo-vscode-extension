@@ -1,6 +1,6 @@
 .root {
   display: inline-block;
-  max-width: 260px;
+  max-width: min(260px, calc(100vw - 16px));
   padding: 6px 8px;
   border-radius: var(--radius-sm);
   background: var(--raised-hover);
