@@ -16,6 +16,8 @@ export interface RequestRecord {
   method: string;
   /** Path without query values: `/org/_apis/wit/wiql?api-version&timePrecision`. */
   url: string;
+  /** The server name, e.g. `analytics.dev.azure.com` (a host is not a secret). */
+  host?: string;
   /** HTTP status, or 0 when the network failed. */
   status: number;
   durationMs: number;
@@ -86,7 +88,28 @@ export interface FeatureTotals {
 export const isFailure = (r: Pick<RequestRecord, "status">): boolean =>
   r.status === 0 || r.status >= 400;
 
+const pad = (n: number, w = 2) => String(n).padStart(w, "0");
+
+/** The user's local clock time with milliseconds: `14:03:22.118`. */
+export function localTimeWithMs(t: number): string {
+  const d = new Date(t);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
+}
+
+/** One line for the Output channel: time, method, status, duration, feature, host and path. No query values, no token. */
+export function formatRequestLine(
+  r: RequestRecord,
+  clock: (t: number) => string = localTimeWithMs,
+): string {
+  const status = r.status === 0 ? "network" : String(r.status);
+  const wait = r.rateLimit.retryAfter ?? r.rateLimit.delay;
+  const throttle = wait !== undefined ? `  throttled (wait ${wait})` : "";
+  return `[${clock(r.time)}] ${r.method} ${status} ${r.durationMs} ms  ${r.feature}  ${r.host ?? ""}${r.url}${throttle}`;
+}
+
 export class RequestLog {
+  private writer: ((r: RequestRecord) => void) | undefined;
+
   private readonly records: RequestRecord[] = [];
   private readonly totals = new Map<string, FeatureTotals>();
   readonly startedAt: number;
@@ -99,8 +122,20 @@ export class RequestLog {
     this.startedAt = now();
   }
 
+  /** Called with every request that was sent (not the cache hits). Undefined: nothing is built. */
+  setWriter(writer: ((r: RequestRecord) => void) | undefined): void {
+    this.writer = writer;
+  }
+
   add(record: RequestRecord): void {
     this.records.push(record);
+    if (!record.fromCache && this.writer) {
+      try {
+        this.writer(record);
+      } catch {
+        // The log is a diagnostic: a failing writer never fails the request.
+      }
+    }
     const t = this.totalsOf(record.feature);
     if (record.fromCache) t.fromCache++;
     else {

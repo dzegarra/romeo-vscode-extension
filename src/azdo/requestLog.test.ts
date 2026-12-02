@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeGateway } from "../../test/support/fakeGateway";
 import { withFeature } from "./feature";
-import { RequestLog, shortenUrl } from "./requestLog";
+import { RequestLog, formatRequestLine, shortenUrl, type RequestRecord } from "./requestLog";
 
 describe("request log (006/FR-001, SC-003)", () => {
   it("keeps the path and the names of the query parameters only", () => {
@@ -50,6 +50,7 @@ describe("request log (006/FR-001, SC-003)", () => {
       [
         "cost",
         "durationMs",
+        "host",
         "feature",
         "fromCache",
         "method",
@@ -97,5 +98,67 @@ describe("request log (006/FR-001, SC-003)", () => {
     log.add({ ...r, time: 0 });
     log.add({ ...r, time: 2000 });
     expect(log.all().map((x) => x.time)).toEqual([2000]);
+  });
+});
+
+describe("request line in the Output channel", () => {
+  const rec = (over: Partial<RequestRecord> = {}): RequestRecord => ({
+    time: 0,
+    method: "GET",
+    url: "/o/p/_odata/v4.0-preview/WorkItems?$apply&api-version",
+    host: "analytics.dev.azure.com",
+    status: 401,
+    durationMs: 212,
+    feature: "sidebar",
+    rateLimit: {},
+    fromCache: false,
+    ...over,
+  });
+  const clock = () => "14:03:22.118";
+
+  it("is one line: time, method, status, duration, feature, host and path", () => {
+    expect(formatRequestLine(rec(), clock)).toBe(
+      "[14:03:22.118] GET 401 212 ms  sidebar  analytics.dev.azure.com/o/p/_odata/v4.0-preview/WorkItems?$apply&api-version",
+    );
+  });
+
+  it("says network for status 0, and marks a throttle", () => {
+    expect(formatRequestLine(rec({ status: 0 }), clock)).toContain("GET network 212 ms");
+    expect(formatRequestLine(rec({ status: 404 }), clock)).toContain("GET 404 ");
+    expect(formatRequestLine(rec({ rateLimit: { retryAfter: "30" } }), clock)).toContain(
+      "throttled (wait 30)",
+    );
+  });
+
+  it("writes real requests only, and nothing without a writer", () => {
+    const log = new RequestLog();
+    log.add(rec());
+    const seen: RequestRecord[] = [];
+    log.setWriter((r) => seen.push(r));
+    log.cacheHit("sidebar");
+    log.add(rec());
+    expect(seen).toHaveLength(1);
+    log.setWriter(undefined);
+    log.add(rec());
+    expect(seen).toHaveLength(1);
+  });
+
+  it("has the host and no token, title or query value (privacy)", async () => {
+    const { gateway } = makeGateway([{ body: {} }]);
+    const lines: string[] = [];
+    gateway.log.setWriter((r) => lines.push(formatRequestLine(r)));
+    await gateway.json({
+      org: "example-org",
+      method: "GET",
+      path: "/_odata/v4.0-preview/WorkItems",
+      apiVersion: "7.1",
+      query: { $apply: "filter(Title eq 'Secret title')" },
+    });
+    expect(lines).toHaveLength(1);
+    const line = lines[0]!;
+    expect(line).toContain("dev.azure.com");
+    expect(line).toContain("$apply");
+    for (const secret of ["secret-token-value-123", "Bearer", "Secret title", "filter(", "7.1"])
+      expect(line).not.toContain(secret);
   });
 });

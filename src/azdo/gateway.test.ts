@@ -108,3 +108,11 @@ describe("gateway: auth and error classes (001/FR-013, FR-014)", () => {
     }
   });
 });
+
+describe("gateway: request record host", () => {
+  it("records the host of the request", async () => {
+    const { gateway } = makeGateway([{ body: { ok: 1 } }]);
+    await gateway.json(req);
+    expect(gateway.log.all()[0]!.host).toBe("dev.azure.com");
+  });
+});

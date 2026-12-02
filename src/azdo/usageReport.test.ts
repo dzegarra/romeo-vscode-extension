@@ -45,11 +45,11 @@ describe("usage report (006 story 3)", () => {
 
   it("lists failures and throttling", () => {
     const md = report([
-      rec({ status: 0 }),
+      rec({ status: 0, host: "dev.azure.com" }),
       rec({ status: 429, rateLimit: { retryAfter: "30", resource: "Core" } }),
     ]);
     expect(md).toMatch(
-      /\| 14:29 \| network \| GET \| `\/example-org\/_apis\/wit\/workitemsbatch` \| sprint list \|/,
+      /\| 14:29 \| network \| GET \| dev.azure.com \| `\/example-org\/_apis\/wit\/workitemsbatch` \| sprint list \|/,
     );
     expect(md).toContain("| 14:29 | 429 | 30 |  |  | Core |");
   });

@@ -279,6 +279,7 @@ export class Gateway {
       time: start,
       method: req.method,
       url: shortenUrl(url),
+      host: url.host,
       status: 0,
       durationMs: 0,
       feature,

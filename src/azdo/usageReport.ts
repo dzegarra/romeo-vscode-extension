@@ -118,10 +118,13 @@ function failuresSection(input: UsageInput, lastHour: readonly RequestRecord[]):
   const failed = lastHour.filter((r) => !r.fromCache && isFailure(r)).slice(-MAX_FAILURES);
   const lines = ["## Failures (last 60 minutes)", ""];
   if (failed.length === 0) return [...lines, "None.", ""];
-  lines.push("| Time | Status | Method | Path | Asked by |", "| --- | ---: | --- | --- | --- |");
+  lines.push(
+    "| Time | Status | Method | Host | Path | Asked by |",
+    "| --- | ---: | --- | --- | --- | --- |",
+  );
   for (const r of failed)
     lines.push(
-      `| ${input.clock(r.time)} | ${r.status === 0 ? "network" : r.status} | ${r.method} | \`${r.url}\` | ${r.feature} |`,
+      `| ${input.clock(r.time)} | ${r.status === 0 ? "network" : r.status} | ${r.method} | ${r.host ?? ""} | \`${r.url}\` | ${r.feature} |`,
     );
   return [...lines, ""];
 }

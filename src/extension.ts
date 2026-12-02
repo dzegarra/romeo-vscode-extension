@@ -73,6 +73,7 @@ import { headsName } from "./core/branches/key";
 import { usageReport } from "./azdo/usageReport";
 import { DiskCache } from "./azdo/diskCache";
 import { currentFeature } from "./azdo/feature";
+import { registerRequestLog } from "./vscode/requestLogChannel";
 import { registerDiskCache } from "./vscode/diskCacheSetup";
 import { AvatarStore } from "./store/avatarStore";
 import { wireAvatarStore } from "./store/avatarWiring";
@@ -1572,6 +1573,7 @@ export function activate(context: vscode.ExtensionContext): void {
     refreshFacts: () => facts.refresh(),
   });
   context.subscriptions.push(
+    ...registerRequestLog(gateway.log),
     // Refresh reads everything again, the caches of 002 and 003 included (006 story 1).
     // Show Azure DevOps usage (006 story 3): a read-only Markdown preview of the request log.
     vscode.commands.registerCommand("romeo-azdo.showUsage", async () => {
