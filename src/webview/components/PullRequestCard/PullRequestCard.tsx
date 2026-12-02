@@ -59,6 +59,8 @@ export interface PullRequestCardProps {
   ciFailed?: boolean;
   /** 020 FR-001: what still stops the merge ("Answer User 2's feedback · Fix the build"); absent: nothing known to (never drawn compact). */
   next?: string;
+  /** 020 FR-006: the review clock of a required review: the share of the review time used and when it is due. */
+  clock?: { pct: number; tone: "fresh" | "soon" | "overdue"; at: string };
   /** 020 FR-002: commits of the target the branch lacks; draws the Restart merge note. */
   behind?: { count: number; target: string };
   /** 020 FR-003: the target is gone or was merged by a completed PR; draws the Retarget note. */
@@ -166,10 +168,21 @@ function Ring({ r, hover, pr }: { r: CardReviewer; hover: boolean; pr: number })
   );
 }
 
+/** Compact: a clock that is soon or overdue says so in place of the status text (amber, red). */
 function StatusLine({ p, compact }: { p: PullRequestCardProps; compact?: boolean }) {
   const { icon, className } = statusOf(p);
+  const due = compact && p.clock && p.clock.tone !== "fresh" ? p.clock : undefined;
   return (
-    <div className={cx(s.line, !compact && s.status, className)} title={p.statusLabel}>
+    <div
+      className={cx(
+        s.line,
+        !compact && s.status,
+        due ? (due.tone === "soon" ? s.warn : s.danger) : className,
+        due && s.due,
+      )}
+      title={due ? due.at : p.statusLabel}
+      {...(due ? { "data-due": due.tone } : {})}
+    >
       <MiniTrack compact stations={p.card.stations} />
       <span className={s.statusText}>
         {icon ? (
@@ -177,8 +190,29 @@ function StatusLine({ p, compact }: { p: PullRequestCardProps; compact?: boolean
             <Glyph name={icon} size={12} />
           </span>
         ) : null}
-        <span className={cx(s.tone, s.clip)}>{p.statusLabel}</span>
+        <span className={cx(s.tone, s.clip)}>{due ? due.at : p.statusLabel}</span>
       </span>
+    </div>
+  );
+}
+
+/** The review clock (020 FR-006): the review time used as a bar, then when it is due; blue, amber, red. */
+function Clock({ p }: { p: PullRequestCardProps }) {
+  const c = p.clock;
+  if (!c) return null;
+  const pct = Math.min(100, Math.max(0, Math.round(c.pct)));
+  return (
+    <div
+      className={cx(s.line, s.clock, s[`clock_${c.tone}`])}
+      role="img"
+      aria-label={`${c.at} · ${pct}% of the review time used`}
+      title={`${c.at} · ${pct}% of the review time used`}
+      data-clock={c.tone}
+    >
+      <span className={s.bar}>
+        <span className={s.barFill} style={{ width: `${pct}%` }} />
+      </span>
+      <span className={s.clockText}>{c.at}</span>
     </div>
   );
 }
@@ -486,6 +520,7 @@ function NormalFace({ p }: { p: PullRequestCardProps }) {
       </span>
       <PeopleLine p={p} />
       <StatusLine p={p} />
+      <Clock p={p} />
       <Notes p={p} />
       <FixNotes p={p} />
       <NextLine p={p} />
@@ -539,11 +574,12 @@ function labelOf(p: PullRequestCardProps): string {
   const voted = p.vote ? `, ${p.vote.label.toLowerCase()}` : "";
   const updated = p.updatedSinceVote ? ", updated since your vote" : "";
   const notes = card.unresolvedComments ? `, ${commentsText(card.unresolvedComments)}` : "";
+  const due = p.clock ? `, ${p.clock.at}` : "";
   const next = p.next ? `, next: ${p.next}` : "";
   const reviewers = card.reviewers.length
     ? `, reviewers: ${card.reviewers.map((r) => r.tip).join(", ")}`
     : "";
-  return `Pull request ${card.id}, ${card.title}, ${who}${p.statusLabel}${role}${voted}${updated}${notes}${next}${reviewers}`;
+  return `Pull request ${card.id}, ${card.title}, ${who}${p.statusLabel}${role}${voted}${updated}${due}${notes}${next}${reviewers}`;
 }
 
 /**

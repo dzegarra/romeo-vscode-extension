@@ -207,7 +207,7 @@ export interface PullRequestCardModel {
   /** 020: the target is not the base branch; `base` is the repository's default branch. */
   retarget?: { kind: "merged" | "gone"; target: string; byPr?: number; base: string };
   /** 020: the review clock row of a review card. */
-  clock?: { pct: number; tone: "fresh" | "soon" | "overdue" | "ci"; at: string };
+  clock?: { pct: number; tone: "fresh" | "soon" | "overdue"; at: string };
   /** 020: review notes ("Your approval completes it"). */
   notes?: string[];
   /** 020: ids of the work items to verify. */
@@ -244,6 +244,11 @@ export type PullRequestTone = "yourMove" | "inFlight" | "ready" | "auto" | "done
 export interface PullRequestSectionModel {
   title: string;
   cards: PullRequestCardModel[];
+  /** Reviews box: required reviews overdue / due soon; absent when none (020 FR-006). */
+  overdue?: number;
+  dueSoon?: number;
+  /** Reviews box: optional reviews the options hide; absent when none (020 FR-005). */
+  hiddenOptional?: number;
 }
 
 export type NeedsYouVerb = "review" | "unblock" | "finish" | "ship" | "clean";

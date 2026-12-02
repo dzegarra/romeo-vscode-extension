@@ -194,3 +194,18 @@ describe("reviewFacts with scenario 4", () => {
     expect(out.status === "known" ? out.value : null).toEqual([]);
   });
 });
+
+describe("required only through a group is not required (020 FR-005)", () => {
+  it("my own reviewer entry decides: the group's flag does not make my review required", () => {
+    const prs = [
+      base({
+        reviewers: [
+          ...me({ isRequired: false }),
+          { id: "team", displayName: "Team", vote: 0, isRequired: true, isContainer: true },
+        ],
+      }),
+    ];
+    const out = reviewFacts(known({ prs, complete: true }, T), ME, factOf(prs));
+    expect(out.status === "known" && out.value.map((r) => r.required)).toEqual([false]);
+  });
+});

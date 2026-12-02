@@ -111,3 +111,23 @@
   flex-direction: column;
   gap: calc(var(--space-2) + var(--space-0\.5));
 }
+.overdue {
+  color: var(--danger);
+  font-weight: 600;
+}
+.dueSoon {
+  color: var(--warning-fg);
+  font-weight: 600;
+}
+.dot {
+  color: var(--fg-subtle);
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  padding: var(--space-0\.5) var(--space-2) 0;
+  color: var(--fg-muted);
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  list-style: none;
+}

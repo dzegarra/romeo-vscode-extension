@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { mineCards, prCard, reviewCard, reviewedCard } from "./prs";
+import { mineCards, prCard, prsTab, reviewCard, reviewedCard } from "./prs";
 
 const CLOCK = { meId: "me", now: Date.parse("2026-11-15T20:00:00Z") };
 import { known } from "./inputs";
-import { AS_OF, branchFacts, pullRequest } from "./testing/facts";
+import { AS_OF, branchFacts, pullRequest, review } from "./testing/facts";
 
 describe("prCard flags for the right-click menu (008 FR-004, FR-005)", () => {
   it("carries auto-complete and a failed CI only when they hold", () => {
@@ -118,5 +118,66 @@ describe("mineCards notes (020 story 2)", () => {
     const [c] = mineCards([pullRequest({ id: 2, targetBranch: "x" })], CLOCK);
     expect(c).not.toHaveProperty("behind");
     expect(c).not.toHaveProperty("retarget");
+  });
+});
+
+describe("the reviews box (020 FR-005, FR-006)", () => {
+  const NOW = new Date(2026, 10, 18, 12).getTime(); // Wednesday
+  const ctx = {
+    ...CLOCK,
+    now: NOW,
+    today: "2026-11-18",
+    workingDays: ["monday", "tuesday", "wednesday", "thursday", "friday"],
+    overdueAfterDays: 2,
+  };
+  const at = (day: number, h: number) => new Date(2026, 10, day, h).toISOString();
+  const rev = (id: number, required: boolean, publishedAt: string, ci?: "running") =>
+    review({
+      pr: pullRequest({ mine: false, author: "User 2", id, ...(ci ? { ci } : {}) }),
+      required,
+      publishedAt,
+      order: id,
+    });
+  const waiting = known(
+    [
+      rev(1, false, at(10, 9)),
+      rev(2, true, at(17, 9)),
+      rev(3, true, at(12, 9)),
+      rev(4, true, at(11, 9), "running"),
+      rev(5, true, at(18, 8)),
+    ],
+    AS_OF,
+  );
+  const box = (extra: object = {}) => {
+    const s = prsTab({ waiting }, { mine: known([], AS_OF) }, { ...ctx, ...extra }).reviews;
+    if (!("cards" in s)) throw new Error("section expected");
+    return s;
+  };
+
+  it("required first, then the oldest; optional ones only on request, after the required", () => {
+    expect(box().cards.map((c) => c.id)).toEqual([4, 3, 2, 5]);
+    expect(box().hiddenOptional).toBe(1);
+    const all = box({ includeOptional: true });
+    expect(all.cards.map((c) => c.id)).toEqual([4, 3, 2, 5, 1]);
+    expect(all).not.toHaveProperty("hiddenOptional");
+  });
+
+  it("counts the late required ones; a running CI has no clock and is not late", () => {
+    const s = box({ includeOptional: true });
+    expect(s).toMatchObject({ overdue: 1, dueSoon: 1 });
+    const byId = (id: number) => s.cards.find((c) => c.id === id)!;
+    expect(byId(3)).toMatchObject({ overdue: true, clock: { pct: 100, tone: "overdue" } });
+    expect(byId(2).clock?.tone).toBe("soon");
+    expect(byId(5).clock?.tone).toBe("fresh");
+    expect(byId(4)).not.toHaveProperty("clock");
+    expect(byId(4).overdue).toBe(false);
+    expect(byId(1)).not.toHaveProperty("clock");
+    expect(byId(1).overdue).toBe(false);
+  });
+
+  it("no counts when nothing is late", () => {
+    const s = box({ overdueAfterDays: 0 });
+    expect(s).not.toHaveProperty("overdue");
+    expect(s).not.toHaveProperty("dueSoon");
   });
 });

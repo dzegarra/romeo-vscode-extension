@@ -385,6 +385,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
             today: input.today,
             workingDays: workingDaysOf(list.data.groups),
             overdueAfterDays: input.reviewOverdueDays ?? REVIEW_OVERDUE_DAYS,
+            includeOptional: input.prOptions?.includeOptional ?? false,
             meId: input.meId ?? "",
             now: input.now ?? Date.parse(`${input.today}T12:00:00`),
             branches: input.branches ?? NO_BRANCH_FACTS,
@@ -440,6 +441,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
     ...(sliceB?.queueCount !== undefined ? { queueCount: sliceB.queueCount } : {}),
     pullRequests,
     reviews,
+    includeOptional: input.prOptions?.includeOptional ?? false,
   });
   const linked =
     list.kind === "ready" && input.linkedItems

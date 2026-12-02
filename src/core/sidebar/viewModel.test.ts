@@ -6,6 +6,7 @@ import type { ProjectSlug } from "../../../test/fixtures";
 import { buildViewModel, type ViewModelInput } from "../myWork/viewModel";
 import { groupCurrentSprints } from "../sprints/group";
 import { buildSidebarViewModel, cardCount } from "./viewModel";
+import { DEFAULT_PR_OPTIONS } from "./prOptions";
 import { NO_FILTERS } from "../../webview/protocol";
 
 const SLUGS: ProjectSlug[] = ["basic", "agile", "scrum", "cmmi", "agile-custom"];
@@ -340,6 +341,7 @@ describe("the Now and PRs tabs (010 T049, story 2, FR-012)", () => {
     const vm = buildSidebarViewModel({
       ...sidebarInput("scrum", "2026-11-18"),
       ...recordedFacts("scrum"),
+      prOptions: { ...DEFAULT_PR_OPTIONS, includeOptional: true },
     });
     const { reviews, mine } = vm.prs!;
     if (!("cards" in reviews) || !("cards" in mine)) throw new Error("sections expected");
@@ -355,6 +357,17 @@ describe("the Now and PRs tabs (010 T049, story 2, FR-012)", () => {
     expect(mine.cards[0]!.next ?? mine.cards[0]!.ciFailed).toBeTruthy();
     expect(mine.cards.at(-1)!.completed).toBe(true);
     expect(vm.tabs.prs).toMatchObject({ reviews: 2, highlight: true });
+  });
+
+  it("the optional reviews stay hidden unless the option is on, and are counted (020 FR-005)", () => {
+    const vm = buildSidebarViewModel({
+      ...sidebarInput("scrum", "2026-11-18"),
+      ...recordedFacts("scrum"),
+    });
+    const { reviews } = vm.prs!;
+    if (!("cards" in reviews)) throw new Error("section expected");
+    expect(reviews.cards.map((c) => c.required)).toEqual([true]);
+    expect(reviews.hiddenOptional).toBe(1);
   });
 
   it("the PRs tab marks the cards whose branch is checked out here or in a worktree (019b FR-005)", () => {
@@ -513,7 +526,7 @@ describe("the Now and PRs tabs (010 T049, story 2, FR-012)", () => {
 });
 
 describe("overdue reviews follow the user's setting (romeo-azdo.reviews.overdueAfterDays)", () => {
-  // Scrum's required review was published before the 13th; on the 18th it has waited ≥ 2 days.
+  // Scrum's required review was published on the 12th; on the 18th it has waited about 4 working days.
   const reviewsAt = (days: number | undefined) => {
     const vm = buildSidebarViewModel({
       ...sidebarInput("scrum", "2026-11-18"),
@@ -524,17 +537,19 @@ describe("overdue reviews follow the user's setting (romeo-azdo.reviews.overdueA
     if (!("cards" in s)) throw new Error("section expected");
     return s.cards[0]!;
   };
-  it("default 2 working days", () => {
+  it("default 2 working days: overdue, clock full", () => {
     const c = reviewsAt(undefined);
-    expect(c.overdue).toBe(c.waitedDays! >= 2);
+    expect(c.overdue).toBe(true);
+    expect(c.clock).toMatchObject({ pct: 100, tone: "overdue" });
   });
-  it("a longer threshold than the wait: not overdue; one at the wait: overdue", () => {
-    const waited = reviewsAt(undefined).waitedDays!;
-    expect(reviewsAt(waited + 1).overdue).toBe(false);
-    expect(reviewsAt(waited).overdue).toBe(true);
+  it("a longer threshold than the wait: not overdue; the box counts none", () => {
+    expect(reviewsAt(7).overdue).toBe(false);
+    expect(reviewsAt(7).clock?.tone).not.toBe("overdue");
   });
-  it("0 turns it off", () => {
-    expect(reviewsAt(0).overdue).toBe(false);
+  it("0 turns it off: no clock", () => {
+    const c = reviewsAt(0);
+    expect(c.overdue).toBe(false);
+    expect(c.clock).toBeUndefined();
   });
 });
 
@@ -718,7 +733,7 @@ describe("009's write slice in the sidebar: updated since your vote, reviewed re
     const vm = buildSidebarViewModel({
       ...sidebarInput("scrum"),
       ...recordedFacts("scrum"),
-      reviews: { waiting: known([review({ pr, required: false, updatedSinceVote: true })], T) },
+      reviews: { waiting: known([review({ pr, required: true, updatedSinceVote: true })], T) },
     });
     const section = vm.prs!.reviews;
     if (!("cards" in section)) throw new Error("known");

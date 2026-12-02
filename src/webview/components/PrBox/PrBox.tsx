@@ -109,3 +109,25 @@ export function PrBox({
     </li>
   );
 }
+
+/** The sub line of the reviews box (020 FR-006): the non-zero parts of "N overdue · M due soon". */
+export function LateSub({ overdue = 0, dueSoon = 0 }: { overdue?: number; dueSoon?: number }) {
+  if (!overdue && !dueSoon) return null;
+  return (
+    <>
+      {overdue ? <span className={s.overdue}>{overdue} overdue</span> : null}
+      {overdue && dueSoon ? <span className={s.dot}>·</span> : null}
+      {dueSoon ? <span className={s.dueSoon}>{dueSoon} due soon</span> : null}
+    </>
+  );
+}
+
+/** The thin line before the first optional review, when required ones come before it (020 FR-005). */
+export function OptionalDivider() {
+  return (
+    <li className={s.divider} role="separator" aria-label="Optional reviews">
+      <span>Optional</span>
+      <span className={s.rule} />
+    </li>
+  );
+}

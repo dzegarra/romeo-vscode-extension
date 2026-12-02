@@ -11,3 +11,5 @@ One box of the PRs tab (020): head (title, count, rule, `tools`), a `sub` line, 
 - Loading: "Loading…", no count, no empty line (never "nothing" before the read ends).
 - Empty: the `empty` line.
 - Failed: a warning line with Retry (019), "Retrying…" while it reads; it replaces the cards of this box only.
+
+`LateSub` is the reviews box's sub line ("1 overdue · 1 due soon", the non-zero parts); `OptionalDivider` is the "Optional" separator before the first optional review.
