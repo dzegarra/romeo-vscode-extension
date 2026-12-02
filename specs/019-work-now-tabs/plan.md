@@ -105,4 +105,4 @@ interface WorkingOnSettings {
 6. A finish item on its checked-out branch (synthetic git) shows once, in the queue.
 7. PAT with Analytics: real. Simulated 403: 3 WIQL, then no Analytics, same counts.
 
-**Owner, VS Code (2026-12-02)**: 3, 4 passed. 7a (Microsoft sign-in): no count, cause unconfirmed (T032). 7b (PAT without Analytics): count via WIQL; one refusal then none: to see in the request log.
+**Owner, VS Code (2026-12-02)**: 3, 4 passed. 7a (Microsoft sign-in): Analytics 2/2/3 = 7 cards, yours 5 (tasks left out). 7b (PAT, no Analytics): one 401, then WIQL only.
