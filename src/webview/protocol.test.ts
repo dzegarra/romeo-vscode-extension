@@ -153,3 +153,32 @@ describe("the host's retryEnded message (019 FR-009)", () => {
       expect(parseRetryEnded(m), JSON.stringify(m)).toBeUndefined();
   });
 });
+
+describe("the PRs tab's messages (020)", () => {
+  const key = "70a36a81-5239-4ed0-87ee-3935e3f7221c/55";
+  it("accepts setPrOption for the four settings, restartMerge and retarget", () => {
+    for (const m of [
+      { type: "setPrOption", key: "includeOptional", value: true },
+      { type: "setPrOption", key: "reviewedPeriod", value: "active" },
+      { type: "setPrOption", key: "completedPeriod", value: "fortnight" },
+      { type: "setPrOption", key: "showDrafts", value: false },
+      { type: "restartMerge", key },
+      { type: "retarget", key },
+    ])
+      expect(isPageMessage(m), JSON.stringify(m)).toBe(true);
+  });
+
+  it("refuses another key, a wrong value or a bad PR key", () => {
+    for (const m of [
+      { type: "setPrOption", key: "organization", value: "x" },
+      { type: "setPrOption", key: "overdueAfterDays", value: 0 },
+      { type: "setPrOption", key: "includeOptional", value: "true" },
+      { type: "setPrOption", key: "completedPeriod", value: "active" },
+      { type: "setPrOption", value: true },
+      { type: "restartMerge" },
+      { type: "restartMerge", key: "55" },
+      { type: "retarget", key: "a/b" },
+    ])
+      expect(isPageMessage(m), JSON.stringify(m)).toBe(false);
+  });
+});

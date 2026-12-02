@@ -764,3 +764,149 @@ describe("held details and a failed active list (019 FR-011)", () => {
     expect(byIdCalls).toBe(2);
   });
 });
+
+describe("the behind part and the completed threads (020 FR-012, SC-002)", () => {
+  const stats = (extra: Record<string, number> = {}) =>
+    new Map([
+      ...mineActive.map((p, i) => [p.sourceRefName.replace("refs/heads/", ""), i + 1] as const),
+      ...Object.entries(extra),
+    ]);
+  function rig(over: Partial<PullRequestStoreDeps> = {}) {
+    const reads: { repo: string; target: string }[] = [];
+    let answer: () => Map<string, number> = () => stats();
+    const s = setup({
+      evaluations: async () => [],
+      branchStats: async (_o, repo, target) => {
+        reads.push({ repo, target });
+        return answer();
+      },
+      ...over,
+    });
+    return { ...s, reads, answerWith: (f: () => Map<string, number>) => (answer = f) };
+  }
+  const tab = (prsTabVisible: boolean) => ({ ...input(), prsTabVisible });
+
+  it("one read per repository and target for all my active PRs, 0 when nothing changed", async () => {
+    const { store, reads } = rig();
+    await store.refresh(tab(false));
+    expect(reads).toEqual([{ repo: mineActive[0]!.repository.id, target: "main" }]);
+    await store.refresh(tab(false));
+    await store.refresh(tab(true));
+    expect(reads).toHaveLength(1);
+  });
+
+  it("the behind of a PR is the count of its source branch row", async () => {
+    const { store } = rig();
+    await store.refresh(tab(false));
+    mineActive.forEach((p, i) =>
+      expect(store.behindOf(prKey(p.repository.id, p.pullRequestId))).toEqual({
+        count: i + 1,
+        target: "main",
+      }),
+    );
+  });
+
+  it("a changed source commit reads that pair again, no other", async () => {
+    const other = {
+      ...mineActive[0]!,
+      pullRequestId: 9001,
+      repository: { ...mineActive[0]!.repository, id: "repo-2" },
+      targetRefName: "refs/heads/develop",
+    };
+    const s = rig();
+    s.setList([...active, other]);
+    await s.store.refresh(tab(false));
+    expect(s.reads).toHaveLength(2);
+    s.reads.length = 0;
+    s.setList([...active, { ...other, lastMergeSourceCommit: { commitId: "pushed" } }]);
+    await s.store.refresh(tab(false));
+    expect(s.reads).toEqual([{ repo: "repo-2", target: "develop" }]);
+  });
+
+  it("10 minutes later it is read again only while the PRs tab is shown", async () => {
+    const { store, reads, tick } = rig();
+    await store.refresh(tab(false));
+    tick(11 * 60_000);
+    await store.refresh(tab(false));
+    expect(reads).toHaveLength(1);
+    await store.refresh(tab(true));
+    expect(reads).toHaveLength(2);
+    tick(11 * 60_000);
+    expect(await store.rereadStale()).toBe(true);
+    expect(reads).toHaveLength(3);
+  });
+
+  it("a failed read gives no value (never 0) and is tried again", async () => {
+    let fail = true;
+    const { store } = rig({
+      branchStats: async () => {
+        if (fail) throw new AzdoError("http", "boom", 500);
+        return stats();
+      },
+    });
+    await store.refresh(tab(false));
+    const key = prKey(mineActive[0]!.repository.id, mineActive[0]!.pullRequestId);
+    expect(store.behindOf(key)).toBeUndefined();
+    fail = false;
+    await store.refresh(tab(false));
+    expect(store.behindOf(key)?.count).toBeGreaterThan(0);
+  });
+
+  it("a branch missing from the answer is absent, not 0", async () => {
+    const { store, answerWith } = rig();
+    answerWith(() => new Map());
+    await store.refresh(tab(false));
+    expect(
+      store.behindOf(prKey(mineActive[0]!.repository.id, mineActive[0]!.pullRequestId)),
+    ).toBeUndefined();
+  });
+
+  it("a value read for other commits is not shown after a push, until read again", async () => {
+    const s = rig();
+    await s.store.refresh(tab(false));
+    const first = mineActive[0]!;
+    const key = prKey(first.repository.id, first.pullRequestId);
+    expect(s.store.behindOf(key)).toBeDefined();
+    s.setList(
+      active.map((p) =>
+        p.pullRequestId === first.pullRequestId
+          ? { ...p, lastMergeSourceCommit: { commitId: "pushed" } }
+          : p,
+      ),
+    );
+    s.answerWith(() => {
+      throw new AzdoError("http", "boom", 500);
+    });
+    await s.store.refresh(tab(false));
+    expect(s.store.behindOf(key)).toBeUndefined();
+  });
+
+  it("no branchStats dependency: no read, no value", async () => {
+    const { store } = setup({ evaluations: async () => [] });
+    await store.refresh(tab(true));
+    expect(
+      store.behindOf(prKey(mineActive[0]!.repository.id, mineActive[0]!.pullRequestId)),
+    ).toBeUndefined();
+  });
+
+  it("the threads of a completed PR are read once and kept", async () => {
+    const { store, calls, tick } = rig();
+    const ids = completed.filter((p) => p.createdBy.id === ME).map((p) => p.pullRequestId);
+    expect(ids.length).toBeGreaterThan(0);
+    await store.refresh({ ...tab(true), readCompletedThreads: true });
+    for (const id of ids) expect(calls.threads.filter((t) => t === id)).toHaveLength(1);
+    const key = prKey(completed[0]!.repository.id, ids[0]!);
+    expect(store.completedThreadsOf(key)).toBeDefined();
+    tick(60 * 60_000);
+    await store.refresh({ ...tab(true), readCompletedThreads: true });
+    await store.rereadStale();
+    for (const id of ids) expect(calls.threads.filter((t) => t === id)).toHaveLength(1);
+  });
+
+  it("completed threads are not read unless asked", async () => {
+    const { store, calls } = rig();
+    await store.refresh(tab(true));
+    const ids = completed.map((p) => p.pullRequestId);
+    expect(calls.threads.some((t) => ids.includes(t))).toBe(false);
+  });
+});

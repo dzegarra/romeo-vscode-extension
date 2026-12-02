@@ -104,6 +104,7 @@ import {
 } from "./core/menu/viewFlags";
 import { allCards, SidebarFacts } from "./store/sidebarFacts";
 import {
+  branchStats,
   policyConfigurations,
   refHead,
   refCreator,
@@ -155,7 +156,9 @@ import {
   followedTeams,
   refreshSettings,
   showAvatarPhotos,
+  prOptions,
   reviewOverdueDays,
+  writePrOption,
   cardsPriorityField,
   cardsAsleepAfterDays,
   teamColors,
@@ -330,6 +333,7 @@ export function activate(context: vscode.ExtensionContext): void {
       policyEvaluations(gateway, org, project, projectId, id),
     threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
     iterations: (org, repoId, id) => pullRequestIterations(gateway, org, repoId, id),
+    branchStats: (org, repoId, target) => branchStats(gateway, org, repoId, target),
     workItemIds: (org, repoId, id) => pullRequestWorkItemIds(gateway, org, repoId, id),
   });
   // The work items the PRs link to that the list does not hold: one batch per load (canvas v208).
@@ -1044,6 +1048,7 @@ export function activate(context: vscode.ExtensionContext): void {
       pullRequests: i.pullRequests,
       reviews: i.reviews,
       reviewOverdueDays: reviewOverdueDays(),
+      prOptions: prOptions(),
       resolvedCountsAsDone: resolvedCountsAsDone(),
       priorityField: cardsPriorityField(),
       asleepAfterDays: cardsAsleepAfterDays(),
@@ -1197,6 +1202,14 @@ export function activate(context: vscode.ExtensionContext): void {
       }
       case "openCleanup":
         await vscode.commands.executeCommand("romeo-azdo.deleteBranches");
+        return;
+      case "setPrOption":
+        // Only the four keys, with a valid value; the setting's change redraws the sidebar.
+        await writePrOption(m.key, m.value);
+        return;
+      case "restartMerge":
+      case "retarget":
+        // 020 US2 wires these two; accepted, nothing done yet.
         return;
       case "ready":
         return;

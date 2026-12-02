@@ -14,6 +14,7 @@ import {
 import type { HostMessage, SidebarViewModel, TabCount } from "../protocol.ts";
 import { DURATION, EASE } from "../motion.tsx";
 import { menuFlagsOf, type MenuFlagsMap } from "../menuFlagsMessage.ts";
+import type { Density } from "../components/DensityToggle/DensityToggle.tsx";
 import { MenuFlagsContext } from "../components/Popover/menuFlagsContext.ts";
 import { post, useHostMessages, useVsCodeState } from "../vscode.ts";
 import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
@@ -32,6 +33,8 @@ export interface UiState {
   selected?: number;
   /** One density for the Work and PRs tabs (FR-009, FR-013). */
   density?: "normal" | "compact";
+  /** The layout of each PRs box (020): the DensityToggle of the box replaces the tab's one. */
+  prLayout?: { reviews?: Density; mine?: Density };
   /** Cards unfolded to normal in the compact density: `wi:<id>` or `pr:<key>`, at most 200. */
   unfolded?: string[];
   /** Work item ids whose task list is open / closed against its default, at most 200 each (019). */

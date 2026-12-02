@@ -90,7 +90,7 @@ Each box has its options row: reviews: Show optional, a Reviewed period (hidden,
 ### Functional Requirements
 
 - **FR-001** (Next): A card of mine MUST show Next from the PR's draft flag, merge status, reviewer votes (rejected or waiting for the author: "Answer <name>'s feedback"), the blocking policy evaluations not satisfied (API-PR-3, API-PR-10) and missing approvals; none while the evaluations are unknown, nor on a ready or auto-complete PR.
-- **FR-002** (behind): An active PR without conflicts MUST show how many commits of its target its source lacks (API-GIT-5) and offer Restart merge, which asks Azure DevOps to merge again [not verified, constitution V: checked on the test org before it ships].
+- **FR-002** (behind): An active PR without conflicts MUST show how many commits of its target its source lacks (API-GIT-5) and offer Restart merge, which asks Azure DevOps to merge again (API-PR-18).
 - **FR-003** (retarget): An active PR whose target is not the base branch MUST offer Retarget when a completed PR of the same repository had that target as source, or the target branch no longer exists (API-PR-11). The base branch is the repository's default branch (API-GIT-1) (Q3).
 - **FR-004** (writes): Restart merge and Retarget MUST confirm in a modal naming the PR and the change, MUST re-read the PR and refuse when its target or source commit changed since it was shown, and refresh the box after.
 - **FR-005** (reviews list): The reviews box MUST list required reviews only unless `romeo-azdo.reviews.includeOptional` is on (default off), sorted required first then by time waited; the optional ones under a divider.

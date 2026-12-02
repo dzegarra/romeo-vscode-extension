@@ -23,6 +23,7 @@ import type {
   PullRequestCardModel as CorePullRequestCardModel,
   WorkItemCardModel,
 } from "../core/cards/models.ts";
+import { isPrOptionKey, isPrOptionValue, type PrOptionKey } from "../core/sidebar/prOptions.ts";
 
 /**
  * A work item card as data: what the host knows of one item. `card` is the model every view draws
@@ -199,6 +200,34 @@ export interface PullRequestCardModel {
   vote?: { label: string; kind: "approve" | "wait" | "reject" };
   track?: Track;
   workItemIds: number[];
+  /** 020: the next step ("Answer User 2's feedback · Fix the build"); absent: none or unknown. */
+  next?: string;
+  /** 020: commits of the target the branch lacks; absent: none or unknown (constitution II). */
+  behind?: { count: number; target: string };
+  /** 020: the target is not the base branch; `base` is the repository's default branch. */
+  retarget?: { reason: string; base: string };
+  /** 020: the review clock row of a review card. */
+  clock?: { pct: number; tone: "fresh" | "soon" | "overdue" | "ci"; at: string };
+  /** 020: review notes ("Your approval completes it"). */
+  notes?: string[];
+  /** 020: ids of the work items to verify. */
+  verify?: number[];
+  /** 020: the phases of a completed card (segments, events, total working time). */
+  phases?: { segments: unknown[]; events: unknown[]; total: string };
+}
+
+/** 020: one box of the PRs tab (reviews, mine). */
+export interface PrBoxModel {
+  title: string;
+  count: number;
+  overdue?: number;
+  dueSoon?: number;
+  /** What the options hide: the "Show N" links. */
+  hidden?: { drafts: number; completed: number; optional: number };
+  /** One of: the cards, still reading, or the failed line. */
+  cards?: PullRequestCardModel[];
+  loading?: boolean;
+  failed?: string;
 }
 
 /**
@@ -228,6 +257,9 @@ export interface NeedsYouEntryModel {
     | { kind: "workItem"; card: CardModel }
     | { kind: "branches"; count: number };
 }
+
+/** The key of a PR on the page: `<repo id>/<id>`. */
+const PR_KEY = /^[^/\s]{1,100}\/[1-9][0-9]{0,9}$/;
 
 export type MissingSource = "reviews" | "pullRequests" | "branches";
 
@@ -301,6 +333,9 @@ export type PageMessage =
   | { type: "copyPullRequestLink"; key: string }
   | { type: "readLinked"; id: number } // the hover card of a linked item the page lacks opened (canvas v208)
   | { type: "openCleanup" } // 007 story 4's command
+  | { type: "setPrOption"; key: PrOptionKey; value: boolean | string } // writes one of the four PRs-tab settings (020)
+  | { type: "restartMerge"; key: string } // 020 US2: the card's Restart merge
+  | { type: "retarget"; key: string } // 020 US2: the card's Retarget
   | AvatarsWantedMessage;
 
 /** The source of a `retryEnded` host message; undefined for anything else (the page checks what it receives). */
@@ -403,7 +438,11 @@ export function isPageMessage(m: unknown): m is PageMessage {
       return typeof o["clearSearch"] === "boolean";
     case "openPullRequest":
     case "copyPullRequestLink":
-      return typeof o["key"] === "string" && /^[^/\s]{1,100}\/[1-9][0-9]{0,9}$/.test(o["key"]);
+    case "restartMerge":
+    case "retarget":
+      return typeof o["key"] === "string" && PR_KEY.test(o["key"]);
+    case "setPrOption":
+      return isPrOptionKey(o["key"]) && isPrOptionValue(o["key"], o["value"]);
     case "open":
     case "openDetails":
     case "changeState":
