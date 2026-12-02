@@ -9,7 +9,8 @@
 - Implement: delegate the tasks to Sonnet sub-agents, directly from the stage chat. Brief each one with the task, the files (old and new) and the checks, in a few lines; don't make it read long docs it doesn't need. They run the tests, lint and type check and report in a few lines. The main chat reviews diffs (not whole files) and ticks tasks. It never reads screenshots; `ui-check` does.
 - UI themes: dark and light only; no high contrast (docs/design-system.md).
 - UI: `[UI:new]` and `[UI:variant]` (and a port whose look changes) get canvas designs with `/ui-design` (the `ui-designer` sub-agent, Opus) and the owner's explicit approval before any UI code. A faithful `[UI:port]` skips the canvas round: the old component is the reference.
-- ui-check: one run per UI task at 300 px, both themes; the 260/300/340 widths and other screen densities only once, at Polish.
+- One width: designs, stories and ui-check use 300 px. Other widths or screen densities only when a task is about how the layout behaves at that width.
+- Canvas boards: one file per board holding both themes (no dark/light pairs), under about 30 KB, one board per screen or component. Once a feature is built, its stories are the reference and its board is frozen: no redrawing boards to match the code.
 - Commits: one short subject line (under ~80 characters), a few body lines at most. Tick tasks in the same commit as the work; don't commit only to tick or to trim a file under its size limit.
 - Keep the constitution and specs short.
 - For a small change, edit plan.md or tasks.md directly instead of regenerating them.
