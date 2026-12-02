@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useIsPresent } from "motion/react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import { useId, type ReactNode } from "react";
 import { FOLD } from "../../motion.tsx";
 import { Button } from "../Button/Button.tsx";
@@ -100,12 +100,74 @@ function ChipsRegion({ id, label, children }: { id: string; label: string; child
 /** The funnel button of the Work tab and, when open, its filters (010 story 4). */
 export function FilterPanel(p: FilterPanelProps) {
   const panel = useId();
+  const reduce = useReducedMotion() ?? false;
   const groups = p.groups.filter((g) => g.values.length > 0);
   const shown = shownGroup(
     p.openGroup,
     groups.map((g) => g.id),
   );
   const badge = p.hiddenInUse > 0 ? p.hiddenInUse : undefined;
+  const content = (
+    <div className={s.inner}>
+      <ul className={s.groups}>
+        {groups.map((g) => {
+          const chip = (v: FilterValue) => (
+            <FilterChip
+              key={v.value}
+              label={v.label}
+              hidden={v.hidden}
+              marker={markerOf(g.id, v)}
+              {...(v.color ? { color: v.color } : {})}
+              {...(v.count === undefined ? {} : { count: v.count })}
+              onToggle={() => p.onToggleValue?.(g.id, v.value)}
+            />
+          );
+          const listed = g.values.filter((v) => !v.notInProcess);
+          const gone = g.values.filter((v) => v.notInProcess);
+          const isOpen = g.id === shown;
+          const summary = groupSummary(g.values);
+          const regionId = `${panel}-${g.id}`;
+          return (
+            <li key={g.id}>
+              <button
+                type="button"
+                className={cx(s.line, isOpen && s.lineOpen)}
+                aria-expanded={isOpen}
+                aria-controls={regionId}
+                onClick={() => p.onOpenGroup?.(nextChoice(g.id, shown))}
+              >
+                <span className={s.chevron} aria-hidden="true">
+                  <Glyph name="chevron-down" size={14} />
+                </span>
+                <span className={s.name}>{TITLES[g.id]}</span>
+                <span className={cx(s.count, summary.bold && s.countHidden)}>{summary.text}</span>
+              </button>
+              <Fold open={isOpen} instantWhenReduced>
+                <ChipsRegion id={regionId} label={TITLES[g.id]}>
+                  {listed.map(chip)}
+                  {gone.length > 0 ? <div className={s.sub}>Not in the process</div> : null}
+                  {gone.map(chip)}
+                </ChipsRegion>
+              </Fold>
+            </li>
+          );
+        })}
+      </ul>
+      <div className={s.footer}>
+        <span className={s.summary}>
+          {badge === undefined
+            ? "Nothing hidden"
+            : `${badge} ${badge === 1 ? "value" : "values"} hidden`}
+        </span>
+        <Button variant="ghost" onClick={p.onReset}>
+          Reset to default
+        </Button>
+        <Button variant="secondary" onClick={p.onShowAll}>
+          Show all
+        </Button>
+      </div>
+    </div>
+  );
   return (
     <div className={s.root}>
       <button
@@ -128,80 +190,29 @@ export function FilterPanel(p: FilterPanelProps) {
           </span>
         )}
       </button>
-      <AnimatePresence initial={false}>
-        {p.open ? (
-          <motion.div
-            key="panel"
-            id={panel}
-            role="group"
-            aria-label="Filters"
-            className={s.panel}
-            {...FOLD}
-          >
-            <div className={s.inner}>
-              <ul className={s.groups}>
-                {groups.map((g) => {
-                  const chip = (v: FilterValue) => (
-                    <FilterChip
-                      key={v.value}
-                      label={v.label}
-                      hidden={v.hidden}
-                      marker={markerOf(g.id, v)}
-                      {...(v.color ? { color: v.color } : {})}
-                      {...(v.count === undefined ? {} : { count: v.count })}
-                      onToggle={() => p.onToggleValue?.(g.id, v.value)}
-                    />
-                  );
-                  const listed = g.values.filter((v) => !v.notInProcess);
-                  const gone = g.values.filter((v) => v.notInProcess);
-                  const isOpen = g.id === shown;
-                  const summary = groupSummary(g.values);
-                  const regionId = `${panel}-${g.id}`;
-                  return (
-                    <li key={g.id}>
-                      <button
-                        type="button"
-                        className={cx(s.line, isOpen && s.lineOpen)}
-                        aria-expanded={isOpen}
-                        aria-controls={regionId}
-                        onClick={() => p.onOpenGroup?.(nextChoice(g.id, shown))}
-                      >
-                        <span className={s.chevron} aria-hidden="true">
-                          <Glyph name="chevron-down" size={14} />
-                        </span>
-                        <span className={s.name}>{TITLES[g.id]}</span>
-                        <span className={cx(s.count, summary.bold && s.countHidden)}>
-                          {summary.text}
-                        </span>
-                      </button>
-                      <Fold open={isOpen} instantWhenReduced>
-                        <ChipsRegion id={regionId} label={TITLES[g.id]}>
-                          {listed.map(chip)}
-                          {gone.length > 0 ? <div className={s.sub}>Not in the process</div> : null}
-                          {gone.map(chip)}
-                        </ChipsRegion>
-                      </Fold>
-                    </li>
-                  );
-                })}
-              </ul>
-              <div className={s.footer}>
-                <span className={s.summary}>
-                  {badge === undefined
-                    ? "Nothing hidden"
-                    : `${badge} ${badge === 1 ? "value" : "values"} hidden`}
-                </span>
-                <Button variant="ghost" onClick={p.onReset}>
-                  Reset to default
-                </Button>
-                <Button variant="secondary" onClick={p.onShowAll}>
-                  Show all
-                </Button>
-              </div>
-            </div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      {reduce ? (
+        // Reduced motion: the panel opens and closes at once, no fade and no fold.
+        p.open ? (
+          <div id={panel} role="group" aria-label="Filters" className={s.panel}>
+            {content}
+          </div>
+        ) : null
+      ) : (
+        <AnimatePresence initial={false}>
+          {p.open ? (
+            <motion.div
+              key="panel"
+              id={panel}
+              role="group"
+              aria-label="Filters"
+              className={s.panel}
+              {...FOLD}
+            >
+              {content}
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      )}
     </div>
   );
 }
