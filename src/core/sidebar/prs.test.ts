@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { prCard, reviewCard, reviewedCard } from "./prs";
+import { mineCards, prCard, reviewCard, reviewedCard } from "./prs";
 
 const CLOCK = { meId: "me", now: Date.parse("2026-11-15T20:00:00Z") };
 import { known } from "./inputs";
@@ -63,5 +63,21 @@ describe("the here mark of the PR cards (019b FR-005)", () => {
     expect(prCard(pr, CLOCK).card).not.toHaveProperty("hereKind");
     const other = branchFacts({ current: known({ ...here, repoId: "repo-b" }, AS_OF) });
     expect(prCard(pr, { ...CLOCK, branches: other }).card).not.toHaveProperty("hereKind");
+  });
+});
+
+describe("mineCards order (020 FR-014)", () => {
+  it("need attention, then waiting for approval, then drafts; oldest first in each", () => {
+    const ids = mineCards(
+      [
+        pullRequest({ id: 1, isDraft: true }),
+        pullRequest({ id: 2 }),
+        pullRequest({ id: 4, ci: "failed" }),
+        pullRequest({ id: 3, next: "Fix the build" }),
+        pullRequest({ id: 5, status: "completed", closedAt: "2026-11-14T10:00:00Z" }),
+      ],
+      CLOCK,
+    ).map((c) => c.id);
+    expect(ids).toEqual([3, 4, 2, 1, 5]);
   });
 });

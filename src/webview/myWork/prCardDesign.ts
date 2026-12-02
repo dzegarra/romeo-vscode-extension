@@ -122,6 +122,7 @@ export function designPropsOf(
   | "tone"
   | "autoComplete"
   | "ciFailed"
+  | "next"
   | "updatedSinceVote"
   | "vote"
   | "linked"
@@ -134,6 +135,7 @@ export function designPropsOf(
     tone: c.tone,
     ...(c.autoComplete ? { autoComplete: true } : {}),
     ...(c.ciFailed ? { ciFailed: true } : {}),
+    ...(c.next ? { next: c.next } : {}),
     ...(c.updatedSinceVote ? { updatedSinceVote: true } : {}),
     ...(c.vote ? { vote: c.vote } : {}),
   };

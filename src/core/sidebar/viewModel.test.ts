@@ -351,8 +351,8 @@ describe("the Now and PRs tabs (010 T049, story 2, FR-012)", () => {
     expect(reviews.cards[0]!.waitedDays).toBeGreaterThan(0);
     expect(mine.title).toBe("My pull requests");
     expect(mine.cards.every((c) => c.mine)).toBe(true);
-    // Your move first; completed last, faded.
-    expect(mine.cards[0]!.tone).toBe("yourMove");
+    // Need attention first (020 FR-014); completed last.
+    expect(mine.cards[0]!.next ?? mine.cards[0]!.ciFailed).toBeTruthy();
     expect(mine.cards.at(-1)!.completed).toBe(true);
     expect(vm.tabs.prs).toMatchObject({ reviews: 2, highlight: true });
   });

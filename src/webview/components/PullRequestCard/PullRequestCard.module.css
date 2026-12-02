@@ -144,6 +144,23 @@
   gap: var(--space-1\.5);
   min-width: 0;
 }
+/* Next: "Next" and the steps, wrapping; the card's own gap (--space-1.5) sets the distance from the status. */
+.next {
+  align-items: flex-start;
+}
+.nextLabel {
+  flex: none;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+.nextText {
+  min-width: 0;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.nextYours {
+  color: var(--warning-fg);
+}
 .note {
   color: color-mix(in oklab, var(--fg) 72%, transparent);
 }
