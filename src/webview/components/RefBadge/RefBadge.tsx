@@ -56,12 +56,13 @@ const CHIP_NAME: Record<PrChipState, string> = {
   completed: "Completed",
 };
 
+/** FR-016: `git-pr` for every state but draft and abandoned; the colour and edge tell the state. */
 const CHIP_GLYPH: Record<PrChipState, GlyphName> = {
   draft: "git-pr-draft",
   inReview: "git-pr",
-  ciFailed: "circle-x",
-  ready: "circle-check",
-  completed: "git-merge",
+  ciFailed: "git-pr",
+  ready: "git-pr",
+  completed: "git-pr",
 };
 
 const PR_NAME: Record<RefBadgePrState, string> = {
@@ -74,7 +75,7 @@ const PR_NAME: Record<RefBadgePrState, string> = {
 const PR_GLYPH: Record<RefBadgePrState, GlyphName> = {
   draft: "git-pr-draft",
   active: "git-pr",
-  merged: "git-merge",
+  merged: "git-pr",
   abandoned: "git-pr-closed",
 };
 

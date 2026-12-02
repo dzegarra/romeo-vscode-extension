@@ -176,7 +176,7 @@ export function TimelineLegend({ states = SAMPLE_STATES }: TimelineLegendProps) 
           <Key
             mark={
               <span className={s.merged} aria-hidden="true">
-                <Glyph name="git-merge" size={11} />
+                <Glyph name="git-pr" size={11} />
               </span>
             }
           >

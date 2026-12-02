@@ -12,4 +12,4 @@ An item without `category` is neutral; with one it takes the category colour (Pr
 
 ## PR chip
 
-`kind="prChip"` tells a PR in a card fold by glyph, edge and colour: draft (`git-pr-draft`, dashed, muted), in review (`git-pr`, solid, `--link`), CI failed (`circle-x`, 1 px `--danger` edge, tinted), ready to merge (`circle-check`, solid `--success` edge), completed (`git-merge`, filled `--success`). The tooltip reads `PR <id> · <state>` (Draft, In review, CI failed, Ready to merge, Completed); the row shows the title. `menu` takes the same right-click attributes as `pr`.
+`kind="prChip"` tells a PR in a card fold by glyph, edge and colour: draft (`git-pr-draft`, dashed, muted), in review (`git-pr`, solid, `--link`), CI failed (`git-pr`, 1 px `--danger` edge, tinted), ready to merge (`git-pr`, solid `--success` edge), completed (`git-pr`, filled `--success`). The tooltip reads `PR <id> · <state>` (Draft, In review, CI failed, Ready to merge, Completed); the row shows the title. `menu` takes the same right-click attributes as `pr`.

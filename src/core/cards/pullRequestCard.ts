@@ -118,9 +118,9 @@ export interface PullRequestCardInput {
   current?: boolean;
 }
 
-/** The tone of the author's card: amber the user's move, green ready, neutral a draft, else blue; faded once merged. */
-function authorTone(pr: PullRequestFact, yourMove: boolean): Pick<CardShell, "faded" | "tone"> {
-  if (pr.status === "completed") return { tone: "neutral", faded: true };
+/** The tone of the author's card: amber the user's move, green ready, neutral a draft, else blue; a completed one has the green frame. */
+function authorTone(pr: PullRequestFact, yourMove: boolean): Pick<CardShell, "completed" | "tone"> {
+  if (pr.status === "completed") return { tone: "neutral", completed: true };
   if (yourMove) return { tone: "amber" };
   if (pr.isDraft) return { tone: "neutral" };
   return { tone: pr.statusId === "ready" ? "green" : "blue" };
@@ -165,12 +165,12 @@ export function buildPullRequestCard(input: PullRequestCardInput): PullRequestCa
           },
         ])
       : reviewers;
-  const shell: Pick<CardShell, "faded" | "tone"> =
+  const shell: Pick<CardShell, "completed" | "tone"> =
     role === "mine"
       ? authorTone(pr, yourMove)
       : role === "reviewed"
-        ? { tone: "neutral", faded: true }
-        : { tone: input.required ? "amber" : "blue", ...(merged ? { faded: true } : {}) };
+        ? { tone: "neutral", ...(merged ? { completed: true } : {}) }
+        : { tone: input.required ? "amber" : "blue", ...(merged ? { completed: true } : {}) };
   const age = ageOf(input);
   const workItem = pr.workItemIds.at(0);
   return {

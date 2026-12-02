@@ -1,0 +1,113 @@
+/* A box of the PRs tab: head, sub line, options row, cards or one line. Tokens only. */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1\.5);
+  list-style: none;
+  outline: none;
+}
+.root:focus-visible > .head {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  min-height: 26px;
+  padding: 0 0 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--fg-muted);
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  letter-spacing: 0.01em;
+}
+.title {
+  color: var(--fg);
+  white-space: nowrap;
+}
+.count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.rule {
+  flex: 1;
+  height: 1px;
+  min-width: var(--space-2);
+  background: var(--hairline);
+}
+.sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
+  margin-top: calc(-1 * var(--space-1));
+  padding: 0 var(--space-2);
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1\.5);
+  padding: 0 0 var(--space-0\.5);
+}
+.note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  padding: var(--space-1\.5) var(--space-2);
+  color: var(--fg-muted);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.failed {
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  color: var(--fg);
+}
+.failed svg {
+  flex: none;
+  color: var(--warning);
+}
+.failedText {
+  flex: 1;
+  min-width: 0;
+}
+.retry {
+  flex: none;
+  padding: 0 var(--space-0\.5);
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: 500 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+  cursor: pointer;
+}
+.retry:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.busy {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--fg-muted);
+}
+.failed .busy svg {
+  color: var(--link);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spin {
+    animation: spin 1.2s linear infinite;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-2) + var(--space-0\.5));
+}

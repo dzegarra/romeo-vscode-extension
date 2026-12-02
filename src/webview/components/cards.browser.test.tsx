@@ -92,20 +92,25 @@ describe("WorkCard", () => {
     expect(loading!.querySelectorAll("i")).toHaveLength(4);
   });
 
-  it("shows the amber double frame, the dashed removed frame and the faded done look", async () => {
+  it("shows the amber double frame, the dashed removed frame the completed pull request frame and the faded done work item", async () => {
     const h = await draw(
       <>
         <WorkCard card={shell({ current: true, tone: "amber" })} label="a" />
         <WorkCard card={shell({ dashed: true })} label="b" />
         <WorkCard card={shell({ faded: true, tone: "green" })} label="c" />
+        <WorkCard card={shell({ completed: true })} label="d" />
       </>,
     );
-    const [current, removed, done] = [...h.querySelectorAll("article")].map((c) =>
+    const [current, removed, done, completed] = [...h.querySelectorAll("article")].map((c) =>
       getComputedStyle(c),
     );
     expect(current!.borderTopWidth).toBe("2px");
     expect(removed!.borderTopStyle).toBe("dashed");
     expect(Number(done!.opacity)).toBeLessThan(1);
+    // A completed pull request: a 2 px success frame, at full strength (020 FR-015).
+    expect(completed!.borderTopWidth).toBe("2px");
+    expect(Number(completed!.opacity)).toBe(1);
+    expect(completed!.borderTopColor).toBe(done!.borderTopColor);
   });
 
   it("swaps its face on a density switch and keeps one set of controls", async () => {
@@ -174,6 +179,32 @@ describe("StateButton", () => {
     const label = h.querySelector("span")!;
     expect(getComputedStyle(label).borderTopStyle).toBe("dashed");
     expect(label.getAttribute("title")).toContain("no longer in the process");
+  });
+});
+
+describe("RefBadge PR glyph (020 FR-016)", () => {
+  it("draws git-pr for every PR state but draft and abandoned", async () => {
+    const h = await draw(
+      <div>
+        <RefBadge kind="pr" id={1} state="active" />
+        <RefBadge kind="pr" id={2} state="merged" />
+        <RefBadge kind="pr" id={3} state="draft" />
+        <RefBadge kind="pr" id={4} state="abandoned" />
+        {(["draft", "inReview", "ciFailed", "ready", "completed"] as const).map((chip) => (
+          <RefBadge key={chip} kind="prChip" id={5} chip={chip} />
+        ))}
+      </div>,
+    );
+    const glyph = (el: Element) => el.querySelector("svg")!.innerHTML;
+    const [active, merged, draft, abandoned, ...chips] = [...h.querySelector("div")!.children].map(
+      glyph,
+    );
+    expect(merged).toBe(active);
+    expect(draft).not.toBe(active);
+    expect(abandoned).not.toBe(active);
+    expect(abandoned).not.toBe(draft);
+    expect(chips[0]).toBe(draft);
+    for (const c of chips.slice(1)) expect(c).toBe(active);
   });
 });
 

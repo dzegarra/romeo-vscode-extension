@@ -512,6 +512,10 @@ export interface PrCard {
   updatedSinceVote?: boolean;
   vote?: { label: string; kind: "approve" | "wait" | "reject" };
   workItemIds?: number[];
+  /** The age text of a card whose rule would leave it out (a completed one). */
+  age?: string;
+  /** The approvers of a card whose rule would list none (a completed one). */
+  approvedBy?: string[];
 }
 
 const pr = (
@@ -611,7 +615,7 @@ export const CUSTOM_PRS = {
   deletable: 1,
 };
 
-/** A pull request of mine completed this week: faded, at the end of "My pull requests". */
+/** A pull request of mine completed this week: green frame, at the end of "My pull requests". */
 export const COMPLETED_PR: PrCard = pr(
   "My Scrum project",
   18,
@@ -621,6 +625,8 @@ export const COMPLETED_PR: PrCard = pr(
   {
     completed: true,
     workItemIds: [24, 31, 33],
+    age: "2 d",
+    approvedBy: ["User 2", "User 3"],
   },
 );
 

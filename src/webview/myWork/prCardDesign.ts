@@ -46,9 +46,11 @@ const toneOf = (c: PrCard): CardTone =>
   c.completed
     ? "neutral"
     : !c.mine
-      ? c.required
-        ? "amber"
-        : "blue"
+      ? c.vote
+        ? "neutral"
+        : c.required
+          ? "amber"
+          : "blue"
       : c.tone === "yourMove"
         ? "amber"
         : c.tone === "ready" || c.tone === "auto"
@@ -67,17 +69,19 @@ export function designCardOf(
   const review = !c.mine;
   const reviewers = review
     ? [reviewer("You", "none", c.required === true), reviewer("User 3", "approved", false)]
-    : c.isDraft || c.completed
-      ? []
-      : [
-          reviewer("User 2", c.tone === "yourMove" ? "wait" : "approved", true),
-          reviewer("User 3", "none", false),
-        ];
+    : c.approvedBy
+      ? c.approvedBy.map((n) => reviewer(n, "approved", n === "User 2"))
+      : c.isDraft || c.completed
+        ? []
+        : [
+            reviewer("User 2", c.tone === "yourMove" ? "wait" : "approved", true),
+            reviewer("User 3", "none", false),
+          ];
   return {
     key: c.key,
     ...(c.workItemIds?.[0] !== undefined ? { workItem: c.workItemIds[0] } : {}),
     tone: toneOf(c),
-    ...(c.completed ? { faded: true } : {}),
+    ...(c.completed ? { completed: true } : {}),
     role: c.mine ? "mine" : c.vote ? "reviewed" : "review",
     id: c.id,
     title: c.title,
@@ -93,7 +97,7 @@ export function designCardOf(
             ? "ready"
             : "inReview",
     workItems: c.workItemIds ?? [],
-    ...(c.mine && !c.completed ? { age: "3 d" } : {}),
+    ...(c.age ? { age: c.age } : c.mine && !c.completed ? { age: "3 d" } : {}),
     ...(c.author ? { author: { name: c.author } } : {}),
     ...(c.required !== undefined && !c.vote ? { required: c.required } : {}),
     reviewers,

@@ -8,7 +8,7 @@ A pull request as a card, drawn from the shared `PullRequestCardModel` (018 FR-0
 
 ## Normal
 
-Shell: WorkCard (tone, faded, selected, current). Tone: your move amber, ready green, in flight or a review you owe blue (required review: amber), draft neutral; a merged PR is faded.
+Shell: WorkCard (tone, completed, selected, current). Tone: your move amber, ready green, in flight or a review you owe blue (required review: amber), draft neutral; a completed PR keeps the normal background with a 2 px green frame, and nothing is faded (a reviewed PR is neutral, at full strength); ready: 1 px green edge and tint.
 
 1. Head, left to right: the PR chip (state glyph and number; a click opens the PR), the linked work item's RefBadge, its TeamBadge, the author's xs Avatar (yours on your own PR); at the right the here mark.
 2. Title (2 lines at most).
