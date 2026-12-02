@@ -35,6 +35,8 @@ import {
   newPullRequest,
   type NewPullRequest,
 } from "../core/pullRequests/create";
+import { prNotes, type PrNoteSource } from "../core/pullRequests/notes";
+import { retargetReason } from "../core/pullRequests/retarget";
 import type { Known, PullRequestFact } from "../core/sidebar/inputs";
 
 // The write slice of 008 (stories 2, 3 and 4): create and publish a pull request, complete it or
@@ -64,6 +66,8 @@ export interface PullRequestContext {
   windowRepo?: { org: string; project: string; repo: string };
   /** The branch checked out in this window. */
   currentBranch?: string;
+  /** 020: the behind counts and default branches the notes of my PRs come from. */
+  notes?: PrNoteSource;
 }
 
 export interface PullRequestApi {
@@ -100,6 +104,13 @@ export interface PullRequestApi {
     options: ReturnType<typeof completionOptions>,
   ): Promise<PullRequestAnswer>;
   cancelAutoComplete(org: string, repoId: string, prId: number): Promise<PullRequestAnswer>;
+  restartMerge(org: string, repoId: string, prId: number): Promise<PullRequestAnswer>;
+  retarget(
+    org: string,
+    repoId: string,
+    prId: number,
+    targetBranch: string,
+  ): Promise<PullRequestAnswer>;
   timeline(org: string, project: string, buildId: number): Promise<TimelineRecord[]>;
   logLineCount(
     org: string,
@@ -187,6 +198,20 @@ export interface PullRequestDeps {
   buildUrl(c: PullRequestContext, buildId: number): string;
   /** Between the reads that wait for a queued completion. */
   sleep(ms: number): Promise<void>;
+  /** 020: where a card shows busy, done, refused or failed for Restart merge and Retarget. */
+  outcome?(event: PrWriteEvent): void;
+}
+
+/**
+ * What a Restart merge or Retarget tells the card (020 FR-004), keyed by the PR: `busy` from the
+ * confirmation to the end, then `done`, `refused` (the PR changed since the card was shown; `message`
+ * says why) or `failed` (the server's message). Cancelling the modal emits nothing.
+ */
+export interface PrWriteEvent {
+  key: string;
+  action: "restartMerge" | "retarget";
+  state: "busy" | "done" | "refused" | "failed";
+  message?: string;
 }
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -686,6 +711,153 @@ export async function cancelAutoComplete(deps: PullRequestDeps, key?: string): P
   deps.changed([pr.repository.id]);
   await ui.info(`Auto-complete is cancelled on !${pr.pullRequestId}.`);
 }
+
+// ---- Restart merge and Retarget (020 story 2)
+
+export const RESTART_MERGE = "Restart merge";
+export const RETARGET = "Retarget";
+
+/** The user's active PR a card showed: the facts it was drawn from, for what changed since. */
+function shown(
+  ctx: PullRequestContext,
+  ref: { repoId: string; id: number },
+): PullRequestFact | undefined {
+  if (ctx.mine.status !== "known") return undefined;
+  return ctx.mine.value.find(
+    (p) => p.status === "active" && p.mine && same(p.repoId, ref.repoId) && p.id === ref.id,
+  );
+}
+
+/**
+ * The shared part: confirm, then ONE re-read and a refusal if the PR changed since the card was
+ * shown (`sourceCommit`; `target` for Retarget), then ONE PATCH, then the box refresh. Never a write
+ * before the confirmation (constitution III).
+ */
+async function writeWithGuard(
+  deps: PullRequestDeps,
+  ctx: PullRequestContext,
+  fact: PullRequestFact,
+  o: {
+    action: PrWriteEvent["action"];
+    confirm: { message: string; detail: string; button: string };
+    target?: string;
+    write: () => Promise<unknown>;
+    done: string;
+    failed: string;
+  },
+): Promise<void> {
+  const { ui } = deps;
+  const emit = (state: PrWriteEvent["state"], message?: string) =>
+    deps.outcome?.({ key: fact.key, action: o.action, state, ...(message ? { message } : {}) });
+  const ok = await ui.modal({ ...o.confirm, buttons: [o.confirm.button] });
+  if (ok !== o.confirm.button) return;
+  emit("busy");
+  const pr = await read(deps, ctx, fact.id);
+  if (!pr) return emit("failed", `#${fact.id} could not be read, so nothing was changed.`);
+  const sourceNow = pr.lastMergeSourceCommit?.commitId;
+  const reason =
+    pr.status !== "active"
+      ? `#${fact.id} is no longer open.`
+      : sourceNow !== fact.sourceCommit
+        ? `The source branch of #${fact.id} was pushed to since the card was shown.`
+        : o.target !== undefined && branchOf(pr.targetRefName) !== o.target
+          ? `The target of #${fact.id} is now ${branchOf(pr.targetRefName)}, not ${o.target}.`
+          : undefined;
+  if (reason) {
+    const message = `${reason} Nothing was changed: check the card and try again.`;
+    await ui.warn(message);
+    deps.changed([pr.repository.id]);
+    return emit("refused", message);
+  }
+  try {
+    await feature(o.write);
+  } catch (e) {
+    const message = `${o.failed}: ${why(e)}`;
+    await ui.error(message);
+    return emit("failed", message);
+  }
+  deps.changed([pr.repository.id]);
+  emit("done");
+  await ui.info(o.done);
+}
+
+/**
+ * `romeo-azdo.restartPullRequestMerge` (API-PR-18): the merge runs again against the latest target,
+ * which finds conflicts with the commits added since. The branch is not changed, so the behind note
+ * stays until the source is pushed to.
+ */
+export async function restartPullRequestMerge(deps: PullRequestDeps, key?: string): Promise<void> {
+  const ctx = deps.context();
+  if (!ctx) return deps.ui.error("Connect to an Azure DevOps project first.");
+  const notes = ctx.notes;
+  const ref = await choose(
+    deps,
+    ctx,
+    key,
+    "Restart merge",
+    (p) => p.mine && notes !== undefined && prNotes(p, mineOf(ctx), notes).behind !== undefined,
+  );
+  if (!ref) return;
+  const fact = shown(ctx, ref);
+  if (!fact) {
+    await deps.ui.info(`#${ref.id} is not one of your open pull requests.`);
+    return;
+  }
+  const behind = notes ? prNotes(fact, mineOf(ctx), notes).behind : undefined;
+  const target = fact.targetBranch ?? "its target";
+  return writeWithGuard(deps, ctx, fact, {
+    action: "restartMerge",
+    confirm: {
+      message: `Restart the merge of #${fact.id} ${fact.title}?`,
+      detail: `Azure DevOps merges ${fact.sourceBranch} into ${target} again, so conflicts with the commits added to ${target} since show up. The branch is not changed${behind ? `: it stays ${behind.count} commits behind until you push to it` : ""}.`,
+      button: RESTART_MERGE,
+    },
+    write: () => deps.api.restartMerge(ctx.org, fact.repoId, fact.id),
+    done: `The merge of #${fact.id} is restarted.`,
+    failed: `The merge of #${fact.id} was not restarted`,
+  });
+}
+
+/** `romeo-azdo.retargetPullRequest` (API-PR-11): moves the PR to the repository's base branch. */
+export async function retargetPullRequest(deps: PullRequestDeps, key?: string): Promise<void> {
+  const ctx = deps.context();
+  if (!ctx) return deps.ui.error("Connect to an Azure DevOps project first.");
+  const notes = ctx.notes;
+  const ref = await choose(
+    deps,
+    ctx,
+    key,
+    "Retarget pull request",
+    (p) => p.mine && notes !== undefined && prNotes(p, mineOf(ctx), notes).retarget !== undefined,
+  );
+  if (!ref) return;
+  const fact = shown(ctx, ref);
+  if (!fact) {
+    await deps.ui.info(`#${ref.id} is not one of your open pull requests.`);
+    return;
+  }
+  const note = notes ? prNotes(fact, mineOf(ctx), notes).retarget : undefined;
+  const from = fact.targetBranch;
+  if (!note || from === undefined) {
+    await deps.ui.info(`#${fact.id} has no reason to be retargeted.`);
+    return;
+  }
+  return writeWithGuard(deps, ctx, fact, {
+    action: "retarget",
+    target: from,
+    confirm: {
+      message: `Retarget #${fact.id} ${fact.title} from ${from} to ${note.base}?`,
+      detail: `${retargetReason(note)}. You may need to rebase the branch: the commits of ${from} were probably squash-merged, so they would appear again.`,
+      button: RETARGET,
+    },
+    write: () => deps.api.retarget(ctx.org, fact.repoId, fact.id, note.base),
+    done: `#${fact.id} now targets ${note.base}.`,
+    failed: `#${fact.id} was not retargeted`,
+  });
+}
+
+const mineOf = (ctx: PullRequestContext): readonly PullRequestFact[] =>
+  ctx.mine.status === "known" ? ctx.mine.value : [];
 
 // ---- Why the CI failed (story 4)
 

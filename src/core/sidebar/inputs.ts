@@ -70,6 +70,8 @@ export interface PullRequestFact {
   title: string;
   /** The source branch, without `refs/heads/` (`sourceRefName`, API-PR-7). */
   sourceBranch: string;
+  /** The target branch without `refs/heads/` (`targetRefName`). */
+  targetBranch?: string;
   /** Created by the signed-in user. */
   mine: boolean;
   /** Display name of the author, for "<author>'s move". */

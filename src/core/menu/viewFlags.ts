@@ -1,3 +1,4 @@
+import { prNotes, type PrNoteSource } from "../pullRequests/notes";
 import type { DetailsInputs } from "../details/inputs";
 import type { WorkItemCard, MyWorkList, MyWorkGroup } from "../myWork/model";
 import type { Classified, ProcessModel, TeamBacklogModel } from "../process/model";
@@ -38,6 +39,8 @@ export interface MenuViewContext {
   /** The default branch of the open repository (API-GIT-1), read once per project. */
   defaultBranch?: string;
   onTimeline?: ReadonlySet<number>;
+  /** 020: the behind counts and default branches, for Restart merge and Retarget. */
+  prNotes?: PrNoteSource;
   /** Whether a run is held for the PR (by key), from the CI already read; unset: not known. */
   hasRun?: (key: string) => boolean;
 }
@@ -104,8 +107,10 @@ export function workItemInput(
 export function pullRequestInput(
   p: PullRequestFact,
   review: boolean,
-  ctx: Pick<MenuViewContext, "onTimeline" | "hasRun">,
+  ctx: Pick<MenuViewContext, "onTimeline" | "hasRun" | "prNotes">,
+  all: readonly PullRequestFact[] = [],
 ): PullRequestMenuInput {
+  const notes = ctx.prNotes ? prNotes(p, all, ctx.prNotes) : {};
   return {
     key: p.key,
     id: p.id,
@@ -117,6 +122,8 @@ export function pullRequestInput(
       mine: p.mine,
       ciFailed: p.ci === "failed",
       review,
+      ...(notes.behind ? { behind: true } : {}),
+      ...(notes.retarget ? { retarget: true } : {}),
     },
     ...(ctx.onTimeline ? { onTimeline: p.workItemIds.some((id) => ctx.onTimeline?.has(id)) } : {}),
     ...(ctx.hasRun?.(p.key) ? { hasRun: true } : {}),
@@ -125,7 +132,7 @@ export function pullRequestInput(
 
 /** Every pull request 008 and 009 hold, once (mine first), for the views that draw them. */
 export function pullRequestInputs(
-  ctx: Pick<MenuViewContext, "pullRequests" | "reviews" | "onTimeline" | "hasRun">,
+  ctx: Pick<MenuViewContext, "pullRequests" | "reviews" | "onTimeline" | "hasRun" | "prNotes">,
   only?: (p: PullRequestFact) => boolean,
 ): PullRequestMenuInput[] {
   const waiting = new Set(
@@ -139,7 +146,7 @@ export function pullRequestInputs(
   const seen = new Set<string>();
   return all
     .filter((p) => !seen.has(p.key) && seen.add(p.key) && (only?.(p) ?? true))
-    .map((p) => pullRequestInput(p, waiting.has(p.key), ctx));
+    .map((p) => pullRequestInput(p, waiting.has(p.key), ctx, known(ctx.pullRequests.mine) ?? []));
 }
 
 const teamOf = (

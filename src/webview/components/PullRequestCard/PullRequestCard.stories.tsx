@@ -90,6 +90,81 @@ export const MineNextLong260: Story = {
   },
   decorators: [width(260)],
 };
+// ---- Behind and Retarget notes (020 US2, board prs-020-2): idle, busy, refused; the compact card has none
+const behind = { count: 3, target: "main" };
+const retargetMerged = {
+  kind: "merged" as const,
+  target: "feature/saved-cards",
+  byPr: 41,
+  base: "main",
+};
+const retargetGone = { kind: "gone" as const, target: "feature/old-api", base: "main" };
+export const MineBehind: Story = { args: { ...props(waiting), behind } };
+export const MineBehindOne: Story = {
+  args: { ...props(waiting), behind: { count: 1, target: "main" } },
+};
+export const MineBehindBusy: Story = {
+  args: { ...props(waiting), behind, write: { action: "restartMerge", state: "busy" } },
+};
+export const MineBehindRefused: Story = {
+  args: {
+    ...props(waiting),
+    behind,
+    write: {
+      action: "restartMerge",
+      state: "refused",
+      message: "Not restarted: the branch got a new push since. Refresh and try again.",
+    },
+  },
+};
+export const MineBehind260: Story = {
+  args: { ...props(waiting), behind },
+  decorators: [width(260)],
+};
+export const MineRetargetMerged: Story = {
+  args: { ...props(waiting), retarget: retargetMerged, next: "Get User 4's approval" },
+};
+export const MineRetargetGone: Story = {
+  args: { ...props(waiting), retarget: retargetGone, next: undefined },
+};
+export const MineRetargetBusy: Story = {
+  args: {
+    ...props(waiting),
+    retarget: retargetGone,
+    next: undefined,
+    write: { action: "retarget", state: "busy" },
+  },
+};
+export const MineRetargetRefused: Story = {
+  args: {
+    ...props(waiting),
+    retarget: retargetMerged,
+    write: {
+      action: "retarget",
+      state: "refused",
+      message: "Not retargeted: its target is now release/2. Refresh to see it.",
+    },
+  },
+};
+export const MineRetargetRefused260: Story = {
+  args: {
+    ...props(waiting),
+    retarget: retargetMerged,
+    write: {
+      action: "retarget",
+      state: "failed",
+      message: "Not retargeted: its target is now release/2. Refresh to see it.",
+    },
+  },
+  decorators: [width(260)],
+};
+/** Compact draws neither note (the Next line is not drawn there either). */
+export const CompactBehind: Story = {
+  args: { ...props(waiting), behind, density: "compact" },
+};
+export const CompactRetarget: Story = {
+  args: { ...props(waiting), retarget: retargetGone, density: "compact" },
+};
 export const MineReady: Story = { args: props(ready) };
 export const MineAutoComplete: Story = { args: props({ ...auto!, autoComplete: true }) };
 /** A draft nobody reviews yet: "no reviewers yet". */

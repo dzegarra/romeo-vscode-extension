@@ -383,6 +383,16 @@
         "command": "romeo-azdo.menu.deleteBranch",
         "title": "Delete branch…",
         "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.restartPullRequestMerge",
+        "title": "Restart merge…",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.retargetPullRequest",
+        "title": "Retarget pull request…",
+        "category": "Romeo"
       }
     ],
     "menus": {
@@ -443,6 +453,16 @@
           "command": "romeo-azdo.cancelAutoComplete",
           "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && adoPrAuto",
           "group": "2_pr@4"
+        },
+        {
+          "command": "romeo-azdo.restartPullRequestMerge",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && adoCanRestartMerge",
+          "group": "2_pr@7"
+        },
+        {
+          "command": "romeo-azdo.retargetPullRequest",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoPrOpen && adoPrMine && adoCanRetarget",
+          "group": "2_pr@8"
         },
         {
           "command": "romeo-azdo.reviewPullRequest",

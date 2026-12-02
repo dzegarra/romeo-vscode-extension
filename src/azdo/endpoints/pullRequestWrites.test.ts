@@ -13,6 +13,8 @@ import {
   completePullRequest,
   createPullRequest,
   publishPullRequest,
+  restartMerge,
+  retarget,
   pullRequestById,
   pullRequestThreads,
   projectPullRequests,
@@ -114,6 +116,27 @@ describe("auto-complete (API-PR-6, API-PR-10)", () => {
     const { gateway, calls } = makeGateway([{ body: { pullRequestId: 7 } }]);
     await cancelAutoComplete(gateway, "o", "r1", 7);
     expect(sentBody(calls[0]!.init)).toEqual({ autoCompleteSetBy: { id: NO_IDENTITY } });
+  });
+});
+
+describe("restartMerge and retarget (API-PR-18, API-PR-11)", () => {
+  it("restarts the merge with mergeStatus queued and nothing else", async () => {
+    const { gateway, calls } = makeGateway([{ body: { pullRequestId: 7, mergeStatus: "queued" } }]);
+    await restartMerge(gateway, "o", "r1", 7);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.init.method).toBe("PATCH");
+    expect(calls[0]!.url.pathname).toBe("/o/_apis/git/repositories/r1/pullrequests/7");
+    expect(sentBody(calls[0]!.init)).toEqual({ mergeStatus: "queued" });
+  });
+  it("retargets with the full ref name of a short branch name", async () => {
+    const { gateway, calls } = makeGateway([{ body: { pullRequestId: 7 } }]);
+    await retarget(gateway, "o", "r1", 7, "main");
+    expect(calls[0]!.init.method).toBe("PATCH");
+    expect(sentBody(calls[0]!.init)).toEqual({ targetRefName: "refs/heads/main" });
+  });
+  it("a refusal throws with the server's message", async () => {
+    const { gateway } = makeGateway([{ status: 400, body: { message: "TF401179: exists" } }]);
+    await expect(retarget(gateway, "o", "r1", 7, "main")).rejects.toThrow(/TF401179/);
   });
 });
 

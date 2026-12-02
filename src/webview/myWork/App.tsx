@@ -20,7 +20,7 @@ import { post, useHostMessages, useVsCodeState } from "../vscode.ts";
 import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
 import { NowTab } from "./NowTab.tsx";
 import { PrsTab } from "./PrsTab.tsx";
-import { linkedLookup } from "./prCards.tsx";
+import { linkedLookup, type PrWrites } from "./prCards.tsx";
 import { WorkTab, unfoldFor } from "./WorkTab.tsx";
 
 export type TabId = "now" | "work" | "prs";
@@ -98,6 +98,8 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
   const [model, setModel] = useState<SidebarViewModel | undefined>();
   /** What the host knows of each target, for the right-click menu (017). */
   const [menuFlags, setMenuFlags] = useState<MenuFlagsMap>({});
+  /** Restart merge / Retarget in flight or refused, by PR key (020 US2). */
+  const [writes, setWrites] = useState<PrWrites>({});
   const [ui, setUi] = useVsCodeState<UiState>({ tab: "now", folds: {} });
   /** A revealed item to scroll to and flash once the Work tab draws it. */
   const [flashId, setFlashId] = useState<number | undefined>();
@@ -115,7 +117,16 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
         const flags = menuFlagsOf(data);
         if (flags) setMenuFlags(flags);
         else if (m?.type === "state") setModel(m.model);
-        else if (m?.type === "reveal" && Number.isInteger(m.id) && m.id > 0) {
+        else if (m?.type === "prWrite") {
+          const { key, action, state, message } = m;
+          // `done` goes back to normal; the behind note stays until the host's state drops it.
+          setWrites((w) => {
+            const { [key]: _gone, ...rest } = w;
+            return state === "done"
+              ? rest
+              : { ...rest, [key]: { action, state, ...(message ? { message } : {}) } };
+          });
+        } else if (m?.type === "reveal" && Number.isInteger(m.id) && m.id > 0) {
           const unfold = latest.current ? unfoldFor(latest.current.work.groups, m.id) : undefined;
           setUi((u) => ({
             tab: "work",
@@ -216,6 +227,7 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
                 open={open}
                 menuFlags={menuFlags}
                 linked={linkedLookup(model)}
+                writes={writes}
                 ui={ui}
                 setUi={setUi}
               />
@@ -226,6 +238,7 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
                 setUi={setUi}
                 menuFlags={menuFlags}
                 linked={linkedLookup(model)}
+                writes={writes}
               />
             ) : null}
           </motion.div>

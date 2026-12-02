@@ -205,7 +205,7 @@ export interface PullRequestCardModel {
   /** 020: commits of the target the branch lacks; absent: none or unknown (constitution II). */
   behind?: { count: number; target: string };
   /** 020: the target is not the base branch; `base` is the repository's default branch. */
-  retarget?: { reason: string; base: string };
+  retarget?: { kind: "merged" | "gone"; target: string; byPr?: number; base: string };
   /** 020: the review clock row of a review card. */
   clock?: { pct: number; tone: "fresh" | "soon" | "overdue" | "ci"; at: string };
   /** 020: review notes ("Your approval completes it"). */
@@ -311,6 +311,14 @@ export type HostMessage =
   | { type: "state"; model: SidebarViewModel }
   | { type: "reveal"; id: number } // research R8
   | { type: "retryEnded"; source: MissingSource } // the read of a Retry ended, whatever came of it (019 FR-009)
+  | {
+      // 020 US2: where Restart merge or Retarget of a PR (`key`) is: busy from the confirmation, then done, refused or failed (`message` says why).
+      type: "prWrite";
+      key: string;
+      action: "restartMerge" | "retarget";
+      state: "busy" | "done" | "refused" | "failed";
+      message?: string;
+    }
   | MenuFlagsHostMessage
   | AvatarsHostMessage;
 

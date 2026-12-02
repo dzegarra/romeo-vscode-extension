@@ -19,7 +19,13 @@ import { markMenuTargets, NO_TARGET } from "../contextMenu.ts";
 import type { MenuFlagsMap } from "../menuFlagsMessage.ts";
 import { post, useHostMessages } from "../vscode.ts";
 import type { UiState } from "./App.tsx";
-import { cardElementOf, type LinkedLookup, prCardElement, prUnfoldKey } from "./prCards.tsx";
+import {
+  cardElementOf,
+  type LinkedLookup,
+  prCardElement,
+  prUnfoldKey,
+  type PrWrites,
+} from "./prCards.tsx";
 import { ensureTabStop, onTreeKey } from "./treeKeys.ts";
 
 // The PRs tab (010 T050, FR-012; 020): two boxes, "Waiting for your review" then "My pull
@@ -45,9 +51,11 @@ export interface PrsTabProps {
   menuFlags?: MenuFlagsMap;
   /** The work item cards the page holds, for the PR card's linked work item. */
   linked?: LinkedLookup;
+  /** Where Restart merge and Retarget are, by PR key (020 US2). */
+  writes?: PrWrites;
 }
 
-export function PrsTab({ prs, ui, setUi, menuFlags, linked }: PrsTabProps) {
+export function PrsTab({ prs, ui, setUi, menuFlags, linked, writes }: PrsTabProps) {
   const root = useRef<HTMLDivElement>(null);
   const unfolded = ui.unfolded ?? [];
 
@@ -133,6 +141,7 @@ export function PrsTab({ prs, ui, setUi, menuFlags, linked }: PrsTabProps) {
             selected: false,
             level: 2,
             ...(linked ? { linked } : {}),
+            ...(writes ? { writes } : {}),
           }),
         )}
       </AnimatePresence>

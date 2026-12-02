@@ -1,9 +1,10 @@
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { voteWords } from "../../../core/cards/pullRequestCard.ts";
 import type { CardDensity, CardReviewer, CardTeam } from "../../../core/cards/models.ts";
 import type { PullRequestCardModel as CoreCard } from "../../../core/cards/models.ts";
 import type { PullRequestTone } from "../../protocol.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
+import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { MissingLinkedHover, MoreLinkedHover, type MoreEntry } from "../Popover/LinkedHover.tsx";
 import { WorkItemHover } from "../Popover/WorkItemHover.tsx";
@@ -36,6 +37,13 @@ export type LinkedEntry = LinkedWorkItem | LinkedMissing;
 
 const isMissing = (l: LinkedEntry): l is LinkedMissing => "missing" in l;
 
+/** Where a write of the card is: busy from the confirmation, then done, refused or failed (`message` says why). */
+export interface PrWriteState {
+  action: "restartMerge" | "retarget";
+  state: "busy" | "done" | "refused" | "failed";
+  message?: string;
+}
+
 export interface PullRequestCardProps {
   /** What the card says: the same model in every view (018 FR-005). */
   card: CoreCard;
@@ -51,6 +59,14 @@ export interface PullRequestCardProps {
   ciFailed?: boolean;
   /** 020 FR-001: what still stops the merge ("Answer User 2's feedback · Fix the build"); absent: nothing known to (never drawn compact). */
   next?: string;
+  /** 020 FR-002: commits of the target the branch lacks; draws the Restart merge note. */
+  behind?: { count: number; target: string };
+  /** 020 FR-003: the target is gone or was merged by a completed PR; draws the Retarget note. */
+  retarget?: { kind: "merged" | "gone"; target: string; byPr?: number; base: string };
+  /** 020 US2: where the last Restart merge or Retarget of this PR is (page state, not the model's). */
+  write?: PrWriteState;
+  onRestartMerge?: () => void;
+  onRetarget?: () => void;
   /** Review cards: the author pushed after my -5 vote (009 scenario 4). */
   updatedSinceVote?: boolean;
   /** The history of reviews: my vote, said after the fact ("You approved"). */
@@ -186,6 +202,111 @@ function Notes({ p }: { p: PullRequestCardProps }) {
           </span>
           <span className={cx(s.grow, s.clip)}>Updated since your vote</span>
         </span>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * One fixable note (020 FR-002, FR-003): a sunken box above Next, its button under the text. While the
+ * write runs the button becomes the busy text; a refusal or failure says why and keeps the button.
+ * `done` changes nothing here: the note goes when the host's next state no longer carries it.
+ */
+function FixNote({
+  kind,
+  icon,
+  tone,
+  text,
+  button,
+  busyText,
+  write,
+  onPress,
+}: {
+  kind: "behind" | "retarget";
+  icon: GlyphName;
+  tone: string;
+  text: ReactNode;
+  button: string;
+  busyText: string;
+  write: PrWriteState | undefined;
+  onPress?: (() => void) | undefined;
+}) {
+  const own = write && write.action === (kind === "behind" ? "restartMerge" : "retarget");
+  const busy = own && write.state === "busy";
+  const failed = own && (write.state === "refused" || write.state === "failed");
+  return (
+    <div className={s.fix} data-fix={kind} {...(busy ? { "data-busy": "" } : {})}>
+      <div className={s.fixText}>
+        <span className={cx(s.fixIcon, tone)}>
+          <Glyph name={icon} size={11} />
+        </span>
+        <span>{text}</span>
+      </div>
+      {failed ? (
+        <div className={s.fixText} role="alert">
+          <span className={cx(s.fixIcon, s.fixFailed)}>
+            <Glyph name="circle-x" size={11} />
+          </span>
+          <span>{write.message ?? "It did not work. Try again."}</span>
+        </div>
+      ) : null}
+      <div className={s.fixButton}>
+        {busy ? (
+          <span className={s.busy} role="status">
+            <span className={s.spin}>
+              <Glyph name="refresh" size={12} />
+            </span>
+            <span>{busyText}</span>
+          </span>
+        ) : (
+          <Button variant="mini" onClick={onPress}>
+            {button}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function FixNotes({ p }: { p: PullRequestCardProps }) {
+  const { behind, retarget } = p;
+  return (
+    <>
+      {behind ? (
+        <FixNote
+          kind="behind"
+          icon="git-merge"
+          tone={s.fixLink!}
+          text={
+            <>
+              {behind.count} commit{behind.count === 1 ? "" : "s"} behind{" "}
+              <b className={s.bold}>{behind.target}</b>: conflicts only show after a new merge
+            </>
+          }
+          button="Restart merge"
+          busyText="Restarting the merge…"
+          write={p.write}
+          onPress={p.onRestartMerge}
+        />
+      ) : null}
+      {retarget ? (
+        <FixNote
+          kind="retarget"
+          icon="alert-triangle"
+          tone={s.fixWarn!}
+          text={
+            <>
+              Its target <b className={s.bold}>{retarget.target}</b>{" "}
+              {retarget.kind === "gone"
+                ? "no longer exists"
+                : `was merged${retarget.byPr === undefined ? "" : ` by PR ${retarget.byPr}`}`}
+            </>
+          }
+          button={`Retarget to ${retarget.base}`}
+          busyText={`Retargeting to ${retarget.base}…`}
+          write={p.write}
+          onPress={p.onRetarget}
+        />
       ) : null}
     </>
   );
@@ -366,6 +487,7 @@ function NormalFace({ p }: { p: PullRequestCardProps }) {
       <PeopleLine p={p} />
       <StatusLine p={p} />
       <Notes p={p} />
+      <FixNotes p={p} />
       <NextLine p={p} />
     </>
   );

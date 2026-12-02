@@ -21,7 +21,13 @@ import { post, useHostMessages } from "../vscode.ts";
 import { SidebarWorkItemCard } from "./SidebarCards.tsx";
 import type { UiState } from "./App.tsx";
 import { isTasksOpen, toggledTasks } from "./taskLists.ts";
-import { cardElementOf, type LinkedLookup, prCardElement, unfoldKeyOf } from "./prCards.tsx";
+import {
+  cardElementOf,
+  type LinkedLookup,
+  prCardElement,
+  unfoldKeyOf,
+  type PrWrites,
+} from "./prCards.tsx";
 import { ensureTabStop, onTreeKey } from "./treeKeys.ts";
 
 // The Now tab (010 T050, story 2): the queue of what needs the user, as compact cards that
@@ -43,6 +49,8 @@ export interface NowTabProps {
   menuFlags?: MenuFlagsMap;
   /** The work item cards the page holds, for the PR card's linked work item. */
   linked?: LinkedLookup;
+  /** Where Restart merge and Retarget are, by PR key (020 US2). */
+  writes?: PrWrites;
   /** The page's saved state: `foldedWorking` holds the working-on cards folded to Compact. */
   ui?: Pick<UiState, "foldedWorking" | "tasksOpen" | "tasksClosed">;
   setUi?: (patch: (u: UiState) => Partial<UiState>) => void;
@@ -50,7 +58,7 @@ export interface NowTabProps {
 
 const MAX_FOLDED = 200;
 
-export function NowTab({ now, selected, open, menuFlags, linked, ui, setUi }: NowTabProps) {
+export function NowTab({ now, selected, open, menuFlags, linked, writes, ui, setUi }: NowTabProps) {
   const root = useRef<HTMLDivElement>(null);
   const [unfolded, setUnfolded] = useState<string[]>([]);
 
@@ -123,6 +131,7 @@ export function NowTab({ now, selected, open, menuFlags, linked, ui, setUi }: No
         selected: false,
         level: 2,
         ...(linked ? { linked } : {}),
+        ...(writes ? { writes } : {}),
       });
     if (s.kind === "workItem")
       return workItemCard(s.card, {

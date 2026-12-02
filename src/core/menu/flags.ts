@@ -59,6 +59,10 @@ export interface PullRequestMenuInput {
     auto?: boolean;
     ciFailed?: boolean;
     review?: boolean;
+    /** A behind note stands (020). */
+    behind?: boolean;
+    /** A retarget note stands (020). */
+    retarget?: boolean;
   };
   /** One of its work items is on the timeline. */
   onTimeline?: boolean;
@@ -168,6 +172,8 @@ export function pullRequestMenuFlags(input: PullRequestMenuInput, env: MenuEnvir
     prAuto: state.auto,
     prCiFailed: state.ciFailed,
     prReview: state.review,
+    canRestartMerge: state.behind,
+    canRetarget: state.retarget,
     onTimeline: input.onTimeline,
     hasRun: input.hasRun,
     isCurrent: branch.isCurrent,

@@ -85,6 +85,7 @@ import { LIST_KINDS } from "./store/listSnapshot";
 import { RefreshSchedule } from "./core/freshness/schedule";
 import { sprintCounts } from "./azdo/endpoints/analytics";
 import { queryIds } from "./azdo/endpoints/wiql";
+import type { PrNoteSource } from "./core/pullRequests/notes";
 import { buildSidebarViewModel } from "./core/sidebar/viewModel";
 import { teamPlan } from "./core/myWork/boardVisibility";
 import { localDate } from "./core/sprints/workingDays";
@@ -596,11 +597,17 @@ export function activate(context: vscode.ExtensionContext): void {
           const name = r.defaultBranch ? headsName(r.defaultBranch) : undefined;
           if (name) defaultBranches.set(r.id.toLowerCase(), name);
         }
-        renderSidebar();
+        // The menu flags and the notes of my PRs (020) both use the defaults.
+        render();
       },
       () => undefined,
     );
     return defaultsRead;
+  };
+  // The behind counts the store holds and the default branches above: the notes of my PRs (020 story 2).
+  const prNotes: PrNoteSource = {
+    behindOf: (key) => pullRequests.behindOf(key),
+    defaultBranch: (repoId) => defaultBranches.get(repoId.toLowerCase()),
   };
   const menuView = (): MenuViewContext => {
     const i = sidebar.inputs;
@@ -614,6 +621,7 @@ export function activate(context: vscode.ExtensionContext): void {
       branches: i.branches,
       pullRequests: i.pullRequests,
       reviews: i.reviews,
+      prNotes,
       ...(defaultBranch !== undefined ? { defaultBranch } : {}),
       ...(timelineIds ? { onTimeline: timelineIds } : {}),
       hasRun: (key) =>
@@ -1044,9 +1052,13 @@ export function activate(context: vscode.ExtensionContext): void {
   }
   const sidebarInputs = () => {
     const i = sidebar.inputs;
+    // Retarget needs the base branch of the repositories of my PRs: the same one read, kept (API-GIT-1).
+    if (i.pullRequests.mine.status === "known" && i.pullRequests.mine.value.length > 0)
+      void readDefaultBranches();
     return {
       pullRequests: i.pullRequests,
       reviews: i.reviews,
+      prNotes,
       reviewOverdueDays: reviewOverdueDays(),
       prOptions: prOptions(),
       resolvedCountsAsDone: resolvedCountsAsDone(),
@@ -1208,8 +1220,16 @@ export function activate(context: vscode.ExtensionContext): void {
         await writePrOption(m.key, m.value);
         return;
       case "restartMerge":
+        await vscode.commands.executeCommand("romeo-azdo.restartPullRequestMerge", {
+          adoKind: "pullRequest",
+          adoKey: m.key,
+        });
+        return;
       case "retarget":
-        // 020 US2 wires these two; accepted, nothing done yet.
+        await vscode.commands.executeCommand("romeo-azdo.retargetPullRequest", {
+          adoKind: "pullRequest",
+          adoKey: m.key,
+        });
         return;
       case "ready":
         return;
@@ -1601,6 +1621,8 @@ export function activate(context: vscode.ExtensionContext): void {
     pullRequests,
     branches,
     gitState,
+    defaultBranch: (repoId) => defaultBranches.get(repoId.toLowerCase()),
+    outcome: (event) => view.prWrite(event),
     refreshFacts: () => facts.refresh(),
   });
   context.subscriptions.push(

@@ -1,4 +1,5 @@
 import { PullRequestCard, type LinkedEntry, type LinkedWorkItem } from "../components/index.ts";
+import type { PrWriteState } from "../components/PullRequestCard/PullRequestCard.tsx";
 import type { CardModel, PullRequestCardModel, SidebarViewModel } from "../protocol.ts";
 import { post } from "../vscode.ts";
 
@@ -45,9 +46,18 @@ export function linkedLookup(model: SidebarViewModel): LinkedLookup {
   return (id) => byId.get(id) ?? { id, missing: "reading" };
 }
 
+/** Where Restart merge or Retarget is, by PR key (020 US2): the page's own state, from `prWrite`. */
+export type PrWrites = Readonly<Record<string, PrWriteState>>;
+
 export function prCardElement(
   c: PullRequestCardModel,
-  opts: { compact: boolean; selected: boolean; level: number; linked?: LinkedLookup },
+  opts: {
+    compact: boolean;
+    selected: boolean;
+    level: number;
+    linked?: LinkedLookup;
+    writes?: PrWrites;
+  },
 ) {
   const { key } = c;
   const linked = opts.linked ? c.card.workItems.map(opts.linked) : [];
@@ -61,6 +71,11 @@ export function prCardElement(
       {...(c.autoComplete ? { autoComplete: true } : {})}
       {...(c.ciFailed ? { ciFailed: true } : {})}
       {...(c.next ? { next: c.next } : {})}
+      {...(c.behind ? { behind: c.behind } : {})}
+      {...(c.retarget ? { retarget: c.retarget } : {})}
+      {...(opts.writes?.[key] ? { write: opts.writes[key] } : {})}
+      onRestartMerge={() => post({ type: "restartMerge", key })}
+      onRetarget={() => post({ type: "retarget", key })}
       {...(c.updatedSinceVote ? { updatedSinceVote: true } : {})}
       {...(c.vote ? { vote: c.vote } : {})}
       linked={linked}

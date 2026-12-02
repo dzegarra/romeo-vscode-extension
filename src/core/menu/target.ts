@@ -66,6 +66,10 @@ export const MENU_FLAGS = [
   /** Auto-complete is set. */
   "prAuto",
   "prCiFailed",
+  /** My open PR's branch is behind its target (020 Restart merge). */
+  "canRestartMerge",
+  /** My open PR targets a merged or missing branch, and the base is known (020 Retarget). */
+  "canRetarget",
   /** Someone else's open pull request that I review. */
   "prReview",
 ] as const;
