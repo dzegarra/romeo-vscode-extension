@@ -21,6 +21,7 @@ Each card of "My pull requests" shows the reviewers and their votes (018) and a 
 1. **Given** a draft with conflicts, **Then** Next starts "Publish the draft · Resolve the conflicts".
 2. **Given** every blocking policy satisfied and auto-complete set, **Then** Next reads "Will complete automatically".
 3. **Given** the policies not read yet, **Then** no Next line (constitution II).
+4. **Given** a ready PR, a draft and a PR with a failed build, **Then** the failed one is first, then the ready one, then the draft.
 
 ---
 
@@ -100,6 +101,7 @@ Each box has its options row: reviews: Show optional, a Reviewed period (hidden,
 - **FR-010** (layout): Each box MUST keep its own layout, compact or normal, in the view state (Q4); default normal; the Work tab density stays separate.
 - **FR-011** (mini timeline): A completed PR of mine MUST show its phases and events from its system threads (API-PR-4), durations in the team's working time.
 - **FR-012** (requests): Beyond 019b: behind counts, one request per repository and target branch of my active PRs, again when a source commit changes or after 10 min while the PRs tab is shown; threads of a completed PR shown, once (cannot change); writes on click only, each with one re-read. Periods, notes, clock, Next: 0.
+- **FR-014** (order): "My pull requests" MUST have a fixed order, no sort control (owner, 2026-12-02): need attention (FR-001's conditions, plus commits behind and failed CI), then waiting for approval, then drafts; oldest first in each.
 - **FR-013** (design): Views MUST follow the approved board (constitution VIII, IX).
 
 ### Key Entities

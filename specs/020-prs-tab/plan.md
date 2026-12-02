@@ -26,7 +26,7 @@ src/azdo/endpoints/git.ts            branchStats (new, + test)
 src/azdo/endpoints/pullRequests.ts   restartMerge, retarget (new, + test)
 src/core/pullRequests/               next.ts, behind.ts, retarget.ts, phases.ts, phaseLayout.ts (new)
 src/core/reviews/                    clock.ts, reviewNotes.ts (new); waiting.ts (working ms)
-src/core/sidebar/prs.ts              boxes: options, counts, periods, optional split, notes
+src/core/sidebar/prs.ts              boxes: options, counts, periods, optional split, notes, mine order (FR-014)
 src/core/actions/ + src/commands/pullRequests.ts   Restart merge, Retarget (017 catalogue)
 src/store/pullRequestStore.ts        behind part, completed threads, writes' re-read
 src/views/sidebar.ts                 settings read and written, messages
