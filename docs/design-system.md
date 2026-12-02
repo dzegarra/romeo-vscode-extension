@@ -20,11 +20,11 @@ Read this before writing any UI (constitution IX). It is short on purpose: the d
 
 Every UI task in a plan and in tasks.md carries one of these paths.
 
-| Path           | When                                                                                                           | Reference                                                                                             | Who                                                                                                                                           |
-| -------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `[UI:new]`     | A new component, pattern, screen or layout with no good reference                                              | The approved board on the Sprint sidebar canvas                                                       | Opus designs it with `/ui-design` and the owner approves it once. Sonnet then implements it and does not reinterpret it.                      |
-| `[UI:port]`    | A component of the old project that already looks good (see below)                                             | Its rendered look: a screenshot of the old project or its old design board, kept **outside** the repo | Opus redraws it on the canvas with tokens, generalizing what only fit the old requirements; the owner approves it. Sonnet then implements it. |
-| `[UI:variant]` | A new size, state or colour of an approved component, a small tweak, or a component built from approved pieces | The approved component's stories                                                                      | Opus draws the change on the canvas next to the approved component; the owner approves it. Sonnet then implements it.                         |
+| Path           | When                                                                                                           | Reference                                                                                             | Who                                                                                                                                                                           |
+| -------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[UI:new]`     | A new component, pattern, screen or layout with no good reference                                              | The approved board on the Sprint sidebar canvas                                                       | Opus designs it with `/ui-design` and the owner approves it once. Sonnet then implements it and does not reinterpret it.                                                      |
+| `[UI:port]`    | A component of the old project that already looks good (see below)                                             | Its rendered look: a screenshot of the old project or its old design board, kept **outside** the repo | No canvas round for a faithful port: Sonnet ports the old code with tokens and ui-check compares it with the old look. A port whose look changes goes through `[UI:variant]`. |
+| `[UI:variant]` | A new size, state or colour of an approved component, a small tweak, or a component built from approved pieces | The approved component's stories                                                                      | Opus draws the change on the canvas next to the approved component; the owner approves it. Sonnet then implements it.                                                         |
 
 If an old component looks bad or is too tied to the old requirements, it takes the new-design path.
 
@@ -99,7 +99,7 @@ Where this project already rebuilt a piece, the next spec that touches it ports 
 
 Where the old project and this one each have a basic piece (Avatar, Marker, ProgressBar, Icon, Tabs, RepositoryNotDetected, SignInRequired), keep ours unless the old one does more.
 
-A port still goes through the `[UI:port]` path: its look is redrawn on the canvas and approved before its code. Its code starts from the old component, not from scratch.
+A faithful port needs no canvas round (owner, 2026-12-02): the old component is its reference, and its code starts from the old component, not from scratch. Only a port whose look changes is drawn on the canvas and approved first.
 
 **Open-source hygiene for ports.** The old project has data of its own. A port never carries over any of these:
 
