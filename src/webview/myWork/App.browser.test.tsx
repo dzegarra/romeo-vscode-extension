@@ -2713,3 +2713,89 @@ describe("Expand all and Collapse all tasks (019 US3)", () => {
     await vi.waitFor(() => expect(getComputedStyle(group()).display).toBe("none"));
   });
 });
+
+// ---- Canvas v208: the linked work items of a PR card, at 260 px and by keyboard ----------------
+
+describe("linked work items on a PR card (canvas v208)", () => {
+  afterEach(parkPointer);
+  const ITEM = { name: "Product Backlog Item", color: "#0078d4", icon: "" };
+  const STATE = { name: "Committed", category: "InProgress" as const };
+  const FOUR = [24, 31, 33, 35];
+  const linkedModel = (): SidebarViewModel => {
+    const m = SLICE_B();
+    const card = { ...REQ, card: { ...REQ.card, workItems: FOUR } };
+    return {
+      ...m,
+      prs: { ...m.prs!, reviews: { title: "Waiting for your review", cards: [card, OPT] } },
+      linked: Object.fromEntries(
+        FOUR.map((id) => [id, { id, title: `Linked item ${id}`, type: ITEM, state: STATE }]),
+      ),
+    };
+  };
+  const prCard = () => document.querySelector<HTMLElement>(`[data-pr-key="${REQ.key}"]`)!;
+  const pill = () => prCard().querySelector<HTMLElement>("[data-hover-trigger=more] button")!;
+  const list = () => document.querySelector<HTMLElement>("[data-more-linked]");
+  const enter = (el: Element) =>
+    act(async () => {
+      el.dispatchEvent(
+        new PointerEvent("pointerover", {
+          bubbles: true,
+          pointerType: "mouse",
+          relatedTarget: document.body,
+        }),
+      );
+    });
+  const wait = { timeout: 3000 };
+
+  for (const px of [260, 300]) {
+    it(`at ${px} px: the +N list opens on click and on hover`, async () => {
+      const h = installHarness("dark", { tab: "prs", folds: {} });
+      await mount(h, linkedModel());
+      host!.style.width = `${px}px`;
+      await new Promise((r) => setTimeout(r, 100));
+      expect(pill().textContent).toBe("+2");
+      await userEvent.click(pill());
+      await vi.waitFor(() => expect(list()).not.toBeNull(), wait);
+      await userEvent.keyboard("{Escape}");
+      await vi.waitFor(() => expect(list()).toBeNull(), wait);
+      await enter(pill());
+      await vi.waitFor(() => expect(list()).not.toBeNull(), wait);
+    });
+  }
+
+  it("at 260 px the linked badges open no hover card; at 300 px they do", async () => {
+    const h = installHarness("dark", { tab: "prs", folds: {} });
+    await mount(h, linkedModel());
+    const trigger = () => prCard().querySelector<HTMLElement>("[data-hover-trigger='24']")!;
+    const card = () => document.querySelector('[role="dialog"][aria-label^="#24"]');
+    host!.style.width = "260px";
+    await new Promise((r) => setTimeout(r, 100));
+    await enter(trigger());
+    await new Promise((r) => setTimeout(r, 900));
+    expect(card()).toBeNull();
+    host!.style.width = "300px";
+    await new Promise((r) => setTimeout(r, 100));
+    await enter(trigger());
+    await vi.waitFor(() => expect(card()).not.toBeNull(), wait);
+  });
+
+  it("keyboard: → reaches the pill and opens the list, ↓ the first row, Enter opens Details, Escape closes it for good", async () => {
+    const h = installHarness("dark", { tab: "prs", folds: {} });
+    await mount(h, linkedModel());
+    prCard().focus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
+    expect(document.activeElement).toBe(pill());
+    await vi.waitFor(() => expect(list()).not.toBeNull(), wait);
+    await userEvent.keyboard("{ArrowDown}");
+    const rows = [...document.querySelectorAll<HTMLElement>("[data-more-row]")];
+    expect(document.activeElement).toBe(rows[0]);
+    await userEvent.keyboard("{Enter}");
+    expect(h.posted).toContainEqual({ type: "openDetails", id: 33 });
+    await userEvent.keyboard("{Escape}");
+    expect(document.activeElement).toBe(pill());
+    await vi.waitFor(() => expect(list()).toBeNull(), wait);
+    await new Promise((r) => setTimeout(r, 600));
+    expect(list()).toBeNull();
+    expect(document.activeElement).toBe(pill());
+  });
+});
