@@ -91,9 +91,9 @@ description: "Tasks of 019: Work and Now tabs"
 
 ## Phase 8: Polish
 
-- [ ] T026 Live check on the test org dzegarra.visualstudio.com (free to use), plan Checks 1–7; Check 7: sprint counts with the Microsoft sign-in, a PAT with `vso.analytics`, and one without (WIQL, then no Analytics request); results in plan.md.
+- [x] T026 Live check on the test org dzegarra.visualstudio.com (free to use), plan Checks 1–7; Check 7: sprint counts with the Microsoft sign-in, a PAT with `vso.analytics`, and one without (WIQL, then no Analytics request); results in plan.md.
   - 2026-12-01: `sprintCounts`'s URL answers 200 with a full-scope PAT (counts per category), 401 with a bad PAT.
-  - 2026-12-02, owner: checks 3, 4 passed; 7a failed (no count with the Microsoft sign-in, cause unconfirmed, T032); 7b (PAT, Project and Team (Read), no Analytics): count via WIQL; one refusal then none: unseen.
+  - 2026-12-02, owner: 3, 4, 7a (Microsoft: 7 cards, yours 5), 7b (401, then WIQL only) passed; log lines T034.
 - [x] T027 `npm run check` (oxlint, types, tests); T003 at 26, 29, 28; oxfmt.
 - [x] T028 `npm run design:build`; boards to refresh: `Main`, `agile-*`, `scrum-*`, `custom-*`, `work-*`, `parts-*`, `motion-*`; `states-*` unchanged.
 - [x] T031 Request log (owner 2026-12-02): `diagnostics.logRequests` (off, live), "Romeo" Output channel, **Show the request log**; a line per request with host and short path, never token, title or query value (test); host in the usage report's failures; docs.
