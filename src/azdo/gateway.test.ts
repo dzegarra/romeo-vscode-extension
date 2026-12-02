@@ -116,3 +116,38 @@ describe("gateway: request record host", () => {
     expect(gateway.log.all()[0]!.host).toBe("dev.azure.com");
   });
 });
+
+describe("gateway: jsonOnly", () => {
+  const jsonReq = { ...req, jsonOnly: true as const };
+
+  it("an HTML 200 is a failure, logged with a note, and not retried", async () => {
+    const { gateway, calls } = makeGateway([
+      { status: 200, body: "<html>", headers: { "Content-Type": "text/html; charset=utf-8" } },
+    ]);
+    const e = await failure(gateway.json(jsonReq));
+    expect(e.kind).toBe("http");
+    expect(e.message).toContain("text/html");
+    expect(calls).toHaveLength(1);
+    const rec = gateway.log.all()[0]!;
+    expect(rec.status).toBe(200);
+    expect(rec.note).toBe("not JSON: text/html");
+  });
+
+  it("a redirect is not followed: fetch gets redirect manual and a 302 fails", async () => {
+    const { gateway, calls } = makeGateway([{ status: 302, headers: { Location: "https://x/" } }]);
+    const e = await failure(gateway.json(jsonReq));
+    expect(e.status).toBe(302);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.init.redirect).toBe("manual");
+  });
+
+  it("a JSON 200 passes; without jsonOnly nothing changes", async () => {
+    const { gateway, calls } = makeGateway([
+      { body: { a: 1 } },
+      { status: 200, body: "<html>", headers: { "Content-Type": "text/html" } },
+    ]);
+    await expect(gateway.json(jsonReq)).resolves.toEqual({ a: 1 });
+    await expect(gateway.send(req)).resolves.toBe("<html>");
+    expect(calls[1]!.init.redirect).toBeUndefined();
+  });
+});

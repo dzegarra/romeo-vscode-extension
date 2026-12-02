@@ -33,6 +33,11 @@ export interface GatewayRequest {
    * or it is larger than `maxBytes`.
    */
   binary?: { contentTypePrefix: string; maxBytes: number };
+  /**
+   * The answer must be JSON: a redirect is not followed and a 2xx that is not `application/json`
+   * is a failure (an HTML sign-in page answered with 200 must not pass for an answer).
+   */
+  jsonOnly?: true;
 }
 
 /** What `Gateway.binary` gives: the bytes, or why the answer was refused (nothing is kept then). */
@@ -299,6 +304,7 @@ export class Gateway {
               : {}),
           },
           body: req.body !== undefined ? JSON.stringify(req.body) : undefined,
+          ...(req.jsonOnly ? { redirect: "manual" as const } : {}),
         });
       } catch {
         throw new AzdoError("offline", `Azure DevOps (${req.org}) cannot be reached.`);
@@ -313,6 +319,14 @@ export class Gateway {
       this.applyThrottleHeaders(req.org, res.status, rateLimit);
       // 203 is the HTML sign-in page Azure DevOps answers for a refused PAT.
       if (res.status === 203) return { ok: false, status: 401, text: "" };
+      if (req.jsonOnly && res.status >= 300 && res.status < 400) record.note = "redirect";
+      if (req.jsonOnly && res.ok) {
+        const type = (res.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
+        if (!type.includes("json")) {
+          record.note = `not JSON: ${type || "no content type"}`;
+          return { ok: false, status: res.status, text: type };
+        }
+      }
       if (res.ok) return { ok: true, text, binary };
       return { ok: false, status: res.status, text };
     } finally {
@@ -352,6 +366,14 @@ export class Gateway {
   }
 
   private classify(status: number, text: string): AzdoError {
+    // A 2xx failure (jsonOnly): `text` is the media type that came back.
+    if (status >= 200 && status < 300) {
+      return new AzdoError(
+        "http",
+        `Azure DevOps answered ${status} with ${text || "no content type"}, not JSON.`,
+        status,
+      );
+    }
     const { message, typeKey } = parseErrorBody(text);
     const short = (message ?? "").slice(0, 300);
     if (status === 401)

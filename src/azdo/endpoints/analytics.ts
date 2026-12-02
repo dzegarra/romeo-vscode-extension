@@ -60,6 +60,7 @@ export async function sprintCounts(
         $apply: `filter(Iteration/IterationPath eq ${quote(sprintPath)} and StateCategory ne 'Removed'${typeFilter(excludedTypes)}${areaFilter(areas)})/groupby((StateCategory),aggregate($count as Count))`,
       },
       apiVersion: "7.1",
+      jsonOnly: true,
     });
   } catch (e) {
     if (e instanceof AzdoError && (e.status === 401 || e.status === 403))
@@ -68,9 +69,11 @@ export async function sprintCounts(
       throw new AnalyticsRefused(e.message);
     throw e;
   }
+  // `{ value: [] }` is a real answer (total 0); no list at all is not an answer.
+  if (!Array.isArray(answer?.value)) throw new Error("Analytics answered without a list of rows.");
   const byCategory: SprintCounts["byCategory"] = {};
   let total = 0;
-  for (const r of answer.value ?? []) {
+  for (const r of answer.value) {
     const c = CATEGORIES.find((x) => x === r.StateCategory);
     if (!c || c === "Removed" || typeof r.Count !== "number") continue;
     byCategory[c] = (byCategory[c] ?? 0) + r.Count;

@@ -40,9 +40,46 @@ describe("sprintCounts (API-ANA-1)", () => {
     expect(none.calls[0]!.url.searchParams.get("$apply")).not.toContain("WorkItemType");
   });
 
-  it("tolerates an answer without rows", async () => {
-    const { gateway } = makeGateway([{ body: {} }]);
+  it("an empty list of rows is a real answer: total 0", async () => {
+    const { gateway } = makeGateway([{ body: { value: [] } }]);
     expect(await sprintCounts(gateway, "o", "p", "P\\S", [])).toEqual({ byCategory: {}, total: 0 });
+  });
+
+  it("asks for JSON only: no redirect followed", async () => {
+    const { gateway, calls } = makeGateway([{ body: { value: [] } }]);
+    await sprintCounts(gateway, "o", "p", "P\\S", []);
+    expect(calls[0]!.init.redirect).toBe("manual");
+  });
+
+  describe("a failure that is not a refusal", () => {
+    const cases: [string, Parameters<typeof makeGateway>[0]][] = [
+      ["404", [{ status: 404, body: { message: "gone" } }]],
+      [
+        "500 after the one retry",
+        [
+          { status: 500, body: { message: "x" } },
+          { status: 500, body: { message: "x" } },
+        ],
+      ],
+      ["network", [{ networkError: true }]],
+      [
+        "HTML with 200",
+        [{ status: 200, body: "<html>Sign in</html>", headers: { "Content-Type": "text/html" } }],
+      ],
+      [
+        "invalid JSON with a JSON content type",
+        [{ status: 200, body: "{nope", headers: { "Content-Type": "application/json" } }],
+      ],
+      ["no value", [{ body: {} }]],
+      ["value not a list", [{ body: { value: "x" } }]],
+      ["a redirect", [{ status: 302, headers: { Location: "https://login.example/" } }]],
+    ];
+    it.each(cases)("%s: throws, never AnalyticsRefused", async (_name, script) => {
+      const { gateway } = makeGateway(script);
+      const e = await sprintCounts(gateway, "o", "p", "P\\S", areas).catch((x: unknown) => x);
+      expect(e).toBeInstanceOf(Error);
+      expect(e).not.toBeInstanceOf(AnalyticsRefused);
+    });
   });
 
   it.each([401, 403])("a %i is a typed refusal", async (status) => {
