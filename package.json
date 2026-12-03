@@ -54,8 +54,9 @@
     "reinstall": "node scripts/reinstall-extension.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "5.3.0",
-    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/ibm-plex-sans": "5.3.0",
+    "@fontsource/space-grotesk": "5.3.0",
     "@radix-ui/react-popover": "1.3.1",
     "@radix-ui/react-tooltip": "1.4.1",
     "cacache": "20.0.4",
@@ -993,6 +994,13 @@
             "maximum": 30,
             "scope": "application",
             "markdownDescription": "A pull request waiting for your review reads as overdue (in amber) after this many working days of your team since it was published. `0`: never."
+          },
+          "romeo-azdo.reviews.dueSoonHours": {
+            "type": "number",
+            "default": 6,
+            "minimum": 0,
+            "scope": "application",
+            "markdownDescription": "A review counts as \"due soon\" when this many working hours or fewer are left."
           },
           "romeo-azdo.reviews.includeOptional": {
             "type": "boolean",

@@ -90,7 +90,7 @@
   outline-offset: 1px;
 }
 .name {
-  font: 500 13px/18px var(--font-sans);
+  font: 500 13px/18px var(--font-display);
   color: var(--fg);
 }
 .dates {
