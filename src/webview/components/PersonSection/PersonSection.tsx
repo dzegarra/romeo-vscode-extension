@@ -6,11 +6,14 @@ import { Avatar, hueOf } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import { DaysOffLayer } from "../TimelineAxis/TimelineAxis.tsx";
-import { daySpan } from "../TimelineAxis/grid.ts";
+import { dayX, daySpan } from "../TimelineAxis/grid.ts";
 import s from "./PersonSection.module.css";
 
 export interface PersonSectionProps {
-  person: Pick<PersonModel, "id" | "name" | "personKey" | "you" | "folded" | "summary" | "loading">;
+  person: Pick<
+    PersonModel,
+    "id" | "name" | "personKey" | "you" | "folded" | "summary" | "loading" | "teams"
+  >;
   /** What the person has, in the label column: "3 open · 2 done". Left out while their work loads. */
   count?: string;
   /** Nothing to draw in their sections: says "No work item in these iterations" (never while loading). */
@@ -23,6 +26,8 @@ export interface PersonSectionProps {
    * the header lane draws the same band as the axis, under the stripes, OFF and summary.
    */
   bandRuns?: readonly (readonly [number, number])[];
+  /** Today's position on the axis, in days: the header lane draws its own NOW line (the sprint-wide one is under the header). */
+  now?: number;
   /** The person's sections and rows; they sit under the rail. */
   children?: ReactNode;
 }
@@ -75,9 +80,10 @@ export function PersonSection({
   onFold,
   off = [],
   bandRuns = [],
+  now,
   children,
 }: PersonSectionProps) {
-  const { id, name, personKey, you, folded, summary, loading } = person;
+  const { id, name, personKey, you, folded, summary, loading, teams } = person;
   const open = !folded;
   const toggle = () => onFold?.(id);
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -89,10 +95,11 @@ export function PersonSection({
     e.preventDefault();
   };
   const parts = summary === "" ? [] : summary.split(" · ");
+  const teamNames = teams && teams.length > 0 ? teams.join(", ") : "";
   return (
     <section className={s.root} style={railColour(person)} aria-label={name} data-person={id}>
       <div
-        className={s.head}
+        className={cx(s.head, off.length > 0 && s.hasOff)}
         role="button"
         tabIndex={0}
         aria-expanded={open}
@@ -125,6 +132,9 @@ export function PersonSection({
               data-day-band=""
             />
           ))}
+          {now === undefined ? null : (
+            <span className={s.now} style={{ left: dayX(now) }} aria-hidden="true" data-now="" />
+          )}
           {off.map((sp) => (
             <span key={sp.from} className={s.off} style={daySpan(sp.from, sp.to)}>
               <span className={s.offMark} title={sp.title} aria-label={sp.title}>
@@ -133,17 +143,28 @@ export function PersonSection({
             </span>
           ))}
           {loading ? (
-            <span className={s.sum} aria-hidden="true">
-              <span className={s.skSum} />
+            <span className={s.text} aria-hidden="true">
+              <span className={s.sum}>
+                <span className={s.skSum} />
+              </span>
             </span>
-          ) : parts.length > 0 ? (
-            <span className={s.sum} title={summary}>
-              {parts.map((p, i) => (
-                <span key={p} className={cx(s.part, isYourMove(p) && s.move)}>
-                  {i > 0 ? " · " : null}
-                  {p}
+          ) : parts.length > 0 || teamNames !== "" ? (
+            <span className={s.text}>
+              {parts.length > 0 ? (
+                <span className={s.sum} title={summary}>
+                  {parts.map((p, i) => (
+                    <span key={p} className={cx(s.part, isYourMove(p) && s.move)}>
+                      {i > 0 ? " · " : null}
+                      {p}
+                    </span>
+                  ))}
                 </span>
-              ))}
+              ) : null}
+              {teamNames !== "" ? (
+                <span className={s.teams} title={teamNames} data-teams="">
+                  {teamNames}
+                </span>
+              ) : null}
             </span>
           ) : null}
         </div>

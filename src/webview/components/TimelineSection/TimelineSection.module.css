@@ -11,7 +11,7 @@
   text-transform: uppercase;
   position: sticky;
   left: 0;
-  z-index: 4;
+  z-index: 9;
   width: fit-content;
   min-width: var(--label-width, 300px);
   box-sizing: border-box;

@@ -98,8 +98,8 @@ body.tl-panning * {
   /* Pinned at the top while the rows scroll; the corner cell is also pinned at the left. */
   position: sticky;
   top: 0;
-  /* Above a person's header stuck under it (7): the NOW label hangs below the axis and stays readable. */
-  z-index: 8;
+  /* Above everything under it, a person's header stuck below it (lane 6, label 11) included: the NOW label hangs below the axis and stays readable. */
+  z-index: 12;
 }
 .tl-axis-row > :not(.tl-axis-label) {
   background: var(--bg);
@@ -107,13 +107,25 @@ body.tl-panning * {
 .tl-axis-label {
   position: sticky;
   left: 0;
-  z-index: 5;
+  /* Above the axis lane's NOW chip (6): the chip hides under the corner when scrolled under it. */
+  z-index: 7;
   align-self: stretch;
   box-sizing: border-box;
   border-right: 1px solid var(--frost-edge);
   background: var(--frost-bg);
   -webkit-backdrop-filter: var(--frost-filter);
   backdrop-filter: var(--frost-filter);
+}
+/* Mine: the axis' OFF tabs hang 7 px below it; this strip under the corner hides them when scrolled under the
+   label column (in the team scope the person header sits there instead, and has its own). */
+.tl-axis-label-mine::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 7px;
+  background: var(--bg);
 }
 /* The body: the grid sits behind the rows, after the label column. */
 .tl-body {
@@ -127,8 +139,8 @@ body.tl-panning * {
   left: 0;
   right: 0;
   bottom: 0;
-  /* As wide as the grid, so the strip can stick at the left as well as the top. Above the lanes and bars (3), below the label text (4, later in the DOM). */
-  z-index: 4;
+  /* As wide as the grid, so the strip can stick at the left as well as the top. Above the NOW line (7), below the label text (9, later in the DOM). */
+  z-index: 8;
   pointer-events: none;
 }
 /* Rule PLANNER-34: one frosted strip behind every label, gaps and hairlines included; only as tall as the viewport,
@@ -221,13 +233,13 @@ body.tl-panning * {
 }
 
 /* The resize handle of the label column (T040): over the scroll area, not in it, because the pinned column's edge
-   never moves on screen; the 8 px hit area spans the axis to the bottom of the view. Above the axis (8). */
+   never moves on screen; the 8 px hit area spans the axis to the bottom of the view. Above the axis (12). */
 .tl-resize {
   position: absolute;
   top: 0;
   bottom: 0;
   left: calc(var(--label-width) - 4px);
-  z-index: 9;
+  z-index: 13;
   box-sizing: border-box;
   width: 8px;
   cursor: col-resize;

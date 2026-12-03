@@ -66,7 +66,7 @@ description: "Tasks of 022: Sprint timeline polish"
 
 **Independent Test**: click an ID in the footer: the row scrolls into view and flashes for 10 s, also under reduced motion.
 
-- [ ] T017 [US4] [UI:port] Flash (FR-009): port `row-flash` / `row-flash-long` of `OLD/media/timeline/header-legend.css` into a CSS module on tokens (no reduced-motion rule), timer 1.6 s → 10 s as `OLD/src/webview-shared/flash.ts` and `OLD/src/views/timeline/webview/timeline.tsx` (`flashRow`) in `src/webview/timeline/App.tsx` and `page.css`. Browser test: class set, then removed after 10 s. Self-check: ui-check.
+- [x] T017 [US4] [UI:port] Flash (FR-009): port `row-flash` / `row-flash-long` of `OLD/media/timeline/header-legend.css` into a CSS module on tokens (no reduced-motion rule), timer 1.6 s → 10 s as `OLD/src/webview-shared/flash.ts` and `OLD/src/views/timeline/webview/timeline.tsx` (`flashRow`) in `src/webview/timeline/App.tsx` and `page.css`. Browser test: class set, then removed after 10 s. Self-check: ui-check.
 
 ---
 
@@ -74,8 +74,8 @@ description: "Tasks of 022: Sprint timeline polish"
 
 **Independent Test**: Whole team with someone who has items in two teams: their header names both; a day scrolled under the first column hides its OFF label; the NOW line crosses the headers.
 
-- [ ] T018 [US5] Person's teams (FR-011): test first. `src/core/timeline/teamSections.ts` fills `PersonSection.teams` from the items' area paths against the teams already read (port `OLD/src/views/board/teamBoardModel.ts` badges); none when no team matches; no request.
-- [ ] T019 [US5] [UI:port] `src/webview/components/PersonSection/` / `TimelineSection/`: comma-joined team names after the summary with a tooltip when cut (T018); NOW z-index above the sticky person headers (FR-010) and OFF labels on the bars' layer, clipped by the first column (FR-012), in `TimelineAxis` CSS. Stories: one team, several, none; OFF scrolled. Self-check: ui-check. Depends on T018.
+- [x] T018 [US5] Person's teams (FR-011): test first. `src/core/timeline/teamSections.ts` fills `PersonSection.teams` from the items' area paths against the teams already read (port `OLD/src/views/board/teamBoardModel.ts` badges); none when no team matches; no request.
+- [x] T019 [US5] [UI:port] `src/webview/components/PersonSection/` / `TimelineSection/`: comma-joined team names after the summary with a tooltip when cut (T018); NOW z-index above the sticky person headers (FR-010) and OFF labels on the bars' layer, clipped by the first column (FR-012), in `TimelineAxis` CSS. Stories: one team, several, none; OFF scrolled. Self-check: ui-check. Depends on T018.
 
 ---
 

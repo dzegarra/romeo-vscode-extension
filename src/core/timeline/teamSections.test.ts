@@ -9,9 +9,11 @@ import type { PullRequestAnswer } from "../answers";
 import type { WorkItem } from "../myWork/model";
 import { branchFacts } from "../sidebar/testing/facts";
 import { prKeyOf } from "../team/pullRequests";
+import type { Team } from "../sprints/model";
 import type { PersonWork, TeamSnapshot, WaitingPr } from "../team/snapshot";
 import {
   personFold,
+  teamsOfPerson,
   waitedOnBy,
   withPersonFolded,
   withPersonSection,
@@ -763,4 +765,73 @@ describe("WAITING FOR REVIEW per person (015 US3; TIMELINE-58)", () => {
       JSON.stringify(base.personSections[0]),
     );
   });
+});
+
+describe("the person's teams (022 FR-011)", () => {
+  const team = (name: string, ...areas: [string, boolean][]): Team => ({
+    id: name,
+    name,
+    member: true,
+    teamField: "System.AreaPath",
+    areas: areas.map(([value, includeChildren]) => ({ value, includeChildren })),
+    workingDays: [],
+    sprints: [],
+    problems: [],
+  });
+  const item = (id: number, area?: string): [number, WorkItem] => [
+    id,
+    { id, fields: area === undefined ? {} : { "System.AreaPath": area } },
+  ];
+  const items = new Map([
+    item(1, "P\\Alpha\\Web"),
+    item(2, "P\\Beta"),
+    item(3, "P\\Gamma"),
+    item(4),
+  ]);
+  const teams = [
+    team("T-A", ["P\\Alpha", true]),
+    team("T-B", ["P\\Beta", false]),
+    team("T-C", ["P\\Zed", true]),
+  ];
+
+  it("names the teams whose areas hold the items, in the teams' order, each once", () => {
+    expect(teamsOfPerson([2, 1, 1], items, teams)).toEqual(["T-A", "T-B"]);
+  });
+
+  it("matches on whole path segments, without case, and children only when included", () => {
+    const t = [team("T-B", ["p\\beta", false]), team("T-X", ["P\\Alp", true])];
+    expect(teamsOfPerson([2], items, t)).toEqual(["T-B"]);
+    expect(teamsOfPerson([1], items, [team("T-A", ["P\\Alpha", false])])).toBeUndefined();
+    expect(teamsOfPerson([1], items, t)).toBeUndefined();
+  });
+
+  it("is none when no team matches, no team is read, or the area path is unknown", () => {
+    expect(teamsOfPerson([3], items, teams)).toBeUndefined();
+    expect(teamsOfPerson([4, 99], items, teams)).toBeUndefined();
+    expect(teamsOfPerson([1], items, [])).toBeUndefined();
+    expect(teamsOfPerson([1], items, undefined)).toBeUndefined();
+    expect(teamsOfPerson([], items, teams)).toBeUndefined();
+  });
+
+  it.each(SLUGS)(
+    "on %s: the person's section carries the teams of their items, or none",
+    (slug) => {
+      const w = worldOf(slug);
+      const team0 = teamOf(slug);
+      const snap = snapshotOf(w);
+      const sections = buildTimelineModel({
+        ...inputOf(slug),
+        team: teamInput(snap),
+      }).personSections.filter((s) => !s.you);
+      for (const s of sections) {
+        const pw = snap.people.find((p) => p.person.id === s.id)!;
+        expect(s.teams).toEqual(teamsOfPerson(pw.itemIds, snap.items, [team0]));
+      }
+      const none = buildTimelineModel({
+        ...inputOf(slug, { teams: [] }),
+        team: teamInput(snap),
+      }).personSections.filter((s) => !s.you);
+      expect(none.every((s) => s.teams === undefined)).toBe(true);
+    },
+  );
 });

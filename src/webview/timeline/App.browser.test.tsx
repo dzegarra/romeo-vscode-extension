@@ -487,6 +487,26 @@ describe("timeline page (014 T021)", () => {
     await vi.waitFor(() => expect(row.className).toContain("flashed"));
   });
 
+  it("the flashed row keeps its class for 10 s, then loses it (022 FR-009)", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const h = installHarness();
+      await mount(h, ASLEEP);
+      const row = host!.querySelector('[data-row-id="i125"]')!;
+      const entry = [...host!.querySelectorAll("footer button")].find((b) =>
+        b.getAttribute("title")?.includes("no update for 4 working days"),
+      );
+      await act(async () => entry!.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+      expect(row.className).toContain("flashed");
+      await act(async () => vi.advanceTimersByTime(9_900));
+      expect(row.className).toContain("flashed");
+      await act(async () => vi.advanceTimersByTime(200));
+      expect(row.className).not.toContain("flashed");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("an asleep entry in a folded section unfolds it, then flashes the row (014 T036)", async () => {
     const h = installHarness();
     const folded: TimelineModel = {
