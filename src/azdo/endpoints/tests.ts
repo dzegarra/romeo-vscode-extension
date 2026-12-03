@@ -49,6 +49,34 @@ export async function runStatistics(
   return { failed };
 }
 
+/** The first failed test of a run (API-TST-2): its name and error message; undefined when none. */
+export async function firstFailedTest(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  runId: number,
+): Promise<{ name: string; error?: string } | undefined> {
+  const a = await gateway.json<{
+    value?: {
+      testCaseTitle?: string;
+      automatedTestName?: string;
+      testCase?: { name?: string };
+      errorMessage?: string;
+    }[];
+  }>({
+    org,
+    method: "GET",
+    path: `/${enc(project)}/_apis/test/runs/${runId}/results`,
+    query: { outcomes: "Failed", $top: 1 },
+    apiVersion: "7.1",
+  });
+  const r = a.value?.[0];
+  if (!r) return undefined;
+  // The old card's title order (OLD/src/ci/runDetails.ts summarizeTests).
+  const name = r.testCaseTitle ?? r.testCase?.name ?? r.automatedTestName ?? "Unnamed test";
+  return { name, ...(r.errorMessage ? { error: r.errorMessage } : {}) };
+}
+
 /**
  * The line coverage of a build, 0 to 100 (API-TST-3, `vstmr` host); undefined when the build has
  * none (`coverageData` empty is not an error) or no "Lines" statistic.

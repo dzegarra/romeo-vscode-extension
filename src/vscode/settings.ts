@@ -6,6 +6,7 @@ import { photosEnabled } from "../core/avatars/settings";
 import type { TeamPeopleSettings } from "../store/teamPeopleStore";
 import type { StateCategory } from "../core/process/model";
 import type { ConnectionSettings } from "../core/connection/resolve";
+import { DUE_SOON_HOURS } from "../core/reviews/clock";
 import { DEFAULT_NAME_TEMPLATE } from "../core/branches/name";
 import { refreshIntervals } from "../core/freshness/intervals";
 import { normalizeDetailsSettings } from "../core/details/settings";
@@ -114,6 +115,12 @@ export function reviewOverdueDays(): number {
   return typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : 2;
 }
 
+/** 021 FR-009: working hours left or fewer that read as "due soon"; a bad value reads as the default 6. */
+export function reviewDueSoonHours(): number {
+  const v = config().get<number>("reviews.dueSoonHours");
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : DUE_SOON_HOURS;
+}
+
 /** 018 FR-012: the reference name of the field shown as the priority on a card; empty: off. */
 export function cardsPriorityField(): string {
   const v = config().get<string>("cards.priorityField");
@@ -154,6 +161,7 @@ export function affectsSidebar(e: vscode.ConfigurationChangeEvent): boolean {
   return (
     Object.values(PR_OPTION_SETTINGS).some((s) => e.affectsConfiguration(`${SECTION}.${s}`)) ||
     e.affectsConfiguration(`${SECTION}.reviews.overdueAfterDays`) ||
+    e.affectsConfiguration(`${SECTION}.reviews.dueSoonHours`) ||
     e.affectsConfiguration(`${SECTION}.cards.asleepAfterDays`) ||
     e.affectsConfiguration(`${SECTION}.cards.priorityField`) ||
     e.affectsConfiguration(`${SECTION}.teams.colors`) ||

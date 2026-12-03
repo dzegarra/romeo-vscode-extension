@@ -38,13 +38,24 @@ describe("working time and urgency (020 FR-006)", () => {
   it("the weekend does not count", () => {
     expect(waitingMs(at(13, 16), at(16, 16), WEEK)).toBe(24 * 3_600_000);
   });
-  it("time left, due soon in the last working day, overdue at the due moment", () => {
+  it("time left, due soon in the last dueSoonHours (6 by default), overdue at the due moment", () => {
     const p = at(9, 10); // Monday 10:00, due Wednesday 10:00
     expect(timeLeftMs(p, at(9, 10), rules)).toBe(48 * 3_600_000);
-    expect(reviewUrgency(p, at(10, 9), rules)).toBe("fresh");
-    expect(reviewUrgency(p, at(10, 10), rules)).toBe("dueSoon");
+    expect(reviewUrgency(p, at(10, 10), rules)).toBe("fresh");
+    expect(reviewUrgency(p, at(11, 3, 59), rules)).toBe("fresh");
+    expect(reviewUrgency(p, at(11, 4), rules)).toBe("dueSoon");
     expect(reviewUrgency(p, at(11, 9, 59), rules)).toBe("dueSoon");
     expect(reviewUrgency(p, at(11, 10), rules)).toBe("overdue");
+  });
+  it("the threshold is the setting: 24 hours gives the old one-day window, 0 never soon", () => {
+    const p = at(9, 10);
+    expect(reviewUrgency(p, at(10, 10), { ...rules, dueSoonHours: 24 })).toBe("dueSoon");
+    expect(reviewUrgency(p, at(10, 9), { ...rules, dueSoonHours: 24 })).toBe("fresh");
+    expect(reviewUrgency(p, at(11, 9, 59), { ...rules, dueSoonHours: 0 })).toBe("fresh");
+    expect(
+      reviewClock({ publishedAt: p, required: true, now: at(10, 10), ...rules, dueSoonHours: 24 })
+        ?.tone,
+    ).toBe("soon");
   });
   it("countLate counts the required ones only", () => {
     expect(
@@ -74,12 +85,13 @@ describe("reviewClock (020 FR-006)", () => {
   it("fresh: due moment text, bar share", () => {
     expect(clock(at(9, 10), at(9, 22))).toEqual({ pct: 25, tone: "fresh", at: "due Wed 10:00" });
   });
-  it("due soon: tomorrow", () => {
-    expect(clock(at(9, 14, 30), at(10, 15))).toEqual({
-      pct: 51,
+  it("due soon: 6 working hours or fewer left", () => {
+    expect(clock(at(9, 14, 30), at(11, 9))).toEqual({
+      pct: 88,
       tone: "soon",
-      at: "due tomorrow 14:30",
+      at: "due today 14:30",
     });
+    expect(clock(at(9, 14, 30), at(10, 15))).toMatchObject({ tone: "fresh" });
   });
   it("overdue: bar full, since the due moment", () => {
     // Published Monday 9th 10:00, due Wednesday 11th 10:00.
@@ -116,8 +128,9 @@ describe.each(SLUGS)("SC-004 weekend on the %s fixture", (slug) => {
   const c = (now: number) => clock(published, now, { workingDays });
   it("the weekend does not count", () => {
     expect(c(at(16, 15, 59))).toMatchObject({ tone: "fresh", pct: 49 });
-    expect(c(at(16, 16))).toMatchObject({ tone: "soon", pct: 50, at: "due tomorrow 16:00" });
-    expect(c(at(17, 15, 59))).toMatchObject({ tone: "soon", at: "due today 16:00" });
+    expect(c(at(16, 16))).toMatchObject({ tone: "fresh", pct: 50, at: "due tomorrow 16:00" });
+    expect(c(at(17, 9, 59))).toMatchObject({ tone: "fresh" });
+    expect(c(at(17, 10))).toMatchObject({ tone: "soon", at: "due today 16:00" });
     expect(c(at(17, 16))).toEqual({ pct: 100, tone: "overdue", at: "overdue since today 16:00" });
   });
 });

@@ -66,7 +66,13 @@ export interface CardClock {
 function cardClock(pr: PullRequestFact, clock: CardClock) {
   const { branches, notes: _notes, ...rest } = clock;
   const hereKind = branches ? prHereKind(pr, branches) : undefined;
-  return { ...rest, ...(hereKind ? { hereKind } : {}) };
+  // The open repository, known from this window's branch (021 FR-006); not known: no PR is foreign.
+  const local = branches?.current.status === "known" ? branches.current.value : null;
+  return {
+    ...rest,
+    ...(hereKind ? { hereKind } : {}),
+    ...(local ? { localRepoId: local.repoId } : {}),
+  };
 }
 
 export function prCard(
@@ -103,6 +109,8 @@ export interface PrContext extends CardClock {
   workingDays: readonly string[];
   /** Working days after which a review is overdue; 0: never. */
   overdueAfterDays: number;
+  /** Working hours left or fewer that read as due soon (021 FR-009); absent: 6. */
+  dueSoonHours?: number;
   /** Show the optional reviews too (020 FR-005); absent: required only. */
   includeOptional?: boolean;
   /**
@@ -140,6 +148,7 @@ export function reviewCard(r: ReviewFact, ctx: PrContext): PullRequestCardModel 
     ci: r.pr.ci,
     now: ctx.now,
     overdueAfterDays: ctx.overdueAfterDays,
+    ...(ctx.dueSoonHours !== undefined ? { dueSoonHours: ctx.dueSoonHours } : {}),
     workingDays: ctx.workingDays,
   });
   const reviewNotes = reviewNotesOf(r.pr);

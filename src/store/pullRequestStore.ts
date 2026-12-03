@@ -8,7 +8,7 @@ import type {
   PullRequestIteration,
   PullRequestThread,
 } from "../core/answers";
-import { failureOf, finishedRunOf } from "../core/ci/failure";
+import { failureOf, finishedRunOf, testFailureOf } from "../core/ci/failure";
 import { Emitter } from "../core/emitter";
 import type { TimelineRecord } from "../core/pullRequests/ciLog";
 import type { WorkItemCard } from "../core/myWork/model";
@@ -101,6 +101,12 @@ export interface PullRequestStoreDeps {
     { id: number; totalTests: number; passedTests: number; notApplicableTests?: number }[]
   >;
   runStatistics?: (org: string, project: string, runId: number) => Promise<{ failed: number }>;
+  /** The first failed test of a run (API-TST-2); undefined: none. */
+  failedTest?: (
+    org: string,
+    project: string,
+    runId: number,
+  ) => Promise<{ name: string; error?: string } | undefined>;
   coverage?: (org: string, project: string, buildId: number) => Promise<number | undefined>;
   timeline?: (org: string, project: string, buildId: number) => Promise<TimelineRecord[]>;
   disk?: Pick<DiskCache, "readThrough">;
@@ -111,7 +117,13 @@ export interface PullRequestStoreDeps {
 export const FILES_LIMIT = 99;
 
 type Size = { files: number; capped: boolean };
-type Tests = { passed: number; failed: number; total: number };
+type Tests = {
+  passed: number;
+  failed: number;
+  total: number;
+  /** The first run with failed tests, to name its first failure; not part of the fact. */
+  failedRun?: number;
+};
 /** What a finished run gave; `null` is a read that worked and found nothing (kept, not read again). */
 interface RunParts {
   tests?: Tests | null;
@@ -582,7 +594,15 @@ export class PullRequestStore {
       ...(size && size.commit === (pr.lastMergeSourceCommit?.commitId ?? "")
         ? { size: size.value }
         : {}),
-      ...(parts?.tests ? { tests: parts.tests } : {}),
+      ...(parts?.tests
+        ? {
+            tests: {
+              passed: parts.tests.passed,
+              failed: parts.tests.failed,
+              total: parts.tests.total,
+            },
+          }
+        : {}),
       ...(parts?.coverage ? { coverage: parts.coverage } : {}),
       ...(parts?.failure ? { failure: parts.failure } : {}),
     };
@@ -689,17 +709,18 @@ export class PullRequestStore {
       );
       if (coverage) parts.coverage = coverage.value === null ? null : { pct: coverage.value };
     }
-    // The failed step only when no test failed: the tests say why then (as the old card).
-    if (
-      failed &&
-      parts.failure === undefined &&
-      parts.tests !== undefined &&
-      !parts.tests?.failed
-    ) {
-      const failure = await part<{ text: string; tip: string } | null>(
-        "failure",
-        d.timeline && (async () => failureOf(await d.timeline!(org, project, buildId)) ?? null),
-      );
+    // Why it failed: the first failing test when tests failed (one read of that run), else the failed step.
+    if (failed && parts.failure === undefined && parts.tests !== undefined) {
+      const run = parts.tests?.failed ? parts.tests.failedRun : undefined;
+      const read = parts.tests?.failed
+        ? run !== undefined && d.failedTest
+          ? async () => {
+              const test = await d.failedTest!(org, project, run);
+              return test ? testFailureOf(test) : null;
+            }
+          : undefined
+        : d.timeline && (async () => failureOf(await d.timeline!(org, project, buildId)) ?? null);
+      const failure = await part<{ text: string; tip: string } | null>("failure", read);
       if (failure) parts.failure = failure.value;
     }
     if (epoch === this.epoch) this.runs.set(buildId, parts);
@@ -718,13 +739,12 @@ export class PullRequestStore {
     // Statistics only for a run that has tests which did not pass (API-TST-2).
     const withFailures = counted.filter((r) => r.total > r.passed);
     const stats = this.deps.runStatistics;
-    const failed = stats
-      ? (await Promise.all(withFailures.map((r) => stats(org, project, r.id)))).reduce(
-          (n, s) => n + s.failed,
-          0,
-        )
-      : 0;
-    return { passed, failed, total };
+    const counts = stats
+      ? await Promise.all(withFailures.map((r) => stats(org, project, r.id)))
+      : [];
+    const failed = counts.reduce((n, s) => n + s.failed, 0);
+    const failedRun = withFailures[counts.findIndex((s) => s.failed > 0)]?.id;
+    return { passed, failed, total, ...(failedRun !== undefined ? { failedRun } : {}) };
   }
 
   /**

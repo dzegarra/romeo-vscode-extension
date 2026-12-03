@@ -990,7 +990,15 @@ describe("size, tests, coverage and failure (021 FR-006, FR-007, SC-003)", () =>
   ];
 
   function withParts(over: Partial<PullRequestStoreDeps> = {}, status = "approved", id = 7) {
-    const reads = { changes: 0, runs: 0, stats: 0, coverage: 0, timeline: 0, iterations: 0 };
+    const reads = {
+      changes: 0,
+      runs: 0,
+      stats: 0,
+      coverage: 0,
+      timeline: 0,
+      iterations: 0,
+      failedTest: 0,
+    };
     const s = setup({
       evaluations: async () => [build(status, id)],
       iterations: async () => {
@@ -1013,6 +1021,11 @@ describe("size, tests, coverage and failure (021 FR-006, FR-007, SC-003)", () =>
         reads.stats++;
         return { failed: 2 };
       },
+      failedTest: async (_o, _p, runId) => {
+        reads.failedTest++;
+        expect(runId).toBe(40);
+        return { name: "adds", error: "boom\nstack" };
+      },
       coverage: async () => {
         reads.coverage++;
         return 61.5;
@@ -1034,10 +1047,24 @@ describe("size, tests, coverage and failure (021 FR-006, FR-007, SC-003)", () =>
     expect(fact.size).toEqual({ files: 4, capped: false });
     expect(fact.tests).toEqual({ passed: 8, failed: 2, total: 10 });
     expect(fact.coverage).toEqual({ pct: 61.5 });
-    // The tests say why: no failure read.
+    // Passed run: no failure read.
     expect(fact.failure).toBeUndefined();
     expect(reads).toMatchObject({ iterations: 1, changes: 1, runs: 1, stats: 1, coverage: 1 });
+    expect(reads.timeline + reads.failedTest).toBe(0);
+  });
+
+  it("a failed run whose tests failed names the failing test, read once for that run", async () => {
+    const { store, reads, tick } = withParts({}, "rejected");
+    const fact = factOf(await store.refresh(input()));
+    expect(fact.failure).toEqual({ text: "Failed: adds", tip: "boom" });
+    // `failedRun` is the store's own, not on the fact.
+    expect(fact.tests).toEqual({ passed: 8, failed: 2, total: 10 });
+    expect(reads.failedTest).toBe(1);
     expect(reads.timeline).toBe(0);
+    const before = { ...reads };
+    tick(THREADS_TTL_MS);
+    await store.refresh(input());
+    expect(reads).toEqual(before);
   });
 
   it("an idle refresh adds no request (SC-003), after the TTL too", async () => {

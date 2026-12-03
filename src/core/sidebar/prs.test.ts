@@ -18,6 +18,19 @@ describe("prCard flags for the right-click menu (008 FR-004, FR-005)", () => {
   });
 });
 
+describe("the repository of a card (021 FR-006)", () => {
+  const other = pullRequest({ repoId: "repo-x", repoName: "other-repo" });
+  const open = (repoId: string) => ({
+    ...CLOCK,
+    branches: branchFacts({ current: known({ repoId, branch: "main" }, AS_OF) }),
+  });
+  it("named when the open repository is another one; silent when it is the same or unknown", () => {
+    expect(prCard(other, open("repo-1")).card.repo).toBe("other-repo");
+    expect(prCard(other, open("repo-x")).card).not.toHaveProperty("repo");
+    expect(prCard(other, CLOCK).card).not.toHaveProperty("repo");
+  });
+});
+
 describe("prCard personKey (016 FR-003)", () => {
   it("carries the author's key only when the fact has one", () => {
     expect(prCard(pullRequest({ personKey: "aad.abc" }), CLOCK).personKey).toBe("aad.abc");
@@ -143,7 +156,7 @@ describe("the reviews box (020 FR-005, FR-006)", () => {
   const waiting = known(
     [
       rev(1, false, at(10, 9)),
-      rev(2, true, at(17, 9)),
+      rev(2, true, at(16, 15)),
       rev(3, true, at(12, 9)),
       rev(4, true, at(11, 9), "running"),
       rev(5, true, at(18, 8)),
@@ -175,6 +188,13 @@ describe("the reviews box (020 FR-005, FR-006)", () => {
     expect(byId(4).overdue).toBe(false);
     expect(byId(1)).not.toHaveProperty("clock");
     expect(byId(1).overdue).toBe(false);
+  });
+
+  it("due soon follows dueSoonHours (021 FR-009): 6 by default", () => {
+    const byId = (s: ReturnType<typeof box>, id: number) => s.cards.find((c) => c.id === id)!;
+    expect(byId(box(), 5).clock?.tone).toBe("fresh");
+    expect(byId(box({ dueSoonHours: 48 }), 5).clock?.tone).toBe("soon");
+    expect(byId(box({ dueSoonHours: 0 }), 2).clock?.tone).toBe("fresh");
   });
 
   it("no counts when nothing is late", () => {

@@ -60,6 +60,8 @@ export interface SidebarInput extends ViewModelInput {
   reviews?: ReviewFacts;
   /** The user's `romeo-azdo.reviews.overdueAfterDays` (default 2; 0: never). */
   reviewOverdueDays?: number;
+  /** 021 FR-009: the user's `romeo-azdo.reviews.dueSoonHours` (default 6). */
+  reviewDueSoonHours?: number;
   /** 020: the PRs-tab options (periods, optional reviews, drafts); read by the boxes of 020's stories. */
   prOptions?: PrOptions;
   /** 020: the behind counts and default branches for the notes of my PRs; absent: no notes. */
@@ -405,6 +407,9 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
             today: input.today,
             workingDays: workingDaysOf(list.data.groups),
             overdueAfterDays: input.reviewOverdueDays ?? REVIEW_OVERDUE_DAYS,
+            ...(input.reviewDueSoonHours !== undefined
+              ? { dueSoonHours: input.reviewDueSoonHours }
+              : {}),
             includeOptional: input.prOptions?.includeOptional ?? false,
             ...(input.prOptions
               ? {

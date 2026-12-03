@@ -46,6 +46,15 @@ export function failureOf(
   return { text, tip: error ? firstMessageLine(error.message) : text };
 }
 
+/** "Failed: {test}" with the first line of its error as the tip (021 FR-007: the failing test, as the old card's list). */
+export function testFailureOf(test: { name: string; error?: string }): {
+  text: string;
+  tip: string;
+} {
+  const text = `Failed: ${test.name}`;
+  return { text, tip: firstMessageLine(test.error) || text };
+}
+
 /**
  * The last run of the PR's build policy that has ended, with whether it failed: the highest build
  * id among the enabled build evaluations that are approved or failed (not queued, running, expired

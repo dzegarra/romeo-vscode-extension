@@ -6,6 +6,8 @@ import { addWorkingMs, workingMsBetween } from "./waiting";
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
+/** The default of `romeo-azdo.reviews.dueSoonHours` (OLD's default): working hours left that read as due soon. */
+export const DUE_SOON_HOURS = 6;
 /** Up to this many days away, a day is told by its weekday instead of its date. */
 const WEEKDAY_RANGE_DAYS = 6;
 
@@ -16,6 +18,8 @@ export interface ReviewRules {
   overdueAfterDays: number;
   /** The team's working days ("monday".."sunday"); none known: Mon-Fri. */
   workingDays: readonly string[];
+  /** Working hours left or fewer read as due soon (021 FR-009); absent: `DUE_SOON_HOURS`. */
+  dueSoonHours?: number;
 }
 
 /** Reviews to show: all, or the required ones; the optional ones left out are counted. */
@@ -49,7 +53,7 @@ export function timeLeftMs(publishedAt: string | number, now: number, rules: Rev
   return rules.overdueAfterDays * DAY_MS - waitingMs(publishedAt, now, rules.workingDays);
 }
 
-/** Overdue from the due moment; due soon in the last 24 working hours. */
+/** Overdue from the due moment; due soon when `dueSoonHours` working hours or fewer are left (021 FR-009). */
 export function reviewUrgency(
   publishedAt: string | number,
   now: number,
@@ -57,7 +61,7 @@ export function reviewUrgency(
 ): ReviewUrgency {
   const left = timeLeftMs(publishedAt, now, rules);
   if (left <= 0) return "overdue";
-  return left <= DAY_MS ? "dueSoon" : "fresh";
+  return left <= (rules.dueSoonHours ?? DUE_SOON_HOURS) * HOUR_MS ? "dueSoon" : "fresh";
 }
 
 /** The late ones among the required reviews (optional ones are never late). */
