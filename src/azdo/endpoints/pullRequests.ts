@@ -130,6 +130,29 @@ export async function pullRequestIterations(
   return a.value;
 }
 
+/**
+ * The files changed by one push (API-PR-5): `$top=limit+1`, so one more entry than `limit` says the
+ * answer was cut ("N+ files") without reading the rest.
+ */
+export async function iterationChanges(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  prId: number,
+  iterationId: number,
+  limit: number,
+): Promise<{ files: number; capped: boolean }> {
+  const a = await gateway.json<{ changeEntries?: unknown[] }>({
+    org,
+    method: "GET",
+    path: `/_apis/git/repositories/${enc(repoId)}/pullrequests/${prId}/iterations/${iterationId}/changes`,
+    query: { $top: limit + 1 },
+    apiVersion: "7.1",
+  });
+  const n = a.changeEntries?.length ?? 0;
+  return n > limit ? { files: limit, capped: true } : { files: n, capped: false };
+}
+
 /** The commits of a PR, newest first (API-PR-16). */
 export async function pullRequestCommits(
   gateway: Gateway,

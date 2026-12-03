@@ -7,7 +7,7 @@ import {
   recordedEvaluations,
   type PrSlug,
 } from "../../../test/support/pullRequestFixtures";
-import { prStatus } from "./status";
+import { MERGE_STRATEGY_POLICY, prStatus } from "./status";
 
 const status = (slug: PrSlug, suffix: string) => {
   const pr = prByBranch(slug, suffix);
@@ -163,5 +163,23 @@ describe("approvals (010 track: Review passes once the required approvals are in
     expect(voted(10)).toBe("in");
     expect(voted(5)).toBe("in");
     expect(voted(10, -5)).toBe("waiting");
+  });
+});
+
+describe("the merge strategy policy (021 FR-012, US2 scenario 2)", () => {
+  const strategy = (): PolicyEvaluation => ({
+    evaluationId: "ms",
+    status: "rejected",
+    configuration: { isEnabled: true, isBlocking: true, type: { id: MERGE_STRATEGY_POLICY } },
+  });
+
+  it("alone it never sets the status: Ready to complete", () => {
+    const s = prStatus(pr(), [strategy(), ev("approved")]);
+    expect([s.statusId, s.label]).toEqual(["ready", "Ready to complete"]);
+  });
+
+  it("the next real blocker shows instead", () => {
+    const s = prStatus(pr(), [strategy(), ev("running", "Build", {}, 4)]);
+    expect(s.statusId).toBe("ci");
   });
 });

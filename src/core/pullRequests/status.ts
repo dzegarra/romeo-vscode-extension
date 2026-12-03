@@ -123,7 +123,14 @@ export function prStatus(
   const rank = (e: PolicyEvaluation) =>
     e.status === "rejected" || e.status === "broken" ? 0 : isBuild(e) ? 1 : 2;
   const blocking = (evaluations ?? [])
-    .filter((e) => e.configuration.isEnabled && e.configuration.isBlocking && !PASSED.has(e.status))
+    .filter(
+      (e) =>
+        e.configuration.isEnabled &&
+        e.configuration.isBlocking &&
+        !PASSED.has(e.status) &&
+        // Rejected until whoever completes the PR chooses a strategy: never the status (021 FR-012).
+        e.configuration.type.id.toLowerCase() !== MERGE_STRATEGY_POLICY,
+    )
     .sort((a, b) => rank(a) - rank(b));
   const first = blocking[0];
   if (first) {

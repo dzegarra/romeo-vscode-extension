@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { prByBranch, recordedEvaluations } from "../../../test/support/pullRequestFixtures";
 import type { PolicyEvaluation, PullRequestAnswer } from "../answers";
+import { MERGE_STRATEGY_POLICY } from "./status";
 import { countApprovals, feedbackReviewers, lacksFirstApproval, nextStep } from "./next";
 
 const evalsOf = (pr: PullRequestAnswer) => recordedEvaluations("scrum", pr.pullRequestId);
@@ -93,5 +94,14 @@ describe("the helpers", () => {
     expect(feedbackReviewers({ createdBy: author, reviewers: [group, person] })).toEqual([
       "User 2",
     ]);
+  });
+});
+
+describe("the merge strategy policy (021 FR-012)", () => {
+  it("is no step of Next, alone or with others", () => {
+    const pr = prByBranch("scrum", "24-ci-fail");
+    const strategy = evaluation(MERGE_STRATEGY_POLICY, "rejected");
+    expect(nextStep(pr, [strategy])).toBe("No approvals yet");
+    expect(nextStep(pr, [strategy, ...evalsOf(pr)])).toBe(nextStep(pr, evalsOf(pr)));
   });
 });

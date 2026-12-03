@@ -1,3 +1,4 @@
+import { diskKey, type DiskCache } from "../azdo/diskCache";
 import { isAzdoError } from "../azdo/errors";
 import { withFeature } from "../azdo/feature";
 import type { PullRequestCriteria } from "../azdo/endpoints/pullRequests";
@@ -7,7 +8,9 @@ import type {
   PullRequestIteration,
   PullRequestThread,
 } from "../core/answers";
+import { failureOf, finishedRunOf } from "../core/ci/failure";
 import { Emitter } from "../core/emitter";
+import type { TimelineRecord } from "../core/pullRequests/ciLog";
 import type { WorkItemCard } from "../core/myWork/model";
 import {
   countUnresolvedThreads,
@@ -79,7 +82,41 @@ export interface PullRequestStoreDeps {
   branchStats?: (org: string, repoId: string, target: string) => Promise<Map<string, number>>;
   /** The pushes of a PR (API-PR-5); read only for the PRs where my vote is -5. */
   iterations: (org: string, repoId: string, prId: number) => Promise<PullRequestIteration[]>;
+  /**
+   * 021 US2: the numbers of the PR card, each read once for something that cannot change again
+   * (a push, a finished run) and kept on disk. All optional: a part without its read is absent.
+   */
+  iterationChanges?: (
+    org: string,
+    repoId: string,
+    prId: number,
+    iterationId: number,
+    limit: number,
+  ) => Promise<{ files: number; capped: boolean }>;
+  testRuns?: (
+    org: string,
+    project: string,
+    buildId: number,
+  ) => Promise<
+    { id: number; totalTests: number; passedTests: number; notApplicableTests?: number }[]
+  >;
+  runStatistics?: (org: string, project: string, runId: number) => Promise<{ failed: number }>;
+  coverage?: (org: string, project: string, buildId: number) => Promise<number | undefined>;
+  timeline?: (org: string, project: string, buildId: number) => Promise<TimelineRecord[]>;
+  disk?: Pick<DiskCache, "readThrough">;
   now?: () => number;
+}
+
+/** Files counted for a push before "N+" (the old card's cap). */
+export const FILES_LIMIT = 99;
+
+type Size = { files: number; capped: boolean };
+type Tests = { passed: number; failed: number; total: number };
+/** What a finished run gave; `null` is a read that worked and found nothing (kept, not read again). */
+interface RunParts {
+  tests?: Tests | null;
+  coverage?: { pct: number } | null;
+  failure?: { text: string; tip: string } | null;
 }
 
 export interface PullRequestStoreInput {
@@ -149,6 +186,11 @@ export class PullRequestStore {
   >();
   /** The threads of my completed PRs, read once: a completed PR cannot change (020). */
   private readonly completedThreads = new Map<string, PullRequestThread[]>();
+  /** Size by PR and the push it was read for; parts by finished build. A failed read leaves no entry. */
+  private readonly sizes = new Map<string, { commit: string; value: Size }>();
+  private readonly runs = new Map<number, RunParts>();
+  /** When a part last failed, so a dead endpoint is not asked at every refresh. */
+  private readonly extraFailed = new Map<string, number>();
   private watched: (pr: PullRequestAnswer, meId: string) => boolean = () => false;
   private meId = "";
   private workItemsOf = new Map<string, number[]>();
@@ -288,6 +330,9 @@ export class PullRequestStore {
     this.behind.clear();
     this.completedThreads.clear();
     this.iterations.clear();
+    this.sizes.clear();
+    this.runs.clear();
+    this.extraFailed.clear();
     this.previousActiveMine = [];
     this.held = undefined;
   }
@@ -439,6 +484,7 @@ export class PullRequestStore {
     if (listKnown) {
       for (const k of this.details.keys()) if (!shownKeys.has(k)) this.details.delete(k);
       for (const k of this.links.keys()) if (!shownKeys.has(k)) this.links.delete(k);
+      for (const k of this.sizes.keys()) if (!shownKeys.has(k)) this.sizes.delete(k);
     }
     // The links first: the evaluations' key holds them, so they are read once under their final key.
     await Promise.all(
@@ -447,6 +493,8 @@ export class PullRequestStore {
         return this.readDetails(connection, p, now, input.prsTabVisible === true, true);
       }),
     );
+    // 4a0. Size, tests, coverage and failure: once per push and per finished run (021).
+    await Promise.all(shown.map((p) => this.readExtras(connection, p, now)));
     // 4a. The behind part: one read per repository and target of my active PRs.
     await this.readBehind(connection, now, input.prsTabVisible === true);
     // 4a'. The threads of my completed PRs, once each.
@@ -516,7 +564,7 @@ export class PullRequestStore {
       pr.status === "active" && this.activeList.status === "known"
         ? this.details.get(k)
         : undefined;
-    return toFact(
+    const fact = toFact(
       pr,
       d?.evaluations && d.threads
         ? { evaluations: d.evaluations.value, threads: d.threads.value }
@@ -524,6 +572,159 @@ export class PullRequestStore {
       this.meId,
       this.idsOf(k),
     );
+    if (!d) return fact;
+    // Held parts, 0 requests; the size only while it is that of the PR's current push.
+    const size = this.sizes.get(k);
+    const run = d.evaluations ? finishedRunOf(d.evaluations.value) : undefined;
+    const parts = run ? this.runs.get(run.buildId) : undefined;
+    return {
+      ...fact,
+      ...(size && size.commit === (pr.lastMergeSourceCommit?.commitId ?? "")
+        ? { size: size.value }
+        : {}),
+      ...(parts?.tests ? { tests: parts.tests } : {}),
+      ...(parts?.coverage ? { coverage: parts.coverage } : {}),
+      ...(parts?.failure ? { failure: parts.failure } : {}),
+    };
+  }
+
+  /**
+   * One read through the disk: the held (final) answer when there is one, else the network one,
+   * kept when `keep` says so. A failure is undefined, not kept, and not asked again for 10 minutes.
+   */
+  private async extra<T>(
+    id: string,
+    now: number,
+    key: string,
+    accept: (m: Record<string, number | string | boolean | undefined>) => boolean,
+    metadata: Record<string, number | string | boolean>,
+    read: () => Promise<T>,
+  ): Promise<{ value: T } | undefined> {
+    const failedAt = this.extraFailed.get(id);
+    if (failedAt !== undefined && now - failedAt < THREADS_TTL_MS) return undefined;
+    try {
+      const run = () => withFeature(FEATURE, read);
+      const value = this.deps.disk
+        ? await this.deps.disk.readThrough<T>({ key, accept, read: run, keep: () => metadata })
+        : await run();
+      this.extraFailed.delete(id);
+      return { value };
+    } catch {
+      this.extraFailed.set(id, now);
+      return undefined;
+    }
+  }
+
+  /** The size of the PR's last push and the parts of its last finished run, each only when new. */
+  private async readExtras(
+    connection: Connection,
+    pr: PullRequestAnswer,
+    now: number,
+  ): Promise<void> {
+    const epoch = this.epoch;
+    const { org, project } = connection;
+    const k = prKey(pr.repository.id, pr.pullRequestId);
+    const commit = pr.lastMergeSourceCommit?.commitId ?? "";
+    const { iterationChanges, iterations } = this.deps;
+    if (iterationChanges && commit && this.sizes.get(k)?.commit !== commit) {
+      const read = await this.extra<Size | null>(
+        `size:${k}`,
+        now,
+        diskKey(org, project, "prSize", k),
+        (m) => m["commit"] === commit,
+        { commit },
+        async () => {
+          const list = await iterations(org, pr.repository.id, pr.pullRequestId);
+          const last = list.reduce<number | undefined>(
+            (max, i) => (max === undefined || i.id > max ? i.id : max),
+            undefined,
+          );
+          return last === undefined
+            ? null
+            : iterationChanges(org, pr.repository.id, pr.pullRequestId, last, FILES_LIMIT);
+        },
+      );
+      if (read && epoch === this.epoch && read.value)
+        this.sizes.set(k, { commit, value: read.value });
+    }
+    const evaluations = this.details.get(k)?.evaluations?.value;
+    const run = evaluations ? finishedRunOf(evaluations) : undefined;
+    if (run) await this.readRun(connection, run.buildId, run.failed, now, epoch);
+  }
+
+  /** The tests, coverage and failure of one finished build; a part that failed stays unset. */
+  private async readRun(
+    connection: Connection,
+    buildId: number,
+    failed: boolean,
+    now: number,
+    epoch: number,
+  ): Promise<void> {
+    const { org, project } = connection;
+    const d = this.deps;
+    const parts: RunParts = this.runs.get(buildId) ?? {};
+    const part = <T>(name: string, read: (() => Promise<T>) | undefined) =>
+      read
+        ? this.extra<T | null>(
+            `${name}:${buildId}`,
+            now,
+            diskKey(org, project, `run-${name}`, buildId),
+            (m) => m["final"] === true,
+            { final: true },
+            async () => (await read()) ?? null,
+          )
+        : undefined;
+    // Only the parts not read yet: a part that failed is asked again after 10 minutes (`extra`).
+    if (parts.tests === undefined) {
+      const tests = await part<Tests | null>(
+        "tests",
+        d.testRuns && (() => this.testsOf(org, project, buildId)),
+      );
+      if (tests) parts.tests = tests.value;
+    }
+    if (parts.coverage === undefined) {
+      const coverage = await part<number | null>(
+        "coverage",
+        d.coverage && (async () => (await d.coverage!(org, project, buildId)) ?? null),
+      );
+      if (coverage) parts.coverage = coverage.value === null ? null : { pct: coverage.value };
+    }
+    // The failed step only when no test failed: the tests say why then (as the old card).
+    if (
+      failed &&
+      parts.failure === undefined &&
+      parts.tests !== undefined &&
+      !parts.tests?.failed
+    ) {
+      const failure = await part<{ text: string; tip: string } | null>(
+        "failure",
+        d.timeline && (async () => failureOf(await d.timeline!(org, project, buildId)) ?? null),
+      );
+      if (failure) parts.failure = failure.value;
+    }
+    if (epoch === this.epoch) this.runs.set(buildId, parts);
+  }
+
+  private async testsOf(org: string, project: string, buildId: number): Promise<Tests | null> {
+    const runs = await this.deps.testRuns!(org, project, buildId);
+    const counted = runs.map((r) => ({
+      id: r.id,
+      total: r.totalTests - (r.notApplicableTests ?? 0),
+      passed: r.passedTests,
+    }));
+    const total = counted.reduce((n, r) => n + r.total, 0);
+    if (total <= 0) return null;
+    const passed = counted.reduce((n, r) => n + r.passed, 0);
+    // Statistics only for a run that has tests which did not pass (API-TST-2).
+    const withFailures = counted.filter((r) => r.total > r.passed);
+    const stats = this.deps.runStatistics;
+    const failed = stats
+      ? (await Promise.all(withFailures.map((r) => stats(org, project, r.id)))).reduce(
+          (n, s) => n + s.failed,
+          0,
+        )
+      : 0;
+    return { passed, failed, total };
   }
 
   /**
