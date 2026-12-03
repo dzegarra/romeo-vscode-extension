@@ -67,6 +67,7 @@ export default defineConfig(({ mode }) => ({
           // Its own group: its worker count differs from the unit project's (vitest refuses otherwise).
           sequence: { groupOrder: 1 },
           include: ["src/webview/**/*.browser.test.tsx"],
+          setupFiles: ["src/webview/testing/browserSetup.ts"],
           browser: {
             enabled: true,
             headless: true,
