@@ -7,6 +7,14 @@
 }
 .areas {
   gap: var(--space-3);
+  /* Never more than half of the sidebar (the webview's viewport) whatever is unfolded; it scrolls inside.
+     The padding and the negative margin leave room for the glow of a broken area. */
+  box-sizing: border-box;
+  max-height: 50vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-1);
+  margin: calc(-1 * var(--space-1));
 }
 .repositoryName {
   margin: 0;
@@ -27,18 +35,20 @@
   color: var(--fg);
   font: 400 var(--text-body-size) / var(--text-body-line) var(--font-sans);
   --frame: var(--hairline);
-  --fill: color-mix(in oklab, var(--bg), var(--fg) 4%);
+  /* The theme's own widget surface when it has one, else the raised surface: not a flat copy of the page. */
+  --surface: var(--vscode-editorWidget-background, color-mix(in oklab, var(--bg), var(--fg) 14%));
+  --fill: var(--surface);
   --state: var(--success);
 }
 .running {
   --frame: color-mix(in oklab, var(--bg), var(--in-flight) 45%);
-  --fill: color-mix(in oklab, var(--bg), var(--in-flight) 8%);
+  --fill: color-mix(in oklab, var(--surface), var(--in-flight) 12%);
   --state: var(--in-flight);
 }
 .broken,
 .mine {
   --frame: color-mix(in oklab, var(--bg), var(--danger) 80%);
-  --fill: color-mix(in oklab, var(--bg), var(--danger) 12%);
+  --fill: color-mix(in oklab, var(--surface), var(--danger) 16%);
   --state: var(--danger);
 }
 .mine {
@@ -46,7 +56,7 @@
 }
 .fixed {
   --frame: color-mix(in oklab, var(--bg), var(--success) 45%);
-  --fill: color-mix(in oklab, var(--bg), var(--success) 10%);
+  --fill: color-mix(in oklab, var(--surface), var(--success) 14%);
   --state: var(--success);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -57,17 +67,18 @@
     animation: glow 1.6s ease-in-out infinite;
   }
 }
+/* The peak stays within the 4 px of room the scrolling .areas leaves around an area. */
 @keyframes glow {
   0%,
   100% {
     box-shadow:
-      0 0 0 2px color-mix(in oklab, transparent, var(--danger) 10%),
-      0 0 10px color-mix(in oklab, transparent, var(--danger) 10%);
+      0 0 0 1px color-mix(in oklab, transparent, var(--danger) 10%),
+      0 0 3px color-mix(in oklab, transparent, var(--danger) 10%);
   }
   50% {
     box-shadow:
-      0 0 0 4px color-mix(in oklab, transparent, var(--danger) 28%),
-      0 0 18px color-mix(in oklab, transparent, var(--danger) 30%);
+      0 0 0 2px color-mix(in oklab, transparent, var(--danger) 28%),
+      0 0 4px color-mix(in oklab, transparent, var(--danger) 30%);
   }
 }
 .head {
@@ -403,4 +414,9 @@
 }
 .person {
   display: inline-flex;
+}
+
+/* The runs unfold and fold by height (motion animates `height`; this clips it). */
+.fold {
+  overflow: hidden;
 }
