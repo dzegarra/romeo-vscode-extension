@@ -17,6 +17,8 @@ export interface Station {
   leadIsBranch?: boolean;
   /** The rest ("User 2's move"); only with a lead, except that someone else's move alone is the lead. */
   detail?: string;
+  /** When the station was reached, "Mon 3 Dec 14:30", from a moment already held; absent: no date. */
+  date?: string;
 }
 
 /** "failed, User 2's move": the lead and the detail as one line (titles, captions); "" when none. */

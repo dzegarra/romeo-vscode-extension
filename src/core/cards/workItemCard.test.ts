@@ -1,4 +1,5 @@
 import { parseTeamColors } from "./teamColors";
+import { formatMoment } from "../track/stationDates";
 import { describe, expect, it } from "vitest";
 import { listOf } from "../../../test/support/myWorkFixtures";
 import { processModelOf } from "../../../test/support/processFixtures";
@@ -11,7 +12,9 @@ import { buildTrack } from "../track/track";
 import {
   asleepOfCard,
   buildWorkItemCard,
+  linksOf,
   priorityOf,
+  taskBranchOf,
   teamOf,
   type WorkItemCardInput,
 } from "./workItemCard";
@@ -451,5 +454,90 @@ describe("asleepOfCard (018 FR-012)", () => {
     const friday = new Date(2026, 10, 6, 12).toISOString();
     const monday = new Date(2026, 10, 9, 12).getTime();
     expect(asleepOfCard(card("InProgress", friday), 1, monday)?.text).toBe("zZ 1d");
+  });
+});
+
+describe("duplicate links (021 FR-016)", () => {
+  const card = cards("agile")[0]!;
+  it("both directions, with the other item's state; none without links", () => {
+    const { duplicateItems: _d, ...plain } = card;
+    expect(buildWorkItemCard(input("agile", plain)).links).toBeUndefined();
+    const withLinks: WorkItemCard = {
+      ...card,
+      duplicateItems: {
+        of: { id: 67190, title: "Original", state: "Done" },
+        by: [{ id: 7 }, { id: 8, title: "Copy", state: "New" }],
+      },
+    };
+    expect(buildWorkItemCard(input("agile", withLinks)).links).toEqual([
+      { id: 67190, text: "Duplicate of #67190 · Done", tip: "#67190 Original · Done" },
+      { id: 7, text: "Duplicated by #7", tip: "#7" },
+      { id: 8, text: "Duplicated by #8 · New", tip: "#8 Copy · New" },
+    ]);
+    expect(linksOf({})).toEqual([]);
+  });
+});
+
+describe("segment dates (021 FR-013)", () => {
+  it("formats a moment like Mon 3 Dec 14:30 in local time; none without one", () => {
+    expect(formatMoment(new Date(2026, 11, 3, 14, 30).toISOString())).toBe("Thu 3 Dec 14:30");
+    expect(formatMoment(new Date(2026, 11, 7, 9, 5).toISOString())).toBe("Mon 7 Dec 09:05");
+    expect(formatMoment(undefined)).toBeUndefined();
+    expect(formatMoment("nonsense")).toBeUndefined();
+  });
+
+  it("the PR station carries its opening, Done its merge; the rest none", () => {
+    const card = cards("agile").find((c) => c.pullRequestRefs.length > 0) ?? cards("agile")[0]!;
+    const ref = { repoId: "repo-1", id: 5 };
+    const pr = pullRequest({
+      id: 5,
+      status: "completed",
+      createdAt: new Date(2026, 11, 3, 14, 30).toISOString(),
+      closedAt: new Date(2026, 11, 4, 8, 0).toISOString(),
+    });
+    const m = buildWorkItemCard(
+      input(
+        "agile",
+        { ...card, pullRequestRefs: [ref] },
+        {
+          pullRequests: { mine: known([pr], AS_OF), linked: known({ [pr.key]: pr }, AS_OF) },
+        },
+      ),
+    );
+    const by = Object.fromEntries(m.track.stations.map((s) => [s.id, s.date]));
+    expect(by).toMatchObject({ pullRequest: "Thu 3 Dec 14:30", done: "Fri 4 Dec 08:00" });
+    expect(by["branch"]).toBeUndefined();
+    expect(by["ci"]).toBeUndefined();
+    expect(
+      buildWorkItemCard(input("agile", card)).track.stations.every((s) => s.date === undefined),
+    ).toBe(true);
+  });
+});
+
+describe("the branch of a task (021 FR-014)", () => {
+  const a = { repoId: "R1", branch: "feature/1" };
+  const b = { repoId: "r1", branch: "feature/2" };
+  it("names, here, worktree; none without a linked branch", () => {
+    expect(taskBranchOf(undefined, branchFacts())).toBeUndefined();
+    expect(taskBranchOf([a, b], branchFacts())).toEqual({
+      names: ["feature/1", "feature/2"],
+      here: false,
+      worktree: false,
+    });
+    expect(
+      taskBranchOf(
+        [a, b],
+        branchFacts({
+          current: known({ repoId: "r1", branch: "feature/1" }, AS_OF),
+          worktrees: known([{ repoId: "R1", branch: "feature/2", path: "/w" }], AS_OF),
+        }),
+      ),
+    ).toEqual({ names: ["feature/1", "feature/2"], here: true, worktree: true });
+  });
+  it("no repository open: neither", () => {
+    expect(taskBranchOf([a], { current: UNKNOWN, worktrees: UNKNOWN } as never)).toMatchObject({
+      here: false,
+      worktree: false,
+    });
   });
 });

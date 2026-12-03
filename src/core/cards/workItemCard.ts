@@ -3,7 +3,7 @@
 // process data on the card, never from a name written here; the stations from core/track; the fold rows carry
 // the PR chips (core/cards/prChip). Pure: no "vscode", no React.
 
-import type { WorkItemCard } from "../myWork/model";
+import type { BranchRef, DepItem, WorkItemCard } from "../myWork/model";
 import { prKey } from "../pullRequests/facts";
 import type { Classified, ProcessModel } from "../process/model";
 import type { BranchFacts, PullRequestFact, PullRequestFacts } from "../sidebar/inputs";
@@ -11,10 +11,12 @@ import { buildTrack, type Track } from "../track/track";
 import {
   toneOf,
   type CardBlocker,
+  type CardLink,
   type CardTeam,
   type FoldPullRequest,
   type FoldRow,
   type HereKind,
+  type TaskBranch,
   type WorkItemCardModel,
 } from "./models";
 import { buildChain, type ChainDep } from "./hoverCard";
@@ -244,6 +246,38 @@ function blockersOf(card: WorkItemCard): CardBlocker[] {
   }));
 }
 
+/** One line per duplicate link (021 FR-016, API-PROC-10): "Duplicate of #67190 · <state>", both directions. */
+export function linksOf(card: Pick<WorkItemCard, "duplicateItems">): CardLink[] {
+  const line = (verb: string, d: DepItem): CardLink => ({
+    id: d.id,
+    text: `${verb} #${d.id}${d.state ? ` · ${d.state}` : ""}`,
+    tip: d.title ? `#${d.id} ${d.title}${d.state ? ` · ${d.state}` : ""}` : `#${d.id}`,
+  });
+  const { of, by = [] } = card.duplicateItems ?? {};
+  return [...(of ? [line("Duplicate of", of)] : []), ...by.map((d) => line("Duplicated by", d))];
+}
+
+const sameBranch = (a: BranchRef, b: BranchRef) =>
+  a.repoId.toLowerCase() === b.repoId.toLowerCase() && a.branch === b.branch;
+
+/**
+ * The branch of a task row (021 FR-014): every branch it links, `here` when one is checked out in this
+ * window, `worktree` when another worktree has one. No repository open (facts not known): neither.
+ */
+export function taskBranchOf(
+  refs: readonly BranchRef[] | undefined,
+  branches: Pick<BranchFacts, "current" | "worktrees">,
+): TaskBranch | undefined {
+  if (!refs?.length) return undefined;
+  const current = branches.current.status === "known" ? branches.current.value : null;
+  const worktrees = branches.worktrees.status === "known" ? branches.worktrees.value : [];
+  return {
+    names: [...new Set(refs.map((r) => r.branch))],
+    here: current !== null && refs.some((r) => sameBranch(r, current)),
+    worktree: refs.some((r) => worktrees.some((w) => sameBranch(r, w))),
+  };
+}
+
 /** The chain of the hover card from the linked items the batch read holds (FR-010), no request. */
 export function chainOf(
   card: WorkItemCard,
@@ -325,6 +359,7 @@ export function buildWorkItemCard(input: WorkItemCardInput): WorkItemCardModel {
   const tasks = tasksOf(card);
   const chain = chainOf(card, input.process, input.followedTeams, input.team, input.teamColors);
   const asleep = asleepOfCard(card, input.asleepAfterDays, input.now ?? Date.now());
+  const links = linksOf(card);
   const done = card.category === "Completed" || card.category === "Removed";
   return {
     key: String(card.id),
@@ -359,6 +394,7 @@ export function buildWorkItemCard(input: WorkItemCardInput): WorkItemCardModel {
     ...(tasks ? { tasks } : {}),
     ...(card.effort !== undefined ? { effort: String(card.effort) } : {}),
     ...(chain ? { chain } : {}),
+    ...(links.length ? { links } : {}),
     fold: foldOf(card, input.pullRequests),
     track: { stations: track.stations, caption: track.caption },
   };

@@ -40,6 +40,8 @@ export interface TaskRow {
   depth: 1 | 2;
   /** The pull requests linked to this row itself (018 FR-003); absent: none. */
   pullRequestRefs?: PullRequestRef[];
+  /** The branches linked to this row itself (021 FR-014); absent: none. */
+  branchRefs?: BranchRef[];
 }
 
 export interface BoardMarker {
@@ -118,6 +120,8 @@ export interface WorkItemCard {
   waitingUnknown: number;
   duplicateOf?: number;
   duplicates: number[];
+  /** The duplicate links as the batch read holds the other items (021 FR-016): no request. */
+  duplicateItems?: { of?: DepItem; by: DepItem[] };
   related: number[];
   devLinkCount: number;
   /** Branches linked to the item and to its task-level rows (010, FR-019), by repository and name. */

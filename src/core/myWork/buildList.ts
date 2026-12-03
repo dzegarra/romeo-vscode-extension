@@ -268,6 +268,14 @@ export function buildList(input: BuildListInput): MyWorkList {
       waitingUnknown: waiting.unknown,
       ...(links.duplicateOf !== undefined ? { duplicateOf: links.duplicateOf } : {}),
       duplicates: links.duplicates,
+      ...(links.duplicateOf !== undefined || links.duplicates.length
+        ? {
+            duplicateItems: {
+              ...(links.duplicateOf !== undefined ? { of: dep(links.duplicateOf) } : {}),
+              by: [...new Set(links.duplicates)].map(dep),
+            },
+          }
+        : {}),
       related: links.related,
       devLinkCount: links.development.filter((d) => d.kind !== "other").length,
       ...devRefs([w, ...rows.map((r) => items.get(r.id)).filter((x) => x !== undefined)]),
@@ -276,7 +284,7 @@ export function buildList(input: BuildListInput): MyWorkList {
 
   function taskRow(c: WorkItem, depth: 1 | 2): TaskRow {
     const assignee = person(c, "System.AssignedTo");
-    const { pullRequestRefs } = devRefs([c]);
+    const { pullRequestRefs, branchRefs } = devRefs([c]);
     return {
       id: c.id,
       title: str(c, "System.Title"),
@@ -287,6 +295,7 @@ export function buildList(input: BuildListInput): MyWorkList {
       mine: isMine(c),
       depth,
       ...(pullRequestRefs.length ? { pullRequestRefs } : {}),
+      ...(branchRefs.length ? { branchRefs } : {}),
     };
   }
 }

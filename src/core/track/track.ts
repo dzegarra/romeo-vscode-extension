@@ -13,6 +13,7 @@ import {
   type StationId,
   type StationState,
 } from "./stations";
+import { withStationDates } from "./stationDates";
 
 // The track of a card (018 FR-004, ported from the old project's rules/track.ts over 010's rules):
 // six stations, each passed, in flight, the user's move or not reached; "broken" exists in the type
@@ -150,7 +151,7 @@ export function pullRequestStations(pr: PullRequestFact): Station[] {
     ...publishedStations(published),
     done: pr.status === "completed" ? { state: "passed" } : notReached(),
   };
-  return toStations(drafts);
+  return withStationDates(toStations(drafts), pr);
 }
 
 function toStations(drafts: Record<StationId, Draft>): Station[] {
@@ -275,7 +276,7 @@ export function buildTrack(input: TrackInput): Track {
   }
 
   return {
-    stations: toStations(stations),
+    stations: withStationDates(toStations(stations), pr),
     ...(pr ? { followed: pr.key } : {}),
     lookAt,
     caption,

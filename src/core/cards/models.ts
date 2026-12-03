@@ -74,6 +74,22 @@ export interface FoldRow {
   prs: FoldPullRequest[];
 }
 
+/** A duplicate link of a card: "Duplicate of #67190 · <state>", with the other item's title in the tip. */
+export interface CardLink {
+  id: number;
+  text: string;
+  tip: string;
+}
+
+/** The branches a task links and where they are checked out (021 FR-014). */
+export interface TaskBranch {
+  names: string[];
+  /** One of them is checked out in this window. */
+  here: boolean;
+  /** One of them is checked out in another worktree. */
+  worktree: boolean;
+}
+
 /** The team of the item's sprint, shown only when more than one team is followed (FR-006). */
 export interface CardTeam {
   initials: string;
@@ -118,6 +134,8 @@ export interface WorkItemCardModel extends CardShell {
   tasks?: { todo: number; doing: number; done: number; prs: number };
   /** The effort of the tasks line, only with an effort role. */
   effort?: string;
+  /** One muted line per duplicate link, in both directions (021 FR-016); absent: none. */
+  links?: CardLink[];
   /** The fold: task rows, then the pull requests linked to no task. Empty: no fold. */
   fold: FoldRow[];
   /** What it waits for and what waits for it, for the hover card (FR-010); absent: no chain. */

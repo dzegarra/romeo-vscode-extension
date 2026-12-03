@@ -8,6 +8,7 @@ import {
 } from "./avatarMessages.ts";
 import type { SprintCounts } from "../core/sprints/model.ts";
 import type { Track } from "../core/track/track.ts";
+import type { TaskBranch } from "../core/cards/models.ts";
 import type { MenuFlagsHostMessage } from "./menuFlagsMessage.ts";
 import type { BannerProps } from "./components/Banner/Banner.tsx";
 import type { SprintGroupHeaderProps } from "./components/SprintGroupHeader/SprintGroupHeader.tsx";
@@ -45,7 +46,7 @@ export interface CardModel {
   /** The assignee's photo key (016): absent when the identity has none. */
   personKey?: PersonKey;
   breadcrumb?: CrumbItem[];
-  tasks?: (Omit<TaskRowProps, "level"> & { personKey?: PersonKey })[];
+  tasks?: (Omit<TaskRowProps, "level"> & { personKey?: PersonKey; branch?: TaskBranch })[];
   markers?: MarkerProps[];
   predecessors?: Predecessor[];
   effort?: number;
