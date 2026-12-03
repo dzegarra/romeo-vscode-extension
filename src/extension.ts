@@ -48,8 +48,20 @@ import { DetailsPanels } from "./views/detailsPanels";
 import { createDetailsPanel, openExternal } from "./views/detailsPanelHost";
 import { ImageRequests, detailsModel, workItemUrl } from "./views/detailsWiring";
 import { registerDetailsCommands } from "./commands/details";
-import { openWorktreeOf, removeWorktreeOf } from "./commands/worktrees";
+import {
+  openWorktreeFolder,
+  openWorktreeOf,
+  removeWorktreeAt,
+  removeWorktreeFolder,
+  removeWorktreeOf,
+  removeWorktreesCommand,
+} from "./commands/worktrees";
+import { rowOf, WorktreesView } from "./vscode/worktreesView";
+import { WORKTREE_COMMANDS } from "./vscode/settings";
 import { runPendingWorktreeSetup } from "./vscode/worktreeSetup";
+import { setWorktreeOriginSink } from "./vscode/worktreeOrigins";
+import { WorktreeTracker } from "./vscode/worktreeTracker";
+import { WorktreeStatusBar } from "./vscode/worktreeStatusBar";
 import { TimelineStore } from "./store/timelineStore";
 import { TimelineController } from "./store/timelineController";
 import { loadIterationItems } from "./store/timelineIterations";
@@ -786,6 +798,68 @@ export function activate(context: vscode.ExtensionContext): void {
   registerDetailsCommands(context, { panels: detailsPanels });
   // A worktree this extension made: run its setup once and open the Details panels it asked for (026).
   void runPendingWorktreeSetup().then((ids) => ids.forEach((id) => detailsPanels.open(id)));
+  // The worktrees of the repository, classified from what the stores hold (026 US3; the view and the status bar read it).
+  const worktreeTracker = new WorktreeTracker({
+    state: context.globalState,
+    git: gitState,
+    pullRequests,
+    cards: () => {
+      const s = myWork.state;
+      return s.kind === "ready" ? allCards(s.data.list) : undefined;
+    },
+    onDidChangeCards: (listener) => myWork.onDidChange(listener),
+    branches,
+    meId: () => connection.ready?.me.id,
+    removeWorktree: removeWorktreeAt,
+  });
+  setWorktreeOriginSink((origin) => void worktreeTracker.recordOrigin(origin));
+  context.subscriptions.push(
+    worktreeTracker,
+    new WorktreeStatusBar(worktreeTracker, gitState.onDidChange),
+    { dispose: () => setWorktreeOriginSink(undefined) },
+  );
+  // The Worktrees view shows when a repository is open in this window (026 plan: View visibility).
+  const setRepositoryContext = () =>
+    void vscode.commands.executeCommand(
+      "setContext",
+      "romeo-azdo.repositoryOpen",
+      gitState.state.kind === "repository",
+    );
+  setRepositoryContext();
+  const worktreesView = new WorktreesView(worktreeTracker);
+  context.subscriptions.push(
+    worktreesView,
+    gitState.onDidChange(setRepositoryContext),
+    vscode.commands.registerCommand(WORKTREE_COMMANDS.removeMany, () =>
+      removeWorktreesCommand(worktreeTracker),
+    ),
+    vscode.commands.registerCommand(WORKTREE_COMMANDS.cleanUp, () =>
+      removeWorktreesCommand(worktreeTracker, true),
+    ),
+    vscode.commands.registerCommand(WORKTREE_COMMANDS.refresh, () => worktreeTracker.refresh()),
+    vscode.commands.registerCommand(WORKTREE_COMMANDS.open, async (node?: unknown) => {
+      const row = rowOf(node);
+      if (row) await openWorktreeFolder(row.path);
+    }),
+    vscode.commands.registerCommand(WORKTREE_COMMANDS.removeAt, async (node?: unknown) => {
+      // From a row of the view (its node) or with a folder
+      const folder = typeof node === "string" ? node : rowOf(node)?.path;
+      if (folder) await removeWorktreeFolder(worktreeTracker, folder);
+    }),
+    vscode.commands.registerCommand(WORKTREE_COMMANDS.openOwner, async (node?: unknown) => {
+      const owner = rowOf(node)?.owner;
+      if (!owner) return;
+      if (owner.kind === "workItem" || owner.kind === "task") {
+        detailsPanels.open(owner.id);
+        return;
+      }
+      const git = gitState.state;
+      if (git.kind !== "repository" || !git.remote) return;
+      const { org, project, repo } = git.remote;
+      const url = `https://dev.azure.com/${encodeURIComponent(org)}/${encodeURIComponent(project)}/_git/${encodeURIComponent(repo)}/pullrequest/${String(owner.id)}`;
+      await vscode.env.openExternal(vscode.Uri.parse(url));
+    }),
+  );
   // The Sprint timeline (014): one tab; its store reads only while the tab is shown. The
   // controller builds the view model from the stores above and routes the page's messages.
   const timelineTeams = new Map<string, LoadedTeam>();

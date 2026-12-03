@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-03
 
-**Status**: Planned
+**Status**: Implemented 2026-12-03
 
 **Input**: "spec 026": the whole of the old `worktrees/` (owner, 2026-12-03), port first. Needs 017 (menus). Already built: worktree reading (007), worktree marks (019b, 021), working on (019), the review worktree flow (009 story 2).
 

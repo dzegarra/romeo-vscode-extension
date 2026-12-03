@@ -105,9 +105,21 @@
           "id": "romeo-azdo.myWork",
           "name": "My sprint work",
           "type": "webview"
+        },
+        {
+          "id": "romeo-azdo.worktrees",
+          "name": "Worktrees",
+          "visibility": "collapsed",
+          "when": "romeo-azdo.repositoryOpen"
         }
       ]
     },
+    "viewsWelcome": [
+      {
+        "view": "romeo-azdo.worktrees",
+        "contents": "No other worktrees. The ones you create from a card or a pull request show up here, with whether they can be removed."
+      }
+    ],
     "commands": [
       {
         "command": "romeo-azdo.timeline.open",
@@ -404,17 +416,38 @@
       {
         "command": "romeo-azdo.worktrees.removeMany",
         "title": "Remove worktrees…",
-        "category": "Romeo"
+        "category": "Romeo",
+        "icon": "$(trash)"
       },
       {
         "command": "romeo-azdo.worktrees.cleanUp",
         "title": "Clean up worktrees…",
-        "category": "Romeo"
+        "category": "Romeo",
+        "icon": "$(clear-all)"
       },
       {
         "command": "romeo-azdo.worktrees.refresh",
         "title": "Refresh worktrees",
-        "category": "Romeo"
+        "category": "Romeo",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "romeo-azdo.worktrees.open",
+        "title": "Open worktree",
+        "category": "Romeo",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "romeo-azdo.worktrees.removeAt",
+        "title": "Remove worktree",
+        "category": "Romeo",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "romeo-azdo.worktrees.openOwner",
+        "title": "Open work item or pull request",
+        "category": "Romeo",
+        "icon": "$(link-external)"
       },
       {
         "command": "romeo-azdo.menu.openWorktree",
@@ -443,6 +476,37 @@
           "command": "romeo-azdo.myWork.markAllSeen",
           "when": "view == romeo-azdo.myWork",
           "group": "1_list@1"
+        },
+        {
+          "command": "romeo-azdo.worktrees.cleanUp",
+          "when": "view == romeo-azdo.worktrees",
+          "group": "navigation@1"
+        },
+        {
+          "command": "romeo-azdo.worktrees.refresh",
+          "when": "view == romeo-azdo.worktrees",
+          "group": "navigation@2"
+        },
+        {
+          "command": "romeo-azdo.worktrees.removeMany",
+          "when": "view == romeo-azdo.worktrees"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "romeo-azdo.worktrees.openOwner",
+          "when": "view == romeo-azdo.worktrees && viewItem =~ /^worktree\\..*\\.owned$/",
+          "group": "inline@1"
+        },
+        {
+          "command": "romeo-azdo.worktrees.open",
+          "when": "view == romeo-azdo.worktrees && viewItem =~ /^worktree\\.present\\./",
+          "group": "inline@2"
+        },
+        {
+          "command": "romeo-azdo.worktrees.removeAt",
+          "when": "view == romeo-azdo.worktrees && viewItem =~ /^worktree\\./",
+          "group": "inline@3"
         }
       ],
       "webview/context": [
@@ -638,6 +702,18 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "romeo-azdo.worktrees.open",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.worktrees.removeAt",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.worktrees.openOwner",
+          "when": "false"
+        },
         {
           "command": "romeo-azdo.copyId",
           "when": "false"

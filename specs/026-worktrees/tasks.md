@@ -35,20 +35,20 @@
 **Goal**: origins remembered, every worktree classified, Worktrees view, pickers, one notification.
 **Test**: create a worktree for a PR, complete the PR: view shows Can be removed, one notification offers Remove Worktree.
 
-- [ ] T007 [US3] Port OLD `worktreeHygiene.ts` and `worktreeRows.ts` to `src/core/worktrees/hygiene.ts` and `rows.ts` with ported tests; work item `closed` = Completed or Removed category (FR-002); unknown PR/work item data → In use (constitution II); fixtures of the four processes for the work item side (FR-007, SC-005). Types per plan Data.
-- [ ] T008 [US3] Port OLD `worktreeTracker.ts` to `src/vscode/worktreeTracker.ts`: origins in `globalState` (pruned when the folder is gone), classification inputs from `pullRequestStore`, 009's review list and `myWorkStore`, git status per worktree at most every 5 minutes only while shown (FR-008), notification once per worktree path per main folder, several → one with Clean Up… (FR-005: no merge-notification check).
-- [ ] T009 [US3] [UI:port] Add `src/vscode/worktreesView.ts` (tree, collapsed, `when` a repository is open, viewsWelcome empty text, group label with count, inline actions, title Clean Up Worktrees… and Refresh) below My sprint work; add Remove Worktrees… and Clean Up Worktrees… pickers to `src/commands/worktrees.ts`; wire in `package.json` and `src/extension.ts`. Reference: OLD `worktreesView.ts`, `removeWorktree.ts`. Self-check: ui-check not needed (native tree view).
+- [X] T007 [US3] Port OLD `worktreeHygiene.ts` and `worktreeRows.ts` to `src/core/worktrees/hygiene.ts` and `rows.ts` with ported tests; work item `closed` = Completed or Removed category (FR-002); unknown PR/work item data → In use (constitution II); fixtures of the four processes for the work item side (FR-007, SC-005). Types per plan Data.
+- [X] T008 [US3] Port OLD `worktreeTracker.ts` to `src/vscode/worktreeTracker.ts`: origins in `globalState` (pruned when the folder is gone), classification inputs from `pullRequestStore`, 009's review list and `myWorkStore`, git status per worktree at most every 5 minutes only while shown (FR-008), notification once per worktree path per main folder, several → one with Clean Up… (FR-005: no merge-notification check).
+- [X] T009 [US3] [UI:port] Add `src/vscode/worktreesView.ts` (tree, collapsed, `when` a repository is open, viewsWelcome empty text, group label with count, inline actions, title Clean Up Worktrees… and Refresh) below My sprint work; add Remove Worktrees… and Clean Up Worktrees… pickers to `src/commands/worktrees.ts`; wire in `package.json` and `src/extension.ts`. Reference: OLD `worktreesView.ts`, `removeWorktree.ts`. Self-check: ui-check not needed (native tree view).
 
 ## Phase 6: User Story 4 - Status bar (P3)
 
 **Goal**: main / worktree item.
 **Test**: worktree window reads `$(list-tree) worktree`, highlighted; main window reads `$(repo) main`.
 
-- [ ] T010 [US4] [UI:port] Add `src/vscode/worktreeStatusBar.ts`, priority just left of 011's item, hidden without a repository or with `worktrees.showInStatusBar` off; click: show the Worktrees view (main) or open the main folder in a new window (worktree); warning background and folder-tree tooltip. Reference: OLD `worktreeStatusBar.ts`. Wire in `src/extension.ts`.
+- [X] T010 [US4] [UI:port] Add `src/vscode/worktreeStatusBar.ts`, priority just left of 011's item, hidden without a repository or with `worktrees.showInStatusBar` off; click: show the Worktrees view (main) or open the main folder in a new window (worktree); warning background and folder-tree tooltip. Reference: OLD `worktreeStatusBar.ts`. Wire in `src/extension.ts`.
 
 ## Phase 7: Polish
 
-- [ ] T011 Run the old tests ported, `npm run lint`, format with `npx oxfmt` on changed files; check the request log shows zero new Azure DevOps requests (SC-004); update README "Worktrees" and the spec Status.
+- [X] T011 Run the old tests ported, `npm run lint`, format with `npx oxfmt` on changed files; check the request log shows zero new Azure DevOps requests (SC-004); update README "Worktrees" and the spec Status.
 
 ## Dependencies
 

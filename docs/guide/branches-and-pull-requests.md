@@ -51,6 +51,18 @@ Run **Romeo: Review pull request…**. Choose **Check out here**, or **Open in a
 
 To vote, run **Romeo: Vote on pull request…** and choose Approve, Approve with suggestions, Wait for author, Reject or Reset vote. A comment is optional.
 
+## Work in a worktree
+
+From the menu of a card, a task, a branch or a pull request, **Open in worktree** opens the branch in a new window. Romeo creates the folder `<repo>.worktrees/<branch>` next to the main folder the first time, and opens the same folder after that. **Remove worktree** asks first and keeps the branch. **Delete branch** removes the branch's worktree first. A worktree with uncommitted changes is removed only after you confirm, and a locked one is skipped.
+
+With uncommitted changes, **Checkout** offers **Open in a worktree** first, then **Stash and switch** and **Bring the changes**. The `romeo-azdo.checkout.mode` setting can make Checkout always switch the branch, or always open a worktree.
+
+### Leftover worktrees
+
+The **Worktrees** view, below My sprint work, sorts the repository's worktrees into **Can be removed**, **Idle** and **In use**. A worktree can be removed when its pull request is completed or abandoned, its review is over, or its work item is closed. A worktree whose pull request or work item Romeo could not read stays In use. Romeo tells you once when a worktree can be removed. **Clean Up Worktrees…** removes the ones you pick from those, and **Remove Worktrees…** lets you pick from all of them.
+
+The status bar shows `main` in the main folder and `worktree`, highlighted, in a worktree. Select it to show the Worktrees view, or, from a worktree, to open the main folder.
+
 ## Related guides
 
 - [The sidebar](sidebar.md)
