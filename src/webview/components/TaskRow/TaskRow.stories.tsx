@@ -41,6 +41,28 @@ export const InProgressFocused: Story = {
 };
 export const ToDoUnassigned: Story = { decorators: [sunken], args: toDo! };
 
+// 021 US3: the branch icon before the avatar; none without a linked branch.
+const none = { ...inProgress! };
+export const BranchNone: Story = { decorators: [sunken, width(300)], args: none };
+/** A linked branch, not checked out: the plain branch icon, the name as tooltip. */
+export const BranchLinked: Story = {
+  decorators: [sunken, width(300)],
+  args: { ...none, branch: { names: ["feature/53-points-table"], here: false, worktree: false } },
+};
+/** Checked out here: the icon pulses (not under reduced motion). */
+export const BranchHere: Story = {
+  decorators: [sunken, width(300)],
+  args: { ...none, branch: { names: ["feature/53-points-table"], here: true, worktree: false } },
+};
+/** Checked out in another worktree: the worktree icon. */
+export const BranchWorktree: Story = {
+  decorators: [sunken, width(300)],
+  args: {
+    ...none,
+    branch: { names: ["feature/53-points-table", "fix/53-totals"], here: false, worktree: true },
+  },
+};
+
 // The details panel's variant (012 story 5).
 const TASK = inProgress!.type;
 const states = (current: string): StateOption[] =>

@@ -5,6 +5,7 @@ import {
   BRANCH_PUSHED,
   CI_FAILED_MINE,
   CI_RUNNING,
+  DATED,
   DONE,
   DRAFT_PR,
   IN_REVIEW,
@@ -30,6 +31,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const CiFailed: Story = {};
+/** Hover a segment: its date follows the text in the native tooltip. */
+export const WithDates: Story = { args: { stations: DATED } };
 export const ReviewOneOfTwoApproved: Story = { args: { stations: IN_REVIEW, more: "+1 PR" } };
 /** Nothing reached yet: the line says what comes next. */
 export const NextPullRequest: Story = { args: { stations: BRANCH_PUSHED } };

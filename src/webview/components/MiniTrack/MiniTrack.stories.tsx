@@ -5,6 +5,7 @@ import {
   BRANCH_PUSHED,
   CI_FAILED_MINE,
   CI_RUNNING,
+  DATED,
   DONE,
   DRAFT_PR,
   IN_REVIEW,
@@ -29,6 +30,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Hover a segment: its date follows the text in the native tooltip. */
+export const WithDates: Story = { args: { stations: DATED } };
 export const NoBranchYet: Story = { args: { stations: NO_BRANCH } };
 export const BranchPushed: Story = { args: { stations: BRANCH_PUSHED } };
 export const DraftPr: Story = { args: { stations: DRAFT_PR } };

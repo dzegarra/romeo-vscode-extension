@@ -32,3 +32,9 @@ export function stationText(station: Station, notKnown?: boolean): string {
   const state = notKnown ? "not known" : STATE_WORDS[station.state];
   return `${FULL_NAMES[station.id]}: ${state}${stationNote(station) && !notKnown ? `, ${stationNote(station)}` : ""}`;
 }
+
+/** The tooltip of a segment: its text, then when it was reached ("Mon 3 Dec 14:30"), when the station has a date. */
+export function segmentTitle(station: Station, notKnown?: boolean): string {
+  const text = stationText(station, notKnown);
+  return station.date && !notKnown ? `${text}\n${station.date}` : text;
+}

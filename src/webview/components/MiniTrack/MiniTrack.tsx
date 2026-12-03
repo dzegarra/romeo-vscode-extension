@@ -1,7 +1,7 @@
 import { currentStation, type Station, type StationState } from "../../../core/track/stations.ts";
 import { cx } from "../cx.ts";
 import { TrackCaption } from "../TrackBars/TrackCaption.tsx";
-import { SHORT_NAMES, stationText } from "../TrackBars/trackText.ts";
+import { SHORT_NAMES, segmentTitle, stationText } from "../TrackBars/trackText.ts";
 import s from "./MiniTrack.module.css";
 
 export interface MiniTrackProps {
@@ -34,7 +34,8 @@ const STATE: Record<StationState, string | undefined> = {
 export function MiniTrack({ stations, compact, notKnown, removed, more, title }: MiniTrackProps) {
   const grey = !!notKnown || !!removed;
   const current = grey ? undefined : currentStation(stations);
-  const text = title ?? stations.map((st) => stationText(st, !!notKnown)).join("\n");
+  const text =
+    title ?? stations.map((st) => segmentTitle(st, !!notKnown).replace("\n", " · ")).join("\n");
   if (compact)
     return (
       <span className={s.mini} role="img" aria-label={text} title={text}>
@@ -57,7 +58,7 @@ export function MiniTrack({ stations, compact, notKnown, removed, more, title }:
             className={cx(s.station, !grey && STATE[st.state], current === st && s.on)}
             data-station={st.id}
             data-state={grey ? "notReached" : st.state}
-            title={stationText(st, !!notKnown)}
+            title={segmentTitle(st, !!notKnown)}
             aria-label={stationText(st, !!notKnown)}
           >
             <i className={cx(s.bar, current === st && s.current)} />

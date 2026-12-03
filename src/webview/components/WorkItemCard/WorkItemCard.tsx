@@ -217,6 +217,12 @@ function NormalFace(p: WorkItemCardProps) {
           </span>
         );
       })}
+      {(card.links ?? []).map((link) => (
+        <span key={link.id} className={cx(s.line, s.muted)} title={link.tip} data-link="">
+          <Glyph name="link" size={11} className={s.noShrink} />
+          <span className={cx(s.grow, s.clip)}>{link.text}</span>
+        </span>
+      ))}
       <div className={s.track}>
         <MiniTrack
           stations={card.track.stations}

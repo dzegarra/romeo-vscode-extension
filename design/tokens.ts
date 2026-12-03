@@ -46,6 +46,7 @@ export const BASE: Base[] = [
   { name: "success", variable: "--vscode-charts-green", palette: true, values: { dark: "#3dd68c", light: "#12804c", "hc-dark": "#89d185", "hc-light": "#388a34" }, usage: "Done part of progress bars, the done check." },
   { name: "success-fg", variable: "--vscode-editor-background", webviewLight: "#000000", values: { dark: "#1f1f1f", light: "#000000", "hc-dark": "#000000", "hc-light": "#000000" }, usage: "Text and icons on success fills (the solid Completed and merged RefBadge): 4.5:1 or more on success." },
   { name: "in-flight", variable: "--vscode-charts-blue", palette: true, values: { dark: "#5aa2ff", light: "#1f6fe0", "hc-dark": "#21a6ff", "hc-light": "#0f4a85" }, usage: "A fresh review clock, the bar of work in flight." },
+  { name: "worktree", variable: "--vscode-charts-purple", palette: true, values: { dark: "#c49be0", light: "#7a29a3", "hc-dark": "#b180d7", "hc-light": "#652d90" }, usage: "A branch checked out in another worktree (the old purple worktree icon)." },
   { name: "gold", variable: "--vscode-charts-yellow", palette: true, values: { dark: "#cca700", light: "#bf8803", "hc-dark": "#cca700", "hc-light": "#cca700" }, usage: "An excellent coverage level (the old --yellow)." },
   { name: "outline", variable: "--vscode-contrastBorder", values: { dark: null, light: null, "hc-dark": "#6fc3df", "hc-light": "#0f4a85" }, usage: "High contrast only: the outline that replaces fills and shadows." },
 ];

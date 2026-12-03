@@ -123,7 +123,8 @@
 
 /* The branch you are on pulses; a branch in another worktree is still. */
 .here,
-.worktree {
+.worktree,
+.linked {
   display: inline-flex;
   flex: none;
   border-radius: var(--radius-full);
@@ -132,6 +133,9 @@
   color: var(--link);
 }
 .worktree {
+  color: var(--worktree);
+}
+.linked {
   color: var(--fg-muted);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -270,7 +274,8 @@
   border-top: 1px solid var(--hairline);
 }
 .foldRow {
-  gap: var(--space-2);
+  /* The old badge gap (the card's line gap, 6px; FR-015). */
+  gap: var(--space-1\.5);
   min-height: 20px;
 }
 .lonePr {
