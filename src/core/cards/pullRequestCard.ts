@@ -1,7 +1,7 @@
 // The model of the pull request card (018 FR-005). Ported from the old project's
 // pullRequests/pullRequestCard.ts (cardReviewers, the vote words, the tone of the author's card, the age)
 // over the facts of 008/009: the chip from core/cards/prChip, the six stations from core/track. Dropped, as
-// the plan says: the CI foot, the size, the review clock, the team-rule notes, the "you" verb. Pure: no
+// the plan says: the team-rule notes, the "you" verb (the review clock is core/reviews/clock). Pure: no
 // "vscode", no React.
 
 import type { BranchFacts, PullRequestFact, PullRequestReviewer } from "../sidebar/inputs";
@@ -111,8 +111,8 @@ export interface PullRequestCardInput {
   myVote?: number;
   /** Where the PR's branch is checked out. */
   hereKind?: HereKind;
-  /** Its repository, when it is not the one open in VS Code. */
-  repo?: string;
+  /** The repository open in VS Code; a PR of another one names its repository (021 FR-006). Absent: none open, never foreign. */
+  localRepoId?: string;
   url?: string;
   /** The most urgent card of the view. */
   current?: boolean;
@@ -130,6 +130,11 @@ const person = (pr: PullRequestFact): CardPerson => ({
   name: pr.author ?? "Someone",
   ...(pr.personKey ? { person: pr.personKey } : {}),
 });
+
+/** The old rule (OLD isOtherRepository): foreign only when a repository is open and it is another one. */
+export function isOtherRepository(prRepoId: string, localRepoId: string | undefined): boolean {
+  return !!localRepoId && prRepoId.toLowerCase() !== localRepoId.toLowerCase();
+}
 
 const timeOf = (iso: string | undefined): number | undefined => {
   const t = iso === undefined ? NaN : Date.parse(iso);
@@ -172,6 +177,8 @@ export function buildPullRequestCard(input: PullRequestCardInput): PullRequestCa
         ? { tone: "neutral", ...(merged ? { completed: true } : {}) }
         : { tone: input.required ? "amber" : "blue", ...(merged ? { completed: true } : {}) };
   const age = ageOf(input);
+  const openedAt =
+    pr.status === "active" && timeOf(pr.publishedAt) !== undefined ? pr.publishedAt : undefined;
   const workItem = pr.workItemIds.at(0);
   return {
     key: pr.key,
@@ -180,7 +187,7 @@ export function buildPullRequestCard(input: PullRequestCardInput): PullRequestCa
     ...(input.current ? { current: true } : {}),
     role,
     ...(input.hereKind ? { hereKind: input.hereKind } : {}),
-    ...(input.repo ? { repo: input.repo } : {}),
+    ...(isOtherRepository(pr.repoId, input.localRepoId) ? { repo: pr.repoName } : {}),
     id: pr.id,
     title: pr.title,
     draft: pr.isDraft,
@@ -189,6 +196,11 @@ export function buildPullRequestCard(input: PullRequestCardInput): PullRequestCa
     workItems: [...pr.workItemIds],
     ...(input.url ? { url: input.url } : {}),
     ...(age ? { age } : {}),
+    ...(openedAt ? { openedAt } : {}),
+    ...(pr.size ? { size: pr.size } : {}),
+    ...(pr.tests ? { tests: pr.tests } : {}),
+    ...(pr.coverage ? { coverage: pr.coverage } : {}),
+    ...(pr.failure ? { failure: pr.failure } : {}),
     ...(role !== "mine" ? { author: person(pr) } : {}),
     ...(role === "review" ? { required: input.required === true } : {}),
     ...(role === "reviewed" && myVote ? { myVote } : {}),

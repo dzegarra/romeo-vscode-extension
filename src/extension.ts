@@ -124,7 +124,7 @@ import {
   pullRequestCommits,
   pullRequestWorkItemIds,
 } from "./azdo/endpoints/pullRequests";
-import { coverageSummary, runStatistics, testRuns } from "./azdo/endpoints/tests";
+import { coverageSummary, firstFailedTest, runStatistics, testRuns } from "./azdo/endpoints/tests";
 import { GitState } from "./vscode/gitState";
 import { StatusBarStore } from "./store/statusBarStore";
 import { registerStatusBarCommand, WorkItemStatusBarItem } from "./vscode/statusBarItem";
@@ -161,6 +161,7 @@ import {
   refreshSettings,
   showAvatarPhotos,
   prOptions,
+  reviewDueSoonHours,
   reviewOverdueDays,
   writePrOption,
   cardsPriorityField,
@@ -343,6 +344,7 @@ export function activate(context: vscode.ExtensionContext): void {
       iterationChanges(gateway, org, repoId, id, iteration, limit),
     testRuns: (org, project, buildId) => testRuns(gateway, org, project, buildId),
     runStatistics: (org, project, runId) => runStatistics(gateway, org, project, runId),
+    failedTest: (org, project, runId) => firstFailedTest(gateway, org, project, runId),
     coverage: (org, project, buildId) => coverageSummary(gateway, org, project, buildId),
     timeline: (org, project, buildId) => buildTimeline(gateway, org, project, buildId),
     disk: diskCache,
@@ -1076,6 +1078,7 @@ export function activate(context: vscode.ExtensionContext): void {
       prNotes,
       completedThreadsOf: (key: string) => pullRequests.completedThreadsOf(key),
       reviewOverdueDays: reviewOverdueDays(),
+      reviewDueSoonHours: reviewDueSoonHours(),
       prOptions: prOptions(),
       resolvedCountsAsDone: resolvedCountsAsDone(),
       priorityField: cardsPriorityField(),

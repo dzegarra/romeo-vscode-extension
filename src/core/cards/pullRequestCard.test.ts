@@ -14,6 +14,7 @@ import {
   cardReviewers,
   cardVote,
   formatAge,
+  isOtherRepository,
   prHereKind,
 } from "./pullRequestCard";
 
@@ -246,5 +247,53 @@ describe("prHereKind (019b FR-005)", () => {
     expect(prHereKind(pr, facts({ repoId: "repo-a", branch: "feature/pay-2" }))).toBeUndefined();
     const unread = { status: "unknown" } as unknown as Parameters<typeof prHereKind>[1]["current"];
     expect(prHereKind(pr, { current: unread, worktrees: unread as never })).toBeUndefined();
+  });
+});
+
+describe("021 FR-006, FR-007: repository, size, tests, coverage, failure, openedAt", () => {
+  const base = { meId: "me", now: NOW };
+
+  it("repo only when the PR is in another repository than the open one (case-insensitive)", () => {
+    const pr = pullRequest({ repoId: "Repo-B", repoName: "other-repo" });
+    expect(buildPullRequestCard({ ...base, pr, role: "mine", localRepoId: "repo-a" }).repo).toBe(
+      "other-repo",
+    );
+    for (const localRepoId of ["repo-b", undefined])
+      expect(buildPullRequestCard({ ...base, pr, role: "mine", localRepoId })).not.toHaveProperty(
+        "repo",
+      );
+    expect(isOtherRepository("A", "a")).toBe(false);
+    expect(isOtherRepository("A", undefined)).toBe(false);
+  });
+
+  it("carries size, tests, coverage and failure of the fact; absent when the fact has none", () => {
+    const pr = pullRequest({
+      size: { files: 99, capped: true },
+      tests: { passed: 8, failed: 2, total: 10 },
+      coverage: { pct: 61.5 },
+      failure: { text: "Failed: adds", tip: "boom" },
+    });
+    expect(buildPullRequestCard({ ...base, pr, role: "review" })).toMatchObject({
+      size: { files: 99, capped: true },
+      tests: { passed: 8, failed: 2, total: 10 },
+      coverage: { pct: 61.5 },
+      failure: { text: "Failed: adds", tip: "boom" },
+    });
+    const bare = buildPullRequestCard({ ...base, pr: pullRequest(), role: "mine" });
+    for (const k of ["size", "tests", "coverage", "failure"]) expect(bare).not.toHaveProperty(k);
+  });
+
+  it("openedAt is the publication date of an active PR only", () => {
+    const active = pullRequest({ publishedAt: "2026-11-14T18:00:00Z" });
+    expect(buildPullRequestCard({ ...base, pr: active, role: "review" }).openedAt).toBe(
+      "2026-11-14T18:00:00Z",
+    );
+    const merged = pullRequest({ status: "completed", publishedAt: "2026-11-14T18:00:00Z" });
+    expect(buildPullRequestCard({ ...base, pr: merged, role: "mine" })).not.toHaveProperty(
+      "openedAt",
+    );
+    expect(
+      buildPullRequestCard({ ...base, pr: pullRequest({ publishedAt: "x" }), role: "mine" }),
+    ).not.toHaveProperty("openedAt");
   });
 });

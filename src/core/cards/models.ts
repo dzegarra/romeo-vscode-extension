@@ -150,7 +150,7 @@ export type PullRequestCardRole = "mine" | "review" | "reviewed";
 export interface PullRequestCardModel extends CardShell {
   role: PullRequestCardRole;
   hereKind?: HereKind;
-  /** Its repository, when it is not the one open in VS Code. */
+  /** Its repository's name, when it is not the one open in VS Code (021 FR-006; the old foreign-repository rule). */
   repo?: string;
   id: number;
   title: string;
@@ -162,6 +162,16 @@ export interface PullRequestCardModel extends CardShell {
   url?: string;
   /** mine and reviewed: "1 d 2 h", "completed 3 h ago". */
   age?: string;
+  /** 021 FR-006: ISO date the active PR was opened, for the age tooltip ("for 3 days"); absent when not known or not active. */
+  openedAt?: string;
+  /** 021 FR-006: files of the last push ("N+" when `capped`); absent: not read. */
+  size?: { files: number; capped: boolean };
+  /** 021 FR-007: tests of the last finished CI run; absent: none or unknown. */
+  tests?: { passed: number; failed: number; total: number };
+  /** 021 FR-007: line coverage of that run, 0 to 100; absent: none or unknown. */
+  coverage?: { pct: number };
+  /** 021 FR-007: "Failed at {step}" or "Failed: {test}" with the error line as its tip; absent: none or unknown. */
+  failure?: { text: string; tip: string };
   /** review and reviewed: the author. */
   author?: CardPerson;
   /** review: Required or Optional. */

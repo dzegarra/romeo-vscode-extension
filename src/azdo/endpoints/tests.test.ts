@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeGateway } from "../../../test/support/fakeGateway";
 import { iterationChanges } from "./pullRequests";
-import { coverageSummary, runStatistics, testRuns } from "./tests";
+import { coverageSummary, firstFailedTest, runStatistics, testRuns } from "./tests";
 
 describe("iterationChanges (API-PR-5)", () => {
   const entries = (n: number) => ({ changeEntries: Array.from({ length: n }, () => ({})) });
@@ -90,5 +90,27 @@ describe("testRuns, runStatistics, coverageSummary (API-TST-1 to 3)", () => {
     expect(url.searchParams.get("buildId")).toBe("87");
     expect(url.searchParams.get("api-version")).toBe("7.1-preview.1");
     expect(await coverageSummary(gateway, "o", "p", 85)).toBeUndefined();
+  });
+});
+
+describe("firstFailedTest (API-TST-2)", () => {
+  it("asks for one failed result and names it with its error", async () => {
+    const { gateway, calls } = makeGateway([
+      {
+        body: {
+          count: 1,
+          value: [{ outcome: "Failed", testCase: { name: "adds" }, errorMessage: "boom\nstack" }],
+        },
+      },
+      { body: { count: 0, value: [] } },
+    ]);
+    expect(await firstFailedTest(gateway, "o", "My Project", 4)).toEqual({
+      name: "adds",
+      error: "boom\nstack",
+    });
+    expect(calls[0]!.url.pathname).toBe("/o/My%20Project/_apis/test/runs/4/results");
+    expect(calls[0]!.url.searchParams.get("outcomes")).toBe("Failed");
+    expect(calls[0]!.url.searchParams.get("$top")).toBe("1");
+    expect(await firstFailedTest(gateway, "o", "p", 4)).toBeUndefined();
   });
 });
