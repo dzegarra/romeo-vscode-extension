@@ -4,7 +4,7 @@
 
 ## Summary
 
-The first column gets two lines with RefBadges carrying type abbreviations (021). The review rows, their two groups, the "Display your PRs to review" option and the footer flash are ported from OLD (= `vscode-azdo-workitems`). Sprints with the same dates merge into one bracket. The picker scales to 100+ iterations; the scope switch moves right; three Whole team fixes. Canvas first for rows, merged bracket and picker.
+Two-line first column (021 abbreviations); OLD (= `vscode-azdo-workitems`) review rows, groups, option and flash; merged sprint brackets; a picker for 100+ iterations; scope switch right; Whole team fixes. Second list: picker Apply, loading note, optional reviews everywhere, overlay scrollbar, card confetti, timeline row fixes.
 
 ## Technical Context
 
@@ -17,77 +17,64 @@ Only what this feature adds to docs/architecture.md:
 
 ## Constitution Check
 
-- I: the merged label is computed from the names (shared words), and the abbreviations come from 021's `refAbbrev`. No type, state or team name in code.
-- II: review groups are hidden while unknown or failed. A missing vote moment draws the row from publication to now with no vote mark. A person whose items have no team read gets no team names.
-- III: no write.
-- IV: see Performance Goals.
-- V: API-PR-7, -12 and -15 are already verified. Reading threads for vote moments is OLD's read on the same endpoint as API-PR-14. T-US2 records a `VoteUpdate` thread fixture of the test org before any code.
-- VI: the merged-sprint grouping and label, the review rows and groups, the person's teams and picker ordering and filtering are pure functions in `src/core/timeline`, with tests on the four processes.
-- IX UI: three variants with a blocking design task (rows, merged bracket, picker). The rest are ports or CSS fixes.
+- I: merged label from the names; abbreviations from 021's `refAbbrev`; no type, state or team name in code.
+- II: unknown or failed review data → no group; no vote moment → no vote mark; no team read → no team names.
+- III: no write. IV: Performance Goals. V: API-PR-7, -12, -15 verified; T006 records a `VoteUpdate` fixture.
+- VI: merge, review rows and segments, teams, picker order/filter, confetti strength are pure, tested on the four processes.
+- IX UI: three canvas variants (rows, merged bracket, picker); the rest ports or fixes the owner described.
 
 **Gate**: passes.
 
 ## Project Structure
 
 ```text
-src/core/timeline/axis.ts            # FR-006 bracket merge (option), shared-words label, tooltip
-src/core/timeline/sprintMerge.ts     # new: group by dates, shared-words label ("Sprint 3" / "N sprints")
-src/core/timeline/sections.ts        # FR-002 "PLANNED"; FR-003 "waiting" + "reviewed" sections
-src/core/timeline/reviewRows.ts      # new: port of OLD reviewedTimeline.ts + reviewNote (FR-003, FR-004)
-src/core/timeline/viewModel.ts       # review rows via reviewRows.ts, no checkout action; label parts for FR-001
-src/core/timeline/teamSections.ts    # FR-011 person's teams (from items' area paths vs teams read)
-src/core/timeline/types.ts           # RowLabel line-1 parts, ReviewRow note, Bracket.names
-src/store/pullRequestStore.ts        # reviewed: minTime from the axis start; vote threads
-src/store/timelineController.ts      # option showReviewed, mergeSprints; skip review reads when off
-src/webview/components/ TimelineRow (two-line label, review look), RefBadge (abbrev on), TimelineAxis
-  (merged bracket, NOW over person headers), IterationPicker (filter, scroll, ticked first, max height),
-  TimelineHeader (scope switch first on the right), TimelineOptions (new switch), TimelineSection (OFF clip)
-src/webview/timeline/App.tsx, page.css  # flash (OLD row-flash, 10 s, no reduced-motion rule), z-order
-package.json                         # two settings
+# built (US1–US3): axis.ts, sprintMerge.ts, sections.ts, reviewRows.ts, viewModel.ts, types.ts,
+#   pullRequestStore.ts, timelineController.ts, TimelineRow, RefBadge, TimelineAxis, IterationPicker,
+#   TimelineHeader, TimelineOptions; package.json (three settings)
+src/core/timeline/teamSections.ts    # FR-011 person's teams (items' area paths vs teams read)
+src/webview/timeline/App.tsx, page.css, TimelineAxis, PersonSection  # flash, NOW z-order, OFF clip
+src/core/timeline/rows.ts, teamSections.ts  # FR-018 no Removed; FR-020 others' Done bars
+src/core/timeline/reviewRows.ts      # FR-021 OLD reviewRow segments + forecast; FR-015 optional filter
+src/core/sidebar/viewModel.ts        # FR-015 Now tab follows includeOptional
+src/core/cards/confetti.ts           # new: port of OLD fun/cardConfetti.ts, duration from the setting
+src/webview/components/ WorkCard (CardConfetti), SidebarView (overlay scrollbar), IterationPicker
+  (draft + Apply, width, max height, bold range), TimelineSection (FR-019 fold)
+src/store/timelineController.ts      # FR-014 loading state before every timeline read
 ```
 
 **Structure Decision**: logic beside the timeline modules; UI in the existing components.
 
-**UI**:
+**UI** (built rows of US1–US3 removed: their stories are the reference):
 
-| Component / screen            | Path    | Reference                                                     | States                                          |
-| ----------------------------- | ------- | ------------------------------------------------------------- | ----------------------------------------------- |
-| TimelineRow first column      | variant | canvas (to draw), current TimelineRow                         | WI, PR row, no sprint, compact unchanged        |
-| Sprint bracket (merged)       | variant | canvas (to draw), current TimelineAxis brackets               | merged, nothing shared, current, setting off    |
-| IterationPicker               | variant | canvas (to draw), current IterationPicker                     | 120 items, 22 ticked, filtered, empty filter    |
-| Review rows and groups        | port    | OLD `Body.tsx` (`ReviewRows`, FoldSection), `WorkItemRow.tsx` | waiting fresh/soon/overdue, reviewed, merged    |
-| TimelineOptions switch        | port    | OLD `TimelineHeader.tsx` option                               | on, off                                         |
-| Header right group            | port    | current header, switch moved                                  | Mine, Whole team                                |
-| Row flash                     | port    | OLD `header-legend.css` `row-flash`, `row-flash-long`         | flashing                                        |
-| Person header teams, NOW, OFF | port    | OLD `teamBoardModel` team badges; current TimelineSection     | one team, several, none; OFF under first column |
+| Component / screen            | Path | Reference                                                 | States                                          |
+| ----------------------------- | ---- | --------------------------------------------------------- | ----------------------------------------------- |
+| Row flash                     | port | OLD `header-legend.css` `row-flash`, `row-flash-long`     | flashing                                        |
+| Person header teams, NOW, OFF | port | OLD `teamBoardModel` team badges; current TimelineSection | one team, several, none; OFF under first column |
+| Waiting-review bars           | port | OLD `reviewRow` segments, `Legend.tsx` colours            | fresh, due soon, overdue, forecast              |
+| Card confetti                 | port | OLD `CardConfetti.tsx` + `.module.css`                    | just finished, fading, gone                     |
+| Picker Apply, scrollbar       | fix  | owner's description (no canvas)                           | draft, applied; overflow, none                  |
 
 ## Decisions
 
-- **Merge label**: the longest run of whole words shared by every name, in order ("Team 1 Sprint 3", "Team 2 Sprint 3" → "Sprint 3"). Identical names: the name. Nothing shared, or only digits or punctuation: "N sprints". Native tooltip: every full name with its team.
-- **Merge key**: equal start and finish dates (calendar days, the iteration's own dates). A merged bracket is current if any member is. It takes one lane in the stacking.
-- **Groups**: "WAITING FOR REVIEW" (009's queue, as today, folded by `defaultFolded`) and "REVIEWED BY YOU" (folded at first, as OLD). The `inProgress` id stays; its title becomes "Planned".
-- **Reviewed by you**: PRs of others where my vote ≠ 0, active or closed after the axis start. OLD's row: span from publication to my vote (vote mark), a thin line to close or now, "✓ merged Mon 3" / "abandoned Mon 3" at the close.
-- **Time note**: OLD `reviewNote` on 021's `core/reviews/clock.ts` (fresh, soon "due Mon 10:00 · 5 h left", "overdue 3 h"), right-aligned where Checkout was.
-- **Picker**: max height = the window minus the header, scroll inside, a filter box (every word must match name or team), ticked ones first. No virtual list unless the story with 150 items is slow; the button reads "Iterations N".
-- **Flash**: OLD's `row-flash-long` keyframes (blink, hold, fade, 10 s) in a CSS module on tokens. The 1.6 s timer becomes 10 s. No reduced-motion override (owner).
-- **NOW and OFF**: NOW's z-index goes above the sticky person headers; OFF moves to the bars' layer, under the first column.
+- **Built (US1–US3)**: merge label = longest run of whole words all names share, else "N sprints", tooltip with teams; merge key = equal start and finish days, current if any member is, one lane. Groups "WAITING FOR REVIEW" and "REVIEWED BY YOU" (folded first); reviewed = others' PRs with my vote ≠ 0, span publication → vote, thin line to close/now. Time note = OLD `reviewNote` on 021's clock. Picker: filter, ticked first, "Iterations N".
+- **Flash**: OLD's `row-flash-long` (10 s) in a CSS module on tokens; no reduced-motion override (owner).
+- **NOW and OFF**: NOW's z-index above the sticky person headers; OFF on the bars' layer, under the first column.
 - **Person's teams**: the teams read whose area paths hold the person's items (the snapshot's items). Names are comma-joined after the summary, with a tooltip when cut.
+- **Apply**: the picker keeps a draft of ticks (and Reset changes the draft); Apply posts one iterations message and closes; closing drops the draft. Width +30 px; max height `min(75vh, window − header)`. Current: date range bold, badge removed.
+- **Loading**: the controller sets the footer's loading state before every timeline read (iterations, scope, refresh) and clears it when drawn.
+- **Optional reviews**: one source, `PrOptions.includeOptional`, applied by 021's `clock.ts` filter in the PRs tab, the Now tab and "Waiting for review".
+- **Scrollbar**: native bar hidden (`scrollbar-width: none`); a thin thumb in VS Code's `scrollbarSlider` colours drawn over the right edge, only while the content overflows.
+- **Confetti**: OLD's pieces and opacity (0.30 → 0.12), lasting `cards.confettiMinutes` from the PR's close or the item's finish date; 0 = off; one-minute tick.
+- **Review bars**: due = publication + `maxWaitHours` in working time (021 clock). Segments `wait` (or `dueSoon` when late) publication → min(now, due); `overdue` due → now; else a dashed `wait` now → due (the forecast).
+- **Removed / Done / fold**: Removed rows dropped in the model; others' Done items get bars from the state history already read for them (a new read only if T024 finds none, checked against 006); "reviewed" gets the fold handling of the other group ids.
 
 ## Data
 
-```ts
-// types.ts
-RowLabel { abbrev?: string; pr?: { id: number; abbrev: "PR" }; sprint?: string; state?: string }
-Bracket { names?: string[] }          // merged: full names for the tooltip
-TimelineRow { note?: { text: string; tone: "fresh" | "soon" | "overdue" | "closed" } } // replaces review action
-Section["id"]: ... | "reviewed"
-PersonSection { teams?: string[] }
-```
+`RowLabel { abbrev?, pr?, sprint?, state? }`, `Bracket.names?`, `TimelineRow.note? { text, tone }`, section id `reviewed`, `PersonSection.teams?` (built, `types.ts`).
 
 ## Messages
 
-- Setting `romeo-azdo.timeline.mergeSprints` (boolean, default true).
-- Setting `romeo-azdo.timeline.showReviews` (boolean, default true): "Display your PRs to review"; the options panel writes it.
+Settings: `romeo-azdo.timeline.mergeSprints` (default true), `romeo-azdo.timeline.showReviews` (default true, written by the options panel), `romeo-azdo.cards.confettiMinutes` (default 60, 0 = off).
 
 ## Checks
 
@@ -97,3 +84,6 @@ PersonSection { teams?: string[] }
 4. 120 iterations: the picker fits the window and filters; 22 ticked: the button reads "Iterations 22".
 5. Footer ID click: 10 s flash, also with reduced motion on.
 6. Whole team: NOW over the person headers, their teams named, OFF hidden under the first column when scrolled.
+7. Picker: ticks load nothing until Apply; footer loading note after Apply; bold current range.
+8. One optional review: hidden in PRs, Now and timeline; shown after "Show optional". Overflowing sidebar keeps its width. Merged PR card: confetti for the set minutes.
+9. No Removed rows; "Reviewed by you" opens; colleague's Done item has bars; waiting PR: due-soon / overdue colours and forecast.

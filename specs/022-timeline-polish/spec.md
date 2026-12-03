@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-03
 
-**Status**: Spec, plan and tasks done; designs (rows, merged bracket, picker) first in implement
+**Status**: US1–US3 built; second list added 2026-12-03 (FR-013–FR-021, US6, US7)
 
 **Input**: The owner's change list of 2026-12-03 (Sprint timeline part); port first from the old project (`vscode-azdo-workitems`). Needs 014, 015 and 021 (RefBadge type abbreviation, FR-005).
 
@@ -14,12 +14,14 @@
 - View option: `views/timeline/timelineView.ts` (`showReviewed`, setting `appearance.timelineShowReviewed`), `webview/components/TimelineHeader.tsx`.
 - Footer flash: `webview-shared/flash.ts`, `views/timeline/webview/timeline.tsx` (`flashRow`), `media/timeline/header-legend.css` (`row-flash`, keyframes `row-flash-long`; its reduced-motion rule is not ported).
 - People's teams: `views/board/teamBoardModel.ts` (team badges of a person's items, "3 teams" in the summary).
+- Card confetti: `fun/cardConfetti.ts` (`CARD_CONFETTI_MS` becomes the setting), `webview-shared/components/WorkCard/CardConfetti.tsx` + `.module.css`; not gated by OLD's fun setting.
+- Waiting-review bars: `views/timeline/sprintTimelineModel.ts` (`reviewRow`: `wait` / `dueSoon` / `overdue` segments, dashed forecast to due), `pullRequests/reviewDue.ts`.
 
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Rows that say what they are (Priority: P1)
 
-In normal mode the first column of a work item row has two lines: (1) the work item's RefBadge with its type abbreviation, the RefBadge of its pull request (when the row is a PR row) with "PR", the SprintChip, and the state; (2) the title. Compact mode is unchanged. The group of non-finished items is labelled "Planned".
+FR-001, FR-002.
 
 **Independent Test**: open the timeline on a Scrum and a Basic project at 300 px: rows read `[icon] PBI 123 · Sprint 3 · Committed` / title, PR rows `[icon] PBI 123 [icon] PR 45 · Sprint 3 · Active` / title; the first group reads PLANNED.
 
@@ -32,7 +34,7 @@ In normal mode the first column of a work item row has two lines: (1) the work i
 
 ### User Story 2 - Pull requests to review as in the old timeline (Priority: P1)
 
-The PRs the user reviews get the old review rows: their own look (not the PR rows under work items), in two groups, "Waiting for review" and "Reviewed by you". A row shows the time left, overdue or merged moment instead of a Checkout button. The view option "Display your PRs to review" (on by default) shows or hides both groups.
+FR-003–FR-005.
 
 **Independent Test**: on the test organization with one PR waiting for the user and one the user approved this sprint: one row under each group; switch the option off: both groups go.
 
@@ -46,7 +48,7 @@ The PRs the user reviews get the old review rows: their own look (not the PR row
 
 ### User Story 3 - A header that fits (Priority: P2)
 
-A setting merges the sprints that share start and finish dates into one bracket: the label is the part of their names they share ("Sprint 3"), the full names in a native tooltip. The Iterations picker stays inside the window with 100+ iterations and stays usable with 22 ticked. The Mine / Whole team switch is the first control of the header's right-hand group.
+FR-006–FR-008, FR-013, FR-014.
 
 **Independent Test**: three teams with "Team N Sprint 3" on the same dates: by default one bracket "Sprint 3"; setting off, three stacked brackets (014).
 
@@ -56,12 +58,13 @@ A setting merges the sprints that share start and finish dates into one bracket:
 2. **Given** one of the merged sprints is current, **Then** the bracket is in the current accent and shows the days left.
 3. **Given** 120 iterations, **When** the picker opens, **Then** it fits the window, scrolls inside, and a filter box narrows the list.
 4. **Given** 22 iterations ticked, **Then** the picker button stays one line ("Iterations 22") and the ticked ones are listed first.
+5. **Given** ticks changed, **Then** nothing loads until Apply; closing without Apply drops them (FR-013, FR-014).
 
 ---
 
 ### User Story 4 - Find the row (Priority: P2)
 
-Clicking an ID in the footer scrolls to its row and plays the old highlight (blink, hold, fade over 10 s).
+FR-009.
 
 **Independent Test**: click an ID in the footer: the row flashes as in the old timeline; it animates under reduced motion too.
 
@@ -69,9 +72,25 @@ Clicking an ID in the footer scrolls to its row and plays the old highlight (bli
 
 ### User Story 5 - Whole team headers (Priority: P3)
 
-The NOW line runs over the people's headers. A person's header names the teams of their work items. An "OFF" label goes under the first column when its day scrolls under it, like the bars.
+FR-010–FR-012.
 
 **Independent Test**: Whole team with someone who has items in two teams: their header names both; scroll a day off under the first column: its OFF label is hidden by it.
+
+---
+
+### User Story 6 - Sidebar: optional reviews, scrollbar, confetti (Priority: P2)
+
+FR-015–FR-017.
+
+**Independent Test**: one optional review: hidden in PRs, Now and the timeline; "Show optional": shown in all three. An overflowing list keeps its width. A PR merged on the test org: confetti fading, gone after the set minutes (0: none).
+
+---
+
+### User Story 7 - Timeline rows fixed (Priority: P1)
+
+FR-018–FR-021.
+
+**Independent Test**: test org: a Removed item is gone; "Reviewed by you" opens; Whole team shows a colleague's Done item with bars; a PR due in 3 h has a due-soon bar and a dashed forecast, one past due an overdue segment.
 
 ### Edge Cases
 
@@ -96,6 +115,15 @@ The NOW line runs over the people's headers. A person's header names the teams o
 - **FR-010**: Whole team: the NOW line is drawn above the people's headers.
 - **FR-011**: Whole team: a person's header names the teams their work items belong to (teams read, matched by area path), no request added.
 - **FR-012**: Whole team: OFF labels are clipped by the first column like the bars.
+- **FR-013**: Picker: "Apply" beside "Reset" commits the ticks (nothing read or redrawn before; closing drops them); 30 px wider; max height 75 % of the window; current iterations: bold date range, no "Current" badge.
+- **FR-014**: Every timeline read (iteration change included) shows the footer's loading note.
+- **FR-015**: `romeo-azdo.reviews.includeOptional` (020's "Show optional", already a setting) drives the PRs tab, the Now tab and the timeline's "Waiting for review".
+- **FR-016**: The sidebar's vertical scrollbar is an overlay, shown only on overflow; the content width never changes.
+- **FR-017**: Cards of a merged PR or finished work item keep OLD's confetti for `romeo-azdo.cards.confettiMinutes` (default 60; 0 = off) after the merge or finish.
+- **FR-018**: The timeline draws no Removed work items (Mine and Whole team).
+- **FR-019**: "Reviewed by you" folds and unfolds from its label like the other groups.
+- **FR-020**: Whole team: Done items of every person get their state bars.
+- **FR-021**: Waiting-review rows: OLD's `reviewRow` segments (`wait` / `dueSoon` / `overdue`) and dashed forecast from NOW to due.
 
 ## Success Criteria _(mandatory)_
 
@@ -109,4 +137,5 @@ The NOW line runs over the people's headers. A person's header names the teams o
 - Canvas round before code (owner, 2026-12-03): the two-line first column, the merged sprint bracket and the Iterations picker. The review rows, groups, option, flash and Whole team fixes are faithful ports or fixes, checked in stories.
 - Merged label is the shared part only, never a list (owner, 2026-12-03).
 - "Reviewed by you" uses the reads verified for the old project; any not in docs/azure-devops-api.md is checked on the test organization before code (constitution V).
+- Second list (owner, 2026-12-03): the owner described the picker, scrollbar and bold range exactly, so no canvas round; confetti and review bars are faithful ports.
 - The setting names follow the extension's settings; type abbreviations come from 021, no type names in code.
