@@ -1,6 +1,7 @@
 import { withFeature } from "../azdo/feature";
 import type { GitRepository, PullRequestAnswer } from "../core/answers";
 import { branchProblem } from "../core/reviews/worktree";
+import { decideCheckout, type CheckoutMode } from "../core/worktrees/worktrees";
 import { voteLabel, votePickItems, votedText, voteOf } from "../core/reviews/vote";
 import type { Known, ReviewedFact, ReviewFact } from "../core/sidebar/inputs";
 import { parseKey, type PickItem } from "./pullRequestActions";
@@ -76,6 +77,8 @@ export interface ReviewDeps {
     remote: { org: string; project: string; repo: string },
     branch: string,
   ): Promise<boolean>;
+  /** 026: `romeo-azdo.checkout.mode`: branch and worktree skip the pick below. */
+  checkoutMode(): CheckoutMode;
   worktree(remote: {
     org: string;
     project: string;
@@ -161,22 +164,26 @@ export async function reviewPullRequest(deps: ReviewDeps, key?: string): Promise
   const repo: Pick<GitRepository, "name"> = pr.repository;
   const remote = { org: ctx.org, project: ctx.project, repo: repo.name };
 
-  const how = await ui.pick({
-    title: `Review !${pr.pullRequestId} ${pr.title}`,
-    placeholder: `How do you want to read ${branch}?`,
-    items: [
-      {
-        key: HERE,
-        label: "Check out here",
-        detail: `Switches this window to ${branch}. Uncommitted changes are asked about; nothing is discarded.`,
-      },
-      {
-        key: WORKTREE,
-        label: "Open in a worktree",
-        detail: `A separate folder (<repo>.worktrees/${branch}) in a new window. Your work here is untouched.`,
-      },
-    ],
-  });
+  const decided = decideCheckout({ mode: deps.checkoutMode(), dirty: true });
+  const how =
+    decided !== "ask"
+      ? decided
+      : await ui.pick({
+          title: `Review !${pr.pullRequestId} ${pr.title}`,
+          placeholder: `How do you want to read ${branch}?`,
+          items: [
+            {
+              key: HERE,
+              label: "Check out here",
+              detail: `Switches this window to ${branch}. Uncommitted changes are asked about; nothing is discarded.`,
+            },
+            {
+              key: WORKTREE,
+              label: "Open in a worktree",
+              detail: `A separate folder (<repo>.worktrees/${branch}) in a new window. Your work here is untouched.`,
+            },
+          ],
+        });
   if (how === undefined) return;
 
   let ready = false;

@@ -17,7 +17,8 @@ import { menuTargetId } from "../core/menu/target";
 import { createBranch, deleteBranches, type BranchDeps } from "../vscode/branchActions";
 import { branchUi, openLocalRepo } from "../vscode/branchUi";
 import type { GitState } from "../vscode/gitState";
-import { branchNameTemplate } from "../vscode/settings";
+import { branchNameTemplate, checkoutMode } from "../vscode/settings";
+import { openWorktreeOf } from "./worktrees";
 
 // 007's write slice: `romeo-azdo.createBranch` (the card's right-click menu, the palette) and
 // `romeo-azdo.deleteBranches` (the palette, the clean row of the Now tab). The flows are in
@@ -69,6 +70,8 @@ export function branchDeps(d: BranchCommandDeps): BranchDeps {
     },
     ui: branchUi,
     local: openLocalRepo,
+    checkoutMode,
+    openWorktree: openWorktreeOf,
     // The caches of the repository go, then the sidebar reads the facts again.
     changed: (repoIds) => {
       for (const id of repoIds) d.branches.forgetRepository(id);

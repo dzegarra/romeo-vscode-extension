@@ -28,7 +28,7 @@
 **Goal**: dirty-tree Checkout offers Open in a worktree; `checkout.mode` rules it.
 **Test**: edit a file, Checkout another branch: three choices; mode `worktree`: opens the worktree without asking.
 
-- [ ] T006 [US2] [UI:port] In `src/vscode/branchActions.ts` checkout: `ask` + dirty → "Open in a worktree" first, then Stash and switch, Bring the changes; `branch` → today's flow; `worktree` → straight to open. Make `src/vscode/reviewActions.ts` Review pick follow `checkout.mode` (plan Decisions: Checkout choices). Clean tree and `ask` switches at once. Reference: OLD checkout flow in `worktrees.ts`.
+- [X] T006 [US2] [UI:port] In `src/vscode/branchActions.ts` checkout: `ask` + dirty → "Open in a worktree" first, then Stash and switch, Bring the changes; `branch` → today's flow; `worktree` → straight to open. Make `src/vscode/reviewActions.ts` Review pick follow `checkout.mode` (plan Decisions: Checkout choices). Clean tree and `ask` switches at once. Reference: OLD checkout flow in `worktrees.ts`.
 
 ## Phase 5: User Story 3 - Leftover worktrees (P2)
 

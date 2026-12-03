@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PullRequestAnswer } from "../core/answers";
+import type { CheckoutMode } from "../core/worktrees/worktrees";
 import { known } from "../core/sidebar/inputs";
 import { pullRequest } from "../core/sidebar/testing/facts";
 import {
@@ -32,6 +33,7 @@ function make(
     pr?: Partial<PullRequestAnswer>;
     ctx?: Partial<ReviewContext>;
     items?: number[];
+    mode?: CheckoutMode;
     checkedOut?: boolean;
     wt?: Partial<WorktreeRepo> | null;
     picks?: (string | undefined)[];
@@ -96,6 +98,7 @@ function make(
     api,
     ui,
     checkOut,
+    checkoutMode: () => opts.mode ?? "ask",
     worktree: async () => (opts.wt === null ? undefined : wt),
     workItemUrl: (_c, id) => `https://x/wi/${id}`,
     changed: () => void log.push("changed"),
@@ -114,6 +117,26 @@ describe("reviewPullRequest (009 story 2, SC-002)", () => {
       "checkout sidebar/12-review",
       "open https://x/wi/12",
       "open https://x/wi/13",
+    ]);
+  });
+
+  it("mode branch: checks out here without asking", async () => {
+    const t = make({ mode: "branch" });
+    await reviewPullRequest(t.deps, "r1/4");
+    expect(t.ui.pick).not.toHaveBeenCalled();
+    expect(t.checkOut).toHaveBeenCalledWith(REMOTE, "sidebar/12-review");
+    expect(t.log[0]).toBe("checkout sidebar/12-review");
+  });
+
+  it("mode worktree: opens the worktree without asking", async () => {
+    const t = make({ mode: "worktree" });
+    await reviewPullRequest(t.deps, "r1/4");
+    expect(t.ui.pick).not.toHaveBeenCalled();
+    expect(t.checkOut).not.toHaveBeenCalled();
+    expect(t.log.slice(0, 3)).toEqual([
+      "fetch",
+      "add sidebar/12-review",
+      "open window /code/playground.worktrees/sidebar/12-review",
     ]);
   });
 

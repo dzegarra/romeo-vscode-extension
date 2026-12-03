@@ -3,6 +3,11 @@ import type { GitRef, GitRepository } from "../core/answers";
 import { headsName } from "../core/branches/key";
 import { branchLinkUrl } from "../core/branches/linkUrl";
 import { branchName, refNameProblem } from "../core/branches/name";
+import {
+  decideCheckout,
+  type CheckoutChoice,
+  type CheckoutMode,
+} from "../core/worktrees/worktrees";
 import { orderForPicker, type WorkspaceTarget } from "../core/branches/workspace";
 import type { BranchRef, Known, PullRequestFact } from "../core/sidebar/inputs";
 
@@ -17,6 +22,7 @@ export const LINK_AND_CHECK_OUT = "Link and check out";
 export const LINK_ONLY = "Link only";
 export const CHECK_OUT = "Check out";
 export const NOT_NOW = "Not now";
+export const OPEN_IN_WORKTREE = "Open in a worktree";
 export const STASH_AND_SWITCH = "Stash and switch";
 export const BRING_THE_CHANGES = "Bring the changes";
 export const DELETE = "Delete";
@@ -139,6 +145,10 @@ export interface BranchDeps {
   local(remote: { org: string; project: string; repo: string }): Promise<LocalRepo | undefined>;
   /** After a write: forget the repository's cached refs and refresh the sidebar. */
   changed(repoIds: readonly string[]): void;
+  /** 026: `romeo-azdo.checkout.mode`. */
+  checkoutMode(): CheckoutMode;
+  /** 026: opens the worktree of the branch in a new window, making it first when there is none. */
+  openWorktree(branch: string): Promise<void>;
 }
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -317,12 +327,15 @@ export async function createBranch(
 
 /**
  * Check out (FR-005): fetch, then switch; uncommitted changes are asked about, never discarded.
- * True when the branch is checked out at the end (switched or already there), false otherwise.
+ * True when the branch is checked out at the end (switched, already there, or opened in a worktree),
+ * false otherwise. 026: `checkout.mode` decides between switching here and a worktree; an explicit
+ * `choice` (Review's own pick) skips the mode and the question.
  */
 export async function checkOutBranch(
   deps: BranchDeps,
   repo: Pick<GitRepository, "name">,
   branch: string,
+  choice?: CheckoutChoice,
 ): Promise<boolean> {
   const { ui } = deps;
   const ctx = deps.context();
@@ -336,6 +349,13 @@ export async function checkOutBranch(
     await ui.info(`${branch} is already checked out.`);
     return true;
   }
+  const dirty = local.hasChanges();
+  const decision = decideCheckout({
+    mode: deps.checkoutMode(),
+    dirty,
+    ...(choice ? { choice } : {}),
+  });
+  if (decision === "worktree") return openInWorktree(deps, branch);
   try {
     await local.fetch();
   } catch (e) {
@@ -343,15 +363,22 @@ export async function checkOutBranch(
     return false;
   }
   let stash = false;
-  if (local.hasChanges()) {
-    const choice = await ui.modal({
+  if (dirty) {
+    // "ask" offers the worktree too; branch mode and an explicit "here" keep today's two choices.
+    const picked = await ui.modal({
       message: `Switch to ${branch}?`,
       detail:
-        "You have uncommitted changes. Stash them and switch, or bring them to the new branch. Nothing is discarded.",
-      buttons: [STASH_AND_SWITCH, BRING_THE_CHANGES],
+        decision === "ask"
+          ? "You have uncommitted changes. Use a worktree for the branch, stash them and switch, or bring them to the new branch. Nothing is discarded."
+          : "You have uncommitted changes. Stash them and switch, or bring them to the new branch. Nothing is discarded.",
+      buttons:
+        decision === "ask"
+          ? [OPEN_IN_WORKTREE, STASH_AND_SWITCH, BRING_THE_CHANGES]
+          : [STASH_AND_SWITCH, BRING_THE_CHANGES],
     });
-    if (choice === undefined) return false;
-    stash = choice === STASH_AND_SWITCH;
+    if (picked === undefined) return false;
+    if (picked === OPEN_IN_WORKTREE) return openInWorktree(deps, branch);
+    stash = picked === STASH_AND_SWITCH;
   }
   try {
     if (stash) await local.stash();
@@ -373,6 +400,17 @@ export async function checkOutBranch(
       : `Switched to ${branch}.`,
   );
   return true;
+}
+
+/** 026: the worktree of the branch in a new window; it reports its own problems. */
+async function openInWorktree(deps: BranchDeps, branch: string): Promise<boolean> {
+  try {
+    await deps.openWorktree(branch);
+    return true;
+  } catch (e) {
+    await deps.ui.error(`The worktree of ${branch} could not be opened: ${why(e)}`);
+    return false;
+  }
 }
 
 /** What 008 says the head of the branch was when its pull request merged. */
