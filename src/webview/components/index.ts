@@ -6,6 +6,12 @@ export { Badge, type BadgeProps } from "./Badge/Badge.tsx";
 export { Banner, type BannerProps } from "./Banner/Banner.tsx";
 export { Breadcrumb, type BreadcrumbProps } from "./Breadcrumb/Breadcrumb.tsx";
 export { Button, type ButtonProps } from "./Button/Button.tsx";
+export {
+  CoverageBadge,
+  coverageLevel,
+  type CoverageBadgeProps,
+  type CoverageLevel,
+} from "./CoverageBadge/CoverageBadge.tsx";
 export { ClosedRow, type ClosedRowProps } from "./ClosedRow/ClosedRow.tsx";
 export {
   DensityToggle,

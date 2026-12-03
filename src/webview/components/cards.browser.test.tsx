@@ -389,3 +389,129 @@ describe("PullRequestCard (018 US4)", () => {
     expect(h.textContent).not.toContain("Team");
   });
 });
+
+describe("PullRequestCard facts (021 US2)", () => {
+  const [required] = SCRUM_PRS.reviews;
+  const waiting = SCRUM_PRS.mine[3]!;
+  const wrap = (el: React.ReactElement) => (
+    <ul style={{ width: 300, listStyle: "none", padding: 0 }}>{el}</ul>
+  );
+  const facts = {
+    repo: "billing-service",
+    tests: { passed: 12, failed: 2, total: 14 },
+    coverage: { pct: 82.4 },
+    size: { files: 12, capped: false },
+  };
+
+  it("scenario 1: compact draws only the chip, title, repository icon, time left, strip, tests and icons, in 48 px", async () => {
+    const h = await draw(
+      wrap(
+        <PullRequestCard
+          {...designPropsOf(required!, { ...facts, unresolvedComments: 2 })}
+          clock={{
+            pct: 100,
+            tone: "overdue",
+            at: "overdue since Mon 10:00",
+            short: "overdue by 3 h",
+          }}
+          density="compact"
+        />,
+      ),
+    );
+    const card = h.querySelector("li")!;
+    expect(card.getBoundingClientRect().height).toBe(48);
+    expect(h.querySelector("[data-repo-icon]")).not.toBeNull();
+    const when = h.querySelector("[data-clock-time]")!;
+    expect(when.textContent).toBe("overdue by 3 h");
+    expect(when.getAttribute("title")).toBe("overdue since Mon 10:00");
+    expect(h.querySelector("[data-tests]")!.textContent).toBe("12");
+    expect(h.querySelector("[data-signal=info]")).not.toBeNull();
+    expect(h.querySelector("[data-station]")).not.toBeNull();
+    // Nothing else: no status text, no repository name, no foot, no coverage.
+    expect(h.textContent).not.toContain("billing-service");
+    expect(h.textContent).not.toContain("82%");
+    expect(h.querySelector("[data-foot]")).toBeNull();
+    expect(h.querySelector("[data-clock]")).toBeNull();
+  });
+
+  it("scenario 1: normal draws repository, size, tests, coverage and the age tooltip", async () => {
+    const openedAt = new Date(Date.now() - (3 * 24 + 4.5) * 3_600_000).toISOString();
+    const h = await draw(
+      wrap(<PullRequestCard {...designPropsOf(waiting, { ...facts, openedAt })} />),
+    );
+    expect(h.querySelector("[data-card-head]")!.textContent).toContain("billing-service");
+    expect(h.querySelector("[data-size]")!.textContent).toBe("12 files");
+    expect(h.querySelector("[data-tests]")!.textContent).toBe("12");
+    expect(h.querySelector("[data-foot]")!.textContent).toContain("82%");
+    expect(h.querySelector("[data-age]")!.getAttribute("title")).toBe("Open for 3 days 4 hours");
+  });
+
+  it("draws the clock time in the head's first row, coloured by the clock", async () => {
+    const h = await draw(
+      wrap(
+        <PullRequestCard
+          {...designPropsOf(required!)}
+          clock={{ pct: 85, tone: "soon", at: "due tomorrow 14:30" }}
+        />,
+      ),
+    );
+    const time = h.querySelector<HTMLElement>("[data-clock-time=soon]")!;
+    const head = h.querySelector("[data-card-head]")!;
+    expect(head.contains(time)).toBe(true);
+    expect(time.textContent).toBe("due tomorrow 14:30");
+    expect(time.getBoundingClientRect().top).toBeLessThan(head.getBoundingClientRect().top + 24);
+  });
+
+  it("scenario 3: a behind PR reads one line with Restart merge; the explanation is the tooltip", async () => {
+    const restart = vi.fn();
+    const h = await draw(
+      wrap(
+        <PullRequestCard
+          {...designPropsOf(waiting)}
+          behind={{ count: 3, target: "main" }}
+          onRestartMerge={restart}
+        />,
+      ),
+    );
+    const note = h.querySelector<HTMLElement>("[data-fix=behind]")!;
+    const text = note.querySelector<HTMLElement>("[data-behind-text]")!;
+    expect(text.textContent).toBe("3 commits behind main");
+    expect(text.getAttribute("title")).toBe("Conflicts only show after a new merge");
+    expect(note.textContent).not.toContain("conflicts only show");
+    const lineHeight = parseFloat(getComputedStyle(text).lineHeight);
+    expect(text.getBoundingClientRect().height).toBeLessThanOrEqual(lineHeight + 1);
+    const link = [...note.querySelectorAll("button")].find(
+      (b) => b.textContent === "Restart merge",
+    )!;
+    expect(link.getBoundingClientRect().top).toBeLessThan(text.getBoundingClientRect().bottom);
+    await act(async () => link.click());
+    expect(restart).toHaveBeenCalledTimes(1);
+  });
+
+  it("scenario 4: a run without tests or coverage shows nothing about them", async () => {
+    const h = await draw(wrap(<PullRequestCard {...designPropsOf(waiting)} />));
+    expect(h.querySelector("[data-tests]")).toBeNull();
+    expect(h.querySelector("[data-foot]")).toBeNull();
+    expect(h.textContent).not.toMatch(/\d+%|files/);
+    const only = await draw(
+      wrap(<PullRequestCard {...designPropsOf(waiting, { size: { files: 4, capped: true } })} />),
+    );
+    expect(only.querySelector("[data-tests]")).toBeNull();
+    expect(only.querySelector("[data-size]")!.textContent).toBe("4+ files");
+  });
+
+  it("draws a failure with its cause and the error as the tooltip", async () => {
+    const h = await draw(
+      wrap(
+        <PullRequestCard
+          {...designPropsOf(waiting, {
+            failure: { text: "Failed at Run unit tests", tip: "Error: boom" },
+          })}
+        />,
+      ),
+    );
+    const f = h.querySelector("[data-failure]")!;
+    expect(f.textContent).toBe("Failed at Run unit tests");
+    expect(f.getAttribute("title")).toBe("Error: boom");
+  });
+});

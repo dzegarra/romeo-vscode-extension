@@ -208,7 +208,7 @@ export interface PullRequestCardModel {
   /** 020: the target is not the base branch; `base` is the repository's default branch. */
   retarget?: { kind: "merged" | "gone"; target: string; byPr?: number; base: string };
   /** 020: the review clock row of a review card. */
-  clock?: { pct: number; tone: "fresh" | "soon" | "overdue"; at: string };
+  clock?: { pct: number; tone: "fresh" | "soon" | "overdue"; at: string; short?: string };
   /** 020: review notes of a review card; absent: none or unknown (constitution II). */
   reviewNotes?: {
     /** "Your approval completes it". */

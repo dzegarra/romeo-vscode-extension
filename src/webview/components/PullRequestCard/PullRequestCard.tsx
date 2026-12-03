@@ -1,10 +1,11 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { voteWords } from "../../../core/cards/pullRequestCard.ts";
 import type { CardDensity, CardReviewer, CardTeam } from "../../../core/cards/models.ts";
 import type { PullRequestCardModel as CoreCard } from "../../../core/cards/models.ts";
 import type { PrPhasesModel, PullRequestTone } from "../../protocol.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
+import { CoverageBadge } from "../CoverageBadge/CoverageBadge.tsx";
 import { cx } from "../cx.ts";
 import { MissingLinkedHover, MoreLinkedHover, type MoreEntry } from "../Popover/LinkedHover.tsx";
 import { WorkItemHover } from "../Popover/WorkItemHover.tsx";
@@ -16,6 +17,7 @@ import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import type { StateInfo, TypeInfo } from "../types.ts";
 import { WorkCard } from "../WorkCard/WorkCard.tsx";
 import { HereMark } from "../WorkItemCard/HereMark.tsx";
+import { openFor } from "./openFor.ts";
 import s from "./PullRequestCard.module.css";
 
 /** The work item a pull request is linked to, as the page holds it (the card draws less when it is not). */
@@ -61,7 +63,7 @@ export interface PullRequestCardProps {
   /** 020 FR-001: what still stops the merge ("Answer User 2's feedback · Fix the build"); absent: nothing known to (never drawn compact). */
   next?: string;
   /** 020 FR-006: the review clock of a required review: the share of the review time used and when it is due. */
-  clock?: { pct: number; tone: "fresh" | "soon" | "overdue"; at: string };
+  clock?: { pct: number; tone: "fresh" | "soon" | "overdue"; at: string; short?: string };
   /** 020 US4: notes of a review card; absent: none or unknown. */
   reviewNotes?: {
     completes?: true;
@@ -179,21 +181,10 @@ function Ring({ r, hover, pr }: { r: CardReviewer; hover: boolean; pr: number })
   );
 }
 
-/** Compact: a clock that is soon or overdue says so in place of the status text (amber, red). */
-function StatusLine({ p, compact }: { p: PullRequestCardProps; compact?: boolean }) {
+function StatusLine({ p }: { p: PullRequestCardProps }) {
   const { icon, className } = statusOf(p);
-  const due = compact && p.clock && p.clock.tone !== "fresh" ? p.clock : undefined;
   return (
-    <div
-      className={cx(
-        s.line,
-        !compact && s.status,
-        due ? (due.tone === "soon" ? s.warn : s.danger) : className,
-        due && s.due,
-      )}
-      title={due ? due.at : p.statusLabel}
-      {...(due ? { "data-due": due.tone } : {})}
-    >
+    <div className={cx(s.line, s.status, className)} title={p.statusLabel}>
       <MiniTrack compact stations={p.card.stations} />
       <span className={s.statusText}>
         {icon ? (
@@ -201,13 +192,13 @@ function StatusLine({ p, compact }: { p: PullRequestCardProps; compact?: boolean
             <Glyph name={icon} size={12} />
           </span>
         ) : null}
-        <span className={cx(s.tone, s.clip)}>{due ? due.at : p.statusLabel}</span>
+        <span className={cx(s.tone, s.clip)}>{p.statusLabel}</span>
       </span>
     </div>
   );
 }
 
-/** The review clock (020 FR-006): the review time used as a bar, then when it is due; blue, amber, red. */
+/** The review clock (020 FR-006): the review time used as a bar (blue, amber when due soon, red when overdue); its time is in the head. */
 function Clock({ p }: { p: PullRequestCardProps }) {
   const c = p.clock;
   if (!c) return null;
@@ -223,7 +214,77 @@ function Clock({ p }: { p: PullRequestCardProps }) {
       <span className={s.bar}>
         <span className={s.barFill} style={{ width: `${pct}%` }} />
       </span>
-      <span className={s.clockText}>{c.at}</span>
+    </div>
+  );
+}
+
+/** The time left or overdue, in the head's first row (021 FR-009), in the colour of the clock. */
+function ClockTime({ p, compact }: { p: PullRequestCardProps; compact?: boolean }) {
+  const c = p.clock;
+  if (!c) return null;
+  return (
+    <span
+      className={cx(s.clockText, s[`clock_${c.tone}`], s.nowrap, compact && s.compactWhen)}
+      title={c.at}
+      data-clock-time={c.tone}
+    >
+      {compact ? (c.short ?? c.at) : c.at}
+    </span>
+  );
+}
+
+/** A pull request of another repository than the one open: its name (021 FR-006). */
+function repoTip(repo: string): string {
+  return `In the repository ${repo}, not the one open in VS Code`;
+}
+
+function RepoChip({ repo }: { repo: string }) {
+  return (
+    <span className={s.repo} role="img" aria-label={repoTip(repo)} title={repoTip(repo)}>
+      <Glyph name="folder-git" size={10} />
+      <span className={s.clip}>{repo}</span>
+    </span>
+  );
+}
+
+/** The tests of the last finished run: the number that passed, its tip says how many (as the old card). */
+function TestsSummary({ tests }: { tests: NonNullable<CoreCard["tests"]> }) {
+  const tip = `${tests.passed} test${tests.passed === 1 ? "" : "s"} passed${tests.failed > 0 ? `, ${tests.failed} failed` : ""}`;
+  return (
+    <span className={s.tests} role="img" aria-label={tip} title={tip} data-tests="">
+      <Glyph name="flask" size={11} />
+      {tests.passed}
+    </span>
+  );
+}
+
+/** The last row (021 FR-006, FR-007): what made the last run fail, or its tests and coverage; the size at the right. Nothing known: no row. */
+function Foot({ p }: { p: PullRequestCardProps }) {
+  const { failure, tests, coverage, size } = p.card;
+  if (!failure && !tests && !coverage && !size) return null;
+  return (
+    <div className={cx(s.line, s.soft, s.foot)} data-foot="">
+      <span className={s.footLeft}>
+        {failure ? (
+          <span className={s.failure} title={failure.tip} data-failure="">
+            <Glyph name="circle-x" size={12} />
+            <span className={s.failureText}>{failure.text}</span>
+          </span>
+        ) : null}
+        {tests ? <TestsSummary tests={tests} /> : null}
+        {coverage ? (
+          <CoverageBadge
+            percent={coverage.pct}
+            tip={`${Math.floor(coverage.pct)}% of the lines covered`}
+          />
+        ) : null}
+      </span>
+      {size ? (
+        <span className={cx(s.size, s.nowrap)} data-size="">
+          {size.files}
+          {size.capped ? "+" : ""} files
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -326,7 +387,7 @@ function FixNote({
   write,
   onPress,
 }: {
-  kind: "behind" | "retarget";
+  kind: "retarget";
   icon: GlyphName;
   tone: string;
   text: ReactNode;
@@ -335,7 +396,7 @@ function FixNote({
   write: PrWriteState | undefined;
   onPress?: (() => void) | undefined;
 }) {
-  const own = write && write.action === (kind === "behind" ? "restartMerge" : "retarget");
+  const own = write && write.action === "retarget";
   const busy = own && write.state === "busy";
   const failed = own && (write.state === "refused" || write.state === "failed");
   return (
@@ -372,27 +433,61 @@ function FixNote({
   );
 }
 
+/** Behind (021 FR-011): one line, its explanation a native tooltip, Restart merge a small link. */
+function BehindNote({
+  p,
+  behind,
+}: {
+  p: PullRequestCardProps;
+  behind: { count: number; target: string };
+}) {
+  const own = p.write?.action === "restartMerge" ? p.write : undefined;
+  const busy = own?.state === "busy";
+  const failed = own && (own.state === "refused" || own.state === "failed");
+  return (
+    <div className={s.behind} data-fix="behind" {...(busy ? { "data-busy": "" } : {})}>
+      <div className={cx(s.line, s.behindLine)}>
+        <span className={cx(s.fixIcon, s.fixLink)}>
+          <Glyph name="git-merge" size={11} />
+        </span>
+        <span
+          className={cx(s.grow, s.clip)}
+          title="Conflicts only show after a new merge"
+          data-behind-text=""
+        >
+          {behind.count} commit{behind.count === 1 ? "" : "s"} behind{" "}
+          <b className={s.bold}>{behind.target}</b>
+        </span>
+        {busy ? (
+          <span className={s.busy} role="status">
+            <span className={s.spin}>
+              <Glyph name="refresh" size={12} />
+            </span>
+            <span>Restarting the merge…</span>
+          </span>
+        ) : (
+          <Button variant="link" onClick={p.onRestartMerge}>
+            Restart merge
+          </Button>
+        )}
+      </div>
+      {failed ? (
+        <div className={s.fixText} role="alert">
+          <span className={cx(s.fixIcon, s.fixFailed)}>
+            <Glyph name="circle-x" size={11} />
+          </span>
+          <span>{own.message ?? "It did not work. Try again."}</span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function FixNotes({ p }: { p: PullRequestCardProps }) {
   const { behind, retarget } = p;
   return (
     <>
-      {behind ? (
-        <FixNote
-          kind="behind"
-          icon="git-merge"
-          tone={s.fixLink!}
-          text={
-            <>
-              {behind.count} commit{behind.count === 1 ? "" : "s"} behind{" "}
-              <b className={s.bold}>{behind.target}</b>: conflicts only show after a new merge
-            </>
-          }
-          button="Restart merge"
-          busyText="Restarting the merge…"
-          write={p.write}
-          onPress={p.onRestartMerge}
-        />
-      ) : null}
+      {behind ? <BehindNote p={p} behind={behind} /> : null}
       {retarget ? (
         <FixNote
           kind="retarget"
@@ -457,7 +552,9 @@ function PeopleLine({ p }: { p: PullRequestCardProps }) {
         </span>
       ) : null
     ) : card.age ? (
-      <span className={cx(s.nowrap, s.muted)}>{card.age}</span>
+      <span className={cx(s.nowrap, s.muted)} title={openFor(card.openedAt)} data-age="">
+        {card.age}
+      </span>
     ) : null;
   const none = card.role === "mine" && card.reviewers.length === 0 && !card.merged;
   if (!left && card.reviewers.length === 0 && !none) return null;
@@ -578,8 +675,10 @@ function NormalFace({ p }: { p: PullRequestCardProps }) {
           />
         ) : null}
         <Author p={p} />
-        {card.hereKind || card.merged ? (
+        {card.repo ? <RepoChip repo={card.repo} /> : null}
+        {card.hereKind || card.merged || p.clock ? (
           <span className={s.headRight}>
+            <ClockTime p={p} />
             {card.hereKind ? <HereMark kind={card.hereKind} /> : null}
             {card.merged ? <span className={s.muted}>Done</span> : null}
           </span>
@@ -591,6 +690,7 @@ function NormalFace({ p }: { p: PullRequestCardProps }) {
       <PeopleLine p={p} />
       <StatusLine p={p} />
       <Clock p={p} />
+      <Foot p={p} />
       <ReviewNotes p={p} />
       <Notes p={p} />
       <FixNotes p={p} />
@@ -600,10 +700,17 @@ function NormalFace({ p }: { p: PullRequestCardProps }) {
   );
 }
 
+/** Compact (021 FR-010): chip, title, foreign-repository icon, time left; the small strip, tests, warning and info icons. */
 function CompactFace({ p }: { p: PullRequestCardProps }) {
   const { card } = p;
-  const linked = p.linked.find((l): l is LinkedWorkItem => !isMissing(l));
   const n = card.unresolvedComments;
+  const warn = [
+    card.failure ? card.failure.text : "",
+    p.behind
+      ? `${p.behind.count} commit${p.behind.count === 1 ? "" : "s"} behind ${p.behind.target}`
+      : "",
+    p.retarget ? `Its target ${p.retarget.target} is gone or merged` : "",
+  ].filter(Boolean);
   return (
     <>
       <div className={cx(s.line, s.compactHead)} data-card-head="">
@@ -611,28 +718,34 @@ function CompactFace({ p }: { p: PullRequestCardProps }) {
         <span className={cx(s.grow, s.clip)} title={card.title}>
           {card.title}
         </span>
-        {card.hereKind ? <HereMark kind={card.hereKind} /> : null}
-        {linked ? (
+        {card.repo ? (
           <span
-            className={s.dot}
-            style={
-              linked.state.color
-                ? ({ ["--sc" as string]: linked.state.color } as CSSProperties)
-                : {}
-            }
+            className={s.signal}
             role="img"
-            aria-label={`State: ${linked.state.name}`}
-            title={linked.state.name}
-          />
-        ) : null}
-      </div>
-      <div className={cx(s.line, s.compactSignals)}>
-        <StatusLine p={p} compact />
-        {n ? (
-          <span className={s.signal} title={commentsText(n)}>
-            <Glyph name="comment" size={11} />
+            aria-label={repoTip(card.repo)}
+            title={repoTip(card.repo)}
+            data-repo-icon=""
+          >
+            <Glyph name="folder-git" size={11} />
           </span>
         ) : null}
+        <ClockTime p={p} compact />
+      </div>
+      <div className={cx(s.line, s.compactSignals)}>
+        <MiniTrack compact stations={card.stations} />
+        {card.tests ? <TestsSummary tests={card.tests} /> : null}
+        <span className={s.signals}>
+          {warn.length > 0 ? (
+            <span className={cx(s.signal, s.signalWarn)} title={warn.join("\n")} data-signal="warn">
+              <Glyph name="alert-triangle" size={11} />
+            </span>
+          ) : null}
+          {n ? (
+            <span className={s.signal} title={commentsText(n)} data-signal="info">
+              <Glyph name="comment" size={11} />
+            </span>
+          ) : null}
+        </span>
       </div>
     </>
   );

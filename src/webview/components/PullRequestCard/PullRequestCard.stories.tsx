@@ -288,9 +288,14 @@ export const StationsAllPassed: Story = {
 
 // ---- Review clock (020 US3, board prs-020-2 section 3): fresh, due soon, overdue; none while CI runs or on an optional review
 const clock = {
-  fresh: { pct: 30, tone: "fresh" as const, at: "due Thu 14:30" },
-  soon: { pct: 85, tone: "soon" as const, at: "due tomorrow 14:30" },
-  overdue: { pct: 100, tone: "overdue" as const, at: "overdue since Mon 10:00" },
+  fresh: { pct: 30, tone: "fresh" as const, at: "due Thu 14:30", short: "3 d left" },
+  soon: { pct: 85, tone: "soon" as const, at: "due tomorrow 14:30", short: "5 h left" },
+  overdue: {
+    pct: 100,
+    tone: "overdue" as const,
+    at: "overdue since Mon 10:00",
+    short: "overdue by 2 d",
+  },
 };
 export const ReviewClockFresh: Story = { args: { ...props(required), clock: clock.fresh } };
 export const ReviewClockSoon: Story = { args: { ...props(required), clock: clock.soon } };
@@ -360,3 +365,60 @@ export const ReviewNotesAll260: Story = {
   args: { ...props(required), ...allNotes },
   decorators: at260,
 };
+
+// ---- Repository, size, tests, coverage, failure and age (021 US2, FR-006 to FR-011)
+const OPENED = new Date(Date.now() - (3 * 24 + 4) * 3_600_000).toISOString();
+const facts = {
+  repo: "billing-service",
+  size: { files: 12, capped: false },
+  tests: { passed: 128, failed: 0, total: 128 },
+  coverage: { pct: 82.4 },
+  openedAt: OPENED,
+};
+/** Every part present: repository chip, "12 files", tests and coverage; the age's tooltip says "Open for 3 days 4 hours". */
+export const MineFacts: Story = { args: props(waiting, facts) };
+/** Nothing known of the run or the size: none of the parts is drawn. */
+export const MineFactsUnknown: Story = { args: props(waiting) };
+/** A failed CI: the cause in red (its error as the tooltip), the tests that failed, and the size capped. */
+export const MineFactsCiFailed: Story = {
+  args: props(
+    { ...ciFailed!, ciFailed: true },
+    {
+      ...facts,
+      size: { files: 100, capped: true },
+      tests: { passed: 120, failed: 8, total: 128 },
+      coverage: undefined,
+      failure: { text: "Failed at Run unit tests", tip: "Error: expected 3 but received 4" },
+    },
+  ),
+};
+/** A CI run without tests or coverage: only the size. */
+export const MineFactsNoTests: Story = {
+  args: props(waiting, { size: { files: 4, capped: false }, openedAt: OPENED }),
+};
+export const MineFactsReview: Story = {
+  args: { ...props(required, facts), clock: clock.soon },
+};
+export const MineFacts260: Story = { args: props(waiting, facts), decorators: [width(260)] };
+/** Compact (US2 scenario 1): chip, title, repository icon, time left; the strip, tests, warning and info icons. */
+export const CompactFacts: Story = {
+  args: {
+    ...props(required, { ...facts, unresolvedComments: 2 }),
+    clock: clock.overdue,
+    density: "compact",
+  },
+};
+export const CompactFactsCiFailed: Story = {
+  args: {
+    ...props(
+      { ...ciFailed!, ciFailed: true },
+      {
+        repo: "billing-service",
+        tests: { passed: 120, failed: 8, total: 128 },
+        failure: { text: "Failed at Run unit tests", tip: "Error" },
+      },
+    ),
+    density: "compact",
+  },
+};
+export const CompactFactsUnknown: Story = { args: { ...props(waiting), density: "compact" } };

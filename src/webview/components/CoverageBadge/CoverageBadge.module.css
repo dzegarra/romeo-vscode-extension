@@ -1,0 +1,35 @@
+/* Lines covered by a CI run: the percent takes the colour of its level. Tokens only. */
+.coverage {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-size: 0.88em;
+  white-space: nowrap;
+}
+.label {
+  color: var(--fg-muted);
+}
+.percent {
+  color: var(--cov, var(--fg));
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.strong {
+  font-weight: 600;
+}
+.low {
+  --cov: var(--danger);
+}
+.fair {
+  --cov: var(--warning-fg);
+}
+.good {
+  --cov: var(--success);
+}
+.excellent {
+  --cov: var(--gold);
+  font-weight: 600;
+}
+.unknown {
+  --cov: var(--fg-muted);
+}

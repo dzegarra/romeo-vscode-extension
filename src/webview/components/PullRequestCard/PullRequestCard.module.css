@@ -4,7 +4,7 @@
   align-items: center;
   gap: var(--space-1\.5);
   min-width: 0;
-  font-size: 11px;
+  font-size: var(--text-caption-size);
   line-height: 16px;
 }
 .grow {
@@ -44,7 +44,7 @@
 .title {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--text-title-size);
   font-weight: 500;
   line-height: 18px;
   letter-spacing: -0.005em;
@@ -279,22 +279,36 @@
 
 /* Compact: two lines, the card is 48 px high (WorkCard). */
 .compactHead {
-  font-size: 12px;
+  font-size: var(--text-meta-size);
+}
+/* The time left in the compact head: never shrinks, so the title gives way (OLD .compactWhen: 10px mono). */
+.compactWhen {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 10px; /* OLD's value, no type token */
+  font-weight: 400;
+}
+/* OLD's compact time stays regular even when due soon or overdue: only the colour changes. */
+.compactWhen.clock_soon,
+.compactWhen.clock_overdue {
+  font-weight: 400;
 }
 .compactSignals {
   gap: var(--space-1\.5);
   min-height: 14px;
 }
-.dot {
-  flex: none;
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--sc, var(--fg-muted));
-}
 .signal {
   display: inline-flex;
   color: var(--fg-muted);
+}
+.signalWarn {
+  color: var(--warning-fg);
+}
+.signals {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  margin-left: auto;
 }
 
 .author {
@@ -315,7 +329,7 @@
   background: transparent;
   color: var(--fg-muted);
   cursor: pointer;
-  font: 500 11px/14px var(--font-sans);
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
 }
 .moreOpen {
   background: var(--raised-hover);
@@ -345,27 +359,103 @@
   bottom: 0;
   left: 0;
   border-radius: inherit;
-  background: var(--link);
-}
-.clockText {
-  color: var(--fg-muted);
-  white-space: nowrap;
+  background: var(--in-flight);
 }
 .clock_soon .barFill {
   background: var(--warning);
 }
-.clock_soon .clockText {
-  color: var(--warning-fg);
-  font-weight: 600;
-}
 .clock_overdue .barFill {
   background: var(--danger);
 }
-.clock_overdue .clockText {
+/* The time in the head's first row, in the colour of the clock. */
+.clockText {
+  color: var(--in-flight);
+}
+.clockText.clock_soon {
+  color: var(--warning-fg);
+  font-weight: 600;
+}
+.clockText.clock_overdue {
   color: var(--danger);
   font-weight: 600;
 }
-/* Compact: the due text takes the status text's place, in the tone of the clock. */
-.due .tone {
-  font-weight: 600;
+
+/* A pull request of another repository than the one open (021 FR-006). */
+.repo {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-xs);
+  color: var(--fg-muted);
+  font-size: 10px; /* OLD's value, no type token */
+  line-height: 14px;
+}
+
+/* The last row: failure or tests and coverage at the left, the size at the right (021 FR-006, FR-007). */
+.foot {
+  gap: var(--space-2);
+}
+.footLeft {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  /* The CoverageBadge is 0.88em of it (OLD: 12px) */
+  font-size: var(--text-meta-size);
+}
+.tests {
+  display: inline-flex;
+  font-family: var(--font-mono);
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--fg-muted);
+  font-size: 10.5px; /* OLD's value, no type token */
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.failure {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--danger);
+}
+.failure > svg {
+  flex: none;
+}
+.failureText {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 10.5px; /* OLD's value, no type token */
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.size {
+  flex: none;
+  margin-left: auto;
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px; /* OLD's value, no type token */
+}
+
+/* Behind (021 FR-011): one line in the sunken box, Restart merge a small link at its end. */
+.behind {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+  color: var(--fg);
+}
+.behindLine {
+  font-size: var(--text-caption-size);
 }

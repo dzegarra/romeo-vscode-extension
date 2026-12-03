@@ -42,6 +42,8 @@ function sources(dir: string): string[] {
 // Interface copy that happens to contain a state name of some process ("Open" is a state of one):
 // the words are the action's, not the state's. Add to this list only with that reason.
 const UI_COPY = new Set([
+  // 021's age tooltip on a pull request card: how long it has been open, not a work item state.
+  "`Open for ${text}`",
   '"Open in browser"',
   // 012's card quick action and id link: the action, not a state.
   '"Open details"',
