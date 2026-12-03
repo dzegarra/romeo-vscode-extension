@@ -37,6 +37,7 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   CleanRow: { group: "Rows", height: 160 },
   ActionBar: { group: "Controls", height: 1100, width: 520 },
   BranchStatus: { group: "Rows", height: 3400, width: 300 },
+  BranchLane: { group: "Rows", height: 900 },
   MergeBadges: { group: "Markers", height: 160 },
   RunTimeBar: { group: "Markers", height: 260, width: 300 },
   RunTimesChart: { group: "Markers", height: 360, width: 300 },

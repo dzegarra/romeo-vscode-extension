@@ -1,3 +1,4 @@
+import type { BranchLaneView } from "../core/branches/branchLane";
 import { Emitter } from "../core/emitter";
 import type { MenuFlagsMap } from "../core/menu/viewFlags";
 import { sanitizeLabelWidth } from "../core/timeline/labelWidth";
@@ -42,6 +43,8 @@ export interface TimelinePanelDeps {
   model?: () => TimelineModel;
   /** What the host knows of each target the page draws (017); posted after the model. */
   menuFlags?: (model: TimelineModel) => MenuFlagsMap;
+  /** The lanes of the watched branches for the axis the page draws (024 US3). */
+  branchLanes?: (model: TimelineModel) => BranchLaneView[];
   /** A validated page message other than `ready`. */
   onMessage?: (message: Exclude<TimelineMessage, { type: "ready" | "setLabelWidth" }>) => void;
 }
@@ -109,6 +112,13 @@ export class TimelinePanel implements Disposable {
     this.post({ type: "model", model });
     const flags = this.deps.menuFlags?.(model);
     if (flags) this.post({ type: "menuFlags", flags });
+    this.updateLanes(model);
+  }
+
+  /** Posts the lanes of the watched branches (a read arrived, or the model changed). */
+  updateLanes(model: TimelineModel = this.deps.model?.() ?? LOADING_MODEL): void {
+    const lanes = this.deps.branchLanes?.(model);
+    if (lanes) this.post({ type: "branchLanes", lanes });
   }
 
   /** Posts changed rows (a history arrived). */

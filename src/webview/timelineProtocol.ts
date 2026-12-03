@@ -3,6 +3,7 @@
 // view model); they are re-exported here so the page imports everything from one place. The host
 // validates every page message.
 
+export type { BranchLaneSpan, BranchLaneView } from "../core/branches/branchLane";
 export type {
   Axis,
   AxisDay,
@@ -30,6 +31,7 @@ import {
   type AvatarsHostMessage,
   type AvatarsWantedMessage,
 } from "./avatarMessages";
+import type { BranchLaneView } from "../core/branches/branchLane";
 import type { MenuFlagsHostMessage } from "./menuFlagsMessage";
 import type { Scope } from "../core/team/scope";
 import { LABEL_WIDTH_LIMIT, MIN_LABEL_WIDTH } from "../core/timeline/labelWidth";
@@ -55,6 +57,8 @@ export type TimelineOptionName = TimelineOption["name"];
 export type TimelineHostMessage =
   | { type: "model"; model: TimelineModel }
   | { type: "patch"; rows: TimelineRow[] }
+  /** The lanes of the watched branches under the work rows (024); none: no lane. */
+  | { type: "branchLanes"; lanes: BranchLaneView[] }
   /** Open in Sprint timeline (017): scroll the item's row into view and flash it. */
   | { type: "reveal"; id: number }
   | MenuFlagsHostMessage
