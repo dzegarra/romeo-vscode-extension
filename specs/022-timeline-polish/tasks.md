@@ -87,4 +87,4 @@ description: "Tasks of 022: Sprint timeline polish"
 
 - T003 → T005; T011 → T014, T016; T006 → T007 → T008 → T009; T002 before T008 and T012; T018 → T019.
 - Stories are otherwise independent; order P1 (US1, US2) → P2 (US3, US4) → P3 (US5). MVP: US1.
-- One story per implement chat (CLAUDE.md); canvas tasks T003 and T011 run first in their chats, with the owner's approval before code.
+- Implement chats (owner, 2026-12-03, to save tokens): (1) designs T003 + T011 in one `/ui-design` round, owner approval; (2) Setup + US1: T001, T002, T004, T005; (3) US2: T006–T010 (needs no design, can go first); (4) US3: T012–T016; (5) US4 + US5 + Polish: T017–T021. Chats 2 and 4 write UI only after chat 1's approval.
