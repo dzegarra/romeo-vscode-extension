@@ -395,6 +395,31 @@
         "command": "romeo-azdo.retargetPullRequest",
         "title": "Retarget pull request…",
         "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.worktrees.remove",
+        "title": "Remove worktree",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.worktrees.removeMany",
+        "title": "Remove worktrees…",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.worktrees.cleanUp",
+        "title": "Clean up worktrees…",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.worktrees.refresh",
+        "title": "Refresh worktrees",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.menu.openWorktree",
+        "title": "Open in worktree",
+        "category": "Romeo"
       }
     ],
     "menus": {
@@ -557,14 +582,19 @@
           "group": "7_branch@1"
         },
         {
+          "command": "romeo-azdo.menu.openWorktree",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoCanOpenWorktree || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoCanOpenWorktree || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'branch' && adoCanOpenWorktree",
+          "group": "7_branch@2"
+        },
+        {
           "command": "romeo-azdo.menu.pullLatest",
           "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoIsCurrent || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoIsCurrent || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'branch' && adoIsCurrent",
-          "group": "7_branch@2"
+          "group": "7_branch@3"
         },
         {
           "command": "romeo-azdo.menu.rebase",
           "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoCanRebase || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoCanRebase || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'branch' && adoCanRebase",
-          "group": "7_branch@3"
+          "group": "7_branch@4"
         },
         {
           "command": "romeo-azdo.menu.linkToPullRequest",
@@ -597,9 +627,14 @@
           "group": "8_link@6"
         },
         {
+          "command": "romeo-azdo.worktrees.remove",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoCanRemoveWorktree || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoCanRemoveWorktree || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'branch' && adoCanRemoveWorktree",
+          "group": "9_remove@1"
+        },
+        {
           "command": "romeo-azdo.menu.deleteBranch",
           "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoCanDeleteBranch || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoCanDeleteBranch || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'branch' && adoCanDeleteBranch",
-          "group": "9_remove@1"
+          "group": "9_remove@2"
         }
       ],
       "commandPalette": [
@@ -717,6 +752,14 @@
         },
         {
           "command": "romeo-azdo.menu.deleteBranch",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.menu.openWorktree",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.worktrees.remove",
           "when": "false"
         }
       ]
@@ -946,6 +989,23 @@
             "scope": "application",
             "order": 2,
             "markdownDescription": "When you link a branch to a task, also link it to the task's parent work item."
+          },
+          "romeo-azdo.checkout.mode": {
+            "type": "string",
+            "enum": [
+              "ask",
+              "branch",
+              "worktree"
+            ],
+            "enumDescriptions": [
+              "Switch the branch at once when the working tree is clean; with uncommitted changes, ask whether to open a worktree.",
+              "Always switch the branch of this window.",
+              "Always open the branch in its own worktree."
+            ],
+            "default": "ask",
+            "scope": "application",
+            "order": 3,
+            "markdownDescription": "What **Checkout** does: switch the branch of this window or open the branch in a worktree."
           }
         }
       },
@@ -1309,6 +1369,51 @@
               }
             },
             "markdownDescription": "The teams whose members the Whole team view shows next to you. A team stays live: who joins or leaves it follows. Written by the People picker; you can edit it by hand."
+          }
+        }
+      },
+      {
+        "title": "Worktrees",
+        "order": 8,
+        "properties": {
+          "romeo-azdo.worktrees.idleDays": {
+            "type": "integer",
+            "default": 14,
+            "minimum": 0,
+            "scope": "application",
+            "order": 1,
+            "markdownDescription": "A worktree with no commit for this many days is shown as idle. `0`: never."
+          },
+          "romeo-azdo.worktrees.notifyWhenStale": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 2,
+            "markdownDescription": "Tell me once when a worktree can be removed because its pull request, review or work item is done."
+          },
+          "romeo-azdo.worktrees.showInStatusBar": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 3,
+            "markdownDescription": "Show in the status bar whether this window is the main folder or a worktree."
+          },
+          "romeo-azdo.worktrees.copyFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "scope": "application",
+            "order": 4,
+            "markdownDescription": "Files copied from the main folder to a new worktree, as globs relative to the main folder (for example `.env.local`, `apps/*/.env.local`). Files that already exist are never overwritten. Empty: none."
+          },
+          "romeo-azdo.worktrees.setupCommand": {
+            "type": "string",
+            "default": "",
+            "scope": "application",
+            "order": 5,
+            "markdownDescription": "A command run once in a terminal of the new window of a new worktree (for example `npm ci`). Empty: none."
           }
         }
       }

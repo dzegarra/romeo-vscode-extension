@@ -22,6 +22,7 @@ import {
   type PrOptions,
 } from "../core/sidebar/prOptions";
 import { normalizeStatusBarSettings, type StatusBarSettings } from "../core/statusBar/settings";
+import { parseCheckoutMode, type CheckoutMode } from "../core/worktrees/worktrees";
 
 // Reading and writing the extension's settings (section `romeo-azdo`).
 
@@ -335,3 +336,49 @@ export function showAvatarPhotos(): boolean {
 export function affectsAvatars(e: vscode.ConfigurationChangeEvent): boolean {
   return e.affectsConfiguration(`${SECTION}.avatars.showPhotos`);
 }
+
+/** 026 FR-001: `checkout.mode`; anything else reads as "ask". */
+export function checkoutMode(): CheckoutMode {
+  return parseCheckoutMode(config().get<unknown>("checkout.mode"));
+}
+
+/** 026 FR-003, FR-004: the worktree settings, each read defensively (a wrong type reads as its default). */
+export interface WorktreeSettings {
+  idleDays: number;
+  notifyWhenStale: boolean;
+  showInStatusBar: boolean;
+  copyFiles: string[];
+  setupCommand: string;
+}
+
+export function worktreeSettings(): WorktreeSettings {
+  const c = config();
+  const days = c.get<unknown>("worktrees.idleDays");
+  const copyFiles = c.get<unknown>("worktrees.copyFiles");
+  const command = c.get<unknown>("worktrees.setupCommand");
+  return {
+    idleDays:
+      typeof days === "number" && Number.isFinite(days) && days >= 0 ? Math.floor(days) : 14,
+    notifyWhenStale: c.get<unknown>("worktrees.notifyWhenStale") !== false,
+    showInStatusBar: c.get<unknown>("worktrees.showInStatusBar") !== false,
+    copyFiles: Array.isArray(copyFiles)
+      ? copyFiles.filter((g): g is string => typeof g === "string" && g.trim() !== "")
+      : [],
+    setupCommand: typeof command === "string" ? command.trim() : "",
+  };
+}
+
+export function affectsWorktrees(e: vscode.ConfigurationChangeEvent): boolean {
+  return (
+    e.affectsConfiguration(`${SECTION}.worktrees`) ||
+    e.affectsConfiguration(`${SECTION}.checkout.mode`)
+  );
+}
+
+/** Command ids of 026's non-menu commands (the menu ones are in the catalogue of core/menu). */
+export const WORKTREE_COMMANDS = {
+  remove: "romeo-azdo.worktrees.remove",
+  removeMany: "romeo-azdo.worktrees.removeMany",
+  cleanUp: "romeo-azdo.worktrees.cleanUp",
+  refresh: "romeo-azdo.worktrees.refresh",
+} as const;

@@ -116,6 +116,8 @@ function deps(over: Partial<WriteDeps> = {}) {
     lastRunUrl: vi.fn((key: string) => (key === "repo-1/51" ? "https://run.test/9" : undefined)),
     branch: {
       checkOut: vi.fn(async () => undefined),
+      openWorktree: vi.fn(async () => undefined),
+      removeWorktree: vi.fn(async () => undefined),
       createPullRequest: vi.fn(async () => undefined),
       deleteBranch: vi.fn(async () => undefined),
       pull: vi.fn(async () => undefined),
@@ -1236,6 +1238,10 @@ describe("the branch entries (017 US4)", () => {
     await go(menu, "deleteBranch");
     await go(menu, "pullLatest");
     await go(menu, "rebase");
+    await go(menu, "openWorktree");
+    await go(menu, "removeWorktree");
+    expect(menu.branch.openWorktree).toHaveBeenCalledWith(REF);
+    expect(menu.branch.removeWorktree).toHaveBeenCalledWith(REF);
     expect(menu.branch.checkOut).toHaveBeenCalledWith(REF);
     expect(menu.branch.createPullRequest).toHaveBeenCalledWith(REF);
     expect(menu.branch.deleteBranch).toHaveBeenCalledWith(REF);

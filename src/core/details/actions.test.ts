@@ -27,6 +27,7 @@ function run(
     checkedOut?: boolean;
     prs?: PullRequestFact[];
     listed?: boolean;
+    worktree?: boolean;
   } = {},
 ) {
   const prs = opts.prs ?? [];
@@ -45,6 +46,7 @@ function run(
     ...(opts.listed === false ? {} : { card }),
     branchFacts: branchFacts({
       current: known(opts.checkedOut ? BRANCH : null, AS_OF),
+      worktrees: known(opts.worktree ? [{ ...BRANCH, path: "/w/feature-1" }] : [], AS_OF),
     }),
     prFacts: {
       mine: known(prs, AS_OF),
@@ -78,6 +80,17 @@ describe.each(SLUGS)("buildActions (%s)", (slug) => {
       menu: ["deleteBranch"],
       primary: true,
     });
+  });
+
+  it("another worktree has the branch: Checkout reads Open worktree (026)", () => {
+    const a = run(slug, { branch: true, worktree: true });
+    expect(a.checkout).toEqual({
+      branch: "feature/1",
+      menu: ["deleteBranch"],
+      primary: true,
+      worktree: true,
+    });
+    expect(run(slug, { branch: true }).checkout?.worktree).toBeUndefined();
   });
 
   it("checked out and no PR: Create pull request, Checkout stays with its menu", () => {

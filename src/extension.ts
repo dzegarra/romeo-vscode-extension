@@ -48,6 +48,8 @@ import { DetailsPanels } from "./views/detailsPanels";
 import { createDetailsPanel, openExternal } from "./views/detailsPanelHost";
 import { ImageRequests, detailsModel, workItemUrl } from "./views/detailsWiring";
 import { registerDetailsCommands } from "./commands/details";
+import { openWorktreeOf, removeWorktreeOf } from "./commands/worktrees";
+import { runPendingWorktreeSetup } from "./vscode/worktreeSetup";
 import { TimelineStore } from "./store/timelineStore";
 import { TimelineController } from "./store/timelineController";
 import { loadIterationItems } from "./store/timelineIterations";
@@ -688,6 +690,17 @@ export function activate(context: vscode.ExtensionContext): void {
         const deps = flowDeps.branch;
         const c = connection.ready?.connection;
         if (!deps || !c) return;
+        // The button reads Open worktree when another worktree has the branch (026).
+        const wt = branches.facts.worktrees;
+        if (
+          wt.status === "known" &&
+          wt.value.some(
+            (w) => w.repoId.toLowerCase() === b.repoId.toLowerCase() && w.branch === b.branch,
+          )
+        ) {
+          await openWorktreeOf(b.branch);
+          return;
+        }
         const repos = await deps.api.repositories(c.org, c.project).catch(() => []);
         const repo = repos.find((r) => r.id.toLowerCase() === b.repoId.toLowerCase());
         if (repo) await checkOutBranch(deps, repo, b.branch);
@@ -771,6 +784,8 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
   );
   registerDetailsCommands(context, { panels: detailsPanels });
+  // A worktree this extension made: run its setup once and open the Details panels it asked for (026).
+  void runPendingWorktreeSetup().then((ids) => ids.forEach((id) => detailsPanels.open(id)));
   // The Sprint timeline (014): one tab; its store reads only while the tab is shown. The
   // controller builds the view model from the stores above and routes the page's messages.
   const timelineTeams = new Map<string, LoadedTeam>();
@@ -1349,6 +1364,8 @@ export function activate(context: vscode.ExtensionContext): void {
         if (repo) await checkOutBranch(deps, repo, b.name);
         else void vscode.window.showErrorMessage(`The repository of ${b.name} could not be read.`);
       },
+      openWorktree: (b) => openWorktreeOf(b.name),
+      removeWorktree: (b) => removeWorktreeOf(b.name),
       createPullRequest: async (b) => {
         if (flowDeps.pr)
           await createPullRequestForBranch(flowDeps.pr, { repoId: b.repoId, branch: b.name });

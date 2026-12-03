@@ -85,6 +85,9 @@ const UI_COPY = new Set([
   '"Open work item in Details panel"',
   '"Open work item in Sprint timeline"',
   '"Open work item in Azure DevOps"',
+  // 026's worktree menu entry and Details button: the action "open", not a work item state.
+  '"Open in worktree"',
+  '"Open worktree"',
   // 017's link pickers (approved board, section 2): the generic word "task" for the task level, not a type name.
   '"Tasks of the PR\'s work items"',
   "`Task of ${String(t.parentId)}`",

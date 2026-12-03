@@ -20,6 +20,7 @@ export const NOT_NOW = "Not now";
 export const STASH_AND_SWITCH = "Stash and switch";
 export const BRING_THE_CHANGES = "Bring the changes";
 export const DELETE = "Delete";
+export const REMOVE_WORKTREE_AND_DELETE = "Remove worktree and delete";
 
 export interface BranchContext {
   org: string;
@@ -122,6 +123,10 @@ export interface LocalRepo {
   stash(): Promise<void>;
   /** Deletes the local branch without force. */
   deleteBranch(name: string): Promise<void>;
+  /** 026: the worktree that has the branch (not this window's, not the main one); none: undefined. */
+  worktreeOf?(name: string): Promise<{ path: string; dirty: boolean; locked: boolean } | undefined>;
+  /** 026: removes that worktree (`discardChanges`: also when it has uncommitted changes). Throws when refused. */
+  removeWorktree?(path: string, discardChanges: boolean): Promise<void>;
 }
 
 export interface BranchDeps {
@@ -389,6 +394,36 @@ function mergedHead(
 }
 
 /**
+ * 026 FR-001: removes the worktree that has the branch, before the branch goes. Locked: refused.
+ * With uncommitted changes it says they will be lost and goes on only on confirmation. Returns why
+ * it was refused (the branch is then kept everywhere), undefined when there is none or it is gone.
+ */
+async function removeItsWorktree(
+  ui: BranchUi,
+  local: LocalRepo,
+  branch: string,
+): Promise<string | undefined> {
+  const wt = await local.worktreeOf?.(branch);
+  if (!wt) return undefined;
+  if (wt.locked) return `its worktree at ${wt.path} is locked; git worktree unlock first`;
+  if (wt.dirty) {
+    const ok = await ui.modal({
+      message: `Remove the worktree of ${branch}?`,
+      detail: `${wt.path} has uncommitted changes that will be lost.`,
+      buttons: [REMOVE_WORKTREE_AND_DELETE],
+    });
+    if (ok !== REMOVE_WORKTREE_AND_DELETE)
+      return `its worktree at ${wt.path} has uncommitted changes`;
+  }
+  try {
+    await local.removeWorktree?.(wt.path, wt.dirty);
+  } catch (e) {
+    return `its worktree at ${wt.path} could not be removed: ${why(e)}`;
+  }
+  return undefined;
+}
+
+/**
  * `romeo-azdo.deleteBranches` (story 4, FR-006, SC-003). With `only` (012's details panel) it is narrowed
  * to that one branch: no picker, every other check and the confirmation stay.
  */
@@ -443,6 +478,11 @@ export async function deleteBranches(deps: BranchDeps, only?: BranchRef): Promis
   const kept: string[] = [];
   for (const b of chosen) {
     const label = `${nameOf(b.repoId)}: ${b.branch}`;
+    const local = await deps.local({
+      org: ctx.org,
+      project: ctx.project,
+      repo: nameOf(b.repoId),
+    });
     try {
       // The server ignores oldObjectId (API-GIT-4): the head is read right before, and compared.
       const head = await feature(() => api.refHead(ctx.org, b.repoId, b.branch));
@@ -459,6 +499,14 @@ export async function deleteBranches(deps: BranchDeps, only?: BranchRef): Promis
         );
         continue;
       }
+      // 026: the worktree of the branch goes first; a refusal keeps the branch, here and there.
+      if (local) {
+        const refusal = await removeItsWorktree(ui, local, b.branch);
+        if (refusal) {
+          kept.push(`${label} (${refusal})`);
+          continue;
+        }
+      }
       const r = await feature(() => api.deleteRef(ctx.org, b.repoId, b.branch, head));
       if (!r.deleted) {
         kept.push(`${label} (the server answered ${r.status})`);
@@ -469,11 +517,6 @@ export async function deleteBranches(deps: BranchDeps, only?: BranchRef): Promis
       kept.push(`${label} (${why(e)})`);
       continue;
     }
-    const local = await deps.local({
-      org: ctx.org,
-      project: ctx.project,
-      repo: nameOf(b.repoId),
-    });
     if (!local) continue;
     try {
       if (local.currentBranch() === b.branch) kept.push(`${label} locally (it is checked out)`);

@@ -29,10 +29,20 @@ export function buildActions(inputs: DetailsInputs, track: Track | undefined): A
     current?.repoId === b.repoId && current.branch === b.branch;
   const branch = itemBranch(inputs);
   const checkedOut = card.branchRefs.some(here);
+  const worktrees = inputs.branchFacts ? valueOf(inputs.branchFacts.worktrees) : undefined;
+  const inWorktree =
+    !!branch &&
+    !checkedOut &&
+    worktrees?.some((w) => w.repoId === branch.repoId && w.branch === branch.branch) === true;
   const pr = followedFact(inputs, track);
 
   const model: ActionsModel = { more: [...BASE] };
-  if (branch) model.checkout = { branch: branch.branch, menu: ["deleteBranch"] };
+  if (branch)
+    model.checkout = {
+      branch: branch.branch,
+      menu: ["deleteBranch"],
+      ...(inWorktree ? { worktree: true as const } : {}),
+    };
 
   if (pr) {
     if (pr.isDraft) {
