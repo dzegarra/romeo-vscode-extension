@@ -14,9 +14,9 @@ The design system of the extension's webviews. Calm, precise and quick to scan, 
 
 ## Visual foundations
 
-- **Theme first.** Base colours read one VS Code variable each. Layers (card surface, hover, hairlines, soft tints) are `color-mix(in oklab, …)` of two base colours, so a card is always a little lighter than the sidebar in dark themes and a little darker in light ones, whatever the theme. The hex values in this system are the default themes, for previews only.
+- **Fixed palette.** Base colours are fixed values for dark and light (spec 021). Layers (card surface, hover, hairlines, soft tints) are `color-mix(in oklab, …)` of two base colours, so a card is always a little lighter than the sidebar in dark themes and a little darker in light ones, whatever the theme.
 - **Depth, quietly.** Cards are `raised` with a `hairline` border, `radius-md` and `shadow-card`; under the pointer they lift (`raised-hover`, `hairline-strong`, `shadow-hover`) with a soft accent spotlight. Nothing else floats except tooltips (`shadow-pop`).
-- **Type.** Inter at 13 px for titles (500) and body (400), 12 px meta, 11 px captions (500); JetBrains Mono 11 px for ids. Slight negative tracking on 13 px and up.
+- **Type.** IBM Plex Sans at 13 px for titles (500) and body (400), 12 px meta, 11 px captions (500); Space Grotesk for headings, tabs and sprint names; IBM Plex Mono 11 px for ids. Slight negative tracking on 13 px and up.
 - **Status at a glance.** A ring that fills by category: dashed (not started), half (in progress), most (resolved), full with a check (done), full with a cross (removed), dotted with a question mark (state no longer in the process). It takes the state colour of the process; the state name is next to it or in the meta line. Inside a sprint, cards are grouped by category under quiet section headers.
 - **Type tiles.** A 16 px rounded tile with the type icon in the type colour on an 18% tint of it.
 - **Accent, rarely.** The theme's button colour marks the selected card (soft fill, `accent-line` border, a 3 px glow), the primary button, the days-left badge and the 6 px "changed since you last looked" dot.

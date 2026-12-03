@@ -55,8 +55,8 @@ description: "Tasks of 021: Sidebar polish"
 
 ## Phase 5: Polish
 
-- [ ] T011 Live check on the test org, plan Checks 1–5: old and new sidebars side by side in dark and light; a failed-build PR with tests (and coverage); review clock colours; no "Require a merge strategy" status (SC-002); branch here / worktree / duplicate line; request log (idle refresh adds 0). Results in plan.md, condensed.
-- [ ] T012 `npm run check`, `npx oxfmt` on changed files, `npm run design:build`; docs/design-system.md updated for the new palette, fonts and tab underline.
+- [ ] T011 (harness checks 2–6 done 2026-12-03; check 1 open for the owner in VS Code) Live check on the test org, plan Checks 1–5: old and new sidebars side by side in dark and light; a failed-build PR with tests (and coverage); review clock colours; no "Require a merge strategy" status (SC-002); branch here / worktree / duplicate line; request log (idle refresh adds 0). Results in plan.md, condensed.
+- [x] T012 `npm run check`, `npx oxfmt` on changed files, `npm run design:build`; docs/design-system.md updated for the new palette, fonts and tab underline.
 
 ---
 
