@@ -17,11 +17,12 @@ A component lives in exactly one place: `src/webview/components/<Name>/` (`<Name
 | `data.ts`                                            | The canvas data, from the recorded fixtures (placeholder identities only: "You", "User 2", example-org)                                                              |
 | `previews.tsx`, `storyPreview.tsx`, `previewMeta.ts` | The Boards UI preview of each component, drawn from its stories as their `parameters.boardsUI` says (row, column, hidden stories…), and where it sits on its page    |
 | `canvas.ts`                                          | The boards: layout plus the components they mount, with their props                                                                                                  |
-| `icon.svg`                                           | Source of the store icon, rendered to `media/icon.png` by `npm run icon:render`; `media/boards.svg` is its one-color 24 px version, drawn by hand                    |
 | `bundle/`                                            | The bundle entry, and two design harnesses that are not UI components: `Theme` (token values of a default VS Code theme) and `MotionDemo` (replays the motion rules) |
 | `system/`                                            | Boards UI's README (brand book) and cover                                                                                                                            |
 | `scripts/build.ts`                                   | Builds everything into `design/out/` and writes `src/webview/tokens.css`                                                                                             |
 | `scripts/render.ts`                                  | Renders the boards and previews locally, screenshots them, checks the sidebar boards fit                                                                             |
+
+The icons are plain files: `media/icon.png` is the 256 px store logo (replace the file to change it), and `media/boards.svg` is its one-color 24 px activity bar silhouette, drawn by hand.
 
 ## Workflow
 
