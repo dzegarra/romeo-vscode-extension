@@ -1,3 +1,4 @@
+import { mergeSprints } from "./sprintMerge";
 import type { Axis, AxisDay } from "./types";
 
 // The days axis of the Sprint timeline (014 FR-003; TIMELINE-2, TIMELINE-31). Calendar dates
@@ -40,6 +41,8 @@ export interface AxisInput {
   daysOff?: readonly string[];
   /** Earliest moment drawn before the first iteration (a PR that started earlier), ms. */
   earliestMs?: number;
+  /** 022: sprints with the same dates draw one bracket (default off here; the view passes the setting). */
+  mergeSprints?: boolean;
 }
 
 const parse = (date: string): number | undefined => {
@@ -132,19 +135,34 @@ export function buildAxis(input: AxisInput): Axis | undefined {
     if (!dayOff) previousWeekday = weekday;
   }
 
-  const raw = dated
-    .map(({ it, s, f }) => {
-      const idx = days.flatMap((day, i) => {
-        const t = parse(day.date) ?? 0;
-        return t >= s && t <= f ? [i] : [];
-      });
-      return idx.length
+  const span = (s: number, f: number): { from: number; to: number } | undefined => {
+    const idx = days.flatMap((day, i) => {
+      const t = parse(day.date) ?? 0;
+      return t >= s && t <= f ? [i] : [];
+    });
+    return idx.length ? { from: idx[0] ?? 0, to: (idx.at(-1) ?? 0) + 1 } : undefined;
+  };
+  const groups = input.mergeSprints
+    ? mergeSprints(dated.map((d) => d.it)).map((g) => ({
+        id: g.id,
+        label: g.label,
+        names: g.names,
+        members: g.members,
+      }))
+    : dated.map((d) => ({ id: d.it.id, label: d.it.name, names: undefined, members: [d.it] }));
+  const raw = groups
+    .map((g) => {
+      const m = g.members[0];
+      const s = m ? parse(m.start) : undefined;
+      const f = m ? parse(m.finish) : undefined;
+      const range = s !== undefined && f !== undefined ? span(s, f) : undefined;
+      return range
         ? {
-            iterationId: it.id,
-            name: it.name,
-            from: idx[0] ?? 0,
-            to: (idx.at(-1) ?? 0) + 1,
-            current: isCurrent(it, input.now),
+            iterationId: g.id,
+            name: g.label,
+            ...range,
+            current: g.members.some((x) => isCurrent(x, input.now)),
+            ...(g.names ? { names: g.names } : {}),
           }
         : undefined;
     })

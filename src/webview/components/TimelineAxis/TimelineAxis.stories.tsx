@@ -27,9 +27,15 @@ const sprint = (id: string, name: string, start: string, finish: string): AxisIt
   start,
   finish,
 });
-const build = (iterations: AxisIteration[], showWeekends = false, earliestMs?: number): Axis => {
+const build = (
+  iterations: AxisIteration[],
+  showWeekends = false,
+  earliestMs?: number,
+  mergeSprints = false,
+): Axis => {
   const axis = buildAxis({
     iterations,
+    mergeSprints,
     workingDays: WEEK,
     now: NOW,
     showWeekends,
@@ -74,6 +80,60 @@ export const OverlappingSprints: Story = {
       ])}
       dayWidth={58}
     />
+  ),
+};
+
+const SYNCED = (names: string[], start = "2026-11-16", finish = "2026-11-27"): AxisIteration[] =>
+  names.map((n, i) => sprint(String(i + 1), n, start, finish));
+
+/** Three teams on synced sprints: one bracket "Sprint 3"; the tooltip lists the full names. */
+export const MergedSprints: Story = {
+  args,
+  render: () => (
+    <Frame
+      axis={build(
+        SYNCED(["Web Sprint 3", "API Sprint 3", "Data Sprint 3"], "2026-10-05", "2026-10-16"),
+        false,
+        undefined,
+        true,
+      )}
+      dayWidth={58}
+    />
+  ),
+};
+
+/** Synced sprints with nothing in common in their names: "3 sprints". */
+export const MergedNothingShared: Story = {
+  args,
+  render: () => (
+    <Frame
+      axis={build(
+        SYNCED(["Alpha", "Beta", "Gamma"], "2026-10-05", "2026-10-16"),
+        false,
+        undefined,
+        true,
+      )}
+      dayWidth={58}
+    />
+  ),
+};
+
+/** A merged bracket that is current: accent colour and the days left. */
+export const MergedCurrent: Story = {
+  args,
+  render: () => (
+    <Frame
+      axis={build(SYNCED(["Web Sprint 7", "API Sprint 7"]), false, undefined, true)}
+      dayWidth={58}
+    />
+  ),
+};
+
+/** The setting off: the same sprints as stacked brackets, one lane each. */
+export const MergeOff: Story = {
+  args,
+  render: () => (
+    <Frame axis={build(SYNCED(["Web Sprint 7", "API Sprint 7", "Data Sprint 7"]))} dayWidth={58} />
   ),
 };
 

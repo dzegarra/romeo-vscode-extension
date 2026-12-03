@@ -242,6 +242,7 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
     now,
     ...(input.daysOff?.axisDaysOff.length ? { daysOff: input.daysOff.axisDaysOff } : {}),
     ...(input.showWeekends ? { showWeekends: true } : {}),
+    mergeSprints: input.mergeSprints !== false,
   });
   if (!axis)
     return {

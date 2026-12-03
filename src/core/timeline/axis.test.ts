@@ -175,3 +175,30 @@ describe("unionWorkingDays, isCurrent", () => {
     expect(isCurrent(s1, at(2026, 11, 21, 1))).toBe(false);
   });
 });
+
+describe("buildAxis merged sprints (022)", () => {
+  const a = { id: "a", name: "Team 1 Sprint 3", start: "2026-11-09", finish: "2026-11-20" };
+  const b = { id: "b", name: "Team 2 Sprint 3", start: "2026-11-09", finish: "2026-11-20" };
+  it("one bracket with the shared label and the full names, one lane", () => {
+    const axis = buildAxis({
+      iterations: [a, b],
+      workingDays: WEEK,
+      now: at(2026, 11, 12),
+      mergeSprints: true,
+    });
+    expect(axis?.brackets).toHaveLength(1);
+    expect(axis?.brackets[0]).toMatchObject({
+      name: "Sprint 3",
+      lane: 0,
+      current: true,
+      names: ["Team 1 Sprint 3", "Team 2 Sprint 3"],
+    });
+  });
+  it("off: stacked brackets", () => {
+    const axis = buildAxis({ iterations: [a, b], workingDays: WEEK, now: at(2027, 1, 1) });
+    expect(axis?.brackets.map((x) => [x.name, x.lane])).toEqual([
+      ["Team 1 Sprint 3", 0],
+      ["Team 2 Sprint 3", 1],
+    ]);
+  });
+});
