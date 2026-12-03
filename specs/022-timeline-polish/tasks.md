@@ -8,7 +8,7 @@ description: "Tasks of 022: Sprint timeline polish"
 
 **Tests**: `src/core/timeline` modules test first (constitution VI); browser tests beside the components (`*.browser.test.tsx`) and `src/webview/timeline/App.browser.test.tsx`.
 
-**Organization**: by story. Three `[UI:variant]` items (two-line row, merged bracket, picker) need a canvas design and the owner's approval before their code; the rest are `[UI:port]` or CSS fixes. `OLD = /home/dzegarra/Projects/vscode-azdo-workitems`.
+**Organization**: by story. Three `[UI:variant]` items (two-line row, merged bracket, picker) need a canvas design (the owner-described changes of T022, T027 do not) and the owner's approval before their code; the rest are `[UI:port]` or CSS fixes. `OLD = /home/dzegarra/Projects/vscode-azdo-workitems`.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -57,6 +57,9 @@ description: "Tasks of 022: Sprint timeline polish"
 - [x] T015 [P] [US3] [UI:port] Mine / Whole team switch first in the header's right group in `src/webview/components/TimelineHeader/` (FR-008). Stories: Mine, Whole team. Self-check: ui-check.
 - [x] T016 [US3] [UI:variant] `src/webview/components/IterationPicker/`: max height = window minus header, inner scroll, filter box, ticked first, one-line button. Reference: T011's board. Stories: 120 items, 22 ticked, filtered, empty filter (SC-003). Self-check: ui-check. Depends on T011, T013.
 
+- [ ] T022 [US3] Picker second list (FR-013), owner-described, no canvas: in `src/webview/components/IterationPicker/` ticks and Reset change a draft; "Apply" (footer, beside Reset) posts one iterations message and closes; closing drops the draft; width +30 px; max height `min(75vh, window − header)`; current iterations: bold date range, "Current" badge removed. Browser test: ticks post nothing, Apply posts once. Stories: draft, applied. Self-check: ui-check.
+- [ ] T023 [US3] Loading note (FR-014): `src/store/timelineController.ts` sets the footer's loading state before every timeline read (iterations, scope, refresh), cleared when drawn; browser test in `App.browser.test.tsx`.
+
 ---
 
 ## Phase 5: User Story 4 - Find the row (P2)
@@ -76,15 +79,34 @@ description: "Tasks of 022: Sprint timeline polish"
 
 ---
 
+## Phase 6b: User Story 7 - Timeline rows fixed (P1)
+
+**Independent Test**: spec US7.
+
+- [ ] T024 [US7] Model (FR-018, FR-020, FR-021): test first. `src/core/timeline/rows.ts` and `teamSections.ts` drop Removed items; find why others' Done items have no state bars and give them the bars from the history already read (a new read only if none exists, logged against 006); `reviewRows.ts` ports `OLD/src/views/timeline/sprintTimelineModel.ts` `reviewRow` segments (`wait`/`dueSoon` publication → min(now, due), `overdue` due → now, else dashed `wait` now → due) on 021's clock.
+- [ ] T025 [US7] [UI:port] "Reviewed by you" unfolds from its label (FR-019): fix the fold handling of section id `reviewed` in `src/webview/components/TimelineSection/` / `src/webview/timeline/App.tsx`, browser test. Segment colours `wait`/`dueSoon`/`overdue` and the dashed forecast as `OLD/src/views/timeline/webview/components/Legend.tsx` and its CSS, on tokens. Stories: fresh, due soon, overdue. Self-check: ui-check. Depends on T024.
+
+---
+
+## Phase 6c: User Story 6 - Sidebar: optional reviews, scrollbar, confetti (P2)
+
+**Independent Test**: spec US6.
+
+- [ ] T026 [US6] Optional reviews (FR-015): test first. `src/core/sidebar/viewModel.ts` (Now tab) and `src/core/timeline/reviewRows.ts` ("Waiting for review") filter with `PrOptions.includeOptional` through 021's `core/reviews/clock.ts`; the timeline redraws on change.
+- [ ] T027 [P] [US6] Overlay scrollbar (FR-016) in `src/webview/components/SidebarView/`: native bar hidden, thin thumb in VS Code's `scrollbarSlider` colours over the right edge, only while the content overflows. Browser test: content width equal with and without overflow. Story: overflow, none. Self-check: ui-check.
+- [ ] T028 [P] [US6] [UI:port] Confetti (FR-017): setting `romeo-azdo.cards.confettiMinutes` (default 60, 0 = off) in `package.json` and `docs/guide/settings.md`; test first, new `src/core/cards/confetti.ts` ports `OLD/src/fun/cardConfetti.ts` with the duration from the setting; `src/webview/components/WorkCard/` ports `OLD/src/webview-shared/components/WorkCard/CardConfetti.tsx` + `.module.css` on tokens, from the PR's close or the item's finish date. Stories: just finished, fading, gone. Self-check: ui-check.
+
+---
+
 ## Phase 7: Polish
 
-- [ ] T020 Live check on the test org, plan Checks 1–6 (merged bracket, PLANNED and two-line rows, review groups and option-off request log, picker, flash with reduced motion, Whole team); results in plan.md, condensed.
+- [ ] T020 Live check on the test org, plan Checks 1–9; results in plan.md, condensed.
 - [ ] T021 `npm run check`, `npx oxfmt` on changed files; update `docs/architecture.md` / `docs/design-system.md` only where this feature adds to them.
 
 ---
 
 ## Dependencies
 
-- T003 → T005; T011 → T014, T016; T006 → T007 → T008 → T009; T002 before T008 and T012; T018 → T019.
+- T003 → T005; T011 → T014, T016; T006 → T007 → T008 → T009; T002 before T008 and T012; T018 → T019; T024 → T025; T024 before T026 (both edit `reviewRows.ts`).
 - Stories are otherwise independent; order P1 (US1, US2) → P2 (US3, US4) → P3 (US5). MVP: US1.
-- Implement chats (owner, 2026-12-03, to save tokens): (1) designs T003 + T011 in one `/ui-design` round, owner approval; (2) Setup + US1: T001, T002, T004, T005; (3) US2: T006–T010 (needs no design, can go first); (4) US3: T012–T016; (5) US4 + US5 + Polish: T017–T021. Chats 2 and 4 write UI only after chat 1's approval.
+- Implement chats (owner, 2026-12-03, to save tokens): (1) designs T003 + T011 in one `/ui-design` round, owner approval; (2) Setup + US1: T001, T002, T004, T005; (3) US2: T006–T010 (needs no design, can go first); (4) US3: T012–T016; (5) US4 + US5: T017–T019; (6) second list, timeline: T022–T025; (7) US6 + Polish: T026–T028, T020, T021. Chats 2 and 4 write UI only after chat 1's approval.
