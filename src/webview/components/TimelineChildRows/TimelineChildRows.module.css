@@ -8,6 +8,16 @@
 .row[data-pr] {
   --bar-h: 16px;
 }
+.row[data-pr]:not(.compactRow) {
+  --row-h: 48px;
+}
+.label .childTitle {
+  padding-left: 0;
+}
+.sprintName {
+  flex: none;
+  color: var(--fg-subtle);
+}
 .task.row {
   --row-h: 46px;
   --bar-h: 18px;

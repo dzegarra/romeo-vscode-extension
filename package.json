@@ -1221,6 +1221,20 @@
             "order": 7,
             "markdownDescription": "Show the days off of the team on the sprint timeline axis."
           },
+          "romeo-azdo.timeline.mergeSprints": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 8,
+            "markdownDescription": "Draw the chosen sprints as one merged bracket on the sprint timeline, instead of one bracket per sprint."
+          },
+          "romeo-azdo.timeline.showReviews": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 8,
+            "markdownDescription": "Display your PRs to review"
+          },
           "romeo-azdo.timeline.asleepAfterDays": {
             "type": "integer",
             "default": 0,

@@ -179,7 +179,7 @@
  "sections": [
   {
    "id": "inProgress",
-   "title": "IN PROGRESS",
+   "title": "PLANNED",
    "folded": false,
    "summary": "4 items",
    "rows": [
@@ -203,6 +203,8 @@
       },
       "title": "[cmmi] Pay with a saved card",
       "state": "Active",
+      "abbrev": "Requirement",
+      "sprintName": "Iteration 1",
       "hover": {
        "assignee": {
         "name": "User 1",
@@ -401,6 +403,8 @@
       },
       "title": "[cmmi] Store cards securely",
       "state": "Proposed",
+      "abbrev": "Requirement",
+      "sprintName": "Iteration 1",
       "hover": {
        "assignee": {
         "name": "User 1",
@@ -490,6 +494,8 @@
       },
       "title": "[cmmi] Store cards securely (copy)",
       "state": "Proposed",
+      "abbrev": "Requirement",
+      "sprintName": "Iteration 1",
       "hover": {
        "assignee": {
         "name": "User 1",
@@ -548,6 +554,8 @@
       },
       "title": "Card picker crashes on empty list",
       "state": "Resolved",
+      "abbrev": "Bug",
+      "sprintName": "Iteration 1",
       "hover": {
        "assignee": {
         "name": "User 1",
@@ -626,6 +634,8 @@
       },
       "title": "[cmmi] Show the card brand",
       "state": "Closed",
+      "abbrev": "Requirement",
+      "sprintName": "Iteration 1",
       "hover": {
        "assignee": {
         "name": "User 1",

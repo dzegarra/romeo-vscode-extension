@@ -11,6 +11,7 @@ import { axisPosition } from "./axis";
 import { hex } from "./color";
 import { sprintStatus } from "./sprintShort";
 import { codingStartOf, commitTimes, taskSpans } from "./codingStart";
+import { PR_ABBREV, refAbbrev } from "../cards/refAbbrev";
 import { teamColorOverride } from "../cards/teamColors";
 import { chainOf } from "../cards/workItemCard";
 import { NEEDS_YOU_TEXT, prNeedsYou } from "./needsYou";
@@ -78,6 +79,9 @@ export function refOf(card: WorkItemCard, process: ProcessModel): RowLabel["ref"
   };
 }
 
+/** The PR state with a capital, for the second part of line 1. */
+const prStateText = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
 const prKeyOf = (repoId: string, id: number): string => `${repoId.toLowerCase()}/${id}`;
 export const ms = (iso: string | undefined): number | undefined => {
   const t = Date.parse(iso ?? "");
@@ -103,8 +107,10 @@ export function childrenOf(
   input: ViewModelInput,
   days: readonly AxisDay[],
   mode?: RowMode,
+  sprintName?: string,
 ): Children {
   const { process, now } = input;
+  const normal = input.view?.density !== "compact";
   const nowMs = now.getTime();
   const pos = (t: number): number => axisPosition(t, days);
   const text = (id: number, field: string): string | undefined => {
@@ -256,6 +262,17 @@ export function childrenOf(
         },
         title: answer.title,
         ...(task ? { subtitle: task.title, linkedRef: taskRef(task) } : {}),
+        // 022 line 1 (normal mode only): type abbreviation, PR badge, sprint, state.
+        ...(normal
+          ? {
+              ...(refAbbrev(task?.type ?? card.type)
+                ? { abbrev: refAbbrev(task?.type ?? card.type)! }
+                : {}),
+              pr: { id: ref.id, abbrev: PR_ABBREV },
+              ...(sprintName ? { sprintName } : {}),
+              state: prStateText(prState),
+            }
+          : {}),
       },
       spans: phases.spans,
       marks: phases.marks,
@@ -372,7 +389,7 @@ export function rowEntries(
       return typeof v === "string" ? v : undefined;
     };
     const updates = input.updates.get(card.id);
-    const kids = childrenOf(card, input, axisDays, mode);
+    const kids = childrenOf(card, input, axisDays, mode, sprint.name);
     const states = stateSpans({
       type: card.type,
       state: card.state,
@@ -440,6 +457,12 @@ export function rowEntries(
       ref: refOf(card, process),
       title: card.title,
       state: card.state,
+      ...(input.view?.density !== "compact"
+        ? {
+            ...(refAbbrev(card.type) ? { abbrev: refAbbrev(card.type)! } : {}),
+            ...(sprint.name ? { sprintName: sprint.name } : {}),
+          }
+        : {}),
       hover: {
         ...(card.assignee
           ? {

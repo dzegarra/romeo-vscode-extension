@@ -19,8 +19,8 @@ description: "Tasks of 022: Sprint timeline polish"
 
 ## Phase 1: Setup
 
-- [ ] T001 Settings `romeo-azdo.timeline.mergeSprints` (default true) and `romeo-azdo.timeline.showReviews` (default true) in `package.json` and `docs/guide/settings.md` (`check:settings-doc`); read both in `src/store/timelineController.ts` and pass them to the view model (plan Messages).
-- [ ] T002 Types of plan Data in `src/core/timeline/types.ts` (`RowLabel` parts, `Bracket.names`, `TimelineRow.note`, section id `reviewed`, `PersonSection.teams`).
+- [x] T001 Settings `romeo-azdo.timeline.mergeSprints` (default true) and `romeo-azdo.timeline.showReviews` (default true) in `package.json` and `docs/guide/settings.md` (`check:settings-doc`); read both in `src/store/timelineController.ts` and pass them to the view model (plan Messages).
+- [x] T002 Types of plan Data in `src/core/timeline/types.ts` (`RowLabel` parts, `Bracket.names`, `TimelineRow.note`, section id `reviewed`, `PersonSection.teams`).
 
 ---
 
@@ -29,8 +29,8 @@ description: "Tasks of 022: Sprint timeline polish"
 **Independent Test**: Scrum and Basic project at 300 px: `[icon] PBI 123 · Sprint 3 · Committed` / title; PR rows add `[icon] PR 45`; first group reads PLANNED; compact unchanged.
 
 - [x] T003 [US1] [UI:variant] Design the two-line first column on the canvas with `/ui-design` (`ui-designer`, Opus): WI, PR row, no sprint, compact unchanged; owner approves; record the board and canvas link here. Blocks T005. Approved 3 Dec 2026: board "Timeline · Label column, rows and Refresh", page Sprint timeline, https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL.
-- [ ] T004 [US1] Model (FR-001, FR-002): test first. `src/core/timeline/viewModel.ts` fills the label's line-1 parts (abbreviation from 021's `refAbbrev`, PR part on PR rows, sprint, state; none for compact); `src/core/timeline/sections.ts` titles the `inProgress` group "Planned".
-- [ ] T005 [US1] [UI:variant] Two-line first column in `src/webview/components/TimelineRow/` using `RefBadge` with `abbrev` (021); compact keeps the one line. Reference: T003's board. Stories: WI, PR row, no sprint, compact. Browser tests: US1 scenarios. Self-check: ui-check. Depends on T003, T004.
+- [x] T004 [US1] Model (FR-001, FR-002): test first. `src/core/timeline/viewModel.ts` fills the label's line-1 parts (abbreviation from 021's `refAbbrev`, PR part on PR rows, sprint, state; none for compact); `src/core/timeline/sections.ts` titles the `inProgress` group "Planned".
+- [x] T005 [US1] [UI:variant] Two-line first column in `src/webview/components/TimelineRow/` using `RefBadge` with `abbrev` (021); compact keeps the one line. Reference: T003's board. Stories: WI, PR row, no sprint, compact. Browser tests: US1 scenarios. Self-check: ui-check. Depends on T003, T004.
 
 ---
 

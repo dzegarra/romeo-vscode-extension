@@ -42,6 +42,7 @@ const item = (id: number, title: string, extra: Partial<Row> = {}): Row => ({
   kind: "item",
   label: {
     ref: { kind: "item", id, type: T.UserStory, state: active },
+    abbrev: "US",
     title,
     next: { text: "CI · failed", tone: "yourMove" },
     here: true,
@@ -89,8 +90,11 @@ const pr: Row = {
       needsYou: "Waiting for your review",
     },
     linkedRef: { kind: "item", id: 129, type: T.Task, state: active },
+    abbrev: "Task",
+    pr: { id: 41, abbrev: "PR" },
+    sprint: { name: "Sprint 12", start: "2026-11-23", finish: "2026-12-04", status: "current" },
     title: "Write the CSV rows",
-    state: "2 of 2 approvals",
+    state: "Active",
     next: { text: "Waiting for your review", tone: "yourMove" },
   },
   spans: [
@@ -169,6 +173,7 @@ const review: Row = {
   expandable: false,
 };
 
+const noop = () => undefined;
 const base = { density: "normal", dayCount: 12 } as const;
 /** Not started bars (T052): light 18 %, strong 38 % dark / 50 % light, custom 55 %. */
 const notStartedRow = (id: number, how: "light" | "strong" | "custom", colour: string): Row =>
@@ -211,6 +216,51 @@ export const WithSprint: Story = {
         },
       },
     },
+  },
+};
+
+/** 022 FR-001: line 1 (badge with abbreviation, sprint, state, here, next), line 2 the title. */
+const sprint12 = {
+  name: "Sprint 12",
+  start: "2026-11-23",
+  finish: "2026-12-04",
+  status: "current",
+} as const;
+export const TwoLineItem: Story = {
+  args: {
+    ...base,
+    row: item(123, "Export the sprint report as CSV", {
+      expandable: true,
+      label: { ...item(123, "").label, title: "Export the sprint report as CSV", sprint: sprint12 },
+    }),
+    onToggle: noop,
+  },
+};
+export const TwoLinePullRequest: Story = { args: { ...base, row: pr } };
+export const TwoLineNoSprint: Story = {
+  args: { ...base, row: item(140, "Let people pick the report columns before the export runs") },
+};
+export const TwoLineCompact: Story = {
+  args: {
+    ...base,
+    density: "compact",
+    row: item(123, "Export the sprint report as CSV", {
+      label: { ...item(123, "").label, title: "Export the sprint report as CSV", sprint: sprint12 },
+    }),
+  },
+};
+
+/** 022: an expanded parent and its PR child (48 px, two lines: task and PR badges, sprint, state / title). */
+export const TwoLineExpandedWithPr: Story = {
+  args: {
+    ...base,
+    row: {
+      ...item(123, "Export the sprint report as CSV"),
+      expandable: true,
+      expanded: true,
+      children: [{ ...pr, label: { ...pr.label, sprint: undefined, sprintName: "Sprint 12" } }],
+    },
+    onToggle: noop,
   },
 };
 
@@ -298,7 +348,6 @@ const openable = (expanded: boolean, extra: Partial<Row> = {}): Row =>
     expanded,
     ...extra,
   });
-const noop = () => undefined;
 export const Collapsed: Story = {
   args: { ...base, row: openable(false), onToggle: noop },
 };

@@ -90,6 +90,10 @@ export interface ViewModelInput {
   reviews?: ReviewFacts;
   /** Working days without an update after which an InProgress item is asleep; unset or 0: off. */
   asleepAfterDays?: number;
+  /** `romeo-azdo.timeline.mergeSprints` (022); unset: true. */
+  mergeSprints?: boolean;
+  /** `romeo-azdo.timeline.showReviews` (022); unset: true. */
+  showReviews?: boolean;
   /** `romeo-azdo.teams.colors` parsed (018 FR-006): the colour of a team badge in the hover card. */
   teamColors?: TeamColors;
   /** The user's fold choices per section, and per person in Whole team (`romeo-azdo.timeline.folds`). */

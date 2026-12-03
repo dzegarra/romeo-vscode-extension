@@ -35,7 +35,7 @@ import type { Scope } from "../core/team/scope";
 import { LABEL_WIDTH_LIMIT, MIN_LABEL_WIDTH } from "../core/timeline/labelWidth";
 import type { TimelineModel, TimelineRow } from "../core/timeline/types";
 
-export type SectionId = "inProgress" | "done" | "waiting";
+export type SectionId = "inProgress" | "done" | "waiting" | "reviewed";
 export const SECTION_IDS: readonly SectionId[] = ["inProgress", "done", "waiting"];
 
 /** The view options the page sets (the `romeo-azdo.timeline.*` settings), by closed name. */

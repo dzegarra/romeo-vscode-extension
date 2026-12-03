@@ -521,7 +521,7 @@ export const IRIS_WAITING: TimelineRow[] = [
 export const IRIS_SECTIONS: Section[] = [
   {
     id: "inProgress",
-    title: "IN PROGRESS",
+    title: "PLANNED",
     folded: false,
     summary: "3 items",
     rows: [

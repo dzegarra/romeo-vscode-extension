@@ -172,7 +172,7 @@
  "sections": [
   {
    "id": "inProgress",
-   "title": "IN PROGRESS",
+   "title": "PLANNED",
    "folded": false,
    "summary": "2 items",
    "rows": [
@@ -196,6 +196,8 @@
       },
       "title": "[basic] Pay with a saved card",
       "state": "Doing",
+      "abbrev": "Issue",
+      "sprintName": "Sprint 1",
       "hover": {
        "assignee": {
         "name": "User 1",
@@ -370,6 +372,8 @@
       },
       "title": "[basic] Store cards securely",
       "state": "To Do",
+      "abbrev": "Issue",
+      "sprintName": "Sprint 1",
       "hover": {
        "assignee": {
         "name": "User 1",
@@ -474,6 +478,8 @@
       },
       "title": "[basic] Show the card brand",
       "state": "Done",
+      "abbrev": "Issue",
+      "sprintName": "Sprint 1",
       "hover": {
        "assignee": {
         "name": "User 1",

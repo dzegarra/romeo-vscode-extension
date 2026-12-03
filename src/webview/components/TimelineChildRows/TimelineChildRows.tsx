@@ -14,6 +14,9 @@ import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
+import { SprintChip } from "../SprintChip/SprintChip.tsx";
+import { sprintShort } from "../../../core/timeline/sprintShort.ts";
+import { PR_ABBREV } from "../../../core/cards/refAbbrev.ts";
 import { Hint } from "../Tooltip/Hint.tsx";
 import { Badge, Bar, MarkView, day, itemTarget } from "../TimelineRow/parts.tsx";
 import r from "../TimelineRow/TimelineRow.module.css";
@@ -135,6 +138,7 @@ function ChildRow({
   const key = prKey(row);
   const sub = label.subtitle ?? label.state;
   const isPr = key !== undefined;
+  const twoLine = !compact && isPr;
   const spans = mergeSpans(row.spans);
   const finish = row.marks.filter((m) => m.kind === "finish");
   const events = layoutMarks(row.marks.filter((m) => m.kind !== "finish"));
@@ -175,20 +179,73 @@ function ChildRow({
         {last ? null : (
           <motion.span className={s.stem} aria-hidden="true" variants={CHILD_STEM} custom={m} />
         )}
-        <motion.span className={r.l1} variants={CHILD_ENTER} custom={m}>
-          <Badge info={label.ref} title={label.title} onOpenItem={onOpenItem} />
-          {label.linkedRef ? (
-            <Badge info={label.linkedRef} title={label.title} onOpenItem={onOpenItem} />
-          ) : null}
-          <span className={r.title} title={label.title}>
-            {label.title}
-          </span>
-          {compact && sub ? <span className={cx(s.sub, s.inline)}>{sub}</span> : null}
-        </motion.span>
-        {compact || !sub ? null : (
-          <motion.span className={r.l2} variants={CHILD_ENTER} custom={m}>
-            <span className={s.sub}>{sub}</span>
-          </motion.span>
+        {twoLine ? (
+          <>
+            {/* 022: line 1 names the task, the PR, the sprint and the PR state; line 2 the title. */}
+            <motion.span className={r.l1} variants={CHILD_ENTER} custom={m}>
+              <span className={r.badges}>
+                {label.linkedRef ? (
+                  <Badge
+                    info={label.linkedRef}
+                    title={label.title}
+                    onOpenItem={onOpenItem}
+                    abbrev={label.abbrev}
+                  />
+                ) : null}
+                <Badge
+                  info={label.ref}
+                  title={label.title}
+                  onOpenItem={onOpenItem}
+                  abbrev={label.pr?.abbrev ?? PR_ABBREV}
+                />
+              </span>
+              {label.sprint ? (
+                <>
+                  <span className={r.sep}>·</span>
+                  <SprintChip {...label.sprint} />
+                </>
+              ) : label.sprintName ? (
+                <>
+                  <span className={r.sep}>·</span>
+                  <span className={s.sprintName} title={label.sprintName}>
+                    {sprintShort(label.sprintName)}
+                  </span>
+                </>
+              ) : null}
+              {label.state ? (
+                <>
+                  <span className={r.sep}>·</span>
+                  <span className={r.state}>{label.state}</span>
+                </>
+              ) : null}
+            </motion.span>
+            <motion.span
+              className={cx(r.title, r.line2, s.childTitle)}
+              title={label.title}
+              variants={CHILD_ENTER}
+              custom={m}
+            >
+              {label.title}
+            </motion.span>
+          </>
+        ) : (
+          <>
+            <motion.span className={r.l1} variants={CHILD_ENTER} custom={m}>
+              <Badge info={label.ref} title={label.title} onOpenItem={onOpenItem} />
+              {label.linkedRef ? (
+                <Badge info={label.linkedRef} title={label.title} onOpenItem={onOpenItem} />
+              ) : null}
+              <span className={r.title} title={label.title}>
+                {label.title}
+              </span>
+              {compact && sub ? <span className={cx(s.sub, s.inline)}>{sub}</span> : null}
+            </motion.span>
+            {compact || !sub ? null : (
+              <motion.span className={r.l2} variants={CHILD_ENTER} custom={m}>
+                <span className={s.sub}>{sub}</span>
+              </motion.span>
+            )}
+          </>
         )}
       </div>
       <motion.div className={r.lane} variants={CHILD_LANE} custom={m}>

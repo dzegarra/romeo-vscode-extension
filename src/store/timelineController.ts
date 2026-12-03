@@ -1006,6 +1006,8 @@ export class TimelineController {
       groupCompleted: view.groupCompleted,
       eventsAlwaysVisible: view.eventsAlwaysVisible,
       asleepAfterDays: view.asleepAfterDays,
+      ...(view.mergeSprints !== undefined ? { mergeSprints: view.mergeSprints } : {}),
+      ...(view.showReviews !== undefined ? { showReviews: view.showReviews } : {}),
       ...(teamColors?.size ? { teamColors } : {}),
       view,
       folded: this.folds(),

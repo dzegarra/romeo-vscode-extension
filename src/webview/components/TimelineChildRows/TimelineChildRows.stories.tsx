@@ -60,8 +60,11 @@ const pr = (id: number, extra: Partial<Row> = {}): Row => ({
   label: {
     ref: { kind: "pr", id, prState: "active" },
     linkedRef: task(133, active),
+    abbrev: "Task",
+    pr: { id, abbrev: "PR" },
+    sprintName: "Sprint 12",
     title: "Let people pick the report columns",
-    state: "Build the column picker",
+    state: "Active",
   },
   spans: [...phases],
   marks: [
@@ -127,8 +130,11 @@ const merged: Row = pr(41, {
   label: {
     ref: { kind: "pr", id: 41, prState: "merged" },
     linkedRef: task(129, closed),
+    abbrev: "Task",
+    pr: { id: 41, abbrev: "PR" },
+    sprintName: "Sprint 12",
     title: "Write the CSV rows",
-    state: "Write the CSV writer",
+    state: "Merged",
   },
   spans: [{ from: 0, to: 1, kind: "phase", label: "task to do", notStarted: "light" }, ...phases],
   marks: [

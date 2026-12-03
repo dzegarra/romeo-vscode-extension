@@ -151,7 +151,7 @@ describe.each(SLUGS)("the person sections on %s", (slug) => {
         continue;
       }
       const open = s.sections.find((x) => x.id === "inProgress");
-      expect(open?.title).toBe("IN PROGRESS");
+      expect(open?.title).toBe("PLANNED");
       const done = s.sections.find((x) => x.id === "done");
       expect(done?.folded).toBe(true);
       for (const r of done?.rows ?? [])

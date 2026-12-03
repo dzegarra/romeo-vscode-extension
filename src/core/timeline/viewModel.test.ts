@@ -8,6 +8,7 @@ import { NO_REVIEW_FACTS, known } from "../sidebar/inputs";
 import { STATION_NAMES } from "../track/stations";
 import { AS_OF, branchFacts, pullRequest, review } from "../sidebar/testing/facts";
 import { allCards } from "../../store/sidebarFacts";
+import { refAbbrev } from "../cards/refAbbrev";
 import { buildSections } from "./sections";
 import type { StateUpdate } from "./states";
 import type { PullRequestAnswer } from "../answers";
@@ -45,7 +46,7 @@ describe.each(SLUGS)("buildTimelineModel on %s", (slug) => {
     expect(ids).toEqual([...new Set(cards.map((c) => c.id))].sort((a, b) => a - b));
     const open = m.sections.find((x) => x.id === "inProgress");
     const done = m.sections.find((x) => x.id === "done");
-    expect(open?.title).toBe("IN PROGRESS");
+    expect(open?.title).toBe("PLANNED");
     expect(open?.folded).toBe(false);
     expect(done?.title).toBe("DONE");
     expect(done?.folded).toBe(true);
@@ -259,7 +260,7 @@ describe("buildSections without grouping", () => {
     expect(off[0]?.rows.map((r) => r.id)).toEqual(["1", "2", "3"]);
     const on = buildSections(entries, {}, [], true);
     expect(on.map((s) => s.id)).toEqual(["inProgress", "waiting", "done"]);
-    expect(on[0]?.title).toBe("IN PROGRESS");
+    expect(on[0]?.title).toBe("PLANNED");
     expect(on[0]?.rows.map((r) => r.id)).toEqual(["1", "3"]);
   });
 });
@@ -284,6 +285,30 @@ describe("view options in the model", () => {
     expect(on.view.groupCompleted).toBe(true);
     expect(off.view.groupCompleted).toBe(false);
   });
+  it("fills line 1 of the label in normal mode (022 FR-001) and leaves it out in compact", () => {
+    const input = inputOf(slug);
+    const rows = buildTimelineModel(input).sections.flatMap((s) => s.rows);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) {
+      if (r.label.ref.kind !== "item") continue;
+      expect(r.label.abbrev).toBe(refAbbrev(r.label.ref.type.name));
+      expect(r.label.state).toBe(r.label.ref.state.name);
+      expect(r.label.sprintName).toBe(input.teams![0]!.current!.name);
+      expect(r.label.pr).toBeUndefined();
+    }
+    const view = { ...buildTimelineModel(input).view, density: "compact" as const };
+    for (const r of buildTimelineModel({ ...input, view }).sections.flatMap((s) => s.rows)) {
+      expect(r.label.abbrev).toBeUndefined();
+      expect(r.label.sprintName).toBeUndefined();
+      expect(r.label.pr).toBeUndefined();
+    }
+  });
+
+  it("names the group of non-finished items Planned and keeps its id", () => {
+    const m = buildTimelineModel(inputOf(slug));
+    expect(m.sections.find((x) => x.id === "inProgress")?.title).toBe("PLANNED");
+  });
+
   it("carries the view given, else the defaults with the flags", () => {
     const input = inputOf(slug);
     expect(buildTimelineModel({ ...input, showWeekends: true }).view).toMatchObject({
@@ -394,6 +419,18 @@ describe("children of an item (US2)", () => {
       id: 77,
       prState: "active",
     });
+    expect(pr?.label).toMatchObject({
+      abbrev: refAbbrev(pr?.label.linkedRef?.kind === "item" ? pr.label.linkedRef.type.name : ""),
+      pr: { id: 77, abbrev: "PR" },
+      state: "Active",
+    });
+    expect(pr?.label.sprintName).toBeTruthy();
+    input.view = { ...buildTimelineModel(input).view, density: "compact" };
+    const compact = buildTimelineModel(input)
+      .sections.flatMap((s) => s.rows)
+      .find((r) => r.id === String(card.id))!.children![0]!;
+    expect(compact.label.pr).toBeUndefined();
+    expect(compact.label.abbrev).toBeUndefined();
     expect(pr?.spans.length).toBeGreaterThan(0);
     expect(running?.action).toEqual({
       kind: "createPr",

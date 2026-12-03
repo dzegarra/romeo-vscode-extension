@@ -47,6 +47,8 @@ export interface Axis {
     to: number;
     lane: number;
     current: boolean;
+    /** 022: the sprint names a merged bracket stands for. */
+    names?: string[];
   }[];
   /** Days of margin before and after the iterations. */
   before: number;
@@ -116,6 +118,11 @@ export interface RowLabel {
   /** A task linked to a PR row: its badge sits next to the PR's (US2). */
   linkedRef?: RefInfo;
   title: string;
+  /** 022 line 1 parts: the type abbreviation, the PR badge and the sprint name (`state` below is shared). */
+  abbrev?: string;
+  pr?: { id: number; abbrev: "PR" };
+  /** The plain sprint name (the existing `sprint` object below holds the dates for the hover). */
+  sprintName?: string;
   /** Muted text beside the badge on line 1 of a review row: "User 2 · published Tu 24". */
   meta?: string;
   /** "you": the meta says "your PR" (015 US3), drawn in the link colour. */
@@ -182,10 +189,12 @@ export interface TimelineRow {
   linkText?: string;
   /** "need": the user's move (their review, their vote); "link": their work waits on it. */
   linkTone?: "need" | "link";
+  /** 022: the note of a review row ("fresh", "due soon", "overdue", "closed"). */
+  note?: { text: string; tone: "fresh" | "soon" | "overdue" | "closed" };
 }
 
 export interface Section {
-  id: "inProgress" | "done" | "waiting";
+  id: "inProgress" | "done" | "waiting" | "reviewed";
   title: string;
   folded: boolean;
   /** Shown when folded: "4 items · 2 need you". */
@@ -234,6 +243,10 @@ export interface TimelineView {
   zoomModifier: "ctrl" | "shift";
   /** Working days without an update after which an InProgress item is asleep; 0 is off. */
   asleepAfterDays: number;
+  /** `romeo-azdo.timeline.mergeSprints` (022): one merged bracket for the chosen sprints; unset: true. */
+  mergeSprints?: boolean;
+  /** `romeo-azdo.timeline.showReviews` (022): display the user's PRs to review; unset: true. */
+  showReviews?: boolean;
 }
 
 /** The package.json defaults. */
@@ -296,6 +309,8 @@ export interface PersonSection {
   sections: Section[];
   /** The team data of this person is loading: skeleton rows. */
   loading?: boolean;
+  /** 022: the names of the teams the person belongs to. */
+  teams?: string[];
 }
 
 /** A run of neighbouring axis days a person is off: the hatch over their rows (015 US4). */

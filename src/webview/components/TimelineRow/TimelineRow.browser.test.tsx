@@ -1,0 +1,146 @@
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, expect, it } from "vitest";
+import "../../tokens.css";
+import type { TimelineRow as Row } from "../../../core/timeline/types.ts";
+import { TimelineRow } from "./TimelineRow.tsx";
+
+// 022 US1: the first column of a Normal row is two lines; Compact stays one.
+
+let root: Root | undefined;
+let host: HTMLDivElement | undefined;
+afterEach(async () => {
+  await act(async () => root?.unmount());
+  host?.remove();
+  host = root = undefined;
+});
+
+async function draw(row: Row, density: "normal" | "compact" = "normal") {
+  host = document.createElement("div");
+  host.style.width = "300px";
+  host.style.setProperty("--label-width", "300px");
+  host.style.setProperty("--day-width", "56px");
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => root!.render(<TimelineRow row={row} density={density} dayCount={5} />));
+  return host.querySelector<HTMLElement>("[data-row-id]")!;
+}
+
+const pbi = { name: "Product Backlog Item", color: "#009CCC", icon: "icon_clipboard" };
+const task = { name: "Task", color: "#F2CB1D", icon: "icon_clipboard" };
+const committed = { name: "Committed", category: "InProgress", color: "#007acc" } as const;
+const sprint = {
+  name: "Sprint 3",
+  start: "2026-11-16",
+  finish: "2026-11-27",
+  status: "current",
+} as const;
+
+const item = (withSprint: boolean): Row => ({
+  id: "i123",
+  kind: "item",
+  label: {
+    ref: { kind: "item", id: 123, type: pbi, state: committed },
+    abbrev: "PBI",
+    title: "Export the sprint report as CSV",
+    ...(withSprint ? { sprint, sprintName: sprint.name } : {}),
+  },
+  spans: [],
+  marks: [],
+  expandable: false,
+});
+const prRow: Row = {
+  id: "p45",
+  kind: "pr",
+  label: {
+    ref: { kind: "pr", id: 45, prState: "active" },
+    linkedRef: { kind: "item", id: 129, type: task, state: committed },
+    abbrev: "Task",
+    pr: { id: 45, abbrev: "PR" },
+    sprint,
+    state: "Active",
+    title: "Write the CSV rows",
+  },
+  spans: [],
+  marks: [],
+  expandable: false,
+};
+
+const label = (row: HTMLElement) => row.firstElementChild as HTMLElement;
+// A child row also holds the tree elbow and stem (aria-hidden): the lines are the others.
+const lines = (row: HTMLElement) =>
+  [...label(row).children].filter((e) => e.getAttribute("aria-hidden") !== "true") as HTMLElement[];
+const line1 = (row: HTMLElement) => lines(row)[0]!;
+const line2 = (row: HTMLElement) => lines(row)[1];
+
+it("a work item row: line 1 has the abbreviated badge, the sprint and the state; line 2 the title", async () => {
+  const row = await draw(item(true));
+  const l1 = line1(row);
+  expect(l1.textContent).toContain("PBI123");
+  expect(l1.querySelector('[role="img"][aria-label^="Sprint 3"]')).not.toBeNull();
+  expect(l1.textContent).toContain("Committed");
+  expect(l1.textContent).toContain("·");
+  const l2 = line2(row)!;
+  expect(l2.textContent).toBe("Export the sprint report as CSV");
+  expect(l1.textContent).not.toContain("Export the sprint report");
+  // Two lines: the title is below line 1.
+  expect(l2.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    l1.getBoundingClientRect().bottom - 1,
+  );
+});
+
+it("a PR row adds the PR badge with its abbreviation after the task badge", async () => {
+  const row = await draw(prRow);
+  const text = line1(row).textContent!;
+  expect(text).toContain("Task129");
+  expect(text).toContain("PR45");
+  expect(text.indexOf("Task129")).toBeLessThan(text.indexOf("PR45"));
+  expect(text).toContain("Active");
+  expect(line2(row)!.textContent).toBe("Write the CSV rows");
+});
+
+it("a row without a sprint has no chip and no empty gap: badge, dot, state", async () => {
+  const row = await draw(item(false));
+  const l1 = line1(row);
+  expect(l1.querySelector('[aria-label^="Sprint"]')).toBeNull();
+  expect(l1.textContent!.match(/·/g)).toHaveLength(1);
+  expect(l1.textContent).toContain("Committed");
+});
+
+it("compact keeps the one-line label: title beside the badge, no abbreviation, no chip", async () => {
+  const row = await draw(item(true), "compact");
+  expect(lines(row)).toHaveLength(1);
+  const l1 = line1(row);
+  expect(l1.textContent).toContain("Export the sprint report as CSV");
+  expect(l1.textContent).not.toContain("PBI");
+  expect(l1.querySelector('[aria-label^="Sprint"]')).toBeNull();
+  expect(row.getBoundingClientRect().height).toBe(28);
+});
+
+it("a child PR row has two lines at 48 px: task badge, PR badge, sprint, state, then the title", async () => {
+  const parent: Row = {
+    ...item(true),
+    expandable: true,
+    expanded: true,
+    children: [{ ...prRow, label: { ...prRow.label, sprint: undefined, sprintName: "Sprint 12" } }],
+  };
+  await draw(parent);
+  const child = host!.querySelector<HTMLElement>("[data-pr]")!;
+  const l1 = line1(child);
+  const text = l1.textContent!;
+  expect(text.indexOf("Task129")).toBeGreaterThanOrEqual(0);
+  expect(text.indexOf("Task129")).toBeLessThan(text.indexOf("PR45"));
+  expect(text).toContain("S12");
+  expect(text).toContain("Active");
+  expect(text).not.toContain("Write the CSV rows");
+  expect(line2(child)!.textContent).toBe("Write the CSV rows");
+  expect(child.getBoundingClientRect().height).toBe(48);
+});
+
+it("a compact child PR row stays one line with the title beside the badges", async () => {
+  const parent: Row = { ...item(true), expandable: true, expanded: true, children: [prRow] };
+  await draw(parent, "compact");
+  const child = host!.querySelector<HTMLElement>("[data-pr]")!;
+  expect(lines(child)).toHaveLength(1);
+  expect(line1(child).textContent).toContain("Write the CSV rows");
+});
