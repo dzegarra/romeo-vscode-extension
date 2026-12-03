@@ -264,7 +264,7 @@ function AppBody({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [flashed, setFlashed] = useState<string | undefined>();
-  const unfolding = useRef(false);
+  const unfolding = useRef<string | undefined>(undefined);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useHostMessages(
@@ -482,8 +482,13 @@ function AppBody({
       return;
     }
     if (person?.folded || section.folded) {
-      if (!unfolding.current) {
-        unfolding.current = true;
+      // One step per model: the person's header, then their section. Each step is sent once
+      // (a model that is not unfolded yet must not toggle it back).
+      const step = person?.folded
+        ? `person:${person.id}`
+        : `section:${person?.id ?? ""}:${section.id}`;
+      if (unfolding.current !== step) {
+        unfolding.current = step;
         if (person?.folded) send({ type: "foldPerson", id: person.id });
         else if (person && !person.you)
           send({
@@ -496,7 +501,7 @@ function AppBody({
       }
       return; // the next model comes unfolded: this effect runs again
     }
-    unfolding.current = false;
+    unfolding.current = undefined;
     setJumpTo(undefined);
     setFlashed(jumpTo);
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

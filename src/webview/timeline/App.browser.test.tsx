@@ -586,6 +586,56 @@ describe("timeline page (014 T021)", () => {
     );
   });
 
+  it("Whole team: a folded person and folded section unfold one after the other, then the row flashes (022)", async () => {
+    const h = installHarness();
+    const iris = WHOLE_TEAM_ASLEEP.personSections[1]!;
+    const sectionId = iris.sections[0]!.id;
+    const target = iris.sections[0]!.rows[1]!;
+    const withFolds = (person: boolean, section: boolean): TimelineModel => ({
+      ...WHOLE_TEAM_ASLEEP,
+      footer: {
+        ...WHOLE_TEAM_ASLEEP.footer,
+        asleep: [
+          {
+            id: target.id,
+            title: "Sleeping row",
+            days: 6,
+            ref: WHOLE_TEAM_ASLEEP.footer.asleep[0]!.ref,
+          },
+        ],
+      },
+      personSections: WHOLE_TEAM_ASLEEP.personSections.map((p) =>
+        p.id === iris.id
+          ? {
+              ...p,
+              folded: person,
+              sections: p.sections.map((s) => (s.id === sectionId ? { ...s, folded: section } : s)),
+            }
+          : p,
+      ),
+    });
+    await mount(h, withFolds(true, true));
+    const entry = [...host!.querySelectorAll("footer button")].find((b) =>
+      (b.getAttribute("title") ?? "").includes("no update for 6 working days"),
+    );
+    await userEvent.click(entry!);
+    expect(h.posted).toContainEqual({ type: "foldPerson", id: iris.id });
+    await act(async () => h.send({ type: "model", model: withFolds(false, true) }));
+    expect(h.posted).toContainEqual({
+      type: "foldPersonSection",
+      id: iris.id,
+      section: sectionId,
+      folded: false,
+    });
+    expect(h.posted.filter((m) => (m as { type: string }).type === "foldPerson")).toHaveLength(1);
+    await act(async () => h.send({ type: "model", model: withFolds(false, false) }));
+    await vi.waitFor(() =>
+      expect(host!.querySelector(`[data-row-id="${CSS.escape(target.id)}"]`)?.className).toContain(
+        "flashed",
+      ),
+    );
+  });
+
   describe("view options (014 T034)", () => {
     const grid = () => host!.querySelector<HTMLElement>(".tl-grid")!;
     const dayWidth = () => parseFloat(grid().style.getPropertyValue("--day-width"));
