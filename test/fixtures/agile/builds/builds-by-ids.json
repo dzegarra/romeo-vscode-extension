@@ -1,0 +1,720 @@
+{
+  "count": 5,
+  "value": [
+    {
+      "_links": {
+        "self": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/Builds/96"
+        },
+        "web": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_build/results?buildId=96"
+        },
+        "sourceVersionDisplayUri": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/builds/96/sources"
+        },
+        "timeline": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/builds/96/Timeline"
+        },
+        "badge": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/status/8"
+        }
+      },
+      "properties": {},
+      "tags": [],
+      "validationResults": [],
+      "plans": [
+        {
+          "planId": "c1b7ff54-b8e7-4917-b1ad-84e7ff3abb1a"
+        }
+      ],
+      "templateParameters": {
+        "fail": "true"
+      },
+      "triggerInfo": {},
+      "id": 96,
+      "buildNumber": "20261203.1",
+      "status": "completed",
+      "result": "failed",
+      "queueTime": "2026-12-03T20:09:58.6357866Z",
+      "startTime": "2026-12-03T20:10:09.2155124Z",
+      "finishTime": "2026-12-03T20:10:18.7355196Z",
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/Builds/96",
+      "definition": {
+        "drafts": [],
+        "id": 8,
+        "name": "main-check-ci",
+        "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/Definitions/8?revision=1",
+        "uri": "vstfs:///Build/Definition/8",
+        "path": "\\",
+        "type": "build",
+        "queueStatus": "enabled",
+        "revision": 1,
+        "project": {
+          "id": "42ff7bbb-87cd-4551-9085-5a0b2689e520",
+          "name": "My Agile Project",
+          "url": "https://dev.azure.com/example-org/_apis/projects/42ff7bbb-87cd-4551-9085-5a0b2689e520",
+          "state": "wellFormed",
+          "revision": 70,
+          "visibility": "private",
+          "lastUpdateTime": "2026-11-14T21:06:33.38Z"
+        }
+      },
+      "buildNumberRevision": 1,
+      "project": {
+        "id": "42ff7bbb-87cd-4551-9085-5a0b2689e520",
+        "name": "My Agile Project",
+        "url": "https://dev.azure.com/example-org/_apis/projects/42ff7bbb-87cd-4551-9085-5a0b2689e520",
+        "state": "wellFormed",
+        "revision": 70,
+        "visibility": "private",
+        "lastUpdateTime": "2026-11-14T21:06:33.38Z"
+      },
+      "uri": "vstfs:///Build/Build/96",
+      "sourceBranch": "refs/heads/main",
+      "sourceVersion": "ce817ad3ed668c995b079e4ec23cf1afb7cb00ab",
+      "queue": {
+        "id": 10,
+        "name": "Azure Pipelines",
+        "pool": {
+          "id": 10,
+          "name": "Azure Pipelines",
+          "isHosted": true
+        }
+      },
+      "priority": "normal",
+      "reason": "manual",
+      "requestedFor": {
+        "displayName": "Donald Torvalds",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl"
+          }
+        },
+        "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+        "uniqueName": "donald.torvalds@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl",
+        "descriptor": "msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl"
+      },
+      "requestedBy": {
+        "displayName": "Donald Torvalds",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl"
+          }
+        },
+        "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+        "uniqueName": "donald.torvalds@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl",
+        "descriptor": "msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl"
+      },
+      "lastChangedDate": "2026-12-03T20:10:18.927Z",
+      "lastChangedBy": {
+        "displayName": "Barbara Allen",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/6e946d08-21d5-461f-9ccd-6de64d08f2e2",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn"
+          }
+        },
+        "id": "6e946d08-21d5-461f-9ccd-6de64d08f2e2",
+        "uniqueName": "barbara.allen@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn",
+        "descriptor": "s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn"
+      },
+      "orchestrationPlan": {
+        "planId": "c1b7ff54-b8e7-4917-b1ad-84e7ff3abb1a"
+      },
+      "logs": {
+        "id": 0,
+        "type": "Container",
+        "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/builds/96/logs"
+      },
+      "repository": {
+        "id": "a1768e9f-88f0-4188-8d87-944240f13c28",
+        "type": "TfsGit",
+        "name": "playground",
+        "url": "https://dev.azure.com/example-org/My%20Agile%20Project/_git/playground",
+        "clean": null,
+        "checkoutSubmodules": false
+      },
+      "retainedByRelease": false,
+      "triggeredByBuild": null,
+      "appendCommitMessageToRunName": true
+    },
+    {
+      "_links": {
+        "self": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/Builds/95"
+        },
+        "web": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_build/results?buildId=95"
+        },
+        "sourceVersionDisplayUri": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/builds/95/sources"
+        },
+        "timeline": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/builds/95/Timeline"
+        },
+        "badge": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/status/1"
+        }
+      },
+      "properties": {},
+      "tags": [],
+      "validationResults": [],
+      "plans": [
+        {
+          "planId": "f88ea510-b93a-40fc-af83-cb951d219d71"
+        }
+      ],
+      "triggerInfo": {
+        "ci.sourceBranch": "refs/heads/main",
+        "ci.sourceSha": "ce817ad3ed668c995b079e4ec23cf1afb7cb00ab",
+        "ci.message": "Merge pull request 93 from seed/024-main-check into main",
+        "ci.triggerRepository": "a1768e9f-88f0-4188-8d87-944240f13c28"
+      },
+      "id": 95,
+      "buildNumber": "20261203.5",
+      "status": "completed",
+      "result": "succeeded",
+      "queueTime": "2026-12-03T20:09:47.8776021Z",
+      "startTime": "2026-12-03T20:09:54.2839523Z",
+      "finishTime": "2026-12-03T20:10:04.5511337Z",
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/Builds/95",
+      "definition": {
+        "drafts": [],
+        "id": 1,
+        "name": "playground-ci",
+        "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/Definitions/1?revision=1",
+        "uri": "vstfs:///Build/Definition/1",
+        "path": "\\",
+        "type": "build",
+        "queueStatus": "enabled",
+        "revision": 1,
+        "project": {
+          "id": "42ff7bbb-87cd-4551-9085-5a0b2689e520",
+          "name": "My Agile Project",
+          "url": "https://dev.azure.com/example-org/_apis/projects/42ff7bbb-87cd-4551-9085-5a0b2689e520",
+          "state": "wellFormed",
+          "revision": 70,
+          "visibility": "private",
+          "lastUpdateTime": "2026-11-14T21:06:33.38Z"
+        }
+      },
+      "buildNumberRevision": 5,
+      "project": {
+        "id": "42ff7bbb-87cd-4551-9085-5a0b2689e520",
+        "name": "My Agile Project",
+        "url": "https://dev.azure.com/example-org/_apis/projects/42ff7bbb-87cd-4551-9085-5a0b2689e520",
+        "state": "wellFormed",
+        "revision": 70,
+        "visibility": "private",
+        "lastUpdateTime": "2026-11-14T21:06:33.38Z"
+      },
+      "uri": "vstfs:///Build/Build/95",
+      "sourceBranch": "refs/heads/main",
+      "sourceVersion": "ce817ad3ed668c995b079e4ec23cf1afb7cb00ab",
+      "queue": {
+        "id": 10,
+        "name": "Azure Pipelines",
+        "pool": {
+          "id": 10,
+          "name": "Azure Pipelines",
+          "isHosted": true
+        }
+      },
+      "priority": "normal",
+      "reason": "individualCI",
+      "requestedFor": {
+        "displayName": "Donald Torvalds",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl"
+          }
+        },
+        "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+        "uniqueName": "donald.torvalds@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl",
+        "descriptor": "msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl"
+      },
+      "requestedBy": {
+        "displayName": "Barbara Allen",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/6e946d08-21d5-461f-9ccd-6de64d08f2e2",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn"
+          }
+        },
+        "id": "6e946d08-21d5-461f-9ccd-6de64d08f2e2",
+        "uniqueName": "barbara.allen@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn",
+        "descriptor": "s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn"
+      },
+      "lastChangedDate": "2026-12-03T20:10:04.793Z",
+      "lastChangedBy": {
+        "displayName": "Barbara Allen",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/6e946d08-21d5-461f-9ccd-6de64d08f2e2",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn"
+          }
+        },
+        "id": "6e946d08-21d5-461f-9ccd-6de64d08f2e2",
+        "uniqueName": "barbara.allen@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn",
+        "descriptor": "s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn"
+      },
+      "orchestrationPlan": {
+        "planId": "f88ea510-b93a-40fc-af83-cb951d219d71"
+      },
+      "logs": {
+        "id": 0,
+        "type": "Container",
+        "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/builds/95/logs"
+      },
+      "repository": {
+        "id": "a1768e9f-88f0-4188-8d87-944240f13c28",
+        "type": "TfsGit",
+        "name": "playground",
+        "url": "https://dev.azure.com/example-org/My%20Agile%20Project/_git/playground",
+        "clean": null,
+        "checkoutSubmodules": false
+      },
+      "retainedByRelease": false,
+      "triggeredByBuild": null,
+      "appendCommitMessageToRunName": true
+    },
+    {
+      "_links": {
+        "self": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/Builds/1"
+        },
+        "web": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_build/results?buildId=1"
+        },
+        "sourceVersionDisplayUri": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/builds/1/sources"
+        },
+        "timeline": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/builds/1/Timeline"
+        },
+        "badge": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/status/1"
+        }
+      },
+      "properties": {},
+      "tags": [],
+      "validationResults": [],
+      "plans": [
+        {
+          "planId": "1f4702a9-65d6-4931-894f-ef2c922ff69a"
+        }
+      ],
+      "triggerInfo": {},
+      "id": 1,
+      "buildNumber": "20261114.1",
+      "status": "completed",
+      "result": "succeeded",
+      "queueTime": "2026-11-14T21:22:41.2420092Z",
+      "startTime": "2026-11-14T21:22:49.8074635Z",
+      "finishTime": "2026-11-14T21:23:01.0423478Z",
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/Builds/1",
+      "definition": {
+        "drafts": [],
+        "id": 1,
+        "name": "playground-ci",
+        "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/Definitions/1?revision=1",
+        "uri": "vstfs:///Build/Definition/1",
+        "path": "\\",
+        "type": "build",
+        "queueStatus": "enabled",
+        "revision": 1,
+        "project": {
+          "id": "42ff7bbb-87cd-4551-9085-5a0b2689e520",
+          "name": "My Agile Project",
+          "url": "https://dev.azure.com/example-org/_apis/projects/42ff7bbb-87cd-4551-9085-5a0b2689e520",
+          "state": "wellFormed",
+          "revision": 70,
+          "visibility": "private",
+          "lastUpdateTime": "2026-11-14T21:06:33.38Z"
+        }
+      },
+      "buildNumberRevision": 1,
+      "project": {
+        "id": "42ff7bbb-87cd-4551-9085-5a0b2689e520",
+        "name": "My Agile Project",
+        "url": "https://dev.azure.com/example-org/_apis/projects/42ff7bbb-87cd-4551-9085-5a0b2689e520",
+        "state": "wellFormed",
+        "revision": 70,
+        "visibility": "private",
+        "lastUpdateTime": "2026-11-14T21:06:33.38Z"
+      },
+      "uri": "vstfs:///Build/Build/1",
+      "sourceBranch": "refs/heads/main",
+      "sourceVersion": "c0e8e9ab14d3f9c40597fbed0e6e2448548b1748",
+      "queue": {
+        "id": 10,
+        "name": "Azure Pipelines",
+        "pool": {
+          "id": 10,
+          "name": "Azure Pipelines",
+          "isHosted": true
+        }
+      },
+      "priority": "normal",
+      "reason": "manual",
+      "requestedFor": {
+        "displayName": "Donald Torvalds",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl"
+          }
+        },
+        "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+        "uniqueName": "donald.torvalds@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl",
+        "descriptor": "msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl"
+      },
+      "requestedBy": {
+        "displayName": "Donald Torvalds",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl"
+          }
+        },
+        "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+        "uniqueName": "donald.torvalds@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl",
+        "descriptor": "msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl"
+      },
+      "lastChangedDate": "2026-11-14T21:23:01.287Z",
+      "lastChangedBy": {
+        "displayName": "Barbara Allen",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/6e946d08-21d5-461f-9ccd-6de64d08f2e2",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn"
+          }
+        },
+        "id": "6e946d08-21d5-461f-9ccd-6de64d08f2e2",
+        "uniqueName": "barbara.allen@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn",
+        "descriptor": "s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn"
+      },
+      "orchestrationPlan": {
+        "planId": "1f4702a9-65d6-4931-894f-ef2c922ff69a"
+      },
+      "logs": {
+        "id": 0,
+        "type": "Container",
+        "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/builds/1/logs"
+      },
+      "repository": {
+        "id": "a1768e9f-88f0-4188-8d87-944240f13c28",
+        "type": "TfsGit",
+        "name": "playground",
+        "url": "https://dev.azure.com/example-org/My%20Agile%20Project/_git/playground",
+        "clean": null,
+        "checkoutSubmodules": false
+      },
+      "retainedByRelease": false,
+      "triggeredByBuild": null,
+      "appendCommitMessageToRunName": true
+    },
+    {
+      "_links": {
+        "self": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/Builds/90"
+        },
+        "web": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_build/results?buildId=90"
+        },
+        "sourceVersionDisplayUri": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/builds/90/sources"
+        },
+        "timeline": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/builds/90/Timeline"
+        },
+        "badge": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/status/3"
+        }
+      },
+      "properties": {},
+      "tags": [],
+      "validationResults": [],
+      "plans": [
+        {
+          "planId": "fe8fe9b7-5e17-4149-b004-7ee7bad604b9"
+        }
+      ],
+      "triggerInfo": {
+        "pr.number": "92",
+        "pr.isFork": "False",
+        "pr.triggerRepository": "a1768e9f-88f0-4188-8d87-944240f13c28",
+        "pr.triggerRepository.Type": "TfsGit"
+      },
+      "id": 90,
+      "buildNumber": "20261203.2",
+      "status": "completed",
+      "result": "canceled",
+      "queueTime": "2026-12-03T08:08:06.8327811Z",
+      "startTime": "2026-12-03T08:08:35.1955107Z",
+      "finishTime": "2026-12-03T08:08:56.002086Z",
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/Builds/90",
+      "definition": {
+        "drafts": [],
+        "id": 3,
+        "name": "sidebar-ci",
+        "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/Definitions/3?revision=1",
+        "uri": "vstfs:///Build/Definition/3",
+        "path": "\\",
+        "type": "build",
+        "queueStatus": "enabled",
+        "revision": 1,
+        "project": {
+          "id": "42ff7bbb-87cd-4551-9085-5a0b2689e520",
+          "name": "My Agile Project",
+          "url": "https://dev.azure.com/example-org/_apis/projects/42ff7bbb-87cd-4551-9085-5a0b2689e520",
+          "state": "wellFormed",
+          "revision": 70,
+          "visibility": "private",
+          "lastUpdateTime": "2026-11-14T21:06:33.38Z"
+        }
+      },
+      "buildNumberRevision": 2,
+      "project": {
+        "id": "42ff7bbb-87cd-4551-9085-5a0b2689e520",
+        "name": "My Agile Project",
+        "url": "https://dev.azure.com/example-org/_apis/projects/42ff7bbb-87cd-4551-9085-5a0b2689e520",
+        "state": "wellFormed",
+        "revision": 70,
+        "visibility": "private",
+        "lastUpdateTime": "2026-11-14T21:06:33.38Z"
+      },
+      "uri": "vstfs:///Build/Build/90",
+      "sourceBranch": "refs/pull/92/merge",
+      "sourceVersion": "595c8fcf60732e3fdcd9e2ee8396dd319585f18b",
+      "queue": {
+        "id": 10,
+        "name": "Azure Pipelines",
+        "pool": {
+          "id": 10,
+          "name": "Azure Pipelines",
+          "isHosted": true
+        }
+      },
+      "priority": "normal",
+      "reason": "pullRequest",
+      "requestedFor": {
+        "displayName": "Donald Torvalds",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl"
+          }
+        },
+        "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+        "uniqueName": "donald.torvalds@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl",
+        "descriptor": "msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl"
+      },
+      "requestedBy": {
+        "displayName": "Barbara Allen",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/6e946d08-21d5-461f-9ccd-6de64d08f2e2",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn"
+          }
+        },
+        "id": "6e946d08-21d5-461f-9ccd-6de64d08f2e2",
+        "uniqueName": "barbara.allen@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn",
+        "descriptor": "s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn"
+      },
+      "lastChangedDate": "2026-12-03T08:08:56.227Z",
+      "lastChangedBy": {
+        "displayName": "Barbara Allen",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/6e946d08-21d5-461f-9ccd-6de64d08f2e2",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn"
+          }
+        },
+        "id": "6e946d08-21d5-461f-9ccd-6de64d08f2e2",
+        "uniqueName": "barbara.allen@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn",
+        "descriptor": "s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn"
+      },
+      "parameters": "{\"system.pullRequest.pullRequestId\":\"92\",\"system.pullRequest.sourceBranch\":\"refs/heads/live/021-merge-strategy\",\"system.pullRequest.targetBranch\":\"refs/heads/main\",\"system.pullRequest.targetBranchName\":\"main\",\"system.pullRequest.sourceCommitId\":\"94bb1503bd3e9309c98c1bc42121741e26d80d2c\",\"system.pullRequest.sourceRepositoryUri\":\"https://someone@example.test/example-org/My%20Agile%20Project/_git/playground\",\"system.pullRequest.pullRequestIteration\":\"1\"}",
+      "orchestrationPlan": {
+        "planId": "fe8fe9b7-5e17-4149-b004-7ee7bad604b9"
+      },
+      "logs": {
+        "id": 0,
+        "type": "Container",
+        "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/builds/90/logs"
+      },
+      "repository": {
+        "id": "a1768e9f-88f0-4188-8d87-944240f13c28",
+        "type": "TfsGit",
+        "name": "playground",
+        "url": "https://dev.azure.com/example-org/My%20Agile%20Project/_git/playground",
+        "clean": null,
+        "checkoutSubmodules": false
+      },
+      "retainedByRelease": false,
+      "triggeredByBuild": null,
+      "appendCommitMessageToRunName": true
+    },
+    {
+      "_links": {
+        "self": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/Builds/94"
+        },
+        "web": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_build/results?buildId=94"
+        },
+        "sourceVersionDisplayUri": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/builds/94/sources"
+        },
+        "timeline": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/builds/94/Timeline"
+        },
+        "badge": {
+          "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/status/3"
+        }
+      },
+      "properties": {},
+      "tags": [],
+      "validationResults": [],
+      "plans": [
+        {
+          "planId": "c25c9e31-877e-4be6-b670-ede84f50f1a2"
+        }
+      ],
+      "triggerInfo": {
+        "pr.number": "93",
+        "pr.isFork": "False",
+        "pr.triggerRepository": "a1768e9f-88f0-4188-8d87-944240f13c28",
+        "pr.triggerRepository.Type": "TfsGit"
+      },
+      "id": 94,
+      "buildNumber": "20261203.4",
+      "status": "completed",
+      "result": "succeeded",
+      "queueTime": "2026-12-03T20:08:51.3750854Z",
+      "startTime": "2026-12-03T20:09:16.192171Z",
+      "finishTime": "2026-12-03T20:09:25.6139134Z",
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/Builds/94",
+      "definition": {
+        "drafts": [],
+        "id": 3,
+        "name": "sidebar-ci",
+        "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/Definitions/3?revision=1",
+        "uri": "vstfs:///Build/Definition/3",
+        "path": "\\",
+        "type": "build",
+        "queueStatus": "enabled",
+        "revision": 1,
+        "project": {
+          "id": "42ff7bbb-87cd-4551-9085-5a0b2689e520",
+          "name": "My Agile Project",
+          "url": "https://dev.azure.com/example-org/_apis/projects/42ff7bbb-87cd-4551-9085-5a0b2689e520",
+          "state": "wellFormed",
+          "revision": 70,
+          "visibility": "private",
+          "lastUpdateTime": "2026-11-14T21:06:33.38Z"
+        }
+      },
+      "buildNumberRevision": 4,
+      "project": {
+        "id": "42ff7bbb-87cd-4551-9085-5a0b2689e520",
+        "name": "My Agile Project",
+        "url": "https://dev.azure.com/example-org/_apis/projects/42ff7bbb-87cd-4551-9085-5a0b2689e520",
+        "state": "wellFormed",
+        "revision": 70,
+        "visibility": "private",
+        "lastUpdateTime": "2026-11-14T21:06:33.38Z"
+      },
+      "uri": "vstfs:///Build/Build/94",
+      "sourceBranch": "refs/pull/93/merge",
+      "sourceVersion": "373ab6075881688971956a97c190cc39e591698a",
+      "queue": {
+        "id": 10,
+        "name": "Azure Pipelines",
+        "pool": {
+          "id": 10,
+          "name": "Azure Pipelines",
+          "isHosted": true
+        }
+      },
+      "priority": "normal",
+      "reason": "pullRequest",
+      "requestedFor": {
+        "displayName": "Donald Torvalds",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl"
+          }
+        },
+        "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+        "uniqueName": "donald.torvalds@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl",
+        "descriptor": "msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl"
+      },
+      "requestedBy": {
+        "displayName": "Donald Torvalds",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl"
+          }
+        },
+        "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+        "uniqueName": "donald.torvalds@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl",
+        "descriptor": "msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl"
+      },
+      "lastChangedDate": "2026-12-03T20:09:25.86Z",
+      "lastChangedBy": {
+        "displayName": "Barbara Allen",
+        "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/6e946d08-21d5-461f-9ccd-6de64d08f2e2",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn"
+          }
+        },
+        "id": "6e946d08-21d5-461f-9ccd-6de64d08f2e2",
+        "uniqueName": "barbara.allen@example.test",
+        "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn",
+        "descriptor": "s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn"
+      },
+      "parameters": "{\"system.pullRequest.pullRequestId\":\"93\",\"system.pullRequest.sourceBranch\":\"refs/heads/seed/024-main-check\",\"system.pullRequest.targetBranch\":\"refs/heads/main\",\"system.pullRequest.targetBranchName\":\"main\",\"system.pullRequest.sourceCommitId\":\"609105ed6dc04fef78e38e6c0cd1a727ac1466c2\",\"system.pullRequest.sourceRepositoryUri\":\"https://someone@example.test/example-org/My%20Agile%20Project/_git/playground\",\"system.pullRequest.pullRequestIteration\":\"1\"}",
+      "orchestrationPlan": {
+        "planId": "c25c9e31-877e-4be6-b670-ede84f50f1a2"
+      },
+      "logs": {
+        "id": 0,
+        "type": "Container",
+        "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/build/builds/94/logs"
+      },
+      "repository": {
+        "id": "a1768e9f-88f0-4188-8d87-944240f13c28",
+        "type": "TfsGit",
+        "name": "playground",
+        "url": "https://dev.azure.com/example-org/My%20Agile%20Project/_git/playground",
+        "clean": null,
+        "checkoutSubmodules": false
+      },
+      "retainedByRelease": false,
+      "triggeredByBuild": null,
+      "appendCommitMessageToRunName": true
+    }
+  ]
+}

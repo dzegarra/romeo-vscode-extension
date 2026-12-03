@@ -36,6 +36,8 @@ import type {
 import { NO_FILTERS } from "../protocol.ts";
 import type { Category } from "../components/types.ts";
 import { App, type UiState } from "./App.tsx";
+import type { BranchAreaView } from "../../core/branches/branchArea.ts";
+import { stacked } from "../components/BranchStatus/fixtures.ts";
 
 // Screens: the real sidebar page (App), fed a view model built from the recorded design data
 // (design/data.ts), at the widths of a sidebar. This is where a page is reviewed: what is drawn
@@ -46,6 +48,8 @@ interface ScreenProps {
   /** The page's saved UI state (density, open panel, search, unfolded cards…). */
   ui?: Partial<UiState>;
   width: number;
+  /** The `branchAreas` message the host posts above the tabs (024). */
+  areas?: BranchAreaView[];
 }
 
 /** A stand-in for VS Code's webview API holding `ui` as the saved state, before the page mounts. */
@@ -63,13 +67,24 @@ function installApi(ui: Partial<UiState>): void {
   delete g.__vscodeApi;
 }
 
-function Screen({ model, ui = {}, width }: ScreenProps) {
+function Screen({ model, ui = {}, width, areas }: ScreenProps) {
   // Before App renders: its saved state is read on its first render.
   useState(() => installApi(ui));
   // After App's own effects (children run first): the host posts the model.
   useEffect(() => {
     window.dispatchEvent(new MessageEvent("message", { data: { type: "state", model } }));
-  }, [model]);
+    if (areas)
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data: {
+            type: "branchAreas",
+            areas,
+            showRepositoryNames: new Set(areas.map((a) => a.repositoryId)).size > 1,
+            siren: false,
+          },
+        }),
+      );
+  }, [model, areas]);
   return (
     <div
       style={{
@@ -425,6 +440,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Agile260: Story = { args: { model: modelOf(AGILE), width: 260 } };
 export const Agile300: Story = { args: { model: modelOf(AGILE), width: 300 } };
+/** 024: the areas of the watched branches above the tabs of every tab. */
+export const Agile300BranchAreas: Story = {
+  args: { model: modelOf(AGILE), width: 300, areas: stacked },
+};
 export const Agile340: Story = {
   args: {
     model: modelOf(AGILE),

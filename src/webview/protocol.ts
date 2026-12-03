@@ -9,6 +9,7 @@ import {
 import type { SprintCounts } from "../core/sprints/model.ts";
 import type { Track } from "../core/track/track.ts";
 import type { TaskBranch } from "../core/cards/models.ts";
+import type { BranchAreaView } from "../core/branches/branchArea.ts";
 import type { MenuFlagsHostMessage } from "./menuFlagsMessage.ts";
 import type { BannerProps } from "./components/Banner/Banner.tsx";
 import type { SprintGroupHeaderProps } from "./components/SprintGroupHeader/SprintGroupHeader.tsx";
@@ -372,6 +373,14 @@ export type HostMessage =
       state: "busy" | "done" | "refused" | "failed";
       message?: string;
     }
+  | {
+      // 024 T009: the areas of the watched branches, above the tabs. `siren`: a shown branch is
+      // broken and `ci.baseBranchAlarmSound` is on.
+      type: "branchAreas";
+      areas: BranchAreaView[];
+      showRepositoryNames: boolean;
+      siren: boolean;
+    }
   | MenuFlagsHostMessage
   | AvatarsHostMessage;
 
@@ -397,6 +406,9 @@ export type PageMessage =
   | { type: "setPrOption"; key: PrOptionKey; value: boolean | string } // writes one of the four PRs-tab settings (020)
   | { type: "restartMerge"; key: string } // 020 US2: the card's Restart merge
   | { type: "retarget"; key: string } // 020 US2: the card's Retarget
+  | { type: "openRun"; url: string } // 024: a run (or the runs) of an area, in the browser
+  | { type: "showWhatBroke"; repositoryId: string; branch: string } // 024: Show What Broke
+  | { type: "hideBranchStatus" } // 024 FR-016
   | AvatarsWantedMessage;
 
 /** The source of a `retryEnded` host message; undefined for anything else (the page checks what it receives). */
@@ -475,6 +487,16 @@ export function parseFilterSet(f: unknown): FilterSet | undefined {
 
 export const isFilterSet = (f: unknown): f is FilterSet => parseFilterSet(f) !== undefined;
 
+/** A run's address: https, at most 2000 characters (the host opens it). */
+export function isRunUrl(v: unknown): v is string {
+  if (typeof v !== "string" || v.length > 2000) return false;
+  try {
+    return new URL(v).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export function isPageMessage(m: unknown): m is PageMessage {
   if (typeof m !== "object" || m === null) return false;
   const o = m as Record<string, unknown>;
@@ -485,6 +507,19 @@ export function isPageMessage(m: unknown): m is PageMessage {
       return true;
     case "tab":
       return o["tab"] === "now" || o["tab"] === "work" || o["tab"] === "prs";
+    case "hideBranchStatus":
+      return true;
+    case "openRun":
+      return isRunUrl(o["url"]);
+    case "showWhatBroke":
+      return (
+        typeof o["repositoryId"] === "string" &&
+        o["repositoryId"].length > 0 &&
+        o["repositoryId"].length <= 100 &&
+        typeof o["branch"] === "string" &&
+        o["branch"].length > 0 &&
+        o["branch"].length <= 250
+      );
     case "avatarsWanted":
       return parseAvatarsWanted(o) !== undefined;
     case "setSearch":

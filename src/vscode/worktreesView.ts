@@ -73,6 +73,11 @@ export class WorktreesView implements vscode.TreeDataProvider<Node>, vscode.Disp
     this.tracker.setViewVisible(false);
   }
 
+  /** The activity bar badge carrier of 024 (FR-013): the view's own badge. */
+  setBadge(badge: vscode.ViewBadge | undefined): void {
+    this.treeView.badge = badge;
+  }
+
   private update(): void {
     this.treeView.description = worktreesViewDescription(this.tracker.list());
     this.changed.fire();

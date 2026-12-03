@@ -385,3 +385,62 @@ export const WORKTREE_COMMANDS = {
   removeAt: "romeo-azdo.worktrees.removeAt",
   openOwner: "romeo-azdo.worktrees.openOwner",
 } as const;
+
+/** 024 FR-001, FR-014, FR-016: the branch settings of one workspace folder (`resource` scope). */
+export interface BranchWatchSettings {
+  baseBranch: string;
+  watchedBranches: string[];
+  showBranchStatus: boolean;
+}
+
+export function branchWatchSettings(folder?: vscode.WorkspaceFolder): BranchWatchSettings {
+  const c = vscode.workspace.getConfiguration(SECTION, folder?.uri);
+  const base = c.get<unknown>("ci.baseBranch");
+  const watched = c.get<unknown>("ci.watchedBranches");
+  return {
+    baseBranch: typeof base === "string" ? base.trim() : "",
+    watchedBranches: Array.isArray(watched)
+      ? watched
+          .filter((b): b is string => typeof b === "string" && b.trim() !== "")
+          .map((b) => b.trim())
+      : [],
+    showBranchStatus: c.get<unknown>("ci.showBranchStatus") !== false,
+  };
+}
+
+/** 024 FR-002: the CI settings that are not per folder, each read defensively. */
+export interface CiSettings {
+  baseBranchAlert: boolean;
+  baseBranchIgnoredPipelines: string[];
+  baseBranchAlarmSound: boolean;
+  showInStatusBar: boolean;
+  notifyOnFinish: boolean;
+  pollIntervalSeconds: number;
+  idlePollIntervalSeconds: number;
+  branchRunsHours: number;
+}
+
+export function ciSettings(): CiSettings {
+  const c = config();
+  const num = (key: string, def: number, min: number): number => {
+    const v = c.get<unknown>(key);
+    return typeof v === "number" && Number.isFinite(v) && v >= min ? Math.floor(v) : def;
+  };
+  const ignored = c.get<unknown>("ci.baseBranchIgnoredPipelines");
+  return {
+    baseBranchAlert: c.get<unknown>("ci.baseBranchAlert") !== false,
+    baseBranchIgnoredPipelines: Array.isArray(ignored)
+      ? ignored.filter((n): n is string => typeof n === "string" && n.trim() !== "")
+      : [],
+    baseBranchAlarmSound: c.get<unknown>("ci.baseBranchAlarmSound") !== false,
+    showInStatusBar: c.get<unknown>("ci.showInStatusBar") !== false,
+    notifyOnFinish: c.get<unknown>("ci.notifyOnFinish") !== false,
+    pollIntervalSeconds: num("ci.pollIntervalSeconds", 15, 5),
+    idlePollIntervalSeconds: num("ci.idlePollIntervalSeconds", 60, 0),
+    branchRunsHours: num("ci.branchRunsHours", 24, 0),
+  };
+}
+
+export function affectsCi(e: vscode.ConfigurationChangeEvent): boolean {
+  return e.affectsConfiguration(`${SECTION}.ci`);
+}

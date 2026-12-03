@@ -453,6 +453,21 @@
         "command": "romeo-azdo.menu.openWorktree",
         "title": "Open in worktree",
         "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.showWhatBrokeBaseBranch",
+        "title": "Show What Broke the Base Branch",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.pickCiRun",
+        "title": "Open a CI run…",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.hideBranchStatus",
+        "title": "Hide branch status",
+        "category": "Romeo"
       }
     ],
     "menus": {
@@ -699,6 +714,11 @@
           "command": "romeo-azdo.menu.deleteBranch",
           "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoCanDeleteBranch || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoCanDeleteBranch || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'branch' && adoCanDeleteBranch",
           "group": "9_remove@2"
+        },
+        {
+          "command": "romeo-azdo.hideBranchStatus",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'branchArea'",
+          "group": "1_branchArea@1"
         }
       ],
       "commandPalette": [
@@ -1490,6 +1510,98 @@
             "scope": "application",
             "order": 5,
             "markdownDescription": "A command run once in a terminal of the new window of a new worktree (for example `npm ci`). Empty: none."
+          }
+        }
+      },
+      {
+        "title": "CI",
+        "order": 10,
+        "properties": {
+          "romeo-azdo.ci.baseBranch": {
+            "type": "string",
+            "default": "",
+            "scope": "resource",
+            "order": 1,
+            "markdownDescription": "The base branch whose runs the sidebar watches. Empty: the default branch of the repository. Set per folder, it applies to that folder's repository."
+          },
+          "romeo-azdo.ci.watchedBranches": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "scope": "resource",
+            "order": 2,
+            "markdownDescription": "Branch names watched besides the base branch, each with the base branch's area, alert, badge count and timeline lane. A branch that does not exist in a repository shows nothing. Commit it in `.vscode/settings.json` to share it with the team."
+          },
+          "romeo-azdo.ci.showBranchStatus": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "order": 3,
+            "markdownDescription": "Show the branch areas at the top of every sidebar tab. Off: the areas are hidden, while the alert, status bar item, badge and timeline lanes stay (`#romeo-azdo.ci.baseBranchAlert#` turns those off)."
+          },
+          "romeo-azdo.ci.baseBranchAlert": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 4,
+            "markdownDescription": "Alert when a watched branch breaks: a modal once per break, the status bar item, the activity bar badge and the red area."
+          },
+          "romeo-azdo.ci.baseBranchIgnoredPipelines": {
+            "type": "array",
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "scope": "application",
+            "order": 5,
+            "markdownDescription": "Names of pipelines that never break a watched branch."
+          },
+          "romeo-azdo.ci.baseBranchAlarmSound": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 6,
+            "markdownDescription": "Play a siren while the sidebar is open and a watched branch is broken."
+          },
+          "romeo-azdo.ci.showInStatusBar": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 7,
+            "markdownDescription": "Show the CI runs you started and the broken branches in the status bar."
+          },
+          "romeo-azdo.ci.notifyOnFinish": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 8,
+            "markdownDescription": "Notify when a pull request run you follow finishes."
+          },
+          "romeo-azdo.ci.pollIntervalSeconds": {
+            "type": "integer",
+            "default": 15,
+            "minimum": 5,
+            "scope": "application",
+            "order": 9,
+            "markdownDescription": "Seconds between reads while a pull request run is going."
+          },
+          "romeo-azdo.ci.idlePollIntervalSeconds": {
+            "type": "integer",
+            "default": 60,
+            "minimum": 0,
+            "scope": "application",
+            "order": 10,
+            "markdownDescription": "Seconds between reads while no run is going. `0`: off."
+          },
+          "romeo-azdo.ci.branchRunsHours": {
+            "type": "integer",
+            "default": 24,
+            "minimum": 0,
+            "scope": "application",
+            "order": 11,
+            "markdownDescription": "Hours of manual and post-merge runs to show for your branches. `0`: off."
           }
         }
       }

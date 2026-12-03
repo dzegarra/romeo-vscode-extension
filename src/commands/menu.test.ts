@@ -256,6 +256,7 @@ describe("the menu's commands (017 T007)", () => {
       "romeo-azdo.cancelAutoComplete",
       "romeo-azdo.completePullRequest",
       "romeo-azdo.createBranch",
+      "romeo-azdo.hideBranchStatus",
       "romeo-azdo.publishPullRequest",
       "romeo-azdo.restartPullRequestMerge",
       "romeo-azdo.retargetPullRequest",
@@ -267,7 +268,7 @@ describe("the menu's commands (017 T007)", () => {
 
   it("the commands of other modules are really registered there", async () => {
     const { readFileSync } = await import("node:fs");
-    const sources = ["branches", "pullRequests", "reviews"]
+    const sources = ["branches", "ci", "pullRequests", "reviews"]
       .map((f) => readFileSync(`src/commands/${f}.ts`, "utf8"))
       .join("\n");
     for (const e of ACTION_CATALOG.filter(

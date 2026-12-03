@@ -191,6 +191,7 @@ const ELSEWHERE_ACTIONS = [
   "retargetPullRequest",
   "reviewPullRequest",
   "votePullRequest",
+  "hideBranchStatus", // 024: src/commands/ci.ts
 ] as const satisfies readonly CatalogAction[];
 type ElsewhereAction = (typeof ELSEWHERE_ACTIONS)[number];
 const ELSEWHERE: ReadonlySet<CatalogAction> = new Set(ELSEWHERE_ACTIONS);

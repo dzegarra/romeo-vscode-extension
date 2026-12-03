@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Banner,
+  BranchAreas,
   SidebarTabs,
   SidebarView,
   ViewState,
@@ -11,6 +12,9 @@ import {
   type SidebarTab,
 } from "../components/index.ts";
 import type { HostMessage, SidebarViewModel, TabCount } from "../protocol.ts";
+import type { BranchAreaView } from "../../core/branches/branchArea.ts";
+import { blankMenuContext } from "../../core/menu/target.ts";
+import { createSiren, sirenWanted, webAudioPlayer } from "./siren.ts";
 import { DURATION, EASE } from "../motion.tsx";
 import { menuFlagsOf, type MenuFlagsMap } from "../menuFlagsMessage.ts";
 import type { Density } from "../components/DensityToggle/DensityToggle.tsx";
@@ -46,6 +50,18 @@ export interface UiState {
   filterPanelOpen?: boolean;
   /** The search text, restored after a reload; the host filters. */
   search?: string;
+  /** Keys (`branchAreaKey`: repository + branch) of the branch areas unfolded (024). */
+  areasOpen?: string[];
+}
+
+/** The menu context of a branch area: its own kind, so the right-click menu offers Hide branch status (024 FR-016). */
+const AREAS_MENU = JSON.stringify({ ...blankMenuContext(), adoKind: "branchArea" });
+
+/** The areas of the watched branches above the tabs' content (024). */
+export interface AreasState {
+  areas: BranchAreaView[];
+  showRepositoryNames: boolean;
+  siren: boolean;
 }
 
 const ID_PREFIX = "sidebar";
@@ -90,6 +106,9 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
   const [menuFlags, setMenuFlags] = useState<MenuFlagsMap>({});
   /** Restart merge / Retarget in flight or refused, by PR key (020 US2). */
   const [writes, setWrites] = useState<PrWrites>({});
+  const [areas, setAreas] = useState<AreasState | undefined>();
+  const [visible, setVisible] = useState(() => document.visibilityState !== "hidden");
+  const [siren] = useState(() => createSiren(webAudioPlayer()));
   const [ui, setUi] = useVsCodeState<UiState>({ tab: "now", folds: {} });
   /** A revealed item to scroll to and flash once the Work tab draws it. */
   const [flashId, setFlashId] = useState<number | undefined>();
@@ -107,7 +126,10 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
         const flags = menuFlagsOf(data);
         if (flags) setMenuFlags(flags);
         else if (m?.type === "state") setModel(m.model);
-        else if (m?.type === "prWrite") {
+        else if (m?.type === "branchAreas") {
+          const { areas: list, showRepositoryNames, siren: sound } = m;
+          setAreas({ areas: list, showRepositoryNames, siren: sound });
+        } else if (m?.type === "prWrite") {
           const { key, action, state, message } = m;
           // `done` goes back to normal; the behind note stays until the host's state drops it.
           setWrites((w) => {
@@ -132,6 +154,17 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
   useEffect(() => {
     post({ type: "ready" });
   }, []);
+  // The siren sounds while the view is visible, a shown branch is broken and the setting is on (024 FR-007).
+  useEffect(() => {
+    const onVisible = () => setVisible(document.visibilityState !== "hidden");
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+  const sirenOn = sirenWanted(areas?.siren === true && areas.areas.length > 0, visible);
+  useEffect(() => {
+    siren(sirenOn);
+    return () => siren(false);
+  }, [siren, sirenOn]);
   // A selected card is seen: its "changed" dot goes (004/FR-017).
   useEffect(() => {
     if (ui.selected !== undefined) post({ type: "seen", id: ui.selected });
@@ -166,6 +199,25 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
       </SidebarView>
     );
 
+  const openKeys = new Set(ui.areasOpen ?? []);
+  const branchAreas =
+    areas && areas.areas.length > 0 ? (
+      <div data-vscode-context={AREAS_MENU}>
+        <BranchAreas
+          areas={areas.areas}
+          openKeys={openKeys}
+          onToggle={(key) =>
+            setUi((u) => {
+              const next = new Set(u.areasOpen ?? []);
+              if (!next.delete(key)) next.add(key);
+              return { areasOpen: [...next].slice(-50) };
+            })
+          }
+          onOpen={(url) => post({ type: "openRun", url })}
+        />
+      </div>
+    ) : null;
+
   const tabs: SidebarTab[] = available.map((id) =>
     tabOf(id, id === "now" ? model.tabs.now! : id === "prs" ? model.tabs.prs! : model.tabs.work),
   );
@@ -175,6 +227,7 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
       <ConfettiMinutesContext.Provider value={model.confettiMinutes ?? CONFETTI_MINUTES_DEFAULT}>
         <SidebarView>
           {banner}
+          {branchAreas}
           <SidebarTabs
             tabs={tabs}
             selected={tab}

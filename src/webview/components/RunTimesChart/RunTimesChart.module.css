@@ -1,0 +1,38 @@
+/* The last runs: waited (hatched, on top) vs ran (the colour of the result). Tokens only. */
+.runTimesChart {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.amber {
+  --tone: var(--warning);
+}
+.blue {
+  --tone: var(--in-flight);
+}
+.green {
+  --tone: var(--success);
+}
+.red {
+  --tone: var(--danger);
+}
+.run {
+  fill: var(--tone);
+}
+.hatchBack {
+  fill: color-mix(in oklab, var(--bg), var(--fg) 12%);
+}
+.hatchLine {
+  fill: color-mix(in oklab, var(--bg), var(--fg) 42%);
+}
+.cut {
+  stroke: var(--fg);
+  stroke-width: 1.5;
+  stroke-dasharray: 1 1;
+}
+.hit {
+  fill: transparent;
+}
+g:hover > .hit {
+  fill: color-mix(in oklab, var(--bg), var(--fg) 10%);
+}
