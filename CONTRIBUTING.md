@@ -60,6 +60,8 @@ To re-record them you need your own test organization and an organization-scoped
 
 CI (`.github/workflows/ci.yml`) runs on every push to `main` and every pull request. On Linux it runs `npm run check` (type check, tests including the browser and story tests, lint, format, build, package check, settings doc and notices) and keeps the VSIX as an artifact. Windows and macOS run the same checks without the browser tests, whose screenshot references are recorded on Linux. A separate job, `npm run check:words`, scans the whole history for words kept in repository secrets; it prints only where a match is, never the word.
 
+To release, write the `## <version>` section of `CHANGELOG.md` and commit it, then run `npm run release -- <version>` on `main`. Pre-releases use an odd minor (0.1.x, 0.3.x). [release-it](https://github.com/release-it/release-it) runs `npm run check`, refuses a version without a changelog section, bumps `package.json`, commits, tags `v<version>` and pushes. Add `--dry-run` to see the steps without changing anything.
+
 A release is cut by pushing a tag `v<version>` that matches `package.json`. The workflow builds and checks the VSIX, then waits for approval in the `release` environment before publishing to the Visual Studio Marketplace and Open VSX and creating the GitHub release from the matching `CHANGELOG.md` section. The Marketplace steps are commented out until the Marketplace approves the extension; when they are on, a Marketplace refusal does not block Open VSX and the GitHub release, and the workflow fails to show it.
 
 ## License
