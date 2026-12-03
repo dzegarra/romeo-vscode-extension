@@ -69,8 +69,6 @@ function policyStep(e: PolicyEvaluation, pr: Source): string | undefined {
       const missing = Math.max(1, minimumApproverCount - countApprovals(pr, creatorVoteCounts));
       return `Get ${missing} more approval${missing === 1 ? "" : "s"}`;
     }
-    case MERGE_STRATEGY_POLICY:
-      return e.status === "rejected" ? "Choose an allowed merge strategy" : undefined;
     default: {
       const name = e.configuration.type.displayName;
       return name ? `${name} not satisfied` : "A policy is not satisfied";
@@ -97,7 +95,12 @@ export function nextStep(
   steps.push(...feedback.map((name) => `Answer ${name}'s feedback`));
   const blocking = evaluations
     .filter(
-      (e) => e.configuration.isEnabled && e.configuration.isBlocking && !SATISFIED.has(e.status),
+      (e) =>
+        e.configuration.isEnabled &&
+        e.configuration.isBlocking &&
+        !SATISFIED.has(e.status) &&
+        // Chosen when completing, never a step of Next (021 FR-012).
+        typeOf(e) !== MERGE_STRATEGY_POLICY,
     )
     .sort((a, b) => rank(a) - rank(b));
   for (const e of blocking) {

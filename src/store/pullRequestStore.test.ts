@@ -1,8 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { AzdoError } from "../azdo/errors";
-import type { PullRequestAnswer, PullRequestIteration, PullRequestThread } from "../core/answers";
+import type {
+  PolicyEvaluation,
+  PullRequestAnswer,
+  PullRequestIteration,
+  PullRequestThread,
+} from "../core/answers";
+import type { TimelineRecord } from "../core/pullRequests/ciLog";
 import type { WorkItemCard } from "../core/myWork/model";
-import { valueOf } from "../core/sidebar/inputs";
+import { valueOf, type PullRequestFacts } from "../core/sidebar/inputs";
 import { loadFixture } from "../../test/fixtures";
 import { ME } from "../../test/support/myWorkFixtures";
 import {
@@ -952,5 +958,193 @@ describe("the behind part and the completed threads (020 FR-012, SC-002)", () =>
     await store.refresh(tab(true));
     const ids = completed.map((p) => p.pullRequestId);
     expect(calls.threads.some((t) => ids.includes(t))).toBe(false);
+  });
+});
+
+describe("size, tests, coverage and failure (021 FR-006, FR-007, SC-003)", () => {
+  const pr = {
+    ...mineActive[0]!,
+    lastMergeSourceCommit: { commitId: "c1" },
+  } satisfies PullRequestAnswer;
+  const build = (status: string, buildId: number): PolicyEvaluation => ({
+    evaluationId: `b${buildId}`,
+    status,
+    configuration: {
+      isEnabled: true,
+      isBlocking: true,
+      type: { id: "0609b952-1397-4640-95ec-e00a01b2c241" },
+    },
+    context: { buildId },
+  });
+  const timeline: TimelineRecord[] = [
+    {
+      id: "t",
+      parentId: "j",
+      type: "Task",
+      name: "Lint",
+      order: 2,
+      result: "failed",
+      log: null,
+      issues: [{ type: "error", message: "bad style\nmore" }],
+    },
+  ];
+
+  function withParts(over: Partial<PullRequestStoreDeps> = {}, status = "approved", id = 7) {
+    const reads = { changes: 0, runs: 0, stats: 0, coverage: 0, timeline: 0, iterations: 0 };
+    const s = setup({
+      evaluations: async () => [build(status, id)],
+      iterations: async () => {
+        reads.iterations++;
+        return [
+          { id: 1, createdDate: "d" },
+          { id: 2, createdDate: "d" },
+        ];
+      },
+      iterationChanges: async (_o, _r, _p, iteration, limit) => {
+        reads.changes++;
+        expect([iteration, limit]).toEqual([2, 99]);
+        return { files: 4, capped: false };
+      },
+      testRuns: async () => {
+        reads.runs++;
+        return [{ id: 40, totalTests: 10, passedTests: 8 }];
+      },
+      runStatistics: async () => {
+        reads.stats++;
+        return { failed: 2 };
+      },
+      coverage: async () => {
+        reads.coverage++;
+        return 61.5;
+      },
+      timeline: async () => {
+        reads.timeline++;
+        return timeline;
+      },
+      ...over,
+    });
+    s.setList([pr]);
+    return { ...s, reads };
+  }
+  const factOf = (f: PullRequestFacts) => valueOf(f.mine)!.find((p) => p.id === pr.pullRequestId)!;
+
+  it("a finished run gives size, tests and coverage on the fact", async () => {
+    const { store, reads } = withParts();
+    const fact = factOf(await store.refresh(input()));
+    expect(fact.size).toEqual({ files: 4, capped: false });
+    expect(fact.tests).toEqual({ passed: 8, failed: 2, total: 10 });
+    expect(fact.coverage).toEqual({ pct: 61.5 });
+    // The tests say why: no failure read.
+    expect(fact.failure).toBeUndefined();
+    expect(reads).toMatchObject({ iterations: 1, changes: 1, runs: 1, stats: 1, coverage: 1 });
+    expect(reads.timeline).toBe(0);
+  });
+
+  it("an idle refresh adds no request (SC-003), after the TTL too", async () => {
+    const { store, reads, tick } = withParts({
+      evaluations: async () => [build("approved", 7)],
+    });
+    await store.refresh(input());
+    const before = { ...reads };
+    tick(1000);
+    await store.refresh(input());
+    tick(THREADS_TTL_MS);
+    await store.refresh(input());
+    expect(reads).toEqual(before);
+  });
+
+  it("a failed run without failed tests reads the timeline: the failed step and its error", async () => {
+    const { store, reads } = withParts(
+      {
+        testRuns: async () => [],
+        runStatistics: async () => ({ failed: 0 }),
+      },
+      "rejected",
+    );
+    const fact = factOf(await store.refresh(input()));
+    expect(fact.tests).toBeUndefined();
+    expect(fact.failure).toEqual({ text: "Failed at Lint", tip: "bad style" });
+    expect(reads.timeline).toBe(1);
+  });
+
+  it("a new push reads the size again; a new run reads its parts", async () => {
+    let id = 7;
+    const { store, reads, setList } = withParts({
+      evaluations: async () => [build("approved", id)],
+    });
+    await store.refresh(input());
+    setList([{ ...pr, lastMergeSourceCommit: { commitId: "c2" } }]);
+    id = 8;
+    await store.refresh(input());
+    expect(reads.changes).toBe(2);
+    expect(reads.runs).toBe(2);
+  });
+
+  it("a running build reads nothing of the run", async () => {
+    const { store, reads } = withParts({}, "running");
+    const fact = factOf(await store.refresh(input()));
+    expect(reads.runs + reads.coverage + reads.timeline).toBe(0);
+    expect(fact.tests).toBeUndefined();
+    expect(fact.size).toBeDefined();
+  });
+
+  it("a read that fails leaves the part absent, no error, and is not asked again within 10 minutes", async () => {
+    let fail = true;
+    const { store, reads, tick } = withParts({
+      coverage: async () => {
+        reads2.coverage++;
+        if (fail) throw new AzdoError("http", "forbidden", 403);
+        return 50;
+      },
+    });
+    const reads2 = { coverage: 0 };
+    const first = factOf(await store.refresh(input()));
+    expect(first.coverage).toBeUndefined();
+    expect(first.tests).toBeDefined();
+    tick(60_000);
+    await store.refresh(input());
+    expect(reads2.coverage).toBe(1);
+    expect(reads.runs).toBe(1);
+    fail = false;
+    tick(THREADS_TTL_MS);
+    expect(factOf(await store.refresh(input())).coverage).toEqual({ pct: 50 });
+    expect(reads2.coverage).toBe(2);
+    expect(reads.runs).toBe(1);
+  });
+
+  it("no tests and no coverage: nothing on the fact, nothing asked again", async () => {
+    const { store, reads } = withParts({
+      testRuns: async () => [],
+      coverage: async () => undefined,
+    });
+    const fact = factOf(await store.refresh(input()));
+    expect(fact.tests).toBeUndefined();
+    expect(fact.coverage).toBeUndefined();
+    await store.refresh(input());
+    expect(reads.stats).toBe(0);
+  });
+
+  it("a part kept on disk is not read again by a new store", async () => {
+    const kept = new Map<string, unknown>();
+    const disk = {
+      async readThrough<T>(r: {
+        key: string | undefined;
+        accept: (m: Record<string, number | string | boolean | undefined>) => boolean;
+        read: () => Promise<T>;
+        keep: (v: T) => Record<string, number | string | boolean | undefined> | undefined;
+      }): Promise<T> {
+        const hit = kept.get(r.key!) as { v: T; m: Record<string, never> } | undefined;
+        if (hit && r.accept(hit.m)) return hit.v;
+        const v = await r.read();
+        kept.set(r.key!, { v, m: r.keep(v) });
+        return v;
+      },
+    };
+    const a = withParts({ disk: disk as PullRequestStoreDeps["disk"] });
+    await a.store.refresh(input());
+    const b = withParts({ disk: disk as PullRequestStoreDeps["disk"] });
+    const fact = factOf(await b.store.refresh(input()));
+    expect(fact.tests).toEqual({ passed: 8, failed: 2, total: 10 });
+    expect(b.reads).toMatchObject({ changes: 0, runs: 0, stats: 0, coverage: 0 });
   });
 });

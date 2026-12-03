@@ -36,7 +36,7 @@ import {
   createChild,
   workItemUpdates,
 } from "./azdo/endpoints/wit";
-import { prBuilds, projectPrBuilds } from "./azdo/endpoints/builds";
+import { buildTimeline, prBuilds, projectPrBuilds } from "./azdo/endpoints/builds";
 import { teamMembers } from "./azdo/endpoints/teams";
 import { DaysOffStore } from "./store/daysOffStore";
 import { TeamPeopleStore } from "./store/teamPeopleStore";
@@ -115,6 +115,7 @@ import {
 } from "./azdo/endpoints/git";
 import { withFeature } from "./azdo/feature";
 import {
+  iterationChanges,
   policyEvaluations,
   projectPullRequests,
   pullRequestById,
@@ -123,6 +124,7 @@ import {
   pullRequestCommits,
   pullRequestWorkItemIds,
 } from "./azdo/endpoints/pullRequests";
+import { coverageSummary, runStatistics, testRuns } from "./azdo/endpoints/tests";
 import { GitState } from "./vscode/gitState";
 import { StatusBarStore } from "./store/statusBarStore";
 import { registerStatusBarCommand, WorkItemStatusBarItem } from "./vscode/statusBarItem";
@@ -337,6 +339,13 @@ export function activate(context: vscode.ExtensionContext): void {
     iterations: (org, repoId, id) => pullRequestIterations(gateway, org, repoId, id),
     branchStats: (org, repoId, target) => branchStats(gateway, org, repoId, target),
     workItemIds: (org, repoId, id) => pullRequestWorkItemIds(gateway, org, repoId, id),
+    iterationChanges: (org, repoId, id, iteration, limit) =>
+      iterationChanges(gateway, org, repoId, id, iteration, limit),
+    testRuns: (org, project, buildId) => testRuns(gateway, org, project, buildId),
+    runStatistics: (org, project, runId) => runStatistics(gateway, org, project, runId),
+    coverage: (org, project, buildId) => coverageSummary(gateway, org, project, buildId),
+    timeline: (org, project, buildId) => buildTimeline(gateway, org, project, buildId),
+    disk: diskCache,
   });
   // The work items the PRs link to that the list does not hold: one batch per load (canvas v208).
   const linkedItems = new LinkedItemsStore({

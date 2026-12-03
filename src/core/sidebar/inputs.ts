@@ -107,6 +107,14 @@ export interface PullRequestFact {
   /** The head of the source branch the last merge used (`lastMergeSourceCommit`): 007 deletes a branch only while it is still here. */
   sourceCommit?: string;
   workItemIds: number[];
+  /** 021 FR-006: the files of the last push ("N+" when `capped`); absent: not read or failed. */
+  size?: { files: number; capped: boolean };
+  /** 021 FR-007: the tests of the last finished CI run; absent: none, unknown or failed. */
+  tests?: { passed: number; failed: number; total: number };
+  /** 021 FR-007: line coverage of that run, 0 to 100; absent: none, unknown or failed. */
+  coverage?: { pct: number };
+  /** 021 FR-007: the step that broke a failed run and its error line; absent: none or unknown. */
+  failure?: { text: string; tip: string };
   /** 020 FR-001: what is missing before the merge ("Answer User 2's feedback · Fix the build"); absent: none or unknown. */
   next?: string;
   /** 020 FR-007: notes of a PR I review (not mine), from the held evaluations and threads; absent: none or unknown. */
