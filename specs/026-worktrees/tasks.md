@@ -52,6 +52,6 @@
 
 ## Dependencies
 
-T001 → T002, T003 → US1 (T004, T005) → US2 (T006). US3 (T007 → T008 → T009) needs T002, T003 only; US4 (T010) needs T002 and T009's view command. Stories can run in the order US1, US2, US3, US4, one per chat.
+T001 → T002, T003 → US1 (T004, T005) → US2 (T006). US3 (T007 → T008 → T009) needs T002, T003 only; US4 (T010) needs T002 and T009's view command. Two implement chats: A = T001–T006 (US1 + US2), B = T007–T011 (US3 + US4 + polish); one commit per story.
 
 **MVP**: Phases 1–3 (US1).
