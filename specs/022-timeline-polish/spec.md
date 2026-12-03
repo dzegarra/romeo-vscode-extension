@@ -80,9 +80,9 @@ FR-010–FR-012.
 
 ### User Story 6 - Sidebar: optional reviews, scrollbar, confetti (Priority: P2)
 
-FR-015–FR-017.
+FR-015–FR-017, FR-023.
 
-**Independent Test**: one optional review: hidden in PRs, Now and the timeline; "Show optional": shown in all three. An overflowing list keeps its width. A PR merged on the test org: confetti fading, gone after the set minutes (0: none).
+**Independent Test**: one optional review: hidden in PRs, Now and the timeline; "Show optional": shown in all three. An overflowing list keeps its width. A PR merged on the test org: confetti fading, gone after the set minutes (0: none). Sidebar, timeline and details take the theme's background.
 
 ---
 
@@ -124,6 +124,7 @@ FR-018–FR-022.
 - **FR-019**: "Reviewed by you" folds and unfolds from its label like the other groups.
 - **FR-020**: Whole team: Done items of every person get their state bars.
 - **FR-021**: Waiting-review rows: OLD's `reviewRow` segments (`wait` / `dueSoon` / `overdue`) and dashed forecast from NOW to due.
+- **FR-023**: No fixed background colour: the sidebar uses the theme's sidebar background, the panels (timeline, details) the editor background; layers mixed over `--bg` follow.
 - **FR-022**: Days off are drawn for every chosen iteration, past ones included, not only each team's current sprint (bug, also in OLD).
 
 ## Success Criteria _(mandatory)_

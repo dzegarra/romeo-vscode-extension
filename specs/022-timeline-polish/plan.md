@@ -44,8 +44,6 @@ src/store/timelineController.ts      # FR-014 loading state before every read; F
 src/store/daysOffStore.ts            # FR-022 sprint per target, past sprints cached on disk
 ```
 
-**Structure Decision**: logic beside the timeline modules; UI in the existing components.
-
 **UI** (built rows of US1–US3 removed: their stories are the reference):
 
 | Component / screen            | Path | Reference                                                 | States                                          |
@@ -61,13 +59,14 @@ src/store/daysOffStore.ts            # FR-022 sprint per target, past sprints ca
 - **Built (US1–US3)**: merge label = longest run of whole words all names share, else "N sprints", tooltip with teams; merge key = equal start and finish days, current if any member is, one lane. Groups "WAITING FOR REVIEW" and "REVIEWED BY YOU" (folded first); reviewed = others' PRs with my vote ≠ 0, span publication → vote, thin line to close/now. Time note = OLD `reviewNote` on 021's clock. Picker: filter, ticked first, "Iterations N".
 - **Flash**: OLD's `row-flash-long` (10 s) in a CSS module on tokens; no reduced-motion override (owner).
 - **NOW and OFF**: NOW's z-index above the sticky person headers; OFF on the bars' layer, under the first column.
-- **Person's teams**: the teams read whose area paths hold the person's items (the snapshot's items). Names are comma-joined after the summary, with a tooltip when cut.
+- **Person's teams**: teams read whose area paths hold the person's items; comma-joined after the summary, tooltip when cut.
 - **Apply**: the picker keeps a draft of ticks (and Reset changes the draft); Apply posts one iterations message and closes; closing drops the draft. Width +30 px; max height `min(75vh, window − header)`. Current: date range bold, badge removed.
-- **Loading**: the controller sets the footer's loading state before every timeline read (iterations, scope, refresh) and clears it when drawn.
+- **Loading**: footer loading state set before every timeline read, cleared when drawn.
 - **Optional reviews**: one source, `PrOptions.includeOptional`, applied by 021's `clock.ts` filter in the PRs tab, the Now tab and "Waiting for review".
 - **Scrollbar**: native bar hidden (`scrollbar-width: none`); a thin thumb in VS Code's `scrollbarSlider` colours drawn over the right edge, only while the content overflows.
-- **Confetti**: OLD's pieces and opacity (0.30 → 0.12), lasting `cards.confettiMinutes` from the PR's close or the item's finish date; 0 = off; one-minute tick.
+- **Confetti**: OLD's pieces and opacity (0.30 → 0.12) for `cards.confettiMinutes` after the PR's close or the item's finish; 0 = off.
 - **Review bars**: due = publication + `maxWaitHours` in working time (021 clock). Segments `wait` (or `dueSoon` when late) publication → min(now, due); `overdue` due → now; else a dashed `wait` now → due (the forecast).
+- **Background**: `bg` loses `palette` in `design/tokens.ts` (021's `#000`/`#fff`); panels set `--bg: var(--vscode-editor-background)`. Layers over `bg` (`raised`, `raised-hover`, …) drop their palette values and mix over it.
 - **Removed / Done / fold**: Removed rows dropped in the model; others' Done items get bars from the state history already read for them (a new read only if T024 finds none, checked against 006); "reviewed" gets the fold handling of the other group ids.
 
 ## Data

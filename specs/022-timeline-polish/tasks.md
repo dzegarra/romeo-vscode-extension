@@ -94,7 +94,7 @@ description: "Tasks of 022: Sprint timeline polish"
 **Independent Test**: spec US6.
 
 - [ ] T026 [US6] Optional reviews (FR-015): test first. `src/core/sidebar/viewModel.ts` (Now tab) and `src/core/timeline/reviewRows.ts` ("Waiting for review") filter with `PrOptions.includeOptional` through 021's `core/reviews/clock.ts`; the timeline redraws on change.
-- [ ] T027 [P] [US6] Overlay scrollbar (FR-016) in `src/webview/components/SidebarView/`: native bar hidden, thin thumb in VS Code's `scrollbarSlider` colours over the right edge, only while the content overflows. Browser test: content width equal with and without overflow. Story: overflow, none. Self-check: ui-check.
+- [ ] T027 [P] [US6] Overlay scrollbar (FR-016) in `src/webview/components/SidebarView/`: native bar hidden, thin thumb in VS Code's `scrollbarSlider` colours over the right edge, only while the content overflows. Browser test: content width equal with and without overflow. Story: overflow, none. Also FR-023: `bg` and its layers lose 021's fixed palette values in `design/tokens.ts` (regenerate `tokens.css`), panels use the editor background; update `docs/design-system.md` Palette. Self-check: ui-check.
 - [ ] T028 [P] [US6] [UI:port] Confetti (FR-017): setting `romeo-azdo.cards.confettiMinutes` (default 60, 0 = off) in `package.json` and `docs/guide/settings.md`; test first, new `src/core/cards/confetti.ts` ports `OLD/src/fun/cardConfetti.ts` with the duration from the setting; `src/webview/components/WorkCard/` ports `OLD/src/webview-shared/components/WorkCard/CardConfetti.tsx` + `.module.css` on tokens, from the PR's close or the item's finish date. Stories: just finished, fading, gone. Self-check: ui-check.
 
 ---
@@ -109,4 +109,4 @@ description: "Tasks of 022: Sprint timeline polish"
 ## Dependencies
 
 - T003 → T005; T011 → T014, T016; T006 → T007 → T008 → T009; T002 before T008 and T012; T018 → T019; T024 → T025; T024 before T026 (both edit `reviewRows.ts`).
-- Implement chats (owner, 2026-12-03, to save tokens): (1) designs T003 + T011 in one `/ui-design` round, owner approval; (2) Setup + US1: T001, T002, T004, T005; (3) US2: T006–T010 (needs no design, can go first); (4) US3: T012–T016; (5) US4 + US5: T017–T019; (6) second list, timeline: T022–T025, T029; (7) US6 + Polish: T026–T028, T020, T021. Chats 2 and 4 write UI only after chat 1's approval.
+- Implement chats (owner, 2026-12-03, to save tokens): (1)–(4) done; (5) US4 + US5: T017–T019; (6) second list, timeline: T022–T025, T029; (7) US6 + Polish: T026–T028, T020, T021.
