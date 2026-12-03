@@ -6,12 +6,12 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Add settings and command ids in `package.json` and `src/vscode/settings.ts`: `romeo-azdo.checkout.mode` (`ask`|`branch`|`worktree`, default `ask`), `worktrees.idleDays` (14), `worktrees.notifyWhenStale` (on), `worktrees.showInStatusBar` (on), `worktrees.copyFiles` (globs, empty), `worktrees.setupCommand` (empty); no `showInSummary` (FR-001, FR-003, FR-004).
+- [X] T001 Add settings and command ids in `package.json` and `src/vscode/settings.ts`: `romeo-azdo.checkout.mode` (`ask`|`branch`|`worktree`, default `ask`), `worktrees.idleDays` (14), `worktrees.notifyWhenStale` (on), `worktrees.showInStatusBar` (on), `worktrees.copyFiles` (globs, empty), `worktrees.setupCommand` (empty); no `showInSummary` (FR-001, FR-003, FR-004).
 
 ## Phase 2: Foundational
 
-- [ ] T002 Port OLD `src/worktrees/worktrees.ts` to `src/core/worktrees/worktrees.ts` with `worktrees.test.ts`: find, main folder, window worktree, removal blocker, `parseCheckoutMode`, `decideCheckout`, labels, status bar view, folder tree. Reuse `core/reviews/worktree.ts` for the path rule, do not port `worktreePath`/`branchProblem` (FR-006).
-- [ ] T003 Port OLD `worktreeGit.ts` and the git half of `worktreeSetup.ts` to `src/vscode/worktreeGit.ts` (list porcelain with locked/prunable/HEAD, add, remove safely with dirty check, prune, branch facts, status, copy files). Move `reviewUi.ts` `openWorktreeRepo` onto it, creating the folder next to the main working tree (plan Decisions: One git module, Main folder). Setup marker per plan: Setup in the new window.
+- [X] T002 Port OLD `src/worktrees/worktrees.ts` to `src/core/worktrees/worktrees.ts` with `worktrees.test.ts`: find, main folder, window worktree, removal blocker, `parseCheckoutMode`, `decideCheckout`, labels, status bar view, folder tree. Reuse `core/reviews/worktree.ts` for the path rule, do not port `worktreePath`/`branchProblem` (FR-006).
+- [X] T003 Port OLD `worktreeGit.ts` and the git half of `worktreeSetup.ts` to `src/vscode/worktreeGit.ts` (list porcelain with locked/prunable/HEAD, add, remove safely with dirty check, prune, branch facts, status, copy files). Move `reviewUi.ts` `openWorktreeRepo` onto it, creating the folder next to the main working tree (plan Decisions: One git module, Main folder). Setup marker per plan: Setup in the new window.
 
 **Checkpoint**: one git module and one pure module; 009's review flow still works.
 
@@ -20,8 +20,8 @@
 **Goal**: Open in worktree / Remove worktree from every menu, Details label, Delete branch removes the worktree.
 **Test**: Open in worktree a task's branch: new window on the new folder; again: same folder, nothing created.
 
-- [ ] T004 [US1] Add `canOpenWorktree`, `hasWorktree`, `canRemoveWorktree` in `src/core/menu/flags.ts` and `target.ts`; Details Checkout reads **Open worktree** when another worktree has the branch in `src/core/details/actions.ts`; tests next to each.
-- [ ] T005 [US1] [UI:port] Add `src/commands/worktrees.ts` (Open in worktree, Remove worktree with dirty/locked confirm per AS2), wire into 017's menus in `package.json` and `src/extension.ts`; `deleteBranches` in `src/vscode/branchActions.ts` removes the worktree first, refusal stops both. Reference: OLD `worktrees.ts`, `removeWorktree.ts`, README "Worktrees". Self-check: ui-check not needed (native menus only).
+- [X] T004 [US1] Add `canOpenWorktree`, `hasWorktree`, `canRemoveWorktree` in `src/core/menu/flags.ts` and `target.ts`; Details Checkout reads **Open worktree** when another worktree has the branch in `src/core/details/actions.ts`; tests next to each.
+- [X] T005 [US1] [UI:port] Add `src/commands/worktrees.ts` (Open in worktree, Remove worktree with dirty/locked confirm per AS2), wire into 017's menus in `package.json` and `src/extension.ts`; `deleteBranches` in `src/vscode/branchActions.ts` removes the worktree first, refusal stops both. Reference: OLD `worktrees.ts`, `removeWorktree.ts`, README "Worktrees". Self-check: ui-check not needed (native menus only).
 
 ## Phase 4: User Story 2 - Checkout mode (P1)
 

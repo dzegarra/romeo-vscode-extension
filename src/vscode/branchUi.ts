@@ -12,6 +12,11 @@ import {
   type ApiRepository,
 } from "./gitState";
 import type { SyncDeps, SyncRepo } from "./syncBranch";
+import { findWorktree, removalBlocker, samePath } from "../core/worktrees/worktrees";
+import { listWorktrees, removeWorktreeSafely, setGitPath, worktreeHasChanges } from "./worktreeGit";
+
+const openFolders = (): string[] =>
+  (vscode.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath);
 
 // The VS Code side of 007's write slice: the input box with its Change base… button, quick picks,
 // modals, and the clone of this window through the built-in git extension. Thin by design; the
@@ -215,6 +220,25 @@ function wrap(api: ApiGit, repo: FullRepository, remoteName: string): LocalRepo 
       ]);
     },
     deleteBranch: (name) => repo.deleteBranch(name, false),
+    // 026: the worktree of a branch (never the main one nor a folder open in this window).
+    worktreeOf: async (name) => {
+      setGitPath(api.git?.path);
+      const root = repo.rootUri.fsPath;
+      const all = await listWorktrees(root);
+      const wt = findWorktree(all, name);
+      if (!wt || removalBlocker(all, wt, openFolders())) return undefined;
+      const dirty = await worktreeHasChanges(wt.path).catch(() => true);
+      return { path: wt.path, dirty, locked: wt.locked === true };
+    },
+    removeWorktree: async (target, discardChanges) => {
+      setGitPath(api.git?.path);
+      const root = repo.rootUri.fsPath;
+      const all = await listWorktrees(root);
+      const wt = all.find((w) => samePath(w.path, target));
+      if (!wt) return;
+      const r = await removeWorktreeSafely(root, all, wt, openFolders(), discardChanges);
+      if (r.status === "skipped") throw new Error(`skipped (${r.reason})`);
+    },
   };
 }
 

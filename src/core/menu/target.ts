@@ -45,6 +45,12 @@ export const MENU_FLAGS = [
   "onTimeline",
   /** The branch exists in the open repository, is not checked out and has no worktree. */
   "canCheckout",
+  /** The branch can be opened in a worktree: it can be checked out, or it already has one (026). */
+  "canOpenWorktree",
+  /** The branch is checked out in another worktree of the open repository (026). */
+  "hasWorktree",
+  /** That worktree can be removed (026); the main working tree is refused when the command runs. */
+  "canRemoveWorktree",
   /** The branch is the one checked out in this window (Pull latest). */
   "isCurrent",
   /** Checked out, and the default branch is known and is another branch (Rebase). */

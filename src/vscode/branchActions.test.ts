@@ -431,6 +431,68 @@ describe("deleteBranches (story 4, FR-006)", () => {
     expect(t.api.deleteRef).not.toHaveBeenCalled();
   });
 
+  it("removes the worktree of the branch first (026)", async () => {
+    const t = make({
+      ctx: { deletable: known([branches[0]!]), pullRequests: known([pr("a", "h")]) },
+      refs: { "refs/heads/a": "h" },
+      local: {
+        worktreeOf: async () => ({ path: "/w/a", dirty: false, locked: false }),
+        removeWorktree: async (p) => void t.calls.push(`remove worktree ${p}`),
+      },
+    });
+    t.answers.modal.push(DELETE);
+    await deleteBranches(t.deps);
+    expect(t.calls).toEqual(["remove worktree /w/a", "delete local a"]);
+    expect(t.api.deleteRef).toHaveBeenCalled();
+  });
+
+  it("a worktree with changes asks first; declining keeps the branch everywhere (026)", async () => {
+    const t = make({
+      ctx: { deletable: known([branches[0]!]), pullRequests: known([pr("a", "h")]) },
+      refs: { "refs/heads/a": "h" },
+      local: {
+        worktreeOf: async () => ({ path: "/w/a", dirty: true, locked: false }),
+        removeWorktree: async (p) => void t.calls.push(`remove worktree ${p}`),
+      },
+    });
+    t.answers.modal.push(DELETE, undefined);
+    await deleteBranches(t.deps);
+    expect(t.ui.modal.mock.calls[1]![0].detail).toMatch(/uncommitted changes that will be lost/);
+    expect(t.api.deleteRef).not.toHaveBeenCalled();
+    expect(t.calls).toEqual([]);
+    expect(t.messages.at(-1)).toMatch(
+      /Kept: playground: a \(its worktree at \/w\/a has uncommitted/,
+    );
+  });
+
+  it("a locked worktree refuses both (026)", async () => {
+    const t = make({
+      ctx: { deletable: known([branches[0]!]), pullRequests: known([pr("a", "h")]) },
+      refs: { "refs/heads/a": "h" },
+      local: { worktreeOf: async () => ({ path: "/w/a", dirty: false, locked: true }) },
+    });
+    t.answers.modal.push(DELETE);
+    await deleteBranches(t.deps);
+    expect(t.api.deleteRef).not.toHaveBeenCalled();
+    expect(t.calls).toEqual([]);
+    expect(t.messages.at(-1)).toMatch(/locked/);
+  });
+
+  it("a worktree git refuses to remove stops the deletion (026)", async () => {
+    const t = make({
+      ctx: { deletable: known([branches[0]!]), pullRequests: known([pr("a", "h")]) },
+      refs: { "refs/heads/a": "h" },
+      local: {
+        worktreeOf: async () => ({ path: "/w/a", dirty: false, locked: false }),
+        removeWorktree: async () => Promise.reject(new Error("in use")),
+      },
+    });
+    t.answers.modal.push(DELETE);
+    await deleteBranches(t.deps);
+    expect(t.api.deleteRef).not.toHaveBeenCalled();
+    expect(t.messages.at(-1)).toMatch(/could not be removed: in use/);
+  });
+
   it("never deletes the checked out branch locally", async () => {
     const t = make({
       ctx: { deletable: known([branches[0]!]), pullRequests: known([pr("a", "h")]) },

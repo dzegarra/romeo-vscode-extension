@@ -109,6 +109,10 @@ export interface MenuDeps {
 export interface BranchMenuDeps {
   /** Check out (013's flow, which asks about uncommitted changes). */
   checkOut: (branch: { repoId: string; name: string }) => Promise<void>;
+  /** Open in worktree (026): opens the branch's worktree, making it first when there is none. */
+  openWorktree: (branch: { repoId: string; name: string }) => Promise<void>;
+  /** Remove worktree (026): asks first, names the uncommitted changes, keeps the branch. */
+  removeWorktree: (branch: { repoId: string; name: string }) => Promise<void>;
   /** The pull request flow of a branch of a repository. */
   createPullRequest: (branch: { repoId: string; name: string }) => Promise<void>;
   /** The delete flow narrowed to that one branch (it confirms and keeps a branch that moved). */
@@ -931,6 +935,8 @@ const HANDLERS: Record<Exclude<CatalogAction, ElsewhereAction>, Handler> = {
   addTask,
   createPullRequest: onBranch((deps, branch) => deps.branch.createPullRequest(branch)),
   checkout: onBranch((deps, branch) => deps.branch.checkOut(branch)),
+  openWorktree: onBranch((deps, branch) => deps.branch.openWorktree(branch)),
+  removeWorktree: onBranch((deps, branch) => deps.branch.removeWorktree(branch)),
   pullLatest: onBranch((deps, branch) => deps.branch.pull(branch.name)),
   rebase: onBranch((deps, branch) => deps.branch.rebase(branch)),
   deleteBranch: onBranch((deps, branch) => deps.branch.deleteBranch(branch)),

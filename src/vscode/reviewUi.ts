@@ -1,7 +1,8 @@
 import * as vscode from "vscode";
 import { worktreePath } from "../core/reviews/worktree";
-import { findClone, run } from "./branchUi";
-import { parsePorcelain } from "./porcelain";
+import { findClone } from "./branchUi";
+import { mainWorktreeFolder, samePath } from "../core/worktrees/worktrees";
+import { addWorktree, listWorktrees, setGitPath } from "./worktreeGit";
 import type { ReviewUi, WorktreeRepo } from "./reviewActions";
 
 // The VS Code side of 009's write slice: the pick, the optional comment, and the worktree of a
@@ -38,9 +39,6 @@ export const reviewUi: ReviewUi = {
   },
 };
 
-const samePath = (a: string, b: string) =>
-  a.replace(/[\\/]+$/, "").toLowerCase() === b.replace(/[\\/]+$/, "").toLowerCase();
-
 /** The clone of `target` open in this window, as the place of a worktree; undefined when none. */
 export async function openWorktreeRepo(target: {
   org: string;
@@ -50,29 +48,20 @@ export async function openWorktreeRepo(target: {
   const found = await findClone(target);
   if (!found) return undefined;
   const { api, repo, remoteName } = found;
-  const git = api.git?.path ?? "git";
+  setGitPath(api.git?.path);
   const root = repo.rootUri.fsPath;
+  // The folder of the main working tree, also when this window is a worktree: worktrees are never nested.
+  const mainFolder = async () => mainWorktreeFolder(await listWorktrees(root), root);
   return {
     fetch: () => repo.fetch({ remote: remoteName }),
     root: () => root,
     async existing(branch) {
-      const list = parsePorcelain(await run(git, root, ["worktree", "list", "--porcelain"]));
-      return list.find((w) => w.branch === branch)?.path;
+      return (await listWorktrees(root)).find((w) => w.branch === branch && !w.prunable)?.path;
     },
     async add(branch) {
-      const path = worktreePath(root, branch);
-      const hasLocal = await repo.getBranch(branch).then(
-        () => true,
-        () => false,
-      );
+      const path = worktreePath(await mainFolder(), branch);
       // Never forced: git refuses a branch that is checked out elsewhere, and says so.
-      await run(
-        git,
-        root,
-        hasLocal
-          ? ["worktree", "add", path, branch]
-          : ["worktree", "add", "--track", "-b", branch, path, `${remoteName}/${branch}`],
-      );
+      await addWorktree(root, remoteName, branch, path);
       return path;
     },
     async open(path) {

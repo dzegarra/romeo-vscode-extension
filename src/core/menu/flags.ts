@@ -92,7 +92,7 @@ function only(flags: MenuFlags): MenuFlags {
 
 /**
  * Checkout needs a branch that exists, is not checked out here and has no worktree (git would not
- * allow a second one); Pull needs it checked out in this window; Rebase also the default branch,
+ * allow a second one); Open in worktree, one that could be checked out or has a worktree (026); Pull needs it checked out in this window; Rebase also the default branch,
  * and another branch; Create pull request, an existing branch without an active PR; Delete branch
  * follows 007. All need the repository open here.
  */
@@ -116,14 +116,16 @@ export function branchMenuFlags(branch: BranchRef | undefined, env: MenuEnvironm
             p.repoId.toLowerCase() === branch.repoId.toLowerCase(),
         );
   const isDefault = env.defaultBranch !== undefined && branch.branch === env.defaultBranch;
+  const hasWorktree = !isCurrent && worktrees?.some((w) => same(w, branch)) === true;
+  const canCheckout =
+    exists && current !== undefined && !isCurrent && worktrees !== undefined && !hasWorktree;
   return only({
     isCurrent,
-    canCheckout:
-      exists &&
-      current !== undefined &&
-      !isCurrent &&
-      worktrees !== undefined &&
-      !worktrees.some((w) => same(w, branch)),
+    canCheckout,
+    // 026: Open in worktree makes the worktree or opens the one there is; Remove needs one.
+    canOpenWorktree: canCheckout || hasWorktree,
+    hasWorktree,
+    canRemoveWorktree: hasWorktree,
     canRebase: isCurrent && env.defaultBranch !== undefined && !isDefault,
     canLinkBranch: exists || isCurrent,
     canCreatePullRequest: (exists || isCurrent) && hasActivePr === false && !isDefault,
@@ -178,6 +180,9 @@ export function pullRequestMenuFlags(input: PullRequestMenuInput, env: MenuEnvir
     hasRun: input.hasRun,
     isCurrent: branch.isCurrent,
     canCheckout: branch.canCheckout,
+    canOpenWorktree: branch.canOpenWorktree,
+    hasWorktree: branch.hasWorktree,
+    canRemoveWorktree: branch.canRemoveWorktree,
     canRebase: branch.canRebase,
     // The PR exists (no Create), the branch stays until it is completed (no Delete); linking is
     // for my own PRs.

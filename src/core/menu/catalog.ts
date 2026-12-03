@@ -41,6 +41,7 @@ export type CatalogAction =
   | "createBranch"
   | "createPullRequest"
   | "checkout"
+  | "openWorktree"
   | "pullLatest"
   | "rebase"
   | "linkToPullRequest"
@@ -49,6 +50,7 @@ export type CatalogAction =
   | "linkBranchToWorkItem"
   | "addPredecessor"
   | "addSuccessor"
+  | "removeWorktree"
   | "deleteBranch";
 
 export interface CatalogEntry {
@@ -231,9 +233,18 @@ export const ACTION_CATALOG: readonly CatalogEntry[] = [
     [kind("branch"), flag("canCreatePullRequest")],
   ]),
   entry("checkout", "Checkout branch", "7_branch", 1, anyTarget(flag("canCheckout"))),
-  entry("pullLatest", "Pull latest changes", "7_branch", 2, anyTarget(flag("isCurrent"))),
+  // 026: the title says "Open worktree" when the branch has one (`titleOf`).
+  entry(
+    "openWorktree",
+    "Open in worktree",
+    "7_branch",
+    2,
+    anyTarget(flag("canOpenWorktree")),
+    "romeo-azdo.menu.openWorktree",
+  ),
+  entry("pullLatest", "Pull latest changes", "7_branch", 3, anyTarget(flag("isCurrent"))),
   // The title of a menu entry is static: the QuickPick names the branch (`titleOf`).
-  entry("rebase", "Rebase over the default branch", "7_branch", 3, anyTarget(flag("canRebase"))),
+  entry("rebase", "Rebase over the default branch", "7_branch", 4, anyTarget(flag("canRebase"))),
   entry("linkToPullRequest", "Link to a PR…", "8_link", 1, [item()]),
   entry("linkToWorkItem", "Link to a work item…", "8_link", 2, [pr()]),
   entry(
@@ -254,7 +265,16 @@ export const ACTION_CATALOG: readonly CatalogEntry[] = [
     item(flag("canHaveDependencies")),
   ]),
   entry("addSuccessor", "Add a successor by ID…", "8_link", 6, [item(flag("canHaveDependencies"))]),
-  entry("deleteBranch", "Delete branch…", "9_remove", 1, anyTarget(flag("canDeleteBranch"))),
+  // The command is the one of the Worktrees view and the notification: it also takes a folder.
+  entry(
+    "removeWorktree",
+    "Remove worktree",
+    "9_remove",
+    1,
+    anyTarget(flag("canRemoveWorktree")),
+    "romeo-azdo.worktrees.remove",
+  ),
+  entry("deleteBranch", "Delete branch…", "9_remove", 2, anyTarget(flag("canDeleteBranch"))),
 ];
 
 function atomText({ key, equals, not }: Atom): string {
@@ -287,6 +307,7 @@ export function entriesFor(target: MenuTarget, flags: MenuFlags): CatalogEntry[]
 
 /** The title in a QuickPick: where the menu cannot, it names the default branch. */
 export function titleOf(item: CatalogEntry, flags: MenuFlags): string {
+  if (item.action === "openWorktree" && flags.hasWorktree) return "Open worktree";
   return item.action === "rebase" && flags.defaultBranch
     ? `Rebase over ${flags.defaultBranch}`
     : item.title;

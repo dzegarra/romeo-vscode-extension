@@ -60,10 +60,11 @@ Open them with **Romeo: Open settings**, or search for `romeo-azdo.` in the VS C
 
 ## Branches
 
-| Setting                                | Type    | Default          | What it does                                                                                                                                                                                                                                      |
-| -------------------------------------- | ------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `romeo-azdo.branches.nameTemplate`     | string  | `"{id}-{title}"` | The proposed name of a branch made from a work item. `{id}`, `{title}`, `{type}` and `{user}` are filled in, in lower case with dashes instead of other characters, at most 50 characters. You can still change the name before Romeo creates it. |
-| `romeo-azdo.branches.alsoLinkToParent` | boolean | `false`          | When you link a branch to a task, also link it to the task's parent work item. A parent that already has the branch is left as it is.                                                                                                             |
+| Setting                                | Type    | Default          | What it does                                                                                                                                                                                                                                                       |
+| -------------------------------------- | ------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `romeo-azdo.branches.nameTemplate`     | string  | `"{id}-{title}"` | The proposed name of a branch made from a work item. `{id}`, `{title}`, `{type}` and `{user}` are filled in, in lower case with dashes instead of other characters, at most 50 characters. You can still change the name before Romeo creates it.                  |
+| `romeo-azdo.branches.alsoLinkToParent` | boolean | `false`          | When you link a branch to a task, also link it to the task's parent work item. A parent that already has the branch is left as it is.                                                                                                                              |
+| `romeo-azdo.checkout.mode`             | string  | `"ask"`          | What **Checkout** does. `"ask"` switches the branch at once when the working tree is clean, and offers a worktree when it has uncommitted changes. `"branch"` always switches the branch of this window. `"worktree"` always opens the branch in its own worktree. |
 
 ## Status bar
 
@@ -72,6 +73,16 @@ Open them with **Romeo: Open settings**, or search for `romeo-azdo.` in the VS C
 | `romeo-azdo.statusBar.enabled`  | boolean | `true`  | Show the work items of the branch you have checked out in the status bar.                                  |
 | `romeo-azdo.statusBar.label`    | string  | `"id"`  | What the status bar item shows for the first work item. `"id"` shows `#12`. `"idAndTitle"` adds the title. |
 | `romeo-azdo.statusBar.maxItems` | integer | `3`     | The most work items shown in the status bar. The others show as `+N`. Minimum 1.                           |
+
+## Worktrees
+
+| Setting                                | Type    | Default | What it does                                                                                                                                                                               |
+| -------------------------------------- | ------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `romeo-azdo.worktrees.idleDays`        | integer | `14`    | A worktree with no commit for this many days is shown as idle. `0`: never.                                                                                                                 |
+| `romeo-azdo.worktrees.notifyWhenStale` | boolean | `true`  | Tell me once when a worktree can be removed because its pull request, review or work item is done.                                                                                         |
+| `romeo-azdo.worktrees.showInStatusBar` | boolean | `true`  | Show in the status bar whether this window is the main folder or a worktree.                                                                                                               |
+| `romeo-azdo.worktrees.copyFiles`       | array   | `[]`    | Files copied from the main folder to a new worktree, as globs relative to the main folder (for example `.env.local`, `apps/*/.env.local`). Files that already exist are never overwritten. |
+| `romeo-azdo.worktrees.setupCommand`    | string  | `""`    | A command run once in a terminal of the new window of a new worktree (for example `npm ci`). Empty: none.                                                                                  |
 
 ## Pull requests
 

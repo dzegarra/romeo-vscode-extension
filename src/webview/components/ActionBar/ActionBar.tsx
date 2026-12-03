@@ -172,7 +172,12 @@ export function ActionBar({
         text: `Checked out: ${checkout.branch}`,
         checked: true,
       });
-    else moreItems.push({ name: m, text: label(m), danger: m === "deleteBranch" });
+    else
+      moreItems.push({
+        name: m,
+        text: m === "checkout" && checkout?.worktree ? "Open worktree" : label(m),
+        danger: m === "deleteBranch",
+      });
   }
   for (const m of actions.more) {
     if (m === "reload" || m === "openWeb") continue;
@@ -209,7 +214,7 @@ export function ActionBar({
           onClick={() => fire("checkout")}
         >
           <Glyph name="git-branch" size={14} />
-          Checkout
+          {c.worktree ? "Open worktree" : "Checkout"}
         </button>
       )}
       {c.menu.length > 0 ? (

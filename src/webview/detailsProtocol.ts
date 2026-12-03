@@ -97,8 +97,9 @@ export interface ActionsModel {
     action: Exclude<DetailsActionName, "checkout" | "deleteBranch">;
     prId?: number;
   };
-  /** `primary`: Checkout is the highlighted next step (the branch is not checked out here, no PR). */
-  checkout?: { branch: string; menu: "deleteBranch"[]; primary?: true };
+  /** `primary`: Checkout is the highlighted next step (the branch is not checked out here, no PR).
+   * `worktree`: another worktree has the branch, so the button reads Open worktree (026). */
+  checkout?: { branch: string; menu: "deleteBranch"[]; primary?: true; worktree?: true };
   more: ("reload" | "openWeb" | DetailsActionName)[];
 }
 

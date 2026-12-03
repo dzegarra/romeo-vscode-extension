@@ -136,6 +136,7 @@ describe("branch flags", () => {
     );
     expect(flags).toEqual({
       canCheckout: true,
+      canOpenWorktree: true,
       canLinkBranch: true,
       canDeleteBranch: true,
       canCreatePullRequest: true,
@@ -155,6 +156,44 @@ describe("branch flags", () => {
     );
     expect(flags.canCreatePullRequest).toBeUndefined();
     expect(flags.canCheckout).toBe(true);
+  });
+
+  it("a branch with a worktree: Open worktree and Remove worktree, no Checkout (026)", () => {
+    const wt = branches({ worktrees: known([{ ...ref("feature/9-y"), path: "/w" }], NOW) });
+    const flags = branchMenuFlags(ref("feature/9-y"), env({ branches: wt }));
+    expect(flags).toMatchObject({
+      canOpenWorktree: true,
+      hasWorktree: true,
+      canRemoveWorktree: true,
+    });
+    expect(flags.canCheckout).toBeUndefined();
+    const none = branchMenuFlags(ref("feature/9-y"), env());
+    expect(none).toMatchObject({ canOpenWorktree: true });
+    expect(none.hasWorktree).toBeUndefined();
+    expect(none.canRemoveWorktree).toBeUndefined();
+  });
+
+  it("unknown worktrees: no Open worktree, no Remove worktree (constitution II)", () => {
+    const flags = branchMenuFlags(
+      ref("feature/9-y"),
+      env({ branches: branches({ worktrees: { status: "unknown" } }) }),
+    );
+    expect(flags.canOpenWorktree).toBeUndefined();
+    expect(flags.hasWorktree).toBeUndefined();
+  });
+
+  it("the branch checked out here has no worktree flags", () => {
+    const flags = branchMenuFlags(
+      ref("main"),
+      env({
+        branches: branches({
+          current: known(ref("main"), NOW),
+          worktrees: known([{ ...ref("main"), path: "/w" }], NOW),
+        }),
+      }),
+    );
+    expect(flags.hasWorktree).toBeUndefined();
+    expect(flags.canOpenWorktree).toBeUndefined();
   });
 
   it("a branch in another worktree cannot be checked out", () => {
