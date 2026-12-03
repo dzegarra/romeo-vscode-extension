@@ -32,3 +32,24 @@ export const Mixed: Story = {
     },
   },
 };
+
+export const ReviewsOn: Story = {
+  args: {
+    value: {
+      showReviews: true,
+      groupCompleted: true,
+      eventsAlwaysVisible: false,
+      showWeekends: false,
+    },
+  },
+};
+export const ReviewsOff: Story = {
+  args: {
+    value: {
+      showReviews: false,
+      groupCompleted: true,
+      eventsAlwaysVisible: false,
+      showWeekends: false,
+    },
+  },
+};

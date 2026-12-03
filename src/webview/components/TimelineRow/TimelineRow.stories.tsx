@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { T } from "../../../../design/data.ts";
 import type { TimelineRow as Row } from "../../../core/timeline/types.ts";
 import { DEFAULT_DAY_WIDTH, gridVars } from "../TimelineAxis/grid.ts";
@@ -556,4 +556,91 @@ export const OnDaysOff: Story = {
       <DaysOffLayer spans={[{ from: 3, to: 5, days: 2, title: "You · off Th 19 – Fr 20" }]} />
     </div>
   ),
+};
+
+/** A narrow first column and day width: the bar, the vote and the note all fit in 300 px. */
+const scroll = (Story: ComponentType) => (
+  <div style={{ ...gridVars(17, 12), ["--label-width" as string]: "96px" }}>
+    <Story />
+  </div>
+);
+/** 022 FR-003: a PR waiting for the user: a time note where Checkout was, no button. */
+const waitingNoted = (id: number, text: string, tone: "fresh" | "soon" | "overdue"): Row => ({
+  ...review,
+  id: `rrepo/${id}`,
+  action: undefined,
+  label: { ...review.label, ref: { kind: "pr", id, prState: "active" } },
+  spans: [{ ...review.spans[0]!, from: 0.5, to: 3.5 }],
+  note: { text, tone },
+});
+export const WaitingFresh: Story = {
+  decorators: [scroll],
+  args: { ...base, row: waitingNoted(60, "due Mon 10:00 · 2 days left", "fresh") },
+};
+export const WaitingSoon: Story = {
+  decorators: [scroll],
+  args: { ...base, row: waitingNoted(61, "due Mon 10:00 · 5 h left", "soon") },
+};
+export const WaitingCompact: Story = {
+  decorators: [scroll],
+  args: {
+    ...base,
+    density: "compact",
+    row: waitingNoted(63, "due Mon 10:00 · 5 h left", "soon"),
+  },
+};
+export const WaitingOverdue: Story = {
+  decorators: [scroll],
+  args: { ...base, row: waitingNoted(62, "overdue 3 h", "overdue") },
+};
+
+/** 022 FR-004: a PR the user voted on: the waiting bar to the vote, a thin line after it, faded. */
+const reviewed = (id: number, tone: "ok" | "warn" | "bad", note?: Row["note"]): Row => ({
+  ...review,
+  id: `vrepo/${id}`,
+  action: undefined,
+  faded: true,
+  label: { ...review.label, ref: { kind: "pr", id, prState: "active" }, meta: "User 2" },
+  spans: [
+    { from: 0.5, to: 2, kind: "phase", waiting: true, label: "Waited for your review" },
+    { from: 2, to: 3.5, kind: "phase", afterVote: true, label: "After your vote" },
+  ],
+  marks: [{ at: 2, kind: "vote", tone, count: 1, tooltip: ["You approved · Th 19"] }],
+  ...(note ? { note } : {}),
+});
+export const Reviewed: Story = { args: { ...base, row: reviewed(70, "ok") } };
+export const ReviewedMerged: Story = {
+  decorators: [scroll],
+  args: {
+    ...base,
+    row: {
+      ...reviewed(71, "ok", { text: "✓ merged Mon 3", tone: "closed" }),
+      label: { ...review.label, ref: { kind: "pr", id: 71, prState: "merged" }, meta: "User 2" },
+    },
+  },
+};
+export const ReviewedAbandoned: Story = {
+  decorators: [scroll],
+  args: {
+    ...base,
+    row: {
+      ...reviewed(72, "warn", { text: "abandoned Mon 3", tone: "closed" }),
+      label: { ...review.label, ref: { kind: "pr", id: 72, prState: "abandoned" }, meta: "User 2" },
+    },
+  },
+};
+export const ReviewedLongTitle: Story = {
+  decorators: [scroll],
+  args: {
+    ...base,
+    row: {
+      ...reviewed(73, "ok", { text: "✓ merged Mon 3", tone: "closed" }),
+      label: {
+        ...review.label,
+        ref: { kind: "pr", id: 73, prState: "merged" },
+        title: "Retry webhooks that time out after the gateway restarts and the queue is drained",
+        meta: "User 2",
+      },
+    },
+  },
 };

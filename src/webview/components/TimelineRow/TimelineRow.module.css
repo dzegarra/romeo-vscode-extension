@@ -449,3 +449,30 @@
   transform: translateY(-50%) scale(0.9);
   transform-origin: left center;
 }
+
+/* 022: a reviewed row is faded like finished work (the bars and marks; the text keeps its contrast). */
+.faded .bar,
+.faded .finish {
+  opacity: 0.7;
+}
+.afterVote {
+  top: calc((var(--row-h) - var(--space-0\.5)) / 2);
+  height: var(--space-0\.5);
+  padding: 0;
+  border-radius: var(--radius-full);
+  background: var(--hairline-strong);
+  color: transparent;
+}
+.voteWarn {
+  background: var(--warning);
+  color: var(--bg);
+}
+.voteBad {
+  background: var(--danger);
+  color: var(--bg);
+}
+
+/* The note of a review row (OLD .tl-note): 400 muted when fresh or closed; soon and overdue are 600. */
+.noteText:not(.sideWarn, .sideBad) {
+  font-weight: 400;
+}

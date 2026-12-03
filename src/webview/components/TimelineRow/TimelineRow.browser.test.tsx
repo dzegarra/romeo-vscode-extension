@@ -144,3 +144,37 @@ it("a compact child PR row stays one line with the title beside the badges", asy
   expect(lines(child)).toHaveLength(1);
   expect(line1(child).textContent).toContain("Write the CSV rows");
 });
+
+// 022 US2: review rows say their time where Checkout was.
+const waitingRow = (note: NonNullable<Row["note"]>): Row => ({
+  id: "rrepo/60",
+  kind: "review",
+  label: {
+    ref: { kind: "pr", id: 60, prState: "active" },
+    title: "Retry webhooks",
+    meta: "User 2",
+  },
+  spans: [{ from: 1, to: 3, kind: "phase", waiting: true, label: "Waiting for your vote" }],
+  marks: [],
+  note,
+  expandable: false,
+});
+
+it("a waiting row draws its note and no Checkout", async () => {
+  const el = await draw(waitingRow({ text: "overdue 3 h", tone: "overdue" }));
+  expect(el.querySelector("[data-note=overdue]")?.textContent).toBe("overdue 3 h");
+  expect(el.querySelector("button")).toBeNull();
+  expect(el.textContent).not.toContain("Checkout");
+});
+
+it("a reviewed row is faded and draws the vote and the closing note", async () => {
+  const row = waitingRow({ text: "✓ merged Mon 3", tone: "closed" });
+  const el = await draw({
+    ...row,
+    faded: true,
+    marks: [{ at: 2, kind: "vote", tone: "ok", count: 1, tooltip: ["You approved"] }],
+  });
+  expect(el.querySelector("[data-note=closed]")?.textContent).toBe("✓ merged Mon 3");
+  expect(el.querySelector("[aria-label='You approved']")).not.toBeNull();
+  expect(getComputedStyle(el.querySelector("[class*=bar]")!).opacity).toBe("0.7");
+});

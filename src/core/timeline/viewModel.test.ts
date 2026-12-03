@@ -228,16 +228,10 @@ describe("buildSections", () => {
       entry("8", true, "y"),
     ]);
     expect(s[0]?.summary).toBe("4 items · 2 need you");
-    expect(s.map((x) => x.id)).toEqual(["inProgress", "waiting", "done"]);
-    expect(s[1]).toMatchObject({
-      title: "WAITING FOR REVIEW",
-      summary: "none waiting",
-      folded: true,
-    });
-    expect(s[2]?.summary).toBe("3 x · 1 y");
+    expect(s.map((x) => x.id)).toEqual(["inProgress", "done"]);
+    expect(s[1]?.summary).toBe("3 x · 1 y");
     expect(buildSections([entry("1", false, "a")])[0]?.summary).toBe("1 item");
     expect(buildSections([], { done: false, inProgress: true }).map((x) => x.folded)).toEqual([
-      true,
       true,
       false,
     ]);
@@ -255,11 +249,11 @@ describe("buildSections without grouping", () => {
   it("keeps finished items in IN PROGRESS in order and leaves DONE out", () => {
     const entries = [entry("1", false), entry("2", true), entry("3", false)];
     const off = buildSections(entries, {}, [], false);
-    expect(off.map((s) => s.id)).toEqual(["inProgress", "waiting"]);
+    expect(off.map((s) => s.id)).toEqual(["inProgress"]);
     expect(off[0]?.title).toBe("WORK ITEMS");
     expect(off[0]?.rows.map((r) => r.id)).toEqual(["1", "2", "3"]);
     const on = buildSections(entries, {}, [], true);
-    expect(on.map((s) => s.id)).toEqual(["inProgress", "waiting", "done"]);
+    expect(on.map((s) => s.id)).toEqual(["inProgress", "done"]);
     expect(on[0]?.title).toBe("PLANNED");
     expect(on[0]?.rows.map((r) => r.id)).toEqual(["1", "3"]);
   });
@@ -573,8 +567,9 @@ describe("WAITING FOR REVIEW (US3)", () => {
       kind: "review",
       expandable: false,
       marks: [],
-      action: { kind: "checkout", label: "Checkout", key: "repo-9/52" },
     });
+    expect(row.action).toBeUndefined();
+    expect(row.note?.tone).toMatch(/fresh|soon|overdue/);
     expect(row.label.ref).toMatchObject({
       kind: "pr",
       id: 52,
@@ -599,18 +594,14 @@ describe("WAITING FOR REVIEW (US3)", () => {
     expect(span!.to - span!.from).toBeCloseTo(2, 0);
   });
 
-  it("is folded and says none waiting when nothing waits or the queue is not known", () => {
+  it("is not shown when nothing waits or the queue is not known", () => {
+    const sectionIds = (i: ViewModelInput) => buildTimelineModel(i).sections.map((x) => x.id);
     const input = inputOf("agile");
-    expect(sectionOf(input)).toMatchObject({
-      summary: "none waiting",
-      folded: true,
-      rows: [],
-    });
-    expect(sectionOf({ ...input, reviews: NO_REVIEW_FACTS })).toMatchObject({
-      summary: "none waiting",
-      folded: true,
-    });
-    expect(sectionOf({ ...input, reviews: { waiting: known([], AS_OF) } }).folded).toBe(true);
+    expect(sectionIds(input)).not.toContain("waiting");
+    expect(sectionIds({ ...input, reviews: NO_REVIEW_FACTS })).not.toContain("waiting");
+    expect(sectionIds({ ...input, reviews: { waiting: known([], AS_OF) } })).not.toContain(
+      "waiting",
+    );
   });
 
   it("lets the user's fold win", () => {

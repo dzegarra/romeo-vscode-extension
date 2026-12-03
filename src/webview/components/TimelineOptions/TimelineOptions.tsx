@@ -3,6 +3,8 @@ import { cx } from "../cx.ts";
 import s from "./TimelineOptions.module.css";
 
 export interface ViewOptions {
+  /** `romeo-azdo.timeline.showReviews` (022): unset reads as on. */
+  showReviews?: boolean;
   groupCompleted: boolean;
   eventsAlwaysVisible: boolean;
   showWeekends: boolean;
@@ -16,6 +18,11 @@ export interface TimelineOptionsProps {
 }
 
 const OPTIONS: { name: ViewOptionName; title: string; text: string }[] = [
+  {
+    name: "showReviews",
+    title: "Display your PRs to review",
+    text: "The PRs of others you already voted on, under the ones waiting for your review.",
+  },
   {
     name: "groupCompleted",
     title: "Group completed work items",
@@ -66,8 +73,12 @@ function Option({
   );
 }
 
-/** The view options of the Sprint timeline (014): four switches. The parent owns the values and places the panel. */
+/** What an option reads as when the setting is unset. */
+const DEFAULTS: Partial<Record<(typeof OPTIONS)[number]["name"], boolean>> = { showReviews: true };
+
+/** The view options of the Sprint timeline (014): five switches. The parent owns the values and places the panel. */
 export function TimelineOptions({ value, onChange }: TimelineOptionsProps) {
+  const isOn = (name: (typeof OPTIONS)[number]["name"]) => value[name] ?? DEFAULTS[name] ?? false;
   return (
     <div className={s.root} role="dialog" aria-label="View options">
       <span className={s.head}>View options</span>
@@ -76,8 +87,8 @@ export function TimelineOptions({ value, onChange }: TimelineOptionsProps) {
           key={o.name}
           title={o.title}
           text={o.text}
-          on={value[o.name]}
-          onToggle={() => onChange?.(o.name, !value[o.name])}
+          on={isOn(o.name)}
+          onToggle={() => onChange?.(o.name, !isOn(o.name))}
         />
       ))}
       <span className={s.note}>

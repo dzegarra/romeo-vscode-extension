@@ -446,13 +446,6 @@
    ]
   },
   {
-   "id": "waiting",
-   "title": "WAITING FOR REVIEW",
-   "folded": true,
-   "summary": "none waiting",
-   "rows": []
-  },
-  {
    "id": "done",
    "title": "DONE",
    "folded": true,

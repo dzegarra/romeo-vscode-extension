@@ -10,6 +10,9 @@ import { buildAxis, isCurrent, unionWorkingDays, type AxisIteration } from "./ax
 import { buildSections } from "./sections";
 import type { CommitRef } from "./codingStart";
 import { NEEDS_YOU_TEXT } from "./needsYou";
+import { reviewedRows, waitingNote } from "./reviewRows";
+import { REVIEW_OVERDUE_DAYS } from "../sidebar/prs";
+import type { ReviewRules } from "../reviews/clock";
 import type { PhaseBuild, PhaseThread } from "./phases";
 import { listed, ms, rowEntries, type EntryContext } from "./rows";
 import type { StateUpdate } from "./states";
@@ -17,6 +20,7 @@ import {
   DEFAULT_VIEW,
   NO_TEAM,
   type AxisDay,
+  type ReviewedPr,
   type IterationChoice,
   type TimelineModel,
   type TimelineRow,
@@ -94,6 +98,11 @@ export interface ViewModelInput {
   mergeSprints?: boolean;
   /** `romeo-azdo.timeline.showReviews` (022); unset: true. */
   showReviews?: boolean;
+  /** `romeo-azdo.reviews.overdueAfterDays` (default 2; 0: no clock) and `dueSoonHours` (default 6) for the time notes. */
+  reviewOverdueDays?: number;
+  reviewDueSoonHours?: number;
+  /** 022: the PRs the user reviewed with their vote moment; absent: not read (option off, unknown or failed). */
+  reviewedByMe?: readonly ReviewedPr[];
   /** `romeo-azdo.teams.colors` parsed (018 FR-006): the colour of a team badge in the hover card. */
   teamColors?: TeamColors;
   /** The user's fold choices per section, and per person in Whole team (`romeo-azdo.timeline.folds`). */
@@ -150,11 +159,14 @@ function reviewRows(
   reviews: ReviewFacts | undefined,
   days: readonly AxisDay[],
   nowMs: number,
+  rules: ReviewRules,
 ): TimelineRow[] {
   if (reviews?.waiting.status !== "known") return [];
   return [...reviews.waiting.value]
     .sort((a, b) => a.order - b.order)
-    .map(({ pr, publishedAt }) => {
+    .map((fact) => {
+      const { pr, publishedAt } = fact;
+      const note = waitingNote(fact, nowMs, rules);
       const since = ms(publishedAt) ?? nowMs;
       const meta = [pr.author, `published ${shortDay(since)}`].filter(Boolean).join(" · ");
       return {
@@ -180,7 +192,7 @@ function reviewRows(
           },
         ],
         marks: [],
-        action: { kind: "checkout", label: "Checkout", key: pr.key },
+        ...(note ? { note } : {}),
         expandable: false,
       } satisfies TimelineRow;
     });
@@ -262,12 +274,21 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
   };
   const { entries, sleeping } = rowEntries(listed(list, chosen), ctx);
 
+  const rules: ReviewRules = {
+    overdueAfterDays: input.reviewOverdueDays ?? REVIEW_OVERDUE_DAYS,
+    workingDays: [...new Set(drawnTeams.flatMap((t) => t.workingDays.map((d) => d.toLowerCase())))],
+    ...(input.reviewDueSoonHours !== undefined ? { dueSoonHours: input.reviewDueSoonHours } : {}),
+  };
+  const showReviews = input.showReviews !== false;
   const sections = buildSections(
     entries,
     input.folded,
-    reviewRows(input.reviews, axis.days, now.getTime()),
+    showReviews ? reviewRows(input.reviews, axis.days, now.getTime(), rules) : [],
     input.groupCompleted !== false,
-  );
+    showReviews && input.reviewedByMe
+      ? reviewedRows({ reviewed: input.reviewedByMe, days: axis.days, now: now.getTime() })
+      : undefined,
+  ).filter((s) => showReviews || s.id !== "waiting");
   const footer = { ...footerOf(entries.map((e) => Number(e.row.id))), asleep: sleeping };
   const mine = {
     iterations,

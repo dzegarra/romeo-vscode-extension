@@ -1,0 +1,1 @@
+{"count": 1, "value": [{"id": 135, "publishedDate": "2026-11-16T02:49:14.947Z", "lastUpdatedDate": "2026-11-16T02:49:14.947Z", "status": "unknown", "properties": {"CodeReviewThreadType": {"$value": "VoteUpdate"}}, "comments": [{"id": 1, "author": {"id": "00000000-0000-4000-8000-000000000001", "displayName": "User 1"}, "content": "User 1 voted -5", "commentType": "system"}]}]}

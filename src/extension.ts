@@ -942,8 +942,22 @@ export function activate(context: vscode.ExtensionContext): void {
         adoKey: key,
       }),
     settings: timelineSettings,
+    stopReviewed: () => pullRequests.forgetReviewedSince(),
+    reviewed: async (since) => {
+      const ready = connection.ready;
+      if (!ready) return undefined;
+      const { org, project, projectId } = ready.connection;
+      const got = await pullRequests.reviewedWithVotes(
+        { org, project, projectId },
+        ready.me.id,
+        since,
+      );
+      return got.status === "known" ? got.value : undefined;
+    },
     teamColors: () => parseTeamColors(teamColors()),
     resolvedCountsAsDone,
+    reviewOverdueDays,
+    reviewDueSoonHours,
     saveOption: (name, value) =>
       vscode.workspace
         .getConfiguration("romeo-azdo")

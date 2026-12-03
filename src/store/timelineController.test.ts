@@ -297,6 +297,7 @@ describe("TimelineController setOption (014 T032)", () => {
       { name: "groupCompleted", value: false },
       { name: "eventsAlwaysVisible", value: true },
       { name: "showWeekends", value: true },
+      { name: "showReviews", value: false },
       { name: "completionColour", value: "process" },
       { name: "zoomModifier", value: "shift" },
     ];
@@ -348,7 +349,7 @@ describe("TimelineController setOption (014 T032)", () => {
     controller.model();
     await flush();
     view.groupCompleted = false;
-    expect(controller.model().sections.map((s) => s.id)).toEqual(["inProgress", "waiting"]);
+    expect(controller.model().sections.map((s) => s.id)).toEqual(["inProgress"]);
   });
 });
 
@@ -567,3 +568,60 @@ describe("TimelineController pull requests (014 T026)", () => {
     expect(createPr).toHaveBeenCalledWith(undefined);
   });
 });
+
+describe("TimelineController reviewed PRs (022 T007, SC-004)", () => {
+  const reviewed = { pr: pullRequest({ id: 5 }), vote: 10, votedAt: "2026-11-02T10:00:00Z" };
+
+  it("reads once for the axis start and hands the result to the model input", async () => {
+    const read = vi.fn(async (_since: number) => [reviewed]);
+    const { controller, team } = setup({ reviewed: read });
+    controller.model();
+    await flush();
+    await flush();
+    expect(read).toHaveBeenCalledTimes(1);
+    const since = read.mock.calls[0]![0];
+    expect(since).toBeLessThanOrEqual(Date.parse(`${team.current!.start}T00:00:00Z`));
+    expect(inputOf(controller)?.reviewedByMe).toEqual([reviewed]);
+  });
+
+  it("makes no review read with showReviews off", async () => {
+    const read = vi.fn(async (_since: number) => [reviewed]);
+    const stop = vi.fn();
+    const { controller, view } = setup({ reviewed: read, stopReviewed: stop });
+    view.showReviews = false;
+    controller.model();
+    await flush();
+    await flush();
+    expect(read).not.toHaveBeenCalled();
+    expect(stop).toHaveBeenCalled();
+    expect(inputOf(controller)?.reviewedByMe).toBeUndefined();
+  });
+
+  it("hands the sidebar's review clock settings to the model input", async () => {
+    const { controller } = setup({ reviewOverdueDays: () => 3, reviewDueSoonHours: () => 4 });
+    controller.model();
+    await flush();
+    expect(inputOf(controller)).toMatchObject({ reviewOverdueDays: 3, reviewDueSoonHours: 4 });
+    const none = setup();
+    none.controller.model();
+    await flush();
+    expect(inputOf(none.controller)?.reviewOverdueDays).toBeUndefined();
+  });
+
+  it("a failed or unknown read gives no reviewed PRs", async () => {
+    const { controller } = setup({ reviewed: async () => undefined });
+    controller.model();
+    await flush();
+    await flush();
+    expect(inputOf(controller)?.reviewedByMe).toBeUndefined();
+  });
+});
+
+const inputOf = (c: TimelineController) =>
+  (
+    c as unknown as {
+      input():
+        | { reviewedByMe?: unknown; reviewOverdueDays?: number; reviewDueSoonHours?: number }
+        | undefined;
+    }
+  ).input();

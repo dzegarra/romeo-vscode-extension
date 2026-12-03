@@ -104,8 +104,10 @@ export function TimelineRow({
   const compact = density === "compact";
   const { label } = row;
   const spans = mergeSpans(row.spans);
-  const finish = row.marks.filter((m) => m.kind === "finish");
-  const problems = marksAtRest(layoutMarks(row.marks.filter((m) => m.kind !== "finish")));
+  const finish = row.marks.filter((m) => m.kind === "finish" || m.kind === "vote");
+  const problems = marksAtRest(
+    layoutMarks(row.marks.filter((m) => m.kind !== "finish" && m.kind !== "vote")),
+  );
   const last = spans.at(-1);
   // What links the row to the user is said after the bar and after its last mark, not under it.
   const clearOfMarks = Math.max(last?.to ?? 0, ...row.marks.map((m) => m.at));
@@ -154,6 +156,7 @@ export function TimelineRow({
           compact ? s.compact : s.normal,
           isPr && s.pr,
           review && s.reviewRow,
+          row.faded && s.faded,
           flashed && s.flashed,
           expanded && s.expanded,
         )}
@@ -347,6 +350,20 @@ export function TimelineRow({
               <Button variant="secondary" onClick={() => row.action && onAction?.(row.action)}>
                 {row.action.label}
               </Button>
+            </span>
+          ) : null}
+          {row.note ? (
+            <span
+              className={cx(
+                s.side,
+                s.noteText,
+                row.note.tone === "soon" && s.sideWarn,
+                row.note.tone === "overdue" && s.sideBad,
+              )}
+              style={{ left: day(last?.to ?? 0) }}
+              data-note={row.note.tone}
+            >
+              {row.note.text}
             </span>
           ) : null}
           {row.busy ? (

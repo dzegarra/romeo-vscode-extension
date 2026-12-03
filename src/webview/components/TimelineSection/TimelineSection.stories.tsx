@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
-import type { Section } from "../../../core/timeline/types.ts";
+import type { Section, TimelineRow as TimelineRowModel } from "../../../core/timeline/types.ts";
 import { TimelineSection } from "./TimelineSection.tsx";
 import { TimelineRow } from "../TimelineRow/TimelineRow.tsx";
 import { AXIS, REVIEWS } from "../../timeline/fixtures.ts";
@@ -116,4 +116,40 @@ export const Interactive: Story = {
       </TimelineSection>
     );
   },
+};
+
+const reviewedHead = { id: "reviewed", title: "Reviewed by you" } as const;
+const reviewedRow = (id: number, tone: "ok" | "warn", note: string): TimelineRowModel => ({
+  id: `vrepo/${id}`,
+  kind: "review",
+  label: {
+    ref: { kind: "pr", id, prState: "merged" },
+    title: `Pull request ${id}`,
+    meta: "User 2",
+  },
+  spans: [
+    { from: 0.5, to: 2, kind: "phase", waiting: true, label: "Waited for your review" },
+    { from: 2, to: 3.5, kind: "phase", afterVote: true, label: "After your vote" },
+  ],
+  marks: [{ at: 2, kind: "vote", tone, count: 1, tooltip: ["You approved"] }],
+  faded: true,
+  note: { text: note, tone: "closed" },
+  expandable: false,
+});
+const reviewedRows = (
+  <div style={{ ...gridVars(17, 12), ["--label-width" as string]: "96px" }}>
+    {[reviewedRow(70, "ok", "✓ merged Mon 3"), reviewedRow(71, "warn", "abandoned Mon 3")].map(
+      (r) => (
+        <TimelineRow key={r.id} row={r} density="normal" dayCount={12} />
+      ),
+    )}
+  </div>
+);
+/** 022: "Reviewed by you" is folded at first. */
+export const ReviewedByYouFolded: Story = {
+  args: { section: { ...reviewedHead, folded: true, summary: "2 reviewed" } },
+};
+export const ReviewedByYouOpen: Story = {
+  args: { section: { ...reviewedHead, folded: false, summary: "2 reviewed" } },
+  render: (args) => <TimelineSection {...args}>{reviewedRows}</TimelineSection>,
 };

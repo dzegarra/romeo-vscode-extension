@@ -46,6 +46,7 @@ export type TimelineOption =
   | { name: "groupCompleted"; value: boolean }
   | { name: "eventsAlwaysVisible"; value: boolean }
   | { name: "showWeekends"; value: boolean }
+  | { name: "showReviews"; value: boolean }
   | { name: "zoomModifier"; value: "ctrl" | "shift" };
 
 export type TimelineOptionName = TimelineOption["name"];
@@ -168,6 +169,7 @@ function parseOption(raw: unknown): TimelineOption | undefined {
     case "groupCompleted":
     case "eventsAlwaysVisible":
     case "showWeekends":
+    case "showReviews":
       return typeof v === "boolean" ? { name: o["name"], value: v } : undefined;
     default:
       return undefined;
