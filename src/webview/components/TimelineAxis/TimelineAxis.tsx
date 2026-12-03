@@ -197,7 +197,12 @@ export function TimelineAxis({ axis, dayWidth = DEFAULT_DAY_WIDTH, off }: Timeli
                 key={b.iterationId}
                 className={`${styles.bracket} ${b.current ? styles.current : ""}`}
                 style={{ ...daySpan(b.from, b.to), top: 3 + b.lane * LANE }}
-                title={`${b.name} · ${detail}`}
+                title={
+                  b.names && b.names.length > 1
+                    ? `${b.names.join("\n")}\n${detail}`
+                    : `${b.name} · ${detail}`
+                }
+                {...(b.names && b.names.length > 1 ? { "data-merged": b.names.length } : {})}
               >
                 <span className={styles.text}>
                   <span className={styles.name}>{b.name}</span>

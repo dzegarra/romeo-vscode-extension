@@ -85,7 +85,7 @@ const people = (
   />
 );
 
-/** Mine: the scope toggle after the picker, no People button. */
+/** Mine: the scope toggle first in the right-hand group, no People button. */
 export const Mine: Story = {
   args: { ...Normal.args, scope: <ScopeToggle value="mine" /> },
 };
@@ -112,7 +112,7 @@ export const ScopeDisabled: Story = {
   },
 };
 
-/** A narrow tab (420 px at most): the toggle, People and the tools wrap onto further lines. */
+/** A narrow tab (420 px at most): People and the tools (toggle first) wrap onto further lines. */
 export const WholeTeamNarrow: Story = {
   args: { ...WholeTeam.args },
   decorators: [

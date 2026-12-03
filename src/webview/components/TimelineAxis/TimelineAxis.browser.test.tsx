@@ -216,3 +216,42 @@ describe("TimelineAxis band", () => {
       expect(getComputedStyle(e).backgroundImage).toBe("none");
   });
 });
+
+describe("TimelineAxis merged brackets (022)", () => {
+  const synced = (merge: boolean) => {
+    const a = buildAxis({
+      iterations: [
+        { id: "1", name: "Web Sprint 7", start: "2026-11-09", finish: "2026-11-20" },
+        { id: "2", name: "API Sprint 7", start: "2026-11-09", finish: "2026-11-20" },
+      ],
+      workingDays: [1, 2, 3, 4, 5],
+      now: new Date(2026, 10, 12),
+      mergeSprints: merge,
+    });
+    if (!a) throw new Error("axis");
+    return a;
+  };
+  const render = async (a: Axis) => {
+    host = document.body.appendChild(document.createElement("div"));
+    root = createRoot(host);
+    await act(async () => root!.render(<TimelineAxis axis={a} dayWidth={58} />));
+    return host;
+  };
+
+  it("one bracket: shared label, full names in the tooltip, days left", async () => {
+    const h = await render(synced(true));
+    const brackets = h.querySelectorAll("[data-merged]");
+    expect(brackets).toHaveLength(1);
+    const b = brackets[0] as HTMLElement;
+    expect(b.textContent).toContain("Sprint 7");
+    expect(b.title).toContain("Web Sprint 7\nAPI Sprint 7");
+    expect(b.title).toContain("days left");
+  });
+
+  it("setting off: one bracket per sprint, no tooltip list", async () => {
+    const h = await render(synced(false));
+    expect(h.querySelectorAll("[data-merged]")).toHaveLength(0);
+    expect(h.textContent).toContain("Web Sprint 7");
+    expect(h.textContent).toContain("API Sprint 7");
+  });
+});

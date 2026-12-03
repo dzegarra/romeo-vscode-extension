@@ -51,11 +51,11 @@ description: "Tasks of 022: Sprint timeline polish"
 **Independent Test**: three teams with "Team N Sprint 3" on equal dates: one bracket "Sprint 3" by default, three with the setting off; 120 iterations fit the window; 22 ticked keep the button on one line.
 
 - [x] T011 [US3] [UI:variant] Design the merged bracket and the Iterations picker (120 items, 22 ticked, filtered, empty filter) on the canvas with `/ui-design`; owner approves; record boards and links here. Blocks T014, T016. Approved 3 Dec 2026: boards "Timeline · Iterations" (merged bracket, button) and "Timeline · Iterations picker", page Sprint timeline, https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL.
-- [ ] T012 [US3] Merge (FR-006): test first. New `src/core/timeline/sprintMerge.ts` (group by equal start and finish dates, shared-words label per plan Decisions, "N sprints" else, names for the tooltip, current if any member is, one lane); `axis.ts` uses it when `mergeSprints` is on. Depends on T001, T002.
-- [ ] T013 [US3] Picker model (FR-007): test first. In `src/core/timeline/peoplePicker.ts` neighbours or a new `iterationPicker.ts`: filter (every word matches name or team), ticked first, button text "Iterations N".
-- [ ] T014 [US3] [UI:variant] Merged bracket in `src/webview/components/TimelineAxis/` (native tooltip of full names, current accent with days left, setting off = stacked brackets). Reference: T011's board. Stories: merged, nothing shared, current, off. Self-check: ui-check. Depends on T011, T012.
-- [ ] T015 [P] [US3] [UI:port] Mine / Whole team switch first in the header's right group in `src/webview/components/TimelineHeader/` (FR-008). Stories: Mine, Whole team. Self-check: ui-check.
-- [ ] T016 [US3] [UI:variant] `src/webview/components/IterationPicker/`: max height = window minus header, inner scroll, filter box, ticked first, one-line button. Reference: T011's board. Stories: 120 items, 22 ticked, filtered, empty filter (SC-003). Self-check: ui-check. Depends on T011, T013.
+- [x] T012 [US3] Merge (FR-006): test first. New `src/core/timeline/sprintMerge.ts` (group by equal start and finish dates, shared-words label per plan Decisions, "N sprints" else, names for the tooltip, current if any member is, one lane); `axis.ts` uses it when `mergeSprints` is on. Depends on T001, T002.
+- [x] T013 [US3] Picker model (FR-007): test first. In `src/core/timeline/peoplePicker.ts` neighbours or a new `iterationPicker.ts`: filter (every word matches name or team), ticked first, button text "Iterations N".
+- [x] T014 [US3] [UI:variant] Merged bracket in `src/webview/components/TimelineAxis/` (native tooltip of full names, current accent with days left, setting off = stacked brackets). Reference: T011's board. Stories: merged, nothing shared, current, off. Self-check: ui-check. Depends on T011, T012.
+- [x] T015 [P] [US3] [UI:port] Mine / Whole team switch first in the header's right group in `src/webview/components/TimelineHeader/` (FR-008). Stories: Mine, Whole team. Self-check: ui-check.
+- [x] T016 [US3] [UI:variant] `src/webview/components/IterationPicker/`: max height = window minus header, inner scroll, filter box, ticked first, one-line button. Reference: T011's board. Stories: 120 items, 22 ticked, filtered, empty filter (SC-003). Self-check: ui-check. Depends on T011, T013.
 
 ---
 

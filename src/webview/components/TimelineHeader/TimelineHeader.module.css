@@ -23,7 +23,6 @@
 .zoom {
   display: inline-flex;
   padding: 0 var(--space-1);
-  border-left: 1px solid var(--hairline);
   border-right: 1px solid var(--hairline);
 }
 .zoomGroup {
