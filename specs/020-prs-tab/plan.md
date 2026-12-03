@@ -60,7 +60,7 @@ package.json                         settings, menus
 - `pullRequests/reviewCard.ts` (approvalCompletes, myCommentsLine, workItemsToVerify, AUTO_COMPLETE), `reviewThreads.ts` → `reviewNotes.ts`; `reviewedRequests.ts` → `prs.ts`.
 - `pullRequestPhases.ts`, `phaseLayout.ts`, `pullRequestTimeline.ts` (pullRequestStamps) → `phases.ts`, `phaseLayout.ts`.
 - Generalized: types to verify → categories; hours → `overdueAfterDays`; base → repository default; periods ≤ 14 days.
-- Not ported: "Check now"; team warnings (023); notifications, status bar (026); CI foot (022).
+- Not ported: "Check now"; team warnings (025); notifications, status bar (028); CI foot (024).
 
 ## Decisions
 
