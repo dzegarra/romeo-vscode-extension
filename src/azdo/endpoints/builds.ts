@@ -140,6 +140,8 @@ export async function branchBuilds(
   top: number,
 ): Promise<CiBuild[]> {
   const a = await gateway.json<ListAnswer<CiBuild>>({
+  /** A past sprint's lane reads the runs queued up to its end. */
+  maxTime?: string,
     org,
     method: "GET",
     path: `/${enc(project)}/_apis/build/builds`,
@@ -150,6 +152,7 @@ export async function branchBuilds(
       minTime,
       $top: top,
       queryOrder: "queueTimeDescending",
+      ...(maxTime ? { maxTime } : {}),
     },
     apiVersion: "7.1",
   });

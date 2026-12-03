@@ -1,0 +1,106 @@
+.row {
+  --row-h: 44px;
+  display: grid;
+  grid-template-columns: var(--label-width, 300px) calc(var(--days) * var(--day-width, 56px));
+  align-items: center;
+  height: var(--row-h);
+  box-sizing: border-box;
+  width: max-content;
+  border-bottom: 1px solid var(--hairline);
+  background: transparent;
+}
+.rowFlipped {
+  --row-h: 48px; /* room for the flipped tag under the span */
+}
+.row:hover .label,
+.row:hover .lane {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+/* Pinned on the left of the scrolling lane, over the page's frosted strip. */
+.label {
+  position: sticky;
+  left: 0;
+  z-index: 9;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0 var(--space-3) 0 calc(var(--gutter, 0px) + var(--space-1));
+}
+.title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fg-muted);
+  font: 400 12px/16px var(--font-sans);
+}
+.lane {
+  position: relative;
+  height: var(--row-h);
+}
+.span {
+  position: absolute;
+  top: 20px; /* OLD: 20 px in a 44 px row */
+  height: 12px;
+  box-sizing: border-box;
+}
+.green {
+  background: color-mix(in srgb, var(--success) 45%, var(--bg));
+}
+.red {
+  background: var(--danger);
+}
+/* A tick per merged PR: 2 px x 12 px as OLD, over the span; the dark theme's is light, the light theme's dark */
+.tick {
+  position: absolute;
+  top: 20px;
+  z-index: 2;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--fg) 85%, transparent);
+}
+:global(body.vscode-light) .tick {
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 30%, transparent);
+}
+.culprit {
+  position: absolute;
+  top: 4px;
+  z-index: 3;
+  transform: translateX(-50%);
+  color: var(--danger);
+  font: 600 9.5px/12px var(--font-mono); /* OLD's value, no type token */
+  white-space: nowrap;
+}
+/* After the last span, level with it; with no room before the lane's end, under it and ending at it. */
+.tag {
+  position: absolute;
+  top: 20px;
+  z-index: 3;
+  padding-left: var(--space-2);
+  color: var(--danger);
+  font: 600 var(--text-caption-size) / 12px var(--font-sans);
+  white-space: nowrap;
+}
+.tagFlipped {
+  top: 34px; /* 2 px under the span (ends at 32) and 2 px above the 48 px row's hairline */
+  padding-left: 0;
+  padding-right: var(--space-1);
+  font: 600 9.5px/12px var(--font-mono); /* as .culprit: OLD's value, no type token */
+  transform: translateX(-100%);
+}
+.note {
+  position: absolute;
+  top: 0;
+  left: var(--space-2);
+  height: var(--row-h);
+  display: flex;
+  align-items: center;
+  color: var(--fg-subtle);
+  font: 400 11px/14px var(--font-sans);
+  white-space: nowrap;
+}

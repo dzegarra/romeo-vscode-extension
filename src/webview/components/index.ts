@@ -192,3 +192,4 @@ export { BranchRunList, type BranchRunListProps } from "./BranchStatus/BranchRun
 export { BranchRunRow, type BranchRunRowProps } from "./BranchStatus/BranchRunRow.tsx";
 export { BranchRunCard, type BranchRunCardProps } from "./BranchStatus/BranchRunCard.tsx";
 export { RunPerson } from "./BranchStatus/RunPerson.tsx";
+export { BranchLane, type BranchLaneProps } from "./BranchLane/BranchLane.tsx";

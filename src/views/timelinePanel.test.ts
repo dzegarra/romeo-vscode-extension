@@ -70,6 +70,24 @@ describe("the Sprint timeline's panel (014 T011)", () => {
     expect(panels[0]?.revealed).toBe(1);
   });
 
+  it("posts the lanes of the watched branches after the model, and on their own", () => {
+    const lane = { id: "r|main", label: "Pipelines on main", spans: [], merges: [], culprits: [] };
+    const panels: FakePanel[] = [];
+    const panel = new TimelinePanel({
+      createPanel: () => panels[panels.push(new FakePanel()) - 1] as FakePanel,
+      branchLanes: () => [lane],
+    });
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    expect(panels[0]?.posted).toEqual([
+      { type: "model", model: LOADING_MODEL },
+      { type: "branchLanes", lanes: [lane] },
+    ]);
+    panels[0]!.posted = [];
+    panel.updateLanes();
+    expect(panels[0]?.posted).toEqual([{ type: "branchLanes", lanes: [lane] }]);
+  });
+
   it("sends the model on ready, not before", () => {
     const { panel, panels } = setup();
     panel.open();

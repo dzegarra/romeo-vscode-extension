@@ -13,6 +13,7 @@ import {
   TimelineAxis,
   TimelineCorner,
   TimelineFooter,
+  BranchLane,
   TimelineGrid,
   TimelineHeader,
   TimelineRow,
@@ -42,6 +43,7 @@ import {
   DEFAULT_ZOOM,
 } from "../../core/timeline/zoom.ts";
 import type {
+  BranchLaneView,
   Section,
   SectionId,
   TimelineHostMessage,
@@ -261,6 +263,8 @@ function AppBody({
   const applied = useRef<number | undefined>(undefined);
   /** What the host knows of each target, for the right-click menu (017). */
   const [menuFlags, setMenuFlags] = useState<MenuFlagsMap>({});
+  /** The lanes of the watched branches, below the work rows (024). */
+  const [branchLanes, setBranchLanes] = useState<BranchLaneView[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [flashed, setFlashed] = useState<string | undefined>();
@@ -283,6 +287,7 @@ function AppBody({
         }
         const m = data as TimelineHostMessage | undefined;
         if (m?.type === "model") setModel(m.model);
+        else if (m?.type === "branchLanes") setBranchLanes(m.lanes);
         else if (m?.type === "patch")
           setModel((cur) =>
             cur
@@ -934,6 +939,11 @@ function AppBody({
                     ) : (
                       drawSections(model.sections, (id) => send({ type: "fold", section: id }))
                     )}
+                    {!loading &&
+                      model &&
+                      branchLanes.map((lane) => (
+                        <BranchLane key={lane.id} lane={lane} dayCount={days} />
+                      ))}
                   </div>
                 </div>
               </div>

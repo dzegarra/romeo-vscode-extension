@@ -97,6 +97,29 @@ describe("timeline page (014 T021)", () => {
     expect(host?.querySelectorAll('[aria-label="Loading the sprint timeline"]').length).toBe(0);
   });
 
+  it("draws the lanes of the watched branches below the work rows", async () => {
+    const h = installHarness();
+    await mount(h, READY);
+    await act(async () =>
+      h.send({
+        type: "branchLanes",
+        lanes: [
+          {
+            id: "r|main",
+            label: "Pipelines on main",
+            spans: [{ start: 1, end: 3, red: true, tip: "red" }],
+            merges: [],
+            culprits: [{ at: 1, text: "PR 14002 → red" }],
+          },
+        ],
+      }),
+    );
+    expect(text()).toContain("Pipelines on main");
+    expect(text()).toContain("PR 14002 → red");
+    const rows = host!.querySelector(".tl-rows")!;
+    expect(rows.lastElementChild?.textContent).toContain("Pipelines on main");
+  });
+
   it("says so when there is nothing or the sprint has no dates", async () => {
     let h = installHarness();
     await mount(h, EMPTY);
