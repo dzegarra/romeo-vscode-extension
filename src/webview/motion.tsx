@@ -12,6 +12,9 @@ export const DURATION = { fast: 0.15, medium: 0.2, slow: 0.28 } as const;
 /** Quick start, soft landing: the ease of the design system (`cubic-bezier(.2,.8,.2,1)`). */
 export const EASE = [0.2, 0.8, 0.2, 1] as const;
 
+/** The spring of the sliding tab underline (the old sidebar's tabs). */
+export const SPRING: Transition = { type: "spring", stiffness: 500, damping: 40 };
+
 export const TRANSITION: Transition = { duration: DURATION.medium, ease: EASE };
 
 /** A fold that opens to its natural height and closes to nothing (inside `AnimatePresence`). */

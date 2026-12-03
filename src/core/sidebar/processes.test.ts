@@ -1,25 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { listOf } from "../../../test/support/myWorkFixtures";
 import { processModelOf } from "../../../test/support/processFixtures";
-import { teamOf } from "../../../test/support/teamFixtures";
 import type { ProjectSlug } from "../../../test/fixtures";
 import { NO_FILTERS } from "../../webview/protocol";
 import { allCards } from "../../store/sidebarFacts";
 import type { TaskRow, WorkItemCard } from "../myWork/model";
-import { groupCurrentSprints } from "../sprints/group";
-import type { Team } from "../sprints/model";
 import { applyFilters } from "./filters";
 import { isFinish } from "./finish";
 import { known, type PullRequestFact } from "./inputs";
-import { buildStrip } from "./strip";
 import { AS_OF, branchFacts, pullRequest } from "./testing/facts";
 import { buildTrack } from "../track/track";
 
 // The same sidebar on every process (010 story 6, T061): what the sidebar shows is read from the
 // recorded process of each project (constitution I), so the rules hold on Basic, Agile, Scrum,
 // CMMI and a customised Agile. The pull requests are hand-made over the recorded work items.
-
-const SATURDAY = "2026-11-14"; // the day the fixtures were recorded
 
 const cardOf = (slug: ProjectSlug, id: number): WorkItemCard => {
   const c = allCards(listOf(slug)).find((x) => x.id === id);
@@ -79,12 +73,6 @@ const panelOf = (slug: ProjectSlug) =>
     filters: NO_FILTERS,
     search: "",
   }).panel;
-
-const stripOf = (teams: Team[]) => {
-  const s = buildStrip({ groups: groupCurrentSprints(teams), today: SATURDAY });
-  if (!s || "skeleton" in s) throw new Error("no strip");
-  return s;
-};
 
 const closedIds = (slug: ProjectSlug) =>
   listOf(slug).groups.flatMap((g) => [...g.cards.closed, ...g.other.closed].map((c) => c.id));
@@ -160,13 +148,6 @@ describe("Scrum (project my-scrum-project)", () => {
     expect(card.state).toBe("Committed");
     expect(under("scrum", card)).toBe(true);
   });
-
-  it("the default team and Team B give one strip, '1 with other dates'", () => {
-    const s = stripOf([teamOf("scrum"), teamOf("scrum", "Team B")]);
-    expect(s.name).toBe("Sprint 2");
-    expect(s.teams).toEqual(["My Scrum project Team"]);
-    expect(s.otherDates).toBe(1);
-  });
 });
 
 describe("CMMI (project my-cmmi-project)", () => {
@@ -175,12 +156,6 @@ describe("CMMI (project my-cmmi-project)", () => {
     expect(card.category).toBe("InProgress");
     expect(under("cmmi", card)).toBe(false);
     expect(under("cmmi", cardOf("cmmi", 36))).toBe(true);
-  });
-
-  it("the overlapping iterations give one strip, for the sprint the answer marks current", () => {
-    const s = stripOf([teamOf("cmmi")]);
-    expect(s.name).toBe("Iteration 1");
-    expect(s.otherDates).toBe(0);
   });
 });
 

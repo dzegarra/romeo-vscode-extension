@@ -392,7 +392,6 @@ function modelOf(
   const slice = sliceOf(p, opts.slice);
   return {
     ...(opts.banner ? { banner: BANNERS[opts.banner] } : {}),
-    ...(p.strip ? { strip: p.strip } : {}),
     tabs: {
       ...slice.tabs,
       work: {
@@ -646,16 +645,6 @@ export const WorkFiltersStuck: Story = {
     await expect(panel!.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       head!.getBoundingClientRect().top + 1,
     );
-  },
-};
-export const StripLoading: Story = {
-  args: {
-    model: {
-      ...modelOf(AGILE),
-      strip: { skeleton: true },
-      work: { groups: [], hiddenByFilters: 0 },
-    },
-    width: 300,
   },
 };
 

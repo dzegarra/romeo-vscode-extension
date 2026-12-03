@@ -1,6 +1,6 @@
 # SidebarTabs
 
-The three tabs of the sidebar, Now, Work and PRs, under the sprint strip (010 story 1).
+The three tabs of the sidebar, Now, Work and PRs (010 story 1). The selected tab's underline slides from tab to tab (Motion `layoutId`, spring 500/40; no transition under reduced motion) and runs edge to edge of the bar.
 
 ## Props
 
