@@ -31,28 +31,54 @@
 .row:hover .lane {
   background: color-mix(in srgb, var(--fg) 8%, transparent);
 }
+/* Flash (022 FR-009, OLD row-flash-long): the tint on the row and on its label (above the frosted strip), the
+   bar once, at the row's left edge, drawn by the label (pinned, so it stays in view); blinks, then fades out over
+   10 s; always plays, also with reduced motion. */
 .flashed,
 .flashed .label {
-  animation: flash 1.6s ease-out 1;
+  animation: flash 10s linear 1;
+}
+.flashed .label {
+  animation-name: flash-label;
 }
 @keyframes flash {
-  from {
-    background: var(--accent-soft);
+  0%,
+  10%,
+  20%,
+  25% {
+    background: color-mix(in srgb, var(--accent) 32%, transparent);
+  }
+  5%,
+  15% {
+    background: transparent;
+  }
+  100% {
+    background: transparent;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .flashed,
-  .flashed .label {
-    animation: none;
-    background: var(--accent-soft);
+@keyframes flash-label {
+  0%,
+  10%,
+  20%,
+  25% {
+    background: color-mix(in srgb, var(--accent) 32%, transparent);
+    box-shadow: inset 5px 0 0 var(--accent);
+  }
+  5%,
+  15% {
+    background: transparent;
+    box-shadow: none;
+  }
+  100% {
+    background: transparent;
+    box-shadow: none;
   }
 }
-
 /* Label: sticky on the left of the scrolling lanes. */
 .label {
   position: sticky;
   left: 0;
-  z-index: 4;
+  z-index: 9;
   align-self: stretch;
   display: flex;
   flex-direction: column;

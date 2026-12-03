@@ -17,10 +17,12 @@
   background: var(--band);
   cursor: pointer;
   /* Sticks under the pinned axis while the person's rows scroll; the next person's header pushes it
-     out (the section is its containing block). Above the rail (6) and the rows. */
+     out (the section is its containing block). One stacking context (sticky): above the NOW line (7),
+     the pinned strip (8), the rows' labels (9) and the rail (10), so the NOW line is drawn again in
+     the lane (`.now`), under the label cell; under the pinned axis (12). */
   position: sticky;
   top: var(--axis-height, 0px);
-  z-index: 7;
+  z-index: 11;
 }
 .head:focus-visible {
   outline: 2px solid var(--ring);
@@ -63,6 +65,28 @@
 .lane {
   position: relative;
 }
+/* The OFF tab hangs 7 px below the header, outside the label cell: this strip under the cell (not over the
+   rail, left of it) hides it when scrolled under the label column. Only with days off. */
+.hasOff .lab::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 32px;
+  right: 0;
+  height: 7px;
+  background: var(--bg);
+}
+/* The NOW line, again: the sprint-wide one is under this header (it is one layer); this one is under the label cell. */
+.now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--warning);
+  z-index: 1;
+  pointer-events: none;
+}
 /* Weekends and whole-team days off: the axis' band (`--day-band`), over the opaque header
    background and under the stripes, OFF and the summary (they come later in the lane). */
 .dayBand {
@@ -91,7 +115,8 @@
 .offMark {
   position: absolute;
   bottom: -7px;
-  z-index: 2;
+  /* On the bars' layer: the pinned label cell (2) hides it when scrolled under. */
+  z-index: 1;
   padding: 0 var(--space-1);
   border-radius: var(--radius-xs);
   background: var(--band);
@@ -99,15 +124,34 @@
   font: 600 10px/14px var(--font-mono);
   letter-spacing: 0.08em;
 }
-.sum {
+.text {
   position: absolute;
   inset: 0 var(--space-2) 0 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.sum {
+  flex: 0 1 auto;
+  min-width: 0;
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--fg-muted);
   font: 400 12px/40px var(--font-sans);
+}
+/* The teams the person belongs to, after the summary: one line, an ellipsis when cut (title: the full list). */
+.teams {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-muted);
+  font: 400 12px/40px var(--font-sans);
+  opacity: 0.8;
 }
 .part {
   white-space: pre;
@@ -139,7 +183,7 @@
   bottom: var(--space-1\.5);
   left: 0;
   right: 0;
-  z-index: 6;
+  z-index: 10;
   pointer-events: none;
 }
 .rail {
@@ -173,7 +217,7 @@
 .emptyLabel {
   position: sticky;
   left: 0;
-  z-index: 4;
+  z-index: 9;
   padding: 0 var(--space-3) 0 calc(var(--gutter, 0px) + var(--space-1));
   color: var(--fg-muted);
   font: 400 12px/16px var(--font-sans);

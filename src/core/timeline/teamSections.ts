@@ -1,12 +1,14 @@
 import type { PullRequestAnswer } from "../answers";
 import { buildList } from "../myWork/buildList";
-import type { WorkItemCard } from "../myWork/model";
+import type { WorkItem, WorkItemCard } from "../myWork/model";
 import type { CiStatus } from "../sidebar/inputs";
 import { itemLinkText, prLinkText, waitsForUser } from "../team/links";
 import { linkedFromItems, prKeyOf, waitingLabel } from "../team/pullRequests";
 import type { Scope } from "../team/scope";
 import type { PersonWork, TeamSnapshot, WaitingPr } from "../team/snapshot";
 import type { DaysOff } from "../team/daysOff";
+import type { Team } from "../sprints/model";
+import { pathIsUnder } from "../sprints/paths";
 import { otherSummary, userSummary, withDaysOff } from "../team/summary";
 import { axisPosition } from "./axis";
 import { offModel, type OffResult, type OffSubject } from "./daysOffSpans";
@@ -21,6 +23,33 @@ import type { PrData, ViewModelInput } from "./viewModel";
 // task's activation, else the item's, marked approximate: their commits are never read
 // (TIMELINE-24). This module maps a snapshot (core/team) to sections; core/team imports nothing
 // from here. Moments come from `input.now`: nothing reads the clock.
+
+/**
+ * 022 FR-011: the names of the teams (already read) whose areas hold one of the person's items, in
+ * the teams' order, each once. Undefined when no team matches or no area path is known: nothing
+ * is asked and nothing is guessed (constitution II).
+ */
+export function teamsOfPerson(
+  itemIds: readonly number[],
+  items: ReadonlyMap<number, WorkItem>,
+  teams: readonly Team[] | undefined,
+): string[] | undefined {
+  if (!teams?.length) return undefined;
+  const paths = (field: string): string[] =>
+    itemIds.flatMap((id) => {
+      const v = items.get(id)?.fields[field];
+      return typeof v === "string" && v ? [v] : [];
+    });
+  const names = new Set<string>();
+  for (const t of teams) {
+    const own = paths(t.teamField || "System.AreaPath");
+    if (own.some((p) => t.areas.some((a) => pathIsUnder(p, a.value, a.includeChildren))))
+      names.add(t.name);
+  }
+  return names.size ? [...names] : undefined;
+}
+
+const teamsField = (teams: string[] | undefined): { teams?: string[] } => (teams ? { teams } : {});
 
 /** The fold choices of one person's section (015 T022): the header, and its own sections. */
 export interface PersonFold {
@@ -332,6 +361,7 @@ export function buildPersonSections(input: PersonSectionsInput): PersonSectionsR
         offCount(pw.person.id),
       ),
       sections: own,
+      ...teamsField(teamsOfPerson(pw.itemIds, snapshot.items, base.teams)),
       // Work that was not read is never "No work item": skeleton rows until it is.
       ...(snapshot.state !== "ready" && pw.itemIds.length === 0 ? { loading: true } : {}),
     });

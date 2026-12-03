@@ -206,6 +206,9 @@ function Skeleton() {
 // The Sprint timeline page (014): it draws the model the host posts and posts what the reader
 // does. The view options start from `model.view` and are kept by the host (`setOption`).
 
+/** How long a row stays flashed (022 FR-009: OLD row-flash-long). */
+const FLASH_MS = 10_000;
+
 export function App(props: { initialLabelWidth?: number }) {
   const avatars = useAvatarStore();
   return (
@@ -498,11 +501,11 @@ function AppBody({
     setFlashed(jumpTo);
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.querySelector(`[data-row-id="${CSS.escape(jumpTo)}"]`)?.scrollIntoView?.({
-      block: "nearest",
+      block: "center",
       behavior: calm ? "auto" : "smooth",
     });
     clearTimeout(flashTimer.current);
-    flashTimer.current = setTimeout(() => setFlashed(undefined), 1600);
+    flashTimer.current = setTimeout(() => setFlashed(undefined), FLASH_MS);
   }, [jumpTo, model]);
 
   const state = model?.state ?? "loading";
@@ -835,7 +838,9 @@ function AppBody({
               >
                 {axis && (
                   <div className="tl-axis-row" ref={setAxisRow}>
-                    <div className="tl-axis-label">
+                    <div
+                      className={`tl-axis-label${model?.scope === "team" ? "" : " tl-axis-label-mine"}`}
+                    >
                       <TimelineCorner
                         canFold={toFold !== undefined}
                         canUnfold={toUnfold !== undefined}
@@ -881,6 +886,7 @@ function AppBody({
                           onFold={(id) => send({ type: "foldPerson", id })}
                           off={model.daysOff.byPerson[p.id] ?? []}
                           bandRuns={axis ? dayOffRuns(axis.days) : []}
+                          now={axis?.now}
                         >
                           {drawSections(
                             p.sections,

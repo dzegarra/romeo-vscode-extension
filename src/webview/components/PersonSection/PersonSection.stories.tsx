@@ -247,3 +247,70 @@ export const FoldedWithDaysOff: Story = {
     off: [{ from: 9, to: 10, days: 1, title: "Tom Reyes · off Fr 27" }],
   },
 };
+
+/** 022: the team the person belongs to, after the summary. */
+export const OneTeam: Story = {
+  args: {
+    person: { ...IRIS_PERSON, teams: ["Platform"] },
+    count: "3 open · 1 done",
+    children: rows(IRIS_SECTIONS),
+  },
+};
+/** Several teams, comma-joined: one line, an ellipsis when cut (tooltip: the full list). */
+export const SeveralTeams: Story = {
+  args: {
+    person: {
+      ...IRIS_PERSON,
+      teams: ["Platform", "Growth", "Payments and billing", "Developer experience", "Mobile"],
+    },
+    count: "3 open · 1 done",
+    children: rows(IRIS_SECTIONS),
+  },
+};
+/** No teams known: nothing after the summary (same as `NoSummary`'s neighbours). */
+export const NoTeams: Story = {
+  args: {
+    person: { ...IRIS_PERSON, teams: undefined },
+    count: "3 open · 1 done",
+    children: rows(IRIS_SECTIONS),
+  },
+};
+/** Scrolled right: OFF hides under the pinned label column, like the bars (the page's frosted strip, page.css `.tl-pinned`, is drawn here too). */
+export const OffScrolledUnderLabel: Story = {
+  decorators: [
+    (Story) => (
+      <div
+        ref={(el) => {
+          if (el) requestAnimationFrame(() => (el.scrollLeft = 3 * DEFAULT_DAY_WIDTH));
+        }}
+        style={{ overflowX: "auto", width: 520 }}
+      >
+        <div style={{ position: "relative", width: "max-content" }}>
+          <div
+            aria-hidden="true"
+            style={{ position: "absolute", inset: 0, zIndex: 8, pointerEvents: "none" }}
+          >
+            <div
+              style={{
+                position: "sticky",
+                left: 0,
+                width: 300,
+                height: "100%",
+                boxSizing: "border-box",
+                background: "color-mix(in srgb, var(--bg) 72%, transparent)",
+                backdropFilter: "blur(5px)",
+              }}
+            />
+          </div>
+          <Story />
+        </div>
+      </div>
+    ),
+  ],
+  args: {
+    person: { ...IRIS_PERSON, teams: ["Platform"] },
+    count: "3 open · 1 done",
+    off: [{ from: 1, to: 3, days: 2, title: "Iris Mendel · off Tu 17 – We 18" }],
+    children: rows(IRIS_SECTIONS),
+  },
+};
