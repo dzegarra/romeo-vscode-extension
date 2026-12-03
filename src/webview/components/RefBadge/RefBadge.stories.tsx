@@ -4,6 +4,7 @@ import { componentDocs } from "../storyFrames.tsx";
 import { T } from "../../../../design/data.ts";
 import type { Category } from "../types.ts";
 import type { PrChipState } from "../../../core/cards/models.ts";
+import { PR_ABBREV, refAbbrev } from "../../../core/cards/refAbbrev.ts";
 import { RefBadge } from "./RefBadge.tsx";
 
 const meta = {
@@ -242,6 +243,30 @@ export const PrChipCompleted: Story = {
     <>
       {SIZES.map((size) => (
         <RefBadge key={size} {...a} size={size} />
+      ))}
+    </>
+  ),
+};
+
+/** FR-005: the type abbreviation between icon and id, with and without, work item and PR. */
+export const Abbreviation: Story = {
+  args: { kind: "item", id: 123, type: T.Pbi },
+  render: () => (
+    <>
+      {SIZES.map((size) => (
+        <span key={size} style={{ display: "inline-flex", gap: 8, flexWrap: "wrap" }}>
+          <RefBadge kind="item" id={123} type={T.Pbi} size={size} category="InProgress" />
+          <RefBadge
+            kind="item"
+            id={123}
+            type={T.Pbi}
+            size={size}
+            category="InProgress"
+            abbrev={refAbbrev(T.Pbi.name)}
+          />
+          <RefBadge kind="pr" id={45} state="active" size={size} />
+          <RefBadge kind="pr" id={45} state="active" size={size} abbrev={PR_ABBREV} />
+        </span>
       ))}
     </>
   ),

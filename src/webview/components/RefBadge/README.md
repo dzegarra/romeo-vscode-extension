@@ -4,7 +4,7 @@ The id of a work item or a pull request: icon plus id without `#`, the one badge
 
 ## Props
 
-`kind`: `item` (`type`, `category?`, `stateName?`) | `pr` (`state`: `draft` | `active` | `merged` | `abandoned`, `needsYou?`) | `prChip` (`chip`: `PrChipState`); `id`; `size`: `sm` (16) | `md` (20); `title?`; `onClick?`; `tabIndex?` (`-1` inside a card).
+`kind`: `item` (`type`, `category?`, `stateName?`) | `pr` (`state`: `draft` | `active` | `merged` | `abandoned`, `needsYou?`) | `prChip` (`chip`: `PrChipState`); `id`; `size`: `sm` (16) | `md` (20); `title?`; `onClick?`; `tabIndex?` (`-1` inside a card); `abbrev?` (text between icon and id, from `refAbbrev`: `PBI`, `PR`; the tooltip keeps the full type name; the sidebar passes none).
 
 ## Rules
 

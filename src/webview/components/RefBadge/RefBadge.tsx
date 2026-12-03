@@ -15,6 +15,8 @@ interface Common {
   onClick?: () => void;
   /** `-1` keeps the badge out of the tab order (a card that is already one stop); `0` makes a plain badge a stop. */
   tabIndex?: -1 | 0;
+  /** A short type label (`refAbbrev`) between the icon and the id; the tooltip carries the full type name. */
+  abbrev?: string;
 }
 
 export interface WorkItemRefProps extends Common {
@@ -115,6 +117,7 @@ export function RefBadge(p: RefBadgeProps) {
           <Glyph name={p.kind === "prChip" ? CHIP_GLYPH[p.chip] : PR_GLYPH[p.state]} size={11} />
         </span>
       )}
+      {p.abbrev ? <span>{p.abbrev}</span> : null}
       <span className={s.id}>{p.id}</span>
     </>
   );
