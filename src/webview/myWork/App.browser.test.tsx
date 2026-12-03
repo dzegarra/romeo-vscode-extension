@@ -200,7 +200,13 @@ describe("sidebar page (004 T016)", () => {
 
   it("a drawing error shows the error state, not an empty sidebar", async () => {
     const h = installHarness();
-    await mount(h, sidebar([{ key: "x" } as unknown as GroupModel]));
+    // React reports the crash it caught; that is the point of the test, so keep it off the output.
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await mount(h, sidebar([{ key: "x" } as unknown as GroupModel]));
+    } finally {
+      quiet.mockRestore();
+    }
     expect(document.body.textContent).toContain("The sidebar could not be drawn");
   });
 

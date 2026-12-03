@@ -36,24 +36,24 @@ const store = SCRUM.groups[0]!.cards[0]!;
 const compact = { density: "compact" } as const;
 
 const review = (
-  <NeedsYouGroup verb="review">
-    <PullRequestCard {...designPropsOf(required!)} {...compact} />
-    <PullRequestCard {...designPropsOf(optional!)} {...compact} />
+  <NeedsYouGroup key="review" verb="review">
+    <PullRequestCard key="required" {...designPropsOf(required!)} {...compact} />
+    <PullRequestCard key="optional" {...designPropsOf(optional!)} {...compact} />
   </NeedsYouGroup>
 );
 const unblock = (
-  <NeedsYouGroup verb="unblock">
-    <PullRequestCard {...designPropsOf(changes!)} {...compact} />
-    <PullRequestCard {...designPropsOf(ciFailed!)} {...compact} />
+  <NeedsYouGroup key="unblock" verb="unblock">
+    <PullRequestCard key="changes" {...designPropsOf(changes!)} {...compact} />
+    <PullRequestCard key="ciFailed" {...designPropsOf(ciFailed!)} {...compact} />
   </NeedsYouGroup>
 );
 const finish = (
-  <NeedsYouGroup verb="finish" hint="PR merged · every task closed">
+  <NeedsYouGroup key="finish" verb="finish" hint="PR merged · every task closed">
     <WorkItemCard {...cardProps(store)} {...compact} level={2} />
   </NeedsYouGroup>
 );
 const ship = (
-  <NeedsYouGroup verb="ship" hint="Nothing blocks">
+  <NeedsYouGroup key="ship" verb="ship" hint="Nothing blocks">
     <PullRequestCard {...designPropsOf(ready!)} {...compact} />
   </NeedsYouGroup>
 );
@@ -65,7 +65,7 @@ export const AllVerbs: Story = {
       {unblock}
       {finish}
       {ship}
-      <CleanRow count={2} />
+      <CleanRow key="clean" count={2} />
     </NeedsYouQueue>
   ),
 };

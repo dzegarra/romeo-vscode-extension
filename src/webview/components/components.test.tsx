@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { AvatarProvider, createAvatarStore } from "../avatars.tsx";
 import { CONTEXT_CARD, SCRUM_24, T } from "../../../design/data.ts";
 import { cardProps } from "./WorkItemCard/storyCards.ts";
@@ -23,6 +23,22 @@ import {
 
 const PNG = "data:image/png;base64,AAAA";
 const html = (el: React.ReactElement) => renderToStaticMarkup(el);
+
+// The webview only renders in a browser; this server render is a test shortcut, so React's warning
+// that layout effects do nothing on the server is expected here.
+const realError = console.error.bind(console);
+let quiet: { mockRestore(): void } | undefined;
+beforeAll(() => {
+  quiet = vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+    if (
+      typeof args[0] === "string" &&
+      args[0].includes("useLayoutEffect does nothing on the server")
+    )
+      return;
+    realError(...args);
+  });
+});
+afterAll(() => quiet?.mockRestore());
 
 describe("WorkItemCard", () => {
   const props = (card: typeof SCRUM_24, patch = {}) => cardProps(card, patch);
