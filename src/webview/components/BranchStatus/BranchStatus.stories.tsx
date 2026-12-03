@@ -103,7 +103,7 @@ export const TwoAreasStacked: Story = { render: () => <Areas areas={stacked} /> 
 /** Two repositories: the name of each above its areas. */
 export const TwoRepositories: Story = { render: () => <Areas areas={twoRepositories} /> };
 
-/** A 300 x 600 sidebar: the areas are at most half of it (300 px) and scroll inside. */
+/** A 300 x 600 sidebar: the areas are at most half of it (300 px); the Last runs scroll, and the block itself only when what is above the rows does not fit. */
 const TALL = {
   options: {
     tall: { name: "300 x 600", styles: { width: "300px", height: "600px" }, type: "mobile" },
