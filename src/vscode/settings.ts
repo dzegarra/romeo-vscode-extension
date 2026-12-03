@@ -6,6 +6,7 @@ import { photosEnabled } from "../core/avatars/settings";
 import type { TeamPeopleSettings } from "../store/teamPeopleStore";
 import type { StateCategory } from "../core/process/model";
 import type { ConnectionSettings } from "../core/connection/resolve";
+import type { CoverageThresholds } from "../core/cards/coverage";
 import { DUE_SOON_HOURS } from "../core/reviews/clock";
 import { DEFAULT_NAME_TEMPLATE } from "../core/branches/name";
 import { refreshIntervals } from "../core/freshness/intervals";
@@ -121,6 +122,22 @@ export function reviewDueSoonHours(): number {
   return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : DUE_SOON_HOURS;
 }
 
+/** 021 FR-007: the coverage thresholds (percent); empty or not 0 to 100: not set (no colour). */
+export function coverageThresholds(): CoverageThresholds {
+  const read = (key: string): number | undefined => {
+    const v = config().get<number | null>(`coverage.${key}`);
+    return typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100 ? v : undefined;
+  };
+  const minimum = read("minimum");
+  const target = read("target");
+  const excellent = read("excellent");
+  return {
+    ...(minimum !== undefined ? { minimum } : {}),
+    ...(target !== undefined ? { target } : {}),
+    ...(excellent !== undefined ? { excellent } : {}),
+  };
+}
+
 /** 018 FR-012: the reference name of the field shown as the priority on a card; empty: off. */
 export function cardsPriorityField(): string {
   const v = config().get<string>("cards.priorityField");
@@ -162,6 +179,9 @@ export function affectsSidebar(e: vscode.ConfigurationChangeEvent): boolean {
     Object.values(PR_OPTION_SETTINGS).some((s) => e.affectsConfiguration(`${SECTION}.${s}`)) ||
     e.affectsConfiguration(`${SECTION}.reviews.overdueAfterDays`) ||
     e.affectsConfiguration(`${SECTION}.reviews.dueSoonHours`) ||
+    e.affectsConfiguration(`${SECTION}.coverage.minimum`) ||
+    e.affectsConfiguration(`${SECTION}.coverage.target`) ||
+    e.affectsConfiguration(`${SECTION}.coverage.excellent`) ||
     e.affectsConfiguration(`${SECTION}.cards.asleepAfterDays`) ||
     e.affectsConfiguration(`${SECTION}.cards.priorityField`) ||
     e.affectsConfiguration(`${SECTION}.teams.colors`) ||

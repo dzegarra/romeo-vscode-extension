@@ -32,7 +32,7 @@ Every webview takes the old palette and fonts. The tab bar's underline runs from
 
 ### User Story 2 - PR cards as the old ones (Priority: P1)
 
-A PR card shows its repository, its size (files changed), tests and coverage of its last CI run when known, and the CI failure cause as the old card does. Its age ("Open for 3 days") is a native tooltip. A review clock's time left or overdue sits in the header's first row, coloured by the old rules. The compact card shows only what the old compact card shows. The "behind" notice is one short line with a small Restart merge link. The "Require a merge strategy" policy no longer sets the status.
+A PR card shows its repository, its size (files changed), tests and coverage of its last CI run when known, and the CI failure cause as the old card does; coverage colour by the user's thresholds (settings, none by default: no colour). Its age ("Open for 3 days") is a native tooltip. A review clock's time left or overdue sits in the header's first row, coloured by the old rules. The compact card shows only what the old compact card shows. The "behind" notice is one short line with a small Restart merge link. The "Require a merge strategy" policy no longer sets the status.
 
 **Independent Test**: a review due tomorrow shows blue, not amber; a PR with a failed build shows the failing step and its message.
 

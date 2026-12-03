@@ -372,7 +372,7 @@ const facts = {
   repo: "billing-service",
   size: { files: 12, capped: false },
   tests: { passed: 128, failed: 0, total: 128 },
-  coverage: { pct: 82.4 },
+  coverage: { pct: 82.4, level: "good" as const },
   openedAt: OPENED,
 };
 /** Every part present: repository chip, "12 files", tests and coverage; the age's tooltip says "Open for 3 days 4 hours". */

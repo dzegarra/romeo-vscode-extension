@@ -30,6 +30,10 @@
   --cov: var(--gold);
   font-weight: 600;
 }
+/* No threshold set: the text colour, no level colour. */
+.neutral {
+  color: inherit;
+}
 .unknown {
   --cov: var(--fg-muted);
 }

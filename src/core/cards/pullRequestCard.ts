@@ -16,6 +16,7 @@ import {
   type PullRequestCardModel,
   type PullRequestCardRole,
 } from "./models";
+import { coverageLevel, type CoverageThresholds } from "./coverage";
 import { prChipOf } from "./prChip";
 
 /** The vote of Azure DevOps as the ring draws it: 10 approved, 5 suggestions, 0 none, -5 wait, -10 rejected. */
@@ -113,6 +114,8 @@ export interface PullRequestCardInput {
   hereKind?: HereKind;
   /** The repository open in VS Code; a PR of another one names its repository (021 FR-006). Absent: none open, never foreign. */
   localRepoId?: string;
+  /** 021 FR-007: the user's coverage thresholds; absent: none, no colour. */
+  coverageThresholds?: CoverageThresholds;
   url?: string;
   /** The most urgent card of the view. */
   current?: boolean;
@@ -199,7 +202,14 @@ export function buildPullRequestCard(input: PullRequestCardInput): PullRequestCa
     ...(openedAt ? { openedAt } : {}),
     ...(pr.size ? { size: pr.size } : {}),
     ...(pr.tests ? { tests: pr.tests } : {}),
-    ...(pr.coverage ? { coverage: pr.coverage } : {}),
+    ...(pr.coverage
+      ? {
+          coverage: {
+            pct: pr.coverage.pct,
+            level: coverageLevel(pr.coverage.pct, input.coverageThresholds ?? {}),
+          },
+        }
+      : {}),
     ...(pr.failure ? { failure: pr.failure } : {}),
     ...(role !== "mine" ? { author: person(pr) } : {}),
     ...(role === "review" ? { required: input.required === true } : {}),

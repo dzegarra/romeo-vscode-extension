@@ -90,6 +90,7 @@ tasks[i].branch?: { names: string[]; here: boolean; worktree: boolean };
 ## Messages
 
 - Setting `romeo-azdo.reviews.dueSoonHours` (number, default 6, minimum 0).
+- Settings `romeo-azdo.coverage.minimum`, `.target`, `.excellent` (number or null, default null, 0 to 100): the coverage colour; none set, no colour.
 
 ## Checks
 

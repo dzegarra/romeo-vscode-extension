@@ -8,7 +8,6 @@ export { Breadcrumb, type BreadcrumbProps } from "./Breadcrumb/Breadcrumb.tsx";
 export { Button, type ButtonProps } from "./Button/Button.tsx";
 export {
   CoverageBadge,
-  coverageLevel,
   type CoverageBadgeProps,
   type CoverageLevel,
 } from "./CoverageBadge/CoverageBadge.tsx";

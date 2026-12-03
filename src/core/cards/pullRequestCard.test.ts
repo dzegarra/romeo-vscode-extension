@@ -297,3 +297,20 @@ describe("021 FR-006, FR-007: repository, size, tests, coverage, failure, opened
     ).not.toHaveProperty("openedAt");
   });
 });
+
+describe("021 FR-007: coverage level by the user's thresholds", () => {
+  const base = { meId: "me", now: NOW };
+  const input = (thresholds?: { minimum?: number; target?: number; excellent?: number }) =>
+    ({
+      ...base,
+      pr: pullRequest({ coverage: { pct: 70 } }),
+      role: "mine",
+      ...(thresholds ? { coverageThresholds: thresholds } : {}),
+    }) as const;
+
+  it("no thresholds: neutral; with them: the level", () => {
+    expect(buildPullRequestCard(input()).coverage).toEqual({ pct: 70, level: "neutral" });
+    expect(buildPullRequestCard(input({ minimum: 60, target: 80 })).coverage?.level).toBe("fair");
+    expect(buildPullRequestCard(input({ minimum: 75 })).coverage?.level).toBe("low");
+  });
+});

@@ -17,6 +17,7 @@ import type { PrNoteSource } from "../pullRequests/notes";
 import { prCard, prsTab, REVIEW_OVERDUE_DAYS, reviewCard, type PrContext } from "./prs";
 import { buildQueue } from "./queue";
 import { applyFilters, cardPrStatus, searchHints } from "./filters";
+import type { CoverageThresholds } from "../cards/coverage";
 import { factsByKey } from "../cards/prChip";
 import type { TeamColors } from "../cards/teamColors";
 import { buildViewModel, cardModel, teamOfGroup, type ViewModelInput } from "../myWork/viewModel";
@@ -62,6 +63,8 @@ export interface SidebarInput extends ViewModelInput {
   reviewOverdueDays?: number;
   /** 021 FR-009: the user's `romeo-azdo.reviews.dueSoonHours` (default 6). */
   reviewDueSoonHours?: number;
+  /** 021 FR-007: the user's `romeo-azdo.coverage.*` thresholds; absent: none, no colour. */
+  coverageThresholds?: CoverageThresholds;
   /** 020: the PRs-tab options (periods, optional reviews, drafts); read by the boxes of 020's stories. */
   prOptions?: PrOptions;
   /** 020: the behind counts and default branches for the notes of my PRs; absent: no notes. */
@@ -419,6 +422,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
                 }
               : {}),
             ...(input.completedThreadsOf ? { completedThreadsOf: input.completedThreadsOf } : {}),
+            ...(input.coverageThresholds ? { coverageThresholds: input.coverageThresholds } : {}),
             meId: input.meId ?? "",
             now: input.now ?? Date.parse(`${input.today}T12:00:00`),
             branches: input.branches ?? NO_BRANCH_FACTS,

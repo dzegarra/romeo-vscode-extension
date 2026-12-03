@@ -399,7 +399,7 @@ describe("PullRequestCard facts (021 US2)", () => {
   const facts = {
     repo: "billing-service",
     tests: { passed: 12, failed: 2, total: 14 },
-    coverage: { pct: 82.4 },
+    coverage: { pct: 82.4, level: "good" as const },
     size: { files: 12, capped: false },
   };
 
