@@ -4,19 +4,17 @@
 
 ## Summary
 
-Port the old look (palette, fonts, sliding tab underline, capitals), the old PR card parts (repository, size, tests, coverage, CI failure, age, review clock rules, compact face) and the old work item card parts (segment dates, branch and worktree icons, duplicate lines). Remove the SprintStrip, add a RefBadge type abbreviation, and stop the merge-strategy policy from setting the PR status. OLD = `vscode-azdo-workitems`.
+Port the old look (palette, fonts, sliding tab underline, capitals), PR card parts (repository, size, tests, coverage, CI failure, age, review clock, compact face) and work item card parts (segment dates, branch and worktree icons, duplicate lines). Remove the SprintStrip, add a RefBadge abbreviation, and stop the merge-strategy policy from setting the PR status. OLD = `vscode-azdo-workitems`.
 
 ## Technical Context
 
 Only what this feature adds to docs/architecture.md:
 
 - **Dependencies**: the bundled fonts change: `@fontsource/ibm-plex-sans`, `@fontsource/space-grotesk` and `@fontsource/ibm-plex-mono` replace `@fontsource-variable/inter` and `jetbrains-mono` (OLD/media/fonts.css).
-- **Performance Goals** (006 budget, SC-003). Every answer is for something that can no longer change, so each goes to the disk cache:
-  - Files changed: one `…/iterations/{n}/changes` read per PR per new iteration (API-PR-5). The iterations list is already read.
-  - Tests: one `test/runs?buildUri=` read per finished CI run, plus `statistics` for a run with failures.
-  - Coverage: one `codecoverage?buildId=` read per finished CI run.
-  - Failure cause: one timeline read per failed run (API-BLD-5).
-  - An idle refresh adds no request.
+- **Performance Goals** (006 budget, SC-003). Each answer is final, so it goes to the disk cache; an idle refresh adds no request:
+  - Files changed: one `…/iterations/{n}/changes` read per PR per new iteration (API-PR-5).
+  - Tests: one `test/runs?buildUri=` per finished CI run, plus `statistics` for a run with failures.
+  - Coverage: one `codecoverage?buildId=` per finished run. Failure cause: one timeline read per failed run (API-BLD-5).
 - **Scale**: up to about 50 PR cards and 100 work item cards in the sidebar.
 
 ## Constitution Check
@@ -62,17 +60,17 @@ src/webview/myWork/App.tsx                         # SprintStrip gone (component
 
 ## Decisions
 
-- **Palette**: the old fixed values replace the theme-read ones in `BASE` for the dark and light themes, globally (owner, 2026-12-03). Rejected: an opt-in "look" class like OLD's `body.look-old, because the owner wants one look.
-- **Fonts**: IBM Plex Sans for the body, Space Grotesk for headings, tabs and sprint and iteration names, IBM Plex Mono for IDs and code, as OLD. They are bundled, so the CSP keeps `font-src` to the webview.
-- **Tabs**: Motion `layoutId` indicator with OLD's `SPRING` (stiffness 500, damping 40). The bar loses its 6 px padding and the indicator its 6 px inset. Under reduced motion there is no transition (existing `motion` helper).
+- **Palette**: the old fixed values replace the theme-read ones in `BASE` for dark and light, globally (owner, 2026-12-03); no opt-in "look" class like OLD's `body.look-old.
+- **Fonts**: IBM Plex Sans body, Space Grotesk headings, tabs and sprint and iteration names, IBM Plex Mono IDs and code, as OLD. Bundled, so the CSP is unchanged.
+- **Tabs**: Motion `layoutId` indicator with OLD's `SPRING` (stiffness 500, damping 40); no 6 px bar padding or indicator inset; no transition under reduced motion (existing `motion` helper).
 - **Review clock**: due soon = time left ≤ `romeo-azdo.reviews.dueSoonHours` working hours (default 6, OLD). Fresh is blue (`--in-flight` token), soon is amber, overdue is red. The time text moves to the header's first row in both densities.
-- **Files changed**: `$top=limit+1` and count `changeEntries`. When there are more than the limit, show "N+ files" (OLD capped).
-- **Tests and coverage**: OLD calls `test/runs?buildUri=vstfs:///Build/Build/{id}`, `test/runs/{id}/statistics`, and `vstmr.dev.azure.com/{org}/{project}/_apis/testresults/codecoverage?buildId=` (7.1-preview.1). These are verified on the test organization first. If coverage needs a different host or scope, the PR card shows tests only and the spec says why. The coverage delta is left out (no base run to compare against yet; that is 024).
-- **CI failure**: OLD `failedTaskOf` takes the first failed task by `order`, skipping "Publish…" steps unless only those failed. The card text is "Failed at {step}" (or the failing test), with the error line in the tooltip.
-- **Merge strategy**: excluded from the blocking list in `status.ts` and from Next. `complete.ts` keeps using it when completing.
-- **Segment dates**: from the station's moments that the card models already hold (branch created, PR opened, CI finished, approved, merged). Dates are formatted "Mon 3 Dec 14:30", and a station with no date has none.
-- **Branch icon**: from `workingOn` (`here`, `worktree`) and the card's `branchRefs` per task. Worktrees come from `branchStore`'s `worktrees` (git extension, no request). The pulse uses OLD HereIcon's loop, with no pulse under reduced motion.
-- **Abbreviation**: the initials of the words for a name with two or more words, otherwise the whole name. A pull request is "PR".
+- **Files changed**: `$top=limit+1`, count `changeEntries`; over the limit: "N+ files".
+- **Tests and coverage**: OLD's `test/runs?buildUri=`, `test/runs/{id}/statistics` and the `vstmr` `codecoverage?buildId=` read (API-TST-1 to 3). If coverage needs another scope, the card shows tests only. No coverage delta (024).
+- **CI failure**: OLD `failedTaskOf`: first failed task by `order`, skipping "Publish…" unless only those failed. Text "Failed at {step}" (or the failing test), error line as tooltip.
+- **Merge strategy**: out of the blocking list in `status.ts` and of Next; `complete.ts` still uses it.
+- **Segment dates**: from the moments the card models hold (branch created, PR opened, CI finished, approved, merged), as "Mon 3 Dec 14:30"; none when unknown.
+- **Branch icon**: from the card's `branchRefs` per task and `branchStore`'s `worktrees` (no request). OLD HereIcon's pulse loop; none under reduced motion.
+- **Abbreviation**: initials of a name's words (two or more), else the whole name; a pull request is "PR".
 
 ## Data
 
@@ -99,3 +97,12 @@ tasks[i].branch?: { names: string[]; here: boolean; worktree: boolean };
 3. A review due in 20 working hours is blue; one due in 4 hours is amber.
 4. No PR shows "Require a merge strategy" as its status.
 5. Check out a task's branch: its icon pulses. A task in a worktree shows the worktree icon. A duplicate shows its line.
+
+**Live results (2026-12-03)**, test org, real Gateway and store:
+
+1. Owner's check (VS Code, side by side).
+2. PR 91 (Agile) with its policy builds pointed at build 87: "Failed: c" (tip "boom"), tests 2/3, coverage 50%, repo "playground". PR 22 (Scrum) at build 80: "Failed at Seeded check". Seeded failed PRs name deleted builds (404): none shown.
+3. Clock on PR 91's date (1 day, 6 h): 4 h after = fresh, 20 h after = soon, 30 h = overdue.
+4. 37 PRs, 5 projects: none shows it. With a temporary blocking policy and PR (removed), the rejected evaluation left status "CI running" and Next unchanged.
+5. Duplicates 16/17: "Duplicated by #17 · Active", "Duplicate of #16 · Resolved". Task branch (faked git): here, worktree, none.
+6. First refresh (Agile): 10 size, 10 tests, 8 coverage, 2 failure reads; idle: 1 list, 0 more.
