@@ -1,4 +1,4 @@
-/** Delay before the popovers (task details, coverage, predecessors, PR history) appear on hover (old.popovers.hoverDelay). Pure: no "vscode" import */
+/** Delay before the popovers (task details, coverage, predecessors, PR history) appear on hover. Pure: no "vscode" import */
 
 export const DEFAULT_POPOVER_DELAY = 500;
 export const MIN_POPOVER_DELAY = 0;
