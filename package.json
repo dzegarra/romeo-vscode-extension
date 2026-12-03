@@ -29,7 +29,6 @@
   "publisher": "dzegarra",
   "main": "./dist/extension.js",
   "scripts": {
-    "icon:render": "node scripts/render-icon.mjs",
     "build": "vite build && vite build -c vite.webview.mts && vite build -c vite.webview.details.mts && vite build -c vite.webview.timeline.mts",
     "watch": "vite build --watch",
     "typecheck": "tsc --noEmit",
