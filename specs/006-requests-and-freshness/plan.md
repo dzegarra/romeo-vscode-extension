@@ -8,6 +8,7 @@
 - Refresh cycles:
   - **fast** (default 120 s, while a view is visible): the 004 query plus `AND [System.ChangedDate] >= '<asOf>'` with `timePrecision=true`, then a batch of the changed ids (API-WIQL-6);
   - **slow** (default 10 min): ids-only query (items that left or were moved/deleted, API-DEL-1, API-DEL-3) and relations of the listed items (link-only changes, tag renames: API-WI-5, API-WI-13).
+- 022 FR-020: Whole team reads the state history of each colleague's Done item in the chosen iterations once (same read and cache as Mine's rows).
 - Caches in memory only in phase one (process 24 h, teams 1 h); a disk cache for immutable answers is deferred until a feature reads history.
 
 - **Shared fetch between windows** (FR-014..FR-017): worktrees mean several windows, each its own extension host process, on one project. Each window keeps its own `RefreshSchedule`; the `run` of a cycle goes through `sharedFetch`, which reads the **shared record** (a JSON file in `context.globalStorageUri`, atomic write by rename), and fetches under a lock only when the record is older than one interval. One record file per organization, project and cycle kind; the throttling pause is one file per organization, since throttling is per organization (API-LIM-1). A file watcher brings other windows' answers in at once. No leader election. The existing cacache disk cache is not used: it keeps answers that cannot change, and this record is a live answer that lives for one interval.

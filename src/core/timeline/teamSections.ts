@@ -15,6 +15,7 @@ import { offModel, type OffResult, type OffSubject } from "./daysOffSpans";
 import { listed, ms, rowEntries, type EntryContext, type RowMode } from "./rows";
 import { buildSections, type SectionId } from "./sections";
 import type { Footer, PersonSection, Section, TeamFooter, TimelineRow } from "./types";
+import type { StateUpdate } from "./states";
 import type { PrData, ViewModelInput } from "./viewModel";
 
 // The person sections of Whole team (015 US2; TIMELINE-21..25): "You" first, with 014's own
@@ -106,6 +107,11 @@ export interface TeamViewInput {
    * for a PR under a row the user expanded (014 US2). A PR with no entry is not read.
    */
   history?: (key: string) => PrHistoryOf | undefined;
+  /**
+   * 022 FR-020: the state history (updates) already read of an item of another person, by id.
+   * Without it, the item has only its state change date: a Done item then draws no bars.
+   */
+  stateUpdates?: (id: number) => readonly StateUpdate[] | undefined;
 }
 
 /** What a row of another person reads of a PR's history; `loading` makes the row busy. */
@@ -318,7 +324,12 @@ export function buildPersonSections(input: PersonSectionsInput): PersonSectionsR
       ...(base.resolvedCountsAsDone ? { resolvedCountsAsDone: true } : {}),
       ...(base.teams ? { teams: base.teams } : {}),
       ...(base.chosenIds ? { chosenIds: base.chosenIds } : {}),
-      updates: new Map(),
+      updates: new Map(
+        cards.flatMap(({ card }) => {
+          const got = team.stateUpdates?.(card.id);
+          return got ? ([[card.id, got]] as const) : [];
+        }),
+      ),
       prData,
       taskUpdates: new Map(),
       branches: base.branches,
@@ -379,4 +390,31 @@ export function buildPersonSections(input: PersonSectionsInput): PersonSectionsR
       nobody: snapshot.chosen === false,
     },
   };
+}
+
+/**
+ * 022 FR-020: the ids of the Done items of the people whose state history the timeline needs for
+ * their bars and does not hold yet; the store asks these once.
+ */
+export function teamHistoryIds(input: ViewModelInput): number[] {
+  const { team } = input;
+  if (!team || team.scope !== "team" || !team.stateUpdates) return [];
+  const { snapshot } = team;
+  const context = snapshot.context;
+  const ids = new Set<number>();
+  for (const pw of snapshot.people) {
+    const personList = buildList({
+      meId: pw.person.id,
+      mine: pw.itemIds,
+      items: snapshot.items,
+      groups: context?.groups ?? [],
+      backlogs: context?.backlogs ?? new Map(),
+      process: context?.process ?? input.process,
+      resolvedCountsAsDone: input.resolvedCountsAsDone === true,
+    });
+    const chosen = new Set((context?.groups ?? []).map((g) => g.sprint.id));
+    for (const { card } of listed(personList, chosen))
+      if (card.category === "Completed" && !team.stateUpdates(card.id)) ids.add(card.id);
+  }
+  return [...ids];
 }

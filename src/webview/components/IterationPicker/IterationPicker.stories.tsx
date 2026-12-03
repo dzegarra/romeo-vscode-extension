@@ -77,7 +77,10 @@ function Live(args: React.ComponentProps<typeof IterationPicker>) {
     <IterationPicker
       {...args}
       iterations={items}
-      onChoose={(ids) => setItems(items.map((i) => ({ ...i, chosen: ids.includes(i.id) })))}
+      onChoose={(ids) => {
+        setItems(items.map((i) => ({ ...i, chosen: ids.includes(i.id) })));
+        args.onChoose?.(ids);
+      }}
     />
   );
 }
@@ -178,5 +181,29 @@ export const EmptyFilter: Story = {
 export const OneChosen: Story = {
   ...small,
   args: { iterations: many(6, 20, 1), open: false, today: "2026-11-20" },
+  render: (a) => <Live {...a} />,
+};
+
+const clickBox = (root: HTMLElement, name: string) =>
+  [...root.querySelectorAll("label")]
+    .find((l) => l.textContent?.startsWith(name))
+    ?.querySelector("input")
+    ?.click();
+
+/** Two ticks not applied yet: the footer counts them, the button still shows the applied set. */
+export const Draft: Story = {
+  ...small,
+  args: { iterations: many(6, 20, 2), open: true, today: "2026-11-20" },
+  render: (a) => <Live {...a} />,
+  play: async ({ canvasElement }) => {
+    clickBox(canvasElement, "Sprint 5 \u00b7 Team 1");
+    clickBox(canvasElement, "Sprint 6");
+  },
+};
+
+/** After Apply: the panel is closed and the button counts the new set. */
+export const Applied: Story = {
+  ...small,
+  args: { iterations: many(6, 20, 4), open: false, today: "2026-11-20" },
   render: (a) => <Live {...a} />,
 };

@@ -178,3 +178,31 @@ it("a reviewed row is faded and draws the vote and the closing note", async () =
   expect(el.querySelector("[aria-label='You approved']")).not.toBeNull();
   expect(getComputedStyle(el.querySelector("[class*=bar]")!).opacity).toBe("0.7");
 });
+
+it("022 FR-021: waiting bars differ by urgency, and the forecast is dashed", async () => {
+  const row = waitingRow({ text: "overdue 3 h", tone: "overdue" });
+  const bar = (extra: object) => ({
+    from: 1,
+    to: 2,
+    kind: "phase" as const,
+    waiting: true,
+    label: "Waiting for your vote",
+    ...extra,
+  });
+  const el = await draw({
+    ...row,
+    spans: [
+      bar({}),
+      bar({ from: 2, to: 3, waitTone: "dueSoon" }),
+      bar({ from: 3, to: 4, waitTone: "overdue" }),
+      bar({ from: 4, to: 5, dashed: true }),
+    ],
+  });
+  const bars = [...el.querySelectorAll<HTMLElement>("[class*=waitBar]")];
+  expect(bars).toHaveLength(4);
+  expect(bars[0]!.className).not.toMatch(/waitSoon|waitOver|waitForecast/);
+  expect(bars[1]!.className).toContain("waitSoon");
+  expect(bars[2]!.className).toContain("waitOver");
+  expect(bars[3]!.className).toContain("waitForecast");
+  expect(bars[3]!.textContent).toBe("");
+});

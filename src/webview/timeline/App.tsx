@@ -695,7 +695,6 @@ function AppBody({
         if (open) setPeopleOpen(false);
       }}
       onChoose={(ids) => send({ type: "chooseIterations", ids })}
-      onReset={() => send({ type: "chooseIterations", ids: [] })}
     />
   );
 

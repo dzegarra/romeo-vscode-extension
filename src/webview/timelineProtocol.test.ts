@@ -15,6 +15,7 @@ describe("page messages of the Sprint timeline are validated by the host (014 T0
       { type: "checkout", key: "r1:7" },
       { type: "chooseIterations", ids: ["a", "b"] },
       { type: "fold", section: "done" },
+      { type: "fold", section: "reviewed" },
       { type: "setFolds", sections: ["inProgress", "done"], folded: true },
       { type: "setOption", option: { name: "density", value: "compact" } },
       { type: "setOption", option: { name: "zoom", value: 150 } },

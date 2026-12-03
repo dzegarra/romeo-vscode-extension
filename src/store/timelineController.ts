@@ -21,6 +21,7 @@ import type { AvatarStore } from "./avatarStore";
 import type { TeamSnapshot, TeamWorkContext } from "../core/team/snapshot";
 import {
   personFold,
+  teamHistoryIds,
   withPersonFolded,
   withPersonSection,
   type Folds,
@@ -300,20 +301,24 @@ export class TimelineController {
     if (!base || !this.teams) return [];
     const user = this.deps.user?.() ?? { id: base.user.id, uniqueName: base.user.uniqueName };
     const out: DaysOffTarget[] = [];
+    const chosen = chosenIterationIds(this.teams, this.chosen);
     for (const t of this.teams) {
-      // A team with no current sprint has no days off to draw.
-      if (!t.current) continue;
-      out.push({
-        id: t.id,
-        name: t.name,
-        projectId: base.projectId,
-        sprint: {
-          id: t.current.id,
-          ...(t.current.start ? { start: t.current.start } : {}),
-          ...(t.current.finish ? { finish: t.current.finish } : {}),
-        },
-        ...(t.member ? { members: [user] } : {}),
-      });
+      // FR-022: every chosen sprint of the team (past ones included), and its current one.
+      const sprints = t.sprints.filter((sp) => chosen.has(sp.id) && sp.id !== t.current?.id);
+      if (t.current) sprints.unshift(t.current);
+      for (const sp of sprints) {
+        out.push({
+          id: t.id,
+          name: t.name,
+          projectId: base.projectId,
+          sprint: {
+            id: sp.id,
+            ...(sp.start ? { start: sp.start } : {}),
+            ...(sp.finish ? { finish: sp.finish } : {}),
+          },
+          ...(t.member ? { members: [user] } : {}),
+        });
+      }
     }
     return out;
   }
@@ -489,7 +494,12 @@ export class TimelineController {
   /** The store's change: a new choice or Refresh reads the items again; a history redraws. */
   storeChanged(kind: "iterations" | "history"): void {
     if (kind === "history") this.deps.update();
-    else void this.prepare();
+    else {
+      // FR-014: the footer says so at once; prepare() clears it when drawn.
+      this.refreshing = true;
+      this.deps.update();
+      void this.prepare();
+    }
   }
 
   async handle(message: Exclude<TimelineMessage, { type: "ready" }>): Promise<void> {
@@ -747,6 +757,13 @@ export class TimelineController {
         ...(this.deps.user?.()?.uniqueName ? { uniqueName: this.deps.user()?.uniqueName } : {}),
       },
       history: (key) => this.otherHistory(key),
+      stateUpdates: (id) => {
+        const h = this.deps.store.history(id);
+        const w = work.snapshot.items.get(id);
+        return h?.state === "ready" && (!w || h.rev === w.rev)
+          ? (h.updates as readonly StateUpdate[])
+          : undefined;
+      },
     };
   }
 
@@ -1078,9 +1095,9 @@ export class TimelineController {
   private ask(input: ViewModelInput): boolean {
     const current = this.deps.current();
     const wanted: HistoryItem[] = [];
-    for (const id of historyIds(input)) {
+    for (const id of new Set([...historyIds(input), ...teamHistoryIds(input)])) {
       if (this.deps.store.history(id)?.state === "error") continue;
-      const w = input.items.get(id);
+      const w = input.items.get(id) ?? input.team?.snapshot.items.get(id);
       if (!w) continue;
       wanted.push({
         id,

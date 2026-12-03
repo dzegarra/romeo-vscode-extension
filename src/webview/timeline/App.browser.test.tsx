@@ -313,15 +313,47 @@ describe("timeline page (014 T021)", () => {
     expect(h.posted).toContainEqual({ type: "checkout", key: "repo/52" });
   });
 
+  it("022 FR-019: the label of Reviewed by you posts fold for its section, and the rows show unfolded", async () => {
+    const h = installHarness();
+    const row = READY.sections[0]!.rows[0]!;
+    const reviewed = (folded: boolean): TimelineModel => ({
+      ...READY,
+      sections: [
+        ...READY.sections,
+        {
+          id: "reviewed",
+          title: "REVIEWED BY YOU",
+          summary: "1 reviewed",
+          folded,
+          rows: [{ ...row, id: "vrepo/9", kind: "review", expandable: false }],
+        },
+      ],
+    });
+    await mount(h, reviewed(true));
+    const head = () =>
+      [...host!.querySelectorAll<HTMLButtonElement>("section button[aria-expanded]")].find((b) =>
+        b.textContent?.includes("REVIEWED BY YOU"),
+      )!;
+    expect(head().getAttribute("aria-expanded")).toBe("false");
+    expect(host!.querySelector('[data-row-id="vrepo/9"]')).toBeNull();
+    await userEvent.click(head());
+    expect(h.posted).toContainEqual({ type: "fold", section: "reviewed" });
+    await act(async () => h.send({ type: "model", model: reviewed(false) }));
+    expect(head().getAttribute("aria-expanded")).toBe("true");
+    expect(host!.querySelector('[data-row-id="vrepo/9"]')).not.toBeNull();
+  });
+
   it("ticking an iteration in the picker posts chooseIterations", async () => {
     const h = installHarness();
     await mount(h, READY);
     await userEvent.click(host!.querySelector('button[aria-expanded="false"][aria-haspopup]')!);
     await userEvent.click(document.querySelector('input[type="checkbox"]:not(:checked)')!);
-    expect(h.posted).toContainEqual({
-      type: "chooseIterations",
-      ids: ["s7", "s6"],
-    });
+    await userEvent.click(
+      [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Apply")!,
+    );
+    expect(h.posted.filter((m) => (m as { type: string }).type === "chooseIterations")).toEqual([
+      { type: "chooseIterations", ids: ["s7", "s6"] },
+    ]);
   });
 
   it("refresh and fold post", async () => {
@@ -1964,5 +1996,14 @@ describe("avatars on the timeline page (016 T022)", () => {
     await vi.waitFor(() => expect(strip(DAY).querySelector("img")).not.toBeNull());
     expect(all()).toEqual(before);
     await vi.waitFor(() => expect(wantedCount(h)).toBeGreaterThan(asked));
+  });
+});
+
+describe("the footer's loading note (022 FR-014)", () => {
+  it("a ready timeline whose footer says it loads shows the note, without the skeleton", async () => {
+    const h = installHarness();
+    await mount(h, { ...READY, footer: { ...READY.footer, loading: "Refreshing the timeline" } });
+    expect(host!.querySelector("footer")!.textContent).toContain("Refreshing the timeline");
+    expect(host!.querySelector("[aria-busy='true']")).toBeNull();
   });
 });

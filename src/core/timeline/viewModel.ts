@@ -10,7 +10,7 @@ import { buildAxis, isCurrent, unionWorkingDays, type AxisIteration } from "./ax
 import { buildSections } from "./sections";
 import type { CommitRef } from "./codingStart";
 import { NEEDS_YOU_TEXT } from "./needsYou";
-import { reviewedRows, waitingNote } from "./reviewRows";
+import { reviewedRows, waitingNote, waitingSpans } from "./reviewRows";
 import { REVIEW_OVERDUE_DAYS } from "../sidebar/prs";
 import type { ReviewRules } from "../reviews/clock";
 import type { PhaseBuild, PhaseThread } from "./phases";
@@ -27,7 +27,7 @@ import {
   type TimelineView,
 } from "./types";
 import type { TeamColors } from "../cards/teamColors";
-import { axisPosition, shortDay } from "./axis";
+import { shortDay } from "./axis";
 import { buildPersonSections, type Folds, type TeamViewInput } from "./teamSections";
 
 // The view model of the Sprint timeline (014 US1; FR-002..FR-004): plain data the host already
@@ -182,15 +182,7 @@ function reviewRows(
           title: pr.title,
           meta,
         },
-        spans: [
-          {
-            from: axisPosition(since, days),
-            to: axisPosition(nowMs, days),
-            kind: "phase",
-            waiting: true,
-            label: "Waiting for your vote",
-          },
-        ],
+        spans: waitingSpans(fact, days, nowMs, rules),
         marks: [],
         ...(note ? { note } : {}),
         expandable: false,

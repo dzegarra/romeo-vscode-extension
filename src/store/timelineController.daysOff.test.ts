@@ -18,8 +18,10 @@ const flush = async (): Promise<void> => {
 };
 const ticked: TeamChoice = { id: "tick", name: "Ticked team", projectId: "p2" };
 
-function setup(scope: "mine" | "team" = "mine", teams: TeamChoice[] = []) {
+function setup(scope: "mine" | "team" = "mine", teams: TeamChoice[] = [], pastChosen = false) {
   const agile = teamOf("agile");
+  const past = { id: "past-1", name: "Past 1", start: "2020-01-06", finish: "2020-01-17" };
+  if (pastChosen) agile.sprints = [past as (typeof agile.sprints)[number], ...agile.sprints];
   const sprint = agile.current!;
   const day = (n: number): string =>
     new Date(Date.parse(`${sprint.start}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -68,7 +70,7 @@ function setup(scope: "mine" | "team" = "mine", teams: TeamChoice[] = []) {
         name: s.name,
         team: agile.name,
         current: s.id === sprint.id,
-        chosen: s.id === sprint.id,
+        chosen: s.id === sprint.id || (pastChosen && s.id === past.id),
       })),
     ),
     chooseIterations: vi.fn(async () => undefined),
@@ -188,5 +190,21 @@ describe("the days off in the controller (015 US4)", () => {
     r.controller.model();
     await flush();
     expect(fired).toHaveBeenCalled();
+  });
+
+  it("a chosen past sprint is read once, 2 reads per team (FR-022, SC-004); none on redraw", async () => {
+    const r = setup("mine", [], true);
+    for (let i = 0; i < 3; i++) {
+      r.controller.model();
+      await flush();
+    }
+    r.controller.model();
+    await flush();
+    expect(r.log.map((l) => l.call).sort()).toEqual([
+      `capacity ${r.agile.id}`,
+      `capacity ${r.agile.id}`,
+      `teamdaysoff ${r.agile.id}`,
+      `teamdaysoff ${r.agile.id}`,
+    ]);
   });
 });

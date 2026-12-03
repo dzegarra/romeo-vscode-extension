@@ -1,9 +1,11 @@
 import { isAzdoError } from "../azdo/errors";
 import { withFeature } from "../azdo/feature";
 import type { CapacityAnswer } from "../core/answers";
+import { diskKey, type DiskCache } from "../azdo/diskCache";
 import { Emitter } from "../core/emitter";
 import {
   buildDaysOff,
+  expandRanges,
   NO_DAYS_OFF,
   type DayRange,
   type DaysOff,
@@ -54,12 +56,42 @@ export interface DaysOffDeps {
     sprintId: string,
   ) => Promise<{ daysOff: DayRange[] }>;
   now?: () => number;
+  /** Past sprints are final (FR-022): read once, kept on disk. Without one every read is the network's. */
+  disk?: Pick<DiskCache, "readThrough">;
 }
 
 interface Held {
   at: number;
-  sprintId: string | undefined;
+  /** A past sprint's answer: never read again. */
+  final: boolean;
   read: Omit<TeamDaysOffRead, "members">;
+}
+
+const wholeDays = (ranges: readonly DayRange[], sprint?: { start: string; finish: string }) =>
+  expandRanges(ranges, sprint).map((d) => ({ start: d, end: d }));
+
+/** One team's reads of several sprints as one read: each sprint's days cut to it, then joined. */
+function mergeSprints(reads: readonly Omit<TeamDaysOffRead, "members">[]): TeamDaysOffRead {
+  const [first] = reads;
+  if (reads.length === 1 && first) return first;
+  const ok = reads.filter((r) => r.capacity !== undefined && r.teamDaysOff !== undefined);
+  if (ok.length === 0) return first ?? { capacity: undefined, teamDaysOff: undefined };
+  const people = new Map<string, CapacityAnswer["teamMembers"][number]>();
+  for (const r of ok) {
+    for (const m of r.capacity?.teamMembers ?? []) {
+      const key = (m.teamMember.id || m.teamMember.uniqueName || "").toLowerCase();
+      const days = wholeDays(m.daysOff ?? [], r.sprint);
+      const have = people.get(key);
+      people.set(
+        key,
+        have ? { ...have, daysOff: [...(have.daysOff ?? []), ...days] } : { ...m, daysOff: days },
+      );
+    }
+  }
+  return {
+    capacity: { teamMembers: [...people.values()] },
+    teamDaysOff: ok.flatMap((r) => wholeDays(r.teamDaysOff ?? [], r.sprint)),
+  };
 }
 
 const isNotFound = (e: unknown): boolean =>
@@ -69,8 +101,8 @@ export class DaysOffStore {
   private readonly changed = new Emitter<void>();
   readonly onDidChange = this.changed.event;
   private readonly held = new Map<string, Held>();
-  /** Teams being read, by key, with the sprint they were asked for. */
-  private readonly loading = new Map<string, string | undefined>();
+  /** Team sprints being read, by key. */
+  private readonly loading = new Set<string>();
   /** Bumped by `clear()`: an older answer sets and fires nothing. */
   private generation = 0;
   private scope: string | undefined;
@@ -84,7 +116,13 @@ export class DaysOffStore {
   }
 
   private keyOf(org: string, t: DaysOffTarget): string {
-    return `${org}/${t.projectId}/${t.id}`.toLowerCase();
+    return `${org}/${t.projectId}/${t.id}/${t.sprint.id}`.toLowerCase();
+  }
+
+  /** A sprint that finished before today: its days off cannot change any more (FR-022). */
+  private isPast(t: DaysOffTarget): boolean {
+    const finish = t.sprint.finish ? Date.parse(t.sprint.finish) : Number.NaN;
+    return !Number.isNaN(finish) && finish + 86_400_000 <= this.now();
   }
 
   /**
@@ -102,10 +140,9 @@ export class DaysOffStore {
       if (!t.projectId) continue;
       const key = this.keyOf(org, t);
       const held = this.held.get(key);
-      const fresh =
-        held !== undefined && this.now() - held.at < HOUR_MS && held.sprintId === t.sprint.id;
+      const fresh = held !== undefined && (held.final || this.now() - held.at < HOUR_MS);
       if (fresh || this.loading.has(key)) continue;
-      this.loading.set(key, t.sprint.id);
+      this.loading.add(key);
       void this.load(org, t, key, feature, generation);
     }
   }
@@ -117,7 +154,10 @@ export class DaysOffStore {
   daysOff(targets: readonly DaysOffTarget[]): DaysOff {
     const org = this.deps.org();
     if (!org) return NO_DAYS_OFF;
-    const reads: TeamDaysOffRead[] = [];
+    const byTeam = new Map<
+      string,
+      { reads: Omit<TeamDaysOffRead, "members">[]; t: DaysOffTarget }
+    >();
     let pending = false;
     for (const t of targets) {
       if (!t.projectId) continue;
@@ -126,8 +166,14 @@ export class DaysOffStore {
         pending = true;
         continue;
       }
-      reads.push({ ...held.read, ...(t.members ? { members: t.members } : {}) });
+      const team = byTeam.get(t.id) ?? { reads: [], t };
+      team.reads.push(held.read);
+      byTeam.set(t.id, team);
     }
+    const reads: TeamDaysOffRead[] = [...byTeam.values()].map(({ reads: r, t }) => ({
+      ...mergeSprints(r),
+      ...(t.members ? { members: t.members } : {}),
+    }));
     return reads.length > 0 ? buildDaysOff(reads, { pending }) : NO_DAYS_OFF;
   }
 
@@ -149,11 +195,28 @@ export class DaysOffStore {
     const read = await withFeature(feature, () => this.readTeam(org, t));
     if (generation !== this.generation) return;
     this.loading.delete(key);
-    this.held.set(key, { at: this.now(), sprintId: read.sprintId, read: read.read });
+    this.held.set(key, { at: this.now(), final: read.final, read: read.read });
     this.changed.fire();
   }
 
   private async readTeam(org: string, t: DaysOffTarget): Promise<Omit<Held, "at">> {
+    const sprint = t.sprint;
+    const sprintId = sprint.id;
+    const final = this.isPast(t);
+    const disk = this.deps.disk;
+    const read = () => this.readPair(org, t);
+    if (!final || !disk) return { final, read: await read() };
+    // A past sprint's pair is final: the disk keeps it (only when both reads answered).
+    const kept = await disk.readThrough<Omit<TeamDaysOffRead, "members">>({
+      key: diskKey(org, t.projectId, "daysOff", `${t.id}:${sprintId}`),
+      accept: () => true,
+      read,
+      keep: (v) => (v.capacity !== undefined && v.teamDaysOff !== undefined ? {} : undefined),
+    });
+    return { final, read: kept };
+  }
+
+  private async readPair(org: string, t: DaysOffTarget): Promise<Omit<TeamDaysOffRead, "members">> {
     const sprint = t.sprint;
     const sprintId = sprint.id;
     const [capacity, teamDaysOff] = await Promise.all([
@@ -166,14 +229,11 @@ export class DaysOffStore {
       ),
     ]);
     return {
-      sprintId,
-      read: {
-        capacity,
-        teamDaysOff,
-        ...(sprint.start && sprint.finish
-          ? { sprint: { start: sprint.start, finish: sprint.finish } }
-          : {}),
-      },
+      capacity,
+      teamDaysOff,
+      ...(sprint.start && sprint.finish
+        ? { sprint: { start: sprint.start, finish: sprint.finish } }
+        : {}),
     };
   }
 

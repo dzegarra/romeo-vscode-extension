@@ -381,7 +381,8 @@ export function rowEntries(
   const entries: SectionEntry[] = [];
   const sleeping: Footer["asleep"] = [];
   for (const { card, teams: owners, sprint } of cards) {
-    if (seen.has(card.id)) continue;
+    // 022 FR-018: a Removed item is not drawn (Mine and Whole team).
+    if (card.category === "Removed" || seen.has(card.id)) continue;
     seen.add(card.id);
     const w = input.items.get(card.id);
     const text = (field: string): string | undefined => {

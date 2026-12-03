@@ -14,9 +14,9 @@ export interface IterationPickerProps {
   iterations: IterationChoice[];
   open: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** The new set of chosen ids, after a box was ticked or cleared. */
+  /** The chosen ids, once, when "Apply" is pressed (ticks and Reset only change a draft). */
   onChoose?: (ids: string[]) => void;
-  onReset?: () => void;
+  /** Not used any more: Reset changes the draft; Apply posts it. */
   /** Shows "Earlier iterations" under a team; asks for its older iterations. */
   onShowEarlier?: (team: string) => void;
   /** ISO date that decides past or future for an iteration that is not current; default: now. */
@@ -69,14 +69,17 @@ export function IterationPicker({
   open,
   onOpenChange,
   onChoose,
-  onReset,
   onShowEarlier,
   today = new Date().toISOString().slice(0, 10),
 }: IterationPickerProps) {
   const panelId = useId();
   const filterRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const chosen = iterations.filter((i) => i.chosen);
+  // The ticks not applied yet; null = the applied ones. Closing drops it.
+  const [draft, setDraft] = useState<string[] | null>(null);
+  const applied = iterations.filter((i) => i.chosen);
+  const list = draft ? iterations.map((i) => ({ ...i, chosen: draft.includes(i.id) })) : iterations;
+  const chosen = list.filter((i) => i.chosen);
   const starts = chosen.map((i) => i.start).filter((d): d is string => !!d);
   const finishes = chosen.map((i) => i.finish).filter((d): d is string => !!d);
   const span =
@@ -85,19 +88,28 @@ export function IterationPicker({
   // Open: the filter has the focus. Closed: the filter is empty again.
   useEffect(() => {
     if (open) filterRef.current?.focus({ preventScroll: true });
-    else setQuery("");
+    else {
+      setQuery("");
+      setDraft(null);
+    }
   }, [open]);
 
   const toggle = (id: string) =>
-    onChoose?.(iterations.filter((i) => (i.id === id ? !i.chosen : i.chosen)).map((i) => i.id));
+    setDraft(list.filter((i) => (i.id === id ? !i.chosen : i.chosen)).map((i) => i.id));
+  const apply = () => {
+    onChoose?.(chosen.map((i) => i.id));
+    setDraft(null);
+    onOpenChange?.(false);
+  };
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const shown = filterIterations(iterations, query);
+  const shown = filterIterations(list, query);
   const ticked = tickedFirst(shown).filter((i) => i.chosen);
-  const teams = [...new Set(iterations.map((i) => i.team))]
+  const teams = [...new Set(list.map((i) => i.team))]
     .map((team) => ({ team, rows: shown.filter((i) => i.team === team && !i.chosen) }))
     .filter((g) => g.rows.length > 0 || (words.length === 0 && onShowEarlier));
   const text = buttonText(iterations);
+  const nApplied = applied.length;
 
   const row = (it: IterationChoice, withTeam: boolean) => {
     const w = when(it, today);
@@ -113,9 +125,8 @@ export function IterationPicker({
             </span>
           )}
         </span>
-        <span className={cx(s.dates, w === "Past" && s.past)}>
+        <span className={cx(s.dates, w === "Past" && s.past, w === "Current" && s.current)}>
           {range(it.start, it.finish)}
-          {w === "Current" && <span className={s.current}>Current</span>}
         </span>
       </label>
     );
@@ -134,12 +145,12 @@ export function IterationPicker({
         onClick={() => onOpenChange?.(!open)}
       >
         <Glyph name="calendar" size={14} />
-        {chosen.length === 1 ? (
+        {nApplied === 1 ? (
           <span className={s.name1}>{text}</span>
         ) : (
           <>
             <span className={s.label}>Iterations</span>
-            <span className={s.count}>{chosen.length}</span>
+            <span className={s.count}>{nApplied}</span>
           </>
         )}
         <Glyph name="chevron-down" size={14} />
@@ -166,7 +177,7 @@ export function IterationPicker({
             {words.length > 0 && (
               <>
                 <span className={s.n}>
-                  {shown.length} of {iterations.length}
+                  {shown.length} of {list.length}
                 </span>
                 <button
                   type="button"
@@ -226,12 +237,17 @@ export function IterationPicker({
             ))}
           </div>
           <div className={s.foot}>
-            <span>
+            <span className={s.summary}>
               {chosen.length} chosen{span && ` \u00b7 ${span}`}
             </span>
-            <Button variant="ghost" onClick={onReset}>
-              Reset
-            </Button>
+            <span className={s.actions}>
+              <Button variant="ghost" onClick={() => setDraft([])}>
+                Reset
+              </Button>
+              <Button variant="primary" onClick={apply}>
+                Apply
+              </Button>
+            </span>
           </div>
         </div>
       )}

@@ -581,6 +581,49 @@ export const WaitingSoon: Story = {
   decorators: [scroll],
   args: { ...base, row: waitingNoted(61, "due Mon 10:00 · 5 h left", "soon") },
 };
+/** 022 FR-021: the bars of a waiting PR by urgency: fresh (wait + dashed forecast), due soon, overdue. */
+const waitingBars = (spans: Row["spans"], note: NonNullable<Row["note"]>): Row => ({
+  ...waitingNoted(64, note.text, note.tone as "fresh" | "soon" | "overdue"),
+  spans,
+});
+const bar = (from: number, to: number, extra: Partial<Row["spans"][number]> = {}) => ({
+  from,
+  to,
+  kind: "phase" as const,
+  waiting: true,
+  label: "Waiting for your vote",
+  ...extra,
+});
+export const WaitingBarsFresh: Story = {
+  decorators: [scroll],
+  args: {
+    ...base,
+    row: waitingBars([bar(0.5, 1.5), bar(1.5, 3, { dashed: true })], {
+      text: "due Mon 10:00 · 2 days left",
+      tone: "fresh",
+    }),
+  },
+};
+export const WaitingBarsDueSoon: Story = {
+  decorators: [scroll],
+  args: {
+    ...base,
+    row: waitingBars([bar(0.5, 2.5, { waitTone: "dueSoon" }), bar(2.5, 3, { dashed: true })], {
+      text: "due Mon 10:00 · 5 h left",
+      tone: "soon",
+    }),
+  },
+};
+export const WaitingBarsOverdue: Story = {
+  decorators: [scroll],
+  args: {
+    ...base,
+    row: waitingBars([bar(0.5, 2), bar(2, 3.5, { waitTone: "overdue" })], {
+      text: "overdue 3 h",
+      tone: "overdue",
+    }),
+  },
+};
 export const WaitingCompact: Story = {
   decorators: [scroll],
   args: {
