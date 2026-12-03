@@ -1,6 +1,7 @@
 import { withFeature } from "../azdo/feature";
 import type { GitRepository, PullRequestAnswer } from "../core/answers";
 import { branchProblem } from "../core/reviews/worktree";
+import { recordWorktreeOrigin } from "./worktreeOrigins";
 import { decideCheckout, type CheckoutMode } from "../core/worktrees/worktrees";
 import { voteLabel, votePickItems, votedText, voteOf } from "../core/reviews/vote";
 import type { Known, ReviewedFact, ReviewFact } from "../core/sidebar/inputs";
@@ -188,7 +189,7 @@ export async function reviewPullRequest(deps: ReviewDeps, key?: string): Promise
 
   let ready = false;
   if (how === HERE) ready = await deps.checkOut(remote, branch);
-  else ready = await openWorktree(deps, remote, branch);
+  else ready = await openWorktree(deps, remote, branch, pr.pullRequestId);
   if (!ready) return;
 
   // The linked work items, in the browser (the Details panel of phase three will take this over).
@@ -208,6 +209,7 @@ async function openWorktree(
   deps: ReviewDeps,
   remote: { org: string; project: string; repo: string },
   branch: string,
+  pullRequestId: number,
 ): Promise<boolean> {
   const { ui } = deps;
   const wt = await deps.worktree(remote);
@@ -229,7 +231,11 @@ async function openWorktree(
       await ui.info(`${branch} is already checked out in this window.`);
       return true;
     }
-    path ??= await wt.add(branch);
+    if (path === undefined) {
+      path = await wt.add(branch);
+      // What the worktree is for, so it can be told from a leftover (026 US3).
+      recordWorktreeOrigin({ path, branch, kind: "review", id: pullRequestId });
+    }
     await wt.open(path);
     return true;
   } catch (e) {

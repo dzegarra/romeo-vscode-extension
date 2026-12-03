@@ -9,6 +9,7 @@ Romeo brings your Azure DevOps Boards work into VS Code: the items assigned to y
 - **Sidebar**: your sprint work, and a "Now" tab with the pull requests to review, the ones that are stuck and the branches to clean up.
 - **Work item details**: fields, tasks, dependencies, branches and activity in an editor tab. Move a state or add a task.
 - **Branches and pull requests**: create a branch from a work item, then create, publish, complete, review and vote on pull requests.
+- **Worktrees**: open a branch in its own worktree from any menu, and see which worktrees can be removed.
 - **Sprint timeline**: your sprint on a days axis, with state bars, pull request phases and CI marks.
 - **Whole team**: see your teammates' work under yours, with their days off.
 - **Status bar**: the work items of the branch you have checked out.

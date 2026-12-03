@@ -381,4 +381,7 @@ export const WORKTREE_COMMANDS = {
   removeMany: "romeo-azdo.worktrees.removeMany",
   cleanUp: "romeo-azdo.worktrees.cleanUp",
   refresh: "romeo-azdo.worktrees.refresh",
+  open: "romeo-azdo.worktrees.open",
+  removeAt: "romeo-azdo.worktrees.removeAt",
+  openOwner: "romeo-azdo.worktrees.openOwner",
 } as const;
