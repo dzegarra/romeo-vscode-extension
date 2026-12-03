@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-03
 
-**Status**: Spec and plan done; designs (rows, merged bracket, picker) and tasks next
+**Status**: Spec, plan and tasks done; designs (rows, merged bracket, picker) first in implement
 
 **Input**: The owner's change list of 2026-12-03 (Sprint timeline part); port first from the old project (`vscode-azdo-workitems`). Needs 014, 015 and 021 (RefBadge type abbreviation, FR-005).
 
