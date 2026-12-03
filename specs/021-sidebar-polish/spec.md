@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-03
 
-**Status**: Tasks ready; implement US1 next
+**Status**: US1 done; implement US2 next
 
 **Input**: The owner's change list of 2026-12-03 (sidebar part); port first from the old project (`vscode-azdo-workitems`). Needs 018–020. The CI failure cause, tests and coverage on PR cards move here from CI and coverage (024).
 
