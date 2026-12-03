@@ -6,14 +6,14 @@ description: "Tasks of 022: Sprint timeline polish"
 
 **Input**: [spec.md](spec.md), [plan.md](plan.md)
 
-**Tests**: `src/core/timeline` modules test first (constitution VI); browser tests beside the components (`*.browser.test.tsx`) and `src/webview/timeline/App.browser.test.tsx`.
+**Tests**: `src/core/timeline` modules test first (constitution VI); browser tests beside the components.
 
 **Organization**: by story. Three `[UI:variant]` items (two-line row, merged bracket, picker) need a canvas design (the owner-described changes of T022, T027 do not) and the owner's approval before their code; the rest are `[UI:port]` or CSS fixes. `OLD = /home/dzegarra/Projects/vscode-azdo-workitems`.
 
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: parallel (other files, no dependency on an unfinished task)
-- Every task ends with `npm run check` (oxlint, types, tests) and `npx oxfmt` on the changed files. Every UI task also ends with Self-check: ui-check at 300 px, dark and light.
+- Every task ends with `npm run check` (oxlint, types, tests) and `npx oxfmt` on the changed files. Every UI task also ends with Self-check: ui-check, 300 px, both themes.
 
 ---
 
@@ -85,6 +85,7 @@ description: "Tasks of 022: Sprint timeline polish"
 
 - [ ] T024 [US7] Model (FR-018, FR-020, FR-021): test first. `src/core/timeline/rows.ts` and `teamSections.ts` drop Removed items; find why others' Done items have no state bars and give them the bars from the history already read (a new read only if none exists, logged against 006); `reviewRows.ts` ports `OLD/src/views/timeline/sprintTimelineModel.ts` `reviewRow` segments (`wait`/`dueSoon` publication → min(now, due), `overdue` due → now, else dashed `wait` now → due) on 021's clock.
 - [ ] T025 [US7] [UI:port] "Reviewed by you" unfolds from its label (FR-019): fix the fold handling of section id `reviewed` in `src/webview/components/TimelineSection/` / `src/webview/timeline/App.tsx`, browser test. Segment colours `wait`/`dueSoon`/`overdue` and the dashed forecast as `OLD/src/views/timeline/webview/components/Legend.tsx` and its CSS, on tokens. Stories: fresh, due soon, overdue. Self-check: ui-check. Depends on T024.
+- [ ] T029 [US7] Days off of past sprints (FR-022, SC-004): test first. `timelineController.ts` `daysOffTargets()` asks every chosen iteration of each team, not only `t.current`; `daysOffStore.ts` keys by sprint and keeps past sprints on disk (read once). Pin the read count.
 
 ---
 
@@ -100,7 +101,7 @@ description: "Tasks of 022: Sprint timeline polish"
 
 ## Phase 7: Polish
 
-- [ ] T020 Live check on the test org, plan Checks 1–9; results in plan.md, condensed.
+- [ ] T020 Live check on the test org, plan Checks 1–10; results in plan.md, condensed.
 - [ ] T021 `npm run check`, `npx oxfmt` on changed files; update `docs/architecture.md` / `docs/design-system.md` only where this feature adds to them.
 
 ---
@@ -108,5 +109,4 @@ description: "Tasks of 022: Sprint timeline polish"
 ## Dependencies
 
 - T003 → T005; T011 → T014, T016; T006 → T007 → T008 → T009; T002 before T008 and T012; T018 → T019; T024 → T025; T024 before T026 (both edit `reviewRows.ts`).
-- Stories are otherwise independent; order P1 (US1, US2) → P2 (US3, US4) → P3 (US5). MVP: US1.
-- Implement chats (owner, 2026-12-03, to save tokens): (1) designs T003 + T011 in one `/ui-design` round, owner approval; (2) Setup + US1: T001, T002, T004, T005; (3) US2: T006–T010 (needs no design, can go first); (4) US3: T012–T016; (5) US4 + US5: T017–T019; (6) second list, timeline: T022–T025; (7) US6 + Polish: T026–T028, T020, T021. Chats 2 and 4 write UI only after chat 1's approval.
+- Implement chats (owner, 2026-12-03, to save tokens): (1) designs T003 + T011 in one `/ui-design` round, owner approval; (2) Setup + US1: T001, T002, T004, T005; (3) US2: T006–T010 (needs no design, can go first); (4) US3: T012–T016; (5) US4 + US5: T017–T019; (6) second list, timeline: T022–T025, T029; (7) US6 + Polish: T026–T028, T020, T021. Chats 2 and 4 write UI only after chat 1's approval.

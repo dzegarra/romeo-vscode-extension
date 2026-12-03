@@ -4,7 +4,7 @@
 
 ## Summary
 
-Two-line first column (021 abbreviations); OLD (= `vscode-azdo-workitems`) review rows, groups, option and flash; merged sprint brackets; a picker for 100+ iterations; scope switch right; Whole team fixes. Second list: picker Apply, loading note, optional reviews everywhere, overlay scrollbar, card confetti, timeline row fixes.
+Two-line first column (021 abbreviations); OLD (= `vscode-azdo-workitems`) review rows, groups, option and flash; merged sprint brackets; a picker for 100+ iterations; scope switch right; Whole team fixes. Second list: FR-013–FR-022.
 
 ## Technical Context
 
@@ -13,6 +13,7 @@ Only what this feature adds to docs/architecture.md:
 - **Performance Goals** (006 budget, SC-004):
   - "Reviewed by you" reuses 020's reads: the active list (API-PR-7, my vote) and the closed-by-reviewer list (API-PR-15). The latter's `minTime` widens from 14 days to the axis start: one read when the chosen iterations change, then every 10 minutes as today.
   - The vote moment comes from the PR's threads (API-PR-12, `VoteUpdate`): one read per reviewed PR. A closed PR's threads are final (disk cache); an active PR's are re-read on a new iteration only.
+  - Days off (FR-022): API-TEAM-15/-18/-19 per team and chosen iteration, not only the current one. A past sprint's are final: read once, disk cache; current/future keep the hourly read.
   - With the option off, none of these reads is made for the timeline. Every other change adds no request.
 
 ## Constitution Check
@@ -39,7 +40,8 @@ src/core/sidebar/viewModel.ts        # FR-015 Now tab follows includeOptional
 src/core/cards/confetti.ts           # new: port of OLD fun/cardConfetti.ts, duration from the setting
 src/webview/components/ WorkCard (CardConfetti), SidebarView (overlay scrollbar), IterationPicker
   (draft + Apply, width, max height, bold range), TimelineSection (FR-019 fold)
-src/store/timelineController.ts      # FR-014 loading state before every timeline read
+src/store/timelineController.ts      # FR-014 loading state before every read; FR-022 days-off targets
+src/store/daysOffStore.ts            # FR-022 sprint per target, past sprints cached on disk
 ```
 
 **Structure Decision**: logic beside the timeline modules; UI in the existing components.
@@ -86,4 +88,5 @@ Settings: `romeo-azdo.timeline.mergeSprints` (default true), `romeo-azdo.timelin
 6. Whole team: NOW over the person headers, their teams named, OFF hidden under the first column when scrolled.
 7. Picker: ticks load nothing until Apply; footer loading note after Apply; bold current range.
 8. One optional review: hidden in PRs, Now and timeline; shown after "Show optional". Overflowing sidebar keeps its width. Merged PR card: confetti for the set minutes.
-9. No Removed rows; "Reviewed by you" opens; colleague's Done item has bars; waiting PR: due-soon / overdue colours and forecast.
+9. A past sprint with my days off chosen: its OFF days drawn; one read pair, none on redraw.
+10. No Removed rows; "Reviewed by you" opens; colleague's Done item has bars; waiting PR: due-soon / overdue colours and forecast.

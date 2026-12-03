@@ -88,9 +88,9 @@ FR-015–FR-017.
 
 ### User Story 7 - Timeline rows fixed (Priority: P1)
 
-FR-018–FR-021.
+FR-018–FR-022.
 
-**Independent Test**: test org: a Removed item is gone; "Reviewed by you" opens; Whole team shows a colleague's Done item with bars; a PR due in 3 h has a due-soon bar and a dashed forecast, one past due an overdue segment.
+**Independent Test**: test org: a Removed item is gone; "Reviewed by you" opens; Whole team shows a colleague's Done item with bars; a PR due in 3 h has a due-soon bar and a dashed forecast, one past due an overdue segment; days off of a past chosen sprint are drawn.
 
 ### Edge Cases
 
@@ -124,13 +124,14 @@ FR-018–FR-021.
 - **FR-019**: "Reviewed by you" folds and unfolds from its label like the other groups.
 - **FR-020**: Whole team: Done items of every person get their state bars.
 - **FR-021**: Waiting-review rows: OLD's `reviewRow` segments (`wait` / `dueSoon` / `overdue`) and dashed forecast from NOW to due.
+- **FR-022**: Days off are drawn for every chosen iteration, past ones included, not only each team's current sprint (bug, also in OLD).
 
 ## Success Criteria _(mandatory)_
 
 - **SC-001**: With three synced teams, the header is two bracket rows shorter by default than with the merge setting off.
 - **SC-002**: At 300 px the rows, review rows and flash match the old timeline in both themes (ui-check against the approved boards and the old components).
 - **SC-003**: The picker opens and filters 120 iterations without visible delay and never leaves the window.
-- **SC-004**: "Reviewed by you" costs at most the old project's reads (one per chosen period, kept as 019b); hiding the option makes no review read; all other changes add no request.
+- **SC-004**: "Reviewed by you" costs at most the old project's reads (one per chosen period, kept as 019b); hiding the option makes no review read; FR-022 adds 2 reads per team and past chosen sprint, once (final, disk cache); all other changes add no request.
 
 ## Assumptions
 
