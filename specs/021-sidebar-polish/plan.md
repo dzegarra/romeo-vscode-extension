@@ -49,7 +49,7 @@ src/webview/myWork/App.tsx                         # SprintStrip gone (component
 
 | Component / screen          | Path    | Reference                                    | States                            |
 | --------------------------- | ------- | -------------------------------------------- | --------------------------------- |
-| Tokens and fonts            | port    | OLD `look-old.css`, `fonts.css`        | dark, light                       |
+| Tokens and fonts            | port    | OLD look stylesheet, `fonts.css`             | dark, light                       |
 | SidebarTabs                 | port    | OLD sidebar `Tabs.tsx`, `tabs-now-track.css` | selected, reduced motion          |
 | Group labels                | port    | OLD labels (uppercase, 0.04em)               | –                                 |
 | RefBadge                    | variant | current RefBadge + abbreviation; story       | item, pr, with and without abbrev |
@@ -60,7 +60,7 @@ src/webview/myWork/App.tsx                         # SprintStrip gone (component
 
 ## Decisions
 
-- **Palette**: the old fixed values replace the theme-read ones in `BASE` for dark and light, globally (owner, 2026-12-03); no opt-in "look" class like OLD's `body.look-old.
+- **Palette**: the old fixed values replace the theme-read ones in `BASE` for dark and light, globally (owner, 2026-12-03); no opt-in "look" class as in OLD.
 - **Fonts**: IBM Plex Sans body, Space Grotesk headings, tabs and sprint and iteration names, IBM Plex Mono IDs and code, as OLD. Bundled, so the CSP is unchanged.
 - **Tabs**: Motion `layoutId` indicator with OLD's `SPRING` (stiffness 500, damping 40); no 6 px bar padding or indicator inset; no transition under reduced motion (existing `motion` helper).
 - **Review clock**: due soon = time left ≤ `romeo-azdo.reviews.dueSoonHours` working hours (default 6, OLD). Fresh is blue (`--in-flight` token), soon is amber, overdue is red. The time text moves to the header's first row in both densities.
