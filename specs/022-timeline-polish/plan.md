@@ -66,7 +66,7 @@ src/store/daysOffStore.ts            # FR-022 sprint per target, past sprints ca
 - **Scrollbar**: native bar hidden (`scrollbar-width: none`); a thin thumb in VS Code's `scrollbarSlider` colours drawn over the right edge, only while the content overflows.
 - **Confetti**: OLD's pieces and opacity (0.30 → 0.12) for `cards.confettiMinutes` after the PR's close or the item's finish; 0 = off.
 - **Review bars**: due = publication + `maxWaitHours` in working time (021 clock). Segments `wait` (or `dueSoon` when late) publication → min(now, due); `overdue` due → now; else a dashed `wait` now → due (the forecast).
-- **Background**: `bg` loses `palette` in `design/tokens.ts` (021's `#000`/`#fff`); panels set `--bg: var(--vscode-editor-background)`. Layers over `bg` (`raised`, `raised-hover`, …) drop their palette values and mix over it.
+- **Background**: new token `page` (theme var, no palette): sidebar `--vscode-sideBar-background`, panels `--vscode-editor-background`. `html`/`body` and the page's sticky surfaces use it; `--bg` and all component colours keep 021's values.
 - **Removed / Done / fold**: Removed rows dropped in the model; others' Done items get bars from the state history already read for them (a new read only if T024 finds none, checked against 006); "reviewed" gets the fold handling of the other group ids.
 
 ## Data
