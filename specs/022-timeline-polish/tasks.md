@@ -93,16 +93,16 @@ description: "Tasks of 022: Sprint timeline polish"
 
 **Independent Test**: spec US6.
 
-- [ ] T026 [US6] Optional reviews (FR-015): test first. `src/core/sidebar/viewModel.ts` (Now tab) and `src/core/timeline/reviewRows.ts` ("Waiting for review") filter with `PrOptions.includeOptional` through 021's `core/reviews/clock.ts`; the timeline redraws on change.
-- [ ] T027 [P] [US6] Overlay scrollbar (FR-016) in `src/webview/components/SidebarView/`: native bar hidden, thin thumb in VS Code's `scrollbarSlider` colours over the right edge, only while the content overflows. Browser test: content width equal with and without overflow. Story: overflow, none. Also FR-023: token `page` (theme sidebar / editor background) in `design/tokens.ts` (regenerate `tokens.css`) for `html`/`body` and sticky page surfaces of the three `page.css`; components unchanged; note it in `docs/design-system.md`. Self-check: ui-check.
-- [ ] T028 [P] [US6] [UI:port] Confetti (FR-017): setting `romeo-azdo.cards.confettiMinutes` (default 60, 0 = off) in `package.json` and `docs/guide/settings.md`; test first, new `src/core/cards/confetti.ts` ports `OLD/src/fun/cardConfetti.ts` with the duration from the setting; `src/webview/components/WorkCard/` ports `OLD/src/webview-shared/components/WorkCard/CardConfetti.tsx` + `.module.css` on tokens, from the PR's close or the item's finish date. Stories: just finished, fading, gone. Self-check: ui-check.
+- [x] T026 [US6] Optional reviews (FR-015): test first. `src/core/sidebar/viewModel.ts` (Now tab) and `src/core/timeline/reviewRows.ts` ("Waiting for review") filter with `PrOptions.includeOptional` through 021's `core/reviews/clock.ts`; the timeline redraws on change.
+- [x] T027 [P] [US6] Overlay scrollbar (FR-016) in `src/webview/components/SidebarView/`: native bar hidden, thin thumb in VS Code's `scrollbarSlider` colours over the right edge, only while the content overflows. Browser test: content width equal with and without overflow. Story: overflow, none. Also FR-023: token `page` (theme sidebar / editor background) in `design/tokens.ts` (regenerate `tokens.css`) for `html`/`body` and sticky page surfaces of the three `page.css`; components unchanged; note it in `docs/design-system.md`. Self-check: ui-check.
+- [x] T028 [P] [US6] [UI:port] Confetti (FR-017): setting `romeo-azdo.cards.confettiMinutes` (default 60, 0 = off) in `package.json` and `docs/guide/settings.md`; test first, new `src/core/cards/confetti.ts` ports `OLD/src/fun/cardConfetti.ts` with the duration from the setting; `src/webview/components/WorkCard/` ports `OLD/src/webview-shared/components/WorkCard/CardConfetti.tsx` + `.module.css` on tokens, from the PR's close or the item's finish date. Stories: just finished, fading, gone. Self-check: ui-check.
 
 ---
 
 ## Phase 7: Polish
 
 - [ ] T020 Live check on the test org, plan Checks 1–10; results in plan.md, condensed.
-- [ ] T021 `npm run check`, `npx oxfmt` on changed files; update `docs/architecture.md` / `docs/design-system.md` only where this feature adds to them.
+- [x] T021 `npm run check`, `npx oxfmt` on changed files; update `docs/architecture.md` / `docs/design-system.md` only where this feature adds to them.
 
 ---
 

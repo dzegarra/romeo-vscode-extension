@@ -187,6 +187,7 @@ export function buildPullRequestCard(input: PullRequestCardInput): PullRequestCa
     key: pr.key,
     ...(workItem !== undefined ? { workItem } : {}),
     ...shell,
+    ...(merged && pr.closedAt ? { finishedAt: pr.closedAt } : {}),
     ...(input.current ? { current: true } : {}),
     role,
     ...(input.hereKind ? { hereKind: input.hereKind } : {}),

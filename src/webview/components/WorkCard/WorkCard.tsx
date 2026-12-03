@@ -18,6 +18,7 @@ import {
 import type { CardDensity, CardShell, CardTone } from "../../../core/cards/models.ts";
 import { TRANSITION } from "../../motion.tsx";
 import { cx } from "../cx.ts";
+import { CardConfetti, useConfettiOpacity } from "./CardConfetti.tsx";
 import s from "./WorkCard.module.css";
 
 export interface WorkCardProps {
@@ -182,12 +183,14 @@ export function WorkCard(props: WorkCardProps) {
     rootProps,
   } = props;
   const { root, onExitComplete } = useDensityMorph(density);
+  // 022 FR-017: finished a short while ago, the card keeps its confetti and is not faded.
+  const confetti = useConfettiOpacity(card.finishedAt);
   const classes = cx(
     s.card,
     TONES[card.tone],
     density === "compact" && s.compact,
     skeleton && s.skeleton,
-    card.faded && s.faded,
+    card.faded && confetti === undefined && s.faded,
     card.completed && s.completed,
     card.dashed && s.dashed,
     card.current && s.current,
@@ -197,6 +200,10 @@ export function WorkCard(props: WorkCardProps) {
     className,
   );
   const lines = skeleton === 4 ? 4 : 3;
+  const layer =
+    confetti !== undefined && !skeleton ? (
+      <CardConfetti seed={card.key} opacity={confetti} />
+    ) : null;
   const common = {
     role: Tag === "li" ? "treeitem" : "listitem",
     tabIndex: 0,
@@ -225,10 +232,12 @@ export function WorkCard(props: WorkCardProps) {
   const ref = root as React.RefObject<HTMLElement & HTMLLIElement>;
   return Tag === "li" ? (
     <li ref={ref} {...common} aria-busy={skeleton ? true : undefined}>
+      {layer}
       {content}
     </li>
   ) : (
     <article ref={ref} {...common} aria-busy={skeleton ? true : undefined}>
+      {layer}
       {content}
     </article>
   );

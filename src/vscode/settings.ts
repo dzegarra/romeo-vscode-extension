@@ -7,6 +7,7 @@ import type { TeamPeopleSettings } from "../store/teamPeopleStore";
 import type { StateCategory } from "../core/process/model";
 import type { ConnectionSettings } from "../core/connection/resolve";
 import type { CoverageThresholds } from "../core/cards/coverage";
+import { normalizeConfettiMinutes } from "../core/cards/confetti";
 import { DUE_SOON_HOURS } from "../core/reviews/clock";
 import { DEFAULT_NAME_TEMPLATE } from "../core/branches/name";
 import { refreshIntervals } from "../core/freshness/intervals";
@@ -149,6 +150,11 @@ export function cardsAsleepAfterDays(): number {
   return normalizeAsleepDays(config().get("cards.asleepAfterDays"));
 }
 
+/** 022 FR-017: minutes a card of a merged PR or finished item keeps its confetti; 0 = off. */
+export function cardsConfettiMinutes(): number {
+  return normalizeConfettiMinutes(config().get("cards.confettiMinutes"));
+}
+
 /** 018 FR-006: the raw `teams.colors` value; core validates it (`parseTeamColors`). */
 export function teamColors(): unknown {
   return config().get<unknown>("teams.colors");
@@ -184,6 +190,7 @@ export function affectsSidebar(e: vscode.ConfigurationChangeEvent): boolean {
     e.affectsConfiguration(`${SECTION}.coverage.excellent`) ||
     e.affectsConfiguration(`${SECTION}.cards.asleepAfterDays`) ||
     e.affectsConfiguration(`${SECTION}.cards.priorityField`) ||
+    e.affectsConfiguration(`${SECTION}.cards.confettiMinutes`) ||
     e.affectsConfiguration(`${SECTION}.teams.colors`) ||
     e.affectsConfiguration(`${SECTION}.workingOn`)
   );

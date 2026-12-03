@@ -2,7 +2,7 @@
 // view. Ported from the old project's webview-shared/cardModels.ts and workCardTypes.ts. Generalized:
 // the BUG/PBI kind is the backlog level and the process's own type name; the PR rows of a card are
 // fold rows carrying a PR chip state; the "you" verbs are one your-move flag. Dropped: the CI foot,
-// team-rule notes, the review clock, the PR size, confetti and the "your move" pill. Pure: no "vscode",
+// team-rule notes, the review clock, the PR size and the "your move" pill. Pure: no "vscode",
 // no React, no name of a process.
 
 import type { PersonKey } from "../avatars/descriptor";
@@ -37,6 +37,8 @@ export interface CardShell {
   dashed?: boolean;
   /** The most urgent card of the view: the first row of the Now queue. */
   current?: boolean;
+  /** A merged PR or a finished work item: when it finished (ISO). The card keeps its confetti from then (022 FR-017). */
+  finishedAt?: string;
 }
 
 /** A line about what is in the way: an open predecessor or a blocking tag. */

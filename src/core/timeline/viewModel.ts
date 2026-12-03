@@ -12,7 +12,7 @@ import type { CommitRef } from "./codingStart";
 import { NEEDS_YOU_TEXT } from "./needsYou";
 import { reviewedRows, waitingNote, waitingSpans } from "./reviewRows";
 import { REVIEW_OVERDUE_DAYS } from "../sidebar/prs";
-import type { ReviewRules } from "../reviews/clock";
+import { splitOptional, type ReviewRules } from "../reviews/clock";
 import type { PhaseBuild, PhaseThread } from "./phases";
 import { listed, ms, rowEntries, type EntryContext } from "./rows";
 import type { StateUpdate } from "./states";
@@ -98,6 +98,8 @@ export interface ViewModelInput {
   mergeSprints?: boolean;
   /** `romeo-azdo.timeline.showReviews` (022); unset: true. */
   showReviews?: boolean;
+  /** `romeo-azdo.reviews.includeOptional` (022 FR-015): optional reviews in WAITING FOR REVIEW; unset: off. */
+  includeOptional?: boolean;
   /** `romeo-azdo.reviews.overdueAfterDays` (default 2; 0: no clock) and `dueSoonHours` (default 6) for the time notes. */
   reviewOverdueDays?: number;
   reviewDueSoonHours?: number;
@@ -160,9 +162,10 @@ function reviewRows(
   days: readonly AxisDay[],
   nowMs: number,
   rules: ReviewRules,
+  includeOptional: boolean,
 ): TimelineRow[] {
   if (reviews?.waiting.status !== "known") return [];
-  return [...reviews.waiting.value]
+  return [...splitOptional(reviews.waiting.value, includeOptional).shown]
     .sort((a, b) => a.order - b.order)
     .map((fact) => {
       const { pr, publishedAt } = fact;
@@ -276,7 +279,9 @@ export function buildTimelineModel(input: ViewModelInput): TimelineModel {
   const sections = buildSections(
     entries,
     input.folded,
-    showReviews ? reviewRows(input.reviews, axis.days, now.getTime(), rules) : [],
+    showReviews
+      ? reviewRows(input.reviews, axis.days, now.getTime(), rules, input.includeOptional === true)
+      : [],
     input.groupCompleted !== false,
     showReviews && input.reviewedByMe
       ? reviewedRows({ reviewed: input.reviewedByMe, days: axis.days, now: now.getTime() })

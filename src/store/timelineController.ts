@@ -159,6 +159,8 @@ export interface TimelineControllerDeps {
   /** `romeo-azdo.reviews.overdueAfterDays` and `dueSoonHours` (the sidebar's) for the review notes; unset: defaults. */
   reviewOverdueDays?: () => number;
   reviewDueSoonHours?: () => number;
+  /** `romeo-azdo.reviews.includeOptional` (022 FR-015); unset: off. */
+  includeOptional?: () => boolean;
   /**
    * 022: the PRs the user reviewed since this moment (the axis start) with their vote moment.
    * Called only while `showReviews` is on; undefined: unknown or failed (no review rows).
@@ -1075,6 +1077,7 @@ export class TimelineController {
       ...(this.deps.reviewDueSoonHours
         ? { reviewDueSoonHours: this.deps.reviewDueSoonHours() }
         : {}),
+      ...(this.deps.includeOptional ? { includeOptional: this.deps.includeOptional() } : {}),
       ...(view.showReviews !== false && this.reviewed ? { reviewedByMe: this.reviewed } : {}),
       branches,
       now: this.now(),

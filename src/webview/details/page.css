@@ -1,9 +1,13 @@
 /* The page around the components: the document and the sections of the main column. */
+/* The panels' page is the editor background (022 FR-023). */
+:root {
+  --page: var(--vscode-editor-background);
+}
 html,
 body {
   margin: 0;
   padding: 0;
-  background: var(--bg);
+  background: var(--page);
   color: var(--fg);
 }
 body {

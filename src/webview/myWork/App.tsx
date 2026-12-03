@@ -17,6 +17,8 @@ import type { Density } from "../components/DensityToggle/DensityToggle.tsx";
 import { MenuFlagsContext } from "../components/Popover/menuFlagsContext.ts";
 import { post, useHostMessages, useVsCodeState } from "../vscode.ts";
 import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
+import { ConfettiMinutesContext } from "../components/WorkCard/confettiMinutes.ts";
+import { CONFETTI_MINUTES_DEFAULT } from "../../core/cards/confetti.ts";
 import { NowTab } from "./NowTab.tsx";
 import { PrsTab } from "./PrsTab.tsx";
 import { linkedLookup, type PrWrites } from "./prCards.tsx";
@@ -170,61 +172,63 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
 
   return (
     <MenuFlagsContext.Provider value={menuFlags}>
-      <SidebarView>
-        {banner}
-        <SidebarTabs
-          tabs={tabs}
-          selected={tab}
-          idPrefix={ID_PREFIX}
-          onSelect={(id) => setUi({ tab: id as TabId })}
-        />
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={tab}
-            role="tabpanel"
-            id={panelElementId(ID_PREFIX, tab)}
-            aria-labelledby={tabElementId(ID_PREFIX, tab)}
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: DURATION.fast, ease: EASE }}
-          >
-            {tab === "work" ? (
-              <WorkTab
-                work={model.work}
-                ui={ui}
-                setUi={setUi}
-                open={open}
-                menuFlags={menuFlags}
-                {...(flashId === undefined ? {} : { flashId })}
-                onFlashed={flashed}
-                {...(openGroup === undefined ? {} : { openGroup })}
-                onOpenGroup={setOpenGroup}
-              />
-            ) : tab === "now" && model.now ? (
-              <NowTab
-                now={model.now}
-                {...(ui.selected === undefined ? {} : { selected: ui.selected })}
-                open={open}
-                menuFlags={menuFlags}
-                linked={linkedLookup(model)}
-                writes={writes}
-                ui={ui}
-                setUi={setUi}
-              />
-            ) : tab === "prs" && model.prs ? (
-              <PrsTab
-                prs={model.prs}
-                ui={ui}
-                setUi={setUi}
-                menuFlags={menuFlags}
-                linked={linkedLookup(model)}
-                writes={writes}
-              />
-            ) : null}
-          </motion.div>
-        </AnimatePresence>
-      </SidebarView>
+      <ConfettiMinutesContext.Provider value={model.confettiMinutes ?? CONFETTI_MINUTES_DEFAULT}>
+        <SidebarView>
+          {banner}
+          <SidebarTabs
+            tabs={tabs}
+            selected={tab}
+            idPrefix={ID_PREFIX}
+            onSelect={(id) => setUi({ tab: id as TabId })}
+          />
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={tab}
+              role="tabpanel"
+              id={panelElementId(ID_PREFIX, tab)}
+              aria-labelledby={tabElementId(ID_PREFIX, tab)}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: DURATION.fast, ease: EASE }}
+            >
+              {tab === "work" ? (
+                <WorkTab
+                  work={model.work}
+                  ui={ui}
+                  setUi={setUi}
+                  open={open}
+                  menuFlags={menuFlags}
+                  {...(flashId === undefined ? {} : { flashId })}
+                  onFlashed={flashed}
+                  {...(openGroup === undefined ? {} : { openGroup })}
+                  onOpenGroup={setOpenGroup}
+                />
+              ) : tab === "now" && model.now ? (
+                <NowTab
+                  now={model.now}
+                  {...(ui.selected === undefined ? {} : { selected: ui.selected })}
+                  open={open}
+                  menuFlags={menuFlags}
+                  linked={linkedLookup(model)}
+                  writes={writes}
+                  ui={ui}
+                  setUi={setUi}
+                />
+              ) : tab === "prs" && model.prs ? (
+                <PrsTab
+                  prs={model.prs}
+                  ui={ui}
+                  setUi={setUi}
+                  menuFlags={menuFlags}
+                  linked={linkedLookup(model)}
+                  writes={writes}
+                />
+              ) : null}
+            </motion.div>
+          </AnimatePresence>
+        </SidebarView>
+      </ConfettiMinutesContext.Provider>
     </MenuFlagsContext.Provider>
   );
 }

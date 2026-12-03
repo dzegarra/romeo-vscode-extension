@@ -73,7 +73,7 @@ describe("card models", () => {
       }
     for (const c of STATE_CATEGORIES) names.delete(c);
     expect(literals.filter((l) => names.has(l))).toEqual([]);
-    for (const dropped of ["finishedAt", "sizeOver", "CardCiRun", "stateYou", "strip:"])
+    for (const dropped of ["sizeOver", "CardCiRun", "stateYou", "strip:"])
       expect(source).not.toContain(dropped);
   });
 });

@@ -594,6 +594,26 @@ describe("WAITING FOR REVIEW (US3)", () => {
     expect(span!.to - span!.from).toBeCloseTo(2, 0);
   });
 
+  it("leaves the optional reviews out unless includeOptional is on (022 FR-015)", () => {
+    const input = withReviews(inputOf("agile"));
+    const waiting = input.reviews!.waiting;
+    if (waiting.status !== "known") throw new Error("known expected");
+    const mixed = {
+      ...input,
+      reviews: {
+        waiting: known(
+          waiting.value.map((f) => (f.pr.id === 51 ? { ...f, required: false } : f)),
+          AS_OF,
+        ),
+      },
+    };
+    expect(sectionOf(mixed).rows.map((r) => r.id)).toEqual(["rrepo-9/52"]);
+    expect(sectionOf({ ...mixed, includeOptional: true }).rows.map((r) => r.id)).toEqual([
+      "rrepo-9/51",
+      "rrepo-9/52",
+    ]);
+  });
+
   it("is not shown when nothing waits or the queue is not known", () => {
     const sectionIds = (i: ViewModelInput) => buildTimelineModel(i).sections.map((x) => x.id);
     const input = inputOf("agile");

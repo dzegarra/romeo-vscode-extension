@@ -16,6 +16,7 @@ import { isFinish } from "./finish";
 import type { PrNoteSource } from "../pullRequests/notes";
 import { prCard, prsTab, REVIEW_OVERDUE_DAYS, reviewCard, type PrContext } from "./prs";
 import { buildQueue } from "./queue";
+import { splitOptional } from "../reviews/clock";
 import { applyFilters, cardPrStatus, searchHints } from "./filters";
 import type { CoverageThresholds } from "../cards/coverage";
 import { factsByKey } from "../cards/prChip";
@@ -289,8 +290,19 @@ function slice(
   };
   const byCardId = new Map(cards.map((c) => [c.id, c]));
   const finishing = cards.filter((c) => isFinish(c, process, pullRequests.linked));
+  // 022 FR-015: the same filter as the PRs tab (021's clock); the PRs tab keeps its own count of the hidden.
+  const nowReviews: ReviewFacts =
+    reviews.waiting.status === "known"
+      ? {
+          ...reviews,
+          waiting: {
+            ...reviews.waiting,
+            value: splitOptional(reviews.waiting.value, ctx.includeOptional ?? false).shown,
+          },
+        }
+      : reviews;
   const queue = buildQueue({
-    reviews,
+    reviews: nowReviews,
     pullRequests,
     branches,
     finish: finishing.map((c) => ({
@@ -299,7 +311,10 @@ function slice(
     })),
   });
   const reviewsByKey = new Map(
-    (reviews.waiting.status === "known" ? reviews.waiting.value : []).map((r) => [r.pr.key, r]),
+    (nowReviews.waiting.status === "known" ? nowReviews.waiting.value : []).map((r) => [
+      r.pr.key,
+      r,
+    ]),
   );
   const mineByKey = new Map(
     (pullRequests.mine.status === "known" ? pullRequests.mine.value : []).map((p) => [p.key, p]),

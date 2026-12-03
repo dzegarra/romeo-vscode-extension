@@ -1,5 +1,5 @@
 .root {
-  background: var(--bg);
+  background: var(--page);
   color: var(--fg);
   font: 400 13px/18px var(--font-sans);
   letter-spacing: -0.005em;
@@ -14,4 +14,25 @@
 .root *::before,
 .root *::after {
   box-sizing: border-box;
+}
+
+/* The native bar is hidden (the page keeps no gutter, so the width never changes) and a thin thumb in
+   VS Code's scrollbar colours is drawn over the right edge, only while the content overflows. */
+:global(html[data-overlay-scroll]) {
+  scrollbar-width: none;
+}
+.thumb {
+  position: fixed;
+  right: 0;
+  width: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--scrollbar);
+  z-index: 20;
+  touch-action: none;
+}
+.thumb:hover {
+  background: var(--scrollbar-hover);
+}
+.thumb[data-dragging] {
+  background: var(--scrollbar-active);
 }

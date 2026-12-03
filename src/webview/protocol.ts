@@ -317,6 +317,8 @@ const PR_KEY = /^[^/\s]{1,100}\/[1-9][0-9]{0,9}$/;
 export type MissingSource = "reviews" | "pullRequests" | "branches";
 
 export interface SidebarViewModel {
+  /** `romeo-azdo.cards.confettiMinutes` (022 FR-017), put in by the host; absent: the default. */
+  confettiMinutes?: number;
   /** 004: connection and empty states, the whole view. */
   viewState?: ViewStateModel;
   banner?: MyWorkViewModel["banner"];

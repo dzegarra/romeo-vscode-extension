@@ -34,6 +34,10 @@ interface Base {
 // prettier-ignore
 export const BASE: Base[] = [
   { name: "bg", variable: "--vscode-sideBar-background", palette: true, values: { dark: "#000000", light: "#ffffff", "hc-dark": "#000000", "hc-light": "#ffffff" }, usage: "The view background." },
+  { name: "page", variable: "--vscode-sideBar-background", values: { dark: "#000000", light: "#ffffff", "hc-dark": "#000000", "hc-light": "#ffffff" }, usage: "The page behind the components: html/body and sticky page surfaces. Sidebar: its background; the panels (timeline, details) override it with --vscode-editor-background." },
+  { name: "scrollbar", variable: "--vscode-scrollbarSlider-background", values: { dark: "rgba(121, 121, 121, 0.4)", light: "rgba(100, 100, 100, 0.4)", "hc-dark": null, "hc-light": null }, usage: "The sidebar's overlay scrollbar thumb (022 FR-016)." },
+  { name: "scrollbar-hover", variable: "--vscode-scrollbarSlider-hoverBackground", values: { dark: "rgba(100, 100, 100, 0.7)", light: "rgba(100, 100, 100, 0.7)", "hc-dark": null, "hc-light": null }, usage: "The overlay scrollbar thumb under the pointer." },
+  { name: "scrollbar-active", variable: "--vscode-scrollbarSlider-activeBackground", values: { dark: "rgba(191, 191, 191, 0.4)", light: "rgba(0, 0, 0, 0.6)", "hc-dark": null, "hc-light": null }, usage: "The overlay scrollbar thumb while dragged." },
   { name: "fg", variable: "--vscode-foreground", palette: true, values: { dark: "#e8ebf1", light: "#12161c", "hc-dark": "#ffffff", "hc-light": "#292929" }, usage: "Titles and all text to read." },
   { name: "fg-muted", variable: "--vscode-descriptionForeground", palette: true, values: { dark: "#a3adbb", light: "#4a5463", "hc-dark": "#ffffff", "hc-light": "#292929" }, usage: "Ids, meta lines, breadcrumbs, assignees, captions." },
   { name: "accent", variable: "--vscode-button-background", palette: true, values: { dark: "#5aa2ff", light: "#1f6fe0", "hc-dark": "#000000", "hc-light": "#0f4a85" }, usage: "Primary buttons, the days-left badge, selection, the changed dot." },

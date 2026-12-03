@@ -294,6 +294,7 @@ describe("the Now and PRs tabs (010 T049, story 2, FR-012)", () => {
       const vm = buildSidebarViewModel({
         ...sidebarInput(slug),
         ...recordedFacts(slug),
+        prOptions: { ...DEFAULT_PR_OPTIONS, includeOptional: true },
         branches: branchFacts({ deletable: known([{ repoId: "r", branch: "b" }], AS_OF) }),
       });
       const queue = vm.now!.queue;
@@ -352,6 +353,21 @@ describe("the Now and PRs tabs (010 T049, story 2, FR-012)", () => {
     if (!("cards" in reviews)) throw new Error("section expected");
     expect(reviews.cards.map((c) => c.required)).toEqual([true]);
     expect(reviews.hiddenOptional).toBe(1);
+  });
+
+  it("the Now tab leaves the optional reviews out unless the option is on (022 FR-015)", () => {
+    const pr = (vm: ReturnType<typeof buildSidebarViewModel>) =>
+      vm.now!.queue.flatMap((e) => (e.subject.kind === "pr" ? [e.subject.card] : []));
+    const base = { ...sidebarInput("scrum", "2026-11-18"), ...recordedFacts("scrum") };
+    const off = pr(buildSidebarViewModel(base));
+    const on = pr(
+      buildSidebarViewModel({
+        ...base,
+        prOptions: { ...DEFAULT_PR_OPTIONS, includeOptional: true },
+      }),
+    );
+    expect(off.filter((c) => !c.mine && !c.required)).toEqual([]);
+    expect(on.filter((c) => !c.mine && !c.required).length).toBeGreaterThan(0);
   });
 
   it("the PRs tab marks the cards whose branch is checked out here or in a worktree (019b FR-005)", () => {

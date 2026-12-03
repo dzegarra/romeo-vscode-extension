@@ -58,3 +58,17 @@ export const CompactFaded: Story = {
 };
 export const Loading: Story = { args: { skeleton: 3 } };
 export const LoadingFourLines: Story = { args: { skeleton: 4 } };
+
+const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+/** Finished just now: the confetti is at its strongest (0.30), the card not faded. */
+export const ConfettiJustFinished: Story = {
+  args: { card: shell({ tone: "green", faded: true, finishedAt: minutesAgo(0) }) },
+};
+/** Finished 45 minutes ago of 60: the confetti is fainter. */
+export const ConfettiFading: Story = {
+  args: { card: shell({ tone: "green", faded: true, finishedAt: minutesAgo(45) }) },
+};
+/** Finished two hours ago: no confetti, the card is faded again. */
+export const ConfettiGone: Story = {
+  args: { card: shell({ tone: "green", faded: true, finishedAt: minutesAgo(120) }) },
+};
