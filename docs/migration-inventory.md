@@ -21,7 +21,7 @@ The old project worked the same way: it read each team's own sprints (`teamsetti
 | Switch between sprints                | SprintSwitch (port and generalize)           | none in the sidebar (`IterationPicker` is the timeline's)                 |
 | Teams of a sprint                     | SprintTeams, TeamBadge (port and generalize) | text in the header subtitle                                               |
 
-Needs a new design (`[UI:new]`): one header per running sprint that shows both time progress (the strip's day segments) and state progress. The top strip stays for a single sprint, or goes away.
+Dropped (owner, 2026-12-03): no spec 023. The sprint headers with state progress (019), the strip's removal (021) and the timeline's merged sprints and iteration picker (022) cover it; no time bar in the header. SprintSwitch goes with the Track board (027).
 
 ## 3. Base-branch status (old DevelopStatus)
 
