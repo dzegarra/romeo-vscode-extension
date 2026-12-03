@@ -1,13 +1,14 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { chipClickMessage, idClickMessage } from "../../../core/cards/actions.ts";
-import type { FoldRow, WorkItemCardModel } from "../../../core/cards/models.ts";
+import type { FoldRow, TaskBranch, WorkItemCardModel } from "../../../core/cards/models.ts";
 import type { MenuLevel } from "../../../core/menu/target.ts";
 import { prKey } from "../../../core/pullRequests/facts.ts";
 import { CARD_FOLD, CARD_FOLD_REDUCED, FOLD_ROW, TREE_DRAW } from "../../motion.tsx";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
+import { BranchIcon } from "./BranchIcon.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import type { TypeInfo } from "../types.ts";
 import { TasksBar } from "./TasksBar.tsx";
@@ -19,6 +20,8 @@ export interface TaskMarker {
   id: number;
   type: TypeInfo;
   menuLevel?: MenuLevel;
+  /** The branches the task links, and where they are checked out. */
+  branch?: TaskBranch;
 }
 
 export interface TasksLineProps {
@@ -163,6 +166,7 @@ function Row({
       >
         {row.title}
       </span>
+      {marker?.branch ? <BranchIcon branch={marker.branch} /> : null}
       <Person row={row} />
     </motion.div>
   );

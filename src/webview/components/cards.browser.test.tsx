@@ -12,6 +12,9 @@ import { PullRequestCard } from "./PullRequestCard/PullRequestCard.tsx";
 import { RefBadge } from "./RefBadge/RefBadge.tsx";
 import { StateButton } from "./StateButton/StateButton.tsx";
 import { TeamBadge } from "./TeamBadge/TeamBadge.tsx";
+import { TaskRow } from "./TaskRow/TaskRow.tsx";
+import { WorkItemCard } from "./WorkItemCard/WorkItemCard.tsx";
+import { cardProps, NORMAL } from "./WorkItemCard/storyCards.ts";
 import { WorkCard } from "./WorkCard/WorkCard.tsx";
 import { CI_FAILED_MINE } from "./TrackBars/storyTracks.ts";
 
@@ -513,5 +516,70 @@ describe("PullRequestCard facts (021 US2)", () => {
     const f = h.querySelector("[data-failure]")!;
     expect(f.textContent).toBe("Failed at Run unit tests");
     expect(f.getAttribute("title")).toBe("Error: boom");
+  });
+});
+
+describe("021 US3: task branch icon, duplicate line, segment dates", () => {
+  const task = { id: 5, title: "t", type: T.Task, state: DONE, assignee: "User 2" };
+  const row = (branch?: { names: string[]; here: boolean; worktree: boolean }) => (
+    <ul style={{ width: 300, listStyle: "none", margin: 0, padding: 0 }}>
+      <TaskRow {...task} {...(branch ? { branch } : {})} />
+    </ul>
+  );
+
+  it("scenario 1: a task without a branch has no icon and the avatar keeps its place", async () => {
+    const h = await draw(row());
+    expect(h.querySelector("[data-branch]")).toBeNull();
+    expect(h.querySelector("li")!.lastElementChild!.getAttribute("aria-label")).toBe(
+      "Assigned to User 2",
+    );
+  });
+
+  it("scenario 2: a linked branch is the plain icon, never animated or the worktree one", async () => {
+    const h = await draw(row({ names: ["a", "b"], here: false, worktree: false }));
+    const icon = h.querySelector<HTMLElement>("[data-branch]")!;
+    expect(icon.dataset["branch"]).toBe("linked");
+    expect(icon.title).toBe("Linked branch\na\nb");
+    expect(getComputedStyle(icon).animationName).toBe("none");
+    expect(icon.nextElementSibling).toBe(h.querySelector("li")!.lastElementChild);
+  });
+
+  it("checked out here: the icon is animated", async () => {
+    const h = await draw(row({ names: ["a"], here: true, worktree: false }));
+    const icon = h.querySelector<HTMLElement>("[data-branch]")!;
+    expect(icon.dataset["branch"]).toBe("here");
+    expect(getComputedStyle(icon).animationName).not.toBe("none");
+  });
+
+  it("checked out in another worktree: the worktree icon, still", async () => {
+    const h = await draw(row({ names: ["a"], here: false, worktree: true }));
+    const icon = h.querySelector<HTMLElement>("[data-branch]")!;
+    expect(icon.dataset["branch"]).toBe("worktree");
+    expect(getComputedStyle(icon).animationName).toBe("none");
+  });
+
+  it("the card shows the duplicate line, muted, with the other item's title as tooltip", async () => {
+    const props = cardProps(NORMAL, {
+      links: [{ id: 14, text: "Duplicate of #14 · Done", tip: "Duplicate of #14: Points" }],
+    });
+    const h = await draw(
+      <ul style={{ width: 300, listStyle: "none", margin: 0, padding: 0 }}>
+        <WorkItemCard {...props} />
+      </ul>,
+    );
+    const line = h.querySelector<HTMLElement>("[data-link]")!;
+    expect(line.textContent).toBe("Duplicate of #14 · Done");
+    expect(line.title).toBe("Duplicate of #14: Points");
+  });
+
+  it("a segment's date follows its text in the tooltip", async () => {
+    const stations = CI_FAILED_MINE.map((st, i) =>
+      i === 0 ? { ...st, date: "Mon 3 Dec 14:30" } : st,
+    );
+    const h = await draw(<MiniTrack stations={stations} />);
+    expect(h.querySelector<HTMLElement>('[data-station="branch"]')!.title).toMatch(
+      /\nMon 3 Dec 14:30$/,
+    );
+    expect(h.querySelector<HTMLElement>('[data-station="ci"]')!.title).not.toContain("Dec");
   });
 });

@@ -27,3 +27,10 @@ export const VOTE_NEEDED = track("pppnxx", { 3: "your vote is needed on PR 64" }
 export const MERGED_MY_MOVE = track("pppppn", { 5: "PR merged, tasks left" });
 export const DONE = track("pppppp", { 5: "PR merged, every task done" });
 export const REMOVED = track("xxxxxx");
+
+/** The stations of a card with the dates of the ones reached (021 FR-013): the tooltip of each segment. */
+export const DATED = IN_REVIEW.map((st, i) =>
+  st.state === "passed" || st.state === "inFlight"
+    ? { ...st, date: `Mon ${i + 1} Dec 1${i}:30` }
+    : st,
+);

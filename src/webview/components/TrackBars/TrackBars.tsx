@@ -2,7 +2,7 @@ import { currentStation, type Station, type StationState } from "../../../core/t
 import { cx } from "../cx.ts";
 import s from "./TrackBars.module.css";
 import { TrackCaption } from "./TrackCaption.tsx";
-import { FULL_NAMES, SHORT_NAMES, stationText } from "./trackText.ts";
+import { FULL_NAMES, SHORT_NAMES, segmentTitle, stationText } from "./trackText.ts";
 
 export interface TrackBarsProps {
   /** The six stations, in order. */
@@ -56,7 +56,7 @@ export function TrackBars({
             className={cx(s.station, !grey && STATE_CLASS[st.state], current === st && s.current)}
             data-station={st.id}
             data-state={grey ? "notReached" : st.state}
-            title={stationText(st, !!notKnown)}
+            title={segmentTitle(st, !!notKnown)}
             aria-label={stationText(st, !!notKnown)}
           />
         ))}

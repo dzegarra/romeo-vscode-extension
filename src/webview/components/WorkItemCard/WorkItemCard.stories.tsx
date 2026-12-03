@@ -68,6 +68,20 @@ export const Blockers: Story = {
     ],
   }),
 };
+/** 021 US3: the muted duplicate line, both directions, the other item's title as its tooltip. */
+export const DuplicateOf: Story = {
+  args: cardProps(NORMAL, {
+    links: [{ id: 14, text: "Duplicate of #14 · Done", tip: "Duplicate of #14: Points table" }],
+  }),
+};
+export const DuplicatedBy: Story = {
+  args: cardProps(NORMAL, {
+    links: [
+      { id: 15, text: "Duplicated by #15 · Active", tip: "Duplicated by #15: Score board" },
+      { id: 16, text: "Duplicated by #16 · New", tip: "Duplicated by #16: Scores" },
+    ],
+  }),
+};
 /** Somebody else's item: the state is a label, not a button. */
 export const OtherPersons: Story = {
   args: cardProps(SCRUM.groups[1]!.cards[0]!, { readOnly: true, assignee: { name: "User 2" } }),
@@ -174,4 +188,18 @@ export const FoldNone: Story = {
 /** Compact has no tasks line: the count only. */
 export const CompactWithFold: Story = {
   args: { ...withFold(FOLD_ROWS), density: "compact" },
+};
+
+/** 021 US3: the task rows of the fold carry the branch icon before the avatar. */
+export const FoldBranches: Story = {
+  args: {
+    ...withFold(FOLD_ROWS),
+    foldOpen: true,
+    tasks: (NORMAL.tasks ?? []).map((t, i) => ({
+      ...t,
+      ...(i === 0 ? { branch: { names: ["feature/52"], here: false, worktree: false } } : {}),
+      ...(i === 1 ? { branch: { names: ["feature/57"], here: true, worktree: false } } : {}),
+      ...(i === 2 ? { branch: { names: ["feature/58"], here: false, worktree: true } } : {}),
+    })),
+  },
 };

@@ -1,6 +1,8 @@
+import type { TaskBranch } from "../../../core/cards/models.ts";
 import type { PersonKey } from "../../../core/avatars/descriptor";
 import type { MenuLevel } from "../../../core/menu/target";
 import { Avatar } from "../Avatar/Avatar.tsx";
+import { BranchIcon } from "../WorkItemCard/BranchIcon.tsx";
 import { cx } from "../cx.ts";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
 import { type Assignee, type StateInfo, type TypeInfo, isClosed } from "../types.ts";
@@ -17,6 +19,8 @@ export interface TaskRowProps {
   assignee?: Assignee;
   /** The assignee's photo key (016). */
   personKey?: PersonKey;
+  /** The branches the task links (021): one right-aligned icon before the avatar; none: no icon. */
+  branch?: TaskBranch;
   /** 1, or 2 under a task-level item (shown one level indented). */
   depth?: 1 | 2;
   level?: number;
@@ -34,6 +38,7 @@ export function TaskRow({
   state,
   assignee,
   personKey,
+  branch,
   depth = 1,
   level = 4,
   selected,
@@ -63,6 +68,7 @@ export function TaskRow({
     >
       <StateMarker state={state} ringOnly size="sm" />
       <span className={s.title}>{title}</span>
+      {branch ? <BranchIcon branch={branch} /> : null}
       {assignee === "You" ? null : <Avatar name={assignee} person={personKey} size="sm" />}
     </li>
   );
