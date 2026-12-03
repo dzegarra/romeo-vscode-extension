@@ -995,6 +995,39 @@
             "scope": "application",
             "markdownDescription": "A pull request waiting for your review reads as overdue (in amber) after this many working days of your team since it was published. `0`: never."
           },
+          "romeo-azdo.coverage.minimum": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "default": null,
+            "minimum": 0,
+            "maximum": 100,
+            "scope": "application",
+            "markdownDescription": "Coverage (%) of a CI run below which it is shown in red. Empty: no threshold."
+          },
+          "romeo-azdo.coverage.target": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "default": null,
+            "minimum": 0,
+            "maximum": 100,
+            "scope": "application",
+            "markdownDescription": "Coverage (%) the team aims for. Below it the coverage is amber, from it green. Empty: no threshold."
+          },
+          "romeo-azdo.coverage.excellent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "default": null,
+            "minimum": 0,
+            "maximum": 100,
+            "scope": "application",
+            "markdownDescription": "Coverage (%) from which a CI run is shown in gold. Empty: no threshold. With no thresholds set, the coverage has no colour."
+          },
           "romeo-azdo.reviews.dueSoonHours": {
             "type": "number",
             "default": 6,

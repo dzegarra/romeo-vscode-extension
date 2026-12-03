@@ -275,6 +275,7 @@ function Foot({ p }: { p: PullRequestCardProps }) {
         {coverage ? (
           <CoverageBadge
             percent={coverage.pct}
+            level={coverage.level}
             tip={`${Math.floor(coverage.pct)}% of the lines covered`}
           />
         ) : null}

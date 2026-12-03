@@ -1,20 +1,13 @@
+import type { CoverageLevel } from "../../../core/cards/coverage.ts";
 import { cx } from "../cx.ts";
 import s from "./CoverageBadge.module.css";
 
-export type CoverageLevel = "excellent" | "good" | "fair" | "low" | "unknown";
-
-/** Below 60 low (red), below 80 fair (amber), below 95 good (green), from 95 excellent. */
-export function coverageLevel(percent: number | undefined): CoverageLevel {
-  if (percent === undefined || !Number.isFinite(percent)) return "unknown";
-  if (percent < 60) return "low";
-  if (percent < 80) return "fair";
-  return percent < 95 ? "good" : "excellent";
-}
+export type { CoverageLevel };
 
 export interface CoverageBadgeProps {
   /** Lines covered, 0 to 100; absent: not known, drawn as a dash. */
   percent?: number;
-  /** Its colour; by default read from the percent. */
+  /** Its colour, by the user's thresholds (021 FR-007); neutral: the text colour. Default neutral. */
   level?: CoverageLevel;
   tip?: string;
   /** "Coverage" before the figure. */
@@ -29,7 +22,7 @@ export const percentText = (percent: number): string => `${Math.floor(percent)}%
 /** Lines covered by a CI run, "65%": in the colour of its level (no change since another run). */
 export function CoverageBadge({
   percent,
-  level = coverageLevel(percent),
+  level = percent === undefined ? "unknown" : "neutral",
   tip,
   labelled = false,
   strong = false,

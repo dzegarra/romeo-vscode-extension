@@ -5,6 +5,7 @@ import type {
   PullRequestTone,
   SidebarViewModel,
 } from "../../webview/protocol";
+import type { CoverageThresholds } from "../cards/coverage";
 import { buildPullRequestCard, prHereKind } from "../cards/pullRequestCard";
 import { prNotes, type PrNotes, type PrNoteSource } from "../pullRequests/notes";
 import { pullRequestPhases, phasesModel } from "../pullRequests/phases";
@@ -60,6 +61,8 @@ export interface CardClock {
   branches?: Pick<BranchFacts, "current" | "worktrees">;
   /** What the host holds for the behind and Retarget notes of my PRs (020 story 2); absent: none. */
   notes?: PrNoteSource;
+  /** 021 FR-007: the user's coverage thresholds; absent: none, no colour. */
+  coverageThresholds?: CoverageThresholds;
 }
 
 /** The card's input from the clock: who, when, and where the PR's branch is checked out. */

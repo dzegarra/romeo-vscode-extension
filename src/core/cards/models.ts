@@ -8,6 +8,7 @@
 import type { PersonKey } from "../avatars/descriptor";
 import type { Classified, LevelKind } from "../process/model";
 import type { Station } from "../track/stations";
+import type { CoverageLevel } from "./coverage";
 import type { HoverChain } from "./hoverCard";
 
 /** The colour of the card: amber your move, blue in flight, green done, red a broken team rule (023). */
@@ -169,7 +170,7 @@ export interface PullRequestCardModel extends CardShell {
   /** 021 FR-007: tests of the last finished CI run; absent: none or unknown. */
   tests?: { passed: number; failed: number; total: number };
   /** 021 FR-007: line coverage of that run, 0 to 100; absent: none or unknown. */
-  coverage?: { pct: number };
+  coverage?: { pct: number; level: CoverageLevel };
   /** 021 FR-007: "Failed at {step}" or "Failed: {test}" with the error line as its tip; absent: none or unknown. */
   failure?: { text: string; tip: string };
   /** review and reviewed: the author. */
