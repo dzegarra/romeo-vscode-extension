@@ -391,6 +391,31 @@ describe("timeline page (014 T021)", () => {
     expect(view.right - line.left).toBeLessThanOrEqual(205);
   });
 
+  it("hides the NOW chip once it reaches the label column, shows it again in the lanes", async () => {
+    const h = installHarness();
+    host = document.createElement("div");
+    host.style.width = "450px"; // room to scroll the chip under the column
+    host.style.height = "400px";
+    document.body.append(host);
+    root = createRoot(host);
+    await act(async () => root!.render(<App />));
+    await act(async () => h.send({ type: "model", model: READY }));
+    const scroller = host.querySelector<HTMLElement>(".tl-scroll")!;
+    const chip = host.querySelector<HTMLElement>("[data-now-label]")!;
+    const label = host.querySelector<HTMLElement>(".tl-axis-label")!;
+    const edge = () => label.getBoundingClientRect().right;
+    const centre = () => chip.getBoundingClientRect().left + chip.offsetWidth / 2;
+    // Opened where Today goes: the chip is in the lanes, drawn.
+    expect(centre() - chip.offsetWidth / 2).toBeGreaterThan(edge());
+    expect(getComputedStyle(chip).visibility).toBe("visible");
+    // Scrolled until its centre is left of the column's edge: hidden.
+    await act(async () => scroller.scrollBy(centre() - edge() + 2, 0));
+    await vi.waitFor(() => expect(getComputedStyle(chip).visibility).toBe("hidden"));
+    // And back: drawn.
+    await act(async () => scroller.scrollTo(0, 0));
+    await vi.waitFor(() => expect(getComputedStyle(chip).visibility).toBe("visible"));
+  });
+
   it("opens at Today's position even when the host's zoom arrives after the first draw", async () => {
     const h = installHarness();
     host = document.createElement("div");

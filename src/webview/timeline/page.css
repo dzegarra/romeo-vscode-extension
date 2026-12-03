@@ -116,6 +116,10 @@ body.tl-panning * {
   -webkit-backdrop-filter: var(--frost-filter);
   backdrop-filter: var(--frost-filter);
 }
+/* The NOW chip scrolled under the label column (App.tsx sets the attribute): hidden whole. */
+.tl-scroll[data-now-hidden] [data-now-label] {
+  visibility: hidden;
+}
 /* Mine: the axis' OFF tabs hang 7 px below it; this strip under the corner hides them when scrolled under the
    label column (in the team scope the person header sits there instead, and has its own). */
 .tl-axis-label-mine::after {
