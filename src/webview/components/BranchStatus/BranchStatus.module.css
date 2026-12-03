@@ -7,14 +7,22 @@
 }
 .areas {
   gap: var(--space-3);
-  /* Never more than half of the sidebar (the webview's viewport) whatever is unfolded; it scrolls inside.
-     The padding and the negative margin leave room for the glow of a broken area. */
+  /* Never more than half of the sidebar (the webview's viewport) whatever is unfolded: what does not fit is
+     taken from the "Last runs" rows, the part that scrolls. Only when everything above the rows of the
+     unfolded areas is already taller than the cap (a short sidebar) does the block scroll as a whole, so
+     nothing is ever cut off. The padding and the negative margin leave
+     room for the glow of a broken area. */
   box-sizing: border-box;
   max-height: 50vh;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--space-1);
   margin: calc(-1 * var(--space-1));
+}
+.repository {
+  flex: 0 1 auto;
+  min-height: 0;
 }
 .repositoryName {
   margin: 0;
@@ -39,6 +47,16 @@
   --surface: var(--vscode-editorWidget-background, color-mix(in oklab, var(--bg), var(--fg) 14%));
   --fill: var(--surface);
   --state: var(--success);
+  min-height: 0;
+}
+.branchStatus > * {
+  flex-shrink: 0;
+}
+.branchStatus > .fold {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 1;
+  min-height: 0;
 }
 .running {
   --frame: color-mix(in oklab, var(--bg), var(--in-flight) 45%);
@@ -230,8 +248,42 @@
 .list {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
   gap: var(--space-2);
   margin-top: var(--space-1\.5);
+}
+.list > * {
+  flex-shrink: 0;
+}
+/* The last runs: the only part of an area that scrolls, with the sidebar's thin thumb in VS Code's
+   scrollbar colours (SidebarView draws the page's one over the edge; an inner box gets the same look). */
+.list > .rows {
+  flex: 1 1 auto;
+  min-height: calc(var(--row) * 2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.areas::-webkit-scrollbar,
+.rows::-webkit-scrollbar {
+  width: var(--space-1);
+}
+.areas::-webkit-scrollbar-track,
+.rows::-webkit-scrollbar-track {
+  background: transparent;
+}
+.areas::-webkit-scrollbar-thumb,
+.rows::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-full);
+  background: var(--scrollbar);
+}
+.areas::-webkit-scrollbar-thumb:hover,
+.rows::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-hover);
+}
+.areas::-webkit-scrollbar-thumb:active,
+.rows::-webkit-scrollbar-thumb:active {
+  background: var(--scrollbar-active);
 }
 .rows,
 .dayRuns {
