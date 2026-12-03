@@ -33,7 +33,7 @@ import {
 import { workItemsToVerify } from "../reviews/reviewNotes";
 import { linkedModels, type LinkedHeld } from "./linked";
 import { buildTabs } from "./tabs";
-import { buildWorkItemCard } from "../cards/workItemCard";
+import { buildWorkItemCard, taskBranchOf } from "../cards/workItemCard";
 import { STATIONS } from "../track/stations";
 import { buildTrack, type Track } from "../track/track";
 import { workingOn as workingOnOf } from "./workingOn";
@@ -254,8 +254,14 @@ function slice(
         : undefined;
     const card = byCardId.get(m.id);
     const team = teamNameById.get(m.id);
+    const rows = new Map((card?.rows ?? []).map((r) => [r.id, r]));
+    const tasks = m.tasks?.map((t) => {
+      const branch = taskBranchOf(rows.get(t.id)?.branchRefs, branches);
+      return branch ? { ...t, branch } : t;
+    });
     return {
       ...m,
+      ...(tasks ? { tasks } : {}),
       ...(card
         ? {
             card: buildWorkItemCard({
