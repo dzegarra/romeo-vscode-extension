@@ -1,4 +1,8 @@
 /* The page around the components: the document, the scrolling body and the skeleton of the first load. */
+/* The panels' page is the editor background (022 FR-023). */
+:root {
+  --page: var(--vscode-editor-background);
+}
 html,
 body,
 #root {
@@ -8,7 +12,7 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: var(--bg);
+  background: var(--page);
   color: var(--fg);
 }
 
@@ -16,7 +20,7 @@ body {
   --label-width: 300px;
   /* The pinned first column, frosted (ported from the old Planner: 72% of the page colour, blur 5px, a faint right edge). */
   --gutter: 20px;
-  --frost-bg: color-mix(in srgb, var(--bg) 72%, transparent);
+  --frost-bg: color-mix(in srgb, var(--page) 72%, transparent);
   --frost-filter: blur(5px);
   --frost-edge: color-mix(in srgb, var(--fg) 14%, transparent);
   position: relative;
@@ -24,7 +28,7 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--bg);
+  background: var(--page);
   color: var(--fg);
 }
 .tl-head {
@@ -102,7 +106,7 @@ body.tl-panning * {
   z-index: 12;
 }
 .tl-axis-row > :not(.tl-axis-label) {
-  background: var(--bg);
+  background: var(--page);
 }
 .tl-axis-label {
   position: sticky;
@@ -129,7 +133,7 @@ body.tl-panning * {
   left: 0;
   right: 0;
   height: 7px;
-  background: var(--bg);
+  background: var(--page);
 }
 /* The body: the grid sits behind the rows, after the label column. */
 .tl-body {

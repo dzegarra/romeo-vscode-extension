@@ -167,6 +167,7 @@ import {
   writePrOption,
   cardsPriorityField,
   cardsAsleepAfterDays,
+  cardsConfettiMinutes,
   teamColors,
   workingOnSettings,
   statusBarSettings,
@@ -959,6 +960,7 @@ export function activate(context: vscode.ExtensionContext): void {
     resolvedCountsAsDone,
     reviewOverdueDays,
     reviewDueSoonHours,
+    includeOptional: () => prOptions().includeOptional,
     saveOption: (name, value) =>
       vscode.workspace
         .getConfiguration("romeo-azdo")
@@ -1062,7 +1064,11 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.workspace.onDidChangeConfiguration((e) => {
       // A hand edit of the people or teams (our own writes are ignored by the store).
       if (affectsTeamPeople(e)) teamPeople.settingsChanged();
-      if (e.affectsConfiguration("romeo-azdo.teams.colors")) timelinePanel.update();
+      if (
+        e.affectsConfiguration("romeo-azdo.teams.colors") ||
+        e.affectsConfiguration("romeo-azdo.reviews.includeOptional")
+      )
+        timelinePanel.update();
       if (!affectsTimeline(e)) return;
       // The page's own zoom write comes back as a change: the page draws it already.
       const zoom = e.affectsConfiguration("romeo-azdo.timeline.zoom");
@@ -1120,8 +1126,8 @@ export function activate(context: vscode.ExtensionContext): void {
     const ready = connection.ready;
     const until = ready ? gateway.throttledUntil(ready.connection.org) : undefined;
     view.setProject(ready?.connection.project);
-    view.update(
-      buildSidebarViewModel({
+    view.update({
+      ...buildSidebarViewModel({
         connection: connection.state,
         ...sidebarInputs(),
         changed: seen.changed,
@@ -1133,7 +1139,8 @@ export function activate(context: vscode.ExtensionContext): void {
         ...(until !== undefined ? { throttledUntil: until } : {}),
         clock,
       }),
-    );
+      confettiMinutes: cardsConfettiMinutes(),
+    });
     renderSidebar();
   };
   /** Set by the Refresh command: the next load reads even if another window just did. */

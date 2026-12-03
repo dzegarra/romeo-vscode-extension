@@ -3,19 +3,15 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: var(--bg);
+  background: var(--page);
   color: var(--fg);
 }
 body {
   overflow-x: clip;
   overflow-y: auto;
 }
-/* The scrollbar's room is kept whether or not the list outgrows the view: a card's left edge never
-   moves when a fold opens or a filter changes the length (018 FR-014). */
-html,
-body {
-  scrollbar-gutter: stable;
-}
+/* No scrollbar room: SidebarView hides the native bar and draws an overlay thumb, so a card's left
+   edge never moves when a fold opens or a filter changes the length (018 FR-014, 022 FR-016). */
 
 /* A listed item reached from a #id chip (flash.ts): an accent ring that fades out. */
 [data-flash] {
@@ -56,7 +52,7 @@ body {
   padding-top: var(--space-2);
   /* The 8 px below it are padding too, so offsetHeight (what the headers stick under) holds them. */
   padding-bottom: var(--space-2);
-  background: var(--bg);
+  background: var(--page);
   /* The tasks group below hides by the toolbar's own width, so a story at 260 px matches a webview. */
   container-type: inline-size;
 }
@@ -67,7 +63,7 @@ body:has([data-stuck]) .work-toolbar::before {
   content: "";
   position: absolute;
   inset: -1px;
-  background: var(--bg);
+  background: var(--page);
   z-index: -1;
 }
 /* Expand all / Collapse all tasks (019 FR-008): after the density switch, behind a hairline. The

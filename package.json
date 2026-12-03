@@ -879,6 +879,14 @@
             "order": 5,
             "markdownDescription": "A work item in progress that has not changed for this many working days shows the asleep badge on its card. `0`: never."
           },
+          "romeo-azdo.cards.confettiMinutes": {
+            "type": "number",
+            "default": 60,
+            "minimum": 0,
+            "scope": "window",
+            "order": 6,
+            "markdownDescription": "The card of a merged pull request or a finished work item keeps its confetti, fading, for this many minutes after the merge or the finish. `0`: no confetti."
+          },
           "romeo-azdo.teams.colors": {
             "type": "object",
             "default": {},

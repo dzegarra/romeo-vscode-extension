@@ -100,7 +100,7 @@ describe("sidebar page (004 T016)", () => {
     await act(async () => h.send({ type: "state", model: many }));
     const scrolling = document.scrollingElement!;
     expect(scrolling.scrollHeight).toBeGreaterThan(scrolling.clientHeight);
-    expect(getComputedStyle(document.documentElement).scrollbarGutter).toBe("stable");
+    expect(getComputedStyle(document.documentElement).scrollbarWidth).toBe("none");
     expect(left()).toBe(before);
   });
 

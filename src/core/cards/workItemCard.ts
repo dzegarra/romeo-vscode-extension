@@ -361,11 +361,15 @@ export function buildWorkItemCard(input: WorkItemCardInput): WorkItemCardModel {
   const asleep = asleepOfCard(card, input.asleepAfterDays, input.now ?? Date.now());
   const links = linksOf(card);
   const done = card.category === "Completed" || card.category === "Removed";
+  const stateChanged = card.fields?.["System.StateChangeDate"];
+  const finishedAt =
+    card.category === "Completed" && typeof stateChanged === "string" ? stateChanged : undefined;
   return {
     key: String(card.id),
     workItem: card.id,
     tone: toneOf({ yourMove, category: card.category, inFlight }),
     ...(done ? { faded: true } : {}),
+    ...(finishedAt ? { finishedAt } : {}),
     level: card.level,
     type: card.type,
     id: String(card.id),

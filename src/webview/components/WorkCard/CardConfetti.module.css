@@ -1,0 +1,86 @@
+/* The confetti of a card finished a short while ago (022 FR-017), behind its content and clipped to it. The
+ * layer is faint (its opacity comes from CardConfetti.tsx), so the text stays easy to read. */
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* One column per piece, as tall as the card: its translateY in % moves the piece from the top to the bottom. */
+.fall {
+  position: absolute;
+  top: 0;
+  left: var(--x, 50%);
+  width: 0;
+  height: 100%;
+  transform: translateY(var(--rest, 50%));
+}
+
+.piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 5px;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--confetti, var(--link));
+  transform: rotate(var(--turn, 0deg));
+}
+
+.dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+}
+
+/* Six colours: blue, green, amber, red, purple and orange of the palette. */
+.c0 {
+  --confetti: var(--link);
+}
+.c1 {
+  --confetti: var(--success);
+}
+.c2 {
+  --confetti: var(--warning);
+}
+.c3 {
+  --confetti: var(--danger);
+}
+.c4 {
+  --confetti: var(--team-3);
+}
+.c5 {
+  --confetti: var(--team-2);
+}
+
+/* Reduced motion: the pieces stay where they rest. */
+@media (prefers-reduced-motion: no-preference) {
+  .fall {
+    animation: confetti-fall var(--fall, 9s) linear var(--delay, 0s) infinite;
+  }
+
+  .piece {
+    animation: confetti-spin var(--spin, 4s) linear infinite;
+  }
+}
+
+@keyframes confetti-fall {
+  from {
+    transform: translate(0, -10%);
+  }
+  to {
+    transform: translate(var(--drift, 0px), 100%);
+  }
+}
+
+@keyframes confetti-spin {
+  from {
+    transform: rotate(var(--turn, 0deg));
+  }
+  to {
+    transform: rotate(calc(var(--turn, 0deg) + 360deg));
+  }
+}

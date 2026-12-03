@@ -4,7 +4,7 @@ The shell every card shares (work item and pull request), in normal or compact d
 
 ## Props
 
-`card` (`CardShell`: `key`, `workItem?`, `tone`, `faded?`, `dashed?`, `current?`); `density` (`normal` | `compact`); `as` (`article`, or `li` inside a tree); `selectable`, `clickable` (the hover lights the card and the pointer is a hand); `selected`; `highlighted` (adds the global class `is-hl`); `skeleton` (3 or 4 grey lines: loading); `label`; `contextMenu` (`data-vscode-context`); `className`; `rootProps` (`onClick`, `onKeyDown`, `role`, `data-*`); `children`.
+`card` (`CardShell`: `key`, `workItem?`, `tone`, `faded?`, `dashed?`, `current?`, `finishedAt?`); `density` (`normal` | `compact`); `as` (`article`, or `li` inside a tree); `selectable`, `clickable` (the hover lights the card and the pointer is a hand); `selected`; `highlighted` (adds the global class `is-hl`); `skeleton` (3 or 4 grey lines: loading); `label`; `contextMenu` (`data-vscode-context`); `className`; `rootProps` (`onClick`, `onKeyDown`, `role`, `data-*`); `children`.
 
 ## Rules
 
@@ -12,7 +12,8 @@ The shell every card shares (work item and pull request), in normal or compact d
 - Completed: green and faded. Removed: dashed border. Selected: its item is in the Details panel (2 px `--ring` border and a glow). The Now queue's current card: 2 px amber border and an amber halo.
 - Compact is 48 px high, always, and the content is centred.
 - Loading: `skeleton` draws grey lines of different widths and sets `aria-busy`.
-- A part of one card never becomes a prop here. No confetti.
+- Confetti (022 FR-017): a card with `finishedAt` (a merged PR's close, a finished item's state change) keeps a faint layer of falling pieces, opacity 0.30 fading to 0.12, for `confettiMinutes` (context `ConfettiMinutesContext`, 0 = off). While it runs the card is not faded. Still with reduced motion.
+- A part of one card never becomes a prop here.
 
 ## Motion
 

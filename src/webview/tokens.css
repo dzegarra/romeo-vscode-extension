@@ -1,6 +1,10 @@
 /* Boards UI tokens over the VS Code theme. GENERATED from design/tokens.ts: do not edit. */
 :root {
   --bg: var(--vscode-sideBar-background);
+  --page: var(--vscode-sideBar-background);
+  --scrollbar: var(--vscode-scrollbarSlider-background);
+  --scrollbar-hover: var(--vscode-scrollbarSlider-hoverBackground);
+  --scrollbar-active: var(--vscode-scrollbarSlider-activeBackground);
   --fg: var(--vscode-foreground);
   --fg-muted: var(--vscode-descriptionForeground);
   --accent: var(--vscode-button-background);

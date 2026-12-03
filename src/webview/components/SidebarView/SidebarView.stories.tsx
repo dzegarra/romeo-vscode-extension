@@ -25,3 +25,25 @@ export const BannerAndState: Story = {
     </SidebarView>
   ),
 };
+
+/** The content fits: no thumb. */
+export const ScrollNone: Story = {
+  render: () => (
+    <SidebarView>
+      <ViewState kind="loading" />
+    </SidebarView>
+  ),
+};
+
+/** The content overflows: the overlay thumb shows at the right edge, the width is unchanged. */
+export const ScrollOverflow: Story = {
+  render: () => (
+    <SidebarView>
+      {Array.from({ length: 40 }, (_, n) => (
+        <p key={n} style={{ margin: 0 }}>
+          A line of content to make the page scroll ({n + 1})
+        </p>
+      ))}
+    </SidebarView>
+  ),
+};
