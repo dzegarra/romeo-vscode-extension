@@ -102,3 +102,21 @@ function Areas({ areas, open = [] }: { areas: typeof stacked; open?: number[] })
 export const TwoAreasStacked: Story = { render: () => <Areas areas={stacked} /> };
 /** Two repositories: the name of each above its areas. */
 export const TwoRepositories: Story = { render: () => <Areas areas={twoRepositories} /> };
+
+/** A 300 x 600 sidebar: the areas are at most half of it (300 px) and scroll inside. */
+const TALL = {
+  options: {
+    tall: { name: "300 x 600", styles: { width: "300px", height: "600px" }, type: "mobile" },
+  },
+} as const;
+const tall = { viewport: TALL } as const;
+export const TwoAreasUnfolded: Story = {
+  parameters: tall,
+  globals: { viewport: { value: "tall", isRotated: false } },
+  render: () => <Areas areas={stacked} open={[0, 1]} />,
+};
+export const TwoRepositoriesUnfolded: Story = {
+  parameters: tall,
+  globals: { viewport: { value: "tall", isRotated: false } },
+  render: () => <Areas areas={twoRepositories} open={[0, 1]} />,
+};

@@ -1,3 +1,4 @@
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   branchTexts,
   chartRuns,
@@ -84,6 +85,7 @@ export function BranchStatus({
   now: given,
 }: BranchStatusProps) {
   const ticking = useNow();
+  const still = useReducedMotion();
   const now = given ?? ticking;
   const texts = branchTexts(status, now, timeOfDay);
   const red = status.tone === "broken" || status.tone === "mine";
@@ -158,16 +160,27 @@ export function BranchStatus({
           <Glyph name="chevron-right" size={12} />
         </span>
       </button>
-      {open && (
-        <BranchRunList
-          status={status}
-          thresholds={thresholds}
-          now={now}
-          clock={timeOfDay}
-          onOpen={onOpen}
-          {...(repositoryId ? { repositoryId } : {})}
-        />
-      )}
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            key="runs"
+            className={s.fold}
+            initial={still ? false : { height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={still ? { opacity: 0, transition: { duration: 0 } } : { height: 0, opacity: 0 }}
+            transition={{ duration: still ? 0 : 0.2, ease: "easeOut" }}
+          >
+            <BranchRunList
+              status={status}
+              thresholds={thresholds}
+              now={now}
+              clock={timeOfDay}
+              onOpen={onOpen}
+              {...(repositoryId ? { repositoryId } : {})}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
