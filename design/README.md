@@ -22,7 +22,7 @@ A component lives in exactly one place: `src/webview/components/<Name>/` (`<Name
 | `scripts/build.ts`                                   | Builds everything into `design/out/` and writes `src/webview/tokens.css`                                                                                             |
 | `scripts/render.ts`                                  | Renders the boards and previews locally, screenshots them, checks the sidebar boards fit                                                                             |
 
-The icons are plain files: `media/icon.png` is the 256 px store logo (replace the file to change it), and `media/boards.svg` is its one-color 24 px activity bar silhouette, drawn by hand.
+The icons are plain files: `media/icon.png` is the 256 px store logo (replace the file to change it), and `media/boards.svg` is the one-color 24 px activity bar silhouette, traced from a 1024 px PNG and scaled down in its viewBox.
 
 ## Workflow
 
