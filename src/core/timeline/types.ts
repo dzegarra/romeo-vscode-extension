@@ -5,6 +5,7 @@
 import type { PersonKey } from "../avatars/descriptor";
 import type { HoverChain } from "../cards/hoverCard";
 import type { Classified } from "../process/model";
+import type { PullRequestFact } from "../sidebar/inputs";
 import type { Station } from "../track/stations";
 import type { Scope } from "../team/scope";
 
@@ -70,6 +71,8 @@ export interface Span {
   phase?: "implementation" | "draft" | "review" | "ready";
   /** A review row's bar: since the PR waits for the user's vote. */
   waiting?: boolean;
+  /** 022: the thin line of a reviewed row, from the user's vote to the close or now. */
+  afterVote?: boolean;
   colour?: string;
   /**
    * A Proposed state's bar: "light"; "strong" when an earlier Proposed state of the type has
@@ -189,6 +192,8 @@ export interface TimelineRow {
   linkText?: string;
   /** "need": the user's move (their review, their vote); "link": their work waits on it. */
   linkTone?: "need" | "link";
+  /** 022: a reviewed row is drawn faded, like finished work. */
+  faded?: boolean;
   /** 022: the note of a review row ("fresh", "due soon", "overdue", "closed"). */
   note?: { text: string; tone: "fresh" | "soon" | "overdue" | "closed" };
 }
@@ -356,4 +361,13 @@ export interface TimelineModel {
   daysOff: DaysOffModel;
   /** The scope toggle is disabled: not connected (015 US1). Absent: enabled. */
   scopeDisabled?: boolean;
+}
+
+/** 022: a PR the user reviewed (voted on, not theirs) with the moment of their vote. */
+export interface ReviewedPr {
+  pr: PullRequestFact;
+  /** The user's vote (API-PR-2); never 0. */
+  vote: number;
+  /** `publishedDate` of the user's latest `VoteUpdate` thread (API-PR-12); absent while unknown or failed. */
+  votedAt?: string;
 }

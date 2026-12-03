@@ -19,6 +19,7 @@ describe("page messages of the Sprint timeline are validated by the host (014 T0
       { type: "setOption", option: { name: "density", value: "compact" } },
       { type: "setOption", option: { name: "zoom", value: 150 } },
       { type: "setOption", option: { name: "showWeekends", value: true } },
+      { type: "setOption", option: { name: "showReviews", value: false } },
       {
         type: "setOption",
         option: { name: "completionColour", value: "process" },
@@ -121,6 +122,7 @@ describe("page messages of the Sprint timeline are validated by the host (014 T0
       { type: "setOption", option: { name: "zoom", value: 5000 } },
       { type: "setOption", option: { name: "zoom", value: "100" } },
       { type: "setOption", option: { name: "showWeekends", value: "yes" } },
+      { type: "setOption", option: { name: "showReviews", value: "no" } },
     ])
       expect(parseTimelineMessage(m), JSON.stringify(m)).toBeUndefined();
   });

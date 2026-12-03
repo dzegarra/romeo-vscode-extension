@@ -14,7 +14,7 @@ import type {
 import type { Sprint, SprintGroup, Team } from "../core/sprints/model";
 import { defaultFolded } from "../core/timeline/sections";
 import type { StateUpdate } from "../core/timeline/states";
-import type { TimelineModel, TimelineView } from "../core/timeline/types";
+import type { ReviewedPr, TimelineModel, TimelineView } from "../core/timeline/types";
 import { buildPicker, type ReadState } from "../core/timeline/peoplePicker";
 import { peopleWithoutKey, type Person, type TeamChoice, type UserRef } from "../core/team/people";
 import type { AvatarStore } from "./avatarStore";
@@ -155,6 +155,16 @@ export interface TimelineControllerDeps {
   teamColors?: () => TeamColors;
   /** `romeo-azdo.resolvedCountsAsDone`; unset: off. */
   resolvedCountsAsDone?: () => boolean;
+  /** `romeo-azdo.reviews.overdueAfterDays` and `dueSoonHours` (the sidebar's) for the review notes; unset: defaults. */
+  reviewOverdueDays?: () => number;
+  reviewDueSoonHours?: () => number;
+  /**
+   * 022: the PRs the user reviewed since this moment (the axis start) with their vote moment.
+   * Called only while `showReviews` is on; undefined: unknown or failed (no review rows).
+   */
+  reviewed?: (sinceMs: number) => Promise<readonly ReviewedPr[] | undefined>;
+  /** 022: called when the reviews are off, so the read goes back to its usual window. */
+  stopReviewed?: () => void;
   /** Writes `romeo-azdo.timeline.<name>` (user settings). */
   saveOption?: (
     name: TimelineOption["name"],
@@ -184,6 +194,9 @@ export interface TimelineControllerDeps {
   now?: () => Date;
 }
 
+/** Days before the first sprint kept in the review read: the axis starts a working day or so earlier. */
+const AXIS_MARGIN_DAYS = 4;
+
 const byStart = (a: { sprint: Sprint }, b: { sprint: Sprint }): number =>
   Number(a.sprint.start === undefined) - Number(b.sprint.start === undefined) ||
   (a.sprint.start ?? "").localeCompare(b.sprint.start ?? "") ||
@@ -195,6 +208,9 @@ export class TimelineController {
   private extra: IterationItems | undefined;
   private extraKey = "";
   private generation = 0;
+  /** The PRs the user reviewed (022); absent while not read, off, unknown or failed. */
+  private reviewed: readonly ReviewedPr[] | undefined;
+  private reviewedSeq = 0;
   private starting = false;
   /** Refresh was pressed and its reload has not ended: the footer says so. */
   private refreshing = false;
@@ -923,7 +939,45 @@ export class TimelineController {
         this.refreshing = false;
       }
     }
-    if (generation === this.generation) this.deps.update();
+    if (generation === this.generation) {
+      this.deps.update();
+      void this.loadReviewed();
+    }
+  }
+
+  /** The earliest start of the sprints drawn, less a few days for the axis margin; undefined: none dated. */
+  private axisStart(): number | undefined {
+    if (!this.teams) return undefined;
+    const chosen = chosenIterationIds(this.teams, this.chosen);
+    const starts = this.teams
+      .flatMap((t) => t.sprints)
+      .filter((sp) => chosen.has(sp.id))
+      .flatMap((sp) => {
+        const t = sp.start ? Date.parse(sp.start) : Number.NaN;
+        return Number.isNaN(t) ? [] : [t];
+      });
+    return starts.length ? Math.min(...starts) - AXIS_MARGIN_DAYS * 86_400_000 : undefined;
+  }
+
+  /** 022: reads the reviewed PRs for the axis; with the option off nothing is read and nothing is kept. */
+  private async loadReviewed(): Promise<void> {
+    const seq = ++this.reviewedSeq;
+    const read = this.deps.reviewed;
+    const since = this.axisStart();
+    if (!read || since === undefined || this.deps.settings().showReviews === false) {
+      this.reviewed = undefined;
+      this.deps.stopReviewed?.();
+      return;
+    }
+    let got: readonly ReviewedPr[] | undefined;
+    try {
+      got = await read(since);
+    } catch {
+      got = undefined;
+    }
+    if (seq !== this.reviewedSeq) return;
+    this.reviewed = got;
+    this.deps.update();
   }
 
   /** The chosen sprints that no current sprint of 004's list covers, as groups. */
@@ -1000,6 +1054,11 @@ export class TimelineController {
       pending,
       ...(pullRequests ? { pullRequests } : {}),
       ...(reviews ? { reviews } : {}),
+      ...(this.deps.reviewOverdueDays ? { reviewOverdueDays: this.deps.reviewOverdueDays() } : {}),
+      ...(this.deps.reviewDueSoonHours
+        ? { reviewDueSoonHours: this.deps.reviewDueSoonHours() }
+        : {}),
+      ...(view.showReviews !== false && this.reviewed ? { reviewedByMe: this.reviewed } : {}),
       branches,
       now: this.now(),
       showWeekends: view.showWeekends,

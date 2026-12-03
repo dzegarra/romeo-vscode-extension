@@ -35,6 +35,7 @@ import {
   type PullRequestFact,
   type PullRequestFacts,
 } from "../core/sidebar/inputs";
+import type { ReviewedPr } from "../core/timeline/types";
 import { votedWaitForAuthor, type ReviewInputs } from "../core/reviews/reviews";
 import { failReason } from "./branchStore";
 
@@ -58,6 +59,8 @@ const POLL_RUNNING_MS = 60_000;
 /** Threads re-read while the PRs tab is visible (the old PULL_REQUEST_CACHE_TTL_MS). */
 export const THREADS_TTL_MS = PULL_REQUEST_CACHE_TTL_MS;
 const LIST_TOP = 200;
+/** The `commit` of a vote moment held for a closed PR: final, never read again. */
+const CLOSED = "closed";
 
 export interface PullRequestStoreDeps {
   list: (
@@ -170,6 +173,20 @@ const shortName = (ref: string) => (ref.startsWith(HEADS) ? ref.slice(HEADS.leng
 const pairId = (pr: PullRequestAnswer) =>
   `${pr.repository.id.toLowerCase()}|${shortName(pr.targetRefName)}`;
 
+/** The `publishedDate` of my latest `VoteUpdate` thread (API-PR-12); the comment's author is the voter. */
+function latestVoteMoment(threads: readonly PullRequestThread[], meId: string): string | undefined {
+  return threads
+    .filter(
+      (t) =>
+        t.properties?.["CodeReviewThreadType"]?.$value === "VoteUpdate" &&
+        t.comments?.[0]?.author?.id === meId &&
+        t.publishedDate !== undefined,
+    )
+    .map((t) => t.publishedDate as string)
+    .sort()
+    .at(-1);
+}
+
 type Connection = { org: string; project: string; projectId: string };
 
 export class PullRequestStore {
@@ -182,7 +199,11 @@ export class PullRequestStore {
   private completedMine: { at: number; prs: PullRequestAnswer[] } | undefined;
   /** The ids of my active PRs in the last known active list (FR-008: one that left was completed). */
   private previousActiveMine: number[] = [];
-  private completedReviewed: { at: number; prs: PullRequestAnswer[] } | undefined;
+  private completedReviewed: { at: number; prs: PullRequestAnswer[]; since: number } | undefined;
+  /** The timeline axis start (022): the closed-by-reviewer read goes back this far (API-PR-15). */
+  private reviewedSince: number | undefined;
+  /** My vote moment per PR (022): held for an active PR until its source commit moves. */
+  private readonly voteMoments = new Map<string, { commit: string; at: string | undefined }>();
   private readonly iterations = new Map<string, { fp: string; value: PullRequestIteration[] }>();
   private readonly closed = new Map<string, { at: number; pr: PullRequestAnswer }>();
   private readonly details = new Map<string, DetailsEntry>();
@@ -341,6 +362,7 @@ export class PullRequestStore {
     this.details.clear();
     this.behind.clear();
     this.completedThreads.clear();
+    this.voteMoments.clear();
     this.iterations.clear();
     this.sizes.clear();
     this.runs.clear();
@@ -433,29 +455,7 @@ export class PullRequestStore {
         .map((p) => p.pullRequestId);
 
     // 2b. The PRs I reviewed that closed in the last 14 days, every 10 minutes (009 story 3).
-    if (
-      shouldReadCompleted({
-        readAt: this.completedReviewed?.at,
-        previousActiveIds: [],
-        activeIds: [],
-        now,
-      })
-    ) {
-      try {
-        const prs = await withFeature(FEATURE, () =>
-          this.deps.list(org, project, {
-            status: "completed",
-            reviewerId: input.meId,
-            minTime: new Date(now - COMPLETED_WINDOW_MS).toISOString(),
-            queryTimeRangeType: "closed",
-            top: 100,
-          }),
-        );
-        this.completedReviewed = { at: now, prs };
-      } catch {
-        // Kept as it was: the history shows what was read last, or only the active PRs.
-      }
-    }
+    await this.readReviewedClosed(org, project, input.meId, now);
 
     // 3. Linked PRs not in the active list, by id.
     const linked = linkedPullRequests(input.cards);
@@ -873,6 +873,127 @@ export class PullRequestStore {
       }),
     );
     return reads.some(Boolean);
+  }
+
+  /**
+   * The PRs closed since the window's start that I reviewed (API-PR-15), every 10 minutes, and at
+   * once when the window grows (the axis start moved back). Kept as it was when the read fails.
+   */
+  private async readReviewedClosed(
+    org: string,
+    project: string,
+    meId: string,
+    now: number,
+  ): Promise<void> {
+    const since = Math.min(now - COMPLETED_WINDOW_MS, this.reviewedSince ?? Infinity);
+    const held = this.completedReviewed;
+    const due =
+      shouldReadCompleted({ readAt: held?.at, previousActiveIds: [], activeIds: [], now }) ||
+      (held !== undefined && since < held.since);
+    if (!due) return;
+    try {
+      const prs = await withFeature(FEATURE, () =>
+        this.deps.list(org, project, {
+          status: "completed",
+          reviewerId: meId,
+          minTime: new Date(since).toISOString(),
+          queryTimeRangeType: "closed",
+          top: 100,
+        }),
+      );
+      this.completedReviewed = { at: now, prs, since };
+    } catch {
+      // Kept as it was: the history shows what was read last, or only the active PRs.
+    }
+  }
+
+  /** The timeline no longer shows reviews: the closed-by-reviewer read goes back to 14 days again. */
+  forgetReviewedSince(): void {
+    this.reviewedSince = undefined;
+  }
+
+  /**
+   * The PRs I reviewed (voted on, not mine) with the moment of my vote, for the timeline (022).
+   * The closed ones go back to `sinceMs` (the axis start); the vote moment is the `publishedDate` of
+   * my `VoteUpdate` thread: one read per PR, kept on disk for a closed PR, again for an active one
+   * only when its source commit moved. A failed read leaves the PR without a moment (II).
+   */
+  async reviewedWithVotes(
+    connection: Connection,
+    meId: string,
+    sinceMs: number,
+  ): Promise<Known<ReviewedPr[]>> {
+    if (this.activeList.status !== "known") return { status: "unknown" };
+    const now = this.deps.now?.() ?? Date.now();
+    this.reviewedSince = sinceMs;
+    await this.readReviewedClosed(connection.org, connection.project, meId, now);
+    const seen = new Set<string>();
+    const picked: { pr: PullRequestAnswer; vote: number }[] = [];
+    const closed = (this.completedReviewed?.prs ?? []).filter(
+      (p) => (p.closedDate ?? "") >= new Date(sinceMs).toISOString(),
+    );
+    for (const pr of [...this.activeList.value.prs, ...closed]) {
+      const k = prKey(pr.repository.id, pr.pullRequestId);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const vote = (pr.reviewers ?? []).find((r) => r.id === meId)?.vote;
+      if (pr.isDraft || pr.createdBy.id === meId || !vote) continue;
+      picked.push({ pr, vote });
+    }
+    const epoch = this.epoch;
+    const rows = await Promise.all(
+      picked.map(async ({ pr, vote }) => ({
+        pr: this.toFact(pr),
+        vote,
+        ...(await this.voteMoment(connection, pr, meId, now).then((votedAt) =>
+          votedAt ? { votedAt } : {},
+        )),
+      })),
+    );
+    if (epoch !== this.epoch) return { status: "unknown" };
+    return known(rows, this.activeList.asOf);
+  }
+
+  private async voteMoment(
+    connection: Connection,
+    pr: PullRequestAnswer,
+    meId: string,
+    now: number,
+  ): Promise<string | undefined> {
+    const k = prKey(pr.repository.id, pr.pullRequestId);
+    const read = async () =>
+      latestVoteMoment(
+        await this.deps.threads(connection.org, pr.repository.id, pr.pullRequestId),
+        meId,
+      ) ?? null;
+    if (pr.status !== "active") {
+      // A closed PR's threads are final: held for the session, kept on disk across restarts.
+      const held = this.voteMoments.get(k);
+      if (held?.commit === CLOSED) return held.at;
+      const got = await this.extra<string | null>(
+        `vote:${k}`,
+        now,
+        diskKey(connection.org, connection.project, "prVote", `${k}|${meId}`),
+        () => true,
+        { final: true },
+        read,
+      );
+      if (got) this.voteMoments.set(k, { commit: CLOSED, at: got.value ?? undefined });
+      return got?.value ?? undefined;
+    }
+    const commit = pr.lastMergeSourceCommit?.commitId ?? "";
+    const held = this.voteMoments.get(k);
+    if (held && held.commit === commit) return held.at;
+    const failedAt = this.extraFailed.get(`vote:${k}`);
+    if (failedAt !== undefined && now - failedAt < THREADS_TTL_MS) return held?.at;
+    const got = await this.attempt(read);
+    if (got === undefined) {
+      this.extraFailed.set(`vote:${k}`, now);
+      return held?.at;
+    }
+    this.extraFailed.delete(`vote:${k}`);
+    this.voteMoments.set(k, { commit, at: got ?? undefined });
+    return got ?? undefined;
   }
 
   /** The threads of my completed PRs: each read once, kept (a failed read is tried at the next refresh). */

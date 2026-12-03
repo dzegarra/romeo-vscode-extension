@@ -1,3 +1,4 @@
+import { reviewedSummary } from "./reviewRows";
 import type { Section, TimelineRow } from "./types";
 
 // The sections of the Sprint timeline (014 US1, US3, US4; TIMELINE-56): IN PROGRESS, WAITING FOR
@@ -21,7 +22,7 @@ export const DEFAULT_FOLDED: Readonly<Record<SectionId, boolean>> = {
   inProgress: false,
   done: true,
   waiting: true,
-  reviewed: false,
+  reviewed: true,
 };
 
 /** What a section is when the user has not chosen: WAITING FOR REVIEW is open when PRs wait. */
@@ -62,7 +63,11 @@ export function buildSections(
   waiting: readonly TimelineRow[] = [],
   /** false: finished items stay in IN PROGRESS, in 004's order, and DONE is left out. */
   groupCompleted = true,
+  /** 022: the rows of "Reviewed by you"; undefined or empty: no such group. A PR waiting is not repeated here. */
+  reviewed?: readonly TimelineRow[],
 ): Section[] {
+  const waitingIds = new Set(waiting.map((r) => r.id.slice(1)));
+  const reviewedRows = (reviewed ?? []).filter((r) => !waitingIds.has(r.id.slice(1)));
   const open = groupCompleted ? entries.filter((e) => !e.closed) : [...entries];
   const closed = groupCompleted ? entries.filter((e) => e.closed) : [];
   const fold = (id: SectionId): boolean => folded[id] ?? defaultFolded(id, waiting.length);
@@ -74,13 +79,28 @@ export function buildSections(
       summary: openSummary(open),
       rows: open.map((e) => e.row),
     },
-    {
-      id: "waiting",
-      title: "WAITING FOR REVIEW",
-      folded: fold("waiting"),
-      summary: waitingSummary(waiting.length),
-      rows: [...waiting],
-    },
+    ...(waiting.length
+      ? [
+          {
+            id: "waiting" as const,
+            title: "WAITING FOR REVIEW",
+            folded: fold("waiting"),
+            summary: waitingSummary(waiting.length),
+            rows: [...waiting],
+          },
+        ]
+      : []),
+    ...(reviewedRows.length
+      ? [
+          {
+            id: "reviewed" as const,
+            title: "REVIEWED BY YOU",
+            folded: fold("reviewed"),
+            summary: reviewedSummary(reviewedRows.length),
+            rows: reviewedRows,
+          },
+        ]
+      : []),
     {
       id: "done",
       title: "DONE",

@@ -1175,3 +1175,143 @@ describe("size, tests, coverage and failure (021 FR-006, FR-007, SC-003)", () =>
     expect(b.reads).toMatchObject({ changes: 0, runs: 0, stats: 0, coverage: 0 });
   });
 });
+
+describe("reviewed PRs with my vote moment (022 T007, SC-004)", () => {
+  const closedPr = loadFixture<PullRequestAnswer>(
+    "agile/reviews/completed-by-reviewer/pullrequest.json",
+  );
+  const voteThreads = loadFixture<{ value: PullRequestThread[] }>(
+    "agile/reviews/vote-update/threads.json",
+  ).value;
+  const VOTED_AT = voteThreads[0]!.publishedDate;
+  const me = closedPr.reviewers![0]!.id;
+  const activePr: PullRequestAnswer = {
+    ...closedPr,
+    pullRequestId: 900,
+    status: "active",
+    closedDate: undefined as never,
+    lastMergeSourceCommit: { commitId: "c1" },
+  };
+  const SINCE = Date.parse("2026-10-01T00:00:00Z");
+
+  function reviewedSetup(over: Partial<PullRequestStoreDeps> = {}) {
+    const lists: PullRequestCriteria[] = [];
+    const threadReads: number[] = [];
+    let activeList = [activePr];
+    const s = setup({
+      list: async (_o, _p, c) => {
+        lists.push(c);
+        if (c.reviewerId) return [closedPr];
+        return c.status === "active" ? activeList : [];
+      },
+      threads: async (_o, _r, id) => {
+        threadReads.push(id);
+        return voteThreads;
+      },
+      evaluations: async () => [],
+      ...over,
+    });
+    const run = async () => {
+      await s.store.refresh({ connection: CONN, meId: me, cards: [] });
+      return s.store.reviewedWithVotes(CONN, me, SINCE);
+    };
+    return {
+      ...s,
+      lists,
+      threadReads,
+      run,
+      setActive: (l: PullRequestAnswer[]) => (activeList = l),
+    };
+  }
+
+  it("goes back to the axis start and gives each PR its vote moment", async () => {
+    const t = reviewedSetup();
+    const got = valueOf(await t.run());
+    expect(got?.map((r) => [r.pr.id, r.votedAt])).toEqual([
+      [900, VOTED_AT],
+      [72, VOTED_AT],
+    ]);
+    const closedRead = t.lists.filter((c) => c.reviewerId).at(-1)!;
+    expect(closedRead.minTime).toBe(new Date(SINCE).toISOString());
+  });
+
+  it("two refreshes with no change read no more threads and no more lists", async () => {
+    const t = reviewedSetup();
+    await t.run();
+    const reads = t.threadReads.filter((id) => id === 900 || id === 72).length;
+    const lists = t.lists.filter((c) => c.reviewerId).length;
+    t.tick(60_000);
+    await t.run();
+    expect(t.threadReads.filter((id) => id === 900 || id === 72).length).toBe(reads);
+    expect(t.lists.filter((c) => c.reviewerId).length).toBe(lists);
+  });
+
+  it("an active PR is read again only when its source commit moved", async () => {
+    const t = reviewedSetup();
+    await t.run();
+    const before = t.threadReads.filter((id) => id === 900).length;
+    t.setActive([{ ...activePr, lastMergeSourceCommit: { commitId: "c2" } }]);
+    t.tick(60_000);
+    await t.run();
+    expect(t.threadReads.filter((id) => id === 900).length).toBe(before + 1);
+  });
+
+  it("an earlier axis start reads the closed list once more", async () => {
+    const t = reviewedSetup();
+    await t.run();
+    const before = t.lists.filter((c) => c.reviewerId).length;
+    await t.store.reviewedWithVotes(CONN, me, SINCE - 30 * 86_400_000);
+    expect(t.lists.filter((c) => c.reviewerId).length).toBe(before + 1);
+  });
+
+  it("after forgetReviewedSince the closed list goes back to 14 days", async () => {
+    const t = reviewedSetup();
+    await t.run();
+    t.store.forgetReviewedSince();
+    t.tick(11 * 60_000);
+    await t.store.refresh({ connection: CONN, meId: me, cards: [] });
+    const last = t.lists.filter((c) => c.reviewerId).at(-1)!;
+    expect(Date.parse(last.minTime!)).toBeGreaterThan(SINCE);
+  });
+
+  it("a closed PR's threads come from the disk when kept", async () => {
+    const kept = new Map<string, unknown>();
+    const disk: PullRequestStoreDeps["disk"] = {
+      readThrough: async ({ key, read }) => {
+        if (key && kept.has(key)) return kept.get(key) as never;
+        const v = await read();
+        if (key) kept.set(key, v);
+        return v;
+      },
+    };
+    const a = reviewedSetup({ disk });
+    await a.run();
+    const b = reviewedSetup({ disk, threads: async () => Promise.reject(new Error("no")) });
+    const got = valueOf(await b.run());
+    expect(got?.find((r) => r.pr.id === 72)?.votedAt).toBe(VOTED_AT);
+  });
+
+  it("a failed thread read leaves the PR without a moment, and is not retried inside the TTL", async () => {
+    let reads = 0;
+    const t = reviewedSetup({
+      threads: async () => {
+        reads++;
+        throw new Error("down");
+      },
+    });
+    const got = valueOf(await t.run());
+    expect(got?.map((r) => [r.pr.id, r.votedAt])).toEqual([
+      [900, undefined],
+      [72, undefined],
+    ]);
+    const first = reads;
+    t.tick(60_000);
+    await t.run();
+    expect(reads).toBe(first);
+  });
+
+  it("without a known active list nothing is known", async () => {
+    const t = reviewedSetup();
+    expect((await t.store.reviewedWithVotes(CONN, me, SINCE)).status).toBe("unknown");
+  });
+});

@@ -59,6 +59,7 @@ export function Badge({
 }
 
 function spanClass(span: Span): string {
+  if (span.afterVote) return cx(s.afterVote);
   if (span.waiting) return cx(s.waitBar);
   if (span.kind === "phase") {
     const phase = span.phase;
@@ -133,6 +134,20 @@ export function MarkView({ mark }: { mark: Mark }) {
         aria-label={text || (done ? "Completed" : "Removed")}
       >
         <Glyph name={done ? "check" : "x"} size={11} />
+      </span>
+    );
+  }
+  if (mark.kind === "vote") {
+    const tone = mark.tone ?? "warn";
+    return (
+      <span
+        className={cx(s.finish, tone === "ok" ? s.done : tone === "bad" ? s.voteBad : s.voteWarn)}
+        style={{ left: day(mark.at) }}
+        title={text}
+        role="img"
+        aria-label={text || "Your vote"}
+      >
+        <Glyph name={tone === "ok" ? "check" : tone === "bad" ? "x" : "alert"} size={11} />
       </span>
     );
   }
