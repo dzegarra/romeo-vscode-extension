@@ -202,7 +202,7 @@
  "sections": [
   {
    "id": "inProgress",
-   "title": "IN PROGRESS",
+   "title": "PLANNED",
    "folded": false,
    "summary": "5 items",
    "rows": [
@@ -226,6 +226,8 @@
       },
       "title": "[scrum] Pay with a saved card",
       "state": "Committed",
+      "abbrev": "PBI",
+      "sprintName": "Sprint 2",
       "hover": {
        "assignee": {
         "name": "User 1",
@@ -400,6 +402,8 @@
       },
       "title": "[scrum] Store cards securely",
       "state": "New",
+      "abbrev": "PBI",
+      "sprintName": "Sprint 2",
       "hover": {
        "assignee": {
         "name": "User 1",
@@ -489,6 +493,8 @@
       },
       "title": "Card picker crashes on empty list",
       "state": "Committed",
+      "abbrev": "Bug",
+      "sprintName": "Sprint 2",
       "hover": {
        "assignee": {
         "name": "User 1",
@@ -552,6 +558,8 @@
       },
       "title": "Wrong card brand icon",
       "state": "New",
+      "abbrev": "Bug",
+      "sprintName": "Sprint 2",
       "hover": {
        "assignee": {
         "name": "User 1",
@@ -610,6 +618,8 @@
       },
       "title": "Team B: misplaced bug (area B, team A sprint)",
       "state": "New",
+      "abbrev": "Bug",
+      "sprintName": "Sprint 2",
       "hover": {
        "assignee": {
         "name": "User 1",
@@ -683,6 +693,8 @@
       },
       "title": "[scrum] Show the card brand",
       "state": "Done",
+      "abbrev": "PBI",
+      "sprintName": "Sprint 2",
       "hover": {
        "assignee": {
         "name": "User 1",

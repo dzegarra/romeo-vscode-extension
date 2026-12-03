@@ -1059,6 +1059,8 @@ export function activate(context: vscode.ExtensionContext): void {
         "eventsAlwaysVisible",
         "showWeekends",
         "asleepAfterDays",
+        "mergeSprints",
+        "showReviews",
       ].some((n) => e.affectsConfiguration(`romeo-azdo.timeline.${n}`));
       if (!timelineController.isOwnZoomEcho({ zoom, others })) timelinePanel.update();
     }),

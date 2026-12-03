@@ -288,6 +288,8 @@ export function timelineSettings(): TimelineView {
     completionColour: c.get("timeline.completionColour") === "process" ? "process" : "success",
     zoomModifier: normalizeZoomModifier(c.get("timeline.zoomModifier")),
     asleepAfterDays: normalizeAsleepDays(c.get("timeline.asleepAfterDays")),
+    mergeSprints: c.get<boolean>("timeline.mergeSprints") !== false,
+    showReviews: c.get<boolean>("timeline.showReviews") !== false,
   };
 }
 

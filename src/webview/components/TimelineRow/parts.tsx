@@ -18,12 +18,15 @@ export function Badge({
   title,
   onOpenItem,
   tabIndex,
+  abbrev,
 }: {
   info: RefInfo;
   title: string;
   onOpenItem: ((id: number, kind: "item" | "pr") => void) | undefined;
   /** `0` where the badge opens the hover card by keyboard focus. */
   tabIndex?: 0;
+  /** 022: the type abbreviation (`PBI`, `PR`) between the icon and the id; normal density only. */
+  abbrev?: string;
 }) {
   const onClick = onOpenItem ? () => onOpenItem(info.id, info.kind) : undefined;
   if (info.kind === "pr")
@@ -36,6 +39,7 @@ export function Badge({
         needsYou={info.needsYou}
         title={title}
         onClick={onClick}
+        {...(abbrev ? { abbrev } : {})}
       />
     );
   return (
@@ -48,6 +52,7 @@ export function Badge({
       stateName={info.state.name}
       title={title}
       onClick={onClick}
+      {...(abbrev ? { abbrev } : {})}
       {...(tabIndex === undefined ? {} : { tabIndex })}
     />
   );

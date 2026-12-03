@@ -17,6 +17,7 @@ const TONE: Record<Section["id"], string | undefined> = {
   inProgress: s.prog,
   done: s.done,
   waiting: undefined,
+  reviewed: undefined,
 };
 
 export function TimelineSection({ section, onFold, children }: TimelineSectionProps) {

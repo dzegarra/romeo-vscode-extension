@@ -91,6 +91,25 @@
   font-weight: 600;
   letter-spacing: -0.01em;
 }
+/* Normal density, 022: line 1 says who the item is and where it stands; line 2 is the title. */
+.normal .label {
+  gap: 3px;
+}
+.normal .l1 {
+  color: var(--fg-muted);
+  font: 400 12px/16px var(--font-sans);
+}
+.badges {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+}
+.sep {
+  flex: none;
+  color: var(--fg-subtle);
+}
+/* Line 2 of a child task row (not 022). */
 .l2 {
   display: flex;
   align-items: center;
@@ -101,12 +120,25 @@
   color: var(--fg-muted);
   font: 400 12px/16px var(--font-sans);
 }
+/* Line 2: the title, 20 px in (the chevron slot and its gap), under the first badge. */
+.line2 {
+  flex: none;
+  padding-left: 20px;
+  margin-left: 0;
+  color: var(--fg);
+}
 .state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
   color: var(--fg-muted);
 }
 .here {
   display: inline-flex;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: 2px;
   align-items: center;
   gap: var(--space-1);
   color: var(--link);
@@ -120,8 +152,11 @@
   background: var(--link);
 }
 .next {
+  flex: 0 8 auto;
   min-width: 0;
+  margin-left: 2px;
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 .you {

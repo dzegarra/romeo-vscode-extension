@@ -181,7 +181,7 @@
  "sections": [
   {
    "id": "inProgress",
-   "title": "IN PROGRESS",
+   "title": "PLANNED",
    "folded": false,
    "summary": "2 items · 1 needs you",
    "rows": [
@@ -205,6 +205,8 @@
       },
       "title": "[agile] Store cards securely",
       "state": "Resolved",
+      "abbrev": "US",
+      "sprintName": "Iteration 2",
       "hover": {
        "assignee": {
         "name": "User 1",
@@ -286,7 +288,14 @@
          "prState": "active",
          "needsYou": "CI failed"
         },
-        "title": "Seed: auto-complete set"
+        "title": "Seed: auto-complete set",
+        "abbrev": "US",
+        "pr": {
+         "id": 1,
+         "abbrev": "PR"
+        },
+        "sprintName": "Iteration 2",
+        "state": "Active"
        },
        "spans": [
         {
@@ -318,7 +327,14 @@
          "prState": "active",
          "needsYou": "CI failed"
         },
-        "title": "Seed: auto-complete set"
+        "title": "Seed: auto-complete set",
+        "abbrev": "US",
+        "pr": {
+         "id": 3,
+         "abbrev": "PR"
+        },
+        "sprintName": "Iteration 2",
+        "state": "Active"
        },
        "spans": [
         {
@@ -361,6 +377,8 @@
       },
       "title": "Card picker crashes on empty list",
       "state": "Resolved",
+      "abbrev": "Bug",
+      "sprintName": "Iteration 2",
       "hover": {
        "assignee": {
         "name": "User 1",
@@ -439,6 +457,8 @@
       },
       "title": "[agile] Pay with a saved card",
       "state": "Closed",
+      "abbrev": "US",
+      "sprintName": "Iteration 2",
       "hover": {
        "assignee": {
         "name": "User 1",
@@ -520,7 +540,14 @@
          "prState": "active",
          "needsYou": "CI failed"
         },
-        "title": "Seed: auto-complete set"
+        "title": "Seed: auto-complete set",
+        "abbrev": "US",
+        "pr": {
+         "id": 2,
+         "abbrev": "PR"
+        },
+        "sprintName": "Iteration 2",
+        "state": "Active"
        },
        "spans": [
         {
@@ -659,6 +686,8 @@
       },
       "title": "[agile] Show the card's brand",
       "state": "Closed",
+      "abbrev": "US",
+      "sprintName": "Iteration 2",
       "hover": {
        "assignee": {
         "name": "User 1",
@@ -709,7 +738,14 @@
          "prState": "active",
          "needsYou": "CI failed"
         },
-        "title": "Seed: auto-complete set"
+        "title": "Seed: auto-complete set",
+        "abbrev": "US",
+        "pr": {
+         "id": 4,
+         "abbrev": "PR"
+        },
+        "sprintName": "Iteration 2",
+        "state": "Active"
        },
        "spans": [
         {

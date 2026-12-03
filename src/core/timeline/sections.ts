@@ -21,6 +21,7 @@ export const DEFAULT_FOLDED: Readonly<Record<SectionId, boolean>> = {
   inProgress: false,
   done: true,
   waiting: true,
+  reviewed: false,
 };
 
 /** What a section is when the user has not chosen: WAITING FOR REVIEW is open when PRs wait. */
@@ -68,7 +69,7 @@ export function buildSections(
   const sections: Section[] = [
     {
       id: "inProgress",
-      title: groupCompleted ? "IN PROGRESS" : "WORK ITEMS",
+      title: groupCompleted ? "PLANNED" : "WORK ITEMS",
       folded: fold("inProgress"),
       summary: openSummary(open),
       rows: open.map((e) => e.row),
