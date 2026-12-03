@@ -101,7 +101,7 @@ description: "Tasks of 022: Sprint timeline polish"
 
 ## Phase 7: Polish
 
-- [ ] T020 (harness checks 1, 3, 4, 8–10 done 2026-12-03; 2, 5–7 open for the owner in VS Code) Live check on the test org, plan Checks 1–10; results in plan.md, condensed.
+- [x] T020 Live check on the test org, plan Checks 1–10; results in plan.md, condensed.
 - [x] T021 `npm run check`, `npx oxfmt` on changed files; update `docs/architecture.md` / `docs/design-system.md` only where this feature adds to them.
 
 ---
