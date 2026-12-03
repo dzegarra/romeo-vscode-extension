@@ -4,13 +4,28 @@ import { Auth } from "./azdo/auth";
 import { Gateway } from "./azdo/gateway";
 import { ConnectionStore } from "./store/connectionStore";
 import { BranchRunsStore } from "./store/branchRunsStore";
-import { branchBuilds } from "./azdo/endpoints/builds";
+import {
+  branchBuilds,
+  buildsByIds,
+  manualBuilds,
+  pushBuilds,
+  succeededPrBuilds,
+  type CiBuild,
+} from "./azdo/endpoints/builds";
+import { ActiveRunsLoader } from "./core/ci/activeRuns";
+import { PrRunsStore } from "./store/prRunsStore";
+import { RunDetailsReader } from "./store/runDetails";
+import { CoverageRecordsStore } from "./vscode/coverageRecordsStore";
+import { CiStatusBar } from "./vscode/ciStatusBar";
+import { RunNotifications } from "./vscode/runNotifications";
+import { BranchLanes } from "./views/branchLanes";
+import type { FollowedPullRequest } from "./core/ci/runsPolling";
 import { branchCommits } from "./azdo/endpoints/git";
 import { registerCiCommands } from "./commands/ci";
 import { ActivityBadge } from "./vscode/activityBadge";
 import { BranchAlert } from "./vscode/branchAlert";
 import { BranchWatch } from "./vscode/branchWatch";
-import { ciSettings } from "./vscode/settings";
+import { affectsCi, ciSettings } from "./vscode/settings";
 import { ProcessStore } from "./store/processStore";
 import { TeamStore, type LoadedTeam } from "./store/teamStore";
 import type { Team } from "./core/sprints/model";
@@ -871,7 +886,41 @@ export function activate(context: vscode.ExtensionContext): void {
   // The break alert of the watched branches (024 US1): status bar item, activity bar badge on the
   // Worktrees view, one modal per break. The store is shared with the sidebar areas (T009), which
   // switch their own interest on it.
+  // The run step reads (a minute per going run) are shared by the branch runs and the PR runs.
+  const activeRunsLoader = new ActiveRunsLoader();
+  // API-BLD-8, the project's PR builds: read once per idle interval for the PR runs (through the
+  // shared fetch, kind PROJECT_BUILDS_KIND) and for the team's CI state, which takes the answer
+  // held when its window is covered (no second read).
+  let projectBuildsHeld:
+    | { key: string; minTime: string; top: number; at: number; answer: CiBuild[] }
+    | undefined;
+  const projectBuilds = async (
+    org: string,
+    project: string,
+    minTime: string,
+    top: number,
+  ): Promise<CiBuild[]> => {
+    const key = `${org}/${project}`.toLowerCase();
+    const ttl = Math.max(ciSettings().idlePollIntervalSeconds, 1) * 1000;
+    const held = projectBuildsHeld;
+    if (held && held.key === key && Date.now() - held.at < ttl && held.top >= top) {
+      // A page cut by `top` only covers back to its oldest build
+      const cut = held.answer.length >= held.top;
+      const oldest = Math.min(
+        ...held.answer.map((b) => Date.parse(b.queueTime ?? "")).filter((t) => !Number.isNaN(t)),
+      );
+      const from = cut && Number.isFinite(oldest) ? oldest : Date.parse(held.minTime);
+      if (from <= Date.parse(minTime))
+        return held.answer.filter((b) => !b.queueTime || b.queueTime >= minTime).slice(0, top);
+    }
+    const answer = (await withFeature("pull requests", () =>
+      projectPrBuilds(gateway, org, project, minTime, top),
+    )) as CiBuild[];
+    projectBuildsHeld = { key, minTime, top, at: Date.now(), answer };
+    return answer;
+  };
   const branchRuns = new BranchRunsStore({
+    loader: activeRunsLoader,
     fetch: shared.fetch,
     builds: (org, project, repoId, ref, minTime, top) =>
       withFeature("branchRuns", () =>
@@ -914,6 +963,7 @@ export function activate(context: vscode.ExtensionContext): void {
     whatBroke: () => branchAlert.firstUrl(),
     open: (url) => vscode.env.openExternal(vscode.Uri.parse(url)),
     hidden: () => void branchWatch.refresh(),
+    ciGroups: () => ciStatusBar.groups(),
   });
   // The sidebar areas (T009) share the store; `hidden` redraws them through the config listener.
   view.setBranchRunsStore(branchRuns, { userId: () => connection.ready?.me.id });
@@ -922,6 +972,139 @@ export function activate(context: vscode.ExtensionContext): void {
     branchAlert,
     branchWatch,
     branchRuns.onDidChange((snapshots) => void branchAlert.update(snapshots)),
+  );
+  // The CI runs of the user's PRs (024 US2): the idle read is the project builds read above; the
+  // tests, coverage and failure cause of a finished run come from `runDetails` (once per run).
+  const runDetails = new RunDetailsReader({
+    testRuns: (org, project, id) => testRuns(gateway, org, project, id),
+    runStatistics: (org, project, id) => runStatistics(gateway, org, project, id),
+    failedTest: (org, project, id) => firstFailedTest(gateway, org, project, id),
+    coverage: (org, project, id) => coverageSummary(gateway, org, project, id),
+    timeline: (org, project, id) => buildTimeline(gateway, org, project, id),
+  });
+  const prRunsStore = new PrRunsStore({
+    fetch: shared.fetch,
+    loader: activeRunsLoader,
+    projectBuilds,
+    prBuilds: (org, project, id) =>
+      withFeature("pull requests", () => prBuilds(gateway, org, project, id)) as Promise<CiBuild[]>,
+    buildsByIds: (org, project, ids) =>
+      withFeature("pull requests", () => buildsByIds(gateway, org, project, ids)),
+    succeededBuilds: (org, project, defs, top) =>
+      withFeature("pull requests", () => succeededPrBuilds(gateway, org, project, defs, top)),
+    timeline: (org, project, id) =>
+      withFeature("pull requests", () => buildTimeline(gateway, org, project, id)),
+    manualBuilds: (org, project, minTime, top) =>
+      withFeature("pull requests", () => manualBuilds(gateway, org, project, minTime, top)),
+    pushBuilds: (org, project, minTime, top) =>
+      withFeature("pull requests", () => pushBuilds(gateway, org, project, minTime, top)),
+    settings: () => ciSettings(),
+    details: async (runs) => {
+      const c = connection.ready?.connection;
+      return c ? runDetails.enrich(c, runs) : runs;
+    },
+  });
+  const prFactById = (id: number) => {
+    const { mine, linked } = pullRequests.value;
+    const { waiting } = sidebar.inputs.reviews;
+    return [
+      ...(mine.status === "known" ? mine.value : []),
+      ...(linked.status === "known" ? Object.values(linked.value) : []),
+      ...(waiting.status === "known" ? waiting.value.map((r) => r.pr) : []),
+    ].find((f) => f.id === id);
+  };
+  const prWebUrl = (repoName: string, id: number): string | undefined => {
+    const c = connection.ready?.connection;
+    return c
+      ? `https://dev.azure.com/${encodeURIComponent(c.org)}/${encodeURIComponent(c.project)}/_git/${encodeURIComponent(repoName)}/pullrequest/${String(id)}`
+      : undefined;
+  };
+  const followedOf = (f: {
+    id: number;
+    title: string;
+    sourceBranch: string;
+    repoName: string;
+  }): FollowedPullRequest => {
+    const webUrl = prWebUrl(f.repoName, f.id);
+    return {
+      id: f.id,
+      title: f.title,
+      sourceRefName: `refs/heads/${f.sourceBranch}`,
+      ...(webUrl ? { webUrl } : {}),
+    };
+  };
+  /** What the PR runs store follows: the user's PRs, those linked to the cards, those to review. */
+  const syncPrRuns = () => {
+    const ready = connection.ready;
+    const { mine, linked } = pullRequests.value;
+    const { waiting } = sidebar.inputs.reviews;
+    if (!ready || mine.status !== "known") {
+      void prRunsStore.setInput(undefined);
+      return;
+    }
+    const own = mine.value.filter((f) => f.status === "active");
+    void prRunsStore.setInput({
+      connection: { org: ready.connection.org, project: ready.connection.project },
+      meId: ready.me.id,
+      linkedIds: [
+        ...(linked.status === "known" ? Object.values(linked.value).map((f) => f.id) : []),
+        ...own.map((f) => f.id),
+      ],
+      own: own.map(followedOf),
+      completed: mine.value.filter((f) => f.status === "completed").map(followedOf),
+      stepIds: new Set([
+        ...own.map((f) => f.id),
+        ...(waiting.status === "known" ? waiting.value.map((r) => r.pr.id) : []),
+      ]),
+    });
+  };
+  const ciStatusBar = new CiStatusBar({
+    store: prRunsStore,
+    pullRequest: (id) => {
+      const f = prFactById(id);
+      if (!f) return undefined;
+      const webUrl = prWebUrl(f.repoName, id);
+      return {
+        title: f.title,
+        sourceRefName: `refs/heads/${f.sourceBranch}`,
+        ...(webUrl ? { webUrl } : {}),
+      };
+    },
+    currentBranch: () => (gitState.state.kind === "repository" ? gitState.state.branch : undefined),
+    onDidChangeBranch: (l) => gitState.onDidChange(() => l()),
+    enabled: () => ciSettings().showInStatusBar,
+  });
+  const runNotifications = new RunNotifications({
+    state: context.globalState,
+    enabled: () => ciSettings().notifyOnFinish,
+    records: new CoverageRecordsStore(context.globalState),
+    scope: () => {
+      const c = connection.ready?.connection;
+      return c ? `${c.org}/${c.project}`.toLowerCase() : undefined;
+    },
+    isMine: (id) => prFactById(id)?.mine === true,
+    title: (id) => prFactById(id)?.title,
+    workItems: (id) => {
+      return (prFactById(id)?.workItemIds ?? []).map((wid) => ({ id: wid }));
+    },
+    thresholds: coverageThresholds,
+    ui: {
+      show: (text, warning, buttons) =>
+        warning
+          ? vscode.window.showWarningMessage(text, ...buttons)
+          : vscode.window.showInformationMessage(text, ...buttons),
+      open: (url) => vscode.env.openExternal(vscode.Uri.parse(url)),
+    },
+  });
+  context.subscriptions.push(
+    prRunsStore,
+    ciStatusBar,
+    prRunsStore.onDidFinish((list) => void runNotifications.handle(list)),
+    pullRequests.onDidChange(syncPrRuns),
+    connection.onDidChange(syncPrRuns),
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (affectsCi(e)) prRunsStore.reschedule();
+    }),
   );
   // The Sprint timeline (014): one tab; its store reads only while the tab is shown. The
   // controller builds the view model from the stores above and routes the page's messages.
@@ -989,7 +1172,7 @@ export function activate(context: vscode.ExtensionContext): void {
     read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
     listPrs: (org, project, criteria) => projectPullRequests(gateway, org, project, criteria),
     prById: (org, id) => pullRequestById(gateway, org, id),
-    builds: (org, project, minTime, top) => projectPrBuilds(gateway, org, project, minTime, top),
+    builds: (org, project, minTime, top) => projectBuilds(org, project, minTime, top),
     threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
   });
   // The days off of the current sprint of the teams drawn (015 US4): the Capacity and the team
@@ -1133,8 +1316,29 @@ export function activate(context: vscode.ExtensionContext): void {
         ? createPullRequestForBranch(flowDeps.pr, branch)
         : createPullRequestFlow(flowDeps.pr)),
   });
+  // The lanes of the watched branches under the timeline's rows (024 US3): the current sprint from
+  // the branch runs store, a past one read once and kept on disk.
+  const branchLanes = new BranchLanes({
+    connection: () => {
+      const c = connection.ready?.connection;
+      return c ? { org: c.org, project: c.project } : undefined;
+    },
+    snapshots: () => branchRuns.snapshots,
+    watched: () => branchWatch.watched(),
+    ignoredPipelines: () => ciSettings().baseBranchIgnoredPipelines,
+    builds: (org, project, repoId, ref, minTime, top, maxTime) =>
+      withFeature("branchRuns", () =>
+        branchBuilds(gateway, org, project, repoId, ref, minTime, top, maxTime),
+      ),
+    commits: (org, project, repoId, branch, from, to) =>
+      withFeature("branchRuns", () =>
+        branchCommits(gateway, org, project, repoId, branch, from, to),
+      ),
+    disk: diskCache,
+  });
   const timelinePanel = new TimelinePanel({
     createPanel: createTimelinePanel(context.extensionUri, avatars),
+    branchLanes: (model) => branchLanes.lanes(model.axis),
     // One width per user and machine, for both densities.
     labelWidth: {
       get: () => context.globalState.get(TIMELINE_LABEL_WIDTH_KEY),
@@ -1170,7 +1374,13 @@ export function activate(context: vscode.ExtensionContext): void {
   let peopleWhere: string | undefined;
   context.subscriptions.push(
     timelinePanel,
+    // The lanes of the watched branches: read while the timeline is shown, redrawn as they arrive.
+    branchLanes.onDidChange(() => timelinePanel.updateLanes()),
+    branchRuns.onDidChange(() => timelinePanel.isOpen && timelinePanel.updateLanes()),
+    branchWatch.onDidChangeWatched(() => timelinePanel.isOpen && timelinePanel.updateLanes()),
     timelinePanel.onDidChangeVisible((v) => {
+      branchRuns.setInterest("lanes", v);
+      if (v) void branchWatch.refresh();
       timelineStore.setVisible(v);
       timelineController.visibilityChanged();
     }),
@@ -1201,6 +1411,7 @@ export function activate(context: vscode.ExtensionContext): void {
       const org = c?.org.toLowerCase();
       const where = c ? `${org}/${c.project.toLowerCase()}` : undefined;
       if (!c) teamWork.release();
+      branchLanes.clear();
       if (org !== peopleOrg) {
         peopleOrg = org;
         timelineController.refreshPeople();
@@ -1252,6 +1463,7 @@ export function activate(context: vscode.ExtensionContext): void {
       pullRequests: i.pullRequests,
       reviews: i.reviews,
       prNotes,
+      runsOf: (id: number) => prRunsStore.runsOf(id),
       completedThreadsOf: (key: string) => pullRequests.completedThreadsOf(key),
       reviewOverdueDays: reviewOverdueDays(),
       reviewDueSoonHours: reviewDueSoonHours(),
@@ -1295,6 +1507,10 @@ export function activate(context: vscode.ExtensionContext): void {
     });
     renderSidebar();
   };
+  // The run foot of the PR cards draws again when the PR runs change; the store starts now.
+  context.subscriptions.push(prRunsStore.onDidChange(() => render()));
+  syncPrRuns();
+  void prRunsStore.start();
   /** Set by the Refresh command: the next load reads even if another window just did. */
   let forceList = false;
   /** `force`: reads even if another window (or this one) just did, as the Refresh command does. */

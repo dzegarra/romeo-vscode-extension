@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ update: vi.fn(), info: vi.fn() }));
+const h = vi.hoisted(() => ({ update: vi.fn(), info: vi.fn(), pick: vi.fn() }));
 vi.mock("vscode", () => ({
   ConfigurationTarget: { Global: 1 },
   workspace: { getConfiguration: () => ({ update: h.update }) },
-  window: { showInformationMessage: h.info },
+  QuickPickItemKind: { Separator: -1 },
+  window: { showInformationMessage: h.info, showQuickPick: h.pick },
 }));
 
-import { hideBranchStatus, showWhatBroke } from "./ci";
+import { hideBranchStatus, pickCiRun, showWhatBroke } from "./ci";
+import { ciRunGroups } from "../core/ci/ciTooltip";
 
 describe("ci commands", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -25,5 +27,22 @@ describe("ci commands", () => {
     await showWhatBroke({ whatBroke: () => undefined, open });
     expect(open).toHaveBeenCalledTimes(1);
     expect(h.info).toHaveBeenCalled();
+  });
+
+  it("pickCiRun lists the runs and opens the picked one", async () => {
+    const groups = ciRunGroups({
+      pullRequestRuns: [],
+      mergeRuns: [],
+      branchRuns: [
+        { branch: "exp", run: { id: 1, pipeline: "CI", state: "succeeded", url: "https://r/1" } },
+      ],
+    });
+    const open = vi.fn();
+    h.pick.mockImplementationOnce(async (items: { label: string }[]) => items[1]);
+    await pickCiRun({ groups: () => groups, open });
+    expect(h.pick.mock.calls[0]?.[0][0]).toMatchObject({ kind: -1 });
+    expect(open).toHaveBeenCalledWith("https://r/1");
+    await pickCiRun({ groups: () => [], open });
+    expect(h.info).toHaveBeenCalledWith("No CI runs to show.");
   });
 });

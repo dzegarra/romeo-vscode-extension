@@ -1,5 +1,7 @@
 import * as vscode from "vscode";
 import type { GitRepository } from "../core/answers";
+import type { WatchedBranch } from "../core/branches/watched";
+import { Emitter } from "../core/emitter";
 import type { BranchRunsStore } from "../store/branchRunsStore";
 import { RUNS_INTERVAL_MS } from "../store/branchRunsStore";
 import { affectsCi, ciSettings } from "./settings";
@@ -24,6 +26,10 @@ export interface BranchWatchDeps {
 export class BranchWatch implements vscode.Disposable {
   private timer: ReturnType<typeof setInterval> | undefined;
   private readonly subscriptions: vscode.Disposable[];
+  private watchedNow: WatchedBranch[] = [];
+  private readonly watchedChanged = new Emitter<void>();
+  /** The watched branches changed (a cycle listed them again). */
+  readonly onDidChangeWatched = this.watchedChanged.event;
   private repos: { key: string; at: number; list: readonly GitRepository[] } | undefined;
 
   constructor(private readonly deps: BranchWatchDeps) {
@@ -42,6 +48,17 @@ export class BranchWatch implements vscode.Disposable {
     void this.refresh();
   }
 
+  /** The branches over every watched repository, as the last cycle listed them (the timeline's lanes). */
+  watched(): WatchedBranch[] {
+    return this.watchedNow;
+  }
+
+  private setWatched(list: WatchedBranch[]): void {
+    const same = JSON.stringify(list) === JSON.stringify(this.watchedNow);
+    this.watchedNow = list;
+    if (!same) this.watchedChanged.fire();
+  }
+
   /** `ci.baseBranchAlert` is the alert's interest (no read for it while off). */
   private syncAlertInterest(): void {
     this.deps.store.setInterest("alert", ciSettings().baseBranchAlert);
@@ -52,11 +69,13 @@ export class BranchWatch implements vscode.Disposable {
     const connection = this.deps.connection();
     try {
       if (!connection || !this.deps.store.interested) {
+        this.setWatched([]);
         await this.deps.store.update({ connection, branches: [], ignoredPipelines: [] });
         return;
       }
       const repositories = await this.repositoriesOf(connection);
       const watched = await watchedRepos({ ...connection, repositories });
+      this.setWatched(watched.flatMap((w) => w.branches));
       await this.deps.store.update({
         connection,
         branches: watched.flatMap((w) => w.branches),
@@ -80,5 +99,6 @@ export class BranchWatch implements vscode.Disposable {
     if (this.timer) clearInterval(this.timer);
     this.timer = undefined;
     for (const s of this.subscriptions) s.dispose();
+    this.watchedChanged.dispose();
   }
 }

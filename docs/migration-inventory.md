@@ -34,6 +34,8 @@ Dropped (owner, 2026-12-03): no spec 023. The sprint headers with state progress
 
 Generalize: the branch name comes from a setting. With no setting, it is the repository's default branch (`defaultBranch` of the Git repository). Which pipeline runs on it and the coverage thresholds come from settings or the runs. It belongs to the phase-three "CI and coverage" spec (base-branch alert, timeline lane).
 
+**Status**: built in spec 024 (areas, alert, PR run foot, CI status bar, notifications, timeline lanes); live checks on the test org pending.
+
 ## 4. Shared context menus
 
 | Piece                                                   | Old                                                    | Here                                                                       |

@@ -62,7 +62,7 @@ Decided 2026-11-16. These come from the old project (located in `vscode-azdo-wor
 | Release planner              | Settings: Release planner                                                 | deferred (owner, 2026-11-30): not part of this migration                                                                                    |
 | Status bar and notifications | 7. Status bar & notifications                                             | item: [011](011-status-bar-item/spec.md) implemented and checked by hand; notifications to specify                                          |
 | Worktrees                    | General rules: Worktrees                                                  | to specify                                                                                                                                  |
-| CI and coverage              | General rules: CI pipelines; Settings: CI & Coverage                      | to specify                                                                                                                                  |
+| CI and coverage              | General rules: CI pipelines; Settings: CI & Coverage                      | [024](024-ci-and-coverage/spec.md) built; checks on the test org pending                                                                    |
 | Main sidebar (port)          | 2. Sidebar; [docs/migration-inventory.md](../docs/migration-inventory.md) | as 017–025 below: 017–022 done, 023 dropped; the rest to specify (owner, 2026-11-30: the rebuilt sidebar of 010 is weaker than the old one) |
 
 Left out on purpose: "Fun", diagnostics, the skills editor. Team rules were left out too; since 2026-11-30 they come back as opt-in rules (025 below).

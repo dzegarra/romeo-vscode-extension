@@ -53,6 +53,8 @@ const UI_COPY = new Set([
   // 008's notification button (FR-005): the action, not a state.
   '"Open run in browser"',
   '"Open settings"',
+  // 024's finish notification (US2): a record of the coverage, not a work item state.
+  '"New personal best!"',
   // 024's break modal button: the action on a run, not a state.
   '"Open run"',
   "`Open PR ${pullRequest.id}`",

@@ -120,6 +120,8 @@ export async function buildLogLines(
 
 /** A run as the CI areas need it (API-BLD-9 to 12): a PR build plus who queued it. */
 export interface CiBuild extends PrBuild {
+  /** `ci.message` of a push run: "Merged PR 7: …" after a merge (API-BLD-12). */
+  triggerInfo?: Record<string, string>;
   requestedFor?: { displayName?: string; id?: string; uniqueName?: string };
 }
 
@@ -138,10 +140,10 @@ export async function branchBuilds(
   branch: string,
   minTime: string,
   top: number,
-): Promise<CiBuild[]> {
-  const a = await gateway.json<ListAnswer<CiBuild>>({
   /** A past sprint's lane reads the runs queued up to its end. */
   maxTime?: string,
+): Promise<CiBuild[]> {
+  const a = await gateway.json<ListAnswer<CiBuild>>({
     org,
     method: "GET",
     path: `/${enc(project)}/_apis/build/builds`,
@@ -150,9 +152,9 @@ export async function branchBuilds(
       repositoryType: "TfsGit",
       branchName: branch,
       minTime,
+      ...(maxTime ? { maxTime } : {}),
       $top: top,
       queryOrder: "queueTimeDescending",
-      ...(maxTime ? { maxTime } : {}),
     },
     apiVersion: "7.1",
   });

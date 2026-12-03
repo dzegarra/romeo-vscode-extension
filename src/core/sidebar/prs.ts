@@ -5,6 +5,8 @@ import type {
   PullRequestTone,
   SidebarViewModel,
 } from "../../webview/protocol";
+import type { RunModel } from "../ci/pipelines";
+import { prRunFoot } from "../ci/runFoot";
 import type { CoverageThresholds } from "../cards/coverage";
 import { buildPullRequestCard, prHereKind } from "../cards/pullRequestCard";
 import { prNotes, type PrNotes, type PrNoteSource } from "../pullRequests/notes";
@@ -63,11 +65,13 @@ export interface CardClock {
   notes?: PrNoteSource;
   /** 021 FR-007: the user's coverage thresholds; absent: none, no colour. */
   coverageThresholds?: CoverageThresholds;
+  /** 024 PRCARD-8: the CI runs of a PR, by its id (PrRunsStore.runsOf); absent: no run foot. */
+  runsOf?: (prId: number) => readonly RunModel[];
 }
 
 /** The card's input from the clock: who, when, and where the PR's branch is checked out. */
 function cardClock(pr: PullRequestFact, clock: CardClock) {
-  const { branches, notes: _notes, ...rest } = clock;
+  const { branches, notes: _notes, runsOf: _runsOf, ...rest } = clock;
   const hereKind = branches ? prHereKind(pr, branches) : undefined;
   // The open repository, known from this window's branch (021 FR-006); not known: no PR is foreign.
   const local = branches?.current.status === "known" ? branches.current.value : null;
@@ -78,6 +82,17 @@ function cardClock(pr: PullRequestFact, clock: CardClock) {
   };
 }
 
+/** The run foot of a card (024 PRCARD-8); nothing without `runsOf` or a known run. */
+function runFootOf(pr: PullRequestFact, clock: CardClock): Pick<PullRequestCardModel, "runFoot"> {
+  const runs = clock.runsOf?.(pr.id) ?? [];
+  if (!runs.length) return {};
+  const foot = prRunFoot(runs, {
+    now: clock.now,
+    ...(clock.coverageThresholds ? { coverage: clock.coverageThresholds } : {}),
+  });
+  return Object.keys(foot).length ? { runFoot: foot } : {};
+}
+
 export function prCard(
   pr: PullRequestFact,
   clock: CardClock,
@@ -85,6 +100,7 @@ export function prCard(
 ): PullRequestCardModel {
   return {
     card: buildPullRequestCard({ pr, role: "mine", ...cardClock(pr, clock) }),
+    ...runFootOf(pr, clock),
     key: pr.key,
     id: pr.id,
     repoName: pr.repoName,

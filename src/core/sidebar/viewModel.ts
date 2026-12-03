@@ -70,6 +70,8 @@ export interface SidebarInput extends ViewModelInput {
   prOptions?: PrOptions;
   /** 020: the behind counts and default branches for the notes of my PRs; absent: no notes. */
   prNotes?: PrNoteSource;
+  /** 024 PRCARD-8: the CI runs of a PR (PrRunsStore.runsOf); absent: no run foot. */
+  runsOf?: PrContext["runsOf"];
   /** 020 FR-011: the threads held of my completed PRs, for their phases; absent: no phases. */
   completedThreadsOf?: PrContext["completedThreadsOf"];
   /** 007's facts; unknown until 007 exists. */
@@ -448,6 +450,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
             now: input.now ?? Date.parse(`${input.today}T12:00:00`),
             branches: input.branches ?? NO_BRANCH_FACTS,
             ...(input.prNotes ? { notes: input.prNotes } : {}),
+            ...(input.runsOf ? { runsOf: input.runsOf } : {}),
             verifyOf: verifyOf(
               list.data.list,
               list.data.process,

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { COMPLETED_PR, SCRUM_PRS } from "../../../../design/data.ts";
+import type { CardCiRun } from "../../../core/ci/runFoot.ts";
 import type { CardReviewer, CardVote } from "../../../core/cards/models.ts";
 import { designCardOf, designPropsOf, designStations } from "../../myWork/prCardDesign.ts";
 import { componentDocs, inList, inTree, width } from "../storyFrames.tsx";
@@ -422,3 +423,68 @@ export const CompactFactsCiFailed: Story = {
   },
 };
 export const CompactFactsUnknown: Story = { args: { ...props(waiting), density: "compact" } };
+
+// ---- The CI run going (024 PRCARD-8)
+const runFoot = (ci: CardCiRun) => ({
+  ...props(ciRunning),
+  runFoot: { ci },
+});
+const at300 = [width(300)];
+/** Running: the bar is the share of the usual duration, then the step and the time left. */
+export const RunFootRunning: Story = {
+  decorators: at300,
+  args: runFoot({
+    state: "running",
+    runId: 4821,
+    pct: 46,
+    late: false,
+    text: "Run tests · 20/43 · ≈ 4 min left",
+    tip: "CI running · run 4821 · At Test › Run tests · step 20 of 43 · ends ≈ 16:32",
+  }),
+};
+/** Past the usual duration: full amber bar, "longer than usual". */
+export const RunFootRunningLate: Story = {
+  decorators: at300,
+  args: runFoot({
+    state: "running",
+    runId: 4821,
+    pct: 100,
+    late: true,
+    text: "Run tests · 20/43 · longer than usual (~8 min)",
+    tip: "CI running · run 4821",
+  }),
+};
+/** Queued: no agent yet, muted, no bar. */
+export const RunFootWaiting: Story = {
+  decorators: at300,
+  args: runFoot({
+    state: "queued",
+    runId: 4821,
+    late: false,
+    text: "waiting for an agent",
+    tip: "CI queued · run 4821",
+  }),
+};
+/** Running with no usual duration: no bar, the step and how long it has run. */
+export const RunFootUnknownEnd: Story = {
+  decorators: at300,
+  args: runFoot({
+    state: "running",
+    runId: 4821,
+    late: false,
+    text: "Run tests · 20/43 · running 3 min",
+    tip: "CI running · run 4821 · At Test › Run tests · step 20 of 43",
+  }),
+};
+/** A long step name: the text takes two lines, then cuts; the tooltip has it all. */
+export const RunFootLongStep: Story = {
+  decorators: at300,
+  args: runFoot({
+    state: "running",
+    runId: 4821,
+    pct: 46,
+    late: false,
+    text: "Integration tests (billing-service, eu-west, retry 2) · 20/43 · ≈ 4 min left, waiting for the shared database fixtures to be restored on the agent",
+    tip: "CI running · run 4821 · At Test › Integration tests (billing-service, eu-west, retry 2) · step 20 of 43",
+  }),
+};
