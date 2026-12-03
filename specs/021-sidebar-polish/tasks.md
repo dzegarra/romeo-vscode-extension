@@ -19,7 +19,7 @@ description: "Tasks of 021: Sidebar polish"
 
 ## Phase 1: Setup
 
-- [ ] T001 Setting `romeo-azdo.reviews.dueSoonHours` (number, default 6, minimum 0) in `package.json` and `docs/guide/settings.md` (`check:settings-doc`) (plan Messages).
+- [x] T001 Setting `romeo-azdo.reviews.dueSoonHours` (number, default 6, minimum 0) in `package.json` and `docs/guide/settings.md` (`check:settings-doc`) (plan Messages).
 
 ---
 
@@ -27,7 +27,7 @@ description: "Tasks of 021: Sidebar polish"
 
 **Independent Test**: sidebar in dark and light next to the old one: colours and fonts match; Now → PRs: the underline slides.
 
-- [ ] T002 [US1] [UI:port] Palette and fonts (FR-001, plan Decisions Palette, Fonts): the values of `OLD/media/webview/look-old.css` into `BASE` of `design/tokens.ts` for dark and light (globally, no opt-in class), then `npm run design:build` for `src/webview/tokens.css`; replace `@fontsource-variable/inter` and `jetbrains-mono` with `@fontsource/ibm-plex-sans`, `@fontsource/space-grotesk`, `@fontsource/ibm-plex-mono` (`package.json`, font imports; mapping as `OLD/media/fonts.css`); CSP `font-src` stays the webview. Reference: old sidebar. Self-check: ui-check (sidebar, timeline, Details stories).
+- [x] T002 [US1] [UI:port] Palette and fonts (FR-001, plan Decisions Palette, Fonts): the values of `OLD/media/webview/look-old.css` into `BASE` of `design/tokens.ts` for dark and light (globally, no opt-in class), then `npm run design:build` for `src/webview/tokens.css`; replace `@fontsource-variable/inter` and `jetbrains-mono` with `@fontsource/ibm-plex-sans`, `@fontsource/space-grotesk`, `@fontsource/ibm-plex-mono` (`package.json`, font imports; mapping as `OLD/media/fonts.css`); CSP `font-src` stays the webview. Reference: old sidebar. Self-check: ui-check (sidebar, timeline, Details stories).
 - [ ] T003 [US1] [UI:port] Tabs, capitals, SprintStrip (FR-002–FR-004): `src/webview/components/SidebarTabs/` takes the Motion `layoutId` underline of `OLD/src/views/sidebar/webview/components/Tabs.tsx` and `OLD/media/webview/tabs-now-track.css` (SPRING 500/40, no bar padding, no inset, no transition under reduced motion via the `motion` helper); uppercase + 0.04em on group labels and iteration names (`SprintGroupHeader`, `NeedsYouQueue`, card group labels; CSS only); delete `src/webview/components/SprintStrip/`, `src/core/sidebar/strip.ts` (+ test), its export in `components/index.ts`, its model in `src/webview/protocol.ts` and its use in `src/webview/myWork/App.tsx`. Browser tests: US1 scenarios 1–2. Self-check: ui-check.
 - [ ] T004 [US1] [UI:variant] RefBadge abbreviation (FR-005, plan Decisions Abbreviation): test first, then new `src/core/cards/refAbbrev.ts` (initials for two or more words, else the whole name; a PR is "PR"; no type names, constitution I); optional `abbrev` prop on `src/webview/components/RefBadge/` between icon and ID, the type name as tooltip; the sidebar passes none (022 turns it on). Stories: item and PR, with and without. Browser test: US1 scenario 3. Self-check: ui-check; the owner checks the stories.
 

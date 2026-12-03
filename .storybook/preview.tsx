@@ -1,5 +1,4 @@
-import "@fontsource-variable/inter";
-import "@fontsource-variable/jetbrains-mono";
+import "../src/webview/fonts.ts";
 import type { Preview } from "@storybook/react-vite";
 import { Theme, type ThemeProps } from "../design/bundle/Theme.tsx";
 import { themeCss } from "../design/tokens.ts";

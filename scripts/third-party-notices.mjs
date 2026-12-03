@@ -34,8 +34,9 @@ for (const f of lists) {
 
 // Fonts: copied by the webview build as dist/webview/<family>-<subset>-....woff2.
 const fontPackages = {
-  "inter-": "@fontsource-variable/inter",
-  "jetbrains-mono-": "@fontsource-variable/jetbrains-mono",
+  "ibm-plex-sans-": "@fontsource/ibm-plex-sans",
+  "ibm-plex-mono-": "@fontsource/ibm-plex-mono",
+  "space-grotesk-": "@fontsource/space-grotesk",
 };
 const webviewDir = join(root, "dist", "webview");
 if (!existsSync(webviewDir)) fail("dist/webview is missing. Run `npm run build` first.");

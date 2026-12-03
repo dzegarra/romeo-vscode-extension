@@ -34,7 +34,7 @@ export const DS_URL = "https://claude.ai/artifact/P5bjAEWMJHGj9TurJDdphC";
 export const DS_FOLDER = "boardsui";
 
 const FONT_LINK =
-  '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">';
+  '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">';
 
 function write(path: string, text: string): void {
   mkdirSync(dirname(path), { recursive: true });
