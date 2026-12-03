@@ -11,7 +11,6 @@ import type { Track } from "../core/track/track.ts";
 import type { MenuFlagsHostMessage } from "./menuFlagsMessage.ts";
 import type { BannerProps } from "./components/Banner/Banner.tsx";
 import type { SprintGroupHeaderProps } from "./components/SprintGroupHeader/SprintGroupHeader.tsx";
-import type { SprintStripProps } from "./components/SprintStrip/SprintStrip.tsx";
 import type { MarkerProps } from "./components/Marker/Marker.tsx";
 import type { Category, CrumbItem, Predecessor, StateInfo, TypeInfo } from "./components/types.ts";
 import type { MenuLevel } from "../core/menu/target.ts";
@@ -98,9 +97,6 @@ export interface TabCount {
   /** Accessible name in words ("Now, 3 need you"), FR-014. */
   label: string;
 }
-
-/** The sprint strip as data (story 1); the component's props without the skeleton variant. */
-export type SprintStripModel = Omit<SprintStripProps, "skeleton">;
 
 /** The filter choices of a project (data-model.md FilterSet), kept by the host (research R7). */
 export interface FilterSet {
@@ -323,8 +319,6 @@ export interface SidebarViewModel {
   /** 004: connection and empty states, the whole view. */
   viewState?: ViewStateModel;
   banner?: MyWorkViewModel["banner"];
-  /** Absent: no strip (story 1.5). */
-  strip?: SprintStripModel | { skeleton: true };
   tabs: {
     /** Undefined until slice B: the tab is not drawn. */
     now?: TabCount;

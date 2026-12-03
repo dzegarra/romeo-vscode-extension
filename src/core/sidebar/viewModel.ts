@@ -31,7 +31,6 @@ import {
 } from "./inputs";
 import { workItemsToVerify } from "../reviews/reviewNotes";
 import { linkedModels, type LinkedHeld } from "./linked";
-import { buildStrip } from "./strip";
 import { buildTabs } from "./tabs";
 import { buildWorkItemCard } from "../cards/workItemCard";
 import { STATIONS } from "../track/stations";
@@ -364,14 +363,6 @@ function slice(
 export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
   const base = buildViewModel(input);
   const { list } = input;
-  const strip =
-    input.connection.kind !== "ready"
-      ? undefined
-      : list.kind === "ready"
-        ? buildStrip({ groups: list.data.groups, today: input.today })
-        : list.kind === "loading" || list.kind === "idle"
-          ? buildStrip({ groups: [], today: input.today, loading: true })
-          : undefined;
   const pullRequestsKnown = input.pullRequests ?? NO_PULL_REQUEST_FACTS;
   const workingOnSettings = input.workingOnSettings ?? WORKING_ON_DEFAULTS;
   // The PR group exists once the linked pull requests are read (unknown: no group, II).
@@ -501,7 +492,6 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
   return {
     ...(base.viewState ? { viewState: base.viewState } : {}),
     ...(base.banner ? { banner: base.banner } : {}),
-    ...(strip ? { strip } : {}),
     ...(linked ? { linked } : {}),
     tabs,
     work: {

@@ -1,4 +1,6 @@
-import { useRef, type KeyboardEvent } from "react";
+import { motion } from "motion/react";
+import { useId, useRef, type KeyboardEvent } from "react";
+import { SPRING } from "../../motion.tsx";
 import { cx } from "../cx.ts";
 import s from "./SidebarTabs.module.css";
 
@@ -29,6 +31,7 @@ export const panelElementId = (prefix: string, id: string) => `${prefix}-panel-$
  * activation: moving the focus selects the tab.
  */
 export function SidebarTabs({ tabs, selected, onSelect, idPrefix = "sidebar" }: SidebarTabsProps) {
+  const layoutId = `${useId()}-tab-indicator`;
   const list = useRef<HTMLDivElement>(null);
   const current = tabs.some((t) => t.id === selected) ? selected : tabs[0]?.id;
 
@@ -91,6 +94,14 @@ export function SidebarTabs({ tabs, selected, onSelect, idPrefix = "sidebar" }: 
                 {count}
               </span>
             )}
+            {on ? (
+              <motion.span
+                layoutId={layoutId}
+                className={s.indicator}
+                data-tab-indicator=""
+                transition={SPRING}
+              />
+            ) : null}
           </button>
         );
       })}

@@ -18,7 +18,8 @@
 }
 .name {
   font: 600 var(--text-group-size) / var(--text-group-line) var(--font-display);
-  letter-spacing: -0.01em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -51,8 +52,6 @@
 }
 .other .name {
   font: 600 var(--text-caption-size) / var(--space-4) var(--font-display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--fg-muted);
 }
 .srOnly {

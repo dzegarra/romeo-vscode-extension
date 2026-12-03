@@ -301,21 +301,10 @@ describe("sidebar page (004 T016)", () => {
   });
 });
 
-// ---- 010 story 1: the strip and the tabs (T022) --------------------------------------------
+// ---- 010 story 1: the tabs (T022) --------------------------------------------
 
-const STRIP = {
-  name: "Sprint 2",
-  days: ["past", "past", "today", "left", "left"] as ("past" | "today" | "left")[],
-  daysLeft: 3,
-  lastDay: false,
-  urgent: false,
-  teams: ["My Scrum project Team"],
-  otherDates: 0,
-  tooltip: ["My Scrum project Team · Sprint 2 · 2–13 Nov"],
-};
 /** The three tabs as slice B will send them; their contents are not drawn yet. */
 const THREE_TABS = sidebar(groups, {
-  strip: STRIP,
   tabs: {
     now: { count: 3, highlight: true, label: "Now, 3 need you" },
     work: { count: 9, highlight: false, label: "Work, 9 items" },
@@ -333,13 +322,12 @@ const tabNames = () =>
 const selectedTab = () =>
   document.querySelector('[role="tab"][aria-selected="true"]')?.getAttribute("aria-label");
 
-describe("sidebar tabs and strip (010 T022, story 1)", () => {
+describe("sidebar tabs (010 T022, story 1)", () => {
   it("slice A: the Work tab alone, named in words, with its panel", async () => {
     const h = installHarness();
     await mount(
       h,
       sidebar(groups, {
-        strip: STRIP,
         tabs: { work: { count: 9, highlight: false, label: "Work, 9 items" } },
       }),
     );
@@ -349,9 +337,6 @@ describe("sidebar tabs and strip (010 T022, story 1)", () => {
     const tab = document.querySelector('[role="tab"]')!;
     expect(panel.getAttribute("aria-labelledby")).toBe(tab.id);
     expect(tab.getAttribute("aria-controls")).toBe(panel.id);
-    expect(
-      document.querySelector('[role="group"][aria-label="Sprint 2, 3 days left"]'),
-    ).not.toBeNull();
   });
 
   it("three tabs: Now first on first open (FR-001); ←/→ wrap, Home/End, automatic activation", async () => {
@@ -452,10 +437,6 @@ describe("sidebar tabs and strip (010 T022, story 1)", () => {
     const h = installHarness();
     await mount(h, {
       ...THREE_TABS,
-      strip: {
-        ...STRIP,
-        teams: ["My Scrum project Team", "Team B", "Platform and Tooling"],
-      },
     });
     host!.style.width = `${px}px`;
     await act(async () => document.querySelectorAll<HTMLElement>('[role="tab"]')[1]!.click());
@@ -488,10 +469,9 @@ describe("sidebar tabs and strip (010 T022, story 1)", () => {
       await mount(h, THREE_TABS);
       const selected = document.querySelector('[role="tab"][aria-selected="true"]')!;
       const other = document.querySelector('[role="tab"][aria-selected="false"]')!;
-      const mark = getComputedStyle(selected, "::after");
-      expect(mark.content).not.toBe("none");
+      const mark = getComputedStyle(selected.querySelector("[data-tab-indicator]")!);
       expect(mark.backgroundColor).not.toBe(getComputedStyle(document.body).backgroundColor);
-      expect(getComputedStyle(other, "::after").content).toBe("none");
+      expect(other.querySelector("[data-tab-indicator]")).toBeNull();
       expect(getComputedStyle(selected).fontWeight).not.toBe(getComputedStyle(other).fontWeight);
     },
   );

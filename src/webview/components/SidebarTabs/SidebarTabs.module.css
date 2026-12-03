@@ -1,7 +1,7 @@
 .root {
   display: flex;
   gap: 2px;
-  padding: 0 6px;
+  padding: 0;
   border-bottom: 1px solid var(--hairline);
   min-width: 0;
 }
@@ -34,11 +34,11 @@
   color: var(--fg);
   font-weight: 600;
 }
-.selected::after {
-  content: "";
+/* The underline slides from tab to tab (Motion layoutId); edge to edge of its tab. */
+.indicator {
   position: absolute;
-  left: 6px;
-  right: 6px;
+  left: 0;
+  right: 0;
   bottom: -1px;
   height: 2px;
   border-radius: var(--radius-full);
@@ -85,6 +85,6 @@
       [data-theme^="hc"]
     )
   )
-  .selected::after {
+  .indicator {
   background: var(--outline);
 }

@@ -7,8 +7,6 @@ import type {
   FilterGroup,
   MarkerProps,
   SidebarTab,
-  SprintStripProps,
-  StripDay,
   TaskRowProps,
 } from "../src/webview/components/index.ts";
 import type {
@@ -95,16 +93,8 @@ export interface Group {
 }
 export interface Project {
   title: string;
-  /** The sprint strip above the tabs (010 story 1). */
-  strip?: SprintStripProps;
   groups: Group[];
 }
-
-const days = (past: number, today: 0 | 1, left: number): StripDay[] => [
-  ...Array<StripDay>(past).fill("past"),
-  ...Array<StripDay>(today).fill("today"),
-  ...Array<StripDay>(left).fill("left"),
-];
 
 /** Slice A's tab bar: the Work tab alone, counting the cards listed (open and closed). */
 export const workTabs = (p: Pick<Project, "groups">): SidebarTab[] => {
@@ -124,16 +114,6 @@ export const workTabs = (p: Pick<Project, "groups">): SidebarTab[] => {
 export const AGILE: Project = {
   title: "My Agile Project",
   // Saturday 14 Nov: not a working day, so no "today" segment; 16–20 Nov left.
-  strip: {
-    name: "Iteration 2",
-    days: days(5, 0, 5),
-    daysLeft: 5,
-    lastDay: false,
-    urgent: false,
-    teams: ["My Agile Project Team", "Team C"],
-    otherDates: 0,
-    tooltip: ["My Agile Project Team · Iteration 2 · 9–20 Nov", "Team C · Iteration 2 · 9–20 Nov"],
-  },
   groups: [
     {
       title: "Iteration 2",
@@ -208,17 +188,6 @@ export const SCRUM: Project = {
   title: "My Scrum project",
   // Sprint 2 ends first and has ended (API-TEAM-11: still current until 16 Nov); Team B runs
   // B Sprint 1 on other dates.
-  strip: {
-    name: "Sprint 2",
-    days: days(10, 0, 0),
-    daysLeft: 0,
-    lastDay: false,
-    urgent: false,
-    ended: { nextStart: "16 Nov" },
-    teams: ["My Scrum project Team"],
-    otherDates: 1,
-    tooltip: ["My Scrum project Team · Sprint 2 · 2–13 Nov", "Team B · B Sprint 1 · 9–20 Nov"],
-  },
   groups: [
     {
       title: "Sprint 2",
@@ -302,16 +271,6 @@ export const SCRUM: Project = {
 // custom Completed state, disabled type.
 export const CUSTOM: Project = {
   title: "My Custom project",
-  strip: {
-    name: "Iteration 1",
-    days: days(5, 0, 5),
-    daysLeft: 5,
-    lastDay: false,
-    urgent: false,
-    teams: ["My Custom project Team"],
-    otherDates: 0,
-    tooltip: ["My Custom project Team · Iteration 1 · 9–20 Nov"],
-  },
   groups: [
     {
       title: "Iteration 1",

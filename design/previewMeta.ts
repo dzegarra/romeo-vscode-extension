@@ -26,7 +26,6 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   TimelineCorner: { group: "Layout", height: 90 },
   SidebarView: { group: "Layout", height: 220 },
   SidebarTabs: { group: "Layout", height: 330 },
-  SprintStrip: { group: "Rows", height: 520 },
   SprintTree: { group: "Layout", height: 180 },
   SprintGroup: { group: "Rows", height: 300 },
   SprintGroupHeader: { group: "Rows", height: 220 },

@@ -86,10 +86,9 @@ describe("buildSidebarViewModel wraps 004's view model (010 T009)", () => {
   });
 });
 
-describe("strip and tabs in the sidebar view model (010 T019)", () => {
-  it("Agile: the strip shows Iteration 2 with its days left; Work counts 004's cards", () => {
+describe("tabs in the sidebar view model (010 T019)", () => {
+  it("Agile: Work counts 004's cards", () => {
     const vm = buildSidebarViewModel(sidebarInput("agile"));
-    expect(vm.strip).toMatchObject({ name: "Iteration 2", daysLeft: 5 });
     expect(vm.tabs.work).toEqual({ count: 4, highlight: false, label: "Work, 4 items" });
     // Not read yet: the tabs are drawn without a number (FR-003).
     expect(vm.tabs.now).toEqual({ highlight: false, label: "Now" });
@@ -100,21 +99,6 @@ describe("strip and tabs in the sidebar view model (010 T019)", () => {
     const vm = buildSidebarViewModel(sidebarInput(slug));
     const cards = vm.work.groups.flatMap((g) => [...g.cards, ...g.closed]);
     expect(vm.tabs.work.count).toBe(cards.length);
-  });
-
-  it("while the list loads: a skeleton strip", () => {
-    const vm = buildSidebarViewModel({ ...sidebarInput("agile"), list: { kind: "loading" } });
-    expect(vm.strip).toEqual({ skeleton: true });
-  });
-
-  it("not connected, or no sprint: no strip", () => {
-    expect(
-      buildSidebarViewModel({ ...sidebarInput("agile"), connection: { kind: "noProject" } }).strip,
-    ).toBeUndefined();
-    expect(
-      buildSidebarViewModel({ ...sidebarInput("agile"), list: { kind: "noSprint", teams: ["x"] } })
-        .strip,
-    ).toBeUndefined();
   });
 });
 

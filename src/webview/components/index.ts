@@ -39,12 +39,6 @@ export {
   SprintGroupHeader,
   type SprintGroupHeaderProps,
 } from "./SprintGroupHeader/SprintGroupHeader.tsx";
-export {
-  SprintStrip,
-  type SprintStripProps,
-  type StripDay,
-  stripStatus,
-} from "./SprintStrip/SprintStrip.tsx";
 export { SprintTree, type SprintTreeProps } from "./SprintTree/SprintTree.tsx";
 export { StateMarker, type StateMarkerProps } from "./StateMarker/StateMarker.tsx";
 export { TrackSteps, type TrackStepsProps } from "./TrackSteps/TrackSteps.tsx";

@@ -4,7 +4,6 @@ import {
   Banner,
   SidebarTabs,
   SidebarView,
-  SprintStrip,
   ViewState,
   type OpenGroupChoice,
   panelElementId,
@@ -48,17 +47,6 @@ export interface UiState {
 }
 
 const ID_PREFIX = "sidebar";
-const STRIP_SKELETON = {
-  name: "",
-  days: [],
-  daysLeft: 0,
-  lastDay: false,
-  urgent: false,
-  teams: [],
-  otherDates: 0,
-  tooltip: [],
-  skeleton: true,
-};
 const TAB_LABELS: Record<TabId, string> = {
   now: "Now",
   work: "Work",
@@ -184,13 +172,6 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
     <MenuFlagsContext.Provider value={menuFlags}>
       <SidebarView>
         {banner}
-        {model.strip ? (
-          "skeleton" in model.strip ? (
-            <SprintStrip {...STRIP_SKELETON} />
-          ) : (
-            <SprintStrip {...model.strip} />
-          )
-        ) : null}
         <SidebarTabs
           tabs={tabs}
           selected={tab}
