@@ -2,7 +2,26 @@
 
 All notable changes to Romeo are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## 0.1.1 (pre-release) - unreleased
+## 0.3.0 (pre-release) - 2026-12-03
+
+### Added
+
+- One context menu on every work item and pull request, in the sidebar, the timeline and Details: open in Details, the Sprint timeline or Azure DevOps, copy the ID and title, change the state, assign to someone, add a task, link to a pull request or a work item, check out, pull, rebase and open the last CI run.
+- Hover cards on work item IDs and avatars: the dependency chain with sprints and team badges, and a person's card with their vote and role.
+- Work tab: filters by state, pull request, priority, waiting and duplicates, cards sorted by state and priority, Expand all / Collapse all tasks, and "working on" cards from your branch, worktrees and linked pull requests (settings `romeo-azdo.workingOn.*`).
+- PRs tab: a "Next" line on your pull requests, a note with Restart merge when the source is behind, Retarget when the target branch was merged or deleted, a review clock in working time, review notes, Reviewed and Completed periods, Show drafts, and a layout switch for each box.
+- Pull request cards list every linked work item, show size, tests, coverage and CI failures, and mark the pull request of the branch you have checked out.
+- Sprint timeline: two-line rows, pull requests to review, merged sprints with an Iterations picker, days off of past sprints and a row that flashes when you jump to it.
+- New settings for team colours, sleeping cards, the priority field, coverage thresholds, review periods, optional reviews, drafts, merged sprints, reviews on the timeline and confetti.
+- Request log in the Output panel (**Romeo: Show the request log**, setting `romeo-azdo.diagnostics.logRequests`).
+
+### Changed
+
+- The sidebar and its cards look as in the earlier Romeo: tabs with a sliding underline, the old palette and fonts.
+- Pull request data stays fresher: comments and policy results are read again when they change, and every 10 minutes while the PRs tab is shown.
+- The sprint progress uses Azure DevOps Analytics when it is allowed, and falls back to work item queries otherwise.
+
+## 0.1.1 (pre-release) - 2026-11-30
 
 ### Changed
 
