@@ -252,7 +252,7 @@ export function TimelineAxis({ axis, dayWidth = DEFAULT_DAY_WIDTH, off }: Timeli
             ) : null,
           )}
         {axis.now !== undefined && (
-          <span className={styles.nowLabel} style={{ left: dayX(axis.now) }}>
+          <span className={styles.nowLabel} style={{ left: dayX(axis.now) }} data-now-label="">
             NOW
           </span>
         )}

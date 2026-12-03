@@ -65,16 +65,16 @@
 .lane {
   position: relative;
 }
-/* The OFF tab hangs 7 px below the header, outside the label cell: this strip under the cell (not over the
-   rail, left of it) hides it when scrolled under the label column. Only with days off. */
+/* The OFF tab hangs 7 px below the header, outside the label cell: this strip under the whole cell hides it when
+   scrolled under the label column; the rail (2 px at 27 px, as `.rail::before`) is painted in it. Only with days off. */
 .hasOff .lab::after {
   content: "";
   position: absolute;
   top: 100%;
-  left: 32px;
+  left: 0;
   right: 0;
   height: 7px;
-  background: var(--bg);
+  background: linear-gradient(var(--pc), var(--pc)) 27px 0 / 2px 100% no-repeat var(--bg);
 }
 /* The NOW line, again: the sprint-wide one is under this header (it is one layer); this one is under the label cell. */
 .now {

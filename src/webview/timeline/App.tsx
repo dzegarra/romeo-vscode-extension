@@ -590,6 +590,31 @@ function AppBody({
       for (const e of events) scrollEl.removeEventListener(e, stop);
     };
   }, [scrollEl]);
+  // The NOW chip hangs below the axis, past the corner's height: once any of it is under the label column it is hidden
+  // (a data attribute on the scroll area, read by page.css), so no part of it shows through the column.
+  useEffect(() => {
+    if (!scrollEl || axis?.now === undefined) return;
+    const centre = axis.now * dayWidth;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const chip = scrollEl.querySelector<HTMLElement>("[data-now-label]");
+      scrollEl.toggleAttribute(
+        "data-now-hidden",
+        centre - (chip?.offsetWidth ?? 0) / 2 < scrollEl.scrollLeft,
+      );
+    };
+    const onScroll = () => {
+      if (frame === 0) frame = requestAnimationFrame(update);
+    };
+    update();
+    scrollEl.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      scrollEl.removeEventListener("scroll", onScroll);
+      if (frame !== 0) cancelAnimationFrame(frame);
+      scrollEl.removeAttribute("data-now-hidden");
+    };
+  }, [scrollEl, axis?.now, dayWidth]);
   const openAt = model?.state === "ready" && viewSynced && scrollWidth > 0 ? nowLeft() : undefined;
   useLayoutEffect(() => {
     if (!scrollEl || openAt === undefined || handsOff.current) return;
