@@ -114,6 +114,15 @@ export function formatDueMoment(due: number, now: number, timeZone?: string): st
   return `${target.month} ${target.dayOfMonth}, ${target.time}`;
 }
 
+/** "12 min", "5 h", "2 d 3 h" (OLD's formatWait). */
+function formatWait(ms: number): string {
+  const hours = Math.floor(ms / HOUR_MS);
+  if (hours < 1) return `${Math.floor(ms / 60_000)} min`;
+  if (hours < 24) return `${hours} h`;
+  const days = Math.floor(hours / 24);
+  return hours % 24 ? `${days} d ${hours % 24} h` : `${days} d`;
+}
+
 export interface ReviewClockInput extends ReviewRules {
   publishedAt: string | number;
   required: boolean;
@@ -130,18 +139,25 @@ export interface ReviewClockInput extends ReviewRules {
  */
 export function reviewClock(
   input: ReviewClockInput,
-): { pct: number; tone: "fresh" | "soon" | "overdue"; at: string } | undefined {
+): { pct: number; tone: "fresh" | "soon" | "overdue"; at: string; short: string } | undefined {
   if (!input.required || input.overdueAfterDays <= 0) return undefined;
   if (input.ci === "queued" || input.ci === "running") return undefined;
   const urgency = reviewUrgency(input.publishedAt, input.now, input);
   const total = input.overdueAfterDays * DAY_MS;
   const waited = waitingMs(input.publishedAt, input.now, input.workingDays);
+  const left = timeLeftMs(input.publishedAt, input.now, input);
   const moment = formatDueMoment(dueAt(input.publishedAt, input), input.now, input.timeZone);
   return urgency === "overdue"
-    ? { pct: 100, tone: "overdue", at: `overdue since ${moment}` }
+    ? {
+        pct: 100,
+        tone: "overdue",
+        at: `overdue since ${moment}`,
+        short: `overdue by ${formatWait(-left)}`,
+      }
     : {
         pct: Math.max(0, Math.min(99, Math.floor((waited / total) * 100))),
         tone: urgency === "dueSoon" ? "soon" : "fresh",
         at: `due ${moment}`,
+        short: `${formatWait(left)} left`,
       };
 }

@@ -63,7 +63,20 @@ const toneOf = (c: PrCard): CardTone =>
 export function designCardOf(
   c: PrCard,
   more: Partial<
-    Pick<CoreCard, "reviewers" | "unresolvedComments" | "hereKind" | "age" | "stations">
+    Pick<
+      CoreCard,
+      | "reviewers"
+      | "unresolvedComments"
+      | "hereKind"
+      | "age"
+      | "stations"
+      | "repo"
+      | "size"
+      | "tests"
+      | "coverage"
+      | "failure"
+      | "openedAt"
+    >
   > = {},
 ): CoreCard {
   const review = !c.mine;

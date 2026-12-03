@@ -69,6 +69,16 @@ describe("working time and urgency (020 FR-006)", () => {
   });
 });
 
+describe("review clock short text (021 FR-009, OLD describeTimeLeft)", () => {
+  const p = at(9, 10); // due Wednesday 10:00
+  it("time left or overdue by, in OLD's units", () => {
+    expect(clock(p, at(10, 10))?.short).toBe("1 d left");
+    expect(clock(p, at(10, 16))?.short).toBe("18 h left");
+    expect(clock(p, at(11, 9, 30))?.short).toBe("30 min left");
+    expect(clock(p, at(11, 13))?.short).toBe("overdue by 3 h");
+  });
+});
+
 describe("formatDueMoment", () => {
   const now = Date.UTC(2026, 10, 16, 12, 0);
   const f = (due: number) => formatDueMoment(due, now, "UTC");
@@ -83,10 +93,14 @@ describe("formatDueMoment", () => {
 
 describe("reviewClock (020 FR-006)", () => {
   it("fresh: due moment text, bar share", () => {
-    expect(clock(at(9, 10), at(9, 22))).toEqual({ pct: 25, tone: "fresh", at: "due Wed 10:00" });
+    expect(clock(at(9, 10), at(9, 22))).toMatchObject({
+      pct: 25,
+      tone: "fresh",
+      at: "due Wed 10:00",
+    });
   });
   it("due soon: 6 working hours or fewer left", () => {
-    expect(clock(at(9, 14, 30), at(11, 9))).toEqual({
+    expect(clock(at(9, 14, 30), at(11, 9))).toMatchObject({
       pct: 88,
       tone: "soon",
       at: "due today 14:30",
@@ -95,7 +109,7 @@ describe("reviewClock (020 FR-006)", () => {
   });
   it("overdue: bar full, since the due moment", () => {
     // Published Monday 9th 10:00, due Wednesday 11th 10:00.
-    expect(clock(at(9, 10), at(11, 10))).toEqual({
+    expect(clock(at(9, 10), at(11, 10))).toMatchObject({
       pct: 100,
       tone: "overdue",
       at: "overdue since today 10:00",
@@ -131,7 +145,11 @@ describe.each(SLUGS)("SC-004 weekend on the %s fixture", (slug) => {
     expect(c(at(16, 16))).toMatchObject({ tone: "fresh", pct: 50, at: "due tomorrow 16:00" });
     expect(c(at(17, 9, 59))).toMatchObject({ tone: "fresh" });
     expect(c(at(17, 10))).toMatchObject({ tone: "soon", at: "due today 16:00" });
-    expect(c(at(17, 16))).toEqual({ pct: 100, tone: "overdue", at: "overdue since today 16:00" });
+    expect(c(at(17, 16))).toMatchObject({
+      pct: 100,
+      tone: "overdue",
+      at: "overdue since today 16:00",
+    });
   });
 });
 

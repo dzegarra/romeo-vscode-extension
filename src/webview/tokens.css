@@ -12,6 +12,8 @@
   --danger: var(--vscode-errorForeground);
   --success: var(--vscode-charts-green);
   --success-fg: var(--vscode-editor-background);
+  --in-flight: var(--vscode-charts-blue);
+  --gold: var(--vscode-charts-yellow);
   --outline: var(--vscode-contrastBorder, transparent);
   --raised: color-mix(in oklab, var(--bg), var(--fg) 4%);
   --raised-hover: color-mix(in oklab, var(--bg), var(--fg) 7%);
@@ -83,6 +85,8 @@ body.vscode-dark:not([class*="vscode-high-contrast"]) {
   --warning-fg: #ffc266;
   --danger: #ff8a84;
   --success: #3dd68c;
+  --in-flight: #5aa2ff;
+  --gold: #cca700;
   --raised: #11151b;
   --raised-hover: #161c25;
   --sunken: color-mix(in oklab, var(--bg), var(--fg) 2%);
@@ -121,6 +125,8 @@ body.vscode-light:not([class*="vscode-high-contrast"]) {
   --warning-fg: #8a5200;
   --danger: #a1231d;
   --success: #12804c;
+  --in-flight: #1f6fe0;
+  --gold: #bf8803;
   --raised: #f6f7f9;
   --raised-hover: #eef1f5;
   --sunken: color-mix(in oklab, var(--bg), var(--fg) 2%);

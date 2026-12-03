@@ -941,7 +941,9 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
       expect(row.getAttribute("aria-label")).toBe(
         "overdue since Mon 10:00 · 100% of the review time used",
       );
-      expect(row.textContent).toBe("overdue since Mon 10:00");
+      expect(
+        document.querySelector(`[data-pr-key="${late.key}"] [data-clock-time]`)!.textContent,
+      ).toBe("overdue since Mon 10:00");
       expect(clockOf("soon-review")!.getAttribute("data-clock")).toBe("soon");
       const box = document.querySelector('[data-box="reviews"]')!;
       expect(box.textContent).toContain("1 overdue·1 due soon");
@@ -1001,13 +1003,12 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
       await mount(plain.h, plain.model);
       const card = () => document.querySelector<HTMLElement>(`[data-pr-key="${REQ.key}"]`)!;
       const height = card().getBoundingClientRect().height;
-      expect(card().textContent).toContain(REQ.statusLabel);
+      expect(card().textContent).not.toContain("due tomorrow");
       await act(async () => root!.unmount());
       host!.remove();
       const due = reviewsModel([{ ...REQ, clock: SOON }], {}, "compact");
       await mount(due.h, due.model);
       expect(card().textContent).toContain("due tomorrow 14:30");
-      expect(card().textContent).not.toContain(REQ.statusLabel);
       expect(card().querySelector("[data-clock]")).toBeNull();
       expect(card().getBoundingClientRect().height).toBe(height);
     });
@@ -3217,15 +3218,16 @@ describe("Behind and Retarget notes (020 US2)", () => {
   it("scenario 1: a PR in conflict has no behind note (the host sends none)", async () => {
     await show([base(1, {}), base(2, { behind: BEHIND })]);
     expect(note(1, "behind")).toBeNull();
-    expect(note(2, "behind")?.textContent).toContain(
-      "3 commits behind main: conflicts only show after a new merge",
+    expect(note(2, "behind")?.textContent).toContain("3 commits behind main");
+    expect(note(2, "behind")?.querySelector("[data-behind-text]")?.getAttribute("title")).toBe(
+      "Conflicts only show after a new merge",
     );
     expect(note(2, "behind")?.querySelector("button")?.textContent).toBe("Restart merge");
   });
 
   it("says commit for one", async () => {
     await show([base(1, { behind: { count: 1, target: "main" } })]);
-    expect(note(1, "behind")?.textContent).toContain("1 commit behind main:");
+    expect(note(1, "behind")?.textContent).toContain("1 commit behind main");
   });
 
   it("Restart merge and Retarget send their messages", async () => {
