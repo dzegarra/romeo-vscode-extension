@@ -36,6 +36,11 @@ describe("cardCiRun (PRCARD-8)", () => {
     expect(ci).toMatchObject({ pct: 100, late: true, text: "longer than usual (~40m)" });
   });
 
+  it("keeps a multi-part usual duration unbreakable", () => {
+    const ci = cardCiRun(run({ usualMs: 65 * MINUTE }), start + 90 * MINUTE);
+    expect(ci?.text).toContain("(~1h\u00a005m)");
+  });
+
   it("has no bar without a usual duration, and says how long it runs", () => {
     const ci = cardCiRun(run(), start + 12 * MINUTE);
     expect(ci.pct).toBeUndefined();

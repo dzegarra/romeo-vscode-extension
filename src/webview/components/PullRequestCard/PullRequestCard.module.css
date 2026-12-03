@@ -408,6 +408,45 @@
   /* The CoverageBadge is 0.88em of it (OLD: 12px) */
   font-size: var(--text-meta-size);
 }
+.ci {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--link);
+}
+.ciQueued {
+  color: var(--fg-muted);
+}
+.ciLate {
+  color: var(--warning-fg);
+}
+.ciBar {
+  display: block;
+  flex: 0 1 48px;
+  min-width: 24px;
+  height: 3px;
+  overflow: hidden;
+  background: var(--track);
+  border-radius: 2px;
+}
+.ciFill {
+  display: block;
+  height: 100%;
+  background: currentcolor;
+}
+/* Two lines at most, so "~8 min" stays visible beside the bar at 300 px; the tooltip has it all */
+.ciText {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-meta-size);
+  line-height: var(--text-meta-line);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 .tests {
   display: inline-flex;
   font-family: var(--font-mono);

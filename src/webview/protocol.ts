@@ -15,6 +15,7 @@ import type { BannerProps } from "./components/Banner/Banner.tsx";
 import type { SprintGroupHeaderProps } from "./components/SprintGroupHeader/SprintGroupHeader.tsx";
 import type { MarkerProps } from "./components/Marker/Marker.tsx";
 import type { Category, CrumbItem, Predecessor, StateInfo, TypeInfo } from "./components/types.ts";
+import type { RunFoot } from "../core/ci/runFoot.ts";
 import type { MenuLevel } from "../core/menu/target.ts";
 import type { ViewStateProps } from "./components/ViewState/ViewState.tsx";
 import type { PersonKey } from "../core/avatars/descriptor.ts";
@@ -169,6 +170,8 @@ export interface FilterPanelModel {
 export interface PullRequestCardModel {
   /** The card as the shared PullRequestCard draws it (018 FR-005); the fields below are the older reading. */
   card: CorePullRequestCardModel;
+  /** 024 PRCARD-8: the CI run going, tests and coverage of the last run; absent: no run known. */
+  runFoot?: RunFoot;
   key: string;
   id: number;
   repoName: string;

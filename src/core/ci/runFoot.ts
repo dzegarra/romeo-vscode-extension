@@ -83,7 +83,7 @@ export function cardCiRun(run: RunModel, now: number): CardCiRun {
   let when = elapsed === undefined ? "running" : `running ${formatDuration(elapsed)}`;
   if (timing) {
     when = timing.late
-      ? `longer than usual (~${formatDuration(timing.usualMs)})`
+      ? `longer than usual (~${formatDuration(timing.usualMs).replace(/ /g, "\u00a0")})`
       : `≈ ${formatDuration(timing.usualMs - (elapsed ?? 0))} left`;
   }
   const ends = timing && !timing.late ? `ends ≈ ${clock(timing.end)}` : undefined;

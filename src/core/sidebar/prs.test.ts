@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isCompletedWithin, mineCards, prCard, prsTab, reviewCard, reviewedCard } from "./prs";
 import type { ReviewedPeriod } from "./prOptions";
+import type { RunModel } from "../ci/pipelines";
 import { recordedThreads } from "../../../test/support/pullRequestFixtures";
 
 const CLOCK = { meId: "me", now: Date.parse("2026-11-15T20:00:00Z") };
@@ -391,5 +392,37 @@ describe("Reviewed in the reviews box (020 FR-009, FR-015)", () => {
       if (!("cards" in s)) throw new Error("section expected");
       expect(s.reviewed).toBeUndefined();
     }
+  });
+});
+
+describe("the run foot of a card (024 PRCARD-8)", () => {
+  const running: RunModel = {
+    id: 72088,
+    pipeline: "PR",
+    definitionId: 5,
+    state: "running",
+    url: "",
+    startTime: "2026-11-15T19:50:00Z",
+  };
+  const pr = pullRequest({ id: 7 });
+
+  it("fills runFoot from the runs of the PR id; none known: no field", () => {
+    const asked: number[] = [];
+    const runsOf = (id: number) => {
+      asked.push(id);
+      return id === 7 ? [running] : [];
+    };
+    const card = prCard(pr, { ...CLOCK, runsOf });
+    expect(asked).toEqual([7]);
+    expect(card.runFoot?.ci).toMatchObject({ state: "running", runId: 72088 });
+    expect(prCard(pullRequest({ id: 8 }), { ...CLOCK, runsOf })).not.toHaveProperty("runFoot");
+    expect(prCard(pr, CLOCK)).not.toHaveProperty("runFoot");
+  });
+
+  it("reaches review and reviewed cards too, and does not leak into the shared card", () => {
+    const runsOf = () => [running];
+    const r = reviewedCard({ pr, vote: 10, at: "2026-11-14T10:00:00Z" }, { ...CLOCK, runsOf });
+    expect(r.runFoot?.ci?.runId).toBe(72088);
+    expect(r.card).not.toHaveProperty("runsOf");
   });
 });

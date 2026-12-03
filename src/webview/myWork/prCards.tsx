@@ -65,6 +65,7 @@ export function prCardElement(
     <PullRequestCard
       key={key}
       card={c.card}
+      {...(c.runFoot ? { runFoot: c.runFoot } : {})}
       statusLabel={c.statusLabel}
       tone={c.tone}
       statusId={c.statusId}

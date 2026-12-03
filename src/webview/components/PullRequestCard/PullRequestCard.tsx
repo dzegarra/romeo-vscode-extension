@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { voteWords } from "../../../core/cards/pullRequestCard.ts";
 import type { CardDensity, CardReviewer, CardTeam } from "../../../core/cards/models.ts";
 import type { PullRequestCardModel as CoreCard } from "../../../core/cards/models.ts";
+import type { RunFoot } from "../../../core/ci/runFoot.ts";
 import type { PrPhasesModel, PullRequestTone } from "../../protocol.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
@@ -50,6 +51,8 @@ export interface PrWriteState {
 export interface PullRequestCardProps {
   /** What the card says: the same model in every view (018 FR-005). */
   card: CoreCard;
+  /** 024 PRCARD-8: the CI run going; drawn in the last row instead of the failure, tests and coverage. */
+  runFoot?: RunFoot;
   /** 008's status text: "Changes requested", "CI failed", "Ready to complete"... */
   statusLabel: string;
   /** 008's status id: a running CI check (`ci` while in flight) has no glyph; other pending states have the clock. */
@@ -258,13 +261,46 @@ function TestsSummary({ tests }: { tests: NonNullable<CoreCard["tests"]> }) {
   );
 }
 
+// Rule PRCARD-8
+/** The CI run going: the share of the usual duration used (a bar), then the step and the time left */
+function CiRun({ ci }: { ci: NonNullable<RunFoot["ci"]> }) {
+  return (
+    <span
+      className={cx(s.ci, ci.state === "queued" && s.ciQueued, ci.late && s.ciLate)}
+      role="status"
+      title={ci.tip}
+      data-ci={ci.state}
+    >
+      {ci.pct !== undefined ? (
+        <span
+          className={s.ciBar}
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(ci.pct)}
+          aria-label={ci.tip}
+        >
+          <span className={s.ciFill} style={{ width: `${String(Math.round(ci.pct))}%` }} />
+        </span>
+      ) : null}
+      <span className={s.ciText} title={ci.text}>
+        {ci.text}
+      </span>
+    </span>
+  );
+}
+
 /** The last row (021 FR-006, FR-007): what made the last run fail, or its tests and coverage; the size at the right. Nothing known: no row. */
 function Foot({ p }: { p: PullRequestCardProps }) {
-  const { failure, tests, coverage, size } = p.card;
-  if (!failure && !tests && !coverage && !size) return null;
+  const { size } = p.card;
+  const ci = p.runFoot?.ci;
+  // A run going says more than the last one's result (PRCARD-8)
+  const { failure, tests, coverage } = ci ? ({} as Partial<CoreCard>) : p.card;
+  if (!ci && !failure && !tests && !coverage && !size) return null;
   return (
     <div className={cx(s.line, s.soft, s.foot)} data-foot="">
       <span className={s.footLeft}>
+        {ci ? <CiRun ci={ci} /> : null}
         {failure ? (
           <span className={s.failure} title={failure.tip} data-failure="">
             <Glyph name="circle-x" size={12} />
