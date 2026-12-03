@@ -65,6 +65,7 @@ export default defineConfig(({ mode }) => ({
           // The webview pages in a real Chromium (004 T016).
           name: "browser",
           // Its own group: its worker count differs from the unit project's (vitest refuses otherwise).
+          // One browser worker at a time in this project and in stories: two ran out of memory locally.
           sequence: { groupOrder: 1 },
           include: ["src/webview/**/*.browser.test.tsx"],
           setupFiles: ["src/webview/testing/browserSetup.ts"],
@@ -74,7 +75,7 @@ export default defineConfig(({ mode }) => ({
             provider: playwright({
               launchOptions: chrome ? { executablePath: chrome } : {},
             }),
-            instances: [{ browser: "chromium", maxWorkers: 2 }],
+            instances: [{ browser: "chromium", maxWorkers: 1 }],
           },
         },
       },
@@ -92,7 +93,7 @@ export default defineConfig(({ mode }) => ({
             provider: playwright({
               launchOptions: chrome ? { executablePath: chrome } : {},
             }),
-            instances: [{ browser: "chromium", maxWorkers: 2 }],
+            instances: [{ browser: "chromium", maxWorkers: 1 }],
           },
         },
       },
