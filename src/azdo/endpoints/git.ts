@@ -179,3 +179,50 @@ export async function branchStats(
   }
   return behind;
 }
+
+/** A commit of a branch (API-GIT-9): no `parents` in this answer. */
+export interface BranchCommit {
+  commitId: string;
+  comment?: string;
+  author?: { name?: string; email?: string; date?: string };
+  committer?: { name?: string; email?: string; date?: string };
+}
+
+/** Commits per page of `branchCommits`. */
+export const COMMITS_PAGE = 100;
+
+/**
+ * The commits of a branch (a short name) between two dates, both inclusive, newest first
+ * (API-GIT-9), paged with `$skip` until a page is shorter than `$top`. A missing branch is a 404
+ * (`GitUnresolvableToCommitException`) the gateway throws: the caller treats it as unknown.
+ */
+export async function branchCommits(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  repoId: string,
+  branch: string,
+  fromDate: string,
+  toDate: string,
+  top: number = COMMITS_PAGE,
+): Promise<BranchCommit[]> {
+  const out: BranchCommit[] = [];
+  for (let skip = 0; ; skip += top) {
+    const a = await gateway.json<ListAnswer<BranchCommit>>({
+      org,
+      method: "GET",
+      path: `/${enc(project)}/_apis/git/repositories/${enc(repoId)}/commits`,
+      query: {
+        "searchCriteria.itemVersion.version": branch,
+        "searchCriteria.itemVersion.versionType": "branch",
+        "searchCriteria.fromDate": fromDate,
+        "searchCriteria.toDate": toDate,
+        "searchCriteria.$top": top,
+        "searchCriteria.$skip": skip,
+      },
+      apiVersion: "7.1",
+    });
+    out.push(...a.value);
+    if (a.value.length < top) return out;
+  }
+}

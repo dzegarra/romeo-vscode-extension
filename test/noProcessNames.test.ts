@@ -53,6 +53,10 @@ const UI_COPY = new Set([
   // 008's notification button (FR-005): the action, not a state.
   '"Open run in browser"',
   '"Open settings"',
+  // 024's break modal button: the action on a run, not a state.
+  '"Open run"',
+  "`Open PR ${pullRequest.id}`",
+  "`Open run ${String(run.id)} in Azure DevOps`",
   '"Open the organization once in a browser and sign in with the same account, then refresh."',
   "`Open ${c.org}`",
   // 008's pull request status (research R5): a PR's state, not a work item state.

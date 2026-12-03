@@ -3,6 +3,14 @@ import * as vscode from "vscode";
 import { Auth } from "./azdo/auth";
 import { Gateway } from "./azdo/gateway";
 import { ConnectionStore } from "./store/connectionStore";
+import { BranchRunsStore } from "./store/branchRunsStore";
+import { branchBuilds } from "./azdo/endpoints/builds";
+import { branchCommits } from "./azdo/endpoints/git";
+import { registerCiCommands } from "./commands/ci";
+import { ActivityBadge } from "./vscode/activityBadge";
+import { BranchAlert } from "./vscode/branchAlert";
+import { BranchWatch } from "./vscode/branchWatch";
+import { ciSettings } from "./vscode/settings";
 import { ProcessStore } from "./store/processStore";
 import { TeamStore, type LoadedTeam } from "./store/teamStore";
 import type { Team } from "./core/sprints/model";
@@ -859,6 +867,61 @@ export function activate(context: vscode.ExtensionContext): void {
       const url = `https://dev.azure.com/${encodeURIComponent(org)}/${encodeURIComponent(project)}/_git/${encodeURIComponent(repo)}/pullrequest/${String(owner.id)}`;
       await vscode.env.openExternal(vscode.Uri.parse(url));
     }),
+  );
+  // The break alert of the watched branches (024 US1): status bar item, activity bar badge on the
+  // Worktrees view, one modal per break. The store is shared with the sidebar areas (T009), which
+  // switch their own interest on it.
+  const branchRuns = new BranchRunsStore({
+    fetch: shared.fetch,
+    builds: (org, project, repoId, ref, minTime, top) =>
+      withFeature("branchRuns", () =>
+        branchBuilds(gateway, org, project, repoId, ref, minTime, top),
+      ),
+    timeline: (org, project, id) =>
+      withFeature("branchRuns", () => buildTimeline(gateway, org, project, id)),
+    commits: (org, project, repoId, branch, from, to) =>
+      withFeature("branchRuns", () =>
+        branchCommits(gateway, org, project, repoId, branch, from, to),
+      ),
+    disk: diskCache,
+  });
+  const activityBadge = new ActivityBadge({ set: (b) => worktreesView.setBadge(b) });
+  const branchAlert = new BranchAlert({
+    state: context.globalState,
+    badge: activityBadge,
+    alertOn: () => ciSettings().baseBranchAlert,
+    itemOn: () => ciSettings().showInStatusBar,
+    me: () => {
+      const me = connection.ready?.me;
+      return me ? [me.displayName, me.uniqueName] : [];
+    },
+    pullRequestUrl: (repo, id) => {
+      const c = connection.ready?.connection;
+      return c
+        ? `https://dev.azure.com/${encodeURIComponent(c.org)}/${encodeURIComponent(c.project)}/_git/${encodeURIComponent(repo.name)}/pullrequest/${String(id)}`
+        : undefined;
+    },
+    open: (url) => vscode.env.openExternal(vscode.Uri.parse(url)),
+  });
+  const branchWatch = new BranchWatch({
+    store: branchRuns,
+    connection: () => connection.ready?.connection,
+    repositories: (org, project) =>
+      withFeature("branchRuns", () => repositories(gateway, org, project)),
+    onConnection: (l) => connection.onDidChange(() => l()),
+  });
+  registerCiCommands(context, {
+    whatBroke: () => branchAlert.firstUrl(),
+    open: (url) => vscode.env.openExternal(vscode.Uri.parse(url)),
+    hidden: () => void branchWatch.refresh(),
+  });
+  // The sidebar areas (T009) share the store; `hidden` redraws them through the config listener.
+  view.setBranchRunsStore(branchRuns, { userId: () => connection.ready?.me.id });
+  context.subscriptions.push(
+    activityBadge,
+    branchAlert,
+    branchWatch,
+    branchRuns.onDidChange((snapshots) => void branchAlert.update(snapshots)),
   );
   // The Sprint timeline (014): one tab; its store reads only while the tab is shown. The
   // controller builds the view model from the stores above and routes the page's messages.

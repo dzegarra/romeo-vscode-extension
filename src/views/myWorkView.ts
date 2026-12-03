@@ -1,4 +1,8 @@
 import * as vscode from "vscode";
+import type { CoverageSummary, RunModel } from "../core/ci/pipelines";
+import type { BranchRunsStore, BranchSnapshot } from "../store/branchRunsStore";
+import { branchWatchSettings, ciSettings, coverageThresholds, affectsCi } from "../vscode/settings";
+import { branchAreasMessage, handleBranchMessage, type BranchAreasContext } from "./branchAreas";
 import type { MenuFlagsMap } from "../core/menu/viewFlags";
 import {
   isPageMessage,
@@ -16,6 +20,16 @@ import { shellHtml } from "./shell";
 
 export const MY_WORK_VIEW = "romeo-azdo.myWork";
 
+/** What the areas need besides the store (024 T009); each part has a default read from the settings. */
+export interface BranchAreasOptions {
+  /** FR-016 per repository; default: `ci.showBranchStatus` of the workspace. */
+  show?: (repositoryId: string) => boolean;
+  userId?: () => string | undefined;
+  isMine?: (pullRequestId: number) => boolean;
+  details?: (snapshot: BranchSnapshot) => ReadonlyMap<number, RunModel> | undefined;
+  coverage?: (snapshot: BranchSnapshot) => ReadonlyMap<number, CoverageSummary> | undefined;
+}
+
 export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable {
   private view: vscode.WebviewView | undefined;
   private model: SidebarViewModel | undefined;
@@ -28,6 +42,13 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
   /** The page posted `ready`: messages posted before that may be lost. */
   private pageReady = false;
   private readonly subscriptions: vscode.Disposable[] = [];
+  private areasStore: BranchRunsStore | undefined;
+  private areasOptions: BranchAreasOptions = {};
+  private areasListener: { dispose(): void } | undefined;
+  private areasConfig: vscode.Disposable | undefined;
+  /** The last `branchAreas` message, JSON: the same one again is not posted. */
+  private areasPosted = "";
+  private areasMessage: ReturnType<typeof branchAreasMessage> | undefined;
   private link: AvatarLink | undefined;
   private readonly visibility = new vscode.EventEmitter<boolean>();
   /** Fires when the view is shown or hidden (010 FR-011: facts are read only while shown). */
@@ -64,9 +85,17 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
         } else if (m.type === "openDetails") {
           // 012 FR-001: the details panel (the command opens or reveals it).
           void vscode.commands.executeCommand("romeo-azdo.details.open", m.id);
+        } else if (
+          handleBranchMessage(m, {
+            openUrl: (url) => void vscode.env.openExternal(vscode.Uri.parse(url)),
+            run: (command) => void vscode.commands.executeCommand(command),
+          })
+        ) {
+          // 024: a run of an area, Show What Broke, Hide branch status.
         } else this.onMessage(m);
       }),
       view.onDidChangeVisibility(() => {
+        this.syncAreasInterest();
         if (view.visible) {
           this.flush();
           link?.shown();
@@ -82,6 +111,67 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
       }),
     );
     this.visibility.fire(view.visible);
+  }
+
+  /**
+   * Connects the areas to the branch runs store (024 T009): the areas follow its snapshots and the
+   * settings. The store reads for the areas while this view is visible and `ci.showBranchStatus` is
+   * on. Call once; a second call replaces the first.
+   */
+  setBranchRunsStore(store: BranchRunsStore | undefined, options: BranchAreasOptions = {}): void {
+    this.areasListener?.dispose();
+    this.areasConfig?.dispose();
+    this.areasStore?.setInterest("areas", false);
+    this.areasStore = store;
+    this.areasOptions = options;
+    this.areasPosted = "";
+    this.areasMessage = undefined;
+    if (!store) return;
+    this.areasListener = store.onDidChange(() => this.refreshAreas());
+    this.areasConfig = vscode.workspace.onDidChangeConfiguration((e) => {
+      if (affectsCi(e) || e.affectsConfiguration("romeo-azdo.coverage")) this.refreshAreas();
+    });
+    this.refreshAreas();
+  }
+
+  private showAreas(): (repositoryId: string) => boolean {
+    return this.areasOptions.show ?? (() => branchWatchSettings().showBranchStatus);
+  }
+
+  private syncAreasInterest(): void {
+    this.areasStore?.setInterest("areas", this.visible && branchWatchSettings().showBranchStatus);
+  }
+
+  /** Builds the message from the store and posts it when it changed. */
+  refreshAreas(): void {
+    const store = this.areasStore;
+    if (!store) return;
+    this.syncAreasInterest();
+    const o = this.areasOptions;
+    const userId = o.userId?.();
+    const context: BranchAreasContext = {
+      show: this.showAreas(),
+      thresholds: coverageThresholds(),
+      isMine: o.isMine ?? (() => false),
+      now: new Date(),
+      ...(userId ? { userId } : {}),
+      ...(o.details ? { details: o.details } : {}),
+      ...(o.coverage ? { coverage: o.coverage } : {}),
+    };
+    this.areasMessage = branchAreasMessage(
+      store.snapshots,
+      context,
+      ciSettings().baseBranchAlarmSound,
+    );
+    this.postAreas();
+  }
+
+  private postAreas(force = false): void {
+    if (!this.view || !this.pageReady || !this.areasMessage) return;
+    const text = JSON.stringify(this.areasMessage);
+    if (!force && text === this.areasPosted) return;
+    this.areasPosted = text;
+    void this.view.webview.postMessage(this.areasMessage);
   }
 
   /** The view's title: the project name when the connection is ready, else the view's name. */
@@ -146,6 +236,7 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
     if (!this.view || !this.model) return;
     void this.view.webview.postMessage({ type: "state", model: this.model });
     this.postMenuFlags();
+    this.postAreas(true);
     if (this.pendingReveal !== undefined && this.pageReady && this.view.visible) {
       void this.view.webview.postMessage({
         type: "reveal",
@@ -156,6 +247,8 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
   }
 
   dispose(): void {
+    this.areasListener?.dispose();
+    this.areasConfig?.dispose();
     this.link?.dispose();
     this.visibility.dispose();
     for (const s of this.subscriptions) s.dispose();

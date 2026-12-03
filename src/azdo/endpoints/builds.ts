@@ -117,3 +117,137 @@ export async function buildLogLines(
   });
   return a.value.join("\n");
 }
+
+/** A run as the CI areas need it (API-BLD-9 to 12): a PR build plus who queued it. */
+export interface CiBuild extends PrBuild {
+  requestedFor?: { displayName?: string; id?: string; uniqueName?: string };
+}
+
+/** Builds per `buildIds` read: far below the URL limit (API-BLD-10: 425 ids answer, 426 do not). */
+export const BUILD_IDS_CHUNK = 100;
+
+/**
+ * The runs of one branch, every reason, newest first (API-BLD-9). `branch` is the full ref
+ * (`refs/heads/main`). A missing branch or no runs answers 200 with none: an empty list.
+ */
+export async function branchBuilds(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  repositoryId: string,
+  branch: string,
+  minTime: string,
+  top: number,
+): Promise<CiBuild[]> {
+  const a = await gateway.json<ListAnswer<CiBuild>>({
+    org,
+    method: "GET",
+    path: `/${enc(project)}/_apis/build/builds`,
+    query: {
+      repositoryId,
+      repositoryType: "TfsGit",
+      branchName: branch,
+      minTime,
+      $top: top,
+      queryOrder: "queueTimeDescending",
+    },
+    apiVersion: "7.1",
+  });
+  return a.value;
+}
+
+/**
+ * Builds by id, in chunks of 100 (API-BLD-10). The server does not keep the order asked and
+ * leaves out an id it does not know, so the result may be shorter.
+ */
+export async function buildsByIds(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  ids: readonly number[],
+): Promise<CiBuild[]> {
+  const out: CiBuild[] = [];
+  for (let i = 0; i < ids.length; i += BUILD_IDS_CHUNK) {
+    const a = await gateway.json<ListAnswer<CiBuild>>({
+      org,
+      method: "GET",
+      path: `/${enc(project)}/_apis/build/builds`,
+      query: { buildIds: ids.slice(i, i + BUILD_IDS_CHUNK).join(",") },
+      apiVersion: "7.1",
+    });
+    out.push(...a.value);
+  }
+  return out;
+}
+
+/**
+ * Succeeded PR runs of the given pipelines, newest finish first (API-BLD-11), several pipelines
+ * in one read; the usual duration is `finishTime - startTime`.
+ */
+export async function succeededPrBuilds(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  definitionIds: readonly number[],
+  top: number,
+): Promise<CiBuild[]> {
+  if (definitionIds.length === 0) return [];
+  const a = await gateway.json<ListAnswer<CiBuild>>({
+    org,
+    method: "GET",
+    path: `/${enc(project)}/_apis/build/builds`,
+    query: {
+      definitions: definitionIds.join(","),
+      reasonFilter: "pullRequest",
+      resultFilter: "succeeded",
+      statusFilter: "completed",
+      queryOrder: "finishTimeDescending",
+      $top: top,
+    },
+    apiVersion: "7.1",
+  });
+  return a.value;
+}
+
+async function reasonBuilds(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  reason: string,
+  minTime: string,
+  top: number,
+): Promise<CiBuild[]> {
+  const a = await gateway.json<ListAnswer<CiBuild>>({
+    org,
+    method: "GET",
+    path: `/${enc(project)}/_apis/build/builds`,
+    query: { reasonFilter: reason, minTime, queryOrder: "queueTimeDescending", $top: top },
+    apiVersion: "7.1",
+  });
+  return a.value;
+}
+
+/**
+ * Manual runs of a project since `minTime` (API-BLD-12). `sourceBranch` may be a branch or
+ * `refs/pull/{id}/merge`: the caller filters by branch.
+ */
+export function manualBuilds(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  minTime: string,
+  top: number,
+): Promise<CiBuild[]> {
+  return reasonBuilds(gateway, org, project, "manual", minTime, top);
+}
+
+/** Runs started by a push (`individualCI`) since `minTime` (API-BLD-12); filter by branch in code. */
+export function pushBuilds(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  minTime: string,
+  top: number,
+): Promise<CiBuild[]> {
+  return reasonBuilds(gateway, org, project, "individualCI", minTime, top);
+}

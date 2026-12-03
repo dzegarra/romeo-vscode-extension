@@ -1,0 +1,79 @@
+/* Waited for an agent (hatched) vs ran (the colour of the result). Tokens only. */
+.runTimeBar {
+  --tone: var(--success);
+  --hatch: color-mix(in oklab, var(--bg), var(--fg) 42%);
+  --hatch-back: color-mix(in oklab, var(--bg), var(--fg) 12%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-0\.5);
+  width: 100%;
+  height: 8px;
+}
+.amber {
+  --tone: var(--warning);
+}
+.blue {
+  --tone: var(--in-flight);
+}
+.green {
+  --tone: var(--success);
+}
+.red {
+  --tone: var(--danger);
+}
+.wait,
+.run,
+.rest {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 2px;
+  height: 4px;
+  box-sizing: border-box;
+  border-radius: 2px;
+}
+.wait {
+  background: repeating-linear-gradient(135deg, var(--hatch) 0 1.5px, var(--hatch-back) 1.5px 4px);
+}
+.run {
+  background: var(--tone);
+}
+.rest {
+  border: 1px dashed var(--tone);
+  opacity: 0.6;
+}
+/* The break mark of a wait cut to fit the scale. */
+.cut {
+  display: block;
+  flex: none;
+  width: 3px;
+  height: 9px;
+  box-sizing: border-box;
+  border-inline: 1px solid var(--fg-muted);
+  transform: skewX(-25deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .going {
+    background:
+      linear-gradient(
+          90deg,
+          transparent 0%,
+          color-mix(in oklab, var(--fg) 55%, transparent) 50%,
+          transparent 100%
+        )
+        0 0 / 40% 100% no-repeat,
+      var(--tone);
+    animation: alive 1.8s ease-in-out infinite;
+  }
+}
+@keyframes alive {
+  from {
+    background-position:
+      -60% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      160% 0,
+      0 0;
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "count": 2,
+  "value": [
+    {
+      "commitId": "90fc79dac787c425990b3f88e006735975c7824d",
+      "author": {
+        "name": "Donald Torvalds",
+        "email": "donald.torvalds@example.test",
+        "date": "2026-11-15T18:55:42Z"
+      },
+      "committer": {
+        "name": "Donald Torvalds",
+        "email": "donald.torvalds@example.test",
+        "date": "2026-11-15T18:55:42Z"
+      },
+      "comment": "Seed: Seed: finish (first)",
+      "changeCounts": {
+        "Add": 1,
+        "Edit": 0,
+        "Delete": 0
+      },
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/git/repositories/a1768e9f-88f0-4188-8d87-944240f13c28/commits/90fc79dac787c425990b3f88e006735975c7824d",
+      "remoteUrl": "https://dev.azure.com/example-org/My Agile Project/_git/playground/commit/90fc79dac787c425990b3f88e006735975c7824d"
+    },
+    {
+      "commitId": "e0e662443c17e2f1d4355b1ad19805f004ca583b",
+      "author": {
+        "name": "Donald Torvalds",
+        "email": "donald.torvalds@example.test",
+        "date": "2026-11-15T18:54:39Z"
+      },
+      "committer": {
+        "name": "Donald Torvalds",
+        "email": "donald.torvalds@example.test",
+        "date": "2026-11-15T18:54:39Z"
+      },
+      "comment": "Seed: Seed: merged, branch kept",
+      "changeCounts": {
+        "Add": 1,
+        "Edit": 0,
+        "Delete": 0
+      },
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/git/repositories/a1768e9f-88f0-4188-8d87-944240f13c28/commits/e0e662443c17e2f1d4355b1ad19805f004ca583b",
+      "remoteUrl": "https://dev.azure.com/example-org/My Agile Project/_git/playground/commit/e0e662443c17e2f1d4355b1ad19805f004ca583b"
+    }
+  ]
+}

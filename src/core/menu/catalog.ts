@@ -51,7 +51,8 @@ export type CatalogAction =
   | "addPredecessor"
   | "addSuccessor"
   | "removeWorktree"
-  | "deleteBranch";
+  | "deleteBranch"
+  | "hideBranchStatus";
 
 export interface CatalogEntry {
   action: CatalogAction;
@@ -75,7 +76,11 @@ export const MENU_WEBVIEWS = [
 
 const WEBVIEW_WHEN = `webviewId =~ /^(${MENU_WEBVIEWS.map((v) => v.replaceAll(".", "\\.")).join("|")})$/`;
 
-const kind = (value: MenuTarget["kind"]): Atom => ({ key: "adoKind", equals: value });
+/** `branchArea` (024 FR-016) is a context of the sidebar's branch areas, not a target: no entry of the Details QuickPick. */
+const kind = (value: MenuTarget["kind"] | "branchArea"): Atom => ({
+  key: "adoKind",
+  equals: value,
+});
 const flag = (name: MenuFlag): Atom => ({ key: flagKey(name) });
 const notFlag = (name: MenuFlag): Atom => ({ key: flagKey(name), not: true });
 const hasWorkItem: Atom = { key: "adoHasWorkItem" };
@@ -275,6 +280,16 @@ export const ACTION_CATALOG: readonly CatalogEntry[] = [
     "romeo-azdo.worktrees.remove",
   ),
   entry("deleteBranch", "Delete branch…", "9_remove", 2, anyTarget(flag("canDeleteBranch"))),
+  // 024 FR-016: the area's own menu; the command is the one of src/commands/ci.ts.
+  entry(
+    "hideBranchStatus",
+    "Hide branch status",
+    "1_branchArea",
+    1,
+    [[kind("branchArea")]],
+    "romeo-azdo.hideBranchStatus",
+    true,
+  ),
 ];
 
 function atomText({ key, equals, not }: Atom): string {
