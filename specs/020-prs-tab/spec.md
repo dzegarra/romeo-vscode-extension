@@ -115,7 +115,7 @@ Each box has its options row: reviews: Show optional, a Reviewed period (hidden,
 
 ## Assumptions
 
-- Team-rule warnings (title, files, open days, build notes) are 023; notifications and the "to review" status bar are 026; the CI foot is 022, which also adds the base-branch setting.
+- Team-rule warnings (title, files, open days, build notes) are 025; notifications and the "to review" status bar are 028; the CI foot is 024, which also adds the base-branch setting.
 - No per-box "Check now": refresh and 019's Retry cover it.
 
 ## Owner questions

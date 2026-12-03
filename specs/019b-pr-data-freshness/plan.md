@@ -29,7 +29,7 @@ src/extension.ts                      hasRun and lastRunUrl: team runs, else pol
 docs/azure-devops-api.md              lastMergeTargetCommit, isExpired (verified on the test org)
 ```
 
-**Structure Decision**: pure shared rules in `core/pullRequests/` (020, 022, 026 import them); the store only holds the parts.
+**Structure Decision**: pure shared rules in `core/pullRequests/` (020, 024, 028 import them); the store only holds the parts.
 
 **UI**: No UI. `PullRequestCard` already draws `hereKind` (018, approved, canvas v181 board "Cards (spec 018)"); 019b only sets it. Open last CI run is 017's entry.
 

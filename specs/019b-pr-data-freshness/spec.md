@@ -6,7 +6,7 @@
 
 **Status**: Implemented 2026-12-01 (live checks in plan.md)
 
-**Input**: Migration spec 019b (specs/README.md), port first: the old project's keyed freshness of the parts of a pull request (a part read before, the key of what it was read for, and its age), for policies, threads, links and CI, shared by 020, 022 and 026. It takes in 018's thread re-read (018/FR-009). Also the PR's source branch for the here mark on PR cards (deferred from 018), and the CI runs already read so the sidebar's "Open last CI run" shows there.
+**Input**: Migration spec 019b (specs/README.md), port first: the old project's keyed freshness of the parts of a pull request (a part read before, the key of what it was read for, and its age), for policies, threads, links and CI, shared by 020, 024 and 028. It takes in 018's thread re-read (018/FR-009). Also the PR's source branch for the here mark on PR cards (deferred from 018), and the CI runs already read so the sidebar's "Open last CI run" shows there.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -14,7 +14,7 @@
 
 The status of a PR card (CI, policies, "nothing blocks") follows what can change it. The policy evaluations of a shown PR are read again when something they depend on changed: a push, the target branch moving, a vote or a required reviewer added, draft or published, the count of unresolved comments, the linked work items. They are not read again otherwise, except while one is still queued or running (008/FR-003, every 60 s). The threads keep 018's re-read (about every 10 min, only while the PRs tab is shown).
 
-**Why this priority**: a build policy can expire when the target branch moves, and a comment policy changes when a thread is resolved; today neither moves the card. 020, 022 and 026 read through the same model.
+**Why this priority**: a build policy can expire when the target branch moves, and a comment policy changes when a thread is resolved; today neither moves the card. 020, 024 and 028 read through the same model.
 
 **Independent Test**: with recorded answers, a refresh where only the target head (or the unresolved count) changed reads that PR's evaluations once; a refresh where nothing changed reads none.
 
@@ -69,7 +69,7 @@ On a PR target in the sidebar (PR card, PR chip of a work item card), the menu s
 
 ### Functional Requirements
 
-- **FR-001**: A part of a PR (policies, threads; later links and CI) is held with the key of what it was read for and when it was read. It is shown as held while its key is the same and it is within its age limit; else it is read again. 020, 022 and 026 use the same model for their parts.
+- **FR-001**: A part of a PR (policies, threads; later links and CI) is held with the key of what it was read for and when it was read. It is shown as held while its key is the same and it is within its age limit; else it is read again. 020, 024 and 028 use the same model for their parts.
 - **FR-002**: The policy key of a PR is made of: its last-merge source commit, its last-merge target commit, draft or not, merge status, the reviewers with their vote and required flag, the auto-complete setter, the unresolved comment count when known, and the linked work item ids when known. Evaluations still queued or running are read again every 60 s (008/FR-003).
 - **FR-003**: Settled evaluations also have an age limit of about 10 min, applied only while the PRs tab is shown (the same tab-shown re-read as the threads, FR-004); never while it is hidden (owner, 2026-12-01).
 - **FR-004**: Threads: age limit about 10 min, read again for their age only while the PRs tab is shown, and the stale ones when it becomes shown (018/FR-009 moved into FR-001's model, same counts).
