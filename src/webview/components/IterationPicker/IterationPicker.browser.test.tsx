@@ -26,18 +26,30 @@ function many(n: number, ticked: number): IterationChoice[] {
   }));
 }
 
-function Live({ items }: { items: IterationChoice[] }) {
+function Live({
+  items,
+  onChoose,
+}: {
+  items: IterationChoice[];
+  onChoose?: (ids: string[]) => void;
+}) {
   const [open, setOpen] = useState(true);
   return (
-    <IterationPicker iterations={items} open={open} onOpenChange={setOpen} today="2026-11-20" />
+    <IterationPicker
+      iterations={items}
+      open={open}
+      onOpenChange={setOpen}
+      onChoose={onChoose}
+      today="2026-11-20"
+    />
   );
 }
 
-async function draw(items: IterationChoice[]) {
+async function draw(items: IterationChoice[], onChoose?: (ids: string[]) => void) {
   host = document.body.appendChild(document.createElement("div"));
   host.style.cssText = "position:relative;width:300px;height:560px;overflow:hidden";
   root = createRoot(host);
-  await act(async () => root!.render(<Live items={items} />));
+  await act(async () => root!.render(<Live items={items} onChoose={onChoose} />));
   return host;
 }
 
@@ -89,5 +101,43 @@ describe("IterationPicker", () => {
     );
     await act(async () => clear?.click());
     expect(h.querySelectorAll("input[type=checkbox]")).toHaveLength(120);
+  });
+
+  it("ticks post nothing, Apply posts once", async () => {
+    const posted: string[][] = [];
+    const h = await draw(many(6, 1), (ids) => posted.push(ids));
+    const boxes = () => [...h.querySelectorAll<HTMLInputElement>("input[type=checkbox]")];
+    await act(async () =>
+      boxes()
+        .find((b) => !b.checked)
+        ?.click(),
+    );
+    await act(async () =>
+      boxes()
+        .find((b) => !b.checked)
+        ?.click(),
+    );
+    expect(posted).toHaveLength(0);
+    expect(boxes().filter((b) => b.checked)).toHaveLength(3);
+    const button = (name: string) =>
+      [...h.querySelectorAll("button")].find((b) => b.textContent === name);
+    await act(async () => button("Apply")?.click());
+    expect(posted).toHaveLength(1);
+    expect(posted[0]).toHaveLength(3);
+    expect(h.querySelector("[role=dialog]")).toBeNull();
+  });
+
+  it("drops the draft when closed without Apply, Reset changes only the draft", async () => {
+    const posted: string[][] = [];
+    const h = await draw(many(6, 1), (ids) => posted.push(ids));
+    const trigger = () => h.querySelector("button[aria-haspopup=dialog]") as HTMLButtonElement;
+    const button = (name: string) =>
+      [...h.querySelectorAll("button")].find((b) => b.textContent === name);
+    await act(async () => button("Reset")?.click());
+    expect(h.querySelectorAll("input:checked")).toHaveLength(0);
+    await act(async () => trigger().click());
+    await act(async () => trigger().click());
+    expect(posted).toHaveLength(0);
+    expect(h.querySelectorAll("input:checked")).toHaveLength(1);
   });
 });

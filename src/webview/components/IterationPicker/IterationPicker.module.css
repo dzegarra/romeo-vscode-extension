@@ -56,9 +56,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  width: min(400px, calc(100vw - 2 * var(--space-2)));
-  /* The window minus the header (48 px) and the gap under it. */
-  max-height: calc(100vh - 60px);
+  width: min(430px, calc(100vw - 2 * var(--space-2)));
+  /* 75 % of the window, and never below the header (48 px) and the gap under it. */
+  max-height: min(75vh, calc(100vh - 60px));
   box-sizing: border-box;
   padding: var(--space-3) var(--space-1) var(--space-3) var(--space-3);
   border: 1px solid var(--hairline-strong);
@@ -226,10 +226,7 @@
 }
 .current {
   color: var(--fg);
-  background: var(--accent-soft);
-  padding: 1px var(--space-1\.5);
-  border-radius: var(--radius-full);
-  font: 500 11px/14px var(--font-sans);
+  font-weight: 700;
 }
 .more {
   align-self: flex-start;
@@ -263,4 +260,16 @@
 .name1 {
   font: 500 13px/18px var(--font-sans);
   white-space: nowrap;
+}
+.summary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
 }

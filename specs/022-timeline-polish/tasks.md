@@ -57,8 +57,8 @@ description: "Tasks of 022: Sprint timeline polish"
 - [x] T015 [P] [US3] [UI:port] Mine / Whole team switch first in the header's right group in `src/webview/components/TimelineHeader/` (FR-008). Stories: Mine, Whole team. Self-check: ui-check.
 - [x] T016 [US3] [UI:variant] `src/webview/components/IterationPicker/`: max height = window minus header, inner scroll, filter box, ticked first, one-line button. Reference: T011's board. Stories: 120 items, 22 ticked, filtered, empty filter (SC-003). Self-check: ui-check. Depends on T011, T013.
 
-- [ ] T022 [US3] Picker second list (FR-013), owner-described, no canvas: in `src/webview/components/IterationPicker/` ticks and Reset change a draft; "Apply" (footer, beside Reset) posts one iterations message and closes; closing drops the draft; width +30 px; max height `min(75vh, window − header)`; current iterations: bold date range, "Current" badge removed. Browser test: ticks post nothing, Apply posts once. Stories: draft, applied. Self-check: ui-check.
-- [ ] T023 [US3] Loading note (FR-014): `src/store/timelineController.ts` sets the footer's loading state before every timeline read (iterations, scope, refresh), cleared when drawn; browser test in `App.browser.test.tsx`.
+- [x] T022 [US3] Picker second list (FR-013), owner-described, no canvas: in `src/webview/components/IterationPicker/` ticks and Reset change a draft; "Apply" (footer, beside Reset) posts one iterations message and closes; closing drops the draft; width +30 px; max height `min(75vh, window − header)`; current iterations: bold date range, "Current" badge removed. Browser test: ticks post nothing, Apply posts once. Stories: draft, applied. Self-check: ui-check.
+- [x] T023 [US3] Loading note (FR-014): `src/store/timelineController.ts` sets the footer's loading state before every timeline read (iterations, scope, refresh), cleared when drawn; browser test in `App.browser.test.tsx`.
 
 ---
 
@@ -83,9 +83,9 @@ description: "Tasks of 022: Sprint timeline polish"
 
 **Independent Test**: spec US7.
 
-- [ ] T024 [US7] Model (FR-018, FR-020, FR-021): test first. `src/core/timeline/rows.ts` and `teamSections.ts` drop Removed items; find why others' Done items have no state bars and give them the bars from the history already read (a new read only if none exists, logged against 006); `reviewRows.ts` ports `OLD/src/views/timeline/sprintTimelineModel.ts` `reviewRow` segments (`wait`/`dueSoon` publication → min(now, due), `overdue` due → now, else dashed `wait` now → due) on 021's clock.
-- [ ] T025 [US7] [UI:port] "Reviewed by you" unfolds from its label (FR-019): fix the fold handling of section id `reviewed` in `src/webview/components/TimelineSection/` / `src/webview/timeline/App.tsx`, browser test. Segment colours `wait`/`dueSoon`/`overdue` and the dashed forecast as `OLD/src/views/timeline/webview/components/Legend.tsx` and its CSS, on tokens. Stories: fresh, due soon, overdue. Self-check: ui-check. Depends on T024.
-- [ ] T029 [US7] Days off of past sprints (FR-022, SC-004): test first. `timelineController.ts` `daysOffTargets()` asks every chosen iteration of each team, not only `t.current`; `daysOffStore.ts` keys by sprint and keeps past sprints on disk (read once). Pin the read count.
+- [x] T024 [US7] Model (FR-018, FR-020, FR-021): test first. `src/core/timeline/rows.ts` and `teamSections.ts` drop Removed items; find why others' Done items have no state bars and give them the bars from the history already read (a new read only if none exists, logged against 006); `reviewRows.ts` ports `OLD/src/views/timeline/sprintTimelineModel.ts` `reviewRow` segments (`wait`/`dueSoon` publication → min(now, due), `overdue` due → now, else dashed `wait` now → due) on 021's clock.
+- [x] T025 [US7] [UI:port] "Reviewed by you" unfolds from its label (FR-019): fix the fold handling of section id `reviewed` in `src/webview/components/TimelineSection/` / `src/webview/timeline/App.tsx`, browser test. Segment colours `wait`/`dueSoon`/`overdue` and the dashed forecast as `OLD/src/views/timeline/webview/components/Legend.tsx` and its CSS, on tokens. Stories: fresh, due soon, overdue. Self-check: ui-check. Depends on T024.
+- [x] T029 [US7] Days off of past sprints (FR-022, SC-004): test first. `timelineController.ts` `daysOffTargets()` asks every chosen iteration of each team, not only `t.current`; `daysOffStore.ts` keys by sprint and keeps past sprints on disk (read once). Pin the read count.
 
 ---
 

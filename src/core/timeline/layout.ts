@@ -18,6 +18,7 @@ const sameBar = (a: Span, b: Span): boolean =>
   a.label === b.label &&
   a.to >= b.from &&
   a.dashed === b.dashed &&
+  a.waitTone === b.waitTone &&
   a.asleep === b.asleep &&
   a.notStarted === b.notStarted &&
   a.colour === b.colour;

@@ -1,4 +1,10 @@
-import { dueAt, formatDueMoment, reviewClock, type ReviewRules } from "../reviews/clock";
+import {
+  dueAt,
+  formatDueMoment,
+  reviewClock,
+  reviewUrgency,
+  type ReviewRules,
+} from "../reviews/clock";
 import type { ReviewFact } from "../sidebar/inputs";
 import { axisPosition, shortDay } from "./axis";
 import type { AxisDay, Mark, ReviewedPr, Span, TimelineRow } from "./types";
@@ -31,6 +37,53 @@ export function waitingNote(
     text: `due ${formatDueMoment(dueAt(fact.publishedAt, rules), now, timeZone)} · ${clock.short}`,
     tone: clock.tone === "soon" ? "soon" : "fresh",
   };
+}
+
+/**
+ * 022 FR-021, ported from the old `reviewRow`: the bars of a PR waiting for the user's vote.
+ * `wait` (`dueSoon` when late) from publication to min(now, due); then `overdue` from the due
+ * moment to now, else a dashed `wait` from now to the due moment (the forecast). Without a clock
+ * (optional review or no limit) one `wait` bar to now.
+ */
+export function waitingSpans(
+  fact: Pick<ReviewFact, "publishedAt" | "required">,
+  days: readonly AxisDay[],
+  now: number,
+  rules: ReviewRules,
+): Span[] {
+  const published = Math.min(instant(fact.publishedAt) ?? now, now);
+  const at = (ms: number): number => axisPosition(ms, days);
+  const span = (from: number, to: number, label: string, extra: Partial<Span> = {}): Span[] =>
+    at(to) > at(from)
+      ? [
+          {
+            from: at(from),
+            to: at(to),
+            kind: "phase",
+            waiting: true,
+            label,
+            start: from,
+            end: to,
+            ...extra,
+          },
+        ]
+      : [];
+  if (!fact.required || rules.overdueAfterDays <= 0)
+    return span(published, now, "Waiting for your vote");
+  const due = dueAt(fact.publishedAt, rules);
+  const overdue = now > due;
+  const late = reviewUrgency(fact.publishedAt, now, rules) !== "fresh";
+  return [
+    ...span(
+      published,
+      Math.min(now, due),
+      "Waiting for your vote",
+      late && !overdue ? { waitTone: "dueSoon" } : {},
+    ),
+    ...(overdue
+      ? span(due, now, "Overdue", { waitTone: "overdue" })
+      : span(now, due, `Due ${shortDay(due)}`, { dashed: true })),
+  ];
 }
 
 /** "Mon 3" for the close label. */

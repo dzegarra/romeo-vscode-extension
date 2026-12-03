@@ -60,7 +60,13 @@ export function Badge({
 
 function spanClass(span: Span): string {
   if (span.afterVote) return cx(s.afterVote);
-  if (span.waiting) return cx(s.waitBar);
+  if (span.waiting)
+    return cx(
+      s.waitBar,
+      span.waitTone === "dueSoon" && s.waitSoon,
+      span.waitTone === "overdue" && s.waitOver,
+      span.dashed && s.waitForecast,
+    );
   if (span.kind === "phase") {
     const phase = span.phase;
     return cx(
@@ -103,7 +109,8 @@ export function Bar({ span }: { span: Span }) {
       }}
       title={barTitle(span)}
     >
-      {span.label}
+      {/* The forecast to the due moment carries no text, as the old Legend. */}
+      {span.waiting && span.dashed ? null : span.label}
       {span.asleep ? (
         <>
           {" "}

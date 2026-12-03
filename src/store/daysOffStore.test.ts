@@ -241,4 +241,46 @@ describe("DaysOffStore (015 US4, FR-011)", () => {
     expect(daysOffOf(d, bob)).toEqual(["2026-12-02"]);
     expect(daysOffOf(d, ANA)).toEqual(["2026-11-25", "2026-12-02", "2026-12-03"]);
   });
+
+  it("a past sprint is final: one pair, never read again after the hour; its days join the current sprint's (FR-022)", async () => {
+    const past = { id: "s0", start: "2026-11-09", finish: "2026-11-20" };
+    const old: DaysOffTarget = { ...alpha, sprint: past };
+    let clockOffset = 0;
+    const r = make({ now: () => Date.parse("2026-12-01T00:00:00Z") + clockOffset });
+    r.store.request([alpha, old], "sprintTimeline", "o/p");
+    await settle();
+    expect(r.log.map((l) => l.call).sort()).toEqual([
+      "capacity a s0",
+      "capacity a s1",
+      "teamdaysoff a s0",
+      "teamdaysoff a s1",
+    ]);
+    clockOffset = 3 * HOUR;
+    r.store.request([alpha, old], "sprintTimeline", "o/p");
+    await settle();
+    // Only the current sprint is read again.
+    expect(r.log).toHaveLength(6);
+    expect(
+      r.log
+        .slice(4)
+        .map((l) => l.call)
+        .sort(),
+    ).toEqual(["capacity a s1", "teamdaysoff a s1"]);
+  });
+
+  it("a past sprint is read through the disk: a kept pair makes no request", async () => {
+    const past = { id: "s0", start: "2026-11-09", finish: "2026-11-20" };
+    const kept = { capacity: capacity([day("2026-11-10")]), teamDaysOff: [] };
+    const disk = {
+      readThrough: vi.fn(async (o: { key?: string }) => {
+        expect(o.key).toContain("daysOff");
+        return kept;
+      }),
+    };
+    const r = make({ now: () => Date.parse("2026-12-01T00:00:00Z"), disk: disk as never });
+    r.store.request([{ ...alpha, sprint: past }], "sprintTimeline", "o/p");
+    await settle();
+    expect(r.deps.capacity).not.toHaveBeenCalled();
+    expect(daysOffOf(r.store.daysOff([{ ...alpha, sprint: past }]), ANA)).toEqual(["2026-11-10"]);
+  });
 });

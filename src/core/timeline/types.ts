@@ -71,6 +71,8 @@ export interface Span {
   phase?: "implementation" | "draft" | "review" | "ready";
   /** A review row's bar: since the PR waits for the user's vote. */
   waiting?: boolean;
+  /** 022 FR-021: a waiting bar's colour when late: due soon, or overdue (from the due moment). */
+  waitTone?: "dueSoon" | "overdue";
   /** 022: the thin line of a reviewed row, from the user's vote to the close or now. */
   afterVote?: boolean;
   colour?: string;

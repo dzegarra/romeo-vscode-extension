@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pullRequest } from "../sidebar/testing/facts";
 import { buildAxis } from "./axis";
-import { reviewedRows, waitingNote } from "./reviewRows";
+import { reviewedRows, waitingNote, waitingSpans } from "./reviewRows";
 import { buildSections } from "./sections";
 import type { ReviewedPr } from "./types";
 
@@ -148,5 +148,45 @@ describe("buildSections reviewed group", () => {
         (x) => x.id === "reviewed",
       )?.folded,
     ).toBe(false);
+  });
+});
+
+describe("waitingSpans (FR-021)", () => {
+  const rules = {
+    overdueAfterDays: 2,
+    workingDays: ["monday", "tuesday", "wednesday", "thursday", "friday"],
+  };
+  const spans = (publishedAt: string, required = true, r = rules) =>
+    waitingSpans({ publishedAt, required }, days, NOW, r);
+  it("fresh: a wait bar to now, then a dashed wait forecast to the due moment", () => {
+    const [bar, forecast, more] = spans(iso(11, 9));
+    expect(more).toBeUndefined();
+    expect(bar).toMatchObject({ waiting: true, kind: "phase" });
+    expect(bar?.waitTone).toBeUndefined();
+    expect(bar?.dashed).toBeUndefined();
+    expect(bar?.from).toBeCloseTo(pos(at(11, 9)), 5);
+    expect(bar?.to).toBeCloseTo(pos(NOW), 5);
+    expect(forecast).toMatchObject({ waiting: true, dashed: true });
+    expect(forecast?.from).toBeCloseTo(pos(NOW), 5);
+    expect(forecast!.to).toBeGreaterThan(forecast!.from);
+  });
+  it("due soon: the waited part is dueSoon, up to now (before the due moment)", () => {
+    const [bar, forecast] = spans(iso(9, 15));
+    expect(bar).toMatchObject({ waiting: true, waitTone: "dueSoon" });
+    expect(bar?.to).toBeCloseTo(pos(NOW), 5);
+    expect(forecast).toMatchObject({ dashed: true });
+  });
+  it("overdue: wait to the due moment, overdue from due to now, no forecast", () => {
+    const [bar, over, more] = spans(iso(5, 9));
+    expect(more).toBeUndefined();
+    expect(bar?.waitTone).toBeUndefined();
+    expect(bar?.to).toBeLessThan(pos(NOW));
+    expect(over).toMatchObject({ waiting: true, waitTone: "overdue" });
+    expect(over?.from).toBeCloseTo(bar!.to, 5);
+    expect(over?.to).toBeCloseTo(pos(NOW), 5);
+  });
+  it("without a clock (optional or 0 days): one wait bar to now", () => {
+    expect(spans(iso(9), false)).toHaveLength(1);
+    expect(spans(iso(9), true, { ...rules, overdueAfterDays: 0 })).toHaveLength(1);
   });
 });

@@ -4,7 +4,7 @@ The iterations the sprint timeline draws: a one-line button and a panel with a f
 
 ## Props
 
-`iterations` (`IterationChoice[]`: `id`, `name`, `team`, `start?`, `finish?`, `current`, `chosen`); `open`; `onOpenChange?`; `onChoose?(ids)` (the new chosen set); `onReset?`; `onShowEarlier?(team)` (shows the "Earlier iterations" link when no filter is typed); `today?` (ISO date; past or future of a non-current iteration).
+`iterations` (`IterationChoice[]`: `id`, `name`, `team`, `start?`, `finish?`, `current`, `chosen`); `open`; `onOpenChange?`; `onChoose?(ids)` (the new chosen set); `onShowEarlier?(team)` (shows the "Earlier iterations" link when no filter is typed); `today?` (ISO date; past or future of a non-current iteration).
 
 ## Rules
 

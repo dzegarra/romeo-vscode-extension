@@ -847,6 +847,7 @@ export function activate(context: vscode.ExtensionContext): void {
       teamCapacity(gateway, org, projectId, teamId, sprintId),
     teamDaysOff: (org, projectId, teamId, sprintId) =>
       teamDaysOff(gateway, org, projectId, teamId, sprintId),
+    disk: diskCache,
   });
   const timelineController = new TimelineController({
     avatars: avatarStore,

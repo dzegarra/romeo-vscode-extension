@@ -5,6 +5,7 @@ import { processModelOf } from "../../../test/support/processFixtures";
 import { teamOf } from "../../../test/support/teamFixtures";
 import { PEOPLE, USER, worldOf, type World } from "../../../test/support/teamWorkFixtures";
 import { allCards } from "../../store/sidebarFacts";
+import { classify } from "../process/stateCategory";
 import type { PullRequestAnswer } from "../answers";
 import type { WorkItem } from "../myWork/model";
 import { branchFacts } from "../sidebar/testing/facts";
@@ -13,6 +14,7 @@ import type { Team } from "../sprints/model";
 import type { PersonWork, TeamSnapshot, WaitingPr } from "../team/snapshot";
 import {
   personFold,
+  teamHistoryIds,
   teamsOfPerson,
   waitedOnBy,
   withPersonFolded,
@@ -20,6 +22,7 @@ import {
   type Folds,
   type PrHistoryOf,
 } from "./teamSections";
+import type { StateUpdate } from "./states";
 import type { PersonSection, TimelineModel, TimelineRow } from "./types";
 import { buildTimelineModel, type ViewModelInput } from "./viewModel";
 
@@ -133,12 +136,24 @@ describe.each(SLUGS)("the person sections on %s", (slug) => {
     expect(none.you).toBe(false);
   });
 
+  const removed = (id: number): boolean => {
+    const f = w.all.get(id)!.fields;
+    return (
+      classify(
+        processModelOf(slug),
+        String(f["System.WorkItemType"]),
+        String(f["System.State"]),
+      ) === "Removed"
+    );
+  };
+
   it("gives each person exactly their items, IN PROGRESS and DONE as in Mine", () => {
     const m = model();
     for (const p of PEOPLE) {
       const s = m.personSections.find((x) => x.id === p.id)!;
       const expected = w.requirement
         .filter((id) => w.owner.get(id)?.id === p.id)
+        .filter((id) => !removed(id))
         .map((id) => `${p.id}/${id}`)
         .sort();
       expect(
@@ -224,6 +239,79 @@ describe.each(SLUGS)("the person sections on %s", (slug) => {
       for (const r of rowsOf(s))
         for (const sp of r.spans.filter((x) => x.kind === "state"))
           expect(sp.approximate).toBe(true);
+  });
+
+  it("FR-018: draws no Removed item, in Whole team", () => {
+    const m = model();
+    for (const p of m.personSections)
+      for (const r of rowsOf(p))
+        expect(r.label.ref.kind === "item" ? r.label.ref.state.category : "").not.toBe("Removed");
+  });
+
+  it("FR-020: an item of another person gets its state bars from the history read", () => {
+    const done = w.requirement.find((id) => {
+      const f = w.all.get(id)!.fields;
+      return (
+        classify(
+          processModelOf(slug),
+          String(f["System.WorkItemType"]),
+          String(f["System.State"]),
+        ) === "Completed"
+      );
+    });
+    if (done === undefined) return;
+    const f = w.all.get(done)!.fields;
+    const start = inputOf(slug).now.getTime() - 3 * 86_400_000;
+    const proposed = processModelOf(slug)
+      .types.find((t) => t.name === f["System.WorkItemType"])!
+      .states.find((x) => x.category === "InProgress");
+    if (!proposed) return;
+    const stamp = (ms: number) => new Date(ms).toISOString();
+    const updates: StateUpdate[] = [
+      {
+        rev: 1,
+        revisedDate: stamp(start),
+        fields: { "System.State": { newValue: proposed.name } },
+      },
+      {
+        rev: 2,
+        revisedDate: stamp(start + 2 * 86_400_000),
+        fields: { "System.State": { newValue: String(f["System.State"]) } },
+      },
+    ];
+    const owner = w.owner.get(done)!;
+    const row = (stateUpdates?: (id: number) => readonly StateUpdate[] | undefined) =>
+      rowsOf(
+        buildTimelineModel({
+          ...inputOf(slug),
+          team: { ...teamInput(snapshotOf(w)), ...(stateUpdates ? { stateUpdates } : {}) },
+        }).personSections.find((x) => x.id === owner.id)!,
+      ).find((r) => r.id === `${owner.id}/${done}`)!;
+    const withHistory = row((id) => (id === done ? updates : undefined));
+    expect(withHistory.spans.some((sp) => sp.kind === "state" && !sp.approximate)).toBe(true);
+    expect(withHistory.marks.some((mk) => mk.kind === "finish")).toBe(true);
+    expect(row().spans.filter((sp) => sp.kind === "state")).toEqual([]);
+  });
+
+  it("FR-020: asks the history of the Done items of the people not yet held, no other", () => {
+    const input = {
+      ...inputOf(slug),
+      team: { ...teamInput(snapshotOf(w)), stateUpdates: () => undefined },
+    };
+    const ids = teamHistoryIds(input);
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of ids) {
+      const f = w.all.get(id)!.fields;
+      const cat = classify(
+        processModelOf(slug),
+        String(f["System.WorkItemType"]),
+        String(f["System.State"]),
+      );
+      expect(cat).toBe("Completed");
+    }
+    const held = { ...input, team: { ...input.team, stateUpdates: () => [] as StateUpdate[] } };
+    expect(teamHistoryIds(held)).toEqual([]);
+    expect(teamHistoryIds({ ...inputOf(slug), team: teamInput(snapshotOf(w)) })).toEqual([]);
   });
 
   it("is only You while nobody is chosen", () => {

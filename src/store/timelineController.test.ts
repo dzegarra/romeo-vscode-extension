@@ -22,6 +22,9 @@ import { pullRequest } from "../core/sidebar/testing/facts";
 import { known } from "../core/sidebar/inputs";
 import { AS_OF, review } from "../core/sidebar/testing/facts";
 import type { PullRequestAnswer } from "../core/answers";
+import { worldOf, PEOPLE } from "../../test/support/teamWorkFixtures";
+import { classify } from "../core/process/stateCategory";
+import type { TeamSnapshot } from "../core/team/snapshot";
 import type { History, HistoryItem, PrCommits, PrHistory } from "./timelineStore";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -147,6 +150,72 @@ describe("TimelineController model", () => {
   });
 });
 
+describe("TimelineController Whole team histories (022 FR-020)", () => {
+  const world = worldOf("agile");
+  const process = processModelOf("agile");
+  const snapshot: TeamSnapshot = {
+    state: "ready",
+    people: PEOPLE.map((person) => ({
+      person,
+      itemIds: world.requirement.filter((id) => world.owner.get(id)?.id === person.id),
+      waiting: [],
+    })),
+    items: new Map(world.all as unknown as Map<number, WorkItem>),
+    pullRequests: new Map(),
+    ci: new Map(),
+    context: world.ctx,
+  };
+  const category = (id: number) => {
+    const f = world.all.get(id)!.fields;
+    return classify(process, String(f["System.WorkItemType"]), String(f["System.State"]));
+  };
+  const asked = (store: { request: { mock: { calls: unknown[][] } } }) =>
+    store.request.mock.calls.flatMap((c) => (c[0] as HistoryItem[]).map((i) => i.id));
+
+  it("reads the history of each colleague's Done item once, none of their other items", async () => {
+    const team = teamOf("agile");
+    const { controller, store, histories } = setup({
+      current: () => ({
+        list: { ...listOf("agile"), groups: [] },
+        process,
+        meId: "me",
+        project: "Proj",
+        item: () => undefined,
+      }),
+      people: {
+        scope: () => "team",
+        teams: () => [],
+        people: () => [],
+        members: () => [],
+        membersState: () => "ready",
+        loadMembers: vi.fn(),
+      } as unknown as TimelineControllerDeps["people"],
+      work: {
+        request: vi.fn(),
+        retry: vi.fn(),
+        refresh: vi.fn(),
+        snapshot,
+      } as unknown as TimelineControllerDeps["work"],
+      teams: async () => [team],
+    });
+    controller.model();
+    await flush();
+    controller.model();
+    const ids = asked(store);
+    const owned = snapshot.people.flatMap((p) => p.itemIds);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids.every((id) => category(id) === "Completed")).toBe(true);
+    expect(owned.some((id) => category(id) !== "Completed")).toBe(true);
+    for (const id of ids)
+      histories.set(id, { state: "ready", rev: snapshot.items.get(id)!.rev ?? 0, updates: [] });
+    const before = store.request.mock.calls.length;
+    controller.storeChanged("history");
+    controller.model();
+    await flush();
+    expect(store.request.mock.calls.length).toBe(before);
+  });
+});
+
 describe("TimelineController other iterations", () => {
   it("reads the chosen sprints that are not current once, and again on Refresh", async () => {
     const probe = teamOf("agile");
@@ -242,6 +311,20 @@ describe("TimelineController other iterations", () => {
     expect(update).toHaveBeenCalled();
     expect(controller.model().footer.loading).toBe(REFRESHING);
     controller.storeChanged("iterations");
+    await flush();
+    expect(controller.model().footer.loading).toBe("");
+  });
+
+  it("says it loads in the footer at once after a new iteration choice, until drawn (022 FR-014)", async () => {
+    const { controller, update, histories, cards } = setup();
+    for (const c of cards) histories.set(c.id, { state: "ready", rev: 7, updates: [] });
+    controller.model();
+    await flush();
+    expect(controller.model().footer.loading).toBe("");
+    update.mockClear();
+    controller.storeChanged("iterations");
+    expect(update).toHaveBeenCalled();
+    expect(controller.model().footer.loading).toBe(REFRESHING);
     await flush();
     expect(controller.model().footer.loading).toBe("");
   });

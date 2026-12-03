@@ -464,6 +464,24 @@
   background: color-mix(in srgb, var(--link) 32%, var(--bg));
   color: var(--fg);
 }
+/* 022 FR-021: as the old Legend: due soon amber, overdue hatched red, the forecast to the due moment dashed. */
+.waitSoon {
+  background: var(--warning);
+  color: var(--bg);
+}
+.waitOver {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--danger) 0 5px,
+    color-mix(in srgb, var(--danger) 70%, var(--bg)) 5px 10px
+  );
+  color: var(--bg);
+}
+.waitForecast {
+  border: 1px dashed var(--warning);
+  background: transparent;
+  color: var(--fg-muted);
+}
 .act {
   position: absolute;
   top: 50%;
