@@ -8,6 +8,7 @@ import {
 import { menuTargetKey } from "../core/menu/target";
 import { checkOutBranch } from "../vscode/branchActions";
 import { reviewPullRequest, votePullRequest, type ReviewDeps } from "../vscode/reviewActions";
+import { checkoutMode } from "../vscode/settings";
 import { openWorktreeRepo, reviewUi } from "../vscode/reviewUi";
 import { branchDeps, type BranchCommandDeps } from "./branches";
 
@@ -44,7 +45,9 @@ export function registerReviewCommands(
       addComment: (org, repoId, id, content) => addComment(g, org, repoId, id, content),
     },
     ui: reviewUi,
-    checkOut: (remote, branch) => checkOutBranch(checkOutDeps, { name: remote.repo }, branch),
+    checkOut: (remote, branch) =>
+      checkOutBranch(checkOutDeps, { name: remote.repo }, branch, "here"),
+    checkoutMode,
     worktree: openWorktreeRepo,
     workItemUrl: (c, id) =>
       `https://dev.azure.com/${enc(c.org)}/${enc(c.project)}/_workitems/edit/${id}`,

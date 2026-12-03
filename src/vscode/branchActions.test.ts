@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import type { CheckoutMode } from "../core/worktrees/worktrees";
 import type { GitRepository } from "../core/answers";
 import type { PullRequestFact } from "../core/sidebar/inputs";
 import {
   BRING_THE_CHANGES,
+  OPEN_IN_WORKTREE,
   CHECK_OUT,
   checkOutBranch,
   createBranch,
@@ -54,6 +56,7 @@ function make(
     ctx?: Partial<BranchContext>;
     local?: Partial<LocalRepo>;
     refs?: Record<string, string>;
+    mode?: CheckoutMode;
   } = {},
 ) {
   const log: string[] = [];
@@ -107,6 +110,8 @@ function make(
     ui,
     local: async () => repo,
     changed: (ids) => void log.push(`changed ${ids.join(",")}`),
+    checkoutMode: () => opts.mode ?? "ask",
+    openWorktree: async (b) => void calls.push(`worktree ${b}`),
   };
   return {
     deps,
@@ -349,6 +354,44 @@ describe("checkOutBranch (FR-005)", () => {
     t.answers.modal.push(BRING_THE_CHANGES);
     await checkOutBranch(t.deps, REPO, "x");
     expect(t.messages.at(-1)).toMatch(/untouched/);
+  });
+
+  it("ask + changes: Open in a worktree comes first and opens it, no fetch, no switch", async () => {
+    const t = make({ local: { hasChanges: () => true } });
+    t.answers.modal.push(OPEN_IN_WORKTREE);
+    expect(await checkOutBranch(t.deps, REPO, "x")).toBe(true);
+    const asked = t.ui.modal.mock.calls[0]![0] as { buttons: readonly string[] };
+    expect(asked.buttons).toEqual([OPEN_IN_WORKTREE, STASH_AND_SWITCH, BRING_THE_CHANGES]);
+    expect(t.calls).toEqual(["fetch", "worktree x"]);
+  });
+
+  it("ask + clean tree: switches at once, no question", async () => {
+    const t = make();
+    await checkOutBranch(t.deps, REPO, "x");
+    expect(t.ui.modal).not.toHaveBeenCalled();
+    expect(t.calls).toEqual(["fetch", "checkout x"]);
+  });
+
+  it("mode branch + changes: today's two choices, no worktree", async () => {
+    const t = make({ mode: "branch", local: { hasChanges: () => true } });
+    t.answers.modal.push(BRING_THE_CHANGES);
+    await checkOutBranch(t.deps, REPO, "x");
+    const asked = t.ui.modal.mock.calls[0]![0] as { buttons: readonly string[] };
+    expect(asked.buttons).toEqual([STASH_AND_SWITCH, BRING_THE_CHANGES]);
+    expect(t.calls).toEqual(["fetch", "checkout x"]);
+  });
+
+  it("mode worktree: straight to the worktree, nothing asked", async () => {
+    const t = make({ mode: "worktree", local: { hasChanges: () => true } });
+    expect(await checkOutBranch(t.deps, REPO, "x")).toBe(true);
+    expect(t.ui.modal).not.toHaveBeenCalled();
+    expect(t.calls).toEqual(["worktree x"]);
+  });
+
+  it("an explicit here skips the mode", async () => {
+    const t = make({ mode: "worktree" });
+    await checkOutBranch(t.deps, REPO, "x", "here");
+    expect(t.calls).toEqual(["fetch", "checkout x"]);
   });
 
   it("no clone in this window: says where to open one", async () => {
