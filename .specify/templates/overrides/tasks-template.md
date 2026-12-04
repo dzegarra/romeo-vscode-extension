@@ -203,3 +203,7 @@ Examples of foundational tasks (adjust based on your project):
 ## Implementation Strategy
 
 [MVP scope and the order of the stories, in two or three lines]
+
+## Implement chats
+
+[Plan the chats of the implement stage: group the stories into as few chats as keeps each one light. Stories that touch the same files or depend on each other share a chat; independent ones get their own. One line per chat: its tasks and why. Say what to move out if a chat gets heavy. Each chat delegates its tasks to Sonnet sub-agents and commits at its end, with the tasks ticked.]
