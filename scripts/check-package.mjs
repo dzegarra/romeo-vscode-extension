@@ -14,7 +14,7 @@ const allowed = [
 ];
 const required = [
   "dist/extension.js",
-  ...["myWork", "details", "timeline"].flatMap((p) => [
+  ...["myWork", "details", "timeline", "glossary"].flatMap((p) => [
     `dist/webview/${p}.js`,
     `dist/webview/${p}.css`,
   ]),

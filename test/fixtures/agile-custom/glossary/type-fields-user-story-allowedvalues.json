@@ -1,0 +1,40 @@
+{
+  "count": 3,
+  "value": [
+    {
+      "defaultValue": null,
+      "allowedValues": [],
+      "helpText": "What the user will be able to do when this is implemented",
+      "alwaysRequired": true,
+      "referenceName": "System.Title",
+      "name": "Title",
+      "url": "https://dev.azure.com/example-org/6be26945-816a-4541-a276-7973e391020f/_apis/wit/fields/System.Title"
+    },
+    {
+      "defaultValue": "2",
+      "allowedValues": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "helpText": "Business importance. 1=must fix; 4=unimportant.",
+      "alwaysRequired": false,
+      "referenceName": "Microsoft.VSTS.Common.Priority",
+      "name": "Priority",
+      "url": "https://dev.azure.com/example-org/6be26945-816a-4541-a276-7973e391020f/_apis/wit/fields/Microsoft.VSTS.Common.Priority"
+    },
+    {
+      "defaultValue": null,
+      "allowedValues": [
+        "Payments",
+        "Growth",
+        "Platform"
+      ],
+      "alwaysRequired": false,
+      "referenceName": "Custom.Squad",
+      "name": "Squad",
+      "url": "https://dev.azure.com/example-org/6be26945-816a-4541-a276-7973e391020f/_apis/wit/fields/Custom.Squad"
+    }
+  ]
+}

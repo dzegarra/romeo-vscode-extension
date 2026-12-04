@@ -13,6 +13,7 @@ const config: StorybookConfig = {
     "../src/webview/myWork/*.stories.tsx",
     "../src/webview/details/*.stories.tsx",
     "../src/webview/timeline/*.stories.tsx",
+    "../src/webview/glossary/*.stories.tsx",
   ],
   addons: ["@storybook/addon-docs", "@storybook/addon-vitest"],
   core: {

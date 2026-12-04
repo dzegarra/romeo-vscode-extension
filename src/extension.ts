@@ -92,6 +92,10 @@ import { loadIterationItems } from "./store/timelineIterations";
 import { TimelinePanel } from "./views/timelinePanel";
 import { createTimelinePanel } from "./views/timelinePanelHost";
 import { registerTimelineCommand } from "./commands/timeline";
+import { GlossaryStore } from "./store/glossaryStore";
+import { GlossaryPanel } from "./views/glossaryPanel";
+import { createGlossaryPanel } from "./views/glossaryPanelHost";
+import { registerGlossaryCommand } from "./commands/glossary";
 import { createDetailsFlows } from "./views/detailsTargets";
 import {
   checkOutBranch,
@@ -617,6 +621,13 @@ export function activate(context: vscode.ExtensionContext): void {
   );
   registerStatusBarCommand(context, { entry: () => statusBar.entry });
   // The details panel (012): one store, read only for the visible panels (006/FR-006).
+  // The metadata readers of Details, shared with the glossary (030).
+  const readDetailsProjectFields = (org: string, project: string) =>
+    withFeature("details", () => readProjectFields(gateway, org, project));
+  const readDetailsTypeForm = (org: string, project: string, type: string) =>
+    withFeature("details", () => typeXmlForm(gateway, org, project, type));
+  const readDetailsTypeFields = (org: string, project: string, type: string) =>
+    withFeature("details", () => readTypeFields(gateway, org, project, type));
   const detailsStore = new DetailsStore({
     connection: () => connection.ready?.connection,
     read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
@@ -671,12 +682,9 @@ export function activate(context: vscode.ExtensionContext): void {
     },
     cardSettings: (org, project, team, boardId) =>
       withFeature("details", () => readCardSettings(gateway, org, project, team, boardId)),
-    projectFields: (org, project) =>
-      withFeature("details", () => readProjectFields(gateway, org, project)),
-    typeForm: (org, project, type) =>
-      withFeature("details", () => typeXmlForm(gateway, org, project, type)),
-    typeFields: (org, project, type) =>
-      withFeature("details", () => readTypeFields(gateway, org, project, type)),
+    projectFields: readDetailsProjectFields,
+    typeForm: readDetailsTypeForm,
+    typeFields: readDetailsTypeFields,
     typeRules: (org, processId, witRefName) =>
       withFeature("details", () => readTypeRules(gateway, org, processId, witRefName)),
     image: (org, url) => withFeature("details", () => imageAsDataUri(gateway, org, url)),
@@ -1627,6 +1635,38 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
   );
   registerTimelineCommand(context, { panel: timelinePanel });
+  // The glossary (030): one tab; the field readers are those of Details, so both share their caches.
+  const glossaryStore = new GlossaryStore({
+    connection: () => connection.ready?.connection,
+    projectFields: readDetailsProjectFields,
+    typeForm: readDetailsTypeForm,
+    typeFields: readDetailsTypeFields,
+  });
+  const glossaryPanel = new GlossaryPanel({
+    createPanel: createGlossaryPanel(context.extensionUri),
+    model: () => glossaryStore.model(),
+    connection: () => {
+      const c = connection.ready?.connection;
+      return { signedIn: connection.ready !== undefined, ...(c ? { project: c.project } : {}) };
+    },
+    clipboard: vscode.env.clipboard,
+    onMessage: (m) => {
+      if (m.type === "refresh") glossaryStore.refresh();
+      else if (m.type === "signIn") void vscode.commands.executeCommand("romeo-azdo.signIn");
+      else if (m.type === "chooseProject")
+        void vscode.commands.executeCommand("romeo-azdo.chooseProject");
+      else if (m.type === "chooseTeams")
+        void vscode.commands.executeCommand("romeo-azdo.chooseTeams");
+    },
+  });
+  context.subscriptions.push(
+    glossaryPanel,
+    glossaryStore.onDidChange(() => glossaryPanel.update()),
+    connection.onDidChange(() => {
+      glossaryStore.projectChanged();
+    }),
+  );
+  registerGlossaryCommand(context, { panel: glossaryPanel });
   if (statusBarSettings().enabled) {
     void gitState.start();
     statusBar.start();

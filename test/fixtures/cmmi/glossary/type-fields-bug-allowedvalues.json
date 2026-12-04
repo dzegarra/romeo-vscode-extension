@@ -1,0 +1,42 @@
+{
+  "count": 3,
+  "value": [
+    {
+      "defaultValue": null,
+      "allowedValues": [],
+      "helpText": "Short description of the bug used to differentiate it in a list or report",
+      "alwaysRequired": true,
+      "referenceName": "System.Title",
+      "name": "Title",
+      "url": "https://dev.azure.com/example-org/e8448315-dbde-42a5-96a1-bc6febe469e3/_apis/wit/fields/System.Title"
+    },
+    {
+      "defaultValue": "2",
+      "allowedValues": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "helpText": "Business importance. 1=must fix; 4=unimportant.",
+      "alwaysRequired": true,
+      "referenceName": "Microsoft.VSTS.Common.Priority",
+      "name": "Priority",
+      "url": "https://dev.azure.com/example-org/e8448315-dbde-42a5-96a1-bc6febe469e3/_apis/wit/fields/Microsoft.VSTS.Common.Priority"
+    },
+    {
+      "defaultValue": "3 - Medium",
+      "allowedValues": [
+        "1 - Critical",
+        "2 - High",
+        "3 - Medium",
+        "4 - Low"
+      ],
+      "helpText": "Assessment of the effect of the bug on the project.",
+      "alwaysRequired": true,
+      "referenceName": "Microsoft.VSTS.Common.Severity",
+      "name": "Severity",
+      "url": "https://dev.azure.com/example-org/e8448315-dbde-42a5-96a1-bc6febe469e3/_apis/wit/fields/Microsoft.VSTS.Common.Severity"
+    }
+  ]
+}

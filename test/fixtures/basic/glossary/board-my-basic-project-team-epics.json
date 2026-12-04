@@ -1,0 +1,98 @@
+{
+  "id": "27c468bb-2b88-412a-bd63-54389e02827e",
+  "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/ad88596d-24ba-4744-a45c-e1a7147fd0c7/_apis/work/boards/27c468bb-2b88-412a-bd63-54389e02827e",
+  "name": "Epics",
+  "revision": 0,
+  "columns": [
+    {
+      "id": "0d7927b5-3f91-4765-be9a-fae075fd460e",
+      "name": "To Do",
+      "itemLimit": 0,
+      "stateMappings": {
+        "Epic": "To Do"
+      },
+      "columnType": "incoming"
+    },
+    {
+      "id": "f4904f6d-15c9-49f9-aef6-ce0a39a770f8",
+      "name": "Doing",
+      "itemLimit": 5,
+      "stateMappings": {
+        "Epic": "Doing"
+      },
+      "isSplit": false,
+      "description": "",
+      "columnType": "inProgress"
+    },
+    {
+      "id": "bac83ecd-d15b-42a3-83ee-37a0d0b87842",
+      "name": "Done",
+      "itemLimit": 0,
+      "stateMappings": {
+        "Epic": "Done"
+      },
+      "columnType": "outgoing"
+    }
+  ],
+  "rows": [
+    {
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": null,
+      "color": null
+    }
+  ],
+  "isValid": true,
+  "allowedMappings": {
+    "Incoming": {
+      "Epic": [
+        "To Do"
+      ]
+    },
+    "InProgress": {
+      "Epic": [
+        "Doing",
+        "To Do"
+      ]
+    },
+    "Outgoing": {
+      "Epic": [
+        "Done"
+      ]
+    }
+  },
+  "canEdit": true,
+  "fields": {
+    "columnField": {
+      "referenceName": "WEF_EB7C2C3D51AF4E38B16A474E12D2655E_Kanban.Column",
+      "url": "https://dev.azure.com/example-org/_apis/wit/fields/WEF_EB7C2C3D51AF4E38B16A474E12D2655E_Kanban.Column"
+    },
+    "rowField": {
+      "referenceName": "WEF_EB7C2C3D51AF4E38B16A474E12D2655E_Kanban.Lane",
+      "url": "https://dev.azure.com/example-org/_apis/wit/fields/WEF_EB7C2C3D51AF4E38B16A474E12D2655E_Kanban.Lane"
+    },
+    "doneField": {
+      "referenceName": "WEF_EB7C2C3D51AF4E38B16A474E12D2655E_Kanban.Column.Done",
+      "url": "https://dev.azure.com/example-org/_apis/wit/fields/WEF_EB7C2C3D51AF4E38B16A474E12D2655E_Kanban.Column.Done"
+    }
+  },
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/ad88596d-24ba-4744-a45c-e1a7147fd0c7/_apis/work/boards/27c468bb-2b88-412a-bd63-54389e02827e"
+    },
+    "project": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/b28ef5ec-c316-4916-bae4-75c0a02f6268"
+    },
+    "team": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/b28ef5ec-c316-4916-bae4-75c0a02f6268/teams/ad88596d-24ba-4744-a45c-e1a7147fd0c7"
+    },
+    "charts": {
+      "href": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/ad88596d-24ba-4744-a45c-e1a7147fd0c7/_apis/work/boards/27c468bb-2b88-412a-bd63-54389e02827e/charts"
+    },
+    "columns": {
+      "href": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/ad88596d-24ba-4744-a45c-e1a7147fd0c7/_apis/work/boards/27c468bb-2b88-412a-bd63-54389e02827e/columns"
+    },
+    "rows": {
+      "href": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/ad88596d-24ba-4744-a45c-e1a7147fd0c7/_apis/work/boards/27c468bb-2b88-412a-bd63-54389e02827e/rows"
+    }
+  }
+}

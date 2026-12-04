@@ -29,7 +29,7 @@
   "publisher": "dzegarra",
   "main": "./dist/extension.js",
   "scripts": {
-    "build": "vite build && vite build -c vite.webview.mts && vite build -c vite.webview.details.mts && vite build -c vite.webview.timeline.mts",
+    "build": "vite build && vite build -c vite.webview.mts && vite build -c vite.webview.details.mts && vite build -c vite.webview.timeline.mts && vite build -c vite.webview.glossary.mts",
     "watch": "vite build --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -199,6 +199,11 @@
       {
         "command": "romeo-azdo.openSettings",
         "title": "Open settings",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.glossary.open",
+        "title": "Open glossary",
         "category": "Romeo"
       },
       {
@@ -535,6 +540,11 @@
           "command": "romeo-azdo.refresh",
           "when": "view == romeo-azdo.myWork",
           "group": "navigation@9"
+        },
+        {
+          "command": "romeo-azdo.glossary.open",
+          "when": "view == romeo-azdo.myWork",
+          "group": "2_settings@1"
         },
         {
           "command": "romeo-azdo.myWork.markAllSeen",

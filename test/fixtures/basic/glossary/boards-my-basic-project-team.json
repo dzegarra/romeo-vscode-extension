@@ -1,0 +1,15 @@
+{
+  "count": 2,
+  "value": [
+    {
+      "id": "525e0846-7cc9-413c-9d4e-9c5d29495c08",
+      "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/ad88596d-24ba-4744-a45c-e1a7147fd0c7/_apis/work/boards/525e0846-7cc9-413c-9d4e-9c5d29495c08",
+      "name": "Issues"
+    },
+    {
+      "id": "27c468bb-2b88-412a-bd63-54389e02827e",
+      "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/ad88596d-24ba-4744-a45c-e1a7147fd0c7/_apis/work/boards/27c468bb-2b88-412a-bd63-54389e02827e",
+      "name": "Epics"
+    }
+  ]
+}

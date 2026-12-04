@@ -1,0 +1,28 @@
+{
+  "count": 2,
+  "value": [
+    {
+      "defaultValue": null,
+      "allowedValues": [],
+      "helpText": "What the user will be able to do when this is implemented",
+      "alwaysRequired": true,
+      "referenceName": "System.Title",
+      "name": "Title",
+      "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/_apis/wit/fields/System.Title"
+    },
+    {
+      "defaultValue": "2",
+      "allowedValues": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "helpText": "Level of importance. 1 = High Priority, 4 = Low Priority.",
+      "alwaysRequired": false,
+      "referenceName": "Microsoft.VSTS.Common.Priority",
+      "name": "Priority",
+      "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/_apis/wit/fields/Microsoft.VSTS.Common.Priority"
+    }
+  ]
+}
