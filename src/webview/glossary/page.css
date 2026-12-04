@@ -1,0 +1,91 @@
+/* The Glossary page (030): the document and the plain sections; tokens only. */
+:root {
+  --page: var(--vscode-editor-background);
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--page);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
+}
+
+.gl-screen {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: auto;
+  padding: var(--space-4);
+}
+.gl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.gl-title {
+  margin: 0;
+  font-size: var(--text-title-size);
+  line-height: var(--text-title-line);
+  font-weight: 600;
+}
+.gl-search {
+  flex: 1 1 200px;
+  max-width: 360px;
+}
+.gl-status {
+  margin: 0;
+  min-height: var(--text-meta-line);
+  font-size: var(--text-meta-size);
+  color: var(--fg-muted);
+}
+.gl-section {
+  border-top: 1px solid var(--hairline);
+  padding: var(--space-2) 0;
+}
+.gl-heading {
+  margin: 0;
+  font-size: var(--text-group-size);
+  line-height: var(--text-group-line);
+}
+.gl-toggle {
+  all: unset;
+  cursor: pointer;
+  font-weight: 600;
+  padding: var(--space-1) 0;
+}
+.gl-toggle:focus-visible,
+.gl-link:focus-visible {
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: 2px;
+}
+.gl-note {
+  margin: var(--space-2) 0;
+  color: var(--fg-muted);
+}
+.gl-error {
+  color: var(--danger);
+}
+.gl-link {
+  all: unset;
+  cursor: pointer;
+  color: var(--link);
+}
+
+/* Storybook only: the editor panel's frame (600 px, plan Decisions). */
+.gl-story-frame {
+  width: 600px;
+  max-width: 100%;
+  height: 420px;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}

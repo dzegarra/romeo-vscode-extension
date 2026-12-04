@@ -1,0 +1,20 @@
+{
+  "count": 3,
+  "value": [
+    {
+      "id": "665d4aa8-e6a0-4461-b1f0-2cda783bfbc9",
+      "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/b00baa07-7267-4897-8077-ec11ba47826f/_apis/work/boards/665d4aa8-e6a0-4461-b1f0-2cda783bfbc9",
+      "name": "Backlog items"
+    },
+    {
+      "id": "a3116352-f2ea-42c2-bcef-149e0ade9329",
+      "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/b00baa07-7267-4897-8077-ec11ba47826f/_apis/work/boards/a3116352-f2ea-42c2-bcef-149e0ade9329",
+      "name": "Features"
+    },
+    {
+      "id": "30339f1a-7e13-4018-ac8f-a2c608fa0c46",
+      "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/b00baa07-7267-4897-8077-ec11ba47826f/_apis/work/boards/30339f1a-7e13-4018-ac8f-a2c608fa0c46",
+      "name": "Epics"
+    }
+  ]
+}

@@ -415,6 +415,8 @@ export interface TypeFieldInfo {
   /** The name shown in the form (029 resolves a fill entry's field by it too). */
   name?: string;
   alwaysRequired: boolean;
+  /** The values the field offers (`$expand=all`, API-PROCX-26); `[]` = no list. */
+  allowedValues: string[];
 }
 
 /** The fields of one type of the project with `alwaysRequired` (API-PROCX-20). */
@@ -435,5 +437,23 @@ export async function typeFields(
     referenceName: f.referenceName,
     ...(typeof f.name === "string" ? { name: f.name } : {}),
     alwaysRequired: f.alwaysRequired === true,
+    allowedValues: Array.isArray(f.allowedValues)
+      ? f.allowedValues.filter((v): v is string => typeof v === "string")
+      : [],
   }));
+}
+
+/** The tag names of the project (API-WI-13). */
+export async function projectTags(
+  gateway: Gateway,
+  org: string,
+  project: string,
+): Promise<string[]> {
+  const a = await gateway.json<ListAnswer<{ name?: unknown }>>({
+    org,
+    method: "GET",
+    path: `/${enc(project)}/_apis/wit/tags`,
+    apiVersion: "7.1",
+  });
+  return (a?.value ?? []).flatMap((t) => (typeof t.name === "string" ? [t.name] : []));
 }

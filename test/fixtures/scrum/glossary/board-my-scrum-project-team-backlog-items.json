@@ -1,0 +1,125 @@
+{
+  "id": "665d4aa8-e6a0-4461-b1f0-2cda783bfbc9",
+  "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/b00baa07-7267-4897-8077-ec11ba47826f/_apis/work/boards/665d4aa8-e6a0-4461-b1f0-2cda783bfbc9",
+  "name": "Backlog items",
+  "revision": 0,
+  "columns": [
+    {
+      "id": "c61d3656-8bee-487e-b099-38c15f544ae0",
+      "name": "New",
+      "itemLimit": 0,
+      "stateMappings": {
+        "Product Backlog Item": "New",
+        "Bug": "New"
+      },
+      "columnType": "incoming"
+    },
+    {
+      "id": "e3030cfd-50f4-46b7-8ccd-ff94a692a66b",
+      "name": "Approved",
+      "itemLimit": 5,
+      "stateMappings": {
+        "Product Backlog Item": "Approved",
+        "Bug": "Approved"
+      },
+      "isSplit": false,
+      "description": "",
+      "columnType": "inProgress"
+    },
+    {
+      "id": "2b4a6d31-4f0d-419e-8d3d-6b5e6982b808",
+      "name": "Committed",
+      "itemLimit": 5,
+      "stateMappings": {
+        "Product Backlog Item": "Committed",
+        "Bug": "Committed"
+      },
+      "isSplit": false,
+      "description": "",
+      "columnType": "inProgress"
+    },
+    {
+      "id": "a181484d-0635-448c-be64-3cfc222c1b11",
+      "name": "Done",
+      "itemLimit": 0,
+      "stateMappings": {
+        "Product Backlog Item": "Done",
+        "Bug": "Done"
+      },
+      "columnType": "outgoing"
+    }
+  ],
+  "rows": [
+    {
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": null,
+      "color": null
+    }
+  ],
+  "isValid": true,
+  "allowedMappings": {
+    "Incoming": {
+      "Bug": [
+        "New"
+      ],
+      "Product Backlog Item": [
+        "New"
+      ]
+    },
+    "InProgress": {
+      "Bug": [
+        "Approved",
+        "Committed",
+        "New"
+      ],
+      "Product Backlog Item": [
+        "Approved",
+        "Committed",
+        "New"
+      ]
+    },
+    "Outgoing": {
+      "Bug": [
+        "Done"
+      ],
+      "Product Backlog Item": [
+        "Done"
+      ]
+    }
+  },
+  "canEdit": true,
+  "fields": {
+    "columnField": {
+      "referenceName": "WEF_F165D5C00428433C82DE79DC00AFE4DC_Kanban.Column",
+      "url": "https://dev.azure.com/example-org/_apis/wit/fields/WEF_F165D5C00428433C82DE79DC00AFE4DC_Kanban.Column"
+    },
+    "rowField": {
+      "referenceName": "WEF_F165D5C00428433C82DE79DC00AFE4DC_Kanban.Lane",
+      "url": "https://dev.azure.com/example-org/_apis/wit/fields/WEF_F165D5C00428433C82DE79DC00AFE4DC_Kanban.Lane"
+    },
+    "doneField": {
+      "referenceName": "WEF_F165D5C00428433C82DE79DC00AFE4DC_Kanban.Column.Done",
+      "url": "https://dev.azure.com/example-org/_apis/wit/fields/WEF_F165D5C00428433C82DE79DC00AFE4DC_Kanban.Column.Done"
+    }
+  },
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/b00baa07-7267-4897-8077-ec11ba47826f/_apis/work/boards/665d4aa8-e6a0-4461-b1f0-2cda783bfbc9"
+    },
+    "project": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/ff956569-dda5-488f-8ae1-24edf19c0477"
+    },
+    "team": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/ff956569-dda5-488f-8ae1-24edf19c0477/teams/b00baa07-7267-4897-8077-ec11ba47826f"
+    },
+    "charts": {
+      "href": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/b00baa07-7267-4897-8077-ec11ba47826f/_apis/work/boards/665d4aa8-e6a0-4461-b1f0-2cda783bfbc9/charts"
+    },
+    "columns": {
+      "href": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/b00baa07-7267-4897-8077-ec11ba47826f/_apis/work/boards/665d4aa8-e6a0-4461-b1f0-2cda783bfbc9/columns"
+    },
+    "rows": {
+      "href": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/b00baa07-7267-4897-8077-ec11ba47826f/_apis/work/boards/665d4aa8-e6a0-4461-b1f0-2cda783bfbc9/rows"
+    }
+  }
+}

@@ -15,7 +15,8 @@ import { TtlCache } from "./cache";
 // for 24 h, cleared by Refresh. Cold cost: process types + categories once per project, one
 // backlog configuration per team (SC-003); team settings come from the team store (003).
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+/** The time process metadata is kept in memory (006). */
+export const DAY_MS = 24 * 60 * 60 * 1000;
 const FEATURE = "process model";
 
 export interface ProjectRef {

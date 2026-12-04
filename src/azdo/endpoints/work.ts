@@ -139,3 +139,68 @@ export async function cardSettings(
   }
   return out;
 }
+
+/** One board of a team (API-BOARD-1): a backlog level's board. */
+export interface BoardRef {
+  id: string;
+  name: string;
+}
+
+/** One column of a board (API-BOARD-2); `stateMappings` maps a type name to a state. */
+export interface BoardColumnInfo {
+  name: string;
+  columnType: string;
+  isSplit: boolean;
+  stateMappings: Record<string, string>;
+}
+
+/** The team's boards (API-BOARD-1). A non-2xx (400 API-PROCX-15, 500 TF400499) throws. */
+export async function boards(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  team: string,
+): Promise<BoardRef[]> {
+  const a = await gateway.json<ListAnswer<{ id?: unknown; name?: unknown }>>({
+    org,
+    method: "GET",
+    path: `${teamPath(project, team)}/boards`,
+    apiVersion: "7.1",
+  });
+  return (a?.value ?? []).flatMap((b) =>
+    typeof b.id === "string" && typeof b.name === "string" ? [{ id: b.id, name: b.name }] : [],
+  );
+}
+
+/** The columns of one board of the team (API-BOARD-2). `id` is a board id from `boards`. */
+export async function board(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  team: string,
+  id: string,
+): Promise<BoardColumnInfo[]> {
+  const a = await gateway.json<{
+    columns?: {
+      name?: unknown;
+      columnType?: unknown;
+      isSplit?: unknown;
+      stateMappings?: Record<string, unknown>;
+    }[];
+  }>({
+    org,
+    method: "GET",
+    path: `${teamPath(project, team)}/boards/${enc(id)}`,
+    apiVersion: "7.1",
+  });
+  return (a?.columns ?? []).map((c) => ({
+    name: typeof c.name === "string" ? c.name : "",
+    columnType: typeof c.columnType === "string" ? c.columnType : "",
+    isSplit: c.isSplit === true,
+    stateMappings: Object.fromEntries(
+      Object.entries(c.stateMappings ?? {}).filter(
+        (e): e is [string, string] => typeof e[1] === "string",
+      ),
+    ),
+  }));
+}

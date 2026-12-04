@@ -1,0 +1,48 @@
+// The Glossary model (030, plan "Data"): what the host sends to the page. Pure data.
+
+import type { StateCategory } from "../answers";
+
+export interface GlossaryField {
+  label: string;
+  ref: string;
+  kind: string;
+  picklist: boolean;
+  required: boolean;
+  group?: string;
+  values?: string[];
+}
+
+export interface GlossaryType {
+  name: string;
+  ref?: string;
+  color?: string;
+  icon?: string;
+  level?: string;
+  hidden: boolean;
+  disabled: boolean;
+  states: { name: string; category: StateCategory }[];
+}
+
+export interface BoardColumn {
+  name: string;
+  kind: "incoming" | "inProgress" | "outgoing";
+  split: boolean;
+  states: Record<string, string>;
+}
+
+export interface BoardBlock {
+  team: string;
+  board: string;
+  columns?: BoardColumn[];
+  error?: true;
+}
+
+export type Section<T> = { state: "loading" } | { state: "error" } | { state: "ready"; items: T };
+
+export interface GlossaryModel {
+  project: string;
+  types: Section<GlossaryType[]>;
+  fields: Record<string, Section<GlossaryField[]>>;
+  boards: Section<BoardBlock[]> | { state: "noTeams" };
+  tags: Section<string[]>;
+}

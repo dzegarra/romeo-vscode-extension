@@ -1,0 +1,71 @@
+{
+  "count": 11,
+  "value": [
+    {
+      "id": "3486f394-7455-46d4-b079-e7536a4b132d",
+      "name": "api",
+      "url": "https://dev.azure.com/example-org/6be26945-816a-4541-a276-7973e391020f/_apis/wit/tags/3486f394-7455-46d4-b079-e7536a4b132d",
+      "lastUpdated": "2026-11-26T23:54:52.117Z"
+    },
+    {
+      "id": "517c6945-8aab-4431-829e-d182c18c9104",
+      "name": "backend",
+      "url": "https://dev.azure.com/example-org/6be26945-816a-4541-a276-7973e391020f/_apis/wit/tags/517c6945-8aab-4431-829e-d182c18c9104",
+      "lastUpdated": "2026-11-26T23:54:49.693Z"
+    },
+    {
+      "id": "4c54a6cc-8368-4668-b2cf-62a495b4c67b",
+      "name": "customer-request",
+      "url": "https://dev.azure.com/example-org/6be26945-816a-4541-a276-7973e391020f/_apis/wit/tags/4c54a6cc-8368-4668-b2cf-62a495b4c67b",
+      "lastUpdated": "2026-11-26T23:54:50.31Z"
+    },
+    {
+      "id": "b4f7981f-d61f-4c9f-aa32-265365948074",
+      "name": "frontend",
+      "url": "https://dev.azure.com/example-org/6be26945-816a-4541-a276-7973e391020f/_apis/wit/tags/b4f7981f-d61f-4c9f-aa32-265365948074",
+      "lastUpdated": "2026-11-26T23:54:49.29Z"
+    },
+    {
+      "id": "c629da65-c6fe-4af3-b0b7-fde27d3eee86",
+      "name": "needs-design",
+      "url": "https://dev.azure.com/example-org/6be26945-816a-4541-a276-7973e391020f/_apis/wit/tags/c629da65-c6fe-4af3-b0b7-fde27d3eee86",
+      "lastUpdated": "2026-11-26T23:54:50.023Z"
+    },
+    {
+      "id": "4e4863cf-e7ff-4d46-8ea5-4ddfbc6440c3",
+      "name": "performance",
+      "url": "https://dev.azure.com/example-org/6be26945-816a-4541-a276-7973e391020f/_apis/wit/tags/4e4863cf-e7ff-4d46-8ea5-4ddfbc6440c3",
+      "lastUpdated": "2026-11-26T23:54:49.297Z"
+    },
+    {
+      "id": "126db4d3-78ad-42f9-80bb-2f2339e2b298",
+      "name": "quick-win",
+      "url": "https://dev.azure.com/example-org/6be26945-816a-4541-a276-7973e391020f/_apis/wit/tags/126db4d3-78ad-42f9-80bb-2f2339e2b298",
+      "lastUpdated": "2026-11-26T23:54:50.313Z"
+    },
+    {
+      "id": "12c451e7-a84e-480f-8106-aa323df79f6f",
+      "name": "security",
+      "url": "https://dev.azure.com/example-org/6be26945-816a-4541-a276-7973e391020f/_apis/wit/tags/12c451e7-a84e-480f-8106-aa323df79f6f",
+      "lastUpdated": "2026-11-26T23:54:48.183Z"
+    },
+    {
+      "id": "f8373823-f289-4832-bcf8-69c7cca19b83",
+      "name": "seed-more",
+      "url": "https://dev.azure.com/example-org/6be26945-816a-4541-a276-7973e391020f/_apis/wit/tags/f8373823-f289-4832-bcf8-69c7cca19b83",
+      "lastUpdated": "2026-11-26T23:29:45.683Z"
+    },
+    {
+      "id": "c886ae24-d6c0-486a-9ef2-2cd55d039459",
+      "name": "tech-debt",
+      "url": "https://dev.azure.com/example-org/6be26945-816a-4541-a276-7973e391020f/_apis/wit/tags/c886ae24-d6c0-486a-9ef2-2cd55d039459",
+      "lastUpdated": "2026-11-26T23:54:48.033Z"
+    },
+    {
+      "id": "63fc734c-00ff-44cc-8109-dcd7de910aaf",
+      "name": "ux",
+      "url": "https://dev.azure.com/example-org/6be26945-816a-4541-a276-7973e391020f/_apis/wit/tags/63fc734c-00ff-44cc-8109-dcd7de910aaf",
+      "lastUpdated": "2026-11-26T23:54:48.177Z"
+    }
+  ]
+}

@@ -11,6 +11,9 @@
 //                                                 off; spec 015)
 //   npm run record-fixtures -- --layouts         (only test/fixtures/<project>/type-layout/: the
 //                                                 form layout of the requirement type)
+//   npm run record-fixtures -- --glossary        (only test/fixtures/<project>/glossary/: field
+//                                                 allowed values, boards of the default team, a
+//                                                 failing board, project tags; spec 030)
 //
 //   npm run record-fixtures -- --out <dir>        (write there instead of test/fixtures, e.g. a dry run)
 //
@@ -511,7 +514,69 @@ async function recordTeamOnly() {
   console.log(`Done: ${files.size} files, ${requests} requests.`);
 }
 
+// ---------------------------------------------------------------- glossary (030 T001)
+
+/** Per system project (GET only): what the glossary panel reads that no other fixture holds. */
+async function recordGlossaryOnly() {
+  console.log(`Recording glossary reads from ${ORG} (the token is not shown).`);
+  const connection = await get("/_apis/connectionData", { version: "7.1-preview" });
+  const keep = (f) =>
+    /^(System\.Title|Microsoft\.VSTS\.Common\.(Priority|Severity)|Custom\.)/.test(f.referenceName);
+  const targets = PROJECTS.filter((x) => DETAILS_PROJECTS.includes(x.slug)).concat(
+    PROJECTS.filter((x) => x.slug === "agile-custom"),
+  );
+  for (const p of targets) {
+    console.log(`- ${p.name}`);
+    const P = `/${enc(p.name)}`;
+    const project = await get(`/_apis/projects/${enc(p.name)}`);
+    const dir = `${p.slug}/glossary`;
+    // Allowed values: the answer is cut to a few fields to stay small (shape unchanged).
+    const types =
+      p.slug === "agile-custom" ? ["User Story"] : p.slug === "basic" ? ["Issue"] : ["Bug"];
+    for (const type of types) {
+      for (const expand of ["allowedValues", "all"]) {
+        const a = await get(`${P}/_apis/wit/workitemtypes/${enc(type)}/fields?$expand=${expand}`);
+        if (a.$status) continue;
+        if (expand === "all" && p.slug !== "agile") continue;
+        files.set(`${dir}/type-fields-${slugify(type)}-${slugify(expand)}.json`, {
+          count: a.value.filter(keep).length,
+          value: a.value.filter(keep),
+        });
+      }
+    }
+    files.set(`${dir}/tags.json`, await get(`${P}/_apis/wit/tags`));
+    const teams = (await get(`/_apis/projects/${enc(p.name)}/teams?$top=200`)).value ?? [];
+    for (const team of teams) {
+      const isDefault = team.id === project.defaultTeam?.id;
+      const T = `${P}/${enc(team.name)}`;
+      const boards = await get(`${T}/_apis/work/boards`);
+      const tslug = slugify(team.name);
+      if (boards.$status) {
+        files.set(`${dir}/boards-${tslug}-error.json`, boards); // e.g. TF400499, API-PROCX-26
+        continue;
+      }
+      if (!isDefault) continue;
+      files.set(`${dir}/boards-${tslug}.json`, boards);
+      for (const b of boards.value ?? []) {
+        files.set(
+          `${dir}/board-${tslug}-${slugify(b.name)}.json`,
+          await get(`${T}/_apis/work/boards/${b.id}`),
+        );
+      }
+    }
+  }
+  const anonymize = anonymizeWith([connection, ...files.values()]);
+  for (const [rel, value] of files) {
+    const path = join(OUT, rel);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, anonymize(JSON.stringify(value, null, 2)) + "\n");
+  }
+  console.log([...files.keys()].join("\n"));
+  console.log(`Done: ${files.size} files, ${requests} requests.`);
+}
+
 async function main() {
+  if (process.argv.includes("--glossary")) return recordGlossaryOnly();
   if (process.argv.includes("--team")) return recordTeamOnly();
   if (process.argv.includes("--layouts")) return recordLayoutsOnly();
   if (process.argv.includes("--pull-requests")) return recordPullRequestsOnly();

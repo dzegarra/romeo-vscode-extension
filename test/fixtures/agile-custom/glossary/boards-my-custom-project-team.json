@@ -1,0 +1,25 @@
+{
+  "count": 4,
+  "value": [
+    {
+      "id": "9028c373-d1b0-4b1d-b7c7-6d7295d6ca7c",
+      "url": "https://dev.azure.com/example-org/6be26945-816a-4541-a276-7973e391020f/8d2fbd97-1965-49ba-bbee-b8cb2e8d6746/_apis/work/boards/9028c373-d1b0-4b1d-b7c7-6d7295d6ca7c",
+      "name": "Work items"
+    },
+    {
+      "id": "f46f5fbe-92d2-4513-b42e-7545abee7f2b",
+      "url": "https://dev.azure.com/example-org/6be26945-816a-4541-a276-7973e391020f/8d2fbd97-1965-49ba-bbee-b8cb2e8d6746/_apis/work/boards/f46f5fbe-92d2-4513-b42e-7545abee7f2b",
+      "name": "Initiatives"
+    },
+    {
+      "id": "e426a5c7-8816-419d-80cc-d30619d2995b",
+      "url": "https://dev.azure.com/example-org/6be26945-816a-4541-a276-7973e391020f/8d2fbd97-1965-49ba-bbee-b8cb2e8d6746/_apis/work/boards/e426a5c7-8816-419d-80cc-d30619d2995b",
+      "name": "Epics"
+    },
+    {
+      "id": "c38dcb86-7a46-48d2-92d3-bc7aafe2ee3d",
+      "url": "https://dev.azure.com/example-org/6be26945-816a-4541-a276-7973e391020f/8d2fbd97-1965-49ba-bbee-b8cb2e8d6746/_apis/work/boards/c38dcb86-7a46-48d2-92d3-bc7aafe2ee3d",
+      "name": "Features"
+    }
+  ]
+}

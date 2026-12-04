@@ -1,0 +1,45 @@
+{
+  "count": 3,
+  "value": [
+    {
+      "defaultValue": null,
+      "allowedValues": [],
+      "helpText": "Stories affected and how",
+      "alwaysRequired": true,
+      "dependentFields": [],
+      "referenceName": "System.Title",
+      "name": "Title",
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/fields/System.Title"
+    },
+    {
+      "defaultValue": "2",
+      "allowedValues": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "helpText": "Business importance. 1=must fix; 4=unimportant.",
+      "alwaysRequired": false,
+      "dependentFields": [],
+      "referenceName": "Microsoft.VSTS.Common.Priority",
+      "name": "Priority",
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/fields/Microsoft.VSTS.Common.Priority"
+    },
+    {
+      "defaultValue": "3 - Medium",
+      "allowedValues": [
+        "1 - Critical",
+        "2 - High",
+        "3 - Medium",
+        "4 - Low"
+      ],
+      "helpText": "Assessment of the effect of the bug on the project.",
+      "alwaysRequired": false,
+      "dependentFields": [],
+      "referenceName": "Microsoft.VSTS.Common.Severity",
+      "name": "Severity",
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/fields/Microsoft.VSTS.Common.Severity"
+    }
+  ]
+}
