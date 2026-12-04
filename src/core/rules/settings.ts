@@ -6,7 +6,8 @@
 export interface RequiredFieldsRule {
   types: string[];
   states: string[];
-  fields: string[];
+  /** The fields' reference names (the Glossary's Reference name column). */
+  referenceNames: string[];
 }
 export interface TagGroup {
   name: string;
@@ -70,29 +71,46 @@ const records = (v: unknown): Record<string, unknown>[] =>
     : [];
 const text = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 
-/** Logs each invalid pattern once per logger (keyed by setting + text). */
+/** Logs each problem once per logger (keyed by its text). */
 const warned = new WeakMap<RulesLogger, Set<string>>();
+
+function warnOnce(log: RulesLogger, message: string): void {
+  const seen = warned.get(log) ?? new Set<string>();
+  warned.set(log, seen);
+  if (seen.has(message)) return;
+  seen.add(message);
+  log(message);
+}
 
 function pattern(key: string, source: string, log: RulesLogger): RegExp | undefined {
   if (source === "") return undefined;
   try {
     return new RegExp(source, "i");
   } catch {
-    const seen = warned.get(log) ?? new Set<string>();
-    warned.set(log, seen);
-    const id = `${key}\u0000${source}`;
-    if (!seen.has(id)) {
-      seen.add(id);
-      log(`Team rule off: romeo-azdo.rules.${key} is not a valid regular expression: ${source}`);
-    }
+    warnOnce(
+      log,
+      `Team rule off: romeo-azdo.rules.${key} is not a valid regular expression: ${source}`,
+    );
     return undefined;
   }
 }
 
 export function readRulesSettings(get: RulesGetter, log: RulesLogger = () => {}): RulesSettings {
   const requiredFields = records(get("requiredFields"))
-    .map((r) => ({ types: strings(r.types), states: strings(r.states), fields: strings(r.fields) }))
-    .filter((r) => r.fields.length > 0);
+    .map((r, index) => {
+      // `fields` was renamed `referenceNames`: say so instead of ignoring the rule in silence.
+      if (r.referenceNames === undefined && r.fields !== undefined)
+        warnOnce(
+          log,
+          `Team rule off: romeo-azdo.rules.requiredFields[${String(index)}] uses "fields", which is now "referenceNames"`,
+        );
+      return {
+        types: strings(r.types),
+        states: strings(r.states),
+        referenceNames: strings(r.referenceNames),
+      };
+    })
+    .filter((r) => r.referenceNames.length > 0);
 
   const tagGroups = records(get("tagGroups"))
     .map((r): TagGroup => {

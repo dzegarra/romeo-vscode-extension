@@ -1,21 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { afterMove } from "./afterMove";
-import type { Classified } from "./reopened";
 import type { FillEntry } from "./settings";
 
 const REF = "Custom.Build";
-const fields = [{ name: "Build", referenceName: REF }];
-const cats: Record<string, Classified> = {
-  New: "Proposed",
-  Active: "InProgress",
-  Ready: "Resolved",
-  Tested: "Resolved",
-  Done: "Completed",
-  Gone: "Removed",
-};
-const categoryOf = (_t: string, s: string): Classified => cats[s] ?? "Unknown";
+const fields = [{ referenceName: REF }];
+// Positions as `statePosition` gives them; Gone (Removed) has none.
+const order = ["New", "Active", "Ready", "Tested", "Done"];
+const positionOf = (_t: string, s: string): number | undefined =>
+  order.includes(s) ? order.indexOf(s) : undefined;
 const entry: FillEntry = {
-  field: "Build",
+  referenceName: REF,
   types: ["Bug"],
   states: ["Ready"],
   source: { kind: "command", command: "x" },
@@ -27,7 +21,7 @@ const move = (from: string, to: string, values: Record<string, unknown> = {}) =>
     [entry],
     { type: "Bug", state: from },
     { type: "Bug", state: to, values },
-    categoryOf,
+    positionOf,
     fields,
   );
 
@@ -38,11 +32,11 @@ describe("afterMove", () => {
   it("nothing when the field already has a value", () => {
     expect(move("Active", "Ready", { [REF]: "1" }).action).toBe("nothing");
   });
-  it("clears when moved back before the entry's categories with a value", () => {
+  it("clears when moved back before the entry's states with a value", () => {
     expect(move("Ready", "Active", { [REF]: "1" }).action).toBe("clear");
     expect(move("Ready", "New", { [REF]: "1" }).action).toBe("clear");
   });
-  it("same-category unlisted state, forward move, Removed: nothing", () => {
+  it("forward move, Removed: nothing", () => {
     expect(move("Ready", "Tested", { [REF]: "1" }).action).toBe("nothing");
     expect(move("Ready", "Done", { [REF]: "1" }).action).toBe("nothing");
     expect(move("Ready", "Gone", { [REF]: "1" }).action).toBe("nothing");
@@ -54,7 +48,7 @@ describe("afterMove", () => {
         [off],
         { type: "Bug", state: "Ready" },
         { type: "Bug", state: "Active", values: { [REF]: "1" } },
-        categoryOf,
+        positionOf,
         fields,
       ).action,
     ).toBe("nothing");
@@ -66,7 +60,7 @@ describe("afterMove", () => {
         [entry],
         { type: "Bug", state: "Active" },
         { type: "Bug", state: "Ready", values: {} },
-        categoryOf,
+        positionOf,
         undefined,
       ).action,
     ).toBe("nothing");

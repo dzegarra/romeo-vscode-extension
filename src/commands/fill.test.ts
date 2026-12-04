@@ -33,8 +33,8 @@ import {
   type FillDeps,
 } from "./fill";
 
-const entry = (field: string): FillEntry => ({
-  field,
+const entry = (referenceName: string): FillEntry => ({
+  referenceName,
   types: [],
   states: [],
   source: { kind: "command", command: "x" },
@@ -56,8 +56,8 @@ const make = (entries: FillEntry[], over: Partial<FillDeps> = {}) => {
     write: { read: vi.fn().mockResolvedValue(item()), applied, error },
     entries: () => entries,
     typeFields: async () => [
-      { name: "Fix", referenceName: "Custom.Fix" },
-      { name: "Other", referenceName: "Custom.Other" },
+      { referenceName: "Custom.Fix", label: "Fix" },
+      { referenceName: "Custom.Other", label: "Other" },
     ],
     context: async () => ({ gateway: {} as never, org: "o", project: "p" }),
     writeField: vi.fn().mockResolvedValue({ ok: true, item: item({ "Custom.Fix": "1.0" }) }),
@@ -74,7 +74,7 @@ beforeEach(() => {
 describe("fillWorkItem", () => {
   it("one entry opens the box at once, writes with the revision and refreshes", async () => {
     h.input.mockResolvedValue(" 1.0 ");
-    const { deps, applied } = make([entry("Fix")]);
+    const { deps, applied } = make([entry("Custom.Fix")]);
     await fillWorkItem(deps, 7);
     expect(h.pick).not.toHaveBeenCalled();
     const opts = h.input.mock.calls[0]![0] as Record<string, unknown>;
@@ -90,7 +90,7 @@ describe("fillWorkItem", () => {
 
   it("several entries ask which; closing the pick writes nothing", async () => {
     h.pick.mockResolvedValue(undefined);
-    const { deps } = make([entry("Fix"), entry("Other")]);
+    const { deps } = make([entry("Custom.Fix"), entry("Custom.Other")]);
     await fillWorkItem(deps, 7);
     const labels = (h.pick.mock.calls[0]![0] as { label: string }[]).map((p) => p.label);
     expect(labels).toEqual(["Fill Fix", "Fill Other"]);
@@ -98,7 +98,7 @@ describe("fillWorkItem", () => {
   });
 
   it("no entry applies or the field has a value: nothing is read or written", async () => {
-    const { deps } = make([entry("Fix")], {
+    const { deps } = make([entry("Custom.Fix")], {
       write: {
         read: vi.fn().mockResolvedValue(item({ "Custom.Fix": "x" })),
         applied: vi.fn(),
@@ -111,19 +111,19 @@ describe("fillWorkItem", () => {
   });
 
   it("unread type fields: nothing is offered", async () => {
-    const { deps } = make([entry("Fix")], { typeFields: async () => undefined });
+    const { deps } = make([entry("Custom.Fix")], { typeFields: async () => undefined });
     await fillWorkItem(deps, 7);
     expect(h.input).not.toHaveBeenCalled();
   });
 });
 
 describe("openFillBox", () => {
-  const applied = { entry: entry("Fix"), referenceName: "Custom.Fix" };
+  const applied = { entry: entry("Custom.Fix"), referenceName: "Custom.Fix", label: "Fix" };
 
   it("a source without a value opens an empty box with the reason", async () => {
     h.read.mockResolvedValue({ note: "No successful run" });
     h.input.mockResolvedValue(undefined);
-    const { deps } = make([entry("Fix")]);
+    const { deps } = make([entry("Custom.Fix")]);
     expect(await openFillBox(deps, item(), applied)).toBe("cancelled");
     const opts = h.input.mock.calls[0]![0] as Record<string, unknown>;
     expect(opts.value).toBe("");
@@ -137,7 +137,7 @@ describe("openFillBox", () => {
       deps,
       error,
       applied: adopt,
-    } = make([entry("Fix")], {
+    } = make([entry("Custom.Fix")], {
       writeField: vi.fn().mockResolvedValue({ ok: false, error: { kind: "conflict" } }),
     });
     expect(await openFillBox(deps, item(), applied)).toBe("failed");
@@ -149,7 +149,7 @@ describe("openFillBox", () => {
 
   it("a refusal shows Azure DevOps' message", async () => {
     h.input.mockResolvedValue("1.0");
-    const { deps, error } = make([entry("Fix")], {
+    const { deps, error } = make([entry("Custom.Fix")], {
       writeField: vi
         .fn()
         .mockResolvedValue({ ok: false, error: { kind: "refused", message: "TF401320 bad" } }),
@@ -165,7 +165,7 @@ describe("offerAfterMove (029 US2)", () => {
   it("opens the box on the returned item when the field is empty", async () => {
     h.input.mockResolvedValue("1.0");
     h.read.mockResolvedValue({ value: "1.0" });
-    const { deps } = make([entry("Fix")]);
+    const { deps } = make([entry("Custom.Fix")]);
     await offerAfterMove(deps, before, item());
     expect(h.input).toHaveBeenCalled();
     expect(deps.writeField).toHaveBeenCalledWith(
@@ -176,7 +176,7 @@ describe("offerAfterMove (029 US2)", () => {
   });
 
   it("no box when the field has a value or the state did not change", async () => {
-    const { deps } = make([entry("Fix")]);
+    const { deps } = make([entry("Custom.Fix")]);
     await offerAfterMove(deps, before, item({ "Custom.Fix": "x" }));
     await offerAfterMove(deps, { type: "Bug", state: "Done" }, item());
     expect(h.input).not.toHaveBeenCalled();
@@ -187,15 +187,15 @@ describe("fillFix (029 T008)", () => {
   it("opens the box for the entry of that field", async () => {
     h.input.mockResolvedValue("2.0");
     h.read.mockResolvedValue({ value: "2.0" });
-    const { deps } = make([entry("Fix"), entry("Other")]);
-    await fillFix(deps, 7, "Fix");
+    const { deps } = make([entry("Custom.Fix"), entry("Custom.Other")]);
+    await fillFix(deps, 7, "Custom.Fix");
     expect(deps.writeField).toHaveBeenCalledWith(expect.anything(), "Custom.Fix", "2.0");
   });
 });
 
 describe("Clear (029 US3)", () => {
   const clearing = (): FillEntry => ({
-    ...entry("Fix"),
+    ...entry("Custom.Fix"),
     states: ["Done"],
     clearWhenReopened: true,
   });
@@ -206,7 +206,7 @@ describe("Clear (029 US3)", () => {
     const { deps, applied } = make([clearing()], {
       write: { read: vi.fn().mockResolvedValue(filled()), applied: vi.fn(), error: vi.fn() },
     });
-    await clearFix(deps, 7, "Fix");
+    await clearFix(deps, 7, "Custom.Fix");
     const [message, options, button] = h.warn.mock.calls[0]!;
     expect(message).toContain("Fix");
     expect(options.modal).toBe(true);
@@ -226,7 +226,7 @@ describe("Clear (029 US3)", () => {
     const { deps } = make([clearing()], {
       write: { read: vi.fn().mockResolvedValue(filled()), applied: vi.fn(), error: vi.fn() },
     });
-    await clearFix(deps, 7, "Fix");
+    await clearFix(deps, 7, "Custom.Fix");
     expect(deps.writeField).not.toHaveBeenCalled();
   });
 
@@ -234,7 +234,7 @@ describe("Clear (029 US3)", () => {
     const { deps } = make([{ ...clearing(), clearWhenReopened: false }], {
       write: { read: vi.fn().mockResolvedValue(filled()), applied: vi.fn(), error: vi.fn() },
     });
-    await clearFix(deps, 7, "Fix");
+    await clearFix(deps, 7, "Custom.Fix");
     expect(h.warn).not.toHaveBeenCalled();
   });
 
@@ -245,22 +245,22 @@ describe("Clear (029 US3)", () => {
       write: { read: vi.fn().mockResolvedValue(filled()), applied: vi.fn(), error },
       writeField: vi.fn().mockResolvedValue({ ok: false, error: { kind: "conflict" } }),
     });
-    await clearFix(deps, 7, "Fix");
+    await clearFix(deps, 7, "Custom.Fix");
     expect(error).toHaveBeenCalledWith(expect.stringContaining("Try again"));
   });
 
-  it("after a move back the same confirmation is offered; forward or same category: none", async () => {
+  it("after a move back the same confirmation is offered; forward or same state: none", async () => {
     h.warn.mockResolvedValue("Clear");
-    const categoryOf = (_t: string, s: string) => (s === "Done" ? "Resolved" : "InProgress");
-    const { deps } = make([clearing()], { categoryOf });
+    const positionOf = (_t: string, s: string) => (s === "Done" ? 2 : 1);
+    const { deps } = make([clearing()], { positionOf });
     await offerAfterMove(deps, { type: "Bug", state: "Done" }, filled());
     expect(h.warn).toHaveBeenCalledTimes(1);
     expect(deps.writeField).toHaveBeenCalledWith(expect.anything(), "Custom.Fix", undefined);
 
     h.warn.mockClear();
-    const forward = make([clearing()], { categoryOf: () => "Completed" });
+    const forward = make([clearing()], { positionOf: () => 3 });
     await offerAfterMove(forward.deps, { type: "Bug", state: "Active" }, filled());
-    const same = make([clearing()], { categoryOf: () => "Resolved" });
+    const same = make([clearing()], { positionOf: () => 2 });
     await offerAfterMove(same.deps, { type: "Bug", state: "Active" }, filled());
     expect(h.warn).not.toHaveBeenCalled();
   });

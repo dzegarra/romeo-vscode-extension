@@ -1,10 +1,10 @@
-// Placeholders {id} {type} {state} {field} of the command sources (029 FR-012). Pure.
+// Placeholders {id} {type} {state} {referenceName} of the command sources (029 FR-012). Pure.
 
 export interface PlaceholderValues {
   id: string | number;
   type: string;
   state: string;
-  field: string;
+  referenceName: string;
 }
 
 export type ShellFlavor = "posix" | "windows";
@@ -16,7 +16,7 @@ export function shellQuote(value: string, flavor: ShellFlavor): string {
     : `"${value.replace(/"/g, '""')}"`;
 }
 
-const PATTERN = /\{(id|type|state|field)\}/g;
+const PATTERN = /\{(id|type|state|referenceName)\}/g;
 
 /** Replaces the placeholders; `quote` is applied to each value (omit for none). */
 export function substitute(

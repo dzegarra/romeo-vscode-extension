@@ -4,7 +4,7 @@ import { filterBoards, filterFields, filterTags, filterTypes, normalise } from "
 
 const field = (label: string, ref: string, extra: Partial<GlossaryField> = {}): GlossaryField => ({
   label,
-  ref,
+  referenceName: ref,
   kind: "string",
   picklist: false,
   required: false,
@@ -35,7 +35,7 @@ describe("filterFields", () => {
     expect(filterFields("   ", byType)).toEqual(byType);
   });
 
-  it("matches label, ref, group and values, case and accents ignored", () => {
+  it("matches label, reference name, group and values, case and accents ignored", () => {
     expect(Object.keys(filterFields("REPRO", byType))).toEqual(["Bug"]);
     expect(filterFields("repro", byType).Bug).toHaveLength(1);
     expect(filterFields("scheduling", byType).Task).toHaveLength(1);
@@ -53,7 +53,7 @@ describe("filterTypes", () => {
   const types: GlossaryType[] = [
     {
       name: "Bug",
-      ref: "Custom.Bug",
+      referenceName: "Custom.Bug",
       hidden: false,
       disabled: false,
       states: [{ name: "Code Review", category: "InProgress" }],
@@ -66,7 +66,7 @@ describe("filterTypes", () => {
     },
   ] as GlossaryType[];
 
-  it("matches name, ref and state names", () => {
+  it("matches name, reference name and state names", () => {
     expect(filterTypes("", types)).toEqual(types);
     expect(filterTypes("task", types).map((t) => t.name)).toEqual(["Task"]);
     expect(filterTypes("custom.", types).map((t) => t.name)).toEqual(["Bug"]);

@@ -17,7 +17,7 @@ Microsoft sign-in is handled by VS Code, not by Romeo.
 
 ## Commands you configure
 
-The optional Fill field values feature can run a shell command or a VS Code command that you put in `romeo-azdo.fill.fields`. They run on your computer, only in a trusted workspace and only when you choose Fill or move an item into a listed state. They receive the item's id, type, state and field name, and nothing else: no token and no added environment. What a command itself sends elsewhere is up to the command. See [Fill field values](fill-field-values.md#trust-and-safety).
+The optional Fill field values feature can run a shell command or a VS Code command that you put in `romeo-azdo.fill.fields`. They run on your computer, only in a trusted workspace and only when you choose Fill or move an item into a listed state. They receive the item's id, type, state and the field's reference name, and nothing else: no token and no added environment. What a command itself sends elsewhere is up to the command. See [Fill field values](fill-field-values.md#trust-and-safety).
 
 ## No telemetry
 

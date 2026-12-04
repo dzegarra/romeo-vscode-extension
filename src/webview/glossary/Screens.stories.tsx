@@ -67,7 +67,7 @@ const FIELDS = {
   items: [
     {
       label: "ID",
-      ref: "System.Id",
+      referenceName: "System.Id",
       kind: "integer",
       picklist: false,
       required: false,
@@ -75,7 +75,7 @@ const FIELDS = {
     },
     {
       label: "Title",
-      ref: "System.Title",
+      referenceName: "System.Title",
       kind: "string",
       picklist: false,
       required: true,
@@ -83,13 +83,19 @@ const FIELDS = {
     },
     {
       label: "Priority",
-      ref: "Microsoft.VSTS.Common.Priority",
+      referenceName: "Microsoft.VSTS.Common.Priority",
       kind: "integer",
       picklist: true,
       required: false,
       group: "Planning",
     },
-    { label: "Tags", ref: "System.Tags", kind: "plainText", picklist: false, required: false },
+    {
+      label: "Tags",
+      referenceName: "System.Tags",
+      kind: "plainText",
+      picklist: false,
+      required: false,
+    },
   ],
 };
 const READY = {
@@ -122,7 +128,7 @@ export const FieldsError: Story = {
 const TYPES_FULL = [
   {
     name: "Bug",
-    ref: "Microsoft.VSTS.WorkItemTypes.Bug",
+    referenceName: "Microsoft.VSTS.WorkItemTypes.Bug",
     color: "#cc293d",
     icon: "icon_insect",
     level: "Bugs",
@@ -136,7 +142,7 @@ const TYPES_FULL = [
   },
   {
     name: "Test Case",
-    ref: "Microsoft.VSTS.WorkItemTypes.TestCase",
+    referenceName: "Microsoft.VSTS.WorkItemTypes.TestCase",
     color: "#004b50",
     icon: "icon_test_case",
     hidden: true,
@@ -261,7 +267,7 @@ export const TagsAndUnfoldedPicklist: Story = {
                 ...FIELDS.items.slice(0, 2),
                 {
                   label: "Severity",
-                  ref: "Microsoft.VSTS.Common.Severity",
+                  referenceName: "Microsoft.VSTS.Common.Severity",
                   kind: "string",
                   picklist: true,
                   required: false,
@@ -269,7 +275,7 @@ export const TagsAndUnfoldedPicklist: Story = {
                 },
                 {
                   label: "Area",
-                  ref: "Custom.Area",
+                  referenceName: "Custom.Area",
                   kind: "string",
                   picklist: true,
                   required: false,

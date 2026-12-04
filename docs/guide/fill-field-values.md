@@ -1,6 +1,6 @@
 # Fill field values
 
-**Fill field value…** writes a value into a field of a work item, taken from somewhere else: the newest version of a package, the build number of a pipeline's last successful run, or the output of a command. A typical use is the "Integrated in build" field of a bug that was just fixed.
+**Fill field value…** writes a value into a field of a work item, taken from somewhere else: the newest version of a package, the build number of a pipeline's last successful run, or the output of a command. A typical use is the Integration Build field (`Microsoft.VSTS.Build.IntegrationBuild`) of a bug that was just fixed.
 
 It is **off by default**. With no entry in `romeo-azdo.fill.fields` Romeo adds no menu item, makes no request and runs nothing. Every setting is listed in [Settings](settings.md#team-rules).
 
@@ -14,16 +14,20 @@ Fill never writes by itself. It reads the source, shows the proposed value in an
 
 ## A starter that pairs with a rule
 
-Flag a fixed bug whose "Integrated in build" field is empty, and let Fill correct it in one step:
+Flag a fixed bug whose Integration Build field is empty, and let Fill correct it in one step:
 
 ```json
 {
   "romeo-azdo.rules.requiredFields": [
-    { "types": ["Bug"], "states": ["Resolved"], "fields": ["Integrated in Build"] }
+    {
+      "types": ["Bug"],
+      "states": ["Resolved"],
+      "referenceNames": ["Microsoft.VSTS.Build.IntegrationBuild"]
+    }
   ],
   "romeo-azdo.fill.fields": [
     {
-      "field": "Integrated in Build",
+      "referenceName": "Microsoft.VSTS.Build.IntegrationBuild",
       "types": ["Bug"],
       "states": ["Resolved"],
       "source": { "pipeline": "Build main" }
@@ -32,11 +36,15 @@ Flag a fixed bug whose "Integrated in build" field is empty, and let Fill correc
 }
 ```
 
-The names of types, states, fields, feeds and pipelines must be the ones of your project. `field` is a reference name or the name shown in the form. **Romeo: Open glossary** lists the exact type, state, field and board-column names of your project; click a name to copy it.
+The names of types, states, feeds and pipelines must be the ones of your project.
+
+`referenceName` is the field's **reference name**, such as `Microsoft.VSTS.Build.IntegrationBuild`. It is never the label you see on the work item form: a process can label the same field "Integrated in Build" or anything else, and Romeo does not match labels. Messages, prompts and alerts do show the label, so you read "Integrated in Build" there.
+
+To find a reference name, run **Romeo: Open glossary**, open **Fields**, pick the type (or search for the label you know) and click the value in the **Reference name** column to copy it. See [Find reference names](settings.md#find-reference-names). An entry whose `referenceName` is not a reference name of the type is ignored for that type, and Romeo logs it once in the **Romeo** output channel.
 
 ## The entry
 
-Every entry has `field` and `source`, and these optional keys:
+Every entry has `referenceName` and `source`, and these optional keys:
 
 | Key                 | What it does                                                                                                    |
 | ------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -45,7 +53,7 @@ Every entry has `field` and `source`, and these optional keys:
 | `suffix`            | Text added to the value, unless the value already ends with it (`"2026.10.3"` and `"+"` give `2026.10.3+`).     |
 | `clearWhenReopened` | `true`: offer to clear the field when the item moves back. See [Clear a reopened item](#clear-a-reopened-item). |
 
-If two entries name the same field, the first one in the list wins. An entry that is not valid (no field, no or unknown source) is ignored and logged once in the **Romeo** output channel.
+If two entries name the same field, the first one in the list wins. An entry that is not valid (no `referenceName`, no or unknown source) is ignored and logged once in the **Romeo** output channel.
 
 ## Package
 
@@ -55,7 +63,7 @@ Proposes the newest published version of a package in an Azure Artifacts feed. V
 {
   "romeo-azdo.fill.fields": [
     {
-      "field": "Integrated in Build",
+      "referenceName": "Microsoft.VSTS.Build.IntegrationBuild",
       "types": ["Bug"],
       "states": ["Resolved"],
       "suffix": "+",
@@ -78,7 +86,7 @@ Proposes the build number of the last succeeded run of a pipeline on one branch.
 {
   "romeo-azdo.fill.fields": [
     {
-      "field": "Integrated in Build",
+      "referenceName": "Microsoft.VSTS.Build.IntegrationBuild",
       "types": ["Bug"],
       "states": ["Resolved"],
       "source": { "pipeline": "Build main", "branch": "main" }
@@ -99,7 +107,7 @@ Runs a command in your shell and proposes the first non-empty line it prints. Us
 {
   "romeo-azdo.fill.fields": [
     {
-      "field": "Integrated in Build",
+      "referenceName": "Microsoft.VSTS.Build.IntegrationBuild",
       "states": ["Resolved"],
       "source": { "command": "git describe --tags --abbrev=0", "cwd": "." }
     }
@@ -116,12 +124,12 @@ Runs a command in your shell and proposes the first non-empty line it prints. Us
 
 These are replaced in the command line, in `command` only, and each value is quoted for the shell, so a title or state with spaces or quotes cannot break the command:
 
-| Placeholder | Becomes                             |
-| ----------- | ----------------------------------- |
-| `{id}`      | The work item id.                   |
-| `{type}`    | Its type, such as `Bug`.            |
-| `{state}`   | Its state.                          |
-| `{field}`   | The name of the field being filled. |
+| Placeholder       | Becomes                                       |
+| ----------------- | --------------------------------------------- |
+| `{id}`            | The work item id.                             |
+| `{type}`          | Its type, such as `Bug`.                      |
+| `{state}`         | Its state.                                    |
+| `{referenceName}` | The reference name of the field being filled. |
 
 Do not add quotes of your own around a placeholder. Example, calling a script in the repository on macOS and Linux (POSIX shell):
 
@@ -129,7 +137,7 @@ Do not add quotes of your own around a placeholder. Example, calling a script in
 {
   "romeo-azdo.fill.fields": [
     {
-      "field": "Integrated in Build",
+      "referenceName": "Microsoft.VSTS.Build.IntegrationBuild",
       "source": { "command": "./scripts/build-of-item.sh {id} {state}" }
     }
   ]
@@ -148,7 +156,7 @@ The same on Windows, calling a PowerShell script:
 {
   "romeo-azdo.fill.fields": [
     {
-      "field": "Integrated in Build",
+      "referenceName": "Microsoft.VSTS.Build.IntegrationBuild",
       "source": {
         "command": "powershell -NoProfile -File scripts\\build-of-item.ps1 {id} {state}"
       }
@@ -171,7 +179,7 @@ Runs a VS Code command (yours, or from another extension) and proposes the text 
 {
   "romeo-azdo.fill.fields": [
     {
-      "field": "Integrated in Build",
+      "referenceName": "Microsoft.VSTS.Build.IntegrationBuild",
       "states": ["Resolved"],
       "source": {
         "vscodeCommand": "myExtension.currentBuild",
@@ -194,7 +202,7 @@ Set `clearWhenReopened` to `true` on an entry and Romeo watches for an item that
 {
   "romeo-azdo.fill.fields": [
     {
-      "field": "Integrated in Build",
+      "referenceName": "Microsoft.VSTS.Build.IntegrationBuild",
       "types": ["Bug"],
       "states": ["Resolved"],
       "clearWhenReopened": true,
@@ -204,7 +212,7 @@ Set `clearWhenReopened` to `true` on an entry and Romeo watches for an item that
 }
 ```
 
-"Back" is decided by the category of the states, not by their names, so it works in any process. The categories go in this order: Proposed, In progress, Resolved, Completed. An item is reopened when its new state is in an **earlier** category than the earliest category of the entry's `states`. In the example, Resolved is the entry's category, so a move to Active (In progress) or New (Proposed) counts. A move between states of the same category, a move forward, and a move to Removed do not.
+"Back" is decided by the order of the type's states, so it works in any process. States are ordered by category first (Proposed, In progress, Resolved, Completed), then, inside a category, in the order of the states in the process (**Organization settings → Process → _type_ → States**). An item is reopened when its new state comes **before** the earliest of the entry's `states`. In the example, a move from Resolved back to Active or New counts. With `"states": ["Ready to test"]` and Committed listed before Ready to test in the same category, a move back to Committed counts too. A move forward and a move to Removed do not.
 
 A reopened item with a filled field shows a team alert, and its fix **Clear _field_** asks first, then empties the field. If someone edited the field in the meantime, Romeo writes nothing.
 
@@ -212,7 +220,7 @@ A reopened item with a filled field shows a team alert, and its fix **Clear _fie
 
 - Command sources run only in a **trusted workspace**. In a workspace you did not trust, the box opens empty with the note "Runs only in a trusted workspace".
 - Nothing runs in the background. A command or VS Code command runs only after you choose Fill or move an item into a listed state, and never on a timer.
-- A command gets only the item's id, type, state and field name, as placeholders. Romeo adds nothing to its environment and never hands it your token.
+- A command gets only the item's id, type, state and the field's reference name, as placeholders. Romeo adds nothing to its environment and never hands it your token.
 - The note names what ran, and the box always lets you edit or cancel before anything is written.
 - Read what a repository's `.vscode/settings.json` runs before you trust the workspace: a command entry is code.
 
@@ -226,18 +234,18 @@ See [Getting started](getting-started.md) for the full list of scopes.
 
 ## Troubleshooting
 
-| What you see                             | Why, and what to do                                                                                                                                      |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No **Fill field value…** in the menu     | No entry names the item's type, the type has no such field, the field already has a value, or `fill.fields` is empty. Check the field name and the type. |
-| The box opens empty                      | The source gave nothing. Read the note under the box: it says why.                                                                                       |
-| "Could not read the feed"                | The feed name is wrong, or the token lacks Packaging (Read). See [Permissions](#permissions).                                                            |
-| "No successful run of the pipeline"      | The pipeline has no succeeded run on that branch. Set `branch`, or check the pipeline name.                                                              |
-| "Runs only in a trusted workspace"       | Trust the workspace (VS Code: Manage Workspace Trust), or use a package or pipeline source.                                                              |
-| `` `…` timed out ``                      | The command took more than 10 seconds. Make it faster; it must not wait for input.                                                                       |
-| `` `…` failed: … not found ``            | The shell cannot find the program. Use a path relative to `cwd`, and check `PATH` in VS Code's environment.                                              |
-| "The command … is not registered"        | The extension that provides it is not installed or not active yet.                                                                                       |
-| The box does not open after a state move | The new state is not in the entry's `states`, or the field is not empty.                                                                                 |
-| An entry has no effect                   | It is not valid or another entry for the same field comes first. See the **Romeo** output channel.                                                       |
+| What you see                                                | Why, and what to do                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No **Fill field value…** in the menu, or no **Clear** alert | `referenceName` is not the field's reference name (a form label such as "Integrated in Build" never matches; the **Romeo** output channel says so), no entry names the item's type, the field already has a value, or `fill.fields` is empty. Copy the reference name from **Romeo: Open glossary**. |
+| The box opens empty                                         | The source gave nothing. Read the note under the box: it says why.                                                                                                                                                                                                                                   |
+| "Could not read the feed"                                   | The feed name is wrong, or the token lacks Packaging (Read). See [Permissions](#permissions).                                                                                                                                                                                                        |
+| "No successful run of the pipeline"                         | The pipeline has no succeeded run on that branch. Set `branch`, or check the pipeline name.                                                                                                                                                                                                          |
+| "Runs only in a trusted workspace"                          | Trust the workspace (VS Code: Manage Workspace Trust), or use a package or pipeline source.                                                                                                                                                                                                          |
+| `` `…` timed out ``                                         | The command took more than 10 seconds. Make it faster; it must not wait for input.                                                                                                                                                                                                                   |
+| `` `…` failed: … not found ``                               | The shell cannot find the program. Use a path relative to `cwd`, and check `PATH` in VS Code's environment.                                                                                                                                                                                          |
+| "The command … is not registered"                           | The extension that provides it is not installed or not active yet.                                                                                                                                                                                                                                   |
+| The box does not open after a state move                    | The new state is not in the entry's `states`, or the field is not empty.                                                                                                                                                                                                                             |
+| An entry has no effect                                      | It is not valid or another entry for the same field comes first. See the **Romeo** output channel.                                                                                                                                                                                                   |
 
 ## Related guides
 

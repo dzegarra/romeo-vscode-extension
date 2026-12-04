@@ -47,7 +47,7 @@ describe("glossaryFields (030/FR-004, FR-005)", () => {
     expect(groups.slice(firstRest).every((g) => g === undefined)).toBe(true);
     const rest = rows.slice(firstRest).map((r) => r.label);
     expect(rest).toEqual([...rest].sort((a, b) => a.localeCompare(b)));
-    expect(new Set(rows.map((r) => r.ref.toLowerCase())).size).toBe(rows.length);
+    expect(new Set(rows.map((r) => r.referenceName.toLowerCase())).size).toBe(rows.length);
   });
 
   it("kind and picklist from the project list, required from the type", () => {
@@ -56,9 +56,9 @@ describe("glossaryFields (030/FR-004, FR-005)", () => {
       typeFields: typeFieldsOf("agile", "user-story.json"),
       form: formOf("agile", "user-story"),
     });
-    const title = rows.find((r) => r.ref === "System.Title")!;
+    const title = rows.find((r) => r.referenceName === "System.Title")!;
     expect(title).toMatchObject({ kind: "string", picklist: false, required: true });
-    const priority = rows.find((r) => r.ref === "Microsoft.VSTS.Common.Priority")!;
+    const priority = rows.find((r) => r.referenceName === "Microsoft.VSTS.Common.Priority")!;
     expect(priority).toMatchObject({ kind: "integer", picklist: true, group: "Planning" });
   });
 
@@ -80,10 +80,10 @@ describe("glossaryFields (030/FR-004, FR-005)", () => {
     const labels = rows.map((r) => r.label);
     expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b)));
     expect(rows.find((r) => r.label === "Repro Steps")).toMatchObject({
-      ref: "Microsoft.VSTS.TCM.ReproSteps",
+      referenceName: "Microsoft.VSTS.TCM.ReproSteps",
       kind: "html",
     });
-    expect(rows.find((r) => r.ref === "Custom.Squad")).toMatchObject({
+    expect(rows.find((r) => r.referenceName === "Custom.Squad")).toMatchObject({
       label: "Squad",
       picklist: true,
     });
@@ -101,8 +101,8 @@ describe("glossaryFields (030/FR-004, FR-005)", () => {
       form,
     });
     const refs = form.groups.flatMap((g) => g.fields.map((f) => f.ref));
-    const start = rows.findIndex((r) => r.ref === refs[0]);
-    expect(rows.slice(start, start + refs.length).map((r) => r.ref)).toEqual(refs);
+    const start = rows.findIndex((r) => r.referenceName === refs[0]);
+    expect(rows.slice(start, start + refs.length).map((r) => r.referenceName)).toEqual(refs);
     expect(rows.every((r) => r.kind === "unknown")).toBe(true);
   });
 
@@ -132,18 +132,18 @@ describe("glossaryFields (030/FR-004, FR-005)", () => {
       typeFields,
       form: undefined,
     });
-    expect(rows.find((r) => r.ref === "Custom.Squad")?.values).toEqual([
+    expect(rows.find((r) => r.referenceName === "Custom.Squad")?.values).toEqual([
       "Payments",
       "Growth",
       "Platform",
     ]);
-    expect(rows.find((r) => r.ref === "Microsoft.VSTS.Common.Priority")?.values).toEqual([
+    expect(rows.find((r) => r.referenceName === "Microsoft.VSTS.Common.Priority")?.values).toEqual([
       "1",
       "2",
       "3",
       "4",
     ]);
-    expect(rows.find((r) => r.ref === "System.Title")).not.toHaveProperty("values");
+    expect(rows.find((r) => r.referenceName === "System.Title")).not.toHaveProperty("values");
     const none = glossaryFields({
       projectFields: [
         { referenceName: "Custom.Squad", name: "Squad", type: "string", isPicklist: true },

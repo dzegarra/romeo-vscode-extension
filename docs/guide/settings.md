@@ -6,6 +6,18 @@ Open them with **Romeo: Open settings**, or search for `romeo-azdo.` in the VS C
 
 `romeo-azdo.organization`, `romeo-azdo.project`, `romeo-azdo.resolvedCountsAsDone` and `romeo-azdo.states.colors` can differ per workspace. The others are user-wide.
 
+## Find reference names
+
+Settings that name a work item field take its **reference name**, such as `Microsoft.VSTS.Build.IntegrationBuild`, never the label you see on the form ("Integrated in Build"). A process can relabel a field; its reference name stays the same.
+
+To find one:
+
+1. Run **Romeo: Open glossary** from the Command Palette, or choose **Open glossary** in the **…** menu of the Romeo sidebar.
+2. Open **Fields** and pick the work item type. Or type the label you know ("Integrated in Build") in the search box.
+3. The **Label** column shows the name on the form, the **Reference name** column the value to use in settings. Click the reference name to copy it.
+
+The glossary also lists the exact names of your project's types, states, tags and board columns. Romeo's messages and alerts name fields by their label.
+
 ## Connection
 
 | Setting                               | Type    | Default | What it does                                                                                                                                                                                                                             |
@@ -41,7 +53,7 @@ Open them with **Romeo: Open settings**, or search for `romeo-azdo.` in the VS C
 | `romeo-azdo.states.colors`               | object  | `{}`                       | Your own colours for work item states. See the example below.                                                                                                                                                 |
 | `romeo-azdo.cards.asleepAfterDays`       | number  | `0`                        | A work item in progress that has not changed for this many working days shows the asleep badge on its card. `0`: never.                                                                                       |
 | `romeo-azdo.cards.confettiMinutes`       | number  | `60`                       | The card of a merged pull request or a finished work item keeps its confetti, fading, for this many minutes after the merge or the finish. `0`: no confetti.                                                  |
-| `romeo-azdo.cards.priorityField`         | string  | `""`                       | The reference name of the work item field shown as the priority badge on a card, for the work item types that have it. Empty: no badge.                                                                       |
+| `romeo-azdo.cards.priorityField`         | string  | `""`                       | The reference name of the work item field shown as the priority badge on a card, for the work item types that have it. Empty: no badge. See [Find reference names](#find-reference-names).                    |
 | `romeo-azdo.teams.colors`                | object  | `{}`                       | Your own colour for a team's badge on the cards, as `#rrggbb`: `{ "<team name>": "#rrggbb" }`. A team without an entry keeps the default palette colour. Team names ignore case; invalid entries are ignored. |
 | `romeo-azdo.workingOn.ignoreFilters`     | boolean | `false`                    | Turn on to show work you are on even when a filter would hide it. Collapsed groups always keep it listed.                                                                                                     |
 | `romeo-azdo.workingOn.showWorktrees`     | boolean | `true`                     | Count a branch checked out in another git worktree as work you are on.                                                                                                                                        |
@@ -106,12 +118,12 @@ Open them with **Romeo: Open settings**, or search for `romeo-azdo.` in the VS C
 
 ## Work item details
 
-| Setting                                      | Type   | Default                | What it does                                                                                                                                      |
-| -------------------------------------------- | ------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `romeo-azdo.details.designLinkHosts`         | array  | `["figma.com"]`        | Hosts whose links in a work item description show as design links in the details panel. A host also matches its subdomains.                       |
-| `romeo-azdo.details.beforeCompletion.fields` | array  | `[]`                   | Field reference names (for example `Microsoft.VSTS.Common.Priority`) listed under **Before completion** while they are empty.                     |
-| `romeo-azdo.details.beforeCompletion.tags`   | array  | `[]`                   | Tags listed under **Before completion** while the item has them (for example `needs-review`).                                                     |
-| `romeo-azdo.details.confirmStateMove`        | string | `"completedOrRemoved"` | When the details panel asks you to confirm a state move: `"never"`, `"completedOrRemoved"` (only for a Completed or Removed state) or `"always"`. |
+| Setting                                      | Type   | Default                | What it does                                                                                                                                                                     |
+| -------------------------------------------- | ------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `romeo-azdo.details.designLinkHosts`         | array  | `["figma.com"]`        | Hosts whose links in a work item description show as design links in the details panel. A host also matches its subdomains.                                                      |
+| `romeo-azdo.details.beforeCompletion.fields` | array  | `[]`                   | Field reference names (for example `Microsoft.VSTS.Common.Priority`) listed under **Before completion** while they are empty. See [Find reference names](#find-reference-names). |
+| `romeo-azdo.details.beforeCompletion.tags`   | array  | `[]`                   | Tags listed under **Before completion** while the item has them (for example `needs-review`).                                                                                    |
+| `romeo-azdo.details.confirmStateMove`        | string | `"completedOrRemoved"` | When the details panel asks you to confirm a state move: `"never"`, `"completedOrRemoved"` (only for a Completed or Removed state) or `"always"`.                                |
 
 ## Sprint timeline
 
@@ -155,8 +167,8 @@ Every rule is off by default. Set them per workspace, for example in `.vscode/se
 | `romeo-azdo.rules.noTasksWhenStarted`                       | boolean | `false`                          | Flag a started requirement that has no tasks.                                                                                                                                                                                                                                                    |
 | `romeo-azdo.rules.duplicates`                               | boolean | `false`                          | Flag an item whose duplicate original is in another sprint or finished. Reads the original's iteration.                                                                                                                                                                                          |
 | `romeo-azdo.rules.notInSprintPlan`                          | boolean | `false`                          | Flag an item whose iteration is not among the sprints of the teams that own its area. Reads each owner team's sprints.                                                                                                                                                                           |
-| `romeo-azdo.rules.requiredFields`                           | array   | `[]`                             | Fields that must be filled: a list of `{ types, states, fields }` by name. Empty is off.                                                                                                                                                                                                         |
-| `romeo-azdo.fill.fields`                                    | array   | `[]`                             | Fill field values: a list of `{ field, types, states, source }` entries. Empty is off. See [Fill field values](fill-field-values.md).                                                                                                                                                            |
+| `romeo-azdo.rules.requiredFields`                           | array   | `[]`                             | Fields that must be filled: a list of `{ types, states, referenceNames }`. Empty is off. See [Find reference names](#find-reference-names).                                                                                                                                                      |
+| `romeo-azdo.fill.fields`                                    | array   | `[]`                             | Fill field values: a list of `{ referenceName, types, states, source }` entries. Empty is off. See [Fill field values](fill-field-values.md). See [Find reference names](#find-reference-names).                                                                                                 |
 | `romeo-azdo.rules.tagGroups`                                | array   | `[]`                             | Groups of tags where only one may be set: a list of `{ name, tags, titleText? }`. With `titleText`, the title text and the tag must go together. Empty is off.                                                                                                                                   |
 | `romeo-azdo.rules.alwaysShowAlerts`                         | boolean | `false`                          | Items with alerts pass the sidebar filters.                                                                                                                                                                                                                                                      |
 | `romeo-azdo.rules.pullRequests.titlePattern`                | string  | `""`                             | Checks the title of your pull requests (case ignored): a warning under the title box at creation and on the card of each of your pull requests, never a refusal. Example: `^\[\d+\] .+`. It does not build the title: that is `pullRequests.titleTemplate`. Empty is off; an invalid one is off. |
@@ -172,19 +184,19 @@ Every rule is off by default. Set them per workspace, for example in `.vscode/se
 
 ### Fill field values
 
-`romeo-azdo.fill.fields` is a list of entries `{ field, types, states, source, suffix, clearWhenReopened }`. The `source` is one of `{ "package": { "feed", "name", "protocol" } }`, `{ "pipeline", "branch" }`, `{ "command", "cwd" }` or `{ "vscodeCommand", "args" }`. For example:
+`romeo-azdo.fill.fields` is a list of entries `{ referenceName, types, states, source, suffix, clearWhenReopened }`. The `source` is one of `{ "package": { "feed", "name", "protocol" } }`, `{ "pipeline", "branch" }`, `{ "command", "cwd" }` or `{ "vscodeCommand", "args" }`. For example:
 
 ```json
 {
   "romeo-azdo.fill.fields": [
     {
-      "field": "Integrated in Build",
+      "referenceName": "Microsoft.VSTS.Build.IntegrationBuild",
       "types": ["Bug"],
       "states": ["Resolved"],
       "source": { "pipeline": "Build main" }
     },
     {
-      "field": "Release",
+      "referenceName": "Custom.Release",
       "source": { "command": "git describe --tags --abbrev=0" }
     }
   ]
@@ -195,7 +207,7 @@ See [Fill field values](fill-field-values.md) for each source, the placeholders 
 
 ### Examples of the settings that take a list or an object
 
-Generic values to copy and adapt. Names of types, states, fields and tags must be the ones of your project. **Romeo: Open glossary** lists the exact type, state, field and board-column names of your project; click a name to copy it.
+Generic values to copy and adapt. Names of types, states and tags must be the ones of your project, and fields are named by their reference names. **Romeo: Open glossary** lists them all; click a name to copy it. See [Find reference names](#find-reference-names).
 
 ```json
 {
@@ -211,7 +223,7 @@ Generic values to copy and adapt. Names of types, states, fields and tags must b
 
   // A bug in the Active state must have repro steps (reference names; empty types or states match any).
   "romeo-azdo.rules.requiredFields": [
-    { "types": ["Bug"], "states": ["Active"], "fields": ["Microsoft.VSTS.TCM.ReproSteps"] }
+    { "types": ["Bug"], "states": ["Active"], "referenceNames": ["Microsoft.VSTS.TCM.ReproSteps"] }
   ],
 
   // Only one size tag; a "[Spike]" title and the spike tag go together.

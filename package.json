@@ -1120,7 +1120,7 @@
             "default": "",
             "scope": "window",
             "order": 6,
-            "markdownDescription": "The reference name of the work item field shown as the priority badge on a card, for the work item types that have it. Empty: no badge."
+            "markdownDescription": "The reference name of the work item field shown as the priority badge on a card, for the work item types that have it. Empty: no badge. **Romeo: Open glossary** shows each field's reference name. See [Find reference names](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/settings.md#find-reference-names)."
           }
         }
       },
@@ -1415,7 +1415,7 @@
             "default": [],
             "scope": "application",
             "order": 2,
-            "markdownDescription": "Field reference names that are listed under **Before completion** while they are empty."
+            "markdownDescription": "Field reference names that are listed under **Before completion** while they are empty. **Romeo: Open glossary** shows each field's reference name. See [Find reference names](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/settings.md#find-reference-names)."
           },
           "romeo-azdo.details.beforeCompletion.tags": {
             "type": "array",
@@ -1823,7 +1823,7 @@
                     "type": "string"
                   }
                 },
-                "fields": {
+                "referenceNames": {
                   "type": "array",
                   "items": {
                     "type": "string"
@@ -1831,10 +1831,10 @@
                 }
               },
               "required": [
-                "fields"
+                "referenceNames"
               ]
             },
-            "markdownDescription": "Fields that must be filled: a list of `{ types, states, fields }`. `fields` are reference names; `types` and `states` narrow the rule and, left empty, match any. Example: `[{ \"types\": [\"Bug\"], \"states\": [\"Active\"], \"fields\": [\"Microsoft.VSTS.TCM.ReproSteps\"] }]` flags an active bug with no repro steps. Empty is off. See [Team rules](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/team-rules.md#work-item-alerts).",
+            "markdownDescription": "Fields that must be filled: a list of `{ types, states, referenceNames }`. `referenceNames` are the fields' reference names, as **Romeo: Open glossary** shows them; `types` and `states` narrow the rule and, left empty, match any. Example: `[{ \"types\": [\"Bug\"], \"states\": [\"Active\"], \"referenceNames\": [\"Microsoft.VSTS.TCM.ReproSteps\"] }]` flags an active bug with no repro steps. Empty is off. See [Team rules](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/team-rules.md#work-item-alerts).",
             "order": 9
           },
           "romeo-azdo.rules.tagGroups": {
@@ -1971,9 +1971,9 @@
             "items": {
               "type": "object",
               "properties": {
-                "field": {
+                "referenceName": {
                   "type": "string",
-                  "markdownDescription": "Reference name or form name of the field to fill. Example: `\"Custom.IntegratedInBuild\"`. See [The entry](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md#the-entry)."
+                  "markdownDescription": "Reference name of the field to fill, as **Romeo: Open glossary** shows it in its Reference name column (not the label on the form). Example: `\"Microsoft.VSTS.Build.IntegrationBuild\"`. See [The entry](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md#the-entry)."
                 },
                 "types": {
                   "type": "array",
@@ -1995,7 +1995,7 @@
                 },
                 "clearWhenReopened": {
                   "type": "boolean",
-                  "markdownDescription": "Offer to clear the field when the item is moved back out of a completed state. Example: `true`. See [Clear a reopened item](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md#clear-a-reopened-item)."
+                  "markdownDescription": "Offer to clear the field when the item moves back to a state before the entry's `states`. Example: `true`. See [Clear a reopened item](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md#clear-a-reopened-item)."
                 },
                 "source": {
                   "oneOf": [
@@ -2088,7 +2088,7 @@
                 }
               },
               "required": [
-                "field",
+                "referenceName",
                 "source"
               ],
               "additionalProperties": false,
@@ -2096,7 +2096,7 @@
                 {
                   "label": "Fill from a package's latest version",
                   "body": {
-                    "field": "Custom.IntegratedInBuild",
+                    "referenceName": "Custom.IntegratedInBuild",
                     "types": [
                       "Bug"
                     ],
@@ -2115,7 +2115,7 @@
                 {
                   "label": "Fill from a pipeline's build number",
                   "body": {
-                    "field": "Custom.IntegratedInBuild",
+                    "referenceName": "Custom.IntegratedInBuild",
                     "types": [
                       "Bug"
                     ],
@@ -2133,7 +2133,7 @@
                 {
                   "label": "Fill from a command's output",
                   "body": {
-                    "field": "Custom.FixedIn",
+                    "referenceName": "Custom.FixedIn",
                     "types": [
                       "Bug"
                     ],
@@ -2146,7 +2146,7 @@
                 {
                   "label": "Fill from a VS Code command",
                   "body": {
-                    "field": "Custom.FixedIn",
+                    "referenceName": "Custom.FixedIn",
                     "types": [
                       "Bug"
                     ],
@@ -2161,7 +2161,7 @@
               ]
             },
             "order": 22,
-            "markdownDescription": "Fills a work item field from a package, a pipeline, a command or a VS Code command when you use **Fill field value**. Empty is off. Example:\n\n```json\n[\n  {\n    \"field\": \"Custom.IntegratedInBuild\",\n    \"types\": [\"Bug\"],\n    \"states\": [\"Resolved\"],\n    \"suffix\": \"+\",\n    \"source\": { \"pipeline\": \"CI\", \"branch\": \"main\" }\n  },\n  {\n    \"field\": \"Custom.FixedIn\",\n    \"source\": { \"command\": \"./scripts/build-of-item.sh {id} {state}\" }\n  }\n]\n```\n\nSee [Fill field values](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md)"
+            "markdownDescription": "Fills a work item field from a package, a pipeline, a command or a VS Code command when you use **Fill field value**. Empty is off. Example:\n\n```json\n[\n  {\n    \"referenceName\": \"Custom.IntegratedInBuild\",\n    \"types\": [\"Bug\"],\n    \"states\": [\"Resolved\"],\n    \"suffix\": \"+\",\n    \"source\": { \"pipeline\": \"CI\", \"branch\": \"main\" }\n  },\n  {\n    \"referenceName\": \"Custom.FixedIn\",\n    \"source\": { \"command\": \"./scripts/build-of-item.sh {id} {state}\" }\n  }\n]\n```\n\nSee [Fill field values](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md)"
           }
         }
       }

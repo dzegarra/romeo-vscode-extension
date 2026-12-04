@@ -6,7 +6,7 @@ import { alertsOfCard, fillClearOn, type AlertContext } from "./alertInput";
 // 029 US3: the Clear alert is built from the sidebar's items (FR-009), with the rules all off.
 
 const entry = (o: Partial<FillEntry> = {}): FillEntry => ({
-  field: "Fix",
+  referenceName: "Custom.Fix",
   types: ["Bug"],
   states: ["Resolved"],
   source: { kind: "command", command: "x" },
@@ -44,8 +44,9 @@ const ctx = (entries: FillEntry[], typeFields = true): AlertContext => ({
   pullRequests: { linked: { status: "unknown" } } as never,
   fill: {
     entries,
-    typeFieldsOf: () => (typeFields ? [{ name: "Fix", referenceName: "Custom.Fix" }] : undefined),
-    categoryOf: (_t, s) => (s === "Resolved" ? "Resolved" : "InProgress"),
+    typeFieldsOf: () =>
+      typeFields ? [{ referenceName: "Custom.Fix", label: "Fixed in" }] : undefined,
+    positionOf: (_t, s) => (s === "Resolved" ? 2 : s === "Active" ? 1 : undefined),
   },
 });
 
@@ -53,7 +54,7 @@ describe("Clear alert of a card", () => {
   it("fires on a reopened item holding a value, with every other rule off", () => {
     const alerts = alertsOfCard(card("Active", { "Custom.Fix": "1.2+" }), ctx([entry()]));
     expect(alerts.map((a) => a.rule)).toEqual(["fillReopened"]);
-    expect(alerts[0]!.message).toContain('"Fix" is still 1.2+');
+    expect(alerts[0]!.message).toContain('"Fixed in" is still 1.2+');
   });
   it("says nothing: same category, empty field, opt-out, unread fields, other type", () => {
     expect(alertsOfCard(card("Resolved", { "Custom.Fix": "1" }), ctx([entry()]))).toEqual([]);

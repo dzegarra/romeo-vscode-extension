@@ -45,6 +45,16 @@ describe("alertFixes", () => {
     ]);
   });
 
+  it("names the field by its label, and fixes it by its reference name", () => {
+    const fix = { field: "Custom.Fix", label: "Fixed in" };
+    expect(alertFixes(1, [{ rule: "fillReopened", message: "m", fix }])).toEqual([
+      { label: "Clear Fixed in", detail: "m", fix: { kind: "clear", field: "Custom.Fix" } },
+    ]);
+    expect(
+      alertFixes(1, [{ rule: "requiredFields", message: "m", fix }], () => true)[0]?.label,
+    ).toBe("Fill Fixed in");
+  });
+
   it("offers one Change the state per open task (GAP-30)", () => {
     const fixes = alertFixes(1, [
       { rule: "tasksOpenWhenFinished", message: "x", fix: { taskIds: [2, 3] } },

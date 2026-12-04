@@ -552,7 +552,7 @@ describe("fillFields (029 FR-007)", () => {
     ...over,
   });
   const entry = (over: Record<string, unknown> = {}) => ({
-    field: "Custom.Build",
+    referenceName: "Custom.Build",
     types: ["Bug"],
     states: ["Resolved"],
     source: { kind: "command" as const, command: "x" },

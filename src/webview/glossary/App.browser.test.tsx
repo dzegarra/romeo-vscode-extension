@@ -39,7 +39,7 @@ describe("glossary page: Fields (030 T006)", () => {
               items: [
                 {
                   label: "Title",
-                  ref: "System.Title",
+                  referenceName: "System.Title",
                   kind: "string",
                   picklist: false,
                   required: true,
@@ -71,7 +71,7 @@ describe("glossary page: search (030 T011)", () => {
     await act(async () => root!.render(<App />));
     const field = (label: string, ref: string) => ({
       label,
-      ref,
+      referenceName: ref,
       kind: "string",
       picklist: false,
       required: false,
@@ -125,7 +125,7 @@ describe("glossary page: values and tags (030 T012)", () => {
     await act(async () => root!.render(<App />));
     const row = (label: string, ref: string, values?: string[]) => ({
       label,
-      ref,
+      referenceName: ref,
       kind: "string",
       picklist: true,
       required: false,

@@ -16,7 +16,7 @@ const ALL: WorkItemRules = {
   noTasksWhenStarted: true,
   duplicates: true,
   notInSprintPlan: true,
-  requiredFields: [{ types: ["Story"], states: [], fields: [EFFORT, "Custom.Days"] }],
+  requiredFields: [{ types: ["Story"], states: [], referenceNames: [EFFORT, "Custom.Days"] }],
   tagGroups: [],
 };
 const only = (patch: Partial<WorkItemRules>): WorkItemRules => ({
@@ -375,22 +375,34 @@ describe("findAlerts", () => {
 
   describe("requiredFields", () => {
     const r = only({
-      requiredFields: [{ types: ["story"], states: [], fields: [EFFORT, "Custom.Days"] }],
+      requiredFields: [{ types: ["story"], states: [], referenceNames: [EFFORT, "Custom.Days"] }],
     });
     it("flags the empty listed fields of the type", () => {
       expect(findAlerts(story({ fields: { [EFFORT]: 3, "Custom.Days": "" } }), r)).toEqual([
         {
           rule: "requiredFields",
           message: '"Custom.Days" is empty',
-          fix: { field: "Custom.Days" },
+          fix: { field: "Custom.Days", label: "Custom.Days" },
         },
       ]);
       expect(rulesOf(story({ fields: {} }), r)).toEqual(["requiredFields", "requiredFields"]);
     });
+    it("names the field by its label when the type's labels are known", () => {
+      const labelOf = (ref: string) => (ref === "Custom.Days" ? "Days off" : undefined);
+      expect(findAlerts(story({ fields: { [EFFORT]: 3, "Custom.Days": "" }, labelOf }), r)).toEqual(
+        [
+          {
+            rule: "requiredFields",
+            message: '"Days off" is empty',
+            fix: { field: "Custom.Days", label: "Days off" },
+          },
+        ],
+      );
+    });
     it("applies to the listed types and states only", () => {
       expect(rulesOf(story({ type: "Bug", fields: {} }), r)).toEqual([]);
       const states = only({
-        requiredFields: [{ types: [], states: ["Resolved"], fields: [EFFORT] }],
+        requiredFields: [{ types: [], states: ["Resolved"], referenceNames: [EFFORT] }],
       });
       expect(rulesOf(story({ fields: {} }), states)).toEqual([]);
       expect(rulesOf(story({ state: "resolved", fields: {} }), states)).toEqual(["requiredFields"]);
@@ -409,26 +421,31 @@ describe("findAlerts", () => {
   });
 
   describe("fillReopened (029 US3)", () => {
-    const clear = (stateCategories: Classified[]) => [
-      { field: "Fix", value: "0.24.63+", states: ["Resolved", "Closed"], stateCategories },
+    const clear = (statePositions: (number | undefined)[], position: number | undefined) => [
+      {
+        field: "Custom.Fix",
+        label: "Fix",
+        value: "0.24.63+",
+        states: ["Resolved", "Closed"],
+        statePositions,
+        position,
+      },
     ];
     it("flags a value left on an item that went back before every state of the entry", () => {
-      const alerts = findAlerts(story({ fillClear: clear(["Resolved", "Completed"]) }), only({}));
+      const alerts = findAlerts(story({ fillClear: clear([2, 3], 1) }), only({}));
       expect(alerts).toEqual([
         {
           rule: "fillReopened",
           message:
             'Is Active but "Fix" is still 0.24.63+ (reopened? a new value is proposed when it is Resolved or Closed again)',
-          fix: { field: "Fix" },
+          fix: { field: "Custom.Fix", label: "Fix" },
         },
       ]);
     });
-    it("is silent in the same category, later categories, Removed and unknown ones", () => {
-      for (const category of ["Resolved", "Completed", "Removed", "Unknown"] as const)
-        expect(findAlerts(story({ category, fillClear: clear(["Resolved"]) }), only({}))).toEqual(
-          [],
-        );
-      expect(findAlerts(story({ fillClear: clear(["Unknown"]) }), only({}))).toEqual([]);
+    it("is silent in the same state, later states, Removed and unknown ones", () => {
+      for (const position of [2, 3, undefined])
+        expect(findAlerts(story({ fillClear: clear([2], position) }), only({}))).toEqual([]);
+      expect(findAlerts(story({ fillClear: clear([undefined], 1) }), only({}))).toEqual([]);
       expect(findAlerts(story({ fillClear: [] }), only({}))).toEqual([]);
       expect(findAlerts(story(), only({}))).toEqual([]);
     });
