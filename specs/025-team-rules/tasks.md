@@ -81,3 +81,13 @@ Phase 1 → US1 and US2 (independent of each other) → US3 (needs US1) → US4 
 4. **Chat 4**: US5 (T014–T015) and Polish (T016). US5 shares no file with US2 or US4 but package.json, so it may run before them if wanted; Polish stays last.
 
 Each chat delegates its tasks to Sonnet sub-agents and commits at its end, with the tasks ticked in the same commit.
+
+---
+
+## Phase 8: Convergence
+
+Found while testing on a real project (2026-12-04): the naming and rules code is wired (`namingFlow.ts`, `branchActions.ts`, `pullRequestActions.ts`), but nothing explains how `rules.branches.namePattern` and `rules.pullRequests.titlePattern` relate to the templates that build the names. Only `docs/guide/settings.md` rows exist.
+
+- [x] T017 HIGH: add a "Name your branches and pull requests" section to docs/guide/branches-and-pull-requests.md: templates build the name, patterns only check it (warning under the box, Enter still creates it); placeholders, `naming.lists` with "New <name>…" saved to workspace settings, `branches.typeNames`, `naming.valueMaps`, `titleTemplate`, `describeCommits`; the US5 worked example (settings + resulting branch and PR title); fix the stale step 3 and 3 of "Create a pull request" to describe the placeholder questions per US5 (partial, US5/FR-014..FR-017)
+- [x] T018 MEDIUM: in package.json and docs/guide/settings.md, make `rules.branches.namePattern` and `rules.pullRequests.titlePattern` say what they do (checked as you type at creation, never refuses; `titlePattern` also warns on your existing PRs' cards), give an example regex, and point to `branches.nameTemplate` / `pullRequests.titleTemplate` as the settings that build the name (partial, FR-017 / FR-006)
+- [x] T019 LOW: add docs/guide/team-rules.md (alerts on cards, banner and Show only these, badge and "N to fix", Fix a broken team rule…, PR warnings and cautions, required changes with an example, branch-policy reviewers) with the `rules.*` settings grouped as a starter example, link it from docs/guide/README.md and settings.md; confirm the owner wants a user-facing page (partial, US1..US4 / FR-001)

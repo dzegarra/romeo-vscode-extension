@@ -143,34 +143,70 @@ Open them with **Romeo: Open settings**, or search for `romeo-azdo.` in the VS C
 
 ## Team rules
 
-Every rule is off by default. Set them per workspace, for example in `.vscode/settings.json`.
+Every rule is off by default. Set them per workspace, for example in `.vscode/settings.json`. The [Team rules](team-rules.md) guide explains what each one shows and gives a starter example; [Branches and pull requests](branches-and-pull-requests.md#name-your-branches-and-pull-requests) explains names and titles.
 
-| Setting                                                     | Type    | Default                          | What it does                                                                                                                                                                                                 |
-| ----------------------------------------------------------- | ------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `romeo-azdo.rules.tasksOpenWhenFinished`                    | boolean | `false`                          | Flag a finished requirement or bug that still has open tasks.                                                                                                                                                |
-| `romeo-azdo.rules.taskBranchNotLinked`                      | boolean | `false`                          | Flag an open task that has no branch linked.                                                                                                                                                                 |
-| `romeo-azdo.rules.taskPullRequestNotLinked`                 | boolean | `false`                          | Flag a task with a linked branch whose pull request is not linked.                                                                                                                                           |
-| `romeo-azdo.rules.pullRequestTask.enabled`                  | boolean | `false`                          | Check the task of each pull request: it is expected in progress while the pull request is active and completed once it is completed.                                                                         |
-| `romeo-azdo.rules.pullRequestTask.titlePattern`             | string  | `"\\b(PR\u007cPull Request)\\b"` | Regular expression (case ignored) for the title of the task of a pull request that has none linked. An invalid one turns the rule off.                                                                       |
-| `romeo-azdo.rules.noTasksWhenStarted`                       | boolean | `false`                          | Flag a started requirement that has no tasks.                                                                                                                                                                |
-| `romeo-azdo.rules.duplicates`                               | boolean | `false`                          | Flag an item whose duplicate original is in another sprint or finished. Reads the original's iteration.                                                                                                      |
-| `romeo-azdo.rules.notInSprintPlan`                          | boolean | `false`                          | Flag an item whose iteration is not among the sprints of the teams that own its area. Reads each owner team's sprints.                                                                                       |
-| `romeo-azdo.rules.requiredFields`                           | array   | `[]`                             | Fields that must be filled: a list of `{ types, states, fields }` by name. Empty is off.                                                                                                                     |
-| `romeo-azdo.rules.tagGroups`                                | array   | `[]`                             | Groups of tags where only one may be set: a list of `{ name, tags, titleText? }`. With `titleText`, the title text and the tag must go together. Empty is off.                                               |
-| `romeo-azdo.rules.alwaysShowAlerts`                         | boolean | `false`                          | Items with alerts pass the sidebar filters.                                                                                                                                                                  |
-| `romeo-azdo.rules.pullRequests.titlePattern`                | string  | `""`                             | Regular expression the title of your pull requests must match. Empty is off; an invalid one is off.                                                                                                          |
-| `romeo-azdo.rules.branches.namePattern`                     | string  | `""`                             | Regular expression a new branch name should match (case ignored). A name that does not match shows a warning under the input box and can still be used. Empty is off; an invalid one is off and logged once. |
-| `romeo-azdo.rules.pullRequests.minDescriptionLength`        | integer | `0`                              | Least characters of the description of your pull requests. 0 is off.                                                                                                                                         |
-| `romeo-azdo.rules.pullRequests.minRequiredReviewers`        | integer | `0`                              | Least reviewers marked as required. 0 is off.                                                                                                                                                                |
-| `romeo-azdo.rules.pullRequests.requireLinkedWorkItem`       | boolean | `false`                          | Your pull requests need a linked requirement or bug.                                                                                                                                                         |
-| `romeo-azdo.rules.pullRequests.autoCompleteNoBugTransition` | boolean | `false`                          | Warn when auto-complete would complete a linked bug.                                                                                                                                                         |
-| `romeo-azdo.rules.pullRequests.autoCompleteDeleteBranch`    | boolean | `false`                          | Warn when auto-complete does not delete the source branch.                                                                                                                                                   |
-| `romeo-azdo.rules.pullRequests.maxOpenDays`                 | integer | `0`                              | Working days a published pull request of yours may stay open before its age is highlighted. 0 is off.                                                                                                        |
-| `romeo-azdo.rules.pullRequests.maxFilesChanged`             | integer | `0`                              | Files a pull request may change before its file count is highlighted. 0 is off.                                                                                                                              |
-| `romeo-azdo.rules.pullRequests.requiredChanges`             | array   | `[]`                             | Changes a pull request must include: a list of `{ name, paths, skipLabel }`, `paths` a glob (`*` within a folder, `**` across). A pull request with the label `skipLabel` is excused. Empty is off.          |
+| Setting                                                     | Type    | Default                          | What it does                                                                                                                                                                                                                                                                                     |
+| ----------------------------------------------------------- | ------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `romeo-azdo.rules.tasksOpenWhenFinished`                    | boolean | `false`                          | Flag a finished requirement or bug that still has open tasks.                                                                                                                                                                                                                                    |
+| `romeo-azdo.rules.taskBranchNotLinked`                      | boolean | `false`                          | Flag an open task that has no branch linked.                                                                                                                                                                                                                                                     |
+| `romeo-azdo.rules.taskPullRequestNotLinked`                 | boolean | `false`                          | Flag a task with a linked branch whose pull request is not linked.                                                                                                                                                                                                                               |
+| `romeo-azdo.rules.pullRequestTask.enabled`                  | boolean | `false`                          | Check the task of each pull request: it is expected in progress while the pull request is active and completed once it is completed.                                                                                                                                                             |
+| `romeo-azdo.rules.pullRequestTask.titlePattern`             | string  | `"\\b(PR\u007cPull Request)\\b"` | Regular expression (case ignored) for the title of the task of a pull request that has none linked. An invalid one turns the rule off.                                                                                                                                                           |
+| `romeo-azdo.rules.noTasksWhenStarted`                       | boolean | `false`                          | Flag a started requirement that has no tasks.                                                                                                                                                                                                                                                    |
+| `romeo-azdo.rules.duplicates`                               | boolean | `false`                          | Flag an item whose duplicate original is in another sprint or finished. Reads the original's iteration.                                                                                                                                                                                          |
+| `romeo-azdo.rules.notInSprintPlan`                          | boolean | `false`                          | Flag an item whose iteration is not among the sprints of the teams that own its area. Reads each owner team's sprints.                                                                                                                                                                           |
+| `romeo-azdo.rules.requiredFields`                           | array   | `[]`                             | Fields that must be filled: a list of `{ types, states, fields }` by name. Empty is off.                                                                                                                                                                                                         |
+| `romeo-azdo.rules.tagGroups`                                | array   | `[]`                             | Groups of tags where only one may be set: a list of `{ name, tags, titleText? }`. With `titleText`, the title text and the tag must go together. Empty is off.                                                                                                                                   |
+| `romeo-azdo.rules.alwaysShowAlerts`                         | boolean | `false`                          | Items with alerts pass the sidebar filters.                                                                                                                                                                                                                                                      |
+| `romeo-azdo.rules.pullRequests.titlePattern`                | string  | `""`                             | Checks the title of your pull requests (case ignored): a warning under the title box at creation and on the card of each of your pull requests, never a refusal. Example: `^\[\d+\] .+`. It does not build the title: that is `pullRequests.titleTemplate`. Empty is off; an invalid one is off. |
+| `romeo-azdo.rules.branches.namePattern`                     | string  | `""`                             | Checks a new branch name as you type (case ignored): a warning under the input box; `Enter` still creates the branch. Example: `^(feature\|bugfix\|hotfix)/`. It does not build the name: that is `branches.nameTemplate`. Empty is off; an invalid one is off and logged once.                  |
+| `romeo-azdo.rules.pullRequests.minDescriptionLength`        | integer | `0`                              | Least characters of the description of your pull requests. 0 is off.                                                                                                                                                                                                                             |
+| `romeo-azdo.rules.pullRequests.minRequiredReviewers`        | integer | `0`                              | Least reviewers marked as required. 0 is off.                                                                                                                                                                                                                                                    |
+| `romeo-azdo.rules.pullRequests.requireLinkedWorkItem`       | boolean | `false`                          | Your pull requests need a linked requirement or bug.                                                                                                                                                                                                                                             |
+| `romeo-azdo.rules.pullRequests.autoCompleteNoBugTransition` | boolean | `false`                          | Warn when auto-complete would complete a linked bug.                                                                                                                                                                                                                                             |
+| `romeo-azdo.rules.pullRequests.autoCompleteDeleteBranch`    | boolean | `false`                          | Warn when auto-complete does not delete the source branch.                                                                                                                                                                                                                                       |
+| `romeo-azdo.rules.pullRequests.maxOpenDays`                 | integer | `0`                              | Working days a published pull request of yours may stay open before its age is highlighted. 0 is off.                                                                                                                                                                                            |
+| `romeo-azdo.rules.pullRequests.maxFilesChanged`             | integer | `0`                              | Files a pull request may change before its file count is highlighted. 0 is off.                                                                                                                                                                                                                  |
+| `romeo-azdo.rules.pullRequests.requiredChanges`             | array   | `[]`                             | Changes a pull request must include: a list of `{ name, paths, skipLabel }`, `paths` a glob (`*` within a folder, `**` across). A pull request with the label `skipLabel` is excused. Empty is off.                                                                                              |
+
+### Examples of the settings that take a list or an object
+
+Generic values to copy and adapt. Names of types, states, fields and tags must be the ones of your project.
+
+```json
+{
+  // Naming: templates build the name, the pattern only checks it.
+  "romeo-azdo.branches.nameTemplate": "{type}/{module}/{id}-{title}",
+  "romeo-azdo.branches.typeNames": { "Bug": "bugfix", "User Story": "feature" },
+  "romeo-azdo.naming.lists": { "module": ["web", "api"], "feature": ["Website", "Backend"] },
+  "romeo-azdo.naming.valueMaps": {
+    "feature": { "from": "module", "values": { "web": "Website", "api": "Backend" } }
+  },
+  "romeo-azdo.pullRequests.titleTemplate": "[{ids}] {feature}: {text}",
+  "romeo-azdo.rules.branches.namePattern": "^(feature|bugfix)/",
+
+  // A bug in the Active state must have repro steps (reference names; empty types or states match any).
+  "romeo-azdo.rules.requiredFields": [
+    { "types": ["Bug"], "states": ["Active"], "fields": ["Microsoft.VSTS.TCM.ReproSteps"] }
+  ],
+
+  // Only one size tag; a "[Spike]" title and the spike tag go together.
+  "romeo-azdo.rules.tagGroups": [
+    { "name": "size", "tags": ["small", "medium", "large"] },
+    { "name": "spike", "tags": ["spike"], "titleText": "[Spike]" }
+  ],
+
+  // Every pull request changes the changelog, or carries the label that excuses it.
+  "romeo-azdo.rules.pullRequests.requiredChanges": [
+    { "name": "changelog", "paths": "CHANGELOG.md", "skipLabel": "no-changelog" },
+    { "name": "docs", "paths": "docs/**/*.md", "skipLabel": "no-docs" }
+  ]
+}
+```
 
 ## Related guides
 
 - [Sprint timeline](sprint-timeline.md)
 - [Work item details](work-item-details.md)
+- [Team rules](team-rules.md)
 - [Privacy](privacy.md)
