@@ -27,31 +27,29 @@ interface Base {
   usage: string;
   /** Webview only: a fixed value in light themes (a legible text colour the theme does not give). */
   webviewLight?: string;
-  /** Webview only: dark and light themes use `values` as given (the old palette), not the theme's variable. */
-  palette?: boolean;
 }
 
 // prettier-ignore
 export const BASE: Base[] = [
-  { name: "bg", variable: "--vscode-sideBar-background", palette: true, values: { dark: "#000000", light: "#ffffff", "hc-dark": "#000000", "hc-light": "#ffffff" }, usage: "The view background." },
-  { name: "page", variable: "--vscode-sideBar-background", values: { dark: "#000000", light: "#ffffff", "hc-dark": "#000000", "hc-light": "#ffffff" }, usage: "The page behind the components: html/body and sticky page surfaces. Sidebar: its background; the panels (timeline, details) override it with --vscode-editor-background." },
+  { name: "bg", variable: "--vscode-sideBar-background", values: { dark: "#181818", light: "#f8f8f8", "hc-dark": "#000000", "hc-light": "#ffffff" }, usage: "The view background." },
+  { name: "page", variable: "--vscode-sideBar-background", values: { dark: "#181818", light: "#f8f8f8", "hc-dark": "#000000", "hc-light": "#ffffff" }, usage: "The page behind the components: html/body and sticky page surfaces. Sidebar: its background; the panels (timeline, details) override it with --vscode-editor-background." },
   { name: "scrollbar", variable: "--vscode-scrollbarSlider-background", values: { dark: "rgba(121, 121, 121, 0.4)", light: "rgba(100, 100, 100, 0.4)", "hc-dark": null, "hc-light": null }, usage: "The sidebar's overlay scrollbar thumb (022 FR-016)." },
   { name: "scrollbar-hover", variable: "--vscode-scrollbarSlider-hoverBackground", values: { dark: "rgba(100, 100, 100, 0.7)", light: "rgba(100, 100, 100, 0.7)", "hc-dark": null, "hc-light": null }, usage: "The overlay scrollbar thumb under the pointer." },
   { name: "scrollbar-active", variable: "--vscode-scrollbarSlider-activeBackground", values: { dark: "rgba(191, 191, 191, 0.4)", light: "rgba(0, 0, 0, 0.6)", "hc-dark": null, "hc-light": null }, usage: "The overlay scrollbar thumb while dragged." },
-  { name: "fg", variable: "--vscode-foreground", palette: true, values: { dark: "#e8ebf1", light: "#12161c", "hc-dark": "#ffffff", "hc-light": "#292929" }, usage: "Titles and all text to read." },
-  { name: "fg-muted", variable: "--vscode-descriptionForeground", palette: true, values: { dark: "#a3adbb", light: "#4a5463", "hc-dark": "#ffffff", "hc-light": "#292929" }, usage: "Ids, meta lines, breadcrumbs, assignees, captions." },
-  { name: "accent", variable: "--vscode-button-background", palette: true, values: { dark: "#5aa2ff", light: "#1f6fe0", "hc-dark": "#000000", "hc-light": "#0f4a85" }, usage: "Primary buttons, the days-left badge, selection, the changed dot." },
-  { name: "accent-fg", variable: "--vscode-button-foreground", palette: true, values: { dark: "#04101f", light: "#ffffff", "hc-dark": "#ffffff", "hc-light": "#ffffff" }, usage: "Text on accent fills." },
-  { name: "ring", variable: "--vscode-focusBorder", palette: true, values: { dark: "#5aa2ff", light: "#1f6fe0", "hc-dark": "#f38518", "hc-light": "#006bbd" }, usage: "Keyboard focus ring (2 px)." },
-  { name: "link", variable: "--vscode-textLink-foreground", palette: true, values: { dark: "#7db4ff", light: "#1f6fe0", "hc-dark": "#21a6ff", "hc-light": "#0f4a85" }, usage: "Links: #ids in chips, Retry." },
-  { name: "warning", variable: "--vscode-editorWarning-foreground", palette: true, values: { dark: "#ffc266", light: "#8a5200", "hc-dark": "#ffd370", "hc-light": "#895503" }, usage: "Glyph of the waiting chip and badge, the throttled banner." },
-  { name: "warning-fg", variable: "--warning", palette: true, values: { dark: "#ffc266", light: "#8a5200", "hc-dark": "#ffd370", "hc-light": "#895503" }, usage: "Warning text on the page background (late, over capacity): the warning glyph colour in dark, a darker amber in light for 4.5:1." },
-  { name: "danger", variable: "--vscode-errorForeground", palette: true, values: { dark: "#ff8a84", light: "#a1231d", "hc-dark": "#f48771", "hc-light": "#b5200d" }, usage: "Glyph of error view states." },
-  { name: "success", variable: "--vscode-charts-green", palette: true, values: { dark: "#3dd68c", light: "#12804c", "hc-dark": "#89d185", "hc-light": "#388a34" }, usage: "Done part of progress bars, the done check." },
+  { name: "fg", variable: "--vscode-foreground", values: { dark: "#cccccc", light: "#3b3b3b", "hc-dark": "#ffffff", "hc-light": "#292929" }, usage: "Titles and all text to read." },
+  { name: "fg-muted", variable: "--vscode-descriptionForeground", values: { dark: "#9d9d9d", light: "#616161", "hc-dark": "#ffffff", "hc-light": "#292929" }, usage: "Ids, meta lines, breadcrumbs, assignees, captions." },
+  { name: "accent", variable: "--vscode-button-background", values: { dark: "#0078d4", light: "#005fb8", "hc-dark": "#000000", "hc-light": "#0f4a85" }, usage: "Primary buttons, the days-left badge, selection, the changed dot." },
+  { name: "accent-fg", variable: "--vscode-button-foreground", values: { dark: "#ffffff", light: "#ffffff", "hc-dark": "#ffffff", "hc-light": "#ffffff" }, usage: "Text on accent fills." },
+  { name: "ring", variable: "--vscode-focusBorder", values: { dark: "#0078d4", light: "#005fb8", "hc-dark": "#f38518", "hc-light": "#006bbd" }, usage: "Keyboard focus ring (2 px)." },
+  { name: "link", variable: "--vscode-textLink-foreground", values: { dark: "#4daafc", light: "#005fb8", "hc-dark": "#21a6ff", "hc-light": "#0f4a85" }, usage: "Links: #ids in chips, Retry." },
+  { name: "warning", variable: "--vscode-editorWarning-foreground", values: { dark: "#cca700", light: "#bf8803", "hc-dark": "#ffd370", "hc-light": "#895503" }, usage: "Glyph of the waiting chip and badge, the throttled banner." },
+  { name: "warning-fg", variable: "--warning", webviewLight: "#8a6200", values: { dark: "#cca700", light: "#8a6200", "hc-dark": "#ffd370", "hc-light": "#895503" }, usage: "Warning text on the page background (late, over capacity): the warning glyph colour in dark, a darker amber in light for 4.5:1." },
+  { name: "danger", variable: "--vscode-errorForeground", values: { dark: "#f85149", light: "#c72e0f", "hc-dark": "#f48771", "hc-light": "#b5200d" }, usage: "Glyph of error view states." },
+  { name: "success", variable: "--vscode-charts-green", values: { dark: "#89d185", light: "#388a34", "hc-dark": "#89d185", "hc-light": "#388a34" }, usage: "Done part of progress bars, the done check." },
   { name: "success-fg", variable: "--vscode-editor-background", webviewLight: "#000000", values: { dark: "#1f1f1f", light: "#000000", "hc-dark": "#000000", "hc-light": "#000000" }, usage: "Text and icons on success fills (the solid Completed and merged RefBadge): 4.5:1 or more on success." },
-  { name: "in-flight", variable: "--vscode-charts-blue", palette: true, values: { dark: "#5aa2ff", light: "#1f6fe0", "hc-dark": "#21a6ff", "hc-light": "#0f4a85" }, usage: "A fresh review clock, the bar of work in flight." },
-  { name: "worktree", variable: "--vscode-charts-purple", palette: true, values: { dark: "#c49be0", light: "#7a29a3", "hc-dark": "#b180d7", "hc-light": "#652d90" }, usage: "A branch checked out in another worktree (the old purple worktree icon)." },
-  { name: "gold", variable: "--vscode-charts-yellow", palette: true, values: { dark: "#cca700", light: "#bf8803", "hc-dark": "#cca700", "hc-light": "#cca700" }, usage: "An excellent coverage level (the old --yellow)." },
+  { name: "in-flight", variable: "--vscode-charts-blue", values: { dark: "#3794ff", light: "#1a85ff", "hc-dark": "#21a6ff", "hc-light": "#0f4a85" }, usage: "A fresh review clock, the bar of work in flight." },
+  { name: "worktree", variable: "--vscode-charts-purple", values: { dark: "#b180d7", light: "#652d90", "hc-dark": "#b180d7", "hc-light": "#652d90" }, usage: "A branch checked out in another worktree (the old purple worktree icon)." },
+  { name: "gold", variable: "--vscode-charts-yellow", values: { dark: "#cca700", light: "#bf8803", "hc-dark": "#cca700", "hc-light": "#cca700" }, usage: "An excellent coverage level (the old --yellow)." },
   { name: "outline", variable: "--vscode-contrastBorder", values: { dark: null, light: null, "hc-dark": "#6fc3df", "hc-light": "#0f4a85" }, usage: "High contrast only: the outline that replaces fills and shadows." },
 ];
 
@@ -62,17 +60,15 @@ interface Layer {
   percent: number;
   /** What a high contrast theme uses instead of the mix: a base token. */
   hc: string;
-  /** Webview only: the old palette's fixed value in dark and light themes, over the mix. */
-  palette?: { dark: string; light: string };
   usage: string;
 }
 
 // prettier-ignore
 export const LAYERS: Layer[] = [
-  { name: "raised", under: "bg", over: "fg", percent: 4, hc: "bg", palette: { dark: "#11151b", light: "#f6f7f9" }, usage: "Card surface." },
-  { name: "raised-hover", under: "bg", over: "fg", percent: 7, hc: "bg", palette: { dark: "#161c25", light: "#eef1f5" }, usage: "Card under the pointer." },
+  { name: "raised", under: "bg", over: "fg", percent: 4, hc: "bg", usage: "Card surface." },
+  { name: "raised-hover", under: "bg", over: "fg", percent: 7, hc: "bg", usage: "Card under the pointer." },
   { name: "sunken", under: "bg", over: "fg", percent: 2, hc: "bg", usage: "Task area inside a card, chips." },
-  { name: "hairline", under: "bg", over: "fg", percent: 10, hc: "outline", palette: { dark: "#232a34", light: "#e2e6ec" }, usage: "1 px borders of cards, chips and dividers." },
+  { name: "hairline", under: "bg", over: "fg", percent: 10, hc: "outline", usage: "1 px borders of cards, chips and dividers." },
   { name: "hairline-strong", under: "bg", over: "fg", percent: 18, hc: "outline", usage: "Borders of buttons and inputs; card border on hover." },
   { name: "fg-subtle", under: "bg", over: "fg", percent: 45, hc: "fg", usage: "Separators and decorative glyphs only, never text to read." },
   { name: "accent-soft", under: "bg", over: "accent", percent: 16, hc: "bg", usage: "Selected card fill, accent badges." },
@@ -212,19 +208,6 @@ function constantsCss(): string {
   return sizes + fams + text;
 }
 
-/** The old palette: fixed values for dark and light, over the theme-read ones (high contrast keeps its own). */
-function paletteDecl(kind: "dark" | "light"): string {
-  return [
-    ...BASE.filter((b) => b.palette).map((b) => `  --${b.name}: ${b.values[kind]};`),
-    // Mixes declared on :root resolve against :root's theme colours, so they are declared again here.
-    ...LAYERS.map((l) =>
-      l.palette
-        ? `  --${l.name}: ${l.palette[kind]};`
-        : `  --${l.name}: color-mix(in oklab, var(--${l.under}), var(--${l.over}) ${l.percent}%);`,
-    ),
-  ].join("\n");
-}
-
 /** The webview's tokens.css: the same names over the user's real VS Code theme. */
 export function webviewTokensCss(): string {
   const baseDecl = BASE.map(
@@ -246,10 +229,8 @@ export function webviewTokensCss(): string {
       .filter(Boolean)
       .map((d) => `  ${d.replace(":", ": ")};`),
     "}",
-    `body.vscode-dark:not([class*="vscode-high-contrast"]) {\n${paletteDecl("dark")}\n}`,
     `body.vscode-dark {\n${shadow("dark")}\n}`,
     `body.vscode-light, body.vscode-high-contrast-light {\n${TEAM_PALETTE.map((t) => `  --${t.name}: ${t.values.light};`).join("\n")}\n}`,
-    `body.vscode-light:not([class*="vscode-high-contrast"]) {\n${paletteDecl("light")}\n}`,
     `body.vscode-light {\n${shadow("light")}\n${BASE.filter((b) => b.webviewLight)
       .map((b) => `  --${b.name}: ${b.webviewLight};`)
       .join("\n")}\n}`,
