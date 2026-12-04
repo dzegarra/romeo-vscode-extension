@@ -34,6 +34,8 @@ export interface Alert {
     itemId?: number;
     taskIds?: number[];
     createTask?: true;
+    /** `requiredFields`: the empty field, as the rule names it (029 Fill). */
+    field?: string;
   };
 }
 
@@ -301,7 +303,11 @@ function requiredFieldAlerts(input: AlertInput, rules: WorkItemRules): Alert[] {
   }
   return [...names]
     .filter((f) => known.has(lower(f)) && isEmpty(bag.get(lower(f))))
-    .map((f) => ({ rule: "requiredFields" as const, message: `"${f}" is empty` }));
+    .map((f) => ({
+      rule: "requiredFields" as const,
+      message: `"${f}" is empty`,
+      fix: { field: f },
+    }));
 }
 
 /** The alerts of one requirement-level or bug-level item; only the rules that are on run. */

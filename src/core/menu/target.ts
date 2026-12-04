@@ -80,6 +80,8 @@ export const MENU_FLAGS = [
   "prReview",
   /** The item has a broken team rule with a fix (025: Fix a broken team rule…). */
   "hasFix",
+  /** A fill entry (029) applies to the item: Fill field value…. */
+  "hasFill",
 ] as const;
 
 export type MenuFlag = (typeof MENU_FLAGS)[number];

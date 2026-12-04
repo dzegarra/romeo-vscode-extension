@@ -24,6 +24,21 @@ describe("alertFixes", () => {
     });
   });
 
+  it("offers Fill <field> next to an empty required field only when a fill entry applies (029)", () => {
+    const alerts = [
+      { rule: "requiredFields" as const, message: '"Fix" is empty', fix: { field: "Fix" } },
+    ];
+    expect(alertFixes(1, alerts, (f) => f === "Fix")).toEqual([
+      {
+        label: "Fill Fix",
+        detail: '"Fix" is empty',
+        fix: { kind: "fill", field: "Fix" },
+      },
+    ]);
+    expect(alertFixes(1, alerts, () => false)).toEqual([]);
+    expect(alertFixes(1, alerts)).toEqual([]);
+  });
+
   it("offers one Change the state per open task (GAP-30)", () => {
     const fixes = alertFixes(1, [
       { rule: "tasksOpenWhenFinished", message: "x", fix: { taskIds: [2, 3] } },

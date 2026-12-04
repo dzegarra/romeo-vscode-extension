@@ -39,6 +39,7 @@ export type CatalogAction =
   | "assignTo"
   | "addTask"
   | "fixRule"
+  | "fillField"
   | "createBranch"
   | "createPullRequest"
   | "checkout"
@@ -231,6 +232,14 @@ export const ACTION_CATALOG: readonly CatalogEntry[] = [
     3,
     [item(flag("hasFix"))],
     "romeo-azdo.fixTeamRule",
+  ),
+  entry(
+    "fillField",
+    "Fill field value…",
+    "5_edit",
+    4,
+    [item(flag("hasFill"))],
+    "romeo-azdo.fillField",
   ),
   entry("addTask", "Add task…", "6_create", 1, [item(flag("canAddTask"))]),
   entry(

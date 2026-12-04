@@ -13,7 +13,8 @@ export type AlertFix =
   | { kind: "linkPullRequest"; pullRequestId: number; taskId?: number }
   | { kind: "openItem"; id: number }
   | { kind: "changeState"; id: number }
-  | { kind: "createTask" };
+  | { kind: "createTask" }
+  | { kind: "fill"; field: string };
 
 export interface AlertFixChoice {
   /** "Link branch feature/x to #67145" */
@@ -23,9 +24,24 @@ export interface AlertFixChoice {
   fix: AlertFix;
 }
 
-export function alertFixes(id: number, alerts: readonly Alert[]): AlertFixChoice[] {
+/** `canFill(field)`: a fill entry (029) applies to that field of the item, so an "is empty" alert gets "Fill <field>". */
+export function alertFixes(
+  id: number,
+  alerts: readonly Alert[],
+  canFill?: (field: string) => boolean,
+): AlertFixChoice[] {
   return alerts.flatMap((alert): AlertFixChoice[] => {
     const f = alert.fix;
+    if (alert.rule === "requiredFields" && f?.field !== undefined)
+      return canFill?.(f.field)
+        ? [
+            {
+              label: `Fill ${f.field}`,
+              detail: alert.message,
+              fix: { kind: "fill", field: f.field },
+            },
+          ]
+        : [];
     if (!f) return [];
     const choice = (label: string, fix: AlertFix): AlertFixChoice => ({
       label,

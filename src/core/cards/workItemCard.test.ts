@@ -12,6 +12,7 @@ import { buildTrack } from "../track/track";
 import {
   asleepOfCard,
   buildWorkItemCard,
+  fillFieldsOf,
   linksOf,
   priorityOf,
   taskBranchOf,
@@ -539,5 +540,53 @@ describe("the branch of a task (021 FR-014)", () => {
       here: false,
       worktree: false,
     });
+  });
+});
+
+describe("fillFields (029 FR-007)", () => {
+  const card = (over: Partial<WorkItemCard> = {}): WorkItemCard => ({
+    ...cards("agile")[0]!,
+    type: "Bug",
+    state: "Resolved",
+    fields: {},
+    ...over,
+  });
+  const entry = (over: Record<string, unknown> = {}) => ({
+    field: "Custom.Build",
+    types: ["Bug"],
+    states: ["Resolved"],
+    source: { kind: "command" as const, command: "x" },
+    suffix: "",
+    clearWhenReopened: false,
+    ...over,
+  });
+  const typeFieldsOf = () => [{ name: "Build", referenceName: "Custom.Build" }];
+  const of = (c: WorkItemCard, over: Partial<WorkItemCardInput> = {}) =>
+    fillFieldsOf({ ...input("agile", c), fillEntries: [entry()], typeFieldsOf, ...over });
+
+  it("names the entries that apply", () => {
+    expect(of(card())).toEqual(["Custom.Build"]);
+    const m = buildWorkItemCard({
+      ...input("agile", card()),
+      fillEntries: [entry()],
+      typeFieldsOf,
+    });
+    expect(m.fillFields).toEqual(["Custom.Build"]);
+  });
+  it("nothing without entries, a type that lacks the field, or an unread type", () => {
+    expect(of(card(), { fillEntries: [] })).toEqual([]);
+    expect(of(card(), { typeFieldsOf: () => [] })).toEqual([]);
+    expect(of(card(), { typeFieldsOf: () => undefined })).toEqual([]);
+    expect(buildWorkItemCard(input("agile", card())).fillFields).toBeUndefined();
+  });
+  it("type, state and a value of the field are respected", () => {
+    expect(of(card({ type: "Task" }))).toEqual([]);
+    expect(of(card({ state: "Active" }))).toEqual([]);
+    expect(of(card({ fields: { "Custom.Build": "1.2" } }))).toEqual([]);
+    expect(
+      of(card({ type: "Task", state: "Active" }), {
+        fillEntries: [entry({ types: [], states: [] })],
+      }),
+    ).toEqual(["Custom.Build"]);
   });
 });

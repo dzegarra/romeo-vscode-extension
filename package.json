@@ -695,6 +695,11 @@
           "group": "5_edit@3"
         },
         {
+          "command": "romeo-azdo.fillField",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoHasFill",
+          "group": "5_edit@4"
+        },
+        {
           "command": "romeo-azdo.menu.addTask",
           "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoCanAddTask",
           "group": "6_create@1"

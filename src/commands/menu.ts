@@ -103,6 +103,10 @@ export interface MenuDeps {
   branch: BranchMenuDeps;
   /** The page of the run to open for a pull request, from the runs already held (none: no run). */
   lastRunUrl: (key: string) => string | undefined;
+  /** Fill field value… (029): `fillWorkItem` of src/commands/fill.ts; absent until it is wired. */
+  fill?: (id: number) => Promise<void> | void;
+  /** After Change state wrote (029 US2): the item before and the one the write returned; not awaited. */
+  afterMove?: (before: BatchItem, after: BatchItem) => Promise<void> | void;
 }
 
 /** The branch entries (FR-011): 013's flows and the sync flows, called, not copied. */
@@ -270,8 +274,9 @@ const changeState: Handler = async (deps, { target }) => {
   });
   qp.show();
   let to = "";
+  let moved: { before: BatchItem; after: BatchItem } | undefined;
   try {
-    await writeItem(deps.write, id, {
+    const outcome = await writeItem(deps.write, id, {
       write: async (fresh) => {
         const type = fresh.fields["System.WorkItemType"];
         const states = deps.statesOf(typeof type === "string" ? type : target.typeName) ?? [];
@@ -293,10 +298,14 @@ const changeState: Handler = async (deps, { target }) => {
         to = picked.name;
         qp.busy = true;
         qp.enabled = false;
-        return deps.writeState(fresh, picked.name);
+        const result = await deps.writeState(fresh, picked.name);
+        if (result.ok) moved = { before: fresh, after: result.item };
+        return result;
       },
       done: (_before, after) => `${String(after.id)} moved to ${stateOf(after) || to}.`,
     });
+    // The move is done: the fill box (029 US2) follows it, and nothing waits for it.
+    if (outcome === "written" && moved) void deps.afterMove?.(moved.before, moved.after);
   } finally {
     qp.dispose();
   }
@@ -955,6 +964,9 @@ const HANDLERS: Record<Exclude<CatalogAction, ElsewhereAction>, Handler> = {
   }),
   changeState,
   assignTo,
+  fillField: onWorkItem(async (deps, id) => {
+    await deps.fill?.(id);
+  }),
   addTask,
   createPullRequest: onBranch((deps, branch) => deps.branch.createPullRequest(branch)),
   checkout: onBranch((deps, branch) => deps.branch.checkOut(branch)),

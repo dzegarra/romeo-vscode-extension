@@ -48,6 +48,13 @@ const item = (over: Partial<WorkItemMenuInput> = {}): WorkItemMenuInput => ({
   ...over,
 });
 
+describe("workItemMenuFlags hasFill (029)", () => {
+  it("is set only when a fill entry applies", () => {
+    expect(workItemMenuFlags(item({ hasFill: true }), env())).toMatchObject({ hasFill: true });
+    expect(workItemMenuFlags(item(), env()).hasFill).toBeUndefined();
+  });
+});
+
 describe("workItemMenuFlags", () => {
   it("a requirement with its branch checked out here", () => {
     expect(workItemMenuFlags(item(), env())).toEqual({

@@ -101,6 +101,18 @@ const REQUIREMENT_FLAGS: MenuFlags = {
   defaultBranch: "main",
 };
 
+describe("Fill field value… (029 FR-007)", () => {
+  it("is offered, after Assign to…, only when the item has a fill entry", () => {
+    const flags: MenuFlags = { sameProject: true, hasFill: true };
+    expect(titles(wi("bug"), flags)).toContain("Fill field value…");
+    expect(titles(wi("bug"), { sameProject: true })).not.toContain("Fill field value…");
+    expect(titles(wi("bug"), { hasFill: true })).not.toContain("Fill field value…");
+    expect(titles(wi("bug"), flags).indexOf("Fill field value…")).toBeGreaterThan(
+      titles(wi("bug"), flags).indexOf("Assign to…"),
+    );
+  });
+});
+
 describe("entriesFor (board section 1)", () => {
   it("a requirement with its branch checked out here, no PR, on the timeline", () => {
     expect(titles(wi("requirement"), REQUIREMENT_FLAGS)).toEqual([
