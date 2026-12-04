@@ -1109,7 +1109,7 @@
             "default": "{id}-{title}",
             "scope": "resource",
             "order": 1,
-            "markdownDescription": "The proposed name of a branch made from a work item. `{id}`, `{title}`, `{type}` and `{user}` are filled in (lower case, dashes instead of other characters; at most 50 characters). Any other `{name}` is asked from its list in `romeo-azdo.naming.lists` (free text when it has none). You can still change the name before it is created."
+            "markdownDescription": "The proposed name of a branch made from a work item. `{id}`, `{title}`, `{type}` and `{user}` are filled in (lower case, dashes instead of other characters; at most 50 characters). Any other `{name}` is asked from its list in `romeo-azdo.naming.lists` (free text when it has none). You can still change the name before it is created. See [Name your branches and pull requests](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/branches-and-pull-requests.md#name-your-branches-and-pull-requests)."
           },
           "romeo-azdo.branches.typeNames": {
             "type": "object",
@@ -1118,7 +1118,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "markdownDescription": "The word `{type}` takes in a branch name for each work item type, e.g. `{ \"Bug\": \"bugfix\" }`. A type not listed keeps its own name. Empty is off.",
+            "markdownDescription": "The word `{type}` takes in a branch name for each work item type, e.g. `{ \"Bug\": \"bugfix\" }`. A type not listed keeps its own name. Empty is off. See [Name your branches and pull requests](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/branches-and-pull-requests.md#name-your-branches-and-pull-requests).",
             "order": 2
           },
           "romeo-azdo.naming.lists": {
@@ -1131,7 +1131,7 @@
                 "type": "string"
               }
             },
-            "markdownDescription": "The values of the placeholders of the branch and pull request templates that are not built in: `{ \"module\": [\"api\", \"web\"] }` makes `{module}` a pick list, with a choice to add a new value. A new value is saved here. Empty is off (the placeholder is asked as free text).",
+            "markdownDescription": "The values of the placeholders of the branch and pull request templates that are not built in: `{ \"module\": [\"api\", \"web\"] }` makes `{module}` a pick list, with a choice to add a new value. A new value is saved here. Empty is off (the placeholder is asked as free text). See [Name your branches and pull requests](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/branches-and-pull-requests.md#name-your-branches-and-pull-requests).",
             "order": 3
           },
           "romeo-azdo.naming.valueMaps": {
@@ -1156,21 +1156,21 @@
                 "values"
               ]
             },
-            "markdownDescription": "Preselects a value of a pull request template from another one read in the source branch: `{ \"feature\": { \"from\": \"module\", \"values\": { \"api\": \"Backend\" } } }`. Empty is off.",
+            "markdownDescription": "Preselects a value of a pull request template from another one read in the source branch: `{ \"feature\": { \"from\": \"module\", \"values\": { \"api\": \"Backend\" } } }`. Empty is off. See [Name your branches and pull requests](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/branches-and-pull-requests.md#name-your-branches-and-pull-requests).",
             "order": 4
           },
           "romeo-azdo.pullRequests.titleTemplate": {
             "type": "string",
             "default": "",
             "scope": "resource",
-            "markdownDescription": "The title of a new pull request. `{id}`, `{title}`, `{type}` and `{user}` as for branches, `{ids}` (the ids of the linked work items, comma-separated) and `{text}` (asked as free text); any other `{name}` is asked from `romeo-azdo.naming.lists`. Empty keeps the title of the first linked work item.",
+            "markdownDescription": "The title of a new pull request. `{id}`, `{title}`, `{type}` and `{user}` as for branches, `{ids}` (the ids of the linked work items, comma-separated) and `{text}` (asked as free text); any other `{name}` is asked from `romeo-azdo.naming.lists`. Empty keeps the title of the first linked work item. See [Name your branches and pull requests](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/branches-and-pull-requests.md#name-your-branches-and-pull-requests).",
             "order": 5
           },
           "romeo-azdo.pullRequests.describeCommits": {
             "type": "boolean",
             "default": false,
             "scope": "resource",
-            "markdownDescription": "Fill the description of a new pull request with the subjects of the branch's commits that are not in the target, oldest first. Off leaves the description empty.",
+            "markdownDescription": "Fill the description of a new pull request with the subjects of the branch's commits that are not in the target, oldest first. Off leaves the description empty. See [Name your branches and pull requests](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/branches-and-pull-requests.md#name-your-branches-and-pull-requests).",
             "order": 6
           },
           "romeo-azdo.workingOn.ignoreFilters": {
@@ -1810,7 +1810,7 @@
                 "fields"
               ]
             },
-            "markdownDescription": "Fields that must be filled: a list of `{ types, states, fields }` by name. Empty is off.",
+            "markdownDescription": "Fields that must be filled: a list of `{ types, states, fields }`. `fields` are reference names; `types` and `states` narrow the rule and, left empty, match any. Example: `[{ \"types\": [\"Bug\"], \"states\": [\"Active\"], \"fields\": [\"Microsoft.VSTS.TCM.ReproSteps\"] }]` flags an active bug with no repro steps. Empty is off. See [Team rules](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/team-rules.md#work-item-alerts).",
             "order": 9
           },
           "romeo-azdo.rules.tagGroups": {
@@ -1838,7 +1838,7 @@
                 "tags"
               ]
             },
-            "markdownDescription": "Groups of tags where only one may be set: a list of `{ name, tags, titleText? }`. With `titleText`, the title text and the tag must go together. Empty is off.",
+            "markdownDescription": "Groups of tags where only one may be set: a list of `{ name, tags, titleText? }`. With `titleText`, the title text and the tag must go together. Example: `[{ \"name\": \"size\", \"tags\": [\"small\", \"large\"] }, { \"name\": \"spike\", \"tags\": [\"spike\"], \"titleText\": \"[Spike]\" }]` flags an item with both size tags, and a title with `[Spike]` but no `spike` tag. Empty is off. See [Team rules](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/team-rules.md#work-item-alerts).",
             "order": 10
           },
           "romeo-azdo.rules.alwaysShowAlerts": {
@@ -1852,14 +1852,14 @@
             "type": "string",
             "default": "",
             "scope": "resource",
-            "markdownDescription": "Regular expression the title of your pull requests must match. Empty is off; an invalid one is off.",
+            "markdownDescription": "Checks the title of your pull requests (case ignored, anywhere in the title unless you anchor it). It only warns: under the title box when you create a pull request, and on the card of each of your pull requests; it never refuses a title. It does not build the title: that is `#romeo-azdo.pullRequests.titleTemplate#`. Example: `^\\[\\d+\\] .+` for `[123] Add login`. Empty is off; an invalid one is off. See [Name your branches and pull requests](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/branches-and-pull-requests.md#name-your-branches-and-pull-requests).",
             "order": 12
           },
           "romeo-azdo.rules.branches.namePattern": {
             "type": "string",
             "default": "",
             "scope": "resource",
-            "markdownDescription": "Regular expression a new branch name should match (case ignored). A name that does not match shows a warning under the input box and can still be used. Empty is off; an invalid one is off and logged once.",
+            "markdownDescription": "Checks a new branch name as you type (case ignored, anywhere in the name unless you anchor it). It only warns under the input box; `Enter` still creates the branch. It does not build the name: that is `#romeo-azdo.branches.nameTemplate#`. Example: `^(feature|bugfix|hotfix)/` for `feature/12-login`. Empty is off; an invalid one is off and logged once. See [Name your branches and pull requests](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/branches-and-pull-requests.md#name-your-branches-and-pull-requests).",
             "order": 21
           },
           "romeo-azdo.rules.pullRequests.minDescriptionLength": {
@@ -1937,7 +1937,7 @@
                 "paths"
               ]
             },
-            "markdownDescription": "Changes a pull request must include: a list of `{ name, paths, skipLabel }`, `paths` a glob (`*` within a folder, `**` across). A pull request with the label `skipLabel` is excused. Empty is off.",
+            "markdownDescription": "Changes a pull request must include: a list of `{ name, paths, skipLabel }`, `paths` a glob (`*` within a folder, `**` across). A pull request with the label `skipLabel` is excused. Example: `[{ \"name\": \"changelog\", \"paths\": \"CHANGELOG.md\", \"skipLabel\": \"no-changelog\" }]`; `docs/**/*.md` would match any Markdown file under `docs`. Empty is off. See [Required changes](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/team-rules.md#required-changes).",
             "order": 20
           }
         }
