@@ -12,5 +12,6 @@
 - One width: designs, stories and ui-check use 300 px. Other widths or screen densities only when a task is about how the layout behaves at that width.
 - Canvas boards: one file per board holding both themes (no dark/light pairs), under about 30 KB, one board per screen or component. Once a feature is built, its stories are the reference and its board is frozen: no redrawing boards to match the code.
 - Commits: one short subject line (under ~80 characters), a few body lines at most. Tick tasks in the same commit as the work; don't commit only to tick.
+- Tick tasks with a lowercase `[x]`, never `[X]` (even where speckit says `[X]`): oxfmt rewrites it and `npm run check` fails.
 - Keep the constitution and specs short.
 - For a small change, edit plan.md or tasks.md directly instead of regenerating them.
