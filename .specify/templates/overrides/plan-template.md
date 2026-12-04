@@ -10,7 +10,7 @@
   PROJECT CONVENTIONS (this repository; they override the /speckit-plan workflow; keep this comment out of the finished plan)
   - Write plan.md only. No research.md, data-model.md, quickstart.md or contracts/: their content
     goes in the short sections below (Decisions, Data, Messages), and only when the feature has it.
-  - Aim for 8 KB at most. Say each thing once; cite the spec (FR-003) instead of restating it.
+  - Aim for 8 KB at most; if it ends up larger, say so, don't trim it unasked. Say each thing once; cite the spec (FR-003) instead of restating it.
 -->
 
 ## Summary
