@@ -412,6 +412,8 @@ export async function typeXmlForm(
 /** One field of a type as `$expand=all` gives it (API-PROCX-20); only what the panel needs. */
 export interface TypeFieldInfo {
   referenceName: string;
+  /** The name shown in the form (029 resolves a fill entry's field by it too). */
+  name?: string;
   alwaysRequired: boolean;
 }
 
@@ -431,6 +433,7 @@ export async function typeFields(
   });
   return a.value.map((f) => ({
     referenceName: f.referenceName,
+    ...(typeof f.name === "string" ? { name: f.name } : {}),
     alwaysRequired: f.alwaysRequired === true,
   }));
 }

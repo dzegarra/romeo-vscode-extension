@@ -24,6 +24,10 @@ export interface RulesCommandDeps {
   linkBranch: (itemId: number, taskId: number | undefined, branch: string) => Promise<void>;
   linkPullRequest: (itemId: number, prId: number) => Promise<void>;
   openItem: (id: number) => void;
+  /** 029: a fill entry applies to that field of the item (the alert's "Fill <field>" fix). */
+  canFill?: (id: number, field: string) => boolean;
+  /** 029: opens the fill box for that field (`openFillBox`). */
+  fill?: (id: number, field: string) => Promise<void>;
 }
 
 const DESCRIPTION: Record<AlertFix["kind"], string> = {
@@ -32,6 +36,7 @@ const DESCRIPTION: Record<AlertFix["kind"], string> = {
   openItem: "Shows it, writes nothing",
   changeState: "Asks for the state, then writes it",
   createTask: "Asks for the title, then creates it",
+  fill: "Asks for the value, then writes it",
 };
 
 async function runFix(deps: RulesCommandDeps, id: number, fix: AlertFix): Promise<void> {
@@ -65,12 +70,15 @@ async function runFix(deps: RulesCommandDeps, id: number, fix: AlertFix): Promis
     case "createTask":
       await flow("addTask", id);
       return;
+    case "fill":
+      await deps.fill?.(id, fix.field);
+      return;
   }
 }
 
 /** The quick pick of the fixes of an item; one fix is still shown, so the user sees what it does. */
 export async function fixRule(deps: RulesCommandDeps, id: number): Promise<void> {
-  const choices = alertFixes(id, deps.alertsOf(id));
+  const choices = alertFixes(id, deps.alertsOf(id), (f) => deps.canFill?.(id, f) ?? false);
   if (choices.length === 0) {
     await vscode.window.showInformationMessage(`#${id} has no broken team rule with a fix.`);
     return;

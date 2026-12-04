@@ -28,10 +28,10 @@
 
 **Independent Test**: spec US1, scenarios 1–5; plan Checks 2–4.
 
-- [ ] T005 [US1] `src/vscode/fillSources.ts`: the four source readers (package, pipeline with branch from 024's base branch, command via `execFile` 10 s, VS Code command; trust check, `romeo-azdo.*` refused; FR-003, FR-012, FR-013); pipeline id and repository and `typeFields` kept as metadata (006). Depends on T002, T003.
-- [ ] T006 [US1] `src/commands/fill.ts`: Fill (quick pick when several entries, input box of FR-006, revision test write, status bar 5 s, refresh); wire `src/extension.ts`. Depends on T005.
-- [ ] T007 [P] [US1] 017's menu: `src/core/menu/catalog.ts` entry "Fill field value…" (flag `hasFill`, group 5_edit), `src/core/cards/models.ts` + `workItemCard.ts` `fillFields`, handler `fill` in `src/commands/menu.ts`; tests. Depends on T002.
-- [ ] T008 [US1] 025's Fix a broken team rule…: fix "fill" next to a `requiredFields` "is empty" alert of the same field (`src/core/rules/alertFixes.ts`, `src/commands/rules.ts`); tests. Depends on T006, T007.
+- [x] T005 [US1] `src/vscode/fillSources.ts`: the four source readers (package, pipeline with branch from 024's base branch, command via `execFile` 10 s, VS Code command; trust check, `romeo-azdo.*` refused; FR-003, FR-012, FR-013); pipeline id and repository and `typeFields` kept as metadata (006). Depends on T002, T003.
+- [x] T006 [US1] `src/commands/fill.ts`: Fill (quick pick when several entries, input box of FR-006, revision test write, status bar 5 s, refresh); wire `src/extension.ts`. Depends on T005.
+- [x] T007 [P] [US1] 017's menu: `src/core/menu/catalog.ts` entry "Fill field value…" (flag `hasFill`, group 5_edit), `src/core/cards/models.ts` + `workItemCard.ts` `fillFields`, handler `fill` in `src/commands/menu.ts`; tests. Depends on T002.
+- [x] T008 [US1] 025's Fix a broken team rule…: fix "fill" next to a `requiredFields` "is empty" alert of the same field (`src/core/rules/alertFixes.ts`, `src/commands/rules.ts`); tests. Depends on T006, T007.
 
 **Checkpoint**: Fill works from the menu and from the fix.
 
@@ -43,7 +43,7 @@
 
 **Independent Test**: spec US2.
 
-- [ ] T009 [US2] Call `afterMove` after `ok` in both writeState paths (menu Change state and the Details panel) in `src/extension.ts` / `src/commands/fill.ts`, on the item the PATCH returned; no box when the field has a value or the move was made in the browser. Depends on T006.
+- [x] T009 [US2] Call `afterMove` after `ok` in both writeState paths (menu Change state and the Details panel) in `src/extension.ts` / `src/commands/fill.ts`, on the item the PATCH returned; no box when the field has a value or the move was made in the browser. Depends on T006.
 
 ---
 

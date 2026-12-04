@@ -51,6 +51,7 @@ import {
   imageAsDataUri,
   projectFields as readProjectFields,
   typeFields as readTypeFields,
+  updateField,
   typeXmlForm,
   updateState,
   updateAssignee,
@@ -189,6 +190,10 @@ import {
 } from "./commands/menu";
 import { addSkipLabel, registerRulesCommands } from "./commands/rules";
 import { alertFixes } from "./core/rules/alertFixes";
+import { fillFix, fillWorkItem, offerAfterMove, type FillDeps } from "./commands/fill";
+import { applicableEntries, resolveFieldName, type FieldInfo } from "./core/fill/entries";
+import { parseFillEntries, type FillEntry } from "./core/fill/settings";
+import { watchedRepos } from "./vscode/watchedRepos";
 import { GitRemotes } from "./vscode/gitRemotes";
 import {
   affectsConnection,
@@ -678,6 +683,18 @@ export function activate(context: vscode.ExtensionContext): void {
     writeState: (org, project, id, rev, to) =>
       withFeature("details", () => updateState(gateway, org, project, id, rev, to)),
     written: (item) => myWork.applyItem(item),
+    moved: (before, after) => {
+      const type = before.fields["System.WorkItemType"];
+      const state = before.fields["System.State"];
+      void offerAfterMove(
+        fillDeps,
+        {
+          type: typeof type === "string" ? type : "",
+          state: typeof state === "string" ? state : "",
+        },
+        after,
+      );
+    },
     createChild: (org, project, type, fields, parentUrl) =>
       withFeature("details", () => createChild(gateway, org, project, type, fields, parentUrl)),
     childAdded: (parent, child) => myWork.applyChild(parent, child),
@@ -734,6 +751,92 @@ export function activate(context: vscode.ExtensionContext): void {
     targetExists: (key) => pullRequests.targetExists(key),
     defaultBranch: (repoId) => defaultBranches.get(repoId.toLowerCase()),
   };
+  // Fill field value (029): the entries of the setting, and the fields of the types they name, read
+  // once per type as metadata. No entry: no request (SC-001).
+  let fillEntries: readonly FillEntry[] = [];
+  const fillLogged = new Set<string>();
+  const readFillEntries = () => {
+    const folder = vscode.workspace.workspaceFolders?.[0]?.uri;
+    const parsed = parseFillEntries(
+      vscode.workspace.getConfiguration("romeo-azdo.fill", folder).get("fields"),
+    );
+    for (const p of parsed.problems)
+      if (!fillLogged.has(p)) {
+        fillLogged.add(p);
+        gateway.log.detail([p]);
+      }
+    fillEntries = parsed.entries;
+  };
+  readFillEntries();
+  const sameType = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const fillNamesType = (type: string) =>
+    fillEntries.some((e) => e.types.length === 0 || e.types.some((t) => sameType(t, type)));
+  /** null: the read failed (not repeated until the setting changes). */
+  const fillFieldsHeld = new Map<string, FieldInfo[] | null>();
+  const fillFieldsReading = new Map<string, Promise<FieldInfo[] | undefined>>();
+  const readFillFields = (type: string): Promise<FieldInfo[] | undefined> => {
+    const c = connection.ready?.connection;
+    if (!c || type === "" || !fillNamesType(type)) return Promise.resolve(undefined);
+    const key = `${c.org}/${c.project}/${type}`.toLowerCase();
+    const held = fillFieldsHeld.get(key);
+    if (held !== undefined) return Promise.resolve(held ?? undefined);
+    const reading = fillFieldsReading.get(key);
+    if (reading) return reading;
+    const p = withFeature("details", () => readTypeFields(gateway, c.org, c.project, type))
+      .then((list) =>
+        list.map((f) => ({ name: f.name ?? f.referenceName, referenceName: f.referenceName })),
+      )
+      .catch(() => undefined)
+      .then((list) => {
+        fillFieldsHeld.set(key, list ?? null);
+        fillFieldsReading.delete(key);
+        if (list) render();
+        return list;
+      });
+    fillFieldsReading.set(key, p);
+    return p;
+  };
+  /** The fields of a type if held; else starts the read (once) and says not known. */
+  const fillFieldsOf = (type: string): FieldInfo[] | undefined => {
+    const c = connection.ready?.connection;
+    const held = c ? fillFieldsHeld.get(`${c.org}/${c.project}/${type}`.toLowerCase()) : undefined;
+    if (held === undefined) void readFillFields(type);
+    return held ?? undefined;
+  };
+  /** The item's type, state and fields from what the views hold (no request). */
+  const fillCardOf = (id: number) => {
+    const s = myWork.state;
+    if (s.kind !== "ready") return undefined;
+    for (const g of s.data.list.groups)
+      for (const card of [...g.cards.open, ...g.cards.closed, ...g.other.open, ...g.other.closed])
+        if (card.id === id) return card;
+    return undefined;
+  };
+  const fillItemOf = (id: number) => {
+    const card = fillCardOf(id);
+    if (card) return { type: card.type, state: card.state, values: card.fields ?? {} };
+    const item = detailsStore.inputs(id)?.item;
+    return item ? { type: item.type, state: item.state, values: item.fields } : undefined;
+  };
+  const hasFill = (id: number): boolean => {
+    if (fillEntries.length === 0) return false;
+    const item = fillItemOf(id);
+    if (!item) return false;
+    const fields = fillFieldsOf(item.type);
+    return applicableEntries([...fillEntries], item, fields).length > 0;
+  };
+  /** A fill entry applies to that field (rule name or reference name) of the item, from held data. */
+  const fillAppliesTo = (id: number, field: string): boolean => {
+    if (fillEntries.length === 0) return false;
+    const item = fillItemOf(id);
+    if (!item) return false;
+    const fields = fillFieldsOf(item.type);
+    if (!fields) return false;
+    const ref = (resolveFieldName(field, fields) ?? field).toLowerCase();
+    return applicableEntries([...fillEntries], item, fields).some(
+      (a) => a.referenceName.toLowerCase() === ref,
+    );
+  };
   const menuView = (): MenuViewContext => {
     const i = sidebar.inputs;
     const list = myWork.state;
@@ -749,7 +852,8 @@ export function activate(context: vscode.ExtensionContext): void {
       prNotes,
       ...(defaultBranch !== undefined ? { defaultBranch } : {}),
       ...(timelineIds ? { onTimeline: timelineIds } : {}),
-      hasFix: (id) => alertFixes(id, sidebar.alertsOf(id)).length > 0,
+      hasFix: (id) => alertFixes(id, sidebar.alertsOf(id), (f) => fillAppliesTo(id, f)).length > 0,
+      hasFill,
       hasRun: (key) =>
         runToOpen(teamWork.runsOf(key)) !== undefined ||
         policyRunToOpen(pullRequests.policyRunsOf(key)) !== undefined,
@@ -1546,6 +1650,7 @@ export function activate(context: vscode.ExtensionContext): void {
       priorityField: cardsPriorityField(),
       asleepAfterDays: cardsAsleepAfterDays(),
       teamColors: parseTeamColors(teamColors()),
+      ...(fillEntries.length ? { fillEntries, typeFieldsOf: fillFieldsOf } : {}),
       workingOnSettings: workingOnSettings(),
       branches: i.branches,
       filters: i.filters,
@@ -1838,7 +1943,64 @@ export function activate(context: vscode.ExtensionContext): void {
     const p = item.fields["System.TeamProject"];
     return typeof p === "string" && p !== "" ? p : fallback;
   };
+  const fillDeps: FillDeps = {
+    write: {
+      read: (id) => menuDeps.write.read(id),
+      applied: (item) => menuDeps.write.applied(item),
+      error: (text) => menuDeps.write.error(text),
+    },
+    entries: () => fillEntries,
+    typeFields: readFillFields,
+    categoryOf: (type, state) => {
+      const s = myWork.state;
+      return s.kind === "ready" && s.data.process
+        ? classify(s.data.process, type, state)
+        : "Unknown";
+    },
+    context: async (item) => {
+      const c = connection.ready?.connection;
+      if (!c) return undefined;
+      const project = projectOf(item, c.project);
+      const repos = await withFeature("branches", () =>
+        repositories(gateway, c.org, project),
+      ).catch(() => undefined);
+      const base = { gateway, org: c.org, project, ...(repos ? { repositories: repos } : {}) };
+      // The item's folder: the one whose repository holds the item's branch, else the first.
+      const card = fillCardOf(item.id);
+      const refs = card?.branchRefs ?? [];
+      if (repos && refs.length > 0) {
+        const watched = await watchedRepos({ org: c.org, project, repositories: repos });
+        const found = watched.find((w) =>
+          refs.some((r) => r.repoId.toLowerCase() === w.repository.id.toLowerCase()),
+        );
+        const folder = found?.folders[0]?.uri.fsPath;
+        if (folder) return { ...base, folderPath: folder };
+      }
+      return base;
+    },
+    writeField: async (item, referenceName, value) => {
+      const c = connection.ready?.connection;
+      if (!c) return { ok: false, error: { kind: "refused", message: "Not connected." } };
+      const project = projectOf(item, c.project);
+      return withFeature("details", () =>
+        updateField(gateway, c.org, project, item.id, item.rev, referenceName, value),
+      );
+    },
+  };
   menuDeps = {
+    fill: (id) => fillWorkItem(fillDeps, id),
+    afterMove: (before, after) => {
+      const type = before.fields["System.WorkItemType"];
+      const state = before.fields["System.State"];
+      return offerAfterMove(
+        fillDeps,
+        {
+          type: typeof type === "string" ? type : "",
+          state: typeof state === "string" ? state : "",
+        },
+        after,
+      );
+    },
     lastRunUrl: (key) => {
       const c = connection.ready?.connection;
       const buildId =
@@ -2172,6 +2334,8 @@ export function activate(context: vscode.ExtensionContext): void {
       await linkPullRequestTo(menuDeps, id, prId);
     },
     openItem: (id) => detailsPanels.open(id),
+    canFill: (id, field) => fillAppliesTo(id, field),
+    fill: (id, field) => fillFix(fillDeps, id, field),
   });
   flowDeps.branch = registerBranchCommands(context, {
     gateway,
@@ -2241,6 +2405,11 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration("romeo-azdo.rules")) rulesStore.refresh();
+      if (e.affectsConfiguration("romeo-azdo.fill")) {
+        readFillEntries();
+        fillFieldsHeld.clear();
+        render();
+      }
       if (affectsConnection(e)) void connection.refresh();
       else if (affectsTeams(e)) reloadList();
       else if (affectsSidebar(e)) render();

@@ -745,6 +745,25 @@ describe("DetailsStore.moveState (012 US2, FR-019, R1)", () => {
     expect(w.written.mock.calls[0]![0]).toMatchObject({ id: 1, rev: 2 });
   });
 
+  it("calls moved with the item before and the PATCH answer (029 US2), and not on a refusal", async () => {
+    const moved = vi.fn();
+    const w = writer(() => Promise.resolve(answer("Closed")));
+    const t = setup(listed, { ...w, moved });
+    await t.store.open(1);
+    await t.store.moveState(1, "Closed", 1);
+    expect(moved).toHaveBeenCalledTimes(1);
+    expect(moved.mock.calls[0]![0].fields["System.State"]).toBe("Active");
+    expect(moved.mock.calls[0]![1]).toMatchObject({ id: 1, rev: 2 });
+    const refused = vi.fn();
+    const r = writer(() =>
+      Promise.resolve({ ok: false, error: { kind: "refused", message: "no" } }),
+    );
+    const t2 = setup(listed, { ...r, moved: refused });
+    await t2.store.open(1);
+    await t2.store.moveState(1, "Closed", 1);
+    expect(refused).not.toHaveBeenCalled();
+  });
+
   it("a refusal restores the previous item and sets the error", async () => {
     const w = writer(() =>
       Promise.resolve({ ok: false, error: { kind: "refused", message: "no" } }),

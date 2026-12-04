@@ -475,6 +475,31 @@ describe("Change state… (017 FR-006)", () => {
     expect(qp.dispose).toHaveBeenCalled();
   });
 
+  it("calls afterMove with the item before and the one written, without waiting for it (029 US2)", async () => {
+    const afterMove = vi.fn(() => new Promise<void>(() => {}));
+    const { menu } = deps({
+      read: vi.fn(async () => ({
+        ...item(5),
+        fields: { "System.WorkItemType": "Story", "System.State": "Alpha" },
+      })),
+    });
+    menu.afterMove = afterMove;
+    const { qp, done } = await start(menu);
+    qp.selectedItems = [qp.items[1]];
+    qp.accept();
+    await done;
+    expect(afterMove).toHaveBeenCalledWith(
+      expect.objectContaining({ rev: 5 }),
+      expect.objectContaining({ rev: 6 }),
+    );
+    const none = deps();
+    none.menu.afterMove = vi.fn();
+    const again = await start(none.menu);
+    again.qp.hide();
+    await again.done;
+    expect(none.menu.afterMove).not.toHaveBeenCalled();
+  });
+
   it("picking the current state, or closing, writes nothing", async () => {
     const { menu } = deps({
       read: vi.fn(async () => ({
@@ -533,6 +558,20 @@ describe("Change state… (017 FR-006)", () => {
     expect(write.error).toHaveBeenCalledWith(expect.stringContaining("changed in Azure DevOps"));
     expect(write.info).not.toHaveBeenCalled();
     expect(write.read).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Fill field value… (029 FR-007)", () => {
+  const entry = ACTION_CATALOG.find((e) => e.action === "fillField")!;
+  it("calls fill with the item's id", async () => {
+    const { menu } = deps();
+    const fill = vi.fn();
+    await runEntry({ ...menu, fill }, entry, WORK_ITEM);
+    expect(fill).toHaveBeenCalledWith(24);
+  });
+  it("does nothing, without error, when fill is not wired", async () => {
+    const { menu } = deps();
+    await expect(runEntry(menu, entry, WORK_ITEM)).resolves.toBeUndefined();
   });
 });
 

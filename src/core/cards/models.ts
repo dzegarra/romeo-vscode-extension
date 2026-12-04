@@ -149,6 +149,8 @@ export interface WorkItemCardModel extends CardShell {
   links?: CardLink[];
   /** 025: the team rules the item breaks, one red line each; absent: none or every rule off. */
   alerts?: CardAlert[];
+  /** 029: the fields a fill entry can fill on this item (entry field names); absent: none. */
+  fillFields?: string[];
   /** The fold: task rows, then the pull requests linked to no task. Empty: no fold. */
   fold: FoldRow[];
   /** What it waits for and what waits for it, for the hover card (FR-010); absent: no chain. */

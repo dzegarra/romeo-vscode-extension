@@ -43,6 +43,8 @@ export interface WorkItemMenuInput {
   onTimeline?: boolean;
   /** A broken team rule of the item has a fix (025). */
   hasFix?: boolean;
+  /** A fill entry applies to the item (029). */
+  hasFill?: boolean;
 }
 
 export interface PullRequestMenuInput {
@@ -157,6 +159,7 @@ export function workItemMenuFlags(input: WorkItemMenuInput, env: MenuEnvironment
     canHaveDependencies: requirementLike(input),
     onTimeline: input.onTimeline === true,
     hasFix: input.hasFix === true,
+    hasFill: input.hasFill === true,
     canCreateBranch:
       env.openRepoId !== undefined &&
       input.branch === null &&

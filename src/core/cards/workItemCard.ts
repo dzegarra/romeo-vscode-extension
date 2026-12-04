@@ -26,6 +26,8 @@ import { asleepOf } from "../timeline/asleep";
 import type { AxisDay } from "../timeline/types";
 import { factsByKey, prChipOf } from "./prChip";
 import { teamBadges } from "./teamInitials";
+import { applicableEntries, type FieldInfo } from "../fill/entries";
+import type { FillEntry } from "../fill/settings";
 import { teamColorOverride, type TeamColors } from "./teamColors";
 
 export interface WorkItemCardInput {
@@ -54,6 +56,22 @@ export interface WorkItemCardInput {
   now?: number;
   /** 025: the alerts of the item (core/rules); empty or absent: none. */
   alerts?: readonly { rule: string; message: string }[];
+  /** 029: `romeo-azdo.fill.fields`, parsed; empty or absent: no Fill. */
+  fillEntries?: readonly FillEntry[];
+  /** 029: the fields of a type (`typeFields`, cached); unread: undefined, and no entry is offered. */
+  typeFieldsOf?: (type: string) => readonly FieldInfo[] | undefined;
+}
+
+/** The names of the fill entries that apply to the card's item (029 FR-007). */
+export function fillFieldsOf(input: WorkItemCardInput): string[] {
+  const { card, fillEntries, typeFieldsOf } = input;
+  if (!fillEntries?.length || !typeFieldsOf) return [];
+  const fields = typeFieldsOf(card.type);
+  return applicableEntries(
+    [...fillEntries],
+    { type: card.type, state: card.state, values: card.fields ?? {} },
+    fields ? [...fields] : undefined,
+  ).map((a) => a.entry.field);
 }
 
 /** The text of a field value: a string, a number, or an identity's name; else none. */
@@ -362,6 +380,7 @@ export function buildWorkItemCard(input: WorkItemCardInput): WorkItemCardModel {
   const chain = chainOf(card, input.process, input.followedTeams, input.team, input.teamColors);
   const asleep = asleepOfCard(card, input.asleepAfterDays, input.now ?? Date.now());
   const links = linksOf(card);
+  const fillFields = fillFieldsOf(input);
   const done = card.category === "Completed" || card.category === "Removed";
   const stateChanged = card.fields?.["System.StateChangeDate"];
   const finishedAt =
@@ -404,6 +423,7 @@ export function buildWorkItemCard(input: WorkItemCardInput): WorkItemCardModel {
     ...(input.alerts?.length
       ? { alerts: input.alerts.map((a) => ({ rule: a.rule, message: a.message })) }
       : {}),
+    ...(fillFields.length ? { fillFields } : {}),
     fold: foldOf(card, input.pullRequests),
     track: { stations: track.stations, caption: track.caption },
   };

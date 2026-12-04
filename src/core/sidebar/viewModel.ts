@@ -40,6 +40,8 @@ import { buildTrack, type Track } from "../track/track";
 import { workingOn as workingOnOf } from "./workingOn";
 import type { TeamPlan } from "../myWork/boardVisibility";
 import type { Alert } from "../rules/alerts";
+import type { FieldInfo } from "../fill/entries";
+import type { FillEntry } from "../fill/settings";
 import {
   alertsOfCard,
   anyWorkItemRuleOn,
@@ -101,6 +103,9 @@ export interface SidebarInput extends ViewModelInput {
   asleepAfterDays?: number;
   /** `romeo-azdo.teams.colors`, parsed: a colour per team name for the team badge (018 FR-006). */
   teamColors?: TeamColors;
+  /** 029: the fill entries and the fields of a type (cached); the cards carry `fillFields`. */
+  fillEntries?: readonly FillEntry[];
+  typeFieldsOf?: (type: string) => readonly FieldInfo[] | undefined;
   /** The signed-in user's id (the "You" of the reviewers) and the clock of the ages (018 FR-005). */
   meId?: string;
   now?: number;
@@ -255,6 +260,8 @@ function slice(
     workingOn: WorkingOnSettings;
     /** 025: the alerts by item id. */
     alerts?: ReadonlyMap<number, readonly Alert[]>;
+    fillEntries?: readonly FillEntry[];
+    typeFieldsOf?: (type: string) => readonly FieldInfo[] | undefined;
   },
 ) {
   const cards = cardsOf(list);
@@ -334,6 +341,8 @@ function slice(
               now: settings.now,
               visibleIds,
               ...(settings.alerts?.get(card.id) ? { alerts: settings.alerts.get(card.id)! } : {}),
+              ...(settings.fillEntries ? { fillEntries: settings.fillEntries } : {}),
+              ...(settings.typeFieldsOf ? { typeFieldsOf: settings.typeFieldsOf } : {}),
             }),
           }
         : {}),
@@ -569,6 +578,8 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
             ...(input.teamColors ? { teamColors: input.teamColors } : {}),
             now: input.now ?? Date.now(),
             alerts: alertsById,
+            ...(input.fillEntries ? { fillEntries: input.fillEntries } : {}),
+            ...(input.typeFieldsOf ? { typeFieldsOf: input.typeFieldsOf } : {}),
             workingOn: workingOnSettings,
             followedTeams: [
               ...new Set(

@@ -117,6 +117,8 @@ export interface DetailsDeps {
   ) => Promise<UpdateStateResult>;
   /** A write succeeded: the sidebar's copy of the item follows at once (`MyWorkStore.applyItem`). */
   written?: (item: WorkItem) => void;
+  /** `moveState` succeeded (029 US2): the item before and what the PATCH returned; not awaited. */
+  moved?: (before: WorkItem, after: BatchItem) => void;
   /** Creates a child (API-WI-18): `createChild` of the gateway. */
   createChild?: (
     org: string,
@@ -415,6 +417,7 @@ export class DetailsStore {
         if (item.relations === undefined) delete item.relations;
         this.own.set(id, { item, at: this.now() });
         this.deps.written?.(item);
+        this.deps.moved?.(before, result.item);
       } else {
         this.errors.set(id, result.error);
       }

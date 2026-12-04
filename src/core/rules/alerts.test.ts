@@ -379,7 +379,11 @@ describe("findAlerts", () => {
     });
     it("flags the empty listed fields of the type", () => {
       expect(findAlerts(story({ fields: { [EFFORT]: 3, "Custom.Days": "" } }), r)).toEqual([
-        { rule: "requiredFields", message: '"Custom.Days" is empty' },
+        {
+          rule: "requiredFields",
+          message: '"Custom.Days" is empty',
+          fix: { field: "Custom.Days" },
+        },
       ]);
       expect(rulesOf(story({ fields: {} }), r)).toEqual(["requiredFields", "requiredFields"]);
     });
