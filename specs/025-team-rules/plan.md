@@ -1,0 +1,153 @@
+# Implementation Plan: Team rules (opt-in)
+
+**Branch**: `main` | **Date**: 2026-12-04 | **Spec**: [spec.md](spec.md)
+
+## Summary
+
+Port OLD's team rules (OLD = `vscode-azdo-workitems`): work item alerts on the sidebar cards, the Work tab banner with Show only these, the badge count and a "N to fix" status bar item; PR warnings and cautions on 020's cards; fixes in the right-click menu; build notes made generic as required changes. Every rule off by default (FR-001), except the branch-policy reviewer check (FR-013). Decisions sit in a new `src/core/rules/` with OLD's tests, adapted to categories (FR-002); the stores only add the reads a rule that is on needs (FR-008, FR-009).
+
+## Technical Context
+
+Only what this feature adds to docs/architecture.md:
+
+- **Dependencies**: none new. Path globs of story 4 by a small matcher in `core/rules/requiredChanges.ts` (`*` within a folder, `**` across), no library.
+- **Storage**: memory: duplicate originals by id + revision, area owners and their sprints (team metadata freshness of 006), required-changes answers by PR head commit (failure retried after 10 min). Disk cache (006/FR-005): the changes of a head commit (cannot change).
+- **Performance Goals** (FR-008, FR-009, SC-001): every rule off → 0 extra requests, FR-013 included when 020's evaluations carry the settings (expected: `next.ts` already reads `configuration.settings.minimumApproverCount`). `duplicates`: 1 batch read per refresh, only for ids not cached at their revision. `notInSprintPlan`: 1 team field values read per team owning an area of a checked item + its iterations, as team metadata. Required changes: 1 iteration changes read per new head commit of an active published PR, plus 1 repository read once per repository and pattern (does any file match `paths`). Labels: on the PR list answer if T1 shows they are there; else 1 labels read per PR per head commit.
+- **Scale**: up to 200 sidebar items, 30 active PRs, a few required-changes entries.
+
+## Constitution Check
+
+- I: no type, state, field, tag or label name in code: categories (FR-002), every name from settings (`requiredFields`, `tagGroups`, `requiredChanges`, `titlePattern`); the PR-task title default `PR|Pull Request` is a setting default, not code logic. Opt-in, off by default (FR-001).
+- II: a rule whose input is unread (tasks, links, duplicate originals, area owners, linked work items, changes, labels, policies) returns nothing (edge cases, scenario 2.4); unknown names in settings are ignored.
+- III: fixes and "Add label" ask first and say what they write; the state change uses 017's revision test; no background write.
+- IV: cost above; reads gated on the rule's setting; changes cached by commit.
+- V: FR-010: T1 verifies labels in the PR list and adding one, the iteration changes base-to-head, the evaluation settings, the linking policy's item kind, and the repository path check; records API-PR-11 to 14 before any code.
+- VI: alerts, fixes, PR warnings, policy reviewer check, cautions, required changes, badge count and status bar order pure in `src/core/rules/`, OLD tests ported on recorded data of the four projects.
+- IX UI: faithful ports, no canvas round (FR-011); tokens only; the status bar item and the badge are native (FR-012).
+
+**Gate**: passes.
+
+## Project Structure
+
+```text
+src/core/rules/                    # new, each with *.test.ts ported from OLD
+  settings.ts        # read + validate romeo-azdo.rules.* (invalid regex → off, logged once)
+  alerts.ts          # OLD rules/alerts.ts by category (FR-002, FR-003): Alert[] per item
+  tagGroups.ts       # FR-003 tag groups (replaces OLD stretch rule)
+  alertFixes.ts      # OLD alertFixes + one fix per open task (GAP-30)
+  prWarnings.ts      # OLD ruleWarnings + autoCompleteWarnings (FR-006), reviewer wording (REVIEW-CARD-2)
+  policyReviewers.ts # FR-013 + the "one message, larger shortfall" merge with minRequiredReviewers
+  cautions.ts        # OLD pullRequestCautions + sizeCaution (MYPR-CAUTION-1, 2)
+  requiredChanges.ts # OLD buildNotes generic: glob, skip label, decision (story 4)
+  alertCount.ts      # banner counts (shown / hidden by filters), badge lines
+src/core/statusBar/order.ts        # + rulesToFix (STATUSBAR-ORDER-1: right of myPullRequests)
+src/core/sidebar/filters.ts        # alwaysShowAlerts, "only alerts" filter (Show only these)
+src/core/cards/workItemCard.ts, models.ts   # alerts[] on the card model
+src/core/cards/pullRequestCard.ts, models.ts # warnings[], cautions, reviewerNote; status "ready" off when a blocking warning
+src/core/track/                    # PR station lit by a rule warning (018)
+src/core/details/beforeCompletion.ts # alerts first (OLD rules/beforeCompletion.ts)
+src/core/menu/catalog.ts           # "Fix a broken team rule…" on work items
+src/azdo/endpoints/pullRequests.ts # + prLabels / addPrLabel (API-PR-11), changes base..head (API-PR-12)
+src/azdo/endpoints/git.ts          # + pathExists(repo, glob prefix) (API-PR-14)
+src/azdo/endpoints/wit.ts, work.ts # reuse batch read and teamfieldvalues (API-TEAM-6)
+src/store/rulesStore.ts            # new: duplicate originals, area owners, changes/labels caches; recompute on settings change
+src/store/sidebarStore.ts, pullRequestStore.ts # feed rulesStore, attach alerts / warnings
+src/vscode/rulesStatusBar.ts       # "N to fix" item; click → Work tab, Show only these
+src/vscode/activityBadge.ts        # + source "rules" (024 FR-013 tooltip line)
+src/commands/rules.ts              # fixRule (quick pick of fixes), addSkipLabel
+src/webview/protocol.ts            # banner + showOnlyAlerts messages
+src/webview/components/WorkItemCard, Banner, PullRequestCard, BeforeCompletion # alert lines, banner, warnings, cautions, note
+src/webview/myWork/WorkTab.tsx, PrsTab.tsx # banner on top of the Work tab; PR card props
+src/extension.ts, package.json     # wiring, settings (resource scope), command, menu
+```
+
+**Structure Decision**: one `core/rules` folder for every team rule, so the opt-in convention code is in one place and the rest of `core` stays convention-free (I); stores only gather inputs, as 019b and 020 do.
+
+**UI**:
+
+| Component / screen                      | Path | Reference                                              | States                                            |
+| --------------------------------------- | ---- | ------------------------------------------------------ | ------------------------------------------------- |
+| WorkItemCard alert lines                | port | OLD card alert lines (ALERT-SHOW-1)                    | one, three alerts; compact count with tooltip     |
+| Alerts banner (Banner)                  | port | OLD `Banners.tsx`                                      | count, hidden by filters, Show only these on      |
+| PullRequestCard warnings, cautions      | port | OLD `myPullRequestWarnings`, `myPullRequests` cautions | error, warning, Add label action, age, size, both |
+| PullRequestCard reviewer note           | port | OLD `reviewCard.ts` (REVIEW-CARD-2)                    | one rule, several                                 |
+| BeforeCompletion alert rows             | port | OLD `rules/beforeCompletion.ts`                        | alerts first, none                                |
+| "N to fix" status bar item, badge count | port | OLD "work items to fix" item, `statusBarOrder.ts`      | hidden at 0                                       |
+
+## Decisions
+
+- **Alert inputs**: `alerts.ts` takes one `AlertInput` per checked item, built by the sidebar store from what 019/019b hold (children, their states and categories, branch and PR links, PR statuses); each optional part absent means "not read", and the rules using it are silent (II).
+- **PR task** (FR-003): the child task linked to the PR; else, once per PR, the first unlinked open child task whose title matches `titlePattern` (case ignored). Expected states: InProgress while the PR is active, Completed once completed; abandoned PRs skipped.
+- **Duplicates**: reuse the card's `duplicateItems` links; the other side's iteration from the batch read (`System.IterationPath`, `System.Rev`), cached by id + revision.
+- **Not in sprint plan**: owner teams of the item's area from each team's `teamfieldvalues` (API-TEAM-6, `includeChildren`); alert only when every owner team was read and none has the item's iteration among its sprints; area with no owner → silent.
+- **Show only these** (ALERT-SHOW-2..4): a webview-only filter flag; the banner counts items with alerts shown and hidden by the other filters; `alwaysShowAlerts` lets an item with alerts pass the other filters.
+- **Ready to merge**: an error-level rule warning keeps `prStatus` from "ready"; cautions never do (MYPR-CAUTION). Track's PR station uses the same flag.
+- **Policy reviewers (FR-013)**: from 020's evaluations (`configuration.settings`, highest `minimumApproverCount` among enabled blocking ones); silent when the evaluations are unread or a reviewer `isContainer`. If T1 shows settings missing on evaluations, one `policy/configurations` read per repository as metadata.
+- **Required changes**: changes from base to head of the PR (T1 picks the call: iteration `$compareTo=0` on the last iteration, API-PR-5); match on `item.path` without the leading `/`; the repository check (a file matches) once per repository + pattern, as metadata. Add label: `POST …/pullRequests/{id}/labels { name }` after a confirmation.
+- **Fixes**: `commands/rules.ts` shows a quick pick of `alertFixes` and runs 017's flows (change state, add task, link branch, link PR, open item); nothing for rules without a fix.
+- **Settings change**: `onDidChangeConfiguration("romeo-azdo.rules")` recomputes from held data and starts any newly needed read; turning a rule off drops its reads (SC-003).
+- **Badge and status bar**: `activityBadge.set("rules", n, ["N work items to fix"])`; `STATUS_BAR_PRIORITY.rulesToFix = 86`.
+
+## Data
+
+```ts
+// src/core/rules/alerts.ts
+type RuleId =
+  | "tasksOpenWhenFinished"
+  | "taskBranchNotLinked"
+  | "taskPullRequestNotLinked"
+  | "pullRequestTask"
+  | "noTasksWhenStarted"
+  | "duplicates"
+  | "notInSprintPlan"
+  | "requiredFields"
+  | "tagGroups";
+interface Alert {
+  rule: RuleId;
+  message: string;
+  fix?: { branch?: string; prId?: number; itemId?: number; taskIds?: number[] };
+}
+// src/core/rules/prWarnings.ts
+interface PrWarning {
+  text: string;
+  severity: "error" | "warning";
+  concern: "pr" | "merge";
+  action?: { addLabel: string };
+}
+interface Caution {
+  kind: "age" | "size";
+  text: string;
+}
+// settings (FR-003, FR-006, story 4)
+interface RequiredFieldsRule {
+  types: string[];
+  states: string[];
+  fields: string[];
+}
+interface TagGroup {
+  name: string;
+  tags: string[];
+  titleText?: string;
+}
+interface RequiredChange {
+  name: string;
+  paths: string;
+  skipLabel: string;
+}
+```
+
+## Messages
+
+- Host → sidebar: cards carry `alerts` / `warnings` / `cautions` / `reviewerNote`; `alertsBanner { shown, hidden }`.
+- Sidebar → host: `showOnlyAlerts { on }`, `addSkipLabel { prKey, label }`.
+- Commands: `romeo-azdo.fixTeamRule` (work item menu), `romeo-azdo.showWorkToFix` (status bar click).
+- Settings (resource scope): `rules.*` of FR-003, FR-004, FR-006, `rules.pullRequestTask.titlePattern`, `rules.pullRequests.requiredChanges`.
+
+## Checks
+
+1. Agile: `rules.tasksOpenWhenFinished` on, Resolved requirement with an open task: red line, banner 1, badge 1, "1 to fix"; off: all gone, no reload.
+2. Scrum, Basic, CMMI: each work item rule on a crafted item, silent on tasks.
+3. `minRequiredReviewers` 2, PR with one required reviewer: warning, not Ready to merge; reviewer sees the note. Policy of 2 approvals alone: the policy message.
+4. Fix on "branch not linked": confirmation, link written, alert gone next refresh.
+5. `requiredChanges` on `CHANGELOG.md`: PR warns; Add label clears it; a push touching the file clears it.
+6. Request log, every rule off: no new request but FR-013's (SC-001).
