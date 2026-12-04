@@ -65,7 +65,7 @@
 
 ## Phase 7: Polish
 
-- [ ] T016 Run the Checks of plan.md (1–7) on the test org, including the request log with every rule off (SC-001); fix gaps; docs/migration-inventory.md "Alerts banner" updated. Harness: all passed (2026-12-04), results in plan.md; fixes: unlinked item read as links unread (myWorkStore), one repository check per repository (rulesStore), "at least 1 approval". Owner's checks in VS Code open.
+- [x] T016 Run the Checks of plan.md (1–7) on the test org, including the request log with every rule off (SC-001); fix gaps; docs/migration-inventory.md "Alerts banner" updated. Harness: all passed (2026-12-04), results in plan.md; fixes: unlinked item read as links unread (myWorkStore), one repository check per repository (rulesStore), "at least 1 approval". Owner checked in VS Code (2026-12-04): all works.
 
 ---
 
