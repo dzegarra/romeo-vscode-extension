@@ -362,6 +362,8 @@ export interface ProjectField {
   referenceName: string;
   name: string;
   type: string;
+  /** `isPicklist` of API-WI-14; absent: not a picklist. */
+  isPicklist?: true;
 }
 
 export async function projectFields(
@@ -369,7 +371,7 @@ export async function projectFields(
   org: string,
   project: string,
 ): Promise<ProjectField[]> {
-  const a = await gateway.json<{ value?: Partial<ProjectField>[] }>({
+  const a = await gateway.json<{ value?: (Partial<ProjectField> & { isPicklist?: boolean })[] }>({
     org,
     method: "GET",
     path: `/${enc(project)}/_apis/wit/fields`,
@@ -382,6 +384,7 @@ export async function projectFields(
             referenceName: f.referenceName,
             name: f.name,
             type: String(f.type ?? "string"),
+            ...(f.isPicklist === true ? { isPicklist: true as const } : {}),
           },
         ]
       : [],

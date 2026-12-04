@@ -195,7 +195,7 @@ See [Fill field values](fill-field-values.md) for each source, the placeholders 
 
 ### Examples of the settings that take a list or an object
 
-Generic values to copy and adapt. Names of types, states, fields and tags must be the ones of your project.
+Generic values to copy and adapt. Names of types, states, fields and tags must be the ones of your project. **Romeo: Open glossary** lists the exact type, state, field and board-column names of your project; click a name to copy it.
 
 ```json
 {

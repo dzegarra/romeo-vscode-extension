@@ -32,7 +32,7 @@ Flag a fixed bug whose "Integrated in build" field is empty, and let Fill correc
 }
 ```
 
-The names of types, states, fields, feeds and pipelines must be the ones of your project. `field` is a reference name or the name shown in the form.
+The names of types, states, fields, feeds and pipelines must be the ones of your project. `field` is a reference name or the name shown in the form. **Romeo: Open glossary** lists the exact type, state, field and board-column names of your project; click a name to copy it.
 
 ## The entry
 

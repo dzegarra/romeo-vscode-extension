@@ -32,8 +32,8 @@ Format: `[ID] [P] [Story] [UI:plain]`. `[UI:plain]` is the owner's waiver (spec,
 
 **Independent Test**: spec US1; plan Check 1, 4.
 
-- [ ] T005 [US1] `src/core/glossary/fields.ts` + test: rows from 012's `parseForm` groups (header, then Details groups), then fields the form does not show by label; kind and picklist flag from the project field list, `required` from the type's fields (FR-005); form unreadable → rows by label without groups (FR-004). Fixtures of the four processes (Agile Bug "Repro Steps" → `Microsoft.VSTS.TCM.ReproSteps`, a `Custom.*` field).
-- [ ] T006 [US1] Fields section in `glossaryStore.ts` (project fields 1, chosen type's fields + form 2, `pickType`, session-persistent type and fold state, other types on pick) and the Fields UI in `App.tsx`: type picker (hidden and disabled types last), table, Required mark, focusable names, Enter/click copies, "Copied <name>" status line (FR-009). Stories: loaded, one section in error. [UI:plain] Self-check: ui-check. Depends on T004, T005.
+- [x] T005 [US1] `src/core/glossary/fields.ts` + test: rows from 012's `parseForm` groups (header, then Details groups), then fields the form does not show by label; kind and picklist flag from the project field list, `required` from the type's fields (FR-005); form unreadable → rows by label without groups (FR-004). Fixtures of the four processes (Agile Bug "Repro Steps" → `Microsoft.VSTS.TCM.ReproSteps`, a `Custom.*` field).
+- [x] T006 [US1] Fields section in `glossaryStore.ts` (project fields 1, chosen type's fields + form 2, `pickType`, session-persistent type and fold state, other types on pick) and the Fields UI in `App.tsx`: type picker (hidden and disabled types last), table, Required mark, focusable names, Enter/click copies, "Copied <name>" status line (FR-009). Stories: loaded, one section in error. [UI:plain] Self-check: ui-check. Depends on T004, T005.
 
 ---
 
@@ -43,9 +43,9 @@ Format: `[ID] [P] [Story] [UI:plain]`. `[UI:plain]` is the owner's waiver (spec,
 
 **Independent Test**: spec US2; plan Check 2.
 
-- [ ] T007 [P] [US2] `src/core/glossary/types.ts` + test: types with name, reference name, colour, icon, level of the first chosen team (002/teamBacklog), hidden/disabled last, states in process order with category (FR-006).
-- [ ] T008 [P] [US2] `src/core/glossary/boards.ts` + test: levels in rank order (portfolio highest first, then requirement, then task), hidden levels out, column → state per type, split Doing / Done (FR-007); a board read that fails (400 API-PROCX-15, 500 TF400499 per API-PROCX-26) → team block `error`.
-- [ ] T009 [US2] Types and Board columns sections in `glossaryStore.ts` (process model and team data from cache; per chosen team 1 + levels reads, cached; `noTeams` → "Choose teams to see their boards" with `chooseTeams`) and in `App.tsx` (TypeMarker, StateMarker, Badge; "Boards could not be read" line per team). Stories: loaded with two teams, a team in error, no teams. [UI:plain] Self-check: ui-check. Depends on T006, T007, T008.
+- [x] T007 [P] [US2] `src/core/glossary/types.ts` + test: types with name, reference name, colour, icon, level of the first chosen team (002/teamBacklog), hidden/disabled last, states in process order with category (FR-006).
+- [x] T008 [P] [US2] `src/core/glossary/boards.ts` + test: levels in rank order (portfolio highest first, then requirement, then task), hidden levels out, column → state per type, split Doing / Done (FR-007); a board read that fails (400 API-PROCX-15, 500 TF400499 per API-PROCX-26) → team block `error`.
+- [x] T009 [US2] Types and Board columns sections in `glossaryStore.ts` (process model and team data from cache; per chosen team 1 + levels reads, cached; `noTeams` → "Choose teams to see their boards" with `chooseTeams`) and in `App.tsx` (TypeMarker, StateMarker, Badge; "Boards could not be read" line per team). Stories: loaded with two teams, a team in error, no teams. [UI:plain] Self-check: ui-check. Depends on T006, T007, T008.
 
 ---
 
@@ -55,8 +55,8 @@ Format: `[ID] [P] [Story] [UI:plain]`. `[UI:plain]` is the owner's waiver (spec,
 
 **Independent Test**: spec US3; plan Check 3.
 
-- [ ] T010 [P] [US3] `src/core/glossary/search.ts` + test: normalise (case, accents), filter each section by any name in a row, group field matches by type, per-section "No match".
-- [ ] T011 [US3] Search in `App.tsx`: filter in the webview (FR-010); the first search sends `loadAllTypes` and the store loads missing types' fields and forms, at most 4 at a time (plan Performance), shown as a loading line in Fields; clearing restores the view and the chosen type. Stories: search with no match, search matching a column. [UI:plain] Self-check: ui-check. Depends on T009, T010.
+- [x] T010 [P] [US3] `src/core/glossary/search.ts` + test: normalise (case, accents), filter each section by any name in a row, group field matches by type, per-section "No match".
+- [x] T011 [US3] Search in `App.tsx`: filter in the webview (FR-010); the first search sends `loadAllTypes` and the store loads missing types' fields and forms, at most 4 at a time (plan Performance), shown as a loading line in Fields; clearing restores the view and the chosen type. Stories: search with no match, search matching a column. [UI:plain] Self-check: ui-check. Depends on T009, T010.
 
 ---
 
@@ -66,14 +66,14 @@ Format: `[ID] [P] [Story] [UI:plain]`. `[UI:plain]` is the owner's waiver (spec,
 
 **Independent Test**: spec US4.
 
-- [ ] T012 [US4] Tags section (store read of `projectTags`, wrapped list, "No tags in this project") and, if T001 confirmed values, `values` in `fields.ts` plus an unfoldable picklist row (not unfoldable when values are unreadable, FR-004); tags and values join the search. Story: tags and an unfolded picklist. [UI:plain] Self-check: ui-check. Depends on T011.
+- [x] T012 [US4] Tags section (store read of `projectTags`, wrapped list, "No tags in this project") and, if T001 confirmed values, `values` in `fields.ts` plus an unfoldable picklist row (not unfoldable when values are unreadable, FR-004); tags and values join the search. Story: tags and an unfolded picklist. [UI:plain] Self-check: ui-check. Depends on T011.
 
 ---
 
 ## Phase 7: Documentation and checks
 
-- [ ] T013 [P] Point to the glossary where settings ask for names (FR-014): `docs/guide/settings.md`, `team-rules.md`, `fill-field-values.md`; guide README if it lists commands.
-- [ ] T014 Run the Checks of plan.md (1–6) on the test org, including the request count of a cold and a warm open; fix what fails; record the results in the commit message; tick this file. Depends on T012, T013.
+- [x] T013 [P] Point to the glossary where settings ask for names (FR-014): `docs/guide/settings.md`, `team-rules.md`, `fill-field-values.md`; guide README if it lists commands.
+- [x] T014 Run the Checks of plan.md (1–6) on the test org, including the request count of a cold and a warm open; fix what fails; record the results in the commit message; tick this file. Depends on T012, T013.
 
 ---
 
