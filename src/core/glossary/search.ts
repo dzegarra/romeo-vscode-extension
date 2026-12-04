@@ -16,7 +16,7 @@ export function normalise(s: string): string {
 const hit = (q: string, ...texts: (string | undefined)[]) =>
   texts.some((t) => t !== undefined && normalise(t).includes(q));
 
-/** Fields by type: only the rows matching label, ref, group or a value; types without a match are left out. */
+/** Fields by type: only the rows matching label, reference name, group or a value; types without a match are left out. */
 export function filterFields(
   query: string,
   byType: Readonly<Record<string, GlossaryField[]>>,
@@ -25,17 +25,17 @@ export function filterFields(
   if (!q) return { ...byType };
   const out: Record<string, GlossaryField[]> = {};
   for (const [type, rows] of Object.entries(byType)) {
-    const kept = rows.filter((f) => hit(q, f.label, f.ref, f.group, ...(f.values ?? [])));
+    const kept = rows.filter((f) => hit(q, f.label, f.referenceName, f.group, ...(f.values ?? [])));
     if (kept.length > 0) out[type] = kept;
   }
   return out;
 }
 
-/** Types matching name, ref or any state name. */
+/** Types matching name, reference name or any state name. */
 export function filterTypes(query: string, types: readonly GlossaryType[]): GlossaryType[] {
   const q = normalise(query);
   if (!q) return [...types];
-  return types.filter((t) => hit(q, t.name, t.ref, ...t.states.map((s) => s.name)));
+  return types.filter((t) => hit(q, t.name, t.referenceName, ...t.states.map((s) => s.name)));
 }
 
 /**

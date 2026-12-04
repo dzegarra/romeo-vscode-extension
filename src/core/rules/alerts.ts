@@ -38,6 +38,8 @@ export interface Alert {
     createTask?: true;
     /** `requiredFields`: the empty field, as the rule names it (029 Fill); `fillReopened`: the field to clear. */
     field?: string;
+    /** The label of `field`, for the fix's text. */
+    label?: string;
   };
 }
 
@@ -75,13 +77,17 @@ export interface AlertPullRequest {
 
 /** 029 US3: a fill entry with `clearWhenReopened` whose field has a value on the item. */
 export interface FillClearCheck {
-  /** The entry's field, as the setting names it. */
+  /** The entry's field, as the setting names it (its reference name). */
   field: string;
+  /** The field's label, for the text. */
+  label: string;
   /** The value held, as text. */
   value: string;
-  /** The entry's states (names, for the text) and their categories (for the decision). */
+  /** The entry's states (names, for the text) and where they stand in the type (for the decision). */
   states: string[];
-  stateCategories: Classified[];
+  statePositions: (number | undefined)[];
+  /** Where the item's state stands in the type; undefined: Removed or unknown. */
+  position: number | undefined;
 }
 
 export interface AlertInput {
@@ -112,6 +118,8 @@ export interface AlertInput {
   teamPlans?: readonly TeamPlan[];
   /** 029: the entries to clear when reopened that hold a value; absent: none or not read. */
   fillClear?: FillClearCheck[];
+  /** The label of a field of the item's type, for the texts; absent or unknown: the reference name. */
+  labelOf?: (referenceName: string) => string | undefined;
 }
 
 const isFinished = (c: Classified): boolean => c === "Resolved" || c === "Completed";
@@ -314,25 +322,28 @@ function requiredFieldAlerts(input: AlertInput, rules: WorkItemRules): Alert[] {
   for (const rule of rules.requiredFields) {
     if (rule.types.length > 0 && !includesName(rule.types, input.type)) continue;
     if (rule.states.length > 0 && !includesName(rule.states, input.state)) continue;
-    for (const f of rule.fields) names.add(f);
+    for (const f of rule.referenceNames) names.add(f);
   }
   return [...names]
     .filter((f) => known.has(lower(f)) && isEmpty(bag.get(lower(f))))
-    .map((f) => ({
-      rule: "requiredFields" as const,
-      message: `"${f}" is empty`,
-      fix: { field: f },
-    }));
+    .map((f) => {
+      const label = input.labelOf?.(f) ?? f;
+      return {
+        rule: "requiredFields" as const,
+        message: `"${label}" is empty`,
+        fix: { field: f, label },
+      };
+    });
 }
 
 /** A value left on an item that went back before every state of its fill entry (029 FR-008). */
 function fillReopenedAlerts(input: AlertInput): Alert[] {
   return (input.fillClear ?? [])
-    .filter((c) => isReopened(c.stateCategories, input.category))
+    .filter((c) => isReopened(c.statePositions, c.position))
     .map((c) => ({
       rule: "fillReopened" as const,
-      message: `Is ${input.state} but "${c.field}" is still ${c.value} (reopened? a new value is proposed when it is ${c.states.join(" or ")} again)`,
-      fix: { field: c.field },
+      message: `Is ${input.state} but "${c.label}" is still ${c.value} (reopened? a new value is proposed when it is ${c.states.join(" or ")} again)`,
+      fix: { field: c.field, label: c.label },
     }));
 }
 

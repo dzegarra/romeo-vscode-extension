@@ -1,7 +1,8 @@
 import type { DepItem, WorkItemCard } from "../myWork/model";
 import type { TeamPlan } from "../myWork/boardVisibility";
-import type { Classified, ProcessModel } from "../process/model";
+import type { ProcessModel } from "../process/model";
 import { clearCandidates, type FieldInfo } from "../fill/entries";
+import { labelIn } from "../process/fieldLabels";
 import type { FillEntry } from "../fill/settings";
 import { includesName } from "../process/names";
 import { doneCategory } from "../process/stateCategory";
@@ -45,6 +46,8 @@ export interface AlertContext {
   knownFields?: ReadonlyMap<string, ReadonlySet<string>>;
   /** 029: absent or no entry with `clearWhenReopened`: no Clear alert. */
   fill?: FillAlertContext;
+  /** The fields of a type with their labels (cached metadata), for the texts; unread: undefined. */
+  fieldsOf?: (type: string) => readonly FieldInfo[] | undefined;
 }
 
 /** 029: the fill entries and what they need to find a value left on a reopened item (US3). */
@@ -52,8 +55,8 @@ export interface FillAlertContext {
   entries: readonly FillEntry[];
   /** The fields of a type (cached metadata); unread: undefined, the entries say nothing. */
   typeFieldsOf: (type: string) => readonly FieldInfo[] | undefined;
-  /** The state category of a state of a type (process metadata). */
-  categoryOf: (type: string, state: string) => Classified;
+  /** Where a state stands in its type (`statePosition`). */
+  positionOf: (type: string, state: string) => number | undefined;
 }
 
 /** Whether a fill entry with `clearWhenReopened` is set (the Clear alert exists only then). */
@@ -111,11 +114,13 @@ function fillClearOf(card: WorkItemCard, fill: FillAlertContext): FillClearCheck
     [...fill.entries],
     { type: card.type, state: card.state, values: card.fields ?? {} },
     fields ? [...fields] : undefined,
-  ).map(({ entry, referenceName }) => ({
-    field: entry.field,
+  ).map(({ entry, referenceName, label }) => ({
+    field: entry.referenceName,
+    label,
     value: valueText(card.fields?.[referenceName]),
     states: entry.states,
-    stateCategories: entry.states.map((s) => fill.categoryOf(card.type, s)),
+    statePositions: entry.states.map((s) => fill.positionOf(card.type, s)),
+    position: fill.positionOf(card.type, card.state),
   }));
 }
 
@@ -214,6 +219,9 @@ export function alertInputOf(card: WorkItemCard, ctx: AlertContext): AlertInput 
     ...(ctx.teamPlans ? { teamPlans: ctx.teamPlans } : {}),
     ...(ctx.fill && fillClearOn(ctx.fill.entries)
       ? { fillClear: fillClearOf(card, ctx.fill) }
+      : {}),
+    ...(ctx.fieldsOf
+      ? { labelOf: (referenceName: string) => labelIn(ctx.fieldsOf?.(card.type), referenceName) }
       : {}),
   };
 }

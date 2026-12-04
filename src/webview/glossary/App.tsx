@@ -53,7 +53,7 @@ function FieldRow({ f, query }: { f: GlossaryField; query: string }) {
       <tr>
         <td>{f.label}</td>
         <td>
-          <CopyName text={f.ref} />
+          <CopyName text={f.referenceName} />
         </td>
         <td>
           {f.picklist ? `${f.kind} (list)` : f.kind}
@@ -102,7 +102,7 @@ function fieldsTable(items: GlossaryField[], query = ""): ReactNode {
           </tr>,
         );
     }
-    rows.push(<FieldRow key={f.ref} f={f} query={query} />);
+    rows.push(<FieldRow key={f.referenceName} f={f} query={query} />);
   }
   return (
     <table className="gl-table gl-fields">
@@ -218,9 +218,9 @@ function typesBody(items: GlossaryType[], searching: boolean): ReactNode {
                 {t.name}
                 {t.disabled ? <Badge>Disabled</Badge> : t.hidden ? <Badge>Hidden</Badge> : null}
               </span>
-              {t.ref ? (
+              {t.referenceName ? (
                 <div>
-                  <CopyName text={t.ref} />
+                  <CopyName text={t.referenceName} />
                 </div>
               ) : null}
             </td>

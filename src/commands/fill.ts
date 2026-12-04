@@ -2,14 +2,14 @@ import * as vscode from "vscode";
 import type { BatchItem } from "../azdo/batch";
 import type { UpdateStateResult } from "../azdo/endpoints/wit";
 import { afterMove } from "../core/fill/afterMove";
+import { labelIn } from "../core/process/fieldLabels";
 import {
   applicableEntries,
   clearCandidates,
-  resolveFieldName,
+  resolveReferenceName,
   type AppliedEntry,
   type FieldInfo,
 } from "../core/fill/entries";
-import type { Classified } from "../core/fill/reopened";
 import type { FillEntry } from "../core/fill/settings";
 import { readSource, type FillSourceContext } from "../vscode/fillSources";
 import type { WriteDeps } from "./menu";
@@ -26,8 +26,8 @@ export interface FillDeps {
   typeFields: (type: string) => Promise<readonly FieldInfo[] | undefined>;
   /** What the sources need besides the item; absent: not connected. */
   context: (item: BatchItem) => Promise<Omit<FillSourceContext, "item"> | undefined>;
-  /** The state category of a state (process metadata); absent: Unknown. */
-  categoryOf?: (type: string, state: string) => Classified;
+  /** Where a state stands in its type (`statePosition`); absent: unknown, nothing counts as reopened. */
+  positionOf?: (type: string, state: string) => number | undefined;
   /** The write (API-WI-16): tests the revision of the item. */
   writeField: (
     item: BatchItem,
@@ -77,7 +77,7 @@ export async function fillWorkItem(deps: FillDeps, id: number): Promise<void> {
   let chosen: AppliedEntry | undefined = choices[0];
   if (choices.length > 1) {
     const picked = await vscode.window.showQuickPick(
-      choices.map((c) => ({ label: `Fill ${c.entry.field}`, choice: c })),
+      choices.map((c) => ({ label: `Fill ${c.label}`, choice: c })),
       { title: `#${String(id)}`, placeHolder: "Select a field to fill" },
     );
     chosen = picked?.choice;
@@ -100,14 +100,16 @@ export async function clearFix(deps: FillDeps, id: number, field: string): Promi
   }
   const type = text(item, "System.WorkItemType");
   const fields = await deps.typeFields(type);
-  const wanted = (fields ? resolveFieldName(field, [...fields]) : undefined) ?? field;
+  const wanted = (fields ? resolveReferenceName(field, [...fields]) : undefined) ?? field;
   const applied = clearCandidates(
     [...deps.entries()],
     { type, state: text(item, "System.State"), values: item.fields },
     fields ? [...fields] : undefined,
   ).find((c) => c.referenceName.toLowerCase() === wanted.toLowerCase());
   if (!applied) {
-    void vscode.window.showInformationMessage(`Nothing to clear in ${field} on #${String(id)}.`);
+    void vscode.window.showInformationMessage(
+      `Nothing to clear in ${labelIn(fields, field)} on #${String(id)}.`,
+    );
     return;
   }
   await clearField(deps, item, applied);
@@ -127,13 +129,15 @@ export async function fillFix(deps: FillDeps, id: number, field: string): Promis
     return;
   }
   const fields = await deps.typeFields(text(item, "System.WorkItemType"));
-  const name = (n: string) => (fields ? resolveFieldName(n, [...fields]) : undefined) ?? n;
+  const name = (n: string) => (fields ? resolveReferenceName(n, [...fields]) : undefined) ?? n;
   const wanted = name(field).toLowerCase();
   const applied = (await fillChoices(deps, item)).find(
     (c) => c.referenceName.toLowerCase() === wanted,
   );
   if (!applied) {
-    void vscode.window.showInformationMessage(`Nothing to fill in ${field} on #${String(id)}.`);
+    void vscode.window.showInformationMessage(
+      `Nothing to fill in ${labelIn(fields, field)} on #${String(id)}.`,
+    );
     return;
   }
   await openFillBox(deps, item, applied);
@@ -157,7 +161,7 @@ export async function offerAfterMove(
     entries,
     before,
     { type, state: text(after, "System.State"), values: after.fields },
-    deps.categoryOf ?? (() => "Unknown"),
+    deps.positionOf ?? (() => undefined),
     fields ? [...fields] : undefined,
   );
   if (result.action === "fill") await openFillBox(deps, after, result.applied);
@@ -176,10 +180,10 @@ export async function clearField(
   item: BatchItem,
   applied: AppliedEntry,
 ): Promise<"written" | "cancelled" | "failed"> {
-  const { entry, referenceName } = applied;
+  const { entry, referenceName, label } = applied;
   const current = item.fields[referenceName];
   const answer = await vscode.window.showWarningMessage(
-    `Clear "${entry.field}" of #${String(item.id)}?`,
+    `Clear "${label}" of #${String(item.id)}?`,
     {
       modal: true,
       detail: `It is ${valueOf(current)}. This removes the value in Azure DevOps; a new one is proposed when the item is ${entry.states.length ? entry.states.join(" or ") : "in a listed state"} again.`,
@@ -196,7 +200,7 @@ export async function clearField(
   }
   if (result.ok) {
     await deps.write.applied(result.item);
-    vscode.window.setStatusBarMessage(`#${String(item.id)}: ${entry.field} cleared`, STATUS_MS);
+    vscode.window.setStatusBarMessage(`#${String(item.id)}: ${label} cleared`, STATUS_MS);
     return "written";
   }
   return failedWrite(deps, item, result);
@@ -211,14 +215,17 @@ export async function openFillBox(
   item: BatchItem,
   applied: AppliedEntry,
 ): Promise<"written" | "cancelled" | "failed"> {
-  const { entry, referenceName } = applied;
+  const { entry, referenceName, label } = applied;
   const base = await deps.context(item);
   if (!base) {
     deps.write.error("Not connected.");
     return "failed";
   }
   const proposed = await vscode.window.withProgress(
-    { location: vscode.ProgressLocation.Window, title: `Reading the value of ${entry.field}…` },
+    {
+      location: vscode.ProgressLocation.Window,
+      title: `Reading the value of ${label}…`,
+    },
     () =>
       readSource(entry, {
         ...base,
@@ -226,12 +233,12 @@ export async function openFillBox(
           id: item.id,
           type: text(item, "System.WorkItemType"),
           state: text(item, "System.State"),
-          field: referenceName,
+          referenceName,
         },
       }),
   );
   const value = await vscode.window.showInputBox({
-    title: `"${entry.field}" of #${String(item.id)}`,
+    title: `"${label}" of #${String(item.id)}`,
     value: proposed.value ?? "",
     valueSelection: [0, (proposed.value ?? "").length],
     prompt: proposed.note,
@@ -249,7 +256,7 @@ export async function openFillBox(
   if (result.ok) {
     await deps.write.applied(result.item);
     vscode.window.setStatusBarMessage(
-      `#${String(item.id)}: ${entry.field} set to ${value.trim()}`,
+      `#${String(item.id)}: ${label} set to ${value.trim()}`,
       STATUS_MS,
     );
     return "written";

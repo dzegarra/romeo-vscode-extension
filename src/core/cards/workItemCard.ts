@@ -71,7 +71,7 @@ export function fillFieldsOf(input: WorkItemCardInput): string[] {
     [...fillEntries],
     { type: card.type, state: card.state, values: card.fields ?? {} },
     fields ? [...fields] : undefined,
-  ).map((a) => a.entry.field);
+  ).map((a) => a.entry.referenceName);
 }
 
 /** The text of a field value: a string, a number, or an identity's name; else none. */

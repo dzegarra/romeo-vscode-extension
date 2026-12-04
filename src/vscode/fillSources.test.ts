@@ -33,12 +33,12 @@ const ctx = (extra: Partial<FillSourceContext> = {}): FillSourceContext => ({
   gateway: {} as never,
   org: "o",
   project: "p",
-  item: { id: 7, type: "Bug", state: "Done", field: "Custom.F" },
+  item: { id: 7, type: "Bug", state: "Done", referenceName: "Custom.F" },
   pipelines: new Map(),
   ...extra,
 });
 const entry = (source: FillEntry["source"], suffix = ""): FillEntry => ({
-  field: "Custom.F",
+  referenceName: "Custom.F",
   types: [],
   states: [],
   source,

@@ -17,7 +17,7 @@ describe("glossaryTypes (030/FR-006)", () => {
           ...(s.color ? { color: s.color } : {}),
         })),
       );
-      expect(t.ref).toBe(src?.referenceName);
+      expect(t.referenceName).toBe(src?.referenceName);
       expect(t.color).toBe(src?.color);
     }
     const flags = types.map((t) => t.hidden || t.disabled);

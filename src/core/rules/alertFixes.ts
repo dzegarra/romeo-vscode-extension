@@ -37,7 +37,7 @@ export function alertFixes(
       return canFill?.(f.field)
         ? [
             {
-              label: `Fill ${f.field}`,
+              label: `Fill ${f.label ?? f.field}`,
               detail: alert.message,
               fix: { kind: "fill", field: f.field },
             },
@@ -47,7 +47,7 @@ export function alertFixes(
       return f?.field !== undefined
         ? [
             {
-              label: `Clear ${f.field}`,
+              label: `Clear ${f.label ?? f.field}`,
               detail: alert.message,
               fix: { kind: "clear", field: f.field },
             },

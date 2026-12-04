@@ -10,7 +10,7 @@ import {
 import type { PrOptions } from "./prOptions";
 import type { MyWorkList, WorkItemCard } from "../myWork/model";
 import type { ProcessModel } from "../process/model";
-import { classify } from "../process/stateCategory";
+import { statePosition } from "../fill/reopened";
 import { prKey } from "../pullRequests/facts";
 import type { SprintGroup } from "../sprints/model";
 import { isFinish } from "./finish";
@@ -483,10 +483,12 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
             fill: {
               entries: input.fillEntries,
               typeFieldsOf: input.typeFieldsOf,
-              categoryOf: (type: string, state: string) => classify(list.data.process, type, state),
+              positionOf: (type: string, state: string) =>
+                statePosition(list.data.process, type, state),
             },
           }
         : {}),
+      ...(input.typeFieldsOf ? { fieldsOf: input.typeFieldsOf } : {}),
     };
     for (const c of cards) {
       const alerts = alertsOfCard(c, ctx);

@@ -4,7 +4,7 @@ import type { StateCategory } from "../answers";
 
 export interface GlossaryField {
   label: string;
-  ref: string;
+  referenceName: string;
   kind: string;
   picklist: boolean;
   required: boolean;
@@ -14,7 +14,7 @@ export interface GlossaryField {
 
 export interface GlossaryType {
   name: string;
-  ref?: string;
+  referenceName?: string;
   color?: string;
   icon?: string;
   level?: string;

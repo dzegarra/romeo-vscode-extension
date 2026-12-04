@@ -415,7 +415,7 @@ export async function typeXmlForm(
 /** One field of a type as `$expand=all` gives it (API-PROCX-20); only what the panel needs. */
 export interface TypeFieldInfo {
   referenceName: string;
-  /** The name shown in the form (029 resolves a fill entry's field by it too). */
+  /** The field's name (the Glossary's label when the form has none). Settings never match it. */
   name?: string;
   alwaysRequired: boolean;
   /** The values the field offers (`$expand=all`, API-PROCX-26); `[]` = no list. */

@@ -17,7 +17,7 @@ Only what this feature adds to docs/architecture.md:
 
 ## Constitution Check
 
-- I: no field, type, state, feed, package, pipeline or command in code or defaults (FR-002); `fill.fields` is empty by default; reopened uses the state categories (FR-008).
+- I: no field, type, state, feed, package, pipeline or command in code or defaults (FR-002); `fill.fields` is empty by default; reopened uses the type's state order: category, then process order (FR-008).
 - II: a type whose fields are unread, an unknown name, an unread source: nothing offered, or an empty box with the reason (scenario 1.2); Clear says nothing on a same-category state.
 - III: Fill and Clear ask first; one write with `test /rev` (`updateField`, as `updateState`); the commands never run in the background (FR-013).
 - IV: costs above; metadata cached; no polling.
@@ -35,8 +35,8 @@ src/core/fill/                     # new, pure, each with *.test.ts
   settings.ts      # read + validate romeo-azdo.fill.fields (bad entry → ignored, logged once)
   entries.ts       # entry for an item (types, states, field empty, type has field); first wins
   value.ts         # OLD lastPublishedVersion + integrationBuildValue (suffix); note texts per source and failure
-  reopened.ts      # FR-008: category order, reopened test
-  placeholders.ts  # {id} {type} {state} {field}; shell quoting per platform; args substitution
+  reopened.ts      # FR-008: state order (category, then process order), reopened test
+  placeholders.ts  # {id} {type} {state} {referenceName}; shell quoting per platform; args substitution
   afterMove.ts     # after a move: fill, clear or nothing
 src/core/rules/alerts.ts, alertInput.ts, alertFixes.ts # + rule "fillReopened"; fixes "fill" (next to requiredFields of the same field) and "clear"
 src/core/menu/catalog.ts           # + "Fill field value…" (flag hasFill), 5_edit
@@ -60,7 +60,7 @@ docs/guide/settings.md, team-rules.md, README.md, privacy.md, troubleshooting.md
 ## Decisions
 
 - **Menu entry** (FR-007): VS Code menu titles are static, so the right-click entry is "Fill field value…"; with one entry for the item it opens the box at once, with several a quick pick of "Fill <field>". Fix a broken team rule… labels are dynamic: "Fill <field>", "Clear <field>". Spec FR-007 is corrected in this change (constitution VIII).
-- **Type has the field**: from `typeFields` of the item's type (cached); unread → entry not offered (II). Field names in settings resolve by reference name or form name (OLD `resolveFieldName`) against the type's fields.
+- **Type has the field**: from `typeFields` of the item's type (cached); unread → entry not offered (II). Fields in settings are reference names, matched without regard to case against the type's fields (`resolveReferenceName`); an entry whose field the type lacks is logged once.
 - **Package** (FR-003): `GET https://feeds.dev.azure.com/{org}/{project}/_apis/packaging/feeds/{feed}/packages?packageNameQuery=&includeAllVersions=true[&protocolType=]` (OLD call); 404 → once on the organization path without `{project}`, and the path that answered is remembered. Exact name, case ignored. Deleted versions are left out without `includeDeleted` (API-PKG-1). Without credentials the feeds host answers 302 to sign-in (API-PKG-3): treat it as "no access".
 - **Pipeline**: `pipeline` as a number is the definition id, else the name (definitions by name, one read); branch = `branch`, else 024's base branch for the definition's repository (`ci.baseBranch` of the open folder with that repository, else the repository's default branch from the definition). Value = `buildNumber`. Definitions by name need `includeAllProperties=true` for `repository`; `branchName` takes the full ref `refs/heads/…` (API-BLD-13).
 - **Shell command**: `execFile(shell, [flag, line], { cwd, timeout: 10_000, maxBuffer: 64 KB, windowsHide: true })`; placeholders quoted for that shell (POSIX `'…'` with `'\''`; Windows `"…"` with `""`); value = first non-empty stdout line. `cwd` relative to the item's folder (multi-root: the folder whose repository the item's branch is in, else the first).
@@ -100,7 +100,7 @@ type SourceResult = { value: string; note: string } | { value?: undefined; note:
 Owner's request (2026-12-04): a new user must manage without reading the code.
 
 - **Setting descriptions** (package.json): the setting's `markdownDescription` says what it does in one sentence, shows a full two-entry example (a pipeline entry and a command entry), and ends with "See [Fill field values](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md)". Each property's description (`field`, `types`, `states`, `suffix`, `clearWhenReopened`, and each source's keys) has a one-line example and links to its section of the page (`#package`, `#pipeline`, `#command`, `#vs-code-command`, `#clear-a-reopened-item`). `defaultSnippets` insert a filled-in entry per source ("Fill from a pipeline's build number"…), so the JSON editor offers them.
-- **Guide page** `docs/guide/fill-field-values.md`: what Fill does and where it shows (menu, fix, after a move); a starter that pairs with `rules.requiredFields`; one section per source, each with a complete `.vscode/settings.json` example, what value it proposes and what the note says when it fails; placeholders with a script example (POSIX and PowerShell); Clear when reopened, with the category rule in plain words; trust and safety (trusted workspace only, never in the background, the note names what ran); permissions (PAT needs Packaging (Read) for a package source); a troubleshooting table (no menu entry, empty box, timeout, command not found).
+- **Guide page** `docs/guide/fill-field-values.md`: what Fill does and where it shows (menu, fix, after a move); a starter that pairs with `rules.requiredFields`; one section per source, each with a complete `.vscode/settings.json` example, what value it proposes and what the note says when it fails; placeholders with a script example (POSIX and PowerShell); Clear when reopened, with the state-order rule in plain words; trust and safety (trusted workspace only, never in the background, the note names what ran); permissions (PAT needs Packaging (Read) for a package source); a troubleshooting table (no menu entry, empty box, timeout, command not found).
 - **Other pages**: settings.md (a "Fill field values" section and table row), team-rules.md (the Fill and Clear fixes, link), README.md of the guide (index line), privacy.md (commands run locally with the item's id, type, state and field), troubleshooting.md (link).
 - **Check**: `scripts/check-settings-doc.mjs` (already in `npm run check`) also checks that every guide link in a setting description points to an existing page and heading anchor, so a renamed heading fails the check.
 

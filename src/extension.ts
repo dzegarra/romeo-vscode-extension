@@ -202,8 +202,16 @@ import {
 import { addSkipLabel, registerRulesCommands } from "./commands/rules";
 import { alertFixes } from "./core/rules/alertFixes";
 import { clearFix, fillFix, fillWorkItem, offerAfterMove, type FillDeps } from "./commands/fill";
-import { applicableEntries, resolveFieldName, type FieldInfo } from "./core/fill/entries";
+import {
+  applicableEntries,
+  resolveReferenceName,
+  unknownFields,
+  type FieldInfo,
+} from "./core/fill/entries";
+import { parseForm } from "./core/details/form";
+import { labelledFields } from "./core/process/fieldLabels";
 import { parseFillEntries, type FillEntry } from "./core/fill/settings";
+import { statePosition } from "./core/fill/reopened";
 import { watchedRepos } from "./vscode/watchedRepos";
 import { GitRemotes } from "./vscode/gitRemotes";
 import {
@@ -786,23 +794,38 @@ export function activate(context: vscode.ExtensionContext): void {
   const sameType = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
   const fillNamesType = (type: string) =>
     fillEntries.some((e) => e.types.length === 0 || e.types.some((t) => sameType(t, type)));
-  /** null: the read failed (not repeated until the setting changes). */
+  /** A fill entry or a `requiredFields` rule names the type: its fields (and labels) are needed. */
+  const settingsNameType = (type: string) =>
+    fillNamesType(type) ||
+    rulesStore.settings.workItems.requiredFields.some(
+      (r) => r.types.length === 0 || r.types.some((t) => sameType(t, type)),
+    );
+  /** The fields of a type with their labels (as the Glossary shows them), for fill and the texts.
+   * null: the read failed (not repeated until the setting changes). */
   const fillFieldsHeld = new Map<string, FieldInfo[] | null>();
   const fillFieldsReading = new Map<string, Promise<FieldInfo[] | undefined>>();
   const readFillFields = (type: string): Promise<FieldInfo[] | undefined> => {
     const c = connection.ready?.connection;
-    if (!c || type === "" || !fillNamesType(type)) return Promise.resolve(undefined);
+    if (!c || type === "" || !settingsNameType(type)) return Promise.resolve(undefined);
     const key = `${c.org}/${c.project}/${type}`.toLowerCase();
     const held = fillFieldsHeld.get(key);
     if (held !== undefined) return Promise.resolve(held ?? undefined);
     const reading = fillFieldsReading.get(key);
     if (reading) return reading;
+    // The form gives the labels; without it the fields' names stand in (the Glossary's rule).
+    const form = readDetailsTypeForm(c.org, c.project, type)
+      .then((xml) => (xml ? parseForm(xml) : undefined))
+      .catch(() => undefined);
     const p = withFeature("details", () => readTypeFields(gateway, c.org, c.project, type))
-      .then((list) =>
-        list.map((f) => ({ name: f.name ?? f.referenceName, referenceName: f.referenceName })),
-      )
+      .then(async (list): Promise<FieldInfo[]> => labelledFields(list, await form))
       .catch(() => undefined)
       .then((list) => {
+        if (list)
+          for (const p of unknownFields([...fillEntries], type, list))
+            if (!fillLogged.has(p)) {
+              fillLogged.add(p);
+              gateway.log.detail([p]);
+            }
         fillFieldsHeld.set(key, list ?? null);
         fillFieldsReading.delete(key);
         if (list) render();
@@ -847,7 +870,7 @@ export function activate(context: vscode.ExtensionContext): void {
     if (!item) return false;
     const fields = fillFieldsOf(item.type);
     if (!fields) return false;
-    const ref = (resolveFieldName(field, fields) ?? field).toLowerCase();
+    const ref = (resolveReferenceName(field, fields) ?? field).toLowerCase();
     return applicableEntries([...fillEntries], item, fields).some(
       (a) => a.referenceName.toLowerCase() === ref,
     );
@@ -1727,7 +1750,11 @@ export function activate(context: vscode.ExtensionContext): void {
       priorityField: cardsPriorityField(),
       asleepAfterDays: cardsAsleepAfterDays(),
       teamColors: parseTeamColors(teamColors()),
-      ...(fillEntries.length ? { fillEntries, typeFieldsOf: fillFieldsOf } : {}),
+      ...(fillEntries.length ? { fillEntries } : {}),
+      // The fields of the types settings name: fill (029) and the labels of the alerts' texts.
+      ...(fillEntries.length || rulesStore.settings.workItems.requiredFields.length
+        ? { typeFieldsOf: fillFieldsOf }
+        : {}),
       workingOnSettings: workingOnSettings(),
       branches: i.branches,
       filters: i.filters,
@@ -2028,11 +2055,9 @@ export function activate(context: vscode.ExtensionContext): void {
     },
     entries: () => fillEntries,
     typeFields: readFillFields,
-    categoryOf: (type, state) => {
+    positionOf: (type, state) => {
       const s = myWork.state;
-      return s.kind === "ready" && s.data.process
-        ? classify(s.data.process, type, state)
-        : "Unknown";
+      return s.kind === "ready" ? statePosition(s.data.process, type, state) : undefined;
     },
     context: async (item) => {
       const c = connection.ready?.connection;

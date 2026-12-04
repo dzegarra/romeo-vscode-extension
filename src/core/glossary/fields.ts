@@ -21,7 +21,7 @@ export interface GlossaryFieldInputs {
 }
 
 const byLabel = (a: GlossaryField, b: GlossaryField) =>
-  a.label.localeCompare(b.label) || a.ref.localeCompare(b.ref);
+  a.label.localeCompare(b.label) || a.referenceName.localeCompare(b.referenceName);
 
 export function glossaryFields(input: GlossaryFieldInputs): GlossaryField[] {
   const project = new Map(input.projectFields.map((f) => [f.referenceName.toLowerCase(), f]));
@@ -35,7 +35,7 @@ export function glossaryFields(input: GlossaryFieldInputs): GlossaryField[] {
     const values = picklist && t?.allowedValues?.length ? t.allowedValues : undefined;
     return {
       label: formLabel || p?.name || t?.name || ref,
-      ref: p?.referenceName ?? t?.referenceName ?? ref,
+      referenceName: p?.referenceName ?? t?.referenceName ?? ref,
       kind: p?.type ?? "unknown",
       picklist,
       required: t?.alwaysRequired === true,

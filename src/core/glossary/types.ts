@@ -11,7 +11,7 @@ export function glossaryTypes(process: ProcessModel, firstTeam?: TeamBacklogMode
     const level = firstTeam ? levelOfType(firstTeam, t.name) : undefined;
     return {
       name: t.name,
-      ...(t.referenceName ? { ref: t.referenceName } : {}),
+      ...(t.referenceName ? { referenceName: t.referenceName } : {}),
       ...(t.color ? { color: t.color } : {}),
       ...(t.icon ? { icon: t.icon } : {}),
       ...(level ? { level: level.name } : {}),

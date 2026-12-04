@@ -8,7 +8,8 @@ export type FillSource =
   | { kind: "vscodeCommand"; id: string; args?: unknown[] };
 
 export interface FillEntry {
-  field: string;
+  /** The field's reference name (the Glossary's Reference name column). */
+  referenceName: string;
   types: string[];
   states: string[];
   source: FillSource;
@@ -83,18 +84,22 @@ export function parseFillEntries(raw: unknown): FillSettings {
       problems.push(`${label} is not an object: ignored`);
       return;
     }
-    const field = text(item.field);
-    if (!field) {
-      problems.push(`${label} has no field: ignored`);
+    const referenceName = text(item.referenceName);
+    if (!referenceName) {
+      problems.push(
+        item.field !== undefined
+          ? `${label} uses "field", which is now "referenceName": ignored`
+          : `${label} has no referenceName: ignored`,
+      );
       return;
     }
     const source = parseSource(item.source);
     if (!source) {
-      problems.push(`${label} ("${field}") has no valid source: ignored`);
+      problems.push(`${label} ("${referenceName}") has no valid source: ignored`);
       return;
     }
     entries.push({
-      field,
+      referenceName,
       types: names(item.types),
       states: names(item.states),
       source,

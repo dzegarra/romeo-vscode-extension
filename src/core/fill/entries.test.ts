@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { applicableEntries, clearCandidates, entryFor, resolveFieldName } from "./entries";
+import {
+  applicableEntries,
+  clearCandidates,
+  entryFor,
+  resolveReferenceName,
+  unknownFields,
+} from "./entries";
 import type { FillEntry } from "./settings";
 
 const fields = [
-  { name: "Integration Build", referenceName: "Microsoft.VSTS.Build.IntegrationBuild" },
-  { name: "Other", referenceName: "Custom.Other" },
+  { referenceName: "Microsoft.VSTS.Build.IntegrationBuild" },
+  { referenceName: "Custom.Other" },
 ];
 const entry = (over: Partial<FillEntry> = {}): FillEntry => ({
-  field: "Integration Build",
+  referenceName: "Microsoft.VSTS.Build.IntegrationBuild",
   types: ["Bug"],
   states: ["Resolved"],
   source: { kind: "command", command: "x" },
@@ -21,13 +27,33 @@ const item = (values: Record<string, unknown> = {}, type = "Bug", state = "Resol
   values,
 });
 
-describe("resolveFieldName", () => {
-  it("resolves by name or reference name, case ignored", () => {
-    expect(resolveFieldName("integration build", fields)).toBe(
+describe("resolveReferenceName", () => {
+  it("resolves a reference name, case ignored", () => {
+    expect(resolveReferenceName("microsoft.vsts.build.integrationbuild", fields)).toBe(
       "Microsoft.VSTS.Build.IntegrationBuild",
     );
-    expect(resolveFieldName("custom.other", fields)).toBe("Custom.Other");
-    expect(resolveFieldName("Nope", fields)).toBeUndefined();
+    expect(resolveReferenceName("custom.other", fields)).toBe("Custom.Other");
+  });
+  it("never a field's name or form label", () => {
+    expect(resolveReferenceName("Integration Build", fields)).toBeUndefined();
+    expect(resolveReferenceName("Integrated in Build", fields)).toBeUndefined();
+  });
+});
+
+describe("unknownFields", () => {
+  it("names each entry of the type whose field is not a reference name of it", () => {
+    const problems = unknownFields(
+      [
+        entry(),
+        entry({ referenceName: "Integrated in Build" }),
+        entry({ referenceName: "X", types: ["Story"] }),
+      ],
+      "Bug",
+      fields,
+    );
+    expect(problems).toEqual([
+      'fill.fields[1]: Bug has no field with the reference name "Integrated in Build": ignored for Bug. Copy it from the Reference name column of the glossary.',
+    ]);
   });
 });
 
@@ -43,7 +69,7 @@ describe("applicableEntries", () => {
     ).toBeUndefined();
     expect(entryFor([entry()], item({}, "Task"), fields)).toBeUndefined();
     expect(entryFor([entry()], item({}, "Bug", "Active"), fields)).toBeUndefined();
-    expect(entryFor([entry({ field: "Missing" })], item(), fields)).toBeUndefined();
+    expect(entryFor([entry({ referenceName: "Missing" })], item(), fields)).toBeUndefined();
     expect(entryFor([entry()], item(), undefined)).toBeUndefined();
   });
   it("empty types and states match any; whitespace counts as empty", () => {
@@ -55,7 +81,7 @@ describe("applicableEntries", () => {
   it("first entry wins per field; different fields are all listed", () => {
     const a = entry({ suffix: "a" });
     const b = entry({ suffix: "b" });
-    const c = entry({ field: "Custom.Other" });
+    const c = entry({ referenceName: "Custom.Other" });
     const all = applicableEntries([a, b, c], item(), fields);
     expect(all.map((x) => x.entry)).toEqual([a, c]);
     expect(entryFor([a, b], item(), fields)?.entry).toBe(a);

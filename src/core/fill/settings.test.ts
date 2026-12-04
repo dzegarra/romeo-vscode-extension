@@ -9,11 +9,11 @@ describe("parseFillEntries", () => {
 
   it("applies defaults", () => {
     const { entries, problems } = parseFillEntries([
-      { field: "F", source: { package: { feed: "f", name: "n" } } },
+      { referenceName: "F", source: { package: { feed: "f", name: "n" } } },
     ]);
     expect(problems).toEqual([]);
     expect(entries[0]).toEqual({
-      field: "F",
+      referenceName: "F",
       types: [],
       states: [],
       source: { kind: "package", feed: "f", name: "n" },
@@ -25,15 +25,15 @@ describe("parseFillEntries", () => {
   it("reads each source", () => {
     const { entries } = parseFillEntries([
       {
-        field: "a",
+        referenceName: "a",
         source: { pipeline: 12, branch: "main" },
         suffix: "+",
         clearWhenReopened: true,
       },
-      { field: "b", source: { pipeline: "CI" } },
-      { field: "c", source: { command: "./v.sh {id}", cwd: "x" } },
+      { referenceName: "b", source: { pipeline: "CI" } },
+      { referenceName: "c", source: { command: "./v.sh {id}", cwd: "x" } },
       {
-        field: "d",
+        referenceName: "d",
         source: { vscodeCommand: "ext.cmd", args: ["{id}"] },
         types: ["Bug"],
         states: ["Done"],
@@ -53,12 +53,20 @@ describe("parseFillEntries", () => {
     const { entries, problems } = parseFillEntries([
       null,
       { source: { command: "x" } },
-      { field: "F" },
-      { field: "F", source: { package: { feed: "f" } } },
-      { field: "F", source: { command: "  " } },
-      { field: "ok", source: { command: "x" } },
+      { referenceName: "F" },
+      { referenceName: "F", source: { package: { feed: "f" } } },
+      { referenceName: "F", source: { command: "  " } },
+      { referenceName: "ok", source: { command: "x" } },
     ]);
-    expect(entries.map((e) => e.field)).toEqual(["ok"]);
+    expect(entries.map((e) => e.referenceName)).toEqual(["ok"]);
     expect(problems).toHaveLength(5);
+  });
+
+  it("an entry with the old `field` key is ignored and says it was renamed", () => {
+    const { entries, problems } = parseFillEntries([{ field: "F", source: { command: "x" } }]);
+    expect(entries).toEqual([]);
+    expect(problems).toEqual([
+      'fill.fields[0] uses "field", which is now "referenceName": ignored',
+    ]);
   });
 });

@@ -43,8 +43,8 @@ describe("readRulesSettings", () => {
     const s = readRulesSettings(
       from({
         requiredFields: [
-          { types: ["Bug"], states: ["Active"], fields: ["Repro Steps"] },
-          { types: ["Bug"], fields: [] },
+          { types: ["Bug"], states: ["Active"], referenceNames: ["Microsoft.VSTS.TCM.ReproSteps"] },
+          { types: ["Bug"], referenceNames: [] },
           "x",
         ],
         tagGroups: [
@@ -59,7 +59,7 @@ describe("readRulesSettings", () => {
       }),
     );
     expect(s.workItems.requiredFields).toEqual([
-      { types: ["Bug"], states: ["Active"], fields: ["Repro Steps"] },
+      { types: ["Bug"], states: ["Active"], referenceNames: ["Microsoft.VSTS.TCM.ReproSteps"] },
     ]);
     expect(s.workItems.tagGroups).toEqual([
       { name: "Stretch", tags: ["a", "b"], titleText: "[S]" },
@@ -92,5 +92,16 @@ describe("readRulesSettings", () => {
     readRulesSettings(get, log);
     expect(log).toHaveBeenCalledTimes(1);
     expect(log.mock.calls[0]?.[0]).toContain("pullRequests.titlePattern");
+  });
+});
+
+describe("requiredFields renamed key", () => {
+  it("a rule with the old `fields` is off and says so once", () => {
+    const log = vi.fn();
+    const get = from({ requiredFields: [{ types: ["Bug"], fields: ["Custom.X"] }] });
+    expect(readRulesSettings(get, log).workItems.requiredFields).toEqual([]);
+    readRulesSettings(get, log);
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0]![0]).toContain('"fields", which is now "referenceNames"');
   });
 });

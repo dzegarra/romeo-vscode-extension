@@ -15,7 +15,7 @@ Old project `vscode-azdo-workitems`, README "Integrated in Build", rules ALERT-1
 - `src/commands/integrationBuild.ts`: `suggestedValue`, `fillIntegrationBuild` (input box with the proposed value and a note), `clearIntegrationBuild` (modal confirmation), `offerIntegrationBuild` (after a state change).
 - `src/ci/integrationBuild.ts` (+ test): `lastPublishedVersion`, `integrationBuildValue` (suffix not doubled).
 - `src/azdo/azdoBuilds.ts` `getPackageVersions` (name query, exact match on the name).
-- `src/rules/alerts.ts` (the "still has a value" alert of a reopened item), `src/rules/alertFixes.ts` (the fill and clear fixes), `src/commands/workItemEdits.ts` (the offer after Change state), `resolveFieldName` (form name or reference name).
+- `src/rules/alerts.ts` (the "still has a value" alert of a reopened item), `src/rules/alertFixes.ts` (the fill and clear fixes), `src/commands/workItemEdits.ts` (the offer after Change state), `resolveFieldName` (OLD: form name or reference name; now reference name only, FR-001).
 
 Changes: one field and one package hard-coded become a list of entries (FR-001); a second source, a pipeline's build number (FR-003); "reopened" from the state categories, not from state names (FR-008); the value written with a revision test (constitution III; the old write had none). Not brought over: the old setting ids, feed, package, field, type and state defaults (one team's values); the value proposed in Complete (owner, 2026-12-04).
 
@@ -56,7 +56,7 @@ When the user moves an item with the extension (Change state from the menus, 017
 
 ### User Story 3 - Clear a value left on a reopened item (Priority: P3)
 
-With `clearWhenReopened` on in an entry, an item of its types whose field has a value while its state is in a category before every category of the entry's states (it went back: the build in the field did not fix it) gets the alert "Is <state> but "<field>" is still <value> (reopened? a new value is proposed when it is <states> again)". **Fix a broken team rule…** offers **Clear <field>**: a confirmation that says the value it removes, then the field is emptied. Moving such an item back with Change state offers the same Clear right after the move.
+With `clearWhenReopened` on in an entry, an item of its types whose field has a value while its state comes before every state of the entry in its type's state order (it went back: the build in the field did not fix it) gets the alert "Is <state> but "<field>" is still <value> (reopened? a new value is proposed when it is <states> again)". **Fix a broken team rule…** offers **Clear <field>**: a confirmation that says the value it removes, then the field is emptied. Moving such an item back with Change state offers the same Clear right after the move.
 
 **Why this priority**: keeps a wrong release number from reaching the testers; rarer than filling.
 
@@ -80,8 +80,8 @@ With `clearWhenReopened` on in an entry, an item of its types whose field has a 
 
 ### Settings
 
-- **FR-001**: `romeo-azdo.fill.fields` is a list of `{ field, types, states, source, suffix?, clearWhenReopened? }` (empty is off, the default; resource scope, so a team commits it in `.vscode/settings.json` as 025/FR-001). `field` is a reference name or the name shown in the form; `types` and `states` are names, left empty they match any; `suffix` (default empty) is appended unless the value already ends with it; `clearWhenReopened` defaults to off. An entry with no field or no valid source is ignored and logged once.
-- **FR-002**: No type, state, field, feed, package or pipeline name in the code or in the defaults (constitution I). The texts use the item's own type, state and field names.
+- **FR-001**: `romeo-azdo.fill.fields` is a list of `{ referenceName, types, states, source, suffix?, clearWhenReopened? }` (empty is off, the default; resource scope, so a team commits it in `.vscode/settings.json` as 025/FR-001). `referenceName` is the field's reference name, never its name or form label (2026-12-05: a form label that differs from the field's name made an entry silently do nothing, so the key was renamed from `field`; an entry still using `field` is ignored and logged once); an entry whose field is not on a type it names is logged once; `types` and `states` are names, left empty they match any; `suffix` (default empty) is appended unless the value already ends with it; `clearWhenReopened` defaults to off. An entry with no field or no valid source is ignored and logged once.
+- **FR-002**: No type, state, field, feed, package or pipeline name in the code or in the defaults (constitution I). The texts use the item's own type and state names and the field's label (as the Glossary's Label column: form label, else field name, else reference name; 2026-12-05), never the reference name settings use.
 
 ### Sources
 
@@ -94,7 +94,7 @@ With `clearWhenReopened` on in an entry, an item of its types whose field has a 
 
 ### Command sources
 
-- **FR-012**: The `command` source runs in the item's workspace folder (the first folder when unknown), or in `cwd` relative to it, on the machine where the extension runs (the remote side of a remote workspace), with a 10 s limit; a non-zero exit, a timeout or no output is no value, and the note gives the first line of its error output or "timed out". `{id}`, `{type}`, `{state}` and `{field}` in the command line and in `args` are replaced by the item's values (shell-quoted in the command line). The `vscodeCommand` source calls the command with `args`; a command that is not registered or throws is no value, the note says which.
+- **FR-012**: The `command` source runs in the item's workspace folder (the first folder when unknown), or in `cwd` relative to it, on the machine where the extension runs (the remote side of a remote workspace), with a 10 s limit; a non-zero exit, a timeout or no output is no value, and the note gives the first line of its error output or "timed out". `{id}`, `{type}`, `{state}` and `{referenceName}` in the command line and in `args` are replaced by the item's values (shell-quoted in the command line). The `vscodeCommand` source calls the command with `args`; a command that is not registered or throws is no value, the note says which.
 - **FR-013**: Both run only when the user chooses Fill or when the state-change box opens (US2), never in the background or on a refresh. They run only in a trusted workspace (Workspace Trust; `fill.fields` is a restricted setting, so an untrusted workspace's value is not read). The note always names what ran ("From `./scripts/next-version.sh`"), and the box asks before anything is written (FR-005). No request to Azure DevOps.
 
 ### Writes
@@ -105,7 +105,7 @@ With `clearWhenReopened` on in an entry, an item of its types whose field has a 
 ### Where it is offered
 
 - **FR-007**: Fill shows in the work item right-click menu (017's menu model: sidebar, Details panel, timeline) as **Fill field value…** (a menu title cannot carry the field name; with several entries, a quick pick of "Fill <field>") for an item of an entry's types and states with the field empty, and in Fix a broken team rule… (025 US3) next to a `requiredFields` "is empty" alert of the same field. After a state move by the extension into an entry's states with the field empty, the box opens by itself (US2). Completing a PR offers nothing (owner, 2026-12-04).
-- **FR-008**: "Reopened" (US3) is a state whose category (002) comes before the earliest category of the entry's states in the order Proposed, InProgress, Resolved, Completed; Removed never counts. The Clear alert is a 025 alert (card lines, banner, badge, status bar count, Before completion) and only exists while an entry with `clearWhenReopened` is on.
+- **FR-008**: "Reopened" (US3) is a state that comes before the earliest of the entry's states in the type's state order: by category (002) first, in the order Proposed, InProgress, Resolved, Completed, then by the process order of the states inside a category (so Committed → Ready-to-test → Committed, all InProgress, is reopened); Removed and unknown states never count. The Clear alert is a 025 alert (card lines, banner, badge, status bar count, Before completion) and only exists while an entry with `clearWhenReopened` is on.
 
 ### Request cost
 
@@ -122,7 +122,7 @@ With `clearWhenReopened` on in an entry, an item of its types whose field has a 
 
 ### Key Entities
 
-- **Fill entry**: field, types, states, source, suffix, clear when reopened.
+- **Fill entry**: reference name, types, states, source, suffix, clear when reopened.
 - **Source**: a package of a feed, a pipeline and branch, a shell command or a VS Code command; gives a value or a reason for none.
 
 ## Success Criteria _(mandatory)_
