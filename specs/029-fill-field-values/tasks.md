@@ -6,7 +6,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Verify on the test org (FR-010, constitution V) and record API-PKG-1..3, API-BLD-13, API-WI-24 in docs/azure-devops-api.md: package versions of a project feed and an organization feed (`isDeleted`, `publishDate`, latest flag, name query by substring), the answer without Packaging permission, the latest succeeded run of one pipeline on one branch with `buildNumber`, a text field written and removed with `test /rev`. Seed the test org (a project feed, an organization feed, a Universal package with three versions, one deleted). Before any code.
+- [x] T001 Verify on the test org (FR-010, constitution V) and record API-PKG-1..3, API-BLD-13, API-WI-24 in docs/azure-devops-api.md: package versions of a project feed and an organization feed (`isDeleted`, `publishDate`, latest flag, name query by substring), the answer without Packaging permission, the latest succeeded run of one pipeline on one branch with `buildNumber`, a text field written and removed with `test /rev`. Seed the test org (a project feed, an organization feed, a Universal package with three versions, one deleted). Before any code.
 
 ---
 
@@ -14,9 +14,9 @@
 
 **⚠️ No story starts before this phase.**
 
-- [ ] T002 [P] Pure `src/core/fill/`: `settings.ts` (FR-001, bad entry ignored and logged once), `entries.ts` (entry for an item; first wins), `value.ts` (port OLD `lastPublishedVersion` + `integrationBuildValue`, notes per source and failure, FR-004), `reopened.ts` (FR-008), `placeholders.ts` (FR-012, POSIX and Windows quoting), `afterMove.ts`; each with `*.test.ts`, OLD `integrationBuild.test.ts` ported (SC-004). Types per plan Data.
-- [ ] T003 [P] Endpoints (plan Project Structure, API ids of T001): `src/azdo/endpoints/packages.ts` (new; project path, 404 → organization path, remembered), `builds.ts` (+ `latestSucceededRun`, `definition`), `wit.ts` (+ `updateField` with `test /rev`; replace or remove; 412 and 400 handled per plan Write). Tests with recorded fixtures.
-- [ ] T004 `package.json`: setting `romeo-azdo.fill.fields` (schema with `oneOf` per source, resource scope, `restrictedConfigurations`), command `romeo-azdo.fillField` (hidden from the palette), menu entry. Descriptions and snippets come in T012. Depends on T002.
+- [x] T002 [P] Pure `src/core/fill/`: `settings.ts` (FR-001, bad entry ignored and logged once), `entries.ts` (entry for an item; first wins), `value.ts` (port OLD `lastPublishedVersion` + `integrationBuildValue`, notes per source and failure, FR-004), `reopened.ts` (FR-008), `placeholders.ts` (FR-012, POSIX and Windows quoting), `afterMove.ts`; each with `*.test.ts`, OLD `integrationBuild.test.ts` ported (SC-004). Types per plan Data.
+- [x] T003 [P] Endpoints (plan Project Structure, API ids of T001): `src/azdo/endpoints/packages.ts` (new; project path, 404 → organization path, remembered), `builds.ts` (+ `latestSucceededRun`, `definition`), `wit.ts` (+ `updateField` with `test /rev`; replace or remove; 412 and 400 handled per plan Write). Tests with recorded fixtures.
+- [x] T004 `package.json`: setting `romeo-azdo.fill.fields` (schema with `oneOf` per source, resource scope, `restrictedConfigurations`), command `romeo-azdo.fillField` (hidden from the palette); the menu entry is generated from the catalog in T007. Descriptions and snippets come in T012. Depends on T002.
 
 **Checkpoint**: `npm run check` passes with the setting off.
 

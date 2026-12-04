@@ -61,8 +61,8 @@ docs/guide/settings.md, team-rules.md, README.md, privacy.md, troubleshooting.md
 
 - **Menu entry** (FR-007): VS Code menu titles are static, so the right-click entry is "Fill field value…"; with one entry for the item it opens the box at once, with several a quick pick of "Fill <field>". Fix a broken team rule… labels are dynamic: "Fill <field>", "Clear <field>". Spec FR-007 is corrected in this change (constitution VIII).
 - **Type has the field**: from `typeFields` of the item's type (cached); unread → entry not offered (II). Field names in settings resolve by reference name or form name (OLD `resolveFieldName`) against the type's fields.
-- **Package** (FR-003): `GET https://feeds.dev.azure.com/{org}/{project}/_apis/packaging/feeds/{feed}/packages?packageNameQuery=&includeAllVersions=true[&protocolType=]` (OLD call); 404 → once on the organization path without `{project}`, and the path that answered is remembered. Exact name, case ignored.
-- **Pipeline**: `pipeline` as a number is the definition id, else the name (definitions by name, one read); branch = `branch`, else 024's base branch for the definition's repository (`ci.baseBranch` of the open folder with that repository, else the repository's default branch from the definition). Value = `buildNumber`.
+- **Package** (FR-003): `GET https://feeds.dev.azure.com/{org}/{project}/_apis/packaging/feeds/{feed}/packages?packageNameQuery=&includeAllVersions=true[&protocolType=]` (OLD call); 404 → once on the organization path without `{project}`, and the path that answered is remembered. Exact name, case ignored. Deleted versions are left out without `includeDeleted` (API-PKG-1). Without credentials the feeds host answers 302 to sign-in (API-PKG-3): treat it as "no access".
+- **Pipeline**: `pipeline` as a number is the definition id, else the name (definitions by name, one read); branch = `branch`, else 024's base branch for the definition's repository (`ci.baseBranch` of the open folder with that repository, else the repository's default branch from the definition). Value = `buildNumber`. Definitions by name need `includeAllProperties=true` for `repository`; `branchName` takes the full ref `refs/heads/…` (API-BLD-13).
 - **Shell command**: `execFile(shell, [flag, line], { cwd, timeout: 10_000, maxBuffer: 64 KB, windowsHide: true })`; placeholders quoted for that shell (POSIX `'…'` with `'\''`; Windows `"…"` with `""`); value = first non-empty stdout line. `cwd` relative to the item's folder (multi-root: the folder whose repository the item's branch is in, else the first).
 - **VS Code command**: `getCommands(true)` must list it; `romeo-azdo.*` commands refused (no loops); the result is a string or number.
 - **Trust** (FR-013): `fill.fields` joins `restrictedConfigurations`, and both command sources also check `workspace.isTrusted` (a user-level entry in an untrusted window still does not run).
@@ -72,7 +72,7 @@ docs/guide/settings.md, team-rules.md, README.md, privacy.md, troubleshooting.md
 ## Data
 
 ```ts
-// src/core/fill/settings.ts
+// src/core/fill/settings.ts — parsed form; the setting's JSON is keyed as spec FR-003 ({ "package": {…} }, { "pipeline", "branch"? }…)
 type FillSource =
   | { kind: "package"; feed: string; name: string; protocol?: string }
   | { kind: "pipeline"; pipeline: string | number; branch?: string }

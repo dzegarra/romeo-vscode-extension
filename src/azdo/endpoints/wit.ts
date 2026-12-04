@@ -129,6 +129,44 @@ export async function updateAssignee(
   }
 }
 
+/**
+ * Writes one field (API-WI-24): `test /rev` + `replace`, or `remove` with `undefined` (clear). Same
+ * behaviour as `updateState`: 412 is a `conflict` ("changed meanwhile"), 400 is `refused` with
+ * Azure DevOps' own message (unknown field, wrong type).
+ */
+export async function updateField(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  id: number,
+  rev: number,
+  refName: string,
+  value: string | undefined,
+): Promise<UpdateStateResult> {
+  try {
+    const item = await gateway.json<BatchItem>({
+      org,
+      method: "PATCH",
+      path: `/${enc(project)}/_apis/wit/workitems/${id}`,
+      contentType: "application/json-patch+json",
+      body: [
+        { op: "test", path: "/rev", value: rev },
+        value === undefined
+          ? { op: "remove", path: `/fields/${refName}` }
+          : { op: "replace", path: `/fields/${refName}`, value },
+      ],
+      apiVersion: "7.1",
+    });
+    return { ok: true, item };
+  } catch (e) {
+    if (isAzdoError(e, "http")) {
+      if (e.status === 412) return { ok: false, error: { kind: "conflict" } };
+      return { ok: false, error: { kind: "refused", message: e.message } };
+    }
+    throw e;
+  }
+}
+
 /** The fields of a new child (API-WI-18): the user's `uniqueName`, the parent's iteration and area. */
 export interface ChildFields {
   title: string;
