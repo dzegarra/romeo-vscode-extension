@@ -2,6 +2,7 @@
 // and the read parts of 007–009. Plain data only; no `vscode` or `azdo/` import.
 
 import type { PersonKey } from "../avatars/descriptor";
+import type { PrRuleResult } from "../rules/prWarnings";
 /** Why a source could not be read. */
 export type FailReason = "auth" | "throttled" | "network" | "server" | "forbidden";
 
@@ -119,6 +120,8 @@ export interface PullRequestFact {
   next?: string;
   /** 020 FR-007: notes of a PR I review (not mine), from the held evaluations and threads; absent: none or unknown. */
   review?: { approvalCompletes?: true; myComments?: { open: number; answered: boolean } };
+  /** 025: the team rules and the branch policy say something of it: warnings on mine, a reviewer note on the others; absent: nothing or unread. */
+  rules?: PrRuleResult;
 }
 
 export interface PullRequestFacts {

@@ -192,6 +192,23 @@ describe("buildBeforeCompletion: required fields on the recorded rules (R3)", ()
   });
 });
 
+describe("buildBeforeCompletion: team rule alerts (025)", () => {
+  const r = recorded()[0]!;
+  it("lists the alerts first, then the rest; a completed item lists none", () => {
+    const i = inputsFor(r, { "System.Title": "T" });
+    i.alerts = [{ message: "Is Active but 1 task is not done" }];
+    i.settings = { ...DEFAULT_DETAILS_SETTINGS, beforeCompletionTags: ["x"] };
+    expect(run(i)).toEqual([
+      { kind: "alert", message: "Is Active but 1 task is not done" },
+      ...run({ ...i, alerts: undefined }),
+    ]);
+    expect(run(i)[1]).toBeDefined();
+    const info = i.process!.types.find((t) => t.name === r.typeName)!;
+    i.item = { ...i.item!, state: info.states.find((s) => s.category === "Completed")!.name };
+    expect(run(i)).toEqual([]);
+  });
+});
+
 describe("buildBeforeCompletion: predecessors", () => {
   const rel = (id: number) => ({
     rel: "System.LinkTypes.Dependency-Reverse",

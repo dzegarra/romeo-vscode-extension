@@ -169,6 +169,8 @@ export interface PullRequestAnswer {
   status: "active" | "completed" | "abandoned";
   isDraft?: boolean;
   title: string;
+  /** The markdown description (025 FR-006 reads its length). */
+  description?: string;
   createdBy: {
     id: string;
     displayName: string;

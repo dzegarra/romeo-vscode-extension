@@ -70,6 +70,8 @@ export interface DetailsDeps {
   held: (id: number) => { item: WorkItem; expanded: boolean } | undefined;
   /** The listed card of an item (004), when it is listed. */
   card: (id: number) => WorkItemCard | undefined;
+  /** 025: the team rule alerts of an item, as the sidebar found them; none or absent: nothing to list. */
+  alerts?: (id: number) => readonly { message: string }[] | undefined;
   /** The sidebar's facts of 007 and 008 (no request): a listed item's track and actions read them. */
   facts?: () => { branchFacts?: BranchFacts; prFacts?: PullRequestFacts };
   sprints: () => Sprint[];
@@ -982,6 +984,7 @@ export class DetailsStore {
       ...(process ? { process } : {}),
       ...(followed?.backlog ? { team: followed.backlog } : {}),
       ...(card ? { card, ...this.factsOf() } : {}),
+      ...(this.deps.alerts?.(id)?.length ? { alerts: this.deps.alerts(id)! } : {}),
       ...(cardSettings ? { cardSettings } : {}),
       ...(images ? { images } : {}),
       ...(pending ? { pending } : {}),

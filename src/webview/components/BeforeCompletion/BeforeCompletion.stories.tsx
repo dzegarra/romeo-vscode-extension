@@ -75,3 +75,22 @@ export const LongTitle: Story = {
     ],
   },
 };
+/** 025: team rule alerts come first, a red "!" ring each, before the predecessors. */
+export const AlertsFirst: Story = {
+  args: {
+    items: [
+      { kind: "alert", message: "Has no tasks" },
+      { kind: "alert", message: "Tasks are open but the item is Done" },
+      {
+        kind: "predecessor",
+        id: 28,
+        title: "Store cards securely",
+        assignee: "User 2",
+        state: COMMITTED,
+      },
+      { kind: "requiredField", name: "Acceptance Criteria" },
+    ],
+  },
+};
+/** One alert alone. */
+export const OneAlert: Story = { args: { items: [{ kind: "alert", message: "Has no tasks" }] } };

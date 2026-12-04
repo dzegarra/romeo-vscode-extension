@@ -1,6 +1,7 @@
 import { AnimatePresence } from "motion/react";
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import {
+  Banner,
   Button,
   ClosedRow,
   DensityToggle,
@@ -323,6 +324,8 @@ export function WorkTab({
   const taskIds = withTasks(groups);
   const noTasks = taskIds.length === 0;
   const noMatch = text.trim() !== "" && groups.length === 0;
+  const alerts = work.alertsBanner;
+  const onlyAlerts = work.onlyAlerts === true;
   return (
     <>
       <div ref={toolbar} className="work-toolbar">
@@ -376,6 +379,22 @@ export function WorkTab({
           />
         ) : null}
       </div>
+      {alerts || onlyAlerts ? (
+        <div className="work-alerts">
+          <Banner
+            kind="alerts"
+            resolved={(alerts?.shown ?? 0) === 0}
+            title={
+              (alerts?.shown ?? 0) === 0
+                ? "No work items need attention"
+                : `${alerts!.shown} work ${alerts!.shown === 1 ? "item needs" : "items need"} attention`
+            }
+            text={alerts && alerts.hidden > 0 ? `(${alerts.hidden} hidden by filters)` : ""}
+            actionLabel={onlyAlerts ? "Show all" : "Show only these"}
+            onAction={() => post({ type: "showOnlyAlerts", on: !onlyAlerts })}
+          />
+        </div>
+      ) : null}
       <div
         ref={tree}
         data-vscode-context={JSON.stringify(NO_TARGET)}

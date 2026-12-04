@@ -30,3 +30,9 @@ Two lines, every card 48 px: PR chip, title, here mark, the linked item's state 
 ## Right-click and behaviour
 
 The root is a `treeitem` and the 017 target: `data-pr`, `data-pr-key`, `data-pr-items` and the `data-pr-*` flags (open, draft, mine, ready, auto, ci-failed, review), read by `markMenuTargets`. Enter opens the PR in the browser; there are no quick actions: Enter and the context menu offer Open in browser and Copy link (canvas v208).
+
+## Team rules (025)
+
+Mine: `card.warnings` draw one line each before the clock (errors red with circle-x, warnings amber with alert-triangle; one clipped line, text in the tooltip). `card.cautions` draw the age (head) and the file count (foot) as OLD's soft amber chip (tinted background, bold); the rule is the tooltip. Review and reviewed: `card.reviewerNote` draws one amber line per rule, same look as a warning. No "Add label" button yet.
+
+The caution chips are focusable (`tabIndex` 0) with the rule as `aria-label` as well as the tooltip, so the reason is not hover-only. The size chip sits in the existing foot row (no extra row). Compact cards draw neither warnings, cautions nor the reviewer note (two lines only), so there is no compact story.

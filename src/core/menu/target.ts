@@ -78,6 +78,8 @@ export const MENU_FLAGS = [
   "canRetarget",
   /** Someone else's open pull request that I review. */
   "prReview",
+  /** The item has a broken team rule with a fix (025: Fix a broken team rule…). */
+  "hasFix",
 ] as const;
 
 export type MenuFlag = (typeof MENU_FLAGS)[number];

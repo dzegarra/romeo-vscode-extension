@@ -263,6 +263,11 @@
         "category": "Romeo"
       },
       {
+        "command": "romeo-azdo.showWorkToFix",
+        "title": "Show the work items to fix",
+        "category": "Romeo"
+      },
+      {
         "command": "romeo-azdo.createBranch",
         "title": "Create branch for work item…",
         "category": "Romeo"
@@ -502,6 +507,11 @@
         "command": "romeo-azdo.hideBranchStatus",
         "title": "Hide branch status",
         "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.fixTeamRule",
+        "title": "Fix a broken team rule…",
+        "category": "Romeo"
       }
     ],
     "menus": {
@@ -673,6 +683,11 @@
           "command": "romeo-azdo.menu.assignTo",
           "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject",
           "group": "5_edit@2"
+        },
+        {
+          "command": "romeo-azdo.fixTeamRule",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoHasFix",
+          "group": "5_edit@3"
         },
         {
           "command": "romeo-azdo.menu.addTask",
@@ -890,6 +905,10 @@
         },
         {
           "command": "romeo-azdo.worktrees.remove",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.fixTeamRule",
           "when": "false"
         }
       ]
@@ -1636,6 +1655,221 @@
             "scope": "application",
             "order": 11,
             "markdownDescription": "Hours of manual and post-merge runs to show for your branches. `0`: off."
+          }
+        }
+      },
+      {
+        "title": "Team rules",
+        "order": 11,
+        "properties": {
+          "romeo-azdo.rules.tasksOpenWhenFinished": {
+            "type": "boolean",
+            "default": false,
+            "scope": "resource",
+            "markdownDescription": "Flag a finished requirement or bug that still has open tasks.",
+            "order": 1
+          },
+          "romeo-azdo.rules.taskBranchNotLinked": {
+            "type": "boolean",
+            "default": false,
+            "scope": "resource",
+            "markdownDescription": "Flag an open task that has no branch linked.",
+            "order": 2
+          },
+          "romeo-azdo.rules.taskPullRequestNotLinked": {
+            "type": "boolean",
+            "default": false,
+            "scope": "resource",
+            "markdownDescription": "Flag a task with a linked branch whose pull request is not linked.",
+            "order": 3
+          },
+          "romeo-azdo.rules.pullRequestTask.enabled": {
+            "type": "boolean",
+            "default": false,
+            "scope": "resource",
+            "markdownDescription": "Check the task of each pull request: it is expected in progress while the pull request is active and completed once it is completed.",
+            "order": 4
+          },
+          "romeo-azdo.rules.pullRequestTask.titlePattern": {
+            "type": "string",
+            "default": "\\b(PR|Pull Request)\\b",
+            "scope": "resource",
+            "markdownDescription": "Regular expression (case ignored) for the title of the task of a pull request that has none linked. An invalid one turns the rule off.",
+            "order": 5
+          },
+          "romeo-azdo.rules.noTasksWhenStarted": {
+            "type": "boolean",
+            "default": false,
+            "scope": "resource",
+            "markdownDescription": "Flag a started requirement that has no tasks.",
+            "order": 6
+          },
+          "romeo-azdo.rules.duplicates": {
+            "type": "boolean",
+            "default": false,
+            "scope": "resource",
+            "markdownDescription": "Flag an item whose duplicate original is in another sprint or finished. Reads the original's iteration.",
+            "order": 7
+          },
+          "romeo-azdo.rules.notInSprintPlan": {
+            "type": "boolean",
+            "default": false,
+            "scope": "resource",
+            "markdownDescription": "Flag an item whose iteration is not among the sprints of the teams that own its area. Reads each owner team's sprints.",
+            "order": 8
+          },
+          "romeo-azdo.rules.requiredFields": {
+            "type": "array",
+            "default": [],
+            "scope": "resource",
+            "items": {
+              "type": "object",
+              "properties": {
+                "types": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "states": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "fields": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "fields"
+              ]
+            },
+            "markdownDescription": "Fields that must be filled: a list of `{ types, states, fields }` by name. Empty is off.",
+            "order": 9
+          },
+          "romeo-azdo.rules.tagGroups": {
+            "type": "array",
+            "default": [],
+            "scope": "resource",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "titleText": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "tags"
+              ]
+            },
+            "markdownDescription": "Groups of tags where only one may be set: a list of `{ name, tags, titleText? }`. With `titleText`, the title text and the tag must go together. Empty is off.",
+            "order": 10
+          },
+          "romeo-azdo.rules.alwaysShowAlerts": {
+            "type": "boolean",
+            "default": false,
+            "scope": "resource",
+            "markdownDescription": "Items with alerts pass the sidebar filters.",
+            "order": 11
+          },
+          "romeo-azdo.rules.pullRequests.titlePattern": {
+            "type": "string",
+            "default": "",
+            "scope": "resource",
+            "markdownDescription": "Regular expression the title of your pull requests must match. Empty is off; an invalid one is off.",
+            "order": 12
+          },
+          "romeo-azdo.rules.pullRequests.minDescriptionLength": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "scope": "resource",
+            "markdownDescription": "Least characters of the description of your pull requests. 0 is off.",
+            "order": 13
+          },
+          "romeo-azdo.rules.pullRequests.minRequiredReviewers": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "scope": "resource",
+            "markdownDescription": "Least reviewers marked as required. 0 is off.",
+            "order": 14
+          },
+          "romeo-azdo.rules.pullRequests.requireLinkedWorkItem": {
+            "type": "boolean",
+            "default": false,
+            "scope": "resource",
+            "markdownDescription": "Your pull requests need a linked requirement or bug.",
+            "order": 15
+          },
+          "romeo-azdo.rules.pullRequests.autoCompleteNoBugTransition": {
+            "type": "boolean",
+            "default": false,
+            "scope": "resource",
+            "markdownDescription": "Warn when auto-complete would complete a linked bug.",
+            "order": 16
+          },
+          "romeo-azdo.rules.pullRequests.autoCompleteDeleteBranch": {
+            "type": "boolean",
+            "default": false,
+            "scope": "resource",
+            "markdownDescription": "Warn when auto-complete does not delete the source branch.",
+            "order": 17
+          },
+          "romeo-azdo.rules.pullRequests.maxOpenDays": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "scope": "resource",
+            "markdownDescription": "Working days a published pull request of yours may stay open before its age is highlighted. 0 is off.",
+            "order": 18
+          },
+          "romeo-azdo.rules.pullRequests.maxFilesChanged": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "scope": "resource",
+            "markdownDescription": "Files a pull request may change before its file count is highlighted. 0 is off.",
+            "order": 19
+          },
+          "romeo-azdo.rules.pullRequests.requiredChanges": {
+            "type": "array",
+            "default": [],
+            "scope": "resource",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "paths": {
+                  "type": "string"
+                },
+                "skipLabel": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "paths"
+              ]
+            },
+            "markdownDescription": "Changes a pull request must include: a list of `{ name, paths, skipLabel }`, `paths` a glob (`*` within a folder, `**` across). A pull request with the label `skipLabel` is excused. Empty is off.",
+            "order": 20
           }
         }
       }

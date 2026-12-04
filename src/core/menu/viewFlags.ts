@@ -43,6 +43,8 @@ export interface MenuViewContext {
   prNotes?: PrNoteSource;
   /** Whether a run is held for the PR (by key), from the CI already read; unset: not known. */
   hasRun?: (key: string) => boolean;
+  /** 025: the work item has a broken team rule with a fix. */
+  hasFix?: (id: number) => boolean;
 }
 
 /** The repository open in this window is the one of the checked out branch (no extra request). */
@@ -81,7 +83,7 @@ export interface ItemFact {
 export function workItemInput(
   f: ItemFact,
   team: TeamBacklogModel | undefined,
-  ctx: Pick<MenuViewContext, "project" | "process" | "onTimeline">,
+  ctx: Pick<MenuViewContext, "project" | "process" | "onTimeline" | "hasFix">,
 ): WorkItemMenuInput {
   const project = f.project ?? ctx.project;
   return {
@@ -100,6 +102,7 @@ export function workItemInput(
       : { closed: f.category === "Completed" || f.category === "Removed" }),
     ...(f.branchRefs ? { branch: f.branchRefs[0] ?? null } : {}),
     ...(ctx.onTimeline ? { onTimeline: ctx.onTimeline.has(f.id) } : {}),
+    ...(ctx.hasFix?.(f.id) ? { hasFix: true } : {}),
   };
 }
 
@@ -164,7 +167,7 @@ const teamOf = (
 export function listItemInputs(
   list: MyWorkList,
   backlogs: ReadonlyMap<string, TeamBacklogModel | undefined> | undefined,
-  ctx: Pick<MenuViewContext, "project" | "process" | "onTimeline">,
+  ctx: Pick<MenuViewContext, "project" | "process" | "onTimeline" | "hasFix">,
 ): WorkItemMenuInput[] {
   const out: WorkItemMenuInput[] = [];
   for (const g of list.groups) {

@@ -79,3 +79,16 @@
   flex: none;
   color: var(--success);
 }
+.broken {
+  flex: none;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: calc(var(--space-3) + var(--space-0\.5));
+  height: calc(var(--space-3) + var(--space-0\.5));
+  margin-top: var(--space-0\.5);
+  border: var(--space-0\.5) solid var(--danger);
+  border-radius: var(--radius-full);
+  color: var(--danger);
+  font: 700 var(--text-caption-size) / 1 var(--font-sans);
+}

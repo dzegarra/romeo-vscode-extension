@@ -203,3 +203,28 @@ export const FoldBranches: Story = {
     })),
   },
 };
+/** 025: a team rule the item breaks, one red line. */
+export const OneAlert: Story = {
+  args: cardProps(NORMAL, { alerts: [{ rule: "noTasks", message: "Has no tasks" }] }),
+};
+export const ThreeAlerts: Story = {
+  args: cardProps(NORMAL, {
+    alerts: [
+      { rule: "noTasks", message: "Has no tasks" },
+      { rule: "prWithoutTask", message: "PR 14021 has no task" },
+      { rule: "tasksOpenWhenFinished", message: "Tasks are open but the item is Done" },
+    ],
+  }),
+};
+/** Compact: the red count; the messages are its tooltip. */
+export const CompactAlerts: Story = {
+  args: {
+    ...cardProps(NORMAL, {
+      alerts: [
+        { rule: "noTasks", message: "Has no tasks" },
+        { rule: "prWithoutTask", message: "PR 14021 has no task" },
+      ],
+    }),
+    density: "compact",
+  },
+};

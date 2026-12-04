@@ -41,6 +41,8 @@ export interface WorkItemMenuInput {
   canCreateBranch?: boolean;
   /** On the timeline's data (a task: its parent). */
   onTimeline?: boolean;
+  /** A broken team rule of the item has a fix (025). */
+  hasFix?: boolean;
 }
 
 export interface PullRequestMenuInput {
@@ -154,6 +156,7 @@ export function workItemMenuFlags(input: WorkItemMenuInput, env: MenuEnvironment
     canAddTask: requirementLike(input) && input.hasTaskLevel === true,
     canHaveDependencies: requirementLike(input),
     onTimeline: input.onTimeline === true,
+    hasFix: input.hasFix === true,
     canCreateBranch:
       env.openRepoId !== undefined &&
       input.branch === null &&

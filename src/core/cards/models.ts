@@ -7,6 +7,8 @@
 
 import type { PersonKey } from "../avatars/descriptor";
 import type { Classified, LevelKind } from "../process/model";
+import type { Caution } from "../rules/cautions";
+import type { PrWarning } from "../rules/prWarnings";
 import type { Station } from "../track/stations";
 import type { CoverageLevel } from "./coverage";
 import type { HoverChain } from "./hoverCard";
@@ -103,6 +105,13 @@ export interface CardTeam {
   override?: string;
 }
 
+/** A team rule the item breaks (025): one red line on the card. */
+export interface CardAlert {
+  /** The rule's id (`RuleId`), for the page to key the line on. */
+  rule: string;
+  message: string;
+}
+
 export interface WorkItemCardModel extends CardShell {
   workItem: number;
   /** The backlog level of the item's type and the type's own name (from the process, never written here). */
@@ -138,6 +147,8 @@ export interface WorkItemCardModel extends CardShell {
   effort?: string;
   /** One muted line per duplicate link, in both directions (021 FR-016); absent: none. */
   links?: CardLink[];
+  /** 025: the team rules the item breaks, one red line each; absent: none or every rule off. */
+  alerts?: CardAlert[];
   /** The fold: task rows, then the pull requests linked to no task. Empty: no fold. */
   fold: FoldRow[];
   /** What it waits for and what waits for it, for the hover card (FR-010); absent: no chain. */
@@ -202,6 +213,12 @@ export interface PullRequestCardModel extends CardShell {
   reviewers: CardReviewer[];
   /** Unresolved comment threads; absent when not read. */
   unresolvedComments?: number;
+  /** 025 mine: the team rules and branch policy the PR breaks, errors first; absent: none or every rule off. */
+  warnings?: PrWarning[];
+  /** 025: the age and file count highlights, the rule in the text (tooltip); never block the PR; absent: none. */
+  cautions?: Caution[];
+  /** 025 review and reviewed: the rules the PR breaks as one note worded for a reviewer, one line each; absent: none. */
+  reviewerNote?: string[];
   /** The six stations of the pull request. */
   stations: Station[];
 }

@@ -7,10 +7,15 @@ import type { MyWorkView } from "../views/myWorkView";
 // Called by other features (the status bar, links) with an id; hidden from the palette.
 
 export const REVEAL_WORK_ITEM = "romeo-azdo.sidebar.revealWorkItem";
+/** 025: the status bar item's click: the Work tab with Show only these on. */
+export const SHOW_WORK_TO_FIX = "romeo-azdo.showWorkToFix";
 
 export function registerSidebarCommands(
   context: vscode.ExtensionContext,
-  deps: { view: Pick<MyWorkView, "reveal">; sidebar: Pick<SidebarStore, "reveal"> },
+  deps: {
+    view: Pick<MyWorkView, "reveal" | "showTab">;
+    sidebar: Pick<SidebarStore, "reveal" | "setOnlyAlerts">;
+  },
 ): void {
   context.subscriptions.push(
     vscode.commands.registerCommand(REVEAL_WORK_ITEM, async (arg: unknown) => {
@@ -19,6 +24,10 @@ export function registerSidebarCommands(
       // The item passes the filters first, so the model the page gets draws it.
       deps.sidebar.reveal(id);
       await deps.view.reveal(id);
+    }),
+    vscode.commands.registerCommand(SHOW_WORK_TO_FIX, async () => {
+      deps.sidebar.setOnlyAlerts(true);
+      await deps.view.showTab("work");
     }),
   );
 }

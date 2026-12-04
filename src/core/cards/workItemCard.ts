@@ -52,6 +52,8 @@ export interface WorkItemCardInput {
   asleepAfterDays?: number;
   /** The clock (ms) of the asleep rule; default: now. */
   now?: number;
+  /** 025: the alerts of the item (core/rules); empty or absent: none. */
+  alerts?: readonly { rule: string; message: string }[];
 }
 
 /** The text of a field value: a string, a number, or an identity's name; else none. */
@@ -399,6 +401,9 @@ export function buildWorkItemCard(input: WorkItemCardInput): WorkItemCardModel {
     ...(card.effort !== undefined ? { effort: String(card.effort) } : {}),
     ...(chain ? { chain } : {}),
     ...(links.length ? { links } : {}),
+    ...(input.alerts?.length
+      ? { alerts: input.alerts.map((a) => ({ rule: a.rule, message: a.message })) }
+      : {}),
     fold: foldOf(card, input.pullRequests),
     track: { stations: track.stations, caption: track.caption },
   };

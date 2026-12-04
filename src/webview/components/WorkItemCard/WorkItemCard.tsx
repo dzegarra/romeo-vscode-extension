@@ -217,6 +217,12 @@ function NormalFace(p: WorkItemCardProps) {
           </span>
         );
       })}
+      {(card.alerts ?? []).map((a) => (
+        <span key={a.rule} className={cx(s.line, s.alert)} data-alert={a.rule}>
+          <Glyph name="circle-x" size={11} />
+          <span className={cx(s.grow, s.clip)}>{a.message}</span>
+        </span>
+      ))}
       {(card.links ?? []).map((link) => (
         <span key={link.id} className={cx(s.line, s.muted)} title={link.tip} data-link="">
           <Glyph name="link" size={11} className={s.noShrink} />
@@ -279,6 +285,16 @@ function CompactFace(p: WorkItemCardProps) {
             title={card.blockers.map((b) => b.text).join(" · ")}
           >
             <Glyph name="clock" size={11} />
+          </span>
+        ) : null}
+        {card.alerts?.length ? (
+          <span
+            className={cx(s.signal, s.alertCount)}
+            title={card.alerts.map((a) => a.message).join(" · ")}
+            data-alerts=""
+          >
+            <Glyph name="circle-x" size={11} />
+            {card.alerts.length}
           </span>
         ) : null}
         {card.tasks && total > 0 ? (

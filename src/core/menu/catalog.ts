@@ -38,6 +38,7 @@ export type CatalogAction =
   | "changeState"
   | "assignTo"
   | "addTask"
+  | "fixRule"
   | "createBranch"
   | "createPullRequest"
   | "checkout"
@@ -223,6 +224,14 @@ export const ACTION_CATALOG: readonly CatalogEntry[] = [
   entry("copyPullRequestLink", "Copy link", "4_copy", 3, [pr()], "romeo-azdo.copyPullRequestLink"),
   entry("changeState", "Change state…", "5_edit", 1, [item(flag("hasStateList"))]),
   entry("assignTo", "Assign to…", "5_edit", 2, [item()]),
+  entry(
+    "fixRule",
+    "Fix a broken team rule…",
+    "5_edit",
+    3,
+    [item(flag("hasFix"))],
+    "romeo-azdo.fixTeamRule",
+  ),
   entry("addTask", "Add task…", "6_create", 1, [item(flag("canAddTask"))]),
   entry(
     "createBranch",

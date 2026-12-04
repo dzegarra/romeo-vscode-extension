@@ -86,6 +86,8 @@ describe("the sidebar's messages (010 T008, contracts/view-model.md)", () => {
       { type: "retry", source: "branches" },
       { type: "resetFilters", clearSearch: true },
       { type: "resetFilters", clearSearch: false },
+      { type: "showOnlyAlerts", on: true },
+      { type: "showOnlyAlerts", on: false },
       {
         type: "openPullRequest",
         key: "affcfc60-188a-4dd8-8b10-03927fd354e5/2",
@@ -124,6 +126,8 @@ describe("the sidebar's messages (010 T008, contracts/view-model.md)", () => {
       },
       { type: "resetFilters" },
       { type: "resetFilters", clearSearch: "yes" },
+      { type: "showOnlyAlerts" },
+      { type: "showOnlyAlerts", on: "yes" },
       { type: "openPullRequest" },
       { type: "openPullRequest", key: 2 },
       { type: "openPullRequest", key: "repo" },

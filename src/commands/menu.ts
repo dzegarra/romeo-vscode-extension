@@ -192,6 +192,7 @@ const ELSEWHERE_ACTIONS = [
   "reviewPullRequest",
   "votePullRequest",
   "hideBranchStatus", // 024: src/commands/ci.ts
+  "fixRule", // 025: src/commands/rules.ts
 ] as const satisfies readonly CatalogAction[];
 type ElsewhereAction = (typeof ELSEWHERE_ACTIONS)[number];
 const ELSEWHERE: ReadonlySet<CatalogAction> = new Set(ELSEWHERE_ACTIONS);
@@ -612,6 +613,23 @@ const linkToPullRequest: Handler = async (deps, { target }) => {
   });
 };
 
+/** Links a PR the caller already chose to a work item (025 fixes): one read for its repository, then the link write. */
+export async function linkPullRequestTo(
+  deps: MenuDeps,
+  id: number,
+  prId: number,
+): Promise<WriteOutcome> {
+  return writeLink(deps, id, async (fresh) => {
+    if (linkedPullRequestsOf(fresh).includes(prId)) return undefined;
+    const ref = await deps.link.pullRequestRef(prId);
+    return {
+      url: pullRequestLinkUrl(ref.projectId, ref.repoId, prId),
+      name: "Pull Request",
+      text: `PR ${String(prId)}`,
+    };
+  });
+}
+
 interface WorkItemPick extends vscode.QuickPickItem {
   id?: number;
 }
@@ -731,7 +749,11 @@ const onBranch =
   };
 
 /** Links the branch to the work item picked, when the branch is in the remote (API-DEV-4). */
-async function linkBranch(deps: MenuDeps, id: number, branch: BranchRefOf): Promise<boolean> {
+export async function linkBranch(
+  deps: MenuDeps,
+  id: number,
+  branch: BranchRefOf,
+): Promise<boolean> {
   if (!(await deps.link.branchExists(branch.repoId, branch.name))) {
     await vscode.window.showWarningMessage(
       `The branch ${branch.name} is not in the remote: push it first, then link it.`,

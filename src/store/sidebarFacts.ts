@@ -12,7 +12,7 @@ import {
 import type { GitWindowState } from "../vscode/gitState";
 import type { BranchStore } from "./branchStore";
 import type { LinkedItemsStore } from "./linkedItemsStore";
-import type { PullRequestStore } from "./pullRequestStore";
+import type { PullRequestStore, PullRequestStoreInput } from "./pullRequestStore";
 import type { SidebarStore } from "./sidebarStore";
 
 // The facts of 007–009 for the sidebar (010 T041): refreshed when the list changes, when the
@@ -34,6 +34,8 @@ export interface FactsContext {
   readCompletedThreads?: boolean;
   /** With readCompletedThreads: only those closed within this many ms (the Completed period). */
   completedThreadsWithinMs?: number;
+  /** 025: the PR rules and the level of a linked item (PullRequestStoreInput.rules). */
+  rules?: PullRequestStoreInput["rules"];
 }
 
 export interface SidebarFactsDeps {
@@ -48,7 +50,7 @@ export interface SidebarFactsDeps {
     | "reviewInputs"
     | "reviewedClosed"
   > &
-    Partial<Pick<PullRequestStore, "watch">>;
+    Partial<Pick<PullRequestStore, "watch" | "recomputeRules">>;
   branches: Pick<BranchStore, "update" | "forgetFailedRefs">;
   /** The work items the PRs link to that the list does not hold: read once per load (canvas v208). */
   linked?: Pick<LinkedItemsStore, "readUpFront">;
@@ -206,6 +208,14 @@ export class SidebarFacts {
     if (!ctx || !this.deps.visible() || this.running) return;
     if (!(await this.deps.prs.rereadStale())) return;
     if (!this.same(ctx)) return;
+    this.publishPullRequests(ctx, this.deps.prs.value);
+  }
+
+  /** 025: the PR rules changed: the held facts judged again and published, no request (SC-003). */
+  rulesChanged(): void {
+    const ctx = this.deps.context();
+    if (!ctx || !this.deps.visible() || this.running) return;
+    if (!this.deps.prs.recomputeRules?.(ctx.rules)) return;
     this.publishPullRequests(ctx, this.deps.prs.value);
   }
 

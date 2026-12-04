@@ -75,6 +75,20 @@
   flex: none;
   margin-top: var(--space-0\.5);
 }
+.alert {
+  align-items: flex-start;
+  color: var(--danger);
+}
+.alert > svg {
+  flex: none;
+  margin-top: var(--space-0\.5);
+}
+.signal.alertCount {
+  align-items: center;
+  gap: var(--space-0\.5);
+  color: var(--danger);
+  font: 400 var(--text-id-size) / 1 var(--font-mono);
+}
 .yourMove {
   color: var(--warning-fg);
 }

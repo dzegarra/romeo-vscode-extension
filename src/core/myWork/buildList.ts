@@ -232,6 +232,7 @@ export function buildList(input: BuildListInput): MyWorkList {
         type: typeOf(p),
         state: stateOf(p),
         category: category(p),
+        ...(path ? { iterationPath: path } : {}),
         ...(sprint ? { sprint } : {}),
         ...(team ? { team } : {}),
       };
@@ -279,6 +280,13 @@ export function buildList(input: BuildListInput): MyWorkList {
       related: links.related,
       devLinkCount: links.development.filter((d) => d.kind !== "other").length,
       ...devRefs([w, ...rows.map((r) => items.get(r.id)).filter((x) => x !== undefined)]),
+      // Without the item's relations (a context card) its own links are not known.
+      ...(w.relations
+        ? (({ branchRefs, pullRequestRefs }) => ({
+            ownBranchRefs: branchRefs,
+            ownPullRequestRefs: pullRequestRefs,
+          }))(devRefs([w]))
+        : {}),
     };
   }
 

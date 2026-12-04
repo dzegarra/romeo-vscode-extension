@@ -37,6 +37,8 @@ import {
 } from "../core/sidebar/inputs";
 import type { ReviewedPr } from "../core/timeline/types";
 import { votedWaitForAuthor, type ReviewInputs } from "../core/reviews/reviews";
+import { prRuleResult, type LinkedKind } from "../core/rules/prWarnings";
+import type { PullRequestRules } from "../core/rules/settings";
 import { failReason } from "./branchStore";
 
 // The read slice of 008 (PullRequestFacts of specs/010-sidebar/contracts/inputs.md). Per cycle:
@@ -148,6 +150,11 @@ export interface PullRequestStoreInput {
    * page shows, FR-012); absent: every completed PR held.
    */
   completedThreadsWithinMs?: number;
+  /**
+   * 025: the PR rules (rulesStore) and the level of a linked item, undefined while its type is not
+   * read. Absent: no rule, no branch policy check. Needs no request: it reads what is held.
+   */
+  rules?: { settings: PullRequestRules; kindOf: (id: number) => LinkedKind | undefined };
 }
 
 /** The held parts of a shown PR; a part is missing until its first successful read. */
@@ -226,6 +233,7 @@ export class PullRequestStore {
   private readonly extraFailed = new Map<string, number>();
   private watched: (pr: PullRequestAnswer, meId: string) => boolean = () => false;
   private meId = "";
+  private rules: PullRequestStoreInput["rules"];
   private workItemsOf = new Map<string, number[]>();
   /** The links each shown PR holds itself (not only those of my cards), keyed by what changes a PR. */
   private readonly links = new Map<string, { key: string; ids: number[] }>();
@@ -389,6 +397,17 @@ export class PullRequestStore {
     return true;
   }
 
+  /**
+   * 025: the rules settings changed (or a linked item's type was read): the facts again from what is
+   * held, no request. False when nothing was held yet.
+   */
+  recomputeRules(rules: PullRequestStoreInput["rules"]): boolean {
+    this.rules = rules;
+    if (!this.held) return false;
+    this.set(this.buildFacts(this.held));
+    return true;
+  }
+
   async refresh(input: PullRequestStoreInput): Promise<PullRequestFacts> {
     const { connection } = input;
     if (!connection) {
@@ -405,6 +424,7 @@ export class PullRequestStore {
       this.facts = NO_PULL_REQUEST_FACTS;
     }
     this.meId = input.meId;
+    this.rules = input.rules;
     const { org, project } = connection;
     const now = this.now();
     const asOf = new Date(now).toISOString();
@@ -584,6 +604,60 @@ export class PullRequestStore {
       this.meId,
       this.idsOf(k),
     );
+    return this.withRules(pr, this.withDetails(fact, pr, d, k), d, k);
+  }
+
+  /**
+   * 025: the team rules and the branch policy on an active PR's fact, from what is held (0 requests).
+   * An error or warning of the user's own PR keeps it from "Ready to merge" (FR-006); the links are
+   * read before the linked-item and auto-complete rules say anything (scenario 2.4).
+   */
+  private withRules(
+    pr: PullRequestAnswer,
+    fact: PullRequestFact,
+    d: DetailsEntry | undefined,
+    k: string,
+  ): PullRequestFact {
+    if (!this.rules || pr.status !== "active") return fact;
+    const read = this.links.get(k)?.ids;
+    const rules = prRuleResult(
+      {
+        status: pr.status,
+        isDraft: pr.isDraft === true,
+        title: pr.title,
+        ...(pr.description !== undefined ? { description: pr.description } : {}),
+        authorId: pr.createdBy.id,
+        reviewers: (pr.reviewers ?? []).map((r) => ({
+          id: r.id,
+          isRequired: r.isRequired === true,
+          ...(r.hasDeclined ? { hasDeclined: true } : {}),
+          ...(r.isContainer ? { isContainer: true } : {}),
+        })),
+        autoComplete: pr.autoCompleteSetBy !== undefined,
+        ...(pr.completionOptions ? { completionOptions: pr.completionOptions } : {}),
+        ...(read ? { linked: this.idsOf(k).map(this.rules.kindOf) } : {}),
+        ...(d?.evaluations ? { evaluations: d.evaluations.value } : {}),
+      },
+      this.rules.settings,
+      pr.createdBy.id === this.meId,
+    );
+    if (!rules) return fact;
+    const notReady = rules.warnings.length > 0 && fact.statusId === "ready";
+    return {
+      ...fact,
+      rules,
+      ...(notReady
+        ? { statusId: "policy", statusLabel: "Fix the warnings", nothingBlocks: false }
+        : {}),
+    };
+  }
+
+  private withDetails(
+    fact: PullRequestFact,
+    pr: PullRequestAnswer,
+    d: DetailsEntry | undefined,
+    k: string,
+  ): PullRequestFact {
     if (!d) return fact;
     // Held parts, 0 requests; the size only while it is that of the PR's current push.
     const size = this.sizes.get(k);

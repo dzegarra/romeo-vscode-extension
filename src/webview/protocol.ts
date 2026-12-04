@@ -17,6 +17,7 @@ import type { MarkerProps } from "./components/Marker/Marker.tsx";
 import type { Category, CrumbItem, Predecessor, StateInfo, TypeInfo } from "./components/types.ts";
 import type { RunFoot } from "../core/ci/runFoot.ts";
 import type { MenuLevel } from "../core/menu/target.ts";
+import type { Alert } from "../core/rules/alerts.ts";
 import type { ViewStateProps } from "./components/ViewState/ViewState.tsx";
 import type { PersonKey } from "../core/avatars/descriptor.ts";
 import type { TaskRowProps } from "./components/TaskRow/TaskRow.tsx";
@@ -349,7 +350,19 @@ export interface SidebarViewModel {
     hiddenByFilters: number;
     /** The search's rotating placeholders, from the user's list (an id, a branch). */
     searchHints?: string[];
+    /**
+     * 025: the alerts banner. `shown` is the number of items with team rule alerts, `hidden` those of them the
+     * other filters hide (0 while `onlyAlerts`). Absent: no rule is on, or nothing to fix and Show only these off.
+     */
+    alertsBanner?: { shown: number; hidden: number };
+    /** 025: "Show only these" is on (the host lists only the items with alerts). Absent: off. */
+    onlyAlerts?: boolean;
   };
+  /**
+   * 025: the items to fix, for the host's status bar item and badge. The host strips it before posting; the page
+   * never sees it.
+   */
+  toFix?: { id: number; title: string; alerts: Alert[] }[];
   /** Undefined until slice B. */
   prs?: {
     /** `unknown`: not read yet (never drawn as "nothing", constitution II). */
@@ -367,6 +380,7 @@ export interface SidebarViewModel {
 export type HostMessage =
   | { type: "state"; model: SidebarViewModel }
   | { type: "reveal"; id: number } // research R8
+  | { type: "showTab"; tab: "now" | "work" | "prs" } // 025: the status bar item opens the Work tab
   | { type: "retryEnded"; source: MissingSource } // the read of a Retry ended, whatever came of it (019 FR-009)
   | {
       // 020 US2: where Restart merge or Retarget of a PR (`key`) is: busy from the confirmation, then done, refused or failed (`message` says why).
@@ -402,6 +416,7 @@ export type PageMessage =
   | { type: "setSearch"; text: string } // debounced 150 ms by the page
   | { type: "setFilters"; filters: FilterSet } // the host keeps them (research R7)
   | { type: "resetFilters"; clearSearch: boolean } // Reset to default / Show all
+  | { type: "showOnlyAlerts"; on: boolean } // 025: the banner's Show only these / Show all
   | { type: "openPullRequest"; key: string } // the browser, until 008's details exist
   | { type: "copyPullRequestLink"; key: string }
   | { type: "readLinked"; id: number } // the hover card of a linked item the page lacks opened (canvas v208)
@@ -535,6 +550,8 @@ export function isPageMessage(m: unknown): m is PageMessage {
       );
     case "resetFilters":
       return typeof o["clearSearch"] === "boolean";
+    case "showOnlyAlerts":
+      return typeof o["on"] === "boolean";
     case "openPullRequest":
     case "copyPullRequestLink":
     case "restartMerge":

@@ -4,7 +4,7 @@
 
 ## Summary
 
-Port OLD's team rules (OLD = `vscode-azdo-workitems`): work item alerts on the sidebar cards, the Work tab banner with Show only these, the badge count and a "N to fix" status bar item; PR warnings and cautions on 020's cards; fixes in the right-click menu; build notes made generic as required changes. Every rule off by default (FR-001), except the branch-policy reviewer check (FR-013). Decisions sit in a new `src/core/rules/` with OLD's tests, adapted to categories (FR-002); the stores only add the reads a rule that is on needs (FR-008, FR-009).
+Port OLD's team rules (OLD = `vscode-azdo-workitems`): work item alerts on the sidebar cards, the Work tab banner with Show only these, the badge count and a "N to fix" status bar item; PR warnings and cautions on 020's cards; fixes in the right-click menu; build notes made generic as required changes; the old guided branch and PR naming as templates with pick lists (US5). Every rule off by default (FR-001), except the branch-policy reviewer check (FR-013). Decisions sit in a new `src/core/rules/` with OLD's tests, adapted to categories (FR-002); the stores only add the reads a rule that is on needs (FR-008, FR-009).
 
 ## Technical Context
 
@@ -13,6 +13,7 @@ Only what this feature adds to docs/architecture.md:
 - **Dependencies**: none new. Path globs of story 4 by a small matcher in `core/rules/requiredChanges.ts` (`*` within a folder, `**` across), no library.
 - **Storage**: memory: duplicate originals by id + revision, area owners and their sprints (team metadata freshness of 006), required-changes answers by PR head commit (failure retried after 10 min). Disk cache (006/FR-005): the changes of a head commit (cannot change).
 - **Performance Goals** (FR-008, FR-009, SC-001): every rule off → 0 extra requests, FR-013 included when 020's evaluations carry the settings (expected: `next.ts` already reads `configuration.settings.minimumApproverCount`). `duplicates`: 1 batch read per refresh, only for ids not cached at their revision. `notInSprintPlan`: 1 team field values read per team owning an area of a checked item + its iterations, as team metadata. Required changes: 1 iteration changes read per new head commit of an active published PR, plus 1 repository read once per repository and pattern (does any file match `paths`). Labels: on the PR list answer if T1 shows they are there; else 1 labels read per PR per head commit.
+- **US5 cost**: none at rest. Creating a PR with a description reads the branch's commits not in the target once (T014 verifies the call, else local `git log target..branch` when the repository is open).
 - **Scale**: up to 200 sidebar items, 30 active PRs, a few required-changes entries.
 
 ## Constitution Check
@@ -22,6 +23,8 @@ Only what this feature adds to docs/architecture.md:
 - III: fixes and "Add label" ask first and say what they write; the state change uses 017's revision test; no background write.
 - IV: cost above; reads gated on the rule's setting; changes cached by commit.
 - V: FR-010: T1 verifies labels in the PR list and adding one, the iteration changes base-to-head, the evaluation settings, the linking policy's item kind, and the repository path check; records API-PR-11 to 14 before any code.
+- I (US5): no branch word, module or feature in code: templates, lists, type names and value maps are settings, all empty by default (007's behaviour unchanged).
+- III (US5): saving a new list value writes only the workspace settings, a local file the user sees; no server write besides 007's and 020's create flows.
 - VI: alerts, fixes, PR warnings, policy reviewer check, cautions, required changes, badge count and status bar order pure in `src/core/rules/`, OLD tests ported on recorded data of the four projects.
 - IX UI: faithful ports, no canvas round (FR-011); tokens only; the status bar item and the badge are native (FR-012).
 
@@ -40,6 +43,10 @@ src/core/rules/                    # new, each with *.test.ts ported from OLD
   cautions.ts        # OLD pullRequestCautions + sizeCaution (MYPR-CAUTION-1, 2)
   requiredChanges.ts # OLD buildNotes generic: glob, skip label, decision (story 4)
   alertCount.ts      # banner counts (shown / hidden by filters), badge lines
+src/core/branches/name.ts          # US5: list placeholders, typeNames, parse a branch with its template (FR-014..016)
+src/core/pullRequests/create.ts    # US5: title template, {ids}/{text}, values from the branch, valueMaps, description from commits
+src/core/naming/                   # new: fill.ts (template → questions → name), pattern.ts (live check, FR-017); tests from OLD naming.test.ts
+src/vscode/branchActions.ts, pullRequestActions.ts, branchUi.ts # US5: pick list + "New <name>…", warning under the input box
 src/core/statusBar/order.ts        # + rulesToFix (STATUSBAR-ORDER-1: right of myPullRequests)
 src/core/sidebar/filters.ts        # alwaysShowAlerts, "only alerts" filter (Show only these)
 src/core/cards/workItemCard.ts, models.ts   # alerts[] on the card model
@@ -81,16 +88,26 @@ src/extension.ts, package.json     # wiring, settings (resource scope), command,
 - **Duplicates**: reuse the card's `duplicateItems` links; the other side's iteration from the batch read (`System.IterationPath`, `System.Rev`), cached by id + revision.
 - **Not in sprint plan**: owner teams of the item's area from each team's `teamfieldvalues` (API-TEAM-6, `includeChildren`); alert only when every owner team was read and none has the item's iteration among its sprints; area with no owner → silent.
 - **Show only these** (ALERT-SHOW-2..4): a webview-only filter flag; the banner counts items with alerts shown and hidden by the other filters; `alwaysShowAlerts` lets an item with alerts pass the other filters.
-- **Ready to merge**: an error-level rule warning keeps `prStatus` from "ready"; cautions never do (MYPR-CAUTION). Track's PR station uses the same flag.
+- **Ready to merge**: any rule warning of the user's PR (error or warning, as OLD `isReadyToMerge` and US2) keeps `prStatus` from "ready"; cautions never do (MYPR-CAUTION). Track's PR station uses the same flag.
 - **Policy reviewers (FR-013)**: from 020's evaluations (`configuration.settings`, highest `minimumApproverCount` among enabled blocking ones); silent when the evaluations are unread or a reviewer `isContainer`. If T1 shows settings missing on evaluations, one `policy/configurations` read per repository as metadata.
 - **Required changes**: changes from base to head of the PR (T1 picks the call: iteration `$compareTo=0` on the last iteration, API-PR-5); match on `item.path` without the leading `/`; the repository check (a file matches) once per repository + pattern, as metadata. Add label: `POST …/pullRequests/{id}/labels { name }` after a confirmation.
 - **Fixes**: `commands/rules.ts` shows a quick pick of `alertFixes` and runs 017's flows (change state, add task, link branch, link PR, open item); nothing for rules without a fix.
 - **Settings change**: `onDidChangeConfiguration("romeo-azdo.rules")` recomputes from held data and starts any newly needed read; turning a rule off drops its reads (SC-003).
+- **Name templates (US5)**: `core/naming/fill.ts` splits a template into steps: known placeholders filled, then one `list` step per other `{name}` (its `naming.lists` entry, empty → `text` step), then `{text}`; the flow asks them in template order and shows the template as the box title. Branch values slugged as 007's `{title}`; PR values as typed. Pure, the questions injected (as 007's `BranchUi`).
+- **From the branch (FR-016)**: the branch template becomes a regex (`{id}` → `\d+`, others → `[^/]+?`, the rest escaped); a match gives the values; `valueMaps[name].values[value of from]` preselects. No match → nothing preselected.
+- **New list value**: `config.update("naming.lists", {...lists, [name]: [...list, value]}, Workspace)` (Global with no folder); the step continues with the value.
+- **Live check (FR-017)**: `validateInput` returns `{ message, severity: Warning }` (`InputBoxValidationSeverity`), so Enter still accepts; git's ref rules (007) stay an error.
 - **Badge and status bar**: `activityBadge.set("rules", n, ["N work items to fix"])`; `STATUS_BAR_PRIORITY.rulesToFix = 86`.
 
 ## Data
 
 ```ts
+// src/core/naming/fill.ts
+type NameStep =
+  | { kind: "list"; name: string; values: string[]; preselected?: string }
+  | { kind: "text"; name: string };
+// settings: naming.lists Record<string, string[]>; naming.valueMaps Record<string, { from: string; values: Record<string, string> }>;
+// branches.typeNames Record<string, string>; pullRequests.titleTemplate string; rules.branches.namePattern string
 // src/core/rules/alerts.ts
 type RuleId =
   | "tasksOpenWhenFinished"
@@ -141,7 +158,7 @@ interface RequiredChange {
 - Host → sidebar: cards carry `alerts` / `warnings` / `cautions` / `reviewerNote`; `alertsBanner { shown, hidden }`.
 - Sidebar → host: `showOnlyAlerts { on }`, `addSkipLabel { prKey, label }`.
 - Commands: `romeo-azdo.fixTeamRule` (work item menu), `romeo-azdo.showWorkToFix` (status bar click).
-- Settings (resource scope): `rules.*` of FR-003, FR-004, FR-006, `rules.pullRequestTask.titlePattern`, `rules.pullRequests.requiredChanges`.
+- Settings (resource scope): `rules.*` of FR-003, FR-004, FR-006, `rules.pullRequestTask.titlePattern`, `rules.pullRequests.requiredChanges`; US5: `naming.lists`, `naming.valueMaps`, `branches.typeNames`, `pullRequests.titleTemplate`, `rules.branches.namePattern`, and `branches.nameTemplate` moved to resource scope.
 
 ## Checks
 
@@ -151,3 +168,4 @@ interface RequiredChange {
 4. Fix on "branch not linked": confirmation, link written, alert gone next refresh.
 5. `requiredChanges` on `CHANGELOG.md`: PR warns; Add label clears it; a push touching the file clears it.
 6. Request log, every rule off: no new request but FR-013's (SC-001).
+7. US5's Independent Test (spec) on Agile; with no naming setting, branch and PR names as before; a mismatching name warns and is created.

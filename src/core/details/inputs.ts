@@ -122,6 +122,8 @@ export interface DetailsInputs {
   sprints: Sprint[];
   /** The listed card (004), when the item is listed. */
   card?: WorkItemCard;
+  /** 025: the team rule alerts of the item, from the sidebar's list; absent: none or the rules are off. */
+  alerts?: readonly { message: string }[];
   branchFacts?: BranchFacts;
   prFacts?: PullRequestFacts;
   reviewFacts?: ReviewFacts;

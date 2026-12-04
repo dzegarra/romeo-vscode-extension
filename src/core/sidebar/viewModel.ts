@@ -38,6 +38,16 @@ import { buildWorkItemCard, taskBranchOf } from "../cards/workItemCard";
 import { STATIONS } from "../track/stations";
 import { buildTrack, type Track } from "../track/track";
 import { workingOn as workingOnOf } from "./workingOn";
+import type { TeamPlan } from "../myWork/boardVisibility";
+import type { Alert } from "../rules/alerts";
+import {
+  alertsOfCard,
+  anyWorkItemRuleOn,
+  knownFieldsByType,
+  type OtherItem,
+} from "../rules/alertInput";
+import type { RulesSettings } from "../rules/settings";
+import type { LinkedKind } from "../rules/prWarnings";
 
 // The sidebar's view model (010, contracts/view-model.md): 004's list as the Work tab, under the
 // sprint strip and the tabs, and the Now and PRs tabs from the facts of 007–009 (slice B). Now and
@@ -96,6 +106,17 @@ export interface SidebarInput extends ViewModelInput {
   now?: number;
   /** The work items the pull requests link to that the list does not hold (canvas v208). */
   linkedItems?: ReadonlyMap<number, LinkedHeld>;
+  /**
+   * 025: the team rules and the reads only a rule that is on makes (the other side of duplicate links,
+   * the teams' areas and sprints). Absent: every rule off.
+   */
+  rules?: {
+    settings: RulesSettings;
+    others?: ReadonlyMap<number, OtherItem>;
+    teamPlans?: readonly TeamPlan[];
+  };
+  /** 025: "Show only these" of the alerts banner is on. */
+  onlyAlerts?: boolean;
 }
 
 /** What a card says before the linked pull requests are read: nothing reached, nothing claimed. */
@@ -187,6 +208,33 @@ function verifyOf(
   return (ids) => workItemsToVerify(ids, (id) => types.get(id), verifyTypes);
 }
 
+/**
+ * 025: the level of a work item a PR links to, from the types held (the list's cards, the linked items
+ * read): a requirement (category of any team's backlog) or a bug (the process's bug category), else
+ * other. Undefined while the item's type is not held (constitution II).
+ */
+export function linkedKindOf(
+  list: MyWorkList,
+  process: ProcessModel,
+  backlogs: ReadonlyMap<string, TeamBacklogModel | undefined> | undefined,
+  linked: ReadonlyMap<number, LinkedHeld> | undefined,
+): (id: number) => LinkedKind | undefined {
+  const bugs = new Set(process.bugTypes.map((t) => t.toLowerCase()));
+  const requirements = new Set<string>();
+  for (const b of backlogs?.values() ?? [])
+    for (const level of b?.levels ?? [])
+      if (level.id === REQUIREMENT_CATEGORY)
+        for (const t of level.types) requirements.add(t.toLowerCase());
+  const types = new Map<number, string>();
+  for (const c of cardsOf(list)) types.set(c.id, c.type);
+  for (const e of linked?.values() ?? []) if (e.status === "read") types.set(e.id, e.type);
+  return (id) => {
+    const type = types.get(id)?.toLowerCase();
+    if (type === undefined) return undefined;
+    return bugs.has(type) ? "bug" : requirements.has(type) ? "requirement" : "other";
+  };
+}
+
 /** The Now tab and the PRs tab (story 2, FR-012), from the facts of 007–009. */
 function slice(
   list: MyWorkList,
@@ -205,6 +253,8 @@ function slice(
     now: number;
     followedTeams: string[];
     workingOn: WorkingOnSettings;
+    /** 025: the alerts by item id. */
+    alerts?: ReadonlyMap<number, readonly Alert[]>;
   },
 ) {
   const cards = cardsOf(list);
@@ -283,6 +333,7 @@ function slice(
               ...(settings.teamColors ? { teamColors: settings.teamColors } : {}),
               now: settings.now,
               visibleIds,
+              ...(settings.alerts?.get(card.id) ? { alerts: settings.alerts.get(card.id)! } : {}),
             }),
           }
         : {}),
@@ -397,6 +448,34 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
   const prFacts =
     pullRequestsKnown.linked.status === "unknown" ? undefined : factsByKey(pullRequestsKnown);
   const prStatusOf = prFacts ? (card: WorkItemCard) => cardPrStatus(card, prFacts) : undefined;
+  // 025: the alerts of every checked item, from what is held (no rule on: none, no work).
+  const rulesInput = input.rules;
+  const alertsById = new Map<number, Alert[]>();
+  const toFix: NonNullable<SidebarViewModel["toFix"]> = [];
+  if (
+    rulesInput &&
+    anyWorkItemRuleOn(rulesInput.settings) &&
+    list.kind === "ready" &&
+    input.connection.kind === "ready"
+  ) {
+    const cards = cardsOf(list.data.list);
+    const ctx = {
+      settings: rulesInput.settings,
+      process: list.data.process,
+      pullRequests: pullRequestsKnown,
+      resolvedCountsAsDone: input.resolvedCountsAsDone === true,
+      ...(rulesInput.others ? { others: rulesInput.others } : {}),
+      ...(rulesInput.teamPlans ? { teamPlans: rulesInput.teamPlans } : {}),
+      knownFields: knownFieldsByType(cards),
+    };
+    for (const c of cards) {
+      const alerts = alertsOfCard(c, ctx);
+      if (alerts.length === 0) continue;
+      alertsById.set(c.id, alerts);
+      toFix.push({ id: c.id, title: c.title, alerts });
+    }
+  }
+  const alertsOn = rulesInput !== undefined && anyWorkItemRuleOn(rulesInput.settings);
   const filtered =
     list.kind === "ready" && input.connection.kind === "ready"
       ? applyFilters({
@@ -417,6 +496,15 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
           ...(prStatusOf ? { prStatusOf } : {}),
           ...(input.priorityField ? { priorityField: input.priorityField } : {}),
           ...(input.revealId !== undefined ? { revealId: input.revealId } : {}),
+          ...(alertsOn
+            ? {
+                alerts: {
+                  ids: new Set(alertsById.keys()),
+                  alwaysShow: rulesInput.settings.alwaysShowAlerts,
+                  only: input.onlyAlerts === true,
+                },
+              }
+            : {}),
         })
       : undefined;
   const pruned = filtered
@@ -446,6 +534,17 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
               : {}),
             ...(input.completedThreadsOf ? { completedThreadsOf: input.completedThreadsOf } : {}),
             ...(input.coverageThresholds ? { coverageThresholds: input.coverageThresholds } : {}),
+            ...(input.rules &&
+            (input.rules.settings.pullRequests.maxOpenDays > 0 ||
+              input.rules.settings.pullRequests.maxFilesChanged > 0)
+              ? {
+                  cautions: {
+                    maxOpenDays: input.rules.settings.pullRequests.maxOpenDays,
+                    maxFilesChanged: input.rules.settings.pullRequests.maxFilesChanged,
+                    workingDays: workingDaysOf(list.data.groups),
+                  },
+                }
+              : {}),
             meId: input.meId ?? "",
             now: input.now ?? Date.parse(`${input.today}T12:00:00`),
             branches: input.branches ?? NO_BRANCH_FACTS,
@@ -469,6 +568,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
             asleepAfterDays: input.asleepAfterDays ?? 0,
             ...(input.teamColors ? { teamColors: input.teamColors } : {}),
             now: input.now ?? Date.now(),
+            alerts: alertsById,
             workingOn: workingOnSettings,
             followedTeams: [
               ...new Set(
@@ -530,10 +630,13 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
     work: {
       groups,
       ...(filtered ? { filters: filtered.panel } : {}),
+      ...(filtered?.alertsBanner ? { alertsBanner: filtered.alertsBanner } : {}),
+      ...(alertsOn && input.onlyAlerts ? { onlyAlerts: true } : {}),
       ...(list.kind === "ready" ? { searchHints: searchHints(list.data.list) } : {}),
       hiddenByFilters: filtered?.hiddenByFilters ?? 0,
     },
     ...(sliceB ? { now: sliceB.now, prs: sliceB.prs } : {}),
+    ...(toFix.length > 0 ? { toFix } : {}),
     ...(base.itemUrl ? { itemUrl: base.itemUrl } : {}),
   };
 }
