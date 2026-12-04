@@ -46,9 +46,16 @@ import { teamBadge } from "./core/actions/assignChoices";
 import { AvatarIcons } from "./vscode/avatarIcons";
 import { project as readProject } from "./azdo/endpoints/core";
 import { typeRules as readTypeRules } from "./azdo/endpoints/process";
-import { cardSettings as readCardSettings, teamCapacity, teamDaysOff } from "./azdo/endpoints/work";
+import {
+  board as readBoard,
+  boards as readBoards,
+  cardSettings as readCardSettings,
+  teamCapacity,
+  teamDaysOff,
+} from "./azdo/endpoints/work";
 import {
   imageAsDataUri,
+  projectTags as readProjectTags,
   projectFields as readProjectFields,
   typeFields as readTypeFields,
   updateField,
@@ -1638,9 +1645,37 @@ export function activate(context: vscode.ExtensionContext): void {
   // The glossary (030): one tab; the field readers are those of Details, so both share their caches.
   const glossaryStore = new GlossaryStore({
     connection: () => connection.ready?.connection,
+    teams: async (org, project) => {
+      const c = connection.ready?.connection;
+      if (!c) return [];
+      const key = { org, project, projectId: project === c.project ? c.projectId : "" };
+      const refs = await teams.followedTeams(key, followedTeams(org, project));
+      const mine = new Set((await teams.myTeams(key)).map((t) => t.id));
+      return Promise.all(
+        refs.map(async (ref) => {
+          const loaded = await teams.team(key, ref, mine.has(ref.id));
+          const backlog = await processes.teamBacklog(
+            { org, project, templateTypeId: c.templateTypeId },
+            ref.name,
+            loaded.settings,
+          );
+          return { id: ref.id, name: ref.name, ...(backlog ? { backlog } : {}) };
+        }),
+      );
+    },
+    boards: (org, project, team) =>
+      withFeature("glossary", () => readBoards(gateway, org, project, team)),
+    board: (org, project, team, id) =>
+      withFeature("glossary", () => readBoard(gateway, org, project, team, id)),
+    tags: (org, project) => withFeature("glossary", () => readProjectTags(gateway, org, project)),
     projectFields: readDetailsProjectFields,
     typeForm: readDetailsTypeForm,
     typeFields: readDetailsTypeFields,
+    processModel: async (org, project) => {
+      const c = connection.ready?.connection;
+      if (!c) return undefined;
+      return processes.processModel({ org, project, templateTypeId: c.templateTypeId });
+    },
   });
   const glossaryPanel = new GlossaryPanel({
     createPanel: createGlossaryPanel(context.extensionUri),
@@ -1652,6 +1687,8 @@ export function activate(context: vscode.ExtensionContext): void {
     clipboard: vscode.env.clipboard,
     onMessage: (m) => {
       if (m.type === "refresh") glossaryStore.refresh();
+      else if (m.type === "pickType") glossaryStore.pickType(m.name);
+      else if (m.type === "loadAllTypes") void glossaryStore.loadAllTypes();
       else if (m.type === "signIn") void vscode.commands.executeCommand("romeo-azdo.signIn");
       else if (m.type === "chooseProject")
         void vscode.commands.executeCommand("romeo-azdo.chooseProject");

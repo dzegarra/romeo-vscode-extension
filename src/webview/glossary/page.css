@@ -43,6 +43,11 @@ body {
 }
 .gl-status {
   margin: 0;
+  /* Reserved width: "Copied <name>" must not resize the search box. */
+  flex: 0 0 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   min-height: var(--text-meta-line);
   font-size: var(--text-meta-size);
   color: var(--fg-muted);
@@ -80,12 +85,124 @@ body {
   color: var(--link);
 }
 
+/* Fields (030/US1): the type picker and a plain table. */
+.gl-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+  color: var(--fg-muted);
+}
+.gl-pick select {
+  min-width: 24ch;
+  font: inherit;
+  color: var(--fg);
+  background: var(--raised);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+}
+.gl-pick select:focus-visible,
+.gl-ref:focus-visible {
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: 2px;
+}
+.gl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-meta-size);
+  line-height: var(--text-meta-line);
+}
+/* Fields: fixed columns, so every type's table lines up (ui-check). */
+.gl-fields {
+  table-layout: fixed;
+}
+.gl-fields thead th:nth-child(1) {
+  width: 30%;
+}
+.gl-fields thead th:nth-child(2) {
+  width: 42%;
+}
+.gl-fields thead th:nth-child(3) {
+  width: 16%;
+}
+.gl-fields td {
+  overflow-wrap: anywhere;
+}
+.gl-table th,
+.gl-table td {
+  text-align: left;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--hairline);
+  vertical-align: baseline;
+}
+.gl-table thead th {
+  color: var(--fg-muted);
+  font-weight: 600;
+}
+.gl-group th {
+  background: var(--sunken);
+  font-weight: 600;
+}
+.gl-ref {
+  font-family: var(--font-mono);
+  cursor: pointer;
+  color: var(--link);
+  border-radius: var(--radius-sm);
+}
+.gl-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 /* Storybook only: the editor panel's frame (600 px, plan Decisions). */
 .gl-story-frame {
   width: 600px;
   max-width: 100%;
-  height: 420px;
-  overflow: hidden;
+  min-height: 420px;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
+}
+
+/* Types and Board columns (030/US2). */
+.gl-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.gl-sub {
+  color: var(--fg-muted);
+}
+.gl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.gl-subheading {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
+  font-weight: 600;
+}
+/* A board under its team: one level below the team heading. */
+h4.gl-subheading {
+  margin-top: var(--space-2);
+  font-weight: 400;
+  color: var(--fg-muted);
+}
+
+/* Tags and unfolded values (030/US4). */
+.gl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  list-style: none;
+  margin: var(--space-1) 0;
+  padding: 0;
+}
+.gl-unfold {
+  margin-left: var(--space-2);
 }

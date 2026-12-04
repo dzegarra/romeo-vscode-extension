@@ -84,7 +84,7 @@ A pull request that changes no file matching `paths` and has no `skipLabel` labe
 }
 ```
 
-Names such as `Bug`, `Active`, field reference names and tags must be the ones of your project. A regular expression that is not valid turns its rule off, and Romeo logs it once.
+Names such as `Bug`, `Active`, field reference names and tags must be the ones of your project. A regular expression that is not valid turns its rule off, and Romeo logs it once. **Romeo: Open glossary** lists the exact type, state, field and board-column names of your project; click a name to copy it.
 
 ## Related guides
 

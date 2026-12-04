@@ -32,19 +32,19 @@ const SKIPPED_CONTROLS = new Set(
   ].map((t) => t.toLowerCase()),
 );
 
-/** Shown by the header or the state bar, or the rich text's: never in the box. */
-const HEADER_FIELDS = new Set(
-  [
-    "System.Title",
-    "System.Id",
-    "System.State",
-    "System.Reason",
-    "System.AssignedTo",
-    "System.AreaPath",
-    "System.IterationPath",
-    "System.ChangedDate",
-  ].map((n) => n.toLowerCase()),
-);
+/** Shown by the header or the state bar, or the rich text's: never in the box. In header order (030 lists them). */
+export const HEADER_REFS: readonly string[] = [
+  "System.Id",
+  "System.Title",
+  "System.State",
+  "System.Reason",
+  "System.AssignedTo",
+  "System.AreaPath",
+  "System.IterationPath",
+  "System.ChangedDate",
+];
+
+const HEADER_FIELDS = new Set(HEADER_REFS.map((n) => n.toLowerCase()));
 
 const ENTITIES: Record<string, string> = {
   amp: "&",

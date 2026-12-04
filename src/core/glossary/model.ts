@@ -20,7 +20,7 @@ export interface GlossaryType {
   level?: string;
   hidden: boolean;
   disabled: boolean;
-  states: { name: string; category: StateCategory }[];
+  states: { name: string; category: StateCategory; color?: string }[];
 }
 
 export interface BoardColumn {
@@ -42,6 +42,8 @@ export type Section<T> = { state: "loading" } | { state: "error" } | { state: "r
 export interface GlossaryModel {
   project: string;
   types: Section<GlossaryType[]>;
+  /** The type the Fields section shows. */
+  chosen?: string;
   fields: Record<string, Section<GlossaryField[]>>;
   boards: Section<BoardBlock[]> | { state: "noTeams" };
   tags: Section<string[]>;
