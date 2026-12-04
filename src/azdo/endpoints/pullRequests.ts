@@ -153,6 +153,82 @@ export async function iterationChanges(
   return n > limit ? { files: limit, capped: true } : { files: n, capped: false };
 }
 
+/** Entries asked per page of changes, and the pages followed before the answer is called too big. */
+const CHANGES_PAGE = 1000;
+const CHANGES_PAGES = 5;
+
+/**
+ * The paths changed by a PR, base to head: the last iteration with `$compareTo=0` (API-PR-20). A
+ * deleted file has its path in `originalPath`. The answer pages (`nextSkip`/`nextTop`); more than
+ * CHANGES_PAGES pages throws, so the caller stays silent rather than judge a cut list (II).
+ */
+export async function changedPaths(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  prId: number,
+  iterationId: number,
+): Promise<string[]> {
+  const paths: string[] = [];
+  let skip = 0;
+  for (let page = 0; page < CHANGES_PAGES; page++) {
+    const a = await gateway.json<{
+      changeEntries?: { item?: { path?: string | null }; originalPath?: string | null }[];
+      nextSkip?: number;
+      nextTop?: number;
+    }>({
+      org,
+      method: "GET",
+      path: `/_apis/git/repositories/${enc(repoId)}/pullrequests/${prId}/iterations/${iterationId}/changes`,
+      query: { $compareTo: 0, $top: CHANGES_PAGE, $skip: skip },
+      apiVersion: "7.1",
+    });
+    const entries = a.changeEntries ?? [];
+    for (const e of entries) {
+      const p = e.item?.path ?? e.originalPath;
+      if (p) paths.push(p.replace(/^\/+/, ""));
+    }
+    // A full page may be cut even when the answer does not say so: ask the next one.
+    const more = ((a.nextSkip ?? 0) > 0 && (a.nextTop ?? 0) > 0) || entries.length >= CHANGES_PAGE;
+    if (!more) return paths;
+    skip = a.nextSkip || skip + entries.length;
+  }
+  throw new Error(`The changes of pull request ${prId} are too many to read`);
+}
+
+/** The labels of a PR (API-PR-19). The PR list answer already carries them: this is for one PR. */
+export async function prLabels(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  prId: number,
+): Promise<string[]> {
+  const a = await gateway.json<{ value: { name: string; active?: boolean }[] }>({
+    org,
+    method: "GET",
+    path: `/_apis/git/repositories/${enc(repoId)}/pullrequests/${prId}/labels`,
+    apiVersion: "7.1",
+  });
+  return a.value.filter((l) => l.active !== false).map((l) => l.name);
+}
+
+/** Adds a label to a PR (API-PR-19); answers 200. Asked for by the user (constitution III). */
+export function addPrLabel(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  prId: number,
+  name: string,
+): Promise<{ id: string; name: string }> {
+  return gateway.json<{ id: string; name: string }>({
+    org,
+    method: "POST",
+    path: `/_apis/git/repositories/${enc(repoId)}/pullrequests/${prId}/labels`,
+    body: { name },
+    apiVersion: "7.1",
+  });
+}
+
 /** The commits of a PR, newest first (API-PR-16). */
 export async function pullRequestCommits(
   gateway: Gateway,

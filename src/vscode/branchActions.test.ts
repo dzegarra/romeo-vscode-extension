@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import type { CheckoutMode } from "../core/worktrees/worktrees";
 import type { GitRepository } from "../core/answers";
+import { parsePattern } from "../core/naming/pattern";
+import type { ListPick } from "./namingFlow";
 import type { PullRequestFact } from "../core/sidebar/inputs";
 import {
   BRING_THE_CHANGES,
@@ -57,12 +59,26 @@ function make(
     local?: Partial<LocalRepo>;
     refs?: Record<string, string>;
     mode?: CheckoutMode;
+    template?: string;
+    /** 025: the naming settings; absent: none (007's behaviour). */
+    naming?: {
+      lists?: Record<string, string[]>;
+      typeNames?: Record<string, string>;
+      pattern?: string;
+    };
   } = {},
 ) {
   const log: string[] = [];
   const messages: string[] = [];
   const validations: (Validation | undefined)[] = [];
-  const answers = { info: [] as (string | undefined)[], modal: [] as (string | undefined)[] };
+  const answers = {
+    info: [] as (string | undefined)[],
+    modal: [] as (string | undefined)[],
+    picks: [] as (ListPick | undefined)[],
+    texts: [] as (string | undefined)[],
+  };
+  const asked: string[] = [];
+  const added: [string, string][] = [];
   const refs = opts.refs ?? { "refs/heads/main": "aaa" };
   const { repo, calls } = localRepo(opts.local);
   const api = {
@@ -87,6 +103,14 @@ function make(
         return typed ?? o.value;
       },
     ),
+    pickListValue: vi.fn(async (o: { title: string; name: string; values: readonly string[] }) => {
+      asked.push(`pick ${o.name} [${o.values.join(",")}] in ${o.title}`);
+      return answers.picks.shift();
+    }),
+    inputText: vi.fn(async (o: { prompt: string }) => {
+      asked.push(`text ${o.prompt}`);
+      return answers.texts.shift();
+    }),
     pickWorkItem: vi.fn(async () => 16),
     pickRepository: vi.fn(
       async (_repos: readonly PickerRepository[]): Promise<PickerRepository | undefined> => REPO,
@@ -105,7 +129,18 @@ function make(
   };
   const deps: BranchDeps = {
     context: () => ({ ...CTX, ...opts.ctx }),
-    template: () => "{id}-{title}",
+    template: () => opts.template ?? "{id}-{title}",
+    ...(opts.naming
+      ? {
+          naming: {
+            lists: () => opts.naming!.lists ?? {},
+            valueMaps: () => ({}),
+            addListValue: async (n: string, v: string) => void added.push([n, v]),
+            typeNames: () => opts.naming!.typeNames ?? {},
+            pattern: () => parsePattern(opts.naming!.pattern),
+          },
+        }
+      : {}),
     api,
     ui,
     local: async () => repo,
@@ -121,6 +156,8 @@ function make(
     messages,
     validations,
     answers,
+    asked,
+    added,
     calls,
     type: (n: string) => (typed = n),
   };
@@ -609,5 +646,64 @@ describe("deleteBranches (story 4, FR-006)", () => {
     await deleteBranches(unknown.deps);
     expect(unknown.messages.at(-1)).toMatch(/not known yet/);
     expect(unknown.api.deleteRef).not.toHaveBeenCalled();
+  });
+});
+
+describe("createBranch name template (025 US5)", () => {
+  const naming = { lists: { module: ["web-admin", "api"] }, typeNames: { "User Story": "feat" } };
+
+  it("scenario 5.1: no naming setting keeps 007's name and asks nothing more", async () => {
+    const t = make();
+    await createBranch(t.deps, 16);
+    expect(t.messages).toContain("value: 16-store-cards-securely");
+    expect(t.asked).toEqual([]);
+  });
+
+  it("asks one pick per list placeholder, shows the template as the title, maps the type", async () => {
+    const t = make({ template: "{type}/{module}/{id}-{title}", naming });
+    t.answers.picks.push({ kind: "value", value: "web-admin" });
+    await createBranch(t.deps, 16);
+    expect(t.asked).toEqual(["pick module [web-admin,api] in {type}/{module}/{id}-{title}"]);
+    expect(t.messages).toContain(
+      "title: {type}/{module}/{id}-{title}: Branch for #16 in playground, from main",
+    );
+    expect(t.messages).toContain("value: feat/web-admin/16-store-cards-securely");
+  });
+
+  it("New <name>… asks the value, saves it to the list and continues with it", async () => {
+    const t = make({ template: "{module}/{id}-{title}", naming });
+    t.answers.picks.push({ kind: "new" });
+    t.answers.texts.push("Ops Tools");
+    await createBranch(t.deps, 16);
+    expect(t.added).toEqual([["module", "Ops Tools"]]);
+    expect(t.messages).toContain("value: ops-tools/16-store-cards-securely");
+  });
+
+  it("asks free text for a placeholder whose list is empty, and stops when a step is dismissed", async () => {
+    const t = make({ template: "{team}/{id}-{title}", naming: {} });
+    t.answers.texts.push("core");
+    await createBranch(t.deps, 16);
+    expect(t.asked).toEqual(["text team"]);
+    expect(t.messages).toContain("value: core/16-store-cards-securely");
+
+    const stopped = make({ template: "{module}/{id}", naming });
+    stopped.answers.picks.push(undefined);
+    await createBranch(stopped.deps, 16);
+    expect(stopped.ui.inputBranchName).not.toHaveBeenCalled();
+    expect(stopped.api.createRef).not.toHaveBeenCalled();
+  });
+
+  it("a name that misses the pattern is a warning, git's ref rules stay errors (scenario 5.5)", async () => {
+    const t = make({ naming: { pattern: "^\\d+-" } });
+    t.type("store-cards");
+    await createBranch(t.deps, 16);
+    expect(t.validations).toEqual([undefined]);
+    const miss = make({ naming: { pattern: "^feature/" } });
+    await createBranch(miss.deps, 16);
+    expect(miss.validations).toEqual([
+      { message: "Does not match the team pattern ^feature/", severity: "warning" },
+    ]);
+    // Enter still creates it: the warning does not stop the flow.
+    expect(miss.api.createRef).toHaveBeenCalled();
   });
 });

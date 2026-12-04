@@ -97,6 +97,10 @@ const UI_COPY = new Set([
   // 017's link pickers (approved board, section 2): the generic word "task" for the task level, not a type name.
   '"Tasks of the PR\'s work items"',
   "`Task of ${String(t.parentId)}`",
+  // 025 US5: the pick that adds a value to a naming list ("New <name>…"): the word "New", not a state name.
+  '"New <name>…"',
+  "`New ${s.name}`",
+  "`New ${name}…`",
 ]);
 
 const LITERAL = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;

@@ -514,3 +514,17 @@
 .warningError {
   color: var(--danger);
 }
+/* 025 US4: "Add label" after the warning text; as tall and as heavy as the line. */
+.warningAction {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+.warningAction button {
+  height: auto;
+  border: 0;
+  margin-right: calc(-1 * var(--space-1\.5));
+  line-height: 16px;
+  font-size: inherit;
+  font-weight: 400;
+}

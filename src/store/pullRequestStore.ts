@@ -37,7 +37,8 @@ import {
 } from "../core/sidebar/inputs";
 import type { ReviewedPr } from "../core/timeline/types";
 import { votedWaitForAuthor, type ReviewInputs } from "../core/reviews/reviews";
-import { prRuleResult, type LinkedKind } from "../core/rules/prWarnings";
+import { prRuleResult, type LinkedKind, type PrWarning } from "../core/rules/prWarnings";
+import { requiredChangeWarnings } from "../core/rules/requiredChanges";
 import type { PullRequestRules } from "../core/rules/settings";
 import { failReason } from "./branchStore";
 
@@ -154,7 +155,25 @@ export interface PullRequestStoreInput {
    * 025: the PR rules (rulesStore) and the level of a linked item, undefined while its type is not
    * read. Absent: no rule, no branch policy check. Needs no request: it reads what is held.
    */
-  rules?: { settings: PullRequestRules; kindOf: (id: number) => LinkedKind | undefined };
+  rules?: {
+    settings: PullRequestRules;
+    kindOf: (id: number) => LinkedKind | undefined;
+    /** The required-changes reads (rulesStore): asked for the shown PRs, held there; absent: that rule is not checked. */
+    required?: RequiredChangesAccess;
+  };
+}
+
+/** What the store asks of rulesStore for the required-changes rule (025 story 4). */
+export interface RequiredChangesAccess {
+  read: (pr: {
+    org: string;
+    project: string;
+    repoId: string;
+    prId: number;
+    head: string;
+  }) => Promise<void>;
+  changedPathsOf: (repoId: string, prId: number, head: string) => readonly string[] | undefined;
+  repoHasMatch: (repoId: string, paths: string) => boolean | undefined;
 }
 
 /** The held parts of a shown PR; a part is missing until its first successful read. */
@@ -512,6 +531,18 @@ export class PullRequestStore {
       return p.createdBy.id === input.meId || linked.has(k) || this.watched(p, input.meId);
     });
     const shownKeys = new Set(shown.map((p) => prKey(p.repository.id, p.pullRequestId)));
+    // 025 story 4: the reads of the required-changes rule, only when it is on; the rulesStore
+    // fires when they finish and the facts are recomputed then (no wait here).
+    const required = this.rules?.required;
+    if (required && this.rules && this.rules.settings.requiredChanges.length > 0) {
+      for (const p of shown) {
+        const head = p.lastMergeSourceCommit?.commitId;
+        if (p.status !== "active" || p.isDraft === true || !head) continue;
+        void required
+          .read({ org, project, repoId: p.repository.id, prId: p.pullRequestId, head })
+          .catch(() => undefined);
+      }
+    }
     // Held details go only after a list that was read: a failed list shows none, and keeps them.
     if (listKnown) {
       for (const k of this.details.keys()) if (!shownKeys.has(k)) this.details.delete(k);
@@ -620,6 +651,7 @@ export class PullRequestStore {
   ): PullRequestFact {
     if (!this.rules || pr.status !== "active") return fact;
     const read = this.links.get(k)?.ids;
+    const mine = pr.createdBy.id === this.meId;
     const rules = prRuleResult(
       {
         status: pr.status,
@@ -639,17 +671,47 @@ export class PullRequestStore {
         ...(d?.evaluations ? { evaluations: d.evaluations.value } : {}),
       },
       this.rules.settings,
-      pr.createdBy.id === this.meId,
+      mine,
     );
-    if (!rules) return fact;
-    const notReady = rules.warnings.length > 0 && fact.statusId === "ready";
+    const extra = this.requiredChanges(pr);
+    const all = !extra.length
+      ? rules
+      : mine
+        ? { warnings: [...(rules?.warnings ?? []), ...extra] }
+        : {
+            warnings: [],
+            reviewerNote: [...(rules?.reviewerNote ?? []), ...extra.map((w) => w.text)],
+          };
+    if (!all) return fact;
+    const notReady = all.warnings.length > 0 && fact.statusId === "ready";
     return {
       ...fact,
-      rules,
+      rules: all,
       ...(notReady
         ? { statusId: "policy", statusLabel: "Fix the warnings", nothingBlocks: false }
         : {}),
     };
+  }
+
+  /**
+   * The required-changes warnings of a published active PR, from what rulesStore holds (0 requests):
+   * nothing while a read is missing (II). Only the user's own PR keeps the Add label action.
+   */
+  private requiredChanges(pr: PullRequestAnswer): PrWarning[] {
+    const rules = this.rules;
+    const head = pr.lastMergeSourceCommit?.commitId;
+    const list = rules?.settings.requiredChanges ?? [];
+    if (!rules?.required || !head || pr.isDraft === true || list.length === 0) return [];
+    const labels = (pr.labels ?? []).filter((l) => l.active !== false).map((l) => l.name);
+    const warnings = requiredChangeWarnings(
+      list,
+      rules.required.changedPathsOf(pr.repository.id, pr.pullRequestId, head),
+      labels,
+      (rc) => rules.required?.repoHasMatch(pr.repository.id, rc.paths),
+    );
+    return pr.createdBy.id === this.meId
+      ? warnings
+      : warnings.map(({ text, severity, concern }) => ({ text, severity, concern }));
   }
 
   private withDetails(

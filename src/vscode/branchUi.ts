@@ -3,6 +3,7 @@ import * as vscode from "vscode";
 import { pickerEntries } from "../core/branches/workspace";
 import { parseRemoteUrl } from "../core/connection/remoteUrl";
 import type { BranchUi, LocalRepo, Validation } from "./branchActions";
+import { namingUi } from "./namingUi";
 import type { PushRepo } from "./pullRequestActions";
 import {
   folderRepository,
@@ -25,6 +26,7 @@ const openFolders = (): string[] =>
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 export const branchUi: BranchUi = {
+  ...namingUi,
   inputBranchName(o) {
     return new Promise((resolve) => {
       const box = vscode.window.createInputBox();
@@ -48,7 +50,9 @@ export const branchUi: BranchUi = {
               severity:
                 v.severity === "error"
                   ? vscode.InputBoxValidationSeverity.Error
-                  : vscode.InputBoxValidationSeverity.Info,
+                  : v.severity === "warning"
+                    ? vscode.InputBoxValidationSeverity.Warning
+                    : vscode.InputBoxValidationSeverity.Info,
             }
           : undefined;
       };

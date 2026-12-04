@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { branchName, DEFAULT_NAME_TEMPLATE, refNameProblem, validRefName } from "./name";
+import { branchName, DEFAULT_NAME_TEMPLATE, refNameProblem, typeWord, validRefName } from "./name";
 
 const item = { id: 16, title: "Store cards securely", type: "User Story", user: "Daniel Zegarra" };
 
@@ -35,6 +35,32 @@ describe("branchName (007 FR-004)", () => {
   });
   it("a template without tokens is kept as it is", () => {
     expect(branchName("work/{id}", item)).toBe("work/16");
+  });
+});
+
+describe("typeNames and list values (025 FR-015, FR-016)", () => {
+  // Ported from OLD branchTypeFor / buildBranchName: the mapping and the folders are settings now.
+  const typeNames = { Bug: "bugfix" };
+  it("maps the item type to the branch word, an unmapped type keeps its own name", () => {
+    expect(typeWord("Bug", typeNames)).toBe("bugfix");
+    expect(typeWord("User Story", typeNames)).toBe("user-story");
+    expect(typeWord("Bug", { Bug: " " })).toBe("bug");
+  });
+  it("builds names from a template with list values, slugged", () => {
+    expect(
+      branchName(
+        "{type}/{module}/{id}-{title}",
+        { ...item, id: 1234, title: "Bug fix name", type: "Bug" },
+        { typeNames, values: { module: "FUI Users" } },
+      ),
+    ).toBe("bugfix/fui-users/1234-bug-fix-name");
+  });
+  it("a token with no value stays as written; the four tokens win over a list value", () => {
+    expect(branchName("{module}/{id}", item)).toBe("{module}/16");
+    expect(branchName("{id}", item, { values: { id: "x" } })).toBe("16");
+  });
+  it("no option, no change", () => {
+    expect(branchName("{type}/{id}", item, {})).toBe("user-story/16");
   });
 });
 

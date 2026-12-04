@@ -1,4 +1,5 @@
 import type { GitRef, GitRepository, ListAnswer, PolicyConfiguration } from "../../core/answers";
+import { AzdoError } from "../errors";
 import type { Gateway } from "../gateway";
 
 // Git and policy endpoints (007), no logic.
@@ -225,4 +226,68 @@ export async function branchCommits(
     out.push(...a.value);
     if (a.value.length < top) return out;
   }
+}
+
+/**
+ * The files under a folder of a repository, any depth (API-PR-22): `scopePath` is the folder before
+ * the first wildcard of a glob. A folder with nothing under it answers 404: no files, not an error.
+ * `branch` undefined reads the default branch.
+ */
+export async function pathExists(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  scopePath: string,
+  branch?: string,
+): Promise<string[]> {
+  try {
+    const a = await gateway.json<{ value?: { path: string; isFolder?: boolean }[] }>({
+      org,
+      method: "GET",
+      path: `/_apis/git/repositories/${enc(repoId)}/items`,
+      query: {
+        scopePath,
+        recursionLevel: "Full",
+        ...(branch
+          ? { "versionDescriptor.version": branch, "versionDescriptor.versionType": "branch" }
+          : {}),
+      },
+      apiVersion: "7.1",
+    });
+    return (a.value ?? [])
+      .filter((i) => i.isFolder !== true)
+      .map((i) => i.path.replace(/^\/+/, ""));
+  } catch (e) {
+    if (e instanceof AzdoError && e.status === 404) return [];
+    throw e;
+  }
+}
+
+/**
+ * The comments of the commits of `source` that `target` lacks, newest first (API-PR-23), for the
+ * description of a new pull request. Note the versions: `itemVersion` is the target, `compareVersion`
+ * the source.
+ */
+export async function commitsNotInTarget(
+  gateway: Gateway,
+  org: string,
+  repoId: string,
+  target: string,
+  source: string,
+  top: number = COMMITS_PAGE,
+): Promise<string[]> {
+  const a = await gateway.json<ListAnswer<{ comment?: string }>>({
+    org,
+    method: "GET",
+    path: `/_apis/git/repositories/${enc(repoId)}/commits`,
+    query: {
+      "searchCriteria.itemVersion.version": target,
+      "searchCriteria.itemVersion.versionType": "branch",
+      "searchCriteria.compareVersion.version": source,
+      "searchCriteria.compareVersion.versionType": "branch",
+      "searchCriteria.$top": top,
+    },
+    apiVersion: "7.1",
+  });
+  return a.value.map((c) => c.comment ?? "");
 }

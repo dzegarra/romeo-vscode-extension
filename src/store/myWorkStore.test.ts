@@ -161,6 +161,21 @@ describe("MyWorkStore (004 T009)", () => {
     expect(calls.batches.length).toBeLessThanOrEqual(3 + 8);
   });
 
+  it("an item read with its relations that has none holds an empty list, not an unread one (025)", async () => {
+    // Azure DevOps leaves `relations` out of an item with no links: the card's own links are known.
+    for (const slug of ["agile", "scrum", "basic", "cmmi"] as const) {
+      const { store } = storeOf(slug);
+      const state = await store.refresh(connectionOf(slug), me);
+      const cards =
+        state.kind === "ready"
+          ? state.data.list.groups.flatMap((g) => [...g.cards.open, ...g.cards.closed])
+          : [];
+      const mine = cards.filter((c) => !c.notAssignedToMe && store.heldItem(c.id)?.expanded);
+      expect(mine.length).toBeGreaterThan(0);
+      for (const c of mine) expect(store.heldItem(c.id)?.item.relations).toBeInstanceOf(Array);
+    }
+  });
+
   it("tags, revision and waiting-for details arrive with the same requests, with no extra one (SC-002, 004 T025)", async () => {
     const { store, calls } = storeOf("scrum");
     const state = await store.refresh(connectionOf("scrum"), me);

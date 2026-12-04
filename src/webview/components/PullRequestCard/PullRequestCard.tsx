@@ -85,6 +85,8 @@ export interface PullRequestCardProps {
   write?: PrWriteState;
   onRestartMerge?: () => void;
   onRetarget?: () => void;
+  /** 025 US4: a warning's "Add label": asks the host, which asks the user first. */
+  onAddLabel?: (label: string) => void;
   /** Review cards: the author pushed after my -5 vote (009 scenario 4). */
   updatedSinceVote?: boolean;
   /** The history of reviews: my vote, said after the fact ("You approved"). */
@@ -409,6 +411,13 @@ function Warnings({ p }: { p: PullRequestCardProps }) {
             <Glyph name={w.severity === "error" ? "circle-x" : "alert-triangle"} size={11} />
           </span>
           <span className={cx(s.grow, s.clip)}>{w.text}</span>
+          {w.action?.addLabel !== undefined && p.onAddLabel ? (
+            <span className={s.warningAction} title={`Add the label "${w.action.addLabel}"`}>
+              <Button variant="link" onClick={() => p.onAddLabel?.(w.action!.addLabel)}>
+                Add label
+              </Button>
+            </span>
+          ) : null}
         </span>
       ))}
     </>

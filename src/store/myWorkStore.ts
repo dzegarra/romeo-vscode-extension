@@ -137,11 +137,15 @@ export interface MyWorkDeps {
   };
 }
 
-const toItem = (b: BatchItem): WorkItem => ({
+/**
+ * `expanded`: the item was read with its relations. Azure DevOps leaves `relations` out of an item
+ * that has none, so an expanded item without it has no links (not "unread": 025 noTasksWhenStarted).
+ */
+const toItem = (b: BatchItem, expanded = false): WorkItem => ({
   id: b.id,
   rev: b.rev,
   fields: b.fields,
-  ...(b.relations ? { relations: b.relations } : {}),
+  ...(b.relations ? { relations: b.relations } : expanded ? { relations: [] } : {}),
 });
 
 const byId = (a: number, b: number) => a - b;
@@ -229,7 +233,7 @@ class ItemSet {
     const got = new Set<number>();
     for (const b of await this.read(wanted, shape)) {
       got.add(b.id);
-      this.items.set(b.id, toItem(b));
+      this.items.set(b.id, toItem(b, relations));
       if (relations) this.expanded.add(b.id);
       else this.expanded.delete(b.id);
     }

@@ -123,3 +123,98 @@ describe("RulesStore reads (025 FR-008)", () => {
     expect(store.originals.size).toBe(0);
   });
 });
+
+describe("RulesStore required changes (025 story 4)", () => {
+  const RC = [{ name: "notes", paths: "notes/*.md", skipLabel: "no-notes" }];
+  const pr = { org: "o", project: "p", repoId: "r1", prId: 7, head: "h1" };
+  function build(over: Record<string, unknown> = {}) {
+    let clock = 0;
+    const readChangedPaths = vi.fn(async () => ["a.ts"]);
+    const readRepoFiles = vi.fn(async () => ["notes/x.md"]);
+    const store = new RulesStore({
+      get: (k) => (k === "pullRequests.requiredChanges" ? RC : undefined),
+      readChangedPaths,
+      readRepoFiles,
+      now: () => clock,
+      ...over,
+    });
+    return { store, readChangedPaths, readRepoFiles, tick: (ms: number) => (clock += ms) };
+  }
+
+  it("reads nothing with no entry configured", async () => {
+    const readChangedPaths = vi.fn();
+    const readRepoFiles = vi.fn();
+    const store = new RulesStore({ get: () => undefined, readChangedPaths, readRepoFiles });
+    await store.readRequiredChanges(pr);
+    expect(readChangedPaths).not.toHaveBeenCalled();
+    expect(readRepoFiles).not.toHaveBeenCalled();
+  });
+
+  it("reads once per head commit and once per repository and pattern", async () => {
+    const { store, readChangedPaths, readRepoFiles } = build();
+    await store.readRequiredChanges(pr);
+    await store.readRequiredChanges(pr);
+    expect(readChangedPaths).toHaveBeenCalledTimes(1);
+    expect(readRepoFiles).toHaveBeenCalledTimes(1);
+    expect(store.changedPathsOf("r1", 7, "h1")).toEqual(["a.ts"]);
+    expect(store.repoHasMatch("r1", "notes/*.md")).toBe(true);
+    await store.readRequiredChanges({ ...pr, prId: 8, head: "h9" });
+    await store.readRequiredChanges({ ...pr, head: "h2" });
+    expect(readChangedPaths).toHaveBeenCalledTimes(3);
+    expect(readRepoFiles).toHaveBeenCalledTimes(1);
+    expect(store.changedPathsOf("r1", 7, "h1")).toBeUndefined();
+  });
+
+  it("asks the repository once when several PRs of it are read at the same time", async () => {
+    const { store, readChangedPaths, readRepoFiles } = build();
+    await Promise.all([
+      store.readRequiredChanges(pr),
+      store.readRequiredChanges({ ...pr, prId: 8, head: "h8" }),
+      store.readRequiredChanges({ ...pr, prId: 9, head: "h9" }),
+      store.readRequiredChanges(pr),
+    ]);
+    expect(readRepoFiles).toHaveBeenCalledTimes(1);
+    expect(readChangedPaths).toHaveBeenCalledTimes(3);
+    expect(store.repoHasMatch("r1", "notes/*.md")).toBe(true);
+  });
+
+  it("retries a failure after 10 minutes, not at every poll", async () => {
+    const readChangedPaths = vi.fn().mockRejectedValueOnce(new Error("x")).mockResolvedValue([]);
+    const { store, tick } = build({ readChangedPaths });
+    await store.readRequiredChanges(pr);
+    await store.readRequiredChanges(pr);
+    expect(readChangedPaths).toHaveBeenCalledTimes(1);
+    expect(store.changedPathsOf("r1", 7, "h1")).toBeUndefined();
+    tick(10 * 60 * 1000);
+    await store.readRequiredChanges(pr);
+    expect(readChangedPaths).toHaveBeenCalledTimes(2);
+    expect(store.changedPathsOf("r1", 7, "h1")).toEqual([]);
+  });
+
+  it("uses the disk cache by head commit", async () => {
+    const readThrough = vi.fn(async ({ accept, key }) => {
+      expect(accept({ head: "h1" })).toBe(true);
+      expect(accept({ head: "old" })).toBe(false);
+      expect(key).toContain("prchanges");
+      return ["kept.md"];
+    });
+    const { store, readChangedPaths } = build({ disk: { readThrough } });
+    await store.readRequiredChanges(pr);
+    expect(readChangedPaths).not.toHaveBeenCalled();
+    expect(store.changedPathsOf("r1", 7, "h1")).toEqual(["kept.md"]);
+  });
+
+  it("drops its reads when the rule turns off", async () => {
+    const values: Record<string, unknown> = { "pullRequests.requiredChanges": RC };
+    const store = new RulesStore({
+      get: (k) => values[k],
+      readChangedPaths: async () => ["a"],
+      readRepoFiles: async () => [],
+    });
+    await store.readRequiredChanges(pr);
+    values["pullRequests.requiredChanges"] = [];
+    store.refresh();
+    expect(store.changedPathsOf("r1", 7, "h1")).toBeUndefined();
+    expect(store.repoHasMatch("r1", "notes/*.md")).toBeUndefined();
+  });
+});

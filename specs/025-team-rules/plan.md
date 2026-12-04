@@ -13,7 +13,7 @@ Only what this feature adds to docs/architecture.md:
 - **Dependencies**: none new. Path globs of story 4 by a small matcher in `core/rules/requiredChanges.ts` (`*` within a folder, `**` across), no library.
 - **Storage**: memory: duplicate originals by id + revision, area owners and their sprints (team metadata freshness of 006), required-changes answers by PR head commit (failure retried after 10 min). Disk cache (006/FR-005): the changes of a head commit (cannot change).
 - **Performance Goals** (FR-008, FR-009, SC-001): every rule off → 0 extra requests, FR-013 included when 020's evaluations carry the settings (expected: `next.ts` already reads `configuration.settings.minimumApproverCount`). `duplicates`: 1 batch read per refresh, only for ids not cached at their revision. `notInSprintPlan`: 1 team field values read per team owning an area of a checked item + its iterations, as team metadata. Required changes: 1 iteration changes read per new head commit of an active published PR, plus 1 repository read once per repository and pattern (does any file match `paths`). Labels: on the PR list answer if T1 shows they are there; else 1 labels read per PR per head commit.
-- **US5 cost**: none at rest. Creating a PR with a description reads the branch's commits not in the target once (T014 verifies the call, else local `git log target..branch` when the repository is open).
+- **US5 cost**: none at rest. Creating a PR with `pullRequests.describeCommits` on (off by default) reads the branch's commits not in the target once (T014 verifies the call, else local `git log target..branch` when the repository is open).
 - **Scale**: up to 200 sidebar items, 30 active PRs, a few required-changes entries.
 
 ## Constitution Check
@@ -169,3 +169,15 @@ interface RequiredChange {
 5. `requiredChanges` on `CHANGELOG.md`: PR warns; Add label clears it; a push touching the file clears it.
 6. Request log, every rule off: no new request but FR-013's (SC-001).
 7. US5's Independent Test (spec) on Agile; with no naming setting, branch and PR names as before; a mismatching name warns and is created.
+
+**Live results (2026-12-04, T016)**, test org, real Gateway, stores and rule modules, `vscode` stubbed, UI injected, request log by path and feature:
+
+1. Agile `tasksOpenWhenFinished` on a Closed story with an open task: red line, banner 1, badge 1, "1 to fix"; off: all gone, 0 requests, no reload. Agile's Resolved is InProgress, so test with Closed. Gap fixed: an item with no links came without `relations`, read as unread, so `noTasksWhenStarted` never fired; `myWorkStore` now holds `[]` (test added).
+2. Scrum, Basic, CMMI: every work item rule fired on a crafted item (`notInSprintPlan` on Scrum, Team B without Sprint 3, restored); 0 alerts on tasks.
+3. `minRequiredReviewers` 2: "Add 1 more required reviewer (team rule: at least 2)", status "Fix the warnings", reviewer note on PR 46. Policy of 2 alone: the policy message; rule 1: the policy message wins. Settings change: 0 requests.
+4. Fix "branch not linked": quick pick, confirmation, 1 PATCH, alert gone at the refresh.
+5. `requiredChanges` CHANGELOG.md: warning; Add label (1 POST) clears it; a push touching the file clears it at the next list read. Gap fixed: the repository read ran once per PR (14x), now once per repository and pattern (`rulesStore`, test added).
+6. Every rule off: 0 requests of the "team rules" feature; the other paths come from 004, 007 and 020; FR-013 reads nothing extra.
+7. US5 on Agile (Bug): no setting: names as before, no question, 0 commit reads. The Independent Test gives `bugfix/web-admin/<id>-<title>` and a preselected feature; a mismatching name and title warn and are created; `describeCommits` on: 1 commit read, the subjects as description; off: 0.
+
+Notes: the PR title box value ends at "Administration:" (no space); "at least 1 approvals" (spec wording). Left for the owner in VS Code: cards, banner, status bar and badge drawing, quick picks, input boxes, Show only these.

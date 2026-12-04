@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { namingUi } from "./namingUi";
 import type { CiLogProvider } from "./ciLogProvider";
 import type {
   PickItem,
@@ -95,6 +96,7 @@ function stepSession(): StepSession {
 
 export function pullRequestUi(ci: CiLogProvider): PullRequestUi {
   return {
+    ...namingUi,
     inputTitle: (o) =>
       Promise.resolve(
         vscode.window.showInputBox({
@@ -102,7 +104,13 @@ export function pullRequestUi(ci: CiLogProvider): PullRequestUi {
           value: o.value,
           prompt: o.prompt,
           ignoreFocusOut: true,
-          validateInput: (v) => (v.trim() === "" ? "A title is required." : undefined),
+          validateInput: (v) => {
+            if (v.trim() === "") return "A title is required.";
+            const warning = o.warn?.(v);
+            return warning === undefined
+              ? undefined
+              : { message: warning, severity: vscode.InputBoxValidationSeverity.Warning };
+          },
         }),
       ),
     async pick<K extends string>(o: {

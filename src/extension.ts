@@ -150,6 +150,7 @@ import {
   policyConfigurations,
   refHead,
   refCreator,
+  pathExists,
   refs as gitRefs,
   repositories,
 } from "./azdo/endpoints/git";
@@ -158,6 +159,8 @@ import {
   iterationChanges,
   policyEvaluations,
   projectPullRequests,
+  changedPaths,
+  addPrLabel,
   pullRequestById,
   pullRequestIterations,
   pullRequestThreads,
@@ -184,7 +187,7 @@ import {
   showActionsQuickPick,
   type MenuDeps,
 } from "./commands/menu";
-import { registerRulesCommands } from "./commands/rules";
+import { addSkipLabel, registerRulesCommands } from "./commands/rules";
 import { alertFixes } from "./core/rules/alertFixes";
 import { GitRemotes } from "./vscode/gitRemotes";
 import {
@@ -375,6 +378,17 @@ export function activate(context: vscode.ExtensionContext): void {
   const rulesStore = new RulesStore({
     get: (key) => vscode.workspace.getConfiguration("romeo-azdo.rules").get(key),
     log: (message) => gateway.log.detail([message]),
+    disk: diskCache,
+    // The required-changes rule: the paths of the last push against the base, and the files of the
+    // default branch under the folder of `paths`.
+    readChangedPaths: async (org, repoId, prId) =>
+      withFeature("team rules", async () => {
+        const its = await pullRequestIterations(gateway, org, repoId, prId);
+        const last = its.reduce((m, i) => Math.max(m, i.id), 0);
+        return last > 0 ? changedPaths(gateway, org, repoId, prId, last) : [];
+      }),
+    readRepoFiles: (org, repoId, scopePath) =>
+      withFeature("team rules", () => pathExists(gateway, org, repoId, scopePath)),
     readOthers: async (org, ids) =>
       (
         await withFeature("team rules", () =>
@@ -472,6 +486,11 @@ export function activate(context: vscode.ExtensionContext): void {
             list.data.backlogs,
             linkedItems.value,
           ),
+          required: {
+            read: (pr) => rulesStore.readRequiredChanges(pr),
+            changedPathsOf: (repoId, prId, head) => rulesStore.changedPathsOf(repoId, prId, head),
+            repoHasMatch: (repoId, paths) => rulesStore.repoHasMatch(repoId, paths),
+          },
         },
       };
     },
@@ -1719,6 +1738,24 @@ export function activate(context: vscode.ExtensionContext): void {
           adoKey: m.key,
         });
         return;
+      case "addSkipLabel": {
+        if (!ready) return;
+        const { org } = ready.connection;
+        await addSkipLabel(
+          {
+            addLabel: async (repoId, prId, label) => {
+              await withFeature("team rules", () => addPrLabel(gateway, org, repoId, prId, label));
+            },
+            refresh: () => {
+              pullRequests.invalidate();
+              void facts.refresh({ asked: true });
+            },
+          },
+          m.prKey,
+          m.label,
+        );
+        return;
+      }
       case "ready":
         return;
     }
@@ -1762,7 +1799,10 @@ export function activate(context: vscode.ExtensionContext): void {
     render();
     readRules();
   });
-  const onRulesData = rulesStore.onDidChangeData(render);
+  const onRulesData = rulesStore.onDidChangeData(() => {
+    facts.rulesChanged();
+    render();
+  });
   const onRulesList = myWork.onDidChange(readRules);
   const onRulesConnection = connection.onDidChange(() => rulesStore.clear());
   // The throttled banner (006 T013) shows while the pause lasts and goes when it ends: the gateway
