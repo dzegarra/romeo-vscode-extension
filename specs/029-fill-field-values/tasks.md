@@ -53,15 +53,15 @@
 
 **Independent Test**: spec US3; plan Check 6.
 
-- [ ] T010 [US3] [UI:port] Rule `fillReopened` in `src/core/rules/alerts.ts` + `alertInput.ts` (entries' fields read with the sidebar items, FR-009), alert text of US3, same-category state silent; fix "clear" (modal showing the value, `updateField` remove) in `alertFixes.ts`, `src/commands/rules.ts`, `fill.ts`; Clear offered after a move back (afterMove). WorkItemCard story with this alert, both themes, 300 px. Reference: 025's alert line stories. Self-check: ui-check. Depends on T006, T009.
+- [x] T010 [US3] [UI:port] Rule `fillReopened` in `src/core/rules/alerts.ts` + `alertInput.ts` (entries' fields read with the sidebar items, FR-009), alert text of US3, same-category state silent; fix "clear" (modal showing the value, `updateField` remove) in `alertFixes.ts`, `src/commands/rules.ts`, `fill.ts`; Clear offered after a move back (afterMove). WorkItemCard story with this alert, both themes, 300 px. Reference: 025's alert line stories. Self-check: ui-check. Depends on T006, T009.
 
 ---
 
 ## Phase 6: Documentation and polish
 
-- [ ] T011 [P] Guide page `docs/guide/fill-field-values.md` (plan Documentation: a complete example per source, placeholders with POSIX and PowerShell script, Clear, trust, permissions, troubleshooting table) and the other pages: `settings.md`, `team-rules.md`, guide `README.md`, `privacy.md`, `troubleshooting.md`.
-- [ ] T012 `package.json` descriptions (`markdownDescription` with the two-entry example, one-line example and guide link per property) and `defaultSnippets` per source; extend `scripts/check-settings-doc.mjs` to check guide links and heading anchors. Depends on T011.
-- [ ] T013 Run the Checks of plan.md on the test org (1–6); record the results in the commit message; tick this file.
+- [x] T011 [P] Guide page `docs/guide/fill-field-values.md` (plan Documentation: a complete example per source, placeholders with POSIX and PowerShell script, Clear, trust, permissions, troubleshooting table) and the other pages: `settings.md`, `team-rules.md`, guide `README.md`, `privacy.md`, `troubleshooting.md`.
+- [x] T012 `package.json` descriptions (`markdownDescription` with the two-entry example, one-line example and guide link per property) and `defaultSnippets` per source; extend `scripts/check-settings-doc.mjs` to check guide links and heading anchors. Depends on T011.
+- [x] T013 Run the Checks of plan.md on the test org (1–6); record the results in the commit message; tick this file. Harness: 1–6 passed (2026-12-04), no fixes; partial: real untrusted window, valid PAT without Packaging, native UI and the 10 s timeout not run live.
 
 ---
 

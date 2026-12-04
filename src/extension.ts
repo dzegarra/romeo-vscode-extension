@@ -190,7 +190,7 @@ import {
 } from "./commands/menu";
 import { addSkipLabel, registerRulesCommands } from "./commands/rules";
 import { alertFixes } from "./core/rules/alertFixes";
-import { fillFix, fillWorkItem, offerAfterMove, type FillDeps } from "./commands/fill";
+import { clearFix, fillFix, fillWorkItem, offerAfterMove, type FillDeps } from "./commands/fill";
 import { applicableEntries, resolveFieldName, type FieldInfo } from "./core/fill/entries";
 import { parseFillEntries, type FillEntry } from "./core/fill/settings";
 import { watchedRepos } from "./vscode/watchedRepos";
@@ -2336,6 +2336,7 @@ export function activate(context: vscode.ExtensionContext): void {
     openItem: (id) => detailsPanels.open(id),
     canFill: (id, field) => fillAppliesTo(id, field),
     fill: (id, field) => fillFix(fillDeps, id, field),
+    clear: (id, field) => clearFix(fillDeps, id, field),
   });
   flowDeps.branch = registerBranchCommands(context, {
     gateway,

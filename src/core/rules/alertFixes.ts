@@ -14,7 +14,8 @@ export type AlertFix =
   | { kind: "openItem"; id: number }
   | { kind: "changeState"; id: number }
   | { kind: "createTask" }
-  | { kind: "fill"; field: string };
+  | { kind: "fill"; field: string }
+  | { kind: "clear"; field: string };
 
 export interface AlertFixChoice {
   /** "Link branch feature/x to #67145" */
@@ -39,6 +40,16 @@ export function alertFixes(
               label: `Fill ${f.field}`,
               detail: alert.message,
               fix: { kind: "fill", field: f.field },
+            },
+          ]
+        : [];
+    if (alert.rule === "fillReopened")
+      return f?.field !== undefined
+        ? [
+            {
+              label: `Clear ${f.field}`,
+              detail: alert.message,
+              fix: { kind: "clear", field: f.field },
             },
           ]
         : [];

@@ -28,6 +28,8 @@ export interface RulesCommandDeps {
   canFill?: (id: number, field: string) => boolean;
   /** 029: opens the fill box for that field (`openFillBox`). */
   fill?: (id: number, field: string) => Promise<void>;
+  /** 029 US3: confirms, then clears that field (`clearFix`). */
+  clear?: (id: number, field: string) => Promise<void>;
 }
 
 const DESCRIPTION: Record<AlertFix["kind"], string> = {
@@ -37,6 +39,7 @@ const DESCRIPTION: Record<AlertFix["kind"], string> = {
   changeState: "Asks for the state, then writes it",
   createTask: "Asks for the title, then creates it",
   fill: "Asks for the value, then writes it",
+  clear: "Asks first, then removes the value",
 };
 
 async function runFix(deps: RulesCommandDeps, id: number, fix: AlertFix): Promise<void> {
@@ -72,6 +75,9 @@ async function runFix(deps: RulesCommandDeps, id: number, fix: AlertFix): Promis
       return;
     case "fill":
       await deps.fill?.(id, fix.field);
+      return;
+    case "clear":
+      await deps.clear?.(id, fix.field);
       return;
   }
 }

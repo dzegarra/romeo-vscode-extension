@@ -42,6 +42,10 @@ Azure DevOps limits how fast you can ask. Romeo then pauses and shows "Azure Dev
 
 With a personal access token, check its scopes in [Getting started](getting-started.md). Missing Code scope hides pull requests. Missing Build scope hides CI status. Missing Graph scope shows initials instead of photos. Missing Analytics scope: sprint headers count with three queries per sprint.
 
+## Fill field value does nothing or opens empty
+
+See the table in [Fill field values](fill-field-values.md#troubleshooting): the note under the box says why, and the guide lists the usual causes.
+
 ## Use the usage report and the cache
 
 Run **Romeo: Show Azure DevOps usage** to see failed requests, throttling and the disk cache. Run **Romeo: Clear the cache of Azure DevOps answers** if something looks stale, then **Refresh**. If it says "The cache could not be cleared", reload the window and try again.

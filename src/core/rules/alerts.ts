@@ -1,3 +1,4 @@
+import { isReopened } from "../fill/reopened";
 import { boardMarker, type TeamPlan } from "../myWork/boardVisibility";
 import type { Classified } from "../process/model";
 import { includesName, sameName } from "../process/names";
@@ -22,7 +23,8 @@ export type RuleId =
   | "duplicates"
   | "notInSprintPlan"
   | "requiredFields"
-  | "tagGroups";
+  | "tagGroups"
+  | "fillReopened";
 
 export interface Alert {
   rule: RuleId;
@@ -34,7 +36,7 @@ export interface Alert {
     itemId?: number;
     taskIds?: number[];
     createTask?: true;
-    /** `requiredFields`: the empty field, as the rule names it (029 Fill). */
+    /** `requiredFields`: the empty field, as the rule names it (029 Fill); `fillReopened`: the field to clear. */
     field?: string;
   };
 }
@@ -71,6 +73,17 @@ export interface AlertPullRequest {
   isDraft: boolean;
 }
 
+/** 029 US3: a fill entry with `clearWhenReopened` whose field has a value on the item. */
+export interface FillClearCheck {
+  /** The entry's field, as the setting names it. */
+  field: string;
+  /** The value held, as text. */
+  value: string;
+  /** The entry's states (names, for the text) and their categories (for the decision). */
+  states: string[];
+  stateCategories: Classified[];
+}
+
 export interface AlertInput {
   /** The type's name, only to match the `types` of `requiredFields`. */
   type: string;
@@ -97,6 +110,8 @@ export interface AlertInput {
   duplicates?: AlertDuplicate[];
   /** The areas and sprints of every team of the project; absent: not read. */
   teamPlans?: readonly TeamPlan[];
+  /** 029: the entries to clear when reopened that hold a value; absent: none or not read. */
+  fillClear?: FillClearCheck[];
 }
 
 const isFinished = (c: Classified): boolean => c === "Resolved" || c === "Completed";
@@ -310,6 +325,17 @@ function requiredFieldAlerts(input: AlertInput, rules: WorkItemRules): Alert[] {
     }));
 }
 
+/** A value left on an item that went back before every state of its fill entry (029 FR-008). */
+function fillReopenedAlerts(input: AlertInput): Alert[] {
+  return (input.fillClear ?? [])
+    .filter((c) => isReopened(c.stateCategories, input.category))
+    .map((c) => ({
+      rule: "fillReopened" as const,
+      message: `Is ${input.state} but "${c.field}" is still ${c.value} (reopened? a new value is proposed when it is ${c.states.join(" or ")} again)`,
+      fix: { field: c.field },
+    }));
+}
+
 /** The alerts of one requirement-level or bug-level item; only the rules that are on run. */
 export function findAlerts(input: AlertInput, rules: WorkItemRules): Alert[] {
   return [
@@ -321,6 +347,7 @@ export function findAlerts(input: AlertInput, rules: WorkItemRules): Alert[] {
     ...(rules.duplicates ? duplicateAlerts(input) : []),
     ...(rules.noTasksWhenStarted ? noTasksWhenStarted(input) : []),
     ...(rules.notInSprintPlan ? sprintPlanAlerts(input) : []),
+    ...fillReopenedAlerts(input),
     ...(rules.tagGroups.length > 0
       ? tagGroupMessages(input, rules.tagGroups).map((message) => ({
           rule: "tagGroups" as const,

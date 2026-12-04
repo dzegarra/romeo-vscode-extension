@@ -1958,35 +1958,34 @@
             "type": "array",
             "default": [],
             "scope": "resource",
-            "description": "Fields the Fill field value command can fill from a package, a pipeline, a command or a VS Code command. Empty is off.",
             "items": {
               "type": "object",
               "properties": {
                 "field": {
                   "type": "string",
-                  "description": "Reference name or form name of the field to fill."
+                  "markdownDescription": "Reference name or form name of the field to fill. Example: `\"Custom.IntegratedInBuild\"`. See [The entry](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md#the-entry)."
                 },
                 "types": {
                   "type": "array",
                   "items": {
                     "type": "string"
                   },
-                  "description": "Work item types the entry applies to. Empty matches any."
+                  "markdownDescription": "Work item types the entry applies to. Empty matches any. Example: `[\"Bug\", \"Task\"]`. See [The entry](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md#the-entry)."
                 },
                 "states": {
                   "type": "array",
                   "items": {
                     "type": "string"
                   },
-                  "description": "States into which a move offers Fill. Empty matches any."
+                  "markdownDescription": "States into which a move offers Fill. Empty matches any. Example: `[\"Resolved\", \"Closed\"]`. See [The entry](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md#the-entry)."
                 },
                 "suffix": {
                   "type": "string",
-                  "description": "Text appended to the value unless it already ends with it."
+                  "markdownDescription": "Text appended to the value unless it already ends with it. Example: `\"+\"`. See [The entry](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md#the-entry)."
                 },
                 "clearWhenReopened": {
                   "type": "boolean",
-                  "description": "Offer to clear the field when the item is moved back out of a completed state."
+                  "markdownDescription": "Offer to clear the field when the item is moved back out of a completed state. Example: `true`. See [Clear a reopened item](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md#clear-a-reopened-item)."
                 },
                 "source": {
                   "oneOf": [
@@ -1998,15 +1997,15 @@
                           "properties": {
                             "feed": {
                               "type": "string",
-                              "description": "Azure Artifacts feed name."
+                              "markdownDescription": "Azure Artifacts feed name. Example: `\"releases\"`. See [Package](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md#package)."
                             },
                             "name": {
                               "type": "string",
-                              "description": "Package name."
+                              "markdownDescription": "Package name. Example: `\"my-app\"`. See [Package](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md#package)."
                             },
                             "protocol": {
                               "type": "string",
-                              "description": "Protocol to narrow the search, such as upack or npm. Empty is any."
+                              "markdownDescription": "Protocol to narrow the search, such as upack or npm. Empty is any. Example: `\"upack\"`. See [Package](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md#package)."
                             }
                           },
                           "required": [
@@ -2029,11 +2028,11 @@
                             "string",
                             "number"
                           ],
-                          "description": "Pipeline name or id."
+                          "markdownDescription": "Pipeline name or id. Example: `\"CI\"` or `42`. See [Pipeline](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md#pipeline)."
                         },
                         "branch": {
                           "type": "string",
-                          "description": "Branch to read the latest succeeded build from. Empty is the base branch."
+                          "markdownDescription": "Branch to read the latest succeeded build from. Empty is the base branch. Example: `\"main\"`. See [Pipeline](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md#pipeline)."
                         }
                       },
                       "required": [
@@ -2046,11 +2045,11 @@
                       "properties": {
                         "command": {
                           "type": "string",
-                          "description": "Command line to run; the first line of its output is the value."
+                          "markdownDescription": "Command line to run; the first line of its output is the value. Example: `\"./scripts/build-of-item.sh {id} {state}\"`. See [Command](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md#command)."
                         },
                         "cwd": {
                           "type": "string",
-                          "description": "Folder to run in, relative to the item's workspace folder."
+                          "markdownDescription": "Folder to run in, relative to the item's workspace folder. Example: `\"tools\"`. See [Command](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md#command)."
                         }
                       },
                       "required": [
@@ -2063,11 +2062,11 @@
                       "properties": {
                         "vscodeCommand": {
                           "type": "string",
-                          "description": "Id of the VS Code command to call."
+                          "markdownDescription": "Id of the VS Code command to call. Example: `\"myExtension.currentBuild\"`. See [VS Code command](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md#vs-code-command)."
                         },
                         "args": {
                           "type": "array",
-                          "description": "Arguments passed to the command."
+                          "markdownDescription": "Arguments passed to the command. Example: `[\"{id}\"]`. See [VS Code command](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md#vs-code-command)."
                         }
                       },
                       "required": [
@@ -2082,9 +2081,77 @@
                 "field",
                 "source"
               ],
-              "additionalProperties": false
+              "additionalProperties": false,
+              "defaultSnippets": [
+                {
+                  "label": "Fill from a package's latest version",
+                  "body": {
+                    "field": "Custom.IntegratedInBuild",
+                    "types": [
+                      "Bug"
+                    ],
+                    "states": [
+                      "Resolved"
+                    ],
+                    "source": {
+                      "package": {
+                        "feed": "releases",
+                        "name": "my-app",
+                        "protocol": "upack"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": "Fill from a pipeline's build number",
+                  "body": {
+                    "field": "Custom.IntegratedInBuild",
+                    "types": [
+                      "Bug"
+                    ],
+                    "states": [
+                      "Resolved"
+                    ],
+                    "suffix": "+",
+                    "clearWhenReopened": true,
+                    "source": {
+                      "pipeline": "CI",
+                      "branch": "main"
+                    }
+                  }
+                },
+                {
+                  "label": "Fill from a command's output",
+                  "body": {
+                    "field": "Custom.FixedIn",
+                    "types": [
+                      "Bug"
+                    ],
+                    "source": {
+                      "command": "./scripts/build-of-item.sh {id} {state}",
+                      "cwd": ""
+                    }
+                  }
+                },
+                {
+                  "label": "Fill from a VS Code command",
+                  "body": {
+                    "field": "Custom.FixedIn",
+                    "types": [
+                      "Bug"
+                    ],
+                    "source": {
+                      "vscodeCommand": "myExtension.currentBuild",
+                      "args": [
+                        "{id}"
+                      ]
+                    }
+                  }
+                }
+              ]
             },
-            "order": 22
+            "order": 22,
+            "markdownDescription": "Fills a work item field from a package, a pipeline, a command or a VS Code command when you use **Fill field value**. Empty is off. Example:\n\n```json\n[\n  {\n    \"field\": \"Custom.IntegratedInBuild\",\n    \"types\": [\"Bug\"],\n    \"states\": [\"Resolved\"],\n    \"suffix\": \"+\",\n    \"source\": { \"pipeline\": \"CI\", \"branch\": \"main\" }\n  },\n  {\n    \"field\": \"Custom.FixedIn\",\n    \"source\": { \"command\": \"./scripts/build-of-item.sh {id} {state}\" }\n  }\n]\n```\n\nSee [Fill field values](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md)"
           }
         }
       }
