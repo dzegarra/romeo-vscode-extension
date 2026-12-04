@@ -7,7 +7,7 @@ import { classify, stateInfo } from "../process/stateCategory";
 import type { DetailsInputs, TypeRule } from "./inputs";
 
 // "Before completion" (012/FR-012, research R3): what keeps the item from being completed.
-// Open predecessors first, then the empty required fields, then the user's own list of fields
+// The team rule alerts of the item first (025, old BEFORE-1), then open predecessors, then the empty required fields, then the user's own list of fields
 // and tags. Pure. Unknown means silent (constitution II): rules or process that could not be
 // read add nothing, and say nothing.
 //
@@ -88,6 +88,9 @@ export function buildBeforeCompletion(
   const done = { resolvedCountsAsDone: inputs.resolvedCountsAsDone === true };
   const own = process ? classify(process, item.type, item.state, done) : "Unknown";
   if (own === "Completed" || own === "Removed") return { items };
+
+  // 0. The item's team rule alerts (025): they break an agreement, so they come first.
+  for (const alert of inputs.alerts ?? []) items.push({ kind: "alert", message: alert.message });
 
   // 1. Open predecessors, in id order, with their assignee. Unreadable ones are left out.
   const linked = new Map(inputs.linked.map((l) => [l.id, l]));

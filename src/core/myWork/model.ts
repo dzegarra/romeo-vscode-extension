@@ -69,6 +69,8 @@ export interface DepItem {
   type?: string;
   state?: string;
   category?: Classified;
+  /** The item's `System.IterationPath` when the list holds the item (025: duplicates are compared by path). */
+  iterationPath?: string;
   /** Absent for a held item: no sprint (or one this list does not know by path). */
   sprint?: { name: string; start?: string; finish?: string };
   /** The followed team that selected its sprint, by name (the team badge of the chain line). */
@@ -128,6 +130,9 @@ export interface WorkItemCard {
   branchRefs: BranchRef[];
   /** Pull requests linked to the item and to its task-level rows (010, FR-019), by repository and id. */
   pullRequestRefs: PullRequestRef[];
+  /** Those linked to the item itself, not to its task rows (025: "linked to the item" rules). */
+  ownBranchRefs?: BranchRef[];
+  ownPullRequestRefs?: PullRequestRef[];
   boardMarker?: BoardMarker;
   /** The fields of the batch read, for the card's setting-named fields (018 FR-012); never named in code. */
   fields?: Readonly<Record<string, unknown>>;

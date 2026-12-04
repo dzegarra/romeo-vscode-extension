@@ -124,11 +124,14 @@ import { sprintCounts } from "./azdo/endpoints/analytics";
 import { queryIds } from "./azdo/endpoints/wiql";
 import type { PrNoteSource } from "./core/pullRequests/notes";
 import { periodWindowMs } from "./core/sidebar/prOptions";
-import { buildSidebarViewModel } from "./core/sidebar/viewModel";
+import { buildSidebarViewModel, linkedKindOf } from "./core/sidebar/viewModel";
 import { teamPlan } from "./core/myWork/boardVisibility";
 import { localDate } from "./core/sprints/workingDays";
 import { MyWorkStore } from "./store/myWorkStore";
 import { SidebarStore } from "./store/sidebarStore";
+import { RulesStore } from "./store/rulesStore";
+import { RulesStatusBar } from "./vscode/rulesStatusBar";
+import { duplicateIdsToRead } from "./core/rules/alertInput";
 import { LinkedItemsStore } from "./store/linkedItemsStore";
 import { SeenStore } from "./store/seenStore";
 import { BranchStore } from "./store/branchStore";
@@ -174,7 +177,15 @@ import { MY_WORK_VIEW, MyWorkView } from "./views/myWorkView";
 import type { PageMessage } from "./webview/protocol";
 import { PAGE_COMMANDS } from "./webview/protocol";
 import { headOfItem } from "./core/actions/idAndTitle";
-import { registerMenuCommands, showActionsQuickPick, type MenuDeps } from "./commands/menu";
+import {
+  linkBranch as linkBranchTo,
+  linkPullRequestTo,
+  registerMenuCommands,
+  showActionsQuickPick,
+  type MenuDeps,
+} from "./commands/menu";
+import { registerRulesCommands } from "./commands/rules";
+import { alertFixes } from "./core/rules/alertFixes";
 import { GitRemotes } from "./vscode/gitRemotes";
 import {
   affectsConnection,
@@ -360,6 +371,34 @@ export function activate(context: vscode.ExtensionContext): void {
       return ready ? { org: ready.connection.org, project: ready.connection.project } : undefined;
     },
   });
+  // The team rules (025): the settings, and the reads only a rule that is on makes (FR-008).
+  const rulesStore = new RulesStore({
+    get: (key) => vscode.workspace.getConfiguration("romeo-azdo.rules").get(key),
+    log: (message) => gateway.log.detail([message]),
+    readOthers: async (org, ids) =>
+      (
+        await withFeature("team rules", () =>
+          readWorkItems(gateway, org, ids, {
+            fields: ["System.State", "System.IterationPath"],
+          }),
+        )
+      ).flatMap((b) => {
+        const state = b.fields["System.State"];
+        const path = b.fields["System.IterationPath"];
+        return typeof state === "string" && typeof path === "string"
+          ? [{ id: b.id, rev: b.rev, state, iterationPath: path }]
+          : [];
+      }),
+    readPlans: async () => {
+      const c = connection.ready?.connection;
+      if (!c) return [];
+      const key = { org: c.org, project: c.project, projectId: c.projectId };
+      return (await teams.everyTeam(key)).flatMap(
+        (t) => teamPlan(t.ref.name, t.loaded?.team) ?? [],
+      );
+    },
+  });
+  context.subscriptions.push(rulesStore);
   // The "changed" dots (004/FR-017): the revisions seen, from the lists the cycles read.
   const seen = new SeenStore({ myWork, storage: context.globalState });
   context.subscriptions.push(seen);
@@ -424,6 +463,16 @@ export function activate(context: vscode.ExtensionContext): void {
         // The phases of my completed PRs shown (020 FR-011): their threads, once each.
         readCompletedThreads: completedPeriod !== "hidden",
         completedThreadsWithinMs: periodWindowMs(completedPeriod),
+        // 025: the PR rules and the branch policy check, over what is held: no request of their own.
+        rules: {
+          settings: rulesStore.settings.pullRequests,
+          kindOf: linkedKindOf(
+            list.data.list,
+            list.data.process,
+            list.data.backlogs,
+            linkedItems.value,
+          ),
+        },
       };
     },
     visible: () => view.visible,
@@ -548,6 +597,7 @@ export function activate(context: vscode.ExtensionContext): void {
     connection: () => connection.ready?.connection,
     read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
     held: (id) => myWork.heldItem(id),
+    alerts: (id) => heldAlerts.get(id),
     card: (id) => {
       const list = myWork.state;
       return list.kind === "ready" ? allCards(list.data.list).find((c) => c.id === id) : undefined;
@@ -680,6 +730,7 @@ export function activate(context: vscode.ExtensionContext): void {
       prNotes,
       ...(defaultBranch !== undefined ? { defaultBranch } : {}),
       ...(timelineIds ? { onTimeline: timelineIds } : {}),
+      hasFix: (id) => alertFixes(id, sidebar.alertsOf(id)).length > 0,
       hasRun: (key) =>
         runToOpen(teamWork.runsOf(key)) !== undefined ||
         policyRunToOpen(pullRequests.policyRunsOf(key)) !== undefined,
@@ -935,6 +986,9 @@ export function activate(context: vscode.ExtensionContext): void {
     disk: diskCache,
   });
   const activityBadge = new ActivityBadge({ set: (b) => worktreesView.setBadge(b) });
+  // 025: "N to fix" beside the other items, and +1 per item with alerts on the badge.
+  const rulesStatusBar = new RulesStatusBar(activityBadge);
+  context.subscriptions.push(rulesStatusBar);
   const branchAlert = new BranchAlert({
     state: context.globalState,
     badge: activityBadge,
@@ -1478,6 +1532,12 @@ export function activate(context: vscode.ExtensionContext): void {
       filters: i.filters,
       search: i.search,
       ...(i.revealId !== undefined ? { revealId: i.revealId } : {}),
+      ...(i.onlyAlerts ? { onlyAlerts: true } : {}),
+      rules: {
+        settings: rulesStore.settings,
+        others: rulesStore.originals,
+        ...(rulesStore.teamPlans ? { teamPlans: rulesStore.teamPlans } : {}),
+      },
     };
   };
   const renderSidebar = () => {
@@ -1486,25 +1546,37 @@ export function activate(context: vscode.ExtensionContext): void {
       list.kind === "ready" ? sidebarMenuFlags(list.data.list, list.data.backlogs, menuView()) : {},
     );
   };
+  /** The alerts the last render found, by item id (the details panel lists them first). */
+  let heldAlerts = new Map<number, { message: string }[]>();
+  let alertsSeen = "[]";
   const render = () => {
     const ready = connection.ready;
     const until = ready ? gateway.throttledUntil(ready.connection.org) : undefined;
     view.setProject(ready?.connection.project);
-    view.update({
-      ...buildSidebarViewModel({
-        connection: connection.state,
-        ...sidebarInputs(),
-        changed: seen.changed,
-        linkedItems: linkedItems.value,
-        list: myWork.state,
-        today: localDate(new Date()),
-        now: Date.now(),
-        ...(ready ? { meId: ready.me.id } : {}),
-        ...(until !== undefined ? { throttledUntil: until } : {}),
-        clock,
-      }),
-      confettiMinutes: cardsConfettiMinutes(),
+    // The items to fix go to the status bar and the badge, not to the page (025 FR-005).
+    const { toFix, ...model } = buildSidebarViewModel({
+      connection: connection.state,
+      ...sidebarInputs(),
+      changed: seen.changed,
+      linkedItems: linkedItems.value,
+      list: myWork.state,
+      today: localDate(new Date()),
+      now: Date.now(),
+      ...(ready ? { meId: ready.me.id } : {}),
+      ...(until !== undefined ? { throttledUntil: until } : {}),
+      clock,
     });
+    view.update({ ...model, confettiMinutes: cardsConfettiMinutes() });
+    rulesStatusBar.update(toFix ?? []);
+    const alertsPrint = JSON.stringify(toFix ?? []);
+    heldAlerts = new Map(
+      (toFix ?? []).map((i) => [i.id, i.alerts.map((a) => ({ message: a.message }))]),
+    );
+    sidebar.setAlerts(toFix ?? []);
+    if (alertsPrint !== alertsSeen) {
+      alertsSeen = alertsPrint;
+      detailsStore.factsChanged();
+    }
     renderSidebar();
   };
   // The run foot of the PR cards draws again when the PR runs change; the store starts now.
@@ -1609,6 +1681,9 @@ export function activate(context: vscode.ExtensionContext): void {
       case "resetFilters":
         await sidebar.resetFilters(m.clearSearch);
         return;
+      case "showOnlyAlerts":
+        sidebar.setOnlyAlerts(m.on);
+        return;
       case "readLinked":
         // The hover card of a linked item the page lacks opened: one read (the store keeps the rest).
         if (ready) await linkedItems.readOne(ready.connection.org, m.id);
@@ -1671,6 +1746,25 @@ export function activate(context: vscode.ExtensionContext): void {
   const onList = sidebar.onDidChange(render);
   const onSeen = seen.onDidChange(render);
   const onLinked = linkedItems.onDidChange(render);
+  // 025: the reads only a rule that is on makes, after each list and when a rule is turned on.
+  const readRules = () => {
+    const ready = connection.ready;
+    const list = myWork.state;
+    if (!ready || list.kind !== "ready") return;
+    void rulesStore.readDuplicates(
+      ready.connection.org,
+      duplicateIdsToRead(allCards(list.data.list), list.data.process),
+    );
+    void rulesStore.readTeamPlans();
+  };
+  const onRulesSettings = rulesStore.onDidChange(() => {
+    facts.rulesChanged();
+    render();
+    readRules();
+  });
+  const onRulesData = rulesStore.onDidChangeData(render);
+  const onRulesList = myWork.onDidChange(readRules);
+  const onRulesConnection = connection.onDidChange(() => rulesStore.clear());
   // The throttled banner (006 T013) shows while the pause lasts and goes when it ends: the gateway
   // says when a pause starts, not when it is over.
   let pauseEnd: NodeJS.Timeout | undefined;
@@ -1685,6 +1779,10 @@ export function activate(context: vscode.ExtensionContext): void {
       onList.dispose();
       onSeen.dispose();
       onLinked.dispose();
+      onRulesSettings.dispose();
+      onRulesData.dispose();
+      onRulesList.dispose();
+      onRulesConnection.dispose();
       offThrottle();
       clearTimeout(pauseEnd);
       clearTimeout(offlineTimer);
@@ -2010,6 +2108,31 @@ export function activate(context: vscode.ExtensionContext): void {
     },
   };
   registerMenuCommands(context, menuDeps);
+  registerRulesCommands(context, {
+    alertsOf: (id) => sidebar.alertsOf(id),
+    typeOf: (id) => menuDeps.headOf(id)?.type ?? "",
+    linkBranch: async (itemId, taskId, name) => {
+      // The repository of the branch, from the card (the branch of one of its tasks).
+      const s = myWork.state;
+      const card =
+        s.kind === "ready" ? allCards(s.data.list).find((c) => c.id === itemId) : undefined;
+      const row = card?.rows.find((r) => r.id === taskId);
+      const ref = [...(row?.branchRefs ?? []), ...(card?.branchRefs ?? [])].find(
+        (b) => b.branch === name,
+      );
+      if (!ref) {
+        void vscode.window.showErrorMessage(
+          `The repository of ${name} is not known: nothing was linked.`,
+        );
+        return;
+      }
+      await linkBranchTo(menuDeps, itemId, { repoId: ref.repoId, name });
+    },
+    linkPullRequest: async (id, prId) => {
+      await linkPullRequestTo(menuDeps, id, prId);
+    },
+    openItem: (id) => detailsPanels.open(id),
+  });
   flowDeps.branch = registerBranchCommands(context, {
     gateway,
     connection,
@@ -2077,6 +2200,7 @@ export function activate(context: vscode.ExtensionContext): void {
       });
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration("romeo-azdo.rules")) rulesStore.refresh();
       if (affectsConnection(e)) void connection.refresh();
       else if (affectsTeams(e)) reloadList();
       else if (affectsSidebar(e)) render();

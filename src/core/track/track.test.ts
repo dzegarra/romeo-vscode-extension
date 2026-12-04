@@ -485,3 +485,31 @@ describe("US3 scenarios", () => {
     );
   });
 });
+
+describe("025: a team rule lights the station (018)", () => {
+  const warn = (concern: "pr" | "merge") => ({
+    warnings: [{ text: "x", severity: "warning" as const, concern }],
+  });
+
+  it("a rule of the PR lights the pull request station, a mistake of its auto-complete the merge", () => {
+    const pr = pullRequest({ id: 7, mine: true, rules: warn("pr") });
+    expect(track("agile", withPr(bare("agile"), pr), [pr]).stations[1]).toMatchObject({
+      state: "yourMove",
+      lead: "team rule",
+    });
+    const auto = pullRequest({ id: 8, mine: true, rules: warn("merge") });
+    expect(track("agile", withPr(bare("agile"), auto), [auto]).stations[4]).toMatchObject({
+      state: "yourMove",
+      lead: "auto-complete",
+    });
+  });
+
+  it("nothing lit for a draft, someone else's PR or no rules", () => {
+    for (const over of [{ isDraft: true }, { mine: false }, { rules: undefined }]) {
+      const pr = pullRequest({ id: 7, mine: true, rules: warn("pr"), ...over });
+      expect(track("agile", withPr(bare("agile"), pr), [pr]).stations[1]?.lead).not.toBe(
+        "team rule",
+      );
+    }
+  });
+});

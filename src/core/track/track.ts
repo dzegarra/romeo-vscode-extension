@@ -91,6 +91,20 @@ const notReached = (unknown = false): Draft => ({
   ...(unknown ? { unknown } : {}),
 });
 
+/**
+ * 025: a team rule the user's PR breaks lights its station (018): the PR for a rule of the PR itself,
+ * ready to merge for a mistake of its auto-complete. Only the user's own, active, published PR.
+ */
+function lightRules(
+  p: PullRequestFact | undefined,
+  stations: { pullRequest: Draft; readyToMerge: Draft },
+): void {
+  const warnings = p?.rules?.warnings ?? [];
+  if (!p || !p.mine || p.isDraft || p.status !== "active" || warnings.length === 0) return;
+  if (warnings.some((w) => w.concern === "pr")) stations.pullRequest = move(p, "team rule");
+  if (warnings.some((w) => w.concern === "merge")) stations.readyToMerge = move(p, "auto-complete");
+}
+
 /** CI, review and ready to merge of a published pull request (none: all not reached). */
 function publishedStations(published: PullRequestFact | undefined): {
   ci: Draft;
@@ -151,6 +165,7 @@ export function pullRequestStations(pr: PullRequestFact): Station[] {
     ...publishedStations(published),
     done: pr.status === "completed" ? { state: "passed" } : notReached(),
   };
+  lightRules(published, drafts);
   return withStationDates(toStations(drafts), pr);
 }
 
@@ -214,6 +229,7 @@ export function buildTrack(input: TrackInput): Track {
   stations.ci = ci;
   stations.review = review;
   stations.readyToMerge = readyToMerge;
+  lightRules(published, stations);
 
   // Done (research R3)
   const merged =

@@ -157,3 +157,8 @@ body:has([data-stuck]) .work-toolbar::before {
   flex: none;
   color: var(--warning);
 }
+
+/* The alerts banner (025) sits between the toolbar and the list. */
+.work-alerts {
+  margin-block: var(--space-2);
+}

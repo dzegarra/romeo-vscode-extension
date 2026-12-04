@@ -8,6 +8,7 @@ import { groupCurrentSprints } from "../sprints/group";
 import { buildSidebarViewModel, cardCount } from "./viewModel";
 import { DEFAULT_PR_OPTIONS, type PrOptions } from "./prOptions";
 import { NO_FILTERS } from "../../webview/protocol";
+import { readRulesSettings } from "../rules/settings";
 
 const SLUGS: ProjectSlug[] = ["basic", "agile", "scrum", "cmmi", "agile-custom"];
 const clock = (ms: number) => new Date(ms).toISOString().slice(11, 16);
@@ -940,5 +941,50 @@ describe("the review notes of a review card (020 story 4)", () => {
       myComments: { open: 2, replied: true },
       autoComplete: true,
     });
+  });
+});
+
+describe("buildSidebarViewModel: team rule alerts (025 US1)", () => {
+  const off = readRulesSettings(() => undefined);
+  const on = (patch: Record<string, unknown>) =>
+    readRulesSettings((k) => ({ noTasksWhenStarted: true, ...patch })[k]);
+  const cardsOf = (vm: ReturnType<typeof buildSidebarViewModel>) =>
+    vm.work.groups.flatMap((g) => [...g.cards, ...g.closed]);
+
+  it.each(SLUGS)("%s: every rule off adds no alert, banner or item to fix", (slug) => {
+    const vm = buildSidebarViewModel({ ...sidebarInput(slug), rules: { settings: off } });
+    expect(cardsOf(vm).every((c) => c.card === undefined || c.card.alerts === undefined)).toBe(
+      true,
+    );
+    expect(vm.work.alertsBanner).toBeUndefined();
+    expect(vm.toFix).toBeUndefined();
+  });
+
+  it("flags something in the recorded projects (the test below is not empty)", () => {
+    const total = SLUGS.map(
+      (slug) =>
+        buildSidebarViewModel({ ...sidebarInput(slug), rules: { settings: on({}) } }).toFix
+          ?.length ?? 0,
+    );
+    expect(total.reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
+  });
+
+  it.each(SLUGS)("%s: noTasksWhenStarted flags started requirement or bug items only", (slug) => {
+    const input = { ...sidebarInput(slug), pullRequests: { mine: UNKNOWN, linked: UNKNOWN } };
+    const vm = buildSidebarViewModel({ ...input, rules: { settings: on({}) } });
+    const flagged = vm.toFix ?? [];
+    const cards = cardsOf(vm).filter((c) => flagged.some((f) => f.id === c.id));
+    expect(vm.work.alertsBanner?.shown ?? 0).toBe(flagged.length);
+    for (const f of flagged) expect(f.alerts[0]?.message).toMatch(/has no tasks/);
+    // Alerts only on items with no task row and that are started.
+    for (const c of cards) expect(c.tasks ?? []).toEqual([]);
+    const only = buildSidebarViewModel({ ...input, rules: { settings: on({}) }, onlyAlerts: true });
+    const byId = (a: number, b: number) => a - b;
+    expect(
+      cardsOf(only)
+        .map((c) => c.id)
+        .sort(byId),
+    ).toEqual(flagged.map((f) => f.id).sort(byId));
+    expect(only.work.onlyAlerts).toBe(true);
   });
 });

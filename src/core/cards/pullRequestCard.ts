@@ -18,6 +18,7 @@ import {
 } from "./models";
 import { coverageLevel, type CoverageThresholds } from "./coverage";
 import { prChipOf } from "./prChip";
+import { prCautions } from "../rules/cautions";
 
 /** The vote of Azure DevOps as the ring draws it: 10 approved, 5 suggestions, 0 none, -5 wait, -10 rejected. */
 export function cardVote(vote: number): CardVote {
@@ -116,6 +117,8 @@ export interface PullRequestCardInput {
   localRepoId?: string;
   /** 021 FR-007: the user's coverage thresholds; absent: none, no colour. */
   coverageThresholds?: CoverageThresholds;
+  /** 025 FR-006: the caution limits (0 off) and the team's working days for the age; absent: no caution. */
+  cautions?: { maxOpenDays: number; maxFilesChanged: number; workingDays: readonly string[] };
   url?: string;
   /** The most urgent card of the view. */
   current?: boolean;
@@ -183,6 +186,19 @@ export function buildPullRequestCard(input: PullRequestCardInput): PullRequestCa
   const openedAt =
     pr.status === "active" && timeOf(pr.publishedAt) !== undefined ? pr.publishedAt : undefined;
   const workItem = pr.workItemIds.at(0);
+  const cautions = input.cautions
+    ? prCautions({
+        status: pr.status,
+        isDraft: pr.isDraft,
+        mine: role === "mine",
+        ...(pr.publishedAt ? { publishedAt: pr.publishedAt } : {}),
+        ...(pr.size ? { size: pr.size } : {}),
+        now: input.now,
+        ...input.cautions,
+      })
+    : [];
+  const warnings = role === "mine" ? (pr.rules?.warnings ?? []) : [];
+  const note = role === "mine" ? undefined : pr.rules?.reviewerNote;
   return {
     key: pr.key,
     ...(workItem !== undefined ? { workItem } : {}),
@@ -218,6 +234,9 @@ export function buildPullRequestCard(input: PullRequestCardInput): PullRequestCa
     reviewers: withYou,
     // The fact cannot tell 0 from "threads never read": silent unless there are some (constitution II).
     ...(pr.unresolvedComments > 0 ? { unresolvedComments: pr.unresolvedComments } : {}),
+    ...(warnings.length ? { warnings } : {}),
+    ...(cautions.length ? { cautions } : {}),
+    ...(note?.length ? { reviewerNote: note } : {}),
     stations,
   };
 }

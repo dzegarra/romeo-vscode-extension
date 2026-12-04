@@ -174,6 +174,8 @@ export type BeforeCompletionItem =
       /** Draws the ring; absent when the state is not known. */
       state?: StateInfo;
     }
+  /** 025: a team rule the item breaks; listed first. */
+  | { kind: "alert"; message: string }
   | { kind: "requiredField"; name: string }
   | { kind: "listedField"; name: string }
   | { kind: "listedTag"; name: string };

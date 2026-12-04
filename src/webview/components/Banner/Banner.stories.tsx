@@ -17,3 +17,8 @@ type Story = StoryObj<typeof meta>;
 
 export const Throttled: Story = { args: BANNERS.throttled };
 export const Stale: Story = { args: BANNERS.stale };
+/** 025: team rule alerts on the Work tab; the hidden-by-filters count and Show only these. */
+export const Alerts: Story = { args: BANNERS.alerts };
+export const AlertsOne: Story = { args: BANNERS.alertsOne };
+export const AlertsOnlyThese: Story = { args: BANNERS.alertsOnly };
+export const AlertsResolved: Story = { args: BANNERS.alertsResolved };

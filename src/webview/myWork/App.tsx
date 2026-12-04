@@ -126,6 +126,7 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
         const flags = menuFlagsOf(data);
         if (flags) setMenuFlags(flags);
         else if (m?.type === "state") setModel(m.model);
+        else if (m?.type === "showTab") setUi({ tab: m.tab });
         else if (m?.type === "branchAreas") {
           const { areas: list, showRepositoryNames, siren: sound } = m;
           setAreas({ areas: list, showRepositoryNames, siren: sound });

@@ -16,9 +16,20 @@ Old project `vscode-azdo-workitems`, README "Alerts", settings "Team Rules"; rul
 - `src/pullRequests/myPullRequestWarnings.ts` (`ruleWarnings`, `autoCompleteWarnings`, the warnings' share in `isReadyToMerge`), `myPullRequests.ts` (`pullRequestCautions`), `reviewCard.ts` (`sizeCaution`, the reviewer notes).
 - `src/ci/buildNotes.ts`, `buildNotesChecker.ts`, `src/commands/addBuildNotesSkipTag.ts`.
 - `src/views/sidebar/webview/components/Banners.tsx` (the alerts banner, Show only these), the "work items to fix" status bar item and `statusBarOrder.ts`.
+- `src/rules/naming.ts` (slug, type mapping, branch parsing, PR title and description), `src/commands/createBranch.ts` (module picker), `createPullRequest.ts` (feature picker, description), `src/shared/catalog.ts` (pick list with a new value, saved): US5.
 - Tests to port: the `.test.ts(x)` beside each file above.
 
-Not brought over: the `stretch-*` tags and the "[Stretched]" prefix as built-in values (ALERT-13 becomes `tagGroups`, FR-003); "Integrated in Build" (ALERT-11, the fill and clear fixes, `integrationBuild.ts`: one process's field; its empty-field half is a `requiredFields` entry, owner 2026-12-04); the hard-coded PR title pattern of `naming.ts` (a setting instead); the Summary view (024/FR-013's native view carries the badge); the feedback and retarget warnings (PR-WARN-1, 2, 10: already in 020, not team rules); the merge-strategy rule (PR-WARN-11: the "Require a merge strategy" policy already refuses a forbidden type, API-PR-10).
+Not brought over: the `stretch-*` tags and the "[Stretched]" prefix as built-in values (ALERT-13 becomes `tagGroups`, FR-003); "Integrated in Build" (ALERT-11, the fill and clear fixes, `integrationBuild.ts`: one process's field; its empty-field half is a `requiredFields` entry, owner 2026-12-04); the hard-coded branch and PR title formats of `naming.ts` (templates and lists in settings instead, US5); the Summary view (024/FR-013's native view carries the badge); the feedback and retarget warnings (PR-WARN-1, 2, 10: already in 020, not team rules); the merge-strategy rule (PR-WARN-11: the "Require a merge strategy" policy already refuses a forbidden type, API-PR-10).
+
+## Clarifications
+
+### Session 2026-12-04
+
+- Q: Where does the branch and PR name assistance of the old project go? → A: A fifth story of 025 (US5), next to `titlePattern`.
+- Q: How do the old module and feature pickers come back without one team's convention? → A: Templates (007's branch template, a new PR title template) whose extra `{name}` placeholders come from list settings, picked in a quick pick that also takes a new value.
+- Q: Is a new value typed in a pick list saved? → A: Yes, added to the list in the workspace settings (user settings with no folder open), no prompt.
+- Q: Which old extras come back? → A: All four: `{type}` mapping, PR placeholders filled from the branch name, PR description from the commits, a live pattern check.
+- Q: What does a name that misses its pattern do at creation? → A: A warning under the input box; the name is still accepted.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -69,6 +80,22 @@ The old build notes rule (PR-WARN-9, BUILDNOTES-\*) made generic, as a changelog
 
 **Independent Test**: on the test org, with a `CHANGELOG.md` entry set, a PR that does not touch it warns; adding the label clears it on the next refresh; a push changing the file clears it too.
 
+---
+
+### User Story 5 - Name assistance for branches and PRs (Priority: P2)
+
+The old guided naming (FLOW-BRANCH-4, 8, `naming.ts`) made generic (FR-014..FR-017). **Create branch** (007) and **Create pull request** (020) fill their template: known placeholders by themselves, then one quick pick per list placeholder (its list setting, plus "New <name>…"), then the free text; the input box shows the template as its title and the name built so far as its value. The new PR's description lists the branch's commit subjects. A name that misses its pattern shows a warning under the box and is still accepted.
+
+**Independent Test**: set `branches.nameTemplate` to `{type}/{module}/{id}-{title}`, `naming.lists` to `{ "module": ["web-admin"], "feature": ["Web Administration"] }`, `naming.valueMaps` to `{ "feature": { "from": "module", "values": { "web-admin": "Web Administration" } } }` and `pullRequests.titleTemplate` to `[{ids}] {feature}: {text}`. Create a branch for Bug #12 "Pay with a saved card" with `{ "Bug": "bugfix" }` in `branches.typeNames`: picking `web-admin` proposes `bugfix/web-admin/12-pay-with-a-saved-card`. Create its PR: the feature is preselected and the title becomes `[12] Web Administration: <text typed>`.
+
+**Acceptance Scenarios**:
+
+1. **Given** no naming setting (the default), **Then** the branch name and PR title are proposed as today (007's `{id}-{title}`, the item's title), with no extra question.
+2. **Given** "New module…" picked and `ops-tools` typed, **Then** the name uses it and `ops-tools` is added to `naming.lists.module` in the workspace settings.
+3. **Given** a list placeholder whose list is empty, **Then** it is asked as free text.
+4. **Given** a branch whose name does not match the branch template (made by hand), **Then** the PR's placeholders are asked, none preselected.
+5. **Given** `rules.branches.namePattern` or `rules.pullRequests.titlePattern` set, **When** the typed name misses it, **Then** "Does not match the team pattern <pattern>" shows as a warning; Enter still creates it.
+
 ### Edge Cases
 
 - An item whose tasks, links, related items or team plans could not be read: the rules that need them say nothing (constitution II).
@@ -83,11 +110,11 @@ The old build notes rule (PR-WARN-9, BUILDNOTES-\*) made generic, as a changelog
 
 - **FR-001**: Every rule is off by default (except FR-013, which only repeats the organization's own policy) and has its own setting under `romeo-azdo.rules.` (constitution I). Settings are resource-scoped, so a team can commit them in a repository's `.vscode/settings.json` (as 024/FR-014).
 - **FR-002**: The checked items are those of the requirement and bug categories (002), not a list of type names; "finished" is the Resolved or Completed state category, "started" the InProgress one, "open task" any task not Completed or Removed. No type, state or field name in the code; the texts use the item's own type and state names.
-- **FR-003**: Work item rules (old ALERT ids): `tasksOpenWhenFinished` (1), `taskBranchNotLinked` (2), `taskPullRequestNotLinked` (8), `pullRequestTask` (3, 4, 5: the PR task is the child task linked to the PR; for a PR with none, once, an unlinked task whose title matches `rules.pullRequestTask.titlePattern`, default `PR|Pull Request`; the expected states are the InProgress and Completed categories), `noTasksWhenStarted` (12), `duplicates` (9, 10), `notInSprintPlan` (14), `requiredFields` (7: a list of `{ types, states, fields }` by name, empty is off), `tagGroups` (13: a list of `{ name, tags, titleText? }`, empty is off; an item with more than one tag of a group is flagged, "Has 2 <name> tags (a, b): keep one"; with `titleText` set, a title containing it anywhere (case ignored) but no tag of the group is flagged, and so is a tag of the group without the text in the title; groups are checked independently).
+- **FR-003**: Work item rules (old ALERT ids): `tasksOpenWhenFinished` (1), `taskBranchNotLinked` (2), `taskPullRequestNotLinked` (8), `pullRequestTask` (3, 4, 5: the PR task is the child task linked to the PR; for a PR with none, once, an unlinked task whose title matches `rules.pullRequestTask.titlePattern`, default `\b(PR|Pull Request)\b` (whole words); the expected states are the InProgress and Completed categories), `noTasksWhenStarted` (12), `duplicates` (9, 10), `notInSprintPlan` (14), `requiredFields` (7: a list of `{ types, states, fields }` by name, empty is off), `tagGroups` (13: a list of `{ name, tags, titleText? }`, empty is off; an item with more than one tag of a group is flagged, "Has 2 <name> tags (a, b): keep one"; with `titleText` set, a title containing it anywhere (case ignored) but no tag of the group is flagged, and so is a tag of the group without the text in the title; groups are checked independently).
 - **FR-004**: `rules.alwaysShowAlerts` (off) is the old `filter.alwaysShowAlerts` (ALERT-SHOW-3) on 019's filters.
 - **FR-005**: The alert count: +1 per item with alerts on 024/FR-013's badge (its tooltip says so, next to the broken branches), and the status bar item "N to fix" placed as STATUSBAR-ORDER-1 among 011's and 024's items. Neither shows with no alert.
 - **FR-006**: PR rules under `rules.pullRequests.`: `titlePattern` (a regular expression, empty is off; an invalid one is off and logged once), `minDescriptionLength` (0 off), `minRequiredReviewers` (0 off: reviewers marked as required, not the author nor those who declined, a group counting as one; "Add 1 more required reviewer (team rule: at least 2)"), `requireLinkedWorkItem` (a requirement- or bug-level item linked), `autoCompleteNoBugTransition` (error: auto-complete would complete a linked bug-level item), `autoCompleteDeleteBranch`, `maxOpenDays` (working days, 0 off), `maxFilesChanged` (0 off). The texts keep the old form "(team rule: …)" with the value. `requireLinkedWorkItem` stays besides the "Check for linked work items" policy, which accepts any work item (to verify, FR-010).
-- **FR-007**: The rules decide in pure modules with the old tests, adapted to FR-002 (constitution VI): alerts, fixes, PR warnings, the policy reviewer check, cautions, required changes, the badge count and the status bar order.
+- **FR-007**: The rules decide in pure modules with the old tests, adapted to FR-002 (constitution VI): alerts, fixes, PR warnings, the policy reviewer check, cautions, required changes, the badge count, the status bar order and the naming (template filling, branch parsing, slug, description).
 
 ### Request cost
 
@@ -103,6 +130,13 @@ The old build notes rule (PR-WARN-9, BUILDNOTES-\*) made generic, as a changelog
 ### Reviewers from the branch policy
 
 - **FR-013**: For an active published PR whose target has a blocking, enabled "Minimum number of reviewers" policy (API-PR-8; several: the highest `minimumApproverCount`), the reviewers who can still approve are counted: every reviewer whatever their vote, not those who declined, not the author unless `creatorVoteCounts`. Fewer than the minimum: "Add N more reviewer(s) (branch policy: at least M approvals)" on the user's PR, "N reviewer(s) missing (branch policy: at least M approvals)" for a reviewer. Silent with a group among the reviewers (it may bring several approvers), with the policy met, with no such policy, or when the policies could not be read. On by default, no setting: no team convention, only the organization's policy said earlier. With `minRequiredReviewers` also short, one message: the larger shortfall. Cost: none when the evaluations 020 reads carry the settings; otherwise one read of the policy configurations per repository, kept as metadata.
+
+### Name assistance
+
+- **FR-014**: Templates: `branches.nameTemplate` (007) and `pullRequests.titleTemplate` (new; empty is today's title, the item's title). Known placeholders: `{id}`, `{title}`, `{type}`, `{user}` (007) and, in the PR title, `{ids}` (the linked work items' ids, comma-separated) and `{text}` (asked as free text). Any other `{name}` is a list placeholder. Both templates and every setting below are resource-scoped (FR-001), so a team commits them; 007's `nameTemplate` changes from application to resource scope.
+- **FR-015**: `naming.lists` (an object of name → list of values, empty is off): each list placeholder is a quick pick of its list plus "New <name>…"; a new value is added to the list in the workspace settings (user settings with no folder), no prompt. An unknown placeholder or an empty list is asked as free text. Branch values are slugged as `{title}` is (007); PR values are kept as typed.
+- **FR-016**: `branches.typeNames` (type name → branch word, e.g. `{ "Bug": "bugfix" }`; unmapped types keep 007's `{type}`). For the PR, the source branch is parsed with the branch template: a placeholder found there fills the same one in the title, and `naming.valueMaps` (`{ <name>: { from, values } }`) preselects a value from another one (the old module → feature); a branch that does not parse fills nothing. The new PR's description is a bullet list of the branch's commit subjects, oldest first (Azure DevOps adds the linked items itself).
+- **FR-017**: `rules.branches.namePattern` (new, a regular expression, empty is off, invalid is off and logged once) and `rules.pullRequests.titlePattern` (FR-006) are checked as the user types: a mismatch is a warning under the input box, never a refusal.
 
 ### Key Entities
 

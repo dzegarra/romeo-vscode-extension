@@ -498,3 +498,19 @@
 .behindLine {
   font-size: var(--text-caption-size);
 }
+/* 025 cautions (OLD's soft chip): an age or a file count over the team's limit, the rule in the tooltip. Never blocks the PR. */
+.caution {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--warning) 9%, transparent);
+  color: var(--warning-fg);
+  font: inherit;
+  font-weight: 600;
+}
+/* 025 warnings (OLD's note lines): amber, red for an error; one line, clipped, the text in the tooltip. */
+.warning {
+  color: var(--warning-fg);
+}
+.warningError {
+  color: var(--danger);
+}

@@ -293,6 +293,7 @@ function CiRun({ ci }: { ci: NonNullable<RunFoot["ci"]> }) {
 /** The last row (021 FR-006, FR-007): what made the last run fail, or its tests and coverage; the size at the right. Nothing known: no row. */
 function Foot({ p }: { p: PullRequestCardProps }) {
   const { size } = p.card;
+  const sizeCaution = p.card.cautions?.find((c) => c.kind === "size");
   const ci = p.runFoot?.ci;
   // A run going says more than the last one's result (PRCARD-8)
   const { failure, tests, coverage } = ci ? ({} as Partial<CoreCard>) : p.card;
@@ -317,7 +318,13 @@ function Foot({ p }: { p: PullRequestCardProps }) {
         ) : null}
       </span>
       {size ? (
-        <span className={cx(s.size, s.nowrap)} data-size="">
+        <span
+          className={cx(s.size, s.nowrap, sizeCaution && s.caution)}
+          title={sizeCaution?.text}
+          {...(sizeCaution ? { tabIndex: 0, "aria-label": sizeCaution.text } : {})}
+          data-size=""
+          {...(sizeCaution ? { "data-caution": "size" } : {})}
+        >
           {size.files}
           {size.capped ? "+" : ""} files
         </span>
@@ -381,6 +388,46 @@ function ReviewNotes({ p }: { p: PullRequestCardProps }) {
           ))}
         </span>
       ) : null}
+    </>
+  );
+}
+
+/** 025: the team rules and branch policy a PR of mine breaks, errors in red, warnings in amber (as the work item card's alerts). */
+function Warnings({ p }: { p: PullRequestCardProps }) {
+  const list = p.card.role === "mine" ? (p.card.warnings ?? []) : [];
+  return (
+    <>
+      {list.map((w) => (
+        <span
+          key={`${w.concern}:${w.text}`}
+          className={cx(s.line, s.warning, w.severity === "error" && s.warningError)}
+          title={w.text}
+          data-warning={w.severity}
+          data-concern={w.concern}
+        >
+          <span className={s.noteIcon}>
+            <Glyph name={w.severity === "error" ? "circle-x" : "alert-triangle"} size={11} />
+          </span>
+          <span className={cx(s.grow, s.clip)}>{w.text}</span>
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** 025: the rules a PR under review breaks, one line each, worded for a reviewer. */
+function ReviewerNote({ p }: { p: PullRequestCardProps }) {
+  const lines = p.card.role === "mine" ? [] : (p.card.reviewerNote ?? []);
+  return (
+    <>
+      {lines.map((text) => (
+        <span key={text} className={cx(s.line, s.reviewNote, s.warning)} data-review-note="rule">
+          <span className={s.noteIcon}>
+            <Glyph name="alert-triangle" size={11} />
+          </span>
+          <span className={s.noteText}>{text}</span>
+        </span>
+      ))}
     </>
   );
 }
@@ -575,6 +622,7 @@ function Author({ p }: { p: PullRequestCardProps }) {
 
 /** The age (mine), your role (a review) or your vote (reviewed), then every reviewer in a ring. */
 function PeopleLine({ p }: { p: PullRequestCardProps }) {
+  const ageCaution = p.card.cautions?.find((c) => c.kind === "age");
   const { card } = p;
   const left =
     card.role === "review" ? (
@@ -589,7 +637,13 @@ function PeopleLine({ p }: { p: PullRequestCardProps }) {
         </span>
       ) : null
     ) : card.age ? (
-      <span className={cx(s.nowrap, s.muted)} title={openFor(card.openedAt)} data-age="">
+      <span
+        className={cx(s.nowrap, ageCaution ? s.caution : s.muted)}
+        title={ageCaution?.text ?? openFor(card.openedAt)}
+        data-age=""
+        {...(ageCaution ? { tabIndex: 0, "aria-label": ageCaution.text } : {})}
+        {...(ageCaution ? { "data-caution": "age" } : {})}
+      >
         {card.age}
       </span>
     ) : null;
@@ -726,6 +780,8 @@ function NormalFace({ p }: { p: PullRequestCardProps }) {
       </span>
       <PeopleLine p={p} />
       <StatusLine p={p} />
+      <Warnings p={p} />
+      <ReviewerNote p={p} />
       <Clock p={p} />
       <Foot p={p} />
       <ReviewNotes p={p} />

@@ -53,6 +53,43 @@
   background: color-mix(in oklab, var(--link) 22%, transparent);
   color: var(--link);
 }
+/* Alerts (025): the old banner, one bold line, the hidden count in normal weight. */
+.alerts {
+  align-items: center;
+  background: color-mix(in oklab, var(--bg), var(--danger) 13%);
+  border-color: color-mix(in oklab, var(--danger) 55%, transparent);
+}
+.alerts .icon {
+  background: transparent;
+  color: var(--danger);
+}
+.alerts {
+  padding: var(--space-1\.5) var(--space-2);
+  gap: var(--space-1\.5);
+}
+.alerts .body {
+  gap: 0;
+}
+.alerts .title {
+  color: var(--danger);
+}
+.alerts .text {
+  flex: none;
+}
+.alerts button {
+  flex: none;
+}
+.resolved {
+  background: transparent;
+  border-color: var(--hairline);
+}
+.resolved .icon,
+.resolved .title {
+  color: var(--fg-muted);
+}
+.resolved .title {
+  font-weight: 400;
+}
 .timer {
   position: absolute;
   left: 0;

@@ -19,6 +19,8 @@ import {
 } from "../../test/support/pullRequestFixtures";
 import type { PullRequestCriteria } from "../azdo/endpoints/pullRequests";
 import { prKey } from "../core/pullRequests/facts";
+import type { LinkedKind } from "../core/rules/prWarnings";
+import type { PullRequestRules } from "../core/rules/settings";
 import { PullRequestStore, THREADS_TTL_MS, type PullRequestStoreDeps } from "./pullRequestStore";
 
 const CONN = { org: "example-org", project: "My Scrum project", projectId: "p" };
@@ -1313,5 +1315,80 @@ describe("reviewed PRs with my vote moment (022 T007, SC-004)", () => {
   it("without a known active list nothing is known", async () => {
     const t = reviewedSetup();
     expect((await t.store.reviewedWithVotes(CONN, me, SINCE)).status).toBe("unknown");
+  });
+});
+
+describe("025: PR rules from what is held (FR-006, FR-013, SC-001)", () => {
+  const SETTINGS: PullRequestRules = {
+    titlePattern: undefined,
+    titlePatternText: "",
+    minDescriptionLength: 0,
+    minRequiredReviewers: 9,
+    requireLinkedWorkItem: true,
+    autoCompleteNoBugTransition: false,
+    autoCompleteDeleteBranch: false,
+    maxOpenDays: 0,
+    maxFilesChanged: 0,
+    requiredChanges: [],
+  };
+  const rulesInput = (settings: PullRequestRules, kindOf: () => LinkedKind | undefined) => ({
+    ...input(),
+    rules: { settings, kindOf },
+  });
+  const mineOf = (f: PullRequestFacts) => valueOf(f.mine) ?? [];
+  /** The warnings of the team's own rules: the branch policy (FR-013) is on by default and says its own. */
+  const teamWarnings = (f: PullRequestFacts) =>
+    mineOf(f).flatMap((p) => (p.rules?.warnings ?? []).filter((w) => w.text.includes("team rule")));
+
+  it("the user's PRs carry warnings, an unready one leaves Ready to complete, no extra request", async () => {
+    const plain = setup({}, true);
+    await plain.store.refresh(input());
+    const before = { ...plain.calls };
+    const { store, calls } = setup({}, true);
+    const facts = await store.refresh(rulesInput(SETTINGS, () => "other"));
+    expect(calls.evaluations.length).toBe(before.evaluations.length);
+    expect(calls.threads.length).toBe(before.threads.length);
+    const warned = mineOf(facts).filter((p) => p.rules?.warnings.length);
+    expect(warned.length).toBeGreaterThan(0);
+    expect(warned.some((p) => p.rules?.warnings[0]?.text.includes("team rule: at least 9"))).toBe(
+      true,
+    );
+    expect(warned.every((p) => p.statusId !== "ready")).toBe(true);
+  });
+
+  it("every rule off and no branch policy: no rules on any fact", async () => {
+    const off = { ...SETTINGS, minRequiredReviewers: 0, requireLinkedWorkItem: false };
+    const { store } = setup({}, true);
+    const facts = await store.refresh(rulesInput(off, () => undefined));
+    expect(teamWarnings(facts)).toEqual([]);
+  });
+
+  it("without rules in the input nothing is judged", async () => {
+    const { store } = setup({}, true);
+    expect(mineOf(await store.refresh(input())).filter((p) => p.rules)).toEqual([]);
+  });
+
+  it("the linked-item rule is silent until the links are read", async () => {
+    const only = { ...SETTINGS, minRequiredReviewers: 0 };
+    const { store } = setup({}, true);
+    const facts = await store.refresh(rulesInput(only, () => "other"));
+    // No `workItemIds` read configured: the links are never read, the rule says nothing.
+    expect(teamWarnings(facts)).toEqual([]);
+    const read = setup({ workItemIds: async () => [] }, true);
+    const after = await read.store.refresh(rulesInput(only, () => "other"));
+    expect(
+      mineOf(after).some((p) => p.rules?.warnings[0]?.text.includes("Link the requirement")),
+    ).toBe(true);
+  });
+
+  it("a settings change judges again from what is held, no request", async () => {
+    const { store, calls } = setup({}, true);
+    await store.refresh(input());
+    const n = calls.active + calls.evaluations.length + calls.threads.length;
+    expect(store.recomputeRules({ settings: SETTINGS, kindOf: () => "other" })).toBe(true);
+    expect(mineOf(store.value).some((p) => p.rules)).toBe(true);
+    expect(calls.active + calls.evaluations.length + calls.threads.length).toBe(n);
+    store.recomputeRules(undefined);
+    expect(mineOf(store.value).some((p) => p.rules)).toBe(false);
   });
 });

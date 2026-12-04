@@ -400,6 +400,31 @@ export const BANNERS = {
     title: "Azure DevOps asked to slow down",
     text: "Refreshing again at 14:32.",
   },
+  alerts: {
+    kind: "alerts",
+    title: "3 work items need attention",
+    text: "(2 hidden by filters)",
+    actionLabel: "Show only these",
+  },
+  alertsOne: {
+    kind: "alerts",
+    title: "1 work item needs attention",
+    text: "",
+    actionLabel: "Show only these",
+  },
+  alertsOnly: {
+    kind: "alerts",
+    title: "3 work items need attention",
+    text: "",
+    actionLabel: "Show all",
+  },
+  alertsResolved: {
+    kind: "alerts",
+    resolved: true,
+    title: "No work items need attention",
+    text: "",
+    actionLabel: "Show all",
+  },
 } as const;
 
 // ---- The Work tab's filters (010 story 4): the values the cards of a project have.

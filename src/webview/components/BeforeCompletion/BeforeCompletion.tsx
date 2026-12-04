@@ -44,6 +44,16 @@ function Item({ item, onOpen }: { item: BeforeCompletionItem; onOpen?: (id: numb
         {item.assignee ? <Avatar name={item.assignee} person={item.personKey} size="sm" /> : null}
       </li>
     );
+  // A team rule the item breaks: the red ring with a "!" and the rule's message, as the old checklist.
+  if (item.kind === "alert")
+    return (
+      <li className={s.item} data-alert="">
+        <span className={s.broken} aria-hidden="true">
+          !
+        </span>
+        <span className={s.text}>{item.message}</span>
+      </li>
+    );
   const required = item.kind === "requiredField";
   return (
     <li className={s.item}>

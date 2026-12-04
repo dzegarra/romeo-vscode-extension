@@ -37,6 +37,8 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
   private menuFlags: MenuFlagsMap | undefined;
   /** A reveal asked for before the page was ready: posted after the next state. */
   private pendingReveal: number | undefined;
+  /** A tab asked for before the page was ready: posted after the next state. */
+  private pendingTab: "now" | "work" | "prs" | undefined;
   /** The project name shown as the view's title; undefined while the connection is not ready. */
   private project: string | undefined;
   /** The page posted `ready`: messages posted before that may be lost. */
@@ -228,6 +230,14 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
     this.flush();
   }
 
+  /** 025: shows the view and asks the page to switch to a tab (the status bar item opens Work). */
+  async showTab(tab: "now" | "work" | "prs"): Promise<void> {
+    this.pendingTab = tab;
+    if (this.view) this.view.show(true);
+    else await vscode.commands.executeCommand(`${MY_WORK_VIEW}.focus`);
+    this.flush();
+  }
+
   get visible(): boolean {
     return this.view?.visible ?? false;
   }
@@ -243,6 +253,10 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
         id: this.pendingReveal,
       });
       this.pendingReveal = undefined;
+    }
+    if (this.pendingTab !== undefined && this.pageReady && this.view.visible) {
+      void this.view.webview.postMessage({ type: "showTab", tab: this.pendingTab });
+      this.pendingTab = undefined;
     }
   }
 

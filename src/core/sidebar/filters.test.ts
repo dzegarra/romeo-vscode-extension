@@ -239,6 +239,60 @@ describe("applyFilters: pass-through (story 4.5, Edge Cases)", () => {
   });
 });
 
+describe("applyFilters: team rule alerts (025 FR-004)", () => {
+  const f = hide({ hiddenStates: ["Proposed"] });
+  const alerts = (extra: { alwaysShow?: boolean; only?: boolean } = {}) => ({
+    ids: new Set([40, 44]),
+    alwaysShow: false,
+    only: false,
+    ...extra,
+  });
+
+  it("without the input there is no banner", () => {
+    expect(applyFilters(input("cmmi", { filters: f })).alertsBanner).toBeUndefined();
+  });
+
+  it("counts the items to fix and those the filters hide", () => {
+    const r = applyFilters(input("cmmi", { filters: f, alerts: alerts() }));
+    expect(r.alertsBanner).toEqual({ shown: 2, hidden: r.hiddenIds.has(40) ? 1 : 0 });
+    expect(r.hiddenIds.has(40)).toBe(true);
+  });
+
+  it("alwaysShow lets an item with alerts through every filter but Type", () => {
+    const r = applyFilters(input("cmmi", { filters: f, alerts: alerts({ alwaysShow: true }) }));
+    expect(r.passing.has(40)).toBe(true);
+    expect(r.alertsBanner).toEqual({ shown: 2, hidden: 0 });
+    const typeHidden = applyFilters(
+      input("cmmi", {
+        filters: hide({ hiddenTypes: ["Requirement"] }),
+        alerts: alerts({ alwaysShow: true }),
+      }),
+    );
+    expect(typeHidden.passing.has(40)).toBe(false);
+  });
+
+  it("Show only these lists only the alerts, whatever the other filters hide; the search stays", () => {
+    const r = applyFilters(input("cmmi", { filters: f, alerts: alerts({ only: true }) }));
+    expect([...r.passing].sort((a, b) => a - b)).toEqual([40, 44]);
+    expect(r.alertsBanner).toEqual({ shown: 2, hidden: 0 });
+    expect(r.hiddenByFilters).toBe(0);
+    expect(
+      applyFilters(input("cmmi", { search: "zzz", alerts: alerts({ only: true }) })).passing.size,
+    ).toBe(0);
+  });
+
+  it("keeps the banner with Show only these on and nothing to fix", () => {
+    const r = applyFilters(
+      input("cmmi", { alerts: { ids: new Set(), alwaysShow: false, only: true } }),
+    );
+    expect(r.alertsBanner).toEqual({ shown: 0, hidden: 0 });
+    expect(
+      applyFilters(input("cmmi", { alerts: { ids: new Set(), alwaysShow: false, only: false } }))
+        .alertsBanner,
+    ).toBeUndefined();
+  });
+});
+
 describe("applyFilters: pull request status", () => {
   it("with a status per card, the PR group lists the statuses present in 018's order, No PR last", () => {
     const r = applyFilters(

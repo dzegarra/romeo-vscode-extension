@@ -1,4 +1,5 @@
 import { Emitter } from "../core/emitter";
+import type { Alert } from "../core/rules/alerts";
 import {
   NO_BRANCH_FACTS,
   NO_PULL_REQUEST_FACTS,
@@ -45,6 +46,8 @@ export interface SidebarInputs {
   search: string;
   /** A revealed work item: it passes every filter until the next filter change (Edge Cases). */
   revealId?: number;
+  /** 025: "Show only these" of the alerts banner is on (memory only, off at start). */
+  onlyAlerts?: true;
 }
 
 /** `sidebar.filters:<org>/<project>`, lower case: type names are per project (research R7). */
@@ -59,6 +62,8 @@ export class SidebarStore {
   private reviews: ReviewFacts = NO_REVIEW_FACTS;
   private search = "";
   private revealId: number | undefined;
+  private onlyAlerts = false;
+  private alerts: ReadonlyMap<number, readonly Alert[]> = new Map();
   private readonly subscription: { dispose(): void };
 
   constructor(private readonly deps: SidebarDeps) {
@@ -74,6 +79,7 @@ export class SidebarStore {
       filters: this.filters,
       search: this.search,
       ...(this.revealId !== undefined ? { revealId: this.revealId } : {}),
+      ...(this.onlyAlerts ? { onlyAlerts: true as const } : {}),
     };
   }
 
@@ -108,6 +114,26 @@ export class SidebarStore {
     if (t === this.search) return;
     this.search = t;
     this.fire();
+  }
+
+  /** 025: the alerts banner's Show only these; a moment, not a preference, so it is kept in memory only. */
+  setOnlyAlerts(on: boolean): void {
+    if (on === this.onlyAlerts) return;
+    this.onlyAlerts = on;
+    this.fire();
+  }
+
+  /**
+   * 025: the alerts the last render found, with their fixes (host only: the page never gets them).
+   * Held without firing: the render that found them is the one that calls this.
+   */
+  setAlerts(items: readonly { id: number; alerts: readonly Alert[] }[]): void {
+    this.alerts = new Map(items.map((i) => [i.id, i.alerts]));
+  }
+
+  /** The alerts of an item as the last render found them (with their fix); none: empty. */
+  alertsOf(id: number): readonly Alert[] {
+    return this.alerts.get(id) ?? [];
   }
 
   /** Lets a revealed item through the filters and the search (research R8). */

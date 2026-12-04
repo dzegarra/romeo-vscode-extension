@@ -488,3 +488,58 @@ export const RunFootLongStep: Story = {
     tip: "CI running · run 4821 · At Test › Integration tests (billing-service, eu-west, retry 2) · step 20 of 43",
   }),
 };
+
+// 025: team rules. Warnings (mine), cautions (age, file count), the reviewer note (review, reviewed).
+const withCard = (c: typeof waiting, extra: Partial<ReturnType<typeof props>["card"]>) => {
+  const a = props(c);
+  return { ...a, card: { ...a.card, ...extra } };
+};
+const sized = { files: 42, capped: false };
+const ageCaution = {
+  kind: "age" as const,
+  text: "Open for 9 days · team rule: finish a PR within 5 days",
+};
+const sizeCaution = {
+  kind: "size" as const,
+  text: "42 files · team rule: keep PRs small, at most 30",
+};
+export const MineWarningError: Story = {
+  args: withCard(waiting, {
+    warnings: [
+      { text: "No work item linked", severity: "error", concern: "pr" },
+      { text: "Missing the label team-x", severity: "error", concern: "merge" },
+    ],
+  }),
+};
+export const MineWarning: Story = {
+  args: withCard(waiting, {
+    warnings: [
+      { text: "The title does not follow the convention", severity: "warning", concern: "pr" },
+    ],
+  }),
+};
+export const MineCautionAge: Story = {
+  args: withCard(waiting, { age: "9d", cautions: [ageCaution] }),
+};
+export const MineCautionSize: Story = {
+  args: withCard(waiting, { size: sized, cautions: [sizeCaution] }),
+};
+export const MineCautionBoth: Story = {
+  args: withCard(waiting, {
+    age: "9d",
+    size: sized,
+    cautions: [ageCaution, sizeCaution],
+  }),
+};
+export const ReviewerNoteOne: Story = {
+  args: withCard(required, { reviewerNote: ["It has no linked work item: ask the author"] }),
+};
+export const ReviewerNoteSeveral: Story = {
+  args: withCard(required, {
+    reviewerNote: [
+      "It has no linked work item: ask the author",
+      "42 files, more than the team's 30: consider asking to split it",
+      "The title does not follow the convention",
+    ],
+  }),
+};

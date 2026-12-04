@@ -31,6 +31,12 @@ export interface FilterInput {
   prStatusLabel?: (statusId: string) => string;
   /** `romeo-azdo.cards.priorityField`: the Priority group exists only with it (FR-002). */
   priorityField?: string;
+  /**
+   * 025: the items with team rule alerts. `alwaysShow` (`rules.alwaysShowAlerts`) lets them through every
+   * filter but Type, as a working-on item does; `only` ("Show only these") lists nothing else. Absent: the
+   * rules are off.
+   */
+  alerts?: { ids: ReadonlySet<number>; alwaysShow: boolean; only: boolean };
 }
 
 export interface FilterResult {
@@ -41,6 +47,8 @@ export interface FilterResult {
   /** Those cards by id, for the hidden count of each sprint group. */
   hiddenIds: Set<number>;
   panel: FilterPanelModel;
+  /** 025: the banner's counts, with the rules on and an item to fix (or "Show only these" on); else absent. */
+  alertsBanner?: { shown: number; hidden: number };
 }
 
 /** The PR status of a card with no pull request, and the priority of an item with no value. */
@@ -209,7 +217,12 @@ export function applyFilters(input: FilterInput): FilterResult {
       continue;
     }
     if (!matchesSearch(c, needle)) continue;
-    const exempt = input.workingOn?.has(c.id) ?? false;
+    const workingOn = input.workingOn?.has(c.id) ?? false;
+    const alerted = input.alerts?.ids.has(c.id) ?? false;
+    // "Show only these": nothing but the alerts (and the working-on items that ignore filters).
+    if (input.alerts?.only && !alerted && !workingOn) continue;
+    const exempt =
+      workingOn || (alerted && (input.alerts?.alwaysShow || input.alerts?.only) === true);
     const hidden =
       hiddenTypes.has(typeKey) ||
       (!exempt &&
@@ -333,8 +346,15 @@ export function applyFilters(input: FilterInput): FilterResult {
     ...waitingValues,
     ...duplicateValues,
   ].filter((v) => v.hidden).length;
+  const alertsShown = input.alerts?.ids.size ?? 0;
+  const alertsHidden = input.alerts?.only
+    ? 0
+    : [...hiddenIds].filter((id) => input.alerts?.ids.has(id)).length;
   return {
     passing,
+    ...(input.alerts && (alertsShown > 0 || input.alerts.only)
+      ? { alertsBanner: { shown: alertsShown, hidden: alertsHidden } }
+      : {}),
     hiddenByFilters: hiddenIds.size,
     hiddenIds,
     panel: {

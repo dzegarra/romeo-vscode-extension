@@ -314,3 +314,34 @@ describe("021 FR-007: coverage level by the user's thresholds", () => {
     expect(buildPullRequestCard(input({ minimum: 75 })).coverage?.level).toBe("low");
   });
 });
+
+describe("025 FR-006: warnings, cautions and the reviewer note", () => {
+  const base = { meId: "me", now: NOW };
+  const warnings = [
+    { text: "Add a description", severity: "warning" as const, concern: "pr" as const },
+  ];
+  const limits = { maxOpenDays: 0, maxFilesChanged: 30, workingDays: ["monday", "tuesday"] };
+
+  it("mine carries the warnings of the fact; the others its reviewer note instead", () => {
+    const pr = pullRequest({ rules: { warnings, reviewerNote: ["No description"] } });
+    expect(buildPullRequestCard({ ...base, pr, role: "mine" })).toMatchObject({ warnings });
+    expect(buildPullRequestCard({ ...base, pr, role: "mine" })).not.toHaveProperty("reviewerNote");
+    const other = buildPullRequestCard({ ...base, pr, role: "review" });
+    expect(other.reviewerNote).toEqual(["No description"]);
+    expect(other).not.toHaveProperty("warnings");
+  });
+
+  it("no rules on the fact: no field", () => {
+    const m = buildPullRequestCard({ ...base, pr: pullRequest(), role: "mine" });
+    for (const k of ["warnings", "cautions", "reviewerNote"]) expect(m).not.toHaveProperty(k);
+  });
+
+  it("the size caution shows on any role, never without limits", () => {
+    const pr = pullRequest({ size: { files: 40, capped: false } });
+    for (const role of ["mine", "review", "reviewed"] as const)
+      expect(buildPullRequestCard({ ...base, pr, role, cautions: limits }).cautions).toEqual([
+        { kind: "size", text: "40 files · team rule: keep PRs small, at most 30" },
+      ]);
+    expect(buildPullRequestCard({ ...base, pr, role: "mine" })).not.toHaveProperty("cautions");
+  });
+});

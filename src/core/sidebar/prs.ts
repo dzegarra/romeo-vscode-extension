@@ -8,7 +8,11 @@ import type {
 import type { RunModel } from "../ci/pipelines";
 import { prRunFoot } from "../ci/runFoot";
 import type { CoverageThresholds } from "../cards/coverage";
-import { buildPullRequestCard, prHereKind } from "../cards/pullRequestCard";
+import {
+  buildPullRequestCard,
+  prHereKind,
+  type PullRequestCardInput,
+} from "../cards/pullRequestCard";
 import { prNotes, type PrNotes, type PrNoteSource } from "../pullRequests/notes";
 import { pullRequestPhases, phasesModel } from "../pullRequests/phases";
 import type { PullRequestThread } from "../answers";
@@ -65,6 +69,8 @@ export interface CardClock {
   notes?: PrNoteSource;
   /** 021 FR-007: the user's coverage thresholds; absent: none, no colour. */
   coverageThresholds?: CoverageThresholds;
+  /** 025 FR-006: the age and size limits of the PR rules (0 off) and the working days; absent: no caution. */
+  cautions?: PullRequestCardInput["cautions"];
   /** 024 PRCARD-8: the CI runs of a PR, by its id (PrRunsStore.runsOf); absent: no run foot. */
   runsOf?: (prId: number) => readonly RunModel[];
 }
