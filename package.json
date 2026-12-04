@@ -512,6 +512,11 @@
         "command": "romeo-azdo.fixTeamRule",
         "title": "Fix a broken team rule…",
         "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.fillField",
+        "title": "Fill field value…",
+        "category": "Romeo"
       }
     ],
     "menus": {
@@ -909,6 +914,10 @@
         },
         {
           "command": "romeo-azdo.fixTeamRule",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.fillField",
           "when": "false"
         }
       ]
@@ -1939,6 +1948,138 @@
             },
             "markdownDescription": "Changes a pull request must include: a list of `{ name, paths, skipLabel }`, `paths` a glob (`*` within a folder, `**` across). A pull request with the label `skipLabel` is excused. Example: `[{ \"name\": \"changelog\", \"paths\": \"CHANGELOG.md\", \"skipLabel\": \"no-changelog\" }]`; `docs/**/*.md` would match any Markdown file under `docs`. Empty is off. See [Required changes](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/team-rules.md#required-changes).",
             "order": 20
+          },
+          "romeo-azdo.fill.fields": {
+            "type": "array",
+            "default": [],
+            "scope": "resource",
+            "description": "Fields the Fill field value command can fill from a package, a pipeline, a command or a VS Code command. Empty is off.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "description": "Reference name or form name of the field to fill."
+                },
+                "types": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Work item types the entry applies to. Empty matches any."
+                },
+                "states": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "States into which a move offers Fill. Empty matches any."
+                },
+                "suffix": {
+                  "type": "string",
+                  "description": "Text appended to the value unless it already ends with it."
+                },
+                "clearWhenReopened": {
+                  "type": "boolean",
+                  "description": "Offer to clear the field when the item is moved back out of a completed state."
+                },
+                "source": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "package": {
+                          "type": "object",
+                          "properties": {
+                            "feed": {
+                              "type": "string",
+                              "description": "Azure Artifacts feed name."
+                            },
+                            "name": {
+                              "type": "string",
+                              "description": "Package name."
+                            },
+                            "protocol": {
+                              "type": "string",
+                              "description": "Protocol to narrow the search, such as upack or npm. Empty is any."
+                            }
+                          },
+                          "required": [
+                            "feed",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "package"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "pipeline": {
+                          "type": [
+                            "string",
+                            "number"
+                          ],
+                          "description": "Pipeline name or id."
+                        },
+                        "branch": {
+                          "type": "string",
+                          "description": "Branch to read the latest succeeded build from. Empty is the base branch."
+                        }
+                      },
+                      "required": [
+                        "pipeline"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "command": {
+                          "type": "string",
+                          "description": "Command line to run; the first line of its output is the value."
+                        },
+                        "cwd": {
+                          "type": "string",
+                          "description": "Folder to run in, relative to the item's workspace folder."
+                        }
+                      },
+                      "required": [
+                        "command"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "vscodeCommand": {
+                          "type": "string",
+                          "description": "Id of the VS Code command to call."
+                        },
+                        "args": {
+                          "type": "array",
+                          "description": "Arguments passed to the command."
+                        }
+                      },
+                      "required": [
+                        "vscodeCommand"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "field",
+                "source"
+              ],
+              "additionalProperties": false
+            },
+            "order": 22
           }
         }
       }
@@ -1960,7 +2101,8 @@
       "description": "In a workspace you do not trust, the extension does not read the git remotes, does not run git and ignores the workspace values of the organization and project, so a folder cannot choose where your sign-in is sent. Set them in your user settings, or trust the workspace.",
       "restrictedConfigurations": [
         "romeo-azdo.organization",
-        "romeo-azdo.project"
+        "romeo-azdo.project",
+        "romeo-azdo.fill.fields"
       ]
     },
     "virtualWorkspaces": {

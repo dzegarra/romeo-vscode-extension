@@ -5,6 +5,7 @@ import {
   addDependency,
   createChild,
   updateAssignee,
+  updateField,
   updateState,
   workItemUpdates,
   type WorkItemUpdate,
@@ -332,5 +333,59 @@ describe("addDependency (API-WI-22, API-WI-23)", () => {
     ]);
     const r = await addDependency(gateway, "o", "p", 12, 3, rel, url);
     expect(r).toMatchObject({ ok: false, error: { kind: "refused" } });
+  });
+});
+
+describe("updateField (API-WI-24)", () => {
+  it("patches a test of the rev and a replace of the field", async () => {
+    const { gateway, calls } = makeGateway([fixture("state-move-200")]);
+    const r = await updateField(
+      gateway,
+      "o",
+      "My Project",
+      20,
+      3,
+      "Microsoft.VSTS.Build.IntegrationBuild",
+      "20261204.1",
+    );
+    expect(r.ok).toBe(true);
+    expect(calls[0]!.url.pathname).toBe("/o/My%20Project/_apis/wit/workitems/20");
+    expect(sentBody(calls[0]!.init)).toEqual([
+      { op: "test", path: "/rev", value: 3 },
+      { op: "replace", path: "/fields/Microsoft.VSTS.Build.IntegrationBuild", value: "20261204.1" },
+    ]);
+  });
+
+  it("undefined removes the field", async () => {
+    const { gateway, calls } = makeGateway([fixture("state-move-200")]);
+    await updateField(gateway, "o", "p", 20, 4, "Microsoft.VSTS.Build.IntegrationBuild", undefined);
+    expect(sentBody(calls[0]!.init)).toEqual([
+      { op: "test", path: "/rev", value: 4 },
+      { op: "remove", path: "/fields/Microsoft.VSTS.Build.IntegrationBuild" },
+    ]);
+  });
+
+  it("412 is a conflict", async () => {
+    const { gateway } = makeGateway([fixture("state-move-412")]);
+    expect(await updateField(gateway, "o", "p", 20, 2, "F", "v")).toEqual({
+      ok: false,
+      error: { kind: "conflict" },
+    });
+  });
+
+  it("400 is refused with Azure DevOps' message", async () => {
+    const { gateway } = makeGateway([
+      {
+        status: 400,
+        body: {
+          message: "TF51535: Cannot find field Custom.Nope.",
+          typeKey: "WorkItemTrackingFieldDefinitionNotFoundException",
+        },
+      },
+    ]);
+    expect(await updateField(gateway, "o", "p", 20, 3, "Custom.Nope", "v")).toEqual({
+      ok: false,
+      error: { kind: "refused", message: "TF51535: Cannot find field Custom.Nope." },
+    });
   });
 });

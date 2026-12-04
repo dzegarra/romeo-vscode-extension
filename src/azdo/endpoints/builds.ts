@@ -1,5 +1,6 @@
 import type { ListAnswer } from "../../core/answers";
 import type { TimelineRecord } from "../../core/pullRequests/ciLog";
+import { isAzdoError } from "../errors";
 import type { Gateway } from "../gateway";
 
 // Build endpoints (008 story 4), no logic. Read on demand only.
@@ -255,4 +256,94 @@ export function pushBuilds(
   top: number,
 ): Promise<CiBuild[]> {
   return reasonBuilds(gateway, org, project, "individualCI", minTime, top);
+}
+
+/**
+ * The `buildNumber` of the latest succeeded run of a pipeline on a branch (API-BLD-13), or
+ * undefined when there is none. `branch` is the full ref (`refs/heads/main`): the short name
+ * answers 200 with count 0.
+ */
+export async function latestSucceededRun(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  definitionId: number,
+  branch: string,
+): Promise<string | undefined> {
+  const a = await gateway.json<Partial<ListAnswer<{ buildNumber?: string }>>>({
+    org,
+    method: "GET",
+    path: `/${enc(project)}/_apis/build/builds`,
+    query: {
+      definitions: definitionId,
+      branchName: branch,
+      resultFilter: "succeeded",
+      statusFilter: "completed",
+      queryOrder: "finishTimeDescending",
+      $top: 1,
+    },
+    apiVersion: "7.1",
+  });
+  return a.value?.[0]?.buildNumber;
+}
+
+/** A pipeline as Fill needs it (API-BLD-13). */
+export interface PipelineDefinition {
+  id: number;
+  name: string;
+  repository?: { id: string; name: string; type: string };
+  /** The repository's default branch, a full ref. */
+  defaultBranch?: string;
+}
+
+interface DefinitionAnswer {
+  id: number;
+  name: string;
+  repository?: { id: string; name: string; type: string; defaultBranch?: string };
+}
+
+const toDefinition = (d: DefinitionAnswer): PipelineDefinition => ({
+  id: d.id,
+  name: d.name,
+  ...(d.repository
+    ? { repository: { id: d.repository.id, name: d.repository.name, type: d.repository.type } }
+    : {}),
+  ...(d.repository?.defaultBranch ? { defaultBranch: d.repository.defaultBranch } : {}),
+});
+
+/**
+ * A pipeline by id (one read of the definition) or by name (one read of the list; the match is
+ * case-insensitive and takes `*` as a wildcard, so the exact name, case ignored, is picked). Both carry the
+ * repository (`includeAllProperties=true`, API-BLD-13). Undefined when none matches.
+ */
+export async function pipelineDefinition(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  pipeline: number | string,
+): Promise<PipelineDefinition | undefined> {
+  if (typeof pipeline === "number") {
+    try {
+      const d = await gateway.json<DefinitionAnswer>({
+        org,
+        method: "GET",
+        path: `/${enc(project)}/_apis/build/definitions/${pipeline}`,
+        apiVersion: "7.1",
+      });
+      return toDefinition(d);
+    } catch (e) {
+      if (isAzdoError(e, "http") && e.status === 404) return undefined;
+      throw e;
+    }
+  }
+  const a = await gateway.json<Partial<ListAnswer<DefinitionAnswer>>>({
+    org,
+    method: "GET",
+    path: `/${enc(project)}/_apis/build/definitions`,
+    query: { name: pipeline, includeAllProperties: true },
+    apiVersion: "7.1",
+  });
+  const wanted = pipeline.toLowerCase();
+  const d = (a.value ?? []).find((x) => x.name.toLowerCase() === wanted);
+  return d ? toDefinition(d) : undefined;
 }

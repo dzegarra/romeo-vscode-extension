@@ -1,7 +1,15 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { makeGateway } from "../../../test/support/fakeGateway";
-import { branchBuilds, buildsByIds, manualBuilds, pushBuilds, succeededPrBuilds } from "./builds";
+import {
+  branchBuilds,
+  buildsByIds,
+  latestSucceededRun,
+  manualBuilds,
+  pipelineDefinition,
+  pushBuilds,
+  succeededPrBuilds,
+} from "./builds";
 import { branchCommits } from "./git";
 
 const fx = (name: string) =>
@@ -121,5 +129,58 @@ describe("branchCommits (API-GIT-9)", () => {
       { status: 404, body: { typeKey: "GitUnresolvableToCommitException", message: "x" } },
     ]);
     await expect(branchCommits(gateway, "o", "p", "r1", "nope", "a", "b")).rejects.toBeTruthy();
+  });
+});
+
+describe("latest run and pipeline by name (API-BLD-13)", () => {
+  it("latestSucceededRun asks the full ref, one run, and answers its buildNumber", async () => {
+    const { gateway, calls } = makeGateway([{ body: fx("latest-succeeded-main.json") }]);
+    expect(await latestSucceededRun(gateway, "o", "p", 8, "refs/heads/main")).toBe("20261204.1");
+    const q = calls[0]!.url.searchParams;
+    expect(q.get("definitions")).toBe("8");
+    expect(q.get("branchName")).toBe("refs/heads/main");
+    expect(q.get("resultFilter")).toBe("succeeded");
+    expect(q.get("statusFilter")).toBe("completed");
+    expect(q.get("queryOrder")).toBe("finishTimeDescending");
+    expect(q.get("$top")).toBe("1");
+  });
+
+  it("a branch with no succeeded run answers count 0: none", async () => {
+    const { gateway } = makeGateway([{ body: { count: 0, value: [] } }]);
+    expect(await latestSucceededRun(gateway, "o", "p", 8, "refs/heads/x")).toBeUndefined();
+  });
+
+  it("pipelineDefinition by name asks includeAllProperties and answers the repository", async () => {
+    const { gateway, calls } = makeGateway([{ body: fx("definition-by-name.json") }]);
+    const d = await pipelineDefinition(gateway, "o", "p", "main-check-ci");
+    expect(calls[0]!.url.pathname).toBe("/o/p/_apis/build/definitions");
+    expect(calls[0]!.url.searchParams.get("name")).toBe("main-check-ci");
+    expect(calls[0]!.url.searchParams.get("includeAllProperties")).toBe("true");
+    expect(d).toEqual({
+      id: 8,
+      name: "main-check-ci",
+      repository: {
+        id: "a1768e9f-88f0-4188-8d87-944240f13c28",
+        name: "playground",
+        type: "TfsGit",
+      },
+      defaultBranch: "refs/heads/main",
+    });
+  });
+
+  it("an unknown name answers count 0: none", async () => {
+    const { gateway } = makeGateway([{ body: { count: 0, value: [] } }]);
+    expect(await pipelineDefinition(gateway, "o", "p", "nope")).toBeUndefined();
+  });
+
+  it("by id reads the definition; 404 is none", async () => {
+    const f = fx("definition-by-name.json") as { value: unknown[] };
+    const { gateway, calls } = makeGateway([
+      { body: f.value[0] },
+      { status: 404, body: { message: "not found" } },
+    ]);
+    expect((await pipelineDefinition(gateway, "o", "p", 8))?.id).toBe(8);
+    expect(calls[0]!.url.pathname).toBe("/o/p/_apis/build/definitions/8");
+    expect(await pipelineDefinition(gateway, "o", "p", 9)).toBeUndefined();
   });
 });
