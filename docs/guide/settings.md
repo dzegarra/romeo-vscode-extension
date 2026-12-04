@@ -156,7 +156,7 @@ Every rule is off by default. Set them per workspace, for example in `.vscode/se
 | `romeo-azdo.rules.duplicates`                               | boolean | `false`                          | Flag an item whose duplicate original is in another sprint or finished. Reads the original's iteration.                                                                                                                                                                                          |
 | `romeo-azdo.rules.notInSprintPlan`                          | boolean | `false`                          | Flag an item whose iteration is not among the sprints of the teams that own its area. Reads each owner team's sprints.                                                                                                                                                                           |
 | `romeo-azdo.rules.requiredFields`                           | array   | `[]`                             | Fields that must be filled: a list of `{ types, states, fields }` by name. Empty is off.                                                                                                                                                                                                         |
-| `romeo-azdo.fill.fields`                                    | array   | `[]`                             | Fill field values: a list of `{ field, types, states, source }` entries. Empty is off.                                                                                                                                                                                                           |
+| `romeo-azdo.fill.fields`                                    | array   | `[]`                             | Fill field values: a list of `{ field, types, states, source }` entries. Empty is off. See [Fill field values](fill-field-values.md).                                                                                                                                                            |
 | `romeo-azdo.rules.tagGroups`                                | array   | `[]`                             | Groups of tags where only one may be set: a list of `{ name, tags, titleText? }`. With `titleText`, the title text and the tag must go together. Empty is off.                                                                                                                                   |
 | `romeo-azdo.rules.alwaysShowAlerts`                         | boolean | `false`                          | Items with alerts pass the sidebar filters.                                                                                                                                                                                                                                                      |
 | `romeo-azdo.rules.pullRequests.titlePattern`                | string  | `""`                             | Checks the title of your pull requests (case ignored): a warning under the title box at creation and on the card of each of your pull requests, never a refusal. Example: `^\[\d+\] .+`. It does not build the title: that is `pullRequests.titleTemplate`. Empty is off; an invalid one is off. |
@@ -169,6 +169,29 @@ Every rule is off by default. Set them per workspace, for example in `.vscode/se
 | `romeo-azdo.rules.pullRequests.maxOpenDays`                 | integer | `0`                              | Working days a published pull request of yours may stay open before its age is highlighted. 0 is off.                                                                                                                                                                                            |
 | `romeo-azdo.rules.pullRequests.maxFilesChanged`             | integer | `0`                              | Files a pull request may change before its file count is highlighted. 0 is off.                                                                                                                                                                                                                  |
 | `romeo-azdo.rules.pullRequests.requiredChanges`             | array   | `[]`                             | Changes a pull request must include: a list of `{ name, paths, skipLabel }`, `paths` a glob (`*` within a folder, `**` across). A pull request with the label `skipLabel` is excused. Empty is off.                                                                                              |
+
+### Fill field values
+
+`romeo-azdo.fill.fields` is a list of entries `{ field, types, states, source, suffix, clearWhenReopened }`. The `source` is one of `{ "package": { "feed", "name", "protocol" } }`, `{ "pipeline", "branch" }`, `{ "command", "cwd" }` or `{ "vscodeCommand", "args" }`. For example:
+
+```json
+{
+  "romeo-azdo.fill.fields": [
+    {
+      "field": "Integrated in Build",
+      "types": ["Bug"],
+      "states": ["Resolved"],
+      "source": { "pipeline": "Build main" }
+    },
+    {
+      "field": "Release",
+      "source": { "command": "git describe --tags --abbrev=0" }
+    }
+  ]
+}
+```
+
+See [Fill field values](fill-field-values.md) for each source, the placeholders and Clear.
 
 ### Examples of the settings that take a list or an object
 

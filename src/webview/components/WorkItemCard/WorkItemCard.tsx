@@ -220,7 +220,9 @@ function NormalFace(p: WorkItemCardProps) {
       {(card.alerts ?? []).map((a) => (
         <span key={a.rule} className={cx(s.line, s.alert)} data-alert={a.rule}>
           <Glyph name="circle-x" size={11} />
-          <span className={cx(s.grow, s.clip)}>{a.message}</span>
+          <span className={cx(s.grow, s.clip)} title={a.message}>
+            {a.message}
+          </span>
         </span>
       ))}
       {(card.links ?? []).map((link) => (

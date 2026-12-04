@@ -39,6 +39,12 @@ describe("alertFixes", () => {
     expect(alertFixes(1, alerts)).toEqual([]);
   });
 
+  it("offers Clear <field> for a value left on a reopened item (029 US3)", () => {
+    expect(alertFixes(1, [{ rule: "fillReopened", message: "m", fix: { field: "Fix" } }])).toEqual([
+      { label: "Clear Fix", detail: "m", fix: { kind: "clear", field: "Fix" } },
+    ]);
+  });
+
   it("offers one Change the state per open task (GAP-30)", () => {
     const fixes = alertFixes(1, [
       { rule: "tasksOpenWhenFinished", message: "x", fix: { taskIds: [2, 3] } },

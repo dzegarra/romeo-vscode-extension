@@ -1,7 +1,7 @@
 // Checks docs/guide/settings.md against the settings of package.json.
 // Each setting is a table row whose first cell is the id and whose third cell is the default, both in backticks:
 //   | `romeo-azdo.example` | boolean | `true` | What it does. |
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
@@ -48,8 +48,54 @@ for (const id of new Set(doc.match(/romeo-azdo\.[A-Za-z][\w.]*[A-Za-z]/g))) {
   if (!settings.has(id)) problems.push(`The doc names a setting that does not exist: ${id}`);
 }
 
+// Every docs/guide link in a setting description must point to an existing page and heading.
+const slug = (heading) =>
+  heading
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[`*_]/g, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N} _-]/gu, "")
+    .replace(/ /g, "-");
+const anchorsOf = (text) => {
+  const seen = new Map();
+  const out = new Set();
+  let fence = false;
+  for (const line of text.split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    const m = !fence && /^#{1,6}\s+(.*?)\s*#*\s*$/.exec(line);
+    if (!m) continue;
+    const base = slug(m[1]);
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    out.add(n ? `${base}-${n}` : base);
+  }
+  return out;
+};
+const descriptions = [];
+const walk = (node, id) => {
+  if (Array.isArray(node)) return node.forEach((n) => walk(n, id));
+  if (!node || typeof node !== "object") return;
+  for (const key of ["description", "markdownDescription"]) {
+    if (typeof node[key] === "string") descriptions.push([id, node[key]]);
+  }
+  for (const v of Object.values(node)) walk(v, id);
+};
+for (const [id, schema] of settings) walk(schema, id);
+const linkRe = /\]\(([^)\s]*\/docs\/guide\/([^)\s#]+))(#[^)\s]*)?\)/g;
+for (const [id, text] of descriptions) {
+  for (const [, , page, hash] of text.matchAll(linkRe)) {
+    const file = join(root, "docs/guide", page);
+    if (!existsSync(file)) {
+      problems.push(`${id}: links to docs/guide/${page}, which does not exist`);
+    } else if (hash && !anchorsOf(readFileSync(file, "utf8")).has(hash.slice(1))) {
+      problems.push(`${id}: links to ${page}${hash}, but that page has no such heading`);
+    }
+  }
+}
+
 if (problems.length) {
-  console.error("settings.md does not match package.json:");
+  console.error("The settings docs do not match package.json:");
   for (const p of new Set(problems)) console.error(`  - ${p}`);
   process.exit(1);
 }

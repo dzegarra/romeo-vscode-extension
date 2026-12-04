@@ -4,6 +4,7 @@ import type { UpdateStateResult } from "../azdo/endpoints/wit";
 import { afterMove } from "../core/fill/afterMove";
 import {
   applicableEntries,
+  clearCandidates,
   resolveFieldName,
   type AppliedEntry,
   type FieldInfo,
@@ -84,6 +85,34 @@ export async function fillWorkItem(deps: FillDeps, id: number): Promise<void> {
   if (chosen) await openFillBox(deps, item, chosen);
 }
 
+/** 025's "Clear <field>" fix: confirms on a fresh read, then removes the value. */
+export async function clearFix(deps: FillDeps, id: number, field: string): Promise<void> {
+  let item: BatchItem | undefined;
+  try {
+    item = await deps.write.read(id);
+  } catch (e) {
+    deps.write.error(`#${String(id)} could not be read: ${messageOf(e)}`);
+    return;
+  }
+  if (!item) {
+    deps.write.error(`#${String(id)} could not be read.`);
+    return;
+  }
+  const type = text(item, "System.WorkItemType");
+  const fields = await deps.typeFields(type);
+  const wanted = (fields ? resolveFieldName(field, [...fields]) : undefined) ?? field;
+  const applied = clearCandidates(
+    [...deps.entries()],
+    { type, state: text(item, "System.State"), values: item.fields },
+    fields ? [...fields] : undefined,
+  ).find((c) => c.referenceName.toLowerCase() === wanted.toLowerCase());
+  if (!applied) {
+    void vscode.window.showInformationMessage(`Nothing to clear in ${field} on #${String(id)}.`);
+    return;
+  }
+  await clearField(deps, item, applied);
+}
+
 /** 025's "Fill <field>" fix: opens the box for the entry of that field on a fresh read. */
 export async function fillFix(deps: FillDeps, id: number, field: string): Promise<void> {
   let item: BatchItem | undefined;
@@ -112,7 +141,8 @@ export async function fillFix(deps: FillDeps, id: number, field: string): Promis
 
 /**
  * After the extension moved an item (029 US2): `after` is what the PATCH returned. A Fill outcome
- * opens the box on it (its revision); the move is done, so Escape leaves it moved. Clear: T010.
+ * opens the box on it (its revision); the move is done, so Escape leaves it moved. Clear
+ * (US3, an item moved back) asks the same confirmation as the alert's fix.
  */
 export async function offerAfterMove(
   deps: FillDeps,
@@ -131,7 +161,45 @@ export async function offerAfterMove(
     fields ? [...fields] : undefined,
   );
   if (result.action === "fill") await openFillBox(deps, after, result.applied);
-  // result.action === "clear": offered by T010.
+  else if (result.action === "clear") await clearField(deps, after, result.applied);
+}
+
+const valueOf = (v: unknown): string =>
+  typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : JSON.stringify(v);
+
+/**
+ * Clear (029 US3, FR-005): a modal confirmation that shows the value it removes, then one write
+ * that removes the field with a revision test. Nothing is written without the "Clear" answer.
+ */
+export async function clearField(
+  deps: FillDeps,
+  item: BatchItem,
+  applied: AppliedEntry,
+): Promise<"written" | "cancelled" | "failed"> {
+  const { entry, referenceName } = applied;
+  const current = item.fields[referenceName];
+  const answer = await vscode.window.showWarningMessage(
+    `Clear "${entry.field}" of #${String(item.id)}?`,
+    {
+      modal: true,
+      detail: `It is ${valueOf(current)}. This removes the value in Azure DevOps; a new one is proposed when the item is ${entry.states.length ? entry.states.join(" or ") : "in a listed state"} again.`,
+    },
+    "Clear",
+  );
+  if (answer !== "Clear") return "cancelled";
+  let result: UpdateStateResult;
+  try {
+    result = await deps.writeField(item, referenceName, undefined);
+  } catch (e) {
+    deps.write.error(`#${String(item.id)} was not changed: ${messageOf(e)}`);
+    return "failed";
+  }
+  if (result.ok) {
+    await deps.write.applied(result.item);
+    vscode.window.setStatusBarMessage(`#${String(item.id)}: ${entry.field} cleared`, STATUS_MS);
+    return "written";
+  }
+  return failedWrite(deps, item, result);
 }
 
 /**
@@ -186,6 +254,15 @@ export async function openFillBox(
     );
     return "written";
   }
+  return failedWrite(deps, item, result);
+}
+
+/** A refused or conflicting write: tells it, reads the item again on a conflict. */
+async function failedWrite(
+  deps: FillDeps,
+  item: BatchItem,
+  result: Extract<UpdateStateResult, { ok: false }>,
+): Promise<"failed"> {
   if (result.error.kind === "conflict") {
     deps.write.error(
       `#${String(item.id)} changed in Azure DevOps meanwhile: nothing was written. Try again.`,

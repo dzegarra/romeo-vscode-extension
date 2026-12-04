@@ -407,4 +407,30 @@ describe("findAlerts", () => {
       { rule: "tagGroups", message: "Has 2 g tags (a, b): keep one" },
     ]);
   });
+
+  describe("fillReopened (029 US3)", () => {
+    const clear = (stateCategories: Classified[]) => [
+      { field: "Fix", value: "0.24.63+", states: ["Resolved", "Closed"], stateCategories },
+    ];
+    it("flags a value left on an item that went back before every state of the entry", () => {
+      const alerts = findAlerts(story({ fillClear: clear(["Resolved", "Completed"]) }), only({}));
+      expect(alerts).toEqual([
+        {
+          rule: "fillReopened",
+          message:
+            'Is Active but "Fix" is still 0.24.63+ (reopened? a new value is proposed when it is Resolved or Closed again)',
+          fix: { field: "Fix" },
+        },
+      ]);
+    });
+    it("is silent in the same category, later categories, Removed and unknown ones", () => {
+      for (const category of ["Resolved", "Completed", "Removed", "Unknown"] as const)
+        expect(findAlerts(story({ category, fillClear: clear(["Resolved"]) }), only({}))).toEqual(
+          [],
+        );
+      expect(findAlerts(story({ fillClear: clear(["Unknown"]) }), only({}))).toEqual([]);
+      expect(findAlerts(story({ fillClear: [] }), only({}))).toEqual([]);
+      expect(findAlerts(story(), only({}))).toEqual([]);
+    });
+  });
 });

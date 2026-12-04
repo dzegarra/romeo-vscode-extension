@@ -29,6 +29,8 @@ Romeo says nothing about a rule when it has not read what the rule needs yet.
 
 Right-click a work item with alerts and choose **Fix a broken team rule…**. Pick a fix, such as link the branch to the parent, add a task, link the pull request, change the state of an open task, or open the item. Romeo says what it will write and asks first.
 
+When a `rules.requiredFields` alert is about a field that a `fill.fields` entry fills, the list also offers **Fill _field_**, which opens the box with the proposed value. When an item that was filled moves back to an earlier state and the entry has `clearWhenReopened`, an alert offers **Clear _field_**. Both ask first. See [Fill field values](fill-field-values.md).
+
 ## Pull request rules
 
 For your own published, active pull requests, a rule that is broken shows as a warning on the card, and the pull request is not "Ready to merge" until it is fixed. A pull request you review shows one note, worded for a reviewer. Drafts and completed pull requests are never flagged.

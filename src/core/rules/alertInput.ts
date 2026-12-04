@@ -1,6 +1,8 @@
 import type { DepItem, WorkItemCard } from "../myWork/model";
 import type { TeamPlan } from "../myWork/boardVisibility";
-import type { ProcessModel } from "../process/model";
+import type { Classified, ProcessModel } from "../process/model";
+import { clearCandidates, type FieldInfo } from "../fill/entries";
+import type { FillEntry } from "../fill/settings";
 import { includesName } from "../process/names";
 import { doneCategory } from "../process/stateCategory";
 import { factOf, factsByKey } from "../cards/prChip";
@@ -12,6 +14,7 @@ import {
   type AlertInput,
   type AlertIteration,
   type AlertPullRequest,
+  type FillClearCheck,
 } from "./alerts";
 import type { RulesSettings } from "./settings";
 
@@ -40,7 +43,22 @@ export interface AlertContext {
   teamPlans?: readonly TeamPlan[];
   /** Lower case reference names found filled on the items of each type (lower case), see `knownFieldsByType`. */
   knownFields?: ReadonlyMap<string, ReadonlySet<string>>;
+  /** 029: absent or no entry with `clearWhenReopened`: no Clear alert. */
+  fill?: FillAlertContext;
 }
+
+/** 029: the fill entries and what they need to find a value left on a reopened item (US3). */
+export interface FillAlertContext {
+  entries: readonly FillEntry[];
+  /** The fields of a type (cached metadata); unread: undefined, the entries say nothing. */
+  typeFieldsOf: (type: string) => readonly FieldInfo[] | undefined;
+  /** The state category of a state of a type (process metadata). */
+  categoryOf: (type: string, state: string) => Classified;
+}
+
+/** Whether a fill entry with `clearWhenReopened` is set (the Clear alert exists only then). */
+export const fillClearOn = (entries: readonly FillEntry[] | undefined): boolean =>
+  entries?.some((e) => e.clearWhenReopened) === true;
 
 /** Whether any work item rule is on. */
 export function anyWorkItemRuleOn(s: RulesSettings): boolean {
@@ -81,6 +99,24 @@ export function knownFieldsByType(
       if (v !== undefined && v !== null && v !== "") set.add(k.toLowerCase());
   }
   return out;
+}
+
+const valueText = (v: unknown): string =>
+  typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : JSON.stringify(v);
+
+/** The entries to clear that hold a value on the card (fields come with the sidebar's items, no request). */
+function fillClearOf(card: WorkItemCard, fill: FillAlertContext): FillClearCheck[] {
+  const fields = fill.typeFieldsOf(card.type);
+  return clearCandidates(
+    [...fill.entries],
+    { type: card.type, state: card.state, values: card.fields ?? {} },
+    fields ? [...fields] : undefined,
+  ).map(({ entry, referenceName }) => ({
+    field: entry.field,
+    value: valueText(card.fields?.[referenceName]),
+    states: entry.states,
+    stateCategories: entry.states.map((s) => fill.categoryOf(card.type, s)),
+  }));
 }
 
 const iterationOf = (path: string, name: string | undefined): AlertIteration => {
@@ -176,11 +212,15 @@ export function alertInputOf(card: WorkItemCard, ctx: AlertContext): AlertInput 
       : {}),
     ...(ctx.settings.workItems.duplicates ? { duplicates: duplicatesOf(card, ctx) } : {}),
     ...(ctx.teamPlans ? { teamPlans: ctx.teamPlans } : {}),
+    ...(ctx.fill && fillClearOn(ctx.fill.entries)
+      ? { fillClear: fillClearOf(card, ctx.fill) }
+      : {}),
   };
 }
 
 /** The alerts of a card: none for an item that is not checked or when no rule is on. */
 export function alertsOfCard(card: WorkItemCard, ctx: AlertContext): Alert[] {
-  if (!isChecked(card, ctx.process) || !anyWorkItemRuleOn(ctx.settings)) return [];
+  const on = anyWorkItemRuleOn(ctx.settings) || fillClearOn(ctx.fill?.entries);
+  if (!isChecked(card, ctx.process) || !on) return [];
   return findAlerts(alertInputOf(card, ctx), ctx.settings.workItems);
 }

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
+  warn: vi.fn(),
   input: vi.fn(),
   pick: vi.fn(),
   status: vi.fn(),
@@ -15,6 +16,7 @@ vi.mock("vscode", () => ({
     showQuickPick: h.pick,
     setStatusBarMessage: h.status,
     showInformationMessage: h.info,
+    showWarningMessage: h.warn,
     withProgress: async (_o: unknown, task: () => Promise<unknown>) => task(),
   },
 }));
@@ -22,7 +24,14 @@ vi.mock("../vscode/fillSources", () => ({ readSource: h.read }));
 
 import type { BatchItem } from "../azdo/batch";
 import type { FillEntry } from "../core/fill/settings";
-import { fillFix, fillWorkItem, offerAfterMove, openFillBox, type FillDeps } from "./fill";
+import {
+  clearFix,
+  fillFix,
+  fillWorkItem,
+  offerAfterMove,
+  openFillBox,
+  type FillDeps,
+} from "./fill";
 
 const entry = (field: string): FillEntry => ({
   field,
@@ -181,5 +190,78 @@ describe("fillFix (029 T008)", () => {
     const { deps } = make([entry("Fix"), entry("Other")]);
     await fillFix(deps, 7, "Fix");
     expect(deps.writeField).toHaveBeenCalledWith(expect.anything(), "Custom.Fix", "2.0");
+  });
+});
+
+describe("Clear (029 US3)", () => {
+  const clearing = (): FillEntry => ({
+    ...entry("Fix"),
+    states: ["Done"],
+    clearWhenReopened: true,
+  });
+  const filled = () => item({ "Custom.Fix": "0.24.63+", "System.State": "Active" });
+
+  it("the fix confirms with the value, then removes the field with the revision", async () => {
+    h.warn.mockResolvedValue("Clear");
+    const { deps, applied } = make([clearing()], {
+      write: { read: vi.fn().mockResolvedValue(filled()), applied: vi.fn(), error: vi.fn() },
+    });
+    await clearFix(deps, 7, "Fix");
+    const [message, options, button] = h.warn.mock.calls[0]!;
+    expect(message).toContain("Fix");
+    expect(options.modal).toBe(true);
+    expect(options.detail).toContain("0.24.63+");
+    expect(button).toBe("Clear");
+    expect(deps.writeField).toHaveBeenCalledWith(
+      expect.objectContaining({ rev: 3 }),
+      "Custom.Fix",
+      undefined,
+    );
+    expect(deps.write.applied).toHaveBeenCalled();
+    expect(applied).not.toHaveBeenCalled();
+  });
+
+  it("dismissing the confirmation writes nothing", async () => {
+    h.warn.mockResolvedValue(undefined);
+    const { deps } = make([clearing()], {
+      write: { read: vi.fn().mockResolvedValue(filled()), applied: vi.fn(), error: vi.fn() },
+    });
+    await clearFix(deps, 7, "Fix");
+    expect(deps.writeField).not.toHaveBeenCalled();
+  });
+
+  it("an entry without clearWhenReopened, or an empty field: nothing to clear, no question", async () => {
+    const { deps } = make([{ ...clearing(), clearWhenReopened: false }], {
+      write: { read: vi.fn().mockResolvedValue(filled()), applied: vi.fn(), error: vi.fn() },
+    });
+    await clearFix(deps, 7, "Fix");
+    expect(h.warn).not.toHaveBeenCalled();
+  });
+
+  it("a conflict says to try again", async () => {
+    h.warn.mockResolvedValue("Clear");
+    const error = vi.fn();
+    const { deps } = make([clearing()], {
+      write: { read: vi.fn().mockResolvedValue(filled()), applied: vi.fn(), error },
+      writeField: vi.fn().mockResolvedValue({ ok: false, error: { kind: "conflict" } }),
+    });
+    await clearFix(deps, 7, "Fix");
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("Try again"));
+  });
+
+  it("after a move back the same confirmation is offered; forward or same category: none", async () => {
+    h.warn.mockResolvedValue("Clear");
+    const categoryOf = (_t: string, s: string) => (s === "Done" ? "Resolved" : "InProgress");
+    const { deps } = make([clearing()], { categoryOf });
+    await offerAfterMove(deps, { type: "Bug", state: "Done" }, filled());
+    expect(h.warn).toHaveBeenCalledTimes(1);
+    expect(deps.writeField).toHaveBeenCalledWith(expect.anything(), "Custom.Fix", undefined);
+
+    h.warn.mockClear();
+    const forward = make([clearing()], { categoryOf: () => "Completed" });
+    await offerAfterMove(forward.deps, { type: "Bug", state: "Active" }, filled());
+    const same = make([clearing()], { categoryOf: () => "Resolved" });
+    await offerAfterMove(same.deps, { type: "Bug", state: "Active" }, filled());
+    expect(h.warn).not.toHaveBeenCalled();
   });
 });

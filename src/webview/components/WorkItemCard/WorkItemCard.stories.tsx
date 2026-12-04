@@ -216,6 +216,18 @@ export const ThreeAlerts: Story = {
     ],
   }),
 };
+/** 029: a value left on a reopened item; the Clear fix is in "Fix a broken team rule…", the card has no button. */
+export const ReopenedValueAlert: Story = {
+  args: cardProps(NORMAL, {
+    alerts: [
+      {
+        rule: "fillReopened",
+        message:
+          'Is Active but "Fixed in build" is still 0.24.63+ (reopened? a new value is proposed when it is Resolved again)',
+      },
+    ],
+  }),
+};
 /** Compact: the red count; the messages are its tooltip. */
 export const CompactAlerts: Story = {
   args: {

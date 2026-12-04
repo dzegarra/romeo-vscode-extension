@@ -36,6 +36,7 @@ Romeo brings your Azure DevOps Boards work into VS Code: the items assigned to y
 - [The sidebar](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/sidebar.md)
 - [Work item details](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/work-item-details.md)
 - [Branches and pull requests](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/branches-and-pull-requests.md)
+- [Fill field values](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md)
 - [Sprint timeline](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/sprint-timeline.md)
 - [Settings](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/settings.md)
 - [Privacy](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/privacy.md)

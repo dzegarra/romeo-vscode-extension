@@ -10,6 +10,7 @@ import {
 import type { PrOptions } from "./prOptions";
 import type { MyWorkList, WorkItemCard } from "../myWork/model";
 import type { ProcessModel } from "../process/model";
+import { classify } from "../process/stateCategory";
 import { prKey } from "../pullRequests/facts";
 import type { SprintGroup } from "../sprints/model";
 import { isFinish } from "./finish";
@@ -45,6 +46,7 @@ import type { FillEntry } from "../fill/settings";
 import {
   alertsOfCard,
   anyWorkItemRuleOn,
+  fillClearOn,
   knownFieldsByType,
   type OtherItem,
 } from "../rules/alertInput";
@@ -463,7 +465,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
   const toFix: NonNullable<SidebarViewModel["toFix"]> = [];
   if (
     rulesInput &&
-    anyWorkItemRuleOn(rulesInput.settings) &&
+    (anyWorkItemRuleOn(rulesInput.settings) || fillClearOn(input.fillEntries)) &&
     list.kind === "ready" &&
     input.connection.kind === "ready"
   ) {
@@ -476,6 +478,15 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
       ...(rulesInput.others ? { others: rulesInput.others } : {}),
       ...(rulesInput.teamPlans ? { teamPlans: rulesInput.teamPlans } : {}),
       knownFields: knownFieldsByType(cards),
+      ...(input.fillEntries && input.typeFieldsOf
+        ? {
+            fill: {
+              entries: input.fillEntries,
+              typeFieldsOf: input.typeFieldsOf,
+              categoryOf: (type: string, state: string) => classify(list.data.process, type, state),
+            },
+          }
+        : {}),
     };
     for (const c of cards) {
       const alerts = alertsOfCard(c, ctx);
@@ -484,7 +495,9 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
       toFix.push({ id: c.id, title: c.title, alerts });
     }
   }
-  const alertsOn = rulesInput !== undefined && anyWorkItemRuleOn(rulesInput.settings);
+  const alertsOn =
+    rulesInput !== undefined &&
+    (anyWorkItemRuleOn(rulesInput.settings) || fillClearOn(input.fillEntries));
   const filtered =
     list.kind === "ready" && input.connection.kind === "ready"
       ? applyFilters({
