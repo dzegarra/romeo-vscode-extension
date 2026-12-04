@@ -81,6 +81,7 @@ export function prCardElement(
       {...(opts.writes?.[key] ? { write: opts.writes[key] } : {})}
       onRestartMerge={() => post({ type: "restartMerge", key })}
       onRetarget={() => post({ type: "retarget", key })}
+      onAddLabel={(label) => post({ type: "addSkipLabel", prKey: key, label })}
       {...(c.updatedSinceVote ? { updatedSinceVote: true } : {})}
       {...(c.vote ? { vote: c.vote } : {})}
       linked={linked}

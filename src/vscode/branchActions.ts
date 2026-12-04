@@ -2,7 +2,14 @@ import { withFeature } from "../azdo/feature";
 import type { GitRef, GitRepository } from "../core/answers";
 import { headsName } from "../core/branches/key";
 import { branchLinkUrl } from "../core/branches/linkUrl";
-import { branchName, refNameProblem } from "../core/branches/name";
+import { DEFAULT_NAME_TEMPLATE, branchName, refNameProblem } from "../core/branches/name";
+import {
+  askNameValues,
+  mismatchWarning,
+  type NamingPattern,
+  type NamingSettings,
+  type NamingUi,
+} from "./namingFlow";
 import {
   decideCheckout,
   type CheckoutChoice,
@@ -70,7 +77,7 @@ export interface BranchApi {
 
 export interface Validation {
   message: string;
-  severity: "error" | "info";
+  severity: "error" | "warning" | "info";
 }
 
 /** A repository as the picker gets it: `inWorkspace` is undefined when git is not ready (013 R2). */
@@ -89,7 +96,7 @@ export interface CreateBranchOptions {
   linked?: readonly BranchRef[];
 }
 
-export interface BranchUi {
+export interface BranchUi extends NamingUi {
   /** The input box of the new branch: its title is read again after each `changeBase`. */
   inputBranchName(o: {
     title: () => string;
@@ -135,12 +142,19 @@ export interface LocalRepo {
   removeWorktree?(path: string, discardChanges: boolean): Promise<void>;
 }
 
+export interface BranchNaming extends NamingSettings, NamingPattern {
+  /** `branches.typeNames`: item type -> branch word. */
+  typeNames(): Record<string, string>;
+}
+
 export interface BranchDeps {
   context(): BranchContext | undefined;
   /** `romeo-azdo.branches.nameTemplate`. */
   template(): string;
   api: BranchApi;
   ui: BranchUi;
+  /** 025 US5: the lists, type words and pattern of the name; absent: the name is made as in 007. */
+  naming?: BranchNaming;
   /** The clone of `repo` of this window, if any. */
   local(remote: { org: string; project: string; repo: string }): Promise<LocalRepo | undefined>;
   /** After a write: forget the repository's cached refs and refresh the sidebar. */
@@ -225,17 +239,32 @@ export async function createBranch(
     base = picked;
   }
 
+  const template = deps.template();
+  const naming = deps.naming;
+  let values: Record<string, string> = {};
+  if (naming) {
+    const asked = await askNameValues(ui, naming, {
+      template,
+      known: ["id", "title", "type", "user"],
+    });
+    if (asked === undefined) return;
+    values = asked;
+  }
+  const custom = naming !== undefined && template !== DEFAULT_NAME_TEMPLATE;
+  const pattern = naming?.pattern();
   const name = await ui.inputBranchName({
-    title: () => `Branch for #${id} in ${target.name}, from ${base}`,
-    value: branchName(deps.template(), {
-      id,
-      title: card.title,
-      type: card.type,
-      user: ctx.userName,
-    }),
+    title: () =>
+      `${custom ? `${template}: ` : ""}Branch for #${id} in ${target.name}, from ${base}`,
+    value: branchName(
+      template,
+      { id, title: card.title, type: card.type, user: ctx.userName },
+      naming ? { typeNames: naming.typeNames(), values } : {},
+    ),
     validate: (n) => {
       const problem = refNameProblem(n);
       if (problem) return { message: problem, severity: "error" };
+      const miss = pattern ? mismatchWarning(pattern, n) : undefined;
+      if (miss) return { message: miss, severity: "warning" };
       const sign = outside
         ? ` ${target.name} is not in this workspace: you can't check this branch out here.`
         : "";

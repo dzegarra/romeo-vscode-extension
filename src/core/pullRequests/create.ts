@@ -2,6 +2,8 @@
 // linked card, else the branch name; the target is the repository's default branch; the work items
 // are the ones linked to the branch (007's `itemsOfBranch`); draft follows the setting.
 
+import { fillTemplate } from "../naming/fill";
+
 export interface NewPullRequestInput {
   /** The source branch, without `refs/heads/`. */
   branch: string;
@@ -12,10 +14,21 @@ export interface NewPullRequestInput {
   /** The listed cards (id and title). */
   cards: readonly { id: number; title: string }[];
   createAsDraft: boolean;
+  /** 025 FR-014: `pullRequests.titleTemplate`; blank keeps the default title. */
+  titleTemplate?: string;
+  /**
+   * Values of the template's other placeholders (`type`, `user`, list values, `text`), as typed.
+   * `{id}` is the first linked id, `{title}` the default title, `{ids}` every linked id.
+   */
+  values?: Readonly<Record<string, string>>;
+  /** 025 FR-016: the comments of the branch's commits not in the target, newest first (API-PR-23). */
+  commitComments?: readonly string[];
 }
 
 export interface NewPullRequest {
   title: string;
+  /** A bullet list of the commit subjects, oldest first; empty when there is no commit to list. */
+  description: string;
   source: string;
   target: string;
   /** Linked items with their title when listed. */
@@ -29,8 +42,23 @@ export function newPullRequest(i: NewPullRequestInput): NewPullRequest {
     return title === undefined ? { id } : { id, title };
   });
   const first = workItems.find((w) => w.title !== undefined && w.title.trim() !== "");
+  const defaultTitle = first?.title?.trim() ?? i.branch;
+  const template = i.titleTemplate?.trim() ?? "";
+  const ids = workItems.map((w) => w.id);
+  const title =
+    template === ""
+      ? defaultTitle
+      : fillTemplate(template, {
+          ...i.values,
+          id: ids.length > 0 ? String(ids[0]) : "",
+          ids: ids.join(","),
+          title: defaultTitle,
+        })
+          .replace(/\s+/g, " ")
+          .trim() || defaultTitle;
   return {
-    title: first?.title?.trim() ?? i.branch,
+    title,
+    description: commitDescription(i.commitComments ?? []),
     source: i.branch,
     target: i.target,
     workItems,
@@ -38,11 +66,22 @@ export function newPullRequest(i: NewPullRequestInput): NewPullRequest {
   };
 }
 
-/** The body of `POST …/pullrequests` (API-PR-1). */
+/** The subject (first line) of each comment as a bullet, oldest first (the API lists newest first). */
+export function commitDescription(commentsNewestFirst: readonly string[]): string {
+  return commentsNewestFirst
+    .map((c) => c.split(/\r?\n/)[0]!.trim())
+    .filter((s) => s !== "")
+    .reverse()
+    .map((s) => `- ${s}`)
+    .join("\n");
+}
+
+/** The body of `POST …/pullrequests` (API-PR-1); `description` only when there are commits to list. */
 export function createBody(p: NewPullRequest): {
   sourceRefName: string;
   targetRefName: string;
   title: string;
+  description?: string;
   isDraft: boolean;
   workItemRefs: { id: string }[];
 } {
@@ -50,6 +89,7 @@ export function createBody(p: NewPullRequest): {
     sourceRefName: `refs/heads/${p.source}`,
     targetRefName: `refs/heads/${p.target}`,
     title: p.title,
+    ...(p.description === "" ? {} : { description: p.description }),
     isDraft: p.isDraft,
     workItemRefs: p.workItems.map((w) => ({ id: String(w.id) })),
   };

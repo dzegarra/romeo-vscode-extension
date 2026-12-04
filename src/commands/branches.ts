@@ -17,7 +17,15 @@ import { menuTargetId } from "../core/menu/target";
 import { createBranch, deleteBranches, type BranchDeps } from "../vscode/branchActions";
 import { branchUi, openLocalRepo } from "../vscode/branchUi";
 import type { GitState } from "../vscode/gitState";
-import { branchNameTemplate, checkoutMode } from "../vscode/settings";
+import {
+  addNamingListValue,
+  branchNamePattern,
+  branchNameTemplate,
+  branchTypeNames,
+  checkoutMode,
+  namingLists,
+  namingValueMaps,
+} from "../vscode/settings";
 import { openWorktreeOf } from "./worktrees";
 
 // 007's write slice: `romeo-azdo.createBranch` (the card's right-click menu, the palette) and
@@ -58,6 +66,13 @@ export function branchDeps(d: BranchCommandDeps): BranchDeps {
       };
     },
     template: branchNameTemplate,
+    naming: {
+      lists: namingLists,
+      valueMaps: namingValueMaps,
+      addListValue: addNamingListValue,
+      typeNames: branchTypeNames,
+      pattern: branchNamePattern,
+    },
     api: {
       repositories: (org, project) => repositories(d.gateway, org, project),
       refs: (org, repoId) => gitRefs(d.gateway, org, repoId),

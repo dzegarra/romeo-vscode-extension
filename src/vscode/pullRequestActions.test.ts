@@ -6,6 +6,8 @@ import { AzdoError } from "../azdo/errors";
 import type { GitRepository, PolicyEvaluation, PullRequestAnswer } from "../core/answers";
 import type { TimelineRecord } from "../core/pullRequests/ciLog";
 import { BUILD_POLICY } from "../core/pullRequests/status";
+import { parsePattern } from "../core/naming/pattern";
+import type { ListPick } from "./namingFlow";
 import { pullRequest } from "../core/sidebar/testing/facts";
 import {
   CANCEL_AUTO_COMPLETE,
@@ -78,11 +80,26 @@ function make(
     policies?: unknown[];
     items?: number[];
     heads?: Record<string, string>;
+    /** 025: commit comments of the branch, newest first; the naming settings (absent: none). */
+    commits?: string[] | Error;
+    describeCommits?: boolean;
+    naming?: {
+      titleTemplate: string;
+      branchTemplate?: string;
+      lists?: Record<string, string[]>;
+      valueMaps?: Record<string, { from: string; values: Record<string, string> }>;
+      pattern?: string;
+    };
   } = {},
 ) {
   const messages: string[] = [];
   const log: string[] = [];
+  const added: [string, string][] = [];
+  const asked: string[] = [];
+  const preselected: (string | undefined)[] = [];
   const answers = {
+    picks: [] as (ListPick | undefined)[],
+    texts: [] as (string | undefined)[],
     modal: [] as (string | undefined)[],
     info: [] as (string | undefined)[],
     pick: [] as (string | undefined)[],
@@ -104,6 +121,10 @@ function make(
     pullRequest: vi.fn(async () => pr),
     workItemIds: vi.fn(async () => opts.items ?? [12]),
     evaluations: vi.fn(async () => [] as PolicyEvaluation[]),
+    commitComments: vi.fn(async (_o: string, _r: string, _t: string, _s: string) => {
+      if (opts.commits instanceof Error) throw opts.commits;
+      return opts.commits ?? [];
+    }),
     create: vi.fn(async (_o: string, _r: string, _body: Record<string, unknown>) => ({
       ...PR,
       pullRequestId: 9,
@@ -130,8 +151,28 @@ function make(
     logLines: vi.fn(async () => ""),
   };
   const ui = {
-    inputTitle: vi.fn(async (o: { value: string }) =>
-      answers.title.length ? answers.title.shift() : o.value,
+    pickListValue: vi.fn(
+      async (o: {
+        title: string;
+        name: string;
+        values: readonly string[];
+        preselected?: string;
+      }) => {
+        asked.push(`pick ${o.name} [${o.values.join(",")}] in ${o.title}`);
+        preselected.push(o.preselected);
+        return answers.picks.shift();
+      },
+    ),
+    inputText: vi.fn(async (o: { prompt: string }) => {
+      asked.push(`text ${o.prompt}`);
+      return answers.texts.shift();
+    }),
+    inputTitle: vi.fn(
+      async (o: { value: string; title: string; warn?: (t: string) => string | undefined }) => {
+        messages.push(`box: ${o.title}`);
+        if (o.warn) messages.push(`warn: ${o.warn(o.value) ?? "none"}`);
+        return answers.title.length ? answers.title.shift() : o.value;
+      },
     ),
     pick: vi.fn(
       async (o: {
@@ -168,6 +209,19 @@ function make(
   const deps: PullRequestDeps = {
     context: () => ({ ...CTX, ...opts.ctx }),
     createAsDraft: () => opts.draft ?? true,
+    describeCommits: () => opts.describeCommits ?? false,
+    ...(opts.naming
+      ? {
+          naming: {
+            titleTemplate: () => opts.naming!.titleTemplate,
+            branchTemplate: () => opts.naming!.branchTemplate ?? "{id}-{title}",
+            lists: () => opts.naming!.lists ?? {},
+            valueMaps: () => opts.naming!.valueMaps ?? {},
+            addListValue: async (n: string, v: string) => void added.push([n, v]),
+            pattern: () => parsePattern(opts.naming!.pattern),
+          },
+        }
+      : {}),
     api,
     ui,
     local: async () => ({ push }),
@@ -177,13 +231,103 @@ function make(
     buildUrl: (_c, id) => `https://x/build/${id}`,
     sleep: async () => undefined,
   };
-  return { deps, api, ui, log, messages, answers, specs, push, events };
+  return { deps, api, ui, log, messages, answers, specs, push, events, added, asked, preselected };
 }
 
 describe("parseKey", () => {
   it("reads <repoId>/<id> only", () => {
     expect(parseKey("r1/4")).toEqual({ repoId: "r1", id: 4 });
     for (const bad of ["r1", "r1/0", "../x/2", "r1/4/5", ""]) expect(parseKey(bad)).toBeUndefined();
+  });
+});
+
+describe("createPullRequest name template and description (025 US5)", () => {
+  const branch = "bugfix/web-admin/12-pay-with-a-saved-card";
+  const linked = {
+    ctx: {
+      currentBranch: branch,
+      cards: [{ ...CTX.cards[0]!, branchRefs: [{ repoId: "r1", branch }] }],
+    },
+    heads: { "refs/heads/main": "aaa", [`refs/heads/${branch}`]: "bbb" },
+  };
+  const naming = {
+    titleTemplate: "[{ids}] {feature}: {text}",
+    branchTemplate: "{type}/{module}/{id}-{title}",
+    lists: { feature: ["Web Administration", "Billing"] },
+    valueMaps: { feature: { from: "module", values: { "web-admin": "Web Administration" } } },
+  };
+
+  it("scenario 5.1: no naming setting keeps the item's title and asks nothing more", async () => {
+    const t = make({ ...linked });
+    await createPullRequest(t.deps);
+    expect(t.api.create.mock.calls[0]![2].title).toBe("Pay with a saved card");
+    expect(t.asked).toEqual([]);
+    expect(t.api.create.mock.calls[0]![2]).not.toHaveProperty("description");
+  });
+
+  it("asks the feature (preselected from the branch), shows the template as the title, fills {ids}", async () => {
+    const t = make({ ...linked, naming });
+    t.answers.picks.push({ kind: "value", value: "Web Administration" });
+    t.answers.title.push("[12] Web Administration: Pay with a card");
+    await createPullRequest(t.deps);
+    expect(t.asked).toEqual([
+      "pick feature [Web Administration,Billing] in [{ids}] {feature}: {text}",
+    ]);
+    expect(t.preselected).toEqual(["Web Administration"]);
+    expect(t.ui.inputTitle.mock.calls[0]![0].value).toBe("[12] Web Administration:");
+    expect(t.messages).toContain(
+      `box: [{ids}] {feature}: {text}: Pull request from ${branch} into main`,
+    );
+    expect(t.api.create.mock.calls[0]![2].title).toBe("[12] Web Administration: Pay with a card");
+  });
+
+  it("scenario 5.4: a branch that does not fit its template preselects nothing", async () => {
+    const t = make({ ...linked, naming: { ...naming, branchTemplate: "{type}/{id}" } });
+    t.answers.picks.push({ kind: "value", value: "Billing" });
+    await createPullRequest(t.deps);
+    expect(t.preselected).toEqual([undefined]);
+    expect(t.ui.inputTitle.mock.calls[0]![0].value).toBe("[12] Billing:");
+  });
+
+  it("New <name>… saves the value to the list and uses it; a dismissed step creates nothing", async () => {
+    const t = make({ ...linked, naming });
+    t.answers.picks.push({ kind: "new" });
+    t.answers.texts.push("Ops");
+    await createPullRequest(t.deps);
+    expect(t.added).toEqual([["feature", "Ops"]]);
+    expect(t.ui.inputTitle.mock.calls[0]![0].value).toBe("[12] Ops:");
+    const u = make({ ...linked, naming });
+    u.answers.picks.push(undefined);
+    await createPullRequest(u.deps);
+    expect(u.api.create).not.toHaveBeenCalled();
+  });
+
+  it("a title that misses the pattern is a warning in the box (scenario 5.5)", async () => {
+    const t = make({ ...linked, naming: { titleTemplate: "", pattern: "^\\[\\d+\\]" } });
+    await createPullRequest(t.deps);
+    expect(t.messages).toContain("warn: Does not match the team pattern ^\\[\\d+\\]");
+    expect(t.api.create).toHaveBeenCalled();
+  });
+
+  it("puts the commit subjects, oldest first, in the description of the created PR", async () => {
+    const t = make({ ...linked, describeCommits: true, commits: ["Second\n\nbody", "First"] });
+    await createPullRequest(t.deps);
+    expect(t.api.commitComments).toHaveBeenCalledWith("o", "r1", "main", branch);
+    expect(t.api.create.mock.calls[0]![2].description).toBe("- First\n- Second");
+  });
+
+  it("reads no commits and leaves the description empty with describeCommits off (default)", async () => {
+    const t = make({ ...linked, commits: ["First"] });
+    await createPullRequest(t.deps);
+    expect(t.api.commitComments).not.toHaveBeenCalled();
+    expect(t.api.create.mock.calls[0]![2]).not.toHaveProperty("description");
+  });
+
+  it("makes the PR without a description when the commits cannot be read", async () => {
+    const t = make({ ...linked, describeCommits: true, commits: new Error("boom") });
+    await createPullRequest(t.deps);
+    expect(t.api.create).toHaveBeenCalled();
+    expect(t.api.create.mock.calls[0]![2]).not.toHaveProperty("description");
   });
 });
 

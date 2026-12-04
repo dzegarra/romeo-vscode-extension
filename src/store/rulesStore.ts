@@ -1,4 +1,6 @@
+import { diskKey, type DiskCache } from "../azdo/diskCache";
 import { Emitter } from "../core/emitter";
+import { globMatches, globScope } from "../core/rules/requiredChanges";
 import type { TeamPlan } from "../core/myWork/boardVisibility";
 import type { OtherItem } from "../core/rules/alertInput";
 import {
@@ -26,7 +28,27 @@ export interface RulesStoreDeps {
   readOthers?: (org: string, ids: readonly number[]) => Promise<OtherItem[]>;
   /** The areas and sprints of every team of the connected project (team metadata, cached). */
   readPlans?: () => Promise<readonly TeamPlan[]>;
+  /** The paths changed by a PR, base to head (last iteration, `$compareTo=0`). */
+  readChangedPaths?: (org: string, repoId: string, prId: number) => Promise<string[]>;
+  /** The files of a repository under a folder (`pathExists`), on the default branch. */
+  readRepoFiles?: (org: string, repoId: string, scopePath: string) => Promise<string[]>;
+  /** Disk cache of the changes by head commit (a head commit's changes never change). */
+  disk?: Pick<DiskCache, "readThrough">;
+  now?: () => number;
 }
+
+/** What the store needs to know of a PR to read its required changes. */
+export interface RequiredChangesPr {
+  org: string;
+  project: string;
+  repoId: string;
+  prId: number;
+  /** The head (last merge source) commit: the cache key. */
+  head: string;
+}
+
+/** A failed read is asked again after this long, not at every poll. */
+export const READ_RETRY_MS = 10 * 60 * 1000;
 
 export class RulesStore {
   private current: RulesSettings;
@@ -36,6 +58,11 @@ export class RulesStore {
   private readonly others = new Map<number, OtherItem>();
   private plans: readonly TeamPlan[] | undefined;
   private readonly dataChanged = new Emitter<void>();
+  private readonly changes = new Map<string, { head: string; paths: string[] }>();
+  private readonly repoMatches = new Map<string, boolean>();
+  private readonly failedAt = new Map<string, number>();
+  /** Reads of the required-changes rule on their way: a second ask for the same one is not sent (once per repository and pattern). */
+  private readonly reading = new Set<string>();
 
   /** Fires after every refresh that changed the settings. */
   readonly onDidChange = this.changed.event;
@@ -49,6 +76,101 @@ export class RulesStore {
     this.registerCache("notInSprintPlan", () => {
       this.plans = undefined;
     });
+    this.registerCache("requiredChanges", () => {
+      this.changes.clear();
+      this.repoMatches.clear();
+      this.failedAt.clear();
+    });
+  }
+
+  /** The paths a PR changed at that head commit; undefined while unread (silent, II). */
+  changedPathsOf(repoId: string, prId: number, head: string): readonly string[] | undefined {
+    const c = this.changes.get(`${repoId}/${prId}`);
+    return c?.head === head ? c.paths : undefined;
+  }
+
+  /** Whether the repository has a file matching `paths`; undefined while unread. */
+  repoHasMatch(repoId: string, paths: string): boolean | undefined {
+    return this.repoMatches.get(`${repoId}\0${paths}`);
+  }
+
+  /**
+   * The reads of the required-changes rule for one active published PR (025 story 4): its changed
+   * paths once per head commit (memory, then disk), and per entry whether the repository has a file
+   * matching `paths`, once per repository and pattern. Nothing is asked with no entry configured.
+   * A failed read is retried after 10 minutes; what is held stays and nothing is said (II).
+   */
+  async readRequiredChanges(pr: RequiredChangesPr): Promise<void> {
+    const entries = this.current.pullRequests.requiredChanges;
+    if (!this.wants("requiredChanges") || entries.length === 0) return;
+    const now = (this.deps.now ?? Date.now)();
+    const retryable = (key: string) => {
+      const at = this.failedAt.get(key);
+      return at === undefined || now - at >= READ_RETRY_MS;
+    };
+    let changed = false;
+    const fail = (key: string, what: string, e: unknown) => {
+      this.failedAt.set(key, now);
+      this.deps.log?.(`Team rules: ${what} could not be read (${String(e)})`);
+    };
+
+    const prKey = `${pr.repoId}/${pr.prId}`;
+    if (
+      this.changes.get(prKey)?.head !== pr.head &&
+      retryable(`c:${prKey}:${pr.head}`) &&
+      !this.reading.has(`c:${prKey}:${pr.head}`)
+    ) {
+      const { readChangedPaths, disk } = this.deps;
+      if (readChangedPaths) {
+        const failKey = `c:${prKey}:${pr.head}`;
+        this.reading.add(failKey);
+        try {
+          const read = () => readChangedPaths(pr.org, pr.repoId, pr.prId);
+          const paths = disk
+            ? await disk.readThrough<string[]>({
+                key: diskKey(pr.org, pr.project, "prchanges", prKey),
+                accept: (m) => m["head"] === pr.head,
+                read,
+                keep: () => ({ head: pr.head }),
+              })
+            : await read();
+          if (this.wants("requiredChanges")) {
+            this.changes.set(prKey, { head: pr.head, paths });
+            this.failedAt.delete(failKey);
+            changed = true;
+          }
+        } catch (e) {
+          fail(failKey, `the changes of pull request ${pr.prId}`, e);
+        } finally {
+          this.reading.delete(failKey);
+        }
+      }
+    }
+
+    const { readRepoFiles } = this.deps;
+    if (readRepoFiles) {
+      for (const rc of entries) {
+        const key = `${pr.repoId}\0${rc.paths}`;
+        if (this.repoMatches.has(key) || !retryable(`r:${key}`) || this.reading.has(`r:${key}`))
+          continue;
+        this.reading.add(`r:${key}`);
+        try {
+          const files = await readRepoFiles(pr.org, pr.repoId, globScope(rc.paths));
+          if (!this.wants("requiredChanges")) return;
+          this.repoMatches.set(
+            key,
+            files.some((f) => globMatches(rc.paths, f)),
+          );
+          this.failedAt.delete(`r:${key}`);
+          changed = true;
+        } catch (e) {
+          fail(`r:${key}`, `the files of the repository for "${rc.paths}"`, e);
+        } finally {
+          this.reading.delete(`r:${key}`);
+        }
+      }
+    }
+    if (changed) this.dataChanged.fire();
   }
 
   /** The other side of duplicate links the list does not hold, as last read. */
@@ -108,6 +230,9 @@ export class RulesStore {
   clear(): void {
     this.others.clear();
     this.plans = undefined;
+    this.changes.clear();
+    this.repoMatches.clear();
+    this.failedAt.clear();
   }
 
   get settings(): RulesSettings {

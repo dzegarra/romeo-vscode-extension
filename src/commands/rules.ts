@@ -82,6 +82,42 @@ export async function fixRule(deps: RulesCommandDeps, id: number): Promise<void>
   if (picked) await runFix(deps, id, picked.fix);
 }
 
+export interface SkipLabelDeps {
+  /** Adds the label to the PR (API-PR-19); rejects when it failed. */
+  addLabel: (repoId: string, prId: number, label: string) => Promise<void>;
+  /** The PRs are read again, so the warning goes at once. */
+  refresh: () => void;
+}
+
+/**
+ * 025 US4: "Add label <skipLabel>" of a PR card. Says what it writes and asks first (constitution
+ * III), then adds the label and reads the PRs again; a failure is told, nothing else changes.
+ */
+export async function addSkipLabel(
+  deps: SkipLabelDeps,
+  prKey: string,
+  label: string,
+): Promise<void> {
+  const [repoId, id] = prKey.split("/");
+  const prId = Number(id);
+  if (!repoId || !Number.isInteger(prId) || label.trim() === "") return;
+  const answer = await vscode.window.showWarningMessage(
+    `Add the label "${label}" to PR #${prId}?`,
+    { modal: true, detail: "It writes the label on the pull request in Azure DevOps." },
+    "Add label",
+  );
+  if (answer !== "Add label") return;
+  try {
+    await deps.addLabel(repoId, prId, label);
+  } catch (e) {
+    await vscode.window.showErrorMessage(
+      `The label "${label}" was not added to PR #${prId}: ${e instanceof Error ? e.message : String(e)}`,
+    );
+    return;
+  }
+  deps.refresh();
+}
+
 export function registerRulesCommands(
   context: Pick<vscode.ExtensionContext, "subscriptions">,
   deps: RulesCommandDeps,

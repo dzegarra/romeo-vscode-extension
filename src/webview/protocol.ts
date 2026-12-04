@@ -424,6 +424,7 @@ export type PageMessage =
   | { type: "setPrOption"; key: PrOptionKey; value: boolean | string } // writes one of the four PRs-tab settings (020)
   | { type: "restartMerge"; key: string } // 020 US2: the card's Restart merge
   | { type: "retarget"; key: string } // 020 US2: the card's Retarget
+  | { type: "addSkipLabel"; prKey: string; label: string } // 025 US4: the card's Add label
   | { type: "openRun"; url: string } // 024: a run (or the runs) of an area, in the browser
   | { type: "showWhatBroke"; repositoryId: string; branch: string } // 024: Show What Broke
   | { type: "hideBranchStatus" } // 024 FR-016
@@ -557,6 +558,14 @@ export function isPageMessage(m: unknown): m is PageMessage {
     case "restartMerge":
     case "retarget":
       return typeof o["key"] === "string" && PR_KEY.test(o["key"]);
+    case "addSkipLabel":
+      return (
+        typeof o["prKey"] === "string" &&
+        PR_KEY.test(o["prKey"]) &&
+        typeof o["label"] === "string" &&
+        o["label"].trim() !== "" &&
+        o["label"].length <= 400
+      );
     case "setPrOption":
       return isPrOptionKey(o["key"]) && isPrOptionValue(o["key"], o["value"]);
     case "open":

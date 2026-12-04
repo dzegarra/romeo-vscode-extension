@@ -1392,3 +1392,103 @@ describe("025: PR rules from what is held (FR-006, FR-013, SC-001)", () => {
     expect(mineOf(store.value).some((p) => p.rules)).toBe(false);
   });
 });
+
+describe("025 story 4: required changes on the card", () => {
+  const RC = { name: "build notes", paths: "notes/*.md", skipLabel: "no-notes" };
+  const settings: PullRequestRules = {
+    titlePattern: undefined,
+    titlePatternText: "",
+    minDescriptionLength: 0,
+    minRequiredReviewers: 0,
+    requireLinkedWorkItem: false,
+    autoCompleteNoBugTransition: false,
+    autoCompleteDeleteBranch: false,
+    maxOpenDays: 0,
+    maxFilesChanged: 0,
+    requiredChanges: [RC],
+  };
+  const published = (p: PullRequestAnswer) => p.isDraft !== true && p.lastMergeSourceCommit;
+  const mineOne = mineActive.find(published)!;
+  const otherOne = active.find((p) => p.createdBy.id !== ME && published(p));
+  const headOf = (p: PullRequestAnswer) => p.lastMergeSourceCommit!.commitId;
+  const make = (over: { changed?: string[]; has?: boolean; labels?: string[] } = {}) => {
+    const reads: { repoId: string; prId: number; head: string }[] = [];
+    const held = { changed: over.changed, has: over.has };
+    const required = {
+      read: async (pr: { repoId: string; prId: number; head: string }) => {
+        reads.push({ repoId: pr.repoId, prId: pr.prId, head: pr.head });
+      },
+      changedPathsOf: () => held.changed,
+      repoHasMatch: () => held.has,
+    };
+    const pr: PullRequestAnswer = {
+      ...mineOne,
+      labels: (over.labels ?? []).map((name) => ({ name, active: true })),
+    };
+    const others = otherOne ? [{ ...otherOne, labels: pr.labels ?? [] }] : [];
+    const { store } = setup({ list: async () => [pr, ...others] }, true);
+    const run = (rules = settings) =>
+      store.refresh({
+        ...input(),
+        rules: { settings: rules, kindOf: () => "other" as LinkedKind, required },
+      });
+    return { store, run, reads, held, pr };
+  };
+  const warningsOf = (f: PullRequestFacts, id: number) =>
+    (valueOf(f.mine) ?? []).find((p) => p.id === id)?.rules?.warnings ?? [];
+
+  it("asks for the reads of a published PR with its head, and says nothing while unread", async () => {
+    const { run, reads, pr } = make();
+    const facts = await run();
+    expect(reads).toContainEqual({
+      repoId: pr.repository.id,
+      prId: pr.pullRequestId,
+      head: headOf(pr),
+    });
+    expect(warningsOf(facts, pr.pullRequestId).filter((w) => w.action)).toEqual([]);
+  });
+
+  it("warns with the Add label action on my PR when read and no label is there", async () => {
+    const { run, pr } = make({ changed: ["src/a.ts"], has: true });
+    const facts = await run();
+    const w = warningsOf(facts, pr.pullRequestId).find((x) => x.action);
+    expect(w?.action).toEqual({ addLabel: "no-notes" });
+    expect(w?.text).toContain("No build notes change");
+  });
+
+  it("a changed matching file or the label clears it", async () => {
+    expect(
+      warningsOf(
+        await make({ changed: ["notes/x.md"], has: true }).run(),
+        mineOne.pullRequestId,
+      ).filter((w) => w.action),
+    ).toEqual([]);
+    expect(
+      warningsOf(
+        await make({ changed: [], has: true, labels: ["No-Notes"] }).run(),
+        mineOne.pullRequestId,
+      ).filter((w) => w.action),
+    ).toEqual([]);
+  });
+
+  it("silent when the repository has no matching file", async () => {
+    const { run, pr } = make({ changed: [], has: false });
+    expect(warningsOf(await run(), pr.pullRequestId).filter((w) => w.action)).toEqual([]);
+  });
+
+  it("another author's PR gets the text as a reviewer note, without action", async () => {
+    expect(otherOne).toBeDefined();
+    const { store, run } = make({ changed: [], has: true });
+    store.watch(() => true);
+    await run();
+    const fact = store.factOf(prKey(otherOne!.repository.id, otherOne!.pullRequestId));
+    expect(fact?.rules?.warnings).toEqual([]);
+    expect(fact?.rules?.reviewerNote?.some((t) => t.includes("No build notes change"))).toBe(true);
+  });
+
+  it("rule off: no reads", async () => {
+    const { run, reads } = make({ changed: [], has: true });
+    await run({ ...settings, requiredChanges: [] });
+    expect(reads).toEqual([]);
+  });
+});

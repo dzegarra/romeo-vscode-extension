@@ -94,6 +94,6 @@ This project rebuilt both cards (`WorkItemCard`, `PullRequestCard`). Under the p
 | -------------------------------------------------------- | ------------------------------------------------------ |
 | NowTab, Clean row                                        | Have (`NeedsYouQueue`, `CleanRow`)                     |
 | WorkTab groups, filters (Filters)                        | Have (`SprintGroup`, `FilterPanel`)                    |
-| Alerts banner "N items with problems · show only them"   | Missing                                                |
+| Alerts banner "N items with problems · show only them"   | Have (spec 025, opt-in rules)                          |
 | PRs tab: per-panel layout button, reviewed-period select | Partly (one density for all; "Reviewed recently" fold) |
 | Banners, Fold, Tabs, motion                              | Have                                                   |

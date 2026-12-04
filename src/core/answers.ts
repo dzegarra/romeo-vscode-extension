@@ -200,6 +200,8 @@ export interface PullRequestAnswer {
   lastMergeTargetCommit?: { commitId: string };
   /** The merge commit: the `sourceVersion` of the PR's builds (API-BLD-2). */
   lastMergeCommit?: { commitId: string };
+  /** The labels of the PR (API-PR-19); `active: false` is a removed one. */
+  labels?: { name: string; active?: boolean }[];
   /** What completion will do, once set (API-PR-6, API-PR-10). */
   completionOptions?: {
     mergeStrategy?: string;

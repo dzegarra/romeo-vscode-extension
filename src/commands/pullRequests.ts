@@ -15,6 +15,7 @@ import { buildLogLineCount, buildLogLines, buildTimeline } from "../azdo/endpoin
 import {
   policyConfigurations,
   refHead,
+  commitsNotInTarget,
   refs as gitRefs,
   repositories,
 } from "../azdo/endpoints/git";
@@ -41,7 +42,16 @@ import {
   type PullRequestDeps,
 } from "../vscode/pullRequestActions";
 import { pullRequestUi } from "../vscode/pullRequestUi";
-import { createAsDraft } from "../vscode/settings";
+import {
+  addNamingListValue,
+  branchNameTemplate,
+  createAsDraft,
+  describeCommits,
+  namingLists,
+  namingValueMaps,
+  pullRequestTitlePattern,
+  pullRequestTitleTemplate,
+} from "../vscode/settings";
 
 // 008's write slice: `romeo-azdo.createPullRequest`, `romeo-azdo.publishPullRequest`,
 // `romeo-azdo.completePullRequest`, `romeo-azdo.autoCompletePullRequest`, `romeo-azdo.cancelAutoComplete` and
@@ -100,6 +110,7 @@ export function registerPullRequestCommands(
       };
     },
     createAsDraft,
+    describeCommits: () => describeCommits(),
     api: {
       repositories: (org, project) => repositories(g, org, project),
       refs: (org, repoId) => gitRefs(g, org, repoId),
@@ -109,6 +120,8 @@ export function registerPullRequestCommands(
       workItemIds: (org, repoId, id) => pullRequestWorkItemIds(g, org, repoId, id),
       evaluations: (org, project, projectId, id) =>
         policyEvaluations(g, org, project, projectId, id),
+      commitComments: (org, repoId, target, source) =>
+        commitsNotInTarget(g, org, repoId, target, source),
       create: (org, repoId, body) => createPullRequest(g, org, repoId, body),
       publish: (org, repoId, id) => publishPullRequest(g, org, repoId, id),
       complete: (org, repoId, id, seen, options) =>
@@ -125,6 +138,14 @@ export function registerPullRequestCommands(
         buildLogLines(g, org, project, buildId, logId, start, end),
     },
     ui: pullRequestUi(ci),
+    naming: {
+      titleTemplate: pullRequestTitleTemplate,
+      branchTemplate: branchNameTemplate,
+      lists: namingLists,
+      valueMaps: namingValueMaps,
+      addListValue: addNamingListValue,
+      pattern: pullRequestTitlePattern,
+    },
     local: openPushRepo,
     // The closed PRs and the branches of the repository are read again, then the sidebar refreshes.
     changed: (repoIds) => {

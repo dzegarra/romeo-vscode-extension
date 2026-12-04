@@ -131,6 +131,9 @@ describe("branch policy reviewers (FR-013), on by default", () => {
     expect(
       ruleWarnings(pr({ reviewers: [], evaluations: [policy(2)] }), OFF, true).map((x) => x.text),
     ).toEqual(["2 reviewers missing (branch policy: at least 2 approvals)"]);
+    expect(
+      ruleWarnings(pr({ reviewers: [], evaluations: [policy(1)] }), OFF).map((x) => x.text),
+    ).toEqual(["Add 1 more reviewer (branch policy: at least 1 approval)"]);
   });
   it("is silent with the policy met or the evaluations unread", () => {
     const two = [

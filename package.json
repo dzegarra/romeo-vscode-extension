@@ -1107,9 +1107,71 @@
           "romeo-azdo.branches.nameTemplate": {
             "type": "string",
             "default": "{id}-{title}",
-            "scope": "application",
+            "scope": "resource",
             "order": 1,
-            "markdownDescription": "The proposed name of a branch made from a work item. `{id}`, `{title}`, `{type}` and `{user}` are filled in (lower case, dashes instead of other characters; at most 50 characters). You can still change the name before it is created."
+            "markdownDescription": "The proposed name of a branch made from a work item. `{id}`, `{title}`, `{type}` and `{user}` are filled in (lower case, dashes instead of other characters; at most 50 characters). Any other `{name}` is asked from its list in `romeo-azdo.naming.lists` (free text when it has none). You can still change the name before it is created."
+          },
+          "romeo-azdo.branches.typeNames": {
+            "type": "object",
+            "default": {},
+            "scope": "resource",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "markdownDescription": "The word `{type}` takes in a branch name for each work item type, e.g. `{ \"Bug\": \"bugfix\" }`. A type not listed keeps its own name. Empty is off.",
+            "order": 2
+          },
+          "romeo-azdo.naming.lists": {
+            "type": "object",
+            "default": {},
+            "scope": "resource",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "markdownDescription": "The values of the placeholders of the branch and pull request templates that are not built in: `{ \"module\": [\"api\", \"web\"] }` makes `{module}` a pick list, with a choice to add a new value. A new value is saved here. Empty is off (the placeholder is asked as free text).",
+            "order": 3
+          },
+          "romeo-azdo.naming.valueMaps": {
+            "type": "object",
+            "default": {},
+            "scope": "resource",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string"
+                },
+                "values": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "from",
+                "values"
+              ]
+            },
+            "markdownDescription": "Preselects a value of a pull request template from another one read in the source branch: `{ \"feature\": { \"from\": \"module\", \"values\": { \"api\": \"Backend\" } } }`. Empty is off.",
+            "order": 4
+          },
+          "romeo-azdo.pullRequests.titleTemplate": {
+            "type": "string",
+            "default": "",
+            "scope": "resource",
+            "markdownDescription": "The title of a new pull request. `{id}`, `{title}`, `{type}` and `{user}` as for branches, `{ids}` (the ids of the linked work items, comma-separated) and `{text}` (asked as free text); any other `{name}` is asked from `romeo-azdo.naming.lists`. Empty keeps the title of the first linked work item.",
+            "order": 5
+          },
+          "romeo-azdo.pullRequests.describeCommits": {
+            "type": "boolean",
+            "default": false,
+            "scope": "resource",
+            "markdownDescription": "Fill the description of a new pull request with the subjects of the branch's commits that are not in the target, oldest first. Off leaves the description empty.",
+            "order": 6
           },
           "romeo-azdo.workingOn.ignoreFilters": {
             "type": "boolean",
@@ -1792,6 +1854,13 @@
             "scope": "resource",
             "markdownDescription": "Regular expression the title of your pull requests must match. Empty is off; an invalid one is off.",
             "order": 12
+          },
+          "romeo-azdo.rules.branches.namePattern": {
+            "type": "string",
+            "default": "",
+            "scope": "resource",
+            "markdownDescription": "Regular expression a new branch name should match (case ignored). A name that does not match shows a warning under the input box and can still be used. Empty is off; an invalid one is off and logged once.",
+            "order": 21
           },
           "romeo-azdo.rules.pullRequests.minDescriptionLength": {
             "type": "integer",

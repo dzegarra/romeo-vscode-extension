@@ -518,6 +518,22 @@ export const MineWarning: Story = {
     ],
   }),
 };
+export const AddLabel: Story = {
+  name: "Add label",
+  args: {
+    ...withCard(waiting, {
+      warnings: [
+        {
+          text: 'No build notes change (build-notes/*-notes.md) nor the label "no-build-notes"',
+          severity: "warning",
+          concern: "pr",
+          action: { addLabel: "no-build-notes" },
+        },
+      ],
+    }),
+    onAddLabel: () => undefined,
+  },
+};
 export const MineCautionAge: Story = {
   args: withCard(waiting, { age: "9d", cautions: [ageCaution] }),
 };

@@ -30,11 +30,20 @@ import {
   type MergeStrategy,
 } from "../core/pullRequests/complete";
 import {
+  commitDescription,
   createBody,
   createEffects,
   newPullRequest,
   type NewPullRequest,
 } from "../core/pullRequests/create";
+import { parseWithTemplate } from "../core/naming/fill";
+import {
+  askNameValues,
+  mismatchWarning,
+  type NamingPattern,
+  type NamingSettings,
+  type NamingUi,
+} from "./namingFlow";
 import { prNotes, type PrNoteSource } from "../core/pullRequests/notes";
 import { retargetReason } from "../core/pullRequests/retarget";
 import type { Known, PullRequestFact } from "../core/sidebar/inputs";
@@ -83,6 +92,8 @@ export interface PullRequestApi {
     projectId: string,
     prId: number,
   ): Promise<PolicyEvaluation[]>;
+  /** 025 FR-016 (API-PR-23): the comments of the commits of `source` not in `target`, newest first. */
+  commitComments(org: string, repoId: string, target: string, source: string): Promise<string[]>;
   create(
     org: string,
     repoId: string,
@@ -158,8 +169,14 @@ export interface StepSession {
   close(): void;
 }
 
-export interface PullRequestUi {
-  inputTitle(o: { title: string; value: string; prompt: string }): Promise<string | undefined>;
+export interface PullRequestUi extends NamingUi {
+  inputTitle(o: {
+    title: string;
+    value: string;
+    prompt: string;
+    /** 025 FR-017: a warning under the box (the title is still accepted). */
+    warn?: (title: string) => string | undefined;
+  }): Promise<string | undefined>;
   pick<K extends string>(o: {
     title: string;
     placeholder: string;
@@ -185,12 +202,23 @@ export interface PushRepo {
   push(branch: string): Promise<void>;
 }
 
+export interface PullRequestNaming extends NamingSettings, NamingPattern {
+  /** `pullRequests.titleTemplate`; empty keeps the item's title. */
+  titleTemplate(): string;
+  /** `branches.nameTemplate`, to read the placeholders back from the source branch. */
+  branchTemplate(): string;
+}
+
 export interface PullRequestDeps {
   context(): PullRequestContext | undefined;
   /** `romeo-azdo.pullRequests.createAsDraft`. */
   createAsDraft(): boolean;
+  /** `romeo-azdo.pullRequests.describeCommits` (off): the description lists the branch's commits. */
+  describeCommits(): boolean;
   api: PullRequestApi;
   ui: PullRequestUi;
+  /** 025 US5: the title template, lists and pattern; absent: the title is made as in 020. */
+  naming?: PullRequestNaming;
   local(remote: { org: string; project: string; repo: string }): Promise<PushRepo | undefined>;
   /** After a write: read the pull request again and refresh the sidebar. */
   changed(repoIds: readonly string[]): void;
@@ -382,17 +410,33 @@ async function makePullRequest(
     }
 
   const itemIds = itemsOfBranch({ repoId: target.id, branch }, ctx.cards);
+  const naming = deps.naming;
+  const template = naming?.titleTemplate() ?? "";
+  let values: Record<string, string> = {};
+  if (naming && template !== "") {
+    const asked = await askNameValues(ui, naming, {
+      template,
+      known: ["id", "ids", "title"],
+      fromBranch: parseWithTemplate(naming.branchTemplate(), branch),
+    });
+    if (asked === undefined) return;
+    values = asked;
+  }
   let draft: NewPullRequest = newPullRequest({
     branch,
     target: defaultBranch,
     itemIds,
     cards: ctx.cards,
     createAsDraft: deps.createAsDraft(),
+    titleTemplate: template,
+    values,
   });
+  const pattern = naming?.pattern();
   const title = await ui.inputTitle({
-    title: `Pull request from ${branch} into ${draft.target}`,
+    title: `${template === "" ? "" : `${template}: `}Pull request from ${branch} into ${draft.target}`,
     value: draft.title,
     prompt: "Title",
+    ...(pattern ? { warn: (t: string) => mismatchWarning(pattern, t) } : {}),
   });
   if (title === undefined) return;
   draft = { ...draft, title: title.trim() === "" ? draft.title : title.trim() };
@@ -440,6 +484,17 @@ async function makePullRequest(
     break;
   }
 
+  // FR-016: with `describeCommits` on, the description lists the branch's commits; a failed read leaves it empty.
+  if (deps.describeCommits()) {
+    try {
+      const comments = await feature(() =>
+        api.commitComments(ctx.org, target.id, draft.target, draft.source),
+      );
+      draft = { ...draft, description: commitDescription(comments) };
+    } catch {
+      // no description: the pull request is still made
+    }
+  }
   let made: PullRequestAnswer;
   try {
     made = await feature(() => api.create(ctx.org, target.id, createBody(draft)));

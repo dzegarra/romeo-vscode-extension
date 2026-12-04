@@ -71,8 +71,8 @@ function reviewerWarning(
   const usePolicy = policy !== undefined && policy.missing > ruleMissing;
   const text = usePolicy
     ? forReviewer
-      ? `${plural(policy.missing, "reviewer")} missing (branch policy: at least ${policy.min} approvals)`
-      : `Add ${policy.missing} more ${policy.missing === 1 ? "reviewer" : "reviewers"} (branch policy: at least ${policy.min} approvals)`
+      ? `${plural(policy.missing, "reviewer")} missing (branch policy: at least ${plural(policy.min, "approval")})`
+      : `Add ${policy.missing} more ${policy.missing === 1 ? "reviewer" : "reviewers"} (branch policy: at least ${plural(policy.min, "approval")})`
     : forReviewer
       ? `${plural(ruleMissing, "required reviewer")} missing (team rule: at least ${required})`
       : `Add ${ruleMissing} more required ${ruleMissing === 1 ? "reviewer" : "reviewers"} (team rule: at least ${required})`;

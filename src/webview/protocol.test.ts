@@ -168,6 +168,7 @@ describe("the PRs tab's messages (020)", () => {
       { type: "setPrOption", key: "showDrafts", value: false },
       { type: "restartMerge", key },
       { type: "retarget", key },
+      { type: "addSkipLabel", prKey: key, label: "no-notes" },
     ])
       expect(isPageMessage(m), JSON.stringify(m)).toBe(true);
   });
@@ -182,6 +183,8 @@ describe("the PRs tab's messages (020)", () => {
       { type: "restartMerge" },
       { type: "restartMerge", key: "55" },
       { type: "retarget", key: "a/b" },
+      { type: "addSkipLabel", prKey: key, label: " " },
+      { type: "addSkipLabel", prKey: "55", label: "x" },
     ])
       expect(isPageMessage(m), JSON.stringify(m)).toBe(false);
   });

@@ -49,8 +49,8 @@
 
 **Goal**: generic changelog check with skip label. **Independent Test**: spec US4. Needs US2.
 
-- [ ] T012 [US4] `core/rules/requiredChanges.ts` (+ test, ported from OLD `buildNotes`): glob (`*` within a folder, `**` across), skip label, decision; endpoints `prLabels` / `addPrLabel` / changes base→head in `azdo/endpoints/pullRequests.ts` and `pathExists` in `git.ts` as T001 recorded; `rulesStore.ts` caches by head commit (disk cache for the changes; failure retried after 10 min), repository check once per repository + pattern.
-- [ ] T013 [US4] Wire the warning and its **Add label** action (`addSkipLabel { prKey, label }` in `protocol.ts`, `commands/rules.ts` `addSkipLabel`, asks first) into the PR card from T009/T010; story "Add label" action. Self-check: ui-check
+- [x] T012 [US4] `core/rules/requiredChanges.ts` (+ test, ported from OLD `buildNotes`): glob (`*` within a folder, `**` across), skip label, decision; endpoints `prLabels` / `addPrLabel` / changes base→head in `azdo/endpoints/pullRequests.ts` and `pathExists` in `git.ts` as T001 recorded; `rulesStore.ts` caches by head commit (disk cache for the changes; failure retried after 10 min), repository check once per repository + pattern.
+- [x] T013 [US4] Wire the warning and its **Add label** action (`addSkipLabel { prKey, label }` in `protocol.ts`, `commands/rules.ts` `addSkipLabel`, asks first) into the PR card from T009/T010; story "Add label" action. Self-check: ui-check
 
 ---
 
@@ -58,14 +58,14 @@
 
 **Goal**: the old guided branch and PR naming as templates with pick lists. **Independent Test**: spec US5. Independent of US1–US4 (native quick picks, no webview).
 
-- [ ] T014 [US5] Verify on the test org the commits of a branch not in its target before a PR exists (`commits` with `searchCriteria.compareVersion`, or another call) and record it in docs/azure-devops-api.md (constitution V); then `src/core/naming/fill.ts` (template → steps, list placeholders, values parsed from a branch with its template, `valueMaps`), `pattern.ts` (FR-017), `core/branches/name.ts` (`typeNames`), `core/pullRequests/create.ts` (`titleTemplate`, `{ids}`, `{text}`, description from commit subjects, oldest first), each with tests ported from OLD `naming.test.ts`; settings of FR-014..FR-017 in package.json and `vscode/settings.ts`, `branches.nameTemplate` to resource scope.
-- [ ] T015 [US5] Wire the steps into 007's Create branch (`vscode/branchActions.ts`, `branchUi.ts`) and 020's Create pull request (`vscode/pullRequestActions.ts`): one quick pick per list step with "New <name>…" (saves to `naming.lists` in the workspace settings, Global with no folder), the template as the box title, the pattern mismatch as a Warning-severity `validateInput` (git's ref rules stay errors), the description on the created PR; tests of both flows with the UI injected; no setting → today's names (scenario 5.1).
+- [x] T014 [US5] Verify on the test org the commits of a branch not in its target before a PR exists (`commits` with `searchCriteria.compareVersion`, or another call) and record it in docs/azure-devops-api.md (constitution V); then `src/core/naming/fill.ts` (template → steps, list placeholders, values parsed from a branch with its template, `valueMaps`), `pattern.ts` (FR-017), `core/branches/name.ts` (`typeNames`), `core/pullRequests/create.ts` (`titleTemplate`, `{ids}`, `{text}`, description from commit subjects, oldest first), each with tests ported from OLD `naming.test.ts`; settings of FR-014..FR-017 in package.json and `vscode/settings.ts`, `branches.nameTemplate` to resource scope.
+- [x] T015 [US5] Wire the steps into 007's Create branch (`vscode/branchActions.ts`, `branchUi.ts`) and 020's Create pull request (`vscode/pullRequestActions.ts`): one quick pick per list step with "New <name>…" (saves to `naming.lists` in the workspace settings, Global with no folder), the template as the box title, the pattern mismatch as a Warning-severity `validateInput` (git's ref rules stay errors), the description on the created PR; tests of both flows with the UI injected; no setting → today's names (scenario 5.1).
 
 ---
 
 ## Phase 7: Polish
 
-- [ ] T016 Run the Checks of plan.md (1–7) on the test org, including the request log with every rule off (SC-001); fix gaps; docs/migration-inventory.md "Alerts banner" updated.
+- [ ] T016 Run the Checks of plan.md (1–7) on the test org, including the request log with every rule off (SC-001); fix gaps; docs/migration-inventory.md "Alerts banner" updated. Harness: all passed (2026-12-04), results in plan.md; fixes: unlinked item read as links unread (myWorkStore), one repository check per repository (rulesStore), "at least 1 approval". Owner's checks in VS Code open.
 
 ---
 
