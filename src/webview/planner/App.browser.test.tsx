@@ -1,6 +1,6 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "../tokens.css";
 import "./page.css";
 import { installHarness, type Harness } from "../testing/harness.ts";
@@ -216,6 +216,36 @@ describe("planner page (032 T020)", () => {
         | undefined;
       expect(drop).toMatchObject({ type: "drop", id: 104, lane: "Team A" });
       // The click that follows a drop is swallowed for a moment.
+      await act(async () => new Promise((r) => setTimeout(r, 80)));
+    });
+
+    it("unlocked: a mouse drag of a card does not pan the board", async () => {
+      const h = installHarness();
+      const card = await openItems(h);
+      await act(async () => h.send({ type: "lockState", locked: false, remainingMinutes: 10 }));
+      const from = card.getBoundingClientRect();
+      const at = (dx: number, dy: number) => ({
+        bubbles: true,
+        button: 0,
+        pointerType: "mouse",
+        clientX: from.left + 20 + dx,
+        clientY: from.top + 6 + dy,
+      });
+      // A synthetic pointer cannot be captured: let the pan start as it would with a real mouse.
+      const capture = vi
+        .spyOn(Element.prototype, "setPointerCapture")
+        .mockImplementation(() => undefined);
+      try {
+        await act(async () => card.dispatchEvent(new PointerEvent("pointerdown", at(0, 0))));
+        for (const d of [20, 60])
+          await act(async () => card.dispatchEvent(new PointerEvent("pointermove", at(d, d))));
+      } finally {
+        capture.mockRestore();
+      }
+      expect(host!.querySelector("[data-panning]")).toBeNull();
+      expect(host!.querySelector('[data-testid="drag-ghost"]')).not.toBeNull();
+      await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+      await act(async () => window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true })));
       await act(async () => new Promise((r) => setTimeout(r, 80)));
     });
 
