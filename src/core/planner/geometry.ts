@@ -174,13 +174,22 @@ export function scrollAfterStep(
  */
 export function boxInView(
   box: { x: number; y: number; w: number; h: number },
-  view: { scrollLeft: number; scrollTop: number; width: number; height: number; covered?: number },
+  view: {
+    scrollLeft: number;
+    scrollTop: number;
+    width: number;
+    height: number;
+    covered?: number;
+    /** The real height of the sticky axis (`axisHeight` of the board); `AXIS_H` when left out */
+    axis?: number;
+  },
 ): boolean {
-  const top = AXIS_H + box.y;
+  const axis = view.axis ?? AXIS_H;
+  const top = axis + box.y;
   return (
     box.x >= view.scrollLeft + LABEL_W &&
     box.x + box.w <= view.scrollLeft + view.width - (view.covered ?? 0) &&
-    top >= view.scrollTop + AXIS_H &&
+    top >= view.scrollTop + axis &&
     top + box.h <= view.scrollTop + view.height
   );
 }

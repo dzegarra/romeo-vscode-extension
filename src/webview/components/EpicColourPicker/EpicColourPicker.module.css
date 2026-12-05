@@ -1,0 +1,63 @@
+.square {
+  --hue: var(--link);
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--hue);
+  cursor: pointer;
+}
+.square:focus-visible,
+.swatch:focus-visible,
+.auto:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.picker {
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1\.5);
+  box-sizing: border-box;
+  padding: var(--space-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  box-shadow: var(--shadow-pop);
+}
+.swatches {
+  display: flex;
+  gap: var(--space-1);
+}
+.swatch {
+  --hue: var(--link);
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--hue);
+  cursor: pointer;
+}
+.on {
+  box-shadow:
+    0 0 0 2px var(--raised),
+    0 0 0 3.5px var(--fg);
+}
+.auto {
+  align-self: flex-start;
+  height: 22px;
+  padding: 0 var(--space-1\.5);
+  border: 0;
+  background: transparent;
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  cursor: pointer;
+}
+.auto:hover:not(:disabled) {
+  color: var(--fg);
+}
+.auto:disabled {
+  color: var(--fg-subtle);
+  cursor: default;
+}

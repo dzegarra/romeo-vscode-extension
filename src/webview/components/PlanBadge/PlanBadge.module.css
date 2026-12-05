@@ -1,0 +1,33 @@
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  box-sizing: border-box;
+  height: 16px;
+  padding: 0 var(--space-1);
+  border: 1px solid;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 14px;
+}
+
+.warn {
+  border-color: color-mix(in oklab, var(--fg) 35%, transparent);
+  background: color-mix(in oklab, var(--bg), var(--fg) 9%);
+  color: var(--fg);
+}
+
+.error {
+  border-color: var(--danger);
+  background: color-mix(in oklab, var(--bg), var(--danger) 16%);
+  color: var(--danger);
+}
+
+.soft {
+  border-color: color-mix(in oklab, var(--fg) 22%, transparent);
+  background: transparent;
+  color: var(--fg-muted);
+}

@@ -167,6 +167,36 @@ export async function updateField(
   }
 }
 
+/**
+ * PATCHes a work item with a ready JSON patch (API-WI-22 pattern): the planner's own `test /rev` first, so
+ * 412 is a `conflict`; a 400 is `refused` with Azure DevOps' own message. Other failures throw.
+ */
+export async function patchWorkItem(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  id: number,
+  ops: readonly { op: string; path: string; value?: unknown }[],
+): Promise<UpdateStateResult> {
+  try {
+    const item = await gateway.json<BatchItem>({
+      org,
+      method: "PATCH",
+      path: `/${enc(project)}/_apis/wit/workitems/${id}`,
+      contentType: "application/json-patch+json",
+      body: ops,
+      apiVersion: "7.1",
+    });
+    return { ok: true, item };
+  } catch (e) {
+    if (isAzdoError(e, "http")) {
+      if (e.status === 412) return { ok: false, error: { kind: "conflict" } };
+      return { ok: false, error: { kind: "refused", message: e.message } };
+    }
+    throw e;
+  }
+}
+
 /** The fields of a new child (API-WI-18): the user's `uniqueName`, the parent's iteration and area. */
 export interface ChildFields {
   title: string;

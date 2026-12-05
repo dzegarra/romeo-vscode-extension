@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlanSnapshot, PlannerHostMessage } from "../webview/plannerProtocol";
-import { NOT_ON_BOARD, PlannerPanel, type PlannerPanelLike } from "./plannerPanel";
+import type { PlannerState } from "../store/plannerStore";
+import {
+  NOT_ON_BOARD,
+  PlannerPanel,
+  plannerFeatureHandler,
+  plannerFooter,
+  type PlannerPanelLike,
+} from "./plannerPanel";
 
 class FakePanel implements PlannerPanelLike {
   visible = true;
@@ -50,6 +57,9 @@ const plan = (ids: number[]): PlanSnapshot => ({
   items: ids.map((id) => ({
     id,
     rev: 1,
+    title: `Item ${String(id)}`,
+    type: "PBI",
+    category: "Proposed" as const,
     level: "requirement" as const,
     iterationPath: "p",
     tone: "new" as const,
@@ -188,5 +198,218 @@ describe("PlannerPanel", () => {
     expect(notice).not.toHaveBeenCalled();
     panel.open(2);
     expect(notice).toHaveBeenCalledWith(NOT_ON_BOARD(2));
+  });
+});
+
+describe("plan messages", () => {
+  it("sends the plan with its footer on ready", () => {
+    const panels: FakePanel[] = [];
+    const panel = new PlannerPanel({
+      createPanel: () => {
+        const p = new FakePanel();
+        panels.push(p);
+        return p;
+      },
+      plan: () => plan([1]),
+      loading: () => false,
+      footer: () => "R \u00b7 1 item",
+      error: () => undefined,
+      lockAfterMinutes: () => 5,
+    });
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    expect(panels[0]?.posted.at(-1)).toMatchObject({ type: "plan", footer: "R \u00b7 1 item" });
+  });
+});
+
+describe("plan message extras", () => {
+  it("carries the release in words, the saved options and the Epic colours", () => {
+    const panels: FakePanel[] = [];
+    const panel = new PlannerPanel({
+      createPanel: () => {
+        const p = new FakePanel();
+        panels.push(p);
+        return p;
+      },
+      plan: () => ({ ...plan([1]), release: { kind: "node", path: "P\\Release 1" } }),
+      loading: () => false,
+      options: () => ({ colourByEpic: true, hideTitlePrefixes: false, refreshOnReturn: true }),
+      epicColours: () => ({ "10": "#ff0000" }),
+      unread: () => [{ team: "C", reason: "Not a team of this project." }],
+      error: () => undefined,
+      lockAfterMinutes: () => 5,
+    });
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    expect(panels[0]?.posted.at(-1)).toMatchObject({
+      type: "plan",
+      releaseLabel: "Release 1",
+      options: { colourByEpic: true, hideTitlePrefixes: false, refreshOnReturn: true },
+      epicColours: { "10": "#ff0000" },
+      unread: [{ team: "C", reason: "Not a team of this project." }],
+    });
+  });
+
+  it("leaves them out when there is nothing to say", () => {
+    const { panel, panels } = setup({ plan: plan([1]) });
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    const message = panels[0]?.posted.at(-1) as Record<string, unknown>;
+    expect(Object.keys(message)).toEqual(["type", "plan"]);
+  });
+});
+
+describe("plannerFooter", () => {
+  const loaded = {
+    loading: false,
+    unread: [{ team: "C", reason: "Not a team of this project." }],
+    plan: {
+      release: { kind: "node", path: "P\\Release 1" },
+      teams: ["A", "B"],
+      snapshot: plan([1, 2]),
+    },
+  } as unknown as PlannerState;
+
+  it("says what loads and what was left out", () => {
+    expect(plannerFooter(loaded)).toBe(
+      "Release 1 \u00b7 2 items \u00b7 A, B. Not read: C (Not a team of this project.)",
+    );
+  });
+
+  it("is empty with nothing to say", () => {
+    expect(plannerFooter({ loading: false, unread: [] })).toBeUndefined();
+  });
+
+  it("names a date range", () => {
+    const s = {
+      loading: false,
+      unread: [],
+      plan: { release: { kind: "range", start: 0, end: 30 }, teams: [], snapshot: plan([]) },
+    } as unknown as PlannerState;
+    expect(plannerFooter(s)).toBe("1970-01-01 to 1970-01-31 \u00b7 0 items");
+  });
+});
+
+describe("plannerFeatureHandler", () => {
+  function handler(pick?: unknown) {
+    const store = {
+      state: {
+        loading: false,
+        unread: [],
+        plan: {
+          release: { kind: "node", path: "a" },
+          releases: [{ path: "a", name: "a", depth: 0 }],
+        },
+      },
+      chooseRelease: vi.fn(),
+      setOptions: vi.fn(),
+      refresh: vi.fn(),
+    };
+    const pickRelease = vi.fn(async () => pick as never);
+    const setEpicColour = vi.fn();
+    const openItem = vi.fn();
+    const run = plannerFeatureHandler({
+      store: store as never,
+      pickRelease,
+      setEpicColour,
+      openItem,
+    });
+    return { run, store, pickRelease, setEpicColour, openItem };
+  }
+
+  it("refreshes", async () => {
+    const h = handler();
+    await h.run({ type: "refresh" });
+    expect(h.store.refresh).toHaveBeenCalled();
+  });
+
+  it("chooses a release from the menu, and keeps the old one on cancel", async () => {
+    const chosen = { kind: "range", start: 1, end: 9 };
+    const h = handler(chosen);
+    await h.run({ type: "chooseRelease" });
+    expect(h.pickRelease).toHaveBeenCalledWith(h.store.state.plan.releases, {
+      kind: "node",
+      path: "a",
+    });
+    expect(h.store.chooseRelease).toHaveBeenCalledWith(chosen);
+    const c = handler(undefined);
+    await c.run({ type: "chooseRelease" });
+    expect(c.store.chooseRelease).not.toHaveBeenCalled();
+  });
+
+  it("saves the options by name", async () => {
+    const h = handler();
+    await h.run({
+      type: "setOptions",
+      options: [
+        { name: "colourByEpic", value: false },
+        { name: "levels", value: { cardId: "c", groupId: null } },
+      ],
+    });
+    expect(h.store.setOptions).toHaveBeenCalledWith({
+      colourByEpic: false,
+      levels: { cardId: "c", groupId: null },
+    });
+  });
+
+  it("passes the colour and the item on", async () => {
+    const h = handler();
+    await h.run({ type: "setEpicColour", id: 4, colour: "#fff" });
+    await h.run({ type: "openItem", id: 7 });
+    expect(h.setEpicColour).toHaveBeenCalledWith(4, "#fff");
+    expect(h.openItem).toHaveBeenCalledWith(7);
+  });
+});
+
+describe("write messages", () => {
+  it("goes to the writer; lock and drops while locked never reach it", async () => {
+    const { panel, panels, onMessage } = setup({ plan: plan([1]) });
+    const writer = {
+      drop: vi.fn(() => Promise.resolve()),
+      confirm: vi.fn(() => Promise.resolve()),
+      cancel: vi.fn(),
+      undo: vi.fn(() => Promise.resolve()),
+    };
+    const handle = plannerFeatureHandler({
+      store: { state: { loading: false, unread: [] } } as unknown as Parameters<
+        typeof plannerFeatureHandler
+      >[0]["store"],
+      pickRelease: () => Promise.resolve(undefined),
+      setEpicColour: () => undefined,
+      openItem: () => undefined,
+      writer,
+    });
+    await handle({ type: "drop", id: 1, lane: "A", day: 3 });
+    await handle({ type: "confirmMove" });
+    await handle({ type: "cancelMove" });
+    await handle({ type: "undo", group: "g" });
+    expect(writer.drop).toHaveBeenCalledWith(1, "A", 3);
+    expect(writer.confirm).toHaveBeenCalledOnce();
+    expect(writer.cancel).toHaveBeenCalledOnce();
+    expect(writer.undo).toHaveBeenCalledWith("g");
+    // The panel still refuses a drop while locked.
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    panels[0]?.post({ type: "drop", id: 1, lane: "A", day: 3 });
+    expect(onMessage).not.toHaveBeenCalled();
+  });
+
+  it("sends the change log with the plan", () => {
+    const panels: FakePanel[] = [];
+    const panel = new PlannerPanel({
+      createPanel: () => {
+        const p = new FakePanel();
+        panels.push(p);
+        return p;
+      },
+      plan: () => plan([1]),
+      loading: () => false,
+      changes: () => [],
+      error: () => undefined,
+      lockAfterMinutes: () => 5,
+    });
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    expect(panels[0]?.posted.at(-1)).toEqual({ type: "changes", groups: [] });
   });
 });

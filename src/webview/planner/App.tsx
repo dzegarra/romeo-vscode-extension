@@ -1,0 +1,549 @@
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { dayOfDate, type Day } from "../../core/planner/dates.ts";
+import {
+  DEFAULT_STEP,
+  LABEL_W,
+  clampStep,
+  pxPerWeekOf,
+  scrollToDay,
+  visibleDays,
+} from "../../core/planner/geometry.ts";
+import type {
+  PlanOptionValues,
+  PlannerHostMessage,
+  PlannerMessage,
+  PlannerOption,
+} from "../plannerProtocol.ts";
+import {
+  Button,
+  ChangeLogPanel,
+  DragGhost,
+  EpicColourPicker,
+  HoverCardHost,
+  MoveDialog,
+  PlannerHeader,
+  PlannerLegend,
+  PlannerOptions,
+  PlannerSkeleton,
+  PlannerToolbar,
+  ReleaseStrip,
+  TeamsBoard,
+  TimelineFooter,
+  ViewState,
+  axisHeight,
+  type EpicsMode,
+  type HoverTarget,
+} from "../components/index.ts";
+import { WorkItemHoverCard } from "../components/Popover/WorkItemHover.tsx";
+import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
+import { buildBoard, type Board } from "./board.ts";
+import { ScrollStore, todayHidden, useRenderWindow, usePlannerScroll } from "./usePlannerScroll.ts";
+import { usePlannerAnchor } from "./usePlannerAnchor.ts";
+import { DragStore, useDragValue, usePlannerDrag } from "./usePlannerDrag.ts";
+import { usePlannerWrite } from "./usePlannerWrite.ts";
+
+const send = (m: PlannerMessage): void => vsCodeApi().postMessage(m);
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const monthDay = (day: Day): string => {
+  const d = new Date(day * 86_400_000);
+  return `${MONTHS[d.getUTCMonth()] ?? ""} ${String(d.getUTCDate())}`;
+};
+
+const CATEGORY_TEXT = {
+  Proposed: "Not started",
+  InProgress: "In progress",
+  Completed: "Finished",
+  Unknown: "",
+} as const;
+
+/** What the host last posted for the plan. */
+type PlanMessage = Extract<PlannerHostMessage, { type: "plan" }>;
+
+interface Saved {
+  step: number;
+  density: "compact" | "comfortable";
+}
+
+const DEFAULT_OPTIONS: PlanOptionValues = {
+  colourByEpic: true,
+  hideTitlePrefixes: false,
+  refreshOnReturn: true,
+};
+
+/** The theme is light when VS Code says so on the body (the palette then shows its darker hues). */
+function useLight(): boolean {
+  return useSyncExternalStore(
+    (notify) => {
+      const observer = new MutationObserver(notify);
+      observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+      return () => observer.disconnect();
+    },
+    () => document.body.classList.contains("vscode-light"),
+  );
+}
+
+/** The days on screen as whole days, so the strip renders again only when they change. */
+function useVisibleDays(
+  store: ScrollStore,
+  board: Board,
+  pxPerWeek: number,
+): { from: Day; to: Day } {
+  const key = useSyncExternalStore(store.subscribe, () => {
+    const v = visibleDays(store.box, board.start, pxPerWeek);
+    return `${String(Math.round(v.from))},${String(Math.round(v.to))}`;
+  });
+  const [from = 0, to = 0] = key.split(",").map(Number);
+  return { from, to };
+}
+
+/** The card in the hand: it follows every move of the pointer, apart from the board. */
+function DragFloat({ store }: { store: DragStore }) {
+  const ghost = useDragValue(store, (s) => s.ghost);
+  if (!ghost) return null;
+  return (
+    <div className="pl-float">
+      <DragGhost ghost={ghost} view={ghost.view} />
+    </div>
+  );
+}
+
+export interface AppProps {
+  /** The local day, for tests and stories (a fixed "today"). */
+  today?: Day;
+}
+
+export function App({ today: fixedToday }: AppProps) {
+  const [message, setMessage] = useState<PlanMessage | undefined>();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | undefined>();
+  const [panel, setPanel] = useState<"legend" | "options" | undefined>();
+  const [logOpen, setLogOpen] = useState(false);
+  const [saved, setSaved] = useVsCodeState<Saved>({ step: DEFAULT_STEP, density: "compact" });
+  const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
+  const [groupsOpen, setGroupsOpen] = useState<ReadonlySet<number>>(new Set());
+  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
+  const [foldedLanes, setFoldedLanes] = useState<ReadonlySet<string>>(new Set());
+  const [density, setDensity] = useState<"compact" | "comfortable">(saved.density);
+  const light = useLight();
+  const today = fixedToday ?? dayOfDate(new Date());
+
+  const step = clampStep(saved.step);
+  const pxPerWeek = pxPerWeekOf(step);
+  const area = useRef<HTMLDivElement>(null);
+  const store = useMemo(() => new ScrollStore(), []);
+
+  const write = usePlannerWrite(send);
+  const onWriteMessage = write.onHost;
+  const drag = useMemo(() => new DragStore(), []);
+
+  useHostMessages(
+    useCallback(
+      (data: unknown) => {
+        const m = data as PlannerHostMessage | undefined;
+        if (m && onWriteMessage(m)) return;
+        switch (m?.type) {
+          case "plan":
+            setMessage(m);
+            setError(undefined);
+            break;
+          case "loading":
+            setLoading(m.loading);
+            break;
+          case "error":
+            setError(m.message);
+            break;
+          default:
+            break;
+        }
+      },
+      [onWriteMessage],
+    ),
+  );
+  useEffect(() => {
+    send({ type: "ready" });
+  }, []);
+
+  const options = message?.options ?? DEFAULT_OPTIONS;
+  const plan = message?.plan;
+  const board = useMemo(
+    () =>
+      plan
+        ? buildBoard({
+            plan,
+            options,
+            epicColours: message?.epicColours ?? {},
+            ...(message?.unread ? { unread: message.unread } : {}),
+            view: { open, unfolded, groupsOpen, foldedLanes, density, pxPerWeek },
+            light,
+          })
+        : undefined,
+    [
+      plan,
+      options,
+      message?.epicColours,
+      open,
+      unfolded,
+      groupsOpen,
+      foldedLanes,
+      density,
+      pxPerWeek,
+      light,
+    ],
+  );
+
+  const dragEnabled = !write.locked && write.dialog === null && write.progress === undefined;
+  const dragging = useDragValue(drag, (s) => s.id);
+  const drop = useDragValue(drag, (s) => s.drop);
+  const startDrag = usePlannerDrag(drag, {
+    area,
+    enabled: dragEnabled,
+    itemOf: (id) => {
+      const item = board?.byId.get(id);
+      return item && (item.level === "requirement" || item.level === "bug") && item.lane
+        ? item
+        : undefined;
+    },
+    sprintsOf: (lane) => board?.laneModels[lane]?.sprints ?? [],
+    releaseStart: board?.start ?? 0,
+    pxPerWeek,
+    onDrop: write.drop,
+  });
+
+  const releaseKey = plan
+    ? plan.release?.kind === "node"
+      ? plan.release.path
+      : plan.release
+        ? `${String(plan.release.start)}..${String(plan.release.end)}`
+        : ""
+    : "";
+  const releaseStart = board?.start ?? 0;
+  const ready = board !== undefined;
+  const controls = usePlannerScroll(area, {
+    store,
+    releaseStart,
+    pxPerWeek,
+    step,
+    today,
+    releaseKey,
+    ready,
+    setStep: (next) => setSaved({ step: next }),
+    onBackgroundClick: () => setPanel(undefined),
+  });
+  const hold = usePlannerAnchor(area, board?.layout);
+  const renderWin = useRenderWindow(store, releaseStart, pxPerWeek);
+  const hidden = useSyncExternalStore(store.subscribe, () =>
+    board ? todayHidden(store.box, board.start, pxPerWeek, today) : false,
+  );
+  const visible = useVisibleDays(store, board ?? ({ start: 0 } as Board), pxPerWeek);
+
+  // Escape closes the open panel.
+  useEffect(() => {
+    if (!panel) return undefined;
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") setPanel(undefined);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [panel]);
+
+  const toggle = <T,>(set: ReadonlySet<T>, value: T): Set<T> => {
+    const next = new Set(set);
+    if (!next.delete(value)) next.add(value);
+    return next;
+  };
+
+  const setOption = (option: PlannerOption): void => {
+    send({ type: "setOptions", options: [option] });
+    // Shown at once; the host's next plan has the kept value.
+    setMessage((m) => {
+      if (!m) return m;
+      const current = m.options ?? DEFAULT_OPTIONS;
+      const next: PlanOptionValues =
+        option.name === "levels"
+          ? { ...current, levels: option.value }
+          : { ...current, [option.name]: option.value };
+      return { ...m, options: next };
+    });
+  };
+
+  const epics: EpicsMode =
+    !board || board.groupIds.length === 0
+      ? "folded"
+      : board.groupIds.every((id) => groupsOpen.has(id))
+        ? "unfolded"
+        : board.groupIds.some((id) => groupsOpen.has(id))
+          ? "mixed"
+          : "folded";
+
+  const sprintDays = (() => {
+    const first = plan?.cadences[0]?.sprints[0];
+    return first ? first.end - first.start + 1 : 14;
+  })();
+
+  const centreOn = (day: Day): void => {
+    const el = area.current;
+    if (el && board)
+      el.scrollTo({ left: scrollToDay(day, board.start, pxPerWeek, el.clientWidth) });
+  };
+
+  const levelsValue = {
+    cardId:
+      options.levels?.cardId ?? plan?.levels.card?.id ?? plan?.levels.portfolio.at(-1)?.id ?? "",
+    groupId: options.levels ? options.levels.groupId : (plan?.levels.group?.id ?? null),
+  };
+  const groupName = board?.names.group ?? "";
+  const label = message?.releaseLabel ?? "Release";
+  const releasePath = plan?.release?.kind === "node" ? plan.release.path : undefined;
+
+  const render = (target: HoverTarget) => {
+    const item = board?.byId.get(target.id);
+    if (!item || !board) return undefined;
+    const sprint = item.iterationPath.split("\\").pop() ?? "";
+    return {
+      label: `Work item ${String(item.id)}`,
+      content: (
+        <WorkItemHoverCard
+          id={item.id}
+          type={
+            board.types.get(item.type) ?? { name: item.type, color: "var(--fg-muted)", icon: "" }
+          }
+          state={{
+            name: CATEGORY_TEXT[item.category],
+            category: item.category === "Unknown" ? "Unknown" : item.category,
+          }}
+          title={item.title}
+          rows={[
+            ...(sprint ? [{ k: "Sprint", v: sprint }] : []),
+            ...(item.effort === undefined ? [] : [{ k: "Effort", v: `${String(item.effort)}d` }]),
+          ]}
+          onOpen={(id) => send({ type: "openItem", id })}
+        />
+      ),
+    };
+  };
+
+  const axis = board ? axisHeight(plan?.cadences.length ?? 0, pxPerWeek) : 0;
+
+  return (
+    <div className="pl-screen">
+      <div className="pl-head">
+        <PlannerHeader
+          release={label}
+          {...(releasePath ? { releasePath } : {})}
+          releases={[]}
+          onChooseRelease={() => send({ type: "chooseRelease" })}
+          loading={loading}
+          lock={{
+            locked: write.locked,
+            ...(write.minutesLeft === undefined ? {} : { minutesLeft: write.minutesLeft }),
+          }}
+          onLock={write.setLocked}
+          changes={write.groups.length}
+          logOpen={logOpen}
+          onLog={() => setLogOpen((o) => !o)}
+          upToDate={message !== undefined && !loading}
+          {...(error ? { error } : {})}
+          onRefresh={() => send({ type: "refresh" })}
+          legend={
+            <Button
+              variant="icon"
+              icon="info"
+              label="Legend"
+              expanded={panel === "legend"}
+              onClick={() => setPanel(panel === "legend" ? undefined : "legend")}
+            />
+          }
+          options={
+            <Button
+              variant="icon"
+              icon="sliders"
+              label="View options"
+              expanded={panel === "options"}
+              onClick={() => setPanel(panel === "options" ? undefined : "options")}
+            />
+          }
+        />
+        {panel === "legend" && plan && board && (
+          <div className="pl-pop pl-pop-legend">
+            <PlannerLegend
+              colourByEpic={options.colourByEpic}
+              groupName={board.names.groupSingular.toLowerCase()}
+              hues={board.hues}
+              light={light}
+            />
+          </div>
+        )}
+        {panel === "options" && plan && (
+          <div className="pl-pop pl-pop-options">
+            <PlannerOptions
+              levels={plan.levels}
+              value={{ ...options, levels: levelsValue }}
+              groupName={board?.names.groupSingular.toLowerCase() ?? "group"}
+              onChange={setOption}
+            />
+          </div>
+        )}
+      </div>
+      {board && (
+        <div className="pl-strip">
+          <ReleaseStrip
+            start={board.start}
+            end={board.end}
+            today={today}
+            from={visible.from}
+            to={visible.to}
+            startLabel={monthDay(board.start)}
+            endLabel={monthDay(board.end)}
+            {...(createdUntil(plan?.cadences ?? []) === undefined
+              ? {}
+              : {
+                  createdUntil: createdUntil(plan?.cadences ?? []) as Day,
+                  createdLabel: `sprints created until ${monthDay(createdUntil(plan?.cadences ?? []) as Day)}`,
+                })}
+            onCenter={centreOn}
+          />
+        </div>
+      )}
+      <div className="pl-toolbar">
+        <PlannerToolbar
+          epics={epics}
+          density={density}
+          groupName={groupName || "Groups"}
+          step={step}
+          todayHidden={hidden}
+          loading={loading && !board}
+          onEpics={(mode) => {
+            hold(undefined);
+            setGroupsOpen(mode === "unfolded" ? new Set(board?.groupIds ?? []) : new Set());
+          }}
+          onDensity={(d) => {
+            setDensity(d);
+            setSaved({ density: d });
+          }}
+          onZoom={(next) => controls.zoomTo(next)}
+          onToday={() => controls.toToday(true)}
+          onMove={(direction) => controls.moveDays(direction === "back" ? -sprintDays : sprintDays)}
+        />
+      </div>
+      {board && options.colourByEpic && board.groupColours.length > 0 && (
+        <div className="pl-colours" aria-label={`Colours by ${groupName.toLowerCase()}`}>
+          {board.groupColours.map((g) => (
+            <span key={g.id} className="pl-colour">
+              <EpicColourPicker
+                name={g.name}
+                hue={g.hue}
+                custom={g.custom}
+                light={light}
+                onPick={(colour) => send({ type: "setEpicColour", id: g.id, colour: colour ?? "" })}
+              />
+              <span className="pl-colour-name">{g.name}</span>
+            </span>
+          ))}
+        </div>
+      )}
+      <div
+        className="pl-scroll"
+        ref={area}
+        tabIndex={0}
+        aria-label="Release planner board"
+        style={{ scrollPaddingTop: axis, scrollPaddingLeft: LABEL_W }}
+      >
+        {board ? (
+          board.teams.length === 0 ? (
+            <p className="pl-state">No team has work in this release.</p>
+          ) : (
+            <TeamsBoard
+              cadences={
+                plan?.cadences.map((c) => ({
+                  key: c.key,
+                  teams: c.teams,
+                  sprints: c.sprints.map((s) => ({
+                    start: s.start,
+                    end: s.end,
+                    label: s.name,
+                    members: [],
+                    ...(s.projected ? { projected: true as const } : {}),
+                  })),
+                })) ?? []
+              }
+              releaseStart={board.start}
+              releaseEnd={board.end}
+              pxPerWeek={pxPerWeek}
+              today={today}
+              summary={`${String(board.teams.length)} ${board.teams.length === 1 ? "team" : "teams"}`}
+              layout={board.layout}
+              window={renderWin}
+              lanes={board.laneModels}
+              groups={board.groups}
+              cards={board.cards}
+              items={board.items}
+              density={density}
+              labels={board.labels}
+              onToggleLane={(team) => setFoldedLanes((s) => toggle(s, team))}
+              onToggleGroup={(id) => {
+                hold(`group:${String(id)}`);
+                setGroupsOpen((s) => toggle(s, id));
+              }}
+              onToggleCard={(id) => {
+                hold(`card:${String(id)}`);
+                setOpen((s) => toggle(s, id));
+              }}
+              onToggleDone={(key) => setUnfolded((s) => toggle(s, key))}
+              onOpen={(id) => send({ type: "openItem", id })}
+              pending={write.pending}
+              {...(dragEnabled ? { onDragStart: startDrag } : {})}
+              {...(dragging === undefined ? {} : { draggingId: dragging })}
+              {...(drop ? { drop } : {})}
+            />
+          )
+        ) : error ? (
+          <div className="pl-state">
+            <ViewState kind="error" title="The release could not be loaded" />
+          </div>
+        ) : plan ? (
+          <p className="pl-state">
+            No team has dated sprints in this release. Choose another release or a date range.
+          </p>
+        ) : (
+          <PlannerSkeleton />
+        )}
+      </div>
+      <TimelineFooter
+        footer={{ loading: write.text || (message?.footer ?? ""), asleep: [] }}
+        busy={loading || write.progress !== undefined}
+      />
+      <HoverCardHost area={area} render={render} />
+      {logOpen && (
+        <div className="pl-log">
+          <ChangeLogPanel
+            subtitle={`${label} · ${String(write.groups.length)} ${write.groups.length === 1 ? "change" : "changes"}`}
+            groups={write.groups}
+            locked={write.locked}
+            busy={write.progress !== undefined}
+            onUndo={write.undo}
+            onClose={() => setLogOpen(false)}
+          />
+        </div>
+      )}
+      <DragFloat store={drag} />
+      {write.dialog && (
+        <MoveDialog
+          title={write.dialog.title}
+          lines={write.dialog.lines}
+          dontAsk={false}
+          onConfirm={write.confirm}
+          onCancel={write.cancel}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The finish of the last sprint that exists in Azure DevOps (not projected); undefined when all are projected. */
+function createdUntil(
+  cadences: readonly { sprints: readonly { end: Day; projected?: true }[] }[],
+): Day | undefined {
+  const ends = cadences.flatMap((c) => c.sprints.filter((s) => !s.projected).map((s) => s.end));
+  return ends.length > 0 ? Math.max(...ends) : undefined;
+}

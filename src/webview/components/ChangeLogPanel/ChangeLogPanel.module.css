@@ -1,0 +1,116 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 380px;
+  max-width: calc(100vw - 2 * var(--space-4));
+  max-height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised-hover);
+  box-shadow: var(--shadow-pop);
+  color: var(--fg);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--hairline);
+}
+.title {
+  font: 600 var(--text-heading-size) / var(--text-heading-line) var(--font-display);
+}
+.subtitle {
+  color: var(--fg-muted);
+  font: 400 var(--text-id-size) / var(--text-id-line) var(--font-mono);
+}
+.close {
+  margin-left: auto;
+}
+.list {
+  flex: 1 1 auto;
+  overflow: auto;
+}
+.empty {
+  margin: var(--space-4);
+  color: var(--fg-muted);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1\.5);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--hairline);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.undone {
+  opacity: 0.55;
+}
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.time {
+  color: var(--fg-muted);
+  font: 400 var(--text-id-size) / var(--text-id-line) var(--font-mono);
+}
+.name {
+  font-weight: 600;
+}
+.undo {
+  margin-left: auto;
+}
+.tag {
+  margin-left: auto;
+  color: var(--fg-muted);
+  font: 400 var(--text-id-size) / var(--text-id-line) var(--font-mono);
+}
+.partial {
+  align-self: flex-start;
+  padding: 0 var(--space-1\.5);
+  border-radius: var(--radius-xs);
+  background: var(--warning-soft);
+  color: var(--warning-fg);
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+.line {
+  display: flex;
+  gap: var(--space-1\.5);
+  font: 400 var(--text-id-size) / var(--text-id-line) var(--font-mono);
+}
+.id {
+  flex: none;
+  min-width: 46px;
+  color: var(--link);
+}
+.error {
+  padding: var(--space-1\.5) var(--space-2);
+  border: 1px solid color-mix(in oklab, transparent, var(--danger) 45%);
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--bg), var(--danger) 10%);
+  color: var(--danger);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.footer {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--hairline);
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+.check {
+  flex: none;
+  width: 12px;
+  color: var(--success);
+}
+.waiting {
+  color: var(--fg-muted);
+}
+
+/* The field name apart from the values: muted, with its colon. */
+.field {
+  color: var(--fg-muted);
+}

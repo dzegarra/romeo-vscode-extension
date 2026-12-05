@@ -1,0 +1,267 @@
+// Plans of the planner page for its stories and tests: placeholder data and a fixed "today".
+import { T } from "../../../design/data.ts";
+import { parseDay, type Day } from "../../core/planner/dates.ts";
+import type {
+  Cadence,
+  Level,
+  Levels,
+  PlanItem,
+  PlanOptionValues,
+  PlanSnapshot,
+  PlanTone,
+  PlannerHostMessage,
+} from "../plannerProtocol.ts";
+
+const d = (iso: string): Day => parseDay(iso) as Day;
+
+/** The fixed local day of the stories and tests. */
+export const TODAY = d("2026-12-10");
+
+const sprints = (names: string, from: string, weeks: number, count: number, created: number) => {
+  const first = d(from);
+  return Array.from({ length: count }, (_, i) => ({
+    name: `${names} ${String(i + 1)}`,
+    start: first + i * weeks * 7,
+    end: first + i * weeks * 7 + weeks * 7 - 3,
+    ...(i >= created ? { projected: true as const } : {}),
+  }));
+};
+
+const twoWeeks: Cadence = {
+  key: "2w",
+  teams: ["Team A", "Team B"],
+  sprints: sprints("Sprint", "2026-11-16", 2, 6, 4),
+};
+const threeWeeks: Cadence = {
+  key: "3w",
+  teams: ["Team C"],
+  sprints: sprints("Iteration", "2026-11-09", 3, 4, 3),
+};
+const fourWeeks: Cadence = {
+  key: "4w",
+  teams: ["Team D"],
+  sprints: sprints("Cycle", "2026-11-16", 4, 3, 2),
+};
+
+const level = (id: string, name: string, rank: number, types: string[]): Level => ({
+  id,
+  name,
+  rank,
+  types,
+});
+const plural = (name: string): string => name + "s";
+const epics = level("lvl.group", plural(T.Epic.name), 0, [T.Epic.name]);
+const features = level("lvl.card", plural(T.Feature.name), 1, [T.Feature.name]);
+const requirements = level("lvl.req", plural(T.Pbi.name), 2, [T.Pbi.name]);
+
+const agile: Levels = {
+  requirement: requirements,
+  card: features,
+  group: epics,
+  portfolio: [epics, features],
+};
+/** Basic: one portfolio level and no group level above the cards. */
+const basic: Levels = {
+  requirement: level("lvl.req", plural(T.Issue.name), 1, [T.Issue.name]),
+  card: level("lvl.card", plural(T.Epic.name), 0, [T.Epic.name]),
+  portfolio: [level("lvl.card", plural(T.Epic.name), 0, [T.Epic.name])],
+};
+
+const TYPES = [T.Epic, T.Feature, T.Pbi, T.Bug, T.Issue].map(({ name, color, icon }) => ({
+  name,
+  color,
+  icon,
+}));
+
+let rev = 1;
+const item = (
+  id: number,
+  title: string,
+  type: { name: string },
+  level: PlanItem["level"],
+  extra: Partial<PlanItem> = {},
+): PlanItem => ({
+  id,
+  rev: rev++,
+  title,
+  type: type.name,
+  category: "InProgress",
+  level,
+  iterationPath: "Project\\Release 3",
+  tone: "committed" as PlanTone,
+  badges: [],
+  ...extra,
+});
+const at = (cadence: Cadence, n: number): [Day, Day] => {
+  const s = cadence.sprints[n] ?? cadence.sprints[0];
+  return [s?.start ?? 0, s?.end ?? 0];
+};
+const pbi = (
+  id: number,
+  title: string,
+  parentId: number,
+  lane: string,
+  cadence: Cadence,
+  n: number,
+  extra: Partial<PlanItem> = {},
+): PlanItem =>
+  item(id, title, T.Pbi, "requirement", {
+    parentId,
+    lane,
+    span: at(cadence, n),
+    effort: (id % 4) + 1,
+    ...extra,
+  });
+
+const laneItems = (lane: string, cadence: Cadence, base: number, group: string): PlanItem[] => [
+  item(base, group, T.Epic, "group", { lane }),
+  item(base + 1, `One-page ${group.toLowerCase()}`, T.Feature, "card", { lane, parentId: base }),
+  item(base + 2, `Saved options of ${group.toLowerCase()}`, T.Feature, "card", {
+    lane,
+    parentId: base,
+    tone: "new",
+    category: "Proposed",
+  }),
+  pbi(base + 3, "Pay with a saved card", base + 1, lane, cadence, 0, {
+    tone: "done",
+    category: "Completed",
+  }),
+  pbi(base + 4, "Validate the address", base + 1, lane, cadence, 1),
+  pbi(base + 5, "Show the order total", base + 1, lane, cadence, 1, {
+    tone: "new",
+    category: "Proposed",
+  }),
+  pbi(base + 6, "Tokenise the card", base + 2, lane, cadence, 2, {
+    tone: "new",
+    category: "Proposed",
+    badges: ["late"],
+  }),
+  item(base + 7, "Total drops the cents on a refund", T.Bug, "bug", {
+    parentId: base + 1,
+    lane,
+    span: at(cadence, 2),
+  }),
+];
+
+const plan = (
+  cadences: Cadence[],
+  items: PlanItem[],
+  levels: Levels = agile,
+  release: PlanSnapshot["release"] = { kind: "node", path: "Project\\Release 3" },
+): PlanSnapshot => ({ release, levels, cadences, items, types: TYPES });
+
+export const OPTIONS: PlanOptionValues = {
+  colourByEpic: true,
+  hideTitlePrefixes: false,
+  refreshOnReturn: true,
+};
+
+const planMessage = (snapshot: PlanSnapshot, footer: string): PlannerHostMessage => ({
+  type: "plan",
+  plan: snapshot,
+  footer,
+  releaseLabel: "Release 3",
+  options: OPTIONS,
+});
+
+/** Team A and Team B share one cadence: one header row. */
+export const ONE_CADENCE: PlannerHostMessage[] = [
+  { type: "loading", loading: false },
+  planMessage(
+    plan(
+      [twoWeeks],
+      [
+        ...laneItems("Team A", twoWeeks, 100, "Checkout revamp"),
+        ...laneItems("Team B", twoWeeks, 200, "Notifications"),
+      ],
+    ),
+    "Release 3 · 12 items · Team A, Team B",
+  ),
+];
+
+/** Team A and B (two weeks) and Team C (three weeks): two header rows. */
+export const TWO_CADENCES: PlannerHostMessage[] = [
+  { type: "loading", loading: false },
+  planMessage(
+    plan(
+      [twoWeeks, threeWeeks],
+      [
+        ...laneItems("Team A", twoWeeks, 100, "Checkout revamp"),
+        ...laneItems("Team B", twoWeeks, 200, "Notifications"),
+        ...laneItems("Team C", threeWeeks, 300, "Reports export"),
+      ],
+    ),
+    "Release 3 · 18 items · Team A, Team B, Team C",
+  ),
+];
+
+/** Three cadences (two, three and four weeks): three header rows. */
+export const THREE_CADENCES: PlannerHostMessage[] = [
+  { type: "loading", loading: false },
+  planMessage(
+    plan(
+      [twoWeeks, threeWeeks, fourWeeks],
+      [
+        ...laneItems("Team A", twoWeeks, 100, "Checkout revamp"),
+        ...laneItems("Team C", threeWeeks, 300, "Reports export"),
+        ...laneItems("Team D", fourWeeks, 400, "Search relevance"),
+      ],
+    ),
+    "Release 3 · 18 items · Team A, Team C, Team D",
+  ),
+];
+
+/** Basic: no group level above the cards, so every card sits in one group with no name. */
+export const BASIC: PlannerHostMessage[] = [
+  { type: "loading", loading: false },
+  planMessage(
+    plan(
+      [twoWeeks],
+      [
+        item(10, "Checkout", T.Epic, "card", { lane: "Team A" }),
+        item(11, "Search", T.Epic, "card", { lane: "Team A" }),
+        item(12, "Pay with a saved card", T.Issue, "requirement", {
+          lane: "Team A",
+          parentId: 10,
+          span: at(twoWeeks, 0),
+          effort: 2,
+        }),
+        item(13, "Validate the address", T.Issue, "requirement", {
+          lane: "Team A",
+          parentId: 10,
+          span: at(twoWeeks, 1),
+          effort: 3,
+          tone: "new",
+          category: "Proposed",
+        }),
+        item(14, "Fuzzy match on titles", T.Issue, "requirement", {
+          lane: "Team A",
+          parentId: 11,
+          span: at(twoWeeks, 2),
+          effort: 1,
+        }),
+      ],
+      basic,
+    ),
+    "Release 3 · 3 items · Team A",
+  ),
+];
+
+/** Before the first plan: the page is loading. */
+export const FIRST_LOAD: PlannerHostMessage[] = [{ type: "loading", loading: true }];
+
+/** The host could not read the plan, and there is none to keep. */
+export const ERROR: PlannerHostMessage[] = [
+  { type: "loading", loading: false },
+  {
+    type: "error",
+    message: "The planner teams' sprints could not be read. Check the connection and try again.",
+  },
+];
+
+/** A team that could not be read stays in the board as a lane that says so (PLANNER-191). */
+export const NOT_READ: PlannerHostMessage[] = ONE_CADENCE.map((m) =>
+  m.type === "plan"
+    ? { ...m, unread: [{ team: "Team E", reason: "its backlog could not be loaded." }] }
+    : m,
+);

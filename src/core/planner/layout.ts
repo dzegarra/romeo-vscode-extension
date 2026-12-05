@@ -80,6 +80,8 @@ export interface LayoutLane {
   groups: readonly LayoutGroup[];
   /** What a folded lane writes: the cards running in each span */
   running: readonly { from: Day; to: Day; count: number }[];
+  /** The lane is at least this tall (px): its label needs the room (the page measures it) */
+  minH?: number;
 }
 
 export interface TeamsLayoutInput {
@@ -568,7 +570,7 @@ export function layoutTeams(input: TeamsLayoutInput): TeamsLayout {
       lane.team,
       hiddenDone.map((entry) => place(entry.card, entry.group, spanOf(entry.card, entry.group))),
     );
-    y = Math.max(y - gap + SIZES.lanePad, top + SIZES.laneMin);
+    y = Math.max(y - gap + SIZES.lanePad, top + SIZES.laneMin, top + (lane.minH ?? 0));
     layout.lanes.push({ key: lane.team, name: lane.team, y: top, h: y - top, folded: false });
     y += SIZES.laneGap;
   }

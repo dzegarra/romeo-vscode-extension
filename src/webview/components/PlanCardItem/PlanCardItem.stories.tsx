@@ -1,0 +1,83 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import readme from "./README.md?raw";
+import { T } from "../../../../design/data.ts";
+import { componentDocs, width } from "../storyFrames.tsx";
+import type { PlanItemModel } from "../PlanCard/planCardTypes.ts";
+import { PlanCardItem } from "./PlanCardItem.tsx";
+
+const pbi: PlanItemModel = {
+  level: "requirement",
+  id: 1042,
+  title: "Pay with a saved card",
+  type: T.Pbi,
+  category: "InProgress",
+  hue: "var(--team-0)",
+  tone: "committed",
+  badges: [],
+  skill: "FE",
+  effort: "3d",
+  who: "User 2",
+};
+const bug: PlanItemModel = {
+  ...pbi,
+  level: "bug",
+  id: 1077,
+  title: "Total drops the cents on a refund",
+  type: T.Bug,
+  effort: "2h",
+  effortTip: "Time logged on it",
+  skill: undefined as never,
+  who: undefined as never,
+};
+
+const meta = {
+  title: "Cards/PlanCardItem",
+  component: PlanCardItem,
+  decorators: [width(300)],
+  args: { model: pbi },
+  parameters: {
+    docs: { description: { component: componentDocs(readme) } },
+    boardsUI: { layout: "column" },
+  },
+} satisfies Meta<typeof PlanCardItem>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Pbi: Story = {};
+export const Bug: Story = { args: { model: bug } };
+export const New: Story = { args: { model: { ...pbi, tone: "new", category: "Proposed" } } };
+export const Done: Story = { args: { model: { ...pbi, tone: "done", category: "Completed" } } };
+export const Unassigned: Story = {
+  args: { model: { ...pbi, who: undefined as never, effort: "–" } },
+};
+export const Badges: Story = {
+  args: { model: { ...pbi, badges: ["late", "sprint", "same"], error: true } },
+};
+export const NotPlanned: Story = { args: { model: { ...pbi, unplanned: true, effort: "–" } } };
+export const LongTitle: Story = {
+  args: {
+    model: {
+      ...pbi,
+      title: "Pay with a saved card on the one-page checkout when the cart has a gift",
+    },
+  },
+};
+export const Selectable: Story = { args: { onSelect: () => undefined, onOpen: () => undefined } };
+export const Selected: Story = { args: { model: { ...pbi, selected: true } } };
+export const Picked: Story = {
+  args: { model: { ...pbi, picked: true }, onSelect: () => undefined },
+};
+export const PendingMove: Story = { args: { model: { ...pbi, pending: "move" } } };
+export const PendingSpinner: Story = {
+  args: { model: { ...pbi, pending: "move", spinner: true } },
+};
+export const PendingLink: Story = { args: { model: { ...pbi, pending: "link" } } };
+export const NarrowColumn: Story = {
+  decorators: [],
+  args: { model: { ...pbi, width: 140, badges: ["late", "same"] } },
+};
+export const EagleView: Story = {
+  args: {
+    model: { ...pbi, eagle: true, width: 120, title: "Pay with a saved card on the checkout page" },
+  },
+};

@@ -1,0 +1,111 @@
+import type { CSSProperties, ReactNode } from "react";
+import { Avatar } from "../Avatar/Avatar.tsx";
+import { cx } from "../cx.ts";
+import { PlanBadge } from "../PlanBadge/PlanBadge.tsx";
+import type { PlanCardCallbacks, PlanItemModel } from "../PlanCard/planCardTypes.ts";
+import s from "../PlanCard/PlanCard.module.css";
+import { RefBadge } from "../RefBadge/RefBadge.tsx";
+
+/** A chip is small: the first badges (the worst first) show, the others are counted. */
+const MAX_BADGES = 2;
+/** A card of one column inside an open parent (140 px) has no room for a badge: only "+N". */
+const NARROW = 150;
+
+export interface PlanCardItemProps extends Pick<
+  PlanCardCallbacks,
+  "onOpen" | "onSelect" | "onDragStart"
+> {
+  model: PlanItemModel;
+}
+
+/**
+ * A requirement or a bug as a grey card with a border in the hue of its grouping: id, skill, badges, effort,
+ * assignee and the title. Readiness shows in the border and the surface. In the eagle view only the title.
+ */
+export function PlanCardItem({ model, onOpen, onSelect, onDragStart }: PlanCardItemProps) {
+  const { id, title } = model;
+  const effortClass = cx(s.effort, model.effort === "–" && s.none);
+  const effort: ReactNode =
+    model.pending === "move" && model.spinner ? (
+      <span className={s.spinner} role="status" aria-label="Writing" />
+    ) : (
+      <span className={effortClass} title={model.effortTip}>
+        {model.effort}
+      </span>
+    );
+  const max = model.width !== undefined && model.width < NARROW ? 0 : MAX_BADGES;
+  return (
+    <div
+      className={cx(
+        s.card,
+        s.item,
+        model.eagle && s.eagle,
+        s[model.shade ?? model.tone],
+        model.error && s.error,
+        model.unplanned && s.unplanned,
+        onSelect && s.selectable,
+        model.selected && s.selected,
+        model.picked && s.picked,
+        model.pending === "move" && s.pendingMove,
+        model.pending === "link" && s.pendingLink,
+        onDragStart && !model.pending && s.draggable,
+        model.dragging && s.dragSource,
+      )}
+      aria-busy={model.pending ? true : undefined}
+      style={{ "--hue": model.hue, width: model.width } as CSSProperties}
+      data-id={id}
+      data-tip="item"
+      aria-selected={model.picked ? true : undefined}
+      onClick={
+        onSelect
+          ? (event) => {
+              if (!(event.target instanceof Element && event.target.closest("button")))
+                onSelect(id, event.shiftKey);
+            }
+          : undefined
+      }
+      onPointerDown={
+        onDragStart && !model.pending
+          ? (event) => {
+              if (event.button === 0) onDragStart(id, event);
+            }
+          : undefined
+      }
+      onMouseDown={
+        onSelect
+          ? (event) => {
+              if (event.shiftKey) event.preventDefault();
+            }
+          : undefined
+      }
+    >
+      {!model.eagle && (
+        <div className={s.head}>
+          <RefBadge
+            kind="item"
+            id={id}
+            type={model.type}
+            size="sm"
+            title={title}
+            {...(model.category ? { category: model.category } : {})}
+            {...(onOpen ? { onClick: () => onOpen(id) } : {})}
+          />
+          {model.level === "requirement" && model.skill && (
+            <span className={s.skill}>{model.skill}</span>
+          )}
+          {model.badges.slice(0, max).map((badge) => (
+            <PlanBadge key={badge} kind={badge} tip={false} />
+          ))}
+          {model.badges.length > max && (
+            <span className={s.more} title={model.badges.slice(max).join(", ")}>
+              +{model.badges.length - max}
+            </span>
+          )}
+          {effort}
+          {model.who && <Avatar name={model.who} size="xs" card={false} />}
+        </div>
+      )}
+      <div className={cx(s.title, model.eagle && s.eagleTitle)}>{title}</div>
+    </div>
+  );
+}

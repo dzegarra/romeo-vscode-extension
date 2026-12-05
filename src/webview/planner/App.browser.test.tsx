@@ -1,0 +1,287 @@
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, describe, expect, it } from "vitest";
+import "../tokens.css";
+import "./page.css";
+import { installHarness, type Harness } from "../testing/harness.ts";
+import type { PlannerHostMessage } from "../plannerProtocol.ts";
+import { App } from "./App.tsx";
+import { ERROR, FIRST_LOAD, NOT_READ, ONE_CADENCE, TODAY, TWO_CADENCES } from "./fixtures.ts";
+
+// The planner page in a real browser (032 T020): each state, and what it posts.
+
+let root: Root | undefined;
+let host: HTMLDivElement | undefined;
+
+async function mount(h: Harness, messages?: PlannerHostMessage[]) {
+  host = document.createElement("div");
+  host.style.width = "1200px";
+  host.style.height = "700px";
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => root!.render(<App today={TODAY} />));
+  for (const m of messages ?? []) await act(async () => h.send(m));
+}
+
+afterEach(async () => {
+  await act(async () => root?.unmount());
+  host?.remove();
+});
+
+const text = () => host?.textContent ?? "";
+const click = async (el: Element | null | undefined) => {
+  expect(el).toBeTruthy();
+  await act(async () => (el as HTMLElement).click());
+};
+const button = (label: string): HTMLElement | null =>
+  host?.querySelector<HTMLElement>(`button[aria-label="${label}"]`) ?? null;
+
+describe("planner page (032 T020)", () => {
+  it("says it is ready and shows the skeleton while it loads", async () => {
+    const h = installHarness();
+    await mount(h, FIRST_LOAD);
+    expect(h.posted[0]).toEqual({ type: "ready" });
+    expect(host?.querySelector('[aria-label="Loading the release"]')).not.toBeNull();
+  });
+
+  it("draws the lanes, the groups and the footer once the plan arrives", async () => {
+    const h = installHarness();
+    await mount(h, ONE_CADENCE);
+    expect(host?.querySelector('[aria-label="Loading the release"]')).toBeNull();
+    expect(text()).toContain("Release planner");
+    expect(text()).toContain("Release 3");
+    expect(host?.querySelector('[data-lane="Team A"]')).not.toBeNull();
+    expect(host?.querySelector('[data-lane="Team B"]')).not.toBeNull();
+    expect(text()).toContain("Checkout revamp");
+    expect(text()).toContain("Release 3 · 12 items");
+  });
+
+  it("draws a team that was not read as a lane that says why", async () => {
+    const h = installHarness();
+    await mount(h, NOT_READ);
+    expect(host?.querySelector('[data-lane="Team E"]')).not.toBeNull();
+    expect(text()).toContain("Team E was not read: its backlog could not be loaded.");
+  });
+
+  it("unfolds a group to show its cards", async () => {
+    const h = installHarness();
+    await mount(h, ONE_CADENCE);
+    const before = host!.querySelectorAll('[data-tip="feature"]').length;
+    await click(host!.querySelector('[data-tip="epic"]'));
+    expect(host!.querySelectorAll('[data-tip="feature"]').length).toBeGreaterThan(before);
+  });
+
+  it("has one header row for one cadence and two for a 2 and a 3 week team", async () => {
+    const h = installHarness();
+    await mount(h, ONE_CADENCE);
+    const rows = () => host!.querySelectorAll('[class*="hr"]').length;
+    const one = rows();
+    expect(one).toBeGreaterThan(0);
+    await act(async () => root?.unmount());
+    host?.remove();
+    await mount(installHarness(), TWO_CADENCES);
+    expect(rows()).toBe(one + 1);
+    expect(text()).toContain("Sprint 1");
+    expect(text()).toContain("Iteration 1");
+  });
+
+  it("the release button asks the host to choose a release", async () => {
+    const h = installHarness();
+    await mount(h, ONE_CADENCE);
+    await click([...host!.querySelectorAll("button")].find((b) => b.textContent === "Release 3"));
+    expect(h.posted).toContainEqual({ type: "chooseRelease" });
+  });
+
+  it("a switch of the options posts setOptions with that option", async () => {
+    const h = installHarness();
+    await mount(h, ONE_CADENCE);
+    await click(button("View options"));
+    await click(host!.querySelector('button[role="switch"][aria-label="Hide title prefixes"]'));
+    expect(h.posted).toContainEqual({
+      type: "setOptions",
+      options: [{ name: "hideTitlePrefixes", value: true }],
+    });
+  });
+
+  it("the id of an item card posts openItem", async () => {
+    const h = installHarness();
+    await mount(h, ONE_CADENCE);
+    await click(host!.querySelector('[data-tip="epic"]'));
+    await click(host!.querySelector('[data-tip="feature"]'));
+    const badge = host!.querySelector<HTMLElement>(
+      '[data-tip="item"] button, [data-tip="item"] [role="button"]',
+    );
+    await click(badge);
+    expect(h.posted.some((m) => (m as { type: string }).type === "openItem")).toBe(true);
+  });
+
+  it("Refresh posts refresh and the error line offers Retry", async () => {
+    const h = installHarness();
+    await mount(h, ERROR);
+    expect(text()).toContain("could not be read");
+    await click([...host!.querySelectorAll("button")].find((b) => b.textContent === "Retry"));
+    expect(h.posted).toContainEqual({ type: "refresh" });
+  });
+
+  it("scrolling away shows '‹ Today' shows only once today is out of view", async () => {
+    const h = installHarness();
+    await mount(h, ONE_CADENCE);
+    expect(text()).not.toContain("Today");
+    for (let i = 0; i < 3; i++) await click(button("Zoom in (Ctrl + wheel)"));
+    const scroll = host!.querySelector<HTMLElement>(".pl-scroll")!;
+    await act(async () => {
+      scroll.scrollLeft = 5000;
+      scroll.dispatchEvent(new Event("scroll"));
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(button("Back to today (Home)")).not.toBeNull();
+    await click(button("Back to today (Home)"));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 100));
+    });
+    expect(button("Back to today (Home)")).toBeNull();
+  });
+
+  describe("edit plan: drag, drop and the dialog (032 T027)", () => {
+    /** Opens the first group and card of Team A so its items are drawn; returns the card of "Validate the address". */
+    async function openItems(h: Harness) {
+      await mount(h, ONE_CADENCE);
+      await click(host!.querySelector('[data-tip="epic"]'));
+      await click(host!.querySelector('[data-tip="feature"]'));
+      const card = host!.querySelector<HTMLElement>('[data-tip="item"][data-id="104"]');
+      expect(card).not.toBeNull();
+      return card!;
+    }
+
+    /** A drag of the card to `weeks` weeks after the release start, in the lane of Team A (the page of the test is narrow: stay near the left). */
+    async function dragTo(card: HTMLElement, weeks: number, release = true) {
+      const lane = host!.querySelector<HTMLElement>('[data-lane="Team A"]')!;
+      const point = () => {
+        const left = lane.parentElement!.getBoundingClientRect().left;
+        return {
+          x: left + 200 + weeks * 80 + 40,
+          y: lane.getBoundingClientRect().top + 8,
+        };
+      };
+      const from = card.getBoundingClientRect();
+      const down = { bubbles: true, button: 0, clientX: from.left + 20, clientY: from.top + 6 };
+      await act(async () => card.dispatchEvent(new PointerEvent("pointerdown", down)));
+      const to = point();
+      for (const p of [{ x: from.left + 40, y: from.top + 20 }, to])
+        await act(async () =>
+          window.dispatchEvent(
+            new PointerEvent("pointermove", { bubbles: true, clientX: p.x, clientY: p.y }),
+          ),
+        );
+      if (release)
+        await act(async () =>
+          window.dispatchEvent(
+            new PointerEvent("pointerup", { bubbles: true, clientX: to.x, clientY: to.y }),
+          ),
+        );
+    }
+
+    it("locked: a card cannot be dragged and nothing is posted", async () => {
+      const h = installHarness();
+      const card = await openItems(h);
+      await dragTo(card, 1);
+      expect(host!.querySelector('[data-testid="drag-ghost"]')).toBeNull();
+      expect(h.posted.some((m) => (m as { type: string }).type === "drop")).toBe(false);
+    });
+
+    it("Edit plan posts unlock and follows lockState", async () => {
+      const h = installHarness();
+      await mount(h, ONE_CADENCE);
+      await click([...host!.querySelectorAll("button")].find((b) => b.textContent === "Edit plan"));
+      expect(h.posted).toContainEqual({ type: "unlock" });
+      await act(async () => h.send({ type: "lockState", locked: false, remainingMinutes: 10 }));
+      expect(text()).toContain("Editing · locks in 10 min");
+      await click(
+        [...host!.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Editing")),
+      );
+      expect(h.posted).toContainEqual({ type: "lock" });
+    });
+
+    it("unlocked: the sprint under the card is highlighted and the drop posts drop", async () => {
+      const h = installHarness();
+      const card = await openItems(h);
+      await act(async () => h.send({ type: "lockState", locked: false, remainingMinutes: 10 }));
+      await dragTo(card, 1, false);
+      expect(host!.querySelector('[data-testid="drag-ghost"]')).not.toBeNull();
+      expect(host!.querySelector('[data-testid="drop-zone"]')).not.toBeNull();
+      expect(text()).toMatch(/Drop: Sprint \d · 10 wd/);
+      await act(async () => window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true })));
+      const drop = h.posted.find((m) => (m as { type: string }).type === "drop") as
+        | { id: number; lane: string; day: number }
+        | undefined;
+      expect(drop).toMatchObject({ type: "drop", id: 104, lane: "Team A" });
+      // The click that follows a drop is swallowed for a moment.
+      await act(async () => new Promise((r) => setTimeout(r, 80)));
+    });
+
+    it("Escape cancels the drag: no drop is posted", async () => {
+      const h = installHarness();
+      const card = await openItems(h);
+      await act(async () => h.send({ type: "lockState", locked: false }));
+      await dragTo(card, 1, false);
+      await act(async () =>
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+      );
+      expect(host!.querySelector('[data-testid="drag-ghost"]')).toBeNull();
+      expect(h.posted.some((m) => (m as { type: string }).type === "drop")).toBe(false);
+    });
+
+    it("a moveDialog is confirmed with confirmMove and cancelled with cancelMove", async () => {
+      const h = installHarness();
+      await mount(h, ONE_CADENCE);
+      const dialog = {
+        type: "moveDialog" as const,
+        dialog: {
+          itemId: 104,
+          title: "Move Validate the address",
+          lines: [{ label: "Iteration", text: "Sprint 2 to Sprint 3", tone: "plain" as const }],
+        },
+      };
+      await act(async () => h.send(dialog));
+      expect(host!.querySelector('[role="dialog"]')).not.toBeNull();
+      await click([...host!.querySelectorAll("button")].find((b) => b.textContent === "Move"));
+      expect(h.posted).toContainEqual({ type: "confirmMove" });
+      expect(host!.querySelector('[role="dialog"]')).toBeNull();
+      await act(async () => h.send(dialog));
+      await click([...host!.querySelectorAll("button")].find((b) => b.textContent === "Cancel"));
+      expect(h.posted).toContainEqual({ type: "cancelMove" });
+    });
+
+    it("pending marks the card, writeProgress the footer, changes opens the log with Undo", async () => {
+      const h = installHarness();
+      const card = await openItems(h);
+      await act(async () => h.send({ type: "lockState", locked: false }));
+      await act(async () => h.send({ type: "pending", ids: [104] }));
+      await act(async () => h.send({ type: "writeProgress", group: "g1", done: 1, total: 3 }));
+      expect(card.getAttribute("aria-busy")).toBe("true");
+      expect(text()).toContain("Writing · 1 of 3…");
+      await act(async () => h.send({ type: "pending", ids: [] }));
+      await act(async () =>
+        h.send({
+          type: "changes",
+          groups: [
+            {
+              id: "g1",
+              at: Date.now(),
+              title: "Move Validate the address",
+              lines: [{ id: 104, field: "Iteration", old: "Sprint 2", new: "Sprint 3", rev: 2 }],
+              state: "applied",
+            },
+          ],
+        }),
+      );
+      await click(
+        button("Changes") ??
+          [...host!.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Changes")),
+      );
+      expect(host!.querySelector('[aria-label="Changes written by the planner"]')).not.toBeNull();
+      await click([...host!.querySelectorAll("button")].find((b) => b.textContent === "Undo"));
+      expect(h.posted).toContainEqual({ type: "undo", group: "g1" });
+    });
+  });
+});

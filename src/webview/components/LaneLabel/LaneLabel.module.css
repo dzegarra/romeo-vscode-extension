@@ -1,0 +1,133 @@
+/* Sticky: the lane box is as wide as the timeline, the label stays at the left of the window. It has no background: it
+ * lies on the see-through strip of the column. The parent sets --label-width and --axis-height. */
+.label {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  box-sizing: border-box;
+  width: var(--label-width, 100%);
+  height: 100%;
+}
+
+/* Sticky at the top too, under the axis, until the end of its lane (the label is as tall as the lane) */
+.stick {
+  position: sticky;
+  top: var(--axis-height, 0px);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: var(--space-3) 10px var(--space-3) var(--space-3);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--text-title-size);
+  text-align: left;
+}
+
+.button {
+  cursor: pointer;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.name b {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.caret {
+  flex: none;
+  width: 10px;
+  color: var(--fg-muted);
+  font-size: 10px;
+}
+
+.sub,
+.stats,
+.line,
+.alert {
+  padding-left: var(--space-4);
+  color: var(--fg-muted);
+  font-size: 11.5px;
+}
+
+.teams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding-left: var(--space-4);
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-0\.5) 10px;
+}
+
+.stats span {
+  white-space: nowrap;
+}
+
+.stats b {
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.stats .alertCount {
+  color: var(--danger);
+}
+
+.bar {
+  position: relative;
+  width: 64px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--track);
+}
+
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 2px;
+  background: var(--fg);
+}
+
+.alert {
+  color: var(--danger);
+}
+
+.action {
+  align-self: flex-start;
+  height: 22px;
+  margin: var(--space-1) 0 0 var(--space-4);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 5px;
+  background: var(--raised);
+  color: var(--fg);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}

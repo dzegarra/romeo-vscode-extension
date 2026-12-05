@@ -1,0 +1,107 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ChangeGroup } from "../../plannerProtocol.ts";
+import readme from "./README.md?raw";
+import { componentDocs } from "../storyFrames.tsx";
+import { ChangeLogPanel } from "./ChangeLogPanel.tsx";
+
+const meta = {
+  title: "Planner/ChangeLogPanel",
+  component: ChangeLogPanel,
+  parameters: {
+    docs: { description: { component: componentDocs(readme) } },
+    boardsUI: { layout: "row", padding: 8 },
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 600, height: 460, position: "relative" }}>
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof ChangeLogPanel>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const at = new Date(2026, 11, 4, 10, 52).getTime();
+const applied: ChangeGroup = {
+  id: "g3",
+  at,
+  title: "Move #60301 to Sprint 128",
+  state: "applied",
+  lines: [
+    {
+      id: 60301,
+      field: "Iteration",
+      old: "Platform Sprint 127",
+      new: "Platform Sprint 128",
+      rev: 4,
+    },
+    { id: 68120, field: "Iteration", old: "Sprint 127", new: "Sprint 128", rev: 2 },
+  ],
+};
+const partly: ChangeGroup = {
+  id: "g2",
+  at: at - 3_600_000,
+  title: "Move 3 work items to Sprint 129",
+  state: "partly",
+  error: "#68131 was changed by someone else since: it was not written.",
+  lines: [{ id: 68130, field: "Iteration", old: "Sprint 128", new: "Sprint 129", rev: 7 }],
+};
+const undone: ChangeGroup = {
+  id: "g1",
+  at: at - 86_400_000,
+  title: "Assign #60295 to Ana Ruiz",
+  state: "undone",
+  lines: [{ id: 60295, field: "Assigned To", old: "Unassigned", new: "Ana Ruiz", rev: 3 }],
+};
+
+export const Applied: Story = {
+  args: { subtitle: "MVP R3 · 1 change", groups: [applied] },
+};
+
+export const PartlyApplied: Story = {
+  args: { subtitle: "MVP R3 · 2 changes", groups: [applied, partly] },
+};
+
+/** Undo found conflicts: one box per line. */
+export const PartlyAppliedConflicts: Story = {
+  args: {
+    subtitle: "MVP R3 · 2 changes",
+    groups: [
+      applied,
+      {
+        ...partly,
+        error:
+          "#68131 was changed by someone else since: it was not written.\n#68132 was changed by someone else since: it was not written.",
+      },
+    ],
+  },
+};
+
+export const Undone: Story = {
+  args: { subtitle: "MVP R3 · 3 changes", groups: [applied, partly, undone] },
+};
+
+/** The plan is locked: Undo is disabled until "Edit plan". */
+export const Locked: Story = {
+  args: { subtitle: "MVP R3 · 1 change", groups: [applied], locked: true },
+};
+
+export const Writing: Story = {
+  args: {
+    subtitle: "MVP R3 · 1 change",
+    groups: [undone],
+    busy: true,
+    writing: {
+      title: "Move 3 work items to Sprint 129",
+      done: 1,
+      lines: [
+        { id: 68130, text: "Iteration Sprint 128 → Sprint 129" },
+        { id: 68131, text: "Iteration Sprint 128 → Sprint 129" },
+        { id: 68132, text: "Iteration Sprint 128 → Sprint 129" },
+      ],
+    },
+  },
+};
+
+export const Empty: Story = { args: { subtitle: "MVP R3 · 0 changes", groups: [] } };

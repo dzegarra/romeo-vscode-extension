@@ -116,5 +116,9 @@ describe("planner geometry in days", () => {
       false,
     );
     expect(boxInView({ x: 600, y: 0, w: 100, h: 20 }, { ...view, covered: 300 })).toBe(false);
+    // the real axis height replaces AXIS_H: a taller axis puts the box lower, so it can fall off the bottom
+    const short = { ...view, height: 100 };
+    expect(boxInView({ x: LABEL_W, y: 0, w: 100, h: 20 }, { ...short, axis: 20 })).toBe(true);
+    expect(boxInView({ x: LABEL_W, y: 0, w: 100, h: 20 }, { ...short, axis: 90 })).toBe(false);
   });
 });

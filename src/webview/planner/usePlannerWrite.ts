@@ -1,0 +1,102 @@
+// What the host says about a write and the lock (032 T027; old `usePlannerWrite`): the lock, the items whose write waits
+// for Azure DevOps, the progress, the change log and the dialog a move waits on. The page's messages go through `send`.
+import { useCallback, useState } from "react";
+import type {
+  ChangeGroup,
+  MoveDialogData,
+  PlannerHostMessage,
+  PlannerMessage,
+} from "../plannerProtocol.ts";
+
+export interface WriteState {
+  /** The plan is locked: nothing can be dragged (the host enforces it too). */
+  locked: boolean;
+  minutesLeft?: number;
+  /** Items whose write waits: a pending mark on their cards. */
+  pending: ReadonlySet<number>;
+  /** The write that runs: the footer says "Writing · 2 of 5…". */
+  progress?: { group: string; done: number; total: number };
+  groups: readonly ChangeGroup[];
+  /** The move that waits for `confirmMove` or `cancelMove`. */
+  dialog: MoveDialogData | null;
+}
+
+export interface PlannerWrite extends WriteState {
+  /** The footer line of the write, or empty. */
+  text: string;
+  /** Feed it every host message: it keeps what is about writes and returns false for any other. */
+  onHost: (message: PlannerHostMessage) => boolean;
+  setLocked: (locked: boolean) => void;
+  drop: (id: number, lane: string, day: number) => void;
+  confirm: () => void;
+  cancel: () => void;
+  undo: (group: string) => void;
+}
+
+const NONE: ReadonlySet<number> = new Set();
+
+export function writeText(progress: WriteState["progress"]): string {
+  return progress ? `Writing · ${String(progress.done)} of ${String(progress.total)}…` : "";
+}
+
+export function usePlannerWrite(send: (message: PlannerMessage) => void): PlannerWrite {
+  const [state, setState] = useState<WriteState>({
+    locked: true,
+    pending: NONE,
+    groups: [],
+    dialog: null,
+  });
+
+  const onHost = useCallback((m: PlannerHostMessage): boolean => {
+    switch (m.type) {
+      case "lockState":
+        setState((s) => ({
+          ...s,
+          locked: m.locked,
+          ...(m.remainingMinutes === undefined ? {} : { minutesLeft: m.remainingMinutes }),
+          ...(m.locked ? { minutesLeft: undefined } : {}),
+        }));
+        return true;
+      case "pending":
+        setState((s) => ({
+          ...s,
+          pending: new Set(m.ids),
+          // The write is over when nothing waits.
+          ...(m.ids.length === 0 ? { progress: undefined } : {}),
+        }));
+        return true;
+      case "writeProgress":
+        setState((s) => ({
+          ...s,
+          progress: { group: m.group, done: m.done, total: m.total },
+        }));
+        return true;
+      case "changes":
+        setState((s) => ({ ...s, groups: m.groups }));
+        return true;
+      case "moveDialog":
+        setState((s) => ({ ...s, dialog: m.dialog }));
+        return true;
+      default:
+        return false;
+    }
+  }, []);
+
+  const progress = state.progress;
+  return {
+    ...state,
+    text: writeText(progress),
+    onHost,
+    setLocked: (locked) => send({ type: locked ? "lock" : "unlock" }),
+    drop: (id, lane, day) => send({ type: "drop", id, lane, day }),
+    confirm: () => {
+      setState((s) => ({ ...s, dialog: null }));
+      send({ type: "confirmMove" });
+    },
+    cancel: () => {
+      setState((s) => ({ ...s, dialog: null }));
+      send({ type: "cancelMove" });
+    },
+    undo: (group) => send({ type: "undo", group }),
+  };
+}

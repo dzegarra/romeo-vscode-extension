@@ -1,0 +1,62 @@
+/* The frame of the Release planner board (032 T018). Lane and card positions are runtime values (inline top/height/left). */
+.board {
+  position: relative;
+  box-sizing: border-box;
+  background: var(--page, var(--bg));
+}
+/* Sticks to the top of the scroller; above the lane labels (5) and the cards */
+.axis {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+}
+.body {
+  position: relative;
+}
+.lane {
+  position: absolute;
+  left: 0;
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--bg), var(--fg) 3%);
+}
+/* The strip behind every label: see-through and blurred so nothing passes under it sharp. No overflow on the lane: the label sticks to the scroller. */
+.labels {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--label-width);
+  border-right: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  background: color-mix(in oklab, var(--bg) 82%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.days {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.note {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding-left: var(--space-6);
+  color: var(--fg-muted);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+  pointer-events: none;
+}
+/* The message sits on the page colour, above today's line and the sprint cells, so it stays legible. */
+.note > * {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--page, var(--bg));
+}

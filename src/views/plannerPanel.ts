@@ -1,6 +1,13 @@
 import { Emitter } from "../core/emitter";
+import { dayToIso } from "../core/planner/dates";
+import { EditLock } from "../core/planner/lock";
+import type { Release, ReleaseNode } from "../core/planner/release";
+import type { PlannerOptions, PlannerState, PlannerStore } from "../store/plannerStore";
 import {
   parsePlannerMessage,
+  type ChangeGroup,
+  type Day,
+  type PlanOptionValues,
   type PlanSnapshot,
   type PlannerHostMessage,
   type PlannerMessage,
@@ -48,6 +55,16 @@ export interface PlannerPanelDeps {
   /** What the page draws now. */
   plan: () => PlanSnapshot | undefined;
   loading: () => boolean;
+  /** The footer line: what loads and what was left out. */
+  footer?: () => string | undefined;
+  /** The saved page options, sent with the plan (the header and the options panel show them). */
+  options?: () => PlanOptionValues | undefined;
+  /** The teams that could not be read, sent with the plan (PLANNER-191). */
+  unread?: () => { team: string; reason: string }[] | undefined;
+  /** The Epic colours the user chose, sent with the plan. */
+  epicColours?: () => Record<string, string> | undefined;
+  /** The change log of the release on screen, sent with the plan. */
+  changes?: () => ChangeGroup[] | undefined;
   error: () => string | undefined;
   /** `romeo-azdo.planner.lockAfterMinutes`, read at each unlock or use. */
   lockAfterMinutes: () => number;
@@ -64,7 +81,7 @@ export class PlannerPanel implements Disposable {
   private subscriptions: Disposable[] = [];
   private pendingItem: number | undefined;
   private timer: ReturnType<typeof setTimeout> | undefined;
-  private deadline: number | undefined;
+  private readonly editLock = new EditLock(undefined, () => this.now());
   private readonly visibleEmitter = new Emitter<boolean>();
   /** Fires when the panel shows or hides (or closes: false); the store reads only while shown. */
   readonly onDidChangeVisible = this.visibleEmitter.event;
@@ -80,7 +97,7 @@ export class PlannerPanel implements Disposable {
   }
 
   get locked(): boolean {
-    return this.deadline === undefined;
+    return this.editLock.locked;
   }
 
   /** Shows the one tab (created once, then brought forward); `id`: an item to find on the board. */
@@ -110,7 +127,23 @@ export class PlannerPanel implements Disposable {
   update(): void {
     this.post({ type: "loading", loading: this.deps.loading() });
     const plan = this.deps.plan();
-    if (plan) this.post({ type: "plan", plan });
+    if (plan) {
+      const footer = this.deps.footer?.();
+      const options = this.deps.options?.();
+      const epicColours = this.deps.epicColours?.();
+      const unread = this.deps.unread?.();
+      this.post({
+        type: "plan",
+        plan,
+        ...(footer ? { footer } : {}),
+        ...(plan.release ? { releaseLabel: releaseLabel(plan.release) } : {}),
+        ...(options ? { options } : {}),
+        ...(epicColours ? { epicColours } : {}),
+        ...(unread && unread.length > 0 ? { unread } : {}),
+      });
+    }
+    const changes = this.deps.changes?.();
+    if (changes) this.post({ type: "changes", groups: changes });
     const error = this.deps.error();
     if (error) this.post({ type: "error", message: error });
     this.checkPending();
@@ -138,25 +171,24 @@ export class PlannerPanel implements Disposable {
   }
 
   private postLock(): void {
-    if (this.deadline === undefined) this.post({ type: "lockState", locked: true });
-    else {
-      const remainingMinutes = Math.max(1, Math.ceil((this.deadline - this.now()) / 60_000));
-      this.post({ type: "lockState", locked: false, remainingMinutes });
-    }
+    this.post({ type: "lockState", ...this.editLock.view() });
   }
 
   /** (Re)starts the idle countdown: a move or a drag, or the unlock itself. */
-  private arm(): void {
+  private arm(unlock: boolean): void {
     if (this.timer) clearTimeout(this.timer);
-    const minutes = Math.max(1, this.deps.lockAfterMinutes());
-    this.deadline = this.now() + minutes * 60_000;
-    this.timer = setTimeout(() => this.lock(), minutes * 60_000);
+    this.editLock.setMinutes(this.deps.lockAfterMinutes());
+    if (unlock) this.editLock.unlock();
+    else this.editLock.touch();
+    const { remainingMinutes } = this.editLock.view();
+    if (remainingMinutes === undefined) return;
+    this.timer = setTimeout(() => this.lock(), remainingMinutes * 60_000);
   }
 
   private lock(): void {
     if (this.timer) clearTimeout(this.timer);
     this.timer = undefined;
-    this.deadline = undefined;
+    this.editLock.lock();
     this.postLock();
   }
 
@@ -180,7 +212,7 @@ export class PlannerPanel implements Disposable {
     }
     if (m.type === "lock") return this.lock();
     if (m.type === "unlock") {
-      this.arm();
+      this.arm(true);
       this.postLock();
       return;
     }
@@ -189,7 +221,7 @@ export class PlannerPanel implements Disposable {
         this.postLock(); // the page learns it is locked; nothing is written
         return;
       }
-      if (m.type === "drop") this.arm();
+      if (m.type === "drop") this.arm(false);
     }
     this.deps.onMessage?.(m);
   }
@@ -204,4 +236,92 @@ export class PlannerPanel implements Disposable {
     this.subscriptions = [];
     this.visibleEmitter.fire(false);
   }
+}
+
+/** The release in words: a node's name, or the dates of a range. */
+export const releaseLabel = (r: Release): string =>
+  r.kind === "node"
+    ? (r.path.split("\\").pop() ?? r.path)
+    : `${dayToIso(r.start)} to ${dayToIso(r.end)}`;
+
+/** The footer: what loads (release, teams, cards) and the teams left out (PLANNER-191). */
+export function plannerFooter(state: PlannerState): string | undefined {
+  const parts: string[] = [];
+  const plan = state.plan;
+  if (plan?.release) {
+    const cards = plan.snapshot.items.filter((i) => i.level === "requirement" || i.level === "bug");
+    parts.push(
+      `${releaseLabel(plan.release)} \u00b7 ${cards.length} ${cards.length === 1 ? "item" : "items"}` +
+        (plan.teams.length > 0 ? ` \u00b7 ${plan.teams.join(", ")}` : ""),
+    );
+  }
+  if (state.unread.length > 0)
+    parts.push(`Not read: ${state.unread.map((u) => `${u.team} (${u.reason})`).join("; ")}`);
+  return parts.length > 0 ? parts.join(". ") : undefined;
+}
+
+/** What the write messages need from the writer (`store/plannerWriter.ts`). */
+export interface PlannerWriterLike {
+  drop(id: number, lane: string, day: Day): Promise<void>;
+  confirm(): Promise<void>;
+  cancel(): void;
+  undo(group: string): Promise<void>;
+}
+
+/** What the feature messages need from the editor (supplied by `plannerPanelHost.ts`). */
+export interface PlannerFeatureDeps {
+  store: Pick<PlannerStore, "state" | "chooseRelease" | "setOptions" | "refresh">;
+  /** The menu: the nodes plus "Date range\u2026"; undefined when the user cancels. */
+  pickRelease: (
+    releases: readonly ReleaseNode[],
+    current?: Release,
+  ) => Promise<Release | undefined>;
+  /** The writes of the page (drop, confirm, cancel, undo); absent: they are ignored. */
+  writer?: PlannerWriterLike;
+  setEpicColour: (id: number, colour: string) => PromiseLike<void> | void;
+  openItem: (id: number) => PromiseLike<unknown> | void;
+}
+
+/** The handler of the page's feature messages (writes go to the writer, which re-checks them). */
+export function plannerFeatureHandler(
+  deps: PlannerFeatureDeps,
+): (message: PlannerRouted) => Promise<void> {
+  return async (m) => {
+    const { store } = deps;
+    switch (m.type) {
+      case "refresh":
+        return store.refresh();
+      case "chooseRelease": {
+        const current = store.state.plan?.release;
+        const release = await deps.pickRelease(store.state.plan?.releases ?? [], current);
+        if (release) await store.chooseRelease(release);
+        return;
+      }
+      case "setOptions": {
+        const change: Partial<PlannerOptions> = {};
+        for (const o of m.options) {
+          if (o.name === "levels") change.levels = o.value;
+          else change[o.name] = o.value;
+        }
+        return store.setOptions(change);
+      }
+      case "setEpicColour":
+        await deps.setEpicColour(m.id, m.colour);
+        return;
+      case "openItem":
+        await deps.openItem(m.id);
+        return;
+      case "drop":
+        return deps.writer?.drop(m.id, m.lane, m.day);
+      case "confirmMove":
+        return deps.writer?.confirm();
+      case "cancelMove":
+        deps.writer?.cancel();
+        return;
+      case "undo":
+        return deps.writer?.undo(m.group);
+      default:
+        return;
+    }
+  };
 }

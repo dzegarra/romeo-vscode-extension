@@ -1,0 +1,52 @@
+/* The backdrop of a lane (032): fills the days area of the lane; cards sit above it */
+.cells {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--hairline);
+}
+
+.band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in oklab, var(--bg), var(--link) 6%);
+  box-shadow:
+    inset 1px 0 0 color-mix(in oklab, var(--bg), var(--link) 35%),
+    inset -1px 0 0 color-mix(in oklab, var(--bg), var(--link) 35%);
+}
+
+.projected {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--bg), var(--fg) 9%) 0 1px,
+    transparent 1px var(--space-1\.5)
+  );
+}
+
+.gap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: var(--space-1\.5);
+  overflow: hidden;
+  border-right: 1px dashed var(--hairline-strong);
+  border-left: 1px dashed var(--hairline-strong);
+  color: var(--fg-subtle);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  white-space: nowrap;
+}

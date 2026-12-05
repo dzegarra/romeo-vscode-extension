@@ -433,7 +433,7 @@ export class PlannerStore {
       cadences,
       teams: teams.map((t) => t.name),
       epicColours: settings.epicColours,
-      snapshot: toPlanSnapshot({ release, levels, cadences, model }),
+      snapshot: toPlanSnapshot({ types: process.types, release, levels, cadences, model }),
     };
     return {
       plan,

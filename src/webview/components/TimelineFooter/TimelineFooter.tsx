@@ -13,6 +13,8 @@ export interface TimelineFooterProps {
   onJump?: (id: string) => void;
   /** Whole team: Retry after the team's work could not be read. */
   onRetry?: () => void;
+  /** The ring turns beside the loading line; false: the line is plain text (the planner's "what is loaded"). */
+  busy?: boolean;
 }
 
 /** Whole team: the owner after an asleep badge, "(you)" or the first name. */
@@ -31,6 +33,7 @@ export function TimelineFooter({
   asleepAfterDays = 1,
   onJump,
   onRetry,
+  busy = true,
 }: TimelineFooterProps) {
   const loading = footer?.loading ?? "";
   const asleep = footer?.asleep ?? [];
@@ -41,7 +44,7 @@ export function TimelineFooter({
     <footer className={s.root}>
       {loading !== "" && (
         <span className={s.load} role="status">
-          <span className={s.spinner} aria-hidden="true" />
+          {busy && <span className={s.spinner} aria-hidden="true" />}
           {loading}
         </span>
       )}

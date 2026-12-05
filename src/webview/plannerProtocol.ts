@@ -29,11 +29,21 @@ export type Levels = { requirement: Level; card?: Level; group?: Level; portfoli
 /** From the state category: Proposed, InProgress, Resolved and Completed. */
 export type PlanTone = "new" | "committed" | "done";
 
+/** The state category of an item, for its badge (Resolved and Completed are both `Completed`). */
+export type PlanCategory = "Proposed" | "InProgress" | "Completed" | "Unknown";
+
+/** The colour and icon of a work item type (the process's own), by type name. */
+export type PlanType = { name: string; color: string; icon: string };
+
 export type PlanBadgeName = "late" | "same" | "sprint";
 
 export type PlanItem = {
   id: number;
   rev: number;
+  title: string;
+  /** The process's name of the type (a key of `PlanSnapshot.types`). */
+  type: string;
+  category: PlanCategory;
   level: "group" | "card" | "requirement" | "bug";
   lane?: string;
   span?: [Day, Day];
@@ -57,6 +67,13 @@ export type ChangeGroup = {
   error?: string;
 };
 
+/** What the host asks the person to confirm before it moves an item with side effects (FR-013). */
+export type MoveDialogData = {
+  itemId: number;
+  title: string;
+  lines: { label: string; text: string; tone: "plain" | "warn" }[];
+};
+
 /** The options panel choices (kept, PLANNER-185), by closed name. */
 export type PlannerOption =
   | { name: "levels"; value: { cardId: string; groupId: string | null } }
@@ -71,15 +88,38 @@ export type PlanSnapshot = {
   levels: Levels;
   cadences: Cadence[];
   items: PlanItem[];
+  /** Colour and icon of the types of `items`. */
+  types?: PlanType[];
+};
+
+/** The options the host keeps (PLANNER-185), as the page shows them; `levels` is left out until chosen. */
+export type PlanOptionValues = {
+  levels?: { cardId: string; groupId: string | null };
+  colourByEpic: boolean;
+  hideTitlePrefixes: boolean;
+  refreshOnReturn: boolean;
 };
 
 /** Host → page. */
 export type PlannerHostMessage =
-  | { type: "plan"; plan: PlanSnapshot }
+  | {
+      type: "plan";
+      plan: PlanSnapshot;
+      footer?: string;
+      /** The release in words, for the header: a node's name, or the dates of a range. */
+      releaseLabel?: string;
+      options?: PlanOptionValues;
+      /** The teams left out of the plan and why (PLANNER-191): drawn as lanes that were not read. */
+      unread?: { team: string; reason: string }[];
+      /** Epic id (as text) to the colour the user chose. */
+      epicColours?: Record<string, string>;
+    }
   | { type: "loading"; loading: boolean }
   | { type: "pending"; ids: number[] }
   | { type: "writeProgress"; group: string; done: number; total: number }
   | { type: "changes"; groups: ChangeGroup[] }
+  /** A move waits for `confirmMove` or `cancelMove`; `null` closes the dialog. */
+  | { type: "moveDialog"; dialog: MoveDialogData | null }
   | { type: "lockState"; locked: boolean; remainingMinutes?: number }
   | { type: "error"; message: string };
 
