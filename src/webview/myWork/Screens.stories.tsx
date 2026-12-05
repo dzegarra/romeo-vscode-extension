@@ -45,7 +45,7 @@ import { stacked } from "../components/BranchStatus/fixtures.ts";
 
 interface ScreenProps {
   model: SidebarViewModel;
-  /** The page's saved UI state (density, open panel, search, unfolded cards…). */
+  /** The page's saved UI state (compact cards, open panel, search…). */
   ui?: Partial<UiState>;
   width: number;
   /** The `branchAreas` message the host posts above the tabs (024). */
@@ -520,6 +520,27 @@ const WITH_TASKS = modelOf(SCRUM)
   .work.groups.flatMap((g) => [...g.cards, ...g.closed])
   .filter((c) => c.card?.tasks)
   .map((c) => c.id);
+const ALL_IDS = modelOf(SCRUM)
+  .work.groups.flatMap((g) => [...g.cards, ...g.closed])
+  .map((c) => c.id);
+const ALL_KEYS = modelOf(SCRUM).work.groups.map((g) => g.key);
+const folded = Object.fromEntries(ALL_KEYS.map((k) => [`group:${k}`, true]));
+/* The toolbar's levels (031 FR-011): the two buttons read "Collapse all cards" / "Expand all tasks" at rest. */
+export const WorkLevelsRest: Story = { args: { model: modelOf(SCRUM), width: 300 } };
+/** "Collapse all tasks" and, with nothing left to open, the disabled "Expand all". */
+export const WorkLevelsTasksOpen: Story = {
+  args: { model: modelOf(SCRUM), width: 300, ui: { tasksOpen: WITH_TASKS } },
+};
+/** "Collapse all sprints" and "Expand all cards". */
+export const WorkLevelsAllCompact: Story = {
+  args: { model: modelOf(SCRUM), width: 300, ui: { compact: ALL_IDS } },
+};
+/** The disabled "Collapse all" and "Expand all sprints". */
+export const WorkLevelsAllFolded: Story = {
+  args: { model: modelOf(SCRUM), width: 300, ui: { compact: ALL_IDS, folds: folded } },
+};
+/** Both buttons visible at 250 px. */
+export const WorkLevels250: Story = { args: { model: modelOf(SCRUM), width: 250 } };
 export const WorkTasksExpanded340: Story = {
   args: { model: modelOf(SCRUM), width: 340, ui: { tasksOpen: WITH_TASKS } },
 };
@@ -527,7 +548,7 @@ export const WorkTasksExpandedCompact340: Story = {
   args: {
     model: modelOf(SCRUM),
     width: 340,
-    ui: { density: "compact", unfolded: WITH_TASKS.map((id) => `wi:${id}`), tasksOpen: WITH_TASKS },
+    ui: { compact: ALL_IDS.filter((id) => !WITH_TASKS.includes(id)), tasksOpen: WITH_TASKS },
   },
 };
 /** No listed card has tasks: Expand all and Collapse all are disabled. */
@@ -563,24 +584,27 @@ export const WorkCompact: Story = {
   args: {
     model: modelOf(SCRUM),
     width: 300,
-    ui: { density: "compact", unfolded: ["wi:24"] },
+    ui: { compact: ALL_IDS.filter((id) => id !== 24) },
   },
 };
 export const WorkCompactNarrow: Story = {
-  args: { model: modelOf(AGILE), width: 260, ui: { density: "compact" } },
+  args: {
+    model: modelOf(AGILE),
+    width: 260,
+    ui: {
+      compact: modelOf(AGILE)
+        .work.groups.flatMap((g) => [...g.cards, ...g.closed])
+        .map((c) => c.id),
+    },
+  },
 };
-/** The sprint holding the working-on cards, with its id list for `keepWhenFolded` (019 FR-006). */
+/** The sprint holding the working-on cards. */
 function keptModel(p: Project): { model: SidebarViewModel; key: string } {
   const model = modelOf(p);
-  const groups = model.work.groups.map((g) => {
-    const listed = [...g.cards, ...g.closed];
-    const kept = (["here", "worktree"] as const).flatMap((mark) =>
-      listed.filter((c) => c.workingOn === mark).map((c) => c.id),
-    );
-    return kept.length ? { ...g, keepWhenFolded: kept } : g;
-  });
-  const key = groups.find((g) => g.keepWhenFolded)!.key;
-  return { model: { ...model, work: { ...model.work, groups } }, key };
+  const key = model.work.groups.find((g) =>
+    [...g.cards, ...g.closed].some((c) => c.workingOn),
+  )!.key;
+  return { model, key };
 }
 const KEPT = keptModel(SCRUM);
 /** A sprint folded keeps what you are working on under its header: here first, then the worktree (019 FR-006). */
@@ -593,7 +617,7 @@ export const WorkFoldedWorkingOn260: Story = {
 export const WorkFoldedWorkingOnCompact: Story = {
   args: {
     ...WorkFoldedWorkingOn.args,
-    ui: { ...WorkFoldedWorkingOn.args!.ui, density: "compact" },
+    ui: { ...WorkFoldedWorkingOn.args!.ui, compact: ALL_IDS },
   },
 };
 /** Every sprint's cards repeated `times` over (new ids), so the page is long enough to scroll past a sprint. */

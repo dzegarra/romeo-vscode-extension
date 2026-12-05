@@ -1,20 +1,18 @@
 .root {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-2) 0 var(--space-1);
-  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-2) var(--space-1\.5);
+  gap: var(--space-1\.5);
   cursor: pointer;
+}
+.root:hover {
+  background: var(--raised-hover);
 }
 .line {
   display: flex;
   align-items: center;
   gap: var(--space-1\.5);
   min-width: 0;
-}
-.chev {
-  color: var(--fg-subtle);
-  flex: none;
 }
 .name {
   font: 600 var(--text-group-size) / var(--text-group-line) var(--font-display);
@@ -26,32 +24,82 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sub {
-  display: flex;
+.fold {
+  box-sizing: border-box;
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-1\.5);
-  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-display);
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
   color: var(--fg-muted);
+}
+.root:hover .fold {
+  border-color: var(--outline);
+  background: var(--raised-hover);
+  color: var(--fg);
+}
+.badge {
+  display: inline-flex;
+  border-radius: var(--radius-sm);
+}
+/* The badge and the dates share one slot; the leaving face is popped out of the flow. */
+.slot {
+  position: relative;
+  display: inline-flex;
+  justify-content: flex-end;
+  flex: none;
+}
+.face {
+  display: inline-flex;
+}
+.line2 {
   min-width: 0;
 }
-.sub span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* The count on line 1 is for the stuck one-liner only. */
+.inline {
+  display: none;
+  flex: none;
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-display);
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+:global([data-stuck]) .root {
+  padding: var(--space-2);
+}
+:global([data-stuck]) .line2 {
+  display: none;
+}
+:global([data-stuck]) .inline {
+  display: inline;
 }
 .bar {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
+.track {
+  width: 70%;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--track);
+}
 .count {
+  position: relative;
+  display: inline-flex;
   font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-display);
   color: var(--fg-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.other {
+  padding-bottom: var(--space-0\.5);
+}
 .other .name {
-  font: 600 var(--text-caption-size) / var(--space-4) var(--font-display);
+  font: 600 var(--text-group-size) / var(--text-group-line) var(--font-display);
   color: var(--fg-muted);
 }
 .srOnly {

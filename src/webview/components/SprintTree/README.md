@@ -4,7 +4,7 @@ The list of the sidebar: one ARIA tree with a single tab stop.
 
 ## Props
 
-`label` (default "My sprint work"); `children`: SprintGroups.
+`label` (default "My sprint work"); `children`: SprintGroups. Lanes are 10 px apart (031).
 
 ## Behaviour
 

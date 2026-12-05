@@ -36,11 +36,11 @@ export interface UiState {
   /** Fold state by key: `group:<key>`, `section:<group>:<category>`, `closed:<group>`, `card:<id>`. */
   folds: Record<string, boolean>;
   selected?: number;
-  /** One density for the Work and PRs tabs (FR-009, FR-013). */
-  density?: "normal" | "compact";
+  /** Work item ids of the cards folded to compact on the Work tab (031 FR-011). */
+  compact?: number[];
   /** The layout of each PRs box (020): the DensityToggle of the box replaces the tab's one. */
   prLayout?: { reviews?: Density; mine?: Density };
-  /** Cards unfolded to normal in the compact density: `wi:<id>` or `pr:<key>`, at most 200. */
+  /** PR cards unfolded to normal in a compact PRs box: `pr:<key>`, at most 200. */
   unfolded?: string[];
   /** Work item ids whose task list is open / closed against its default, at most 200 each (019). */
   tasksOpen?: number[];

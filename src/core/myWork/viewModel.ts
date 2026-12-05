@@ -15,6 +15,8 @@ import type { SprintCounts, SprintGroup } from "../sprints/model";
 import { sprintStatus } from "../sprints/teamSprints";
 import type { MyWorkGroup, MyWorkList, WorkItemCard } from "./model";
 import { sortCards } from "../sidebar/sort";
+import { teamColour } from "../cards/teamInitials";
+import { teamColorOverride, type TeamColors } from "../cards/teamColors";
 
 // The sidebar's view model (004 T012, FR-010, FR-013): everything the page draws, as the
 // components' props. Names, colours and icons come from the process (002/FR-006); texts here
@@ -60,6 +62,8 @@ export interface ViewModelInput {
   clock: (ms: number) => string;
   /** `romeo-azdo.cards.priorityField`: the field shown as the priority; empty: off (018 FR-012, 019 FR-001). */
   priorityField?: string;
+  /** `romeo-azdo.teams.colors`, parsed: the lane colour of a team (031). */
+  teamColors?: TeamColors;
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -74,6 +78,14 @@ export function dateRange(start: string, finish: string): string {
   if (start.slice(5, 7) === finish.slice(5, 7))
     return `${Number(start.slice(8, 10))}–${day(finish)}`;
   return `${day(start)}–${day(finish)}`;
+}
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const dayFull = (d: string) => `${WEEKDAYS[new Date(`${d}T00:00:00Z`).getUTCDay()]} ${day(d)}`;
+
+/** "Mon 11 Nov – Fri 24 Nov 2026": the badge tooltip (031). */
+export function datesFull(start: string, finish: string): string {
+  return `${dayFull(start)} – ${dayFull(finish)} ${finish.slice(0, 4)}`;
 }
 
 const hex = (c: string | undefined): string | undefined =>
@@ -204,36 +216,46 @@ function sprintHeader(
   g: MyWorkGroup,
   sg: SprintGroup | undefined,
   today: string,
+  colors?: TeamColors,
 ): GroupModel["header"] {
   const all = [...g.cards.open, ...g.cards.closed];
   const team = sg?.teams[0];
   const status = team ? sprintStatus(g.sprint, team, today) : { kind: "noDates" as const };
   let badge: string;
   let tone: "accent" | "neutral" = "neutral";
-  let next = "";
+  let lane: NonNullable<GroupModel["header"]["status"]>;
   switch (status.kind) {
     case "running":
       badge = status.daysLeft <= 1 ? "Last day" : `${status.daysLeft} days left`;
       tone = "accent";
+      lane = "running";
       break;
     case "ended":
       badge = `Ended ${day(status.ended)}`;
-      next = status.nextStart ? `next starts ${day(status.nextStart)}` : "no next sprint";
+      lane = "ended";
       break;
     case "notStarted":
       badge = `Starts ${day(status.start)}`;
+      lane = "upcoming";
       break;
     case "noDates":
       badge = "No dates";
+      lane = "noDates";
       break;
   }
-  const dates = g.sprint.start && g.sprint.finish ? dateRange(g.sprint.start, g.sprint.finish) : "";
-  const subtitle = [dates, next, g.teams.map((t) => t.name).join(", ")].filter(Boolean).join(" · ");
+  const range = g.sprint.start && g.sprint.finish ? [g.sprint.start, g.sprint.finish] : undefined;
   return {
     title: g.sprint.name,
     badge,
     badgeTone: tone,
-    subtitle,
+    teams: g.teams.map((t) => {
+      const override = teamColorOverride(t.name, colors);
+      return { name: t.name, colour: teamColour(t.name), ...(override ? { override } : {}) };
+    }),
+    status: lane,
+    ...(range
+      ? { dates: dateRange(range[0]!, range[1]!), datesFull: datesFull(range[0]!, range[1]!) }
+      : {}),
     done: all.filter((c) => isClosed(c.category)).length,
     inProgress: all.filter((c) => c.category === "InProgress" || c.category === "Resolved").length,
     total: all.length,
@@ -247,6 +269,7 @@ function groups(
   today: string,
   backlogs?: ReadonlyMap<string, TeamBacklogModel | undefined>,
   priorityField?: string,
+  colors?: TeamColors,
 ): GroupModel[] {
   const out: GroupModel[] = [];
   for (const g of list.groups) {
@@ -256,7 +279,7 @@ function groups(
     );
     out.push({
       key: `sprint:${g.sprint.path.toLowerCase()}`,
-      header: sprintHeader(g, sg, today),
+      header: sprintHeader(g, sg, today, colors),
       cards: ordered(g.cards.open, process, team, priorityField),
       closed: g.cards.closed.map((c) => cardModel(c, process, team)),
     });
@@ -373,6 +396,7 @@ export function buildViewModel(input: ViewModelInput): MyWorkViewModel {
           input.today,
           list.data.backlogs,
           input.priorityField,
+          input.teamColors,
         ),
         itemUrl: base,
       };

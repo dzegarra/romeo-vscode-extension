@@ -4,7 +4,6 @@ import {
   Banner,
   Button,
   ClosedRow,
-  DensityToggle,
   FilterPanel,
   SearchBox,
   SprintGroup,
@@ -27,16 +26,23 @@ import { markMenuTargets, NO_TARGET } from "../contextMenu.ts";
 import type { MenuFlagsMap } from "../menuFlagsMessage.ts";
 import { ensureTabStop, onTreeKey } from "./treeKeys.ts";
 import { post } from "../vscode.ts";
-import { taskTotal } from "../components/WorkItemCard/tasksTip.ts";
 import type { UiState } from "./App.tsx";
-import { allTasks, isTasksOpen, toggledTasks } from "./taskLists.ts";
+import { isTasksOpen, toggledTasks } from "./taskLists.ts";
+import {
+  applyLevel,
+  type Dir,
+  type FoldInput,
+  type Level,
+  levelLabel,
+  nextCollapse,
+  nextExpand,
+} from "./foldLevels.ts";
 
-// The Work tab (010 T020, T031): a toolbar (search, density, filters) over 004's sprint list.
+// The Work tab (010 T020, T031): a toolbar (search, fold levels, filters) over 004's sprint list.
 // The host filters, so the counts and the list agree; the page keeps only UI state (folds,
-// selection, density, unfolded cards, the panel and the search text) with setState.
+// selection, compact cards, the panel and the search text) with setState.
 
 const SEARCH_DEBOUNCE_MS = 150;
-const MAX_UNFOLDED = 200;
 const FILTER_KEYS: Record<FilterGroupId, keyof FilterSet> = {
   type: "hiddenTypes",
   state: "hiddenStates",
@@ -138,22 +144,6 @@ export function toggleFilter(f: FilterSet, group: FilterGroupId, value: string):
 const allHidden = (g: GroupModel): boolean =>
   g.cards.length === 0 && g.closed.length === 0 && (g.hiddenCount ?? 0) > 0;
 
-/** The group's working-on cards that stay under a folded header, in the host's order (019 FR-006). */
-const keptCards = (g: GroupModel): CardModel[] =>
-  (g.keepWhenFolded ?? []).flatMap((id) => {
-    const c = g.cards.find((x) => x.id === id) ?? g.closed.find((x) => x.id === id);
-    return c ? [c] : [];
-  });
-
-/** Cards with a task list (a tasks line with a count), in every group, closed ones too. */
-const withTasks = (groups: readonly GroupModel[]): number[] =>
-  groups.flatMap((g) =>
-    [...g.cards, ...g.closed]
-      .filter((c) => taskTotal(c.card?.tasks ?? EMPTY_TASKS) > 0)
-      .map((c) => c.id),
-  );
-const EMPTY_TASKS = { todo: 0, doing: 0, done: 0, prs: 0 };
-
 const listedIds = (groups: readonly GroupModel[]): Set<number> =>
   new Set(groups.flatMap((g) => [...g.cards, ...g.closed]).map((c) => c.id));
 
@@ -194,8 +184,7 @@ export function WorkTab({
   const toolbar = useRef<HTMLDivElement>(null);
   // The sprint headers stick under the toolbar, whose height changes with the filter panel.
   const [toolbarH, setToolbarH] = useState<number | undefined>(undefined);
-  const compactMode = ui.density === "compact";
-  const unfolded = ui.unfolded ?? [];
+  const compact = ui.compact ?? [];
   const changedAt = useChangedAt(groups);
 
   useEffect(() => {
@@ -221,16 +210,31 @@ export function WorkTab({
     if (ui.search) post({ type: "setSearch", text: ui.search });
     return () => clearTimeout(timer.current);
   }, []);
-  // Unfolded cards are kept only while listed, at most 200 (data-model.md SidebarState).
+  // Compact cards are kept only while listed; `unfolded` only holds the PRs tab's `pr:` keys.
   useEffect(() => {
-    if (!ui.unfolded?.length) return;
     const ids = listedIds(groups);
-    // Only work item keys: the PRs tab keeps its own `pr:` keys.
-    const kept = ui.unfolded
-      .filter((k) => !k.startsWith("wi:") || ids.has(Number(k.slice(3))))
-      .slice(-MAX_UNFOLDED);
-    if (kept.length !== ui.unfolded.length) setUi({ unfolded: kept });
-  }, [groups, ui.unfolded, setUi]);
+    const kept = (ui.compact ?? []).filter((id) => ids.has(id));
+    const keys = (ui.unfolded ?? []).filter((k) => k.startsWith("pr:"));
+    const patch: Partial<UiState> = {};
+    if (ui.compact && kept.length !== ui.compact.length) patch.compact = kept;
+    if (ui.unfolded && keys.length !== ui.unfolded.length) patch.unfolded = keys;
+    if (Object.keys(patch).length > 0) setUi(patch);
+  }, [groups, ui.compact, ui.unfolded, setUi]);
+  // One time: a saved density "compact" (before 031) becomes one compact card per listed card,
+  // except those the person had unfolded.
+  useEffect(() => {
+    const legacy = ui as { density?: string };
+    if (legacy.density === undefined || groups.length === 0) return;
+    if (legacy.density === "compact") {
+      const open = new Set(ui.unfolded ?? []);
+      const ids = [...listedIds(groups)].filter((id) => !open.has(cardKey(id)));
+      setUi({
+        compact: ids,
+        unfolded: (ui.unfolded ?? []).filter((k) => !k.startsWith("wi:")),
+        density: undefined,
+      } as Partial<UiState>);
+    } else setUi({ density: undefined } as Partial<UiState>);
+  }, [groups, ui, setUi]);
 
   const onSearch = (value: string) => {
     setText(value);
@@ -251,13 +255,11 @@ export function WorkTab({
     setUi((u) => ({
       folds: { ...u.folds, [key]: !(u.folds[key] ?? byDefault) },
     }));
-  const isCompact = (id: number) => compactMode && !unfolded.includes(cardKey(id));
-  const setUnfolded = (id: number, on: boolean) =>
+  const isCompact = (id: number) => compact.includes(id);
+  const setCompact = (id: number, on: boolean) =>
     setUi((u) => {
-      const rest = (u.unfolded ?? []).filter((k) => k !== cardKey(id));
-      return {
-        unfolded: on ? [...rest, cardKey(id)].slice(-MAX_UNFOLDED) : rest,
-      };
+      const rest = (u.compact ?? []).filter((x) => x !== id);
+      return { compact: on ? [...rest, id] : rest };
     });
 
   const card = (c: CardModel) => (
@@ -281,37 +283,35 @@ export function WorkTab({
   };
 
   /**
-   * A click on a row selects it, unless it hit a fold toggle or a button. In the
-   * compact density, a click on a compact card unfolds it, and a click on the title line of an
-   * unfolded card folds it back (FR-013).
+   * A click on a row selects it, unless it hit a fold toggle or a button. A click on a compact
+   * card unfolds it, and a click on the title line of a normal card folds it (010 FR-013).
    */
   const onClick = (e: MouseEvent) => {
     const target = e.target as HTMLElement;
     if (target.closest("[data-toggle], button")) return;
-    const c = compactMode ? cardOf(target) : null;
+    const c = cardOf(target);
     if (c) {
       const id = Number(c.dataset["id"]);
-      if (c.dataset["density"] === "compact") return setUnfolded(id, true);
-      if (target.closest("[data-card-head]")) return setUnfolded(id, false);
+      if (c.dataset["density"] === "compact") return setCompact(id, false);
+      if (target.closest("[data-card-head]")) return setCompact(id, true);
     }
     // A click selects the row; it does not open the item (the card's buttons, Enter and the menu do).
     const id = Number(target.closest<HTMLElement>("[data-id]")?.dataset["id"]);
     if (id) setUi({ selected: id });
   };
 
-  /** Enter or Space unfolds a compact card; Space folds an unfolded one (FR-013). */
+  /** Enter or Space unfolds a compact card; Space folds a normal one (FR-013). */
   const onKeyDown = (e: KeyboardEvent) => {
-    const c =
-      compactMode && (e.key === "Enter" || e.key === " ") ? cardOf(e.target as HTMLElement) : null;
+    const c = e.key === "Enter" || e.key === " " ? cardOf(e.target as HTMLElement) : null;
     if (c && c === e.target) {
       const id = Number(c.dataset["id"]);
       if (c.dataset["density"] === "compact") {
         e.preventDefault();
-        return setUnfolded(id, true);
+        return setCompact(id, false);
       }
       if (e.key === " ") {
         e.preventDefault();
-        return setUnfolded(id, false);
+        return setCompact(id, true);
       }
     }
     if (tree.current) onTreeKey(e.nativeEvent, tree.current, open);
@@ -321,8 +321,18 @@ export function WorkTab({
   // A sprint whose cards are all hidden says so itself; the one line below counts the rest.
   const inAllHidden = groups.filter(allHidden).reduce((n, g) => n + (g.hiddenCount ?? 0), 0);
   const otherHidden = work.hiddenByFilters - inAllHidden;
-  const taskIds = withTasks(groups);
-  const noTasks = taskIds.length === 0;
+  const fold: FoldInput = {
+    groups,
+    folds: ui.folds,
+    compact,
+    ...(ui.tasksOpen ? { tasksOpen: ui.tasksOpen } : {}),
+    ...(ui.tasksClosed ? { tasksClosed: ui.tasksClosed } : {}),
+  };
+  const collapseLevel = nextCollapse(fold);
+  const expandLevel = nextExpand(fold);
+  const press = (dir: Dir, level: Level | null) => () => {
+    if (level) setUi(applyLevel(level, dir, fold));
+  };
   const noMatch = text.trim() !== "" && groups.length === 0;
   const alerts = work.alertsBanner;
   const onlyAlerts = work.onlyAlerts === true;
@@ -335,24 +345,20 @@ export function WorkTab({
           noMatch={noMatch}
           onChange={onSearch}
         />
-        <DensityToggle
-          value={ui.density ?? "normal"}
-          onChange={(density) => setUi({ density, unfolded: [] })}
-        />
-        <div className="work-toolbar__tasks">
-          <Button
-            variant="icon"
-            icon="unfold-level"
-            label="Expand all tasks"
-            disabled={noTasks}
-            onClick={() => setUi(allTasks(taskIds, true))}
-          />
+        <div className="work-toolbar__levels">
           <Button
             variant="icon"
             icon="fold-level"
-            label="Collapse all tasks"
-            disabled={noTasks}
-            onClick={() => setUi(allTasks(taskIds, false))}
+            label={levelLabel("collapse", collapseLevel)}
+            disabled={collapseLevel === null}
+            onClick={press("collapse", collapseLevel)}
+          />
+          <Button
+            variant="icon"
+            icon="unfold-level"
+            label={levelLabel("expand", expandLevel)}
+            disabled={expandLevel === null}
+            onClick={press("expand", expandLevel)}
           />
         </div>
         {filters ? (
@@ -410,9 +416,9 @@ export function WorkTab({
                 {...g.header}
                 {...(sprint ? { sprint } : {})}
                 {...(allHidden(g) ? { allHidden: true, hiddenByFilters: g.hiddenCount ?? 0 } : {})}
+                hiddenCount={g.cards.length + g.closed.length}
                 onShowHidden={showFilters}
                 {...(toolbarH === undefined ? {} : { stickyTop: toolbarH })}
-                {...(g.keepWhenFolded?.length ? { kept: keptCards(g).map(card) } : {})}
                 collapsed={folded(`group:${g.key}`, false)}
                 onToggle={toggle(`group:${g.key}`, false)}
               >

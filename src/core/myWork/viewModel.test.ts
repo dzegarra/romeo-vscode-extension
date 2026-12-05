@@ -4,6 +4,8 @@ import { listOf } from "../../../test/support/myWorkFixtures";
 import { processModelOf } from "../../../test/support/processFixtures";
 import { teamOf } from "../../../test/support/teamFixtures";
 import type { ProjectSlug } from "../../../test/fixtures";
+import { teamColour } from "../cards/teamInitials";
+import { parseTeamColors } from "../cards/teamColors";
 import { buildViewModel, cardModel, dateRange, type ViewModelInput } from "./viewModel";
 
 const clock = (ms: number) => new Date(ms).toISOString().slice(11, 16);
@@ -143,10 +145,83 @@ describe("buildViewModel (004 T012)", () => {
   it("says an ended sprint ended, with the next start, and a running one its days left", () => {
     const ended = buildViewModel(input("scrum", "2026-11-14")).groups[0]!.header;
     expect(ended.badge).toBe("Ended 13 Nov");
-    expect(ended.subtitle).toBe("2–13 Nov · next starts 16 Nov · My Scrum project Team");
+    expect(ended.subtitle).toBeUndefined();
     const running = buildViewModel(input("agile", "2026-11-16")).groups[0]!.header;
     expect(running.badgeTone).toBe("accent");
     expect(running.badge).toMatch(/^\d+ days left$|^Last day$/);
+  });
+
+  describe("sprint header lane data (031 T001)", () => {
+    /** The first group, its sprint dates and teams replaced. */
+    function lane(
+      today: string,
+      patch: { start?: string; finish?: string; teams?: string[] },
+      extra: Partial<ViewModelInput> = {},
+    ) {
+      const base = input("scrum", today, extra);
+      const data = (base.list as Extract<ViewModelInput["list"], { kind: "ready" }>).data;
+      const g = data.list.groups[0]!;
+      const { start: _s, finish: _f, ...sprint } = g.sprint;
+      const next = {
+        ...g,
+        sprint: {
+          ...sprint,
+          ...(patch.start ? { start: patch.start } : {}),
+          ...(patch.finish ? { finish: patch.finish } : {}),
+        },
+        teams: (patch.teams ?? g.teams.map((t) => t.name)).map((name, i) => ({
+          id: `t${i}`,
+          name,
+        })),
+      };
+      const list = { ...data.list, groups: [next, ...data.list.groups.slice(1)] };
+      return buildViewModel({
+        ...base,
+        list: { kind: "ready", data: { ...data, list } },
+      }).groups[0]!.header;
+    }
+    const dated = { start: "2026-11-11", finish: "2026-11-24" };
+
+    it("a running, upcoming and ended sprint, and one without dates", () => {
+      expect(lane("2026-11-14", dated).status).toBe("running");
+      expect(lane("2026-11-01", dated).status).toBe("upcoming");
+      expect(lane("2026-12-01", dated).status).toBe("ended");
+      expect(lane("2026-11-14", {}).status).toBe("noDates");
+    });
+
+    it("dates and the tooltip text; none without dates", () => {
+      const h = lane("2026-11-14", dated);
+      expect(h.dates).toBe("11–24 Nov");
+      expect(h.datesFull).toBe("Wed 11 Nov – Tue 24 Nov 2026");
+      expect(h.subtitle).toBeUndefined();
+      const none = lane("2026-11-14", {});
+      expect(none.dates).toBeUndefined();
+      expect(none.datesFull).toBeUndefined();
+      expect(none.badge).toBe("No dates");
+    });
+
+    it("a sprint shared by two teams lists both, the first one first", () => {
+      const h = lane("2026-11-14", dated);
+      expect(h.teams).toHaveLength(1);
+      const shared = lane("2026-11-14", { ...dated, teams: ["Team B", "Team A"] });
+      expect(shared.teams!.map((t) => t.name)).toEqual(["Team B", "Team A"]);
+      expect(shared.teams![0]!.colour).toBe(teamColour("Team B"));
+    });
+
+    it("the user's colour overrides the palette pick, matched without case", () => {
+      const colors = parseTeamColors({ "team a": "#AABBCC" });
+      const h = lane(
+        "2026-11-14",
+        { ...dated, teams: ["Team A", "Team B"] },
+        { teamColors: colors },
+      );
+      expect(h.teams![0]).toEqual({
+        name: "Team A",
+        colour: teamColour("Team A"),
+        override: "#aabbcc",
+      });
+      expect(h.teams![1]!.override).toBeUndefined();
+    });
   });
 
   it("shows banners: throttled wins over stale (006 story 2)", () => {

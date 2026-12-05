@@ -34,7 +34,7 @@ body {
   }
 }
 
-/* The Work tab's toolbar (010): search, density and the funnel; the filter panel wraps below. */
+/* The Work tab's toolbar (010): search, the Collapse / Expand buttons and the funnel; the filter panel wraps below. */
 .work-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -53,8 +53,6 @@ body {
   /* The 8 px below it are padding too, so offsetHeight (what the headers stick under) holds them. */
   padding-bottom: var(--space-2);
   background: var(--page);
-  /* The tasks group below hides by the toolbar's own width, so a story at 260 px matches a webview. */
-  container-type: inline-size;
 }
 /* Only while a header is stuck, so nothing changes at rest (the tabs' line above stays uncovered).
    Overlaps the box by 1 px on every side: at a fractional pixel ratio edge rows and columns are not
@@ -66,21 +64,15 @@ body:has([data-stuck]) .work-toolbar::before {
   background: var(--page);
   z-index: -1;
 }
-/* Expand all / Collapse all tasks (019 FR-008): after the density switch, behind a hairline. The
-   search box takes the free width, so the group and the funnel stay at the right. */
-.work-toolbar__tasks {
+/* Collapse and Expand (031 FR-011): after the search box, behind a hairline. The search box
+   takes the free width and shrinks, so both buttons and the funnel stay visible at 250 px. */
+.work-toolbar__levels {
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: var(--space-0\.5);
   padding-left: var(--space-1\.5);
   border-left: 1px solid var(--hairline);
-}
-/* The sidebar is under 340 px (the toolbar is 20 px narrower): the lists keep their last choice. */
-@container (max-width: 319px) {
-  .work-toolbar__tasks {
-    display: none;
-  }
 }
 
 /* The PRs tab (010 FR-012): plain titled sections with their counts. */

@@ -41,6 +41,7 @@ import {
   contextOf as sharedContextOf,
   sharedContext,
 } from "../testing/menuContract.ts";
+import { CHILD_ENTER, CHILD_LANE, FOLD, FOLD_ROW } from "../motion.tsx";
 import { App } from "./App.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 
@@ -140,17 +141,15 @@ describe("sidebar page (004 T016)", () => {
     await mount(h);
     expect(document.querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1);
     expect(document.querySelectorAll('[role="tab"][tabindex="0"]')).toHaveLength(1);
-    // The tab bar, then the toolbar (search, density, tasks), then the tree (010).
+    // The tab bar, then the toolbar (search, Collapse, Expand), then the tree (010).
     await userEvent.keyboard("{Tab}");
     expect(document.activeElement?.getAttribute("role")).toBe("tab");
     await userEvent.keyboard("{Tab}");
     expect(label(document.activeElement)).toBe("Search work items by id, title or branch");
     await userEvent.keyboard("{Tab}");
-    expect(label(document.activeElement)).toBe("Compact cards");
+    expect(label(document.activeElement)).toBe("Collapse all cards");
     await userEvent.keyboard("{Tab}");
     expect(label(document.activeElement)).toBe("Expand all tasks");
-    await userEvent.keyboard("{Tab}");
-    expect(label(document.activeElement)).toBe("Collapse all tasks");
     await userEvent.keyboard("{Tab}");
     expect(label(document.activeElement)).toBe("Sprint 2");
     await userEvent.keyboard("{ArrowDown}");
@@ -683,32 +682,31 @@ describe("Work tab toolbar (010 T032, story 4)", () => {
     expect(groupLine("State").getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("Compact: cards draw compact; a click unfolds one; a click on its title line folds it back", async () => {
+  it("Compact: a click on a card's title line folds it; a click on a compact card unfolds it", async () => {
     const h = installHarness();
     await mount(h, FILTERED);
-    await userEvent.click(
-      document.querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')!,
-    );
     const card24 = () => document.querySelector<HTMLElement>('[data-id="24"]')!;
+    expect(card24().dataset["density"]).toBe("normal");
+    await act(async () => card24().querySelector<HTMLElement>("[data-card-head]")!.click());
     expect(card24().dataset["density"]).toBe("compact");
+    expect(document.querySelector<HTMLElement>('[data-id="28"]')!.dataset["density"]).toBe(
+      "normal",
+    );
     expect(h.posted).not.toContainEqual({ type: "open", id: 24 });
     await act(async () =>
       card24().querySelector<HTMLElement>("[data-card-head] span:last-child")!.click(),
     );
     expect(card24().dataset["density"]).toBe("normal");
     expect(h.posted).not.toContainEqual({ type: "open", id: 24 });
-    await act(async () => card24().querySelector<HTMLElement>("[data-card-head]")!.click());
-    expect(card24().dataset["density"]).toBe("compact");
   });
 
-  it("Compact: Enter or Space unfolds a card, Space folds it back, Enter on an unfolded card opens it", async () => {
+  it("Compact: Space folds a card, Enter or Space unfolds it, Enter on a normal card opens it", async () => {
     const h = installHarness();
     await mount(h, FILTERED);
-    await userEvent.click(
-      document.querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')!,
-    );
     const card24 = () => document.querySelector<HTMLElement>('[data-id="24"]')!;
     card24().focus();
+    await userEvent.keyboard(" ");
+    expect(card24().dataset["density"]).toBe("compact");
     await userEvent.keyboard("{Enter}");
     expect(card24().dataset["density"]).toBe("normal");
     expect(h.posted).not.toContainEqual({ type: "open", id: 24 });
@@ -720,12 +718,9 @@ describe("Work tab toolbar (010 T032, story 4)", () => {
     expect(h.posted).toContainEqual({ type: "open", id: 24 });
   });
 
-  it("density, unfolded cards, the open panel and the search survive a re-mount", async () => {
+  it("compact cards, the open panel and the search survive a re-mount", async () => {
     const h = installHarness();
     await mount(h, FILTERED);
-    await userEvent.click(
-      document.querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')!,
-    );
     await act(async () =>
       document.querySelector<HTMLElement>('[data-id="24"] [data-card-head]')!.click(),
     );
@@ -737,10 +732,10 @@ describe("Work tab toolbar (010 T032, story 4)", () => {
     const again = installHarness("dark", h.saved());
     await mount(again, FILTERED);
     expect(document.querySelector<HTMLElement>('[data-id="24"]')!.dataset["density"]).toBe(
-      "normal",
+      "compact",
     );
     expect(document.querySelector<HTMLElement>('[data-id="28"]')!.dataset["density"]).toBe(
-      "compact",
+      "normal",
     );
     expect(funnel().getAttribute("aria-expanded")).toBe("true");
     expect(search().value).toBe("pay");
@@ -751,22 +746,43 @@ describe("Work tab toolbar (010 T032, story 4)", () => {
     });
   });
 
-  it("switching the density forgets the unfolded cards", async () => {
-    const h = installHarness();
+  it("a saved density Compact becomes one compact card each, except the unfolded ones, once (031 FR-010)", async () => {
+    const h = installHarness("dark", {
+      tab: "work",
+      folds: {},
+      density: "compact",
+      unfolded: ["wi:24", "pr:x"],
+    });
     await mount(h, FILTERED);
-    const toggleDensity = () =>
-      userEvent.click(
-        document.querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')!,
-      );
-    await toggleDensity();
+    const density = (id: number) =>
+      document.querySelector<HTMLElement>(`[data-id="${id}"]`)!.dataset["density"];
+    await vi.waitFor(() => expect(density(28)).toBe("compact"));
+    expect(density(24)).toBe("normal");
+    const saved = h.saved() as { density?: string; compact?: number[]; unfolded?: string[] };
+    expect(saved.density).toBeUndefined();
+    expect(saved.unfolded).toEqual(["pr:x"]);
+    expect(saved.compact).not.toContain(24);
+    // Unfolding 28 now sticks: the migration does not run again.
     await act(async () =>
-      document.querySelector<HTMLElement>('[data-id="24"] [data-card-head]')!.click(),
+      document.querySelector<HTMLElement>('[data-id="28"] [data-card-head]')!.click(),
     );
-    await toggleDensity();
-    await toggleDensity();
-    expect(document.querySelector<HTMLElement>('[data-id="24"]')!.dataset["density"]).toBe(
-      "compact",
-    );
+    expect(density(28)).toBe("normal");
+    await act(async () => root!.unmount());
+    host!.remove();
+    await mount(installHarness("dark", h.saved()), FILTERED);
+    expect(density(28)).toBe("normal");
+  });
+
+  it("a saved density Normal changes nothing, and the compact list drops cards no longer listed", async () => {
+    const h = installHarness("dark", {
+      tab: "work",
+      folds: {},
+      density: "normal",
+      compact: [24, 9999],
+    });
+    await mount(h, FILTERED);
+    await vi.waitFor(() => expect((h.saved() as { compact?: number[] }).compact).toEqual([24]));
+    expect((h.saved() as { density?: string }).density).toBeUndefined();
   });
 
   it.each([260, 340])("the toolbar and the open panel fit at %i px", async (px) => {
@@ -1579,9 +1595,9 @@ describe("Track and Working on (010 T060, story 3)", () => {
 // ---- 004 T026: quick actions (FR-020), waiting tooltip (FR-019), motion (FR-021) -------------
 
 const card24 = () => document.querySelector<HTMLElement>('[role="treeitem"][data-id="24"]')!;
-/** Keyboard focus on card 24: the tab bar, search, density, Expand all, Collapse all, the list's tab stop, one arrow down. */
+/** Keyboard focus on card 24: the tab bar, search, Collapse, Expand, the list's tab stop, one arrow down. */
 async function focusCard24() {
-  for (let i = 0; i < 6; i++) await userEvent.keyboard("{Tab}");
+  for (let i = 0; i < 5; i++) await userEvent.keyboard("{Tab}");
   await userEvent.keyboard("{ArrowDown}");
 }
 /** The pointer stays where a test left it: park it away from the page so later screenshots are at rest. */
@@ -1941,10 +1957,10 @@ describe("work item cards (018 US1)", () => {
     expect(card.querySelector('[role="img"][aria-label="Unassigned"]')).not.toBeNull();
   });
 
-  it("in the compact density every card is exactly 48 px (scenario 4)", async () => {
+  it("a compact card is exactly 48 px (scenario 4)", async () => {
     await mount(installHarness());
     await userEvent.click(
-      document.querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')!,
+      document.querySelector<HTMLButtonElement>('button[aria-label="Collapse all cards"]')!,
     );
     await vi.waitFor(() => {
       const cards = [...document.querySelectorAll<HTMLElement>("[data-id][data-density]")];
@@ -2173,6 +2189,8 @@ describe("avatars on the sidebar page (016 T022)", () => {
     sc.scrollTop = 60;
     const top = sc.scrollTop;
     expect(top).toBeGreaterThan(0);
+    // The sprint header sticks (one line) once the page is scrolled: let that layout settle first.
+    await new Promise((r) => setTimeout(r, 300));
     const all = () => [
       ...rects(boxes(document)),
       ...rects(document.querySelectorAll('[role="treeitem"]')),
@@ -2484,14 +2502,6 @@ describe("Work tab, 019 T015 sticky details (FR-015)", () => {
     await vi.waitFor(() => expect(Math.abs(sc.scrollTop - top)).toBeLessThan(2));
     await new Promise((r) => setTimeout(r, 120)); // the observer reports after the scroll
   };
-  /** The page background as the browser resolves it (--bg). */
-  const pageBg = () => {
-    const probe = document.body.appendChild(document.createElement("div"));
-    probe.style.background = "var(--bg)";
-    const c = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return c;
-  };
 
   it.each([260, 300, 340])(
     "%i px: the stuck header sits at 44 px as on the board (toolbar 8 + 36, its gap as padding), and the resting layout is the one measured before",
@@ -2520,10 +2530,10 @@ describe("Work tab, 019 T015 sticky details (FR-015)", () => {
         // The toolbar's own box holds the gap, so offsetHeight is what the headers stick under.
         expect(tb.offsetHeight).toBe(open ? 231 : 44);
         // Resting layout, as measured before the gap became padding: first header and first card.
-        expect(heads()[0]!.getBoundingClientRect().top).toBe(open ? 272 : 85);
+        expect(heads()[0]!.getBoundingClientRect().top).toBe(open ? 273 : 86); // the lane's 1 px border
         expect(
           document.querySelector('[role="treeitem"][data-density]')!.getBoundingClientRect().top,
-        ).toBe(open ? 356 : 169);
+        ).toBe(open ? 333 : 146);
         await at(300);
         await vi.waitFor(() => expect(heads()[0]!.hasAttribute("data-stuck")).toBe(true));
         expect(heads()[0]!.getBoundingClientRect().top).toBeCloseTo(
@@ -2541,15 +2551,16 @@ describe("Work tab, 019 T015 sticky details (FR-015)", () => {
     const [a, b] = heads() as [HTMLElement, HTMLElement];
     for (const e of [a, b]) {
       expect(e.hasAttribute("data-stuck")).toBe(false);
-      expect(getComputedStyle(e).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+      // The lane's tint (031), opaque so the cards never show through a stuck header.
+      expect(getComputedStyle(e).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
       expect(getComputedStyle(e).boxShadow).toBe("none");
     }
+    const tint = getComputedStyle(a).backgroundColor;
     await at(300);
     await vi.waitFor(() => expect(a.hasAttribute("data-stuck")).toBe(true));
     expect(b.hasAttribute("data-stuck")).toBe(false);
     const css = getComputedStyle(a);
-    expect(css.backgroundColor).toBe(pageBg());
-    expect(pageBg()).not.toBe("rgba(0, 0, 0, 0)");
+    expect(css.backgroundColor).toBe(tint);
     expect(css.boxShadow).not.toBe("none");
     // The card shadow (0 1px 2px) and the hairline (0 1px 0, no blur) are both there.
     expect(css.boxShadow).toMatch(/0px 1px 2px 0px/);
@@ -2558,9 +2569,6 @@ describe("Work tab, 019 T015 sticky details (FR-015)", () => {
     // pixel ratio can leave between them (measured with Playwright at 1.25 and 1.5; the test browser's
     // ratio is 1, so only the rule is pinned here).
     expect(css.boxShadow).toMatch(/0px -1px 0px 0px/);
-    // And 1 px at each side and bottom corner (a card's coloured border showed there at 1.25 and 1.5).
-    expect(css.boxShadow).toMatch(/-1px 1px 0px 0px/);
-    expect(css.boxShadow).toMatch(/(?<![-\d])1px 1px 0px 0px/);
     // The toolbar has no shadow; while stuck its ::before overlaps it by 1 px on every side.
     const barEl = document.querySelector(".work-toolbar")!;
     expect(getComputedStyle(barEl).boxShadow).toBe("none");
@@ -2572,7 +2580,7 @@ describe("Work tab, 019 T015 sticky details (FR-015)", () => {
     await at(0);
     await vi.waitFor(() => expect(a.hasAttribute("data-stuck")).toBe(false));
     expect(getComputedStyle(a).boxShadow).toBe("none");
-    expect(getComputedStyle(a).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(getComputedStyle(a).backgroundColor).toBe(tint);
     expect(getComputedStyle(barEl, "::before").content).toBe("none");
   });
 
@@ -2623,7 +2631,7 @@ describe("Work tab, 019 T015 sticky details (FR-015)", () => {
     const sprint = groups[0]!;
     const here = { ...sprint.cards[0]!, workingOn: "here" as const };
     const wt = { ...sprint.cards[1]!, workingOn: "worktree" as const };
-    const a = { ...sprint, cards: [wt, here], closed: [], keepWhenFolded: [here.id, wt.id] };
+    const a = { ...sprint, cards: [wt, here], closed: [] };
     const b = tallOf(groups[1]!, 14);
     await mount(h, sidebar([a, b]));
     await userEvent.click(heads()[0]!.querySelector("[data-toggle]")!);
@@ -2646,7 +2654,7 @@ describe("Work tab, 019 T015 sticky details (FR-015)", () => {
       Math.round(toolbarEl().getBoundingClientRect().bottom),
     );
     await vi.waitFor(() => expect(head.hasAttribute("data-stuck")).toBe(true));
-    expect(cardIds().slice(0, 2)).toEqual([here.id, wt.id]);
+    expect(li.textContent).toContain("2 cards hidden");
   });
 
   it("the next header pushes the current one up, then takes its place", async () => {
@@ -2656,9 +2664,15 @@ describe("Work tab, 019 T015 sticky details (FR-015)", () => {
     const liB = b.closest<HTMLElement>('[role="treeitem"]')!;
     const tb = () => Math.round(toolbarEl().getBoundingClientRect().bottom);
     const sc = scroller(toolbarEl()) as HTMLElement;
+    // The stuck header is one line: measure that height.
+    await at(300);
+    await vi.waitFor(() => expect(a.hasAttribute("data-stuck")).toBe(true));
     const headH = a.getBoundingClientRect().height;
     // The next sprint's place is half a header below the stick line: the current header is half pushed up.
-    await at(sc.scrollTop + liB.getBoundingClientRect().top - tb() - headH / 2);
+    // (the lanes are 10 px apart with a 1 px border, and the stuck header's margin keeps the lane's
+    // height: the push starts that much later)
+    const keep = parseFloat(getComputedStyle(a).marginBottom);
+    await at(sc.scrollTop + liB.getBoundingClientRect().top - tb() - headH / 2 - 11 - keep);
     const ra = a.getBoundingClientRect();
     expect(ra.top).toBeLessThan(tb() - 4);
     expect(ra.top).toBeGreaterThan(tb() - headH);
@@ -2696,7 +2710,7 @@ describe("Work tab, 019 T015 sticky details (FR-015)", () => {
       await userEvent.click(toggleOf(0));
       await vi.waitFor(() => expect(expandedOf(0)).toBe("false"));
       await settle();
-      expect(Math.round(li(0).getBoundingClientRect().top)).toBe(line());
+      expect(Math.round(li(0).getBoundingClientRect().top)).toBe(line() - 1); // the lane's border
       expect(Math.round(heads()[0]!.getBoundingClientRect().top)).toBe(line());
       expect(heads()[0]!.getBoundingClientRect().bottom).toBeLessThan(window.innerHeight);
       // Unfolding again by a click does not scroll.
@@ -2855,7 +2869,6 @@ describe("Work tab, 019 US2", () => {
     ...sprint,
     cards: [wt, ...other, here],
     closed: [],
-    keepWhenFolded: [here.id, wt.id],
   };
 
   it("a here item whose state the filter hides is still listed (scenario 1)", async () => {
@@ -2869,22 +2882,36 @@ describe("Work tab, 019 US2", () => {
     expect(cardIds()).not.toContain(here.id);
   });
 
-  it("a folded group keeps its working-on cards under the header, here before worktree (scenario 2, SC-003)", async () => {
+  it("a folded group hides every card, working-on ones too, and says how many (031 FR-009)", async () => {
     const h = installHarness();
     await mount(h, listed(kept));
     expect(cardIds()).toEqual([wt.id, ...other.map((c) => c.id), here.id]);
     const head = document.querySelector<HTMLElement>('[role="treeitem"][aria-level="1"]')!;
+    const n = kept.cards.length + kept.closed.length;
     await userEvent.click(head.querySelector("[data-toggle]")!);
-    await vi.waitFor(() => expect(cardIds()).toEqual([here.id, wt.id]));
+    await vi.waitFor(() => expect(cardIds()).toEqual([]));
     expect(head.getAttribute("aria-expanded")).toBe("false");
-    // The kept cards still select on click.
-    await userEvent.click(document.querySelector(`[data-id="${wt.id}"]`)!);
-    expect(document.querySelector(`[data-id="${wt.id}"]`)?.getAttribute("aria-selected")).toBe(
-      "true",
-    );
+    expect(head.textContent).toContain(`${n} cards hidden`);
+    await userEvent.click(head.querySelector("[data-toggle]")!);
+    await vi.waitFor(() => expect(cardIds()).toContain(here.id));
+    expect(head.textContent).not.toContain("cards hidden");
   });
 
-  it("a folded group with nothing kept lists no card", async () => {
+  it("Space, ArrowLeft and ArrowRight on the sprint row fold and unfold it (031 FR-009)", async () => {
+    await mount(installHarness(), listed(kept));
+    const head = document.querySelector<HTMLElement>('[role="treeitem"][aria-level="1"]')!;
+    head.focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    await vi.waitFor(() => expect(head.getAttribute("aria-expanded")).toBe("false"));
+    await userEvent.keyboard("{ArrowRight}");
+    await vi.waitFor(() => expect(head.getAttribute("aria-expanded")).toBe("true"));
+    await userEvent.keyboard(" ");
+    await vi.waitFor(() => expect(head.getAttribute("aria-expanded")).toBe("false"));
+    await userEvent.keyboard(" ");
+    await vi.waitFor(() => expect(head.getAttribute("aria-expanded")).toBe("true"));
+  });
+
+  it("a folded group of no card lists none and says nothing", async () => {
     await mount(installHarness(), listed({ ...sprint, cards: other, closed: [] }));
     const head = document.querySelector<HTMLElement>('[role="treeitem"][aria-level="1"]')!;
     await userEvent.click(head.querySelector("[data-toggle]")!);
@@ -2892,9 +2919,9 @@ describe("Work tab, 019 US2", () => {
   });
 });
 
-// ---- 019 US3: Expand all / Collapse all tasks -----------------------------------------------------
+// ---- 019 US3, 031: Collapse and Expand -----------------------------------------------------
 
-describe("Expand all and Collapse all tasks (019 US3)", () => {
+describe("Collapse and Expand (019 US3, 031 FR-011)", () => {
   const hasTasks = (c: CardModel) =>
     (c.card?.tasks ? c.card.tasks.todo + c.card.tasks.doing + c.card.tasks.done : 0) > 0;
   const one = groups.flatMap((g) => [...g.cards, ...g.closed]).filter(hasTasks)[0]!;
@@ -2910,10 +2937,15 @@ describe("Expand all and Collapse all tasks (019 US3)", () => {
     return { ...rest, card: { ...c.card!, tasks: undefined, fold: [] } } as CardModel;
   };
   const listOf = (id: number) => document.querySelector(`[data-id="${id}"] [data-fold]`);
-  const expandAll = () =>
-    document.querySelector<HTMLButtonElement>('button[aria-label="Expand all tasks"]')!;
-  const collapseAll = () =>
-    document.querySelector<HTMLButtonElement>('button[aria-label="Collapse all tasks"]')!;
+  const levels = () => [
+    ...document.querySelectorAll<HTMLButtonElement>(".work-toolbar__levels button"),
+  ];
+  const collapseAll = () => levels()[0]!;
+  const expandAll = () => levels()[1]!;
+  const labels = () => [
+    collapseAll().getAttribute("aria-label"),
+    expandAll().getAttribute("aria-label"),
+  ];
   const openIds = () =>
     tasked.filter((c) => listOf(c.id) !== null && document.querySelector(`[data-id="${c.id}"]`));
   const noTasks = sidebar(
@@ -2929,28 +2961,26 @@ describe("Expand all and Collapse all tasks (019 US3)", () => {
     },
   );
 
-  it("scenario 1: Expand all opens every list, a compact card's once unfolded", async () => {
+  it("scenario 1: Expand all tasks opens every list; a folded card hides its list until unfolded", async () => {
     const h = installHarness();
     await mount(h, withCopy);
     expect(openIds()).toHaveLength(0);
     await userEvent.click(expandAll());
     const shown = tasked.filter((c) => document.querySelector(`[data-id="${c.id}"]`));
     await vi.waitFor(() => expect(shown.every((c) => listOf(c.id) !== null)).toBe(true));
-    await userEvent.click(
-      document.querySelector<HTMLButtonElement>('button[aria-label="Compact cards"]')!,
-    );
     const id = shown[0]!.id;
+    await act(async () =>
+      document.querySelector<HTMLElement>(`[data-id="${id}"] [data-card-head]`)!.click(),
+    );
     expect(document.querySelector(`[data-id="${id}"]`)!.getAttribute("data-density")).toBe(
       "compact",
     );
     expect(listOf(id)).toBeNull();
-    await act(async () =>
-      document.querySelector<HTMLElement>(`[data-id="${id}"] [data-card-head]`)!.click(),
-    );
+    await act(async () => document.querySelector<HTMLElement>(`[data-id="${id}"]`)!.click());
     await vi.waitFor(() => expect(listOf(id)).not.toBeNull());
   });
 
-  it("scenario 2: Collapse all closes them; one opened afterwards is remembered", async () => {
+  it("scenario 2: Collapse all tasks closes them; one opened afterwards is remembered", async () => {
     const h = installHarness();
     await mount(h, withCopy);
     await userEvent.click(expandAll());
@@ -2978,22 +3008,75 @@ describe("Expand all and Collapse all tasks (019 US3)", () => {
     await vi.waitFor(() => expect(listOf(tasked[0]!.id)).not.toBeNull());
   });
 
-  it("is disabled with no card with tasks", async () => {
-    await mount(installHarness(), noTasks);
+  it("Collapse goes tasks, cards, sprints; Expand goes sprints, cards, tasks; the labels say the next step", async () => {
+    await mount(installHarness(), withCopy);
+    expect(labels()).toEqual(["Collapse all cards", "Expand all tasks"]);
+    await userEvent.click(expandAll());
+    expect(labels()).toEqual(["Collapse all tasks", "Expand all"]);
     expect(expandAll().disabled).toBe(true);
+    await userEvent.click(collapseAll());
+    expect(labels()).toEqual(["Collapse all cards", "Expand all tasks"]);
+    await userEvent.click(collapseAll());
+    expect(labels()).toEqual(["Collapse all sprints", "Expand all cards"]);
+    const cards = [...document.querySelectorAll<HTMLElement>("[data-id][data-density]")];
+    expect(cards.every((c) => c.dataset["density"] === "compact")).toBe(true);
+    await userEvent.click(collapseAll());
+    expect(labels()).toEqual(["Collapse all", "Expand all sprints"]);
     expect(collapseAll().disabled).toBe(true);
+    await userEvent.click(expandAll());
+    expect(labels()).toEqual(["Collapse all sprints", "Expand all cards"]);
+    await userEvent.click(expandAll());
+    expect(labels()).toEqual(["Collapse all cards", "Expand all tasks"]);
   });
 
-  it("is enabled with tasks, and hidden under 340 px", async () => {
-    await mount(installHarness(), withCopy);
+  it("each press is one state change: every card folds in the same frame", async () => {
+    const h = installHarness();
+    await mount(h, withCopy);
+    await userEvent.click(collapseAll());
+    const cards = [...document.querySelectorAll<HTMLElement>("[data-id][data-density]")];
+    expect(cards.length).toBeGreaterThan(4);
+    expect(cards.every((c) => c.dataset["density"] === "compact")).toBe(true);
+    expect((h.saved() as { compact?: number[] }).compact).toContain(24);
+  });
+
+  it("closing animations carry no delay, so a bulk fold moves everything together", () => {
+    const row = { index: 6, reduce: false };
+    for (const v of [CHILD_ENTER, FOLD_ROW, CHILD_LANE]) {
+      const exit = (v["exit"] as (c: typeof row) => { transition?: { delay?: number } })(row);
+      expect(exit.transition?.delay ?? 0).toBe(0);
+    }
+    expect((FOLD.transition as { delay?: number }).delay ?? 0).toBe(0);
+  });
+
+  it("Expand all is disabled with no folded sprint, compact card or list to open", async () => {
+    await mount(installHarness(), noTasks);
+    expect(expandAll().disabled).toBe(true);
+    expect(expandAll().getAttribute("aria-label")).toBe("Expand all");
+  });
+
+  it("both are disabled with no card listed, and enabled otherwise", async () => {
+    const h = installHarness();
+    await mount(h, withCopy);
+    expect(collapseAll().disabled).toBe(false);
     expect(expandAll().disabled).toBe(false);
-    const group = () => document.querySelector<HTMLElement>(".work-toolbar__tasks")!;
-    host!.style.width = "340px";
-    await vi.waitFor(() => expect(getComputedStyle(group()).display).not.toBe("none"));
-    host!.style.width = "339px";
-    await vi.waitFor(() => expect(getComputedStyle(group()).display).toBe("none"));
-    host!.style.width = "260px";
-    await vi.waitFor(() => expect(getComputedStyle(group()).display).toBe("none"));
+    await act(async () =>
+      h.send({ type: "state", model: sidebar([], { work: { groups: [], hiddenByFilters: 0 } }) }),
+    );
+    expect(labels()).toEqual(["Collapse all", "Expand all"]);
+    expect(collapseAll().disabled).toBe(true);
+    expect(expandAll().disabled).toBe(true);
+  });
+
+  it.each([250, 260, 340])("both buttons are visible at %i px", async (px) => {
+    await mount(installHarness(), withCopy);
+    host!.style.width = `${px}px`;
+    for (const b of levels()) {
+      await vi.waitFor(() => {
+        const r = b.getBoundingClientRect();
+        expect(r.width).toBeGreaterThan(0);
+        expect(r.right).toBeLessThanOrEqual(px);
+      });
+    }
   });
 });
 

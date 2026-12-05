@@ -1,9 +1,19 @@
 import { AnimatePresence, motion } from "motion/react";
-import { Children, useEffect, useRef, useState, type ReactNode } from "react";
-import { FOLD } from "../../motion.tsx";
+import {
+  Children,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { DURATION, EASE, FOLD } from "../../motion.tsx";
 import { Button } from "../Button/Button.tsx";
+import { Hint } from "../Tooltip/Hint.tsx";
 import {
   SprintGroupHeader,
+  teamsTip,
   type SprintGroupHeaderProps,
 } from "../SprintGroupHeader/SprintGroupHeader.tsx";
 import s from "./SprintGroup.module.css";
@@ -16,17 +26,21 @@ export interface SprintGroupProps extends SprintGroupHeaderProps {
    * until the next sprint pushes it up (019 FR-015). Absent: it scrolls with the list.
    */
   stickyTop?: number;
-  /**
-   * The working-on cards (here first, then worktrees) that stay under the header while the group is
-   * folded (019 FR-006); not drawn while it is open (they are in `children`).
-   */
-  kept?: ReactNode;
+  /** The cards a folded lane hides (cards and closed): "N cards hidden" (031 FR-009). */
+  hiddenCount?: number;
   /** Every card of the sprint is hidden by the filters: says so instead of "nothing assigned". */
   allHidden?: boolean;
   /** The cards the filters hide, for "N hidden by filters". */
   hiddenByFilters?: number;
   /** Opens the filter panel. */
   onShowHidden?: () => void;
+}
+
+/** The lane colour (031 FR-001): the first team's own colour, else its palette slot. */
+function laneColour(teams: SprintGroupProps["teams"]): string {
+  const first = teams?.[0];
+  if (!first) return "var(--accent)";
+  return first.override ?? `var(--team-${first.colour})`;
 }
 
 /** The nearest element that scrolls its content (stories); the page itself scrolls the viewport. */
@@ -43,7 +57,8 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
 function scrollToLine(el: HTMLElement, top: number): void {
   const scroller = scrollParent(el);
   const line = (scroller?.getBoundingClientRect().top ?? 0) + top;
-  const delta = el.getBoundingClientRect().top - line;
+  // The lane's 1 px top border sits above the header.
+  const delta = el.getBoundingClientRect().top - line + el.clientTop;
   if (Math.abs(delta) < 0.5) return;
   (scroller ?? el.ownerDocument.defaultView ?? window).scrollBy({
     top: delta,
@@ -98,7 +113,7 @@ function useStuck(top: number | undefined) {
 /** A sprint (tree level 1): its header, then its cards directly (no state sections); an empty sprint says so and stays visible. */
 export function SprintGroup({
   children,
-  kept,
+  hiddenCount,
   stickyTop,
   allHidden,
   hiddenByFilters,
@@ -110,15 +125,43 @@ export function SprintGroup({
   const root = useRef<HTMLLIElement>(null);
   // Folding a stuck header: the sprint's place goes to the stick line first, so the header stays
   // where it is while the cards fold away (a header at rest, an unfold: no scroll).
+  // The stuck header is one line, shorter than at rest: a margin of the difference keeps the lane's
+  // flow height, so nothing below it moves (and the stuck state cannot flip back at the page's end).
+  const head = useRef<HTMLDivElement>(null);
+  const restHeight = useRef(0);
+  const [comp, setComp] = useState(0);
+  useLayoutEffect(() => {
+    const el = head.current;
+    if (!el) return;
+    if (!stuck) {
+      restHeight.current = el.offsetHeight;
+      setComp(0);
+    } else setComp(Math.max(0, restHeight.current - el.offsetHeight));
+  }, [stuck]);
+  useEffect(() => {
+    const el = head.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      if (!el.hasAttribute("data-stuck")) restHeight.current = el.offsetHeight;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const toggle = () => {
     if (stuck && !header.collapsed && stickyTop !== undefined && root.current)
       scrollToLine(root.current, stickyTop);
     header.onToggle?.();
   };
+  const other = header.variant === "other";
+  const teams = header.teams ?? [];
+  const lane = { "--lane": laneColour(header.teams) } as CSSProperties;
+  const edge = <span className={s.edge} aria-hidden="true" />;
   return (
     <li
       ref={root}
       className={s.root}
+      style={lane}
+      data-lane={other ? "other" : (header.status ?? "noDates")}
       role="treeitem"
       aria-level={1}
       aria-expanded={!header.collapsed}
@@ -126,22 +169,33 @@ export function SprintGroup({
       aria-label={header.title}
     >
       <span ref={sentinel} className={s.sentinel} aria-hidden="true" />
+      {other ? null : teams.length > 0 ? <Hint text={teamsTip(teams)}>{edge}</Hint> : edge}
       <div
+        ref={head}
         className={s.head}
         {...(stickyTop === undefined ? {} : { "data-sticky": "", style: { top: stickyTop } })}
-        {...(stuck ? { "data-stuck": "" } : {})}
+        {...(stuck ? { "data-stuck": "", style: { top: stickyTop, marginBottom: comp } } : {})}
       >
         <SprintGroupHeader {...header} onToggle={toggle} />
       </div>
       <AnimatePresence initial={false}>
         {header.collapsed ? (
-          Children.toArray(kept).length > 0 ? (
-            <motion.div key="kept" {...FOLD} className={`${s.body} ${s.kept}`}>
-              <ul className={s.list} role="group">
-                {kept}
-              </ul>
+          hiddenCount ? (
+            <motion.div
+              key="folded"
+              className={s.note}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: DURATION.fast, ease: EASE }}
+            >
+              {hiddenCount === 1 ? "1 card hidden" : `${hiddenCount} cards hidden`}
             </motion.div>
           ) : null
+        ) : header.loading ? (
+          <motion.div key="body" {...FOLD} className={s.note}>
+            Loading cards…
+          </motion.div>
         ) : (
           <motion.div key="body" {...FOLD} className={s.body}>
             {empty && !allHidden ? (
@@ -158,9 +212,11 @@ export function SprintGroup({
         <>
           <div className={s.empty}>Every card of this sprint is hidden by filters.</div>
           {hiddenByFilters ? (
-            <Button variant="ghost" block onClick={onShowHidden}>
-              {`${hiddenByFilters} hidden by filters`}
-            </Button>
+            <div className={s.hiddenBtn}>
+              <Button variant="ghost" block onClick={onShowHidden}>
+                {`${hiddenByFilters} hidden by filters`}
+              </Button>
+            </div>
           ) : null}
         </>
       ) : null}
