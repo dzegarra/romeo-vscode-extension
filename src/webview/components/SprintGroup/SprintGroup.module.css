@@ -38,13 +38,19 @@
 .root[data-lane="other"] .edge {
   display: none;
 }
+/* The padding is on the inner element: the height motion animates to 0 is then truly 0. */
 .body {
-  padding: var(--space-1\.5);
   overflow: clip;
   overflow-clip-margin: var(--space-1);
 }
+.bodyIn {
+  padding: var(--space-1\.5);
+}
 /* A folded lane says what it hides; a loading one says so (the same line). */
 .note {
+  overflow: hidden;
+}
+.noteIn {
   padding: var(--space-0\.5) var(--space-2) var(--space-2) 34px;
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-display);
   color: var(--fg-muted);

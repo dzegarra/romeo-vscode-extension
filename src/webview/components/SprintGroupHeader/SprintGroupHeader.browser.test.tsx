@@ -32,7 +32,14 @@ async function draw(el: React.ReactElement) {
 
 const bar = () => host!.querySelector<HTMLElement>('[role="progressbar"]')!;
 const layer = (n: string) => bar().querySelector<HTMLElement>(`[data-layer="${n}"]`)!;
-const count = () => host!.querySelector<HTMLElement>('[class*="count"]')!.textContent;
+// The count shows one of two stacked faces; the idle one is `aria-hidden` and transparent.
+const shownText = (el: Element) =>
+  [...el.querySelectorAll<HTMLElement>('[class*="face"]')]
+    .filter((f) => f.getAttribute("aria-hidden") !== "true")
+    .map((f) => f.textContent)
+    .join("");
+const count = () => shownText(host!.querySelector<HTMLElement>('[class*="count"]')!);
+const slot = () => shownText(host!.querySelector<HTMLElement>('[class*="slot"]')!);
 const hover = (on: boolean) =>
   act(async () => {
     host!
@@ -52,6 +59,7 @@ describe("SprintGroupHeader progress (019 T014)", () => {
       />,
     );
     // At rest the user's count; the sprint's on hover (031 FR-005, FR-006).
+    await hover(false); // the real pointer may rest over the header from an earlier test
     expect(count()).toBe("3/5");
     await hover(true);
     await vi.waitFor(() => expect(count()).toBe("12/40"));
@@ -84,11 +92,10 @@ describe("SprintGroupHeader progress (019 T014)", () => {
   it("without the sprint's counts: the user's bar alone, the tooltip has no Sprint line", async () => {
     await draw(<SprintGroupHeader title="Sprint 4" {...MINE} tooltipOpen />);
     expect(host!.textContent).toContain("3/5");
-    expect(bar().querySelector("[data-layer]")).toBeNull();
     const w = bar().getBoundingClientRect().width;
-    const fill = [...bar().children].map((c) => c.getBoundingClientRect().width);
-    expect(fill[0]).toBeCloseTo((w * 3) / 5, 0);
-    expect(fill[1]).toBeCloseTo((w * 2) / 5, 0);
+    expect(layer("done").getBoundingClientRect().width).toBeCloseTo((w * 3) / 5, 0);
+    expect(layer("doing").getBoundingClientRect().width).toBeCloseTo((w * 2) / 5, 0);
+    expect(getComputedStyle(layer("scope-done")).opacity).toBe("0");
     expect(document.body.textContent).toContain("Yours: 3 done, 2 in progress, 0 not started");
     expect(document.body.textContent).not.toContain("Sprint:");
   });
@@ -141,7 +148,7 @@ describe("SprintGroupHeader progress (019 T014)", () => {
       <SprintGroupHeader title="S" {...MINE} sprint={{ done: 0, inProgress: 0, total: 0 }} />,
     );
     expect(host!.textContent).toContain("3/5");
-    expect(bar().querySelector("[data-layer]")).toBeNull();
+    expect(getComputedStyle(layer("scope-done")).opacity).toBe("0");
   });
 
   it("lane geometry (031): the header spans the lane's content, the cards sit 6 px in, the bar ends 8 px in; the dashed box has a 6 px margin", async () => {
@@ -182,18 +189,16 @@ describe("SprintGroupHeader lane header (031 T003)", () => {
   };
   it("rest: badge and the user's count; hover: dates and the sprint's count; leave: back", async () => {
     await draw(<SprintGroupHeader {...props} />);
-    expect(host!.textContent).toContain("4 days left");
+    expect(slot()).toBe("4 days left");
     expect(count()).toBe("3/5");
     await hover(true);
     await vi.waitFor(() => {
-      expect(host!.textContent).toContain("16–27 Nov");
-      expect(host!.textContent).not.toContain("4 days left");
+      expect(slot()).toBe("16–27 Nov");
       expect(count()).toBe("12/40");
     });
     await hover(false);
     await vi.waitFor(() => {
-      expect(host!.textContent).toContain("4 days left");
-      expect(host!.textContent).not.toContain("16–27 Nov");
+      expect(slot()).toBe("4 days left");
       expect(count()).toBe("3/5");
     });
   });
@@ -202,7 +207,7 @@ describe("SprintGroupHeader lane header (031 T003)", () => {
     await draw(<SprintGroupHeader {...props} sprint={undefined} dates={undefined} />);
     await hover(true);
     await new Promise((r) => setTimeout(r, 300));
-    expect(host!.textContent).toContain("4 days left");
+    expect(slot()).toBe("4 days left");
     expect(count()).toBe("3/5");
   });
 
