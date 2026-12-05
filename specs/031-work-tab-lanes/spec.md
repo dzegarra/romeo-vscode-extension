@@ -93,7 +93,7 @@ The Normal/Compact switch is gone. Two toolbar buttons fold and unfold one level
   - An action applies to every listed card or sprint, visible or not. The "N closed" rows are never opened or closed by these buttons.
 - **FR-012** (labels, disabled): Each button's label and tooltip MUST say what the next press does ("Collapse all tasks", "Collapse all cards", "Collapse all sprints"; "Expand all sprints", "Expand all cards", "Expand all tasks"). A button with nothing to do MUST be disabled and read "Collapse all" / "Expand all".
 - **FR-013** (width): Both buttons MUST be visible at every sidebar width.
-- **FR-014** (motion): The hover swap MUST roll in about 0.2 s, the leaving face fading out upwards while its replacement rises into its place (fade only with reduced motion) and the bar's fill MUST tween. Sprint, card and task folds keep their animations inside the lanes. "N cards hidden" MUST fade in. A bulk fold MUST animate every item together, without a stagger.
+- **FR-014** (motion): The hover swap MUST roll in about 0.2 s, the leaving face fading out upwards while its replacement rises into its place (fade only with reduced motion) and the bar's fill MUST tween. Sprint, card and task folds keep their animations inside the lanes. "N cards hidden" MUST fade in. A bulk fold MUST animate every item together, without a stagger. A sprint opened by itself (click, Space, arrows) MUST cascade its cards from 5 px above, one after another (35 ms apart, as the timeline's rows); a bulk expand drops them together, and neither runs on first render or for cards a refresh adds.
 - **FR-015** (requests): The feature MUST cost no request: the teams and sprint counts are already read (003, 019 FR-011).
 
 ### Key Entities

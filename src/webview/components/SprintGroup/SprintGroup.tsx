@@ -36,6 +36,9 @@ export interface SprintGroupProps extends SprintGroupHeaderProps {
   onShowHidden?: () => void;
 }
 
+/** Longest cascade (lead + 4 staggers + ROW_IN of motion.tsx, 310 ms) plus a margin, then the flag goes. */
+const ENTER_MS = 450;
+
 /** The lane colour (031 FR-001): the first team's own colour, else its palette slot. */
 function laneColour(teams: SprintGroupProps["teams"]): string {
   const first = teams?.[0];
@@ -147,7 +150,25 @@ export function SprintGroup({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // How the body enters (031 FR-014): "cascade" after the sprint's own toggle (header click, Space,
+  // arrows: they all click the header), "together" after a bulk unfold (the collapsed prop changes
+  // without a toggle). Never on the first render. Cleared once the motion is over, so cards a refresh
+  // adds later never animate.
+  const own = useRef(false);
+  const [wasCollapsed, setWasCollapsed] = useState(header.collapsed);
+  const [enter, setEnter] = useState<"cascade" | "together" | null>(null);
+  if (wasCollapsed !== header.collapsed) {
+    setWasCollapsed(header.collapsed);
+    setEnter(header.collapsed ? null : own.current ? "cascade" : "together");
+    own.current = false;
+  }
+  useEffect(() => {
+    if (!enter) return;
+    const timer = setTimeout(() => setEnter(null), ENTER_MS);
+    return () => clearTimeout(timer);
+  }, [enter]);
   const toggle = () => {
+    own.current = true;
     if (stuck && !header.collapsed && stickyTop !== undefined && root.current)
       scrollToLine(root.current, stickyTop);
     header.onToggle?.();
@@ -197,7 +218,7 @@ export function SprintGroup({
               {empty && !allHidden ? (
                 <div className={s.empty}>Nothing assigned to you in this sprint.</div>
               ) : empty ? null : (
-                <ul className={s.list} role="group">
+                <ul className={s.list} role="group" data-enter={enter ?? undefined}>
                   {children}
                 </ul>
               )}
