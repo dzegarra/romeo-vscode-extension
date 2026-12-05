@@ -1,0 +1,31 @@
+{
+  "field": {
+    "referenceName": "System.AreaPath",
+    "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.AreaPath"
+  },
+  "defaultValue": "My Scrum project",
+  "values": [
+    {
+      "value": "My Scrum project",
+      "includeChildren": false
+    }
+  ],
+  "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/b00baa07-7267-4897-8077-ec11ba47826f/_apis/work/teamsettings/teamfieldvalues",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/b00baa07-7267-4897-8077-ec11ba47826f/_apis/work/teamsettings/teamfieldvalues"
+    },
+    "project": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/ff956569-dda5-488f-8ae1-24edf19c0477"
+    },
+    "team": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/ff956569-dda5-488f-8ae1-24edf19c0477/teams/b00baa07-7267-4897-8077-ec11ba47826f"
+    },
+    "teamSettings": {
+      "href": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/b00baa07-7267-4897-8077-ec11ba47826f/_apis/work/teamsettings"
+    },
+    "areaPathClassificationNodes": {
+      "href": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/_apis/wit/classificationNodes/Areas"
+    }
+  }
+}

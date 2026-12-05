@@ -1,0 +1,27 @@
+{
+  "count": 2,
+  "value": [
+    {
+      "id": "0540f242-e08a-4d89-b50a-9caf216c6e65",
+      "name": "Sprint 1",
+      "path": "My basic project\\Sprint 1",
+      "attributes": {
+        "startDate": "2026-11-09T00:00:00Z",
+        "finishDate": "2026-11-20T00:00:00Z",
+        "timeFrame": "past"
+      },
+      "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/ad88596d-24ba-4744-a45c-e1a7147fd0c7/_apis/work/teamsettings/iterations/0540f242-e08a-4d89-b50a-9caf216c6e65"
+    },
+    {
+      "id": "65334c43-910a-46f7-9104-8f12d160fe4f",
+      "name": "Sprint 2",
+      "path": "My basic project\\Sprint 2",
+      "attributes": {
+        "startDate": "2026-11-23T00:00:00Z",
+        "finishDate": "2026-12-04T00:00:00Z",
+        "timeFrame": "current"
+      },
+      "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/ad88596d-24ba-4744-a45c-e1a7147fd0c7/_apis/work/teamsettings/iterations/65334c43-910a-46f7-9104-8f12d160fe4f"
+    }
+  ]
+}

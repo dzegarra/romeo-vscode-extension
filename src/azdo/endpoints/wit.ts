@@ -460,3 +460,74 @@ export async function projectTags(
   });
   return (a?.value ?? []).flatMap((t) => (typeof t.name === "string" ? [t.name] : []));
 }
+
+/** A node of the iteration tree (API-TEAM-20); `attributes` only when the node has dates. */
+export interface IterationNode {
+  id: number;
+  identifier: string;
+  name: string;
+  path?: string;
+  hasChildren: boolean;
+  attributes?: { startDate?: string; finishDate?: string };
+  children?: IterationNode[];
+}
+
+/** The project's whole iteration tree with its dates, in one request (API-TEAM-20). */
+export async function iterationTree(
+  gateway: Gateway,
+  org: string,
+  project: string,
+): Promise<IterationNode> {
+  return gateway.json<IterationNode>({
+    org,
+    method: "GET",
+    path: `/${enc(project)}/_apis/wit/classificationnodes/iterations`,
+    query: { $depth: "10" },
+    apiVersion: "7.1",
+  });
+}
+
+/** A link that changed since a moment (API-WI-7). */
+export interface ChangedLink {
+  sourceId: number;
+  targetId: number;
+  /** Has the direction: `System.LinkTypes.Hierarchy-Forward`. */
+  linkType: string;
+}
+
+/** Links changed since a moment, every page (API-WI-7); the rows without ids are left out. */
+export async function linksChangedSince(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  since: string,
+): Promise<ChangedLink[]> {
+  const out: ChangedLink[] = [];
+  let token: string | undefined;
+  for (let page = 0; page < 20; page++) {
+    const a = await gateway.json<{
+      values?: { attributes?: Record<string, unknown> }[];
+      isLastBatch?: boolean;
+      continuationToken?: string;
+    }>({
+      org,
+      method: "GET",
+      path: `/${enc(project)}/_apis/wit/reporting/workitemlinks`,
+      query: { startDateTime: since, continuationToken: token },
+      apiVersion: "7.1",
+    });
+    for (const v of a.values ?? []) {
+      const at = v.attributes ?? {};
+      const { sourceId, targetId, linkType } = at;
+      if (
+        typeof sourceId === "number" &&
+        typeof targetId === "number" &&
+        typeof linkType === "string"
+      )
+        out.push({ sourceId, targetId, linkType });
+    }
+    if (a.isLastBatch !== false || !a.continuationToken) break;
+    token = a.continuationToken;
+  }
+  return out;
+}

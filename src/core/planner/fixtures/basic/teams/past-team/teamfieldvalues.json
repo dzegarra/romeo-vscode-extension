@@ -1,0 +1,26 @@
+{
+  "field": {
+    "referenceName": "System.AreaPath",
+    "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.AreaPath"
+  },
+  "defaultValue": null,
+  "values": [],
+  "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/47e91d8b-198b-42ec-b816-e71223d4fcd2/_apis/work/teamsettings/teamfieldvalues",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/47e91d8b-198b-42ec-b816-e71223d4fcd2/_apis/work/teamsettings/teamfieldvalues"
+    },
+    "project": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/b28ef5ec-c316-4916-bae4-75c0a02f6268"
+    },
+    "team": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/b28ef5ec-c316-4916-bae4-75c0a02f6268/teams/47e91d8b-198b-42ec-b816-e71223d4fcd2"
+    },
+    "teamSettings": {
+      "href": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/47e91d8b-198b-42ec-b816-e71223d4fcd2/_apis/work/teamsettings"
+    },
+    "areaPathClassificationNodes": {
+      "href": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/_apis/wit/classificationNodes/Areas"
+    }
+  }
+}

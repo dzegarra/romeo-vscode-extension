@@ -1,0 +1,200 @@
+// The work items of the release planner: level, team, tone, effort and place in days. No type, state or
+// field name of a process is known here: levels, state categories and the Effort role come from the
+// process metadata (constitution I). Pure.
+import type { WorkItem } from "../myWork/model";
+import { parseRelations } from "../links/parseRelations";
+import type { Classified, ProcessModel } from "../process/model";
+import { includesName } from "../process/names";
+import { classify } from "../process/stateCategory";
+import { pathIsUnder, samePath } from "../sprints/paths";
+import type { Tone } from "./colours";
+import type { Day } from "./dates";
+import { plannerLevelOfType, type PlannerLevels } from "./levels";
+import type { IterationNode, Release, TeamSprint } from "./release";
+import { teamSprintsInOrder } from "./cadences";
+
+export type { Tone };
+export type ItemLevel = "group" | "card" | "requirement" | "bug";
+export type BadgeKind = "late" | "same" | "sprint";
+
+/** A planner team: its name, its team field (API-TEAM-6) and the values it owns. */
+export interface OwnerTeam {
+  name: string;
+  /** The reference name of the team field, usually `System.AreaPath`. */
+  field: string;
+  areas: readonly { value: string; includeChildren: boolean }[];
+}
+
+export interface PlannerItem {
+  id: number;
+  rev: number;
+  type: string;
+  title: string;
+  state: string;
+  level: ItemLevel;
+  tone: Tone;
+  /** Proposed or InProgress. Resolved and Completed are done; an unknown state is neither. */
+  open: boolean;
+  /** The Effort role's value; undefined when not estimated. */
+  effort?: number;
+  /** The planner team whose team field values own it; undefined when none does. */
+  team?: string;
+  parentId?: number;
+  iterationPath: string;
+  areaPath?: string;
+  /** Its iteration's days `[from, to)`; none in the release node itself, an undated or an unknown iteration ("No sprint"). */
+  from?: Day;
+  to?: Day;
+  /** Dated iteration that is a sprint of no planner team: the `sprint` badge. */
+  foreignSprint?: true;
+  /** Loaded only as a parent or a link end: not part of the planned scope. */
+  outside: boolean;
+  predecessorIds: number[];
+  successorIds: number[];
+}
+
+/** What reading an item needs: the process, the levels, the planner teams and the iterations. */
+export interface ItemContext {
+  process: ProcessModel;
+  levels: PlannerLevels;
+  teams: readonly OwnerTeam[];
+  /** The field of the Effort role (API-PROC-3). */
+  effortField?: string;
+  /** The ids the query found; the others were loaded for a parent or a link. */
+  scope: ReadonlySet<number>;
+  release: Release;
+  tree: readonly IterationNode[];
+  /** Every planner team's dated sprints (any release). */
+  sprints: readonly TeamSprint[];
+}
+
+const text = (v: unknown): string => (typeof v === "string" ? v : "");
+
+/** Proposed → new, InProgress → committed, Resolved and Completed → done (FR-008); unknown is new. */
+export function toneOfCategory(category: Classified): Tone {
+  if (category === "InProgress") return "committed";
+  return category === "Resolved" || category === "Completed" ? "done" : "new";
+}
+
+export const isOpenCategory = (category: Classified): boolean =>
+  category === "Proposed" || category === "InProgress";
+
+/** The Effort role's value: a number, never negative; undefined when missing (FR-007). */
+export function effortOf(
+  fields: Readonly<Record<string, unknown>>,
+  effortField: string | undefined,
+): number | undefined {
+  const value = effortField ? fields[effortField] : undefined;
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined;
+}
+
+/**
+ * The team of an item (PLANNER-20 by API-TEAM-6): among the teams that own the item's value of their team field
+ * (equal, or under it with `includeChildren`), the one whose value is the longest; the first on a tie.
+ */
+export function teamOfItem(
+  teams: readonly OwnerTeam[],
+  fields: Readonly<Record<string, unknown>>,
+): OwnerTeam | undefined {
+  let best: { team: OwnerTeam; length: number } | undefined;
+  for (const team of teams) {
+    const value = fields[team.field];
+    if (typeof value !== "string") continue;
+    for (const area of team.areas) {
+      if (!pathIsUnder(value, area.value, area.includeChildren)) continue;
+      if (!best || area.value.length > best.length) best = { team, length: area.value.length };
+    }
+  }
+  return best?.team;
+}
+
+function findNode(nodes: readonly IterationNode[], path: string): IterationNode | undefined {
+  for (const n of nodes) {
+    if (samePath(n.path, path)) return n;
+    const inner = findNode(n.children, path);
+    if (inner) return inner;
+  }
+  return undefined;
+}
+
+/**
+ * The days of an iteration: the owner team's own sprint when it has it (its start moved off an earlier overlapping
+ * sprint, API-TEAM-12), else the dates of the node in the iteration tree (another team's sprint places it too).
+ * None for the release node itself, an undated or an unknown iteration.
+ */
+export function placementOf(
+  iterationPath: string,
+  owner: string | undefined,
+  ctx: Pick<ItemContext, "release" | "tree" | "sprints">,
+): { from: Day; to: Day; own: boolean } | undefined {
+  if (ctx.release.kind === "node" && samePath(ctx.release.path, iterationPath)) return undefined;
+  const mine = owner
+    ? teamSprintsInOrder(ctx.sprints.filter((s) => s.team === owner)).find((s) =>
+        samePath(s.path, iterationPath),
+      )
+    : undefined;
+  if (mine) return { from: mine.start, to: mine.end + 1, own: true };
+  const node = findNode(ctx.tree, iterationPath);
+  if (node?.start === undefined || node.end === undefined || node.end < node.start)
+    return undefined;
+  return { from: node.start, to: node.end + 1, own: false };
+}
+
+/** Whether some planner team has the iteration as one of its sprints. */
+function isTeamSprint(iterationPath: string, ctx: Pick<ItemContext, "sprints">): boolean {
+  return ctx.sprints.some((s) => samePath(s.path, iterationPath));
+}
+
+/**
+ * A work item of a planner level (group, card, requirement or bug) as a planner item. Undefined for another type
+ * (a task, a type on no planner level) and for a Removed item (excluded, as in the old planner).
+ */
+export function toPlannerItem(w: WorkItem, ctx: ItemContext): PlannerItem | undefined {
+  const type = text(w.fields["System.WorkItemType"]);
+  const kind = plannerLevelOfType(ctx.levels, type);
+  if (!kind) return undefined;
+  const state = text(w.fields["System.State"]);
+  const category = classify(ctx.process, type, state);
+  if (category === "Removed") return undefined;
+  const tone = toneOfCategory(category);
+  const iterationPath = text(w.fields["System.IterationPath"]);
+  const owner = teamOfItem(ctx.teams, w.fields)?.name;
+  const place = placementOf(iterationPath, owner, ctx);
+  const links = parseRelations(w.relations);
+  const rawParent = w.fields["System.Parent"];
+  const parentId = typeof rawParent === "number" ? rawParent : links.parent;
+  const open = isOpenCategory(category);
+  const areaPath = text(w.fields["System.AreaPath"]);
+  // A bug is a card of its own only where the requirement level also holds other types (Scrum); where every type of
+  // the level is a bug type (Basic: the Issue), it is the requirement itself.
+  const bugLevel =
+    kind === "requirement" &&
+    includesName(ctx.process.bugTypes, type) &&
+    (ctx.levels.requirement?.types ?? []).some((t) => !includesName(ctx.process.bugTypes, t));
+  const level: ItemLevel = bugLevel ? "bug" : kind;
+  // Effort is the requirement level's (FR-007); a card's is the sum of its items'.
+  const effort =
+    level === "requirement" || level === "bug" ? effortOf(w.fields, ctx.effortField) : undefined;
+  return {
+    id: w.id,
+    rev: w.rev ?? 0,
+    type,
+    title: text(w.fields["System.Title"]),
+    state,
+    level,
+    tone,
+    open,
+    ...(effort === undefined ? {} : { effort }),
+    ...(owner === undefined ? {} : { team: owner }),
+    ...(parentId === undefined ? {} : { parentId }),
+    iterationPath,
+    ...(areaPath ? { areaPath } : {}),
+    ...(place ? { from: place.from, to: place.to } : {}),
+    ...(place && !place.own && owner !== undefined && open && !isTeamSprint(iterationPath, ctx)
+      ? { foreignSprint: true as const }
+      : {}),
+    outside: !ctx.scope.has(w.id),
+    predecessorIds: links.predecessors,
+    successorIds: links.successors,
+  };
+}

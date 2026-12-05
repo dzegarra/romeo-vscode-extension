@@ -1,0 +1,157 @@
+{
+  "id": 7,
+  "identifier": "aebf5d07-d1f7-454e-8faf-87d57e5f0004",
+  "name": "My Scrum project",
+  "structureType": "iteration",
+  "hasChildren": true,
+  "children": [
+    {
+      "id": 9,
+      "identifier": "1b5ba805-d482-4226-a42a-b91ead3217d9",
+      "name": "Sprint 1",
+      "structureType": "iteration",
+      "hasChildren": false,
+      "attributes": {
+        "startDate": "2026-10-21T00:00:00Z",
+        "finishDate": "2026-11-03T00:00:00Z"
+      },
+      "path": "\\My Scrum project\\Iteration\\Sprint 1",
+      "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/_apis/wit/classificationNodes/Iterations/Sprint%201"
+    },
+    {
+      "id": 10,
+      "identifier": "40fa1b5d-86c0-4247-a579-d0711b53983b",
+      "name": "Sprint 2",
+      "structureType": "iteration",
+      "hasChildren": false,
+      "attributes": {
+        "startDate": "2026-11-11T00:00:00Z",
+        "finishDate": "2026-11-24T00:00:00Z"
+      },
+      "path": "\\My Scrum project\\Iteration\\Sprint 2",
+      "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/_apis/wit/classificationNodes/Iterations/Sprint%202"
+    },
+    {
+      "id": 11,
+      "identifier": "ad3e2dd2-f75b-42db-add2-bfc826e615ca",
+      "name": "Sprint 3",
+      "structureType": "iteration",
+      "hasChildren": false,
+      "attributes": {
+        "startDate": "2026-11-25T00:00:00Z",
+        "finishDate": "2026-12-08T00:00:00Z"
+      },
+      "path": "\\My Scrum project\\Iteration\\Sprint 3",
+      "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/_apis/wit/classificationNodes/Iterations/Sprint%203"
+    },
+    {
+      "id": 12,
+      "identifier": "68479fc3-d7be-4693-9009-b1b56d5e3082",
+      "name": "Sprint 4",
+      "structureType": "iteration",
+      "hasChildren": false,
+      "attributes": {
+        "startDate": "2026-12-09T00:00:00Z",
+        "finishDate": "2026-12-22T00:00:00Z"
+      },
+      "path": "\\My Scrum project\\Iteration\\Sprint 4",
+      "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/_apis/wit/classificationNodes/Iterations/Sprint%204"
+    },
+    {
+      "id": 13,
+      "identifier": "d4e36a2c-c0d3-41c0-9469-74b1a46a5858",
+      "name": "Sprint 5",
+      "structureType": "iteration",
+      "hasChildren": false,
+      "attributes": {
+        "startDate": "2026-12-23T00:00:00Z",
+        "finishDate": "2027-01-05T00:00:00Z"
+      },
+      "path": "\\My Scrum project\\Iteration\\Sprint 5",
+      "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/_apis/wit/classificationNodes/Iterations/Sprint%205"
+    },
+    {
+      "id": 28,
+      "identifier": "2afa3ae0-d6c2-46df-a327-618753bcf229",
+      "name": "Release 1",
+      "structureType": "iteration",
+      "hasChildren": true,
+      "children": [
+        {
+          "id": 29,
+          "identifier": "07eeb0df-044c-4f05-a5c2-4909be2126a6",
+          "name": "B Sprint 1",
+          "structureType": "iteration",
+          "hasChildren": false,
+          "attributes": {
+            "startDate": "2026-11-09T00:00:00Z",
+            "finishDate": "2026-11-20T00:00:00Z"
+          },
+          "path": "\\My Scrum project\\Iteration\\Release 1\\B Sprint 1",
+          "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/_apis/wit/classificationNodes/Iterations/Release%201/B%20Sprint%201"
+        },
+        {
+          "id": 56,
+          "identifier": "56934f0d-95bc-4a2a-8f97-914af15e418f",
+          "name": "C Sprint 1",
+          "structureType": "iteration",
+          "hasChildren": false,
+          "attributes": {
+            "startDate": "2026-11-16T00:00:00Z",
+            "finishDate": "2026-12-04T00:00:00Z"
+          },
+          "path": "\\My Scrum project\\Iteration\\Release 1\\C Sprint 1",
+          "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/_apis/wit/classificationNodes/Iterations/Release%201/C%20Sprint%201"
+        },
+        {
+          "id": 57,
+          "identifier": "657a1825-c519-4921-be66-2ae0684ac689",
+          "name": "C Sprint 2",
+          "structureType": "iteration",
+          "hasChildren": false,
+          "attributes": {
+            "startDate": "2026-12-07T00:00:00Z",
+            "finishDate": "2026-12-25T00:00:00Z"
+          },
+          "path": "\\My Scrum project\\Iteration\\Release 1\\C Sprint 2",
+          "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/_apis/wit/classificationNodes/Iterations/Release%201/C%20Sprint%202"
+        },
+        {
+          "id": 58,
+          "identifier": "51086e54-08d7-4a55-a9fe-31adeaa313a6",
+          "name": "C Sprint 3",
+          "structureType": "iteration",
+          "hasChildren": false,
+          "attributes": {
+            "startDate": "2026-12-28T00:00:00Z",
+            "finishDate": "2027-01-15T00:00:00Z"
+          },
+          "path": "\\My Scrum project\\Iteration\\Release 1\\C Sprint 3",
+          "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/_apis/wit/classificationNodes/Iterations/Release%201/C%20Sprint%203"
+        },
+        {
+          "id": 59,
+          "identifier": "55312244-e521-4fec-b705-e6c88dfd9277",
+          "name": "C Sprint 4",
+          "structureType": "iteration",
+          "hasChildren": false,
+          "attributes": {
+            "startDate": "2027-01-18T00:00:00Z",
+            "finishDate": "2027-02-05T00:00:00Z"
+          },
+          "path": "\\My Scrum project\\Iteration\\Release 1\\C Sprint 4",
+          "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/_apis/wit/classificationNodes/Iterations/Release%201/C%20Sprint%204"
+        }
+      ],
+      "path": "\\My Scrum project\\Iteration\\Release 1",
+      "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/_apis/wit/classificationNodes/Iterations/Release%201"
+    }
+  ],
+  "path": "\\My Scrum project\\Iteration",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/_apis/wit/classificationNodes/Iterations"
+    }
+  },
+  "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/_apis/wit/classificationNodes/Iterations"
+}

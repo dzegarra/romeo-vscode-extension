@@ -1,0 +1,32 @@
+{
+  "count": 3,
+  "value": [
+    {
+      "id": "22012a80-e0a7-4a36-8d46-1d1fa54e6461",
+      "name": "Team B",
+      "url": "https://dev.azure.com/example-org/_apis/projects/ff956569-dda5-488f-8ae1-24edf19c0477/teams/22012a80-e0a7-4a36-8d46-1d1fa54e6461",
+      "description": "",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/22012a80-e0a7-4a36-8d46-1d1fa54e6461",
+      "projectName": "My Scrum project",
+      "projectId": "ff956569-dda5-488f-8ae1-24edf19c0477"
+    },
+    {
+      "id": "b00baa07-7267-4897-8077-ec11ba47826f",
+      "name": "My Scrum project Team",
+      "url": "https://dev.azure.com/example-org/_apis/projects/ff956569-dda5-488f-8ae1-24edf19c0477/teams/b00baa07-7267-4897-8077-ec11ba47826f",
+      "description": "The default project team.",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/b00baa07-7267-4897-8077-ec11ba47826f",
+      "projectName": "My Scrum project",
+      "projectId": "ff956569-dda5-488f-8ae1-24edf19c0477"
+    },
+    {
+      "id": "846ea2ed-1984-48e2-b710-5de8af6d1dfd",
+      "name": "Team C",
+      "url": "https://dev.azure.com/example-org/_apis/projects/ff956569-dda5-488f-8ae1-24edf19c0477/teams/846ea2ed-1984-48e2-b710-5de8af6d1dfd",
+      "description": "3-week cadence (spec 032 fixtures)",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/846ea2ed-1984-48e2-b710-5de8af6d1dfd",
+      "projectName": "My Scrum project",
+      "projectId": "ff956569-dda5-488f-8ae1-24edf19c0477"
+    }
+  ]
+}

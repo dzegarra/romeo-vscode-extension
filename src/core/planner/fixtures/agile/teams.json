@@ -1,0 +1,41 @@
+{
+  "count": 4,
+  "value": [
+    {
+      "id": "8686440e-3ebd-40db-9638-f73065f9e29e",
+      "name": "Team C",
+      "url": "https://dev.azure.com/example-org/_apis/projects/42ff7bbb-87cd-4551-9085-5a0b2689e520/teams/8686440e-3ebd-40db-9638-f73065f9e29e",
+      "description": "",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/8686440e-3ebd-40db-9638-f73065f9e29e",
+      "projectName": "My Agile Project",
+      "projectId": "42ff7bbb-87cd-4551-9085-5a0b2689e520"
+    },
+    {
+      "id": "6b593d34-920e-47fb-bbfb-146834a7ffe6",
+      "name": "Team D",
+      "url": "https://dev.azure.com/example-org/_apis/projects/42ff7bbb-87cd-4551-9085-5a0b2689e520/teams/6b593d34-920e-47fb-bbfb-146834a7ffe6",
+      "description": "",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/6b593d34-920e-47fb-bbfb-146834a7ffe6",
+      "projectName": "My Agile Project",
+      "projectId": "42ff7bbb-87cd-4551-9085-5a0b2689e520"
+    },
+    {
+      "id": "93377387-2bb5-48c2-b6a4-01a33dfb2b7b",
+      "name": "Team E",
+      "url": "https://dev.azure.com/example-org/_apis/projects/42ff7bbb-87cd-4551-9085-5a0b2689e520/teams/93377387-2bb5-48c2-b6a4-01a33dfb2b7b",
+      "description": "",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/93377387-2bb5-48c2-b6a4-01a33dfb2b7b",
+      "projectName": "My Agile Project",
+      "projectId": "42ff7bbb-87cd-4551-9085-5a0b2689e520"
+    },
+    {
+      "id": "2c9dd533-bbf1-4f56-8e0d-a10b510eefa9",
+      "name": "My Agile Project Team",
+      "url": "https://dev.azure.com/example-org/_apis/projects/42ff7bbb-87cd-4551-9085-5a0b2689e520/teams/2c9dd533-bbf1-4f56-8e0d-a10b510eefa9",
+      "description": "The default project team.",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/2c9dd533-bbf1-4f56-8e0d-a10b510eefa9",
+      "projectName": "My Agile Project",
+      "projectId": "42ff7bbb-87cd-4551-9085-5a0b2689e520"
+    }
+  ]
+}

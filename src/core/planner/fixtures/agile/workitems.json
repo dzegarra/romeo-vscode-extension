@@ -1,0 +1,2162 @@
+{
+  "count": 18,
+  "value": [
+    {
+      "id": 10,
+      "rev": 4,
+      "fields": {
+        "System.AreaPath": "My Agile Project",
+        "System.TeamProject": "My Agile Project",
+        "System.IterationPath": "My Agile Project",
+        "System.WorkItemType": "Epic",
+        "System.State": "New",
+        "System.Reason": "New",
+        "System.CreatedDate": "2026-11-14T18:24:16.403Z",
+        "System.CreatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.ChangedDate": "2026-11-14T18:24:16.403Z",
+        "System.ChangedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CommentCount": 0,
+        "System.Title": "[agile] Epic: checkout revamp",
+        "System.BoardColumn": "New",
+        "System.BoardColumnDone": false,
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-11-14T18:24:16.403Z",
+        "Microsoft.VSTS.Common.Priority": 2,
+        "Microsoft.VSTS.Common.ValueArea": "Business",
+        "WEF_AF2587E65562447DA4A5491382503899_Kanban.Column": "New",
+        "WEF_AF2587E65562447DA4A5491382503899_Kanban.Column.Done": false,
+        "WEF_B5D096E7BB574A1BA15A39F941F8B163_Kanban.Column": "New",
+        "WEF_B5D096E7BB574A1BA15A39F941F8B163_Kanban.Column.Done": false,
+        "WEF_DBEB161B0B9B495FA7E8DDB97A64042F_Kanban.Column": "New",
+        "WEF_DBEB161B0B9B495FA7E8DDB97A64042F_Kanban.Column.Done": false
+      },
+      "multilineFieldsFormat": {},
+      "relations": [
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/11",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/10"
+    },
+    {
+      "id": 11,
+      "rev": 10,
+      "fields": {
+        "System.AreaPath": "My Agile Project",
+        "System.TeamProject": "My Agile Project",
+        "System.IterationPath": "My Agile Project",
+        "System.WorkItemType": "Feature",
+        "System.State": "New",
+        "System.Reason": "New",
+        "System.CreatedDate": "2026-11-14T18:24:17.603Z",
+        "System.CreatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.ChangedDate": "2026-11-14T20:55:17.45Z",
+        "System.ChangedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CommentCount": 0,
+        "System.Title": "[agile] Feature: one-page checkout",
+        "System.BoardColumn": "New",
+        "System.BoardColumnDone": false,
+        "Microsoft.VSTS.Scheduling.TargetDate": "2026-11-25T00:00:00Z",
+        "Microsoft.VSTS.Scheduling.StartDate": "2026-11-20T20:30:00Z",
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-11-14T18:24:17.603Z",
+        "Microsoft.VSTS.Common.Priority": 2,
+        "Microsoft.VSTS.Common.ValueArea": "Business",
+        "WEF_0528845812484E0186DCD14B5AB42D5A_Kanban.Column": "New",
+        "WEF_0528845812484E0186DCD14B5AB42D5A_Kanban.Column.Done": false,
+        "WEF_5EAA2ED48E63465287E0892A3E454B67_Kanban.Column": "New",
+        "WEF_5EAA2ED48E63465287E0892A3E454B67_Kanban.Column.Done": false,
+        "WEF_E93DB71FDC884A6BBA7D85FA9FACF236_Kanban.Column": "New",
+        "WEF_E93DB71FDC884A6BBA7D85FA9FACF236_Kanban.Column.Done": false,
+        "System.Description": "",
+        "System.Parent": 10
+      },
+      "multilineFieldsFormat": {
+        "System.Description": "html"
+      },
+      "relations": [
+        {
+          "rel": "System.LinkTypes.Hierarchy-Reverse",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/10",
+          "attributes": {
+            "isLocked": false,
+            "name": "Parent"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/12",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/11"
+    },
+    {
+      "id": 12,
+      "rev": 29,
+      "fields": {
+        "System.AreaPath": "My Agile Project",
+        "System.TeamProject": "My Agile Project",
+        "System.IterationPath": "My Agile Project\\Iteration 2",
+        "System.WorkItemType": "User Story",
+        "System.State": "Closed",
+        "System.Reason": "Acceptance tests pass",
+        "System.AssignedTo": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CreatedDate": "2026-11-14T18:24:20.21Z",
+        "System.CreatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.ChangedDate": "2026-11-15T19:52:13.65Z",
+        "System.ChangedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CommentCount": 2,
+        "System.Title": "[agile] Pay with a saved card",
+        "System.BoardColumn": "Closed",
+        "System.BoardColumnDone": false,
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-11-14T21:21:24.617Z",
+        "Microsoft.VSTS.Common.ActivatedDate": "2026-11-14T19:59:00.943Z",
+        "Microsoft.VSTS.Common.ActivatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "Microsoft.VSTS.Common.ResolvedDate": "2026-11-14T21:21:24.617Z",
+        "Microsoft.VSTS.Common.ResolvedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "Microsoft.VSTS.Common.ClosedDate": "2026-11-14T21:21:24.617Z",
+        "Microsoft.VSTS.Common.ClosedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "Microsoft.VSTS.Common.Priority": 2,
+        "Microsoft.VSTS.Common.ValueArea": "Business",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column": "Closed",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column.Done": false,
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column": "Closed",
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column.Done": false,
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column": "Closed",
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column.Done": false,
+        "System.Tags": "payments; ui",
+        "System.Parent": 11
+      },
+      "multilineFieldsFormat": {},
+      "relations": [
+        {
+          "rel": "System.LinkTypes.Dependency-Reverse",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/16",
+          "attributes": {
+            "isLocked": false,
+            "name": "Predecessor"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/15",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/13",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Related",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/20",
+          "attributes": {
+            "isLocked": false,
+            "name": "Related"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/21",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/14",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Reverse",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/11",
+          "attributes": {
+            "isLocked": false,
+            "name": "Parent"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/Commit/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f85b0fba15ce47f9eb7e40604865039f3aacdf081",
+          "attributes": {
+            "authorizedDate": "2026-11-15T19:52:13.65Z",
+            "id": 17116567,
+            "resourceCreatedDate": "2026-11-15T19:52:13.65Z",
+            "resourceModifiedDate": "2026-11-15T19:52:13.65Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Fixed in Commit"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/Commit/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f0130893ef79e1f7a9944efa04ba837bbd73bd96d",
+          "attributes": {
+            "authorizedDate": "2026-11-14T20:37:07.24Z",
+            "id": 17115655,
+            "resourceCreatedDate": "2026-11-14T20:37:07.24Z",
+            "resourceModifiedDate": "2026-11-14T20:37:07.24Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Fixed in Commit"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/Commit/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2fe0e662443c17e2f1d4355b1ad19805f004ca583b",
+          "attributes": {
+            "authorizedDate": "2026-11-15T18:54:40.92Z",
+            "id": 17116488,
+            "resourceCreatedDate": "2026-11-15T18:54:40.92Z",
+            "resourceModifiedDate": "2026-11-15T18:54:40.92Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Fixed in Commit"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/PullRequestId/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f2",
+          "attributes": {
+            "authorizedDate": "2026-11-14T21:20:30.977Z",
+            "id": 17115713,
+            "resourceCreatedDate": "2026-11-14T21:20:30.977Z",
+            "resourceModifiedDate": "2026-11-14T21:20:30.977Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Pull Request"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/Commit/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f7612b5518454580d1c42e966a8a4695d31973ca5",
+          "attributes": {
+            "authorizedDate": "2026-11-14T21:19:53.75Z",
+            "id": 17115712,
+            "resourceCreatedDate": "2026-11-14T21:19:53.75Z",
+            "resourceModifiedDate": "2026-11-14T21:19:53.75Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Fixed in Commit"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/Commit/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2ff7bf859818a2c7b3650a1618fdf634140b532699",
+          "attributes": {
+            "authorizedDate": "2026-11-14T21:21:24.543Z",
+            "id": 17115714,
+            "resourceCreatedDate": "2026-11-14T21:21:24.543Z",
+            "resourceModifiedDate": "2026-11-14T21:21:24.543Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Fixed in Commit"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/PullRequestId/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f13",
+          "attributes": {
+            "authorizedDate": "2026-11-15T18:53:07.48Z",
+            "id": 17116483,
+            "resourceCreatedDate": "2026-11-15T18:53:07.48Z",
+            "resourceModifiedDate": "2026-11-15T18:53:07.48Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Pull Request"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/PullRequestId/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f49",
+          "attributes": {
+            "authorizedDate": "2026-11-15T19:02:05.14Z",
+            "id": 17116531,
+            "resourceCreatedDate": "2026-11-15T19:02:05.14Z",
+            "resourceModifiedDate": "2026-11-15T19:02:05.14Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Pull Request"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/PullRequestId/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f50",
+          "attributes": {
+            "authorizedDate": "2026-11-15T19:02:06.227Z",
+            "id": 17116532,
+            "resourceCreatedDate": "2026-11-15T19:02:06.227Z",
+            "resourceModifiedDate": "2026-11-15T19:02:06.227Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Pull Request"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/PullRequestId/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f46",
+          "attributes": {
+            "authorizedDate": "2026-11-15T19:02:01.497Z",
+            "id": 17116528,
+            "resourceCreatedDate": "2026-11-15T19:02:01.497Z",
+            "resourceModifiedDate": "2026-11-15T19:02:01.497Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Pull Request"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/PullRequestId/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f16",
+          "attributes": {
+            "authorizedDate": "2026-11-15T18:53:10.613Z",
+            "id": 17116486,
+            "resourceCreatedDate": "2026-11-15T18:53:10.613Z",
+            "resourceModifiedDate": "2026-11-15T18:53:10.613Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Pull Request"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/PullRequestId/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f48",
+          "attributes": {
+            "authorizedDate": "2026-11-15T19:02:03.937Z",
+            "id": 17116530,
+            "resourceCreatedDate": "2026-11-15T19:02:03.937Z",
+            "resourceModifiedDate": "2026-11-15T19:02:03.937Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Pull Request"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/PullRequestId/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f17",
+          "attributes": {
+            "authorizedDate": "2026-11-15T18:53:11.56Z",
+            "id": 17116487,
+            "resourceCreatedDate": "2026-11-15T18:53:11.56Z",
+            "resourceModifiedDate": "2026-11-15T18:53:11.56Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Pull Request"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/PullRequestId/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f47",
+          "attributes": {
+            "authorizedDate": "2026-11-15T19:02:02.843Z",
+            "id": 17116529,
+            "resourceCreatedDate": "2026-11-15T19:02:02.843Z",
+            "resourceModifiedDate": "2026-11-15T19:02:02.843Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Pull Request"
+          }
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/12"
+    },
+    {
+      "id": 16,
+      "rev": 23,
+      "fields": {
+        "System.AreaPath": "My Agile Project",
+        "System.TeamProject": "My Agile Project",
+        "System.IterationPath": "My Agile Project\\Iteration 2",
+        "System.WorkItemType": "User Story",
+        "System.State": "Resolved",
+        "System.Reason": "Code complete and unit tests pass",
+        "System.AssignedTo": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CreatedDate": "2026-11-14T18:24:34.613Z",
+        "System.CreatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.ChangedDate": "2026-11-16T02:30:54.257Z",
+        "System.ChangedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CommentCount": 0,
+        "System.Title": "[agile] Store cards securely",
+        "System.BoardColumn": "Resolved",
+        "System.BoardColumnDone": false,
+        "System.BoardLane": "C lane",
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-11-14T19:58:17.623Z",
+        "Microsoft.VSTS.Common.ActivatedDate": "2026-11-14T19:58:14.037Z",
+        "Microsoft.VSTS.Common.ActivatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "Microsoft.VSTS.Common.ResolvedDate": "2026-11-14T19:58:17.623Z",
+        "Microsoft.VSTS.Common.ResolvedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "Microsoft.VSTS.Common.Priority": 2,
+        "Microsoft.VSTS.Common.ValueArea": "Business",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column": "Resolved",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column.Done": false,
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Lane": "Expedite",
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column": "Resolved",
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column.Done": false,
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Lane": "C lane",
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column": "Resolved",
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column.Done": false,
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Lane": "D lane"
+      },
+      "multilineFieldsFormat": {},
+      "relations": [
+        {
+          "rel": "System.LinkTypes.Related",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/19",
+          "attributes": {
+            "isLocked": false,
+            "name": "Related"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Duplicate-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/17",
+          "attributes": {
+            "isLocked": false,
+            "name": "Duplicate"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Related",
+          "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/_apis/wit/workItems/60",
+          "attributes": {
+            "isLocked": false,
+            "name": "Related"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Related",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/59",
+          "attributes": {
+            "isLocked": false,
+            "name": "Related"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Dependency-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/12",
+          "attributes": {
+            "isLocked": false,
+            "name": "Successor"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/Commit/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2fc0e8e9ab14d3f9c40597fbed0e6e2448548b1748",
+          "attributes": {
+            "authorizedDate": "2026-11-14T21:22:20.54Z",
+            "id": 17115717,
+            "resourceCreatedDate": "2026-11-14T21:22:20.54Z",
+            "resourceModifiedDate": "2026-11-14T21:22:20.54Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Fixed in Commit"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/Commit/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f0130893ef79e1f7a9944efa04ba837bbd73bd96d",
+          "attributes": {
+            "authorizedDate": "2026-11-14T20:37:07.24Z",
+            "id": 17115654,
+            "resourceCreatedDate": "2026-11-14T20:37:07.24Z",
+            "resourceModifiedDate": "2026-11-14T20:37:07.24Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Fixed in Commit"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/PullRequestId/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f3",
+          "attributes": {
+            "authorizedDate": "2026-11-14T21:22:18.143Z",
+            "id": 17115716,
+            "resourceCreatedDate": "2026-11-14T21:22:18.143Z",
+            "resourceModifiedDate": "2026-11-14T21:22:18.143Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Pull Request"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/PullRequestId/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f1",
+          "attributes": {
+            "authorizedDate": "2026-11-14T20:37:07.533Z",
+            "id": 17115656,
+            "resourceCreatedDate": "2026-11-14T20:37:07.533Z",
+            "resourceModifiedDate": "2026-11-14T20:37:07.533Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Pull Request"
+          }
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/16"
+    },
+    {
+      "id": 17,
+      "rev": 14,
+      "fields": {
+        "System.AreaPath": "My Agile Project",
+        "System.TeamProject": "My Agile Project",
+        "System.IterationPath": "My Agile Project\\Iteration 2",
+        "System.WorkItemType": "User Story",
+        "System.State": "Active",
+        "System.Reason": "Implementation started",
+        "System.AssignedTo": {
+          "displayName": "Donald Turing",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/8260743d-7fc2-42cd-91fc-4cd68cc901c0",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.CS2duxzcHYFfXQHg-KHQNQIcCSdwDDmOLiyyutvI4goJRG3L"
+            }
+          },
+          "id": "8260743d-7fc2-42cd-91fc-4cd68cc901c0",
+          "uniqueName": "donald.turing@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.CS2duxzcHYFfXQHg-KHQNQIcCSdwDDmOLiyyutvI4goJRG3L",
+          "descriptor": "msa.CS2duxzcHYFfXQHg-KHQNQIcCSdwDDmOLiyyutvI4goJRG3L"
+        },
+        "System.CreatedDate": "2026-11-14T18:24:36.6Z",
+        "System.CreatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.ChangedDate": "2026-11-16T14:24:45.743Z",
+        "System.ChangedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CommentCount": 0,
+        "System.Title": "[agile] Store cards securely (copy)",
+        "System.BoardColumn": "Active",
+        "System.BoardColumnDone": false,
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-11-16T14:24:45.743Z",
+        "Microsoft.VSTS.Common.ActivatedDate": "2026-11-16T14:24:45.743Z",
+        "Microsoft.VSTS.Common.ActivatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "Microsoft.VSTS.Common.Priority": 2,
+        "Microsoft.VSTS.Common.ValueArea": "Business",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column": "Active",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column.Done": false,
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column": "Active",
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column.Done": false,
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column": "Active",
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column.Done": false
+      },
+      "multilineFieldsFormat": {},
+      "relations": [
+        {
+          "rel": "System.LinkTypes.Duplicate-Reverse",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/16",
+          "attributes": {
+            "isLocked": false,
+            "name": "Duplicate Of"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/Ref/ff956569-dda5-488f-8ae1-24edf19c0477%2F61988b73-acf9-4815-baee-1c737ce9cd90%2FGBmisius-dom-branch",
+          "attributes": {
+            "authorizedDate": "2026-11-16T14:19:59.27Z",
+            "id": 17123431,
+            "resourceCreatedDate": "2026-11-16T14:19:59.27Z",
+            "resourceModifiedDate": "2026-11-16T14:19:59.27Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Branch"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/Ref/42ff7bbb-87cd-4551-9085-5a0b2689e520%2Fa1768e9f-88f0-4188-8d87-944240f13c28%2FGBfeature%2F16-store-cards",
+          "attributes": {
+            "authorizedDate": "2026-11-14T20:37:07.91Z",
+            "id": 17115657,
+            "resourceCreatedDate": "2026-11-14T20:37:07.91Z",
+            "resourceModifiedDate": "2026-11-14T20:37:07.91Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Branch"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/PullRequestId/ff956569-dda5-488f-8ae1-24edf19c0477%2F61988b73-acf9-4815-baee-1c737ce9cd90%2F75",
+          "attributes": {
+            "authorizedDate": "2026-11-16T14:21:24.95Z",
+            "id": 17123447,
+            "resourceCreatedDate": "2026-11-16T14:21:24.95Z",
+            "resourceModifiedDate": "2026-11-16T14:21:24.95Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Pull Request"
+          }
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/17"
+    },
+    {
+      "id": 18,
+      "rev": 12,
+      "fields": {
+        "System.AreaPath": "My Agile Project",
+        "System.TeamProject": "My Agile Project",
+        "System.IterationPath": "My Agile Project\\Iteration 3",
+        "System.WorkItemType": "User Story",
+        "System.State": "New",
+        "System.Reason": "Moved to the backlog",
+        "System.AssignedTo": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CreatedDate": "2026-11-14T18:24:38.397Z",
+        "System.CreatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.ChangedDate": "2026-12-04T20:08:12.16Z",
+        "System.ChangedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CommentCount": 0,
+        "System.Title": "[agile] Remove a saved card",
+        "System.BoardColumn": "New",
+        "System.BoardColumnDone": false,
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-12-04T20:08:12.16Z",
+        "Microsoft.VSTS.Common.Priority": 2,
+        "Microsoft.VSTS.Common.ValueArea": "Business",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column": "New",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column.Done": false,
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column": "New",
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column.Done": false,
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column": "New",
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column.Done": false
+      },
+      "multilineFieldsFormat": {},
+      "relations": [
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/276",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/Ref/42ff7bbb-87cd-4551-9085-5a0b2689e520%2Fea3d8101-4002-4f51-89b9-1ea0c12a382a%2FGB18-agile-remove-a-saved-card",
+          "attributes": {
+            "authorizedDate": "2026-11-27T15:12:59.02Z",
+            "id": 17236532,
+            "resourceCreatedDate": "2026-11-27T15:12:59.02Z",
+            "resourceModifiedDate": "2026-11-27T15:12:59.02Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Branch"
+          }
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/18"
+    },
+    {
+      "id": 19,
+      "rev": 12,
+      "fields": {
+        "System.AreaPath": "My Agile Project",
+        "System.TeamProject": "My Agile Project",
+        "System.IterationPath": "My Agile Project\\Iteration 2",
+        "System.WorkItemType": "User Story",
+        "System.State": "Closed",
+        "System.Reason": "Acceptance tests pass",
+        "System.AssignedTo": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CreatedDate": "2026-11-14T18:24:39.223Z",
+        "System.CreatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.ChangedDate": "2026-11-14T21:23:22.283Z",
+        "System.ChangedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CommentCount": 1,
+        "System.Title": "[agile] Show the card's brand",
+        "System.BoardColumn": "Closed",
+        "System.BoardColumnDone": false,
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-11-14T18:24:41.58Z",
+        "Microsoft.VSTS.Common.ActivatedDate": "2026-11-14T18:24:40.373Z",
+        "Microsoft.VSTS.Common.ActivatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "Microsoft.VSTS.Common.ResolvedDate": "2026-11-14T18:24:41.58Z",
+        "Microsoft.VSTS.Common.ResolvedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "Microsoft.VSTS.Common.ClosedDate": "2026-11-14T18:24:41.58Z",
+        "Microsoft.VSTS.Common.ClosedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "Microsoft.VSTS.Common.Priority": 2,
+        "Microsoft.VSTS.Common.ValueArea": "Business",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column": "Closed",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column.Done": false,
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Lane": "Expedite",
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column": "Closed",
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column.Done": false,
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column": "Closed",
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column.Done": false
+      },
+      "multilineFieldsFormat": {},
+      "relations": [
+        {
+          "rel": "System.LinkTypes.Related",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/16",
+          "attributes": {
+            "isLocked": false,
+            "name": "Related"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/PullRequestId/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f4",
+          "attributes": {
+            "authorizedDate": "2026-11-14T21:23:22.283Z",
+            "id": 17115720,
+            "resourceCreatedDate": "2026-11-14T21:23:22.283Z",
+            "resourceModifiedDate": "2026-11-14T21:23:22.283Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Pull Request"
+          }
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/19"
+    },
+    {
+      "id": 20,
+      "rev": 7,
+      "fields": {
+        "System.AreaPath": "My Agile Project",
+        "System.TeamProject": "My Agile Project",
+        "System.IterationPath": "My Agile Project\\Iteration 2",
+        "System.WorkItemType": "Bug",
+        "System.State": "Resolved",
+        "System.Reason": "Fixed",
+        "System.AssignedTo": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CreatedDate": "2026-11-14T18:24:42.723Z",
+        "System.CreatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.ChangedDate": "2026-12-04T12:51:36.053Z",
+        "System.ChangedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CommentCount": 0,
+        "System.Title": "Card picker crashes on empty list",
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-11-14T18:24:46.447Z",
+        "Microsoft.VSTS.Common.ActivatedDate": "2026-11-14T18:24:45.26Z",
+        "Microsoft.VSTS.Common.ActivatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "Microsoft.VSTS.Common.ResolvedDate": "2026-11-14T18:24:46.447Z",
+        "Microsoft.VSTS.Common.ResolvedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "Microsoft.VSTS.Common.ResolvedReason": "Fixed",
+        "Microsoft.VSTS.Common.Priority": 2,
+        "Microsoft.VSTS.Common.Severity": "3 - Medium",
+        "Microsoft.VSTS.Common.ValueArea": "Business"
+      },
+      "multilineFieldsFormat": {},
+      "relations": [
+        {
+          "rel": "System.LinkTypes.Related",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/12",
+          "attributes": {
+            "isLocked": false,
+            "name": "Related"
+          }
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/20"
+    },
+    {
+      "id": 21,
+      "rev": 19,
+      "fields": {
+        "System.AreaPath": "My Agile Project",
+        "System.TeamProject": "My Agile Project",
+        "System.IterationPath": "My Agile Project\\Iteration 2",
+        "System.WorkItemType": "Bug",
+        "System.State": "New",
+        "System.Reason": "Investigation Complete",
+        "System.AssignedTo": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CreatedDate": "2026-11-14T18:24:47.687Z",
+        "System.CreatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.ChangedDate": "2026-12-04T14:23:30.357Z",
+        "System.ChangedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CommentCount": 0,
+        "System.Title": "Wrong card brand icon",
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-12-04T14:23:30.357Z",
+        "Microsoft.VSTS.Common.Priority": 2,
+        "Microsoft.VSTS.Common.Severity": "3 - Medium",
+        "Microsoft.VSTS.Common.ValueArea": "Business",
+        "System.Parent": 12
+      },
+      "multilineFieldsFormat": {},
+      "relations": [
+        {
+          "rel": "System.LinkTypes.Hierarchy-Reverse",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/12",
+          "attributes": {
+            "isLocked": false,
+            "name": "Parent"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/Commit/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fea3d8101-4002-4f51-89b9-1ea0c12a382a%2f529c22559d771d3bcd17e73ca029da06f958f321",
+          "attributes": {
+            "authorizedDate": "2026-11-15T19:17:29.3Z",
+            "id": 17116550,
+            "resourceCreatedDate": "2026-11-15T19:17:29.3Z",
+            "resourceModifiedDate": "2026-11-15T19:17:29.3Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Fixed in Commit"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/PullRequestId/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f18",
+          "attributes": {
+            "authorizedDate": "2026-11-15T18:54:44.543Z",
+            "id": 17116489,
+            "resourceCreatedDate": "2026-11-15T18:54:44.543Z",
+            "resourceModifiedDate": "2026-11-15T18:54:44.543Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Pull Request"
+          }
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/21"
+    },
+    {
+      "id": 59,
+      "rev": 2,
+      "fields": {
+        "System.AreaPath": "My Agile Project",
+        "System.TeamProject": "My Agile Project",
+        "System.IterationPath": "My Agile Project",
+        "System.WorkItemType": "Bug",
+        "System.State": "New",
+        "System.Reason": "New",
+        "System.CreatedDate": "2026-11-14T20:37:54.427Z",
+        "System.CreatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.ChangedDate": "2026-11-14T20:37:54.673Z",
+        "System.ChangedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CommentCount": 0,
+        "System.Title": "temp: story to bug",
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-11-14T20:37:54.427Z",
+        "Microsoft.VSTS.Common.Priority": 2,
+        "Microsoft.VSTS.Common.Severity": "3 - Medium",
+        "Microsoft.VSTS.Common.ValueArea": "Business",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column": "New",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column.Done": false,
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column": "New",
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column.Done": false
+      },
+      "multilineFieldsFormat": {},
+      "relations": [
+        {
+          "rel": "System.LinkTypes.Related",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/16",
+          "attributes": {
+            "isLocked": false,
+            "name": "Related"
+          }
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/59"
+    },
+    {
+      "id": 64,
+      "rev": 5,
+      "fields": {
+        "System.AreaPath": "My Agile Project",
+        "System.TeamProject": "My Agile Project",
+        "System.IterationPath": "My Agile Project",
+        "System.WorkItemType": "User Story",
+        "System.State": "Active",
+        "System.Reason": "New",
+        "System.CreatedDate": "2026-11-14T21:06:15.58Z",
+        "System.CreatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.ChangedDate": "2026-11-14T21:06:17.49Z",
+        "System.ChangedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CommentCount": 0,
+        "System.Title": "board field probe",
+        "System.BoardColumn": "Active",
+        "System.BoardColumnDone": false,
+        "System.BoardLane": "C lane",
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-11-14T21:06:15.58Z",
+        "Microsoft.VSTS.Common.Priority": 2,
+        "Microsoft.VSTS.Common.ValueArea": "Business",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column": "Active",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column.Done": false,
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Lane": "Expedite",
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column": "Active",
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column.Done": false,
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Lane": "C lane",
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column": "Active",
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column.Done": false,
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Lane": "D lane"
+      },
+      "multilineFieldsFormat": {},
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/64"
+    },
+    {
+      "id": 67,
+      "rev": 4,
+      "fields": {
+        "System.AreaPath": "My Agile Project",
+        "System.TeamProject": "My Agile Project",
+        "System.IterationPath": "My Agile Project\\Iteration 2",
+        "System.WorkItemType": "User Story",
+        "System.State": "Active",
+        "System.Reason": "Implementation started",
+        "System.AssignedTo": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CreatedDate": "2026-11-15T18:53:05.19Z",
+        "System.CreatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.ChangedDate": "2026-11-15T18:55:44.043Z",
+        "System.ChangedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CommentCount": 0,
+        "System.Title": "[seed] Finish me (first in-progress state)",
+        "System.BoardColumn": "Active",
+        "System.BoardColumnDone": false,
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-11-15T18:53:05.347Z",
+        "Microsoft.VSTS.Common.ActivatedDate": "2026-11-15T18:53:05.347Z",
+        "Microsoft.VSTS.Common.ActivatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "Microsoft.VSTS.Common.Priority": 2,
+        "Microsoft.VSTS.Common.ValueArea": "Business",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column": "Active",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column.Done": false,
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column": "Active",
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column.Done": false,
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column": "Active",
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column.Done": false
+      },
+      "multilineFieldsFormat": {},
+      "relations": [
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/68",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/PullRequestId/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f19",
+          "attributes": {
+            "authorizedDate": "2026-11-15T18:54:45.443Z",
+            "id": 17116490,
+            "resourceCreatedDate": "2026-11-15T18:54:45.443Z",
+            "resourceModifiedDate": "2026-11-15T18:54:45.443Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Pull Request"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/Commit/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f90fc79dac787c425990b3f88e006735975c7824d",
+          "attributes": {
+            "authorizedDate": "2026-11-15T18:55:44.043Z",
+            "id": 17116491,
+            "resourceCreatedDate": "2026-11-15T18:55:44.043Z",
+            "resourceModifiedDate": "2026-11-15T18:55:44.043Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Fixed in Commit"
+          }
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/67"
+    },
+    {
+      "id": 69,
+      "rev": 4,
+      "fields": {
+        "System.AreaPath": "My Agile Project",
+        "System.TeamProject": "My Agile Project",
+        "System.IterationPath": "My Agile Project\\Iteration 2",
+        "System.WorkItemType": "User Story",
+        "System.State": "Resolved",
+        "System.Reason": "Code complete and unit tests pass",
+        "System.AssignedTo": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CreatedDate": "2026-11-15T18:53:05.957Z",
+        "System.CreatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.ChangedDate": "2026-11-15T18:56:22.277Z",
+        "System.ChangedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CommentCount": 0,
+        "System.Title": "[seed] Finish me (later in-progress state)",
+        "System.BoardColumn": "Resolved",
+        "System.BoardColumnDone": false,
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-11-15T18:53:06.087Z",
+        "Microsoft.VSTS.Common.ActivatedDate": "2026-11-15T18:53:06.087Z",
+        "Microsoft.VSTS.Common.ActivatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "Microsoft.VSTS.Common.ResolvedDate": "2026-11-15T18:53:06.087Z",
+        "Microsoft.VSTS.Common.ResolvedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "Microsoft.VSTS.Common.Priority": 2,
+        "Microsoft.VSTS.Common.ValueArea": "Business",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column": "Resolved",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column.Done": false,
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column": "Resolved",
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column.Done": false,
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column": "Resolved",
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column.Done": false
+      },
+      "multilineFieldsFormat": {},
+      "relations": [
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/70",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/PullRequestId/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2f20",
+          "attributes": {
+            "authorizedDate": "2026-11-15T18:55:48.18Z",
+            "id": 17116492,
+            "resourceCreatedDate": "2026-11-15T18:55:48.18Z",
+            "resourceModifiedDate": "2026-11-15T18:55:48.18Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Pull Request"
+          }
+        },
+        {
+          "rel": "ArtifactLink",
+          "url": "vstfs:///Git/Commit/42ff7bbb-87cd-4551-9085-5a0b2689e520%2fa1768e9f-88f0-4188-8d87-944240f13c28%2ffefb7b1eb8af79609d9bacd8488bd5b986b521eb",
+          "attributes": {
+            "authorizedDate": "2026-11-15T18:56:22.277Z",
+            "id": 17116493,
+            "resourceCreatedDate": "2026-11-15T18:56:22.277Z",
+            "resourceModifiedDate": "2026-11-15T18:56:22.277Z",
+            "revisedDate": "9999-01-01T00:00:00Z",
+            "name": "Fixed in Commit"
+          }
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/69"
+    },
+    {
+      "id": 96,
+      "rev": 3,
+      "fields": {
+        "System.AreaPath": "My Agile Project",
+        "System.TeamProject": "My Agile Project",
+        "System.IterationPath": "My Agile Project\\Iteration 3",
+        "System.WorkItemType": "User Story",
+        "System.State": "New",
+        "System.Reason": "New",
+        "System.AssignedTo": {
+          "displayName": "Donald Turing",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/8260743d-7fc2-42cd-91fc-4cd68cc901c0",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.CS2duxzcHYFfXQHg-KHQNQIcCSdwDDmOLiyyutvI4goJRG3L"
+            }
+          },
+          "id": "8260743d-7fc2-42cd-91fc-4cd68cc901c0",
+          "uniqueName": "donald.turing@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.CS2duxzcHYFfXQHg-KHQNQIcCSdwDDmOLiyyutvI4goJRG3L",
+          "descriptor": "msa.CS2duxzcHYFfXQHg-KHQNQIcCSdwDDmOLiyyutvI4goJRG3L"
+        },
+        "System.CreatedDate": "2026-11-26T23:28:59.267Z",
+        "System.CreatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.ChangedDate": "2026-11-29T23:08:32.647Z",
+        "System.ChangedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CommentCount": 0,
+        "System.Title": "[agile] Search orders by customer name",
+        "System.BoardColumn": "New",
+        "System.BoardColumnDone": false,
+        "Microsoft.VSTS.Common.Risk": "3 - Low",
+        "Microsoft.VSTS.Scheduling.StoryPoints": 21,
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-11-26T23:28:59.267Z",
+        "Microsoft.VSTS.Common.Priority": 3,
+        "Microsoft.VSTS.Common.ValueArea": "Business",
+        "Microsoft.VSTS.Build.IntegrationBuild": "<None>",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column": "New",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column.Done": false,
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column": "New",
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column.Done": false,
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column": "New",
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column.Done": false,
+        "System.Description": "<p>We want to search orders by customer name. </p><p>Support gets about a dozen tickets a week about this. </p><ul><li>Works on desktop and mobile </li><li>Keyboard accessible </li><li>Logs an audit event </li> </ul>",
+        "System.Tags": "frontend; seed-more",
+        "System.Parent": 274
+      },
+      "multilineFieldsFormat": {
+        "System.Description": "html"
+      },
+      "relations": [
+        {
+          "rel": "System.LinkTypes.Hierarchy-Reverse",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/274",
+          "attributes": {
+            "isLocked": false,
+            "name": "Parent"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/97",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/98",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/99",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/96"
+    },
+    {
+      "id": 100,
+      "rev": 27,
+      "fields": {
+        "System.AreaPath": "My Agile Project",
+        "System.TeamProject": "My Agile Project",
+        "System.IterationPath": "My Agile Project\\Iteration 3",
+        "System.WorkItemType": "User Story",
+        "System.State": "Active",
+        "System.Reason": "New",
+        "System.AssignedTo": {
+          "displayName": "Donald Turing",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/8260743d-7fc2-42cd-91fc-4cd68cc901c0",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.CS2duxzcHYFfXQHg-KHQNQIcCSdwDDmOLiyyutvI4goJRG3L"
+            }
+          },
+          "id": "8260743d-7fc2-42cd-91fc-4cd68cc901c0",
+          "uniqueName": "donald.turing@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.CS2duxzcHYFfXQHg-KHQNQIcCSdwDDmOLiyyutvI4goJRG3L",
+          "descriptor": "msa.CS2duxzcHYFfXQHg-KHQNQIcCSdwDDmOLiyyutvI4goJRG3L"
+        },
+        "System.CreatedDate": "2026-11-26T23:29:01.543Z",
+        "System.CreatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.ChangedDate": "2026-12-04T14:25:44.627Z",
+        "System.ChangedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CommentCount": 0,
+        "System.Title": "[agile] Export the order list to CSV",
+        "System.BoardColumn": "Active",
+        "System.BoardColumnDone": false,
+        "Microsoft.VSTS.Common.Risk": "3 - Low",
+        "Microsoft.VSTS.Scheduling.StartDate": "2026-11-02T00:00:00Z",
+        "Microsoft.VSTS.Scheduling.FinishDate": "2026-11-21T00:00:00Z",
+        "Microsoft.VSTS.Scheduling.StoryPoints": 2,
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-11-26T23:29:01.543Z",
+        "Microsoft.VSTS.Common.Priority": 2,
+        "Microsoft.VSTS.Common.ValueArea": "Architectural",
+        "Microsoft.VSTS.Build.IntegrationBuild": "<None>",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column": "Active",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column.Done": false,
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column": "Active",
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column.Done": false,
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column": "Active",
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column.Done": false,
+        "System.Description": "<p>We want to export the order list to CSV. </p><p>Support gets about a dozen tickets a week about this. </p><ul><li>Keyboard accessible </li><li>Logs an audit event </li> </ul><h3>Notes </h3><pre><code>if (order.status === 'unpaid') {\n  cancel(order.id);\n}</code></pre><p>Open questions: </p><ol><li>Who owns the copy? </li><li>Do we need this for guest users? </li> </ol><p>Design: <a href=\"https://example.com/designs/orders\">orders mockups</a>. <i>Last updated by the team.</i> </p>",
+        "Microsoft.VSTS.Common.AcceptanceCriteria": "<ul><li>Works on desktop and mobile </li><li>Keyboard accessible </li><li>Localised in English and Spanish </li><li>Handles an empty list </li><li>Behind the <code>orders-v2</code> feature flag </li> </ul>",
+        "System.Tags": "seed-more",
+        "System.Parent": 274
+      },
+      "multilineFieldsFormat": {
+        "System.Description": "html",
+        "Microsoft.VSTS.Common.AcceptanceCriteria": "html"
+      },
+      "relations": [
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/101",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/102",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Reverse",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/274",
+          "attributes": {
+            "isLocked": false,
+            "name": "Parent"
+          }
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/100"
+    },
+    {
+      "id": 103,
+      "rev": 8,
+      "fields": {
+        "System.AreaPath": "My Agile Project",
+        "System.TeamProject": "My Agile Project",
+        "System.IterationPath": "My Agile Project\\Iteration 3",
+        "System.WorkItemType": "User Story",
+        "System.State": "Active",
+        "System.Reason": "Acceptance tests fail",
+        "System.AssignedTo": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CreatedDate": "2026-11-26T23:29:03.73Z",
+        "System.CreatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.ChangedDate": "2026-12-04T20:07:48.593Z",
+        "System.ChangedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CommentCount": 0,
+        "System.Title": "[agile] Send a receipt by email",
+        "System.BoardColumn": "Active",
+        "System.BoardColumnDone": false,
+        "Microsoft.VSTS.Common.Risk": "3 - Low",
+        "Microsoft.VSTS.Scheduling.StartDate": "2026-11-08T00:00:00Z",
+        "Microsoft.VSTS.Scheduling.FinishDate": "2026-11-26T00:00:00Z",
+        "Microsoft.VSTS.Scheduling.StoryPoints": 8,
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-12-04T20:07:48.593Z",
+        "Microsoft.VSTS.Common.ActivatedDate": "2026-12-04T20:07:48.593Z",
+        "Microsoft.VSTS.Common.ActivatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "Microsoft.VSTS.Common.Priority": 2,
+        "Microsoft.VSTS.Common.ValueArea": "Architectural",
+        "Microsoft.VSTS.Build.IntegrationBuild": "<None>",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column": "Active",
+        "WEF_D6B54067057D4D2CBA5858C2ED85A111_Kanban.Column.Done": false,
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column": "Active",
+        "WEF_B0BAD94B4EE643198DD8166F78D6536D_Kanban.Column.Done": false,
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column": "Active",
+        "WEF_B45451281A9C4DC5BA4F08E75FADEC05_Kanban.Column.Done": false,
+        "System.Description": "<p>Make it possible to send a receipt by email. </p><div style=\"margin-top:14px;margin-bottom:14px;\"><img src=\"https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/attachments/c5257826-6df4-43d7-b943-deb775bd3b12?fileName=image.png\" alt=Image><br> </div><p>The current behaviour confuses new users; see the recording from the last usability session. </p><table><tbody><tr><th>Client</th><th>In scope</th></tr><tr><td>Android </td><td>Yes </td></tr><tr><td>API </td><td>Yes </td></tr><tr><td>Web </td><td>No </td></tr></tbody></table>",
+        "System.Tags": "frontend; seed-more",
+        "System.Parent": 275
+      },
+      "multilineFieldsFormat": {
+        "System.Description": "html"
+      },
+      "relations": [
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/106",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/104",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/105",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Reverse",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/275",
+          "attributes": {
+            "isLocked": false,
+            "name": "Parent"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/107",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/103"
+    },
+    {
+      "id": 274,
+      "rev": 4,
+      "fields": {
+        "System.AreaPath": "My Agile Project",
+        "System.TeamProject": "My Agile Project",
+        "System.IterationPath": "My Agile Project",
+        "System.WorkItemType": "Feature",
+        "System.State": "Active",
+        "System.Reason": "Implementation started",
+        "System.AssignedTo": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CreatedDate": "2026-11-26T23:58:16.993Z",
+        "System.CreatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.ChangedDate": "2026-11-26T23:58:17.18Z",
+        "System.ChangedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CommentCount": 0,
+        "System.Title": "[agile] Feature: Find and export orders",
+        "System.BoardColumn": "Active",
+        "System.BoardColumnDone": false,
+        "Microsoft.VSTS.Scheduling.TargetDate": "2027-01-29T00:00:00Z",
+        "Microsoft.VSTS.Common.BusinessValue": 300,
+        "Microsoft.VSTS.Scheduling.StartDate": "2026-11-02T00:00:00Z",
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-11-26T23:58:17.18Z",
+        "Microsoft.VSTS.Common.ActivatedDate": "2026-11-26T23:58:17.18Z",
+        "Microsoft.VSTS.Common.ActivatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "Microsoft.VSTS.Common.Priority": 2,
+        "Microsoft.VSTS.Common.ValueArea": "Business",
+        "WEF_0528845812484E0186DCD14B5AB42D5A_Kanban.Column": "Active",
+        "WEF_0528845812484E0186DCD14B5AB42D5A_Kanban.Column.Done": false,
+        "WEF_5EAA2ED48E63465287E0892A3E454B67_Kanban.Column": "Active",
+        "WEF_5EAA2ED48E63465287E0892A3E454B67_Kanban.Column.Done": false,
+        "WEF_E93DB71FDC884A6BBA7D85FA9FACF236_Kanban.Column": "Active",
+        "WEF_E93DB71FDC884A6BBA7D85FA9FACF236_Kanban.Column.Done": false,
+        "System.Description": "<p>Search, page through and export orders. </p>",
+        "System.Tags": "seed-more",
+        "System.Parent": 273
+      },
+      "multilineFieldsFormat": {
+        "System.Description": "html"
+      },
+      "relations": [
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/96",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Reverse",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/273",
+          "attributes": {
+            "isLocked": false,
+            "name": "Parent"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/115",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/100",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/274"
+    },
+    {
+      "id": 275,
+      "rev": 3,
+      "fields": {
+        "System.AreaPath": "My Agile Project",
+        "System.TeamProject": "My Agile Project",
+        "System.IterationPath": "My Agile Project",
+        "System.WorkItemType": "Feature",
+        "System.State": "New",
+        "System.Reason": "New",
+        "System.CreatedDate": "2026-11-26T23:58:18.83Z",
+        "System.CreatedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.ChangedDate": "2026-11-26T23:58:18.83Z",
+        "System.ChangedBy": {
+          "displayName": "Donald Torvalds",
+          "url": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "_links": {
+            "avatar": {
+              "href": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+            }
+          },
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "imageUrl": "https://dev.azure.com/example-org/_apis/GraphProfile/MemberAvatars/msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1",
+          "descriptor": "msa.XgDWDCxd4Z6N2ugVhT1SvtSxQ5KrT95DNp2hYZPe9PUjuXy1"
+        },
+        "System.CommentCount": 0,
+        "System.Title": "[agile] Feature: Order lifecycle",
+        "System.BoardColumn": "New",
+        "System.BoardColumnDone": false,
+        "Microsoft.VSTS.Scheduling.TargetDate": "2027-01-29T00:00:00Z",
+        "Microsoft.VSTS.Common.BusinessValue": 300,
+        "Microsoft.VSTS.Scheduling.StartDate": "2026-11-02T00:00:00Z",
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-11-26T23:58:18.83Z",
+        "Microsoft.VSTS.Common.Priority": 2,
+        "Microsoft.VSTS.Common.ValueArea": "Business",
+        "WEF_0528845812484E0186DCD14B5AB42D5A_Kanban.Column": "New",
+        "WEF_0528845812484E0186DCD14B5AB42D5A_Kanban.Column.Done": false,
+        "WEF_5EAA2ED48E63465287E0892A3E454B67_Kanban.Column": "New",
+        "WEF_5EAA2ED48E63465287E0892A3E454B67_Kanban.Column.Done": false,
+        "WEF_E93DB71FDC884A6BBA7D85FA9FACF236_Kanban.Column": "New",
+        "WEF_E93DB71FDC884A6BBA7D85FA9FACF236_Kanban.Column.Done": false,
+        "System.Description": "<p>Receipts, delivery tracking and cancelling. </p><p><i>Depends on the carrier API contract.</i> </p>",
+        "System.Tags": "seed-more",
+        "System.Parent": 273
+      },
+      "multilineFieldsFormat": {
+        "System.Description": "html"
+      },
+      "relations": [
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/103",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/108",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Reverse",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/273",
+          "attributes": {
+            "isLocked": false,
+            "name": "Parent"
+          }
+        },
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/111",
+          "attributes": {
+            "isLocked": false,
+            "name": "Child"
+          }
+        }
+      ],
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/workItems/275"
+    }
+  ]
+}

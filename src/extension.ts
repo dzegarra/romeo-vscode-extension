@@ -100,6 +100,10 @@ import { loadIterationItems } from "./store/timelineIterations";
 import { TimelinePanel } from "./views/timelinePanel";
 import { createTimelinePanel } from "./views/timelinePanelHost";
 import { registerTimelineCommand } from "./commands/timeline";
+import { PlannerStore } from "./store/plannerStore";
+import { PlannerPanel } from "./views/plannerPanel";
+import { createPlannerPanel } from "./views/plannerPanelHost";
+import { registerPlannerCommand } from "./commands/planner";
 import { GlossaryStore } from "./store/glossaryStore";
 import { GlossaryPanel } from "./views/glossaryPanel";
 import { createGlossaryPanel } from "./views/glossaryPanelHost";
@@ -230,6 +234,9 @@ import {
   affectsSidebar,
   affectsStatusBar,
   affectsTimeline,
+  affectsPlanner,
+  plannerSettings,
+  plannerLockMinutes,
   affectsAvatars,
   affectsTeamPeople,
   affectsTeams,
@@ -1688,6 +1695,48 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
   );
   registerTimelineCommand(context, { panel: timelinePanel });
+  // The Release planner (032): one tab; its store reads only while the tab is shown. The page's
+  // feature messages are wired in T013 (plan on ready, release, options, colours, open) and chat C.
+  const plannerStore = new PlannerStore({
+    gateway,
+    teams,
+    process: processes,
+    connection: () => connection.ready?.connection,
+    settings: plannerSettings,
+    followed: () => {
+      const c = connection.ready?.connection;
+      return c ? followedTeams(c.org, c.project) : undefined;
+    },
+    storage: context.workspaceState,
+    disk: diskCache,
+  });
+  const plannerPanel = new PlannerPanel({
+    createPanel: createPlannerPanel(context.extensionUri),
+    plan: () => plannerStore.state.plan?.snapshot,
+    loading: () => plannerStore.state.loading,
+    error: () => plannerStore.state.error,
+    lockAfterMinutes: plannerLockMinutes,
+    notice: (text) => void vscode.window.showInformationMessage(text),
+    onMessage: (m) => {
+      if (m.type === "refresh") void plannerStore.refresh();
+      // chooseRelease, setOptions, setEpicColour, openItem: T013. drop, confirmMove, undo: chat C.
+    },
+  });
+  context.subscriptions.push(
+    plannerPanel,
+    plannerStore.onDidChange(() => plannerPanel.isOpen && plannerPanel.update()),
+    plannerPanel.onDidChangeVisible((v) => {
+      plannerStore.setVisible(v);
+      if (v) void plannerStore.returned(); // a tab brought back reads what changed (PLANNER-187)
+    }),
+    vscode.window.onDidChangeWindowState((s) => {
+      if (s.focused && plannerPanel.visible) void plannerStore.returned();
+    }),
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (affectsPlanner(e) && plannerPanel.visible) void plannerStore.refresh();
+    }),
+  );
+  registerPlannerCommand(context, { panel: plannerPanel });
   // The glossary (030): one tab; the field readers are those of Details, so both share their caches.
   const glossaryStore = new GlossaryStore({
     connection: () => connection.ready?.connection,

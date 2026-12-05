@@ -1,0 +1,49 @@
+{
+  "count": 4,
+  "value": [
+    {
+      "id": "56934f0d-95bc-4a2a-8f97-914af15e418f",
+      "name": "C Sprint 1",
+      "path": "My Scrum project\\Release 1\\C Sprint 1",
+      "attributes": {
+        "startDate": "2026-11-16T00:00:00Z",
+        "finishDate": "2026-12-04T00:00:00Z",
+        "timeFrame": "current"
+      },
+      "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/846ea2ed-1984-48e2-b710-5de8af6d1dfd/_apis/work/teamsettings/iterations/56934f0d-95bc-4a2a-8f97-914af15e418f"
+    },
+    {
+      "id": "657a1825-c519-4921-be66-2ae0684ac689",
+      "name": "C Sprint 2",
+      "path": "My Scrum project\\Release 1\\C Sprint 2",
+      "attributes": {
+        "startDate": "2026-12-07T00:00:00Z",
+        "finishDate": "2026-12-25T00:00:00Z",
+        "timeFrame": "future"
+      },
+      "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/846ea2ed-1984-48e2-b710-5de8af6d1dfd/_apis/work/teamsettings/iterations/657a1825-c519-4921-be66-2ae0684ac689"
+    },
+    {
+      "id": "51086e54-08d7-4a55-a9fe-31adeaa313a6",
+      "name": "C Sprint 3",
+      "path": "My Scrum project\\Release 1\\C Sprint 3",
+      "attributes": {
+        "startDate": "2026-12-28T00:00:00Z",
+        "finishDate": "2027-01-15T00:00:00Z",
+        "timeFrame": "future"
+      },
+      "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/846ea2ed-1984-48e2-b710-5de8af6d1dfd/_apis/work/teamsettings/iterations/51086e54-08d7-4a55-a9fe-31adeaa313a6"
+    },
+    {
+      "id": "55312244-e521-4fec-b705-e6c88dfd9277",
+      "name": "C Sprint 4",
+      "path": "My Scrum project\\Release 1\\C Sprint 4",
+      "attributes": {
+        "startDate": "2027-01-18T00:00:00Z",
+        "finishDate": "2027-02-05T00:00:00Z",
+        "timeFrame": "future"
+      },
+      "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/846ea2ed-1984-48e2-b710-5de8af6d1dfd/_apis/work/teamsettings/iterations/55312244-e521-4fec-b705-e6c88dfd9277"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "count": 1,
+  "value": [
+    {
+      "id": "47feda52-3100-473d-89db-af6edc057fcf",
+      "name": "My CMMI project Team",
+      "url": "https://dev.azure.com/example-org/_apis/projects/e8448315-dbde-42a5-96a1-bc6febe469e3/teams/47feda52-3100-473d-89db-af6edc057fcf",
+      "description": "The default project team.",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/47feda52-3100-473d-89db-af6edc057fcf",
+      "projectName": "My CMMI project",
+      "projectId": "e8448315-dbde-42a5-96a1-bc6febe469e3"
+    }
+  ]
+}

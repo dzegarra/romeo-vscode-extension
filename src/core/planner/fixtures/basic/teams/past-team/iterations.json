@@ -1,0 +1,16 @@
+{
+  "count": 1,
+  "value": [
+    {
+      "id": "ab527313-2800-428d-abe7-c345f77b15d0",
+      "name": "Lone",
+      "path": "My basic project\\Lone",
+      "attributes": {
+        "startDate": "2026-10-01T00:00:00Z",
+        "finishDate": "2026-10-14T00:00:00Z",
+        "timeFrame": "current"
+      },
+      "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/47e91d8b-198b-42ec-b816-e71223d4fcd2/_apis/work/teamsettings/iterations/ab527313-2800-428d-abe7-c345f77b15d0"
+    }
+  ]
+}

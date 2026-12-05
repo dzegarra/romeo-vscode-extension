@@ -1,0 +1,38 @@
+{
+  "count": 3,
+  "value": [
+    {
+      "id": "61454441-29b6-4fa8-9014-f55abc9daae2",
+      "name": "Iteration 1",
+      "path": "My CMMI project\\Iteration 1",
+      "attributes": {
+        "startDate": "2026-11-09T00:00:00Z",
+        "finishDate": "2026-11-20T00:00:00Z",
+        "timeFrame": "past"
+      },
+      "url": "https://dev.azure.com/example-org/e8448315-dbde-42a5-96a1-bc6febe469e3/47feda52-3100-473d-89db-af6edc057fcf/_apis/work/teamsettings/iterations/61454441-29b6-4fa8-9014-f55abc9daae2"
+    },
+    {
+      "id": "c79245ef-fe31-465e-b43a-39a08899b50f",
+      "name": "Iteration 2",
+      "path": "My CMMI project\\Iteration 2",
+      "attributes": {
+        "startDate": "2026-11-16T00:00:00Z",
+        "finishDate": "2026-11-27T00:00:00Z",
+        "timeFrame": "current"
+      },
+      "url": "https://dev.azure.com/example-org/e8448315-dbde-42a5-96a1-bc6febe469e3/47feda52-3100-473d-89db-af6edc057fcf/_apis/work/teamsettings/iterations/c79245ef-fe31-465e-b43a-39a08899b50f"
+    },
+    {
+      "id": "ed32910d-7033-4eb8-98e9-9221b37055f0",
+      "name": "Iteration 0",
+      "path": "My CMMI project\\Iteration 0",
+      "attributes": {
+        "startDate": null,
+        "finishDate": null,
+        "timeFrame": "future"
+      },
+      "url": "https://dev.azure.com/example-org/e8448315-dbde-42a5-96a1-bc6febe469e3/47feda52-3100-473d-89db-af6edc057fcf/_apis/work/teamsettings/iterations/ed32910d-7033-4eb8-98e9-9221b37055f0"
+    }
+  ]
+}

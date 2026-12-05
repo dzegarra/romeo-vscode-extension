@@ -1,0 +1,125 @@
+// Cadences (FR-003): planner teams whose dated sprints in the release have exactly the same start
+// and finish dates share one header row. Projected sprints run on to the release end. Pure.
+import { mergeSprints } from "../timeline/sprintMerge";
+import { dayToIso, type Day } from "./dates";
+import type { TeamSprint } from "./release";
+
+export interface CadenceSprint {
+  start: Day;
+  /** Inclusive; the sprint spans `[start, end + 1)`. */
+  end: Day;
+  /** The name of the sprint, or 022's merged name when the teams' names differ. */
+  label: string;
+  /** Every member's full name, only when two or more teams' names merged. */
+  names?: string[];
+  /** The teams' sprints; empty when projected. */
+  members: TeamSprint[];
+  projected?: true;
+}
+
+export interface Cadence {
+  /** The ordered (start, finish) of the sprints, as text; equal keys share a row. */
+  key: string;
+  /** In the order of the planner teams. */
+  teams: string[];
+  sprints: CadenceSprint[];
+}
+
+/**
+ * One team's dated sprints in order. An overlapping sprint starts where the earlier one ends (the overlap is
+ * not drawn twice); one inside the earlier one is dropped.
+ */
+export function teamSprintsInOrder(sprints: readonly TeamSprint[]): TeamSprint[] {
+  const sorted = sprints
+    .filter((s) => s.end >= s.start)
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+  const out: TeamSprint[] = [];
+  for (const s of sorted) {
+    const prev = out.at(-1);
+    const start = prev && s.start <= prev.end ? prev.end + 1 : s.start;
+    if (start > s.end) continue;
+    out.push(start === s.start ? s : { ...s, start });
+  }
+  return out;
+}
+
+const keyOf = (sprints: readonly TeamSprint[]): string =>
+  sprints.map((s) => `${dayToIso(s.start)}..${dayToIso(s.end)}`).join(",");
+
+const NAME_END = /^(.*?)(\d+)(\s*)$/;
+const nextLabel = (label: string, step: number): string => {
+  const m = NAME_END.exec(label);
+  return m ? `${m[1] ?? ""}${String(Number(m[2]) + step)}${m[3] ?? ""}` : "";
+};
+
+/**
+ * Projected sprints of the length of the last one, at the period of the last two starts (so the weekend gap
+ * is kept; the length when there is only one), while they start by `releaseEnd`.
+ */
+function project(
+  last: CadenceSprint,
+  before: CadenceSprint | undefined,
+  releaseEnd: Day,
+): CadenceSprint[] {
+  const length = last.end - last.start + 1;
+  const period = before ? last.start - before.start : length;
+  const out: CadenceSprint[] = [];
+  for (let start = last.start + period, k = 1; start <= releaseEnd; start += period, k++) {
+    out.push({
+      start,
+      end: start + length - 1,
+      label: nextLabel(last.label, k),
+      members: [],
+      projected: true,
+    });
+  }
+  return out;
+}
+
+/**
+ * The cadences of a release: `sprints` are the planner teams' sprints in it, `teamOrder` the planner teams in
+ * order (the first row is the cadence of the first team that has sprints). A team with no dated sprints has
+ * no cadence. Teams whose sprints match only partly are separate cadences.
+ */
+export function buildCadences(
+  sprints: readonly TeamSprint[],
+  teamOrder: readonly string[],
+  releaseEnd: Day,
+): Cadence[] {
+  const byKey = new Map<string, { teams: string[]; per: TeamSprint[][] }>();
+  for (const team of teamOrder) {
+    const own = teamSprintsInOrder(sprints.filter((s) => s.team === team && !s.projected));
+    if (own.length === 0) continue;
+    const key = keyOf(own);
+    const entry = byKey.get(key) ?? { teams: [], per: [] };
+    entry.teams.push(team);
+    entry.per.push(own);
+    byKey.set(key, entry);
+  }
+  return [...byKey].map(([key, { teams, per }]) => {
+    const created = (per[0] ?? []).map((first, i): CadenceSprint => {
+      const members = per.flatMap((list) => list[i] ?? []);
+      const [merged] = mergeSprints(
+        members.map((m) => ({
+          ...m,
+          id: m.path,
+          start: dayToIso(m.start),
+          finish: dayToIso(m.end),
+        })),
+      );
+      return {
+        start: first.start,
+        end: first.end,
+        label: merged?.label ?? first.name,
+        ...(merged?.names ? { names: merged.names } : {}),
+        members,
+      };
+    });
+    const last = created.at(-1);
+    return {
+      key,
+      teams,
+      sprints: last ? [...created, ...project(last, created.at(-2), releaseEnd)] : created,
+    };
+  });
+}

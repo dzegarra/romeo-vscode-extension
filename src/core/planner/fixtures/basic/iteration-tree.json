@@ -1,0 +1,81 @@
+{
+  "id": 16,
+  "identifier": "6c741de7-dea8-45f2-b63a-eeecbdc3e960",
+  "name": "My basic project",
+  "structureType": "iteration",
+  "hasChildren": true,
+  "children": [
+    {
+      "id": 18,
+      "identifier": "0540f242-e08a-4d89-b50a-9caf216c6e65",
+      "name": "Sprint 1",
+      "structureType": "iteration",
+      "hasChildren": false,
+      "attributes": {
+        "startDate": "2026-11-09T00:00:00Z",
+        "finishDate": "2026-11-20T00:00:00Z"
+      },
+      "path": "\\My basic project\\Iteration\\Sprint 1",
+      "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/_apis/wit/classificationNodes/Iterations/Sprint%201"
+    },
+    {
+      "id": 26,
+      "identifier": "65334c43-910a-46f7-9104-8f12d160fe4f",
+      "name": "Sprint 2",
+      "structureType": "iteration",
+      "hasChildren": false,
+      "attributes": {
+        "startDate": "2026-11-23T00:00:00Z",
+        "finishDate": "2026-12-04T00:00:00Z"
+      },
+      "path": "\\My basic project\\Iteration\\Sprint 2",
+      "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/_apis/wit/classificationNodes/Iterations/Sprint%202"
+    },
+    {
+      "id": 49,
+      "identifier": "274f5659-e48d-460b-abf1-4d734d156afa",
+      "name": "Gap A",
+      "structureType": "iteration",
+      "hasChildren": false,
+      "attributes": {
+        "startDate": "2026-10-28T00:00:00Z",
+        "finishDate": "2026-11-11T00:00:00Z"
+      },
+      "path": "\\My basic project\\Iteration\\Gap A",
+      "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/_apis/wit/classificationNodes/Iterations/Gap%20A"
+    },
+    {
+      "id": 50,
+      "identifier": "4fc0f21d-9a34-4616-bb29-6a7e856e1306",
+      "name": "Gap B",
+      "structureType": "iteration",
+      "hasChildren": false,
+      "attributes": {
+        "startDate": "2026-11-18T00:00:00Z",
+        "finishDate": "2026-12-01T00:00:00Z"
+      },
+      "path": "\\My basic project\\Iteration\\Gap B",
+      "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/_apis/wit/classificationNodes/Iterations/Gap%20B"
+    },
+    {
+      "id": 51,
+      "identifier": "ab527313-2800-428d-abe7-c345f77b15d0",
+      "name": "Lone",
+      "structureType": "iteration",
+      "hasChildren": false,
+      "attributes": {
+        "startDate": "2026-10-01T00:00:00Z",
+        "finishDate": "2026-10-14T00:00:00Z"
+      },
+      "path": "\\My basic project\\Iteration\\Lone",
+      "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/_apis/wit/classificationNodes/Iterations/Lone"
+    }
+  ],
+  "path": "\\My basic project\\Iteration",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/_apis/wit/classificationNodes/Iterations"
+    }
+  },
+  "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/_apis/wit/classificationNodes/Iterations"
+}
