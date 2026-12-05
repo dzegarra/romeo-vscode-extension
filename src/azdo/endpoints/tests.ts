@@ -87,6 +87,16 @@ export async function coverageSummary(
   project: string,
   buildId: number,
 ): Promise<number | undefined> {
+  return (await coverageCounts(gateway, org, project, buildId))?.percent;
+}
+
+/** The same read as `coverageSummary`, with the covered and total lines. */
+export async function coverageCounts(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  buildId: number,
+): Promise<{ percent: number; covered: number; total: number } | undefined> {
   const a = await gateway.json<{
     coverageData?: { coverageStats?: { label?: string; total?: number; covered?: number }[] }[];
   }>({
@@ -105,5 +115,7 @@ export async function coverageSummary(
         total += s.total ?? 0;
         covered += s.covered ?? 0;
       }
-  return total > 0 ? Math.round((covered / total) * 1000) / 10 : undefined;
+  return total > 0
+    ? { percent: Math.round((covered / total) * 1000) / 10, covered, total }
+    : undefined;
 }
