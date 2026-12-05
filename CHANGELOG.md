@@ -2,6 +2,24 @@
 
 All notable changes to Romeo are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.5.0 (pre-release) - 2026-12-05
+
+### Added
+
+- CI and coverage: at the top of the sidebar, an area per watched branch (the base branch first, then `romeo-azdo.ci.watchedBranches`) with its runs, an alert when it breaks and **Show What Broke the Base Branch**; a CI status bar item, the run going on pull request cards, a notification when a run of your pull requests finishes, and a lane per watched branch on the Sprint timeline (settings `romeo-azdo.ci.*`).
+- Team rules, all off by default: alerts on work items (open tasks when finished, no tasks when started, duplicates, required fields, tag groups, branches and pull requests not linked, and more) and on your pull requests (reviewers, description, linked work item, files changed, title pattern, required changes, auto-complete options, open too long). An alerts banner, the activity bar badge, a status bar item and **Fix a broken team rule…** (settings `romeo-azdo.rules.*`).
+- Branch and pull request names: templates with your own placeholders picked from lists (`romeo-azdo.naming.*`, `romeo-azdo.pullRequests.titleTemplate`), a pull request description from the commits and a live check of the name pattern.
+- Worktrees: **Open in worktree** and **Remove worktree** from the menus, a Checkout mode that can open a worktree (`romeo-azdo.checkout.mode`), a Worktrees view that finds leftover worktrees, **Clean up worktrees…** and a status bar item (settings `romeo-azdo.worktrees.*`).
+- **Fill field value…**: fills a work item field from a package's latest version, a pipeline's build number or a command, offered after a state change, and can clear a value left on a reopened item (setting `romeo-azdo.fill.fields`).
+- **Romeo: Open glossary**: a panel with each type's fields (form label next to reference name), types and states, board columns, tags and values, with a search; click a name to copy it for your settings.
+- Work tab lanes: each sprint is a lane in its team's colour, with a two-line header (your cards at rest, the sprint's dates and progress on hover), a boxed fold button and "N cards hidden" when folded.
+
+### Changed
+
+- The Normal/Compact switch is replaced by Collapse and Expand buttons that fold one level at a time: tasks, then cards, then sprints.
+- New logo and activity bar icon.
+- Colours follow the VS Code theme again.
+
 ## 0.3.0 (pre-release) - 2026-12-03
 
 ### Added
