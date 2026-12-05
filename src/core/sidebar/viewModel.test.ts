@@ -687,34 +687,6 @@ describe("the track and Working on in the view model (010 T059, story 3)", () =>
       expect(off.now!.workingOn).toEqual([]);
     });
 
-    it("keepWhenFolded lists the group's working-on cards, here first; kept whatever ignoreFilters says", () => {
-      const vm = buildSidebarViewModel(base);
-      const group = vm.work.groups.find((g) =>
-        [...g.cards, ...g.closed].some((c) => c.id === a.id),
-      )!;
-      expect(group.keepWhenFolded).toEqual([a.id]);
-      expect(vm.work.groups.filter((g) => g !== group).every((g) => !g.keepWhenFolded)).toBe(true);
-      const off = buildSidebarViewModel({
-        ...base,
-        filters: NO_FILTERS,
-        workingOnSettings: { ignoreFilters: false, showWorktrees: true, includeLinked: true },
-      });
-      expect(off.work.groups.some((g) => g.keepWhenFolded)).toBe(true);
-    });
-
-    it("showWorktrees off: no id of a worktree card is kept", () => {
-      const vm = buildSidebarViewModel({
-        ...base,
-        filters: NO_FILTERS,
-        branches: branchFacts({
-          current: known({ repoId: "repo-1", branch: "main" }, AS_OF),
-          worktrees: known([{ repoId: "repo-1", branch: "topic", path: "/wt" }], AS_OF),
-        }),
-        workingOnSettings: { ignoreFilters: true, showWorktrees: false, includeLinked: false },
-      });
-      expect(vm.work.groups.some((g) => g.keepWhenFolded)).toBe(false);
-    });
-
     it("includeLinked off: the PR match is gone", () => {
       const vm = buildSidebarViewModel({
         ...base,

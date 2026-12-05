@@ -610,13 +610,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
     ? pruned.map((g) => {
         const cards = g.cards.map(sliceB.decorate);
         const closed = g.closed.map(sliceB.decorate);
-        // A folded group keeps its working-on cards (019 FR-006): here first, then worktrees.
-        const listed = [...cards, ...closed];
-        const kept = [
-          ...listed.filter((c) => c.workingOn === "here"),
-          ...listed.filter((c) => c.workingOn === "worktree"),
-        ].map((c) => c.id);
-        return { ...g, cards, closed, ...(kept.length > 0 ? { keepWhenFolded: kept } : {}) };
+        return { ...g, cards, closed };
       })
     : pruned;
   // Whole-sprint counts (019 FR-014): the sprint's own group only, never "Other items".

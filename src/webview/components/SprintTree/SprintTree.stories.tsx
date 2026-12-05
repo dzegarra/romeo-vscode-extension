@@ -23,7 +23,6 @@ export const TwoSprintsFolded: Story = {
         <SprintGroup
           title="Sprint 2"
           badge="Ended 13 Nov"
-          subtitle="2–13 Nov · My Scrum project Team"
           done={1}
           inProgress={2}
           total={6}
@@ -33,7 +32,6 @@ export const TwoSprintsFolded: Story = {
           title="B Sprint 1"
           badge="5 days left"
           badgeTone="accent"
-          subtitle="9–20 Nov · Team B"
           total={2}
           collapsed
         />

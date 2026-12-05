@@ -1,18 +1,56 @@
+/* The lane (031 FR-001): a frame, a 4 px edge in the team's colour (--lane, set inline), a tinted
+   header. `clip`, not `hidden`: the header is sticky and must not get a scroll container. */
 .root {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   list-style: none;
   outline: none;
+  padding-left: 4px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--sunken);
+  overflow: clip;
+}
+.edge {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: color-mix(in oklab, var(--lane) 55%, transparent);
+}
+/* A wider target for the team tooltip, under the header's own padding. */
+.edge::before {
+  content: "";
+  position: absolute;
+  inset: 0 -4px 0 0;
+}
+.root[data-lane="running"] .edge {
+  background: var(--lane);
+}
+.root[data-lane="other"] {
+  padding-left: 0;
+  border: 1px dashed var(--hairline-strong);
+  background: transparent;
+}
+.root[data-lane="other"] .edge {
+  display: none;
 }
 .body {
+  padding: var(--space-1\.5);
   overflow: clip;
   overflow-clip-margin: var(--space-1);
 }
-.kept {
-  /* The board's fold-cards: 6 px under a folded header, not the open group's 8 px. */
-  margin-top: calc(var(--space-0\.5) * -1);
+/* A folded lane says what it hides; a loading one says so (the same line). */
+.note {
+  padding: var(--space-0\.5) var(--space-2) var(--space-2) 34px;
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-display);
+  color: var(--fg-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .list {
   list-style: none;
@@ -22,8 +60,11 @@
   flex-direction: column;
   gap: var(--space-1\.5);
 }
+.hiddenBtn {
+  padding: 0 var(--space-1\.5) var(--space-1\.5);
+}
 .empty {
-  margin: 0 0 0 calc(var(--space-4) + var(--space-1));
+  margin: var(--space-1\.5);
   padding: calc(var(--space-2) + var(--space-0\.5)) var(--space-3);
   border-radius: var(--radius-md);
   border: 1px dashed var(--hairline-strong);
@@ -45,16 +86,20 @@
   position: sticky;
   z-index: 2;
 }
+.head {
+  /* The tint is opaque (over the lane's ground) so cards never show through a stuck header. */
+  background: color-mix(in oklab, var(--lane) 8%, var(--sunken));
+}
+.root[data-lane="other"] .head {
+  background: transparent;
+}
+/* Stuck: the card shadow and a hairline; the top corners are square (the lane's top is off screen). */
 .head[data-stuck] {
-  background: var(--bg);
+  border-radius: 0;
   /* The first shadow is 1 px of page background above the header, under the toolbar (z-index 3):
-     at a fractional device pixel ratio the toolbar's bottom row is not always painted, and the
-     cards would show in that row. The last two cover the sides and bottom corners the same way (a
-     card's coloured border showed there at 1.25 and 1.5), under the card shadow so it looks as before. */
+     at a fractional device pixel ratio the toolbar's bottom row is not always painted. */
   box-shadow:
     0 -1px 0 var(--bg),
     var(--shadow-card),
-    0 1px 0 var(--hairline),
-    -1px 1px 0 var(--bg),
-    1px 1px 0 var(--bg);
+    0 1px 0 var(--hairline);
 }

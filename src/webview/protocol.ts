@@ -77,8 +77,6 @@ export interface GroupModel {
   cards: CardModel[];
   /** Completed and Removed, folded at the end. */
   closed: CardModel[];
-  /** Ids of the listed working-on cards (here first, then worktrees) that stay under a folded header (019 FR-006); absent: none. */
-  keepWhenFolded?: number[];
 }
 
 export type ViewStateModel = Omit<ViewStateProps, "onAction" | "focusFirst">;
