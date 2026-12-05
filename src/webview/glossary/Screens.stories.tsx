@@ -46,6 +46,7 @@ const LOADING: GlossaryHostMessage[] = [
       fields: {},
       boards: { state: "loading" },
       tags: { state: "loading" },
+      teams: { state: "loading" },
     },
   },
 ];
@@ -104,6 +105,7 @@ const READY = {
   types: { state: "ready" as const, items: TYPES },
   boards: { state: "loading" as const },
   tags: { state: "loading" as const },
+  teams: { state: "loading" as const },
 };
 
 export const FieldsLoaded: Story = {
@@ -287,6 +289,7 @@ export const TagsAndUnfoldedPicklist: Story = {
           },
           boards: { state: "noTeams" },
           tags: { state: "ready", items: ["repro", "high-priority", "ux", "needs-review"] },
+          teams: { state: "ready", items: ["Mobile Apps", "Checkout Team"] },
         },
       },
     ],

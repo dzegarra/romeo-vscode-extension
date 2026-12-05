@@ -31,6 +31,7 @@ describe("GlossaryStore skeleton", () => {
       fields: {},
       boards: { state: "loading" },
       tags: { state: "loading" },
+      teams: { state: "loading" },
     });
   });
 
@@ -230,6 +231,17 @@ describe("GlossaryStore boards (030 T009)", () => {
     store.model();
     await tick();
     expect(store.model()?.boards).toEqual({ state: "noTeams" });
+    expect(store.model()?.teams).toEqual({ state: "noTeams" });
+  });
+
+  it("lists the chosen teams' names", async () => {
+    const { store } = make([
+      { id: "t1", name: "Alpha" },
+      { id: "t2", name: "Beta" },
+    ]);
+    store.model();
+    await tick();
+    expect(store.model()?.teams).toEqual({ state: "ready", items: ["Alpha", "Beta"] });
   });
 
   it("reads the visible levels only and builds the blocks", async () => {

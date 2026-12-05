@@ -61,6 +61,7 @@ export function loadingModel(project: string): GlossaryModel {
     fields: {},
     boards: { state: "loading" },
     tags: { state: "loading" },
+    teams: { state: "loading" },
   };
 }
 
@@ -151,6 +152,11 @@ export class GlossaryStore {
     this.set(g, (m) => ({
       ...m,
       types: types ? { state: "ready", items: types } : { state: "error" },
+      teams: !teams
+        ? { state: "error" }
+        : teams.length === 0
+          ? { state: "noTeams" }
+          : { state: "ready", items: teams.map((t) => t.name) },
       ...(chosen !== undefined ? { chosen } : {}),
     }));
     const boards = this.loadBoards(org, project, teams, g);
