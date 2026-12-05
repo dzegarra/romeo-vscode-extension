@@ -114,7 +114,7 @@ Decided with the owner on 2026-11-30, under the **port-first** rule ([design-sys
 
 Kept as built: the Details panel (012) and the timeline (014, 015). They take the ported cards and menus where they show them.
 
-Deferred: the Release planner.
+Release planner: in parts, from [032](032-release-planner/spec.md) (Teams view and moving PBIs; time axis in days, one sprint header row per cadence, owner 2026-12-05). Later parts: Feature drag and Sync dates, link editing, People and capacity, creating sprints, next release and split, Find, Suggestions.
 
 ## Design
 
