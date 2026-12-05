@@ -52,7 +52,7 @@ export function filterBoards(query: string, blocks: readonly BoardBlock[]): Boar
   });
 }
 
-/** Tags by name. */
+/** Tags (or team names) by name. */
 export function filterTags(query: string, tags: readonly string[]): string[] {
   const q = normalise(query);
   if (!q) return [...tags];

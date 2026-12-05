@@ -47,4 +47,6 @@ export interface GlossaryModel {
   fields: Record<string, Section<GlossaryField[]>>;
   boards: Section<BoardBlock[]> | { state: "noTeams" };
   tags: Section<string[]>;
+  /** The followed teams' names: the keys of `romeo-azdo.teams.colors`. */
+  teams: Section<string[]> | { state: "noTeams" };
 }

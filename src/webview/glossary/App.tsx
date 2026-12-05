@@ -26,12 +26,13 @@ import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
 
 const send = (m: GlossaryMessage): void => vsCodeApi().postMessage(m);
 
-type SectionId = "fields" | "types" | "boards" | "tags";
+type SectionId = "fields" | "types" | "boards" | "tags" | "teams";
 const SECTIONS: { id: SectionId; title: string }[] = [
   { id: "fields", title: "Fields" },
   { id: "types", title: "Types" },
   { id: "boards", title: "Board columns" },
   { id: "tags", title: "Tags" },
+  { id: "teams", title: "Teams" },
 ];
 
 interface Connection {
@@ -260,6 +261,24 @@ function tagsBody(items: string[], searching: boolean): ReactNode {
   );
 }
 
+function teamsBody(items: string[], searching: boolean): ReactNode {
+  if (items.length === 0) return searching ? NO_MATCH : <p className="gl-note">No teams.</p>;
+  return (
+    <>
+      <p className="gl-note">
+        The names to use in <code>romeo-azdo.teams.colors</code>.
+      </p>
+      <ul className="gl-chips" aria-label="Teams">
+        {items.map((t) => (
+          <li key={t}>
+            <CopyName text={t} title="Copy the team name" />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 const KIND_LABEL = { incoming: "Incoming", inProgress: "In progress", outgoing: "Outgoing" };
 
 function boardsBody(items: BoardBlock[], searching: boolean): ReactNode {
@@ -330,7 +349,7 @@ function sectionBody(id: SectionId, model: GlossaryModel, query: string): ReactN
   if (s.state === "noTeams")
     return (
       <p className="gl-note">
-        Choose teams to see their boards.{" "}
+        {id === "teams" ? "Choose teams to see their names." : "Choose teams to see their boards."}{" "}
         <button type="button" className="gl-link" onClick={() => send({ type: "chooseTeams" })}>
           Choose teams…
         </button>
@@ -340,6 +359,8 @@ function sectionBody(id: SectionId, model: GlossaryModel, query: string): ReactN
     return typesBody(filterTypes(query, (s as { items: GlossaryType[] }).items ?? []), searching);
   if (id === "boards")
     return boardsBody(filterBoards(query, (s as { items: BoardBlock[] }).items ?? []), searching);
+  if (id === "teams")
+    return teamsBody(filterTags(query, (s as { items: string[] }).items ?? []), searching);
   return tagsBody(filterTags(query, (s as { items: string[] }).items ?? []), searching);
 }
 
@@ -397,7 +418,9 @@ export function App({ initialQuery = "" }: { initialQuery?: string } = {}) {
     );
   }
 
-  const busy = [model.types, model.tags, model.boards].some((s) => s.state === "loading");
+  const busy = [model.types, model.tags, model.boards, model.teams].some(
+    (s) => s.state === "loading",
+  );
   return (
     <main className="gl-screen">
       <header className="gl-head">

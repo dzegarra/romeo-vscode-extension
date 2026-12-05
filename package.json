@@ -1113,7 +1113,7 @@
               "type": "string",
               "pattern": "^#[0-9a-fA-F]{6}$"
             },
-            "markdownDescription": "Your own colour for a team's badge on the cards, as `#rrggbb`: `{ \"<team name>\": \"#rrggbb\" }`. A team without an entry keeps the default palette colour. Team names ignore case; invalid entries are ignored."
+            "markdownDescription": "Your own colour for a team's badge on the cards, as `#rrggbb`: `{ \"<team name>\": \"#rrggbb\" }`. The team names are listed in the Teams section of the glossary (Romeo: Open glossary). A team without an entry keeps the default palette colour. Team names ignore case; invalid entries are ignored."
           },
           "romeo-azdo.cards.priorityField": {
             "type": "string",

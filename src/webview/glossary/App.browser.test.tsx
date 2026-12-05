@@ -49,6 +49,7 @@ describe("glossary page: Fields (030 T006)", () => {
           },
           boards: { state: "loading" },
           tags: { state: "loading" },
+          teams: { state: "loading" },
         },
       });
     });
@@ -98,6 +99,7 @@ describe("glossary page: search (030 T011)", () => {
           },
           boards: { state: "ready", items: [] },
           tags: { state: "loading" },
+          teams: { state: "loading" },
         },
       });
     });
@@ -153,6 +155,7 @@ describe("glossary page: values and tags (030 T012)", () => {
           },
           boards: { state: "ready", items: [] },
           tags: { state: "ready", items: ["repro", "ux"] },
+          teams: { state: "ready", items: ["Mobile Apps"] },
         },
       });
     });
@@ -163,6 +166,8 @@ describe("glossary page: values and tags (030 T012)", () => {
     await userEvent.keyboard("{Enter}");
     expect(host.textContent).toContain("Payments");
     expect(host.textContent).toContain("repro");
+    expect(host.textContent).toContain("Mobile Apps");
+    expect(host.textContent).toContain("romeo-azdo.teams.colors");
     await userEvent.click(host.querySelector<HTMLElement>('[title="Copy the value"]')!);
     expect(h.posted).toContainEqual({ type: "copy", text: "Payments" });
     await userEvent.click(toggles[0]!);
