@@ -66,6 +66,48 @@
   flex-direction: column;
   gap: var(--space-1\.5);
 }
+/* An unfolding sprint's cards fall in from 5 px above (031 FR-014). Values mirror motion.tsx:
+   ROW_IN 140 ms, EASE, CHILD_LEAD 30 ms, CHILD_STAGGER 35 ms, capped after CHILD_STAGGER_ROWS (4).
+   "together" (a bulk expand) has no delay; "cascade" (the sprint's own toggle) staggers the cards. */
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+.list[data-enter] > * {
+  animation: drop 140ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.list[data-enter="cascade"] > :nth-child(1) {
+  animation-delay: 30ms;
+}
+.list[data-enter="cascade"] > :nth-child(2) {
+  animation-delay: 65ms;
+}
+.list[data-enter="cascade"] > :nth-child(3) {
+  animation-delay: 100ms;
+}
+.list[data-enter="cascade"] > :nth-child(4) {
+  animation-delay: 135ms;
+}
+.list[data-enter="cascade"] > :nth-child(n + 5) {
+  animation-delay: 170ms;
+}
+/* Reduced motion: fade only, no offset, no stagger. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes drop {
+    from {
+      opacity: 0;
+    }
+  }
+  .list[data-enter] > * {
+    animation-delay: 0ms;
+    animation-duration: 100ms;
+  }
+  .list[data-enter="cascade"] > :nth-child(n) {
+    animation-delay: 0ms;
+  }
+}
 .hiddenBtn {
   padding: 0 var(--space-1\.5) var(--space-1\.5);
 }
