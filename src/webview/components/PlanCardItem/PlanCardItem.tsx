@@ -55,6 +55,7 @@ export function PlanCardItem({ model, onOpen, onSelect, onDragStart }: PlanCardI
       style={{ "--hue": model.hue, width: model.width } as CSSProperties}
       data-id={id}
       data-tip="item"
+      data-nopan={onDragStart && !model.pending ? "" : undefined}
       aria-selected={model.picked ? true : undefined}
       onClick={
         onSelect

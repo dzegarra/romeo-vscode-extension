@@ -211,3 +211,7 @@
   background: var(--warning);
   pointer-events: none;
 }
+/* Down the lanes and their gaps: above the cards (2), below the notes (4) and the sticky lane labels (5) */
+.overCards {
+  z-index: 3;
+}

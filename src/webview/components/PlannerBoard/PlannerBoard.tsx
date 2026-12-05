@@ -67,12 +67,20 @@ export function PlannerBoard({ lanes, height, children, ...axis }: PlannerBoardP
                 pxPerWeek={pxPerWeek}
                 {...(today === undefined ? {} : { today })}
               />
-              {showToday && <NowLine x={dayX(today + 0.5, releaseStart, pxPerWeek)} />}
               {note && <div className={s.note}>{note}</div>}
             </div>
           </div>
         ))}
         {children}
+        {/* One line down all the lanes and the gaps between them: the days area starts after the lane's 1 px border and the label. */}
+        {showToday && (
+          <div
+            className={s.today}
+            style={{ height: Math.max(0, ...lanes.map(({ box }) => box.y + box.h)) }}
+          >
+            <NowLine x={1 + LABEL_W + dayX(today + 0.5, releaseStart, pxPerWeek)} overCards />
+          </div>
+        )}
       </div>
     </div>
   );

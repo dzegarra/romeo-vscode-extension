@@ -4,7 +4,7 @@ The top of the Release planner board (032 T016): one header row per cadence and 
 
 ## Props
 
-`cadences` (`core/planner/cadences.ts`), `releaseStart`, `releaseEnd`, `pxPerWeek`, `today?`, `colours?` (palette index by team name), `summary?` ("4 teams", left of the date row). Also exports `NowLine` (`x`), `rangeText`, `shortName`.
+`cadences` (`core/planner/cadences.ts`), `releaseStart`, `releaseEnd`, `pxPerWeek`, `today?`, `colours?` (palette index by team name), `summary?` ("4 teams", left of the date row). Also exports `NowLine` (`x`, `overCards?`: above the cards, for the lanes), `rangeText`, `shortName`.
 
 ## Rules
 
