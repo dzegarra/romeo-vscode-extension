@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { T } from "../../../../design/data.ts";
 import { componentDocs, width } from "../storyFrames.tsx";
+import { DragLabel } from "../DragLayer/DragLayer.tsx";
 import { PlanCard } from "./PlanCard.tsx";
 import type { PlanCardModel, PlanItemModel, PlanParentModel } from "./planCardTypes.ts";
 
@@ -92,3 +93,25 @@ export const NarrowTitleOnly: Story = {
 };
 /** An item goes to PlanCardItem. */
 export const Item: Story = { args: { model: item } };
+
+/** A Feature card with the label the drag shows above it (033 FR-007). */
+const target = (dropTarget: "ok" | "refused", text: string): Story => ({
+  render: () => (
+    <div style={{ paddingTop: 40 }}>
+      <div style={{ position: "relative" }}>
+        <DragLabel view={{ refused: dropTarget === "refused", text }} />
+        <PlanCard model={{ ...card, dropTarget }} />
+      </div>
+    </div>
+  ),
+});
+
+/** A PBI over a Feature card of its own lane: outlined in blue, "Parent: #id title". */
+export const FeatureTargetAllowed: Story = target("ok", "Parent: #11 One-page checkout");
+/** Over the Feature card of another lane: the label adds the team it goes to. */
+export const FeatureTargetOtherLane: Story = target(
+  "ok",
+  "Parent: #11 One-page checkout \u00b7 to Pay",
+);
+/** The drop would be refused: outlined in red, with the reason. */
+export const FeatureTargetRefused: Story = target("refused", "Payments has no sprint on that day.");

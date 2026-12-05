@@ -28,7 +28,12 @@ export interface WriteStep {
   /** Field operations only (no revision test): undo tests the revision it read, not this one. */
   revert: JsonPatchOp[];
   line: StepLine;
+  /** Every line the step writes, when it writes more than one field (a date step); absent: just `line`. */
+  lines?: StepLine[];
 }
+
+/** The lines of a step for the change log. */
+export const linesOf = (step: WriteStep): StepLine[] => step.lines ?? [step.line];
 
 export interface WritePlan {
   /** Why nothing is written: shown as a message. */

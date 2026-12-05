@@ -12,6 +12,8 @@ export interface ButtonProps {
   focused?: boolean;
   /** A button that opens a popover: sets `aria-expanded` and draws it pressed while open. */
   expanded?: boolean;
+  /** The id of the region it opens (`aria-controls`). */
+  controls?: string;
   disabled?: boolean;
   /**
    * Icon variant: a job is running. The glyph turns in link colour, the name becomes `busyLabel`
@@ -33,6 +35,7 @@ export function Button({
   label,
   focused,
   expanded,
+  controls,
   disabled,
   busy,
   busyLabel,
@@ -60,6 +63,7 @@ export function Button({
       aria-label={variant === "icon" || variant === "mini" ? name : undefined}
       title={variant === "icon" || variant === "mini" ? name : undefined}
       aria-expanded={expanded}
+      aria-controls={controls}
       aria-disabled={busy || undefined}
       disabled={disabled}
       tabIndex={tabIndex}

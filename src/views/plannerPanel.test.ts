@@ -131,8 +131,12 @@ describe("PlannerPanel", () => {
     panels[0]?.post({ type: "drop", id: 5, lane: "a", day: 3 });
     panels[0]?.post({ type: "confirmMove" });
     panels[0]?.post({ type: "undo", group: "g" });
+    panels[0]?.post({ type: "syncDates" });
+    panels[0]?.post({ type: "confirmSync" });
     expect(onMessage).not.toHaveBeenCalled();
-    expect(panels[0]?.posted.filter((m) => m.type === "lockState")).toHaveLength(4);
+    expect(panels[0]?.posted.filter((m) => m.type === "lockState")).toHaveLength(6);
+    panels[0]?.post({ type: "cancelSync" }); // stopping is never refused
+    expect(onMessage).toHaveBeenCalledWith({ type: "cancelSync" });
   });
 
   it("unlocks, lets writes through and locks after the idle minutes", () => {
@@ -366,6 +370,9 @@ describe("write messages", () => {
     const { panel, panels, onMessage } = setup({ plan: plan([1]) });
     const writer = {
       drop: vi.fn(() => Promise.resolve()),
+      dropFeature: vi.fn(() => Promise.resolve()),
+      dropOnFeature: vi.fn(() => Promise.resolve()),
+      dropSeveral: vi.fn(() => Promise.resolve()),
       confirm: vi.fn(() => Promise.resolve()),
       cancel: vi.fn(),
       undo: vi.fn(() => Promise.resolve()),
@@ -380,10 +387,16 @@ describe("write messages", () => {
       writer,
     });
     await handle({ type: "drop", id: 1, lane: "A", day: 3 });
+    await handle({ type: "dropFeature", featureId: 20, lane: "A", grabDay: 3, day: 15 });
+    await handle({ type: "dropOnFeature", ids: [1], featureId: 20, lane: "A" });
+    await handle({ type: "dropSeveral", ids: [1, 2], day: 9 });
     await handle({ type: "confirmMove" });
     await handle({ type: "cancelMove" });
     await handle({ type: "undo", group: "g" });
     expect(writer.drop).toHaveBeenCalledWith(1, "A", 3);
+    expect(writer.dropFeature).toHaveBeenCalledWith(20, "A", 3, 15);
+    expect(writer.dropOnFeature).toHaveBeenCalledWith([1], 20, "A");
+    expect(writer.dropSeveral).toHaveBeenCalledWith([1, 2], 9);
     expect(writer.confirm).toHaveBeenCalledOnce();
     expect(writer.cancel).toHaveBeenCalledOnce();
     expect(writer.undo).toHaveBeenCalledWith("g");
@@ -391,6 +404,9 @@ describe("write messages", () => {
     panel.open();
     panels[0]?.post({ type: "ready" });
     panels[0]?.post({ type: "drop", id: 1, lane: "A", day: 3 });
+    panels[0]?.post({ type: "dropFeature", featureId: 20, lane: "A", grabDay: 3, day: 15 });
+    panels[0]?.post({ type: "dropOnFeature", ids: [1], featureId: 20, lane: "A" });
+    panels[0]?.post({ type: "dropSeveral", ids: [1, 2], day: 9 });
     expect(onMessage).not.toHaveBeenCalled();
   });
 

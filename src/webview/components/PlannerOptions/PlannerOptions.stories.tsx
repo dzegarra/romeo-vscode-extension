@@ -76,3 +76,13 @@ export const AllOff: Story = {
     },
   },
 };
+
+/** The date field setting names a field some types lack (033): one note per type. */
+export const DateFieldProblems: Story = {
+  args: {
+    levels: agile,
+    value: { ...on, levels: { cardId: "feat", groupId: "epic" } },
+    groupName: "Epic",
+    dateFieldProblems: ["Feature has no Custom.ReleaseDate", "Epic has no Custom.ReleaseDate"],
+  },
+};

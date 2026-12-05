@@ -24,7 +24,7 @@ export interface PlannerAxisProps {
   /** Left of the date row: "4 teams". */
   summary?: string;
   /** A drag is over a lane (032 T027): the header of that team's cadence that holds `day` turns blue, or red when refused; a gap there turns red. */
-  drop?: AxisDrop;
+  drop?: AxisDrop | readonly AxisDrop[];
 }
 
 /** The part of a drop the header rows show. */
@@ -146,9 +146,10 @@ export function PlannerAxis({
     <div className={s.axis} style={root as CSSProperties}>
       {cadences.map((cadence) => {
         const list = cadenceSlots(cadence.sprints).slots;
-        const over = drop && cadence.teams.includes(drop.team) ? drop : undefined;
-        const holds = (from: Day, to: Day): boolean =>
-          over !== undefined && over.day >= from && over.day < to;
+        const drops = drop === undefined ? [] : "team" in drop ? [drop] : drop;
+        const overs = drops.filter((d) => cadence.teams.includes(d.team));
+        const holdsOf = (from: Day, to: Day) => overs.find((d) => d.day >= from && d.day < to);
+        const holds = (from: Day, to: Day): boolean => holdsOf(from, to) !== undefined;
         return (
           <div key={cadence.key} className={cx(s.row, s.hr, eagle && s.he)}>
             <div className={s.lb}>
@@ -172,13 +173,17 @@ export function PlannerAxis({
                       width={right - left}
                       eagle={eagle}
                       current={current}
-                      {...(over && holds(box.from, box.to)
-                        ? { drop: over.refused ? ("no" as const) : ("ok" as const) }
+                      {...(holdsOf(box.from, box.to)
+                        ? {
+                            drop: holdsOf(box.from, box.to)?.refused
+                              ? ("no" as const)
+                              : ("ok" as const),
+                          }
                         : {})}
                     />
                     {gapW > 0 && (
                       <span
-                        className={cx(s.gs, over && holds(box.to, next?.from ?? box.to) && s.no)}
+                        className={cx(s.gs, holds(box.to, next?.from ?? box.to) && s.no)}
                         style={{ left: right, width: gapW }}
                       >
                         {gapW >= 80 ? "No sprint" : ""}

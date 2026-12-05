@@ -121,7 +121,7 @@ Old screenshots are used as references from outside the repo and are never commi
 - Typography: the type variables exist and the Popover uses them. About 50 other `font:` shorthands are still literals, some off the scale (11.5 px, 9 px); move them to the variables.
 - About 110 spacing values on the 4 px scale are written as px instead of `--space-*`, and about 45 are off the scale (3, 5, 7, 10, 22 px). The most are in WorkItemCard, PullRequestCard, NeedsYouQueue, ViewState and FilterPanel.
 - The planner cards (PlanBadge, PlanCard, LaneLabel) keep the old look's literals where no token has the value: radii 3 and 5 px, 2 and 3 px borders, 9.5, 10.5, 11.5 and 12.5 px type, 5 and 7 px padding.
-- Release planner (032): `MoveDialog` (520 px dialog, 66 px label column), `ChangeLogPanel` (380 px panel, 46 px and 12 px columns) and `DragLayer` (24 px card in the hand, 1.5 px dashed outline, 6 px label offset) keep literal sizes where no token has the value.
+- Release planner (032): `MoveDialog` and (033) `SyncDialog` (520 px dialog, 66 px label column), `ChangeLogPanel` (380 px panel, 46 px and 12 px columns) and `DragLayer` (24 px card in the hand, 1.5 px dashed outline, 6 px label offset) keep literal sizes where no token has the value.
 - 013 follow-up: `ActionBar.module.css` still has 012 literals (24 px heights, a 200 px min-width, 12.5 px fonts).
 - 018 card parts: a 3 px gap between the six bars of `TrackBars` and `MiniTrack` and between a bar and its label (no token between 2 and 4 px), and a 1 px hairline padding in `MetaBadge`.
 - Literal colours: `Avatar` (`#fff`) and `Button` (an inset `rgba` highlight). Literal radii: `Track`, `FilterChip`, `ViewState`. Literal skeleton heights in `ViewState`.

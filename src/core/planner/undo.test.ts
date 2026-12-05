@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ChangeGroup, ChangeLine } from "../../webview/plannerProtocol";
-import { afterUndo, conflictLine, planUndo } from "./undo";
+import { afterUndo, conflictLine, planUndo, relationOps } from "./undo";
 
 const line = (id: number, field: string, old: string, rev: number): ChangeLine => ({
   id,
@@ -77,5 +77,81 @@ describe("afterUndo", () => {
     const next = afterUndo(g, [{ id: 2, result: "refused", message: "no right" }]);
     expect(next.state).toBe("applied");
     expect(next.error).toBe("#2: no right");
+  });
+});
+
+describe("parent swap undo (FR-007)", () => {
+  const REV = "System.LinkTypes.Hierarchy-Reverse";
+  const swap: ChangeLine = {
+    id: 1,
+    field: "System.Parent",
+    old: "20",
+    new: "30",
+    rev: 5,
+    relation: { rel: REV, oldParent: 20, newParent: 30 },
+  };
+  const write = planUndo(group([swap, line(1, "System.AreaPath", "P\\A", 6)]))[0]!;
+
+  it("keeps the relation out of the field operations and takes the rev of the answer", () => {
+    expect(write.relation).toEqual({ rel: REV, oldParent: 20, newParent: 30 });
+    expect(write.ops).toEqual([
+      { op: "test", path: "/rev", value: 6 },
+      { op: "replace", path: "/fields/System.AreaPath", value: "P\\A" },
+    ]);
+  });
+
+  it("resolves the index of the parent we set in a fresh read", () => {
+    const relations = [
+      { rel: "System.LinkTypes.Hierarchy-Forward", url: "https://x/_apis/wit/workItems/7" },
+      { rel: REV, url: "https://x/_apis/wit/workItems/30" },
+    ];
+    expect(relationOps(write, relations)).toEqual([
+      { op: "test", path: "/rev", value: 6 },
+      { op: "remove", path: "/relations/1" },
+      {
+        op: "add",
+        path: "/relations/-",
+        value: { rel: REV, url: "https://x/_apis/wit/workItems/20" },
+      },
+      { op: "replace", path: "/fields/System.AreaPath", value: "P\\A" },
+    ]);
+  });
+
+  it("an item that has no old parent only loses the new one; another parent now is a conflict", () => {
+    const orphan = planUndo(
+      group([{ ...swap, old: "", relation: { rel: REV, newParent: 30 } }]),
+    )[0]!;
+    const ops = relationOps(orphan, [{ rel: REV, url: "https://x/_apis/wit/workItems/30" }]);
+    expect(ops).toEqual([
+      { op: "test", path: "/rev", value: 5 },
+      { op: "remove", path: "/relations/0" },
+    ]);
+    expect(
+      relationOps(write, [{ rel: REV, url: "https://x/_apis/wit/workItems/99" }]),
+    ).toBeUndefined();
+  });
+});
+
+describe("planUndo of several items (033/FR-010)", () => {
+  it("one PATCH per item, each with its own revision; a parent swap keeps its relation", () => {
+    const swap = (id: number): ChangeLine => ({
+      id,
+      field: "System.Parent",
+      old: "20",
+      new: "30",
+      rev: 4 + id,
+      relation: { rel: "R", oldParent: 20, newParent: 30 },
+    });
+    const plan = planUndo(
+      group([
+        swap(1),
+        line(1, "System.IterationPath", "P\\S1", 5),
+        swap(2),
+        line(2, "System.IterationPath", "P\\S1", 6),
+      ]),
+    );
+    expect(plan.map((w) => w.id)).toEqual([2, 1]);
+    expect(plan.map((w) => w.rev)).toEqual([6, 5]);
+    expect(plan.every((w) => w.relation?.newParent === 30)).toBe(true);
   });
 });

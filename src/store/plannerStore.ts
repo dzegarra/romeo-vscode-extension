@@ -2,6 +2,8 @@ import { queryIds } from "../azdo/endpoints/wiql";
 import {
   iterationTree,
   linksChangedSince,
+  projectFields,
+  typeFields,
   type IterationNode as TreeNode,
 } from "../azdo/endpoints/wit";
 import { diskKey, type DiskCache } from "../azdo/diskCache";
@@ -10,9 +12,13 @@ import { currentFeature, withFeature } from "../azdo/feature";
 import type { Gateway } from "../azdo/gateway";
 import { Emitter } from "../core/emitter";
 import type { WorkItem } from "../core/myWork/model";
-import type { TeamBacklogModel } from "../core/process/model";
+import { parseRelations } from "../core/links/parseRelations";
+import type { ProcessModel, TeamBacklogModel } from "../core/process/model";
+import type { ParentDropTeam } from "../core/planner/parentDrop";
 import type { TeamRef } from "../azdo/endpoints/teams";
 import { buildCadences, type Cadence } from "../core/planner/cadences";
+import type { SyncSource } from "../core/planner/sync";
+import { dateFieldProblems, datesEnabled, type TypeFieldTypes } from "../core/planner/dateFields";
 import type { Overrides } from "../core/planner/colours";
 import { dayOfDate, type Day } from "../core/planner/dates";
 import {
@@ -62,7 +68,7 @@ export const OPTIONS_KEY = "romeo-azdo.planner.options";
 const PARENT_ROUNDS = 5;
 
 /** What a read of the item asks for before the revision is known: the paths that can change without one. */
-const FRESH_FIELDS = ["System.IterationPath", "System.AreaPath"];
+const FRESH_FIELDS = ["System.IterationPath", "System.AreaPath", "System.WorkItemType"];
 const ITEM_FIELDS = [
   "System.Title",
   "System.WorkItemType",
@@ -79,6 +85,14 @@ export interface PlannerSettings {
   epicColours: Overrides;
   hideTitlePrefixes: boolean;
   refreshOnReturn: boolean;
+  /** `romeo-azdo.planner.dateFields` (033/FR-001): empty, the planner reads and writes no dates. */
+  dateFields: DateFields;
+}
+
+/** The reference names of the start and target date fields (033/FR-001); a missing one is not used. */
+export interface DateFields {
+  start?: string;
+  target?: string;
 }
 
 /** The page options kept per workspace (PLANNER-185); a missing one takes the setting's value. */
@@ -105,11 +119,71 @@ export interface LoadedPlan {
   cadences: Cadence[];
   /** The teams drawn, in order. */
   teams: string[];
+  /** The teams' team fields, areas and default values: what a parent drop checks (033/FR-007). */
+  owners: ParentDropTeam[];
   /** Epic ids to colours the user chose (setting). */
   epicColours: Overrides;
   /** The plan for the page. */
   snapshot: PlanSnapshot;
+  /** The date fields the plan was built with (033/FR-001). */
+  dateFields: DateFields;
+  /**
+   * Per card/group type, its fields' reference name to field type; read only when `dateFields` is set
+   * (empty before that, and after a setting change until the next load).
+   */
+  typeFieldTypes: TypeFieldTypes;
+  /** The Features and Epics with their stored dates and revision, from the load (033/FR-004, FR-012). */
+  dateSources: SyncSource[];
+  /** The options panel notes, `<Type> has no <field>` per card/group type (033/FR-001, T012). */
+  dateFieldProblems: string[];
 }
+
+/** What the model is built from, kept so a setting change builds it again with no request. */
+interface Built {
+  process: ProcessModel;
+  levels: PlannerLevels;
+  teams: PlannerTeam[];
+  effortField?: string;
+  tree: ReturnType<typeof toIterationTree>[];
+  release: Release;
+  releases: ReleaseNode[];
+  sprints: TeamSprint[];
+  items: WorkItem[];
+  scope: number[];
+  typeFieldTypes: TypeFieldTypes;
+}
+
+/** The Features and Epics of the model with the dates stored when they were read (no request). */
+function dateSourcesOf(
+  b: Built,
+  model: readonly { id: number; level?: string }[],
+  fields: DateFields,
+): SyncSource[] {
+  if (!datesEnabled(fields)) return [];
+  const byId = new Map(b.items.map((w) => [w.id, w]));
+  return model.flatMap((m) => {
+    const w = byId.get(m.id);
+    if ((m.level !== "card" && m.level !== "group") || !w) return [];
+    const text = (k: string): string => {
+      const v = w.fields[k];
+      return typeof v === "string" ? v : "";
+    };
+    return [
+      {
+        id: m.id,
+        rev: w.rev ?? 0,
+        title: text("System.Title"),
+        type: text("System.WorkItemType"),
+        start: fields.start ? w.fields[fields.start] : undefined,
+        target: fields.target ? w.fields[fields.target] : undefined,
+      },
+    ];
+  });
+}
+
+/** The date fields set, as the field names added to a batch (033/FR-012). */
+export const dateFieldNames = (d: DateFields): string[] =>
+  [d.start, d.target].filter((n): n is string => !!n);
 
 export interface PlannerState {
   /** A load is running (the page shows the loading state over the last plan). */
@@ -157,6 +231,8 @@ export class PlannerStore {
   private readonly changed = new Emitter<PlannerChange>();
   readonly onDidChange = this.changed.event;
   private readonly tree: TtlCache<TreeNode>;
+  /** Field types of the project and the fields of a type, for the date fields (033/FR-001). */
+  private readonly fieldTypes: TtlCache<Map<string, string>>;
   private current: PlannerState = { loading: false, unread: [] };
   private visible = false;
   /** A load was asked while hidden, or the release or options changed: read when shown. */
@@ -164,10 +240,22 @@ export class PlannerStore {
   private generation = 0;
   private watch: Watch | undefined;
   private running: Promise<void> | undefined;
+  private built: Built | undefined;
+  /** Feature/Epic id to its child ids, once read (033/FR-013): the flag "children read". */
+  private readChildren = new Map<number, number[]>();
+  /** Child ids from the relations the load read for the Features and Epics (033/FR-013). */
+  private relationKids = new Map<number, number[]>();
+  /** The ids the plan holds, for `childrenRead`. */
+  private held = new Set<number>();
+  /** Children read for the moves, beyond the plan's own items. */
+  private readonly extra = new Map<number, WorkItem>();
 
   constructor(private readonly deps: PlannerDeps) {
     const now = deps.now ?? Date.now;
     this.tree = new TtlCache(HOUR_MS, now, () =>
+      deps.gateway.log.cacheHit(currentFeature(), now()),
+    );
+    this.fieldTypes = new TtlCache(HOUR_MS, now, () =>
       deps.gateway.log.cacheHit(currentFeature(), now()),
     );
   }
@@ -220,9 +308,64 @@ export class PlannerStore {
     }
   }
 
+  /**
+   * `romeo-azdo.planner.dateFields` changed (033/FR-001): the model is built again from what was
+   * read, with no request. The new fields' values arrive with the next load.
+   */
+  rebuild(): void {
+    const plan = this.current.plan;
+    if (!this.built || !plan) return;
+    this.set({ ...this.current, plan: this.assemble(this.built, this.deps.settings()) });
+  }
+
+  /** True when every child of the Feature or Epic was read (033/FR-012, FR-013). */
+  childrenRead(id: number): boolean {
+    if (this.readChildren.has(id)) return true;
+    const kids = this.relationKids.get(id);
+    return kids !== undefined && kids.every((k) => this.held.has(k) || this.extra.has(k));
+  }
+
+  /**
+   * Reads the children of the Features and Epics whose children are not yet read: their relations in
+   * batches of 200, then the children the plan does not hold in batches of 200 (033/FR-013). Returns
+   * each one's children (the plan's and the read ones).
+   */
+  async readMissingChildren(ids: readonly number[]): Promise<Map<number, WorkItem[]>> {
+    const c = this.deps.connection();
+    const out = new Map<number, WorkItem[]>();
+    if (!c || !this.built) return out;
+    const { gateway } = this.deps;
+    const missing = [...new Set(ids)].filter((id) => !this.childrenRead(id));
+    if (missing.length > 0) {
+      // Relations only for what the load did not read them for.
+      const unknown = missing.filter((id) => !this.relationKids.has(id));
+      for (const p of await readWorkItems(gateway, c.org, unknown, { expand: "relations" }))
+        this.relationKids.set(p.id, parseRelations(p.relations).children);
+      const known = new Set([...this.held, ...this.extra.keys()]);
+      const need = [...new Set(missing.flatMap((id) => this.relationKids.get(id) ?? []))].filter(
+        (id) => !known.has(id),
+      );
+      const fields = [...ITEM_FIELDS, ...dateFieldNames(this.deps.settings().dateFields)];
+      for (const w of await readWorkItems(gateway, c.org, need, { fields }))
+        this.extra.set(w.id, w);
+      for (const id of missing) this.readChildren.set(id, this.relationKids.get(id) ?? []);
+    }
+    const byId = new Map([...this.built.items, ...this.extra.values()].map((w) => [w.id, w]));
+    for (const id of ids) {
+      const kids = this.readChildren.get(id) ?? this.relationKids.get(id);
+      if (kids)
+        out.set(
+          id,
+          kids.flatMap((k) => (byId.has(k) ? [byId.get(k) as WorkItem] : [])),
+        );
+    }
+    return out;
+  }
+
   /** The Refresh button: forgets the metadata kept in memory and reads again. */
   async refresh(): Promise<void> {
     this.tree.clear();
+    this.fieldTypes.clear();
     this.stale = true;
     if (this.visible) await this.load();
   }
@@ -348,6 +491,7 @@ export class PlannerStore {
       name: ref.name,
       field: l.team.teamField,
       areas: l.team.areas,
+      ...(l.team.defaultValue ? { defaultValue: l.team.defaultValue } : {}),
       sprints: toTeamSprints(ref.name, l.team.sprints),
     }));
 
@@ -405,36 +549,35 @@ export class PlannerStore {
         ...ITEM_FIELDS,
         ...teams.map((t) => t.field),
         ...(backlog.fieldRoles.effort ? [backlog.fieldRoles.effort] : []),
+        ...dateFieldNames(settings.dateFields),
       ]),
     ];
+    this.readChildren = new Map(); // the items are read again: the move reads the children the plan lacks
+    this.relationKids = new Map();
+    this.extra.clear();
     const items = await this.readItems(c, wiql.ids, levels, fields);
-
-    const model = buildPlannerModel({
+    this.held = new Set(items.map((i) => i.id));
+    const typeFieldTypes = datesEnabled(settings.dateFields)
+      ? await this.readTypeFieldTypes(c, [
+          ...(levels.card?.types ?? []),
+          ...(levels.group?.types ?? []),
+        ])
+      : new Map<string, Map<string, string>>();
+    const built: Built = {
       process,
       levels,
       teams,
       ...(backlog.fieldRoles.effort ? { effortField: backlog.fieldRoles.effort } : {}),
       tree,
       release,
-      items,
-      scopeIds: wiql.ids,
-      epicColours: settings.epicColours,
-    });
-    const cadences = buildCadences(
-      sprintsInRelease(release, sprints),
-      teams.map((t) => t.name),
-      model.range?.end ?? 0,
-    );
-    const plan: LoadedPlan = {
-      release,
       releases,
-      levels,
-      model,
-      cadences,
-      teams: teams.map((t) => t.name),
-      epicColours: settings.epicColours,
-      snapshot: toPlanSnapshot({ types: process.types, release, levels, cadences, model }),
+      sprints,
+      items,
+      scope: wiql.ids,
+      typeFieldTypes,
     };
+    this.built = built;
+    const plan = this.assemble(built, settings);
     return {
       plan,
       unread,
@@ -452,6 +595,82 @@ export class PlannerStore {
     };
   }
 
+  private assemble(b: Built, settings: PlannerSettings): LoadedPlan {
+    const model = buildPlannerModel({
+      process: b.process,
+      levels: b.levels,
+      teams: b.teams,
+      ...(b.effortField ? { effortField: b.effortField } : {}),
+      tree: b.tree,
+      release: b.release,
+      items: b.items,
+      scopeIds: b.scope,
+      epicColours: settings.epicColours,
+    });
+    const cadences = buildCadences(
+      sprintsInRelease(b.release, b.sprints),
+      b.teams.map((t) => t.name),
+      model.range?.end ?? 0,
+    );
+    return {
+      release: b.release,
+      releases: b.releases,
+      levels: b.levels,
+      model,
+      cadences,
+      teams: b.teams.map((t) => t.name),
+      owners: b.teams.map(({ name, field, areas, defaultValue }) => ({
+        name,
+        field,
+        areas,
+        ...(defaultValue ? { defaultValue } : {}),
+      })),
+      epicColours: settings.epicColours,
+      snapshot: toPlanSnapshot({
+        types: b.process.types,
+        release: b.release,
+        levels: b.levels,
+        cadences,
+        model,
+      }),
+      dateFields: settings.dateFields,
+      dateSources: dateSourcesOf(b, model.items, settings.dateFields),
+      typeFieldTypes: b.typeFieldTypes,
+      dateFieldProblems:
+        b.typeFieldTypes.size === 0
+          ? []
+          : [...b.typeFieldTypes.keys()].flatMap((type) =>
+              dateFieldProblems(b.typeFieldTypes, type, settings.dateFields),
+            ),
+    };
+  }
+
+  /**
+   * The card and group types' fields with their types, for the named date fields (033/FR-001):
+   * the project's fields (API-WI-14: the field's type) and each type's field list (API-PROCX-20),
+   * kept like the iteration tree for an hour; read only when the setting names a field.
+   */
+  private async readTypeFieldTypes(
+    c: Connection,
+    types: readonly string[],
+  ): Promise<TypeFieldTypes> {
+    const { gateway } = this.deps;
+    const base = `${c.org}/${c.project}`.toLowerCase();
+    const kinds = await this.fieldTypes.get(`${base}/fields`, async () => {
+      const all = await projectFields(gateway, c.org, c.project);
+      return new Map(all.map((f) => [f.referenceName, f.type]));
+    });
+    const out = new Map<string, Map<string, string>>();
+    for (const type of new Set(types)) {
+      const members = await this.fieldTypes.get(`${base}/type/${type.toLowerCase()}`, async () => {
+        const list = await typeFields(gateway, c.org, c.project, type);
+        return new Map(list.map((f) => [f.referenceName, kinds.get(f.referenceName) ?? ""]));
+      });
+      out.set(type, members);
+    }
+    return out;
+  }
+
   /**
    * The scope, then the parents round by round (an item of the group level, or of the card level
    * when there is no group level, needs none). Each round is a revision read and a full read of
@@ -466,7 +685,7 @@ export class PlannerStore {
     const known = new Map<number, WorkItem>();
     let wanted = [...scope];
     for (let round = 0; round <= PARENT_ROUNDS && wanted.length > 0; round++) {
-      const read = await this.readRevisions(c, wanted, fields);
+      const read = await this.readRevisions(c, wanted, fields, levels);
       for (const w of read) known.set(w.id, w);
       const needsParent = (w: WorkItem): boolean => {
         const kind = plannerLevelOfType(levels, typeOf(w));
@@ -492,26 +711,46 @@ export class PlannerStore {
     c: Connection,
     ids: readonly number[],
     fields: readonly string[],
+    levels: PlannerLevels,
   ): Promise<WorkItem[]> {
     const { gateway, disk } = this.deps;
     const head = await readWorkItems(gateway, c.org, ids, { fields: FRESH_FIELDS });
     const heads = new Map(head.map((h) => [h.id, h]));
     const readable = ids.filter((id) => heads.has(id));
+    // The Features and Epics (card and group levels) come with their relations, not with `fields`
+    // (the API takes both together never); the child ids give `childrenRead` (033/FR-013). Their
+    // links can change with no new revision (API-WI-25), so they are not kept on disk.
+    const rich = new Set(
+      [...(levels.card?.types ?? []), ...(levels.group?.types ?? [])].map((t) => t.toLowerCase()),
+    );
+    const isRich = (id: number): boolean => {
+      const t = heads.get(id)?.fields["System.WorkItemType"];
+      return typeof t === "string" && rich.has(t.toLowerCase());
+    };
+    const withRelations = readable.filter(isRich);
+    const plain = readable.filter((id) => !isRich(id));
+    const relations = new Map(
+      (await readWorkItems(gateway, c.org, withRelations, { expand: "relations" })).map(
+        (f) => [f.id, f] as const,
+      ),
+    );
+    for (const [id, f] of relations)
+      this.relationKids.set(id, parseRelations(f.relations).children);
     const read = (missing: number[]) =>
       readWorkItems(gateway, c.org, missing, { fields }).then(
         (full) => new Map(full.map((f) => [f.id, f])),
       );
     const kept = disk
       ? await disk.readManyThrough({
-          ids: readable,
+          ids: plain,
           perRequest: 200,
           key: (id) => diskKey(c.org, c.project, "plannerItem", `${id}@${heads.get(id)?.rev ?? 0}`),
           read,
           keep: () => ({ final: true }),
         })
-      : await read(readable);
+      : await read(plain);
     return readable.flatMap((id) => {
-      const full = kept.get(id);
+      const full = relations.get(id) ?? kept.get(id);
       const h = heads.get(id);
       return full && h
         ? [{ id, rev: h.rev, fields: { ...full.fields, ...h.fields } } as WorkItem]

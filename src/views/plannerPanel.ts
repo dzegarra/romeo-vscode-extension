@@ -39,12 +39,32 @@ export interface PlannerPanelLike {
 }
 
 /** The messages that change Azure DevOps: refused while locked, and a use of the lock. */
-export type PlannerWrite = Extract<PlannerMessage, { type: "drop" | "confirmMove" | "undo" }>;
+export type PlannerWrite = Extract<
+  PlannerMessage,
+  {
+    type:
+      | "drop"
+      | "dropFeature"
+      | "dropOnFeature"
+      | "dropSeveral"
+      | "confirmMove"
+      | "undo"
+      | "syncDates"
+      | "confirmSync";
+  }
+>;
 /** What reaches the handlers: the page's own `ready`, `lock` and `unlock` stay in the panel. */
 export type PlannerRouted = Exclude<PlannerMessage, { type: "ready" | "lock" | "unlock" }>;
 
 const isWrite = (m: PlannerMessage): m is PlannerWrite =>
-  m.type === "drop" || m.type === "confirmMove" || m.type === "undo";
+  m.type === "drop" ||
+  m.type === "dropFeature" ||
+  m.type === "dropOnFeature" ||
+  m.type === "dropSeveral" ||
+  m.type === "confirmMove" ||
+  m.type === "undo" ||
+  m.type === "syncDates" ||
+  m.type === "confirmSync";
 
 /** PLANNER-157: why a work item asked for is not drawn. */
 export const NOT_ON_BOARD = (id: number): string =>
@@ -65,6 +85,12 @@ export interface PlannerPanelDeps {
   epicColours?: () => Record<string, string> | undefined;
   /** The change log of the release on screen, sent with the plan. */
   changes?: () => ChangeGroup[] | undefined;
+  /** `romeo-azdo.planner.dateFields` names a field (033): sent with the plan. */
+  dateFields?: () => boolean;
+  /** The date mismatches of the plan on screen (033/FR-004); sent after each plan. */
+  dateMismatches?: () => Promise<PlannerHostMessage | undefined>;
+  /** The options panel notes of the date fields (033 T012), sent with the plan. */
+  dateFieldProblems?: () => string[] | undefined;
   error: () => string | undefined;
   /** `romeo-azdo.planner.lockAfterMinutes`, read at each unlock or use. */
   lockAfterMinutes: () => number;
@@ -80,6 +106,7 @@ export class PlannerPanel implements Disposable {
   private ready = false;
   private subscriptions: Disposable[] = [];
   private pendingItem: number | undefined;
+  private mismatchSeq = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private readonly editLock = new EditLock(undefined, () => this.now());
   private readonly visibleEmitter = new Emitter<boolean>();
@@ -132,6 +159,8 @@ export class PlannerPanel implements Disposable {
       const options = this.deps.options?.();
       const epicColours = this.deps.epicColours?.();
       const unread = this.deps.unread?.();
+      const dateFields = this.deps.dateFields?.() ?? false;
+      const problems = this.deps.dateFieldProblems?.() ?? [];
       this.post({
         type: "plan",
         plan,
@@ -140,13 +169,23 @@ export class PlannerPanel implements Disposable {
         ...(options ? { options } : {}),
         ...(epicColours ? { epicColours } : {}),
         ...(unread && unread.length > 0 ? { unread } : {}),
+        ...(dateFields ? { dateFields: true } : {}),
+        ...(problems.length > 0 ? { dateFieldProblems: problems } : {}),
       });
+      if (dateFields && !this.deps.loading()) void this.sendMismatches();
     }
     const changes = this.deps.changes?.();
     if (changes) this.post({ type: "changes", groups: changes });
     const error = this.deps.error();
     if (error) this.post({ type: "error", message: error });
     this.checkPending();
+  }
+
+  /** The mismatch list after a plan; an older answer than the last asked is dropped. */
+  private async sendMismatches(): Promise<void> {
+    const seq = ++this.mismatchSeq;
+    const message = await this.deps.dateMismatches?.().catch(() => undefined);
+    if (message && seq === this.mismatchSeq) this.post(message);
   }
 
   /** Posts messages other than the plan (pending ids, progress, changes). */
@@ -221,7 +260,13 @@ export class PlannerPanel implements Disposable {
         this.postLock(); // the page learns it is locked; nothing is written
         return;
       }
-      if (m.type === "drop") this.arm(false);
+      if (
+        m.type === "drop" ||
+        m.type === "dropFeature" ||
+        m.type === "dropOnFeature" ||
+        m.type === "dropSeveral"
+      )
+        this.arm(false);
     }
     this.deps.onMessage?.(m);
   }
@@ -263,9 +308,15 @@ export function plannerFooter(state: PlannerState): string | undefined {
 /** What the write messages need from the writer (`store/plannerWriter.ts`). */
 export interface PlannerWriterLike {
   drop(id: number, lane: string, day: Day): Promise<void>;
+  dropFeature?(featureId: number, lane: string, grabDay: Day, day: Day): Promise<void>;
+  dropOnFeature?(ids: readonly number[], featureId: number, lane: string): Promise<void>;
+  dropSeveral?(ids: readonly number[], day: Day): Promise<void>;
   confirm(): Promise<void>;
   cancel(): void;
   undo(group: string): Promise<void>;
+  syncDates?(): Promise<void>;
+  confirmSync?(): Promise<void>;
+  cancelSync?(): void;
 }
 
 /** What the feature messages need from the editor (supplied by `plannerPanelHost.ts`). */
@@ -313,6 +364,12 @@ export function plannerFeatureHandler(
         return;
       case "drop":
         return deps.writer?.drop(m.id, m.lane, m.day);
+      case "dropFeature":
+        return deps.writer?.dropFeature?.(m.featureId, m.lane, m.grabDay, m.day);
+      case "dropOnFeature":
+        return deps.writer?.dropOnFeature?.(m.ids, m.featureId, m.lane);
+      case "dropSeveral":
+        return deps.writer?.dropSeveral?.(m.ids, m.day);
       case "confirmMove":
         return deps.writer?.confirm();
       case "cancelMove":
@@ -320,6 +377,13 @@ export function plannerFeatureHandler(
         return;
       case "undo":
         return deps.writer?.undo(m.group);
+      case "syncDates":
+        return deps.writer?.syncDates?.();
+      case "confirmSync":
+        return deps.writer?.confirmSync?.();
+      case "cancelSync":
+        deps.writer?.cancelSync?.();
+        return;
       default:
         return;
     }

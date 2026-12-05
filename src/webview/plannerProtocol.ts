@@ -2,6 +2,8 @@
 // "Messages"). Self-contained: the page cannot import vscode, and the model is plain data. The host
 // validates every page message.
 
+import type { SyncItem } from "../core/planner/sync.ts";
+
 /** A calendar day as a whole number (days since an epoch fixed by the host). */
 export type Day = number;
 
@@ -56,7 +58,17 @@ export type PlanItem = {
 
 export type DropTarget = { lane: string; sprint?: TeamSprint; refused?: string };
 
-export type ChangeLine = { id: number; field: string; old: string; new: string; rev: number };
+/** A parent swap line (033/FR-007): `old`/`new` hold the parent ids as text; Undo resolves the relation index fresh. */
+export type RelationChange = { rel: string; oldParent?: number; newParent: number };
+
+export type ChangeLine = {
+  id: number;
+  field: string;
+  old: string;
+  new: string;
+  rev: number;
+  relation?: RelationChange;
+};
 
 export type ChangeGroup = {
   id: string;
@@ -72,7 +84,12 @@ export type MoveDialogData = {
   itemId: number;
   title: string;
   lines: { label: string; text: string; tone: "plain" | "warn" }[];
+  /** A Feature shift (033/FR-005): the items that stay, with the reason; the lines hold one per moved item or Task. */
+  staying?: { id: number; why: string }[];
 };
+
+/** A Feature or Epic whose dates differ from its PBIs', as the Sync dates list shows it (`SyncItem` without the writes). */
+export type SyncRow = Pick<SyncItem, "id" | "type" | "title" | "text">;
 
 /** The options panel choices (kept, PLANNER-185), by closed name. */
 export type PlannerOption =
@@ -113,7 +130,13 @@ export type PlannerHostMessage =
       unread?: { team: string; reason: string }[];
       /** Epic id (as text) to the colour the user chose. */
       epicColours?: Record<string, string>;
+      /** The setting `dateFields` names a field: the page may show the Sync dates bar. */
+      dateFields?: boolean;
+      /** Lines "<Type> has no <field>" for the types that lack the field `dateFields` names (033 T012). */
+      dateFieldProblems?: string[];
     }
+  /** Sync dates (033 FR-004): the Features and Epics whose dates differ, sent with each plan; `changed` when the list differs from the one confirmed. */
+  | { type: "dateMismatches"; features: number; epics: number; items: SyncRow[]; changed?: true }
   | { type: "loading"; loading: boolean }
   | { type: "pending"; ids: number[] }
   | { type: "writeProgress"; group: string; done: number; total: number }
@@ -132,8 +155,15 @@ export type PlannerMessage =
   | { type: "lock" }
   | { type: "unlock" }
   | { type: "drop"; id: number; lane: string; day: Day }
+  | { type: "dropFeature"; featureId: number; lane: string; grabDay: Day; day: Day }
+  | { type: "dropOnFeature"; ids: number[]; featureId: number; lane: string }
+  /** Several picked cards dropped on a day (033/FR-010): each goes to the sprint of its own team. */
+  | { type: "dropSeveral"; ids: number[]; day: Day }
   | { type: "confirmMove" }
   | { type: "cancelMove" }
+  | { type: "syncDates" }
+  | { type: "confirmSync" }
+  | { type: "cancelSync" }
   | { type: "undo"; group: string }
   | { type: "setEpicColour"; id: number; colour: string }
   | { type: "openItem"; id: number };
@@ -183,6 +213,9 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
     case "unlock":
     case "confirmMove":
     case "cancelMove":
+    case "syncDates":
+    case "confirmSync":
+    case "cancelSync":
       return { type: o["type"] };
     case "setOptions": {
       const list = o["options"];
@@ -199,6 +232,42 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
       return isId(o["id"]) && isKey(o["lane"]) && isDay(o["day"])
         ? { type: "drop", id: o["id"], lane: o["lane"], day: o["day"] }
         : undefined;
+    case "dropFeature":
+      return isId(o["featureId"]) && isKey(o["lane"]) && isDay(o["grabDay"]) && isDay(o["day"])
+        ? {
+            type: "dropFeature",
+            featureId: o["featureId"],
+            lane: o["lane"],
+            grabDay: o["grabDay"],
+            day: o["day"],
+          }
+        : undefined;
+    case "dropOnFeature": {
+      const ids = o["ids"];
+      return Array.isArray(ids) &&
+        ids.length > 0 &&
+        ids.length <= MAX_LIST &&
+        ids.every(isId) &&
+        isId(o["featureId"]) &&
+        isKey(o["lane"])
+        ? {
+            type: "dropOnFeature",
+            ids: [...new Set(ids as number[])],
+            featureId: o["featureId"],
+            lane: o["lane"],
+          }
+        : undefined;
+    }
+    case "dropSeveral": {
+      const ids = o["ids"];
+      return Array.isArray(ids) &&
+        ids.length > 0 &&
+        ids.length <= MAX_LIST &&
+        ids.every(isId) &&
+        isDay(o["day"])
+        ? { type: "dropSeveral", ids: [...new Set(ids as number[])], day: o["day"] }
+        : undefined;
+    }
     case "undo":
       return isKey(o["group"]) ? { type: "undo", group: o["group"] } : undefined;
     case "setEpicColour": {

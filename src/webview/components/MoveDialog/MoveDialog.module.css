@@ -14,7 +14,7 @@
   gap: var(--space-3);
   box-sizing: border-box;
   width: 520px;
-  max-width: calc(100vw - 2 * var(--space-4));
+  max-width: calc(100% - 2 * var(--space-4));
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-md);
@@ -36,9 +36,14 @@
   display: flex;
   gap: var(--space-2);
 }
+.line > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .label {
   flex: none;
   width: 66px;
+  overflow-wrap: anywhere;
   color: var(--link);
   font: 400 var(--text-id-size) / var(--text-id-line) var(--font-mono);
 }
@@ -56,6 +61,7 @@
 }
 .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }

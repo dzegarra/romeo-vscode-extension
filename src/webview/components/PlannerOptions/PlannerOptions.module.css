@@ -133,3 +133,14 @@
   color: var(--fg-muted);
   pointer-events: none;
 }
+
+.problems {
+  margin: 0;
+  padding: var(--space-2) 0 0;
+  list-style: none;
+  border-top: 1px solid var(--hairline);
+}
+.problem {
+  color: var(--warning-fg);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}

@@ -32,6 +32,14 @@
   white-space: nowrap;
   pointer-events: none;
 }
+/* A Feature card in the hand (033, the old `featureGhost`): a full foreground outline and a bold title. */
+.ghostFeature {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-3);
+  border: var(--ring-width) solid var(--fg);
+  font-weight: 600;
+}
 .label {
   position: absolute;
   bottom: calc(100% + 6px);
@@ -50,4 +58,18 @@
   border: 1px solid color-mix(in oklab, var(--page, var(--bg)), var(--danger) 45%);
   background: color-mix(in oklab, var(--page, var(--bg)), var(--danger) 16%);
   color: var(--danger);
+}
+/* The number of the other picked cards that move with the dragged one (033 FR-010). */
+.count {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  box-sizing: border-box;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--link);
+  color: var(--bg);
+  font: 600 var(--text-caption-size) / 18px var(--font-sans);
+  text-align: center;
 }

@@ -13,12 +13,45 @@ import {
   withLine,
   type ChangeLog,
 } from "../core/planner/changes";
+import { classify } from "../core/process/stateCategory";
 import { dropTarget } from "../core/planner/drop";
-import { ITERATION_FIELD, planMove, type MoveItem, type MoveTask } from "../core/planner/move";
+import {
+  shiftBy,
+  shiftFeature,
+  type ShiftItem,
+  type ShiftTask,
+} from "../core/planner/featureShift";
+import {
+  HIERARCHY_REVERSE,
+  ITERATION_FIELD,
+  planFeatureShift,
+  planMove,
+  planParentDrop,
+  planParentDropSeveral,
+  planSeveral,
+  type ShiftPlan,
+  type ParentDropRead,
+  type MoveItem,
+  type MoveTask,
+} from "../core/planner/move";
 import { advance, pendingIds, writingOf, type PendingMove } from "../core/planner/pending";
 import type { Release, TeamSprint } from "../core/planner/release";
-import { afterUndo, conflictLine, planUndo, type UndoOutcome } from "../core/planner/undo";
-import type { WritePlan } from "../core/planner/writes";
+import { planSync, sameList, type SyncItem } from "../core/planner/sync";
+import {
+  parentDrop,
+  type ParentDrop,
+  type ParentDropItem,
+  type ParentDropTask,
+} from "../core/planner/parentDrop";
+import { checkGroupDrop, type GroupItem } from "../core/planner/multiMove";
+import {
+  afterUndo,
+  conflictLine,
+  planUndo,
+  relationOps,
+  type UndoOutcome,
+} from "../core/planner/undo";
+import { linesOf, type WritePlan } from "../core/planner/writes";
 import type { DateRange } from "../core/sprints/workingDays";
 import type { ProcessModel } from "../core/process/model";
 import type {
@@ -29,6 +62,14 @@ import type {
 } from "../webview/plannerProtocol";
 import type { Connection } from "./connectionStore";
 import type { LoadedPlan } from "./plannerStore";
+import {
+  readMoveDates,
+  readParentDropManyDates,
+  readSeveralDates,
+  planSyncItems,
+  readSyncItems,
+  type PlannerDatesDeps,
+} from "./plannerDates";
 import type { Storage } from "./timelineStore";
 
 // The writes of the Release planner (032, FR-012 to FR-016): one action at a time (a second one while one runs
@@ -59,11 +100,21 @@ export interface PlannerWriterDeps {
   ) => Promise<{ workingDays: string[]; daysOff: DateRange[] } | undefined>;
   /** `globalState`: the change log of every release. */
   storage: Storage;
+  /** The reads of the date lines (033/FR-003); absent: a move writes no dates. */
+  dates?: PlannerDatesDeps;
   /** Reads the plan again after a write (the disk cache keeps what did not change). */
   reload: () => Promise<void>;
   post: (message: PlannerHostMessage) => void;
   now?: () => number;
   newId?: () => string;
+}
+
+/** The Feature a drop lands on, as read just before. */
+interface ParentFeature {
+  type: string;
+  title: string;
+  url: string;
+  teamValue?: string;
 }
 
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
@@ -101,13 +152,20 @@ interface Awaiting {
   plan: WritePlan;
   key: string;
   moves: PendingMove[];
+  /** Sync (033/FR-004): Cancel stops the steps after the current one. */
+  cancellable?: true;
 }
+
+type DateMismatches = Extract<PlannerHostMessage, { type: "dateMismatches" }>;
 
 export class PlannerWriter {
   private running = false;
   private awaiting: Awaiting | undefined;
   private readonly now: () => number;
   private seq = 0;
+  /** The list of the last `dateMismatches` sent: what the person confirms (033/FR-004). */
+  private syncList: SyncItem[] = [];
+  private stopSync = false;
 
   constructor(private readonly deps: PlannerWriterDeps) {
     this.now = deps.now ?? Date.now;
@@ -169,16 +227,27 @@ export class PlannerWriter {
       const process = await this.deps.process();
       const fresh = await this.readMove(c, loaded, id);
       if (!fresh) return this.refuse(`#${String(id)} could not be read.`);
+      const sprint = target.sprint;
+      const dates = this.deps.dates
+        ? await readMoveDates(this.deps.dates, c, loaded, process, planSprints(loaded), id)
+        : undefined;
       const plan = planMove({
         process,
         item: fresh.item,
         tasks: fresh.tasks,
-        target: { path: target.sprint.path, name: target.sprint.name },
+        target: {
+          path: sprint.path,
+          name: sprint.name,
+          days: { from: sprint.start, to: sprint.end + 1 },
+        },
+        ...(dates ? { dates } : {}),
         ...(loaded.levels.task?.name ? { childName: loaded.levels.task.name } : {}),
       });
       if (plan.refusal || plan.steps.length === 0)
         return this.refuse(plan.refusal ?? "Nothing to write.");
-      const moves = plan.steps.map((s) => ({ id: s.line.id, path: s.line.new }));
+      const moves = plan.steps
+        .filter((s) => s.line.field === ITERATION_FIELD)
+        .map((s) => ({ id: s.line.id, path: s.line.new }));
       const key = releaseKeyOf(release);
       if (plan.needsDialog && plan.dialog) {
         this.awaiting = { plan, key, moves };
@@ -198,6 +267,481 @@ export class PlannerWriter {
     }
   }
 
+  /**
+   * A Feature card dragged N sprints (033/FR-005): N is worked out here from the days, the Feature's lane items and
+   * their Tasks are read fresh (batches of 200), and the shift is planned again; what the page allowed wrongly is refused.
+   */
+  async dropFeature(featureId: number, lane: string, grabDay: Day, day: Day): Promise<void> {
+    if (this.busy) return this.refuse("Wait for the current move to finish.");
+    const c = this.deps.connection();
+    const loaded = this.deps.plan();
+    const release = loaded?.release;
+    const feature = loaded?.snapshot.items.find((i) => i.id === featureId);
+    if (!c || !loaded || !release || !feature) return this.refuse("That item is not on the board.");
+    if (feature.level !== "card")
+      return this.refuse("Only a card-level item can be moved this way.");
+    const sprints = planSprints(loaded);
+    const by = shiftBy(sprints, lane, grabDay, day);
+    if (by === undefined) return this.refuse("Drop the card on a sprint of this lane.");
+    this.running = true;
+    try {
+      const process = await this.deps.process();
+      const fresh = await this.readShift(c, loaded, process, featureId, lane);
+      if (typeof fresh === "string") return this.refuse(fresh);
+      const shift = shiftFeature({
+        process,
+        featureId,
+        lane,
+        by,
+        sprints,
+        items: fresh.items,
+        tasks: fresh.tasks,
+      });
+      if (shift.refused) return this.refuse(shift.refused);
+      const first = shift.moves.find((m) => !m.task);
+      const dates =
+        this.deps.dates && first
+          ? await readMoveDates(this.deps.dates, c, loaded, process, sprints, first.id)
+          : undefined;
+      const plan = planFeatureShift({
+        shift,
+        read: fresh.read,
+        featureTitle: feature.title,
+        ...(dates ? { dates } : {}),
+      });
+      if (plan.refusal || !plan.dialog) return this.refuse(plan.refusal ?? "Nothing to write.");
+      const moves = plan.steps
+        .filter((s) => s.line.field === ITERATION_FIELD)
+        .map((s) => ({ id: s.line.id, path: s.line.new }));
+      this.awaiting = { plan, key: releaseKeyOf(release), moves };
+      this.deps.post({
+        type: "moveDialog",
+        dialog: {
+          itemId: plan.dialog.itemId,
+          title: plan.dialog.title,
+          lines: plan.dialog.lines,
+          staying: plan.dialog.staying,
+        },
+      });
+    } catch (e) {
+      this.refuse(messageOf(e));
+    } finally {
+      this.running = false;
+    }
+  }
+
+  /**
+   * Requirements and bugs dropped on a Feature card (033/FR-007, FR-008, FR-010): each item, its Tasks and the Feature
+   * are read fresh (batches of 200), each drop is planned again, and one refusal refuses all (nothing is written);
+   * then the dialog asks, with the lines grouped per item. The date parents are read once for all.
+   */
+  async dropOnFeature(ids: readonly number[], featureId: number, lane: string): Promise<void> {
+    if (this.busy) return this.refuse("Wait for the current move to finish.");
+    const c = this.deps.connection();
+    const loaded = this.deps.plan();
+    const release = loaded?.release;
+    if (!c || !loaded || !release || ids.length === 0)
+      return this.refuse("That item is not on the board.");
+    const feature = loaded.model.items.find((i) => i.id === featureId);
+    if (!feature || ids.some((id) => !loaded.model.items.some((i) => i.id === id)))
+      return this.refuse("That item is not on the board.");
+    if (feature.level !== "card") return this.refuse("Only a card-level item can be a parent.");
+    const owner = loaded.owners.find((t) => t.name === lane);
+    if (!owner) return this.refuse(`${lane} is not a planner team.`);
+    this.running = true;
+    try {
+      const process = await this.deps.process();
+      const sprints = planSprints(loaded);
+      const entries: { drop: ParentDrop; read: ParentDropRead }[] = [];
+      const staying: { id: number; why: string }[] = [];
+      let featureRead: ParentFeature | undefined;
+      for (const id of new Set(ids)) {
+        const modelItem = loaded.model.items.find((i) => i.id === id);
+        if (!modelItem) return this.refuse("That item is not on the board.");
+        const fresh = await this.readParentDrop(c, loaded, id, featureId, owner.field, featureRead);
+        if (typeof fresh === "string") return this.refuse(fresh);
+        featureRead = fresh.feature;
+        if (ids.length > 1 && fresh.parentId === featureId && modelItem.team === lane) {
+          staying.push({ id, why: `already under #${String(featureId)}` });
+          continue;
+        }
+        const item: ParentDropItem = {
+          id,
+          type: fresh.item.type,
+          state: fresh.item.state,
+          iterationPath: fresh.item.iterationPath,
+          ...(modelItem.team === undefined ? {} : { team: modelItem.team }),
+          ...(fresh.parentId === undefined ? {} : { parentId: fresh.parentId }),
+          level: modelItem.level,
+          outside: modelItem.outside,
+          ...(fresh.item.teamValue === undefined ? {} : { teamValue: fresh.item.teamValue }),
+        };
+        const drop = parentDrop({
+          process,
+          levels: loaded.levels,
+          item,
+          parent: {
+            id: featureId,
+            type: fresh.feature.type,
+            outside: feature.outside,
+            ...(fresh.feature.teamValue === undefined
+              ? {}
+              : { teamValue: fresh.feature.teamValue }),
+          },
+          lane,
+          teams: loaded.owners,
+          sprints,
+          tasks: fresh.tasks,
+        });
+        if (drop.refused)
+          return this.refuse(
+            ids.length > 1 && !drop.refused.startsWith("#")
+              ? `#${String(id)}: ${drop.refused}`
+              : drop.refused,
+          );
+        const oldTitle =
+          drop.oldParent === undefined
+            ? undefined
+            : loaded.snapshot.items.find((i) => i.id === drop.oldParent)?.title;
+        entries.push({
+          drop,
+          read: {
+            item: fresh.item,
+            tasks: fresh.taskReads,
+            teamField: owner.field,
+            parentUrl:
+              fresh.feature.url ||
+              `https://dev.azure.com/${encodeURIComponent(c.org)}/_apis/wit/workItems/${String(featureId)}`,
+            ...(oldTitle ? { oldParentTitle: oldTitle } : {}),
+            newParentTitle: fresh.feature.title,
+          },
+        });
+      }
+      if (entries.length === 0)
+        return this.refuse(`They are all under #${String(featureId)} already.`);
+      const moving = entries.filter((e) => e.drop.reparent);
+      const dates =
+        this.deps.dates && moving.length > 0
+          ? await readParentDropManyDates(
+              this.deps.dates,
+              c,
+              loaded,
+              process,
+              sprints,
+              moving.map((e) => ({ id: e.drop.id, oldParent: e.drop.oldParent })),
+              featureId,
+            )
+          : undefined;
+      const only = entries[0];
+      const plan =
+        entries.length === 1 && staying.length === 0 && only
+          ? planParentDrop(only.drop, { ...only.read, ...(dates ? { dates } : {}) })
+          : planParentDropSeveral(entries, dates, staying);
+      await this.ask(plan, releaseKeyOf(release));
+    } catch (e) {
+      this.refuse(messageOf(e));
+    } finally {
+      this.running = false;
+    }
+  }
+
+  /** Puts a planned group to the dialog (always asked); a refusal or an empty plan is shown instead. */
+  private async ask(plan: ShiftPlan, key: string): Promise<void> {
+    if (plan.refusal || !plan.dialog) return this.refuse(plan.refusal ?? "Nothing to write.");
+    const moves = plan.steps
+      .filter((st) => st.line.field === ITERATION_FIELD)
+      .map((st) => ({ id: st.line.id, path: st.line.new }));
+    this.awaiting = { plan, key, moves };
+    this.deps.post({
+      type: "moveDialog",
+      dialog: {
+        itemId: plan.dialog.itemId,
+        title: plan.dialog.title,
+        lines: plan.dialog.lines,
+        staying: plan.dialog.staying,
+      },
+    });
+  }
+
+  /**
+   * Several picked cards dropped on a day (033/FR-010): the sprint of each is found again here (`checkGroupDrop`) on
+   * a fresh read of the items and their Tasks (two batched reads), one refusal refuses all, then the dialog asks.
+   */
+  async dropSeveral(ids: readonly number[], day: Day): Promise<void> {
+    if (this.busy) return this.refuse("Wait for the current move to finish.");
+    const c = this.deps.connection();
+    const loaded = this.deps.plan();
+    const release = loaded?.release;
+    if (!c || !loaded || !release || ids.length === 0)
+      return this.refuse("That item is not on the board.");
+    const sprints = planSprints(loaded);
+    const known = new Map<number, GroupItem>();
+    for (const id of ids) {
+      const item = loaded.snapshot.items.find((i) => i.id === id);
+      const model = loaded.model.items.find((i) => i.id === id);
+      if (!item || !model || model.outside || item.lane === undefined)
+        return this.refuse(`#${String(id)}: It is not on the plan: refresh it.`);
+      if (item.level !== "requirement" && item.level !== "bug")
+        return this.refuse(`#${String(id)}: Only requirements and bugs can be moved.`);
+      known.set(id, { id, lane: item.lane, iterationPath: item.iterationPath });
+    }
+    const early = checkGroupDrop(ids, known, sprints, day).refusal;
+    if (early) return this.refuse(early);
+    this.running = true;
+    try {
+      const process = await this.deps.process();
+      const reads = await this.readMoves(c, loaded, ids);
+      if (typeof reads === "string") return this.refuse(reads);
+      // The drop again on the fresh sprints of the items.
+      const fresh = new Map<number, GroupItem>(
+        [...known].map(([id, g]) => [
+          id,
+          { ...g, iterationPath: reads.get(id)?.item.iterationPath ?? g.iterationPath },
+        ]),
+      );
+      const group = checkGroupDrop(ids, fresh, sprints, day);
+      if (group.refusal) return this.refuse(group.refusal);
+      const moves = group.moves.map(({ item, sprint }) => {
+        const read = reads.get(item.id) as { item: MoveItem; tasks: MoveTask[] };
+        return {
+          process,
+          item: read.item,
+          tasks: read.tasks,
+          target: {
+            path: sprint.path,
+            name: sprint.name,
+            days: { from: sprint.start, to: sprint.end + 1 },
+          },
+          ...(loaded.levels.task?.name ? { childName: loaded.levels.task.name } : {}),
+        };
+      });
+      const dates = this.deps.dates
+        ? await readSeveralDates(
+            this.deps.dates,
+            c,
+            loaded,
+            process,
+            sprints,
+            moves.map((m) => m.item.id),
+          )
+        : undefined;
+      const plan = planSeveral({
+        moves,
+        stays: group.stays.map((s) => ({ id: s.id, why: "already in that sprint" })),
+        ...(dates ? { dates } : {}),
+      });
+      await this.ask(plan, releaseKeyOf(release));
+    } catch (e) {
+      this.refuse(messageOf(e));
+    } finally {
+      this.running = false;
+    }
+  }
+
+  /** The picked items and their child Tasks, read just before the move: two batched reads for all of them. */
+  private async readMoves(
+    c: Connection,
+    loaded: LoadedPlan,
+    ids: readonly number[],
+  ): Promise<Map<number, { item: MoveItem; tasks: MoveTask[] }> | string> {
+    const { gateway } = this.deps;
+    const heads = await readWorkItems(gateway, c.org, [...ids], { expand: "relations" });
+    const text = (f: Record<string, unknown>, name: string): string => {
+      const v = f[name];
+      return typeof v === "string" ? v : "";
+    };
+    const read = (w: { id: number; rev: number; fields: Record<string, unknown> }): MoveItem => ({
+      id: w.id,
+      rev: w.rev,
+      type: text(w.fields, "System.WorkItemType"),
+      state: text(w.fields, "System.State"),
+      iterationPath: text(w.fields, ITERATION_FIELD),
+    });
+    const out = new Map<number, { item: MoveItem; tasks: MoveTask[] }>();
+    const owner = new Map<number, number>();
+    for (const id of ids) {
+      const w = heads.find((h) => h.id === id);
+      if (!w) return `#${String(id)} could not be read.`;
+      out.set(id, { item: read(w), tasks: [] });
+      for (const r of w.relations ?? []) {
+        const kid = r.rel === "System.LinkTypes.Hierarchy-Forward" ? idOf(r.url) : undefined;
+        if (kid !== undefined) owner.set(kid, id);
+      }
+    }
+    const children = await readWorkItems(gateway, c.org, [...owner.keys()], {
+      fields: CHILD_FIELDS,
+    });
+    const taskTypes = (loaded.levels.task?.types ?? []).map((t) => t.toLowerCase());
+    for (const w of children) {
+      if (!taskTypes.includes(text(w.fields, "System.WorkItemType").toLowerCase())) continue;
+      out
+        .get(owner.get(w.id) as number)
+        ?.tasks.push({ ...read(w), title: text(w.fields, "System.Title") });
+    }
+    return out;
+  }
+
+  /** The item (with its relations), its Tasks and the Feature, read just before the drop. */
+  private async readParentDrop(
+    c: Connection,
+    loaded: LoadedPlan,
+    id: number,
+    featureId: number,
+    teamField: string,
+    featureRead?: ParentFeature,
+  ): Promise<
+    | {
+        item: ParentDropRead["item"];
+        parentId: number | undefined;
+        feature: ParentFeature;
+        tasks: ParentDropTask[];
+        taskReads: Map<number, MoveItem & { teamValue?: string }>;
+      }
+    | string
+  > {
+    const { gateway } = this.deps;
+    const [head] = await readWorkItems(gateway, c.org, [id], { expand: "relations" });
+    if (!head) return `#${String(id)} could not be read.`;
+    const text = (f: Record<string, unknown>, name: string): string => {
+      const v = f[name];
+      return typeof v === "string" ? v : "";
+    };
+    let feature = featureRead;
+    if (!feature) {
+      const [parent] = await readWorkItems(gateway, c.org, [featureId], {
+        fields: ["System.Title", "System.WorkItemType", teamField],
+      });
+      if (!parent) return `#${String(featureId)} could not be read.`;
+      const v = text(parent.fields, teamField);
+      feature = {
+        type: text(parent.fields, "System.WorkItemType"),
+        title: text(parent.fields, "System.Title"),
+        url: parent.url,
+        ...(v ? { teamValue: v } : {}),
+      };
+    }
+    const teamValue = (f: Record<string, unknown>): { teamValue?: string } => {
+      const v = text(f, teamField);
+      return v ? { teamValue: v } : {};
+    };
+    const relations = head.relations ?? [];
+    const reverse = relations.flatMap((r, index) =>
+      r.rel === HIERARCHY_REVERSE ? [{ index, id: idOf(r.url) }] : [],
+    );
+    const link = reverse[0];
+    const childIds = relations
+      .filter((r) => r.rel === "System.LinkTypes.Hierarchy-Forward")
+      .flatMap((r) => idOf(r.url) ?? []);
+    const children = await readWorkItems(gateway, c.org, childIds, {
+      fields: [...CHILD_FIELDS, teamField],
+    });
+    const taskTypes = (loaded.levels.task?.types ?? []).map((t) => t.toLowerCase());
+    const tasks: ParentDropTask[] = [];
+    const taskReads = new Map<number, MoveItem & { teamValue?: string }>();
+    for (const w of children) {
+      const type = text(w.fields, "System.WorkItemType");
+      if (!taskTypes.includes(type.toLowerCase())) continue;
+      const read = {
+        id: w.id,
+        rev: w.rev,
+        type,
+        state: text(w.fields, "System.State"),
+        iterationPath: text(w.fields, ITERATION_FIELD),
+        ...teamValue(w.fields),
+      };
+      taskReads.set(w.id, read);
+      tasks.push({ ...read, parentId: id });
+    }
+    return {
+      item: {
+        id,
+        rev: head.rev,
+        type: text(head.fields, "System.WorkItemType"),
+        state: text(head.fields, "System.State"),
+        iterationPath: text(head.fields, ITERATION_FIELD),
+        title: text(head.fields, "System.Title"),
+        ...teamValue(head.fields),
+        ...(link ? { relationIndex: link.index } : {}),
+      },
+      parentId: link?.id,
+      feature,
+      tasks,
+      taskReads,
+    };
+  }
+
+  /** The Feature's requirements and bugs of the lane and the Tasks of the unstarted ones, read just before the shift. */
+  private async readShift(
+    c: Connection,
+    loaded: LoadedPlan,
+    process: ProcessModel,
+    featureId: number,
+    lane: string,
+  ): Promise<{ items: ShiftItem[]; tasks: ShiftTask[]; read: Map<number, MoveItem> } | string> {
+    const { gateway } = this.deps;
+    const known = loaded.model.items.filter(
+      (i) =>
+        !i.outside &&
+        i.parentId === featureId &&
+        i.team === lane &&
+        (i.level === "requirement" || i.level === "bug"),
+    );
+    const heads = await readWorkItems(
+      gateway,
+      c.org,
+      known.map((i) => i.id),
+      { expand: "relations" },
+    );
+    const text = (f: Record<string, unknown>, name: string): string => {
+      const v = f[name];
+      return typeof v === "string" ? v : "";
+    };
+    const read = new Map<number, MoveItem>();
+    const items: ShiftItem[] = [];
+    const childOf = new Map<number, number>();
+    for (const i of known) {
+      const w = heads.find((h) => h.id === i.id);
+      if (!w) return `#${String(i.id)} could not be read.`;
+      const item = {
+        id: w.id,
+        rev: w.rev,
+        type: text(w.fields, "System.WorkItemType") || i.type,
+        state: text(w.fields, "System.State") || i.state,
+        iterationPath: text(w.fields, ITERATION_FIELD),
+      };
+      read.set(w.id, item);
+      items.push({ ...i, type: item.type, state: item.state, iterationPath: item.iterationPath });
+      if (classify(process, item.type, item.state) !== "Proposed") continue;
+      for (const r of w.relations ?? []) {
+        const kid = r.rel === "System.LinkTypes.Hierarchy-Forward" ? idOf(r.url) : undefined;
+        if (kid !== undefined) childOf.set(kid, w.id);
+      }
+    }
+    const taskTypes = (loaded.levels.task?.types ?? []).map((t) => t.toLowerCase());
+    const children = await readWorkItems(gateway, c.org, [...childOf.keys()], {
+      fields: CHILD_FIELDS,
+    });
+    const tasks: ShiftTask[] = [];
+    for (const w of children) {
+      const type = text(w.fields, "System.WorkItemType");
+      if (!taskTypes.includes(type.toLowerCase())) continue;
+      tasks.push({
+        id: w.id,
+        type,
+        state: text(w.fields, "System.State"),
+        parentId: childOf.get(w.id) as number,
+      });
+      read.set(w.id, {
+        id: w.id,
+        rev: w.rev,
+        type,
+        state: text(w.fields, "System.State"),
+        iterationPath: text(w.fields, ITERATION_FIELD),
+      });
+    }
+    return { items, tasks, read };
+  }
+
   async confirm(): Promise<void> {
     const waiting = this.awaiting;
     if (!waiting || this.running) return;
@@ -215,6 +759,84 @@ export class PlannerWriter {
     if (!this.awaiting) return;
     this.awaiting = undefined;
     this.deps.post({ type: "moveDialog", dialog: null });
+  }
+
+  /** The Features and Epics whose dates differ from the derived ones, read fresh (033/FR-004); none without the setting. */
+  async mismatches(): Promise<DateMismatches | undefined> {
+    const c = this.deps.connection();
+    const loaded = this.deps.plan();
+    if (!c || !loaded || !this.deps.dates) return undefined;
+    // From the loaded plan: no request (033/FR-012).
+    const list = await planSyncItems(
+      this.deps.dates,
+      loaded,
+      await this.deps.process(),
+      planSprints(loaded),
+    );
+    this.syncList = list;
+    return this.mismatchesOf(list, loaded);
+  }
+
+  private mismatchesOf(list: SyncItem[], loaded: LoadedPlan, changed = false): DateMismatches {
+    const levelOf = new Map(loaded.model.items.map((i) => [i.id, i.level]));
+    return {
+      type: "dateMismatches",
+      features: list.filter((i) => levelOf.get(i.id) === "card").length,
+      epics: list.filter((i) => levelOf.get(i.id) === "group").length,
+      items: list.map(({ id, type, title, text }) => ({ id, type, title, text })),
+      ...(changed ? { changed: true as const } : {}),
+    };
+  }
+
+  /** "Sync dates" / "Show them": the list of the loaded plan again (no read). */
+  async syncDates(): Promise<void> {
+    if (this.busy) return this.refuse("Wait for the current move to finish.");
+    try {
+      const m = await this.mismatches();
+      if (m) this.deps.post(m);
+    } catch (e) {
+      this.refuse(messageOf(e));
+    }
+  }
+
+  /** The confirmed sync: a fresh read and plan; a list that differs is sent back and nothing is written. */
+  async confirmSync(): Promise<void> {
+    if (this.busy) return this.refuse("Wait for the current move to finish.");
+    const c = this.deps.connection();
+    const loaded = this.deps.plan();
+    if (!c || !loaded?.release || !this.deps.dates) return this.refuse("Not connected.");
+    this.running = true;
+    this.stopSync = false;
+    try {
+      if (this.syncList.length === 0) return;
+      const list = await readSyncItems(
+        this.deps.dates,
+        c,
+        loaded,
+        await this.deps.process(),
+        planSprints(loaded),
+        this.syncList.map((i) => i.id),
+      );
+      if (!sameList(this.syncList, list)) {
+        this.syncList = list;
+        this.deps.post(this.mismatchesOf(list, loaded, true));
+        return;
+      }
+      if (list.length === 0) return;
+      const plan = planSync(list);
+      // Every changed field of an item goes to the log, not only the first.
+      plan.steps = plan.steps.map((step, i) => ({ ...step, lines: list[i]!.lines }));
+      await this.execute({ plan, key: releaseKeyOf(loaded.release), moves: [], cancellable: true });
+    } catch (e) {
+      this.refuse(messageOf(e));
+    } finally {
+      this.running = false;
+    }
+  }
+
+  /** Cancel: the write stops after the current item; the group so far stays undoable. */
+  cancelSync(): void {
+    this.stopSync = true;
   }
 
   /** The item and its child Tasks, read just before the move (never from the plan on screen). */
@@ -263,6 +885,7 @@ export class PlannerWriter {
     let error: string | undefined;
     try {
       for (const step of plan.steps) {
+        if (work.cancellable && this.stopSync) break;
         const result = await withFeature(FEATURE, () =>
           patchWorkItem(this.deps.gateway, c.org, c.project, step.request.id, step.request.ops),
         );
@@ -273,7 +896,8 @@ export class PlannerWriter {
               : `#${String(step.request.id)}: ${result.error.message}`;
           break;
         }
-        group = withLine(group, { ...step.line, rev: result.item.rev });
+        for (const line of linesOf(step))
+          group = withLine(group, { ...line, rev: result.item.rev });
         await this.save(key, group);
         info = advance(info);
         this.deps.post({ type: "pending", ids: [...pendingIds(info)] });
@@ -308,8 +932,21 @@ export class PlannerWriter {
       this.deps.post({ type: "pending", ids: writes.map((w) => w.id) });
       for (const w of writes) {
         try {
+          let ops = w.ops;
+          if (w.relation) {
+            // The old parent's relation index is resolved again from a fresh read, never from the log.
+            const [now] = await readWorkItems(this.deps.gateway, c.org, [w.id], {
+              expand: "relations",
+            });
+            const resolved = now ? relationOps(w, now.relations ?? []) : undefined;
+            if (!resolved) {
+              outcomes.push({ id: w.id, result: "conflict" });
+              continue;
+            }
+            ops = resolved;
+          }
           const result = await withFeature(FEATURE, () =>
-            patchWorkItem(this.deps.gateway, c.org, c.project, w.id, w.ops),
+            patchWorkItem(this.deps.gateway, c.org, c.project, w.id, ops),
           );
           outcomes.push(
             result.ok

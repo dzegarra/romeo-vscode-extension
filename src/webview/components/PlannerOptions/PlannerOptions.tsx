@@ -18,6 +18,8 @@ export interface PlannerOptionsProps {
   value: PlannerOptionValues;
   /** The process's singular name of the group level, "group" when left out. */
   groupName?: string;
+  /** Lines "<Type> has no <field>": the types that lack the date field the setting names (033). */
+  dateFieldProblems?: string[];
   /** The page sends it as `setOptions` with this one option. */
   onChange?: (option: PlannerOption) => void;
 }
@@ -117,6 +119,7 @@ export function PlannerOptions({
   levels,
   value,
   groupName = "group",
+  dateFieldProblems,
   onChange,
 }: PlannerOptionsProps) {
   const portfolio = levels.portfolio;
@@ -181,6 +184,15 @@ export function PlannerOptions({
           onToggle={() => onChange?.({ name: o.name, value: !value[o.name] })}
         />
       ))}
+      {dateFieldProblems && dateFieldProblems.length > 0 && (
+        <ul className={s.problems} aria-label="Date field problems">
+          {dateFieldProblems.map((line) => (
+            <li key={line} className={s.problem}>
+              {line}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -3,10 +3,18 @@ import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import type { Day } from "../../../core/planner/dates.ts";
 import { cadenceSlots } from "../../../core/planner/slots.ts";
+import { featureDropTarget } from "../../../core/planner/drop.ts";
+import type { TeamSprint } from "../../../core/planner/release.ts";
 import { LaneLabel } from "../LaneLabel/LaneLabel.tsx";
 import { PlannerBoard } from "../PlannerBoard/PlannerBoard.tsx";
 import { fixture, TODAY, START, END } from "../TeamsBoard/teamsFixture.ts";
-import { DragLayer, dropAxis, type DragLayerProps, type DropView } from "./DragLayer.tsx";
+import {
+  DragLayer,
+  dropAxis,
+  dropLanes,
+  type DragLayerProps,
+  type DropView,
+} from "./DragLayer.tsx";
 
 const meta = {
   title: "Layout/DragLayer",
@@ -34,10 +42,10 @@ function Board({
   start?: Day;
 }) {
   return (
-    <div style={{ width: 1200, overflowX: "auto", border: "1px solid var(--hairline)" }}>
+    <div style={{ width: 600, overflowX: "hidden", border: "1px solid var(--hairline)" }}>
       <PlannerBoard
         cadences={cadences}
-        releaseStart={START}
+        releaseStart={start}
         releaseEnd={END}
         pxPerWeek={80}
         today={TODAY}
@@ -50,15 +58,19 @@ function Board({
           label: <LaneLabel name={box.name} sub="Lane label" />,
         }))}
       >
-        {lane && (
-          <DragLayer
-            view={view}
-            lane={lane}
-            releaseStart={start}
-            pxPerWeek={80}
-            {...(ghost ? { ghost } : {})}
-          />
-        )}
+        {dropLanes(view).map((v, i) => {
+          const box = layout.lanes.find((l) => l.name === v.lane) ?? lane;
+          return box ? (
+            <DragLayer
+              key={v.lane}
+              view={v}
+              lane={box}
+              releaseStart={start}
+              pxPerWeek={80}
+              {...(ghost && i === 0 ? { ghost } : {})}
+            />
+          ) : null;
+        })}
       </PlannerBoard>
     </div>
   );
@@ -70,14 +82,17 @@ const sprintDays = (i: number) => {
   const slot = cadenceSlots(sprintsOf(lane?.name ?? "")).slots[i];
   return { from: slot?.from ?? START, to: slot?.to ?? START };
 };
+/** A board that starts a week before the i-th sprint: the 600 px panel shows it. */
+const before = (i: number): Day => (sprint(i)?.start ?? START) - 7;
 const base = { lane: lane?.name ?? "", day: sprint(2)?.start ?? START };
-const ghostAt = { left: 420, top: 70, width: 150, title: "Export orders: CSV" };
+const ghostAt = { left: 300, top: 70, width: 150, title: "Export orders: CSV" };
 
 /** Over a sprint that exists: the lane's days and its header in blue, the label says where. */
 export const Allowed: Story = {
   args: { view: {} as DropView, lane: lane ?? { y: 0, h: 0 }, releaseStart: START, pxPerWeek: 80 },
   render: () => (
     <Board
+      start={before(2)}
       ghost={ghostAt}
       view={{
         ...base,
@@ -98,8 +113,8 @@ export const Projected: Story = {
     const i = projected < 0 ? 3 : projected;
     return (
       <Board
-        start={(sprint(i)?.start ?? START) - 14}
-        ghost={{ ...ghostAt, left: 560 }}
+        start={before(i)}
+        ghost={ghostAt}
         view={{
           ...base,
           zone: sprintDays(i),
@@ -117,13 +132,138 @@ export const Refused: Story = {
   args: Allowed.args ?? {},
   render: () => (
     <Board
-      ghost={{ ...ghostAt, left: 300 }}
+      start={before(1)}
+      ghost={ghostAt}
       view={{
         ...base,
         zone: sprintDays(1),
         headerDay: sprint(1)?.start ?? START,
         refused: true,
         text: `It is already in ${sprint(1)?.label ?? ""}.`,
+      }}
+    />
+  ),
+};
+
+/** A Feature card dragged: the view `featureDropTarget` gives for the card grabbed in sprint 1 and held at `day`. */
+function featureView(day: Day, featureLane = lane?.name ?? ""): DropView {
+  const name = lane?.name ?? "";
+  const sprints: TeamSprint[] = sprintsOf(name).map((x) => ({
+    team: name,
+    path: x.label,
+    name: x.label,
+    start: x.start,
+    end: x.end,
+    ...(x.projected ? { projected: true as const } : {}),
+  }));
+  const r = featureDropTarget({
+    lane: name,
+    sprints,
+    grabDay: sprint(1)?.start ?? START,
+    day,
+    feature: { lane: featureLane },
+  });
+  return {
+    lane: name,
+    day,
+    ...(r.highlight ? { zone: r.highlight } : {}),
+    headerDay: r.highlight?.from ?? day,
+    refused: r.refused !== undefined,
+    text: r.refused ?? r.label ?? "",
+  };
+}
+const featureGhost = { ...ghostAt, title: "Checkout rework", feature: true as const };
+
+/** A Feature card two sprints on: the sprint it lands in dashed in blue, "Shift +2 sprints". */
+export const FeatureAllowed: Story = {
+  args: Allowed.args ?? {},
+  render: () => (
+    <Board start={before(3)} ghost={featureGhost} view={featureView(sprint(3)?.start ?? START)} />
+  ),
+};
+
+/** A Feature card over the sprint it came from: red, "Drop the card on another sprint". */
+export const FeatureRefused: Story = {
+  args: Allowed.args ?? {},
+  render: () => (
+    <Board
+      start={before(1)}
+      ghost={featureGhost}
+      view={featureView((sprint(1)?.start ?? START) + 2)}
+    />
+  ),
+};
+
+/** A Feature card over a sprint that is not created yet: red, the reason. */
+export const FeatureProjected: Story = {
+  args: Allowed.args ?? {},
+  render: () => {
+    const projected = sprintsOf(lane?.name ?? "").findIndex((x) => x.projected);
+    const i = projected < 0 ? 3 : projected;
+    return (
+      <Board start={before(i)} ghost={featureGhost} view={featureView(sprint(i)?.start ?? START)} />
+    );
+  },
+};
+
+/** A Feature card dragged out of its own lane: red, "A card cannot change lane". */
+export const FeatureOtherLane: Story = {
+  args: Allowed.args ?? {},
+  render: () => (
+    <Board
+      start={before(3)}
+      ghost={featureGhost}
+      view={featureView(sprint(3)?.start ?? START, "Another team")}
+    />
+  ),
+};
+
+/** The slot of the i-th sprint of a lane. */
+const slotOf = (name: string, i: number) => {
+  const slot = cadenceSlots(sprintsOf(name)).slots[i];
+  return { from: slot?.from ?? START, to: slot?.to ?? START };
+};
+const groupGhost = { ...ghostAt, left: 60, count: 2 };
+const lanesAt = (i: number) =>
+  ["Team A", "Team B"].map((name) => ({
+    lane: name,
+    zone: slotOf(name, i),
+    headerDay: sprintsOf(name)[i]?.start ?? START,
+  }));
+
+/** Three picked cards dragged (033 FR-010): "+2" on the card, the sprint of each involved lane in blue, once per lane. */
+export const GroupAllowed: Story = {
+  args: Allowed.args ?? {},
+  render: () => (
+    <Board
+      start={before(2)}
+      ghost={groupGhost}
+      view={{
+        ...base,
+        zone: sprintDays(2),
+        headerDay: sprint(2)?.start ?? START,
+        refused: false,
+        text: "Drop: 3 items",
+        lanes: lanesAt(2),
+      }}
+    />
+  ),
+};
+
+/** One of them cannot go there: every involved lane in red, the label names the item that refuses. */
+export const GroupRefused: Story = {
+  args: Allowed.args ?? {},
+  render: () => (
+    <Board
+      start={before(2)}
+      ghost={groupGhost}
+      view={{
+        ...base,
+        zone: sprintDays(2),
+        headerDay: sprint(2)?.start ?? START,
+        refused: true,
+        text: "#1077: There is no sprint of Team B there.",
+        lanes: lanesAt(2),
       }}
     />
   ),

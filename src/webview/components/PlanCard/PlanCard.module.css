@@ -22,6 +22,25 @@
   cursor: pointer;
 }
 
+/* A Feature card can be dragged along its lane (033). */
+.parent.draggable {
+  cursor: grab;
+}
+
+/* An item in the hand is over this Feature card (033 FR-007; old `featureTarget`): a box covering the card, 2 px
+ * solid blue on a wash. A refused drop draws nothing here: only the red label says why. */
+.parent.dropOk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  border: 2px solid color-mix(in oklab, var(--link) 70%, var(--fg));
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--link) 14%, transparent);
+  pointer-events: none;
+}
+
 .parent:hover {
   background-image: linear-gradient(
     color-mix(in oklab, var(--fg) 7%, transparent),

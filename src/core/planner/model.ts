@@ -20,6 +20,8 @@ import {
 } from "./release";
 
 export interface PlannerTeam extends OwnerTeam {
+  /** The team field value a dropped item gets when it owns none (API-TEAM-6). */
+  defaultValue?: string | null;
   /** The team's dated sprints (any release): `toTeamSprints`. */
   sprints: readonly TeamSprint[];
 }

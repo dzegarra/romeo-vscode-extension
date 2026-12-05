@@ -67,6 +67,10 @@ export const Selected: Story = { args: { model: { ...pbi, selected: true } } };
 export const Picked: Story = {
   args: { model: { ...pbi, picked: true }, onSelect: () => undefined },
 };
+/** Picked and in the hand of a drag with the others: its place stays, dashed and faded. */
+export const PickedDragged: Story = {
+  args: { model: { ...pbi, picked: true, dragging: true }, onSelect: () => undefined },
+};
 export const PendingMove: Story = { args: { model: { ...pbi, pending: "move" } } };
 export const PendingSpinner: Story = {
   args: { model: { ...pbi, pending: "move", spinner: true } },

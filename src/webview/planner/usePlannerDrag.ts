@@ -12,7 +12,9 @@ import {
 import type { CadenceSprint } from "../../core/planner/cadences.ts";
 import type { Day } from "../../core/planner/dates.ts";
 import { dayUnder } from "../../core/planner/geometry.ts";
-import { dropTarget } from "../../core/planner/drop.ts";
+import { dropTarget, featureDropTarget, sprintAtDay } from "../../core/planner/drop.ts";
+import { checkGroupDrop, type GroupItem } from "../../core/planner/multiMove.ts";
+import { groupOf } from "../../core/planner/picks.ts";
 import { cadenceSlots } from "../../core/planner/slots.ts";
 import type { TeamSprint } from "../../core/planner/release.ts";
 import type { DragGhostBox, DropView } from "../components/DragLayer/DragLayer.tsx";
@@ -40,6 +42,8 @@ export class DragStore {
   ghost: (DragGhostBox & { view?: DropView }) | undefined;
   /** What a drop would do: the same object while the sprint under the pointer is the same. */
   drop: DropView | undefined;
+  /** The picked cards dragged together (the dragged one first); the same array all the drag long. */
+  group: readonly number[] | undefined;
   private readonly listeners = new Set<() => void>();
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -49,8 +53,14 @@ export class DragStore {
     };
   };
 
-  set(id: number | undefined, ghost: DragStore["ghost"], drop: DropView | undefined): void {
+  set(
+    id: number | undefined,
+    ghost: DragStore["ghost"],
+    drop: DropView | undefined,
+    group?: readonly number[],
+  ): void {
     this.id = id;
+    this.group = group;
     this.ghost = ghost;
     const same =
       this.drop !== undefined &&
@@ -59,7 +69,9 @@ export class DragStore {
       this.drop.headerDay === drop.headerDay &&
       this.drop.zone?.from === drop.zone?.from &&
       this.drop.zone?.to === drop.zone?.to &&
+      this.drop.parent?.id === drop.parent?.id &&
       this.drop.refused === drop.refused &&
+      JSON.stringify(this.drop.lanes) === JSON.stringify(drop.lanes) &&
       this.drop.text === drop.text;
     if (!same) this.drop = drop;
     this.listeners.forEach((listener) => {
@@ -89,11 +101,157 @@ const teamSprints = (lane: string, sprints: readonly CadenceSprint[]): TeamSprin
 
 export interface DropQuery {
   /** The item, from the plan. */
-  item: Pick<PlanItem, "lane" | "iterationPath">;
+  item: Pick<PlanItem, "lane" | "iterationPath"> & Partial<Pick<PlanItem, "id" | "parentId">>;
+  /** The title of a Feature card, for the label "Parent: #id title". */
+  titleOf?: (id: number) => string | undefined;
+  /** A Feature card is in the hand: the day it was grabbed at (the item's lane is the card's lane). */
+  grabDay?: Day;
   /** The team's sprints of each lane. */
   sprintsOf: (lane: string) => readonly CadenceSprint[];
   releaseStart: Day;
   pxPerWeek: number;
+  /** Picked cards dragged together (033 FR-010): their ids, the dragged one first, and each one's lane and sprint. */
+  group?: { ids: readonly number[]; itemOf: (id: number) => DropQuery["item"] | undefined };
+}
+
+/** The lane element under a point of the screen. */
+const laneAt = (point: { x: number; y: number }, doc: Document): HTMLElement | undefined =>
+  doc
+    .elementsFromPoint(point.x, point.y)
+    .find((el): el is HTMLElement => el instanceof HTMLElement && el.dataset["lane"] !== undefined);
+
+/** The day under a point of the board; none when it is not over a lane. */
+export function dayAtPoint(
+  point: { x: number; y: number },
+  releaseStart: Day,
+  pxPerWeek: number,
+  doc: Document = document,
+): Day | undefined {
+  const body = laneAt(point, doc)?.parentElement;
+  return body
+    ? dayUnder(point.x - body.getBoundingClientRect().left, releaseStart, pxPerWeek)
+    : undefined;
+}
+
+/** The Feature card under a point: its id (the cards of the old `featureTarget`, PLANNER-193). */
+function featureAt(point: { x: number; y: number }, doc: Document): number | undefined {
+  const el = doc
+    .elementsFromPoint(point.x, point.y)
+    .find((e): e is HTMLElement => e instanceof HTMLElement && e.dataset["tip"] === "feature");
+  const id = Number(el?.dataset["id"]);
+  return Number.isInteger(id) && id > 0 ? id : undefined;
+}
+
+/**
+ * What a requirement or bug over a Feature card would do (033 FR-007; old `targetText`): "Parent: #id title", plus
+ * " · to <team>" in another lane, or why not. The sprint it would land in is checked here as far as the page knows;
+ * the host checks the rest (`parentDrop`). Its own Feature card in its own lane is no target.
+ */
+export function parentView(
+  query: DropQuery,
+  featureId: number,
+  lane: string,
+  day: Day,
+): DropView | undefined {
+  const { item } = query;
+  const teamChange = item.lane !== lane;
+  if (!teamChange && item.parentId === featureId) return undefined;
+  const parent = { id: featureId };
+  const refuse = (text: string): DropView => ({
+    lane,
+    day,
+    headerDay: day,
+    refused: true,
+    text,
+    parent,
+  });
+  if (teamChange) {
+    const current = query
+      .sprintsOf(item.lane ?? "")
+      .find((x) => x.label === lastName(item.iterationPath));
+    if (current) {
+      const to = sprintAtDay(teamSprints(lane, query.sprintsOf(lane)), current.start);
+      const id = `#${String(item.id ?? "")}`;
+      if (!to) return refuse(`${id}: ${lane} has no sprint on ${current.label}'s first day.`);
+      if (to.projected) return refuse(`${id}: ${to.name} is not created yet.`);
+    }
+  }
+  const title = query.titleOf?.(featureId) ?? "";
+  const where = teamChange ? ` \u00b7 to ${lane}` : "";
+  return {
+    lane,
+    day,
+    headerDay: day,
+    refused: false,
+    text:
+      item.parentId === featureId
+        ? `Same parent${where}`
+        : `Parent: #${String(featureId)} ${title}${where}`.replace("  ", " "),
+    parent,
+  };
+}
+
+/** Several picked cards over a Feature card: the first that would be refused refuses all; the label counts them. */
+function groupParentView(
+  query: DropQuery,
+  featureId: number,
+  lane: string,
+  day: Day,
+  first: DropView,
+): DropView {
+  const ids = query.group?.ids ?? [];
+  if (first.refused) return first;
+  for (const id of ids) {
+    const other = query.group?.itemOf(id);
+    if (!other) continue;
+    const view = parentView({ ...query, item: { ...other, id } }, featureId, lane, day);
+    if (view?.refused) return view;
+  }
+  return { ...first, text: `${first.text} \u00b7 ${String(ids.length)} items` };
+}
+
+/** Several picked cards over a day: the sprint of each involved lane (once per lane), or the one refusal. */
+function groupSprintView(query: DropQuery, base: DropView, day: Day): DropView {
+  const ids = query.group?.ids ?? [];
+  const items = new Map<number, GroupItem>();
+  for (const id of ids) {
+    const item = query.group?.itemOf(id);
+    if (item?.lane)
+      items.set(id, { id, lane: item.lane, iterationPath: lastName(item.iterationPath) });
+  }
+  const names = [...new Set([...items.values()].map((i) => i.lane))];
+  const check = checkGroupDrop(
+    ids,
+    items,
+    names.flatMap((name) => teamSprints(name, query.sprintsOf(name))),
+    day,
+  );
+  const refused = check.refusal !== undefined;
+  const lanes = names.map((name) => {
+    const sprints = query.sprintsOf(name);
+    const target = dropTarget({
+      lane: name,
+      sprints: teamSprints(name, sprints),
+      day,
+      item: { lane: name, iterationPath: "" },
+    });
+    const gap = target.highlight
+      ? undefined
+      : cadenceSlots(sprints).gaps.find((g) => day >= g.from && day < g.to);
+    const zone = target.highlight ?? gap;
+    return {
+      lane: name,
+      ...(zone ? { zone: { from: zone.from, to: zone.to } } : {}),
+      headerDay: target.highlight?.from ?? day,
+    };
+  });
+  const sprintNames = [...new Set(check.moves.map((m) => m.sprint.name))];
+  const text =
+    check.refusal ??
+    `Drop: ${sprintNames.length === 1 ? `${sprintNames[0] ?? ""} \u00b7 ` : ""}${String(ids.length)} items${
+      check.stays.length ? ` (${String(check.stays.length)} already there)` : ""
+    }`;
+  return { ...base, refused, text, lanes };
 }
 
 /** What a drop at a point of the screen would do; none when no lane is under it. */
@@ -102,9 +260,7 @@ export function dropViewAt(
   point: { x: number; y: number },
   doc: Document = document,
 ): DropView | undefined {
-  const lane = doc
-    .elementsFromPoint(point.x, point.y)
-    .find((el): el is HTMLElement => el instanceof HTMLElement && el.dataset["lane"] !== undefined);
+  const lane = laneAt(point, doc);
   const name = lane?.dataset["lane"];
   const body = lane?.parentElement;
   if (name === undefined || !body) return undefined;
@@ -113,18 +269,32 @@ export function dropViewAt(
     query.releaseStart,
     query.pxPerWeek,
   );
+  const featureId = query.grabDay === undefined ? featureAt(point, doc) : undefined;
+  if (featureId !== undefined) {
+    const view = parentView(query, featureId, name, day);
+    if (view) return query.group ? groupParentView(query, featureId, name, day, view) : view;
+  }
   const sprints = query.sprintsOf(name);
-  const result = dropTarget({
-    lane: name,
-    sprints: teamSprints(name, sprints),
-    day,
-    item: { lane: query.item.lane, iterationPath: lastName(query.item.iterationPath) },
-  });
+  const result =
+    query.grabDay === undefined
+      ? dropTarget({
+          lane: name,
+          sprints: teamSprints(name, sprints),
+          day,
+          item: { lane: query.item.lane, iterationPath: lastName(query.item.iterationPath) },
+        })
+      : featureDropTarget({
+          lane: name,
+          sprints: teamSprints(name, sprints),
+          grabDay: query.grabDay,
+          day,
+          feature: { lane: query.item.lane ?? "" },
+        });
   const gap = result.highlight
     ? undefined
     : cadenceSlots(sprints).gaps.find((g) => day >= g.from && day < g.to);
   const zone = result.highlight ?? gap;
-  return {
+  const view: DropView = {
     lane: name,
     day,
     ...(zone ? { zone: { from: zone.from, to: zone.to } } : {}),
@@ -132,6 +302,7 @@ export function dropViewAt(
     refused: result.refused !== undefined,
     text: result.refused ?? result.label ?? "",
   };
+  return query.group && query.grabDay === undefined ? groupSprintView(query, view, day) : view;
 }
 
 export interface PlannerDragOptions {
@@ -144,8 +315,18 @@ export interface PlannerDragOptions {
   sprintsOf: DropQuery["sprintsOf"];
   releaseStart: Day;
   pxPerWeek: number;
+  /** The cards picked with Shift + click. */
+  picked?: ReadonlySet<number>;
+  /** Whether a picked card can move with the dragged one (a requirement or a bug of a lane). */
+  movable?: (id: number) => boolean;
+  /** Several picked cards dropped on a day: `dropSeveral {ids, day}`. */
+  onDropSeveral?: (ids: number[], day: Day) => void;
+  /** Dropped on a Feature card: `dropOnFeature {ids, featureId, lane}`. */
+  onDropOnFeature?: (ids: number[], featureId: number, lane: string) => void;
   /** Dropped where it can land: `drop {id, lane, day}`. */
   onDrop: (id: number, lane: string, day: Day) => void;
+  /** A Feature card dropped where it can shift: `dropFeature {featureId, lane, grabDay, day}`. */
+  onDropFeature: (featureId: number, lane: string, grabDay: Day, day: Day) => void;
   /** A drag started: the idle time of the lock starts again. */
   onStart?: () => void;
 }
@@ -176,11 +357,14 @@ export function edgeScroll(
   return { x: push(point.x, box.left, box.right), y: push(point.y, box.top, box.bottom) };
 }
 
-/** Returns what an item card calls on pointer down. */
+/**
+ * Returns what a card calls on pointer down: an item card with `(id, event)`, a Feature card with its lane as well
+ * (it is drawn in each lane it has items in).
+ */
 export function usePlannerDrag(
   store: DragStore,
   options: PlannerDragOptions,
-): (id: number, event: PointerEvent<HTMLElement>) => void {
+): (id: number, event: PointerEvent<HTMLElement>, featureLane?: string) => void {
   const latest = useRef(options);
   useLayoutEffect(() => {
     latest.current = options;
@@ -194,9 +378,28 @@ export function usePlannerDrag(
   );
 
   return useCallback(
-    (id: number, event: PointerEvent<HTMLElement>): void => {
-      const item = latest.current.itemOf(id);
-      if (!latest.current.enabled || !item) return;
+    (id: number, event: PointerEvent<HTMLElement>, featureLane?: string): void => {
+      const found = latest.current.itemOf(id);
+      if (!latest.current.enabled || !found) return;
+      // A Feature card: the day under the pointer at the grab; its "lane" is the lane it was grabbed in.
+      const grabDay =
+        featureLane === undefined
+          ? undefined
+          : dayAtPoint(
+              { x: event.clientX, y: event.clientY },
+              latest.current.releaseStart,
+              latest.current.pxPerWeek,
+            );
+      if (featureLane !== undefined && grabDay === undefined) return;
+      const item = featureLane === undefined ? found : { ...found, lane: featureLane };
+      // A press on a picked card drags every picked one that can move (033 FR-010).
+      const group =
+        featureLane === undefined
+          ? groupOf(latest.current.picked ?? new Set<number>(), id, (other) => {
+              const movable = latest.current.movable;
+              return movable ? movable(other) : latest.current.itemOf(other) !== undefined;
+            })
+          : undefined;
       const card = event.currentTarget.getBoundingClientRect();
       const grab = { x: event.clientX - card.left, y: event.clientY - card.top };
       const press = { x: event.clientX, y: event.clientY };
@@ -207,7 +410,17 @@ export function usePlannerDrag(
       const view = (): DropView | undefined => {
         const o = latest.current;
         return dropViewAt(
-          { item, sprintsOf: o.sprintsOf, releaseStart: o.releaseStart, pxPerWeek: o.pxPerWeek },
+          {
+            item: { ...item, id },
+            titleOf: (featureId) => latest.current.itemOf(featureId)?.title,
+            ...(group
+              ? { group: { ids: group, itemOf: (other: number) => latest.current.itemOf(other) } }
+              : {}),
+            ...(grabDay === undefined ? {} : { grabDay }),
+            sprintsOf: o.sprintsOf,
+            releaseStart: o.releaseStart,
+            pxPerWeek: o.pxPerWeek,
+          },
           pointer,
         );
       };
@@ -220,9 +433,12 @@ export function usePlannerDrag(
             top: pointer.y - grab.y,
             width: Math.min(card.width, 320),
             title: item.title,
+            ...(grabDay === undefined ? {} : { feature: true as const }),
+            ...(group ? { count: group.length - 1 } : {}),
             ...(drop ? { view: drop } : {}),
           },
           drop,
+          group,
         );
       };
       const listeners = {
@@ -270,7 +486,11 @@ export function usePlannerDrag(
         finish();
         if (!wasStarted) return;
         swallowClick();
-        if (drop && !drop.refused) latest.current.onDrop(id, drop.lane, drop.day);
+        if (!drop || drop.refused) return;
+        if (drop.parent) latest.current.onDropOnFeature?.(group ?? [id], drop.parent.id, drop.lane);
+        else if (group) latest.current.onDropSeveral?.([...group], drop.day);
+        else if (grabDay === undefined) latest.current.onDrop(id, drop.lane, drop.day);
+        else latest.current.onDropFeature(id, drop.lane, grabDay, drop.day);
       };
       listeners.key = (key) => {
         if (key.key === "Escape") {

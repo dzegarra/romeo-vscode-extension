@@ -1675,6 +1675,22 @@
             "scope": "application",
             "order": 6,
             "markdownDescription": "When you come back to the planner (its tab or the VS Code window), it checks with a few small requests whether the plan changed in Azure DevOps and reads it again only then. Off: refresh by hand only."
+          },
+          "romeo-azdo.planner.dateFields": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "string"
+              },
+              "target": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "default": {},
+            "scope": "application",
+            "order": 7,
+            "markdownDescription": "The reference names of the start and target date fields of Features and Epics, for example `{ \"start\": \"My.StartDate\", \"target\": \"My.TargetDate\" }`. Empty: the planner never writes dates. A field is used for a type only when that type has it as a date field."
           }
         }
       },

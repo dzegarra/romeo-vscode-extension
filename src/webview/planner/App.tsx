@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type PointerEvent,
+} from "react";
 import { dayOfDate, type Day } from "../../core/planner/dates.ts";
 import {
   DEFAULT_STEP,
@@ -13,6 +21,7 @@ import type {
   PlannerHostMessage,
   PlannerMessage,
   PlannerOption,
+  SyncRow,
 } from "../plannerProtocol.ts";
 import {
   Button,
@@ -27,6 +36,8 @@ import {
   PlannerSkeleton,
   PlannerToolbar,
   ReleaseStrip,
+  SyncBar,
+  SyncDialog,
   TeamsBoard,
   TimelineFooter,
   ViewState,
@@ -39,6 +50,7 @@ import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
 import { buildBoard, type Board } from "./board.ts";
 import { ScrollStore, todayHidden, useRenderWindow, usePlannerScroll } from "./usePlannerScroll.ts";
 import { usePlannerAnchor } from "./usePlannerAnchor.ts";
+import { usePlannerPicks } from "./usePlannerPicks.ts";
 import { DragStore, useDragValue, usePlannerDrag } from "./usePlannerDrag.ts";
 import { usePlannerWrite } from "./usePlannerWrite.ts";
 
@@ -58,6 +70,12 @@ const CATEGORY_TEXT = {
 } as const;
 
 /** What the host last posted for the plan. */
+interface SyncState {
+  features: number;
+  epics: number;
+  items: readonly SyncRow[];
+}
+
 type PlanMessage = Extract<PlannerHostMessage, { type: "plan" }>;
 
 interface Saved {
@@ -133,6 +151,12 @@ export function App({ today: fixedToday }: AppProps) {
   const area = useRef<HTMLDivElement>(null);
   const store = useMemo(() => new ScrollStore(), []);
 
+  // Sync dates (033 FR-004): the mismatches the host sent, the dialog, the write and how it ended.
+  const [sync, setSync] = useState<SyncState>({ features: 0, epics: 0, items: [] });
+  const [syncDialog, setSyncDialog] = useState(false);
+  const [syncChanged, setSyncChanged] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [stopped, setStopped] = useState<{ done: number; total: number } | undefined>();
   const write = usePlannerWrite(send);
   const onWriteMessage = write.onHost;
   const drag = useMemo(() => new DragStore(), []);
@@ -149,6 +173,15 @@ export function App({ today: fixedToday }: AppProps) {
             break;
           case "loading":
             setLoading(m.loading);
+            break;
+          case "dateMismatches":
+            setSync({ features: m.features, epics: m.epics, items: m.items });
+            setSyncChanged(m.changed === true);
+            // Planned again on confirm and not the list that was confirmed: ask again, on the new list.
+            if (m.changed) {
+              setSyncing(false);
+              setSyncDialog(true);
+            }
             break;
           case "error":
             setError(m.message);
@@ -192,24 +225,16 @@ export function App({ today: fixedToday }: AppProps) {
     ],
   );
 
+  // The write is over when its progress goes (the host sends `pending` with no ids).
+  const writing = write.progress !== undefined;
+  const wasWriting = useRef(false);
+  useEffect(() => {
+    if (wasWriting.current && !writing) setSyncing(false);
+    wasWriting.current = writing;
+  }, [writing]);
+  const showSync = !write.locked && message?.dateFields === true;
   const dragEnabled = !write.locked && write.dialog === null && write.progress === undefined;
-  const dragging = useDragValue(drag, (s) => s.id);
-  const drop = useDragValue(drag, (s) => s.drop);
-  const startDrag = usePlannerDrag(drag, {
-    area,
-    enabled: dragEnabled,
-    itemOf: (id) => {
-      const item = board?.byId.get(id);
-      return item && (item.level === "requirement" || item.level === "bug") && item.lane
-        ? item
-        : undefined;
-    },
-    sprintsOf: (lane) => board?.laneModels[lane]?.sprints ?? [],
-    releaseStart: board?.start ?? 0,
-    pxPerWeek,
-    onDrop: write.drop,
-  });
-
+  // Shift + click picks several cards; a click on a card, on the empty board or Esc lets them go (033 FR-009).
   const releaseKey = plan
     ? plan.release?.kind === "node"
       ? plan.release.path
@@ -217,6 +242,45 @@ export function App({ today: fixedToday }: AppProps) {
         ? `${String(plan.release.start)}..${String(plan.release.end)}`
         : ""
     : "";
+  const planIds = useMemo(() => new Set(board?.byId.keys() ?? []), [board]);
+  const picks = usePlannerPicks(releaseKey, planIds);
+  const clearPicks = picks.clear;
+  const dragging = useDragValue(drag, (s) => s.id);
+  const draggingGroup = useDragValue(drag, (s) => s.group);
+  const drop = useDragValue(drag, (s) => s.drop);
+  const startDrag = usePlannerDrag(drag, {
+    area,
+    enabled: dragEnabled,
+    itemOf: (id) => {
+      const item = board?.byId.get(id);
+      // A Feature card has no lane of its own: the card says which lane it is dragged in.
+      return item && (item.level === "requirement" || item.level === "bug") && item.lane
+        ? item
+        : item?.level === "card"
+          ? item
+          : undefined;
+    },
+    sprintsOf: (lane) => board?.laneModels[lane]?.sprints ?? [],
+    releaseStart: board?.start ?? 0,
+    pxPerWeek,
+    picked: picks.picked,
+    movable: (id) => {
+      const item = board?.byId.get(id);
+      return (item?.level === "requirement" || item?.level === "bug") && !!item.lane;
+    },
+    onDrop: write.drop,
+    onDropFeature: write.dropFeature,
+    onDropSeveral: (ids, day) => {
+      // Once they move together, they are no longer picked.
+      clearPicks();
+      write.dropSeveral(ids, day);
+    },
+    onDropOnFeature: (ids, featureId, lane) => {
+      if (ids.length > 1) clearPicks();
+      write.dropOnFeature(ids, featureId, lane);
+    },
+  });
+
   const releaseStart = board?.start ?? 0;
   const ready = board !== undefined;
   const controls = usePlannerScroll(area, {
@@ -228,7 +292,10 @@ export function App({ today: fixedToday }: AppProps) {
     releaseKey,
     ready,
     setStep: (next) => setSaved({ step: next }),
-    onBackgroundClick: () => setPanel(undefined),
+    onBackgroundClick: () => {
+      setPanel(undefined);
+      clearPicks();
+    },
   });
   const hold = usePlannerAnchor(area, board?.layout);
   const renderWin = useRenderWindow(store, releaseStart, pxPerWeek);
@@ -380,6 +447,7 @@ export function App({ today: fixedToday }: AppProps) {
               levels={plan.levels}
               value={{ ...options, levels: levelsValue }}
               groupName={board?.names.groupSingular.toLowerCase() ?? "group"}
+              dateFieldProblems={message?.dateFieldProblems}
               onChange={setOption}
             />
           </div>
@@ -402,6 +470,28 @@ export function App({ today: fixedToday }: AppProps) {
                   createdLabel: `sprints created until ${monthDay(createdUntil(plan?.cadences ?? []) as Day)}`,
                 })}
             onCenter={centreOn}
+          />
+        </div>
+      )}
+      {showSync && (
+        <div className="pl-sync">
+          <SyncBar
+            items={sync.items}
+            {...(syncing && write.progress
+              ? { progress: { done: write.progress.done, total: write.progress.total } }
+              : {})}
+            {...(stopped ? { stopped } : {})}
+            onSync={() => {
+              setStopped(undefined);
+              setSyncDialog(true);
+              send({ type: "syncDates" });
+            }}
+            onCancel={() => {
+              if (write.progress)
+                setStopped({ done: write.progress.done, total: write.progress.total });
+              setSyncing(false);
+              send({ type: "cancelSync" });
+            }}
           />
         </div>
       )}
@@ -491,9 +581,26 @@ export function App({ today: fixedToday }: AppProps) {
               }}
               onToggleDone={(key) => setUnfolded((s) => toggle(s, key))}
               onOpen={(id) => send({ type: "openItem", id })}
+              onSelect={(id, shift) => {
+                if (shift) picks.toggle(id);
+                else clearPicks();
+              }}
+              picked={picks.picked}
               pending={write.pending}
-              {...(dragEnabled ? { onDragStart: startDrag } : {})}
+              {...(dragEnabled
+                ? {
+                    onDragStart: startDrag,
+                    onCardDragStart: (
+                      id: number,
+                      lane: string,
+                      event: PointerEvent<HTMLElement>,
+                    ) => {
+                      startDrag(id, event, lane);
+                    },
+                  }
+                : {})}
               {...(dragging === undefined ? {} : { draggingId: dragging })}
+              {...(draggingGroup ? { draggingGroup } : {})}
               {...(drop ? { drop } : {})}
             />
           )
@@ -527,6 +634,21 @@ export function App({ today: fixedToday }: AppProps) {
         </div>
       )}
       <DragFloat store={drag} />
+      {showSync && syncDialog && (
+        <SyncDialog
+          items={sync.items}
+          {...(syncChanged ? { changed: true } : {})}
+          onConfirm={() => {
+            setSyncDialog(false);
+            setSyncing(true);
+            send({ type: "confirmSync" });
+          }}
+          onCancel={() => {
+            setSyncDialog(false);
+            send({ type: "cancelSync" });
+          }}
+        />
+      )}
       {write.dialog && (
         <MoveDialog
           title={write.dialog.title}

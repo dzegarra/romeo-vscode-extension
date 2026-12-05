@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dropTarget, sprintAtDay } from "./drop";
+import { dropTarget, featureDropTarget, sprintAtDay } from "./drop";
 import type { TeamSprint } from "./release";
 
 // 2026-11-02 is a Monday; day numbers only need to be consistent: 20759 = 2026-11-02.
@@ -96,5 +96,35 @@ describe("dropTarget", () => {
     expect(at(D + 15, { item: { lane: "Web", iterationPath: "P\\Sprint 1" } }).refused).toMatch(
       /lane/,
     );
+  });
+});
+
+describe("featureDropTarget", () => {
+  const feature = { lane: "Apps" };
+  const all = [...sprints, sp("Sprint 3", D + 28, D + 41)];
+  const at = (grabDay: number, day: number, over = {}) =>
+    featureDropTarget({ lane: "Apps", sprints: all, grabDay, day, feature, ...over });
+  it("shifts by the sprints between the grab and the pointer", () => {
+    const r = at(D + 1, D + 30);
+    expect(r.refused).toBeUndefined();
+    expect(r.by).toBe(2);
+    expect(r.label).toBe("Shift +2 sprints \u00b7 Sprint 3");
+    expect(r.highlight).toEqual({ from: D + 28, to: D + 42 });
+  });
+  it("shifts earlier, by one sprint in the singular", () => {
+    expect(at(D + 15, D + 1).label).toBe("Shift \u22121 sprint \u00b7 Sprint 1");
+  });
+  it("refuses the same sprint", () => {
+    expect(at(D + 1, D + 5).refused).toMatch(/another sprint/i);
+  });
+  it("refuses another lane", () => {
+    expect(at(D + 1, D + 15, { feature: { lane: "Web" } }).refused).toMatch(/change lane/i);
+  });
+  it("refuses a day with no sprint, and before the first", () => {
+    expect(at(D + 1, D - 5).refused).toMatch(/no sprint/i);
+    expect(at(D - 5, D + 15).refused).toMatch(/no sprint/i);
+  });
+  it("refuses a projected sprint", () => {
+    expect(at(D + 1, D + 43).refused).toMatch(/not created yet/i);
   });
 });

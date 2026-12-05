@@ -4,7 +4,7 @@ The Teams layout of the Release planner (032 T018): a faithful port of the old `
 
 ## Props
 
-All of `PlannerAxis`, plus `layout` (`TeamsLayout`), `window` (`renderWindow(scrollBox, releaseStart, pxPerWeek)`), `lanes` (`TeamLaneModel` by team name: `label` for `LaneLabel`, `sprints` of the team, `state?` = `noSprints` | `notRead` with its text), `groups` / `cards` / `items` (card models by work item id: no position, size or open state), `density`, `labels` (`noSprint`, `noItems`, `running`, `done`: the sentences, with the level names from the process), and `onToggleLane`, `onToggleGroup`, `onToggleCard`, `onToggleDone`, `onOpen`, `onSelect`.
+All of `PlannerAxis`, plus `layout` (`TeamsLayout`), `window` (`renderWindow(scrollBox, releaseStart, pxPerWeek)`), `lanes` (`TeamLaneModel` by team name: `label` for `LaneLabel`, `sprints` of the team, `state?` = `noSprints` | `notRead` with its text), `groups` / `cards` / `items` (card models by work item id: no position, size or open state), `density`, `labels` (`noSprint`, `noItems`, `running`, `done`: the sentences, with the level names from the process), and `onToggleLane`, `onToggleGroup`, `onToggleCard`, `onToggleDone`, `onOpen`, `onSelect(id, shift)`, `picked?` (the cards and "No sprint" chips picked with Shift + click: a ring; Shift + press does not select text), `draggingGroup?` (the picked ones in the hand: their places dashed or faded). A drop over several lanes (`drop.lanes`) tints each lane's sprint and its header once.
 
 ## Rules
 

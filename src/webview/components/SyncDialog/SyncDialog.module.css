@@ -1,0 +1,63 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: var(--space-6);
+  background: color-mix(in oklab, transparent, black 45%);
+}
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  width: 520px;
+  max-width: calc(100% - 2 * var(--space-2));
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised-hover);
+  box-shadow: var(--shadow-pop);
+  color: var(--fg);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.title {
+  margin: 0;
+  font: 600 var(--text-heading-size) / var(--text-heading-line) var(--font-display);
+}
+.note,
+.changed {
+  color: var(--fg-muted);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.changed {
+  color: var(--warning-fg);
+}
+.scroll {
+  max-height: 46vh;
+  overflow: auto;
+}
+.actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.actions b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.actions > * {
+  flex: none;
+}
+.actions > b {
+  flex: 0 1 auto;
+}
+.spacer {
+  flex: 1;
+}

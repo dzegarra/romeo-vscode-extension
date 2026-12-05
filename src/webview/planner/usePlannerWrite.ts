@@ -28,6 +28,12 @@ export interface PlannerWrite extends WriteState {
   onHost: (message: PlannerHostMessage) => boolean;
   setLocked: (locked: boolean) => void;
   drop: (id: number, lane: string, day: number) => void;
+  /** A Feature card dropped `day - grabDay` away: its unstarted items shift by sprints (FR-005). */
+  dropFeature: (featureId: number, lane: string, grabDay: number, day: number) => void;
+  /** Requirements or bugs dropped on a Feature card: it becomes their parent (033 FR-007). */
+  dropOnFeature: (ids: number[], featureId: number, lane: string) => void;
+  /** Several picked cards dropped on a day: each goes to the sprint of its own team (033 FR-010). */
+  dropSeveral: (ids: number[], day: number) => void;
   confirm: () => void;
   cancel: () => void;
   undo: (group: string) => void;
@@ -89,6 +95,10 @@ export function usePlannerWrite(send: (message: PlannerMessage) => void): Planne
     onHost,
     setLocked: (locked) => send({ type: locked ? "lock" : "unlock" }),
     drop: (id, lane, day) => send({ type: "drop", id, lane, day }),
+    dropFeature: (featureId, lane, grabDay, day) =>
+      send({ type: "dropFeature", featureId, lane, grabDay, day }),
+    dropOnFeature: (ids, featureId, lane) => send({ type: "dropOnFeature", ids, featureId, lane }),
+    dropSeveral: (ids, day) => send({ type: "dropSeveral", ids, day }),
     confirm: () => {
       setState((s) => ({ ...s, dialog: null }));
       send({ type: "confirmMove" });

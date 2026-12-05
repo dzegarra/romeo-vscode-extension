@@ -69,18 +69,51 @@ const loaded = {
   ],
 } as unknown as LoadedPlan;
 
+// The Feature 20 holds requirement 1 (lane A); sprints 1..3 as above.
+const withFeature = {
+  ...loaded,
+  snapshot: {
+    items: [
+      ...(loaded.snapshot.items as unknown[]),
+      { id: 20, level: "card", lane: "A", title: "Feat", iterationPath: "" },
+    ],
+  },
+  model: {
+    items: [
+      { id: 20, outside: false, level: "card" },
+      {
+        id: 1,
+        outside: false,
+        level: "requirement",
+        parentId: 20,
+        team: "A",
+        type: "Req",
+        state: "New",
+        iterationPath: FROM,
+      },
+    ],
+  },
+} as unknown as LoadedPlan;
+
 type Patch = { id: number; body: unknown };
 
 function setup(
   opts: {
     children?: number[];
+    /** Item 1 has this parent (a Hierarchy-Reverse relation after one Forward). */
+    parent?: number;
     patch?: (id: number, n: number) => number;
     teamDays?: PlannerWriterDeps["teamDays"];
+    plan?: LoadedPlan;
+    dates?: (gateway: PlannerWriterDeps["gateway"]) => NonNullable<PlannerWriterDeps["dates"]>;
+    fields?: (id: number) => Record<string, unknown>;
   } = {},
 ) {
   const patches: Patch[] = [];
   const children = opts.children ?? [];
+  let requests = 0;
   const { gateway } = makeGateway((url, init) => {
+    requests++;
     if (init.method === "PATCH") {
       const id = Number(url.pathname.split("/").pop());
       patches.push({ id, body: sentBody(init) });
@@ -104,8 +137,23 @@ function setup(
             "System.State": id === 1 ? "New" : "Open",
             "System.IterationPath": FROM,
             "System.Title": `t${String(id)}`,
+            ...opts.fields?.(id),
           },
-          ...(id === 1 ? { relations: rel } : {}),
+          ...(id === 1
+            ? {
+                relations: [
+                  ...rel,
+                  ...(opts.parent === undefined
+                    ? []
+                    : [
+                        {
+                          rel: "System.LinkTypes.Hierarchy-Reverse",
+                          url: `https://x/_apis/wit/workItems/${String(opts.parent)}`,
+                        },
+                      ]),
+                ],
+              }
+            : {}),
           url: "",
         })),
       },
@@ -117,8 +165,9 @@ function setup(
   const writer = new PlannerWriter({
     gateway,
     connection: () => connection,
-    plan: () => loaded,
+    plan: () => opts.plan ?? loaded,
     process: () => Promise.resolve(process),
+    ...(opts.dates ? { dates: opts.dates(gateway) } : {}),
     ...(opts.teamDays ? { teamDays: opts.teamDays } : {}),
     storage: {
       get: <T>(k: string) => store.get(k) as T | undefined,
@@ -129,9 +178,221 @@ function setup(
     now: () => 1_000,
     newId: () => "g1",
   });
-  return { writer, patches, posted, reload, store };
+  return { writer, patches, posted, reload, store, requests: () => requests };
 }
 const types = (p: PlannerHostMessage[]) => p.map((m) => m.type);
+
+describe("PlannerWriter dropFeature", () => {
+  it("asks first with one line per item and Task, writes one group on confirm, undo puts all back", async () => {
+    const { writer, patches, posted } = setup({ children: [7], plan: withFeature });
+    await writer.dropFeature(20, "A", 3, 12); // Sprint 1 to Sprint 2
+    expect(patches).toEqual([]);
+    const dialog = posted.at(-1);
+    expect(dialog).toMatchObject({ type: "moveDialog", dialog: { itemId: 20, staying: [] } });
+    expect(
+      (dialog as { dialog: { lines: { label: string }[] } }).dialog.lines.map((l) => l.label),
+    ).toEqual(["#1", "child #7"]);
+    await writer.confirm();
+    expect(patches.map((p) => p.id)).toEqual([1, 7]);
+    const groups = writer.changes();
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.lines.map((l) => l.id)).toEqual([1, 7]);
+    await writer.undo("g1");
+    expect(
+      patches
+        .slice(2)
+        .map((p) => p.id)
+        .sort((a, b) => a - b),
+    ).toEqual([1, 7]);
+    expect(writer.changes()[0]?.state).toBe("undone");
+  });
+
+  it("refuses what the page allowed wrongly, writing nothing", async () => {
+    const { writer, patches, posted } = setup({ plan: withFeature });
+    await writer.dropFeature(20, "A", 3, 5); // same sprint
+    await writer.dropFeature(20, "A", 3, 25); // projected sprint
+    await writer.dropFeature(20, "B", 3, 12); // lane with no item
+    await writer.dropFeature(1, "A", 3, 12); // not a Feature
+    await writer.dropFeature(99, "A", 3, 12); // not on the board
+    expect(patches).toEqual([]);
+    expect(posted.filter((m) => m.type === "error")).toHaveLength(5);
+    expect(posted.some((m) => m.type === "moveDialog")).toBe(false);
+  });
+
+  it("reads the lane's items fresh and in batches", async () => {
+    const { writer, requests } = setup({ plan: withFeature });
+    await writer.dropFeature(20, "A", 3, 12);
+    expect(requests()).toBe(1); // one batch for the items; no Tasks, no second request
+  });
+});
+
+// Features 20 and 30 (Feat); requirement 1 of team A sits under 20; team B owns P\\B and has a sprint on day 0.
+const sprintB = { team: "B", path: "P\\R\\B1", name: "B1", start: 0, end: 9 };
+const parentPlan = {
+  ...withFeature,
+  levels: { card: { types: ["Feat"] }, requirement: { types: ["Req"] }, task: { types: ["Job"] } },
+  owners: [
+    { name: "A", field: "System.AreaPath", areas: [{ value: "P\\A", includeChildren: true }] },
+    {
+      name: "B",
+      field: "System.AreaPath",
+      areas: [{ value: "P\\B", includeChildren: true }],
+      defaultValue: "P\\B",
+    },
+  ],
+  cadences: [
+    {
+      teams: ["A", "B"],
+      sprints: [
+        {
+          start: 0,
+          end: 9,
+          label: "Sprint 1",
+          members: [sprint("Sprint 1", FROM, 0, 9), sprintB],
+        },
+      ],
+    },
+  ],
+  snapshot: {
+    items: [
+      ...(withFeature.snapshot.items as unknown[]),
+      { id: 30, level: "card", lane: "A", title: "Other", iterationPath: "" },
+    ],
+  },
+  model: {
+    items: [
+      ...(withFeature.model.items as unknown[]),
+      { id: 30, outside: false, level: "card", type: "Feat" },
+    ],
+  },
+} as unknown as LoadedPlan;
+const feats = (id: number) =>
+  id === 20 || id === 30
+    ? { "System.WorkItemType": "Feat", "System.AreaPath": "P\\A" }
+    : { "System.AreaPath": "P\\A" };
+
+describe("PlannerWriter dropOnFeature (033/FR-007)", () => {
+  it("swaps the parent in one PATCH after the dialog; Undo resolves the index fresh", async () => {
+    const { writer, patches, posted } = setup({ plan: parentPlan, parent: 20, fields: feats });
+    await writer.dropOnFeature([1], 30, "A");
+    expect(patches).toEqual([]);
+    expect(posted.at(-1)).toMatchObject({
+      type: "moveDialog",
+      dialog: { itemId: 1, lines: [{ label: "Parent" }] },
+    });
+    await writer.confirm();
+    expect(patches).toEqual([
+      {
+        id: 1,
+        body: [
+          { op: "test", path: "/rev", value: 5 },
+          { op: "remove", path: "/relations/0" },
+          {
+            op: "add",
+            path: "/relations/-",
+            value: {
+              rel: "System.LinkTypes.Hierarchy-Reverse",
+              url: "https://dev.azure.com/o/_apis/wit/workItems/30",
+            },
+          },
+        ],
+      },
+    ]);
+    const [group] = writer.changes();
+    expect(group?.lines).toEqual([
+      {
+        id: 1,
+        field: "System.Parent",
+        old: "20",
+        new: "30",
+        rev: 101,
+        relation: {
+          rel: "System.LinkTypes.Hierarchy-Reverse",
+          oldParent: 20,
+          newParent: 30,
+        },
+      },
+    ]);
+    await writer.undo("g1");
+    // The fake still answers item 1 under parent 20 (never swapped there): nothing to resolve, a conflict.
+    expect(writer.changes()[0]?.state).toBe("applied");
+    expect(patches).toHaveLength(1);
+    expect(posted.some((m) => m.type === "error")).toBe(true);
+  });
+
+  it("undoes a swap against the fresh index and the rev of the write's answer", async () => {
+    const { writer, patches } = setup({ plan: parentPlan, parent: 30, fields: feats });
+    await writer.dropOnFeature([1], 30, "A"); // under 30 already: refused
+    expect(patches).toEqual([]);
+    const {
+      writer: w2,
+      patches: p2,
+      store,
+    } = setup({ plan: parentPlan, parent: 20, fields: feats });
+    await w2.dropOnFeature([1], 30, "A");
+    await w2.confirm();
+    // The log says the item moved under 30; a fresh read says it is under 20, so put the log on 20->... instead:
+    const key = "P\\R";
+    const log = store.get("romeo-azdo.planner.changes") as Record<
+      string,
+      { lines: { relation?: { newParent: number } }[] }[]
+    >;
+    for (const g of log[key] ?? [])
+      for (const l of g.lines) if (l.relation) l.relation.newParent = 20;
+    await w2.undo("g1");
+    expect(p2.at(-1)?.body).toEqual([
+      { op: "test", path: "/rev", value: 101 },
+      { op: "remove", path: "/relations/0" },
+      {
+        op: "add",
+        path: "/relations/-",
+        value: {
+          rel: "System.LinkTypes.Hierarchy-Reverse",
+          url: "https://x/_apis/wit/workItems/20",
+        },
+      },
+    ]);
+  });
+
+  it("another lane adds the team field and sprint, Tasks follow", async () => {
+    const { writer, patches, posted } = setup({
+      plan: parentPlan,
+      parent: 20,
+      children: [7],
+      fields: feats,
+    });
+    await writer.dropOnFeature([1], 30, "B");
+    expect(
+      (posted.at(-1) as { dialog: { lines: { label: string }[] } }).dialog.lines.map(
+        (l) => l.label,
+      ),
+    ).toEqual(["Parent", "Team", "Sprint", "child #7"]);
+    await writer.confirm();
+    expect(patches.map((p) => p.id)).toEqual([1, 7]);
+    expect(patches[0]?.body).toContainEqual({
+      op: "add",
+      path: "/fields/System.IterationPath",
+      value: "P\\R\\B1",
+    });
+    expect(patches[0]?.body).toContainEqual({
+      op: "add",
+      path: "/fields/System.AreaPath",
+      value: "P\\B",
+    });
+  });
+
+  it("refuses what is wrong, writing nothing", async () => {
+    const { writer, patches, posted } = setup({ plan: parentPlan, parent: 20, fields: feats });
+    await writer.dropOnFeature([1], 20, "A"); // under it already
+    await writer.dropOnFeature([1], 1, "A"); // not a Feature
+    await writer.dropOnFeature([1], 30, "Z"); // not a team
+    await writer.dropOnFeature([1, 3], 30, "A"); // 3 is not on the board
+    await writer.dropOnFeature([99], 30, "A"); // not on the board
+    expect(patches).toEqual([]);
+    expect(posted.filter((m) => m.type === "error")).toHaveLength(5);
+    expect(posted.some((m) => m.type === "moveDialog")).toBe(false);
+  });
+});
 
 describe("PlannerWriter", () => {
   it("writes a move with no side effects, logs it and reloads", async () => {
@@ -248,5 +509,341 @@ describe("PlannerWriter", () => {
       type: "error",
       message: "#1 was changed by someone else since; left as it is",
     });
+  });
+
+  describe("dates of the Feature and the Epic (033/FR-003)", () => {
+    const S = "Custom.Start";
+    const T = "Custom.Target";
+    // Item 1 sits in Sprint 1 (days 0..9) under Feature 10 under Epic 20; it moves to Sprint 2 (days 10..19).
+    const dated = {
+      ...loaded,
+      dateFields: { start: S, target: T },
+      typeFieldTypes: new Map(
+        ["Feat", "Epic"].map((t) => [
+          t,
+          new Map([
+            [S, "dateTime"],
+            [T, "dateTime"],
+          ]),
+        ]),
+      ),
+      levels: {
+        requirement: { types: ["Req"] },
+        card: { types: ["Feat"] },
+        task: { types: ["Job"] },
+      },
+      model: {
+        range: { start: 0, end: 30 },
+        items: [
+          {
+            id: 1,
+            outside: false,
+            type: "Req",
+            level: "requirement",
+            parentId: 10,
+            from: 0,
+            to: 10,
+          },
+          { id: 10, outside: false, type: "Feat", level: "card", parentId: 20, rev: 3 },
+          { id: 20, outside: false, type: "Epic", level: "group", rev: 4 },
+        ],
+      },
+    } as unknown as LoadedPlan;
+    const fields = (id: number) =>
+      id === 10 || id === 20
+        ? {
+            "System.WorkItemType": id === 10 ? "Feat" : "Epic",
+            [S]: "1970-01-01T00:00:00Z",
+            [T]: "1970-01-10T00:00:00Z",
+          }
+        : {};
+    const readMissing = vi.fn((ids: readonly number[]) =>
+      Promise.resolve(new Map(ids.map((id) => [id, id === 10 ? [req] : []]))),
+    );
+    const req = { id: 1, fields: { "System.WorkItemType": "Req", "System.IterationPath": FROM } };
+    const deps = (
+      gateway: PlannerWriterDeps["gateway"],
+    ): NonNullable<PlannerWriterDeps["dates"]> => {
+      return {
+        gateway,
+        readMissing,
+        childrenRead: () => true,
+      };
+    };
+
+    it("writes the Feature and Epic dates in the same group and undoes them with it", async () => {
+      const { writer, patches, posted } = setup({ plan: dated, dates: deps, fields });
+      await writer.drop(1, "A", 12);
+      expect(posted.at(-1)).toMatchObject({ type: "moveDialog", dialog: { itemId: 1 } });
+      await writer.confirm();
+      expect(patches.map((p) => p.id)).toEqual([1, 10, 20]);
+      expect(writer.changes()[0]?.lines.map((l) => [l.id, l.field])).toEqual([
+        [1, "System.IterationPath"],
+        [10, S],
+        [10, T],
+        [20, S],
+        [20, T],
+      ]);
+      await writer.undo("g1");
+      expect(patches.slice(3).map((p) => p.id)).toEqual([20, 10, 1]);
+    });
+
+    it("with the setting empty it writes only the move", async () => {
+      const { writer, patches } = setup({
+        plan: { ...dated, dateFields: {} } as LoadedPlan,
+        dates: deps,
+        fields,
+      });
+      await writer.drop(1, "A", 12);
+      expect(patches.map((p) => p.id)).toEqual([1]);
+      expect(readMissing).not.toHaveBeenCalled();
+    });
+
+    describe("sync dates (033/FR-004)", () => {
+      const date = (day: string) => `1970-01-${day}T00:00:00Z`;
+      // Feature 10 and Epic 20 end on day 19 but their PBI ends on day 9.
+      const stale = (id: number) => ({
+        ...fields(id),
+        ...(id === 10 || id === 20 ? { [T]: date("20") } : {}),
+      });
+      const source = (id: number, type: string) => ({
+        id,
+        rev: id * 10,
+        type,
+        title: `t${String(id)}`,
+        start: date("01"),
+        target: date("20"),
+      });
+      const withSources = {
+        ...dated,
+        dateSources: [source(10, "Feat"), source(20, "Epic")],
+      } as unknown as LoadedPlan;
+
+      it("lists the mismatches from the loaded plan with no request", async () => {
+        const { writer, posted, requests } = setup({
+          plan: withSources,
+          dates: deps,
+          fields: stale,
+        });
+        await writer.syncDates();
+        expect(posted.at(-1)).toMatchObject({
+          type: "dateMismatches",
+          features: 1,
+          epics: 1,
+          items: [{ id: 10 }, { id: 20 }],
+        });
+        expect(requests()).toBe(0);
+      });
+
+      it("leaves an item alone whose children were not all read", async () => {
+        const { writer, posted } = setup({
+          plan: withSources,
+          dates: (g) => ({ ...deps(g), childrenRead: (id) => id !== 10 }),
+          fields: stale,
+        });
+        await writer.syncDates();
+        expect(posted.at(-1)).toMatchObject({ type: "dateMismatches", items: [] });
+      });
+
+      it("writes them from a fresh read in one group and logs every line", async () => {
+        const { writer, patches, posted } = setup({
+          plan: withSources,
+          dates: deps,
+          fields: stale,
+        });
+        await writer.syncDates();
+        await writer.confirmSync();
+        expect(patches).toEqual([
+          {
+            id: 10,
+            body: [
+              { op: "test", path: "/rev", value: 100 },
+              { op: "add", path: `/fields/${T}`, value: date("10") },
+            ],
+          },
+          {
+            id: 20,
+            body: [
+              { op: "test", path: "/rev", value: 200 },
+              { op: "add", path: `/fields/${T}`, value: date("10") },
+            ],
+          },
+        ]);
+        expect(posted).toContainEqual({ type: "writeProgress", group: "g1", done: 2, total: 2 });
+        expect(posted.at(-1)).toEqual({ type: "pending", ids: [] });
+        expect(writer.changes()[0]?.lines.map((l) => [l.id, l.field])).toEqual([
+          [10, T],
+          [20, T],
+        ]);
+      });
+
+      it("writes nothing when the list changed since it was shown", async () => {
+        let fresh = false;
+        const { writer, patches, posted } = setup({
+          plan: withSources,
+          dates: deps,
+          fields: (id) => (fresh && id === 20 ? fields(id) : stale(id)),
+        });
+        await writer.syncDates();
+        fresh = true; // Epic 20 was fixed by someone else
+        await writer.confirmSync();
+        expect(patches).toEqual([]);
+        expect(posted.at(-1)).toMatchObject({
+          type: "dateMismatches",
+          changed: true,
+          items: [{ id: 10 }],
+        });
+      });
+
+      it("Cancel after the first of two items writes exactly one and keeps it undoable", async () => {
+        const ref: { writer?: PlannerWriter } = {};
+        const { writer, patches } = setup({
+          plan: withSources,
+          dates: deps,
+          fields: stale,
+          patch: (_id, n) => {
+            if (n === 1) ref.writer?.cancelSync();
+            return 200;
+          },
+        });
+        ref.writer = writer;
+        await writer.syncDates();
+        await writer.confirmSync();
+        expect(patches.map((p) => p.id)).toEqual([10]);
+        const [group] = writer.changes();
+        expect(group?.lines.map((l) => [l.id, l.field])).toEqual([[10, T]]);
+        await writer.undo("g1");
+        expect(patches.map((p) => p.id)).toEqual([10, 10]);
+      });
+
+      it("with the setting empty it lists nothing", async () => {
+        const { writer, posted, requests } = setup({
+          plan: { ...withSources, dateFields: {} } as LoadedPlan,
+          dates: deps,
+          fields: stale,
+        });
+        await writer.syncDates();
+        expect(posted.at(-1)).toMatchObject({ type: "dateMismatches", items: [] });
+        expect(requests()).toBe(0);
+      });
+    });
+  });
+});
+
+// Requirements 1 (in Sprint 1), 4 (already in Sprint 2) and 5 (Sprint 1) of lane A; 3 is team B's, not in the model.
+const severalPlan = {
+  ...parentPlan,
+  snapshot: {
+    items: [
+      ...(parentPlan.snapshot.items as unknown[]),
+      { id: 4, level: "requirement", lane: "A", iterationPath: TO },
+      { id: 5, level: "requirement", lane: "A", iterationPath: FROM },
+    ],
+  },
+  cadences: [
+    {
+      teams: ["A"],
+      sprints: [
+        { start: 0, end: 9, label: "Sprint 1", members: [sprint("Sprint 1", FROM, 0, 9)] },
+        { start: 10, end: 19, label: "Sprint 2", members: [sprint("Sprint 2", TO, 10, 19)] },
+        { start: 20, end: 29, label: "Sprint 3", members: [], projected: true },
+      ],
+    },
+  ],
+  model: {
+    items: [
+      ...(parentPlan.model.items as unknown[]),
+      { id: 4, outside: false, level: "requirement", team: "A", parentId: 20 },
+      { id: 5, outside: false, level: "requirement", team: "A", parentId: 20 },
+    ],
+  },
+} as unknown as LoadedPlan;
+const reqs = (id: number) =>
+  id === 4
+    ? { "System.WorkItemType": "Req", "System.State": "New", "System.IterationPath": TO }
+    : id === 5
+      ? { "System.WorkItemType": "Req", "System.State": "New" }
+      : feats(id);
+
+describe("PlannerWriter dropSeveral (033/FR-010)", () => {
+  it("asks first, writes one group of one PATCH per item, and Undo puts all back", async () => {
+    const { writer, patches, posted } = setup({ plan: severalPlan, fields: reqs });
+    await writer.dropSeveral([1, 5, 4], 12);
+    expect(patches).toEqual([]);
+    expect(posted.at(-1)).toMatchObject({
+      type: "moveDialog",
+      dialog: {
+        staying: [{ id: 4 }],
+        lines: [{ label: "#1" }, { label: "#5" }, { label: "stay" }],
+      },
+    });
+    await writer.confirm();
+    expect(patches.map((p) => p.id)).toEqual([1, 5]);
+    expect(patches[0]?.body).toEqual([
+      { op: "test", path: "/rev", value: 5 },
+      { op: "add", path: "/fields/System.IterationPath", value: TO },
+    ]);
+    expect(writer.changes()).toHaveLength(1);
+    expect(writer.changes()[0]?.lines.map((l) => l.id)).toEqual([1, 5]);
+    await writer.undo("g1");
+    expect(
+      patches
+        .slice(2)
+        .map((p) => p.id)
+        .sort((a, b) => a - b),
+    ).toEqual([1, 5]);
+    expect(writer.changes()[0]?.state).toBe("undone");
+  });
+
+  it("reads the items and their Tasks in two batches, not one request per item", async () => {
+    const { writer, requests } = setup({ plan: severalPlan, fields: reqs });
+    await writer.dropSeveral([1, 5], 12);
+    expect(requests()).toBe(1); // no child Tasks: the second batch is empty
+  });
+
+  it("one refusal refuses all and nothing is written", async () => {
+    const { writer, patches, posted, requests } = setup({ plan: severalPlan, fields: reqs });
+    await writer.dropSeveral([1, 5], 25); // projected sprint
+    await writer.dropSeveral([1, 5], 40); // no sprint
+    await writer.dropSeveral([1, 3], 12); // 3 is not in the model
+    await writer.dropSeveral([1, 2], 12); // 2 is a Feature
+    await writer.dropSeveral([4], 12); // all there already
+    await writer.dropSeveral([1, 99], 12); // not on the board
+    expect(patches).toEqual([]);
+    expect(posted.filter((m) => m.type === "error")).toHaveLength(6);
+    expect(posted.some((m) => m.type === "moveDialog")).toBe(false);
+    expect(requests()).toBe(0);
+  });
+});
+
+describe("PlannerWriter dropOnFeature, several (033/FR-010)", () => {
+  it("one dialog grouped per item, one PATCH per item, one group, Undo restores both", async () => {
+    const { writer, patches, posted } = setup({ plan: severalPlan, parent: 20, fields: reqs });
+    await writer.dropOnFeature([1, 5], 30, "A");
+    expect(patches).toEqual([]);
+    expect(
+      (posted.at(-1) as { dialog: { lines: { label: string }[] } }).dialog.lines.map(
+        (l) => l.label,
+      ),
+    ).toEqual(["#1 \u00b7 Parent", "#5 \u00b7 Parent"]);
+    await writer.confirm();
+    expect(patches.map((p) => p.id)).toEqual([1, 5]);
+    expect(writer.changes()).toHaveLength(1);
+    expect(writer.changes()[0]?.lines.map((l) => l.id)).toEqual([1, 5]);
+  });
+
+  it("an item already under the Feature stays; all of them there refuses; the Feature is read once", async () => {
+    const one = setup({ plan: severalPlan, parent: 30, fields: reqs });
+    await one.writer.dropOnFeature([5, 1], 30, "A"); // 1 is under 30 already
+    expect(one.posted.at(-1)).toMatchObject({
+      type: "moveDialog",
+      dialog: { staying: [{ id: 1 }] },
+    });
+    await one.writer.confirm();
+    expect(one.patches.map((p) => p.id)).toEqual([5]);
+    const all = setup({ plan: severalPlan, parent: 30, fields: reqs });
+    await all.writer.dropOnFeature([1, 1], 30, "A"); // one id: refuses as a single drop
+    expect(all.patches).toEqual([]);
+    expect(all.posted.at(-1)).toMatchObject({ type: "error" });
   });
 });

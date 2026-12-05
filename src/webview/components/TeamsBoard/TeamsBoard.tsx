@@ -1,9 +1,10 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, PointerEvent } from "react";
 import type { CadenceSprint } from "../../../core/planner/cadences.ts";
 import type { Day } from "../../../core/planner/dates.ts";
 import { inWindow, isEagle, type RenderWindow } from "../../../core/planner/geometry.ts";
 import type { NoSprintBox, TeamsLayout } from "../../../core/planner/layout.ts";
-import { DragLayer, dropAxis, type DropView } from "../DragLayer/DragLayer.tsx";
+import { cx } from "../cx.ts";
+import { DragLayer, dropAxis, dropLanes, type DropView } from "../DragLayer/DragLayer.tsx";
 import { LaneLabel, type LaneLabelProps } from "../LaneLabel/LaneLabel.tsx";
 import { PlanCard } from "../PlanCard/PlanCard.tsx";
 import type {
@@ -60,8 +61,14 @@ export interface TeamsBoardProps extends Omit<PlannerAxisProps, "drop"> {
   onSelect?: PlanCardCallbacks["onSelect"];
   /** Left out: the plan is locked and no card can be dragged. */
   onDragStart?: PlanCardCallbacks["onDragStart"];
+  /** The pointer went down on a Feature card (in the lane it is drawn in): the page starts a drag (033). */
+  onCardDragStart?: (id: number, lane: string, event: PointerEvent<HTMLElement>) => void;
   /** The item in the hand of a drag: its place stays, dashed and faded. */
   draggingId?: number;
+  /** Picked cards dragged together (033 FR-010): their places stay dashed too. */
+  draggingGroup?: readonly number[];
+  /** The cards picked with Shift + click: a ring. */
+  picked?: ReadonlySet<number>;
   /** Items whose write waits for Azure DevOps: a pending mark. */
   pending?: ReadonlySet<number>;
   /** A drag is over a lane: the days it would land on and the header of that sprint (032 T027). */
@@ -92,10 +99,14 @@ function NoSprintLine({
   labels,
   onOpen,
   onSelect,
+  picked,
+  draggingGroup,
 }: {
   box: NoSprintBox;
   items: ReadonlyMap<number, PlanItemModel>;
   labels: TeamsBoardLabels;
+  picked?: ReadonlySet<number> | undefined;
+  draggingGroup?: readonly number[] | undefined;
 } & Pick<PlanCardCallbacks, "onOpen" | "onSelect">) {
   const size = { width: box.w, height: box.h };
   if (!box.items.length) {
@@ -115,10 +126,23 @@ function NoSprintLine({
         return (
           <div
             key={entry.id}
-            className={s.chip}
+            className={cx(
+              s.chip,
+              picked?.has(entry.id) && s.picked,
+              draggingGroup?.includes(entry.id) && s.dragSource,
+            )}
             style={{ left: cell.x, top: cell.y, width: cell.w, ...hueOf(model.hue) }}
             data-id={entry.id}
             title={model.title}
+            aria-selected={picked?.has(entry.id) ? true : undefined}
+            // Shift + press picks the chip: the browser must not extend the text selection to it.
+            onMouseDown={
+              onSelect
+                ? (event) => {
+                    if (event.shiftKey) event.preventDefault();
+                  }
+                : undefined
+            }
             onClick={onSelect ? (event) => onSelect(entry.id, event.shiftKey) : undefined}
           >
             <RefBadge
@@ -159,7 +183,10 @@ export function TeamsBoard({
   onOpen,
   onSelect,
   onDragStart,
+  onCardDragStart,
   draggingId,
+  draggingGroup,
+  picked,
   pending,
   drop,
   ...axis
@@ -263,8 +290,14 @@ export function TeamsBoard({
                   height: box.h,
                   density,
                   eagle,
+                  ...(drop?.parent?.id === box.card.id && drop.lane === box.lane
+                    ? { dropTarget: drop.refused ? ("refused" as const) : ("ok" as const) }
+                    : {}),
                 }}
                 onToggle={() => onToggleCard?.(box.card.id)}
+                {...(onCardDragStart
+                  ? { onDragStart: (_id, event) => onCardDragStart(box.card.id, box.lane, event) }
+                  : {})}
               />
             </div>
           );
@@ -307,6 +340,8 @@ export function TeamsBoard({
             labels={labels}
             onOpen={onOpen}
             onSelect={onSelect}
+            picked={picked}
+            draggingGroup={draggingGroup}
           />
         ))}
       {layout.items
@@ -326,7 +361,10 @@ export function TeamsBoard({
                   width: box.w,
                   eagle,
                   ...(pending?.has(model.id) ? { pending: "move" as const, spinner: true } : {}),
-                  ...(draggingId === model.id ? { dragging: true } : {}),
+                  ...(draggingId === model.id || draggingGroup?.includes(model.id)
+                    ? { dragging: true }
+                    : {}),
+                  ...(picked?.has(model.id) ? { picked: true } : {}),
                 }}
                 onOpen={onOpen}
                 onSelect={onSelect}
@@ -336,17 +374,19 @@ export function TeamsBoard({
           );
         })}
       {drop &&
-        layout.lanes
-          .filter((box) => box.name === drop.lane)
-          .map((box) => (
-            <DragLayer
-              key="drag"
-              view={drop}
-              lane={box}
-              releaseStart={axis.releaseStart}
-              pxPerWeek={axis.pxPerWeek}
-            />
-          ))}
+        dropLanes(drop).flatMap((view) =>
+          layout.lanes
+            .filter((box) => box.name === view.lane)
+            .map((box) => (
+              <DragLayer
+                key={`drag|${view.lane}`}
+                view={view}
+                lane={box}
+                releaseStart={axis.releaseStart}
+                pxPerWeek={axis.pxPerWeek}
+              />
+            )),
+        )}
     </PlannerBoard>
   );
 }

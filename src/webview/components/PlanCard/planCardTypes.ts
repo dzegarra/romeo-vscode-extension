@@ -44,6 +44,8 @@ export interface PlanParentModel extends PlanCardBase {
   meta?: string;
   /** "5 cards": a group in compact; empty for one of a single sprint. */
   count?: string;
+  /** A requirement or bug in the hand is over this card (033 FR-007): outlined in blue, in red when it would be refused. */
+  dropTarget?: "ok" | "refused";
 }
 
 /** A requirement or a bug: a grey card with a border of the hue. */

@@ -32,6 +32,8 @@ export interface Team {
   /** The team field (`System.AreaPath` in the four processes, API-TEAM-6). */
   teamField: string;
   areas: AreaValue[];
+  /** The team field value a new item of the team gets (API-TEAM-6). */
+  defaultValue?: string | null;
   workingDays: string[];
   sprints: Sprint[];
   /** The sprint Azure DevOps calls current (API-TEAM-11), undefined when there is none. */

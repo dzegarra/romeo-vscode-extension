@@ -9,6 +9,7 @@ Guides for Romeo, the VS Code extension that brings your Azure DevOps sprint wor
 - [Team rules](team-rules.md): optional checks that flag work items and pull requests that break your team's conventions.
 - [Fill field values](fill-field-values.md): fill a field from a package, a pipeline or a command, and clear it when an item is reopened.
 - [Sprint timeline](sprint-timeline.md): your sprint on a days axis, and the whole team.
+- [Release planner](release-planner.md): a release across your teams: move PBIs and Features, keep dates in step.
 - [Settings](settings.md): every setting, with its default.
 - [Privacy](privacy.md): what Romeo contacts, stores and keeps.
 - [Troubleshooting](troubleshooting.md): messages you may see and what to do.

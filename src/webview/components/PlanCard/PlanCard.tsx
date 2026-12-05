@@ -36,7 +36,8 @@ const isItem = (model: PlanCardModel): model is PlanItemModel =>
 function PlanCardParent({
   model,
   onToggle,
-}: { model: PlanParentModel } & Pick<PlanCardCallbacks, "onToggle">) {
+  onDragStart,
+}: { model: PlanParentModel } & Pick<PlanCardCallbacks, "onToggle" | "onDragStart">) {
   const { level, id, title, open } = model;
   const group = level === "group";
   const comfortable = model.density === "comfortable";
@@ -44,6 +45,8 @@ function PlanCardParent({
   const eagle = model.eagle === true;
   const titleOnly = eagle || (model.width !== undefined && model.width <= TITLE_ONLY_WIDTH);
   const toggle = (): void => onToggle?.(id);
+  // A Feature card is dragged along its lane (033); a group is not.
+  const draggable = onDragStart !== undefined && model.level === "card" && id !== undefined;
   return (
     <div
       className={cx(
@@ -55,6 +58,8 @@ function PlanCardParent({
         open && s.open,
         model.error && s.error,
         model.unplanned && s.unplanned,
+        draggable && s.draggable,
+        model.dropTarget === "ok" && s.dropOk,
       )}
       style={{ "--hue": model.hue, width: model.width, height: model.height } as CSSProperties}
       role="button"
@@ -64,6 +69,15 @@ function PlanCardParent({
       title={`${title} · click anywhere on this card to ${open ? "fold" : "unfold"}`}
       data-id={id}
       data-tip={group ? "epic" : "feature"}
+      data-drop-target={model.dropTarget}
+      data-nopan={draggable ? "" : undefined}
+      onPointerDown={
+        draggable
+          ? (event) => {
+              if (event.button === 0) onDragStart(id, event);
+            }
+          : undefined
+      }
       onClick={toggle}
       onKeyDown={(event) => {
         if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
@@ -115,6 +129,10 @@ function PlanCardParent({
 export function PlanCard({ model, ...handlers }: PlanCardProps) {
   if (isItem(model)) return <PlanCardItem model={model} {...handlers} />;
   return (
-    <PlanCardParent model={model} {...(handlers.onToggle ? { onToggle: handlers.onToggle } : {})} />
+    <PlanCardParent
+      model={model}
+      {...(handlers.onToggle ? { onToggle: handlers.onToggle } : {})}
+      {...(handlers.onDragStart ? { onDragStart: handlers.onDragStart } : {})}
+    />
   );
 }

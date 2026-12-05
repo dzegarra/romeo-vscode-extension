@@ -18,6 +18,25 @@ export interface DropView {
   refused: boolean;
   /** "Drop: Sprint 5 · 10 wd", or why the drop is refused. */
   text: string;
+  /** Over a Feature card of the lane (033 FR-007): the card is outlined instead of the lane's days. */
+  parent?: { id: number };
+  /**
+   * Several picked cards dragged (033 FR-010): the sprint each involved lane would take them to, once per lane. The
+   * lane, zone and header of the view above are the ones under the pointer.
+   */
+  lanes?: readonly { lane: string; zone?: { from: Day; to: Day }; headerDay: Day }[];
+}
+
+/** The tint to draw: one view per involved lane of a group, or the view itself. */
+export function dropLanes(view: DropView): DropView[] {
+  if (!view.lanes) return [view];
+  const { zone: _zone, lanes, ...rest } = view;
+  return lanes.map((l) => ({
+    ...rest,
+    lane: l.lane,
+    headerDay: l.headerDay,
+    ...(l.zone ? { zone: l.zone } : {}),
+  }));
 }
 
 /** The card in the hand and where it is, in the box that holds it. */
@@ -27,6 +46,10 @@ export interface DragGhostBox {
   width: number;
   /** The title of the item. */
   title: string;
+  /** A Feature card in the hand (033): the outlined look of the old `featureGhost`. */
+  feature?: true;
+  /** Several picked cards go with it (033 FR-010): "+N", the number of the others. */
+  count?: number;
 }
 
 export interface DragLayerProps {
@@ -56,12 +79,17 @@ export function DragLabel({ view }: { view: Pick<DropView, "refused" | "text"> }
 export function DragGhost({ ghost, view }: { ghost: DragGhostBox; view?: DropView | undefined }) {
   return (
     <div
-      className={s.ghost}
+      className={cx(s.ghost, ghost.feature && s.ghostFeature)}
       style={{ left: ghost.left, top: ghost.top, width: ghost.width }}
       data-testid="drag-ghost"
     >
       {view && <DragLabel view={view} />}
       {ghost.title}
+      {ghost.count !== undefined && ghost.count > 0 && (
+        <span className={s.count} aria-label={`${String(ghost.count + 1)} work items`}>
+          +{ghost.count}
+        </span>
+      )}
     </div>
   );
 }
@@ -100,8 +128,5 @@ export function DragLayer({ view, lane, releaseStart, pxPerWeek, ghost }: DragLa
 }
 
 /** What the header row of the lane's cadence needs of a drop: the team, the day that picks the header, red or blue. */
-export const dropAxis = (view: DropView): { team: string; day: Day; refused: boolean } => ({
-  team: view.lane,
-  day: view.headerDay,
-  refused: view.refused,
-});
+export const dropAxis = (view: DropView): { team: string; day: Day; refused: boolean }[] =>
+  dropLanes(view).map((v) => ({ team: v.lane, day: v.headerDay, refused: v.refused }));

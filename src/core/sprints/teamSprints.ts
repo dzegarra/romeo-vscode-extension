@@ -56,6 +56,7 @@ export function buildTeam(a: TeamAnswers): Team {
       value: v.value,
       includeChildren: v.includeChildren,
     })),
+    ...(a.fields?.defaultValue ? { defaultValue: a.fields.defaultValue } : {}),
     workingDays: a.settings?.workingDays ?? [],
     sprints,
     ...(current ? { current } : {}),

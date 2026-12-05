@@ -12,6 +12,9 @@ describe("page messages of the Release planner are validated by the host (032 T0
       { type: "confirmMove" },
       { type: "cancelMove" },
       { type: "drop", id: 12, lane: "Team A", day: 20000 },
+      { type: "dropFeature", featureId: 20, lane: "Team A", grabDay: 20000, day: 20014 },
+      { type: "dropOnFeature", ids: [12], featureId: 20, lane: "Team A" },
+      { type: "dropSeveral", ids: [12, 13], day: 20000 },
       { type: "undo", group: "g1" },
       { type: "setEpicColour", id: 3, colour: "#aabbcc" },
       { type: "openItem", id: 42 },
@@ -56,6 +59,16 @@ describe("page messages of the Release planner are validated by the host (032 T0
       { type: "drop", id: 2 ** 53, lane: "A", day: 5 },
       { type: "drop", id: 1, lane: "", day: 5 },
       { type: "drop", id: 1, lane: long, day: 5 },
+      { type: "dropFeature", featureId: 20, lane: "A", day: 5 },
+      { type: "dropFeature", featureId: 0, lane: "A", grabDay: 1, day: 5 },
+      { type: "dropFeature", featureId: 20, lane: "A", grabDay: "1", day: 5 },
+      { type: "dropOnFeature", ids: [], featureId: 20, lane: "A" },
+      { type: "dropOnFeature", ids: [0], featureId: 20, lane: "A" },
+      { type: "dropOnFeature", ids: [1], featureId: 20 },
+      { type: "dropSeveral", ids: [], day: 5 },
+      { type: "dropSeveral", ids: [0, 1], day: 5 },
+      { type: "dropSeveral", ids: [1], day: 1.5 },
+      { type: "dropSeveral", ids: [1] },
       { type: "undo" },
       { type: "undo", group: long },
       { type: "openItem", id: "7" },
@@ -80,5 +93,15 @@ describe("page messages of the Release planner are validated by the host (032 T0
     ]) {
       expect(parsePlannerMessage(m)).toBeUndefined();
     }
+  });
+});
+
+describe("dropSeveral", () => {
+  it("drops repeated ids", () => {
+    expect(parsePlannerMessage({ type: "dropSeveral", ids: [3, 3, 4], day: 7 })).toEqual({
+      type: "dropSeveral",
+      ids: [3, 4],
+      day: 7,
+    });
   });
 });

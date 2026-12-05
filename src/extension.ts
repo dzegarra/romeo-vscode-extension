@@ -1743,6 +1743,12 @@ export function activate(context: vscode.ExtensionContext): void {
       const daysOff = sprint ? await teams.teamDaysOff(k, team, sprint.id) : [];
       return { workingDays: team.workingDays, daysOff };
     },
+    // The date lines of a move (033/FR-003): children read by the store.
+    dates: {
+      gateway,
+      readMissing: (ids) => plannerStore.readMissingChildren(ids),
+      childrenRead: (id) => plannerStore.childrenRead(id),
+    },
     storage: context.globalState,
     reload: () => plannerStore.load(),
     post: (m) => plannerPanel.send(m),
@@ -1763,6 +1769,12 @@ export function activate(context: vscode.ExtensionContext): void {
     options: () => plannerStore.options,
     unread: () => plannerStore.state.unread,
     changes: () => plannerWriter.changes(),
+    dateFields: () => {
+      const f = plannerStore.state.plan?.dateFields;
+      return !!f && (!!f.start || !!f.target);
+    },
+    dateMismatches: () => plannerWriter.mismatches(),
+    dateFieldProblems: () => plannerStore.state.plan?.dateFieldProblems,
     epicColours: () => {
       const chosen = plannerStore.state.plan?.epicColours;
       return chosen
@@ -1790,7 +1802,10 @@ export function activate(context: vscode.ExtensionContext): void {
       if (s.focused && plannerPanel.visible) void plannerStore.returned();
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (affectsPlanner(e) && plannerPanel.visible) void plannerStore.refresh();
+      if (affectsPlanner(e) && plannerPanel.visible) {
+        if (e.affectsConfiguration("romeo-azdo.planner.dateFields")) plannerStore.rebuild();
+        else void plannerStore.refresh();
+      }
     }),
   );
   registerPlannerCommand(context, { panel: plannerPanel });

@@ -50,10 +50,11 @@ interface Answers {
 const bodyOf = (init: RequestInit): string => (typeof init.body === "string" ? init.body : "");
 
 function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[] } = {}) {
-  const batches: { ids: number[]; fields?: string[] }[] = [];
+  const batches: { ids: number[]; fields?: string[]; $expand?: string }[] = [];
   const wiqls: string[] = [];
   const revs = new Map<number, number>();
   const answers: Answers = { changed: [], links: [], inPlan: [] };
+  const kids = new Map<number, number[]>([[271, [211, 215, 28]]]);
   const { gateway, calls } = makeGateway((url, init) => {
     const path = decodeURIComponent(url.pathname);
     if (path.endsWith("/_apis/teams")) return { body: loadFixture("_org/myTeams.json") };
@@ -75,13 +76,54 @@ function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[
           : answers.inPlan;
       return { body: { asOf: "2026-12-05T10:00:00Z", workItems: ids.map((id) => ({ id })) } };
     }
+    if (path.endsWith("/_apis/wit/fields"))
+      return {
+        body: {
+          value: [
+            { referenceName: "My.Start", name: "Start", type: "dateTime" },
+            { referenceName: "My.Target", name: "Target", type: "dateTime" },
+            { referenceName: "My.Text", name: "Text", type: "string" },
+          ],
+        },
+      };
+    const typeFieldsOf = /\/workitemtypes\/([^/]+)\/fields$/.exec(path)?.[1];
+    if (typeFieldsOf)
+      return {
+        body: {
+          count: 2,
+          value: [
+            { referenceName: "System.Title", name: "Title", alwaysRequired: true },
+            ...(typeFieldsOf === "Epic" ? [] : [{ referenceName: "My.Start", name: "Start" }]),
+            { referenceName: "My.Text", name: "Text" },
+          ],
+        },
+      };
     if (path.endsWith("/_apis/wit/reporting/workitemlinks"))
       return {
         body: { values: answers.links.map((attributes) => ({ attributes })), isLastBatch: true },
       };
     if (path.endsWith("/_apis/wit/workitemsbatch")) {
-      const body = JSON.parse(bodyOf(init)) as { ids: number[]; fields: string[] };
+      const body = JSON.parse(bodyOf(init)) as {
+        ids: number[];
+        fields: string[];
+        $expand?: string;
+      };
       batches.push(body);
+      if (body.$expand)
+        return {
+          body: {
+            value: body.ids.map((id) => ({
+              id,
+              rev: revs.get(id) ?? items.find((i) => i.id === id)?.rev ?? 1,
+              fields: items.find((i) => i.id === id)?.fields ?? {},
+              url: "",
+              relations: (kids.get(id) ?? []).map((k) => ({
+                rel: "System.LinkTypes.Hierarchy-Forward",
+                url: `https://x/_apis/wit/workItems/${k}`,
+              })),
+            })),
+          },
+        };
       return {
         body: {
           value: body.ids.flatMap((id) => {
@@ -118,6 +160,7 @@ function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[
     epicColours: {},
     hideTitlePrefixes: false,
     refreshOnReturn: true,
+    dateFields: {},
     ...over.settings,
   };
   const store = new PlannerStore({
@@ -137,7 +180,7 @@ function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[
     disk: new DiskCache(disk.store),
     today: () => dayOfDate(new Date("2026-12-08")),
   });
-  return { store, calls, batches, wiqls, revs, memory, gateway, disk, answers };
+  return { store, calls, batches, wiqls, revs, memory, gateway, disk, answers, settings };
 }
 
 const full = (b: { fields?: string[] }): boolean => (b.fields?.length ?? 0) > 3;
@@ -321,5 +364,109 @@ describe("planner store: refresh on return (PLANNER-187, API-WI-7)", () => {
     const n = hidden.calls.length;
     await hidden.store.returned();
     expect(hidden.calls).toHaveLength(n);
+  });
+});
+
+describe("planner store: date fields and children (033 FR-001, FR-012, FR-013)", () => {
+  it("empty setting: the fields of the batches are 032's; set: the date fields join them", async () => {
+    const a = setup();
+    a.store.setVisible(true);
+    await a.store.load();
+    expect(a.batches.some((b) => b.fields?.includes("My.Start"))).toBe(false);
+    const b = setup({ settings: { dateFields: { start: "My.Start", target: "My.Target" } } });
+    b.store.setVisible(true);
+    await b.store.load();
+    expect(b.batches.filter(full).every((x) => x.fields?.includes("My.Start"))).toBe(true);
+    expect(b.batches.filter(full).every((x) => x.fields?.includes("My.Target"))).toBe(true);
+    expect(b.store.state.plan?.dateFields).toEqual({ start: "My.Start", target: "My.Target" });
+  });
+
+  it("a change of the setting builds the model again with no request", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    const before = t.calls.length;
+    let fired = 0;
+    t.store.onDidChange(() => fired++);
+    t.settings.dateFields = { start: "My.Start" };
+    t.store.rebuild();
+    expect(t.calls.length).toBe(before);
+    expect(fired).toBe(1);
+    expect(t.store.state.plan?.dateFields).toEqual({ start: "My.Start" });
+    expect(t.store.state.plan?.model.range).toBeDefined();
+  });
+
+  it("children: not read after a load; one relations batch, then the missing children, once", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    expect(t.store.childrenRead(271)).toBe(false);
+    t.batches.length = 0;
+    const kids = await t.store.readMissingChildren([271]);
+    expect(t.store.childrenRead(271)).toBe(true);
+    expect(kids.get(271)?.map((k) => k.id)).toEqual([28, 211, 215]);
+    expect(t.batches.map((b) => b.ids)).toEqual([[28]]); // 271's relations came with the load
+    const calls = t.calls.length;
+    await t.store.readMissingChildren([271]);
+    expect(t.calls.length).toBe(calls);
+    await t.store.load();
+    expect(t.store.childrenRead(271)).toBe(false);
+  });
+
+  it("Features and Epics are read with relations and no fields; the others as before", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    const withRel = t.batches.filter((b) => b.$expand === "relations");
+    expect(withRel.length).toBeGreaterThan(0);
+    expect(withRel.every((b) => b.fields === undefined)).toBe(true);
+    expect(withRel.some((b) => b.ids.includes(271))).toBe(true);
+    expect(t.batches.filter(full).some((b) => b.ids.includes(271))).toBe(false);
+    expect(t.store.state.plan?.model.stats.requirements).toBeGreaterThan(0);
+    // 271 has a child outside the plan; a Feature whose children are all held is complete
+    expect(t.store.childrenRead(271)).toBe(false);
+    const complete = withRel.flatMap((b) => b.ids).filter((id) => id !== 271);
+    expect(complete.some((id) => t.store.childrenRead(id))).toBe(true);
+  });
+
+  it("readMissingChildren reads relations only for ids the load did not", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    t.batches.length = 0;
+    await t.store.readMissingChildren([271, 211]);
+    expect(t.batches.filter((b) => b.$expand).map((b) => b.ids)).toEqual([[211]]);
+    expect(t.store.childrenRead(271)).toBe(true);
+  });
+
+  it("date fields: the type fields are read only when the setting is set, once per hour", async () => {
+    const a = setup();
+    a.store.setVisible(true);
+    await a.store.load();
+    expect(a.calls.some((c) => c.url.pathname.endsWith("/_apis/wit/fields"))).toBe(false);
+    expect(a.store.state.plan?.dateFieldProblems).toEqual([]);
+    const b = setup({ settings: { dateFields: { start: "My.Start", target: "My.Target" } } });
+    b.store.setVisible(true);
+    await b.store.load();
+    const fieldReads = () =>
+      b.calls.filter((c) => c.url.pathname.endsWith("/_apis/wit/fields")).length;
+    expect(fieldReads()).toBe(1);
+    const plan = b.store.state.plan!;
+    expect(plan.typeFieldTypes.get("Feature")?.get("My.Start")).toBe("dateTime");
+    expect(plan.dateFieldProblems).toContain("Epic has no My.Start");
+    expect(plan.dateFieldProblems.some((m) => m.startsWith("Feature"))).toBe(true); // My.Target
+    await b.store.load();
+    expect(fieldReads()).toBe(1);
+  });
+
+  it("more than 200 ids go in batches of at most 200", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    const ids = Array.from({ length: 450 }, (_, i) => 5000 + i);
+    t.batches.length = 0;
+    await t.store.readMissingChildren(ids);
+    expect(t.batches.length).toBe(3);
+    expect(Math.max(...t.batches.map((b) => b.ids.length))).toBe(200);
   });
 });

@@ -4,6 +4,7 @@ import type { DateRange } from "../sprints/workingDays";
 import { samePath } from "../sprints/paths";
 import { cadenceSlots } from "./slots";
 import { workingDaysBetween, type Day } from "./dates";
+import { shiftBy } from "./featureShift";
 import type { TeamSprint } from "./release";
 import type { DropTarget, PlanItem } from "../../webview/plannerProtocol";
 
@@ -70,4 +71,56 @@ export function dropTarget(input: DropInput): DropResult {
     return refused(`It is already in ${sprint.name}.`);
   }
   return base;
+}
+
+export interface FeatureDropInput {
+  /** The lane under the pointer (the team's name). */
+  lane: string;
+  /** The planner's sprints (the lane team's count). */
+  sprints: readonly TeamSprint[];
+  /** The day under the pointer when the card was grabbed, and now. */
+  grabDay: Day;
+  day: Day;
+  /** The lane the Feature card was dragged from. */
+  feature: { lane: string };
+  workingDays?: readonly string[];
+  daysOff?: readonly DateRange[];
+}
+
+export interface FeatureDropResult extends DropResult {
+  /** Sprints to shift by, when the pointer is over a sprint of the lane. */
+  by?: number;
+}
+
+const plural = (n: number): string => `${String(n)} sprint${n === 1 ? "" : "s"}`;
+
+/**
+ * Where a dragged Feature card would land (FR-005): the sprint of the lane's team under the pointer, and how many
+ * sprints that is from the one under the grab. Refuses what the page can know (another lane, no sprint, a projected
+ * sprint, no shift); the host checks the items again (`shiftFeature`). Pure.
+ */
+export function featureDropTarget(input: FeatureDropInput): FeatureDropResult {
+  const { lane } = input;
+  const mine = input.sprints.filter((s) => s.team === lane);
+  const hit = slotAtDay(mine, input.day);
+  const sprint = hit?.sprint;
+  const base: FeatureDropResult = { lane };
+  if (hit && sprint) {
+    base.sprint = sprint;
+    base.highlight = { from: hit.from, to: hit.to };
+  }
+  const refused = (reason: string): FeatureDropResult => ({ ...base, refused: reason });
+  if (input.feature.lane !== lane) {
+    return refused("A card cannot change lane: it would change its area.");
+  }
+  if (!sprint) return refused("There is no sprint there.");
+  if (sprint.projected) return refused(`${sprint.name} is not created yet.`);
+  const by = shiftBy(input.sprints, lane, input.grabDay, input.day);
+  if (by === undefined) return refused("There is no sprint there.");
+  if (by === 0) return { ...refused("Drop the card on another sprint."), by };
+  return {
+    ...base,
+    by,
+    label: `Shift ${by > 0 ? "+" : "\u2212"}${plural(Math.abs(by))} \u00b7 ${sprint.name}`,
+  };
 }

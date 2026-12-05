@@ -1,6 +1,6 @@
 // Undo of a change group: the PATCHes that put the old values back, each tested against the revision of our
 // own write, so a work item someone changed since is not written but reported as a conflict line (FR-014).
-import type { ChangeGroup, ChangeLine } from "../../webview/plannerProtocol";
+import type { ChangeGroup, ChangeLine, RelationChange } from "../../webview/plannerProtocol";
 import type { JsonPatchOp } from "./writes";
 
 /** The PATCH of one work item. */
@@ -11,6 +11,8 @@ export interface UndoWrite {
   ops: JsonPatchOp[];
   /** The lines this write undoes. */
   lines: ChangeLine[];
+  /** A parent swap to put back: the host resolves the relation index fresh and adds the operations (`relationOps`). */
+  relation?: RelationChange;
 }
 
 export type UndoOutcome =
@@ -31,7 +33,21 @@ export function planUndo(group: ChangeGroup): UndoWrite[] {
   const writes: UndoWrite[] = [];
   for (const [id, lines] of byId) {
     const oldest = new Map<string, string>();
-    for (const line of lines) if (!oldest.has(line.field)) oldest.set(line.field, line.old);
+    for (const line of lines) {
+      if (line.relation) continue;
+      if (!oldest.has(line.field)) oldest.set(line.field, line.old);
+    }
+    const swaps = lines.flatMap((l) => (l.relation ? [l.relation] : []));
+    const first = swaps[0];
+    const last = swaps.at(-1);
+    const relation: RelationChange | undefined =
+      first && last
+        ? {
+            rel: first.rel,
+            ...(first.oldParent === undefined ? {} : { oldParent: first.oldParent }),
+            newParent: last.newParent,
+          }
+        : undefined;
     const ops: JsonPatchOp[] = [
       { op: "test", path: "/rev", value: Math.max(...lines.map((l) => l.rev)) },
       ...[...oldest].map(([field, old]): JsonPatchOp =>
@@ -40,7 +56,13 @@ export function planUndo(group: ChangeGroup): UndoWrite[] {
           : { op: "replace", path: `/fields/${field}`, value: old },
       ),
     ];
-    writes.push({ id, rev: Math.max(...lines.map((l) => l.rev)), ops, lines });
+    writes.push({
+      id,
+      rev: Math.max(...lines.map((l) => l.rev)),
+      ops,
+      lines,
+      ...(relation ? { relation } : {}),
+    });
   }
   return writes.reverse();
 }
@@ -74,4 +96,48 @@ export function afterUndo(group: ChangeGroup, outcomes: readonly UndoOutcome[]):
     state: left.length === group.lines.length ? group.state : "partly",
     error: problems.join("\n"),
   };
+}
+
+const parentIdOf = (url: string): number | undefined => {
+  const n = Number(/(\d+)\/?$/.exec(url)?.[1]);
+  return Number.isSafeInteger(n) && n > 0 ? n : undefined;
+};
+
+/**
+ * The operations that put a parent swap back, from the item as read just now: `remove` the relation to the parent the
+ * drop set (its index in the fresh read), `add` the old one (its URL from the removed relation's, same organization),
+ * then the field restores. The revision test is the one `planUndo` took from our write's answer. Undefined when the
+ * item no longer has the parent we set: someone changed it since (a conflict).
+ */
+export function relationOps(
+  write: UndoWrite,
+  relations: readonly { rel: string; url: string }[],
+): JsonPatchOp[] | undefined {
+  const change = write.relation;
+  if (!change) return write.ops;
+  const index = relations.findIndex(
+    (r) => r.rel === change.rel && parentIdOf(r.url) === change.newParent,
+  );
+  const current = relations[index];
+  if (!current) return undefined;
+  const [test, ...fields] = write.ops;
+  const back: JsonPatchOp[] =
+    change.oldParent === undefined
+      ? []
+      : [
+          {
+            op: "add",
+            path: "/relations/-",
+            value: {
+              rel: change.rel,
+              url: current.url.replace(/\d+\/?$/, String(change.oldParent)),
+            },
+          },
+        ];
+  return [
+    test as JsonPatchOp,
+    { op: "remove", path: `/relations/${String(index)}` },
+    ...back,
+    ...fields,
+  ];
 }

@@ -219,6 +219,98 @@ describe("planner page (032 T020)", () => {
       await act(async () => new Promise((r) => setTimeout(r, 80)));
     });
 
+    /** Shift + click on a card. */
+    const shiftClick = async (el: Element) =>
+      act(async () => el.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true })));
+
+    it("Shift + click picks cards, a plain click and Esc let them go (033 FR-009)", async () => {
+      const h = installHarness();
+      const first = await openItems(h);
+      const second = [...host!.querySelectorAll<HTMLElement>('[data-tip="item"]')].find(
+        (el) => el !== first,
+      )!;
+      await shiftClick(first);
+      await shiftClick(second);
+      expect(host!.querySelectorAll('[data-tip="item"][aria-selected="true"]')).toHaveLength(2);
+      await shiftClick(second);
+      expect(host!.querySelectorAll('[data-tip="item"][aria-selected="true"]')).toHaveLength(1);
+      await act(async () =>
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+      );
+      expect(host!.querySelectorAll('[aria-selected="true"]')).toHaveLength(0);
+      await shiftClick(first);
+      await click(first);
+      expect(host!.querySelectorAll('[aria-selected="true"]')).toHaveLength(0);
+    });
+
+    it("unlocked: a picked card drags all of them: +N, dashed places, dropSeveral", async () => {
+      const h = installHarness();
+      const first = await openItems(h);
+      const second = [...host!.querySelectorAll<HTMLElement>('[data-tip="item"]')].find(
+        (el) => el !== first,
+      )!;
+      await act(async () => h.send({ type: "lockState", locked: false, remainingMinutes: 10 }));
+      await shiftClick(first);
+      await shiftClick(second);
+      await dragTo(first, 1, false);
+      expect(host!.querySelector('[data-testid="drag-ghost"]')?.textContent).toContain("+1");
+      expect(host!.querySelectorAll('[data-tip="item"][class*="dragSource"]')).toHaveLength(2);
+      await act(async () => window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true })));
+      const drop = h.posted.find((m) => (m as { type: string }).type === "dropSeveral") as
+        | { ids: number[]; day: number }
+        | undefined;
+      expect(drop?.ids).toEqual([Number(first.dataset["id"]), Number(second.dataset["id"])]);
+      await act(async () => new Promise((r) => setTimeout(r, 80)));
+    });
+
+    it("unlocked: a Feature card dragged to a later sprint shows the shift and posts dropFeature", async () => {
+      const h = installHarness();
+      await openItems(h);
+      await act(async () => h.send({ type: "lockState", locked: false, remainingMinutes: 10 }));
+      const feature = host!.querySelector<HTMLElement>('[data-tip="feature"]')!;
+      await dragTo(feature, 2, false);
+      expect(host!.querySelector('[data-testid="drop-zone"]')).not.toBeNull();
+      expect(text()).toMatch(/Shift \+\d sprints? · Sprint \d/);
+      await act(async () => window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true })));
+      const drop = h.posted.find((m) => (m as { type: string }).type === "dropFeature") as
+        | { featureId: number; lane: string; grabDay: number; day: number }
+        | undefined;
+      expect(drop).toMatchObject({ type: "dropFeature", lane: "Team A" });
+      expect(drop!.day).toBeGreaterThan(drop!.grabDay);
+      await act(async () => new Promise((r) => setTimeout(r, 80)));
+    });
+
+    it("unlocked: a Feature card dropped on the sprint it came from is refused and posts nothing", async () => {
+      const h = installHarness();
+      await openItems(h);
+      await act(async () => h.send({ type: "lockState", locked: false, remainingMinutes: 10 }));
+      const feature = host!.querySelector<HTMLElement>('[data-tip="feature"]')!;
+      const from = feature.getBoundingClientRect();
+      await act(async () =>
+        feature.dispatchEvent(
+          new PointerEvent("pointerdown", {
+            bubbles: true,
+            button: 0,
+            clientX: from.left + 20,
+            clientY: from.top + 6,
+          }),
+        ),
+      );
+      await act(async () =>
+        window.dispatchEvent(
+          new PointerEvent("pointermove", {
+            bubbles: true,
+            clientX: from.left + 30,
+            clientY: from.top + 10,
+          }),
+        ),
+      );
+      expect(text()).toMatch(/another sprint/i);
+      await act(async () => window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true })));
+      expect(h.posted.some((m) => (m as { type: string }).type === "dropFeature")).toBe(false);
+      await act(async () => new Promise((r) => setTimeout(r, 80)));
+    });
+
     it("unlocked: a mouse drag of a card does not pan the board", async () => {
       const h = installHarness();
       const card = await openItems(h);

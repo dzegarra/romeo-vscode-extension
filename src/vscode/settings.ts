@@ -3,7 +3,7 @@ import type { TimelineView } from "../core/timeline/types";
 import { normalizeZoom, normalizeZoomModifier } from "../core/timeline/zoom";
 import { DEFAULT_DONE_FOR_DEPENDENCIES } from "../core/links/openPredecessors";
 import { photosEnabled } from "../core/avatars/settings";
-import type { PlannerSettings } from "../store/plannerStore";
+import type { DateFields, PlannerSettings } from "../store/plannerStore";
 import type { Overrides } from "../core/planner/colours";
 import type { TeamPeopleSettings } from "../store/teamPeopleStore";
 import type { StateCategory } from "../core/process/model";
@@ -389,6 +389,15 @@ export function affectsTimeline(e: vscode.ConfigurationChangeEvent): boolean {
   return e.affectsConfiguration(`${SECTION}.timeline`);
 }
 
+/** 033/FR-001: the reference names of the start and target date fields; empty or other values are left out. */
+export function plannerDateFields(raw: Record<string, unknown> | undefined): DateFields {
+  const name = (v: unknown): string | undefined =>
+    typeof v === "string" && v.trim() ? v.trim() : undefined;
+  const start = name(raw?.start);
+  const target = name(raw?.target);
+  return { ...(start ? { start } : {}), ...(target ? { target } : {}) };
+}
+
 /** 032: the Release planner's settings, read on every load. */
 export function plannerSettings(): PlannerSettings {
   const c = config();
@@ -403,6 +412,7 @@ export function plannerSettings(): PlannerSettings {
     ) as Overrides,
     hideTitlePrefixes: c.get<boolean>("planner.hideTitlePrefixes") !== false,
     refreshOnReturn: c.get<boolean>("planner.refreshOnReturn") !== false,
+    dateFields: plannerDateFields(c.get<Record<string, unknown>>("planner.dateFields")),
   };
 }
 

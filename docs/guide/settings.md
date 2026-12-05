@@ -155,14 +155,15 @@ The glossary also lists the exact names of your project's types, states, tags an
 
 ## Release planner
 
-| Setting                                | Type    | Default | What it does                                                                                              |
-| -------------------------------------- | ------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| `romeo-azdo.planner.teams`             | array   | `[]`    | The teams the planner draws, one lane each. Empty: the teams you follow (`romeo-azdo.teams.followed`).    |
-| `romeo-azdo.planner.release`           | string  | `""`    | The iteration node the planner opens. Empty: the release of the current sprint of the first planner team. |
-| `romeo-azdo.planner.lockAfterMinutes`  | number  | `10`    | The planner locks again after this many minutes without a move (1 to 240).                                |
-| `romeo-azdo.planner.epicColours`       | object  | `{}`    | The colour of an Epic by its id, written by the colour picker of the Epic label.                          |
-| `romeo-azdo.planner.hideTitlePrefixes` | boolean | `true`  | Cards hide the prefix of their title, such as `[Platform UI]`; hover cards keep it.                       |
-| `romeo-azdo.planner.refreshOnReturn`   | boolean | `true`  | When you come back to the planner, check whether the plan changed and read it again only then.            |
+| Setting                                | Type    | Default | What it does                                                                                                                                                                                  |
+| -------------------------------------- | ------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `romeo-azdo.planner.teams`             | array   | `[]`    | The teams the planner draws, one lane each. Empty: the teams you follow (`romeo-azdo.teams.followed`).                                                                                        |
+| `romeo-azdo.planner.release`           | string  | `""`    | The iteration node the planner opens. Empty: the release of the current sprint of the first planner team.                                                                                     |
+| `romeo-azdo.planner.lockAfterMinutes`  | number  | `10`    | The planner locks again after this many minutes without a move (1 to 240).                                                                                                                    |
+| `romeo-azdo.planner.epicColours`       | object  | `{}`    | The colour of an Epic by its id, written by the colour picker of the Epic label.                                                                                                              |
+| `romeo-azdo.planner.hideTitlePrefixes` | boolean | `true`  | Cards hide the prefix of their title, such as `[Platform UI]`; hover cards keep it.                                                                                                           |
+| `romeo-azdo.planner.refreshOnReturn`   | boolean | `true`  | When you come back to the planner, check whether the plan changed and read it again only then.                                                                                                |
+| `romeo-azdo.planner.dateFields`        | object  | `{}`    | The reference names of the start and target date fields, `{ "start": …, "target": … }`. The planner keeps those dates in step with the sprints of the children. Empty: it never writes dates. |
 
 ## Team rules
 
