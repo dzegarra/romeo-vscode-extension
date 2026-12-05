@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeGateway } from "../../../test/support/fakeGateway";
 import { iterationChanges } from "./pullRequests";
-import { coverageSummary, firstFailedTest, runStatistics, testRuns } from "./tests";
+import { coverageCounts, coverageSummary, firstFailedTest, runStatistics, testRuns } from "./tests";
 
 describe("iterationChanges (API-PR-5)", () => {
   const entries = (n: number) => ({ changeEntries: Array.from({ length: n }, () => ({})) });
@@ -90,6 +90,17 @@ describe("testRuns, runStatistics, coverageSummary (API-TST-1 to 3)", () => {
     expect(url.searchParams.get("buildId")).toBe("87");
     expect(url.searchParams.get("api-version")).toBe("7.1-preview.1");
     expect(await coverageSummary(gateway, "o", "p", 85)).toBeUndefined();
+  });
+
+  it("coverageCounts: the percentage with the covered and total lines", async () => {
+    const { gateway } = makeGateway([
+      { body: { coverageData: [{ coverageStats: [{ label: "Lines", total: 8, covered: 6 }] }] } },
+    ]);
+    expect(await coverageCounts(gateway, "o", "p", 1)).toEqual({
+      percent: 75,
+      covered: 6,
+      total: 8,
+    });
   });
 });
 

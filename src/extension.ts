@@ -14,6 +14,7 @@ import {
 } from "./azdo/endpoints/builds";
 import { ActiveRunsLoader } from "./core/ci/activeRuns";
 import { PrRunsStore } from "./store/prRunsStore";
+import { BranchRunExtras } from "./store/branchRunExtras";
 import { RunDetailsReader } from "./store/runDetails";
 import { CoverageRecordsStore } from "./vscode/coverageRecordsStore";
 import { CiStatusBar } from "./vscode/ciStatusBar";
@@ -179,7 +180,13 @@ import {
   pullRequestCommits,
   pullRequestWorkItemIds,
 } from "./azdo/endpoints/pullRequests";
-import { coverageSummary, firstFailedTest, runStatistics, testRuns } from "./azdo/endpoints/tests";
+import {
+  coverageCounts,
+  coverageSummary,
+  firstFailedTest,
+  runStatistics,
+  testRuns,
+} from "./azdo/endpoints/tests";
 import { GitState } from "./vscode/gitState";
 import { StatusBarStore } from "./store/statusBarStore";
 import { registerStatusBarCommand, WorkItemStatusBarItem } from "./vscode/statusBarItem";
@@ -1181,13 +1188,6 @@ export function activate(context: vscode.ExtensionContext): void {
     ciGroups: () => ciStatusBar.groups(),
   });
   // The sidebar areas (T009) share the store; `hidden` redraws them through the config listener.
-  view.setBranchRunsStore(branchRuns, { userId: () => connection.ready?.me.id });
-  context.subscriptions.push(
-    activityBadge,
-    branchAlert,
-    branchWatch,
-    branchRuns.onDidChange((snapshots) => void branchAlert.update(snapshots)),
-  );
   // The CI runs of the user's PRs (024 US2): the idle read is the project builds read above; the
   // tests, coverage and failure cause of a finished run come from `runDetails` (once per run).
   const runDetails = new RunDetailsReader({
@@ -1197,6 +1197,29 @@ export function activate(context: vscode.ExtensionContext): void {
     coverage: (org, project, id) => coverageSummary(gateway, org, project, id),
     timeline: (org, project, id) => buildTimeline(gateway, org, project, id),
   });
+  // Coverage of the green runs and the failure cause of the red ones, for the areas.
+  const branchExtras = new BranchRunExtras({
+    coverage: (org, project, id) => coverageCounts(gateway, org, project, id),
+    enrich: (c, runs) => runDetails.enrich(c, runs),
+  });
+  view.setBranchRunsStore(branchRuns, {
+    userId: () => connection.ready?.me.id,
+    details: (s) => branchExtras.details(s),
+    coverage: (s) => branchExtras.coverage(s),
+  });
+  branchExtras.update(connection.ready?.connection, branchRuns.snapshots);
+  context.subscriptions.push(
+    branchExtras,
+    branchExtras.onDidChange(() => view.refreshAreas()),
+    branchRuns.onDidChange((snapshots) =>
+      branchExtras.update(connection.ready?.connection, snapshots),
+    ),
+    connection.onDidChange(() => branchExtras.clear()),
+    activityBadge,
+    branchAlert,
+    branchWatch,
+    branchRuns.onDidChange((snapshots) => void branchAlert.update(snapshots)),
+  );
   const prRunsStore = new PrRunsStore({
     fetch: shared.fetch,
     loader: activeRunsLoader,
