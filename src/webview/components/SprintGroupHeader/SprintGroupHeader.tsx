@@ -1,6 +1,4 @@
-import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import { DURATION, EASE } from "../../motion.tsx";
 import { Badge } from "../Badge/Badge.tsx";
 import { Glyph } from "../icons.tsx";
 import { Progress } from "../Progress/Progress.tsx";
@@ -100,14 +98,6 @@ export function teamsTip(teams: { name: string }[]): string {
     : `Teams: ${teams.map((x) => x.name).join(", ")}`;
 }
 
-const FADE = { duration: DURATION.fast, ease: EASE } as const;
-const FACE = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1 },
-  exit: { opacity: 0 },
-  transition: FADE,
-} as const;
-
 export function SprintGroupHeader(p: SprintGroupHeaderProps) {
   const [hover, setHover] = useState(false);
   const fold = (
@@ -133,6 +123,8 @@ export function SprintGroupHeader(p: SprintGroupHeaderProps) {
   const showDates = hover && p.dates !== undefined && p.badge !== undefined;
   const hasBar = (swapBar ? whole.total : mine.total) > 0 || (whole?.total ?? 0) > 0;
   const count = `${shown.done}/${shown.total}`;
+  const mineCount = `${mine.done}/${mine.total}`;
+  const wholeCount = whole ? `${whole.done}/${whole.total}` : "";
   const badge = p.badge ? (
     <Hint text={p.datesFull ?? p.badge}>
       <span className={s.badge}>
@@ -165,19 +157,16 @@ export function SprintGroupHeader(p: SprintGroupHeaderProps) {
         )}
         {hasBar && !p.loading ? <span className={s.inline}>{count}</span> : null}
         <span className={s.slot}>
-          <AnimatePresence mode="popLayout" initial={false}>
-            {showDates ? (
-              <motion.span key="dates" className={s.face} {...FACE}>
-                <Badge tone="neutral" icon="calendar">
-                  {p.dates}
-                </Badge>
-              </motion.span>
-            ) : (
-              <motion.span key="badge" className={s.face} {...FACE}>
-                {badge}
-              </motion.span>
-            )}
-          </AnimatePresence>
+          <span className={s.face} data-off={showDates ? "" : undefined} aria-hidden={showDates}>
+            {badge}
+          </span>
+          {p.dates !== undefined && p.badge !== undefined ? (
+            <span className={s.face} data-off={showDates ? undefined : ""} aria-hidden={!showDates}>
+              <Badge tone="neutral" icon="calendar">
+                {p.dates}
+              </Badge>
+            </span>
+          ) : null}
         </span>
       </div>
       <div className={s.line2}>
@@ -196,11 +185,18 @@ export function SprintGroupHeader(p: SprintGroupHeaderProps) {
                   : {})}
               />
               <span className={s.count}>
-                <AnimatePresence mode="popLayout" initial={false}>
-                  <motion.span key={count} className={s.face} {...FACE}>
-                    {count}
-                  </motion.span>
-                </AnimatePresence>
+                <span className={s.face} data-off={swapBar ? "" : undefined} aria-hidden={swapBar}>
+                  {mineCount}
+                </span>
+                {whole ? (
+                  <span
+                    className={s.face}
+                    data-off={swapBar ? undefined : ""}
+                    aria-hidden={!swapBar}
+                  >
+                    {wholeCount}
+                  </span>
+                ) : null}
               </span>
             </div>
           </Hint>

@@ -46,15 +46,36 @@
   display: inline-flex;
   border-radius: var(--radius-sm);
 }
-/* The badge and the dates share one slot; the leaving face is popped out of the flow. */
+/* The badge and the dates (and the two counts) are stacked in one grid cell: the slot is as wide as
+   the widest face, so the line never moves (031 FR-006). The swap is a short roll: the resting face
+   (first) fades out upwards while the hover face (second) rises from below into its place; on
+   leave, the same in reverse. Reduced motion: fade only. */
+.slot,
+.count {
+  display: grid;
+  justify-items: end;
+}
 .slot {
-  position: relative;
-  display: inline-flex;
-  justify-content: flex-end;
   flex: none;
 }
 .face {
+  grid-area: 1 / 1;
   display: inline-flex;
+  transition:
+    opacity 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.face[data-off] {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .face:first-child[data-off] {
+    transform: translateY(calc(-1 * var(--space-2)));
+  }
+  .face:last-child[data-off] {
+    transform: translateY(var(--space-2));
+  }
 }
 .line2 {
   min-width: 0;
@@ -88,8 +109,6 @@
   background: var(--track);
 }
 .count {
-  position: relative;
-  display: inline-flex;
   font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-display);
   color: var(--fg-muted);
   font-variant-numeric: tabular-nums;

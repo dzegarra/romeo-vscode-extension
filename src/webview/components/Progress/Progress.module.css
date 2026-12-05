@@ -7,13 +7,8 @@
   display: flex;
   flex: 1;
 }
-.done {
-  background: var(--success);
-}
-.doing {
-  background: color-mix(in oklab, var(--accent) 70%, transparent);
-}
-/* With a scope: four layers on one scale, the scope's faint, the front share solid. */
+/* Four layers on one scale, with or without a scope: the scope's faint, the front share solid.
+   Without a scope the faint ones are invisible, so a change of scope tweens. */
 .layer {
   position: absolute;
   top: 0;
@@ -31,6 +26,13 @@
 .layer[data-layer="doing"] {
   background: color-mix(in oklab, var(--accent) 80%, transparent);
 }
+.layer[data-off] {
+  opacity: 0;
+}
+/* Alone, the in-progress fill is 70 %. */
+[data-solo] .layer[data-layer="doing"] {
+  background: color-mix(in oklab, var(--accent) 70%, transparent);
+}
 :global(
     :is(
       .vscode-high-contrast,
@@ -45,11 +47,11 @@
 
 /* The fill follows a change of scope (031: the hover swap); none with reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
-  .done,
-  .doing,
   .layer {
     transition:
-      width 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      left 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      width 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      left 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      background-color 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 }

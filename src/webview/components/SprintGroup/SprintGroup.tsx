@@ -8,7 +8,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { DURATION, EASE, FOLD } from "../../motion.tsx";
+import { FOLD } from "../../motion.tsx";
 import { Button } from "../Button/Button.tsx";
 import { Hint } from "../Tooltip/Hint.tsx";
 import {
@@ -181,30 +181,27 @@ export function SprintGroup({
       <AnimatePresence initial={false}>
         {header.collapsed ? (
           hiddenCount ? (
-            <motion.div
-              key="folded"
-              className={s.note}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: DURATION.fast, ease: EASE }}
-            >
-              {hiddenCount === 1 ? "1 card hidden" : `${hiddenCount} cards hidden`}
+            <motion.div key="folded" {...FOLD} className={s.note}>
+              <div className={s.noteIn}>
+                {hiddenCount === 1 ? "1 card hidden" : `${hiddenCount} cards hidden`}
+              </div>
             </motion.div>
           ) : null
         ) : header.loading ? (
           <motion.div key="body" {...FOLD} className={s.note}>
-            Loading cards…
+            <div className={s.noteIn}>Loading cards…</div>
           </motion.div>
         ) : (
           <motion.div key="body" {...FOLD} className={s.body}>
-            {empty && !allHidden ? (
-              <div className={s.empty}>Nothing assigned to you in this sprint.</div>
-            ) : empty ? null : (
-              <ul className={s.list} role="group">
-                {children}
-              </ul>
-            )}
+            <div className={s.bodyIn}>
+              {empty && !allHidden ? (
+                <div className={s.empty}>Nothing assigned to you in this sprint.</div>
+              ) : empty ? null : (
+                <ul className={s.list} role="group">
+                  {children}
+                </ul>
+              )}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

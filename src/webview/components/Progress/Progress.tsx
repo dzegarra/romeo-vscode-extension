@@ -22,31 +22,30 @@ export function Progress({ done, inProgress, total, label, scope }: ProgressProp
     "aria-valuenow": scope ? scope.done : done,
     "aria-label": label ?? `${scope ? scope.done : done} of ${total} done`,
   } as const;
-  if (scope)
-    return (
-      <div className={s.root} {...aria}>
-        <span
-          className={s.layer}
-          data-layer="scope-done"
-          style={{ left: 0, width: pct(scope.done) }}
-        />
-        <span
-          className={s.layer}
-          data-layer="scope-doing"
-          style={{ left: pct(scope.done), width: pct(scope.inProgress) }}
-        />
-        <span className={s.layer} data-layer="done" style={{ left: 0, width: pct(done) }} />
-        <span
-          className={s.layer}
-          data-layer="doing"
-          style={{ left: pct(scope.done), width: pct(inProgress) }}
-        />
-      </div>
-    );
+  // The same four layers with and without a scope, so a change of scope tweens (031 FR-006): the
+  // scope's layers are invisible (opacity 0) at the front layers' geometry when there is none.
+  const sd = scope ? scope.done : done;
+  const si = scope ? scope.inProgress : inProgress;
   return (
-    <div className={s.root} {...aria}>
-      <span className={s.done} style={{ width: pct(done) }} />
-      <span className={s.doing} style={{ width: pct(inProgress) }} />
+    <div className={s.root} {...(scope ? {} : { "data-solo": "" })} {...aria}>
+      <span
+        className={s.layer}
+        data-layer="scope-done"
+        data-off={scope ? undefined : ""}
+        style={{ left: 0, width: pct(sd) }}
+      />
+      <span
+        className={s.layer}
+        data-layer="scope-doing"
+        data-off={scope ? undefined : ""}
+        style={{ left: pct(sd), width: pct(si) }}
+      />
+      <span className={s.layer} data-layer="done" style={{ left: 0, width: pct(done) }} />
+      <span
+        className={s.layer}
+        data-layer="doing"
+        style={{ left: pct(sd), width: pct(inProgress) }}
+      />
     </div>
   );
 }
