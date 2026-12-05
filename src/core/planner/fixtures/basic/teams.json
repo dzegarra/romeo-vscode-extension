@@ -1,0 +1,41 @@
+{
+  "count": 4,
+  "value": [
+    {
+      "id": "47e91d8b-198b-42ec-b816-e71223d4fcd2",
+      "name": "Past Team",
+      "url": "https://dev.azure.com/example-org/_apis/projects/b28ef5ec-c316-4916-bae4-75c0a02f6268/teams/47e91d8b-198b-42ec-b816-e71223d4fcd2",
+      "description": "",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/47e91d8b-198b-42ec-b816-e71223d4fcd2",
+      "projectName": "My basic project",
+      "projectId": "b28ef5ec-c316-4916-bae4-75c0a02f6268"
+    },
+    {
+      "id": "b71dc29c-83e5-41ac-8636-b63bbfa270de",
+      "name": "Future Team",
+      "url": "https://dev.azure.com/example-org/_apis/projects/b28ef5ec-c316-4916-bae4-75c0a02f6268/teams/b71dc29c-83e5-41ac-8636-b63bbfa270de",
+      "description": "",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/b71dc29c-83e5-41ac-8636-b63bbfa270de",
+      "projectName": "My basic project",
+      "projectId": "b28ef5ec-c316-4916-bae4-75c0a02f6268"
+    },
+    {
+      "id": "136687ed-3533-4246-9ab3-e6e4466faaba",
+      "name": "Gap Team",
+      "url": "https://dev.azure.com/example-org/_apis/projects/b28ef5ec-c316-4916-bae4-75c0a02f6268/teams/136687ed-3533-4246-9ab3-e6e4466faaba",
+      "description": "",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/136687ed-3533-4246-9ab3-e6e4466faaba",
+      "projectName": "My basic project",
+      "projectId": "b28ef5ec-c316-4916-bae4-75c0a02f6268"
+    },
+    {
+      "id": "ad88596d-24ba-4744-a45c-e1a7147fd0c7",
+      "name": "My basic project Team",
+      "url": "https://dev.azure.com/example-org/_apis/projects/b28ef5ec-c316-4916-bae4-75c0a02f6268/teams/ad88596d-24ba-4744-a45c-e1a7147fd0c7",
+      "description": "The default project team.",
+      "identityUrl": "https://spsprodweu2.vssps.visualstudio.com/A537ec18e-72f0-4df9-9c03-3fcddff85551/_apis/Identities/ad88596d-24ba-4744-a45c-e1a7147fd0c7",
+      "projectName": "My basic project",
+      "projectId": "b28ef5ec-c316-4916-bae4-75c0a02f6268"
+    }
+  ]
+}

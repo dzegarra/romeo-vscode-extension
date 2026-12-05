@@ -1,0 +1,47 @@
+{
+  "backlogIteration": {
+    "id": "6c741de7-dea8-45f2-b63a-eeecbdc3e960",
+    "name": "My basic project",
+    "path": "",
+    "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/_apis/wit/classificationNodes/Iterations"
+  },
+  "bugsBehavior": "off",
+  "workingDays": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+  "backlogVisibilities": {
+    "Microsoft.EpicCategory": true,
+    "Microsoft.RequirementCategory": true
+  },
+  "defaultIteration": {
+    "id": "4fc0f21d-9a34-4616-bb29-6a7e856e1306",
+    "name": "Gap B",
+    "path": "\\Gap B",
+    "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/_apis/wit/classificationNodes/Iterations/Gap%20B"
+  },
+  "defaultIterationMacro": "@currentIteration",
+  "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/136687ed-3533-4246-9ab3-e6e4466faaba/_apis/work/teamsettings",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/136687ed-3533-4246-9ab3-e6e4466faaba/_apis/work/teamsettings"
+    },
+    "project": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/b28ef5ec-c316-4916-bae4-75c0a02f6268"
+    },
+    "team": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/b28ef5ec-c316-4916-bae4-75c0a02f6268/teams/136687ed-3533-4246-9ab3-e6e4466faaba"
+    },
+    "teamIterations": {
+      "href": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/136687ed-3533-4246-9ab3-e6e4466faaba/_apis/work/teamsettings/iterations"
+    },
+    "teamFieldValues": {
+      "href": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/136687ed-3533-4246-9ab3-e6e4466faaba/_apis/work/teamsettings/teamfieldvalues"
+    },
+    "classificationNode": [
+      {
+        "href": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/_apis/wit/classificationNodes/Iterations"
+      },
+      {
+        "href": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/_apis/wit/classificationNodes/Iterations/Gap%20B"
+      }
+    ]
+  }
+}

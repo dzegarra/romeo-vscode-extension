@@ -1,0 +1,31 @@
+{
+  "field": {
+    "referenceName": "System.AreaPath",
+    "url": "https://dev.azure.com/example-org/_apis/wit/fields/System.AreaPath"
+  },
+  "defaultValue": "My Agile Project",
+  "values": [
+    {
+      "value": "My Agile Project",
+      "includeChildren": false
+    }
+  ],
+  "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/8686440e-3ebd-40db-9638-f73065f9e29e/_apis/work/teamsettings/teamfieldvalues",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/8686440e-3ebd-40db-9638-f73065f9e29e/_apis/work/teamsettings/teamfieldvalues"
+    },
+    "project": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/42ff7bbb-87cd-4551-9085-5a0b2689e520"
+    },
+    "team": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/42ff7bbb-87cd-4551-9085-5a0b2689e520/teams/8686440e-3ebd-40db-9638-f73065f9e29e"
+    },
+    "teamSettings": {
+      "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/8686440e-3ebd-40db-9638-f73065f9e29e/_apis/work/teamsettings"
+    },
+    "areaPathClassificationNodes": {
+      "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/classificationNodes/Areas"
+    }
+  }
+}

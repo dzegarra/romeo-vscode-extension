@@ -1,0 +1,48 @@
+{
+  "backlogIteration": {
+    "id": "aebf5d07-d1f7-454e-8faf-87d57e5f0004",
+    "name": "My Scrum project",
+    "path": "",
+    "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/_apis/wit/classificationNodes/Iterations"
+  },
+  "bugsBehavior": "asRequirements",
+  "workingDays": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+  "backlogVisibilities": {
+    "Microsoft.FeatureCategory": true,
+    "Microsoft.EpicCategory": false,
+    "Microsoft.RequirementCategory": true
+  },
+  "defaultIteration": {
+    "id": "ad3e2dd2-f75b-42db-add2-bfc826e615ca",
+    "name": "Sprint 3",
+    "path": "\\Sprint 3",
+    "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/_apis/wit/classificationNodes/Iterations/Sprint%203"
+  },
+  "defaultIterationMacro": "@currentIteration",
+  "url": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/22012a80-e0a7-4a36-8d46-1d1fa54e6461/_apis/work/teamsettings",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/22012a80-e0a7-4a36-8d46-1d1fa54e6461/_apis/work/teamsettings"
+    },
+    "project": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/ff956569-dda5-488f-8ae1-24edf19c0477"
+    },
+    "team": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/ff956569-dda5-488f-8ae1-24edf19c0477/teams/22012a80-e0a7-4a36-8d46-1d1fa54e6461"
+    },
+    "teamIterations": {
+      "href": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/22012a80-e0a7-4a36-8d46-1d1fa54e6461/_apis/work/teamsettings/iterations"
+    },
+    "teamFieldValues": {
+      "href": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/22012a80-e0a7-4a36-8d46-1d1fa54e6461/_apis/work/teamsettings/teamfieldvalues"
+    },
+    "classificationNode": [
+      {
+        "href": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/_apis/wit/classificationNodes/Iterations"
+      },
+      {
+        "href": "https://dev.azure.com/example-org/ff956569-dda5-488f-8ae1-24edf19c0477/_apis/wit/classificationNodes/Iterations/Sprint%203"
+      }
+    ]
+  }
+}

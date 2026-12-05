@@ -3,6 +3,8 @@ import type { TimelineView } from "../core/timeline/types";
 import { normalizeZoom, normalizeZoomModifier } from "../core/timeline/zoom";
 import { DEFAULT_DONE_FOR_DEPENDENCIES } from "../core/links/openPredecessors";
 import { photosEnabled } from "../core/avatars/settings";
+import type { PlannerSettings } from "../store/plannerStore";
+import type { Overrides } from "../core/planner/colours";
 import type { TeamPeopleSettings } from "../store/teamPeopleStore";
 import type { StateCategory } from "../core/process/model";
 import type { ConnectionSettings } from "../core/connection/resolve";
@@ -385,6 +387,32 @@ export function timelineSettings(): TimelineView {
 
 export function affectsTimeline(e: vscode.ConfigurationChangeEvent): boolean {
   return e.affectsConfiguration(`${SECTION}.timeline`);
+}
+
+/** 032: the Release planner's settings, read on every load. */
+export function plannerSettings(): PlannerSettings {
+  const c = config();
+  const colours = c.get<Record<string, unknown>>("planner.epicColours") ?? {};
+  return {
+    teams: (c.get<unknown[]>("planner.teams") ?? []).filter(
+      (t): t is string => typeof t === "string",
+    ),
+    release: c.get<string>("planner.release") ?? "",
+    epicColours: Object.fromEntries(
+      Object.entries(colours).filter(([, v]) => typeof v === "string"),
+    ) as Overrides,
+    hideTitlePrefixes: c.get<boolean>("planner.hideTitlePrefixes") !== false,
+    refreshOnReturn: c.get<boolean>("planner.refreshOnReturn") !== false,
+  };
+}
+
+export const plannerLockMinutes = (): number => {
+  const n = config().get<number>("planner.lockAfterMinutes");
+  return typeof n === "number" && n >= 1 && n <= 240 ? n : 10;
+};
+
+export function affectsPlanner(e: vscode.ConfigurationChangeEvent): boolean {
+  return e.affectsConfiguration(`${SECTION}.planner`);
 }
 
 /** The two settings of the whole-team views (015 FR-002), user level. */

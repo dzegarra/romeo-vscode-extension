@@ -1,0 +1,192 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PlanSnapshot, PlannerHostMessage } from "../webview/plannerProtocol";
+import { NOT_ON_BOARD, PlannerPanel, type PlannerPanelLike } from "./plannerPanel";
+
+class FakePanel implements PlannerPanelLike {
+  visible = true;
+  disposed = false;
+  revealed = 0;
+  posted: PlannerHostMessage[] = [];
+  private received: ((m: unknown) => void)[] = [];
+  private viewState: ((v: unknown) => void)[] = [];
+  private disposeListeners: (() => void)[] = [];
+  readonly webview = {
+    postMessage: (m: PlannerHostMessage) => {
+      this.posted.push(m);
+      return true;
+    },
+    onDidReceiveMessage: (l: (m: unknown) => void) => {
+      this.received.push(l);
+      return { dispose: () => undefined };
+    },
+  };
+  onDidChangeViewState = (l: (v: unknown) => void) => {
+    this.viewState.push(l);
+    return { dispose: () => undefined };
+  };
+  onDidDispose = (l: () => void) => {
+    this.disposeListeners.push(l);
+    return { dispose: () => undefined };
+  };
+  reveal(): void {
+    this.revealed++;
+  }
+  dispose(): void {
+    this.disposed = true;
+    for (const l of this.disposeListeners) l();
+  }
+  post(m: unknown): void {
+    for (const l of this.received) l(m);
+  }
+  show(visible: boolean): void {
+    this.visible = visible;
+    for (const l of this.viewState) l(undefined);
+  }
+}
+
+const plan = (ids: number[]): PlanSnapshot => ({
+  levels: { requirement: { id: "r", name: "PBI", rank: 1, types: ["PBI"] }, portfolio: [] },
+  cadences: [],
+  items: ids.map((id) => ({
+    id,
+    rev: 1,
+    level: "requirement" as const,
+    iterationPath: "p",
+    tone: "new" as const,
+    badges: [],
+  })),
+});
+
+function setup(state: { plan?: PlanSnapshot; loading?: boolean } = {}) {
+  const panels: FakePanel[] = [];
+  const onMessage = vi.fn();
+  const notice = vi.fn();
+  const s = { loading: false, ...state };
+  const panel = new PlannerPanel({
+    createPanel: () => {
+      const p = new FakePanel();
+      panels.push(p);
+      return p;
+    },
+    plan: () => s.plan,
+    loading: () => s.loading,
+    error: () => undefined,
+    lockAfterMinutes: () => 5,
+    onMessage,
+    notice,
+  });
+  return { panel, panels, onMessage, notice, s };
+}
+const types = (p: FakePanel) => p.posted.map((m) => m.type);
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+describe("PlannerPanel", () => {
+  it("opens one tab and brings it forward", () => {
+    const { panel, panels } = setup();
+    panel.open();
+    panel.open();
+    expect(panels).toHaveLength(1);
+    expect(panels[0]?.revealed).toBe(1);
+  });
+
+  it("answers ready with the lock state, loading and the plan", () => {
+    const { panel, panels } = setup({ plan: plan([1]) });
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    expect(types(panels[0] as FakePanel)).toEqual(["lockState", "loading", "plan"]);
+    expect(panels[0]?.posted[0]).toEqual({ type: "lockState", locked: true });
+  });
+
+  it("ignores invalid messages", () => {
+    const { panel, panels, onMessage } = setup();
+    panel.open();
+    panels[0]?.post({ type: "drop", id: "x" });
+    panels[0]?.post("nope");
+    expect(onMessage).not.toHaveBeenCalled();
+  });
+
+  it("routes a message that is not a write, locked or not", () => {
+    const { panel, panels, onMessage } = setup();
+    panel.open();
+    panels[0]?.post({ type: "refresh" });
+    expect(onMessage).toHaveBeenCalledWith({ type: "refresh" });
+  });
+
+  it("refuses every write while locked", () => {
+    const { panel, panels, onMessage } = setup();
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    panels[0]?.post({ type: "drop", id: 5, lane: "a", day: 3 });
+    panels[0]?.post({ type: "confirmMove" });
+    panels[0]?.post({ type: "undo", group: "g" });
+    expect(onMessage).not.toHaveBeenCalled();
+    expect(panels[0]?.posted.filter((m) => m.type === "lockState")).toHaveLength(4);
+  });
+
+  it("unlocks, lets writes through and locks after the idle minutes", () => {
+    const { panel, panels, onMessage } = setup();
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    panels[0]?.post({ type: "unlock" });
+    expect(panels[0]?.posted.at(-1)).toEqual({
+      type: "lockState",
+      locked: false,
+      remainingMinutes: 5,
+    });
+    panels[0]?.post({ type: "drop", id: 5, lane: "a", day: 3 });
+    expect(onMessage).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(4 * 60_000);
+    expect(panel.locked).toBe(false);
+    panels[0]?.post({ type: "drop", id: 5, lane: "a", day: 4 }); // restarts the countdown
+    vi.advanceTimersByTime(4 * 60_000);
+    expect(panel.locked).toBe(false);
+    vi.advanceTimersByTime(60_000);
+    expect(panel.locked).toBe(true);
+    expect(panels[0]?.posted.at(-1)).toEqual({ type: "lockState", locked: true });
+  });
+
+  it("locks at once on lock and when the tab closes", () => {
+    const { panel, panels } = setup();
+    panel.open();
+    panels[0]?.post({ type: "unlock" });
+    panels[0]?.post({ type: "lock" });
+    expect(panel.locked).toBe(true);
+    panels[0]?.post({ type: "unlock" });
+    panels[0]?.dispose();
+    expect(panel.locked).toBe(true);
+    expect(panel.isOpen).toBe(false);
+  });
+
+  it("fires visibility and drops ready when hidden", () => {
+    const { panel, panels } = setup();
+    const seen: boolean[] = [];
+    panel.onDidChangeVisible((v) => seen.push(v));
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    panels[0]?.show(false);
+    panel.update();
+    expect(seen).toEqual([true, false]);
+    expect(types(panels[0] as FakePanel)).not.toContain("plan");
+  });
+
+  it("says why an item asked for is not on the board (PLANNER-157)", () => {
+    const { panel, panels, notice } = setup({ plan: plan([1]) });
+    panel.open(99);
+    panels[0]?.post({ type: "ready" });
+    expect(notice).toHaveBeenCalledWith(NOT_ON_BOARD(99));
+  });
+
+  it("stays quiet for an item on the board and waits for a running load", () => {
+    const { panel, panels, notice, s } = setup({ plan: plan([1]), loading: true });
+    panel.open(1);
+    panels[0]?.post({ type: "ready" });
+    expect(notice).not.toHaveBeenCalled();
+    s.loading = false;
+    panel.update();
+    expect(notice).not.toHaveBeenCalled();
+    panel.open(2);
+    expect(notice).toHaveBeenCalledWith(NOT_ON_BOARD(2));
+  });
+});

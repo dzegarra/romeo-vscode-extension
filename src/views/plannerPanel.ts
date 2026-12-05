@@ -1,0 +1,207 @@
+import { Emitter } from "../core/emitter";
+import {
+  parsePlannerMessage,
+  type PlanSnapshot,
+  type PlannerHostMessage,
+  type PlannerMessage,
+} from "../webview/plannerProtocol";
+
+// The Release planner's panel (032): ONE reused editor tab, opened by `romeo-azdo.planner.open`. It
+// does not import `vscode` (unit-tested in Node); `plannerPanelHost.ts` supplies the real
+// `WebviewPanel`. The page asks for the plan with `ready` each time it is created (a hidden page is
+// destroyed). Every page message is validated here. The lock (PLANNER-69) lives here: the page can
+// only ask for it, and a write message is refused while locked, whatever the page sends.
+
+export interface Disposable {
+  dispose(): void;
+}
+
+type Event<T> = (listener: (value: T) => void) => Disposable;
+
+/** The part of `vscode.WebviewPanel` the panel uses. */
+export interface PlannerPanelLike {
+  readonly visible: boolean;
+  readonly webview: {
+    postMessage(message: PlannerHostMessage): PromiseLike<boolean> | boolean;
+    onDidReceiveMessage: Event<unknown>;
+  };
+  onDidChangeViewState: Event<unknown>;
+  onDidDispose: Event<void>;
+  reveal(): void;
+  dispose(): void;
+}
+
+/** The messages that change Azure DevOps: refused while locked, and a use of the lock. */
+export type PlannerWrite = Extract<PlannerMessage, { type: "drop" | "confirmMove" | "undo" }>;
+/** What reaches the handlers: the page's own `ready`, `lock` and `unlock` stay in the panel. */
+export type PlannerRouted = Exclude<PlannerMessage, { type: "ready" | "lock" | "unlock" }>;
+
+const isWrite = (m: PlannerMessage): m is PlannerWrite =>
+  m.type === "drop" || m.type === "confirmMove" || m.type === "undo";
+
+/** PLANNER-157: why a work item asked for is not drawn. */
+export const NOT_ON_BOARD = (id: number): string =>
+  `Work item ${id} is not on the planner's board: it is Removed, not planned in a release, planned in a release the planner cannot show, or in an area no planner team owns.`;
+
+export interface PlannerPanelDeps {
+  createPanel: () => PlannerPanelLike;
+  /** What the page draws now. */
+  plan: () => PlanSnapshot | undefined;
+  loading: () => boolean;
+  error: () => string | undefined;
+  /** `romeo-azdo.planner.lockAfterMinutes`, read at each unlock or use. */
+  lockAfterMinutes: () => number;
+  /** A validated page message other than `ready`, `lock` and `unlock`; writes only while unlocked. */
+  onMessage?: (message: PlannerRouted) => void;
+  /** A line for the user (PLANNER-157). */
+  notice?: (text: string) => void;
+  now?: () => number;
+}
+
+export class PlannerPanel implements Disposable {
+  private panel: PlannerPanelLike | undefined;
+  private ready = false;
+  private subscriptions: Disposable[] = [];
+  private pendingItem: number | undefined;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private deadline: number | undefined;
+  private readonly visibleEmitter = new Emitter<boolean>();
+  /** Fires when the panel shows or hides (or closes: false); the store reads only while shown. */
+  readonly onDidChangeVisible = this.visibleEmitter.event;
+
+  constructor(private readonly deps: PlannerPanelDeps) {}
+
+  get visible(): boolean {
+    return this.panel?.visible ?? false;
+  }
+
+  get isOpen(): boolean {
+    return this.panel !== undefined;
+  }
+
+  get locked(): boolean {
+    return this.deadline === undefined;
+  }
+
+  /** Shows the one tab (created once, then brought forward); `id`: an item to find on the board. */
+  open(id?: number): void {
+    if (id !== undefined) this.pendingItem = id;
+    if (this.panel) {
+      this.panel.reveal();
+      this.checkPending();
+      return;
+    }
+    const panel = this.deps.createPanel();
+    this.panel = panel;
+    this.ready = false;
+    this.subscriptions = [
+      panel.webview.onDidReceiveMessage((raw) => this.receive(raw)),
+      panel.onDidChangeViewState(() => {
+        // A hidden page is destroyed (no retained context): its `ready` comes again when shown.
+        if (!panel.visible) this.ready = false;
+        this.visibleEmitter.fire(panel.visible);
+      }),
+      panel.onDidDispose(() => this.closed()),
+    ];
+    this.visibleEmitter.fire(panel.visible);
+  }
+
+  /** Posts the state: loading, then the plan or the error (a load finished or failed). */
+  update(): void {
+    this.post({ type: "loading", loading: this.deps.loading() });
+    const plan = this.deps.plan();
+    if (plan) this.post({ type: "plan", plan });
+    const error = this.deps.error();
+    if (error) this.post({ type: "error", message: error });
+    this.checkPending();
+  }
+
+  /** Posts messages other than the plan (pending ids, progress, changes). */
+  send(message: PlannerHostMessage): void {
+    this.post(message);
+  }
+
+  dispose(): void {
+    const panel = this.panel;
+    this.closed();
+    panel?.dispose();
+    this.visibleEmitter.dispose();
+  }
+
+  private now(): number {
+    return (this.deps.now ?? Date.now)();
+  }
+
+  private post(message: PlannerHostMessage): void {
+    if (!this.panel || !this.ready || !this.panel.visible) return;
+    void this.panel.webview.postMessage(message);
+  }
+
+  private postLock(): void {
+    if (this.deadline === undefined) this.post({ type: "lockState", locked: true });
+    else {
+      const remainingMinutes = Math.max(1, Math.ceil((this.deadline - this.now()) / 60_000));
+      this.post({ type: "lockState", locked: false, remainingMinutes });
+    }
+  }
+
+  /** (Re)starts the idle countdown: a move or a drag, or the unlock itself. */
+  private arm(): void {
+    if (this.timer) clearTimeout(this.timer);
+    const minutes = Math.max(1, this.deps.lockAfterMinutes());
+    this.deadline = this.now() + minutes * 60_000;
+    this.timer = setTimeout(() => this.lock(), minutes * 60_000);
+  }
+
+  private lock(): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = undefined;
+    this.deadline = undefined;
+    this.postLock();
+  }
+
+  /** PLANNER-157, once the load that follows an open has finished. */
+  private checkPending(): void {
+    const id = this.pendingItem;
+    if (id === undefined || this.deps.loading()) return;
+    if (this.deps.plan() === undefined && this.deps.error() === undefined) return;
+    this.pendingItem = undefined;
+    if (!this.deps.plan()?.items.some((i) => i.id === id)) this.deps.notice?.(NOT_ON_BOARD(id));
+  }
+
+  private receive(raw: unknown): void {
+    const m = parsePlannerMessage(raw);
+    if (!m) return;
+    if (m.type === "ready") {
+      this.ready = true;
+      this.postLock();
+      this.update();
+      return;
+    }
+    if (m.type === "lock") return this.lock();
+    if (m.type === "unlock") {
+      this.arm();
+      this.postLock();
+      return;
+    }
+    if (isWrite(m)) {
+      if (this.locked) {
+        this.postLock(); // the page learns it is locked; nothing is written
+        return;
+      }
+      if (m.type === "drop") this.arm();
+    }
+    this.deps.onMessage?.(m);
+  }
+
+  private closed(): void {
+    if (!this.panel) return;
+    this.panel = undefined;
+    this.ready = false;
+    this.pendingItem = undefined;
+    this.lock();
+    for (const s of this.subscriptions) s.dispose();
+    this.subscriptions = [];
+    this.visibleEmitter.fire(false);
+  }
+}

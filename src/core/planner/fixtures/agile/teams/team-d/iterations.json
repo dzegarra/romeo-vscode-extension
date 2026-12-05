@@ -1,0 +1,16 @@
+{
+  "count": 1,
+  "value": [
+    {
+      "id": "e0b15fef-46eb-43a3-8c0f-1a07b9bd8ba0",
+      "name": "Iteration 3",
+      "path": "My Agile Project\\Iteration 3",
+      "attributes": {
+        "startDate": "2026-11-23T00:00:00Z",
+        "finishDate": "2026-12-04T00:00:00Z",
+        "timeFrame": "current"
+      },
+      "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/6b593d34-920e-47fb-bbfb-146834a7ffe6/_apis/work/teamsettings/iterations/e0b15fef-46eb-43a3-8c0f-1a07b9bd8ba0"
+    }
+  ]
+}

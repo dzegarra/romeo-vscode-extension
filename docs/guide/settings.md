@@ -153,6 +153,17 @@ The glossary also lists the exact names of your project's types, states, tags an
 | `romeo-azdo.ci.idlePollIntervalSeconds`    | integer | `60`        | Seconds between reads while no run is going. `0`: off.                                                                                                                         |
 | `romeo-azdo.ci.branchRunsHours`            | integer | `24`        | Hours of manual and post-merge runs to show. `0`: off.                                                                                                                         |
 
+## Release planner
+
+| Setting                                | Type    | Default | What it does                                                                                              |
+| -------------------------------------- | ------- | ------- | --------------------------------------------------------------------------------------------------------- |
+| `romeo-azdo.planner.teams`             | array   | `[]`    | The teams the planner draws, one lane each. Empty: the teams you follow (`romeo-azdo.teams.followed`).    |
+| `romeo-azdo.planner.release`           | string  | `""`    | The iteration node the planner opens. Empty: the release of the current sprint of the first planner team. |
+| `romeo-azdo.planner.lockAfterMinutes`  | number  | `10`    | The planner locks again after this many minutes without a move (1 to 240).                                |
+| `romeo-azdo.planner.epicColours`       | object  | `{}`    | The colour of an Epic by its id, written by the colour picker of the Epic label.                          |
+| `romeo-azdo.planner.hideTitlePrefixes` | boolean | `true`  | Cards hide the prefix of their title, such as `[Platform UI]`; hover cards keep it.                       |
+| `romeo-azdo.planner.refreshOnReturn`   | boolean | `true`  | When you come back to the planner, check whether the plan changed and read it again only then.            |
+
 ## Team rules
 
 Every rule is off by default. Set them per workspace, for example in `.vscode/settings.json`. The [Team rules](team-rules.md) guide explains what each one shows and gives a starter example; [Branches and pull requests](branches-and-pull-requests.md#name-your-branches-and-pull-requests) explains names and titles.

@@ -1,0 +1,47 @@
+{
+  "backlogIteration": {
+    "id": "6c741de7-dea8-45f2-b63a-eeecbdc3e960",
+    "name": "My basic project",
+    "path": "",
+    "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/_apis/wit/classificationNodes/Iterations"
+  },
+  "bugsBehavior": "off",
+  "workingDays": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+  "backlogVisibilities": {
+    "Microsoft.EpicCategory": true,
+    "Microsoft.RequirementCategory": true
+  },
+  "defaultIteration": {
+    "id": "ab527313-2800-428d-abe7-c345f77b15d0",
+    "name": "Lone",
+    "path": "\\Lone",
+    "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/_apis/wit/classificationNodes/Iterations/Lone"
+  },
+  "defaultIterationMacro": "@currentIteration",
+  "url": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/47e91d8b-198b-42ec-b816-e71223d4fcd2/_apis/work/teamsettings",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/47e91d8b-198b-42ec-b816-e71223d4fcd2/_apis/work/teamsettings"
+    },
+    "project": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/b28ef5ec-c316-4916-bae4-75c0a02f6268"
+    },
+    "team": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/b28ef5ec-c316-4916-bae4-75c0a02f6268/teams/47e91d8b-198b-42ec-b816-e71223d4fcd2"
+    },
+    "teamIterations": {
+      "href": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/47e91d8b-198b-42ec-b816-e71223d4fcd2/_apis/work/teamsettings/iterations"
+    },
+    "teamFieldValues": {
+      "href": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/47e91d8b-198b-42ec-b816-e71223d4fcd2/_apis/work/teamsettings/teamfieldvalues"
+    },
+    "classificationNode": [
+      {
+        "href": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/_apis/wit/classificationNodes/Iterations"
+      },
+      {
+        "href": "https://dev.azure.com/example-org/b28ef5ec-c316-4916-bae4-75c0a02f6268/_apis/wit/classificationNodes/Iterations/Lone"
+      }
+    ]
+  }
+}

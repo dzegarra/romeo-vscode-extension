@@ -1,0 +1,51 @@
+{
+  "id": 20,
+  "identifier": "26eeb45c-e24d-4cd9-8879-5d448182dcd5",
+  "name": "My CMMI project",
+  "structureType": "iteration",
+  "hasChildren": true,
+  "children": [
+    {
+      "id": 22,
+      "identifier": "ed32910d-7033-4eb8-98e9-9221b37055f0",
+      "name": "Iteration 0",
+      "structureType": "iteration",
+      "hasChildren": false,
+      "path": "\\My CMMI project\\Iteration\\Iteration 0",
+      "url": "https://dev.azure.com/example-org/e8448315-dbde-42a5-96a1-bc6febe469e3/_apis/wit/classificationNodes/Iterations/Iteration%200"
+    },
+    {
+      "id": 23,
+      "identifier": "61454441-29b6-4fa8-9014-f55abc9daae2",
+      "name": "Iteration 1",
+      "structureType": "iteration",
+      "hasChildren": false,
+      "attributes": {
+        "startDate": "2026-11-09T00:00:00Z",
+        "finishDate": "2026-11-20T00:00:00Z"
+      },
+      "path": "\\My CMMI project\\Iteration\\Iteration 1",
+      "url": "https://dev.azure.com/example-org/e8448315-dbde-42a5-96a1-bc6febe469e3/_apis/wit/classificationNodes/Iterations/Iteration%201"
+    },
+    {
+      "id": 24,
+      "identifier": "c79245ef-fe31-465e-b43a-39a08899b50f",
+      "name": "Iteration 2",
+      "structureType": "iteration",
+      "hasChildren": false,
+      "attributes": {
+        "startDate": "2026-11-16T00:00:00Z",
+        "finishDate": "2026-11-27T00:00:00Z"
+      },
+      "path": "\\My CMMI project\\Iteration\\Iteration 2",
+      "url": "https://dev.azure.com/example-org/e8448315-dbde-42a5-96a1-bc6febe469e3/_apis/wit/classificationNodes/Iterations/Iteration%202"
+    }
+  ],
+  "path": "\\My CMMI project\\Iteration",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/e8448315-dbde-42a5-96a1-bc6febe469e3/_apis/wit/classificationNodes/Iterations"
+    }
+  },
+  "url": "https://dev.azure.com/example-org/e8448315-dbde-42a5-96a1-bc6febe469e3/_apis/wit/classificationNodes/Iterations"
+}

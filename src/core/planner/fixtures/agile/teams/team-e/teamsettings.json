@@ -1,0 +1,48 @@
+{
+  "backlogIteration": {
+    "id": "d1b1ec1f-113c-475d-85f4-5e89e347b655",
+    "name": "My Agile Project",
+    "path": "",
+    "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/classificationNodes/Iterations"
+  },
+  "bugsBehavior": "asTasks",
+  "workingDays": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+  "backlogVisibilities": {
+    "Microsoft.FeatureCategory": true,
+    "Microsoft.EpicCategory": false,
+    "Microsoft.RequirementCategory": true
+  },
+  "defaultIteration": {
+    "id": "59e3262e-0971-4ed1-ba89-a387c841e653",
+    "name": "Iteration Undated",
+    "path": "\\Iteration Undated",
+    "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/classificationNodes/Iterations/Iteration%20Undated"
+  },
+  "defaultIterationMacro": "@currentIteration",
+  "url": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/93377387-2bb5-48c2-b6a4-01a33dfb2b7b/_apis/work/teamsettings",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/93377387-2bb5-48c2-b6a4-01a33dfb2b7b/_apis/work/teamsettings"
+    },
+    "project": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/42ff7bbb-87cd-4551-9085-5a0b2689e520"
+    },
+    "team": {
+      "href": "https://dev.azure.com/example-org/_apis/projects/42ff7bbb-87cd-4551-9085-5a0b2689e520/teams/93377387-2bb5-48c2-b6a4-01a33dfb2b7b"
+    },
+    "teamIterations": {
+      "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/93377387-2bb5-48c2-b6a4-01a33dfb2b7b/_apis/work/teamsettings/iterations"
+    },
+    "teamFieldValues": {
+      "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/93377387-2bb5-48c2-b6a4-01a33dfb2b7b/_apis/work/teamsettings/teamfieldvalues"
+    },
+    "classificationNode": [
+      {
+        "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/classificationNodes/Iterations"
+      },
+      {
+        "href": "https://dev.azure.com/example-org/42ff7bbb-87cd-4551-9085-5a0b2689e520/_apis/wit/classificationNodes/Iterations/Iteration%20Undated"
+      }
+    ]
+  }
+}
