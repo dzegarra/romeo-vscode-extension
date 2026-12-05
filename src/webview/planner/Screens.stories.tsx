@@ -1,0 +1,152 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useEffect, useState } from "react";
+import "./page.css";
+import { App } from "./App.tsx";
+import {
+  BASIC,
+  ERROR,
+  FIRST_LOAD,
+  NOT_READ,
+  ONE_CADENCE,
+  THREE_CADENCES,
+  TODAY,
+  TWO_CADENCES,
+} from "./fixtures.ts";
+import type { PlannerHostMessage } from "../plannerProtocol.ts";
+
+// Screens: the real planner page (App) fed the host's messages, at a wide width so the board scrolls.
+// What is drawn here is what ships. Use the theme switch for dark and light.
+
+interface ScreenProps {
+  messages: PlannerHostMessage[];
+  width: number;
+  height?: number;
+  /** Unfolds the first group and card; with `hold`, also holds the card 104 over the lane of Team A (a drag not yet dropped). */
+  unfold?: boolean;
+  hold?: boolean;
+}
+
+function installApi(): void {
+  const g = globalThis as { acquireVsCodeApi?: () => unknown; __vscodeApi?: unknown };
+  g.acquireVsCodeApi = () => ({
+    postMessage: () => undefined,
+    getState: () => undefined,
+    setState: <T,>(s: T): T => s,
+  });
+  delete g.__vscodeApi;
+}
+
+function Screen({ messages, width, height = 640, unfold, hold }: ScreenProps) {
+  useState(installApi);
+  useEffect(() => {
+    for (const data of messages) window.dispatchEvent(new MessageEvent("message", { data }));
+  }, [messages]);
+  useEffect(() => {
+    if (!unfold) return undefined;
+    const timer = window.setTimeout(() => {
+      document.querySelector<HTMLElement>('[data-tip="epic"]')?.click();
+      window.setTimeout(() => {
+        document.querySelector<HTMLElement>('[data-tip="feature"]')?.click();
+        if (!hold) return;
+        window.setTimeout(() => {
+          const card = document.querySelector<HTMLElement>('[data-tip="item"][data-id="104"]');
+          const lane = document.querySelector<HTMLElement>('[data-lane="Team A"]');
+          if (!card || !lane) return;
+          const from = card.getBoundingClientRect();
+          const to = { x: lane.getBoundingClientRect().left + 520, y: from.top + 10 };
+          card.dispatchEvent(
+            new PointerEvent("pointerdown", {
+              bubbles: true,
+              button: 0,
+              clientX: from.left + 10,
+              clientY: from.top + 6,
+            }),
+          );
+          for (const p of [{ x: from.left + 30, y: from.top + 20 }, to])
+            window.dispatchEvent(new PointerEvent("pointermove", { clientX: p.x, clientY: p.y }));
+        }, 100);
+      }, 100);
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [unfold, hold]);
+  return (
+    <div
+      style={{
+        width,
+        maxWidth: "100%",
+        height,
+        overflow: "hidden",
+        border: "1px solid var(--hairline)",
+        borderRadius: 4,
+      }}
+    >
+      <App today={TODAY} />
+    </div>
+  );
+}
+
+const meta = {
+  title: "Screens/Planner",
+  component: Screen,
+  tags: ["!autodocs"],
+  parameters: { layout: "fullscreen" },
+} satisfies Meta<typeof Screen>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Before the first plan: grey lanes where the board will be. */
+export const FirstLoad: Story = { args: { messages: FIRST_LOAD, width: 1100 } };
+
+/** Two teams share one cadence: one header row of sprints. */
+export const OneCadence: Story = { args: { messages: ONE_CADENCE, width: 1100 } };
+
+/** Two and three week teams: two header rows. */
+export const TwoCadences: Story = { args: { messages: TWO_CADENCES, width: 1100 } };
+
+/** Two, three and four week teams: three header rows. */
+export const ThreeCadences: Story = { args: { messages: THREE_CADENCES, width: 1100 } };
+
+/** Basic: no group level above the cards. */
+export const Basic: Story = { args: { messages: BASIC, width: 1100 } };
+
+/** The plan could not be read and none is kept: the message and Retry. */
+export const ErrorState: Story = { args: { messages: ERROR, width: 1100, height: 360 } };
+
+/** A team that could not be read: its lane says why (PLANNER-191). */
+export const NotReadLane: Story = { args: { messages: NOT_READ, width: 1100, height: 780 } };
+
+/** Edit plan on, one move writing: the lock shows "Editing", the card waits, the footer says how far, Changes is there (032 T027). The epics are unfolded so the pending card shows. */
+export const Editing: Story = {
+  args: {
+    width: 1100,
+    unfold: true,
+    messages: [
+      ...ONE_CADENCE,
+      { type: "lockState", locked: false, remainingMinutes: 9 },
+      { type: "pending", ids: [104] },
+      { type: "writeProgress", group: "g1", done: 1, total: 3 },
+      {
+        type: "changes",
+        groups: [
+          {
+            id: "g0",
+            at: TODAY * 86_400_000,
+            title: "Move Show the order total",
+            lines: [{ id: 105, field: "Iteration", old: "Sprint 2", new: "Sprint 3", rev: 3 }],
+            state: "applied",
+          },
+        ],
+      },
+    ],
+  },
+};
+
+/** Edit plan on, a card held over a sprint of its lane: the lane's days and that sprint's header in blue, the label above the card (032 T027). */
+export const Dropping: Story = {
+  args: {
+    width: 1100,
+    unfold: true,
+    hold: true,
+    messages: [...ONE_CADENCE, { type: "lockState", locked: false, remainingMinutes: 9 }],
+  },
+};

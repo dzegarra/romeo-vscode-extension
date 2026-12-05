@@ -1,0 +1,83 @@
+import type { PointerEvent } from "react";
+import type { Shade } from "../../../core/planner/colours.ts";
+import type { PlanItem } from "../../plannerProtocol.ts";
+import type { Category, TypeInfo } from "../types.ts";
+
+/** One line, or two with `meta` on the second. */
+export type PlanDensity = "compact" | "comfortable";
+
+/** What every card has: the type for its RefBadge, the hue, the shade and the badges. */
+interface PlanCardBase {
+  /** The type of the item (name, colour, icon of the process): drawn by the RefBadge. */
+  type: TypeInfo;
+  /** The state category of the item: colours the RefBadge. */
+  category?: Category;
+  /** The hue of the grouping in use (group, team, person...), already adapted to the theme. */
+  hue: string;
+  /** Readiness: New lighter (an item dashed), Committed stronger, Done faded; or risk. Default: the tone. */
+  shade?: Shade;
+  tone: PlanItem["tone"];
+  badges: readonly PlanItem["badges"][number][];
+  /** One of the badges is an error: red ring. */
+  error?: boolean;
+  /** Not planned: dashed amber at the width of its own border. */
+  unplanned?: boolean;
+  width?: number;
+  /** The column is narrower than 160 px: a parent shows only its caret and title, an item only its title (3 lines). */
+  eagle?: boolean;
+}
+
+/** A group (the filled card) or a card level (outlined): the card is the fold button, and the header of its box when open. */
+export interface PlanParentModel extends PlanCardBase {
+  level: "group" | "card";
+  /** None: the "no group" card, which has no RefBadge. */
+  id?: number;
+  title: string;
+  open: boolean;
+  /** "70% · 7d" or "70% · 7d / 22d", or empty. */
+  days: string;
+  daysTip?: string;
+  /** Height in pixels, from the layout: group 28 / 48, card 24 / 44. */
+  height?: number;
+  density?: PlanDensity;
+  /** The second line of a comfortable card. */
+  meta?: string;
+  /** "5 cards": a group in compact; empty for one of a single sprint. */
+  count?: string;
+}
+
+/** A requirement or a bug: a grey card with a border of the hue. */
+export interface PlanItemModel extends PlanCardBase {
+  level: "requirement" | "bug";
+  id: number;
+  title: string;
+  skill?: string;
+  /** "3d", or "–"; a bug: the time spent on it. */
+  effort: string;
+  effortTip?: string;
+  /** The assignee's name; none: unassigned. */
+  who?: string;
+  /** The pick of the card (Shift + click): a blue ring. */
+  picked?: boolean;
+  /** Its estimate card is open. */
+  selected?: boolean;
+  /** Its write waits for Azure DevOps: `move` faded with marching ants, `link` an outline only. */
+  pending?: "move" | "link";
+  /** The pending item shows a spinner instead of its days. */
+  spinner?: boolean;
+  /** It is in the hand of a drag: its place stays, dashed and faded. */
+  dragging?: boolean;
+}
+
+export type PlanCardModel = PlanParentModel | PlanItemModel;
+
+export interface PlanCardCallbacks {
+  /** A click on a group or card level folds or unfolds it. */
+  onToggle?: (id: number | undefined) => void;
+  /** The id of an item was clicked: opens the work item. */
+  onOpen?: (id: number) => void;
+  /** A click on an item card, not on its buttons; `shift`: Shift was held, the card is picked. */
+  onSelect?: (id: number, shift: boolean) => void;
+  /** The pointer went down on an item card: the page starts a drag. Left out: the card cannot be dragged (locked). */
+  onDragStart?: (id: number, event: PointerEvent<HTMLElement>) => void;
+}

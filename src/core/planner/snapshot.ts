@@ -1,6 +1,12 @@
 // The plan as the page takes it (webview/plannerProtocol.ts): plain data, spans in whole days
 // `[Day, Day]` (inclusive) where the core's are half-open `[from, to)`. Pure.
-import type { Level, Levels, PlanSnapshot } from "../../webview/plannerProtocol";
+import type {
+  Level,
+  Levels,
+  PlanCategory,
+  PlanSnapshot,
+  PlanType,
+} from "../../webview/plannerProtocol";
 import type { Cadence } from "./cadences";
 import type { PlannerLevel, PlannerLevels } from "./levels";
 import type { PlannerModel } from "./model";
@@ -30,14 +36,24 @@ export function toProtocolLevels(levels: PlannerLevels): Levels {
   };
 }
 
+const categoryOf = (i: Pick<PlannerModel["items"][number], "tone" | "open">): PlanCategory =>
+  i.tone === "done" ? "Completed" : i.tone === "committed" ? "InProgress" : "Proposed";
+
 export function toPlanSnapshot(input: {
+  /** The process's types: colour and icon of those the items use. */
+  types?: readonly { name: string; color?: string; icon?: string }[];
   release?: Release;
   levels: PlannerLevels;
   cadences: readonly Cadence[];
   model: Pick<PlannerModel, "items">;
 }): PlanSnapshot {
+  const used = new Set(input.model.items.map((i) => i.type));
+  const types: PlanType[] = (input.types ?? [])
+    .filter((t) => used.has(t.name))
+    .map((t) => ({ name: t.name, color: t.color ?? "", icon: t.icon ?? "" }));
   return {
     ...(input.release ? { release: input.release } : {}),
+    ...(types.length > 0 ? { types } : {}),
     levels: toProtocolLevels(input.levels),
     cadences: input.cadences.map((c) => ({
       key: c.key,
@@ -52,6 +68,9 @@ export function toPlanSnapshot(input: {
     items: input.model.items.map((i) => ({
       id: i.id,
       rev: i.rev,
+      title: i.title,
+      type: i.type,
+      category: categoryOf(i),
       level: i.level,
       ...(i.team === undefined ? {} : { lane: i.team }),
       ...(i.from === undefined || i.to === undefined

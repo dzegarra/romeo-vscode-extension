@@ -4,7 +4,7 @@ The strip under the sprint timeline, always drawn: what loads now, and the items
 
 ## Props
 
-`footer?` (`Footer` of `core/timeline/types.ts`: `loading` text, `asleep` list; left out before the first model); `asleepAfterDays?` (the setting; 0 is off); `onJump?(id)` (an asleep item was chosen: the page flashes its row); `onRetry?()` (Whole team: Retry of a failed team load).
+`footer?` (`Footer` of `core/timeline/types.ts`: `loading` text, `asleep` list; left out before the first model); `asleepAfterDays?` (the setting; 0 is off); `onJump?(id)` (an asleep item was chosen: the page flashes its row); `busy?` (default true: the ring turns beside the loading line; false: plain text), `onRetry?()` (Whole team: Retry of a failed team load).
 
 ## Rules
 

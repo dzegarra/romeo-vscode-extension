@@ -1,0 +1,111 @@
+/* The cards of the Teams layout (032 T018). Positions and sizes are runtime values from the layout (inline left/top/width/height). */
+.slot {
+  position: absolute;
+  z-index: 2;
+}
+/* The tint behind an unfolded group and the box of an opened card, in the hue of their grouping */
+.groupRegion,
+.region {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in oklab, var(--hue) 40%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--bg), var(--hue) 6%);
+  pointer-events: none;
+}
+.groupRegion {
+  z-index: 1;
+}
+.region {
+  z-index: 1;
+  border-style: dashed;
+  background: color-mix(in oklab, var(--bg), var(--hue) 4%);
+}
+.foot {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  border: 1px dashed var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--link);
+  cursor: pointer;
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.foot:hover {
+  background: var(--raised-hover);
+}
+.foot:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+/* A folded lane: the cards running in a span */
+.pill {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in oklab, var(--hue) 60%, transparent);
+  background: color-mix(in oklab, var(--bg), var(--hue) 22%);
+  color: var(--fg);
+  font: 400 var(--text-caption-size) / 16px var(--font-mono);
+  text-align: center;
+}
+.noSprint,
+.empty {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  overflow: hidden;
+  font: 400 var(--text-caption-size) / 20px var(--font-sans);
+  white-space: nowrap;
+}
+.noSprint {
+  border: 1px dashed var(--warning);
+  border-radius: var(--radius-sm);
+}
+.noSprintLabel {
+  position: absolute;
+  top: 0;
+  left: var(--space-2);
+  color: var(--warning-fg);
+}
+.chip {
+  position: absolute;
+  display: flex;
+  box-sizing: border-box;
+  height: 20px;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-1\.5);
+  cursor: pointer;
+}
+.chipTitle {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--fg);
+  text-overflow: ellipsis;
+}
+.chipEffort {
+  flex: none;
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+}
+.empty {
+  display: flex;
+  align-items: center;
+  padding-left: var(--space-2);
+  color: var(--fg-subtle);
+  pointer-events: none;
+}
+/* A lane that was not read: an error, not an empty lane */
+.notRead {
+  color: var(--danger);
+}

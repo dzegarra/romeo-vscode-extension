@@ -1,0 +1,122 @@
+/* The release on one line (032 T018). Positions are runtime values (inline left/width in percent). */
+.strip {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  height: 60px;
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+.startLabel,
+.endLabel,
+.created {
+  position: absolute;
+  top: 45px;
+  white-space: nowrap;
+}
+.startLabel {
+  left: 0;
+}
+.endLabel {
+  right: 0;
+}
+.created {
+  transform: translateX(-50%);
+}
+.track {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 42px;
+  cursor: pointer;
+  touch-action: none;
+}
+.bar {
+  position: absolute;
+  inset: 28px 0 auto;
+  height: 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--bg), var(--fg) 6%);
+}
+.past {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in oklab, var(--bg), var(--fg) 16%);
+}
+.projected {
+  position: absolute;
+  inset: 0 0 0 auto;
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--bg), var(--fg) 14%) 0 1px,
+    transparent 1px 6px
+  );
+}
+.window {
+  position: absolute;
+  top: 24px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--link);
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--bg), var(--link) 12%);
+  cursor: grab;
+}
+.now {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 42px;
+  margin-left: -1px;
+  background: var(--warning);
+  pointer-events: none;
+}
+/* A mark: a pole through the bar, with its flag above it */
+.pole {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: 42px;
+  margin-left: -1px;
+  border-left: 2px solid var(--fg-muted);
+}
+/* No room for its flag: only the part over the bar, with its tooltip */
+.poleShort {
+  top: 20px;
+  height: 22px;
+}
+.flag {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  height: 20px;
+  max-width: 220px;
+  padding: 0 7px;
+  overflow: hidden;
+  border: 1px solid var(--hairline-strong);
+  background: color-mix(in oklab, var(--bg), var(--fg) 8%);
+  color: var(--fg);
+  font-weight: 500;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.flagRight {
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+.flagLeft {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+/* A mark of the past is greyed */
+.faded {
+  opacity: 0.5;
+}
+.today {
+  border-color: var(--warning);
+  background: var(--warning-soft);
+  color: var(--warning-fg);
+  font-weight: 600;
+  pointer-events: none;
+}

@@ -1,0 +1,71 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: var(--space-6);
+  background: color-mix(in oklab, transparent, black 45%);
+}
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  width: 520px;
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised-hover);
+  box-shadow: var(--shadow-pop);
+  color: var(--fg);
+}
+.title {
+  margin: 0;
+  font: 600 var(--text-heading-size) / var(--text-heading-line) var(--font-display);
+}
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.line {
+  display: flex;
+  gap: var(--space-2);
+}
+.label {
+  flex: none;
+  width: 66px;
+  color: var(--link);
+  font: 400 var(--text-id-size) / var(--text-id-line) var(--font-mono);
+}
+.warn,
+.warn .label {
+  color: var(--warning-fg);
+}
+.error,
+.error .label {
+  color: var(--danger);
+}
+.ok,
+.ok .label {
+  color: var(--success);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ask {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  color: var(--fg-muted);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.spacer {
+  flex: 1;
+}

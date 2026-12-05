@@ -23,6 +23,8 @@ export interface LevelChoice {
 export interface PlannerLevels {
   /** PBI cards: the requirement level; bugs are included only when they behave as requirements. */
   requirement: PlannerLevel | undefined;
+  /** The task backlog level (its types are the child Tasks a move takes along); none when it holds no type. */
+  task?: PlannerLevel;
   /** Portfolio levels that hold a type, highest first. */
   portfolio: PlannerLevel[];
   card: PlannerLevel | undefined;
@@ -51,6 +53,7 @@ export function buildLevels(team: TeamBacklogModel, choice?: LevelChoice): Plann
     : [];
   const requirement = req && reqTypes.length > 0 ? toLevel(req, reqTypes) : undefined;
   const levels = portfolio.map((l) => toLevel(l));
+  const taskLevel = team.levels.find((l) => l.kind === "task");
 
   const defaultCard = levels.length > 0 ? levels.length - 1 : -1;
   let cardIdx = defaultCard;
@@ -66,6 +69,7 @@ export function buildLevels(team: TeamBacklogModel, choice?: LevelChoice): Plann
 
   return {
     requirement,
+    ...(taskLevel && taskLevel.types.length > 0 ? { task: toLevel(taskLevel) } : {}),
     portfolio: levels,
     card: levels[cardIdx],
     group: levels[groupIdx],

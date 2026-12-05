@@ -101,8 +101,15 @@ import { TimelinePanel } from "./views/timelinePanel";
 import { createTimelinePanel } from "./views/timelinePanelHost";
 import { registerTimelineCommand } from "./commands/timeline";
 import { PlannerStore } from "./store/plannerStore";
-import { PlannerPanel } from "./views/plannerPanel";
-import { createPlannerPanel } from "./views/plannerPanelHost";
+import { samePath } from "./core/sprints/paths";
+import { PlannerWriter } from "./store/plannerWriter";
+import { PlannerPanel, plannerFeatureHandler, plannerFooter } from "./views/plannerPanel";
+import {
+  createPlannerPanel,
+  openPlannerItem,
+  pickPlannerRelease,
+  saveEpicColour,
+} from "./views/plannerPanelHost";
 import { registerPlannerCommand } from "./commands/planner";
 import { GlossaryStore } from "./store/glossaryStore";
 import { GlossaryPanel } from "./views/glossaryPanel";
@@ -1710,17 +1717,67 @@ export function activate(context: vscode.ExtensionContext): void {
     storage: context.workspaceState,
     disk: diskCache,
   });
+  // The page's writes (drop, confirm, cancel, undo): one at a time; the host checks every drop again.
+  const plannerWriter = new PlannerWriter({
+    gateway,
+    connection: () => connection.ready?.connection,
+    plan: () => plannerStore.state.plan,
+    process: async () => {
+      const c = connection.ready?.connection;
+      if (!c) throw new Error("Not connected.");
+      return processes.processModel({
+        org: c.org,
+        project: c.project,
+        templateTypeId: c.templateTypeId,
+      });
+    },
+    teamDays: async (name, sprintPath) => {
+      const c = connection.ready?.connection;
+      if (!c) return undefined;
+      const k = { org: c.org, project: c.project, projectId: c.projectId };
+      const ref = (await teams.allTeams(k)).find((t) => t.name === name);
+      if (!ref) return undefined;
+      const mine = (await teams.myTeams(k)).some((t) => t.id === ref.id);
+      const { team } = await teams.team(k, ref, mine);
+      const sprint = team.sprints.find((sp) => samePath(sp.path, sprintPath));
+      const daysOff = sprint ? await teams.teamDaysOff(k, team, sprint.id) : [];
+      return { workingDays: team.workingDays, daysOff };
+    },
+    storage: context.globalState,
+    reload: () => plannerStore.load(),
+    post: (m) => plannerPanel.send(m),
+  });
+  const plannerFeatures = plannerFeatureHandler({
+    store: plannerStore,
+    writer: plannerWriter,
+    pickRelease: pickPlannerRelease,
+    setEpicColour: saveEpicColour,
+    openItem: openPlannerItem,
+  });
   const plannerPanel = new PlannerPanel({
     createPanel: createPlannerPanel(context.extensionUri),
     plan: () => plannerStore.state.plan?.snapshot,
     loading: () => plannerStore.state.loading,
     error: () => plannerStore.state.error,
+    footer: () => plannerFooter(plannerStore.state),
+    options: () => plannerStore.options,
+    unread: () => plannerStore.state.unread,
+    changes: () => plannerWriter.changes(),
+    epicColours: () => {
+      const chosen = plannerStore.state.plan?.epicColours;
+      return chosen
+        ? Object.fromEntries(
+            Object.entries(chosen).filter((e): e is [string, string] => typeof e[1] === "string"),
+          )
+        : undefined;
+    },
     lockAfterMinutes: plannerLockMinutes,
     notice: (text) => void vscode.window.showInformationMessage(text),
-    onMessage: (m) => {
-      if (m.type === "refresh") void plannerStore.refresh();
-      // chooseRelease, setOptions, setEpicColour, openItem: T013. drop, confirmMove, undo: chat C.
-    },
+    onMessage: (m) =>
+      void plannerFeatures(m).catch(
+        (e: unknown) =>
+          void vscode.window.showErrorMessage(e instanceof Error ? e.message : String(e)),
+      ),
   });
   context.subscriptions.push(
     plannerPanel,

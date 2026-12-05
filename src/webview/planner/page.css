@@ -1,0 +1,130 @@
+/* The Release planner's page: the document, the fixed head and the one scrolling board. */
+/* The panels' page is the editor background (022 FR-023). */
+:root {
+  --page: var(--vscode-editor-background);
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--page);
+  color: var(--fg);
+}
+
+.pl-screen {
+  --gutter: 20px;
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--page);
+  color: var(--fg);
+}
+.pl-head {
+  position: relative;
+  flex: none;
+  padding: var(--space-3) var(--gutter) var(--space-2);
+}
+.pl-head > header {
+  padding: 0;
+}
+/* The legend and the options: panels under the header. */
+.pl-pop {
+  --pop-edge: var(--space-4);
+  position: absolute;
+  top: calc(100% - var(--space-1));
+  z-index: 40;
+  outline: none;
+}
+.pl-pop > [role="dialog"] {
+  width: 100%;
+  max-height: inherit;
+  overflow-y: auto;
+}
+.pl-pop-options {
+  right: var(--pop-edge);
+  width: min(360px, calc(100% - 2 * var(--pop-edge)));
+}
+.pl-pop-legend {
+  right: var(--pop-edge);
+  width: min(760px, calc(100% - 2 * var(--pop-edge)));
+}
+.pl-strip {
+  flex: none;
+  padding: 0 var(--gutter) var(--space-1);
+}
+.pl-colours {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--gutter);
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+.pl-colour {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  max-width: 200px;
+}
+.pl-colour-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The board scrolls both ways; the lane labels and the axis stick to it. */
+.pl-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  cursor: grab;
+  outline: none;
+}
+.pl-scroll[data-panning] {
+  cursor: grabbing;
+  user-select: none;
+}
+.pl-state {
+  margin: 0;
+  padding: var(--space-6) var(--gutter);
+  color: var(--fg-muted);
+  font: 400 var(--text-body-size) / var(--text-body-line) var(--font-sans);
+}
+
+.pl-toolbar {
+  flex: none;
+  padding: 0 var(--gutter);
+}
+
+/* The Changes panel: a side panel over the right of the board, under the head. */
+.pl-log {
+  position: absolute;
+  top: 56px;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+}
+/* The card in the hand (032 T027): above everything, never under the pointer. */
+.pl-float {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+}
+.pl-float > * {
+  position: absolute;
+}
+/* While a card is dragged nothing is selected, and the pointer says so. */
+.pl-scroll[data-dragging] {
+  cursor: grabbing;
+  user-select: none;
+}

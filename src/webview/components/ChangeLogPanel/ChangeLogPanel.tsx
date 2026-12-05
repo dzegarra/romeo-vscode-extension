@@ -1,0 +1,134 @@
+import type { ChangeGroup } from "../../plannerProtocol.ts";
+import { cx } from "../cx.ts";
+import { Button } from "../Button/Button.tsx";
+import s from "./ChangeLogPanel.module.css";
+
+/** The group being written: its lines are ticked as each item is confirmed. */
+export interface WritingGroup {
+  title: string;
+  lines: readonly { id: number; text: string }[];
+  /** Items written so far. */
+  done: number;
+}
+
+export interface ChangeLogPanelProps {
+  /** "MVP R3 · 4 changes". */
+  subtitle: string;
+  /** Newest first. */
+  groups: readonly ChangeGroup[];
+  /** The plan is locked: Undo writes, so it waits for "Edit plan". */
+  locked?: boolean;
+  /** A write is running. */
+  busy?: boolean;
+  /** At the top of the list while a write runs. */
+  writing?: WritingGroup;
+  /** The page sends it as `undo` with the group id. */
+  onUndo?: (group: string) => void;
+  onClose?: () => void;
+}
+
+const FOOTER =
+  "Kept on this computer for 30 days. Undo writes the old values back, item by item, and skips what someone changed since: it never deletes work items.";
+
+/** "10:52" in the local time of the person. */
+export function timeText(at: number): string {
+  const date = new Date(at);
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+/** The side panel of the Changes button: one group per action, newest first, with the time, the lines, Undo and what failed. */
+export function ChangeLogPanel({
+  subtitle,
+  groups,
+  locked,
+  busy,
+  writing,
+  onUndo,
+  onClose,
+}: ChangeLogPanelProps) {
+  return (
+    <aside className={s.panel} aria-label="Changes written by the planner">
+      <div className={s.head}>
+        <span className={s.title}>Changes</span>
+        <span className={s.subtitle}>{subtitle}</span>
+        <span className={s.close}>
+          <Button variant="icon" icon="x" label="Close" onClick={onClose} />
+        </span>
+      </div>
+      <div className={s.list}>
+        {writing && (
+          <section className={s.group} aria-label="Being written">
+            <div className={s.row}>
+              <span className={s.time}>now</span>
+              <b className={s.name}>{writing.title}</b>
+              <span className={s.tag}>
+                {writing.done} of {writing.lines.length}
+              </span>
+            </div>
+            {writing.lines.map((line, index) => (
+              <div key={`${line.id}|${index}`} className={s.line}>
+                <span
+                  className={s.check}
+                  role="img"
+                  aria-label={index < writing.done ? "written" : "waiting"}
+                >
+                  {index < writing.done ? "✓" : "…"}
+                </span>
+                <span className={s.id}>#{line.id}</span>
+                <span className={index < writing.done ? undefined : s.waiting}>{line.text}</span>
+              </div>
+            ))}
+          </section>
+        )}
+        {groups.length === 0 && !writing && <p className={s.empty}>Nothing written yet.</p>}
+        {groups.map((group) => (
+          <section
+            key={group.id}
+            className={cx(s.group, group.state === "undone" && s.undone)}
+            aria-label={group.title}
+          >
+            <div className={s.row}>
+              <span className={s.time}>{timeText(group.at)}</span>
+              <b className={s.name}>{group.title}</b>
+              {group.state !== "undone" && (
+                <span className={s.undo}>
+                  <Button
+                    variant="mini"
+                    label={
+                      locked
+                        ? `Undo ${group.title}: click "Edit plan" first`
+                        : `Undo ${group.title}: write the old values back, checking that each item was not changed since`
+                    }
+                    disabled={locked || busy}
+                    onClick={() => onUndo?.(group.id)}
+                  >
+                    Undo
+                  </Button>
+                </span>
+              )}
+              {group.state === "undone" && <span className={s.tag}>undone</span>}
+            </div>
+            {group.state === "partly" && <span className={s.partial}>partly applied</span>}
+            {group.lines.map((line) => (
+              <div key={line.id} className={s.line}>
+                <span className={s.id}>#{line.id}</span>
+                <span>
+                  <span className={s.field}>{line.field}:</span> {line.old} → {line.new}
+                </span>
+              </div>
+            ))}
+            {group.error
+              ?.split("\n")
+              .filter((text) => text.trim() !== "")
+              .map((text, index) => (
+                <div key={`${index}|${text}`} className={s.error} role="alert">
+                  {text}
+                </div>
+              ))}
+          </section>
+        ))}
+      </div>
+      <div className={s.footer}>{FOOTER}</div>
+    </aside>
+  );
+}

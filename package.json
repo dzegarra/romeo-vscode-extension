@@ -29,7 +29,7 @@
   "publisher": "dzegarra",
   "main": "./dist/extension.js",
   "scripts": {
-    "build": "vite build && vite build -c vite.webview.mts && vite build -c vite.webview.details.mts && vite build -c vite.webview.timeline.mts && vite build -c vite.webview.glossary.mts",
+    "build": "vite build && vite build -c vite.webview.mts && vite build -c vite.webview.details.mts && vite build -c vite.webview.timeline.mts && vite build -c vite.webview.glossary.mts && vite build -c vite.webview.planner.mts",
     "watch": "vite build --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -44,6 +44,7 @@
     "package": "vsce package --no-dependencies",
     "release": "release-it",
     "record-fixtures": "node scripts/record-fixtures.mjs",
+    "seed:planner": "node scripts/seed-planner.mjs",
     "seed:pull-requests": "node scripts/seed-pull-requests.mjs",
     "design:build": "node design/scripts/build.ts",
     "design:render": "node design/scripts/render.ts",

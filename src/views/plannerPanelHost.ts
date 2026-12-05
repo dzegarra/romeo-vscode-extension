@@ -1,5 +1,9 @@
 import * as vscode from "vscode";
-import type { PlannerPanelLike } from "./plannerPanel";
+import { dayOfDate, dayToIso, parseDay } from "../core/planner/dates";
+import type { Release, ReleaseNode } from "../core/planner/release";
+import { OPEN_DETAILS } from "../commands/details";
+import { config } from "../vscode/settings";
+import type { PlannerFeatureDeps, PlannerPanelLike } from "./plannerPanel";
 import { shellHtml } from "./shell";
 
 // The real panel of the Release planner (032): a `WebviewPanel` in the active column, nothing kept
@@ -28,3 +32,50 @@ export function createPlannerPanel(extensionUri: vscode.Uri): () => PlannerPanel
     return panel;
   };
 }
+
+const DATE_RANGE = "Date range…";
+
+/** The release menu: the nodes holding planner sprints, then "Date range…" (two dates asked). */
+export async function pickPlannerRelease(
+  releases: readonly ReleaseNode[],
+  current?: Release,
+): Promise<Release | undefined> {
+  type Item = vscode.QuickPickItem & { node?: ReleaseNode };
+  const items: Item[] = releases.map((node) => ({
+    label: `${" ".repeat(node.depth)}${node.name}`,
+    node,
+    ...(current?.kind === "node" && current.path === node.path ? { description: "current" } : {}),
+  }));
+  items.push({ label: DATE_RANGE });
+  const picked = await vscode.window.showQuickPick(items, { placeHolder: "Release" });
+  if (!picked) return undefined;
+  if (picked.node) return { kind: "node", path: picked.node.path };
+  const today = dayOfDate(new Date());
+  const ask = async (prompt: string, value: string): Promise<number | undefined> => {
+    const text = await vscode.window.showInputBox({
+      prompt,
+      value,
+      validateInput: (v) => (parseDay(v.trim()) === undefined ? "Use YYYY-MM-DD" : undefined),
+    });
+    return text === undefined ? undefined : parseDay(text.trim());
+  };
+  const start = await ask("First day (YYYY-MM-DD)", dayToIso(today));
+  if (start === undefined) return undefined;
+  const end = await ask("Last day (YYYY-MM-DD)", dayToIso(start + 90));
+  if (end === undefined) return undefined;
+  return end < start ? { kind: "range", start: end, end: start } : { kind: "range", start, end };
+}
+
+/** The Epic's colour goes to `romeo-azdo.planner.epicColours`; the setting change reloads the plan. */
+export async function saveEpicColour(id: number, colour: string): Promise<void> {
+  const current = config().get<Record<string, string>>("planner.epicColours") ?? {};
+  await config().update(
+    "planner.epicColours",
+    { ...current, [String(id)]: colour },
+    vscode.ConfigurationTarget.Global,
+  );
+}
+
+/** The page's `openItem`: the work item in the Details panel. */
+export const openPlannerItem: PlannerFeatureDeps["openItem"] = (id) =>
+  vscode.commands.executeCommand(OPEN_DETAILS, id);

@@ -1,0 +1,5 @@
+.frame {
+  width: 600px;
+  box-sizing: border-box;
+  padding: var(--space-3) 20px var(--space-2);
+}

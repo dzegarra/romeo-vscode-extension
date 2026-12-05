@@ -1,0 +1,53 @@
+/* The drop highlight of the Release planner (032 T027), from the approved board "Release planner drop target". Positions are runtime values (inline). */
+.zone {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  border-radius: var(--radius-md);
+  pointer-events: none;
+}
+.zoneOk {
+  border: 1.5px dashed var(--link);
+  background: color-mix(in oklab, transparent, var(--link) 9%);
+}
+.zoneNo {
+  border: 1.5px dashed var(--danger);
+  background: color-mix(in oklab, transparent, var(--danger) 8%);
+}
+/* The card in the hand: raised, with the accent line, above everything. */
+.ghost {
+  position: absolute;
+  z-index: 60;
+  box-sizing: border-box;
+  height: 24px;
+  padding: 0 var(--space-2);
+  overflow: visible;
+  border: 1px solid var(--accent-line);
+  border-left: 3px solid var(--fg-subtle);
+  border-radius: var(--radius-md);
+  background: var(--raised-hover);
+  box-shadow: var(--shadow-pop);
+  color: var(--fg);
+  font: 500 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.label {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  white-space: nowrap;
+}
+.ok {
+  border: 1px solid var(--accent-line);
+  background: var(--raised);
+  color: var(--link);
+}
+.no {
+  border: 1px solid color-mix(in oklab, var(--page, var(--bg)), var(--danger) 45%);
+  background: color-mix(in oklab, var(--page, var(--bg)), var(--danger) 16%);
+  color: var(--danger);
+}

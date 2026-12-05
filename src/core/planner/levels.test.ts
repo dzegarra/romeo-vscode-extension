@@ -80,6 +80,11 @@ describe("buildLevels (032/FR-006)", () => {
     expect(l.requirement?.types).toEqual(["Issue"]);
   });
 
+  it("the task backlog level holds the Task types", () => {
+    expect(buildLevels(basic).task?.types).toEqual(["Task"]);
+    expect(buildLevels(team([epics], "off", [])).task).toBeUndefined();
+  });
+
   it("Agile: Features in Epics; hidden Epics (backlogVisibilities) still count", () => {
     const l = buildLevels(agile);
     expect(l.card?.name).toBe("Features");
