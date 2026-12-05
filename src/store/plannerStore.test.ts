@@ -183,7 +183,7 @@ function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[
   return { store, calls, batches, wiqls, revs, memory, gateway, disk, answers, settings };
 }
 
-const full = (b: { fields?: string[] }): boolean => (b.fields?.length ?? 0) > 3;
+const full = (b: { fields?: string[] }): boolean => b.fields?.includes("System.Title") ?? false;
 
 describe("planner store: load (032 FR-015)", () => {
   it("nothing is read while hidden; showing reads the plan", async () => {
@@ -239,6 +239,25 @@ describe("planner store: load (032 FR-015)", () => {
     expect(fulls).toHaveLength(1);
     expect(fulls[0]!.ids).toEqual([353]);
     expect(t.store.state.plan!.snapshot.items.find((i) => i.id === 353)!.rev).toBe(99);
+  });
+
+  it("a parent swapped with no new revision (API-WI-25) is read fresh, not from the kept copy", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    await new Promise((r) => setTimeout(r, 0)); // the disk writes are not awaited
+    const moved = t.store.state.plan!.snapshot.items.find(
+      (i) => i.parentId === 271 && i.level === "requirement",
+    )!;
+    const source = items.find((i) => i.id === moved.id)!;
+    const before = source.fields["System.Parent"];
+    source.fields["System.Parent"] = 272;
+    try {
+      await t.store.load();
+      expect(t.store.state.plan!.snapshot.items.find((i) => i.id === moved.id)!.parentId).toBe(272);
+    } finally {
+      source.fields["System.Parent"] = before;
+    }
   });
 
   it("a team of another project or one that cannot be read is left out with a line (PLANNER-191)", async () => {

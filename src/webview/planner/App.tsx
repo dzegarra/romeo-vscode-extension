@@ -78,10 +78,24 @@ interface SyncState {
 
 type PlanMessage = Extract<PlannerHostMessage, { type: "plan" }>;
 
+/** What the page keeps across a hidden tab (`vscode.setState`): the zoom, the folds and where it was scrolled. */
 interface Saved {
   step: number;
   density: "compact" | "comfortable";
+  open?: number[];
+  groupsOpen?: number[];
+  unfolded?: string[];
+  foldedLanes?: string[];
+  /** The scroll of the release it was taken in. */
+  scroll?: { release: string; left: number; top: number };
 }
+
+/** A plan that comes this soon after a write ended is the one after the move: its boxes slide (ms). */
+const MOVE_WAIT_MS = 30_000;
+/** How long the boxes slide, with a margin (ms): `useMoveMotion`'s 280 ms. */
+const MOVE_MS = 400;
+/** The scroll is kept once it rests this long (ms). */
+const SCROLL_SAVE_MS = 300;
 
 const DEFAULT_OPTIONS: PlanOptionValues = {
   colourByEpic: true,
@@ -138,10 +152,32 @@ export function App({ today: fixedToday }: AppProps) {
   const [panel, setPanel] = useState<"legend" | "options" | undefined>();
   const [logOpen, setLogOpen] = useState(false);
   const [saved, setSaved] = useVsCodeState<Saved>({ step: DEFAULT_STEP, density: "compact" });
-  const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
-  const [groupsOpen, setGroupsOpen] = useState<ReadonlySet<number>>(new Set());
-  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
-  const [foldedLanes, setFoldedLanes] = useState<ReadonlySet<string>>(new Set());
+  const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(saved.open));
+  const [groupsOpen, setGroupsOpen] = useState<ReadonlySet<number>>(
+    () => new Set(saved.groupsOpen),
+  );
+  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(() => new Set(saved.unfolded));
+  const [foldedLanes, setFoldedLanes] = useState<ReadonlySet<string>>(
+    () => new Set(saved.foldedLanes),
+  );
+  useEffect(() => {
+    setSaved({
+      open: [...open],
+      groupsOpen: [...groupsOpen],
+      unfolded: [...unfolded],
+      foldedLanes: [...foldedLanes],
+    });
+  }, [open, groupsOpen, unfolded, foldedLanes, setSaved]);
+  // The tab comes back where it was left: the scroll of the first page of this release (read once).
+  const [restore] = useState(saved.scroll);
+  // After a move the plans that follow slide their boxes into place (`moved`, for a moment after each). The reload
+  // posts the old plan first (with `loading`): the wait ends only with a plan posted once the load is over.
+  const [moved, setMoved] = useState(0);
+  const moveUntil = useRef(0);
+  const loadingNow = useRef(true);
+  // The cards of a write keep their pending mark until the reloaded plan shows them in place: the host clears
+  // `pending` per item as each is written and before the reload, which would leave them still in their old place.
+  const [held, setHeld] = useState<ReadonlySet<number>>(new Set());
   const [density, setDensity] = useState<"compact" | "comfortable">(saved.density);
   const light = useLight();
   const today = fixedToday ?? dayOfDate(new Date());
@@ -168,10 +204,18 @@ export function App({ today: fixedToday }: AppProps) {
         if (m && onWriteMessage(m)) return;
         switch (m?.type) {
           case "plan":
+            if (Date.now() < moveUntil.current) {
+              if (!loadingNow.current) {
+                moveUntil.current = 0;
+                setHeld(new Set());
+              }
+              setMoved((n) => n + 1);
+            }
             setMessage(m);
             setError(undefined);
             break;
           case "loading":
+            loadingNow.current = m.loading;
             setLoading(m.loading);
             break;
           case "dateMismatches":
@@ -227,6 +271,30 @@ export function App({ today: fixedToday }: AppProps) {
 
   // The write is over when its progress goes (the host sends `pending` with no ids).
   const writing = write.progress !== undefined;
+  const waiting = write.pending.size > 0;
+  const wasWaiting = useRef(false);
+  useEffect(() => {
+    if (wasWaiting.current && !waiting) moveUntil.current = Date.now() + MOVE_WAIT_MS;
+    wasWaiting.current = waiting;
+  }, [waiting]);
+  useEffect(() => {
+    if (write.pending.size > 0) setHeld((h) => new Set([...h, ...write.pending]));
+  }, [write.pending]);
+  // No plan came after the write (the reload failed): the marks go anyway.
+  useEffect(() => {
+    if (waiting || held.size === 0) return undefined;
+    const timer = window.setTimeout(() => setHeld(new Set()), MOVE_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [waiting, held]);
+  const pending = useMemo(
+    () => (held.size === 0 ? write.pending : new Set([...held, ...write.pending])),
+    [held, write.pending],
+  );
+  useEffect(() => {
+    if (moved === 0) return undefined;
+    const timer = window.setTimeout(() => setMoved(0), MOVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [moved]);
   const wasWriting = useRef(false);
   useEffect(() => {
     if (wasWriting.current && !writing) setSyncing(false);
@@ -291,6 +359,7 @@ export function App({ today: fixedToday }: AppProps) {
     today,
     releaseKey,
     ready,
+    ...(restore ? { restore } : {}),
     setStep: (next) => setSaved({ step: next }),
     onBackgroundClick: () => {
       setPanel(undefined);
@@ -298,6 +367,21 @@ export function App({ today: fixedToday }: AppProps) {
     },
   });
   const hold = usePlannerAnchor(area, board?.layout);
+  // The scroll is kept once it rests, for the tab's next page.
+  useEffect(() => {
+    if (!ready) return undefined;
+    let timer: number | undefined;
+    const unsubscribe = store.subscribe(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        setSaved({ scroll: { release: releaseKey, left: store.box.left, top: store.box.top } });
+      }, SCROLL_SAVE_MS);
+    });
+    return () => {
+      unsubscribe();
+      window.clearTimeout(timer);
+    };
+  }, [store, ready, releaseKey, setSaved]);
   const renderWin = useRenderWindow(store, releaseStart, pxPerWeek);
   const hidden = useSyncExternalStore(store.subscribe, () =>
     board ? todayHidden(store.box, board.start, pxPerWeek, today) : false,
@@ -586,7 +670,8 @@ export function App({ today: fixedToday }: AppProps) {
                 else clearPicks();
               }}
               picked={picks.picked}
-              pending={write.pending}
+              pending={pending}
+              moved={moved > 0}
               {...(dragEnabled
                 ? {
                     onDragStart: startDrag,

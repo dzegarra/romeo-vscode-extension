@@ -67,8 +67,16 @@ export const OPTIONS_KEY = "romeo-azdo.planner.options";
 /** Rounds of parents read above the scope: item, card, group, one more level of a portfolio. */
 const PARENT_ROUNDS = 5;
 
-/** What a read of the item asks for before the revision is known: the paths that can change without one. */
-const FRESH_FIELDS = ["System.IterationPath", "System.AreaPath", "System.WorkItemType"];
+/**
+ * What a read of the item asks for before the revision is known: the paths and the parent, which can change without
+ * one (a link-only parent swap keeps the rev, API-WI-25).
+ */
+const FRESH_FIELDS = [
+  "System.IterationPath",
+  "System.AreaPath",
+  "System.WorkItemType",
+  "System.Parent",
+];
 const ITEM_FIELDS = [
   "System.Title",
   "System.WorkItemType",
@@ -752,9 +760,11 @@ export class PlannerStore {
     return readable.flatMap((id) => {
       const full = relations.get(id) ?? kept.get(id);
       const h = heads.get(id);
-      return full && h
-        ? [{ id, rev: h.rev, fields: { ...full.fields, ...h.fields } } as WorkItem]
-        : [];
+      if (!full || !h) return [];
+      const fields = { ...full.fields, ...h.fields };
+      // No parent now: the kept copy's parent is stale (the swap kept the rev).
+      if (!("System.Parent" in h.fields)) delete fields["System.Parent"];
+      return [{ id, rev: h.rev, fields } as WorkItem];
     });
   }
 }

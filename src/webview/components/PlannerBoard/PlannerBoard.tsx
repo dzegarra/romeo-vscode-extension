@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, Ref } from "react";
 import type { CadenceSprint } from "../../../core/planner/cadences.ts";
 import { dayX, isEagle, LABEL_W } from "../../../core/planner/geometry.ts";
 import type { LaneBox } from "../../../core/planner/layout.ts";
@@ -24,6 +24,8 @@ export interface PlannerBoardProps extends PlannerAxisProps {
   height: number;
   /** The cards: boxes positioned from the left of the board and the top of the lanes. */
   children?: ReactNode;
+  /** The board's root element (the move animation reads its boxes). */
+  rootRef?: Ref<HTMLDivElement>;
 }
 
 /** Height of the sticky axis: a header row per cadence (44 px in the eagle view, 30 otherwise) and the date row. */
@@ -38,7 +40,7 @@ export const boardWidth = (releaseStart: number, releaseEnd: number, pxPerWeek: 
  * The frame of the Release planner's board (032 T018): the sticky axis, then the lanes, each with its sprint
  * backdrop, today's line and its label pinned at the left. The cards of the layout are the children.
  */
-export function PlannerBoard({ lanes, height, children, ...axis }: PlannerBoardProps) {
+export function PlannerBoard({ lanes, height, children, rootRef, ...axis }: PlannerBoardProps) {
   const { releaseStart, releaseEnd, pxPerWeek, today } = axis;
   const showToday = today !== undefined && today >= releaseStart && today <= releaseEnd;
   const vars = {
@@ -47,7 +49,7 @@ export function PlannerBoard({ lanes, height, children, ...axis }: PlannerBoardP
     width: boardWidth(releaseStart, releaseEnd, pxPerWeek),
   } as CSSProperties;
   return (
-    <div className={s.board} style={vars}>
+    <div className={s.board} style={vars} ref={rootRef}>
       <div className={s.axis}>
         <PlannerAxis {...axis} />
       </div>
@@ -58,6 +60,8 @@ export function PlannerBoard({ lanes, height, children, ...axis }: PlannerBoardP
             className={s.lane}
             style={{ top: box.y, height: box.h }}
             data-lane={box.name}
+            data-flip={`lane|${box.key}`}
+            data-flip-size=""
           >
             <div className={s.labels}>{label}</div>
             <div className={s.days}>

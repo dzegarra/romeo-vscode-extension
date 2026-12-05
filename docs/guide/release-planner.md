@@ -18,7 +18,7 @@ Drag a Feature card along its lane. Its unstarted PBIs and Bugs of that lane's t
 
 ## Keep Feature and Epic dates in step
 
-Name the date fields in `romeo-azdo.planner.dateFields`, for example `{ "start": "Microsoft.VSTS.Scheduling.StartDate", "target": "Microsoft.VSTS.Scheduling.TargetDate" }`. Empty (the default), the planner never writes dates.
+Give the reference names of the date fields (not their display names) in `romeo-azdo.planner.dateFields`, for example `{ "start": "Microsoft.VSTS.Scheduling.StartDate", "target": "Microsoft.VSTS.Scheduling.TargetDate" }`. Empty (the default), the planner never writes dates.
 
 With the fields named, each move also updates the Start and Target of the Features and Epics it changes. A Feature's Start is the first day of the earliest sprint of its PBIs and Bugs, and its Target the last day of the latest one. An Epic spans its Features. The dialog shows each date as old to new.
 

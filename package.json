@@ -1690,7 +1690,7 @@
             "default": {},
             "scope": "application",
             "order": 7,
-            "markdownDescription": "The reference names of the start and target date fields of Features and Epics, for example `{ \"start\": \"My.StartDate\", \"target\": \"My.TargetDate\" }`. Empty: the planner never writes dates. A field is used for a type only when that type has it as a date field."
+            "markdownDescription": "The reference names (not the display names) of the fields that hold the start and target dates of Features and Epics, for example `{ \"start\": \"Microsoft.VSTS.Scheduling.StartDate\", \"target\": \"Microsoft.VSTS.Scheduling.TargetDate\" }`. Empty: the planner never writes dates. A reference name is used for a type only when that type has it as a date field."
           }
         }
       },

@@ -1,4 +1,4 @@
-import type { CSSProperties, PointerEvent } from "react";
+import { useRef, type CSSProperties, type PointerEvent } from "react";
 import type { CadenceSprint } from "../../../core/planner/cadences.ts";
 import type { Day } from "../../../core/planner/dates.ts";
 import { inWindow, isEagle, type RenderWindow } from "../../../core/planner/geometry.ts";
@@ -17,6 +17,7 @@ import { PlannerBoard, type BoardLane } from "../PlannerBoard/PlannerBoard.tsx";
 import type { PlannerAxisProps } from "../PlannerAxis/PlannerAxis.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import s from "./TeamsBoard.module.css";
+import { useMoveMotion } from "./useMoveMotion.ts";
 
 /** A lane: what its label says, its team's sprints (the backdrop) and, when it cannot show cards, why. */
 export interface TeamLaneModel {
@@ -71,6 +72,8 @@ export interface TeamsBoardProps extends Omit<PlannerAxisProps, "drop"> {
   picked?: ReadonlySet<number>;
   /** Items whose write waits for Azure DevOps: a pending mark. */
   pending?: ReadonlySet<number>;
+  /** The layout is the one after a move: the boxes slide from their old places. */
+  moved?: boolean;
   /** A drag is over a lane: the days it would land on and the header of that sprint (032 T027). */
   drop?: DropView;
 }
@@ -117,7 +120,12 @@ function NoSprintLine({
     );
   }
   return (
-    <div className={s.noSprint} style={{ ...place(box), ...size }}>
+    <div
+      className={s.noSprint}
+      style={{ ...place(box), ...size }}
+      data-flip={`noSprint|${box.cardKey}`}
+      data-flip-size=""
+    >
       <span className={s.noSprintLabel}>{labels.noSprint}</span>
       {box.items.map((entry, index) => {
         const model = items.get(entry.id);
@@ -189,8 +197,11 @@ export function TeamsBoard({
   picked,
   pending,
   drop,
+  moved = false,
   ...axis
 }: TeamsBoardProps) {
+  const root = useRef<HTMLDivElement>(null);
+  useMoveMotion(root, layout, moved);
   const eagle = isEagle(axis.pxPerWeek);
   const here = (y: number, h: number, from: Day, to: Day): boolean =>
     inWindow(window, { y, h, from, to });
@@ -227,6 +238,7 @@ export function TeamsBoard({
       {...axis}
       lanes={boardLanes}
       height={layout.height}
+      rootRef={root}
       {...(drop ? { drop: dropAxis(drop) } : {})}
     >
       {layout.groupRegions
@@ -237,6 +249,8 @@ export function TeamsBoard({
             <div
               key={`groupRegion|${box.key}`}
               className={s.groupRegion}
+              data-flip={`groupRegion|${box.key}`}
+              data-flip-size=""
               style={{ ...place(box), width: box.w, height: box.h, ...hueOf(model?.hue) }}
             />
           );
@@ -247,7 +261,12 @@ export function TeamsBoard({
           const model = groups.get(box.group.id);
           if (!model) return null;
           return (
-            <div key={`group|${box.key}`} className={s.slot} style={place(box)}>
+            <div
+              key={`group|${box.key}`}
+              className={s.slot}
+              style={place(box)}
+              data-flip={`group|${box.key}`}
+            >
               <PlanCard
                 model={{
                   ...model,
@@ -270,6 +289,8 @@ export function TeamsBoard({
             <div
               key={`region|${box.cardKey}`}
               className={s.region}
+              data-flip={`region|${box.cardKey}`}
+              data-flip-size=""
               style={{ ...place(box), width: box.w, height: box.h, ...hueOf(model?.hue) }}
             />
           );
@@ -280,7 +301,12 @@ export function TeamsBoard({
           const model = cards.get(box.card.id);
           if (!model) return null;
           return (
-            <div key={`card|${box.key}`} className={s.slot} style={place(box)}>
+            <div
+              key={`card|${box.key}`}
+              className={s.slot}
+              style={place(box)}
+              data-flip={`card|${box.key}`}
+            >
               <PlanCard
                 model={{
                   ...model,
@@ -353,6 +379,7 @@ export function TeamsBoard({
             <div
               key={`item|${box.cardKey}|${String(box.item.id)}`}
               className={s.slot}
+              data-flip={`item|${String(box.item.id)}`}
               style={place(box)}
             >
               <PlanCard

@@ -1,5 +1,6 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { MotionGlobalConfig } from "motion/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../tokens.css";
 import "./page.css";
@@ -372,6 +373,47 @@ describe("planner page (032 T020)", () => {
       await act(async () => h.send(dialog));
       await click([...host!.querySelectorAll("button")].find((b) => b.textContent === "Cancel"));
       expect(h.posted).toContainEqual({ type: "cancelMove" });
+    });
+
+    it("after a write the plan of the reload slides the moved card, which stays pending until then", async () => {
+      const h = installHarness();
+      const card = await openItems(h);
+      const [loaded, old] = ONE_CADENCE as [
+        PlannerHostMessage,
+        Extract<PlannerHostMessage, { type: "plan" }>,
+      ];
+      const span = old.plan.items.find((i) => i.id === 106)!.span!;
+      const moved = {
+        ...old,
+        plan: {
+          ...old.plan,
+          items: old.plan.items.map((i) => (i.id === 104 ? { ...i, span } : i)),
+        },
+      };
+      const animate = vi.spyOn(Element.prototype, "animate");
+      const skip = MotionGlobalConfig.skipAnimations;
+      MotionGlobalConfig.skipAnimations = false;
+      try {
+        await act(async () => h.send({ type: "pending", ids: [104] }));
+        await act(async () => h.send({ type: "pending", ids: [] }));
+        // The reload: the old plan while it loads, then the new one.
+        await act(async () => h.send({ type: "loading", loading: true }));
+        await act(async () => h.send(old));
+        // A reload takes longer than the slide.
+        await act(() => new Promise((r) => setTimeout(r, 600)));
+        await act(async () => h.send(loaded));
+        const flips = () =>
+          animate.mock.contexts.filter((el) => el === card.closest("[data-flip]")).length;
+        expect(flips()).toBe(0);
+        // Still waiting for the reload: the card keeps its pending mark.
+        expect(card.getAttribute("aria-busy")).toBe("true");
+        await act(async () => h.send(moved));
+        expect(flips()).toBe(1);
+        expect(card.getAttribute("aria-busy")).toBeNull();
+      } finally {
+        MotionGlobalConfig.skipAnimations = skip;
+        animate.mockRestore();
+      }
     });
 
     it("pending marks the card, writeProgress the footer, changes opens the log with Undo", async () => {

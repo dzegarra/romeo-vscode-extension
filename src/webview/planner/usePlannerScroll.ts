@@ -87,6 +87,8 @@ interface Options {
   today?: Day;
   /** Changes with the release: the first scroll goes to today once per release. */
   releaseKey: string;
+  /** Where the page was scrolled when its tab was hidden: the first scroll of that release goes back there. */
+  restore?: { release: string; left: number; top: number };
   ready: boolean;
   setStep: (step: number) => void;
   /** A press on the empty background that does not move (not a pan). */
@@ -122,6 +124,7 @@ export function usePlannerScroll(
   live.current = { ...options };
   const pending = useRef<{ cursorX: number; oldPx: number; left: number } | undefined>(undefined);
   const scrolledFor = useRef<string | undefined>(undefined);
+  const restoring = useRef(options.restore);
   const drawn = useRef(pxPerWeek);
 
   const measure = useCallback((): void => {
@@ -192,19 +195,25 @@ export function usePlannerScroll(
     }
   }, [ref, pxPerWeek, measure]);
 
-  // The first scroll of a release: today in the middle.
+  // The first scroll of a release: where the hidden tab left it, else today in the middle.
   useLayoutEffect(() => {
     if (ready && scrolledFor.current !== releaseKey) {
       scrolledFor.current = releaseKey;
       const area = ref.current;
-      area?.scrollTo({
-        left:
-          today === undefined
-            ? 0
-            : scrollToDay(today + 0.5, releaseStart, pxPerWeek, area.clientWidth),
-        top: 0,
-        behavior: "instant",
-      });
+      const back = restoring.current;
+      restoring.current = undefined;
+      area?.scrollTo(
+        back?.release === releaseKey
+          ? { left: back.left, top: back.top, behavior: "instant" }
+          : {
+              left:
+                today === undefined
+                  ? 0
+                  : scrollToDay(today + 0.5, releaseStart, pxPerWeek, area.clientWidth),
+              top: 0,
+              behavior: "instant",
+            },
+      );
       measure();
     }
   }, [ready, releaseKey, today, releaseStart, pxPerWeek, ref, measure]);
