@@ -2,6 +2,14 @@
 
 All notable changes to Romeo are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.5.1 (pre-release) - 2026-12-05
+
+### Changed
+
+- Work tab: a sprint you open on its own drops its cards in from above, one after another; a bulk expand drops them together, and with reduced motion they only fade in.
+- Branch areas: each CI run now shows its coverage and the cause of its failure.
+- Glossary: lists the team names you follow, for `romeo-azdo.teams.colors`.
+
 ## 0.5.0 (pre-release) - 2026-12-05
 
 ### Added
