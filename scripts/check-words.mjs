@@ -1,8 +1,9 @@
 // Scans the whole git history for words that must never be in the repository.
 // The words come from the secret FORBIDDEN_WORDS (newline- or comma-separated, case-insensitive,
 // matched as substrings); FORBIDDEN_ALLOW lists whole lowercase tokens that are allowed even if
-// they contain one. The output never shows a matched word or the line it was found on, only the
-// object type, the place and the line number.
+// they contain one. Locally each finding also shows the line it was found on; on CI (whose logs
+// may be public) the output never shows a matched word or its line, only the object type, the
+// place and the line number.
 import { execFileSync, spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
@@ -73,9 +74,10 @@ function readObjects(shas) {
 
 const isBinary = (buf) => buf.subarray(0, 8000).includes(0);
 
-/** Scans the repository; returns the findings as printable strings (no word, no text). */
-export function scanRepository(words, allow) {
+/** Scans the repository; returns the findings as printable strings (the text only if showText). */
+export function scanRepository(words, allow, showText = false) {
   const findings = [];
+  const withText = (lines, n) => (showText ? `: ${lines[n - 1].trim()}` : "");
   // The history being tested and our tags, not every ref: on CI the clone also holds other
   // branches, such as Dependabot's, whose messages quote upstream commit hashes.
   const listed = git(["rev-list", "--objects", "HEAD", "--tags"])
@@ -88,20 +90,25 @@ export function scanRepository(words, allow) {
   const paths = new Map(listed.map((o) => [o.sha, o.path]));
   for (const o of listed) {
     if (o.path && lineHasForbidden(o.path, words, allow)) {
-      findings.push(`path: object ${o.sha.slice(0, 10)} (a path of a tree or blob)`);
+      const text = showText ? `: ${o.path}` : "";
+      findings.push(`path: object ${o.sha.slice(0, 10)} (a path of a tree or blob)${text}`);
     }
   }
   for (const obj of readObjects([...paths.keys()])) {
     const short = obj.sha.slice(0, 10);
     if (obj.type === "blob") {
       if (isBinary(obj.body)) continue;
-      for (const n of findForbiddenLines(obj.body.toString("utf8"), words, allow)) {
-        findings.push(`blob ${short} ${paths.get(obj.sha) ?? ""} line ${n}`);
+      const text = obj.body.toString("utf8");
+      const lines = text.split(/\r?\n/);
+      for (const n of findForbiddenLines(text, words, allow)) {
+        findings.push(`blob ${short} ${paths.get(obj.sha) ?? ""} line ${n}${withText(lines, n)}`);
       }
     } else if (obj.type === "commit" || obj.type === "tag") {
       // Header lines carry author, committer and tagger names and e-mails; the rest is the message.
-      for (const n of findForbiddenLines(obj.body.toString("utf8"), words, allow)) {
-        findings.push(`${obj.type} ${short} (header or message) line ${n}`);
+      const text = obj.body.toString("utf8");
+      const lines = text.split(/\r?\n/);
+      for (const n of findForbiddenLines(text, words, allow)) {
+        findings.push(`${obj.type} ${short} (header or message) line ${n}${withText(lines, n)}`);
       }
     }
   }
@@ -125,7 +132,7 @@ function main() {
     );
     return;
   }
-  const findings = scanRepository(words, allow);
+  const findings = scanRepository(words, allow, process.env["GITHUB_ACTIONS"] !== "true");
   for (const f of findings) console.log(f);
   console.log(`${findings.length} finding(s).`);
   process.exit(findings.length > 0 ? 1 : 0);

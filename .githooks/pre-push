@@ -1,0 +1,3 @@
+#!/bin/sh
+# Blocks the push if the history holds a forbidden word (see scripts/check-words.mjs).
+npm run --silent check:words

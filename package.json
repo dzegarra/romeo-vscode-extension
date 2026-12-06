@@ -51,7 +51,8 @@
     "watch:webview": "vite build -c vite.webview.mts --watch --mode development",
     "storybook": "storybook dev -p 6006 --no-open",
     "storybook:build": "storybook build -o storybook-static",
-    "check:words": "node scripts/check-words.mjs",
+    "check:words": "node --env-file-if-exists=.env scripts/check-words.mjs",
+    "prepare": "git config core.hooksPath .githooks || true",
     "reinstall": "node scripts/reinstall-extension.mjs"
   },
   "dependencies": {
@@ -2318,6 +2319,7 @@
     "theme": "dark"
   },
   "engines": {
+    "node": ">=22.9.0",
     "vscode": "^1.95.0"
   },
   "capabilities": {
