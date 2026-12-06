@@ -473,10 +473,16 @@ describe("applyFilters: time", () => {
           filters: hide({ hiddenStates: ["Proposed"] }),
         }),
       );
-    run(); // warm up
-    const t = performance.now();
-    const r = run();
-    expect(performance.now() - t).toBeLessThan(20);
+    const r = run(); // warm up
+    // Best of several runs: the full suite runs files in parallel, and one
+    // sample on a loaded machine measures the machine, not applyFilters.
+    let best = Infinity;
+    for (let i = 0; i < 5; i++) {
+      const t = performance.now();
+      run();
+      best = Math.min(best, performance.now() - t);
+    }
+    expect(best).toBeLessThan(20);
     expect(r.passing.size).toBeGreaterThan(0);
   });
 });

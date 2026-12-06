@@ -26,6 +26,9 @@ async function draw(el: React.ReactElement) {
   for (const [k, v] of Object.entries(VARS)) document.documentElement.style.setProperty(k, v);
   host = document.body.appendChild(document.createElement("div"));
   host.style.width = "300px";
+  // Hit-testing skips the host, so the real mouse (left anywhere by an earlier test file in the
+  // same browser) cannot hover the header; the tests' dispatched events still reach it.
+  host.style.pointerEvents = "none";
   root = createRoot(host);
   await act(async () => root!.render(<div className="bu-theme-dark">{el}</div>));
 }
@@ -63,17 +66,20 @@ describe("SprintGroupHeader progress (019 T014)", () => {
     expect(count()).toBe("3/5");
     await hover(true);
     await vi.waitFor(() => expect(count()).toBe("12/40"));
-    await new Promise((r) => setTimeout(r, 400)); // the fill's width tween
     const w = bar().getBoundingClientRect().width;
     const box = (n: string) => layer(n).getBoundingClientRect();
     const left = (n: string) => box(n).left - bar().getBoundingClientRect().left;
-    expect(box("scope-done").width).toBeCloseTo((w * 12) / 40, 0);
-    expect(left("scope-doing")).toBeCloseTo((w * 12) / 40, 0);
-    expect(box("scope-doing").width).toBeCloseTo((w * 8) / 40, 0);
-    expect(box("done").width).toBeCloseTo((w * 3) / 40, 0);
-    expect(left("doing")).toBeCloseTo((w * 12) / 40, 0);
-    expect(box("doing").width).toBeCloseTo((w * 2) / 40, 0);
+    // Until the fill's width tween ends (slower when the whole suite loads the machine).
+    await vi.waitFor(() => {
+      expect(box("scope-done").width).toBeCloseTo((w * 12) / 40, 0);
+      expect(left("scope-doing")).toBeCloseTo((w * 12) / 40, 0);
+      expect(box("scope-doing").width).toBeCloseTo((w * 8) / 40, 0);
+      expect(box("done").width).toBeCloseTo((w * 3) / 40, 0);
+      expect(left("doing")).toBeCloseTo((w * 12) / 40, 0);
+      expect(box("doing").width).toBeCloseTo((w * 2) / 40, 0);
+    });
     // Behind and in front: the solid share is what is hit inside it, the faint layer past it.
+    host!.style.pointerEvents = ""; // draw() turns hit-testing off
     const r = bar().getBoundingClientRect();
     const at = (x: number) => document.elementFromPoint(r.left + x, r.top + r.height / 2);
     expect(at(2)).toBe(layer("done"));
