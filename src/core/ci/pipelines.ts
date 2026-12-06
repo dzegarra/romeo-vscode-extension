@@ -348,13 +348,13 @@ export function ciItemColors(state: RunState | undefined): CiItemColors {
       return { background: "statusBarItem.warningBackground" };
     // Rule STATUSBAR-CI-9
     case "running":
-      return { foreground: "romeo-azdo.ci.runningForeground" };
+      return { foreground: "romeoAzdo.ci.runningForeground" };
     case "queued":
-      return { foreground: "romeo-azdo.ci.queuedForeground" };
+      return { foreground: "romeoAzdo.ci.queuedForeground" };
     case "succeeded":
-      return { foreground: "romeo-azdo.ci.succeededForeground" };
+      return { foreground: "romeoAzdo.ci.succeededForeground" };
     case "canceled":
-      return { foreground: "romeo-azdo.ci.canceledForeground" };
+      return { foreground: "romeoAzdo.ci.canceledForeground" };
   }
 }
 

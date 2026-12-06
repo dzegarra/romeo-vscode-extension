@@ -187,12 +187,12 @@ describe("pipelines", () => {
 
     it("tints the text for the other states, and leaves the item alone without runs", () => {
       // Rule STATUSBAR-CI-9
-      expect(ciItemColors("running")).toEqual({ foreground: "romeo-azdo.ci.runningForeground" });
-      expect(ciItemColors("queued")).toEqual({ foreground: "romeo-azdo.ci.queuedForeground" });
+      expect(ciItemColors("running")).toEqual({ foreground: "romeoAzdo.ci.runningForeground" });
+      expect(ciItemColors("queued")).toEqual({ foreground: "romeoAzdo.ci.queuedForeground" });
       expect(ciItemColors("succeeded")).toEqual({
-        foreground: "romeo-azdo.ci.succeededForeground",
+        foreground: "romeoAzdo.ci.succeededForeground",
       });
-      expect(ciItemColors("canceled")).toEqual({ foreground: "romeo-azdo.ci.canceledForeground" });
+      expect(ciItemColors("canceled")).toEqual({ foreground: "romeoAzdo.ci.canceledForeground" });
       expect(ciItemColors(undefined)).toEqual({});
     });
 

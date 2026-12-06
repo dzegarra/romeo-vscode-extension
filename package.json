@@ -96,7 +96,7 @@
   "contributes": {
     "colors": [
       {
-        "id": "romeo-azdo.ci.runningForeground",
+        "id": "romeoAzdo.ci.runningForeground",
         "description": "Text of the CI status bar item while a run of the checked out branch is running.",
         "defaults": {
           "dark": "#75BEFF",
@@ -104,7 +104,7 @@
         }
       },
       {
-        "id": "romeo-azdo.ci.queuedForeground",
+        "id": "romeoAzdo.ci.queuedForeground",
         "description": "Text of the CI status bar item while a run of the checked out branch is queued.",
         "defaults": {
           "dark": "#A8D8FF",
@@ -112,7 +112,7 @@
         }
       },
       {
-        "id": "romeo-azdo.ci.succeededForeground",
+        "id": "romeoAzdo.ci.succeededForeground",
         "description": "Text of the CI status bar item when the last runs of the checked out branch succeeded.",
         "defaults": {
           "dark": "#89D185",
@@ -120,7 +120,7 @@
         }
       },
       {
-        "id": "romeo-azdo.ci.canceledForeground",
+        "id": "romeoAzdo.ci.canceledForeground",
         "description": "Text of the CI status bar item when the last runs of the checked out branch were canceled.",
         "defaults": {
           "dark": "#A0A0A0",
