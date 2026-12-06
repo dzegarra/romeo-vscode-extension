@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-05
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: "Release planner" (owner, 2026-12-05), port first, the first of several specs. The old planner assumes every team's sprints share their dates; here they may not. Owner decisions of 2026-12-05: (1) a time axis in calendar days, with one sprint header row per cadence, each team lane snapping to its own sprints; (2) the release is an iteration node or a date range; (3) this spec covers the Teams view and moving a PBI. Later specs: Feature drag and Sync dates, link editing, People and capacity, creating sprints, next release and split, Find, Suggestions.
 

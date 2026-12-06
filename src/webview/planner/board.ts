@@ -76,7 +76,7 @@ export function plannerLevelsOf(plan: PlanSnapshot): PlannerLevels {
 const isOpen = (category: PlanCategory): boolean =>
   category === "Proposed" || category === "InProgress";
 
-const plannerItem = (i: PlanItem): PlannerItem => ({
+export const plannerItem = (i: PlanItem): PlannerItem => ({
   id: i.id,
   rev: i.rev,
   type: i.type,
@@ -91,8 +91,9 @@ const plannerItem = (i: PlanItem): PlannerItem => ({
   iterationPath: i.iterationPath,
   ...(i.span ? { from: i.span[0], to: i.span[1] + 1 } : {}),
   outside: false,
-  predecessorIds: [],
-  successorIds: [],
+  predecessorIds: i.predecessorIds ?? [],
+  successorIds: i.successorIds ?? [],
+  ...(i.relatedIds ? { relatedIds: i.relatedIds } : {}),
 });
 
 /** The days of the release `[start, end]`: the range chosen, or the first to the last day of the sprints. */

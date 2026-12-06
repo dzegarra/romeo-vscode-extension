@@ -23,6 +23,7 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   SyncBar: { group: "Controls", height: 260, width: 600 },
   SyncDialog: { group: "Controls", height: 620, width: 600 },
   ChangeLogPanel: { group: "Layout", height: 520, width: 600 },
+  ArrowLayer: { group: "Layout", height: 340, width: 800 },
   DragLayer: { group: "Layout", height: 360, width: 600 },
   Button: { group: "Primitives", height: 230 },
   Badge: { group: "Primitives", height: 70 },

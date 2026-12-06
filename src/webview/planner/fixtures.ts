@@ -265,3 +265,38 @@ export const NOT_READ: PlannerHostMessage[] = ONE_CADENCE.map((m) =>
     ? { ...m, unread: [{ team: "Team E", reason: "its backlog could not be loaded." }] }
     : m,
 );
+
+/** `plan` messages with dependency links `[predecessor, successor]` written on both items, as the host sends them. */
+export const withLinks = (
+  messages: PlannerHostMessage[],
+  links: readonly (readonly [number, number])[],
+): PlannerHostMessage[] =>
+  messages.map((m) =>
+    m.type === "plan"
+      ? {
+          ...m,
+          plan: {
+            ...m.plan,
+            items: m.plan.items.map((i) => {
+              const before = links.filter(([, to]) => to === i.id).map(([from]) => from);
+              const after = links.filter(([from]) => from === i.id).map(([, to]) => to);
+              return {
+                ...i,
+                ...(before.length ? { predecessorIds: before } : {}),
+                ...(after.length ? { successorIds: after } : {}),
+              };
+            }),
+          },
+        }
+      : m,
+  );
+
+/**
+ * Team A's 104 (Sprint 2, Nov 30 to Dec 11) comes before Team C's 303 (Iteration 1, Nov 9 to 27): `late`, across two
+ * cadences. 103 before 105: earlier, in one Feature. 106 (Team A) before 306 (Team C): between two Features.
+ */
+export const LINKED: PlannerHostMessage[] = withLinks(TWO_CADENCES, [
+  [104, 303],
+  [103, 105],
+  [106, 306],
+]);

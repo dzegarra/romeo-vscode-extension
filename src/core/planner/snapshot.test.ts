@@ -43,4 +43,26 @@ describe("toPlanSnapshot (032 T011)", () => {
       end: cadences[0]!.sprints[0]!.end,
     });
   });
+
+  it("carries the links of every item, left out when none (T029)", () => {
+    for (const i of model.items) {
+      const item = snap.items.find((x) => x.id === i.id)!;
+      expect(item.predecessorIds ?? []).toEqual(i.predecessorIds);
+      expect(item.successorIds ?? []).toEqual(i.successorIds);
+      expect(item.relatedIds ?? []).toEqual(i.relatedIds ?? []);
+    }
+    const plain = { ...model.items[0]!, predecessorIds: [], successorIds: [], relatedIds: [] };
+    const bare = toPlanSnapshot({
+      levels: input.levels,
+      cadences,
+      model: { items: [plain] },
+    }).items[0]!;
+    expect("predecessorIds" in bare || "successorIds" in bare || "relatedIds" in bare).toBe(false);
+    const withLinks = toPlanSnapshot({
+      levels: input.levels,
+      cadences,
+      model: { items: [{ ...plain, predecessorIds: [7], successorIds: [8], relatedIds: [9] }] },
+    }).items[0]!;
+    expect(withLinks).toMatchObject({ predecessorIds: [7], successorIds: [8], relatedIds: [9] });
+  });
 });

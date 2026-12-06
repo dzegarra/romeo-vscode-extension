@@ -54,6 +54,10 @@ export type PlanItem = {
   effort?: number;
   parentId?: number;
   badges: PlanBadgeName[];
+  /** Links to other items of the plan, read fresh with every load (FR-015); left out when none. */
+  predecessorIds?: number[];
+  successorIds?: number[];
+  relatedIds?: number[];
 };
 
 export type DropTarget = { lane: string; sprint?: TeamSprint; refused?: string };

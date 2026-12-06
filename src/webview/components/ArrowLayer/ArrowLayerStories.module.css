@@ -1,0 +1,21 @@
+/* The frame of the ArrowLayer stories: a lane's worth of plain cards. */
+.stage {
+  position: relative;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--page);
+}
+.card {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 4px 8px;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  color: var(--fg);
+  font: 500 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.hover {
+  position: absolute;
+}

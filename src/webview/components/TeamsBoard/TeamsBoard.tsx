@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties, type PointerEvent } from "react";
+import { useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import type { CadenceSprint } from "../../../core/planner/cadences.ts";
 import type { Day } from "../../../core/planner/dates.ts";
 import { inWindow, isEagle, type RenderWindow } from "../../../core/planner/geometry.ts";
@@ -76,6 +76,8 @@ export interface TeamsBoardProps extends Omit<PlannerAxisProps, "drop"> {
   moved?: boolean;
   /** A drag is over a lane: the days it would land on and the header of that sprint (032 T027). */
   drop?: DropView;
+  /** Drawn over the cards, in the pixels of the layout: the arrows (032 T030). */
+  overlay?: ReactNode;
 }
 
 /** The room a label needs (px), for `LayoutLane.minH`: padding, name, sub-title (it wraps at 200 px), stats, progress, lines, action. A folded lane shows name and sub-title only. */
@@ -198,6 +200,7 @@ export function TeamsBoard({
   pending,
   drop,
   moved = false,
+  overlay,
   ...axis
 }: TeamsBoardProps) {
   const root = useRef<HTMLDivElement>(null);
@@ -414,6 +417,7 @@ export function TeamsBoard({
               />
             )),
         )}
+      {overlay}
     </PlannerBoard>
   );
 }

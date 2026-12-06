@@ -11,6 +11,8 @@ import { dayOfDate, type Day } from "../../core/planner/dates.ts";
 import {
   DEFAULT_STEP,
   LABEL_W,
+  boardX,
+  boxInView,
   clampStep,
   pxPerWeekOf,
   scrollToDay,
@@ -24,6 +26,7 @@ import type {
   SyncRow,
 } from "../plannerProtocol.ts";
 import {
+  ArrowLayer,
   Button,
   ChangeLogPanel,
   DragGhost,
@@ -45,8 +48,12 @@ import {
   type EpicsMode,
   type HoverTarget,
 } from "../components/index.ts";
+import type { Box } from "../../core/planner/routes.ts";
+import type { DrawnArrow } from "../../core/planner/arrows.ts";
+import { flashItem } from "../flash.ts";
 import { WorkItemHoverCard } from "../components/Popover/WorkItemHover.tsx";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
+import { boardArrows } from "./arrowScene.ts";
 import { buildBoard, type Board } from "./board.ts";
 import { ScrollStore, todayHidden, useRenderWindow, usePlannerScroll } from "./usePlannerScroll.ts";
 import { usePlannerAnchor } from "./usePlannerAnchor.ts";
@@ -367,6 +374,11 @@ export function App({ today: fixedToday }: AppProps) {
     },
   });
   const hold = usePlannerAnchor(area, board?.layout);
+  // The arrows (032 T030): links read fresh with each plan, drawn from the layout's boxes of each lane's cadence.
+  const arrows = useMemo(
+    () => (board && plan ? boardArrows(board, plan, pxPerWeek) : undefined),
+    [board, plan, pxPerWeek],
+  );
   // The scroll is kept once it rests, for the tab's next page.
   useEffect(() => {
     if (!ready) return undefined;
@@ -383,6 +395,56 @@ export function App({ today: fixedToday }: AppProps) {
     };
   }, [store, ready, releaseKey, setSaved]);
   const renderWin = useRenderWindow(store, releaseStart, pxPerWeek);
+  const arrowClip = {
+    x0: boardX(renderWin.d0, releaseStart, pxPerWeek),
+    x1: boardX(renderWin.d1, releaseStart, pxPerWeek),
+    y0: renderWin.y0,
+    y1: renderWin.y1,
+  };
+  const axisPx = board ? axisHeight(plan?.cadences.length ?? 0, pxPerWeek) : 0;
+  const arrowInView = (box: Box): boolean => {
+    const el = area.current;
+    return (
+      !!el &&
+      boxInView(box, {
+        scrollLeft: el.scrollLeft,
+        scrollTop: el.scrollTop,
+        width: el.clientWidth,
+        height: el.clientHeight,
+        axis: axisPx,
+      })
+    );
+  };
+  // A click on a tag: flash the other end, or scroll to its box when it is not drawn.
+  const goTo = (box: Box, flash?: { to?: string }): void => {
+    const id = Number(flash?.to?.split(":")[1]);
+    if (Number.isFinite(id) && flashItem(id, area.current ?? document)) return;
+    area.current?.scrollTo({
+      left: Math.max(0, box.x - LABEL_W - 40),
+      top: Math.max(0, box.y - 40),
+      behavior: "smooth",
+    });
+  };
+  // A click on an arrow into a closed Feature or a folded Epic opens what holds the item, and keeps the end on screen.
+  const unfoldArrow = (unfold: NonNullable<DrawnArrow["unfold"]>): void => {
+    const cards = new Set<number>();
+    const groups = new Set<number>();
+    for (const id of unfold.ids) {
+      const card = board?.byId.get(id)?.parentId;
+      if (card === undefined) continue;
+      cards.add(card);
+      const group = board?.layout.groupOfCard.get(card)?.group.id;
+      if (group) groups.add(group);
+    }
+    const [kind, raw] = (unfold.anchor ?? "").split(":");
+    hold(
+      kind && raw
+        ? `${kind === "feat" ? "card" : kind === "epic" ? "group" : kind}:${raw}`
+        : undefined,
+    );
+    setOpen((s) => new Set([...s, ...cards]));
+    setGroupsOpen((s) => new Set([...s, ...groups]));
+  };
   const hidden = useSyncExternalStore(store.subscribe, () =>
     board ? todayHidden(store.box, board.start, pxPerWeek, today) : false,
   );
@@ -474,7 +536,7 @@ export function App({ today: fixedToday }: AppProps) {
     };
   };
 
-  const axis = board ? axisHeight(plan?.cadences.length ?? 0, pxPerWeek) : 0;
+  const axis = axisPx;
 
   return (
     <div className="pl-screen">
@@ -687,6 +749,23 @@ export function App({ today: fixedToday }: AppProps) {
               {...(dragging === undefined ? {} : { draggingId: dragging })}
               {...(draggingGroup ? { draggingGroup } : {})}
               {...(drop ? { drop } : {})}
+              {...(arrows
+                ? {
+                    overlay: (
+                      <ArrowLayer
+                        arrows={arrows.arrows}
+                        related={arrows.related}
+                        width={boardX(board.end + 1, board.start, pxPerWeek)}
+                        height={board.layout.height}
+                        clip={arrowClip}
+                        onGoTo={goTo}
+                        inView={arrowInView}
+                        onUnfold={unfoldArrow}
+                        hidden={moved > 0}
+                      />
+                    ),
+                  }
+                : {})}
             />
           )
         ) : error ? (

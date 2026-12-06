@@ -12,6 +12,7 @@ Romeo brings your Azure DevOps Boards work into VS Code: the items assigned to y
 - **Worktrees**: open a branch in its own worktree from any menu, and see which worktrees can be removed.
 - **Sprint timeline**: your sprint on a days axis, with state bars, pull request phases and CI marks.
 - **Whole team**: see your teammates' work under yours, with their days off.
+- **Release planner**: a release across your teams on a days axis, one lane per team. Run **Romeo: Open the release planner** (`romeo-azdo.planner.open`) to move PBIs and Features between sprints. Settings: `romeo-azdo.planner.teams`, `.release`, `.lockAfterMinutes`, `.epicColours`, `.hideTitlePrefixes`, `.refreshOnReturn` and `.dateFields`.
 - **Status bar**: the work items of the branch you have checked out.
 - Dark and light themes.
 
@@ -38,6 +39,7 @@ Romeo brings your Azure DevOps Boards work into VS Code: the items assigned to y
 - [Branches and pull requests](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/branches-and-pull-requests.md)
 - [Fill field values](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md)
 - [Sprint timeline](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/sprint-timeline.md)
+- [Release planner](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/release-planner.md)
 - [Settings](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/settings.md)
 - [Privacy](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/privacy.md)
 - [Troubleshooting](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/troubleshooting.md)

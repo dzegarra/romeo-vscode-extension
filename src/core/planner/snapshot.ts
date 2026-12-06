@@ -81,6 +81,9 @@ export function toPlanSnapshot(input: {
       ...(i.effort === undefined ? {} : { effort: i.effort }),
       ...(i.parentId === undefined ? {} : { parentId: i.parentId }),
       badges: [...i.badges],
+      ...(i.predecessorIds.length > 0 ? { predecessorIds: [...i.predecessorIds] } : {}),
+      ...(i.successorIds.length > 0 ? { successorIds: [...i.successorIds] } : {}),
+      ...(i.relatedIds?.length ? { relatedIds: [...i.relatedIds] } : {}),
     })),
   };
 }

@@ -8,6 +8,8 @@ Select **Release planner** in the sidebar title menu, or run **Romeo: Open the r
 
 The planner is locked at first. Turn on **Edit plan** to change anything. It locks again after `romeo-azdo.planner.lockAfterMinutes` minutes without a move.
 
+Other settings: `romeo-azdo.planner.release` picks the release it opens (default: the release of the current sprint of the first team). `romeo-azdo.planner.hideTitlePrefixes` hides prefixes such as `[Platform UI]` on cards; hover cards keep the whole title. `romeo-azdo.planner.refreshOnReturn` checks for changes when you come back to the planner. Select the label of an Epic to choose its colour, kept in `romeo-azdo.planner.epicColours`. All are listed in [Settings](settings.md#release-planner).
+
 ## Move a PBI or Bug
 
 Drag a card along its lane. The sprint under the pointer is highlighted in the lane and in its header row. A dialog lists what will be written: the card and its Proposed Tasks move, started work stays. **Changes** lists every move, and **Undo** puts it back.

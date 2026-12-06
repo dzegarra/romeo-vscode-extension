@@ -51,6 +51,10 @@ export interface PlannerItem {
   outside: boolean;
   predecessorIds: number[];
   successorIds: number[];
+  /** Related links (either end), for the dotted lines and the link card. */
+  relatedIds?: number[];
+  /** Duplicate links in either direction (this item's duplicates and the one it duplicates). */
+  duplicateIds?: number[];
 }
 
 /** What reading an item needs: the process, the levels, the planner teams and the iterations. */
@@ -196,5 +200,10 @@ export function toPlannerItem(w: WorkItem, ctx: ItemContext): PlannerItem | unde
     outside: !ctx.scope.has(w.id),
     predecessorIds: links.predecessors,
     successorIds: links.successors,
+    relatedIds: links.related,
+    duplicateIds: [
+      ...links.duplicates,
+      ...(links.duplicateOf === undefined ? [] : [links.duplicateOf]),
+    ].sort((a, b) => a - b),
   };
 }

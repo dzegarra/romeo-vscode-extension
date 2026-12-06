@@ -212,6 +212,7 @@ export {
   type DragLayerProps,
   type DropView,
 } from "./DragLayer/DragLayer.tsx";
+export { ArrowLayer, type ArrowLayerProps } from "./ArrowLayer/ArrowLayer.tsx";
 export { PlannerCells, type PlannerCellsProps } from "./PlannerCells/PlannerCells.tsx";
 export { PlannerAxis, type PlannerAxisProps } from "./PlannerAxis/PlannerAxis.tsx";
 export {

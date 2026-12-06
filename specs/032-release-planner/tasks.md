@@ -79,9 +79,9 @@ description: "Tasks of 032: Release planner, part 1 (Teams view and moving PBIs)
 
 **Goal**: FR-009, FR-017. **Independent test**: plan Check 2.
 
-- [ ] T028 [P] [US2] Test first, then `src/core/planner/links.ts`, `relations.ts`, `arrows.ts`, `routes.ts`: predecessor and successor links of PBIs and Bugs, kind by dates (`earlier` when the predecessor's sprint ends on or before the successor's start, `same` on overlap, `late` otherwise), chevrons, rails in the inset gap, stubs and tags for long links (PLANNER-60), roll-ups between folded Epics, `late` and `same` badges on PBIs and Features (old `plannerLinks`, `plannerRelations`, `plannerArrows`, `plannerRoutes`).
-- [ ] T029 [US2] Add links to the load of `plannerStore.ts` (read fresh, FR-015) and to the `plan` message; a click on an arrow into a closed Feature sends `openItem`/unfolds it. Depends on T011, T028.
-- [ ] T030 [US2] [UI:port] `ArrowLayer` in `src/webview/components/ArrowLayer/` (rest faint, hover, stubs with tags, roll-up, click opens the Feature) and its use in the page. Stories: rest, hover, long link stubs, roll-up; browser test for the red `late` arrow across cadences. Reference: old component. Self-check: ui-check. Depends on T020, T028, T029.
+- [x] T028 [P] [US2] Test first, then `src/core/planner/links.ts`, `relations.ts`, `arrows.ts`, `routes.ts`: predecessor and successor links of PBIs and Bugs, kind by dates (`earlier` when the predecessor's sprint ends on or before the successor's start, `same` on overlap, `late` otherwise), chevrons, rails in the inset gap, stubs and tags for long links (PLANNER-60), roll-ups between folded Epics, `late` and `same` badges on PBIs and Features (old `plannerLinks`, `plannerRelations`, `plannerArrows`, `plannerRoutes`).
+- [x] T029 [US2] Add links to the load of `plannerStore.ts` (read fresh, FR-015) and to the `plan` message; a click on an arrow into a closed Feature sends `openItem`/unfolds it. Depends on T011, T028.
+- [x] T030 [US2] [UI:port] `ArrowLayer` in `src/webview/components/ArrowLayer/` (rest faint, hover, stubs with tags, roll-up, click opens the Feature) and its use in the page. Stories: rest, hover, long link stubs, roll-up; browser test for the red `late` arrow across cadences. Reference: old component. Self-check: ui-check. Depends on T020, T028, T029.
 
 **Checkpoint**: commit "032 US2".
 
@@ -89,7 +89,7 @@ description: "Tasks of 032: Release planner, part 1 (Teams view and moving PBIs)
 
 ## Phase 6: Polish
 
-- [ ] T031 [P] `docs/guide/release-planner.md`, README settings and command, component READMEs; spec `Status` to Implemented.
+- [x] T031 [P] `docs/guide/release-planner.md`, README settings and command, component READMEs; spec `Status` to Implemented.
 - [ ] T032 Run the Checks of plan.md on the test org (all six); `npm run check`; request count of a warm reload (SC-006).
 
 ---

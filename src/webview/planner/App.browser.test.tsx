@@ -7,7 +7,15 @@ import "./page.css";
 import { installHarness, type Harness } from "../testing/harness.ts";
 import type { PlannerHostMessage } from "../plannerProtocol.ts";
 import { App } from "./App.tsx";
-import { ERROR, FIRST_LOAD, NOT_READ, ONE_CADENCE, TODAY, TWO_CADENCES } from "./fixtures.ts";
+import {
+  ERROR,
+  FIRST_LOAD,
+  LINKED,
+  NOT_READ,
+  ONE_CADENCE,
+  TODAY,
+  TWO_CADENCES,
+} from "./fixtures.ts";
 
 // The planner page in a real browser (032 T020): each state, and what it posts.
 
@@ -447,5 +455,55 @@ describe("planner page (032 T020)", () => {
       await click([...host!.querySelectorAll("button")].find((b) => b.textContent === "Undo"));
       expect(h.posted).toContainEqual({ type: "undo", group: "g1" });
     });
+  });
+});
+
+describe("planner arrows (032 T030)", () => {
+  const unfoldAll = async () => {
+    for (const kind of ["epic", "feature"])
+      for (const el of host!.querySelectorAll<HTMLElement>(`[data-tip="${kind}"]`)) await click(el);
+  };
+
+  it("draws a red late arrow from Team A to Team C, across two cadences", async () => {
+    const h = installHarness();
+    await mount(h, LINKED);
+    await unfoldAll();
+    const arrow = host!.querySelector<SVGGElement>('[data-arrow="104>303"]');
+    expect(arrow?.dataset.kind).toBe("late");
+    const stroke = getComputedStyle(arrow!.querySelector("path")!).stroke;
+    const probe = document.createElement("span");
+    probe.style.color = "var(--danger)";
+    host!.append(probe);
+    expect(stroke).toBe(getComputedStyle(probe).color);
+    // faint at rest
+    expect(Number(getComputedStyle(arrow!).opacity)).toBeLessThan(0.5);
+  });
+
+  it("brings an arrow to full strength when one of its cards is hovered", async () => {
+    const h = installHarness();
+    await mount(h, LINKED);
+    await unfoldAll();
+    const arrow = host!.querySelector<SVGGElement>('[data-arrow="103>105"]');
+    expect(arrow).not.toBeNull();
+    await act(async () =>
+      host!
+        .querySelector('[data-tip="item"][data-id="103"]')!
+        .dispatchEvent(new PointerEvent("pointerover", { bubbles: true })),
+    );
+    expect(Number(getComputedStyle(arrow!).opacity)).toBe(1);
+  });
+
+  it("unfolds a closed Feature from the arrow into it, and rolls up folded Epics", async () => {
+    const h = installHarness();
+    await mount(h, LINKED);
+    expect(host!.querySelector('[data-arrow-layer] button[title*="link"]')).not.toBeNull();
+    for (const el of host!.querySelectorAll<HTMLElement>('[data-tip="epic"]')) await click(el);
+    const label = host!.querySelector<HTMLElement>(
+      '[data-arrow-layer] button[title*="click to unfold"]',
+    );
+    expect(label).not.toBeNull();
+    const before = host!.querySelectorAll('[data-tip="item"]').length;
+    await click(label);
+    expect(host!.querySelectorAll('[data-tip="item"]').length).toBeGreaterThan(before);
   });
 });

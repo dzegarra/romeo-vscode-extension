@@ -1,0 +1,204 @@
+/* The arrows of the Release planner (032 T030), a port of the old ArrowLayer: faint at rest, full on hover. */
+.root {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 3;
+  transition: opacity 0.18s ease-out;
+  pointer-events: none;
+}
+.hidden {
+  opacity: 0;
+}
+.layer {
+  position: absolute;
+  inset: 0 auto auto 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* At rest the arrows are faint; a hovered card brings its own to full strength */
+.arrow {
+  opacity: 0.3;
+}
+.hot {
+  opacity: 1;
+}
+.arrow .full {
+  display: none;
+}
+.arrow.hot .full {
+  display: inline;
+}
+/* The whole route replaces the stubs while it shows: one line and one head per link */
+.arrow.hot .stub {
+  display: none;
+}
+.chevron {
+  stroke-width: 2;
+}
+.stub {
+  stroke-dasharray: 3 3;
+}
+.path,
+.related {
+  fill: none;
+  stroke-linecap: round;
+}
+.path {
+  stroke: var(--link);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+.head {
+  fill: var(--link);
+}
+.related {
+  stroke: var(--fg-subtle);
+  stroke-width: 1.5;
+  stroke-dasharray: 1.5 4;
+  opacity: 0.7;
+}
+
+.earlier,
+.toUnplanned {
+  --kind: var(--link);
+}
+.same,
+.unplanned {
+  --kind: var(--warning-fg);
+}
+.late {
+  --kind: var(--danger);
+}
+.path.same,
+.path.unplanned {
+  stroke: var(--warning-fg);
+}
+.head.same,
+.head.unplanned {
+  fill: var(--warning-fg);
+}
+.path.late {
+  stroke: var(--danger);
+}
+.head.late {
+  fill: var(--danger);
+}
+.path.unplanned,
+.path.toUnplanned {
+  stroke-dasharray: 5 4;
+}
+
+.count,
+.label,
+.tag {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  font-family: var(--font-mono);
+  color: var(--kind, var(--link));
+}
+.count,
+.label {
+  opacity: 0.55;
+}
+.count.hot,
+.label.hot,
+.tag.hot {
+  opacity: 1;
+}
+/* The tag of a long link: a click scrolls to the other end */
+.tag {
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid var(--kind, var(--link));
+  border-radius: 9px;
+  background: var(--page);
+  font-size: 10.5px;
+  line-height: 16px;
+  white-space: nowrap;
+  transform: translate(0, -50%);
+  opacity: 0.6;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.tagEnd {
+  transform: translate(-100%, -50%);
+}
+.tagCenter {
+  transform: translate(-50%, -50%);
+}
+/* The tags of a link show only while one of its cards is hovered, and only when the end they lead to is off screen */
+.tag:not(.hot),
+.tag.hot[data-near] {
+  display: none;
+}
+.count {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--kind, var(--link));
+  border-radius: 8px;
+  background: var(--page);
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+}
+.label {
+  font-size: 10px;
+  white-space: nowrap;
+}
+/* The click target of an arrow whose end lies folded: a wide invisible stroke */
+.hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.hit:hover {
+  stroke: color-mix(in srgb, var(--link) 25%, transparent);
+}
+button.unfolds {
+  margin: 0;
+  pointer-events: auto;
+  cursor: pointer;
+}
+button.label.unfolds {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.unfolds:hover {
+  text-decoration: underline;
+}
+
+/* When an arrow comes to full strength a short light runs along it, from the predecessor to the head */
+.runner {
+  display: none;
+  fill: none;
+  stroke: var(--kind, var(--link));
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dashoffset: var(--runner-from);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arrow.hot .runner {
+    display: inline;
+    opacity: 0.9;
+    animation-name: run;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+}
+@keyframes run {
+  from {
+    stroke-dashoffset: var(--runner-from);
+  }
+  to {
+    stroke-dashoffset: var(--runner-to);
+  }
+}
