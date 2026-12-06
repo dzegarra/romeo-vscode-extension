@@ -416,6 +416,9 @@ export function plannerSettings(): PlannerSettings {
   };
 }
 
+/** The raw `romeo-azdo.planner.capacity` (035/FR-005); the store cleans it. */
+export const plannerCapacitySetting = (): unknown => config().get<unknown>("planner.capacity");
+
 export const plannerLockMinutes = (): number => {
   const n = config().get<number>("planner.lockAfterMinutes");
   return typeof n === "number" && n >= 1 && n <= 240 ? n : 10;

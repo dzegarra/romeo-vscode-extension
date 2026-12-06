@@ -31,8 +31,13 @@ const forbidden = (): Set<string> => {
 const literals = (source: string): string[] =>
   [...source.matchAll(/(["'`])((?:\\.|(?!\1)[^\\\n])*)\1/g)].map((m) => (m[2] ?? "").trim());
 
+// Paths relative to this folder: the planner's own files and those of `people/` (035).
 const sources = (): string[] =>
-  readdirSync(dir).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
+  ["", "people"].flatMap((sub) =>
+    readdirSync(join(dir, sub))
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+      .map((f) => join(sub, f)),
+  );
 
 describe("core/planner names no process", () => {
   it("the fixtures give names to look for", () => {

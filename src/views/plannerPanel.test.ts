@@ -1,6 +1,6 @@
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (034)
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PlanSnapshot, PlannerHostMessage } from "../webview/plannerProtocol";
+import type { CapacityData, PlanSnapshot, PlannerHostMessage } from "../webview/plannerProtocol";
 import type { PlannerState } from "../store/plannerStore";
 import {
   NOT_ON_BOARD,
@@ -73,6 +73,7 @@ function setup(state: { plan?: PlanSnapshot; loading?: boolean } = {}) {
   const onMessage = vi.fn();
   const notice = vi.fn();
   const s = { loading: false, ...state };
+  const capacity: { value: CapacityData | undefined } = { value: undefined };
   const panel = new PlannerPanel({
     createPanel: () => {
       const p = new FakePanel();
@@ -82,11 +83,12 @@ function setup(state: { plan?: PlanSnapshot; loading?: boolean } = {}) {
     plan: () => s.plan,
     loading: () => s.loading,
     error: () => undefined,
+    capacity: () => capacity.value,
     lockAfterMinutes: () => 5,
     onMessage,
     notice,
   });
-  return { panel, panels, onMessage, notice, s };
+  return { panel, panels, onMessage, notice, s, capacity };
 }
 const types = (p: FakePanel) => p.posted.map((m) => m.type);
 
@@ -108,6 +110,18 @@ describe("PlannerPanel", () => {
     panels[0]?.post({ type: "ready" });
     expect(types(panels[0] as FakePanel)).toEqual(["lockState", "loading", "plan"]);
     expect(panels[0]?.posted[0]).toEqual({ type: "lockState", locked: true });
+  });
+
+  it("posts the capacity with the plan when held, and alone on sendCapacity (035)", () => {
+    const { panel, panels, capacity } = setup({ plan: plan([1]) });
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    expect(types(panels[0] as FakePanel)).not.toContain("capacity");
+    capacity.value = { availability: [], loads: [], velocity: [], activities: ["Design"] };
+    panel.sendCapacity();
+    expect(panels[0]?.posted.at(-1)).toMatchObject({ type: "capacity", activities: ["Design"] });
+    panel.update();
+    expect(types(panels[0] as FakePanel).filter((t) => t === "capacity")).toHaveLength(2);
   });
 
   it("ignores invalid messages", () => {
@@ -314,6 +328,7 @@ describe("plannerFeatureHandler", () => {
       chooseRelease: vi.fn(),
       setOptions: vi.fn(),
       refresh: vi.fn(),
+      setCapacityNeeded: vi.fn(),
     };
     const pickRelease = vi.fn(async () => pick as never);
     const setEpicColour = vi.fn();
@@ -326,6 +341,12 @@ describe("plannerFeatureHandler", () => {
     });
     return { run, store, pickRelease, setEpicColour, openItem };
   }
+
+  it("tells the store when People or the drawer is shown (035)", async () => {
+    const h = handler();
+    await h.run({ type: "capacityNeeded", visible: true });
+    expect(h.store.setCapacityNeeded).toHaveBeenCalledWith(true);
+  });
 
   it("refreshes", async () => {
     const h = handler();

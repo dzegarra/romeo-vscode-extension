@@ -6,15 +6,15 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Check on the test organization (five projects), plan Constitution V (a)–(f): Capacity pages and team days off of future sprints; Tasks WIQL by sprint with Remaining Work and Activity; Completed-PBI WIQL in past sprints; Activity allowed values incl. a custom one; area tree; `System.AssignedTo` write and remove with `test /rev`. Seed the Capacity pages (plan Check 1). Record in docs/azure-devops-api.md. Code the reads only after this.
+- [x] T001 Check on the test organization (five projects), plan Constitution V (a)–(f): Capacity pages and team days off of future sprints; Tasks WIQL by sprint with Remaining Work and Activity; Completed-PBI WIQL in past sprints; Activity allowed values incl. a custom one; area tree; `System.AssignedTo` write and remove with `test /rev`. Seed the Capacity pages (plan Check 1). Record in docs/azure-devops-api.md. Code the reads only after this.
 
 ---
 
 ## Phase 2: Foundational (blocks all stories)
 
-- [ ] T002 `src/core/planner/people/settings.ts` and `availability.ts` with tests: read and clean `romeo-azdo.planner.capacity` with defaults (FR-005, FR-009); hours per person, team, sprint and activity, days off, "from today" in the current sprint (FR-006, plan Decisions). Add `romeo-azdo.planner.capacity` and `daysOffInMeters` to package.json.
-- [ ] T003 `people/load.ts` and `conversion.ts` with tests: both loads and the meter parts by category (FR-004, FR-007, FR-008); velocity share and fixed ratio (FR-009); unassigned activity counts in the total only.
-- [ ] T004 Reads: `src/store/capacityStore.ts` (Capacity pages, days off, Tasks, velocity; cache as plan Performance Goals), Activity values in `src/store/processStore.ts`, areas tree in `src/azdo/endpoints/work.ts`, mode-driven reads and rebuild in `src/store/plannerStore.ts`, messages `capacityNeeded`/`capacity` in `src/views/plannerPanel.ts`. No mode = no extra request (FR-023, SC-006). `noProcessNames` covers `core/planner/people/`. Depends on T001–T003.
+- [x] T002 `src/core/planner/people/settings.ts` and `availability.ts` with tests: read and clean `romeo-azdo.planner.capacity` with defaults (FR-005, FR-009); hours per person, team, sprint and activity, days off, "from today" in the current sprint (FR-006, plan Decisions). Add `romeo-azdo.planner.capacity` and `daysOffInMeters` to package.json.
+- [x] T003 `people/load.ts` and `conversion.ts` with tests: both loads and the meter parts by category (FR-004, FR-007, FR-008); velocity share and fixed ratio (FR-009); unassigned activity counts in the total only.
+- [x] T004 Reads: `src/store/capacityStore.ts` (Capacity pages, days off, Tasks, velocity; cache as plan Performance Goals), Activity values in `src/store/processStore.ts`, areas tree in `src/azdo/endpoints/work.ts`, mode-driven reads and rebuild in `src/store/plannerStore.ts`, messages `capacityNeeded`/`capacity` in `src/views/plannerPanel.ts`. No mode = no extra request (FR-023, SC-006). `noProcessNames` covers `core/planner/people/`. Depends on T001–T003.
 
 **Checkpoint**: meters can be computed from recorded answers in both modes.
 

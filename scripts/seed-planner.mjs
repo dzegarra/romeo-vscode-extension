@@ -710,6 +710,51 @@ async function ensureIterations(c, a, dryRun) {
   }
 }
 
+// ---------------------------------------------------------------- capacity (035 People and capacity)
+
+/** Capacity pages (6 h/day) and days off for a team's current and future sprints. Idempotent (PATCH). */
+async function seedCapacity(c, project, teams, activities, dryRun) {
+  const members = await c.call(
+    "GET",
+    `/_apis/projects/${enc(PROJECT)}/teams/${enc(`${PROJECT} Team`)}/members`,
+  );
+  const people = (members.value ?? []).map((m) => m.identity.id);
+  if (!people.length) return;
+  const today = TODAY.toISOString().slice(0, 10);
+  const day = (iso) => `${iso}T00:00:00Z`;
+  const P = `/${enc(project)}`;
+  for (const team of teams) {
+    const list = await c.call("GET", `${P}/${enc(team)}/_apis/work/teamsettings/iterations`);
+    const sprints = (list.value ?? []).filter(
+      (i) => !i.attributes?.finishDate || i.attributes.finishDate.slice(0, 10) >= today,
+    );
+    for (const [k, sprint] of sprints.entries()) {
+      if (dryRun) continue;
+      const base = `${P}/${enc(team)}/_apis/work/teamsettings/iterations/${sprint.id}`;
+      // A sprint without dates (API-TEAM-21) takes capacity but no day off.
+      const from = sprint.attributes?.startDate?.slice(0, 10);
+      const at = (i) =>
+        addDays(new Date(from + "T00:00:00Z"), i)
+          .toISOString()
+          .slice(0, 10);
+      // A team day off on the second day of every third sprint; own days off alternate by person.
+      if (from)
+        await c.call("PATCH", `${base}/teamdaysoff`, {
+          body: { daysOff: k % 3 === 0 ? [{ start: day(at(1)), end: day(at(1)) }] : [] },
+        });
+      for (const [j, id] of people.entries()) {
+        await c.call("PATCH", `${base}/capacities/${id}`, {
+          body: {
+            activities: activities.map((name) => ({ capacityPerDay: 6, name })),
+            daysOff: from && (k + j) % 2 === 0 ? [{ start: day(at(3)), end: day(at(4)) }] : [],
+          },
+        });
+      }
+    }
+    console.log(`~ ${project} / ${team}: capacity and days off over ${sprints.length} sprints`);
+  }
+}
+
 // ---------------------------------------------------------------- work items
 
 async function seededIds(a) {
@@ -918,6 +963,19 @@ async function main() {
   await ensureTeamsAndAreas(c, a);
   console.log(`\n${PROJECT}: iterations`);
   await ensureIterations(c, a, args.dryRun);
+
+  console.log(`\n${PROJECT}: capacity`);
+  const teamNames = TEAMS.map((t) => t.name);
+  await seedCapacity(c, PROJECT, teamNames, ["Development", "Design"], args.dryRun);
+  // The inherited project has a custom Activity value, UI (API-TEAM-21).
+  const inherited = ["My Custom project Team"];
+  await seedCapacity(
+    c,
+    "My Custom project",
+    inherited,
+    ["Development", "Design", "UI"],
+    args.dryRun,
+  );
 
   console.log(`\n${PROJECT}: work items`);
   const existing = await seededIds(a);

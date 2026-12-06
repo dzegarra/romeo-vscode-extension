@@ -164,6 +164,8 @@ The glossary also lists the exact names of your project's types, states, tags an
 | `romeo-azdo.planner.hideTitlePrefixes` | boolean | `true`  | Cards hide the prefix of their title, such as `[Platform UI]`; hover cards keep it.                                                                                                           |
 | `romeo-azdo.planner.refreshOnReturn`   | boolean | `true`  | When you come back to the planner, check whether the plan changed and read it again only then.                                                                                                |
 | `romeo-azdo.planner.dateFields`        | object  | `{}`    | The reference names of the start and target date fields, `{ "start": …, "target": … }`. The planner keeps those dates in step with the sprints of the children. Empty: it never writes dates. |
+| `romeo-azdo.planner.capacity`          | object  | `{}`    | The capacity settings of the planner by project: mode, estimate field, conversion, per-activity check and, by team, the skill source and map. Written by the Capacity settings screen.        |
+| `romeo-azdo.planner.daysOffInMeters`   | boolean | `false` | The load meters count days off: a person with days off shows a reduced capacity.                                                                                                              |
 
 ## Team rules
 

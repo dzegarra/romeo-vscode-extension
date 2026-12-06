@@ -243,6 +243,7 @@ import {
   affectsStatusBar,
   affectsTimeline,
   affectsPlanner,
+  plannerCapacitySetting,
   plannerSettings,
   plannerLockMinutes,
   affectsAvatars,
@@ -1711,6 +1712,7 @@ export function activate(context: vscode.ExtensionContext): void {
     process: processes,
     connection: () => connection.ready?.connection,
     settings: plannerSettings,
+    capacity: plannerCapacitySetting,
     followed: () => {
       const c = connection.ready?.connection;
       return c ? followedTeams(c.org, c.project) : undefined;
@@ -1771,6 +1773,7 @@ export function activate(context: vscode.ExtensionContext): void {
     footer: () => plannerFooter(plannerStore.state),
     options: () => plannerStore.options,
     unread: () => plannerStore.state.unread,
+    capacity: () => plannerStore.capacity,
     changes: () => plannerWriter.changes(),
     dateFields: () => {
       const f = plannerStore.state.plan?.dateFields;
@@ -1796,7 +1799,11 @@ export function activate(context: vscode.ExtensionContext): void {
   });
   context.subscriptions.push(
     plannerPanel,
-    plannerStore.onDidChange(() => plannerPanel.isOpen && plannerPanel.update()),
+    plannerStore.onDidChange((c) => {
+      if (!plannerPanel.isOpen) return;
+      if (c.kind === "capacity") plannerPanel.sendCapacity();
+      else plannerPanel.update();
+    }),
     plannerPanel.onDidChangeVisible((v) => {
       plannerStore.setVisible(v);
       if (v) void plannerStore.returned(); // a tab brought back reads what changed (PLANNER-187)
@@ -1807,6 +1814,11 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (affectsPlanner(e) && plannerPanel.visible) {
         if (e.affectsConfiguration("romeo-azdo.planner.dateFields")) plannerStore.rebuild();
+        else if (
+          e.affectsConfiguration("romeo-azdo.planner.capacity") ||
+          e.affectsConfiguration("romeo-azdo.planner.daysOffInMeters")
+        )
+          plannerStore.rebuildCapacity(); // no request for a hand edit (035/FR-005)
         else void plannerStore.refresh();
       }
     }),

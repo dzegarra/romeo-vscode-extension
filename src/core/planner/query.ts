@@ -4,7 +4,7 @@ import type { ProcessModel } from "../process/model";
 import type { Release, TeamSprint } from "./release";
 import { sprintsInRelease } from "./release";
 
-const quote = (s: string): string => `'${s.replace(/'/g, "''")}'`;
+export const quote = (s: string): string => `'${s.replace(/'/g, "''")}'`;
 
 /** One value of a team's team field (API-TEAM-6). */
 export interface TeamFieldArea {

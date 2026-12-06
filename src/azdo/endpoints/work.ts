@@ -204,3 +204,36 @@ export async function board(
     ),
   }));
 }
+
+/** A node of the area tree (API-TEAM-22); `children` only with `$depth`. */
+export interface AreaNode {
+  id: number;
+  name: string;
+  hasChildren: boolean;
+  children?: AreaNode[];
+}
+
+/** The project's area tree in one request (API-TEAM-22): without `$depth` there are no children. */
+export function areaTree(gateway: Gateway, org: string, project: string): Promise<AreaNode> {
+  return gateway.json<AreaNode>({
+    org,
+    method: "GET",
+    path: `/${enc(project)}/_apis/wit/classificationnodes/areas`,
+    query: { $depth: "10" },
+    apiVersion: "7.1",
+  });
+}
+
+/**
+ * The area paths of the tree as a work item's `System.AreaPath` has them (API-TEAM-22): the project, then the
+ * names below it. A node's own `path` has an extra `Area` segment, so the paths are built from the names.
+ */
+export function areaItemPaths(root: AreaNode): string[] {
+  const out: string[] = [];
+  const walk = (node: AreaNode, path: string): void => {
+    out.push(path);
+    for (const child of node.children ?? []) walk(child, `${path}\\${child.name}`);
+  };
+  walk(root, root.name);
+  return out;
+}

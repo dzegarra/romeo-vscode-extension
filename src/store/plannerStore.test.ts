@@ -1,5 +1,5 @@
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (plan Data)
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { makeGateway } from "../../test/support/fakeGateway";
 import { loadFixture, projectFixture } from "../../test/fixtures";
 import type { DiskEntry, DiskMetadata, DiskStore } from "../azdo/diskCache";
@@ -51,7 +51,10 @@ interface Answers {
 
 const bodyOf = (init: RequestInit): string => (typeof init.body === "string" ? init.body : "");
 
-function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[] } = {}) {
+function setup(
+  over: { settings?: Partial<PlannerSettings>; wiql?: () => number[]; capacity?: unknown } = {},
+) {
+  const capacity = { raw: over.capacity };
   const batches: { ids: number[]; fields?: string[]; $expand?: string }[] = [];
   const wiqls: string[] = [];
   const revs = new Map<number, number>();
@@ -98,6 +101,8 @@ function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[
         };
       }
       wiqls.push(body.query);
+      if (body.query.includes("IN ('Task')") || body.query.includes("IN ('Done')"))
+        return { body: { asOf: "x", workItems: [{ id: 9001 }, { id: 9002 }] } };
       const ids = body.query.includes("ChangedDate")
         ? answers.changed
         : body.query.includes("ORDER BY")
@@ -123,6 +128,14 @@ function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[
           value: [
             { referenceName: "System.Title", name: "Title", alwaysRequired: true },
             ...(typeFieldsOf === "Epic" ? [] : [{ referenceName: "My.Start", name: "Start" }]),
+            ...(typeFieldsOf === "Task"
+              ? [
+                  {
+                    referenceName: "Microsoft.VSTS.Common.Activity",
+                    allowedValues: ["Design", "Development"],
+                  },
+                ]
+              : []),
             { referenceName: "My.Text", name: "Text" },
           ],
         },
@@ -138,6 +151,25 @@ function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[
         $expand?: string;
       };
       batches.push(body);
+      if (body.ids.every((id) => id >= 9000))
+        return {
+          body: {
+            value: body.ids.map((id) => ({
+              id,
+              rev: 1,
+              url: "",
+              fields: {
+                "System.WorkItemType": "Task",
+                "System.State": "To Do",
+                "System.IterationPath": `${p.name}\\Release 1\\C Sprint 2`,
+                "System.AssignedTo": { id: "u1", uniqueName: "u1@x.test" },
+                "Microsoft.VSTS.Scheduling.RemainingWork": 5,
+                "Microsoft.VSTS.Common.Activity": "Development",
+                "Microsoft.VSTS.Scheduling.Effort": 3,
+              },
+            })),
+          },
+        };
       if (body.$expand)
         return {
           body: {
@@ -166,6 +198,19 @@ function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[
         },
       };
     }
+    if (path.endsWith("/capacities"))
+      return {
+        body: {
+          teamMembers: [
+            {
+              teamMember: { id: "u1", displayName: "U1", uniqueName: "u1@x.test" },
+              activities: [{ capacityPerDay: 6, name: "Development" }],
+              daysOff: [],
+            },
+          ],
+        },
+      };
+    if (path.endsWith("/teamdaysoff")) return { body: { daysOff: [] } };
     const team = plannerTeams.find((t) => path.includes(`/${t.id}/_apis/work/`));
     if (team) {
       const file = path.endsWith("/backlogconfiguration")
@@ -198,6 +243,7 @@ function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[
     process: new ProcessStore(gateway),
     connection: () => connection,
     settings: () => settings,
+    capacity: () => capacity.raw,
     followed: () => undefined,
     storage: {
       get: <T>(key: string) => memory.get(key) as T | undefined,
@@ -222,6 +268,7 @@ function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[
     settings,
     deps,
     linkQueries,
+    capacity,
   };
 }
 
@@ -581,5 +628,72 @@ describe("planner store: link edits in place (034)", () => {
     expect(snap().find((i) => i.id === 215)?.predecessorIds ?? []).not.toContain(211);
     expect(items().find((i) => i.id === 215)?.predecessorIds).not.toContain(211);
     expect(items().find((i) => i.id === 211)?.successorIds).not.toContain(215);
+  });
+});
+
+describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
+  const KEY = `example-org/${p.name}`;
+  const capacityCalls = (calls: { url: URL }[]) =>
+    calls.filter((c) => /\/(capacities|teamdaysoff)$/.test(c.url.pathname)).length;
+
+  it("no mode: showing People reads nothing more than the plan", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    const before = t.calls.length;
+    t.store.setCapacityNeeded(true);
+    await new Promise((r) => setTimeout(r, 0));
+    t.store.rebuildCapacity();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(t.calls).toHaveLength(before);
+    expect(t.store.capacity).toEqual({ availability: [], loads: [], velocity: [], activities: [] });
+  });
+
+  it("a mode reads only while People or the drawer is shown", async () => {
+    const t = setup({ capacity: { [KEY]: { mode: "taskHours" } } });
+    t.store.setVisible(true);
+    await t.store.load();
+    expect(capacityCalls(t.calls)).toBe(0);
+    expect(t.store.capacity).toBeUndefined();
+  });
+
+  it("Task hours: 2 requests per team and sprint, Tasks by WIQL and batch; edits ask for nothing", async () => {
+    const t = setup({ capacity: { [KEY]: { mode: "taskHours" } } });
+    t.store.setVisible(true);
+    await t.store.load();
+    t.store.setCapacityNeeded(true);
+    await vi.waitFor(() => expect(t.store.capacity?.mode).toBe("taskHours"));
+    const data = t.store.capacity!;
+    const pages = capacityCalls(t.calls);
+    expect(pages).toBeGreaterThan(0);
+    expect(pages % 2).toBe(0);
+    expect(data.availability.length).toBeGreaterThan(0);
+    expect(data.availability[0]!.hours["Development"]).toBeGreaterThan(0);
+    expect(data.loads.length).toBeGreaterThan(0);
+    expect(data.loads[0]!.item).toMatchObject({
+      assignee: "u1",
+      activity: "Development",
+      amount: 5,
+    });
+    expect(data.activities).toEqual(["Design", "Development"]);
+    expect(t.wiqls.filter((q) => q.includes("IN ('Task')"))).toHaveLength(2); // one per team
+    const before = t.calls.length;
+    t.capacity.raw = { [KEY]: { mode: "taskHours", checkPersonActivities: true } }; // a hand edit
+    t.store.rebuildCapacity();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(t.calls).toHaveLength(before);
+  });
+
+  it("PBI estimates with velocity: Completed state names, one WIQL per team", async () => {
+    const t = setup({
+      capacity: { [KEY]: { mode: "pbiEstimates", conversion: { kind: "velocity", sprints: 3 } } },
+    });
+    t.store.setVisible(true);
+    await t.store.load();
+    t.store.setCapacityNeeded(true);
+    await vi.waitFor(() => expect(t.store.capacity?.mode).toBe("pbiEstimates"));
+    expect(t.wiqls.filter((q) => q.includes("[System.State] IN (")).length).toBeGreaterThan(0);
+    expect(t.wiqls.every((q) => !q.includes("GROUP"))).toBe(true);
+    expect(t.store.capacity!.velocity.map((v) => v.team)).toEqual(["Team B", "Team C"]);
   });
 });

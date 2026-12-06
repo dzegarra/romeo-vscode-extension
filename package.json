@@ -1750,6 +1750,23 @@
             "scope": "application",
             "order": 7,
             "markdownDescription": "The reference names (not the display names) of the fields that hold the start and target dates of Features and Epics, for example `{ \"start\": \"Microsoft.VSTS.Scheduling.StartDate\", \"target\": \"Microsoft.VSTS.Scheduling.TargetDate\" }`. Empty: the planner never writes dates. A reference name is used for a type only when that type has it as a date field."
+          },
+          "romeo-azdo.planner.capacity": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object"
+            },
+            "default": {},
+            "scope": "application",
+            "order": 8,
+            "markdownDescription": "The capacity settings of the planner, by project (`organization/project`): `mode` (`taskHours` or `pbiEstimates`; none: the capacity features are off), `estimateField`, `conversion`, `checkPersonActivities` and, by team, the skill `source` and `map`. Written by the Capacity settings screen of the planner."
+          },
+          "romeo-azdo.planner.daysOffInMeters": {
+            "type": "boolean",
+            "default": false,
+            "scope": "application",
+            "order": 9,
+            "markdownDescription": "The load meters of the planner count days off: the capacity of a person with days off is shown reduced, as the Capacity page does."
           }
         }
       },

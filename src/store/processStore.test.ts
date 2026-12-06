@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { projectFixture } from "../../test/fixtures";
 import { fixtureGateway } from "../../test/support/processGateway";
+import { makeGateway } from "../../test/support/fakeGateway";
 import { ProcessStore } from "./processStore";
 
 describe("process store (002/FR-011, SC-003)", () => {
@@ -103,5 +104,37 @@ describe("process store (002/FR-011, SC-003)", () => {
     });
     expect(model.types.length).toBeGreaterThan(3);
     expect(model.types.every((t) => t.states.length > 0)).toBe(true);
+  });
+});
+
+describe("activity values (API-PROCX-27)", () => {
+  const ref = { org: "o", project: "P", templateTypeId: "t" };
+  const answer = {
+    value: [
+      { referenceName: "System.Title", alwaysRequired: true },
+      {
+        referenceName: "Microsoft.VSTS.Common.Activity",
+        alwaysRequired: false,
+        allowedValues: ["Design", "Development", "UI"],
+      },
+      { referenceName: "Microsoft.VSTS.Common.Discipline", allowedValues: [] },
+    ],
+  };
+
+  it("reads the skill field's values once per project, then from the cache", async () => {
+    const { gateway, calls } = makeGateway([{ body: answer }]);
+    const store = new ProcessStore(gateway);
+    const field = "Microsoft.VSTS.Common.Activity";
+    expect(await store.activityValues(ref, "Task", field)).toEqual(["Design", "Development", "UI"]);
+    expect(await store.activityValues(ref, "Task", field)).toHaveLength(3);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url.pathname).toBe("/o/P/_apis/wit/workitemtypes/Task/fields");
+  });
+
+  it("a field with no list (or a missing one) gives []", async () => {
+    const { gateway } = makeGateway(() => ({ body: answer }));
+    const store = new ProcessStore(gateway);
+    expect(await store.activityValues(ref, "Task", "Microsoft.VSTS.Common.Discipline")).toEqual([]);
+    expect(await store.activityValues(ref, "Task", "Nope")).toEqual([]);
   });
 });

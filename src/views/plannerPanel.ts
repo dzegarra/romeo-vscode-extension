@@ -18,6 +18,7 @@ import type { Release, ReleaseNode } from "../core/planner/release";
 import type { PlannerOptions, PlannerState, PlannerStore } from "../store/plannerStore";
 import {
   parsePlannerMessage,
+  type CapacityData,
   type ChangeGroup,
   type Day,
   type PlanOptionValues,
@@ -106,6 +107,8 @@ export interface PlannerPanelDeps {
   dateMismatches?: () => Promise<PlannerHostMessage | undefined>;
   /** The options panel notes of the date fields (033 T012), sent with the plan. */
   dateFieldProblems?: () => string[] | undefined;
+  /** What People and the drawer draw (035/FR-023); undefined until the page asked for it. */
+  capacity?: () => CapacityData | undefined;
   error: () => string | undefined;
   /** `romeo-azdo.planner.lockAfterMinutes`, read at each unlock or use. */
   lockAfterMinutes: () => number;
@@ -189,11 +192,18 @@ export class PlannerPanel implements Disposable {
       });
       if (dateFields && !this.deps.loading()) void this.sendMismatches();
     }
+    this.sendCapacity();
     const changes = this.deps.changes?.();
     if (changes) this.post({ type: "changes", groups: changes });
     const error = this.deps.error();
     if (error) this.post({ type: "error", message: error });
     this.checkPending();
+  }
+
+  /** The capacity reads, when the page asked for them (`capacityNeeded`) and they arrived. */
+  sendCapacity(): void {
+    const capacity = this.deps.capacity?.();
+    if (capacity) this.post({ type: "capacity", ...capacity });
   }
 
   /** The mismatch list after a plan; an older answer than the last asked is dropped. */
@@ -339,7 +349,10 @@ export interface PlannerWriterLike {
 
 /** What the feature messages need from the editor (supplied by `plannerPanelHost.ts`). */
 export interface PlannerFeatureDeps {
-  store: Pick<PlannerStore, "state" | "chooseRelease" | "setOptions" | "refresh">;
+  store: Pick<
+    PlannerStore,
+    "state" | "chooseRelease" | "setOptions" | "refresh" | "setCapacityNeeded"
+  >;
   /** Sends a message to the page (the link card, errors). Absent: nothing is sent. */
   post?: (message: PlannerHostMessage) => void;
   /** The menu: the nodes plus "Date range\u2026"; undefined when the user cancels. */
@@ -405,6 +418,9 @@ export function plannerFeatureHandler(
         return;
       case "openItem":
         await deps.openItem(m.id);
+        return;
+      case "capacityNeeded":
+        store.setCapacityNeeded(m.visible);
         return;
       case "drop":
         return deps.writer?.drop(m.id, m.lane, m.day);

@@ -5,6 +5,9 @@
 
 import type { KindOffer, LinkKind } from "../core/planner/linkEdits.ts";
 import type { SyncItem } from "../core/planner/sync.ts";
+import type { Availability } from "../core/planner/people/availability.ts";
+import type { LoadItem } from "../core/planner/people/load.ts";
+import type { CapacityMode, Conversion } from "../core/planner/people/settings.ts";
 
 /** A calendar day as a whole number (days since an epoch fixed by the host). */
 export type Day = number;
@@ -129,6 +132,22 @@ export type PlanOptionValues = {
   genericLinks: boolean;
 };
 
+/** One item of a load: a Task (Task hours) or a PBI (PBI estimates), in its team and sprint (035/FR-007). */
+export type CapacityLoad = { team: string; sprint: string; item: LoadItem };
+
+/**
+ * What People and the drawer draw (035/FR-023). No `mode`: the capacity features are off and the lists are empty.
+ * `velocity` is the team's average of its last past sprints; `activities` the allowed values of the skill field.
+ */
+export type CapacityData = {
+  mode?: CapacityMode;
+  conversion?: Conversion;
+  availability: Availability[];
+  loads: CapacityLoad[];
+  velocity: { team: string; value?: number }[];
+  activities: string[];
+};
+
 /** Host → page. */
 export type PlannerHostMessage =
   | {
@@ -158,6 +177,8 @@ export type PlannerHostMessage =
   | { type: "lockState"; locked: boolean; remainingMinutes?: number }
   /** The link card of a drawn link (034): the kinds of the pair; `null` closes it. */
   | { type: "linkOffers"; from: number; to: number; offers: KindOffer[] | null }
+  /** People or the drawer is shown (035/FR-023): the capacity reads. */
+  | ({ type: "capacity" } & CapacityData)
   | { type: "error"; message: string };
 
 /** Page → host. */
@@ -185,7 +206,9 @@ export type PlannerMessage =
   | { type: "cancelSync" }
   | { type: "undo"; group: string }
   | { type: "setEpicColour"; id: number; colour: string }
-  | { type: "openItem"; id: number };
+  | { type: "openItem"; id: number }
+  /** People or the capacity drawer is shown (or not): the host reads the capacity only while it is (035/FR-023). */
+  | { type: "capacityNeeded"; visible: boolean };
 
 /** Ids and keys are at most this long; lists at most `MAX_LIST` long. */
 export const MAX_ID = 64;
@@ -320,6 +343,10 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
       const link = parseLink(o["link"]);
       return link ? { type: "linkWrite", link } : undefined;
     }
+    case "capacityNeeded":
+      return typeof o["visible"] === "boolean"
+        ? { type: "capacityNeeded", visible: o["visible"] }
+        : undefined;
     case "undo":
       return isKey(o["group"]) ? { type: "undo", group: o["group"] } : undefined;
     case "setEpicColour": {

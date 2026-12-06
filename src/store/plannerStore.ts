@@ -7,6 +7,20 @@ import {
   type IterationNode as TreeNode,
 } from "../azdo/endpoints/wit";
 import { diskKey, type DiskCache } from "../azdo/diskCache";
+import { availabilityOf, type Availability } from "../core/planner/people/availability";
+import type { LoadItem } from "../core/planner/people/load";
+import { velocityOf } from "../core/planner/people/conversion";
+import {
+  completedStates,
+  lastPastSprints,
+  nextSprintStart,
+  personKey,
+} from "../core/planner/people/reads";
+import { readCapacitySettings, type ProjectCapacity } from "../core/planner/people/settings";
+import { classify } from "../core/process/stateCategory";
+import type { Sprint } from "../core/sprints/model";
+import type { CapacityData, CapacityLoad } from "../webview/plannerProtocol";
+import { CapacityStore, type CapacityRequest } from "./capacityStore";
 import { readWorkItems } from "../azdo/batch";
 import { currentFeature, withFeature } from "../azdo/feature";
 import type { Gateway } from "../azdo/gateway";
@@ -155,6 +169,11 @@ interface Built {
   levels: PlannerLevels;
   teams: PlannerTeam[];
   effortField?: string;
+  /** The Task fields of the backlog's roles (035): Remaining Work and the skill field. */
+  remainingField?: string;
+  activityField?: string;
+  /** The planner teams' ids, working days and sprints as read, for the Capacity pages (035). */
+  people: { name: string; id: string; workingDays: string[]; sprints: Sprint[] }[];
   tree: ReturnType<typeof toIterationTree>[];
   release: Release;
   releases: ReleaseNode[];
@@ -205,15 +224,17 @@ export interface PlannerState {
   unread: UnreadTeam[];
 }
 
-export type PlannerChange = { kind: "state" } | { kind: "options" };
+export type PlannerChange = { kind: "state" } | { kind: "options" } | { kind: "capacity" };
 
 export interface PlannerDeps {
   gateway: Gateway;
   teams: Pick<TeamStore, "allTeams" | "myTeams" | "team">;
-  process: Pick<ProcessStore, "processModel" | "teamBacklog">;
+  process: Pick<ProcessStore, "processModel" | "teamBacklog" | "activityValues">;
   /** The ready connection; undefined: signed out. */
   connection: () => Connection | undefined;
   settings: () => PlannerSettings;
+  /** The raw `romeo-azdo.planner.capacity` (035/FR-005); absent: no mode, nothing extra is read. */
+  capacity?: () => unknown;
   /** `romeo-azdo.teams.followed`: the planner teams when `planner.teams` is empty and it is set. */
   followed: () => readonly string[] | undefined;
   /** `workspaceState`. */
@@ -260,6 +281,11 @@ export class PlannerStore {
   private held = new Set<number>();
   /** Children read for the moves, beyond the plan's own items. */
   private readonly extra = new Map<number, WorkItem>();
+  /** Capacity reads (035): used only while People or the drawer is shown and a mode is set. */
+  private readonly people: CapacityStore;
+  private capacityShown = false;
+  private capacityGeneration = 0;
+  private capacityData: CapacityData | undefined;
 
   constructor(private readonly deps: PlannerDeps) {
     const now = deps.now ?? Date.now;
@@ -269,6 +295,29 @@ export class PlannerStore {
     this.fieldTypes = new TtlCache(HOUR_MS, now, () =>
       deps.gateway.log.cacheHit(currentFeature(), now()),
     );
+    this.people = new CapacityStore(deps.gateway, now);
+  }
+
+  /** What People and the drawer draw; undefined until asked for (`setCapacityNeeded`). */
+  get capacity(): CapacityData | undefined {
+    return this.capacityData;
+  }
+
+  /**
+   * People or the drawer is shown (or not), 035/FR-023: the capacity is read only while it is, and only when the
+   * project's mode asks for it (no mode: no request).
+   */
+  setCapacityNeeded(shown: boolean): void {
+    this.capacityShown = shown;
+    if (shown) void this.loadCapacity();
+  }
+
+  /**
+   * `romeo-azdo.planner.capacity` changed (035/FR-005): the capacity is built again from what is held, with only the
+   * reads the new values need (a hand edit of a number asks for nothing).
+   */
+  rebuildCapacity(): void {
+    void this.loadCapacity();
   }
 
   get state(): PlannerState {
@@ -296,6 +345,7 @@ export class PlannerStore {
   /** The panel shows or hides: nothing is read while hidden; showing reads what waits. */
   setVisible(visible: boolean): void {
     this.visible = visible;
+    if (!visible) this.capacityShown = false; // a hidden page is destroyed: it asks again when shown
     if (visible && this.stale) void this.load();
   }
 
@@ -396,6 +446,7 @@ export class PlannerStore {
   async refresh(): Promise<void> {
     this.tree.clear();
     this.fieldTypes.clear();
+    this.people.clear();
     this.stale = true;
     if (this.visible) await this.load();
   }
@@ -473,6 +524,7 @@ export class PlannerStore {
       if (generation !== this.generation) return;
       this.watch = watch;
       this.set({ loading: false, ...(plan ? { plan } : {}), unread });
+      if (plan && this.capacityShown) void this.loadCapacity();
     } catch (e) {
       if (generation !== this.generation) return;
       this.set({ ...this.current, loading: false, error: messageOf(e) });
@@ -598,6 +650,16 @@ export class PlannerStore {
       levels,
       teams,
       ...(backlog.fieldRoles.effort ? { effortField: backlog.fieldRoles.effort } : {}),
+      ...(backlog.fieldRoles.remainingWork
+        ? { remainingField: backlog.fieldRoles.remainingWork }
+        : {}),
+      ...(backlog.fieldRoles.activity ? { activityField: backlog.fieldRoles.activity } : {}),
+      people: teamsLoaded.map(({ ref, loaded: l }) => ({
+        name: ref.name,
+        id: ref.id,
+        workingDays: l.team.workingDays,
+        sprints: l.team.sprints,
+      })),
       tree,
       release,
       releases,
@@ -622,6 +684,191 @@ export class PlannerStore {
             },
           }
         : {}),
+    };
+  }
+
+  private setCapacity(data: CapacityData): void {
+    this.capacityData = data;
+    this.changed.fire({ kind: "capacity" });
+  }
+
+  private async loadCapacity(): Promise<void> {
+    const c = this.deps.connection();
+    const b = this.built;
+    if (!c || !b || !this.capacityShown) return;
+    const generation = ++this.capacityGeneration;
+    const cfg = readCapacitySettings(this.deps.capacity?.(), `${c.org}/${c.project}`);
+    if (!cfg.mode) {
+      this.setCapacity({ availability: [], loads: [], velocity: [], activities: [] });
+      return;
+    }
+    try {
+      const data = await withFeature(FEATURE, () => this.buildCapacity(c, b, cfg));
+      if (generation === this.capacityGeneration) this.setCapacity(data);
+    } catch {
+      // A failed read keeps what is drawn: load only, never a false warning (II).
+    }
+  }
+
+  /** The reads of the mode (held ones are free), then availability, loads and velocity from the pure modules. */
+  private async buildCapacity(
+    c: Connection,
+    b: Built,
+    cfg: ProjectCapacity,
+  ): Promise<CapacityData> {
+    const mode = cfg.mode;
+    const today = (this.deps.today ?? (() => dayOfDate(new Date())))();
+    const taskHours = mode === "taskHours";
+    const taskTypes = b.levels.task?.types ?? [];
+    const requirementTypes = b.levels.requirement?.types ?? [];
+    const estimateField = cfg.estimateField ?? b.effortField;
+    const velocitySprints = cfg.conversion.kind === "velocity" ? cfg.conversion.sprints : 0;
+
+    const teams = b.teams.flatMap((t) => {
+      const info = b.people.find((p) => p.name === t.name);
+      if (!info) return [];
+      const inRelease = sprintsInRelease(b.release, t.sprints);
+      // The Capacity pages: from the team's current sprint to the release's end, by iteration id.
+      const sprints = inRelease.map((s) => ({
+        s,
+        id: info.sprints.find((x) => x.path.toLowerCase() === s.path.toLowerCase())?.id,
+      }));
+      const pages = sprints.flatMap(({ s, id }) => (s.end >= today && id ? [{ id }] : []));
+      const past = velocitySprints > 0 ? lastPastSprints(t.sprints, today, velocitySprints) : [];
+      const next = nextSprintStart(t.sprints, today);
+      return [
+        {
+          sprints,
+          working: info.workingDays,
+          team: {
+            id: info.id,
+            name: t.name,
+            areas: t.areas.map((a) => ({
+              field: t.field,
+              value: a.value,
+              includeChildren: a.includeChildren,
+            })),
+            pages,
+            taskPaths: inRelease.map((s) => s.path),
+            pastPaths: past.map((s) => s.path),
+            ...(next === undefined ? {} : { velocityUntil: next * 86_400_000 }),
+          },
+        },
+      ];
+    });
+
+    const planItems = (this.current.plan?.model.items ?? []).filter(
+      (i) => (i.level === "requirement" || i.level === "bug") && !i.outside && i.team,
+    );
+    const request: CapacityRequest = {
+      org: c.org,
+      project: c.project,
+      projectId: c.projectId,
+      teams: teams.map((t) => t.team),
+      ...(taskHours && taskTypes.length > 0
+        ? {
+            tasks: {
+              types: taskTypes,
+              removedStates: removedStates(b.process),
+              ...(b.remainingField ? { remainingField: b.remainingField } : {}),
+              ...(b.activityField ? { activityField: b.activityField } : {}),
+            },
+          }
+        : {}),
+      ...(!taskHours && velocitySprints > 0 && estimateField && requirementTypes.length > 0
+        ? {
+            velocity: {
+              types: requirementTypes,
+              completedStates: completedStates(b.process, requirementTypes),
+              estimateField,
+            },
+          }
+        : {}),
+      ...(!taskHours
+        ? {
+            items: {
+              ids: planItems.map((i) => i.id),
+              ...(cfg.estimateField && cfg.estimateField !== b.effortField
+                ? { estimateField: cfg.estimateField }
+                : {}),
+            },
+          }
+        : {}),
+    };
+    const taskType = taskTypes[0];
+    const [read, activities] = await Promise.all([
+      this.people.read(request),
+      taskType && b.activityField
+        ? this.deps.process
+            .activityValues(
+              { org: c.org, project: c.project, templateTypeId: c.templateTypeId },
+              taskType,
+              b.activityField,
+            )
+            .catch(() => [] as string[])
+        : Promise.resolve([] as string[]),
+    ]);
+
+    const availability: Availability[] = [];
+    const loads: CapacityLoad[] = [];
+    const velocity: CapacityData["velocity"] = [];
+    for (const { team, sprints, working } of teams) {
+      for (const { s, id } of sprints) {
+        const page = id && s.end >= today ? read.pages.get(`${team.id}/${id}`) : undefined;
+        for (const m of page?.capacity?.teamMembers ?? []) {
+          const person = personKey(m.teamMember);
+          if (!person) continue;
+          availability.push(
+            availabilityOf({
+              team: team.name,
+              member: { person, activities: m.activities ?? [], daysOff: m.daysOff ?? [] },
+              sprint: { path: s.path, start: s.start, finish: s.end },
+              ...(working.length > 0 ? { workingDays: working } : {}),
+              teamDaysOff: page?.teamDaysOff ?? [],
+              ...(taskHours && s.start <= today ? { fromToday: today } : {}),
+            }),
+          );
+        }
+      }
+      for (const row of read.tasks.get(team.id) ?? []) {
+        const category = classify(b.process, row.type, row.state);
+        const amount = row.remaining ?? (category === "Completed" ? 0 : undefined);
+        const item: LoadItem = {
+          id: row.id,
+          category,
+          ...(row.assignee ? { assignee: row.assignee } : {}),
+          ...(row.activity ? { activity: row.activity } : {}),
+          ...(amount === undefined ? {} : { amount }),
+        };
+        loads.push({ team: team.name, sprint: row.sprint, item });
+      }
+      if (!taskHours && cfg.conversion.kind === "velocity") {
+        const totals = read.velocity.get(team.id);
+        const value = totals ? velocityOf(totals, cfg.conversion.sprints) : undefined;
+        velocity.push({ team: team.name, ...(value === undefined ? {} : { value }) });
+      }
+    }
+    if (!taskHours) {
+      for (const i of planItems) {
+        const held = read.items.get(i.id);
+        const amount =
+          cfg.estimateField && cfg.estimateField !== b.effortField ? held?.amount : i.effort;
+        const item: LoadItem = {
+          id: i.id,
+          category: classify(b.process, i.type, i.state),
+          ...(held?.assignee ? { assignee: held.assignee } : {}),
+          ...(amount === undefined ? {} : { amount }),
+        };
+        loads.push({ team: i.team ?? "", sprint: i.iterationPath, item });
+      }
+    }
+    return {
+      ...(mode ? { mode } : {}),
+      conversion: cfg.conversion,
+      availability,
+      loads,
+      velocity,
+      activities,
     };
   }
 

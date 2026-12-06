@@ -122,3 +122,14 @@ describe("dropSeveral", () => {
     });
   });
 });
+
+describe("capacityNeeded (035/FR-023)", () => {
+  it("takes a boolean only", () => {
+    expect(parsePlannerMessage({ type: "capacityNeeded", visible: true })).toEqual({
+      type: "capacityNeeded",
+      visible: true,
+    });
+    expect(parsePlannerMessage({ type: "capacityNeeded", visible: "yes" })).toBeUndefined();
+    expect(parsePlannerMessage({ type: "capacityNeeded" })).toBeUndefined();
+  });
+});
