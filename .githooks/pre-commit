@@ -1,0 +1,3 @@
+#!/bin/sh
+# Blocks the commit if a staged file holds a forbidden word (see scripts/check-staged-words.mjs).
+npm run --silent check:staged-words

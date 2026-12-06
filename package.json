@@ -52,6 +52,7 @@
     "storybook": "storybook dev -p 6006 --no-open",
     "storybook:build": "storybook build -o storybook-static",
     "check:words": "node --env-file-if-exists=.env scripts/check-words.mjs",
+    "check:staged-words": "node --env-file-if-exists=.env scripts/check-staged-words.mjs",
     "prepare": "git config core.hooksPath .githooks || true",
     "reinstall": "node scripts/reinstall-extension.mjs"
   },

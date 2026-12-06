@@ -33,10 +33,15 @@ function neutralize(line, allow) {
   return out;
 }
 
+/** The forbidden words a single line contains (pure; for local reports only, never for CI logs). */
+export function forbiddenWordsIn(line, words, allow = []) {
+  const text = neutralize(line, allow);
+  return words.filter((w) => text.includes(w));
+}
+
 /** Whether a single line contains a forbidden word (pure; the word is never returned). */
 export function lineHasForbidden(line, words, allow = []) {
-  const text = neutralize(line, allow);
-  return words.some((w) => text.includes(w));
+  return forbiddenWordsIn(line, words, allow).length > 0;
 }
 
 /** 1-based numbers of the lines of `text` that contain a forbidden word. */
@@ -53,7 +58,7 @@ function git(args) {
 }
 
 /** Reads every object with `git cat-file --batch`; returns { sha, type, body }[]. */
-function readObjects(shas) {
+export function readObjects(shas) {
   const res = spawnSync("git", ["cat-file", "--batch"], {
     input: shas.join("\n") + "\n",
     maxBuffer: 1 << 30,
@@ -72,7 +77,7 @@ function readObjects(shas) {
   return out;
 }
 
-const isBinary = (buf) => buf.subarray(0, 8000).includes(0);
+export const isBinary = (buf) => buf.subarray(0, 8000).includes(0);
 
 /** The commit that first added a blob or tree to the scanned history (short hash), or "?". */
 function firstCommitWith(sha, cache) {
