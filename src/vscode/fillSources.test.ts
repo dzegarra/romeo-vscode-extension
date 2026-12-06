@@ -1,3 +1,4 @@
+import * as path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
@@ -57,8 +58,10 @@ describe("command source", () => {
     const r = await readSource(entry({ kind: "command", command: "echo {id}" }, "+"), ctx());
     expect(r).toEqual({ value: "1.2.3+", note: "From `echo {id}`" });
     const [shell, args, opts] = h.execFile.mock.calls[0]!;
-    expect(shell).toBe("/bin/sh");
-    expect(args).toEqual(["-c", "echo '7'"]);
+    // The shell and its quoting follow the OS the tests run on.
+    const windows = process.platform === "win32";
+    expect(shell).toBe(windows ? "cmd.exe" : "/bin/sh");
+    expect(args).toEqual(windows ? ["/d", "/s", "/c", 'echo "7"'] : ["-c", "echo '7'"]);
     expect(opts).toMatchObject({ cwd: "/repo", timeout: 10_000, windowsHide: true });
   });
   it("resolves a relative cwd against the item's folder", async () => {
@@ -67,7 +70,7 @@ describe("command source", () => {
       entry({ kind: "command", command: "c", cwd: "tools" }),
       ctx({ folderPath: "/w/a" }),
     );
-    expect(h.execFile.mock.calls[0]![2].cwd).toBe("/w/a/tools");
+    expect(h.execFile.mock.calls[0]![2].cwd).toBe(path.resolve("/w/a/tools"));
   });
   it("gives stderr's first line on failure and 'timed out' on timeout", async () => {
     h.execFile.mockImplementationOnce((_s, _a, _o, cb) =>

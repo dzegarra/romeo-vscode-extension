@@ -1,3 +1,4 @@
+import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 import { worktreePath } from "../reviews/worktree";
 import {
@@ -29,6 +30,9 @@ import {
   worktreeLabel,
   worktreesRoot,
 } from "./worktrees";
+
+/** A test path as the code sees it on this OS (with a drive on Windows): the code uses native paths. */
+const abs = (p: string): string => path.resolve(p);
 
 const PORCELAIN = `worktree /home/dev/work/User_Interface
 HEAD 1111111111111111111111111111111111111111
@@ -323,14 +327,14 @@ describe("worktreeFolderTree", () => {
 
   it("keeps full paths outside the home folder", () => {
     expect(worktreeFolderTree(main, main, "/root")).toEqual([
-      "/home/me/work/",
+      `${abs("/home/me/work")}/`,
       "└─ User_Interface  ◀ this window (.git)",
     ]);
   });
 
   it("gives a worktree outside the parent of the main folder its own root", () => {
     expect(worktreeFolderTree(main, entry("/tmp/wt/x", { branch: "x" }), "/home/me")).toEqual([
-      "/tmp/wt/",
+      `${abs("/tmp/wt")}/`,
       "└─ x  ◀ this window",
       "Main folder: ~/work/User_Interface",
     ]);
@@ -348,7 +352,7 @@ describe("worktreeStatusBarView", () => {
       highlight: false,
       title: "Main folder of app",
     });
-    expect(view.tree).toEqual(["/dev/", "└─ app  ◀ this window (.git)"]);
+    expect(view.tree).toEqual([`${abs("/dev")}/`, "└─ app  ◀ this window (.git)"]);
     expect(view.lines).toContain("1 worktree");
   });
 
@@ -392,7 +396,7 @@ describe("worktree texts", () => {
 
 describe("worktreesRoot", () => {
   it("is next to the repository", () => {
-    expect(worktreesRoot("/dev/app")).toBe("/dev/app.worktrees");
+    expect(worktreesRoot("/dev/app")).toBe(abs("/dev/app.worktrees"));
   });
 });
 
@@ -400,7 +404,7 @@ describe("emptyParentCandidates", () => {
   it("lists the folders between the worktree and the root, deepest first", () => {
     expect(
       emptyParentCandidates("/dev/app.worktrees/bugfix/fui-admin/66280-x", "/dev/app.worktrees"),
-    ).toEqual(["/dev/app.worktrees/bugfix/fui-admin", "/dev/app.worktrees/bugfix"]);
+    ).toEqual([abs("/dev/app.worktrees/bugfix/fui-admin"), abs("/dev/app.worktrees/bugfix")]);
   });
 
   it("has none for a worktree directly in the root", () => {
