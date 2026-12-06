@@ -14,3 +14,5 @@ The dependency arrows of the Release planner (032 T030). A port of the old `Arro
 - A roll-up between closed Features or folded Epics: one line with the number of links, in the worst kind. An arrow into a closed Feature ends on it at the item's sprint with "#id · S43". A click on the arrow, the number or the label unfolds what holds the item (`onUnfold`).
 - Each end's lane gives the rails their sprint boundaries (a team's own cadence).
 - Colours from the theme tokens (`--link`, `--warning-fg`, `--danger`); dark and light only.
+
+Related lines (034): `related` holds the dotted lines between drawn cards; the page passes none unless "Generic links" is on. Arrows, chevrons, stubs, tags and Related lines write `data-link-line|a|b|from|to` (none on a roll-up); `markLinkTargets` (webview/contextMenu.ts) turns them into `data-vscode-context`.

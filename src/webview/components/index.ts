@@ -213,6 +213,13 @@ export {
   type DropView,
 } from "./DragLayer/DragLayer.tsx";
 export { ArrowLayer, type ArrowLayerProps } from "./ArrowLayer/ArrowLayer.tsx";
+export { LinkDragLayer, type LinkDragState } from "./LinkDragLayer/LinkDragLayer.tsx";
+export {
+  LinkCard,
+  endTooltip,
+  type LinkCardProps,
+  type LinkEndInfo,
+} from "./LinkCard/LinkCard.tsx";
 export { PlannerCells, type PlannerCellsProps } from "./PlannerCells/PlannerCells.tsx";
 export { PlannerAxis, type PlannerAxisProps } from "./PlannerAxis/PlannerAxis.tsx";
 export {

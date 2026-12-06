@@ -45,7 +45,12 @@ const basic: Levels = {
   portfolio: [epics],
 };
 
-const on = { colourByEpic: true, hideTitlePrefixes: true, refreshOnReturn: true };
+const on = {
+  colourByEpic: true,
+  hideTitlePrefixes: true,
+  refreshOnReturn: true,
+  genericLinks: true,
+};
 
 export const Agile: Story = {
   args: {
@@ -72,6 +77,7 @@ export const AllOff: Story = {
       colourByEpic: false,
       hideTitlePrefixes: false,
       refreshOnReturn: false,
+      genericLinks: false,
       levels: { cardId: "feat", groupId: null },
     },
   },

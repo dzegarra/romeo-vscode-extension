@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { cx } from "../cx.ts";
 import { PlanBadge } from "../PlanBadge/PlanBadge.tsx";
-import { PlanCardItem } from "../PlanCardItem/PlanCardItem.tsx";
+import { PlanCardItem, type PlanCardItemProps } from "../PlanCardItem/PlanCardItem.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import type {
   PlanCardCallbacks,
@@ -28,7 +28,8 @@ export function badgeRoom(width: number | undefined): number {
 /** A parent this wide or less shows only its title; zooming in brings the rest. */
 export const TITLE_ONLY_WIDTH = 160;
 
-export type PlanCardProps = { model: PlanCardModel } & PlanCardCallbacks;
+export type PlanCardProps = { model: PlanCardModel } & PlanCardCallbacks &
+  Pick<PlanCardItemProps, "linkHandle" | "hideLinkHandle">;
 
 const isItem = (model: PlanCardModel): model is PlanItemModel =>
   model.level === "requirement" || model.level === "bug";

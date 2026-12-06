@@ -1,7 +1,9 @@
+// oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (034)
 // The contract between the extension host and the Release planner's page (032, plan "Data" and
 // "Messages"). Self-contained: the page cannot import vscode, and the model is plain data. The host
 // validates every page message.
 
+import type { KindOffer, LinkKind } from "../core/planner/linkEdits.ts";
 import type { SyncItem } from "../core/planner/sync.ts";
 
 /** A calendar day as a whole number (days since an epoch fixed by the host). */
@@ -72,6 +74,8 @@ export type ChangeLine = {
   new: string;
   rev: number;
   relation?: RelationChange;
+  /** A link edit (034): what the write removed and added on the item `id`; Undo plans the opposite on a fresh read. */
+  link?: { removed?: LinkKind; added?: LinkKind };
 };
 
 export type ChangeGroup = {
@@ -100,7 +104,9 @@ export type PlannerOption =
   | { name: "levels"; value: { cardId: string; groupId: string | null } }
   | { name: "colourByEpic"; value: boolean }
   | { name: "hideTitlePrefixes"; value: boolean }
-  | { name: "refreshOnReturn"; value: boolean };
+  | { name: "refreshOnReturn"; value: boolean }
+  /** The dotted Related lines between drawn cards (034, off by default). */
+  | { name: "genericLinks"; value: boolean };
 
 export type PlannerOptionName = PlannerOption["name"];
 
@@ -119,6 +125,8 @@ export type PlanOptionValues = {
   colourByEpic: boolean;
   hideTitlePrefixes: boolean;
   refreshOnReturn: boolean;
+  /** Draw the Related lines (034 FR-001). */
+  genericLinks: boolean;
 };
 
 /** Host → page. */
@@ -148,6 +156,8 @@ export type PlannerHostMessage =
   /** A move waits for `confirmMove` or `cancelMove`; `null` closes the dialog. */
   | { type: "moveDialog"; dialog: MoveDialogData | null }
   | { type: "lockState"; locked: boolean; remainingMinutes?: number }
+  /** The link card of a drawn link (034): the kinds of the pair; `null` closes it. */
+  | { type: "linkOffers"; from: number; to: number; offers: KindOffer[] | null }
   | { type: "error"; message: string };
 
 /** Page → host. */
@@ -163,6 +173,11 @@ export type PlannerMessage =
   | { type: "dropOnFeature"; ids: number[]; featureId: number; lane: string }
   /** Several picked cards dropped on a day (033/FR-010): each goes to the sprint of its own team. */
   | { type: "dropSeveral"; ids: number[]; day: Day }
+  /** A link drawn from a card to another (034): the host answers `linkOffers`. */
+  | { type: "linkDrop"; from: number; to: number }
+  /** The kind picked on the link card. */
+  | { type: "linkWrite"; link: LinkKind }
+  | { type: "cancelLink" }
   | { type: "confirmMove" }
   | { type: "cancelMove" }
   | { type: "syncDates" }
@@ -199,7 +214,31 @@ function parseOption(raw: unknown): PlannerOption | undefined {
     case "colourByEpic":
     case "hideTitlePrefixes":
     case "refreshOnReturn":
+    case "genericLinks":
       return typeof v === "boolean" ? { name: o["name"], value: v } : undefined;
+    default:
+      return undefined;
+  }
+}
+
+/** A link as `linkEdits.ts` defines it: its kind and two different ids, nothing else. */
+function parseLink(raw: unknown): LinkKind | undefined {
+  if (typeof raw !== "object" || raw === null) return undefined;
+  const l = raw as Record<string, unknown>;
+  const pair = (x: unknown, y: unknown): boolean => isId(x) && isId(y) && x !== y;
+  switch (l["kind"]) {
+    case "dependency":
+      return pair(l["first"], l["then"])
+        ? { kind: "dependency", first: l["first"] as number, then: l["then"] as number }
+        : undefined;
+    case "related":
+      return pair(l["a"], l["b"])
+        ? { kind: "related", a: l["a"] as number, b: l["b"] as number }
+        : undefined;
+    case "duplicate":
+      return pair(l["duplicate"], l["of"])
+        ? { kind: "duplicate", duplicate: l["duplicate"] as number, of: l["of"] as number }
+        : undefined;
     default:
       return undefined;
   }
@@ -217,6 +256,7 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
     case "unlock":
     case "confirmMove":
     case "cancelMove":
+    case "cancelLink":
     case "syncDates":
     case "confirmSync":
     case "cancelSync":
@@ -271,6 +311,14 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
         isDay(o["day"])
         ? { type: "dropSeveral", ids: [...new Set(ids as number[])], day: o["day"] }
         : undefined;
+    }
+    case "linkDrop":
+      return isId(o["from"]) && isId(o["to"]) && o["from"] !== o["to"]
+        ? { type: "linkDrop", from: o["from"], to: o["to"] }
+        : undefined;
+    case "linkWrite": {
+      const link = parseLink(o["link"]);
+      return link ? { type: "linkWrite", link } : undefined;
     }
     case "undo":
       return isKey(o["group"]) ? { type: "undo", group: o["group"] } : undefined;

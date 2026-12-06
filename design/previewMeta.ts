@@ -25,6 +25,8 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   ChangeLogPanel: { group: "Layout", height: 520, width: 600 },
   ArrowLayer: { group: "Layout", height: 340, width: 800 },
   DragLayer: { group: "Layout", height: 360, width: 600 },
+  LinkDragLayer: { group: "Layout", height: 360, width: 600 },
+  LinkCard: { group: "Controls", height: 520, width: 300 },
   Button: { group: "Primitives", height: 230 },
   Badge: { group: "Primitives", height: 70 },
   Avatar: { group: "Primitives", height: 70 },

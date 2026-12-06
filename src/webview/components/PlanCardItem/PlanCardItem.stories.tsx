@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ReactNode } from "react";
 import readme from "./README.md?raw";
 import { T } from "../../../../design/data.ts";
 import { componentDocs, width } from "../storyFrames.tsx";
@@ -85,3 +86,23 @@ export const EagleView: Story = {
     model: { ...pbi, eagle: true, width: 120, title: "Pay with a saved card on the checkout page" },
   },
 };
+
+/** The hover look forced: a story cannot hover. A hidden handle (tabindex -1) stays hidden. */
+const forceHover = (Story: () => ReactNode) => (
+  <div style={{ width: 280, paddingRight: 10 }}>
+    <style>{`[data-link-handle]:not([tabindex="-1"]) { opacity: 1 !important; }`}</style>
+    <Story />
+  </div>
+);
+/** The handle of a new link shows on hover (forced here) on the right border, half outside. */
+export const LinkHandle: Story = {
+  decorators: [forceHover],
+  args: { linkHandle: { onStart: () => undefined } },
+};
+/** While a link is dragged the handle hides. */
+export const LinkHandleHidden: Story = {
+  decorators: [forceHover],
+  args: { linkHandle: { onStart: () => undefined }, hideLinkHandle: true },
+};
+/** Locked: no `linkHandle`, no handle. */
+export const LinkLocked: Story = { decorators: [forceHover] };

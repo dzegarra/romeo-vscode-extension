@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { linkPackageMenus } from "../planner/linkMenu";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ACTION_CATALOG, entriesFor, packageMenus, titleOf, whenClause } from "./catalog";
@@ -53,7 +54,9 @@ describe("package.json", () => {
 
   it("registers no menu command twice and hides the new ones from the palette", () => {
     const { commands, palette } = packageMenus();
-    expect(new Set(commands.map((c) => c.command)).size).toBe(ACTION_CATALOG.length);
+    expect(new Set(commands.map((c) => c.command)).size).toBe(
+      ACTION_CATALOG.length + linkPackageMenus().commands.length,
+    );
     const hidden = new Set(palette.map((p) => p.command));
     for (const e of ACTION_CATALOG)
       if (e.command.startsWith("romeo-azdo.menu.")) expect(hidden.has(e.command)).toBe(true);

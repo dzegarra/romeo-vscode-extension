@@ -29,3 +29,21 @@ describe("PlannerOptions date field notes", () => {
     expect(host!.querySelector("li")).toBeNull();
   });
 });
+
+describe("PlannerOptions Generic links (034)", () => {
+  it("is a switch that reflects the value and sends the change", async () => {
+    const sent: unknown[] = [];
+    const args = {
+      ...(Agile.args as Parameters<typeof PlannerOptions>[0]),
+      value: { ...Agile.args!.value!, genericLinks: false },
+      onChange: (o: unknown) => sent.push(o),
+    };
+    await render(args);
+    const sw = host!.querySelector<HTMLButtonElement>(
+      '[role="switch"][aria-label="Generic links"]',
+    );
+    expect(sw?.getAttribute("aria-checked")).toBe("false");
+    await act(async () => sw!.click());
+    expect(sent).toEqual([{ name: "genericLinks", value: true }]);
+  });
+});

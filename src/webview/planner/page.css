@@ -134,3 +134,11 @@ body {
   flex: none;
   padding: 0 var(--gutter) var(--space-2);
 }
+
+/* The link card of a new link (034), under the card it was dropped on. */
+.pl-link-pop {
+  position: fixed;
+  z-index: 70;
+  max-height: calc(100vh - 2 * var(--space-2));
+  overflow-y: auto;
+}

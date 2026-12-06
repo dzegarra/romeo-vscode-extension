@@ -417,3 +417,37 @@
     transform: rotate(360deg);
   }
 }
+
+/* The handle of a new link (034, old PLANNER-95): centred ON the right border of a hovered card, half inside and half
+ * outside. It sits at the vertical middle, below the head row, so it never covers the avatar. */
+.linkHandle {
+  position: absolute;
+  top: 50%;
+  right: -6px;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 1.5px solid var(--fg);
+  border-radius: 50%;
+  background: var(--page);
+  opacity: 0;
+  cursor: crosshair;
+}
+.item:hover .linkHandle,
+.linkHandle:focus-visible {
+  opacity: 1;
+}
+.item .linkHandleHidden,
+.item:hover .linkHandleHidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The card under the line of a link being dragged (034: `data-link-target`, set by the drag) */
+.item[data-link-target] {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
+}

@@ -1,0 +1,31 @@
+/* The line of a new link being dragged (034, old LinkDragLayer): over everything, never takes the pointer. */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+
+.line {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+  stroke-linejoin: round;
+}
+
+.over {
+  stroke: var(--link);
+}
+
+.head {
+  fill: var(--fg);
+}
+
+.handle {
+  fill: var(--page);
+  stroke: var(--fg);
+  stroke-width: 1.5;
+}

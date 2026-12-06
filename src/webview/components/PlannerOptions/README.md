@@ -4,7 +4,7 @@ The options of the Release planner (032 FR-006, FR-017): a panel opened from the
 
 ## Props
 
-`levels` (`Levels` of `plannerProtocol`: the portfolio levels, highest first), `value` (`levels: {cardId, groupId}`, `colourByEpic`, `hideTitlePrefixes`, `refreshOnReturn`), `onChange(option)` (one `PlannerOption`; the page sends it as `setOptions`).
+`levels` (`Levels` of `plannerProtocol`: the portfolio levels, highest first), `value` (`levels: {cardId, groupId}`, `colourByEpic`, `hideTitlePrefixes`, `refreshOnReturn`, `genericLinks`), `onChange(option)` (one `PlannerOption`; the page sends it as `setOptions`).
 
 ## Rules
 

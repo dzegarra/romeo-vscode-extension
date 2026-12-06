@@ -154,6 +154,7 @@ export const OPTIONS: PlanOptionValues = {
   colourByEpic: true,
   hideTitlePrefixes: false,
   refreshOnReturn: true,
+  genericLinks: false,
 };
 
 const planMessage = (snapshot: PlanSnapshot, footer: string): PlannerHostMessage => ({

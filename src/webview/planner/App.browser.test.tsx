@@ -1,3 +1,4 @@
+// oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (034)
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MotionGlobalConfig } from "motion/react";
@@ -362,6 +363,131 @@ describe("planner page (032 T020)", () => {
       expect(h.posted.some((m) => (m as { type: string }).type === "drop")).toBe(false);
     });
 
+    describe("new links (034 T007)", () => {
+      const types = (h: Harness) => h.posted.map((m) => (m as { type: string }).type);
+      const handleOf = (card: HTMLElement) => card.querySelector<HTMLElement>("[data-link-handle]");
+      /** Presses the handle of `card`, moves to the centre of `over` and, with `release`, lets go there. */
+      async function linkTo(card: HTMLElement, over: HTMLElement, release = true) {
+        const from = handleOf(card)!.getBoundingClientRect();
+        const to = over.getBoundingClientRect();
+        const point = { x: to.left + to.width / 2, y: to.top + to.height / 2 };
+        await act(async () =>
+          handleOf(card)!.dispatchEvent(
+            new PointerEvent("pointerdown", {
+              bubbles: true,
+              button: 0,
+              clientX: from.left + 2,
+              clientY: from.top + 2,
+            }),
+          ),
+        );
+        await act(async () =>
+          window.dispatchEvent(
+            new PointerEvent("pointermove", { bubbles: true, clientX: point.x, clientY: point.y }),
+          ),
+        );
+        if (release)
+          await act(async () =>
+            window.dispatchEvent(
+              new PointerEvent("pointerup", { bubbles: true, clientX: point.x, clientY: point.y }),
+            ),
+          );
+      }
+      const otherItem = (card: HTMLElement) =>
+        [...host!.querySelectorAll<HTMLElement>('[data-tip="item"]')].find((el) => el !== card)!;
+      const offers = (from: number, to: number): PlannerHostMessage => ({
+        type: "linkOffers",
+        from,
+        to,
+        offers: [
+          { link: { kind: "dependency", first: from, then: to } },
+          { link: { kind: "related", a: from, b: to } },
+        ],
+      });
+
+      it("locked: the cards have no handle", async () => {
+        const h = installHarness();
+        const card = await openItems(h);
+        expect(handleOf(card)).toBeNull();
+      });
+
+      it("unlocked: a drag from the handle onto another card lights it, posts linkDrop and hides the hover and the handles", async () => {
+        const h = installHarness();
+        const card = await openItems(h);
+        await act(async () => h.send({ type: "lockState", locked: false }));
+        const other = otherItem(card);
+        await linkTo(card, other, false);
+        expect(other.hasAttribute("data-link-target")).toBe(true);
+        expect(host!.querySelector(".pl-scroll")?.hasAttribute("data-dragging")).toBe(true);
+        expect(handleOf(other)!.className).toMatch(/linkHandleHidden/);
+        await act(async () =>
+          window.dispatchEvent(
+            new PointerEvent("pointerup", {
+              bubbles: true,
+              clientX: other.getBoundingClientRect().left + 10,
+              clientY: other.getBoundingClientRect().top + 10,
+            }),
+          ),
+        );
+        expect(h.posted).toContainEqual({
+          type: "linkDrop",
+          from: 104,
+          to: Number(other.dataset["id"]),
+        });
+        expect(other.hasAttribute("data-link-target")).toBe(false);
+        // The card move drag did not start.
+        expect(types(h)).not.toContain("drop");
+      });
+
+      it("Esc during the drag posts nothing; a drop on the empty board ends the drag", async () => {
+        const h = installHarness();
+        const card = await openItems(h);
+        await act(async () => h.send({ type: "lockState", locked: false }));
+        await linkTo(card, otherItem(card), false);
+        await act(async () =>
+          window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+        );
+        expect(host!.querySelector("[data-link-target]")).toBeNull();
+        await linkTo(card, host!.querySelector<HTMLElement>("header, .pl-head")!);
+        expect(types(h)).not.toContain("linkDrop");
+        expect(types(h)).not.toContain("cancelLink");
+      });
+
+      it("linkOffers opens the link card; a kind posts linkWrite; null closes it", async () => {
+        const h = installHarness();
+        const card = await openItems(h);
+        await act(async () => h.send({ type: "lockState", locked: false }));
+        const other = otherItem(card);
+        const to = Number(other.dataset["id"]);
+        await act(async () => h.send(offers(104, to)));
+        expect(host!.querySelector('[role="dialog"][aria-label^="Link #104"]')).not.toBeNull();
+        // While it is open no new link starts.
+        expect(handleOf(card)).toBeNull();
+        await click(
+          [...host!.querySelectorAll("button")].find((b) => b.textContent === "Related link"),
+        );
+        expect(h.posted).toContainEqual({
+          type: "linkWrite",
+          link: { kind: "related", a: 104, b: to },
+        });
+        await act(async () => h.send({ type: "linkOffers", from: 104, to, offers: null }));
+        expect(host!.querySelector('[role="dialog"][aria-label^="Link #104"]')).toBeNull();
+      });
+
+      it("Esc on the open link card posts cancelLink and closes it", async () => {
+        const h = installHarness();
+        const card = await openItems(h);
+        await act(async () => h.send({ type: "lockState", locked: false }));
+        const to = Number(otherItem(card).dataset["id"]);
+        await act(async () => h.send(offers(104, to)));
+        await act(async () =>
+          document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+        );
+        expect(h.posted).toContainEqual({ type: "cancelLink" });
+        expect(host!.querySelector('[role="dialog"][aria-label^="Link #104"]')).toBeNull();
+      });
+    });
+
     it("a moveDialog is confirmed with confirmMove and cancelled with cancelMove", async () => {
       const h = installHarness();
       await mount(h, ONE_CADENCE);
@@ -505,5 +631,36 @@ describe("planner arrows (032 T030)", () => {
     const before = host!.querySelectorAll('[data-tip="item"]').length;
     await click(label);
     expect(host!.querySelectorAll('[data-tip="item"]').length).toBeGreaterThan(before);
+  });
+
+  it("locked: no link takes the right click (034 T010)", async () => {
+    const h = installHarness();
+    await mount(h, LINKED);
+    await unfoldAll();
+    expect(host!.querySelector("path[data-link-line]")).toBeNull();
+  });
+
+  it("writes the link menu context on arrows and tags, none on roll-ups (034)", async () => {
+    const h = installHarness();
+    await mount(h, LINKED);
+    await act(async () => h.send({ type: "lockState", locked: false, remainingMinutes: 10 }));
+    await unfoldAll();
+    const hit = host!.querySelector<SVGPathElement>('path[data-link-line="dependency"]');
+    expect(hit).not.toBeNull();
+    const context = JSON.parse(hit!.dataset.vscodeContext ?? "null") as Record<string, unknown>;
+    expect(Object.keys(context).sort()).toEqual(
+      ["linkA", "linkB", "linkFrom", "linkTo", "planEditing", "plannerLink"].sort(),
+    );
+    expect(context.plannerLink).toBe("dependency");
+    expect(context.planEditing).toBe(true);
+  });
+
+  it("writes no link context on a roll-up", async () => {
+    const h = installHarness();
+    await mount(h, LINKED);
+    const roll = host!.querySelector<HTMLElement>('[data-arrow-layer] button[title*="link"]');
+    expect(roll).not.toBeNull();
+    expect(roll!.dataset.vscodeContext).toBeUndefined();
+    expect(roll!.dataset.linkLine).toBeUndefined();
   });
 });

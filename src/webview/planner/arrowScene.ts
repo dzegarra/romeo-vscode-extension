@@ -160,13 +160,15 @@ export function boardArrows(
   board: Board,
   plan: PlanSnapshot,
   pxPerWeek: number,
+  /** The "Generic links" option: the dotted Related lines are drawn only when on (034). */
+  genericLinks = false,
 ): { arrows: DrawnArrow[]; related: DrawnRelated[] } {
   const items = plan.items.map(plannerItem);
   const links = buildLinks(items);
   return buildArrows(
     { items, arrows: links.arrows, featureArrows: links.featureArrows, related: links.related },
     arrowScene(board, plan, pxPerWeek),
-    { arrows: true, related: true, bugs: true },
+    { arrows: true, related: genericLinks, bugs: true },
     board.layout.itemRects,
   );
 }

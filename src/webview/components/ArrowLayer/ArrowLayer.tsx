@@ -19,6 +19,8 @@ export interface ArrowLayerProps {
   hidden?: boolean;
   /** A click on an arrow, its count or its "#id · S124" label, when an end lies folded: unfold it. */
   onUnfold?: (unfold: NonNullable<DrawnArrow["unfold"]>) => void;
+  /** The plan is unlocked: links take the right click (their menu, 034). Locked: clicks pass to the cards. */
+  editing?: boolean;
 }
 
 const KIND_CLASS = {
@@ -30,6 +32,28 @@ const KIND_CLASS = {
 } as const;
 
 const MARKERS = ["earlier", "same", "late", "unplanned", "toUnplanned"] as const;
+
+/**
+ * The data attributes of a link element, read by `markLinkTargets` (webview/contextMenu.ts) to write its
+ * `data-vscode-context`: the line, the pair (`a`, `b`) and the ends as drawn (034). None for a roll-up.
+ */
+const linkData = (
+  line: "dependency" | "related",
+  a: number,
+  b: number,
+  from: number,
+  to: number,
+) => ({
+  "data-link-line": line,
+  "data-link-a": a,
+  "data-link-b": b,
+  "data-link-from": from,
+  "data-link-to": to,
+});
+const arrowData = (arrow: DrawnArrow) =>
+  arrow.link
+    ? linkData("dependency", arrow.link.from, arrow.link.to, arrow.link.from, arrow.link.to)
+    : undefined;
 
 /** The box a tag leads to, written on the tag as "x y w h". */
 const gotoOf = (element: HTMLElement): Box | undefined => {
@@ -143,11 +167,13 @@ function TagButton({
   tag,
   ids,
   kind,
+  link,
   onGoTo,
 }: {
   tag: Tag;
   ids: string;
   kind: DrawnArrow["kind"];
+  link?: ReturnType<typeof arrowData>;
   onGoTo?: GoTo | undefined;
 }) {
   return (
@@ -161,6 +187,7 @@ function TagButton({
       )}
       style={{ left: tag.x, top: tag.y }}
       data-ids={ids}
+      {...link}
       data-tag-id={tag.id}
       data-team={tag.team ? "" : undefined}
       data-goto={
@@ -247,6 +274,16 @@ function ArrowHit({
   );
 }
 
+/** The wide invisible stroke that takes the right click of a link (the menu of the link, 034). */
+function LinkHit({ on, d, data, title }: { on: boolean; d: string; data: object; title: string }) {
+  if (!on) return null;
+  return (
+    <path className={styles.menuHit} d={d} data-nopan="" {...data}>
+      <title>{title}</title>
+    </path>
+  );
+}
+
 /**
  * The arrows of the layout, in one SVG over the lanes: blue to an earlier sprint, amber in the same one, red when the
  * predecessor comes later, dashed when it is not planned; faint until a card is hovered. Neighbours are a chevron, a
@@ -264,6 +301,7 @@ export const ArrowLayer = memo(function ArrowLayer({
   inView,
   hidden = false,
   onUnfold,
+  editing = false,
 }: ArrowLayerProps) {
   const root = useRef<HTMLDivElement>(null);
   const inViewRef = useRef(inView);
@@ -306,6 +344,15 @@ export const ArrowLayer = memo(function ArrowLayer({
               d={link.d}
               data-ids={`item:${String(link.a)} item:${String(link.b)}`}
             />
+            <LinkHit
+              on={editing}
+              d={link.d}
+              title="Related link"
+              data={{
+                "data-related": link.key,
+                ...linkData("related", link.a, link.b, link.a, link.b),
+              }}
+            />
           </Fragment>
         ))}
         {shown.map((arrow) => (
@@ -337,6 +384,14 @@ export const ArrowLayer = memo(function ArrowLayer({
               />
             )}
             <ArrowHit arrow={arrow} onUnfold={onUnfold} />
+            {arrow.link && !arrow.long && (arrow.d ?? arrow.chevron) && (
+              <LinkHit
+                on={editing}
+                d={(arrow.d ?? arrow.chevron)!}
+                title={arrow.tip}
+                data={arrowData(arrow)!}
+              />
+            )}
             {arrow.long && (
               <>
                 <path
@@ -344,6 +399,22 @@ export const ArrowLayer = memo(function ArrowLayer({
                   d={arrow.long.out}
                   markerEnd={`url(#pl-arrow-${arrow.kind})`}
                 />
+                {arrow.link && (
+                  <LinkHit
+                    on={editing}
+                    d={arrow.long.out}
+                    title={arrow.tip}
+                    data={arrowData(arrow)!}
+                  />
+                )}
+                {arrow.link && (
+                  <LinkHit
+                    on={editing}
+                    d={arrow.long.into}
+                    title={arrow.tip}
+                    data={arrowData(arrow)!}
+                  />
+                )}
                 <path
                   className={cx(styles.path, styles.stub, KIND_CLASS[arrow.kind])}
                   d={arrow.long.into}
@@ -391,6 +462,7 @@ export const ArrowLayer = memo(function ArrowLayer({
             tag={tag}
             ids={arrow.ids}
             kind={arrow.kind}
+            link={arrowData(arrow)}
             onGoTo={onGoTo}
           />
         )),

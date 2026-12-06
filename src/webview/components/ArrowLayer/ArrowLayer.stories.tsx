@@ -46,6 +46,8 @@ interface StageProps {
   offScreen?: boolean;
   items?: ArrowModel["items"];
   related?: ArrowModel["related"];
+  /** The "Generic links" option: the Related lines are drawn (default on here). */
+  genericLinks?: boolean;
   sprintTag?: ArrowScene["sprintTag"];
 }
 
@@ -61,6 +63,7 @@ function Stage({
   offScreen = false,
   items,
   related = [],
+  genericLinks = true,
   sprintTag,
 }: StageProps) {
   const scene: ArrowScene = {
@@ -81,7 +84,7 @@ function Stage({
   const drawn = buildArrows(
     model,
     scene,
-    { arrows: true, related: true, bugs: true },
+    { arrows: true, related: genericLinks, bugs: true },
     new Map(cards.map((c) => [c.id, c.rect])),
   );
   return (
@@ -230,6 +233,41 @@ const rollFeatures = {
   10: fEnd(10, fCards[0]?.rect ?? box(0, 0), "feat"),
   20: fEnd(20, fCards[1]?.rect ?? box(0, 0), "feat"),
   30: fEnd(30, fCards[2]?.rect ?? box(0, 0), "epic"),
+};
+
+const restRelated: ArrowModel["related"] = [
+  { a: 1, b: 4 },
+  { a: 2, b: 5 },
+];
+
+/** Generic links on: the Related links between drawn cards are dotted lines next to the arrows. */
+export const RelatedRest: Story = {
+  args: noArgs,
+  render: () => (
+    <Stage cards={restCards} ends={restEnds} arrows={restArrows} related={restRelated} />
+  ),
+};
+
+/** A card hovered: its Related lines stay dotted; the arrows of the card come to full strength. */
+export const RelatedHover: Story = {
+  args: noArgs,
+  render: () => (
+    <Stage cards={restCards} ends={restEnds} arrows={restArrows} related={restRelated} hover={1} />
+  ),
+};
+
+/** Generic links off (the default): the same Related links are not drawn. */
+export const RelatedOff: Story = {
+  args: noArgs,
+  render: () => (
+    <Stage
+      cards={restCards}
+      ends={restEnds}
+      arrows={restArrows}
+      related={restRelated}
+      genericLinks={false}
+    />
+  ),
 };
 
 /** A roll-up between closed Features and a folded Epic: one line with the number of links; a click unfolds. */

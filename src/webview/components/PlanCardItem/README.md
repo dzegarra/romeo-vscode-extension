@@ -9,3 +9,7 @@ A requirement or a bug of the Release planner (032): a grey card with a border i
 ## Rules
 
 First line: RefBadge, skill (requirements only), at most two badges (none under 150 px, only "+N"), effort at the right, assignee avatar; second line: the title on one line. New is dashed, Committed stronger, Done faded. In the eagle view only the title, up to three lines. Pending `move` fades the card and runs dashes round it; with `spinner` the days give way to a spinner; `link` is the dashes alone. Picked (Shift + click, 033 FR-009) has a ring outside, and when it is dragged with the other picked ones its place is dashed and faded like the dragged card's; selected a focus ring. The effort `–` is faint. Moving and linking by drag come with the move story (US3).
+
+## Link handle (034 US2)
+
+`linkHandle?` (`{ onStart(event, id) }`, left out while locked) draws the handle of a new link: a 12 px ring centred on the right border (half outside), at the card's middle so it never covers the avatar; shown on hover or focus. `hideLinkHandle?` hides it while a link is dragged. The card carries `data-card-id` (and `data-id`) so the drag finds the card under the pointer; the drag sets `data-link-target` to light it. The line is `LinkDragLayer`.

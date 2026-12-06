@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
 import { PlanBadge } from "../PlanBadge/PlanBadge.tsx";
@@ -16,13 +16,24 @@ export interface PlanCardItemProps extends Pick<
   "onOpen" | "onSelect" | "onDragStart"
 > {
   model: PlanItemModel;
+  /** The handle of a new link (034 US2): left out while locked, the card shows none. `onStart` gets the pointer down. */
+  linkHandle?: { onStart: (event: ReactPointerEvent<HTMLButtonElement>, id: number) => void };
+  /** A link (or a card) is being dragged: the handle hides. */
+  hideLinkHandle?: boolean;
 }
 
 /**
  * A requirement or a bug as a grey card with a border in the hue of its grouping: id, skill, badges, effort,
  * assignee and the title. Readiness shows in the border and the surface. In the eagle view only the title.
  */
-export function PlanCardItem({ model, onOpen, onSelect, onDragStart }: PlanCardItemProps) {
+export function PlanCardItem({
+  model,
+  onOpen,
+  onSelect,
+  onDragStart,
+  linkHandle,
+  hideLinkHandle,
+}: PlanCardItemProps) {
   const { id, title } = model;
   const effortClass = cx(s.effort, model.effort === "–" && s.none);
   const effort: ReactNode =
@@ -54,6 +65,7 @@ export function PlanCardItem({ model, onOpen, onSelect, onDragStart }: PlanCardI
       aria-busy={model.pending ? true : undefined}
       style={{ "--hue": model.hue, width: model.width } as CSSProperties}
       data-id={id}
+      data-card-id={id}
       data-tip="item"
       data-nopan={onDragStart && !model.pending ? "" : undefined}
       aria-selected={model.picked ? true : undefined}
@@ -107,6 +119,24 @@ export function PlanCardItem({ model, onOpen, onSelect, onDragStart }: PlanCardI
         </div>
       )}
       <div className={cx(s.title, model.eagle && s.eagleTitle)}>{title}</div>
+      {/* Centred ON the right border (half outside); an item card does not clip */}
+      {linkHandle && !model.pending && (
+        <button
+          type="button"
+          className={cx(s.linkHandle, hideLinkHandle && s.linkHandleHidden)}
+          aria-label={`Draw a link from #${String(id)}`}
+          title="Drag onto another card to link them"
+          data-link-handle=""
+          data-nopan=""
+          tabIndex={hideLinkHandle ? -1 : undefined}
+          onPointerDown={(event) => {
+            if (event.button === 0) {
+              event.stopPropagation();
+              linkHandle.onStart(event, id);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

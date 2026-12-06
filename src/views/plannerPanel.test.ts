@@ -1,3 +1,4 @@
+// oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (034)
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlanSnapshot, PlannerHostMessage } from "../webview/plannerProtocol";
 import type { PlannerState } from "../store/plannerStore";
@@ -237,7 +238,12 @@ describe("plan message extras", () => {
       },
       plan: () => ({ ...plan([1]), release: { kind: "node", path: "P\\Release 1" } }),
       loading: () => false,
-      options: () => ({ colourByEpic: true, hideTitlePrefixes: false, refreshOnReturn: true }),
+      options: () => ({
+        colourByEpic: true,
+        hideTitlePrefixes: false,
+        refreshOnReturn: true,
+        genericLinks: false,
+      }),
       epicColours: () => ({ "10": "#ff0000" }),
       unread: () => [{ team: "C", reason: "Not a team of this project." }],
       error: () => undefined,
@@ -362,6 +368,99 @@ describe("plannerFeatureHandler", () => {
     await h.run({ type: "openItem", id: 7 });
     expect(h.setEpicColour).toHaveBeenCalledWith(4, "#fff");
     expect(h.openItem).toHaveBeenCalledWith(7);
+  });
+});
+
+describe("link messages (034)", () => {
+  const item = (id: number, extra: Record<string, unknown> = {}) => ({
+    id,
+    level: "requirement",
+    open: true,
+    outside: false,
+    predecessorIds: [],
+    successorIds: [],
+    ...extra,
+  });
+  function linkHandler(items: unknown[]) {
+    const post = vi.fn();
+    const writer = {
+      drop: vi.fn(),
+      confirm: vi.fn(),
+      cancel: vi.fn(),
+      undo: vi.fn(),
+      writeLink: vi.fn(() => Promise.resolve()),
+    };
+    const handle = plannerFeatureHandler({
+      store: { state: { loading: false, unread: [], plan: { model: { items } } } } as never,
+      pickRelease: () => Promise.resolve(undefined),
+      setEpicColour: () => undefined,
+      openItem: () => undefined,
+      writer: writer as never,
+      post,
+    });
+    return { handle, post, writer };
+  }
+
+  it("answers a drop with the offers of the loaded plan, writing nothing", async () => {
+    const { handle, post, writer } = linkHandler([item(1), item(2)]);
+    await handle({ type: "linkDrop", from: 1, to: 2 });
+    const sent = post.mock.calls[0]?.[0];
+    expect(sent).toMatchObject({ type: "linkOffers", from: 1, to: 2 });
+    expect(sent.offers).toHaveLength(5);
+    expect(writer.writeLink).not.toHaveBeenCalled();
+  });
+
+  it("refuses a drop on a card outside the plan with an error", async () => {
+    const { handle, post } = linkHandler([item(1), item(2, { level: "feature" })]);
+    await handle({ type: "linkDrop", from: 1, to: 2 });
+    expect(post).toHaveBeenCalledWith({ type: "linkOffers", from: 1, to: 2, offers: null });
+    expect(post).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }));
+  });
+
+  it("writes a new link, then closes the card", async () => {
+    const { handle, post, writer } = linkHandler([item(1), item(2)]);
+    await handle({ type: "linkWrite", link: { kind: "dependency", first: 1, then: 2 } });
+    expect(writer.writeLink).toHaveBeenCalledWith({
+      patched: 2,
+      add: { kind: "dependency", first: 1, then: 2 },
+    });
+    expect(post).toHaveBeenLastCalledWith({ type: "linkOffers", from: 1, to: 2, offers: null });
+  });
+
+  it("converts an existing link of another kind on the pair", async () => {
+    const { handle, writer } = linkHandler([
+      item(1, { relatedIds: [2] }),
+      item(2, { relatedIds: [1] }),
+    ]);
+    await handle({ type: "linkWrite", link: { kind: "dependency", first: 1, then: 2 } });
+    expect(writer.writeLink).toHaveBeenCalledWith({
+      patched: 2,
+      remove: { kind: "related", a: 1, b: 2 },
+      add: { kind: "dependency", first: 1, then: 2 },
+    });
+  });
+
+  it("refuses a link that is there already, and a cycle, without writing", async () => {
+    const { handle, post, writer } = linkHandler([
+      item(1, { successorIds: [2] }),
+      item(2, { predecessorIds: [1] }),
+    ]);
+    await handle({ type: "linkWrite", link: { kind: "dependency", first: 1, then: 2 } });
+    await handle({ type: "linkWrite", link: { kind: "duplicate", duplicate: 1, of: 1 } });
+    expect(writer.writeLink).not.toHaveBeenCalled();
+    expect(post).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }));
+  });
+
+  it("cancelLink does nothing; linkWrite never reaches the handlers while locked", async () => {
+    const { handle, post, writer } = linkHandler([item(1), item(2)]);
+    await handle({ type: "cancelLink" });
+    expect(post).not.toHaveBeenCalled();
+    expect(writer.writeLink).not.toHaveBeenCalled();
+    const { panel, panels, onMessage } = setup({ plan: plan([1]) });
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    panels[0]?.post({ type: "linkWrite", link: { kind: "related", a: 1, b: 2 } });
+    expect(onMessage).not.toHaveBeenCalled();
   });
 });
 

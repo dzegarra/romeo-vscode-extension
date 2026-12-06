@@ -11,6 +11,8 @@ export interface PlannerOptionValues {
   colourByEpic: boolean;
   hideTitlePrefixes: boolean;
   refreshOnReturn: boolean;
+  /** Draw the dotted Related lines between cards (034). */
+  genericLinks: boolean;
 }
 
 export interface PlannerOptionsProps {
@@ -25,7 +27,7 @@ export interface PlannerOptionsProps {
 }
 
 const SWITCHES: {
-  name: "colourByEpic" | "hideTitlePrefixes" | "refreshOnReturn";
+  name: "colourByEpic" | "hideTitlePrefixes" | "refreshOnReturn" | "genericLinks";
   title: string;
   text: string;
 }[] = [
@@ -43,6 +45,11 @@ const SWITCHES: {
     name: "refreshOnReturn",
     title: "Refresh on return",
     text: "Read the plan again when you come back to this tab.",
+  },
+  {
+    name: "genericLinks",
+    title: "Generic links",
+    text: "Draw the Related links between cards as dotted lines.",
   },
 ];
 

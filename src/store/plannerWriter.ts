@@ -45,8 +45,19 @@ import {
 } from "../core/planner/parentDrop";
 import { checkGroupDrop, type GroupItem } from "../core/planner/multiMove";
 import {
+  checkLinkEnds,
+  checkNewLink,
+  describeEdit,
+  describeLink,
+  editEnds,
+  endsOf,
+  linkEditOps,
+  type LinkEdit,
+} from "../core/planner/linkEdits";
+import {
   afterUndo,
   conflictLine,
+  linkUndoOps,
   planUndo,
   relationOps,
   type UndoOutcome,
@@ -104,6 +115,8 @@ export interface PlannerWriterDeps {
   dates?: PlannerDatesDeps;
   /** Reads the plan again after a write (the disk cache keeps what did not change). */
   reload: () => Promise<void>;
+  /** A link edit that went through (034): the model is patched in place and the plan sent again, no reload. Absent: reload. */
+  applyLinkEdit?: (edit: LinkEdit) => void;
   post: (message: PlannerHostMessage) => void;
   now?: () => number;
   newId?: () => string;
@@ -117,6 +130,8 @@ interface ParentFeature {
   teamValue?: string;
 }
 
+const itemUrlOf = (org: string, id: number): string =>
+  `https://dev.azure.com/${encodeURIComponent(org)}/_apis/wit/workItems/${String(id)}`;
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const idOf = (url: string): number | undefined => {
   const n = Number(/(\d+)\/?$/.exec(url)?.[1]);
@@ -915,6 +930,94 @@ export class PlannerWriter {
     await this.deps.reload();
   }
 
+  /**
+   * A link edit of the page (034, plan kind `link`): checked again here (itself, outside the plan, already there,
+   * cycle), the patched item read fresh with its relations, one PATCH (`test /rev`, remove by the fresh index, add).
+   * A link that is gone, or any refusal, writes nothing and is shown as an error. The model is patched in place.
+   */
+  async writeLink(edit: LinkEdit): Promise<void> {
+    if (this.busy) return this.refuse("Wait for the current move to finish.");
+    const c = this.deps.connection();
+    const loaded = this.deps.plan();
+    const release = loaded?.release;
+    if (!c || !loaded || !release) return this.refuse("Not connected.");
+    if (!edit.add && !edit.remove) return this.refuse("Nothing to write.");
+    const items = loaded.model.items;
+    if (edit.add) {
+      const [x, y] = endsOf(edit.add);
+      const inPlan = (id: number): boolean => items.some((i) => i.id === id && !i.outside);
+      if (!inPlan(x) || !inPlan(y)) return this.refuse("A link joins two cards of the plan.");
+      // A conversion to the same kind (a duplicate turned round) is not "already there": its old end goes in the same PATCH.
+      const check =
+        edit.remove?.kind === edit.add.kind
+          ? checkLinkEnds(items, x, y)
+          : checkNewLink(items, edit.add);
+      if (!check.ok) return this.refuse(check.reason);
+    }
+    this.running = true;
+    let pending = false;
+    try {
+      const [head] = await readWorkItems(this.deps.gateway, c.org, [edit.patched], {
+        expand: "relations",
+      });
+      if (!head) return this.refuse(`#${String(edit.patched)} could not be read.`);
+      const planned = linkEditOps(
+        edit,
+        { rev: head.rev ?? 0, relations: head.relations ?? [] },
+        (id) => itemUrlOf(c.org, id),
+      );
+      if ("error" in planned) {
+        // The link is gone or changed since the load: nothing written, the plan read again (FR-004).
+        this.refuse(planned.error);
+        await this.deps.reload();
+        return;
+      }
+      const key = releaseKeyOf(release);
+      const id = this.deps.newId?.() ?? `${String(this.now())}-${String(++this.seq)}`;
+      let group = newGroup(id, this.now(), describeEdit(edit));
+      pending = true;
+      this.deps.post({ type: "pending", ids: editEnds(edit) });
+      this.deps.post({ type: "writeProgress", group: id, done: 0, total: 1 });
+      const result = await withFeature(FEATURE, () =>
+        patchWorkItem(this.deps.gateway, c.org, c.project, edit.patched, planned.ops),
+      );
+      if (!result.ok) {
+        this.refuse(
+          result.error.kind === "conflict"
+            ? conflictLine(edit.patched)
+            : `#${String(edit.patched)}: ${result.error.message}`,
+        );
+        return;
+      }
+      group = withLine(group, {
+        id: edit.patched,
+        field: "Link",
+        old: edit.remove ? describeLink(edit.remove) : "",
+        new: edit.add ? describeLink(edit.add) : "",
+        // The answer's revision: a link-only write does not raise it (API-WI-26), so never rev + 1.
+        rev: result.item.rev,
+        link: {
+          ...(edit.remove ? { removed: edit.remove } : {}),
+          ...(edit.add ? { added: edit.add } : {}),
+        },
+      });
+      await this.save(key, group);
+      this.deps.post({ type: "writeProgress", group: id, done: 1, total: 1 });
+      await this.changedLinks(edit);
+    } catch (e) {
+      this.refuse(messageOf(e));
+    } finally {
+      if (pending) this.deps.post({ type: "pending", ids: [] });
+      this.running = false;
+    }
+  }
+
+  /** After a link write or undo: the model patched in place (no reload), or the plan read again without that hook. */
+  private async changedLinks(edit: LinkEdit): Promise<void> {
+    if (this.deps.applyLinkEdit) this.deps.applyLinkEdit(edit);
+    else await this.deps.reload();
+  }
+
   /** Puts a group back: one PATCH per item, tested against the revision of our own write (FR-014). */
   async undo(groupId: string): Promise<void> {
     if (this.busy) return this.refuse("Wait for the current move to finish.");
@@ -928,12 +1031,26 @@ export class PlannerWriter {
     if (writes.length === 0) return;
     this.running = true;
     const outcomes: UndoOutcome[] = [];
+    const undone: LinkEdit[] = [];
     try {
       this.deps.post({ type: "pending", ids: writes.map((w) => w.id) });
       for (const w of writes) {
         try {
           let ops = w.ops;
-          if (w.relation) {
+          if (w.link) {
+            // The link's relation index is resolved again from a fresh read; gone or replaced is a conflict.
+            const [now] = await readWorkItems(this.deps.gateway, c.org, [w.id], {
+              expand: "relations",
+            });
+            const resolved = now
+              ? linkUndoOps(w, now.relations ?? [], (id) => itemUrlOf(c.org, id))
+              : undefined;
+            if (!resolved) {
+              outcomes.push({ id: w.id, result: "conflict" });
+              continue;
+            }
+            ops = resolved;
+          } else if (w.relation) {
             // The old parent's relation index is resolved again from a fresh read, never from the log.
             const [now] = await readWorkItems(this.deps.gateway, c.org, [w.id], {
               expand: "relations",
@@ -948,6 +1065,7 @@ export class PlannerWriter {
           const result = await withFeature(FEATURE, () =>
             patchWorkItem(this.deps.gateway, c.org, c.project, w.id, ops),
           );
+          if (result.ok && w.link) undone.push(w.link);
           outcomes.push(
             result.ok
               ? { id: w.id, result: "ok" }
@@ -963,7 +1081,9 @@ export class PlannerWriter {
       await this.save(key, after);
       if (after.error) this.refuse(after.error);
       this.deps.post({ type: "pending", ids: [] });
-      await this.deps.reload();
+      if (writes.every((w) => w.link) && this.deps.applyLinkEdit)
+        for (const edit of undone) this.deps.applyLinkEdit(edit);
+      else await this.deps.reload();
     } finally {
       this.running = false;
     }

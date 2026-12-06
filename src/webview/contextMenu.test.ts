@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MENU_FLAGS, flagKey, parseMenuTarget } from "../core/menu/target";
-import { markMenuTargets, NO_TARGET } from "./contextMenu";
+import { markLinkTargets, markMenuTargets, NO_TARGET } from "./contextMenu";
 
 // A minimal stand-in for the DOM: the unit tests run in Node. The browser tests of the pages
 // check the real elements (T015).
@@ -106,5 +106,34 @@ describe("markMenuTargets (017 T005)", () => {
     const first = good.dataset["vscodeContext"];
     markMenuTargets(root);
     expect(good.dataset["vscodeContext"]).toBe(first);
+  });
+});
+
+describe("markLinkTargets (034 T008)", () => {
+  const link = (dataset: Record<string, string>) => el(dataset);
+  it("writes every key of a link, with planEditing", () => {
+    const line = link({
+      linkLine: "related",
+      linkA: "10",
+      linkB: "20",
+      linkFrom: "10",
+      linkTo: "20",
+    });
+    markLinkTargets(rootOf({ "[data-link-line]": [line] }), true);
+    expect(ctx(line)).toEqual({
+      plannerLink: "related",
+      linkA: 10,
+      linkB: 20,
+      linkFrom: 10,
+      linkTo: 20,
+      planEditing: true,
+    });
+    markLinkTargets(rootOf({ "[data-link-line]": [line] }), false);
+    expect(ctx(line)["planEditing"]).toBe(false);
+  });
+  it("skips an element without a full link (a roll-up writes none)", () => {
+    const partial = link({ linkLine: "dependency", linkA: "1" });
+    markLinkTargets(rootOf({ "[data-link-line]": [partial] }), true);
+    expect(partial.dataset["vscodeContext"]).toBeUndefined();
   });
 });

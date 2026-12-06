@@ -1,0 +1,70 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  box-shadow: var(--shadow-pop);
+  color: var(--fg);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.title {
+  font-weight: 600;
+}
+.id {
+  color: var(--link);
+  font-family: var(--font-mono);
+}
+.note,
+.section {
+  color: var(--fg-muted);
+}
+.section {
+  margin-top: var(--space-1);
+  font-weight: 600;
+}
+.option {
+  height: var(--control);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.option:hover:not(:disabled) {
+  background: var(--raised-hover);
+}
+.option:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.option:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.late {
+  border-color: var(--danger);
+}
+.late .id {
+  color: var(--danger);
+}
+.warning,
+.error {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid color-mix(in oklab, var(--danger), transparent 55%);
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--bg), var(--danger) 10%);
+  color: var(--danger);
+}

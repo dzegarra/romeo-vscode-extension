@@ -1,6 +1,7 @@
+// oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (plan Data)
 import { describe, expect, it } from "vitest";
 import type { ChangeGroup, ChangeLine } from "../../webview/plannerProtocol";
-import { afterUndo, conflictLine, planUndo, relationOps } from "./undo";
+import { afterUndo, conflictLine, linkUndoOps, planUndo, relationOps } from "./undo";
 
 const line = (id: number, field: string, old: string, rev: number): ChangeLine => ({
   id,
@@ -153,5 +154,66 @@ describe("planUndo of several items (033/FR-010)", () => {
     expect(plan.map((w) => w.id)).toEqual([2, 1]);
     expect(plan.map((w) => w.rev)).toEqual([6, 5]);
     expect(plan.every((w) => w.relation?.newParent === 30)).toBe(true);
+  });
+});
+
+describe("undo of a link edit (034)", () => {
+  const url = (id: number): string => `https://dev.azure.com/o/_apis/wit/workItems/${String(id)}`;
+  const itemUrl = url;
+  const dep = { kind: "dependency", first: 10, then: 11 } as const;
+  const rel = { kind: "related", a: 10, b: 11 } as const;
+  const linkLine = (link: NonNullable<ChangeLine["link"]>): ChangeLine => ({
+    id: 11,
+    field: "Link",
+    old: "",
+    new: "",
+    rev: 7,
+    link,
+  });
+
+  it("plans the opposite edit on the patched item, with the rev of our write and no field restores", () => {
+    const [write] = planUndo(group([linkLine({ removed: rel, added: dep })]));
+    expect(write).toMatchObject({
+      id: 11,
+      rev: 7,
+      ops: [{ op: "test", path: "/rev", value: 7 }],
+      link: { patched: 11, remove: dep, add: rel },
+    });
+  });
+
+  it("an added link is removed by its fresh index; a removed one is added back", () => {
+    const [added] = planUndo(group([linkLine({ added: dep })]));
+    const rels = [
+      { rel: "System.LinkTypes.Hierarchy-Reverse", url: url(900) },
+      { rel: "System.LinkTypes.Dependency-Reverse", url: url(10) },
+    ];
+    expect(linkUndoOps(added!, rels, itemUrl)).toEqual([
+      { op: "test", path: "/rev", value: 7 },
+      { op: "remove", path: "/relations/1" },
+    ]);
+    const [removed] = planUndo(group([linkLine({ removed: dep })]));
+    expect(linkUndoOps(removed!, rels.slice(0, 1), itemUrl)).toEqual([
+      { op: "test", path: "/rev", value: 7 },
+      {
+        op: "add",
+        path: "/relations/-",
+        value: { rel: "System.LinkTypes.Dependency-Reverse", url: url(10) },
+      },
+    ]);
+  });
+
+  it("a link that is gone or replaced, or one that is back, is a conflict (undefined)", () => {
+    const [added] = planUndo(group([linkLine({ removed: rel, added: dep })]));
+    expect(linkUndoOps(added!, [{ rel: "System.LinkTypes.Related", url: url(10) }], itemUrl)).toBe(
+      undefined,
+    );
+    const [removed] = planUndo(group([linkLine({ removed: dep })]));
+    expect(
+      linkUndoOps(
+        removed!,
+        [{ rel: "System.LinkTypes.Dependency-Reverse", url: url(10) }],
+        itemUrl,
+      ),
+    ).toBe(undefined);
   });
 });

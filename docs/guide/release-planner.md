@@ -33,3 +33,13 @@ Drop a PBI or Bug on a Feature card to make that Feature its parent; the sprint 
 ## Move several cards
 
 Shift + click picks PBI, Bug and "No sprint" cards, in any lane; a ring marks them. Drag one to drag them all ("+N"). Each goes to the sprint of its own team that holds the day you drop on. If one cannot land, the whole drop is refused and names it. The dialog is always shown. A plain click on the empty board, Esc or another release clears the picks.
+
+## Draw a link
+
+While the plan is unlocked, hover a PBI or Bug: a handle sits on its right border. Drag it onto another card and drop. A small card offers the links the pair can get: "#A first, then #B", "#B first, then #A", a related link, or one card a duplicate of the other. An order that runs against the sprints is red. A link already there, or one that would close a dependency loop, is off and says why. Pick one to write it. Esc or a click outside closes the card. The board scrolls when the pointer reaches an edge.
+
+## Change or delete a link
+
+Right-click a dependency arrow, its chevron or its tag for **Make it a related link**, **Make it a duplicate link…** or **Delete link**. With **Generic links** on in the planner options (off by default), related links show as dotted lines; right-click one for **Make it a dependency…**, **Make it a duplicate link…** or **Delete link**. When the order matters, a pick list asks for it; the card whose sprint starts first is offered first. A change replaces the old link in one write on one item. If the link changed in Azure DevOps meanwhile, nothing is written and the plan is read again. The entries are not shown while the plan is locked.
+
+Every link you draw, change or delete is a line in **Changes**, and **Undo** puts it back. If the link changed since, Undo writes nothing and says so.

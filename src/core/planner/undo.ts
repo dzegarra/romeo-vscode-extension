@@ -1,6 +1,7 @@
 // Undo of a change group: the PATCHes that put the old values back, each tested against the revision of our
 // own write, so a work item someone changed since is not written but reported as a conflict line (FR-014).
 import type { ChangeGroup, ChangeLine, RelationChange } from "../../webview/plannerProtocol";
+import { linkEditOps, reverseEdit, type LinkEdit } from "./linkEdits";
 import type { JsonPatchOp } from "./writes";
 
 /** The PATCH of one work item. */
@@ -13,6 +14,8 @@ export interface UndoWrite {
   lines: ChangeLine[];
   /** A parent swap to put back: the host resolves the relation index fresh and adds the operations (`relationOps`). */
   relation?: RelationChange;
+  /** A link edit to put back (034): the opposite edit; the host resolves it on a fresh read (`linkUndoOps`). */
+  link?: LinkEdit;
 }
 
 export type UndoOutcome =
@@ -34,7 +37,7 @@ export function planUndo(group: ChangeGroup): UndoWrite[] {
   for (const [id, lines] of byId) {
     const oldest = new Map<string, string>();
     for (const line of lines) {
-      if (line.relation) continue;
+      if (line.relation || line.link) continue;
       if (!oldest.has(line.field)) oldest.set(line.field, line.old);
     }
     const swaps = lines.flatMap((l) => (l.relation ? [l.relation] : []));
@@ -48,6 +51,14 @@ export function planUndo(group: ChangeGroup): UndoWrite[] {
             newParent: last.newParent,
           }
         : undefined;
+    const linked = lines.find((l) => l.link);
+    const link: LinkEdit | undefined = linked?.link
+      ? reverseEdit({
+          patched: id,
+          ...(linked.link.removed ? { remove: linked.link.removed } : {}),
+          ...(linked.link.added ? { add: linked.link.added } : {}),
+        })
+      : undefined;
     const ops: JsonPatchOp[] = [
       { op: "test", path: "/rev", value: Math.max(...lines.map((l) => l.rev)) },
       ...[...oldest].map(([field, old]): JsonPatchOp =>
@@ -62,6 +73,7 @@ export function planUndo(group: ChangeGroup): UndoWrite[] {
       ops,
       lines,
       ...(relation ? { relation } : {}),
+      ...(link ? { link } : {}),
     });
   }
   return writes.reverse();
@@ -140,4 +152,20 @@ export function relationOps(
     ...back,
     ...fields,
   ];
+}
+
+/**
+ * The operations that put a link edit back, from the item as read just now: the opposite edit with its relation
+ * indexes found fresh, tested against the revision of our own write (never "rev + 1": a link-only write does not
+ * raise it, API-WI-26). Undefined when the link we wrote is gone or replaced, or the one we removed is back: someone
+ * changed it since (a conflict line, FR-014).
+ */
+export function linkUndoOps(
+  write: UndoWrite,
+  relations: readonly { rel: string; url: string }[],
+  itemUrl: (id: number) => string,
+): JsonPatchOp[] | undefined {
+  if (!write.link) return write.ops;
+  const result = linkEditOps(write.link, { rev: write.rev, relations }, itemUrl);
+  return "ops" in result ? result.ops : undefined;
 }

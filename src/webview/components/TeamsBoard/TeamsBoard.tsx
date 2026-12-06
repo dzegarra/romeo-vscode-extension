@@ -7,6 +7,7 @@ import { cx } from "../cx.ts";
 import { DragLayer, dropAxis, dropLanes, type DropView } from "../DragLayer/DragLayer.tsx";
 import { LaneLabel, type LaneLabelProps } from "../LaneLabel/LaneLabel.tsx";
 import { PlanCard } from "../PlanCard/PlanCard.tsx";
+import type { PlanCardItemProps } from "../PlanCardItem/PlanCardItem.tsx";
 import type {
   PlanCardCallbacks,
   PlanDensity,
@@ -62,6 +63,10 @@ export interface TeamsBoardProps extends Omit<PlannerAxisProps, "drop"> {
   onSelect?: PlanCardCallbacks["onSelect"];
   /** Left out: the plan is locked and no card can be dragged. */
   onDragStart?: PlanCardCallbacks["onDragStart"];
+  /** The handle of a new link on each item card (034): left out while locked or a write runs. */
+  linkHandle?: PlanCardItemProps["linkHandle"];
+  /** A drag is running: the handles hide. */
+  hideLinkHandle?: boolean;
   /** The pointer went down on a Feature card (in the lane it is drawn in): the page starts a drag (033). */
   onCardDragStart?: (id: number, lane: string, event: PointerEvent<HTMLElement>) => void;
   /** The item in the hand of a drag: its place stays, dashed and faded. */
@@ -194,6 +199,8 @@ export function TeamsBoard({
   onSelect,
   onDragStart,
   onCardDragStart,
+  linkHandle,
+  hideLinkHandle,
   draggingId,
   draggingGroup,
   picked,
@@ -399,6 +406,8 @@ export function TeamsBoard({
                 onOpen={onOpen}
                 onSelect={onSelect}
                 {...(onDragStart ? { onDragStart } : {})}
+                {...(linkHandle ? { linkHandle } : {})}
+                {...(hideLinkHandle ? { hideLinkHandle } : {})}
               />
             </div>
           );

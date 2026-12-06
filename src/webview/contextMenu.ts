@@ -7,6 +7,7 @@ import {
   type MenuFlags,
   type MenuLevel,
 } from "../core/menu/target";
+import { linkMenuContext } from "../core/planner/linkEdits";
 import type { MenuFlagsMap } from "./menuFlagsMessage";
 
 // VS Code's own right-click menu in the webview (004 T014, 017 FR-001): an element carries
@@ -90,5 +91,22 @@ export function markMenuTargets(root: ParentNode, flags: MenuFlagsMap = {}): voi
         flags[menuStateKey("branch", branchKey(repoId, name))] ?? {},
       ),
     );
+  }
+}
+
+/**
+ * Gives every drawn link of the planner (arrow, chevron, Related line, tag) its menu context (034): read from the
+ * `data-link-*` attributes the ArrowLayer writes (line, a, b, from, to), with `planEditing` (the plan is unlocked)
+ * for the `when` of the entries. A roll-up writes none, so it gets none.
+ */
+export function markLinkTargets(root: ParentNode, planEditing: boolean): void {
+  for (const el of root.querySelectorAll<HTMLElement>("[data-link-line]")) {
+    const line = el.dataset["linkLine"];
+    const [a, b, from, to] = ["linkA", "linkB", "linkFrom", "linkTo"].map((k) =>
+      Number(el.dataset[k]),
+    );
+    if ((line !== "dependency" && line !== "related") || !a || !b || !from || !to) continue;
+    const text = JSON.stringify(linkMenuContext({ line, a, b, drawn: [from, to] }, planEditing));
+    if (el.dataset["vscodeContext"] !== text) el.dataset["vscodeContext"] = text;
   }
 }

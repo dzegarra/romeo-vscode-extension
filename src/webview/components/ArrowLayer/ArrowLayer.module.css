@@ -157,6 +157,13 @@
   pointer-events: stroke;
   cursor: pointer;
 }
+/* The right click of a link: a wide invisible stroke; the left click and the hover pass through to the cards */
+.menuHit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 10;
+  pointer-events: stroke;
+}
 .hit:hover {
   stroke: color-mix(in srgb, var(--link) 25%, transparent);
 }

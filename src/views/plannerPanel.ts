@@ -1,6 +1,19 @@
+// oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (034)
 import { Emitter } from "../core/emitter";
 import { dayToIso } from "../core/planner/dates";
 import { EditLock } from "../core/planner/lock";
+import {
+  addEdit,
+  checkLinkEnds,
+  checkNewLink,
+  convertEdit,
+  endsOf,
+  linkOffers,
+  sameLink,
+  type LinkEdit,
+  type LinkItem,
+  type LinkKind,
+} from "../core/planner/linkEdits";
 import type { Release, ReleaseNode } from "../core/planner/release";
 import type { PlannerOptions, PlannerState, PlannerStore } from "../store/plannerStore";
 import {
@@ -47,6 +60,7 @@ export type PlannerWrite = Extract<
       | "dropFeature"
       | "dropOnFeature"
       | "dropSeveral"
+      | "linkWrite"
       | "confirmMove"
       | "undo"
       | "syncDates"
@@ -61,6 +75,7 @@ const isWrite = (m: PlannerMessage): m is PlannerWrite =>
   m.type === "dropFeature" ||
   m.type === "dropOnFeature" ||
   m.type === "dropSeveral" ||
+  m.type === "linkWrite" ||
   m.type === "confirmMove" ||
   m.type === "undo" ||
   m.type === "syncDates" ||
@@ -264,7 +279,8 @@ export class PlannerPanel implements Disposable {
         m.type === "drop" ||
         m.type === "dropFeature" ||
         m.type === "dropOnFeature" ||
-        m.type === "dropSeveral"
+        m.type === "dropSeveral" ||
+        m.type === "linkWrite"
       )
         this.arm(false);
     }
@@ -314,6 +330,8 @@ export interface PlannerWriterLike {
   confirm(): Promise<void>;
   cancel(): void;
   undo(group: string): Promise<void>;
+  /** A link edit (034); the writer checks it again and reads the patched item fresh. */
+  writeLink?(edit: LinkEdit): Promise<void>;
   syncDates?(): Promise<void>;
   confirmSync?(): Promise<void>;
   cancelSync?(): void;
@@ -322,6 +340,8 @@ export interface PlannerWriterLike {
 /** What the feature messages need from the editor (supplied by `plannerPanelHost.ts`). */
 export interface PlannerFeatureDeps {
   store: Pick<PlannerStore, "state" | "chooseRelease" | "setOptions" | "refresh">;
+  /** Sends a message to the page (the link card, errors). Absent: nothing is sent. */
+  post?: (message: PlannerHostMessage) => void;
   /** The menu: the nodes plus "Date range\u2026"; undefined when the user cancels. */
   pickRelease: (
     releases: readonly ReleaseNode[],
@@ -331,6 +351,30 @@ export interface PlannerFeatureDeps {
   writer?: PlannerWriterLike;
   setEpicColour: (id: number, colour: string) => PromiseLike<void> | void;
   openItem: (id: number) => PromiseLike<unknown> | void;
+}
+
+/**
+ * The edit of a picked kind: a conversion (remove + add) when another link already joins the pair, else a new link
+ * (034 plan, "Existing link of another kind"). The direction of an existing duplicate is not in the model: it is
+ * taken as `duplicate` = the first end of the picked pair.
+ */
+function linkEditFor(items: readonly LinkItem[], link: LinkKind): LinkEdit {
+  const [x, y] = endsOf(link);
+  const ix = items.find((i) => i.id === x);
+  const iy = items.find((i) => i.id === y);
+  const existing: LinkKind[] = [];
+  if (ix?.successorIds.includes(y) || iy?.predecessorIds.includes(x))
+    existing.push({ kind: "dependency", first: x, then: y });
+  if (ix?.predecessorIds.includes(y) || iy?.successorIds.includes(x))
+    existing.push({ kind: "dependency", first: y, then: x });
+  if (ix?.relatedIds?.includes(y) || iy?.relatedIds?.includes(x))
+    existing.push({ kind: "related", a: Math.min(x, y), b: Math.max(x, y) });
+  if (ix?.duplicateIds?.includes(y) || iy?.duplicateIds?.includes(x))
+    existing.push({ kind: "duplicate", duplicate: x, of: y });
+  const other = existing.find(
+    (e) => !sameLink(e, link) && (e.kind !== link.kind || e.kind === "dependency"),
+  );
+  return other ? convertEdit(other, link) : addEdit(link);
 }
 
 /** The handler of the page's feature messages (writes go to the writer, which re-checks them). */
@@ -370,6 +414,35 @@ export function plannerFeatureHandler(
         return deps.writer?.dropOnFeature?.(m.ids, m.featureId, m.lane);
       case "dropSeveral":
         return deps.writer?.dropSeveral?.(m.ids, m.day);
+      case "linkDrop": {
+        // Nothing is read from Azure DevOps: the offers come from the plan loaded (FR-008).
+        const items = store.state.plan?.model.items ?? [];
+        const ends = checkLinkEnds(items, m.from, m.to);
+        if (!ends.ok) {
+          deps.post?.({ type: "linkOffers", from: m.from, to: m.to, offers: null });
+          deps.post?.({ type: "error", message: ends.reason });
+          return;
+        }
+        deps.post?.({
+          type: "linkOffers",
+          from: m.from,
+          to: m.to,
+          offers: linkOffers(items, m.from, m.to),
+        });
+        return;
+      }
+      case "linkWrite": {
+        const [x, y] = endsOf(m.link);
+        const items = store.state.plan?.model.items ?? [];
+        const edit = linkEditFor(items, m.link);
+        const check = edit.remove ? checkLinkEnds(items, x, y) : checkNewLink(items, m.link);
+        if (check.ok) await deps.writer?.writeLink?.(edit);
+        else deps.post?.({ type: "error", message: check.reason });
+        deps.post?.({ type: "linkOffers", from: x, to: y, offers: null });
+        return;
+      }
+      case "cancelLink":
+        return;
       case "confirmMove":
         return deps.writer?.confirm();
       case "cancelMove":

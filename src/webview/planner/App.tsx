@@ -6,6 +6,7 @@ import {
   useState,
   useSyncExternalStore,
   type PointerEvent,
+  type ReactNode,
 } from "react";
 import { dayOfDate, type Day } from "../../core/planner/dates.ts";
 import {
@@ -32,6 +33,8 @@ import {
   DragGhost,
   EpicColourPicker,
   HoverCardHost,
+  LinkCard,
+  LinkDragLayer,
   MoveDialog,
   PlannerHeader,
   PlannerLegend,
@@ -47,18 +50,24 @@ import {
   axisHeight,
   type EpicsMode,
   type HoverTarget,
+  type LinkEndInfo,
 } from "../components/index.ts";
 import type { Box } from "../../core/planner/routes.ts";
+import type { KindOffer, LinkKind } from "../../core/planner/linkEdits.ts";
+import { POPOVER_WIDTH } from "../components/Popover/Popover.tsx";
+import { placePopover } from "../popover/popoverPlacement.ts";
 import type { DrawnArrow } from "../../core/planner/arrows.ts";
 import { flashItem } from "../flash.ts";
 import { WorkItemHoverCard } from "../components/Popover/WorkItemHover.tsx";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
+import { markLinkTargets } from "../contextMenu.ts";
 import { boardArrows } from "./arrowScene.ts";
 import { buildBoard, type Board } from "./board.ts";
 import { ScrollStore, todayHidden, useRenderWindow, usePlannerScroll } from "./usePlannerScroll.ts";
 import { usePlannerAnchor } from "./usePlannerAnchor.ts";
 import { usePlannerPicks } from "./usePlannerPicks.ts";
 import { DragStore, useDragValue, usePlannerDrag } from "./usePlannerDrag.ts";
+import { LinkStore, useLinkDragState, usePlannerLinkDrag } from "./usePlannerLinkDrag.ts";
 import { usePlannerWrite } from "./usePlannerWrite.ts";
 
 const send = (m: PlannerMessage): void => vsCodeApi().postMessage(m);
@@ -108,6 +117,7 @@ const DEFAULT_OPTIONS: PlanOptionValues = {
   colourByEpic: true,
   hideTitlePrefixes: false,
   refreshOnReturn: true,
+  genericLinks: false,
 };
 
 /** The theme is light when VS Code says so on the body (the palette then shows its darker hues). */
@@ -146,6 +156,23 @@ function DragFloat({ store }: { store: DragStore }) {
     </div>
   );
 }
+
+/** The line of a new link being dragged: it follows every move of the pointer, apart from the board. */
+function LinkLine({ store }: { store: LinkStore }) {
+  return <LinkDragLayer drag={useLinkDragState(store)} />;
+}
+
+/** The link card open (034): the pair, the kinds the host offered and where the target card is (viewport pixels). */
+interface OpenLink {
+  from: number;
+  to: number;
+  offers: readonly KindOffer[];
+  anchor: { left: number; right: number; top: number; bottom: number };
+}
+
+/** Space between the target card and the link card, and from the edges of the view. */
+const LINK_GAP = 6;
+const LINK_MARGIN = 8;
 
 export interface AppProps {
   /** The local day, for tests and stories (a fixed "today"). */
@@ -203,6 +230,11 @@ export function App({ today: fixedToday }: AppProps) {
   const write = usePlannerWrite(send);
   const onWriteMessage = write.onHost;
   const drag = useMemo(() => new DragStore(), []);
+  // New links (034): the line in the hand, the card the host answered with and the write that follows its choice.
+  const linkStore = useMemo(() => new LinkStore(), []);
+  const [link, setLink] = useState<OpenLink | undefined>();
+  const [linkWriting, setLinkWriting] = useState(false);
+  const linkAt = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
   useHostMessages(
     useCallback(
@@ -233,6 +265,19 @@ export function App({ today: fixedToday }: AppProps) {
               setSyncing(false);
               setSyncDialog(true);
             }
+            break;
+          case "linkOffers":
+            setLinkWriting(false);
+            setLink(
+              m.offers
+                ? {
+                    from: m.from,
+                    to: m.to,
+                    offers: m.offers,
+                    anchor: anchorOf(m.to, linkAt.current),
+                  }
+                : undefined,
+            );
             break;
           case "error":
             setError(m.message);
@@ -317,10 +362,39 @@ export function App({ today: fixedToday }: AppProps) {
         ? `${String(plan.release.start)}..${String(plan.release.end)}`
         : ""
     : "";
+  // The right-click menu of the links (034): written on the arrows, lines and tags after each render (windowing adds some).
+  useEffect(() => markLinkTargets(document.body, !write.locked));
   const planIds = useMemo(() => new Set(board?.byId.keys() ?? []), [board]);
   const picks = usePlannerPicks(releaseKey, planIds);
   const clearPicks = picks.clear;
   const dragging = useDragValue(drag, (s) => s.id);
+  const linking = useSyncExternalStore(linkStore.subscribe, () => linkStore.state !== undefined);
+  const linkEnabled = dragEnabled && !link && dragging === undefined;
+  const startLink = usePlannerLinkDrag(linkStore, {
+    area,
+    enabled: linkEnabled,
+    onLink: (from, to, at) => {
+      linkAt.current = at;
+      send({ type: "linkDrop", from, to });
+    },
+  });
+  const closeLink = useCallback((): void => {
+    setLink(undefined);
+    setLinkWriting(false);
+    send({ type: "cancelLink" });
+  }, []);
+  // Esc closes the open link card; locking the plan does too (nothing can be written).
+  useEffect(() => {
+    if (!link) return undefined;
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") closeLink();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [link, closeLink]);
+  useEffect(() => {
+    if (write.locked && link) closeLink();
+  }, [write.locked, link, closeLink]);
   const draggingGroup = useDragValue(drag, (s) => s.group);
   const drop = useDragValue(drag, (s) => s.drop);
   const startDrag = usePlannerDrag(drag, {
@@ -356,6 +430,28 @@ export function App({ today: fixedToday }: AppProps) {
     },
   });
 
+  /** What the tooltips of the link card say about an id, from the plan (the parent as its data names it). */
+  const linkEnds = (): Record<number, LinkEndInfo | undefined> => {
+    const ends: Record<number, LinkEndInfo | undefined> = {};
+    if (!board || !link) return ends;
+    for (const id of [link.from, link.to]) {
+      const item = board.byId.get(id);
+      if (!item) continue;
+      const parent = item.parentId === undefined ? undefined : board.byId.get(item.parentId);
+      const sprint = item.iterationPath.split("\\").pop() ?? "";
+      ends[id] = {
+        type: board.types.get(item.type)?.name ?? item.type,
+        title: item.title,
+        ...(sprint ? { sprint } : {}),
+        ...(item.lane ? { team: item.lane } : {}),
+        ...(parent
+          ? { parent: `${board.types.get(parent.type)?.name ?? parent.type}: ${parent.title}` }
+          : {}),
+      };
+    }
+    return ends;
+  };
+
   const releaseStart = board?.start ?? 0;
   const ready = board !== undefined;
   const controls = usePlannerScroll(area, {
@@ -376,8 +472,8 @@ export function App({ today: fixedToday }: AppProps) {
   const hold = usePlannerAnchor(area, board?.layout);
   // The arrows (032 T030): links read fresh with each plan, drawn from the layout's boxes of each lane's cadence.
   const arrows = useMemo(
-    () => (board && plan ? boardArrows(board, plan, pxPerWeek) : undefined),
-    [board, plan, pxPerWeek],
+    () => (board && plan ? boardArrows(board, plan, pxPerWeek, options.genericLinks) : undefined),
+    [board, plan, pxPerWeek, options.genericLinks],
   );
   // The scroll is kept once it rests, for the tab's next page.
   useEffect(() => {
@@ -746,6 +842,8 @@ export function App({ today: fixedToday }: AppProps) {
                     },
                   }
                 : {})}
+              {...(linkEnabled ? { linkHandle: { onStart: (e, id) => startLink(id, e) } } : {})}
+              {...(linking || dragging !== undefined ? { hideLinkHandle: true } : {})}
               {...(dragging === undefined ? {} : { draggingId: dragging })}
               {...(draggingGroup ? { draggingGroup } : {})}
               {...(drop ? { drop } : {})}
@@ -762,6 +860,7 @@ export function App({ today: fixedToday }: AppProps) {
                         inView={arrowInView}
                         onUnfold={unfoldArrow}
                         hidden={moved > 0}
+                        editing={!write.locked}
                       />
                     ),
                   }
@@ -798,6 +897,23 @@ export function App({ today: fixedToday }: AppProps) {
         </div>
       )}
       <DragFloat store={drag} />
+      <LinkLine store={linkStore} />
+      {link && (
+        <LinkPlace anchor={link.anchor}>
+          <LinkCard
+            from={link.from}
+            to={link.to}
+            offers={link.offers}
+            ends={linkEnds()}
+            writing={linkWriting}
+            onChoose={(choice: LinkKind) => {
+              setLinkWriting(true);
+              send({ type: "linkWrite", link: choice });
+            }}
+            onCancel={closeLink}
+          />
+        </LinkPlace>
+      )}
       {showSync && syncDialog && (
         <SyncDialog
           items={sync.items}
@@ -822,6 +938,44 @@ export function App({ today: fixedToday }: AppProps) {
           onCancel={write.cancel}
         />
       )}
+    </div>
+  );
+}
+
+/** The target card's box, or the point of the drop when the card is gone (viewport pixels). */
+function anchorOf(id: number, at: { x: number; y: number }): OpenLink["anchor"] {
+  const rect = document
+    .querySelector<HTMLElement>(`[data-card-id="${String(id)}"]`)
+    ?.getBoundingClientRect();
+  return rect
+    ? { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }
+    : { left: at.x, right: at.x, top: at.y, bottom: at.y };
+}
+
+/** The link card of the popover, under the target card (above it when there is no room), inside the view. */
+function LinkPlace({ anchor, children }: { anchor: OpenLink["anchor"]; children: ReactNode }) {
+  const view = document.documentElement.clientWidth || POPOVER_WIDTH;
+  const { left, width } = placePopover({
+    anchorLeft: anchor.left,
+    anchorRight: anchor.right,
+    viewWidth: view,
+    preferredWidth: POPOVER_WIDTH,
+    margin: LINK_MARGIN,
+    align: "start",
+  });
+  const below = anchor.bottom < window.innerHeight * 0.55;
+  return (
+    <div
+      className="pl-link-pop"
+      style={{
+        left,
+        width,
+        ...(below
+          ? { top: anchor.bottom + LINK_GAP }
+          : { bottom: window.innerHeight - anchor.top + LINK_GAP }),
+      }}
+    >
+      {children}
     </div>
   );
 }

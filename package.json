@@ -532,6 +532,26 @@
         "command": "romeo-azdo.fillField",
         "title": "Fill field value…",
         "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.planner.linkToDependency",
+        "title": "Make it a dependency…",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.planner.linkToRelated",
+        "title": "Make it a related link",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.planner.linkToDuplicate",
+        "title": "Make it a duplicate link…",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.planner.linkDelete",
+        "title": "Delete link",
+        "category": "Romeo"
       }
     ],
     "menus": {
@@ -803,6 +823,26 @@
           "command": "romeo-azdo.hideBranchStatus",
           "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'branchArea'",
           "group": "1_branchArea@1"
+        },
+        {
+          "command": "romeo-azdo.planner.linkToDependency",
+          "when": "webviewId == 'romeo-azdo.planner' && planEditing && plannerLink == 'related'",
+          "group": "planner_link@1"
+        },
+        {
+          "command": "romeo-azdo.planner.linkToRelated",
+          "when": "webviewId == 'romeo-azdo.planner' && planEditing && plannerLink == 'dependency'",
+          "group": "planner_link@1"
+        },
+        {
+          "command": "romeo-azdo.planner.linkToDuplicate",
+          "when": "webviewId == 'romeo-azdo.planner' && planEditing && plannerLink =~ /^(dependency|related)$/",
+          "group": "planner_link@2"
+        },
+        {
+          "command": "romeo-azdo.planner.linkDelete",
+          "when": "webviewId == 'romeo-azdo.planner' && planEditing && plannerLink =~ /^(dependency|related)$/",
+          "group": "planner_link@3"
         }
       ],
       "commandPalette": [
@@ -948,6 +988,22 @@
         },
         {
           "command": "romeo-azdo.fillField",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.planner.linkToDependency",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.planner.linkToRelated",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.planner.linkToDuplicate",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.planner.linkDelete",
           "when": "false"
         }
       ]

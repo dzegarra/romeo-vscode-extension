@@ -111,6 +111,7 @@ import {
   saveEpicColour,
 } from "./views/plannerPanelHost";
 import { registerPlannerCommand } from "./commands/planner";
+import { registerPlannerLinkCommands } from "./commands/plannerLinks";
 import { GlossaryStore } from "./store/glossaryStore";
 import { GlossaryPanel } from "./views/glossaryPanel";
 import { createGlossaryPanel } from "./views/glossaryPanelHost";
@@ -1751,11 +1752,13 @@ export function activate(context: vscode.ExtensionContext): void {
     },
     storage: context.globalState,
     reload: () => plannerStore.load(),
+    applyLinkEdit: (edit) => plannerStore.applyLinkEdit(edit),
     post: (m) => plannerPanel.send(m),
   });
   const plannerFeatures = plannerFeatureHandler({
     store: plannerStore,
     writer: plannerWriter,
+    post: (m) => plannerPanel.send(m),
     pickRelease: pickPlannerRelease,
     setEpicColour: saveEpicColour,
     openItem: openPlannerItem,
@@ -1809,6 +1812,11 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
   );
   registerPlannerCommand(context, { panel: plannerPanel });
+  registerPlannerLinkCommands(context, {
+    items: () => plannerStore.state.plan?.model.items ?? [],
+    editing: () => plannerPanel.isOpen && !plannerPanel.locked,
+    write: (edit) => plannerWriter.writeLink(edit),
+  });
   // The glossary (030): one tab; the field readers are those of Details, so both share their caches.
   const glossaryStore = new GlossaryStore({
     connection: () => connection.ready?.connection,

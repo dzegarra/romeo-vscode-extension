@@ -1,3 +1,4 @@
+import { linkPackageMenus } from "../planner/linkMenu";
 import { flagKey, menuContext, type MenuFlag, type MenuFlags, type MenuTarget } from "./target";
 
 // Every action of the right-click menu, once (017 FR-002). The `webview/context` menus, the
@@ -352,16 +353,26 @@ export function packageMenus(): {
   palette: { command: string; when: string }[];
   context: { command: string; when: string; group: string }[];
 } {
+  const links = linkPackageMenus();
   return {
-    commands: ACTION_CATALOG.map(({ command, title }) => ({ command, title, category: "Romeo" })),
-    palette: ACTION_CATALOG.filter((e) => !e.palette).map(({ command }) => ({
-      command,
-      when: "false",
-    })),
-    context: ACTION_CATALOG.map((e) => ({
-      command: e.command,
-      when: whenClause(e),
-      group: `${e.group}@${String(e.order)}`,
-    })),
+    commands: [
+      ...ACTION_CATALOG.map(({ command, title }) => ({ command, title, category: "Romeo" })),
+      ...links.commands,
+    ],
+    palette: [
+      ...ACTION_CATALOG.filter((e) => !e.palette).map(({ command }) => ({
+        command,
+        when: "false",
+      })),
+      ...links.palette,
+    ],
+    context: [
+      ...ACTION_CATALOG.map((e) => ({
+        command: e.command,
+        when: whenClause(e),
+        group: `${e.group}@${String(e.order)}`,
+      })),
+      ...links.context,
+    ],
   };
 }

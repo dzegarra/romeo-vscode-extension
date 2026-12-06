@@ -53,4 +53,15 @@ describe("boardArrows (032 T030)", () => {
     expect(into?.unfold?.ids).toEqual([303]);
     expect(into?.label?.text).toBe("#303 · S1");
   });
+
+  it("draws a Related line between two drawn cards only when Generic links is on (034)", () => {
+    const related = {
+      ...plan,
+      items: plan.items.map((i) => (i.id === 103 ? { ...i, relatedIds: [104] } : i)),
+    };
+    const b = board([101, 301], [100, 300]);
+    expect(boardArrows(b, related, 80).related).toEqual([]);
+    const on = boardArrows(b, related, 80, true).related;
+    expect(on.map((r) => r.key)).toEqual(["103~104"]);
+  });
 });

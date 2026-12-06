@@ -1,3 +1,4 @@
+// oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (034)
 import { describe, expect, it } from "vitest";
 import { MAX_ID, MAX_LIST, parsePlannerMessage } from "./plannerProtocol";
 
@@ -11,6 +12,11 @@ describe("page messages of the Release planner are validated by the host (032 T0
       { type: "unlock" },
       { type: "confirmMove" },
       { type: "cancelMove" },
+      { type: "cancelLink" },
+      { type: "linkDrop", from: 1, to: 2 },
+      { type: "linkWrite", link: { kind: "dependency", first: 1, then: 2 } },
+      { type: "linkWrite", link: { kind: "related", a: 1, b: 2 } },
+      { type: "linkWrite", link: { kind: "duplicate", duplicate: 1, of: 2 } },
       { type: "drop", id: 12, lane: "Team A", day: 20000 },
       { type: "dropFeature", featureId: 20, lane: "Team A", grabDay: 20000, day: 20014 },
       { type: "dropOnFeature", ids: [12], featureId: 20, lane: "Team A" },
@@ -69,6 +75,17 @@ describe("page messages of the Release planner are validated by the host (032 T0
       { type: "dropSeveral", ids: [0, 1], day: 5 },
       { type: "dropSeveral", ids: [1], day: 1.5 },
       { type: "dropSeveral", ids: [1] },
+      { type: "linkDrop", from: 1 },
+      { type: "linkDrop", from: 1, to: 1 },
+      { type: "linkDrop", from: "1", to: 2 },
+      { type: "linkDrop", from: 0, to: 2 },
+      { type: "linkWrite" },
+      { type: "linkWrite", link: { kind: "dependency", first: 1 } },
+      { type: "linkWrite", link: { kind: "dependency", first: 1, then: 1 } },
+      { type: "linkWrite", link: { kind: "related", a: 1.5, b: 2 } },
+      { type: "linkWrite", link: { kind: "duplicate", duplicate: 1, of: "2" } },
+      { type: "linkWrite", link: { kind: "parent", a: 1, b: 2 } },
+      { type: "linkWrite", link: "dependency" },
       { type: "undo" },
       { type: "undo", group: long },
       { type: "openItem", id: "7" },

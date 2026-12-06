@@ -1,3 +1,4 @@
+// oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (plan Data)
 import { describe, expect, it } from "vitest";
 import { makeGateway } from "../../test/support/fakeGateway";
 import { loadFixture, projectFixture } from "../../test/fixtures";
@@ -8,6 +9,7 @@ import { dayOfDate } from "../core/planner/dates";
 import { ProcessStore } from "./processStore";
 import { TeamStore } from "./teamStore";
 import { OPTIONS_KEY, PlannerStore, RELEASE_KEY, type PlannerSettings } from "./plannerStore";
+import { addEdit, reverseEdit } from "../core/planner/linkEdits";
 import type { Connection } from "./connectionStore";
 
 const FX = "../../src/core/planner/fixtures/scrum";
@@ -487,5 +489,36 @@ describe("planner store: date fields and children (033 FR-001, FR-012, FR-013)",
     await t.store.readMissingChildren(ids);
     expect(t.batches.length).toBe(3);
     expect(Math.max(...t.batches.map((b) => b.ids.length))).toBe(200);
+  });
+});
+
+describe("planner store: link edits in place (034)", () => {
+  it("patches both ends and signals a new state with no request; the reverse edit puts it back", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    const before = t.calls.length;
+    let changes = 0;
+    t.store.onDidChange(() => {
+      changes++;
+    });
+    const edit = addEdit({ kind: "dependency", first: 211, then: 215 });
+    t.store.applyLinkEdit(edit);
+    const items = () => t.store.state.plan!.model.items;
+    expect(items().find((i) => i.id === 215)?.predecessorIds).toContain(211);
+    expect(items().find((i) => i.id === 211)?.successorIds).toContain(215);
+    expect(changes).toBe(1);
+    expect(t.calls).toHaveLength(before);
+    // a rebuild (setting change) keeps it
+    t.store.rebuild();
+    expect(items().find((i) => i.id === 215)?.predecessorIds).toContain(211);
+    // the plan message carries the links, from the patched relations (T029, FR-015)
+    const snap = () => t.store.state.plan!.snapshot.items;
+    expect(snap().find((i) => i.id === 215)?.predecessorIds).toContain(211);
+    expect(snap().find((i) => i.id === 211)?.successorIds).toContain(215);
+    t.store.applyLinkEdit(reverseEdit(edit));
+    expect(snap().find((i) => i.id === 215)?.predecessorIds ?? []).not.toContain(211);
+    expect(items().find((i) => i.id === 215)?.predecessorIds).not.toContain(211);
+    expect(items().find((i) => i.id === 211)?.successorIds).not.toContain(215);
   });
 });

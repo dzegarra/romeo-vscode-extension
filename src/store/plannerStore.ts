@@ -45,6 +45,7 @@ import {
   type ReleaseNode,
   type TeamSprint,
 } from "../core/planner/release";
+import { editEnds, relationsAfter, type LinkEdit } from "../core/planner/linkEdits";
 import { toPlanSnapshot } from "../core/planner/snapshot";
 import type { PlanSnapshot } from "../webview/plannerProtocol";
 import type { Connection } from "./connectionStore";
@@ -109,6 +110,8 @@ export interface PlannerOptions {
   colourByEpic: boolean;
   hideTitlePrefixes: boolean;
   refreshOnReturn: boolean;
+  /** Draw the dotted Related lines (034); off until chosen. */
+  genericLinks: boolean;
 }
 
 /** PLANNER-191: a team left out of the plan, and why. */
@@ -281,6 +284,7 @@ export class PlannerStore {
       colourByEpic: saved.colourByEpic ?? true,
       hideTitlePrefixes: saved.hideTitlePrefixes ?? s.hideTitlePrefixes,
       refreshOnReturn: saved.refreshOnReturn ?? s.refreshOnReturn,
+      genericLinks: saved.genericLinks ?? false,
     };
   }
 
@@ -323,6 +327,24 @@ export class PlannerStore {
   rebuild(): void {
     const plan = this.current.plan;
     if (!this.built || !plan) return;
+    this.set({ ...this.current, plan: this.assemble(this.built, this.deps.settings()) });
+  }
+
+  /**
+   * A link edit went through (034, FR-007): both ends' relations are patched in what was read, the model is built
+   * again from it (links, lateness, badges) with no request, and the state changes so the page gets `plan` again.
+   */
+  applyLinkEdit(edit: LinkEdit): void {
+    const c = this.deps.connection();
+    const plan = this.current.plan;
+    if (!c || !this.built || !plan) return;
+    const url = (id: number): string =>
+      `https://dev.azure.com/${encodeURIComponent(c.org)}/_apis/wit/workItems/${String(id)}`;
+    const ends = new Set(editEnds(edit));
+    const patch = (w: WorkItem): WorkItem =>
+      ends.has(w.id) ? { ...w, relations: relationsAfter(w.relations ?? [], w.id, edit, url) } : w;
+    this.built = { ...this.built, items: this.built.items.map(patch) };
+    for (const [id, w] of this.extra) if (ends.has(id)) this.extra.set(id, patch(w));
     this.set({ ...this.current, plan: this.assemble(this.built, this.deps.settings()) });
   }
 
