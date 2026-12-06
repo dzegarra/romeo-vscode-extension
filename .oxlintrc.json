@@ -8,7 +8,13 @@
   "env": {
     "builtin": true
   },
-  "ignorePatterns": ["dist/**", "test/fixtures/**/*.json", "design/out/**", "storybook-static/**"],
+  "ignorePatterns": [
+    "dist/**",
+    "test/fixtures/**/*.json",
+    "design/out/**",
+    "storybook-static/**",
+    "_site/**"
+  ],
   "overrides": [
     {
       "files": ["src/core/**"],

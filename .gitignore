@@ -21,3 +21,6 @@ storybook-static/
 
 # Story screenshots of the ui-check self-check (scripts/shoot-stories.mjs)
 .cache/
+
+# Spec progress page (npm run specs:dashboard, published by pages.yml)
+_site/

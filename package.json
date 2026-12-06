@@ -51,6 +51,7 @@
     "watch:webview": "vite build -c vite.webview.mts --watch --mode development",
     "storybook": "storybook dev -p 6006 --no-open",
     "storybook:build": "storybook build -o storybook-static",
+    "specs:dashboard": "node scripts/spec-dashboard.mjs",
     "check:words": "node --env-file-if-exists=.env scripts/check-words.mjs",
     "check:staged-words": "node --env-file-if-exists=.env scripts/check-staged-words.mjs",
     "prepare": "git config core.hooksPath .githooks || true",

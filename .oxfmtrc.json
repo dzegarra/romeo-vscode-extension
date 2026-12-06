@@ -7,6 +7,7 @@
     "THIRD_PARTY_NOTICES.md",
     "design/out/**",
     "storybook-static/**",
+    "_site/**",
     "src/webview/tokens.css",
     ".claude/skills/**",
     ".specify/templates/**",
