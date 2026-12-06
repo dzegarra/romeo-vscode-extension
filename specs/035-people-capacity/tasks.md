@@ -26,10 +26,10 @@
 
 **Independent Test**: spec US1 (fixed ratio 1, member with 6 h/day and 2 days off in sprint 5).
 
-- [ ] T005 [US1] [UI:variant] Design the "035 People" board with `/ui-design` (Opus): team sections, skill group header and bar, meter in hours, warning mark; owner approves; record the board and canvas link here.
-- [ ] T006 [P] [US1] `people/layout.ts` with tests: sections, skill groups, lanes, pools, cell order (FR-001–FR-003). Port OLD `plannerPeopleLayout.ts`.
-- [ ] T007 [P] [US1] [UI:port] Port OLD `PeopleBoard` and `LoadMeter` as `src/webview/components/PeopleBoard/` and `LoadMeter/` (+N more, open rows, arrows, fold all, days off), stories per state. Reference: OLD stories. Self-check: ui-check
-- [ ] T008 [US1] [UI:variant] Team sections in `PeopleBoard/` to T005's board; Teams | People switch and "Everyone" in `PlannerToolbar/` and `PlannerOptions/`, `daysOffInMeters`, message `layout`, kept options, "Choose how this project counts capacity…" header in `src/webview/planner/`. Depends on T004–T007. Reference: T005 board. Self-check: ui-check
+- [x] T005 [US1] [UI:variant] Design the "035 People" board with `/ui-design` (Opus): team sections, skill group header and bar, meter in hours, warning mark; owner approves; record the board and canvas link here. Approved 2026-12-06: boards "Capacity planner · By team" and "Capacity planner · By person, Off, pieces", page Capacity planner, <https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL>.
+- [x] T006 [P] [US1] `people/layout.ts` with tests: sections, skill groups, lanes, pools, cell order (FR-001–FR-003), By team and By person groupings (person aggregate split at the teams' sprint boundaries, prorated by working days; Unassigned section a lane per team; "No skill" pool); capacity Off: no pools. Port OLD `plannerPeopleLayout.ts`.
+- [x] T007 [P] [US1] [UI:port] Port OLD `PeopleBoard` and `LoadMeter` as `src/webview/components/PeopleBoard/` and `LoadMeter/` (+N more, open rows, arrows, fold all, days off), stories per state. Reference: OLD stories. Self-check: ui-check
+- [x] T008 [US1] [UI:variant] Team sections in `PeopleBoard/` to T005's board; the **Capacity planner** panel (second `PlannerPanel` on the same store, `plannerPanelHost.ts`, command `romeo-azdo.capacityPlanner.open`, button in `PlannerToolbar/`, opens Beside; plan Decisions), its header with By team | By person and the warnings (unassigned, without skill, rule matches nothing), capacity Off (no meters, bars, pools, drawer) and "Everyone" in `PlannerToolbar/` and `PlannerOptions/`, level name in labels, `daysOffInMeters`, message `grouping`, kept options, "Choose how this project counts capacity…" header in `src/webview/planner/`. Depends on T004–T007. Reference: T005 board. Self-check: ui-check
 
 **Checkpoint**: US1 works alone (load only, or with the settings edited by hand).
 
@@ -41,9 +41,9 @@
 
 **Independent Test**: spec US2 (Task hours, then PBI estimates with velocity share over 3 sprints).
 
-- [ ] T009 [US2] [UI:new] Design the "035 Settings" board with `/ui-design` (Opus): mode, estimate field, conversion, per-team source and map with unmapped count; owner approves; record the board and canvas link here.
-- [ ] T010 [US2] [UI:new] Implement `src/webview/components/CapacitySettings/` (mode, estimate field, conversion; the source and map section is T015), opened from Options and the People header. Depends on T009. Reference: T009 board. Self-check: ui-check
-- [ ] T011 [US2] Host: message `capacitySettings` writes the setting, refuses an estimate field that is not a number field of the requirement level's types and says why, rebuilds with only the reads the new mode needs; "No velocity yet" in the header (FR-005, FR-009, FR-020).
+- [x] T009 [US2] [UI:new] Design the "035 Settings" board with `/ui-design` (Opus): mode, estimate field, conversion, per-team source and map with unmapped count; owner approves; record the board and canvas link here. Approved 2026-12-06: board "Capacity settings", page Capacity planner, <https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL> (skill rules: one ordered list for the project, not per team).
+- [x] T010 [US2] [UI:new] Implement `src/webview/components/CapacitySettings/` (mode Off / Task hours / <level> estimates, Task hours with its Microsoft docs link, disabled with the reason and the guide link when the process has no Activity or RemainingWork role; estimate field, conversion; "Check each person's activities" in Task hours; the source and map section is T015), opened from "Settings…" in the Capacity planner header and from the Release planner's Options. Depends on T009. Reference: T009 board. Self-check: ui-check
+- [x] T011 [US2] `people/settings.ts`: project `skillRules` replace the per-team `teams` map (tests). Host: message `capacitySettings` writes the setting, refuses an estimate field that is not a number field of the requirement level's types, and Task hours without the Activity and RemainingWork roles, and says why (the rebuild is T004's); "No velocity yet" in the header (FR-005, FR-009, FR-020).
 
 ---
 
@@ -53,7 +53,7 @@
 
 **Independent Test**: spec US3 (current sprint, 6 h/day, hours from today; unassigned Tasks in team and activity bars only).
 
-- [ ] T012 [US3] [UI:variant] Meter in hours and the per-activity bar (red against 0h) in `LoadMeter/` and new `src/webview/components/SkillBar/`; option "Check each person's activities"; Task-hours layout (no pool lanes, unassigned Tasks in activity bars, FR-007). Reference: T005 board. Self-check: ui-check
+- [ ] T012 [US3] [UI:variant] Meter in hours and the per-activity bar (red against 0h) in `LoadMeter/` and new `src/webview/components/SkillBar/`; "Check each person's activities" from the setting (T010); Task-hours layout (no pool lanes, unassigned Tasks in activity bars, FR-007); "7 of 10 days left" on the current sprint in the team header (board). Reference: T005 board. Self-check: ui-check
 
 ---
 
@@ -63,9 +63,9 @@
 
 **Independent Test**: spec US4 (Team C, tags `UI`/`Frontend` mapped to Design).
 
-- [ ] T013 [US4] `people/skills.ts` with tests: people's activities, a PBI's skill from tags, area, field or title pattern with the map (same name, case ignored), skill bars (FR-011–FR-013).
-- [ ] T014 [US4] [UI:variant] Pool lanes and skill bars in PBI estimates, warning mark on `PlanCardItem/`, "No skill" header with **Open Capacity page** (message `openCapacityPage`) (FR-014). Depends on T013. Reference: T005 board. Self-check: ui-check
-- [ ] T015 [US4] [UI:new] Source and map section of `CapacitySettings/` (message `skillValues`, values read only while shown; FR-020). Depends on T010, T013. Reference: T009 board. Self-check: ui-check
+- [ ] T013 [US4] `people/skills.ts` with tests: people's activities, a PBI's or Bug's skill from the project's ordered rules (tag, prefix, area, field, title pattern; first match wins; same name, case ignored), skill bars (FR-011–FR-013).
+- [ ] T014 [US4] [UI:variant] Pool lanes (PBIs and Bugs) and skill bars in PBI estimates, warning mark on `PlanCardItem/` (PBIs and Bugs), "No skill" header with **Open Capacity page** (message `openCapacityPage`) (FR-014). Depends on T013. Reference: T005 board. Self-check: ui-check
+- [ ] T015 [US4] [UI:new] Skill rules section of `CapacitySettings/` (add, remove, reorder; message `skillValues`, values read only while a rule of that source is edited; count of PBIs no rule matches; FR-020). Depends on T010, T013. Reference: T009 board. Self-check: ui-check
 
 ---
 
@@ -78,7 +78,7 @@
 - [ ] T016 [US5] `people/candidates.ts` and `assign.ts` with tests: free room, ranking (FR-010, FR-019), who can drop where, dialog lines, refusals (skill, other team). Port OLD `plannerCandidates.ts`.
 - [ ] T017 [US5] Writes: plan kind `assign` in `src/store/plannerWriter.ts` (one PATCH per item, `test /rev`, sprint with it, Tasks untouched), `assign` on the Change line, undo on a fresh read in `src/core/planner/undo.ts` and `writes.ts` (FR-015, FR-017).
 - [ ] T018 [US5] [UI:port] Drop on a lane or pool with the dashed "Give to Bo · Sprint 7" label, `MoveDialog/` lines ("Ann → Bo", started, capacity); nothing offered in Task hours or with no mode. Depends on T016, T017. Reference: OLD drop-on-person. Self-check: ui-check
-- [ ] T019 [US5] **Assign to…**: `data-vscode-context` on cards (`src/webview/contextMenu.ts`), command `romeo-azdo.planner.assignTo` (webview/context only, package.json), QuickPick ranked by `candidates.ts` with a search over members, one dialog for picked cards (plan Decisions). Depends on T016, T017.
+- [ ] T019 [US5] **Assign to…**: `data-vscode-context` on cards (`src/webview/contextMenu.ts`), command `romeo-azdo.planner.assignTo` (webview/context only, in both planners' webviewIds, package.json), QuickPick ranked by `candidates.ts` with a search over members, one dialog for picked cards (plan Decisions). Depends on T016, T017.
 
 ---
 
@@ -107,7 +107,7 @@
 
 ## Phase 10: Polish
 
-- [ ] T025 [P] Guide: write docs/guide/people-and-capacity.md from [guide-notes.md](guide-notes.md) (its first lines say how); link section in docs/guide/release-planner.md; the two settings in docs/guide/settings.md.
+- [ ] T025 [P] Guide: write docs/guide/people-and-capacity.md from [guide-notes.md](guide-notes.md) (its first lines say how); "Why is Task hours unavailable?" and "Why estimates are compared with hours" sections (linked from CapacitySettings); link section in docs/guide/release-planner.md; the two settings in docs/guide/settings.md.
 - [ ] T026 [P] Set the spec 035 status in specs/README.md; update docs/architecture.md for the new store.
 - [ ] T027 Run the Checks of plan.md (1–6) on the test organization and `npm run check`; report any file over its size limit.
 
@@ -124,7 +124,7 @@ MVP = US1 after Phase 2, with US2 to choose a mode. US3 and US4 deepen the modes
 ## Implement chats
 
 - **Chat A**: T001–T004 (API check, pure core, store; no UI). Move T001 to its own chat if the test organization work runs long.
-- **Chat B**: T005–T011 (US1 and US2: People board, switch, settings; the two canvas rounds first, with owner approval).
+- **Chat B**: T005–T011 (US1 and US2: People board, Capacity planner panel, settings; the two canvas rounds first, with owner approval).
 - **Chat C**: T012–T015 (US3 and US4: hours meter, skills, pools, warning, map; same webview files).
 - **Chat D**: T016–T021 (US5 and US6: candidates, assign, estimate; same writer and undo files).
 - **Chat E**: T022–T027 (US7 drawer, then guide and checks). Move T025–T027 to a sixth chat if heavy.

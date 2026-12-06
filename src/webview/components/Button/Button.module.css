@@ -26,6 +26,12 @@
 .primary:hover {
   filter: brightness(1.08);
 }
+.primary:disabled,
+.primary:disabled:hover {
+  opacity: 0.45;
+  cursor: default;
+  filter: none;
+}
 .secondary {
   background: var(--raised);
   color: var(--fg);

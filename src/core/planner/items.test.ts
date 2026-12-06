@@ -185,6 +185,25 @@ describe("toPlannerItem on the four processes", () => {
     expect(toPlannerItem(item(fields("P\\Nobody")), ctx)?.foreignSprint).toBe(true);
   });
 
+  it("carries the assignee: the identity key the capacity reads use, and the name (035)", () => {
+    const ctx = context("scrum");
+    const fields = (assigned: unknown) => ({
+      "System.WorkItemType": requirementOf("scrum"),
+      "System.State": processModelOf("scrum").types.find((x) => x.name === requirementOf("scrum"))
+        ?.states[0]?.name,
+      "System.AssignedTo": assigned,
+    });
+    expect(
+      toPlannerItem(item(fields({ id: "AB-1", uniqueName: "a@x.org", displayName: "Ann" })), ctx)
+        ?.assignee,
+    ).toEqual({ key: "ab-1", name: "Ann" });
+    expect(toPlannerItem(item(fields({ uniqueName: "A@x.org" })), ctx)?.assignee).toEqual({
+      key: "a@x.org",
+      name: "a@x.org",
+    });
+    expect(toPlannerItem(item(fields(undefined)), ctx)?.assignee).toBeUndefined();
+  });
+
   it("drops a Removed item and a type that is on no planner level", () => {
     const ctx = context("scrum");
     const states = processModelOf("scrum").types.find((t) => t.name === requirementOf("scrum"));

@@ -142,3 +142,22 @@ body {
   max-height: calc(100vh - 2 * var(--space-2));
   overflow-y: auto;
 }
+
+/* The Capacity planner (035): the dialog of the settings sits over the page. */
+.pl-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: auto;
+  padding: var(--space-6) var(--space-4);
+  background: color-mix(in oklab, transparent, black 45%);
+}
+.pl-capacity-board {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+}

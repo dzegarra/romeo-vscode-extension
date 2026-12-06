@@ -99,6 +99,7 @@ const ITEM_FIELDS = [
   "System.IterationPath",
   "System.AreaPath",
   "System.Parent",
+  "System.AssignedTo",
 ];
 
 /** The `romeo-azdo.planner.*` settings the store reads, on every load. */
@@ -126,6 +127,9 @@ export interface PlannerOptions {
   refreshOnReturn: boolean;
   /** Draw the dotted Related lines (034); off until chosen. */
   genericLinks: boolean;
+  /** The Capacity planner: By team or By person, and the people with no card too (035). */
+  grouping: "team" | "person";
+  everyone: boolean;
 }
 
 /** PLANNER-191: a team left out of the plan, and why. */
@@ -235,6 +239,8 @@ export interface PlannerDeps {
   settings: () => PlannerSettings;
   /** The raw `romeo-azdo.planner.capacity` (035/FR-005); absent: no mode, nothing extra is read. */
   capacity?: () => unknown;
+  /** `romeo-azdo.planner.daysOffInMeters`: the meters take the days off out of the capacity. */
+  daysOffInMeters?: () => boolean;
   /** `romeo-azdo.teams.followed`: the planner teams when `planner.teams` is empty and it is set. */
   followed: () => readonly string[] | undefined;
   /** `workspaceState`. */
@@ -334,6 +340,8 @@ export class PlannerStore {
       hideTitlePrefixes: saved.hideTitlePrefixes ?? s.hideTitlePrefixes,
       refreshOnReturn: saved.refreshOnReturn ?? s.refreshOnReturn,
       genericLinks: saved.genericLinks ?? false,
+      grouping: saved.grouping ?? "team",
+      everyone: saved.everyone ?? false,
     };
   }
 
@@ -687,6 +695,36 @@ export class PlannerStore {
     };
   }
 
+  /**
+   * Why the settings cannot be saved (035/FR-005, FR-009), or undefined: the estimate field must be a number field
+   * of the requirement level's types, and Task hours needs the Activity and Remaining Work roles.
+   */
+  async checkCapacity(cfg: ProjectCapacity): Promise<string | undefined> {
+    const b = this.built;
+    const c = this.deps.connection();
+    if (!b || !c) return undefined; // nothing loaded to check against
+    if (cfg.mode === "taskHours" && !(b.remainingField && b.activityField))
+      return "Task hours needs the Activity and Remaining Work fields, and this process does not have both.";
+    if (cfg.estimateField) {
+      const types = b.levels.requirement?.types ?? [];
+      const fields = await this.readTypeFieldTypes(c, types);
+      const ref = cfg.estimateField.toLowerCase();
+      const ok =
+        types.length > 0 &&
+        types.every((t) => {
+          for (const [name, members] of fields) {
+            if (name.toLowerCase() !== t.toLowerCase()) continue;
+            for (const [f, kind] of members)
+              if (f.toLowerCase() === ref) return kind === "double" || kind === "integer";
+          }
+          return false;
+        });
+      if (!ok)
+        return `${cfg.estimateField} is not a number field of every ${b.levels.requirement?.name ?? "requirement"} type.`;
+    }
+    return undefined;
+  }
+
   private setCapacity(data: CapacityData): void {
     this.capacityData = data;
     this.changed.fire({ kind: "capacity" });
@@ -699,7 +737,13 @@ export class PlannerStore {
     const generation = ++this.capacityGeneration;
     const cfg = readCapacitySettings(this.deps.capacity?.(), `${c.org}/${c.project}`);
     if (!cfg.mode) {
-      this.setCapacity({ availability: [], loads: [], velocity: [], activities: [] });
+      this.setCapacity({
+        availability: [],
+        loads: [],
+        velocity: [],
+        activities: [],
+        ...this.flags(b, cfg),
+      });
       return;
     }
     try {
@@ -784,15 +828,9 @@ export class PlannerStore {
             },
           }
         : {}),
-      ...(!taskHours
-        ? {
-            items: {
-              ids: planItems.map((i) => i.id),
-              ...(cfg.estimateField && cfg.estimateField !== b.effortField
-                ? { estimateField: cfg.estimateField }
-                : {}),
-            },
-          }
+      // The assignee comes with the plan; only an estimate field other than the plan's effort needs a read.
+      ...(!taskHours && cfg.estimateField && cfg.estimateField !== b.effortField
+        ? { items: { ids: planItems.map((i) => i.id), estimateField: cfg.estimateField } }
         : {}),
     };
     const taskType = taskTypes[0];
@@ -810,6 +848,7 @@ export class PlannerStore {
     ]);
 
     const availability: Availability[] = [];
+    const people = new Map<string, string>();
     const loads: CapacityLoad[] = [];
     const velocity: CapacityData["velocity"] = [];
     for (const { team, sprints, working } of teams) {
@@ -818,6 +857,7 @@ export class PlannerStore {
         for (const m of page?.capacity?.teamMembers ?? []) {
           const person = personKey(m.teamMember);
           if (!person) continue;
+          if (m.teamMember.displayName) people.set(person, m.teamMember.displayName);
           availability.push(
             availabilityOf({
               team: team.name,
@@ -856,7 +896,7 @@ export class PlannerStore {
         const item: LoadItem = {
           id: i.id,
           category: classify(b.process, i.type, i.state),
-          ...(held?.assignee ? { assignee: held.assignee } : {}),
+          ...(i.assignee ? { assignee: i.assignee.key } : {}),
           ...(amount === undefined ? {} : { amount }),
         };
         loads.push({ team: i.team ?? "", sprint: i.iterationPath, item });
@@ -869,6 +909,31 @@ export class PlannerStore {
       loads,
       velocity,
       activities,
+      people: [...people].map(([key, name]) => ({ key, name })),
+      ...(this.deps.daysOffInMeters?.() ? { daysOffInMeters: true } : {}),
+      ...this.flags(b, cfg),
+    };
+  }
+
+  /** What the dialog needs: the settings as saved, Task hours available, the requirement level's own name, the fields. */
+  private flags(
+    b: Built,
+    cfg: ProjectCapacity,
+  ): Pick<
+    CapacityData,
+    "taskHoursAvailable" | "requirementType" | "settings" | "projectKey" | "estimateFields"
+  > {
+    const name = b.levels.requirement?.types[0];
+    const c = this.deps.connection();
+    const refs = [b.effortField, cfg.estimateField].filter(
+      (r, i, all): r is string => !!r && all.indexOf(r) === i,
+    );
+    return {
+      taskHoursAvailable: !!(b.remainingField && b.activityField),
+      ...(name ? { requirementType: name } : {}),
+      settings: cfg,
+      ...(c ? { projectKey: `${c.org}/${c.project}` } : {}),
+      estimateFields: refs.map((ref) => ({ ref, name: ref.split(".").pop() ?? ref })),
     };
   }
 

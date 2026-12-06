@@ -7,7 +7,12 @@ import type { KindOffer, LinkKind } from "../core/planner/linkEdits.ts";
 import type { SyncItem } from "../core/planner/sync.ts";
 import type { Availability } from "../core/planner/people/availability.ts";
 import type { LoadItem } from "../core/planner/people/load.ts";
-import type { CapacityMode, Conversion } from "../core/planner/people/settings.ts";
+import {
+  readCapacitySettings,
+  type CapacityMode,
+  type Conversion,
+  type ProjectCapacity,
+} from "../core/planner/people/settings.ts";
 
 /** A calendar day as a whole number (days since an epoch fixed by the host). */
 export type Day = number;
@@ -58,6 +63,8 @@ export type PlanItem = {
   tone: PlanTone;
   effort?: number;
   parentId?: number;
+  /** Who it is assigned to (035): the identity key the capacity reads use, and the name. */
+  assignee?: { key: string; name: string };
   badges: PlanBadgeName[];
   /** Links to other items of the plan, read fresh with every load (FR-015); left out when none. */
   predecessorIds?: number[];
@@ -109,7 +116,11 @@ export type PlannerOption =
   | { name: "hideTitlePrefixes"; value: boolean }
   | { name: "refreshOnReturn"; value: boolean }
   /** The dotted Related lines between drawn cards (034, off by default). */
-  | { name: "genericLinks"; value: boolean };
+  | { name: "genericLinks"; value: boolean }
+  /** The Capacity planner's grouping (035/FR-001): By team or By person. */
+  | { name: "grouping"; value: "team" | "person" }
+  /** The Capacity planner also draws the people with no card (035). */
+  | { name: "everyone"; value: boolean };
 
 export type PlannerOptionName = PlannerOption["name"];
 
@@ -130,6 +141,9 @@ export type PlanOptionValues = {
   refreshOnReturn: boolean;
   /** Draw the Related lines (034 FR-001). */
   genericLinks: boolean;
+  /** The Capacity planner's grouping and "Everyone" (035); the defaults are By team and off. */
+  grouping?: "team" | "person";
+  everyone?: boolean;
 };
 
 /** One item of a load: a Task (Task hours) or a PBI (PBI estimates), in its team and sprint (035/FR-007). */
@@ -144,8 +158,22 @@ export type CapacityData = {
   conversion?: Conversion;
   availability: Availability[];
   loads: CapacityLoad[];
+  /** One entry per team of the conversion by velocity; no `value`: the team has no velocity yet (FR-005). */
   velocity: { team: string; value?: number }[];
   activities: string[];
+  /** Display names of the people of the Capacity pages, by person key (a person with none shows the key). */
+  people?: { key: string; name: string }[];
+  /** `romeo-azdo.planner.daysOffInMeters`: the meters show the capacity reduced by days off. */
+  daysOffInMeters?: boolean;
+  /** The process has the Activity and Remaining Work roles: Task hours can be chosen (FR-009). */
+  taskHoursAvailable?: boolean;
+  /** The requirement level's own name for its work items, as the page says it (never "PBI"). */
+  requirementType?: string;
+  /** The settings of the project as saved (the Capacity dialog's start), and its key `organization/project`. */
+  settings?: ProjectCapacity;
+  projectKey?: string;
+  /** The numeric fields the estimate can come from: the Effort role's, then the one chosen. */
+  estimateFields?: { ref: string; name: string }[];
 };
 
 /** Host → page. */
@@ -179,6 +207,8 @@ export type PlannerHostMessage =
   | { type: "linkOffers"; from: number; to: number; offers: KindOffer[] | null }
   /** People or the drawer is shown (035/FR-023): the capacity reads. */
   | ({ type: "capacity" } & CapacityData)
+  /** The answer to `capacitySettings`: saved, or refused with the reason the page shows. */
+  | { type: "capacitySettingsResult"; ok: boolean; reason?: string }
   | { type: "error"; message: string };
 
 /** Page → host. */
@@ -208,7 +238,13 @@ export type PlannerMessage =
   | { type: "setEpicColour"; id: number; colour: string }
   | { type: "openItem"; id: number }
   /** People or the capacity drawer is shown (or not): the host reads the capacity only while it is (035/FR-023). */
-  | { type: "capacityNeeded"; visible: boolean };
+  | { type: "capacityNeeded"; visible: boolean }
+  /** The capacity dialog saves the settings of the project (035/FR-005); the host answers `capacitySettingsResult`. */
+  | { type: "capacitySettings"; value: ProjectCapacity }
+  /** The Release planner's button: the host opens the Capacity planner beside it (035). */
+  | { type: "openCapacityPlanner" }
+  /** A link to a section of our guide (people-and-capacity.md), by anchor; the host opens it. */
+  | { type: "openGuide"; anchor: string };
 
 /** Ids and keys are at most this long; lists at most `MAX_LIST` long. */
 export const MAX_ID = 64;
@@ -238,7 +274,10 @@ function parseOption(raw: unknown): PlannerOption | undefined {
     case "hideTitlePrefixes":
     case "refreshOnReturn":
     case "genericLinks":
+    case "everyone":
       return typeof v === "boolean" ? { name: o["name"], value: v } : undefined;
+    case "grouping":
+      return v === "team" || v === "person" ? { name: "grouping", value: v } : undefined;
     default:
       return undefined;
   }
@@ -347,6 +386,20 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
       return typeof o["visible"] === "boolean"
         ? { type: "capacityNeeded", visible: o["visible"] }
         : undefined;
+    case "openCapacityPlanner":
+      return { type: "openCapacityPlanner" };
+    case "openGuide":
+      return isKey(o["anchor"]) ? { type: "openGuide", anchor: o["anchor"] } : undefined;
+    case "capacitySettings": {
+      const v = o["value"];
+      if (typeof v !== "object" || v === null || Array.isArray(v)) return undefined;
+      const rules = (v as Record<string, unknown>)["skillRules"];
+      if (Array.isArray(rules) && rules.length > MAX_LIST) return undefined;
+      return {
+        type: "capacitySettings",
+        value: readCapacitySettings({ k: v }, "k"),
+      };
+    }
     case "undo":
       return isKey(o["group"]) ? { type: "undo", group: o["group"] } : undefined;
     case "setEpicColour": {

@@ -1,0 +1,376 @@
+// The People layout of the Capacity planner (035/FR-001–FR-003): which sections, groups and lanes there are and which
+// cards each cell holds, by team or by person; plus the person's aggregate pieces (FR-013). Pure, no geometry (the
+// webview places them). Skills come in as inputs (skills.ts); no activity, tag or state name here (I).
+import type { DayRange } from "../../team/daysOff";
+import type { Classified } from "../../process/model";
+import type { Day } from "../dates";
+import { workingDaysOf, type SprintDays } from "./availability";
+import type { Meter } from "./load";
+
+/** A card of the board that People shows: a requirement or a Bug, in a sprint of a planner team. */
+export interface PeopleCard {
+  id: number;
+  kind: "requirement" | "bug";
+  category: Classified;
+  team: string;
+  /** The sprint path of the cell. */
+  sprint: string;
+  /** Person key; none: unassigned. */
+  assignee?: string;
+  /** The skill (an activity) from skills.ts; none: no rule gave one. */
+  skill?: string;
+}
+
+export interface PeoplePerson {
+  key: string;
+  name: string;
+  /** The planner teams the person is in. */
+  teams: readonly string[];
+  /** Per team: the activities with hours above 0 in some sprint (a subset of `PeopleInput.activities`). */
+  skills: Readonly<Record<string, readonly string[]>>;
+}
+
+export type CapacityMode = "taskHours" | "pbiEstimates";
+
+export interface PeopleInput {
+  /** The planner teams, in order. */
+  teams: readonly string[];
+  /** Per team: the paths of its sprints in the release, in order (the cells). */
+  sprints: Readonly<Record<string, readonly string[]>>;
+  /** The Activity field's allowed values, in order. */
+  activities: readonly string[];
+  /** Undefined: capacity Off. */
+  mode?: CapacityMode;
+  people: readonly PeoplePerson[];
+  cards: readonly PeopleCard[];
+  /** Also the people with no card. */
+  everyone?: boolean;
+}
+
+export interface PeopleCell {
+  sprint: string;
+  /** Ordered by `sortCellCards`. */
+  cardIds: number[];
+}
+
+export interface PeopleLane {
+  key: string;
+  kind: "person" | "pool" | "unassigned";
+  team: string;
+  /** Person key. */
+  person?: string;
+  name?: string;
+  /** Pool: its skill, none for "No skill". */
+  skill?: string;
+  /** Person: their skills in this team, in activity order. */
+  skills: string[];
+  cells: PeopleCell[];
+}
+
+export interface PeopleGroup {
+  /** None: "No skill", or the one plain group when capacity is Off. */
+  skill?: string;
+  lanes: PeopleLane[];
+}
+
+export interface TeamSection {
+  team: string;
+  groups: PeopleGroup[];
+}
+
+export interface PersonSection {
+  person: string;
+  name: string;
+  /** One lane per team the person is in, in planner order. */
+  lanes: PeopleLane[];
+}
+
+export interface UnassignedSection {
+  lanes: PeopleLane[];
+  count: number;
+  /** Folded by default above 20 items. */
+  folded: boolean;
+}
+
+interface Counts {
+  /** Unassigned cards. */
+  unassignedCount: number;
+  /** Unassigned cards no rule gave a skill (By team, PBI estimates); else 0. */
+  noSkillCount: number;
+}
+
+export interface TeamLayout extends Counts {
+  grouping: "team";
+  sections: TeamSection[];
+}
+
+export interface PersonLayout extends Counts {
+  grouping: "person";
+  sections: PersonSection[];
+  unassigned?: UnassignedSection;
+}
+
+export const UNASSIGNED_FOLD_ABOVE = 20;
+
+const CATEGORY_ORDER: readonly Classified[] = ["InProgress", "Proposed", "Resolved", "Completed"];
+
+/** FR-003: InProgress, Proposed, Resolved, Completed (others last), then requirements before Bugs; ties keep order. */
+export function sortCellCards<T extends Pick<PeopleCard, "category" | "kind">>(
+  cards: readonly T[],
+): T[] {
+  const rank = (c: T): number => {
+    const i = CATEGORY_ORDER.indexOf(c.category);
+    return i < 0 ? CATEGORY_ORDER.length : i;
+  };
+  return cards
+    .map((card, index) => ({ card, index }))
+    .sort(
+      (a, b) =>
+        rank(a.card) - rank(b.card) ||
+        (a.card.kind === "bug" ? 1 : 0) - (b.card.kind === "bug" ? 1 : 0) ||
+        a.index - b.index,
+    )
+    .map(({ card }) => card);
+}
+
+const byName = (a: { name: string }, b: { name: string }): number => a.name.localeCompare(b.name);
+
+function cellsOf(input: PeopleInput, team: string, cards: readonly PeopleCard[]): PeopleCell[] {
+  return (input.sprints[team] ?? []).map((sprint) => ({
+    sprint,
+    cardIds: sortCellCards(cards.filter((c) => c.sprint === sprint)).map((c) => c.id),
+  }));
+}
+
+/** The people to draw: the known ones plus anyone a card names; with cards in `team`, or all when `everyone`. */
+function peopleOf(input: PeopleInput): PeoplePerson[] {
+  const known = new Map(input.people.map((p) => [p.key, p]));
+  const out = [...input.people];
+  for (const c of input.cards) {
+    if (c.assignee !== undefined && !known.has(c.assignee)) {
+      const p: PeoplePerson = { key: c.assignee, name: c.assignee, teams: [], skills: {} };
+      known.set(p.key, p);
+      out.push(p);
+    }
+  }
+  return out;
+}
+
+const teamsOfPerson = (input: PeopleInput, p: PeoplePerson): string[] => {
+  const withCards = new Set(input.cards.filter((c) => c.assignee === p.key).map((c) => c.team));
+  return input.teams.filter((t) => p.teams.includes(t) || withCards.has(t));
+};
+
+/** Skills of a person in a team, in the order of the Activity values; unknown ones are not skills. */
+const skillsIn = (input: PeopleInput, p: PeoplePerson, team: string): string[] =>
+  input.activities.filter((a) => (p.skills[team] ?? []).includes(a));
+
+const counts = (input: PeopleInput): Counts => {
+  const free = input.cards.filter((c) => c.assignee === undefined);
+  const known = new Set(input.activities);
+  return {
+    unassignedCount: free.length,
+    noSkillCount:
+      input.mode === "pbiEstimates"
+        ? free.filter((c) => c.skill === undefined || !known.has(c.skill)).length
+        : 0,
+  };
+};
+
+/** FR-001, By team: team › skill group › person lanes, then the pool lane of each skill (PBI estimates only). */
+export function layoutByTeam(input: PeopleInput): TeamLayout {
+  const people = peopleOf(input);
+  const known = new Set(input.activities);
+  const sections = input.teams.map((team): TeamSection => {
+    const teamCards = input.cards.filter((c) => c.team === team);
+    const lanes = people
+      .filter((p) => teamsOfPerson(input, p).includes(team))
+      .filter((p) => input.everyone || teamCards.some((c) => c.assignee === p.key))
+      .sort(byName)
+      .map((p) => ({ p, skills: skillsIn(input, p, team) }));
+    const laneOf = (p: PeoplePerson, skills: string[]): PeopleLane => ({
+      key: `person|${team}|${p.key}`,
+      kind: "person",
+      team,
+      person: p.key,
+      name: p.name,
+      skills,
+      cells: cellsOf(
+        input,
+        team,
+        teamCards.filter((c) => c.assignee === p.key),
+      ),
+    });
+    if (input.mode === undefined) {
+      return {
+        team,
+        groups: lanes.length ? [{ lanes: lanes.map((l) => laneOf(l.p, l.skills)) }] : [],
+      };
+    }
+    const pools = input.mode === "pbiEstimates";
+    const free = teamCards.filter((c) => c.assignee === undefined);
+    const poolOf = (skill: string | undefined): PeopleLane | undefined => {
+      const cards = free.filter((c) =>
+        skill === undefined ? c.skill === undefined || !known.has(c.skill) : c.skill === skill,
+      );
+      return pools && cards.length
+        ? {
+            key: `pool|${team}|${skill ?? ""}`,
+            kind: "pool",
+            team,
+            ...(skill === undefined ? {} : { skill }),
+            skills: [],
+            cells: cellsOf(input, team, cards),
+          }
+        : undefined;
+    };
+    const groups: PeopleGroup[] = [];
+    for (const skill of [...input.activities, undefined]) {
+      const members = lanes.filter((l) => l.skills[0] === skill);
+      const pool = poolOf(skill);
+      const all = [...members.map((l) => laneOf(l.p, l.skills)), ...(pool ? [pool] : [])];
+      if (all.length) groups.push({ ...(skill === undefined ? {} : { skill }), lanes: all });
+    }
+    return { team, groups };
+  });
+  return { grouping: "team", sections, ...counts(input) };
+}
+
+/** FR-001, By person: a section per person by name with a lane per team; then Unassigned when there are such cards. */
+export function layoutByPerson(input: PeopleInput): PersonLayout {
+  const sections = peopleOf(input)
+    .filter((p) => input.everyone || input.cards.some((c) => c.assignee === p.key))
+    .sort(byName)
+    .map((p): PersonSection => ({
+      person: p.key,
+      name: p.name,
+      lanes: teamsOfPerson(input, p).map((team) => ({
+        key: `person|${team}|${p.key}`,
+        kind: "person",
+        team,
+        person: p.key,
+        name: p.name,
+        skills: skillsIn(input, p, team),
+        cells: cellsOf(
+          input,
+          team,
+          input.cards.filter((c) => c.team === team && c.assignee === p.key),
+        ),
+      })),
+    }));
+  const free = input.cards.filter((c) => c.assignee === undefined);
+  const unassigned: UnassignedSection | undefined = free.length
+    ? {
+        count: free.length,
+        folded: free.length > UNASSIGNED_FOLD_ABOVE,
+        lanes: input.teams
+          .filter((team) => free.some((c) => c.team === team))
+          .map((team) => ({
+            key: `unassigned|${team}`,
+            kind: "unassigned",
+            team,
+            skills: [],
+            cells: cellsOf(
+              input,
+              team,
+              free.filter((c) => c.team === team),
+            ),
+          })),
+      }
+    : undefined;
+  return {
+    grouping: "person",
+    sections,
+    ...(unassigned ? { unassigned } : {}),
+    ...counts(input),
+    noSkillCount: 0,
+  };
+}
+
+/** One team sprint of a person with its meter, for the aggregate bar. */
+export interface SprintMeter {
+  sprint: SprintDays;
+  meter: Meter;
+  workingDays?: readonly string[];
+  teamDaysOff: readonly DayRange[];
+  daysOff: readonly DayRange[];
+  fromToday?: Day;
+}
+
+export interface MeterPiece {
+  /** Inclusive days. */
+  start: Day;
+  end: Day;
+  meter: Meter;
+}
+
+const round1 = (value: number): number => Math.round(value * 10) / 10;
+
+/**
+ * FR-001/FR-013: the person's sprints of all their teams cut at every sprint boundary; each piece adds, for every sprint
+ * covering it, that sprint's load and capacity shared by working days (calendar days when the sprint has none).
+ * One decimal only in the pieces; a sprint no other overlaps comes out whole. Not-estimated items go to the piece with
+ * most of their sprint.
+ */
+export function personPieces(parts: readonly SprintMeter[]): MeterPiece[] {
+  const cuts = [...new Set(parts.flatMap((p) => [p.sprint.start, p.sprint.finish + 1]))].sort(
+    (a, b) => a - b,
+  );
+  const days = (p: SprintMeter, start: Day, finish: Day): number =>
+    workingDaysOf({
+      sprint: { ...p.sprint, start, finish },
+      workingDays: p.workingDays,
+      teamDaysOff: p.teamDaysOff,
+      daysOff: p.daysOff,
+      fromToday: p.fromToday,
+    });
+  const share = (p: SprintMeter, start: Day, finish: Day): number => {
+    if (start === p.sprint.start && finish === p.sprint.finish) return 1;
+    const total = days(p, p.sprint.start, p.sprint.finish);
+    if (total > 0) return days(p, start, finish) / total;
+    return (finish - start + 1) / (p.sprint.finish - p.sprint.start + 1);
+  };
+  const pieces: MeterPiece[] = [];
+  for (let i = 0; i + 1 < cuts.length; i++) {
+    const start = cuts[i]!;
+    const end = cuts[i + 1]! - 1;
+    const covering = parts.filter((p) => p.sprint.start <= start && p.sprint.finish >= end);
+    if (covering.length === 0) continue;
+    let done = 0;
+    let inProgress = 0;
+    let notStarted = 0;
+    let capacity: number | undefined;
+    let notEstimated = 0;
+    for (const p of covering) {
+      const f = share(p, start, end);
+      done += p.meter.done * f;
+      inProgress += p.meter.inProgress * f;
+      notStarted += p.meter.notStarted * f;
+      if (p.meter.capacity !== undefined) capacity = (capacity ?? 0) + p.meter.capacity * f;
+      // The whole count goes to the biggest piece of the sprint (the first on a tie).
+      const best = cuts
+        .slice(0, -1)
+        .map((c, k) => ({ c, e: cuts[k + 1]! - 1 }))
+        .filter((r) => r.c >= p.sprint.start && r.e <= p.sprint.finish)
+        .reduce((a, b) => (share(p, b.c, b.e) > share(p, a.c, a.e) ? b : a));
+      if (best.c === start) notEstimated += p.meter.notEstimated;
+    }
+    done = round1(done);
+    inProgress = round1(inProgress);
+    notStarted = round1(notStarted);
+    pieces.push({
+      start,
+      end,
+      meter: {
+        done,
+        inProgress,
+        notStarted,
+        ...(capacity === undefined ? {} : { capacity: round1(capacity) }),
+        over: capacity !== undefined && inProgress + notStarted > round1(capacity),
+        notEstimated,
+        unit: covering[0]!.meter.unit,
+      },
+    });
+  }
+  return pieces;
+}

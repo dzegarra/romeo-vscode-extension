@@ -1,3 +1,4 @@
+import type { ProjectCapacity } from "../core/planner/people/settings";
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (plan Data)
 import { describe, expect, it, vi } from "vitest";
 import { makeGateway } from "../../test/support/fakeGateway";
@@ -646,7 +647,49 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     t.store.rebuildCapacity();
     await new Promise((r) => setTimeout(r, 0));
     expect(t.calls).toHaveLength(before);
-    expect(t.store.capacity).toEqual({ availability: [], loads: [], velocity: [], activities: [] });
+    expect(t.store.capacity).toMatchObject({
+      availability: [],
+      loads: [],
+      velocity: [],
+      activities: [],
+    });
+    expect(typeof t.store.capacity?.taskHoursAvailable).toBe("boolean");
+  });
+
+  it("refuses an estimate field that is not a number field of the requirement types", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    const base: ProjectCapacity = {
+      conversion: { kind: "velocity", sprints: 3 },
+      checkPersonActivities: false,
+      skillRules: [],
+    };
+    expect(await t.store.checkCapacity({ ...base, estimateField: "My.Text" })).toMatch(
+      /not a number field/,
+    );
+    expect(await t.store.checkCapacity({ ...base })).toBeUndefined();
+  });
+
+  it("refuses Task hours when the process lacks the Activity or Remaining Work role", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    const built = (t.store as unknown as { built: Record<string, unknown> }).built;
+    const base: ProjectCapacity = {
+      mode: "taskHours",
+      conversion: { kind: "velocity", sprints: 3 },
+      checkPersonActivities: false,
+      skillRules: [],
+    };
+    expect(await t.store.checkCapacity(base)).toBeUndefined();
+    for (const role of ["activityField", "remainingField"]) {
+      const kept = built[role];
+      built[role] = undefined;
+      expect(await t.store.checkCapacity(base)).toMatch(/Task hours needs/);
+      expect(await t.store.checkCapacity({ ...base, mode: "pbiEstimates" })).toBeUndefined();
+      built[role] = kept;
+    }
   });
 
   it("a mode reads only while People or the drawer is shown", async () => {

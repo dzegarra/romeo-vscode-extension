@@ -1,3 +1,4 @@
+import type { ProjectCapacity } from "../core/planner/people/settings";
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (034)
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CapacityData, PlanSnapshot, PlannerHostMessage } from "../webview/plannerProtocol";
@@ -346,6 +347,57 @@ describe("plannerFeatureHandler", () => {
     const h = handler();
     await h.run({ type: "capacityNeeded", visible: true });
     expect(h.store.setCapacityNeeded).toHaveBeenCalledWith(true);
+  });
+
+  describe("capacitySettings (035/FR-005)", () => {
+    const value: ProjectCapacity = {
+      conversion: { kind: "velocity", sprints: 3 },
+      checkPersonActivities: false,
+      skillRules: [],
+    };
+    function run(reason?: string, fail = false) {
+      const post = vi.fn();
+      const saveCapacity = vi.fn(async () => {
+        if (fail) throw new Error("denied");
+      });
+      const handle = plannerFeatureHandler({
+        store: { state: {}, checkCapacity: vi.fn(async () => reason) } as never,
+        pickRelease: () => Promise.resolve(undefined),
+        setEpicColour: () => undefined,
+        openItem: () => undefined,
+        saveCapacity,
+        post,
+      });
+      return { handle, post, saveCapacity };
+    }
+
+    it("saves and says so", async () => {
+      const t = run();
+      await t.handle({ type: "capacitySettings", value });
+      expect(t.saveCapacity).toHaveBeenCalledWith(value);
+      expect(t.post).toHaveBeenCalledWith({ type: "capacitySettingsResult", ok: true });
+    });
+
+    it("refuses with the reason and writes nothing", async () => {
+      const t = run("not a number field");
+      await t.handle({ type: "capacitySettings", value });
+      expect(t.saveCapacity).not.toHaveBeenCalled();
+      expect(t.post).toHaveBeenCalledWith({
+        type: "capacitySettingsResult",
+        ok: false,
+        reason: "not a number field",
+      });
+    });
+
+    it("reports a failed write", async () => {
+      const t = run(undefined, true);
+      await t.handle({ type: "capacitySettings", value });
+      expect(t.post).toHaveBeenCalledWith({
+        type: "capacitySettingsResult",
+        ok: false,
+        reason: "denied",
+      });
+    });
   });
 
   it("refreshes", async () => {

@@ -80,6 +80,7 @@ export function toPlanSnapshot(input: {
       tone: i.tone,
       ...(i.effort === undefined ? {} : { effort: i.effort }),
       ...(i.parentId === undefined ? {} : { parentId: i.parentId }),
+      ...(i.assignee ? { assignee: i.assignee } : {}),
       badges: [...i.badges],
       ...(i.predecessorIds.length > 0 ? { predecessorIds: [...i.predecessorIds] } : {}),
       ...(i.successorIds.length > 0 ? { successorIds: [...i.successorIds] } : {}),

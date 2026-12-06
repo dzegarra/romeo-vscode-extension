@@ -97,6 +97,10 @@ const UI_COPY = new Set([
   // 017's link pickers (approved board, section 2): the generic word "task" for the task level, not a type name.
   '"Tasks of the PR\'s work items"',
   "`Task of ${String(t.parentId)}`",
+  // 035: our own words for how the Capacity planner counts capacity (not process names).
+  '"Task hours"',
+  '"Remaining Work of each person\'s Tasks against their hours."',
+  '"Task hours needs the Activity and Remaining Work fields, and this process does not have both."',
   // 025 US5: the pick that adds a value to a naming list ("New <name>…"): the word "New", not a state name.
   '"New <name>…"',
   "`New ${s.name}`",

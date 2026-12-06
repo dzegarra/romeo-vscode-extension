@@ -133,3 +133,58 @@ describe("capacityNeeded (035/FR-023)", () => {
     expect(parsePlannerMessage({ type: "capacityNeeded" })).toBeUndefined();
   });
 });
+
+describe("Capacity planner messages (035)", () => {
+  it("keeps the grouping and Everyone as options", () => {
+    expect(
+      parsePlannerMessage({ type: "setOptions", options: [{ name: "grouping", value: "person" }] }),
+    ).toEqual({ type: "setOptions", options: [{ name: "grouping", value: "person" }] });
+    expect(
+      parsePlannerMessage({ type: "setOptions", options: [{ name: "grouping", value: "x" }] }),
+    ).toBeUndefined();
+    expect(
+      parsePlannerMessage({ type: "setOptions", options: [{ name: "everyone", value: true }] }),
+    ).toEqual({ type: "setOptions", options: [{ name: "everyone", value: true }] });
+  });
+
+  it("opens the Capacity planner and a guide section", () => {
+    expect(parsePlannerMessage({ type: "openCapacityPlanner" })).toEqual({
+      type: "openCapacityPlanner",
+    });
+    expect(parsePlannerMessage({ type: "openGuide", anchor: "why" })).toEqual({
+      type: "openGuide",
+      anchor: "why",
+    });
+    expect(parsePlannerMessage({ type: "openGuide", anchor: "" })).toBeUndefined();
+  });
+});
+
+describe("capacitySettings (035/FR-005)", () => {
+  it("cleans the value like a hand edit", () => {
+    expect(
+      parsePlannerMessage({
+        type: "capacitySettings",
+        value: {
+          mode: "taskHours",
+          skillRules: [
+            { source: "tag", value: "fe", activity: "Dev" },
+            { source: "x", value: "y" },
+          ],
+        },
+      }),
+    ).toEqual({
+      type: "capacitySettings",
+      value: {
+        mode: "taskHours",
+        conversion: { kind: "velocity", sprints: 3 },
+        checkPersonActivities: false,
+        skillRules: [{ source: "tag", value: "fe", activity: "Dev" }],
+      },
+    });
+  });
+
+  it("refuses a value that is not an object", () => {
+    expect(parsePlannerMessage({ type: "capacitySettings", value: "x" })).toBeUndefined();
+    expect(parsePlannerMessage({ type: "capacitySettings" })).toBeUndefined();
+  });
+});

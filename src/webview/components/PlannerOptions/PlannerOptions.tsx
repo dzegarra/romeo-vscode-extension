@@ -24,6 +24,8 @@ export interface PlannerOptionsProps {
   dateFieldProblems?: string[];
   /** The page sends it as `setOptions` with this one option. */
   onChange?: (option: PlannerOption) => void;
+  /** Opens the Capacity settings of the project (035); the row shows when this is given. */
+  onCapacitySettings?: () => void;
 }
 
 const SWITCHES: {
@@ -128,6 +130,7 @@ export function PlannerOptions({
   groupName = "group",
   dateFieldProblems,
   onChange,
+  onCapacitySettings,
 }: PlannerOptionsProps) {
   const portfolio = levels.portfolio;
   const cardIndex = Math.max(
@@ -191,6 +194,19 @@ export function PlannerOptions({
           onToggle={() => onChange?.({ name: o.name, value: !value[o.name] })}
         />
       ))}
+      {onCapacitySettings && (
+        <div className={s.opt}>
+          <span className={s.text}>
+            <span className={s.title}>Capacity</span>
+            <span className={s.desc}>
+              How this project counts capacity in the Capacity planner.
+            </span>
+          </span>
+          <button type="button" className={s.action} onClick={onCapacitySettings}>
+            Settings…
+          </button>
+        </div>
+      )}
       {dateFieldProblems && dateFieldProblems.length > 0 && (
         <ul className={s.problems} aria-label="Date field problems">
           {dateFieldProblems.map((line) => (

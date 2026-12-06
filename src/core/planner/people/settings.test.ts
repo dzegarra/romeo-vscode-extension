@@ -8,7 +8,7 @@ describe("readCapacitySettings", () => {
     expect(readCapacitySettings(undefined, KEY)).toEqual({
       conversion: { kind: "velocity", sprints: 3 },
       checkPersonActivities: false,
-      teams: {},
+      skillRules: [],
     });
     expect(readCapacitySettings({ other: { mode: "taskHours" } }, KEY).mode).toBeUndefined();
   });
@@ -21,12 +21,12 @@ describe("readCapacitySettings", () => {
           estimateField: " X.Effort ",
           conversion: { kind: "ratio", unitsPerDay: 2, focus: 0.5, hoursPerDay: 6 },
           checkPersonActivities: true,
-          teams: {
-            A: {
-              source: { kind: "tags", tags: ["fe", ""], prefix: "skill:" },
-              map: { fe: "Dev", x: 3 },
-            },
-          },
+          skillRules: [
+            { source: "tag", value: " fe ", activity: "Dev" },
+            { source: "field", field: "X.Area", value: "Web" },
+            { source: "title", value: "^\\[(\\w+)\\]" },
+            { source: "tagPrefix", value: "skill:", activity: "" },
+          ],
         },
       },
       KEY,
@@ -35,10 +35,12 @@ describe("readCapacitySettings", () => {
     expect(got.estimateField).toBe("X.Effort");
     expect(got.conversion).toEqual({ kind: "ratio", unitsPerDay: 2, focus: 0.5, hoursPerDay: 6 });
     expect(got.checkPersonActivities).toBe(true);
-    expect(got.teams.A).toEqual({
-      source: { kind: "tags", tags: ["fe"], prefix: "skill:" },
-      map: { fe: "Dev" },
-    });
+    expect(got.skillRules).toEqual([
+      { source: "tag", value: "fe", activity: "Dev" },
+      { source: "field", field: "X.Area", value: "Web" },
+      { source: "title", value: "^\\[(\\w+)\\]" },
+      { source: "tagPrefix", value: "skill:" },
+    ]);
   });
 
   it("cleans bad values to their defaults", () => {
@@ -47,15 +49,21 @@ describe("readCapacitySettings", () => {
         [KEY]: {
           mode: "nope",
           conversion: { kind: "ratio", focus: -1 },
-          teams: { B: { source: { kind: "field" } } },
+          skillRules: [
+            { source: "field", value: "x" },
+            { source: "title", value: "(" },
+            { source: "nope", value: "x" },
+            { source: "tag", value: " " },
+            "junk",
+          ],
         },
       },
       KEY,
     );
     expect(got.mode).toBeUndefined();
     expect(got.conversion).toEqual({ kind: "ratio", unitsPerDay: 1, focus: 1, hoursPerDay: 8 });
-    expect(got.teams.B).toEqual({ map: {} });
-    expect(readCapacitySettings("junk", KEY).teams).toEqual({});
+    expect(got.skillRules).toEqual([]);
+    expect(readCapacitySettings("junk", KEY).skillRules).toEqual([]);
   });
 
   it("velocity sprints are a whole number of at least 1", () => {

@@ -1,4 +1,5 @@
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (034)
+import type { ProjectCapacity } from "../core/planner/people/settings";
 import { Emitter } from "../core/emitter";
 import { dayToIso } from "../core/planner/dates";
 import { EditLock } from "../core/planner/lock";
@@ -352,7 +353,14 @@ export interface PlannerFeatureDeps {
   store: Pick<
     PlannerStore,
     "state" | "chooseRelease" | "setOptions" | "refresh" | "setCapacityNeeded"
-  >;
+  > &
+    Partial<Pick<PlannerStore, "checkCapacity">>;
+  /** Writes `romeo-azdo.planner.capacity` for the current project (not an Azure DevOps write: no lock). */
+  saveCapacity?: (value: ProjectCapacity) => PromiseLike<void> | void;
+  /** The Release planner's button: opens the Capacity planner (035). */
+  openCapacityPlanner?: () => void;
+  /** A link to a section of the guide, by anchor. TODO(035 T025): the guide's address once the page is written. */
+  openGuide?: (anchor: string) => void;
   /** Sends a message to the page (the link card, errors). Absent: nothing is sent. */
   post?: (message: PlannerHostMessage) => void;
   /** The menu: the nodes plus "Date range\u2026"; undefined when the user cancels. */
@@ -409,6 +417,7 @@ export function plannerFeatureHandler(
         const change: Partial<PlannerOptions> = {};
         for (const o of m.options) {
           if (o.name === "levels") change.levels = o.value;
+          else if (o.name === "grouping") change.grouping = o.value;
           else change[o.name] = o.value;
         }
         return store.setOptions(change);
@@ -422,6 +431,30 @@ export function plannerFeatureHandler(
       case "capacityNeeded":
         store.setCapacityNeeded(m.visible);
         return;
+      case "openCapacityPlanner":
+        deps.openCapacityPlanner?.();
+        return;
+      case "openGuide":
+        deps.openGuide?.(m.anchor);
+        return;
+      case "capacitySettings": {
+        const reason = await store.checkCapacity?.(m.value);
+        if (reason) {
+          deps.post?.({ type: "capacitySettingsResult", ok: false, reason });
+          return;
+        }
+        try {
+          await deps.saveCapacity?.(m.value);
+          deps.post?.({ type: "capacitySettingsResult", ok: true });
+        } catch (e) {
+          deps.post?.({
+            type: "capacitySettingsResult",
+            ok: false,
+            reason: e instanceof Error ? e.message : "The setting could not be saved.",
+          });
+        }
+        return;
+      }
       case "drop":
         return deps.writer?.drop(m.id, m.lane, m.day);
       case "dropFeature":

@@ -8,7 +8,9 @@
 
 **Input**: "035", the fourth part of the Release planner ([specs/README.md](../README.md#release-planner-in-parts)): the People layout, capacity, pools, skills and the drawer (PLANNER-7, 9, 24, 38, 61, 62, 142, 147, 148, 154, 173–179, 190, 193, 194, 198) and estimates (75). It builds on [032](../032-release-planner/spec.md) (terms **Epic**, **Feature**, **PBI**, **Bug** as levels, 032/FR-006; the day axis and cadences, FR-003, FR-004; the lock, drop target, writes, Changes and Undo, FR-011–FR-014), [033](../033-feature-moves-dates/spec.md) (picks, FR-009, FR-010) and [034](../034-link-editing/spec.md).
 
-Owner decisions of 2026-12-06: (1) two capacity modes, neither recommended: **Task hours** (the Azure DevOps model) and **PBI estimates**, chosen **per project** (revised the same day from per team: a person in two teams must be counted in one unit), so the whole planner has one unit; (2) skills are the Capacity page's **activities**: a person's skills are the activities they have capacity in, a PBI's skill comes from a per-team source mapped to an activity; (3) skills by mode: in PBI estimates a PBI's skill comes from its team's source (tags, title pattern, area path or a field) mapped to an activity; in Task hours a Task's skill is its Activity; in both, people's skills are their activities on the team's Capacity page, per sprint; (4) PBIs are assigned from the planner (People, the drawer, the card menu) only in PBI estimates: in Task hours the Tasks carry the assignment and are not on the board, so the drawer shows instead, per sprint, the hours each skill needs against the hours its people have; (5) Bugs stay out of capacity (PLANNER-189 goes to a later Bugs spec that follows the team's bug setting, API-TEAM-4). Old FE/BE skills, the `UI]` title rule (PLANNER-10), the skills setting and its editor (SKILL-1–11), days per point (PLANNER-4, 5) and the 2-day guess for a Done PBI without an estimate are not ported (constitution I).
+Owner decisions of 2026-12-06: (1) two capacity modes, neither recommended: **Task hours** (the Azure DevOps model) and **PBI estimates**, chosen **per project** (revised the same day from per team: a person in two teams must be counted in one unit), so the whole planner has one unit; (2) skills are the Capacity page's **activities**: a person's skills are the activities they have capacity in, a PBI's (or Bug's) skill comes from a per-team source mapped to an activity; (3) skills by mode: in PBI estimates a PBI's or Bug's skill comes from its team's source (tags, title pattern, area path or a field) mapped to an activity; in Task hours a Task's skill is its Activity; in both, people's skills are their activities on the team's Capacity page, per sprint; (4) PBIs are assigned from the planner (People, the drawer, the card menu) only in PBI estimates: in Task hours the Tasks carry the assignment and are not on the board, so the drawer shows instead, per sprint, the hours each skill needs against the hours its people have; (5) Bugs stay out of capacity (PLANNER-189 goes to a later Bugs spec that follows the team's bug setting, API-TEAM-4). Old FE/BE skills, the `UI]` title rule (PLANNER-10), the skills setting and its editor (SKILL-1–11), days per point (PLANNER-4, 5) and the 2-day guess for a Done PBI without an estimate are not ported (constitution I).
+
+Owner decisions of the 2026-12-06 design round: (6) capacity **Off** is a mode and the default: People still shows lanes and cards, but no capacity anywhere (no meter, skill bar, pool, warning or drawer); (7) People has two groupings, **By team** (team › skill › person) and **By person** (person › one lane per team); (8) skill rules are **project-wide**, an ordered list, first match wins (activities are process-wide); (9) the UI never says "PBI": it uses the process's requirement-level name ("User Story estimates"); below "PBI" names that level; (10) the People layout is its own VS Code panel, the **Capacity planner**, so it can sit beside the Release planner; the Release planner keeps the Teams layout and the drawer.
 
 ## Old files (port source)
 
@@ -22,7 +24,7 @@ Old project `vscode-azdo-workitems`, `docs/rules/8-release-planner.md` and `docs
 
 ### User Story 1 - See each person's load per sprint (Priority: P1)
 
-The lead switches the planner to **People**. Each planner team is a section; in it, one lane per person with work in the release, then one lane per skill pool. Each cell of a person's lane is a load meter for that team's sprint (planned against capacity, red number when over) and the person's cards.
+The lead opens the **Capacity planner** (from the Release planner's toolbar or a command), a panel of its own beside the Release planner, on the same release and plan. Each planner team is a section; in it, one lane per person with work in the release, then one lane per skill pool. Each cell of a person's lane is a load meter for that team's sprint (planned against capacity, red number when over) and the person's cards.
 
 **Why this priority**: who is overloaded in which sprint is the question the planner exists to answer.
 
@@ -30,15 +32,16 @@ The lead switches the planner to **People**. Each planner team is a section; in 
 
 **Acceptance Scenarios**:
 
-1. **Given** no capacity mode chosen for the project (the default), **Then** the meters show load only, and the People header offers "Choose how this project counts capacity…".
-2. **Given** a sprint with no Capacity data for a person (nobody filled it), **Then** the meter shows load only, italic, and no "over".
-3. **Given** a person in Team A and Team C, **Then** they have a lane in each section, each with that team's sprints, capacity and work.
+1. **Given** capacity Off for the project (the default), **Then** lanes and cards show with no meter, skill bar, pool, warning or drawer, and the People header offers "Choose how this project counts capacity…".
+2. **Given** the By person grouping, **Then** each person has one section with a lane per team they are in, so their whole load is in one place.
+3. **Given** a sprint with no Capacity data for a person (nobody filled it), **Then** the meter shows load only, italic, and no "over".
+4. **Given** a person in Team A and Team C, **Then** they have a lane in each section, each with that team's sprints, capacity and work.
 
 ---
 
 ### User Story 2 - Choose how the project counts capacity (Priority: P1)
 
-From the planner's Options or the People header, the lead opens **Capacity settings** and chooses, for the project, the mode, the estimate field and, for PBI estimates, how hours become estimate units; and, per team, where its PBIs say their skill (US4).
+From the planner's Options or the People header, the lead opens **Capacity settings** and chooses, for the project, the mode (Off, Task hours or PBI estimates), the estimate field and, for PBI estimates, how hours become estimate units and the skill rules (US4).
 
 **Why this priority**: without it there is no capacity, only load.
 
@@ -68,15 +71,15 @@ In a project counted in Task hours, a meter is the Remaining Work of the person'
 
 ### User Story 4 - Skills from activities, pools and warnings (Priority: P2)
 
-In PBI estimates, the lead picks where a team's PBIs say their skill (tags, area path, a field or a title pattern) and maps its values to activities; in Task hours the skill is each Task's Activity, with nothing to set. People lanes are grouped by skill, unassigned PBIs sit in their skill's pool, and each skill group has a bar per sprint.
+In PBI estimates, the lead lists the project's skill rules, in order (a tag, an area path, a field value or a title pattern, each to an activity; the first rule that matches wins); in Task hours the skill is each Task's Activity, with nothing to set. People lanes are grouped by skill, unassigned PBIs sit in their skill's pool, and each skill group has a bar per sprint.
 
 **Why this priority**: capacity per person hides that the team may have no one free for the frontend work.
 
-**Independent Test**: the project in PBI estimates; Team C, source "tags", tags `UI` and `Frontend` mapped to the activity Design: a PBI tagged `UI` and assigned to a member with capacity only in Development shows the warning "No capacity in Design"; an unassigned one sits in the Design pool.
+**Independent Test**: the project in PBI estimates; rules tag `UI` → Design and title pattern `\[Frontend\]` → Design: a PBI tagged `UI` and assigned to a member with capacity only in Development shows the warning "No capacity in Design"; an unassigned one sits in the Design pool.
 
 **Acceptance Scenarios**:
 
-1. **Given** a tag `design` and an activity `Design` with no entry in the map, **Then** the tag maps to it (same name, case ignored).
+1. **Given** a tag rule whose value is `design` with no activity chosen and an activity `Design`, **Then** it maps to it (same name, case ignored).
 2. **Given** a PBI whose values map to no activity, **Then** it counts in its person's and the team's totals and in no skill.
 
 ---
@@ -93,7 +96,7 @@ With the project in PBI estimates and Edit plan on, the lead gives a PBI or Bug 
 
 1. **Given** a PBI whose skill is Development, **When** it is dropped on the Design pool, **Then** the drop is refused with the reason.
 2. **Given** an unassigned PBI selected in Teams, **When** it is dropped on Bo's row in the drawer, **Then** the same dialog asks, and the PBI keeps its sprint.
-3. **Given** the project in Task hours or with no mode, **Then** no lane, drawer row or card menu offers to assign; a drag in People is a plain move (032).
+3. **Given** the project in Task hours or Off, **Then** no lane, drawer row or card menu offers to assign; a drag in People is a plain move (032).
 
 ---
 
@@ -129,22 +132,22 @@ In the Teams layout, the option "People capacity in Teams" docks a drawer at the
 - A person with capacity but no work in the release: listed only with the option "Everyone".
 - A sprint in the past or projected (no Capacity data read): load only, italic, no "over".
 - A process with no Activity or Remaining Work role (002/FR-007): Task hours cannot be chosen; skills are off.
-- A Bug card: shown in its assignee's lane, counted in no load (Bugs spec later).
-- A team whose skill source field is removed or renamed: skills are off for that team, the screen says why.
+- A Bug card: shown in its assignee's lane (or its skill's pool when unassigned), with a skill and the warning as a PBI, counted in no load (Bugs spec later).
+- A rule whose field is removed or renamed: that rule is off, the screen says why.
 - A PBI moved to another team's lane (033/FR-008): it counts in its new team's section from the next load.
 
 ## Requirements _(mandatory)_
 
 ### Layout (ports, with these changes)
 
-- **FR-001**: **People layout** (PLANNER-38, 24, 147 changed): one section per planner team, in the order of `planner.teams`, labelled with its TeamBadge and snapping to that team's sprints (032/FR-004). In a section: skill groups (FR-011) in the order of the Activity field's allowed values, then "No skill"; in each group, one lane per person by name; a person stands once per section, in their first skill. In PBI estimates, then a pool lane per skill with its unassigned PBIs; in Task hours there is no pool lane (unassigned Tasks count in the activity bars, FR-007). The lane label shows the person's skills and availability.
+- **FR-001**: **People layout** (PLANNER-38, 24, 147 changed): one section per planner team, in the order of `planner.teams`, labelled with its TeamBadge and snapping to that team's sprints (032/FR-004). In a section: skill groups (FR-011) in the order of the Activity field's allowed values, then "No skill"; in each group, one lane per person by name; a person stands once per section, in their first skill. In PBI estimates, then a pool lane per skill with its unassigned PBIs and Bugs; in Task hours there is no pool lane (unassigned Tasks count in the activity bars, FR-007). The lane label shows the person's skills and availability. It is shown in the **Capacity planner** panel (owner decision 10): its own editor tab, opened from the Release planner toolbar and the command `romeo-azdo.capacityPlanner.open`, on the same release, plan, Changes and Undo as the Release planner, with its own lock (032/FR-011); its header has the title, By team | By person, the mode with **Settings…**, and the warnings. This is the **By team** grouping (default); **By person**, switched in the People header and kept as an option: one section per person by name, in it one lane per planner team they are in, snapping to that team's sprints, skills on the lane label, no skill groups or pool lanes; the section header has the person's aggregate bar (FR-013), split at the union of their teams' sprint boundaries, each team sprint's load and capacity shared by working days (one decimal only there; a narrow piece shows the number alone). Then an **Unassigned** section, only when the release has unassigned PBIs or Bugs: a lane per team, cards only, folded when above 20 items; the header warns "N unassigned · at the bottom" (a click scrolls to it). By team: a "No skill" pool lane holds unassigned items no rule gives a skill, only when there are some, and the header warns "N without skill" (a click scrolls to it). Lane meters are thin; skill bars and the person bar thick.
 - **FR-002**: Ported as they were: "+N more" and open rows (PLANNER-61), arrows in People (62), fold all (154), days off on the meter (142, from the Capacity page: own days off that are not team days off).
 - **FR-003**: **Order in a cell** (PLANNER-198, by category): InProgress, Proposed, Resolved, Completed; then PBIs before Bugs; ties in model order.
-- **FR-004**: **Load meter** (PLANNER-148, by category): Completed in green, InProgress and Resolved in blue, Proposed in grey, against capacity; the number is all of them ("8/10"), the hover splits them. "Over" looks only at open work, and only the number turns red. Units: "h" in Task hours, none in PBI estimates; one unit in the whole planner. **Days off in the meters** (PLANNER-190) as before, setting `romeo-azdo.planner.daysOffInMeters`, off by default.
+- **FR-004**: **Load meter** (PLANNER-148, by category): Completed in green, InProgress and Resolved in blue, Proposed in grey, against capacity; the number is all of them ("8/10"), the hover splits them. "Over" looks only at open work, and only the number turns red. Units: "h" in Task hours, none in PBI estimates; one unit in the whole planner. **Days off in the meters** (PLANNER-190) as before, setting `romeo-azdo.planner.daysOffInMeters`, off by default. Capacity Off: no meter, skill bar, pool, warning or drawer, and no capacity read.
 
 ### Capacity
 
-- **FR-005**: **Capacity settings**: setting `romeo-azdo.planner.capacity`, keyed by project: mode (`taskHours`, `pbiEstimates`, or none, the default), estimate field, conversion and its numbers, the per-activity check; and, keyed by team inside it, the skill source and map. Written by the Capacity settings screen (FR-020) and editable by hand. Changing it builds the model again, with only the reads the new values need (FR-023).
+- **FR-005**: **Capacity settings**: setting `romeo-azdo.planner.capacity`, keyed by project: mode (`taskHours`, `pbiEstimates`, or none: Off, the default), estimate field, conversion and its numbers, the per-activity check and the skill rules (FR-012). Written by the Capacity settings screen (FR-020) and editable by hand. Changing it builds the model again, with only the reads the new values need (FR-023).
 - **FR-006**: **Availability** (PLANNER-7 replaced), both modes: from the team's Capacity page, team days off and working days (API-TEAM-4, API-TEAM-19). A person's hours in a sprint = the sum of their activities' capacity per day × (working days − team days off − own days off). In Task hours, in the current sprint, only the days from today to the sprint's end count.
 - **FR-007**: **Task hours**: a person's load is the Remaining Work of the Tasks assigned to them in the sprint (fields from the Activity and RemainingWork roles, 002/FR-007). Per activity, the team's load is the Remaining Work of the sprint's Tasks with that Activity against the sum of the members' hours in it; unassigned Tasks count in the team and activity totals only. Option "Check each person's activities" (off by default): a person's Tasks of an activity against their own hours in it.
 - **FR-008**: **PBI estimates**: a person's load is the estimate of the PBIs assigned to them in the sprint, whole for one assignee. The estimate field is the Effort role (API-PROC-3) or the project's override, any number field of the requirement level's types.
@@ -153,14 +156,14 @@ In the Teams layout, the option "People capacity in Teams" docks a drawer at the
 
 ### Skills
 
-- **FR-011**: **People's skills**: the activities in which they have capacity per day above 0 in that sprint (names read from the Activity field's allowed values, API-PROCX-26). A person with no capacity data has no skill there.
-- **FR-012**: **A PBI's skill** (PBI estimates only; in Task hours a Task's skill is its Activity): one source per team: tags (a list, or a prefix), area path (a path covers its children unless a deeper one is mapped), a field (a picklist preferred, text accepted), or a title pattern (a regular expression with one captured part, `^\[([^\]]+)\]` by default, so "UID generator" never matches `UI`). A map, per team, from values to activities, many to one; a value equal to an activity name (case ignored) maps itself. The first value that maps is the skill; none maps: no skill.
-- **FR-013**: **Skill bars** per sprint in each skill group's header: in Task hours the Task Remaining Work of the activity (FR-007); in PBI estimates the estimates of the sprint's PBIs of that skill against the members' hours in the activity converted (FR-009). A mapped activity with no capacity shows a bar against 0.
-- **FR-014**: **Warning** (PBI estimates): a PBI assigned to someone with no capacity in its skill's activity in its sprint has a mark and the hover "No capacity in <activity>". The "No skill" group's header counts its people and has **Open Capacity page** (PLANNER-174 replaced), which opens the team's Capacity page in the browser.
+- **FR-011**: **People's skills**: the activities in which they have capacity per day above 0 in that sprint (names read from the allowed values of the Activity role's field, Discipline in CMMI, API-PROCX-27). "Activity field" in this spec means that field. A person with no capacity data has no skill there.
+- **FR-012**: **A PBI's or Bug's skill** (PBI estimates only; in Task hours a Task's skill is its Activity; a Bug follows the same rules as a PBI, below "PBI" means both): an ordered list of rules for the project, each a source and a value to an activity: a tag (or a tag prefix), an area path (covers its children), a field's value (a picklist preferred, text accepted), or a title pattern (a regular expression, so `^\[UI\]` never matches "UID generator"; one captured part may name the activity). A value equal to an activity name (case ignored) maps itself when the rule names no activity. The first rule that matches gives the skill; none: no skill.
+- **FR-013**: **Skill bars** (and the By person aggregate bar), split by category like the meter (FR-004), per sprint in each skill group's header: in Task hours the Task Remaining Work of the activity (FR-007); in PBI estimates the estimates of the sprint's PBIs of that skill against the members' hours in the activity converted (FR-009). A mapped activity with no capacity shows a bar against 0.
+- **FR-014**: **Warning** (PBI estimates): a PBI or Bug assigned to someone with no capacity in its skill's activity in its sprint has a mark and the hover "No capacity in <activity>". The "No skill" group's header counts its people and has **Open Capacity page** (PLANNER-174 replaced), which opens the team's Capacity page in the browser.
 
 ### Writes
 
-- **FR-015**: **Assign** (PLANNER-193, 194, FLOW-ASSIGN-6), only in PBI estimates (owner decision 4): a PBI or Bug, or the picked ones, is given to a person by a drop on their lane in the same People section (moved to that cell's sprint), a drop on their row in the drawer (sprint kept), or **Assign to…** on the card's menu (a list ranked by FR-019, with a search over the planner teams' members; sprint kept). It is given to that person (`System.AssignedTo`, the sign-in name) or, on a pool, left unassigned, which only a PBI of that skill can be. While dragging the lane is dashed and labelled "Give to Bo · Sprint 7" or why not; the own lane is a plain move (032). Always asked: the moves, "Ann → Bo", the started ones and the new person's capacity in each sprint. One PATCH per item with the sprint, behind the revision test; Tasks keep their assignee. A lane or drawer row of another team than the item's refuses the drop (033/FR-008 moves it to that team first). Undo writes the old person back.
+- **FR-015**: **Assign** (PLANNER-193, 194, FLOW-ASSIGN-6), only in PBI estimates (owner decision 4): a PBI or Bug, or the picked ones, is given to a person by a drop on their lane in the same team (By team: the same section; By person: their lane of the item's team; moved to that cell's sprint), a drop on their row in the drawer (sprint kept), or **Assign to…** on the card's menu (a list ranked by FR-019, with a search over the planner teams' members; sprint kept). It is given to that person (`System.AssignedTo`, the sign-in name) or, on a pool, left unassigned, which only a PBI or Bug of that skill can be (By person: on the team's Unassigned lane, any skill). While dragging the lane is dashed and labelled "Give to Bo · Sprint 7" or why not; the own lane is a plain move (032). Always asked: the moves, "Ann → Bo", the started ones and the new person's capacity in each sprint. One PATCH per item with the sprint, behind the revision test; Tasks keep their assignee. A lane or drawer row of another team than the item's refuses the drop (033/FR-008 moves it to that team first). Undo writes the old person back.
 - **FR-016**: **Estimate** (PLANNER-75 without points ⇄ days): while editing, a click on a PBI's estimate opens the editor; Enter writes the estimate field (FR-008) if it changed, one PATCH behind the revision test; Esc closes. One group in Changes.
 - **FR-017**: Each write is one group in Changes with partial groups and Undo (032/FR-014).
 
@@ -171,20 +174,20 @@ In the Teams layout, the option "People capacity in Teams" docks a drawer at the
 
 ### Screens and UI
 
-- **FR-020**: **Capacity settings** screen, opened from Options and the People header: for the project, the mode (two choices, neither recommended), estimate field, conversion and its numbers; in PBI estimates, per planner team, the skill source and the map: one row per known value (the field's allowed values, the project's tags, the area tree, or the values the pattern captures in the release's PBIs) with an Activity dropdown, and the count of unmapped values. `[UI:new]`: canvas design and approval before code.
+- **FR-020**: **Capacity settings** screen, opened from "Settings…" in the Capacity planner header and from the Release planner's Options: for the project, the mode (Off, the default, and two choices, neither recommended; Task hours links to Microsoft's capacity docs, and is disabled, with the reason and a link to our guide, when the process has no Activity or RemainingWork role), estimate field, conversion and its numbers, and in Task hours "Check each person's activities" (FR-007); in PBI estimates, the skill rules: rows added, removed and reordered, each a source, a value picked from the known ones (the field's allowed values, the project's tags, the area tree, the pattern's captures) and an Activity dropdown, and the count of PBIs no rule matches (the People header also says "N skill rules match nothing"). "Hours to estimate units" links to the guide's "Why estimates are compared with hours". `[UI:new]`: canvas design and approval before code.
 - **FR-021**: `[UI:port]`, faithful (no canvas round): People layout, LoadMeter, pool lanes, "+N more", EstimateCard, the give-to label and dialog lines, the Assign to… list (033's card menu). `[UI:variant]` (canvas round): team sections, skill bars, the warning mark, the "Task hours" meter in hours, the drawer (a row per person and team with drop target in PBI estimates; a row per activity and team in Task hours).
 - **FR-022**: Pure modules for availability, both modes, conversion, skills and map, free room, ranking and People layout, tested with recorded answers of the four processes and an inherited one (constitution VI).
 
 ### Request cost
 
-- **FR-023**: Per load, only when the project's mode needs it and while People or the drawer is shown: the Capacity page and team days off of each team sprint from the current one to the release's end (2 per team and sprint, kept 1 hour); the Activity field's allowed values (1 per project, kept with the process metadata). Task hours: one query per team for the Tasks of the release's sprints, then batches of 200 for their Remaining Work, Activity and assignee. Velocity share: one query per team for the last N sprints' Completed PBIs, then batches of 200 for their estimate. The Team capacity screen: the project's tags (1, API-WI-13) or the area tree (1) only when that source is chosen. **Assign to…**: the planner teams' members, already read (032). An assignment or an estimate: one fresh read and one PATCH per item. The plan verifies each read on the test organization (constitution V).
+- **FR-023**: Per load, only when the project's mode needs it and while People or the drawer is shown: the Capacity page and team days off of each team sprint from the current one to the release's end (2 per team and sprint, kept 1 hour); the Activity field's allowed values (1 per project, kept with the process metadata). Task hours: one query per team for the Tasks of the release's sprints, then batches of 200 for their Remaining Work, Activity and assignee. Velocity share: one query per team for the last N sprints' Completed PBIs, then batches of 200 for their estimate. The Capacity settings screen: the project's tags (1, API-WI-13) or the area tree (1) only while a rule of that source is edited. **Assign to…**: the planner teams' members, already read (032). An assignment or an estimate: one fresh read and one PATCH per item. The plan verifies each read on the test organization (constitution V).
 
 ### Key Entities
 
-- **Capacity settings**: per project, mode, estimate field, conversion, per-activity check; per team, skill source and map.
+- **Capacity settings**: per project, mode, estimate field, conversion, per-activity check, skill rules.
 - **Availability**: per person, team and sprint: hours per activity, days off.
 - **Load**: per person, sprint and skill: done, in progress, not started; not estimated count.
-- **Skill**: an activity; a PBI's skill from its source and map.
+- **Skill**: an activity; a PBI's skill from the first matching rule.
 - **Candidate**: a person, their team, skill match and free room for a PBI's sprint.
 
 ## Success Criteria _(mandatory)_
@@ -194,7 +197,7 @@ In the Teams layout, the option "People capacity in Teams" docks a drawer at the
 - **SC-003**: In PBI estimates, a lead can assign an unassigned PBI from the Teams layout in under 30 seconds, seeing before confirming whether the person would go over.
 - **SC-004**: No activity, tag, area, field or title value is written in the code; the four system processes and an inherited one with custom activities work.
 - **SC-005**: Every assignment and every estimate edit can be undone, and no undo overwrites a newer change made by someone else.
-- **SC-006**: With no capacity mode set, the planner reads nothing more than 034 did.
+- **SC-006**: With capacity Off, the planner reads nothing more than 034 did.
 
 ## Assumptions
 

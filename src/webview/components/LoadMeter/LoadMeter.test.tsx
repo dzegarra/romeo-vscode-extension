@@ -1,0 +1,93 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { LoadMeter, formatLoad, type LoadMeterModel, type LoadMeterProps } from "./LoadMeter.tsx";
+
+const html = (model: LoadMeterModel, size?: LoadMeterProps["size"]): string =>
+  renderToStaticMarkup(<LoadMeter model={model} {...(size ? { size } : {})} />);
+const attr = (out: string, name: string): string =>
+  new RegExp(`${name}="([^"]*)"`).exec(out)?.[1] ?? "";
+const part = (out: string, cls: string): string =>
+  new RegExp(`<span class="[^"]*${cls}[^"]*" style="([^"]*)"`).exec(out)?.[1] ?? "";
+
+describe("LoadMeter", () => {
+  it("writes planned and available days and explains them", () => {
+    const out = html({ planned: 6, capacity: 8 });
+    expect(out).toContain("6/8d");
+    expect(attr(out, "title")).toBe("6d not started, of 8d available");
+    expect(attr(out, "aria-valuenow")).toBe("6");
+    expect(attr(out, "class")).not.toContain("over");
+  });
+
+  it("turns red when over capacity and says by how much", () => {
+    const out = html({ planned: 9.5, capacity: 8 });
+    expect(attr(out, "class")).toContain("over");
+    expect(attr(out, "title")).toContain("1.5d over");
+  });
+
+  it("fades when nothing is planned and flags an estimate", () => {
+    const out = html({ planned: 0, capacity: 10, estimated: true });
+    expect(attr(out, "class")).toContain("empty");
+    expect(attr(out, "class")).toContain("estimated");
+    expect(attr(out, "title")).toContain("Days off are not known");
+  });
+
+  it("takes any load with no capacity as full", () => {
+    expect(attr(html({ planned: 3, capacity: 0 }), "class")).toContain("over");
+  });
+
+  it("draws done days in green before the open ones and counts both in the number", () => {
+    const out = html({ planned: 2, done: 6, capacity: 10 });
+    expect(out).toContain("8/10d");
+    expect(attr(out, "title")).toBe("6d done, 2d not started, of 10d available");
+    expect(part(out, "done")).toBe("width:60%");
+    expect(part(out, "fill")).toBe("left:60%;width:20%");
+  });
+
+  it("shares the whole bar past capacity; only open days are over", () => {
+    const out = html({ planned: 4, done: 8, capacity: 10 });
+    expect(out).toContain("12/10d");
+    expect(attr(out, "class")).not.toContain("over");
+    expect(part(out, "done")).toBe("width:67%");
+  });
+
+  it("draws the work in progress between done and not started", () => {
+    const out = html({ planned: 5, done: 2, inProgress: 3, capacity: 10 });
+    expect(attr(out, "title")).toBe("2d done, 3d in progress, 2d not started, of 10d available");
+    expect(part(out, "progress")).toBe("left:20%;width:30%");
+    expect(part(out, "fill")).toBe("left:50%;width:20%");
+  });
+
+  it("scales to the whole sprint and hatches the days off after the days available", () => {
+    const out = html({ planned: 0, done: 2, capacity: 2, sprintCapacity: 10 });
+    expect(part(out, "done")).toBe("width:20%");
+    expect(part(out, "away")).toBe("left:20%;width:80%");
+    expect(html({ planned: 2, capacity: 2 })).not.toContain("away");
+  });
+
+  it("shows the emoji only with days off, and the numbers say which ones", () => {
+    expect(html({ planned: 4, capacity: 8 })).not.toContain('role="img"');
+    const text = "Days off: Thu Nov 12 – Fri Nov 13 (2 days)";
+    const out = html({ planned: 4, capacity: 8, daysOff: text });
+    expect(out).toContain(`aria-label="${text}"`);
+    expect(out).toContain(`title="${text}"`);
+  });
+
+  it("has a thin bar by default and a thick one on request", () => {
+    expect(attr(html({ planned: 1, capacity: 2 }), "class")).toContain("thin");
+    expect(attr(html({ planned: 1, capacity: 2 }, "thick"), "class")).toContain("thick");
+  });
+
+  it("shows only the days below 112 px, the days off in its tooltip", () => {
+    const out = html({ planned: 10, capacity: 8, width: 72, daysOff: "Off on Jan 2" });
+    expect(out).toContain("10/8d");
+    expect(attr(out, "class")).toContain("compact");
+    expect(out).not.toContain('role="img"');
+    expect(out).not.toContain("track");
+    expect(attr(out, "title")).toContain("Off on Jan 2");
+  });
+
+  it("formats days with one decimal", () => {
+    expect(formatLoad(6.04, 8)).toBe("6/8d");
+    expect(formatLoad(1.25, 10)).toBe("1.3/10d");
+  });
+});

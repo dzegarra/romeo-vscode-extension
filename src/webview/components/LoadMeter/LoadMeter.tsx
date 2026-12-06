@@ -1,0 +1,144 @@
+import type { CSSProperties } from "react";
+import { cx } from "../cx.ts";
+import s from "./LoadMeter.module.css";
+
+/** Work against available days of a person or a pool in one sprint. */
+export interface LoadMeterModel {
+  /** Days of the open items (in progress and not started): what "over" looks at. */
+  planned: number;
+  /** Days of the done items: green at the start of the bar and in the number. */
+  done?: number;
+  /** Part of `planned` in progress: blue after the green; the rest of `planned` is grey. */
+  inProgress?: number;
+  /** Days available: days off already taken out. */
+  capacity: number;
+  /** The whole sprint, days off left in: the scale of the bar; its days off are hatched at the end. */
+  sprintCapacity?: number;
+  /** No capacity data in Azure DevOps for this sprint: the days off are not known (the number is italic). */
+  estimated?: boolean;
+  /** Narrower than `FULL_METER_WIDTH`: only the days, centred; the days off go to the tooltip. */
+  width?: number;
+  /** Replaces the tooltip text. */
+  tip?: string;
+  /** Draws the bar without its number (too narrow); the hover still says it. */
+  hideNumbers?: boolean;
+  /** The unit written after the numbers: "d" (days, the default), "h" (hours) or "" (estimate units). */
+  unit?: string;
+  /** The person has days off in this sprint: the hover text and the beach emoji. */
+  daysOff?: string;
+}
+
+export interface LoadMeterProps {
+  model: LoadMeterModel;
+  /** The bar: `thin` 4 px (the board), `thick` 7 px (the drawer). */
+  size?: "thin" | "thick";
+}
+
+/** Narrower than this (the drawer's rows) a meter shows only its days: no bar and no emoji. */
+export const FULL_METER_WIDTH = 112;
+/** A bar narrower than this shows no number (the board sets `hideNumbers`; the number stays in the hover). */
+export const BARE_METER_WIDTH = 80;
+
+const round1 = (value: number): string => String(Math.round(value * 10) / 10);
+const percent = (value: number): string => `${String(value)}%`;
+
+/** "6/8d". */
+export const formatLoad = (planned: number, capacity: number, unit = "d"): string =>
+  `${round1(planned)}/${round1(capacity)}${unit}`;
+
+/** "2d done, 3d in progress, 1d not started, of 8d available": the parts there are, at least one. */
+function amountText(
+  done: number,
+  inProgress: number,
+  notStarted: number,
+  capacity: number,
+  unit: string,
+): string {
+  const parts = [
+    ...(done > 0 ? [`${round1(done)}${unit} done`] : []),
+    ...(inProgress > 0 ? [`${round1(inProgress)}${unit} in progress`] : []),
+  ];
+  if (notStarted > 0 || !parts.length) parts.push(`${round1(notStarted)}${unit} not started`);
+  return `${parts.join(", ")}, of ${round1(capacity)}${unit} available`;
+}
+
+/**
+ * Work against available days: a bar (done in green, in progress in blue, not started in grey) and "8/10d", done
+ * included; the number is red when the open days are over. Past the scale the parts share the whole bar. With
+ * `sprintCapacity` the scale is the whole sprint and the days off are hatched after the days available.
+ */
+export function LoadMeter({ model, size = "thin" }: LoadMeterProps) {
+  const { planned, done = 0, capacity, estimated = false, unit = "d" } = model;
+  const inProgress = Math.min(model.inProgress ?? 0, planned);
+  const total = planned + done;
+  const over = planned > capacity;
+  const scale = Math.max(model.sprintCapacity ?? 0, capacity);
+  // No capacity: any load is full.
+  const ratio = capacity > 0 ? total / capacity : Number(total > 0);
+  const base = Math.max(scale, total) || 1;
+  const at = (days: number): number => Math.round((days / base) * 100);
+  const doneFill = at(done);
+  const progressFill = at(done + inProgress) - doneFill;
+  const fill = at(total) - doneFill - progressFill;
+  const offStart = at(capacity);
+  const offFill = scale > capacity ? at(scale) - offStart : 0;
+  const tip =
+    model.tip ??
+    `${amountText(done, inProgress, planned - inProgress, capacity, unit)}${
+      over ? `: ${round1(planned - capacity)}${unit} over` : ""
+    }${estimated ? ". Days off are not known for this sprint" : ""}`;
+  const compact = model.width !== undefined && model.width < FULL_METER_WIDTH;
+  // The number does not fit (a narrow piece): the bar alone, the number stays in the hover.
+  const bare = model.hideNumbers === true;
+  const label = compact ? [tip, model.daysOff].filter(Boolean).join(". ") : tip;
+  const style = model.width === undefined ? undefined : ({ width: model.width } as CSSProperties);
+  return (
+    <div
+      className={cx(
+        s.meter,
+        s[size],
+        compact && s.compact,
+        over && s.over,
+        total === 0 && s.empty,
+        estimated && s.estimated,
+      )}
+      style={style}
+      title={label}
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={Math.max(capacity, total)}
+      aria-valuenow={total}
+    >
+      {!compact && (
+        <span className={cx(s.track, ratio > 0.9 && s.full)}>
+          {offFill > 0 && (
+            <span className={s.away} style={{ left: percent(offStart), width: percent(offFill) }} />
+          )}
+          {doneFill > 0 && <span className={s.done} style={{ width: percent(doneFill) }} />}
+          {progressFill > 0 && (
+            <span
+              className={s.progress}
+              style={{ left: percent(doneFill), width: percent(progressFill) }}
+            />
+          )}
+          <span
+            className={s.fill}
+            style={{ left: percent(doneFill + progressFill), width: percent(fill) }}
+          />
+        </span>
+      )}
+      {/* The numbers and the emoji say which days. */}
+      {!bare && (
+        <span className={s.numbers} title={compact ? undefined : model.daysOff}>
+          <span className={s.text}>{formatLoad(total, capacity, unit)}</span>
+          {model.daysOff && !compact && (
+            <span className={s.off} role="img" aria-label={model.daysOff}>
+              🏖️
+            </span>
+          )}
+        </span>
+      )}
+    </div>
+  );
+}

@@ -144,3 +144,24 @@
   color: var(--warning-fg);
   font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
 }
+
+.action {
+  flex: none;
+  height: 22px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--link);
+  font: 400 var(--text-caption-size) / 20px var(--font-sans);
+  cursor: pointer;
+}
+
+.action:hover {
+  background: var(--raised-hover);
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}

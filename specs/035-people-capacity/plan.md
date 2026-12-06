@@ -38,20 +38,24 @@ src/core/planner/people/
   layout.ts         # FR-001–FR-003: sections, skill groups, lanes, pools, cell order (OLD plannerPeopleLayout.ts)
   drawer.ts         # FR-018: rows per mode, header numbers (OLD plannerDrawer.ts)
   assign.ts         # FR-015: who can drop where, the dialog lines, planned ops
+  reads.ts          # FR-023: which capacity reads a mode and layout need (built in chat A)
 src/core/planner/undo.ts, writes.ts  # + assign and estimate
 src/azdo/endpoints/work.ts           # (exists) teamCapacity, teamDaysOff; + areas tree
 src/store/capacityStore.ts    # Capacity pages and days off per team and sprint, Tasks, velocity; cache, feature `planner`
 src/store/processStore.ts     # + Activity allowed values (API-PROCX-26)
 src/store/plannerStore.ts     # + mode-driven reads, members of the planner teams (API-PPL-1), rebuild on settings change
 src/store/plannerWriter.ts    # + plan kinds "assign" and "estimate"
-src/views/plannerPanel.ts     # messages; Assign to… QuickPick; settings writes
+src/views/plannerPanel.ts     # messages; Assign to… QuickPick; settings writes; a second instance is the Capacity planner
+src/views/plannerPanelHost.ts # + createCapacityPlannerPanel (viewType romeo-azdo.capacityPlanner, opens Beside)
 package.json                  # setting romeo-azdo.planner.capacity, daysOffInMeters; command planner.assignTo (webview/context)
-src/webview/planner/          # App: layout switch, People board, drawer host, assign drag, settings dialog
+src/webview/contextMenu.ts    # + data-vscode-context for Assign to…
+src/webview/planner/          # App: `view` teams | capacity from the page's boot data; People board, drawer host, assign drag, settings dialog
 src/webview/components/
   PeopleBoard/ LoadMeter/ CapacityDrawer/ EstimateCard/   # ports
   SkillBar/                   # variant: activity / skill bar
   CapacitySettings/           # new
-  PlannerToolbar/ PlannerOptions/ PlanCardItem/ MoveDialog/   # + switch, options, warning mark and estimate click, assign lines
+  PlannerToolbar/ PlannerOptions/ PlanCardItem/ MoveDialog/   # + Capacity planner button, options, warning mark and estimate click, assign lines
+  CapacityHeader/             # Capacity planner header: By team | By person, mode + Settings…, warnings
 docs/guide/people-and-capacity.md  # new, written from guide-notes.md (last implement chat)
 docs/guide/release-planner.md, settings.md  # + a link section; the two settings
 ```
@@ -60,24 +64,24 @@ docs/guide/release-planner.md, settings.md  # + a link section; the two settings
 
 **UI**:
 
-| Component / screen                      | Path    | Reference                                  | States                                                                                        |
-| --------------------------------------- | ------- | ------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| PeopleBoard (lanes, pools, +N more)     | port    | OLD `PeopleBoard`                          | loading, empty release, no mode, open rows, everyone                                          |
-| LoadMeter                               | port    | OLD `LoadMeter`                            | under, over, no capacity (italic), days off, days off in meters                               |
-| LoadMeter in hours                      | variant | canvas board "035 People" (to draw)        | Task hours: under, over, current sprint from today                                            |
-| Team sections, skill group header + bar | variant | canvas board "035 People"                  | ok, short, no capacity (0), No skill + Open Capacity page                                     |
-| PlanCardItem warning mark               | variant | canvas board "035 People"                  | no capacity in skill                                                                          |
-| CapacityDrawer                          | variant | OLD `CapacityDrawer` + canvas "035 Drawer" | PBI: rows, selected PBI ranked, +N preview, over only; Task: skill rows open/closed; folded   |
-| EstimateCard                            | port    | OLD `EstimateCard`                         | empty, editing, invalid, writing                                                              |
-| CapacitySettings                        | new     | canvas board "035 Settings"                | no mode, Task hours, PBI estimates (velocity, ratio), map with unmapped count, source missing |
-| PlannerToolbar switch, PlannerOptions   | port    | OLD toolbar and options                    | Teams, People; drawer option greyed in People                                                 |
-| MoveDialog assign lines                 | port    | OLD drop-on-person dialog                  | moves, started, capacity line, refused                                                        |
+| Component / screen                      | Path    | Reference                                  | States                                                                                                                                                           |
+| --------------------------------------- | ------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PeopleBoard (lanes, pools, +N more)     | port    | OLD `PeopleBoard`                          | loading, empty release, no mode, open rows, everyone                                                                                                             |
+| LoadMeter                               | port    | OLD `LoadMeter`                            | under, over, no capacity (italic), days off, days off in meters                                                                                                  |
+| LoadMeter in hours                      | variant | canvas board "035 People" (to draw)        | Task hours: under, over, current sprint from today                                                                                                               |
+| Team sections, skill group header + bar | variant | canvas board "035 People"                  | ok, short, no capacity (0), No skill + Open Capacity page                                                                                                        |
+| PlanCardItem warning mark               | variant | canvas board "035 People"                  | no capacity in skill                                                                                                                                             |
+| CapacityDrawer                          | variant | OLD `CapacityDrawer` + canvas "035 Drawer" | loading; PBI: rows, selected PBI ranked, +N preview, over only; Task: skill rows open/closed; folded                                                             |
+| EstimateCard                            | port    | OLD `EstimateCard`                         | empty, editing, invalid, writing                                                                                                                                 |
+| CapacitySettings                        | new     | canvas board "035 Settings"                | no mode, Task hours, PBI estimates (velocity, ratio), map with unmapped count, values loading, values read failed, source missing, Task hours disabled (no role) |
+| Capacity planner header, PlannerOptions | variant | canvas board "035 People"                  | By team, By person, Off, warnings; Release planner toolbar button                                                                                                |
+| MoveDialog assign lines                 | port    | OLD drop-on-person dialog                  | moves, started, capacity line, refused                                                                                                                           |
 
 Assign to… is a native QuickPick (no design).
 
 ## Decisions
 
-- **Settings key**: `romeo-azdo.planner.capacity` is `{ "<org>/<project>": { mode, estimateField?, conversion, checkPersonActivities, teams: { "<team>": { source, map } } } }`, application scope as the other planner settings; the dialog writes it, hand edits rebuild the model with no request (FR-005). Rejected: workspace settings (a planner is per connection, not per folder).
+- **Settings key**: `romeo-azdo.planner.capacity` is `{ "<org>/<project>": { mode, estimateField?, conversion, checkPersonActivities, skillRules: [{ source, value, activity? }] } }` (no mode = Off; owner decision 8: rules project-wide, replacing chat A's per-team `teams` map), application scope as the other planner settings; the dialog writes it, hand edits rebuild the model with no request (FR-005). Rejected: workspace settings (a planner is per connection, not per folder).
 - **Identity**: match Capacity members, team members and `System.AssignedTo` by identity id, then sign-in name (API-TEAM-19, API-PPL-1). People known only by an assignment (not members, no capacity) get a lane with load only.
 - **Sprints read**: Capacity from the team's current sprint to the release's last; past and projected sprints are not read (load only), as OLD decided.
 - **Velocity**: estimate totals of the team's Completed-category PBIs whose iteration is one of the team's last N past sprints, by their current iteration (no history read); rejected the revision history (one request per item).
@@ -87,8 +91,12 @@ Assign to… is a native QuickPick (no design).
 - **Assign to…**: `data-vscode-context` on cards (`plannerCard`, `planEditing`, `pbiMode`) and a `webview/context` entry; the host shows a QuickPick ranked by `candidates.ts`, search over the planner teams' members. Picked cards: one dialog for all.
 - **Assign write**: one PATCH per item `[test /rev, replace|remove /fields/System.AssignedTo]` plus the iteration when the People drop changes sprint; Tasks untouched. Undo: the old identity (or none) on a fresh read.
 - **Estimate write**: `[test /rev, add /fields/<estimate field>]`; an empty value removes it.
-- **Skill source values for the map**: field picklist values (API-PROCX-26), tags (API-WI-13), area tree, or the pattern's captures over the loaded PBIs: read only while the dialog shows that source.
+- **Values for a rule**: field picklist values (API-PROCX-26), tags (API-WI-13), area tree, or the pattern's captures over the loaded PBIs: read only while a rule of that source is edited.
+- **By person** (owner decision 7): `people/layout.ts` builds both groupings from the same cells; option `grouping` kept.
+- **Level name** (owner decision 9): labels take the requirement level's type name from the process (032/FR-006), never "PBI".
+- **Links**: Task hours → learn.microsoft.com capacity docs; disabled reason → our guide's "Why is Task hours unavailable?" (T025).
 
+- **Capacity planner panel** (owner decision 10): a second `PlannerPanel` on the same `PlannerStore` and writer (one plan, one Changes list, one Undo), its own lock and viewType, the same webview bundle booted with `view: "capacity"`; the store reads while either panel is shown (visible = OR); capacity reads while the Capacity planner or the drawer is shown. Card menus' `when` cover both webviewIds. Rejected: a Teams | People switch (OLD), since managers want both side by side.
 - **Guide**: [guide-notes.md](guide-notes.md) holds the explanations and examples agreed while specifying; tasks.md ends with a task of the last implement chat that writes the guide from it (its first lines say how), correcting the notes where the build differs.
 
 ## Data
@@ -98,11 +106,12 @@ type CapacityMode = "taskHours" | "pbiEstimates";
 type Conversion =
   | { kind: "velocity"; sprints: number }
   | { kind: "ratio"; unitsPerDay: number; focus: number; hoursPerDay: number };
-type SkillSource =
-  | { kind: "tags"; tags?: string[]; prefix?: string }
-  | { kind: "area" }
-  | { kind: "field"; field: string }
-  | { kind: "title"; pattern: string };
+type SkillRule = {
+  source: "tag" | "tagPrefix" | "area" | "field" | "title";
+  field?: string;
+  value: string; // tag, prefix, area path, field value or pattern
+  activity?: string; // none: the value (or capture) names it
+};
 type Availability = {
   person: string;
   team: string;
@@ -131,9 +140,9 @@ type Candidate = {
 
 ## Messages
 
-- Webview → host: `layout {teams|people}`, `capacityNeeded {visible}`, `assignDrop {ids, person?, sprint?}`, `assignWrite`, `estimateWrite {id, value}`, `capacitySettings {value}`, `skillValues {team, source}`, `openCapacityPage {team, sprint}`.
-- Host → webview: `capacity {availability, loads, velocity, activities}` (with `plan`), `skillValues {team, values}`, `writeProgress`/`writeResult` as 032.
-- Command: `romeo-azdo.planner.assignTo` (webview/context only). Settings: `romeo-azdo.planner.capacity`, `romeo-azdo.planner.daysOffInMeters`. Kept options: `layout`, `drawer`, `everyone`, drawer height/sort/folded/overOnly.
+- Webview → host: `openCapacityPlanner`, `grouping {team|person}`, `capacityNeeded {visible}`, `assignDrop {ids, person?, sprint?}`, `assignWrite`, `estimateWrite {id, value}`, `capacitySettings {value}`, `skillValues {source, field?}`, `openCapacityPage {team, sprint}`.
+- Host → webview: `capacity {availability, loads, velocity, activities}` (with `plan`), `skillValues {source, values}`, `writeProgress`/`writeResult` as 032.
+- Command: `romeo-azdo.planner.assignTo` (webview/context only). Settings: `romeo-azdo.planner.capacity`, `romeo-azdo.planner.daysOffInMeters`. Kept options: `layout`, `grouping`, `drawer`, `everyone`, drawer height/sort/folded/overOnly.
 
 ## Checks
 

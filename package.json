@@ -178,6 +178,15 @@
         }
       },
       {
+        "command": "romeo-azdo.capacityPlanner.open",
+        "title": "Open the capacity planner",
+        "category": "Romeo",
+        "icon": {
+          "light": "media/icons/release-planner-light.svg",
+          "dark": "media/icons/release-planner-dark.svg"
+        }
+      },
+      {
         "command": "romeo-azdo.statusBar.open",
         "title": "Open the work item of the branch",
         "category": "Romeo"

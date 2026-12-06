@@ -7,16 +7,17 @@ export type Conversion =
   | { kind: "velocity"; sprints: number }
   | { kind: "ratio"; unitsPerDay: number; focus: number; hoursPerDay: number };
 
-export type SkillSource =
-  | { kind: "tags"; tags?: string[]; prefix?: string }
-  | { kind: "area" }
-  | { kind: "field"; field: string }
-  | { kind: "title"; pattern: string };
+export type SkillRuleSource = "tag" | "tagPrefix" | "area" | "field" | "title";
 
-export interface TeamCapacitySettings {
-  source?: SkillSource;
-  /** Source value (a tag, an area, a field value, a match) → Activity value. */
-  map: Record<string, string>;
+/** One project-wide rule, in order: where a skill comes from and which Activity it names. */
+export interface SkillRule {
+  source: SkillRuleSource;
+  /** The field reference, for `source: "field"`. */
+  field?: string;
+  /** A tag, prefix, area path, field value or pattern. */
+  value: string;
+  /** None: the value (or the capture) names the Activity. */
+  activity?: string;
 }
 
 export interface ProjectCapacity {
@@ -26,7 +27,7 @@ export interface ProjectCapacity {
   estimateField?: string;
   conversion: Conversion;
   checkPersonActivities: boolean;
-  teams: Record<string, TeamCapacitySettings>;
+  skillRules: SkillRule[];
 }
 
 export const DEFAULT_VELOCITY_SPRINTS = 3;
@@ -60,62 +61,44 @@ export function cleanConversion(raw: unknown): Conversion {
   return { kind: "velocity", sprints: Math.max(1, Math.floor(sprints)) };
 }
 
-export function cleanSource(raw: unknown): SkillSource | undefined {
-  if (!isObject(raw)) return undefined;
-  switch (raw.kind) {
-    case "tags": {
-      const tags = Array.isArray(raw.tags)
-        ? raw.tags.map(text).filter((t): t is string => t !== undefined)
-        : undefined;
-      const prefix = text(raw.prefix);
-      return {
-        kind: "tags",
-        ...(tags && tags.length ? { tags } : {}),
-        ...(prefix ? { prefix } : {}),
-      };
-    }
-    case "area":
-      return { kind: "area" };
-    case "field": {
-      const field = text(raw.field);
-      return field ? { kind: "field", field } : undefined;
-    }
-    case "title": {
-      const pattern = text(raw.pattern);
-      return pattern ? { kind: "title", pattern } : undefined;
-    }
-    default:
-      return undefined;
-  }
-}
+const SOURCES: readonly SkillRuleSource[] = ["tag", "tagPrefix", "area", "field", "title"];
 
-function cleanTeam(raw: unknown): TeamCapacitySettings {
-  const o = isObject(raw) ? raw : {};
-  const map: Record<string, string> = {};
-  if (isObject(o.map)) {
-    for (const [key, value] of Object.entries(o.map)) {
-      const activity = text(value);
-      if (activity) map[key] = activity;
+export function cleanSkillRule(raw: unknown): SkillRule | undefined {
+  if (!isObject(raw)) return undefined;
+  const source = SOURCES.find((x) => x === raw.source);
+  const value = text(raw.value);
+  if (!source || !value) return undefined;
+  const field = text(raw.field);
+  if (source === "field" && !field) return undefined;
+  if (source === "title") {
+    try {
+      new RegExp(value);
+    } catch {
+      return undefined;
     }
   }
-  const source = cleanSource(o.source);
-  return { ...(source ? { source } : {}), map };
+  const activity = text(raw.activity);
+  return {
+    source,
+    ...(source === "field" && field ? { field } : {}),
+    value,
+    ...(activity ? { activity } : {}),
+  };
 }
 
 /** The settings of one project (`<org>/<project>`) from the raw value of the setting. */
 export function readCapacitySettings(raw: unknown, projectKey: string): ProjectCapacity {
   const entry = isObject(raw) && isObject(raw[projectKey]) ? raw[projectKey] : {};
   const mode = entry.mode === "taskHours" || entry.mode === "pbiEstimates" ? entry.mode : undefined;
-  const teams: Record<string, TeamCapacitySettings> = {};
-  if (isObject(entry.teams)) {
-    for (const [name, value] of Object.entries(entry.teams)) teams[name] = cleanTeam(value);
-  }
+  const skillRules = Array.isArray(entry.skillRules)
+    ? entry.skillRules.map(cleanSkillRule).filter((r): r is SkillRule => r !== undefined)
+    : [];
   const estimateField = text(entry.estimateField);
   return {
     ...(mode ? { mode } : {}),
     ...(estimateField ? { estimateField } : {}),
     conversion: cleanConversion(entry.conversion),
     checkPersonActivities: entry.checkPersonActivities === true,
-    teams,
+    skillRules,
   };
 }

@@ -103,14 +103,22 @@ import { registerTimelineCommand } from "./commands/timeline";
 import { PlannerStore } from "./store/plannerStore";
 import { samePath } from "./core/sprints/paths";
 import { PlannerWriter } from "./store/plannerWriter";
-import { PlannerPanel, plannerFeatureHandler, plannerFooter } from "./views/plannerPanel";
 import {
+  PlannerPanel,
+  plannerFeatureHandler,
+  plannerFooter,
+  type PlannerPanelLike,
+  type PlannerRouted,
+} from "./views/plannerPanel";
+import {
+  createCapacityPlannerPanel,
   createPlannerPanel,
   openPlannerItem,
   pickPlannerRelease,
+  saveCapacitySettings,
   saveEpicColour,
 } from "./views/plannerPanelHost";
-import { registerPlannerCommand } from "./commands/planner";
+import { registerCapacityPlannerCommand, registerPlannerCommand } from "./commands/planner";
 import { registerPlannerLinkCommands } from "./commands/plannerLinks";
 import { GlossaryStore } from "./store/glossaryStore";
 import { GlossaryPanel } from "./views/glossaryPanel";
@@ -244,6 +252,7 @@ import {
   affectsTimeline,
   affectsPlanner,
   plannerCapacitySetting,
+  plannerDaysOffInMeters,
   plannerSettings,
   plannerLockMinutes,
   affectsAvatars,
@@ -1713,6 +1722,7 @@ export function activate(context: vscode.ExtensionContext): void {
     connection: () => connection.ready?.connection,
     settings: plannerSettings,
     capacity: plannerCapacitySetting,
+    daysOffInMeters: plannerDaysOffInMeters,
     followed: () => {
       const c = connection.ready?.connection;
       return c ? followedTeams(c.org, c.project) : undefined;
@@ -1760,59 +1770,96 @@ export function activate(context: vscode.ExtensionContext): void {
   const plannerFeatures = plannerFeatureHandler({
     store: plannerStore,
     writer: plannerWriter,
-    post: (m) => plannerPanel.send(m),
+    post: (m) => {
+      plannerPanel.send(m);
+      capacityPanel.send(m);
+    },
+    openCapacityPlanner: () => capacityPanel.open(),
     pickRelease: pickPlannerRelease,
     setEpicColour: saveEpicColour,
     openItem: openPlannerItem,
-  });
-  const plannerPanel = new PlannerPanel({
-    createPanel: createPlannerPanel(context.extensionUri),
-    plan: () => plannerStore.state.plan?.snapshot,
-    loading: () => plannerStore.state.loading,
-    error: () => plannerStore.state.error,
-    footer: () => plannerFooter(plannerStore.state),
-    options: () => plannerStore.options,
-    unread: () => plannerStore.state.unread,
-    capacity: () => plannerStore.capacity,
-    changes: () => plannerWriter.changes(),
-    dateFields: () => {
-      const f = plannerStore.state.plan?.dateFields;
-      return !!f && (!!f.start || !!f.target);
+    saveCapacity: (value) => {
+      const c = connection.ready?.connection;
+      return c ? saveCapacitySettings(`${c.org}/${c.project}`, value) : undefined;
     },
-    dateMismatches: () => plannerWriter.mismatches(),
-    dateFieldProblems: () => plannerStore.state.plan?.dateFieldProblems,
-    epicColours: () => {
-      const chosen = plannerStore.state.plan?.epicColours;
-      return chosen
-        ? Object.fromEntries(
-            Object.entries(chosen).filter((e): e is [string, string] => typeof e[1] === "string"),
-          )
-        : undefined;
-    },
-    lockAfterMinutes: plannerLockMinutes,
-    notice: (text) => void vscode.window.showInformationMessage(text),
-    onMessage: (m) =>
-      void plannerFeatures(m).catch(
-        (e: unknown) =>
-          void vscode.window.showErrorMessage(e instanceof Error ? e.message : String(e)),
-      ),
   });
+  // The Release planner and the Capacity planner (035) are two panels of one store and one writer, each with its own
+  // lock. Which of them asked for the capacity reads is kept apart: the store reads while either does.
+  const wantsCapacity = { release: false, capacity: false };
+  const newPlannerPanel = (createPanel: () => PlannerPanelLike, from: "release" | "capacity") =>
+    new PlannerPanel({
+      createPanel,
+      plan: () => plannerStore.state.plan?.snapshot,
+      loading: () => plannerStore.state.loading,
+      error: () => plannerStore.state.error,
+      footer: () => plannerFooter(plannerStore.state),
+      options: () => plannerStore.options,
+      unread: () => plannerStore.state.unread,
+      capacity: () => plannerStore.capacity,
+      changes: () => plannerWriter.changes(),
+      dateFields: () => {
+        const f = plannerStore.state.plan?.dateFields;
+        return !!f && (!!f.start || !!f.target);
+      },
+      dateMismatches: () => plannerWriter.mismatches(),
+      dateFieldProblems: () => plannerStore.state.plan?.dateFieldProblems,
+      epicColours: () => {
+        const chosen = plannerStore.state.plan?.epicColours;
+        return chosen
+          ? Object.fromEntries(
+              Object.entries(chosen).filter((e): e is [string, string] => typeof e[1] === "string"),
+            )
+          : undefined;
+      },
+      lockAfterMinutes: plannerLockMinutes,
+      notice: (text) => void vscode.window.showInformationMessage(text),
+      onMessage: (m: PlannerRouted) => {
+        if (m.type === "capacityNeeded") {
+          wantsCapacity[from] = m.visible;
+          plannerStore.setCapacityNeeded(wantsCapacity.release || wantsCapacity.capacity);
+          return;
+        }
+        void plannerFeatures(m).catch(
+          (e: unknown) =>
+            void vscode.window.showErrorMessage(e instanceof Error ? e.message : String(e)),
+        );
+      },
+    });
+  const plannerPanel = newPlannerPanel(createPlannerPanel(context.extensionUri), "release");
+  const capacityPanel = newPlannerPanel(
+    createCapacityPlannerPanel(context.extensionUri),
+    "capacity",
+  );
+  const eitherVisible = (): boolean => plannerPanel.visible || capacityPanel.visible;
   context.subscriptions.push(
     plannerPanel,
+    capacityPanel,
     plannerStore.onDidChange((c) => {
-      if (!plannerPanel.isOpen) return;
-      if (c.kind === "capacity") plannerPanel.sendCapacity();
-      else plannerPanel.update();
+      for (const panel of [plannerPanel, capacityPanel]) {
+        if (!panel.isOpen) continue;
+        if (c.kind === "capacity") panel.sendCapacity();
+        else panel.update();
+      }
     }),
     plannerPanel.onDidChangeVisible((v) => {
-      plannerStore.setVisible(v);
+      if (!v) wantsCapacity.release = false;
+      plannerStore.setVisible(eitherVisible());
+      if (!v && eitherVisible())
+        plannerStore.setCapacityNeeded(wantsCapacity.release || wantsCapacity.capacity);
       if (v) void plannerStore.returned(); // a tab brought back reads what changed (PLANNER-187)
     }),
+    capacityPanel.onDidChangeVisible((v) => {
+      if (!v) wantsCapacity.capacity = false;
+      plannerStore.setVisible(eitherVisible());
+      if (!v && eitherVisible())
+        plannerStore.setCapacityNeeded(wantsCapacity.release || wantsCapacity.capacity);
+      if (v) void plannerStore.returned();
+    }),
     vscode.window.onDidChangeWindowState((s) => {
-      if (s.focused && plannerPanel.visible) void plannerStore.returned();
+      if (s.focused && eitherVisible()) void plannerStore.returned();
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (affectsPlanner(e) && plannerPanel.visible) {
+      if (affectsPlanner(e) && eitherVisible()) {
         if (e.affectsConfiguration("romeo-azdo.planner.dateFields")) plannerStore.rebuild();
         else if (
           e.affectsConfiguration("romeo-azdo.planner.capacity") ||
@@ -1824,6 +1871,7 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
   );
   registerPlannerCommand(context, { panel: plannerPanel });
+  registerCapacityPlannerCommand(context, { panel: capacityPanel });
   registerPlannerLinkCommands(context, {
     items: () => plannerStore.state.plan?.model.items ?? [],
     editing: () => plannerPanel.isOpen && !plannerPanel.locked,
