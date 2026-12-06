@@ -1,4 +1,4 @@
-import { queryIds } from "../azdo/endpoints/wiql";
+import { queryIds, queryLinks } from "../azdo/endpoints/wiql";
 import {
   iterationTree,
   linksChangedSince,
@@ -744,7 +744,11 @@ export class PlannerStore {
     levels: PlannerLevels,
   ): Promise<WorkItem[]> {
     const { gateway, disk } = this.deps;
-    const head = await readWorkItems(gateway, c.org, ids, { fields: FRESH_FIELDS });
+    // The links between items are read fresh with the revisions: adding one raises no `rev` (API-WI-5).
+    const [head, links] = await Promise.all([
+      readWorkItems(gateway, c.org, ids, { fields: FRESH_FIELDS }),
+      queryLinks(gateway, c.org, c.project, ids),
+    ]);
     const heads = new Map(head.map((h) => [h.id, h]));
     const readable = ids.filter((id) => heads.has(id));
     // The Features and Epics (card and group levels) come with their relations, not with `fields`
@@ -786,7 +790,9 @@ export class PlannerStore {
       const fields = { ...full.fields, ...h.fields };
       // No parent now: the kept copy's parent is stale (the swap kept the rev).
       if (!("System.Parent" in h.fields)) delete fields["System.Parent"];
-      return [{ id, rev: h.rev, fields } as WorkItem];
+      // A Feature or Epic keeps all its relations (children too); the others get their links.
+      const rels = relations.get(id)?.relations ?? links.get(id) ?? [];
+      return [{ id, rev: h.rev, fields, relations: rels } as WorkItem];
     });
   }
 }

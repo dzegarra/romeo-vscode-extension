@@ -36,7 +36,8 @@ const fmt = (value: number): string => String(Math.round(value * 100) / 100);
 // Rule PLANNER-56
 /**
  * The path through the points with rounded corners (radius 6, sharp when a piece is shorter than about 4 px), the
- * line cut `head` pixels before the last point so it stops where the head starts (the head is a marker of 6 px)
+ * line cut `head` pixels before the last point so it stops where the head starts (the head is a marker of 6 px), less
+ * when the last piece is shorter, so it never turns back
  */
 export function roundedPath(points: readonly Pt[], radius = RADIUS, head = HEAD): string {
   const pts = points.map((point) => ({ ...point }));
@@ -44,8 +45,11 @@ export function roundedPath(points: readonly Pt[], radius = RADIUS, head = HEAD)
     const last = pt(pts, pts.length - 1);
     const before = pt(pts, pts.length - 2);
     const length = Math.hypot(last.x - before.x, last.y - before.y) || 1;
-    last.x -= ((last.x - before.x) / length) * head;
-    last.y -= ((last.y - before.y) / length) * head;
+    // A last piece shorter than the head (into a card from the row gap, CHANNEL px away) is cut short of its corner,
+    // not past it: past it the line turns back and the head points away, at the next card. The head overlaps the edge.
+    const cut = Math.min(head, Math.max(0, length - 1));
+    last.x -= ((last.x - before.x) / length) * cut;
+    last.y -= ((last.y - before.y) / length) * cut;
   }
   let d = `M ${fmt(pt(pts, 0).x)} ${fmt(pt(pts, 0).y)}`;
   for (let index = 1; index < pts.length - 1; index += 1) {

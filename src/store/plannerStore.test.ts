@@ -57,6 +57,9 @@ function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[
   const revs = new Map<number, number>();
   const answers: Answers = { changed: [], links: [], inPlan: [] };
   const kids = new Map<number, number[]>([[271, [211, 215, 28]]]);
+  /** Dependency links the link query answers: [predecessor, successor]. */
+  const deps: [number, number][] = [];
+  const linkQueries: string[] = [];
   const { gateway, calls } = makeGateway((url, init) => {
     const path = decodeURIComponent(url.pathname);
     if (path.endsWith("/_apis/teams")) return { body: loadFixture("_org/myTeams.json") };
@@ -70,6 +73,30 @@ function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[
       return { body: loadFixture(`${FX}/iteration-tree.json`) };
     if (path.endsWith("/_apis/wit/wiql")) {
       const body = JSON.parse(bodyOf(init)) as { query: string };
+      if (body.query.includes("FROM WorkItemLinks")) {
+        linkQueries.push(body.query);
+        return {
+          body: {
+            workItemRelations: deps.flatMap(([from, to]) => [
+              {
+                rel: null,
+                source: null,
+                target: { id: from, url: `https://x/_apis/wit/workItems/${from}` },
+              },
+              {
+                rel: "System.LinkTypes.Dependency-Forward",
+                source: { id: from },
+                target: { id: to, url: `https://x/_apis/wit/workItems/${to}` },
+              },
+              {
+                rel: "System.LinkTypes.Dependency-Reverse",
+                source: { id: to },
+                target: { id: from, url: `https://x/_apis/wit/workItems/${from}` },
+              },
+            ]),
+          },
+        };
+      }
       wiqls.push(body.query);
       const ids = body.query.includes("ChangedDate")
         ? answers.changed
@@ -182,7 +209,20 @@ function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[
     disk: new DiskCache(disk.store),
     today: () => dayOfDate(new Date("2026-12-08")),
   });
-  return { store, calls, batches, wiqls, revs, memory, gateway, disk, answers, settings };
+  return {
+    store,
+    calls,
+    batches,
+    wiqls,
+    revs,
+    memory,
+    gateway,
+    disk,
+    answers,
+    settings,
+    deps,
+    linkQueries,
+  };
 }
 
 const full = (b: { fields?: string[] }): boolean => b.fields?.includes("System.Title") ?? false;
@@ -223,12 +263,29 @@ describe("planner store: load (032 FR-015)", () => {
     expect(own.every((r) => r.feature === "releasePlanner")).toBe(true);
   });
 
+  it("reads the links fresh at each load: a dependency added with no new rev shows", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    expect(t.linkQueries.length).toBeGreaterThan(0);
+    expect(t.linkQueries[0]).toContain("System.LinkTypes.Dependency-Forward");
+    expect(
+      t.store.state.plan!.snapshot.items.find((i) => i.id === 354)?.predecessorIds,
+    ).toBeUndefined();
+    await new Promise((r) => setTimeout(r, 0));
+    t.deps.push([353, 354]); // linked in Azure DevOps: no rev changes (API-WI-5)
+    await t.store.load();
+    const items = t.store.state.plan!.snapshot.items;
+    expect(items.find((i) => i.id === 354)?.predecessorIds).toEqual([353]);
+  });
+
   it("warm reload: the metadata is cached and only the changed items are read in full", async () => {
     const t = setup();
     t.store.setVisible(true);
     await t.store.load();
     await new Promise((r) => setTimeout(r, 0)); // the disk writes are not awaited
     const before = t.calls.length;
+    const linksBefore = t.linkQueries.length;
     t.batches.length = 0;
     t.revs.set(353, 99); // changed in Azure DevOps
     await t.store.load();
@@ -236,7 +293,11 @@ describe("planner store: load (032 FR-015)", () => {
     expect(requests.filter((r) => r.endsWith("/_apis/work/teamsettings")).length).toBe(0);
     expect(requests.some((r) => r.includes("/_apis/work/"))).toBe(false);
     expect(requests.some((r) => r.includes("classificationnodes"))).toBe(false);
-    expect(requests.filter((r) => r.endsWith("/wiql"))).toHaveLength(1);
+    // The plan query, and the links (read fresh at each round, API-WI-5)
+    expect(requests.filter((r) => r.endsWith("/wiql"))).toHaveLength(
+      1 + t.linkQueries.length - linksBefore,
+    );
+    expect(t.linkQueries.length).toBeGreaterThan(linksBefore);
     const fulls = t.batches.filter(full);
     expect(fulls).toHaveLength(1);
     expect(fulls[0]!.ids).toEqual([353]);
