@@ -3,7 +3,7 @@
 // matched as substrings); FORBIDDEN_ALLOW lists whole lowercase tokens that are allowed even if
 // they contain one. Locally each finding also shows the line it was found on; on CI (whose logs
 // may be public) the output never shows a matched word or its line, only the object type, the
-// place and the line number.
+// place, the line number and the commit.
 import { execFileSync, spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
@@ -74,9 +74,28 @@ function readObjects(shas) {
 
 const isBinary = (buf) => buf.subarray(0, 8000).includes(0);
 
+/** The commit that first added a blob or tree to the scanned history (short hash), or "?". */
+function firstCommitWith(sha, cache) {
+  if (!cache.has(sha)) {
+    const out = git([
+      "log",
+      "-t",
+      "--reverse",
+      "--format=%h",
+      `--find-object=${sha}`,
+      "HEAD",
+      "--tags",
+    ]);
+    cache.set(sha, out.split("\n").find(Boolean) ?? "?");
+  }
+  return cache.get(sha);
+}
+
 /** Scans the repository; returns the findings as printable strings (the text only if showText). */
 export function scanRepository(words, allow, showText = false) {
   const findings = [];
+  const commits = new Map();
+  const inCommit = (sha) => `first in commit ${firstCommitWith(sha, commits)}`;
   const withText = (lines, n) => (showText ? `: ${lines[n - 1].trim()}` : "");
   // The history being tested and our tags, not every ref: on CI the clone also holds other
   // branches, such as Dependabot's, whose messages quote upstream commit hashes.
@@ -91,7 +110,9 @@ export function scanRepository(words, allow, showText = false) {
   for (const o of listed) {
     if (o.path && lineHasForbidden(o.path, words, allow)) {
       const text = showText ? `: ${o.path}` : "";
-      findings.push(`path: object ${o.sha.slice(0, 10)} (a path of a tree or blob)${text}`);
+      findings.push(
+        `path: object ${o.sha.slice(0, 10)} (a path of a tree or blob), ${inCommit(o.sha)}${text}`,
+      );
     }
   }
   for (const obj of readObjects([...paths.keys()])) {
@@ -101,7 +122,9 @@ export function scanRepository(words, allow, showText = false) {
       const text = obj.body.toString("utf8");
       const lines = text.split(/\r?\n/);
       for (const n of findForbiddenLines(text, words, allow)) {
-        findings.push(`blob ${short} ${paths.get(obj.sha) ?? ""} line ${n}${withText(lines, n)}`);
+        findings.push(
+          `blob ${short} ${paths.get(obj.sha) ?? ""} line ${n}, ${inCommit(obj.sha)}${withText(lines, n)}`,
+        );
       }
     } else if (obj.type === "commit" || obj.type === "tag") {
       // Header lines carry author, committer and tagger names and e-mails; the rest is the message.
