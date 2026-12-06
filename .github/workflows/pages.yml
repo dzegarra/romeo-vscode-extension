@@ -5,8 +5,12 @@ name: Spec progress page
 on:
   push:
     branches: [main]
+    # The page reads only these three files of each spec (the "last change" date excepted, which a
+    # change to any other file of the spec moves; it is updated by the next publish).
     paths:
-      - "specs/**"
+      - "specs/*/spec.md"
+      - "specs/*/plan.md"
+      - "specs/*/tasks.md"
       - "scripts/spec-dashboard.mjs"
       - ".github/workflows/pages.yml"
   workflow_dispatch:

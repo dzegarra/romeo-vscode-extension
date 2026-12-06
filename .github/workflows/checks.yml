@@ -1,0 +1,44 @@
+name: Checks
+
+# The checks every change needs, specs and docs included: forbidden words and formatting (oxfmt also
+# formats Markdown). The build and the tests are in ci.yml, which skips changes that cannot affect them.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  forbidden-words:
+    name: forbidden words
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+      # Prints only the type, place, line and commit of a match, never the word. Without the secret
+      # (a pull request from a fork) it is skipped; on a push to main a missing secret fails.
+      - run: node scripts/check-words.mjs
+        env:
+          FORBIDDEN_WORDS: ${{ secrets.FORBIDDEN_WORDS }}
+          FORBIDDEN_ALLOW: ${{ secrets.FORBIDDEN_ALLOW }}
+
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+      # Only oxfmt, at the version package.json pins, instead of a full `npm ci`.
+      - run: npx --yes "oxfmt@$(node -p "require('./package.json').devDependencies.oxfmt")" --check
