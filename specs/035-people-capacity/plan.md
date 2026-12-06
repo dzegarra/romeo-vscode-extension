@@ -52,7 +52,8 @@ src/webview/components/
   SkillBar/                   # variant: activity / skill bar
   CapacitySettings/           # new
   PlannerToolbar/ PlannerOptions/ PlanCardItem/ MoveDialog/   # + switch, options, warning mark and estimate click, assign lines
-docs/guide/release-planner.md
+docs/guide/people-and-capacity.md  # new, written from guide-notes.md (last implement chat)
+docs/guide/release-planner.md, settings.md  # + a link section; the two settings
 ```
 
 **Structure Decision**: a `people/` folder keeps capacity apart from 032–034's move logic, so OLD's tests port into one place; one store for every capacity read so the cache and budget sit together; writes stay on 032's single path.
@@ -87,6 +88,8 @@ Assign to… is a native QuickPick (no design).
 - **Assign write**: one PATCH per item `[test /rev, replace|remove /fields/System.AssignedTo]` plus the iteration when the People drop changes sprint; Tasks untouched. Undo: the old identity (or none) on a fresh read.
 - **Estimate write**: `[test /rev, add /fields/<estimate field>]`; an empty value removes it.
 - **Skill source values for the map**: field picklist values (API-PROCX-26), tags (API-WI-13), area tree, or the pattern's captures over the loaded PBIs: read only while the dialog shows that source.
+
+- **Guide**: [guide-notes.md](guide-notes.md) holds the explanations and examples agreed while specifying; tasks.md ends with a task of the last implement chat that writes the guide from it (its first lines say how), correcting the notes where the build differs.
 
 ## Data
 
