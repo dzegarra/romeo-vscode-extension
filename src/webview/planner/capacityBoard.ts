@@ -4,10 +4,10 @@
 import { createElement } from "react";
 import type { Day } from "../../core/planner/dates.ts";
 import { unitsOfHours } from "../../core/planner/people/conversion.ts";
+import { personMeter as personMeterOf } from "../../core/planner/people/personMeter.ts";
 import {
   daysOffIn,
   teamHours,
-  totalHours,
   workingDaysOf,
   type Availability,
 } from "../../core/planner/people/availability.ts";
@@ -20,7 +20,15 @@ import {
   type PeopleLane,
   type SprintMeter,
 } from "../../core/planner/people/layout.ts";
-import { meterOf, type LoadItem, type Meter } from "../../core/planner/people/load.ts";
+import { peopleSkills } from "../../core/planner/people/skills.ts";
+import {
+  activityNeeds,
+  itemsInActivity,
+  itemsOfPersonIn,
+  meterOf,
+  type LoadItem,
+  type Meter,
+} from "../../core/planner/people/load.ts";
 import type {
   CadenceSprint,
   CapacityData,
@@ -29,7 +37,8 @@ import type {
   PlanType,
 } from "../plannerProtocol.ts";
 import { Avatar } from "../components/Avatar/Avatar.tsx";
-import type { LoadMeterModel } from "../components/LoadMeter/LoadMeter.tsx";
+import { amountText, type LoadMeterModel } from "../components/LoadMeter/LoadMeter.tsx";
+import { skillMeterOf } from "../components/SkillBar/SkillBar.tsx";
 import type {
   PeopleAxisRow,
   PeopleBoardLabels,
@@ -42,6 +51,7 @@ import type { PlanItemModel } from "../components/PlanCard/planCardTypes.ts";
 import { TeamBadge } from "../components/TeamBadge/TeamBadge.tsx";
 import type { TypeInfo } from "../components/types.ts";
 import { teamsOf } from "./board.ts";
+import type { DropLane } from "./capacityDrop.ts";
 
 /** Pixels per day of the board: a two-week sprint is 180 px. */
 export const PX_PER_DAY = 180 / 14;
@@ -81,6 +91,8 @@ export interface CapacityBoardInput {
   /** The Unassigned section of By person is open though it has many items. */
   unassignedOpen: boolean;
   onToggleUnassigned?: () => void;
+  /** The Capacity page action of the No skill group: the team and the sprint's iteration path (or name). */
+  onOpenCapacityPage?: (team: string, sprint: string) => void;
 }
 
 export interface CapacityBoardModel {
@@ -98,6 +110,8 @@ export interface CapacityBoardModel {
   noVelocity: string[];
   /** Every lane key, and those whose cells hide cards (for "Fold all"). */
   laneKeys: string[];
+  /** What a drop on each lane means (035/FR-015), by lane key. */
+  dropLanes: ReadonlyMap<string, DropLane>;
 }
 
 interface TeamSpan {
@@ -169,15 +183,16 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         ? `${requirement} estimates`
         : undefined;
 
-  // Axis: one row per cadence, the first team of each leading it.
+  // Axis: one row per cadence, led by the badges of its teams shown (teams with the same sprint dates share one).
   const axisRows: PeopleAxisRow[] = plan.cadences
     .filter((c) => c.teams.some((t) => (shown.length ? shown : teams).includes(t)))
     .map((c) => {
-      const team = c.teams.find((t) => (shown.length ? shown : teams).includes(t)) ?? "";
+      const rowTeams = c.teams.filter((t) => (shown.length ? shown : teams).includes(t));
+      const team = rowTeams[0] ?? "";
       const own = spans.get(team) ?? spansOf(plan, team, origin);
       return {
         key: c.key,
-        team,
+        teams: rowTeams,
         columns: own.map((sp) => ({
           key: String(sp.sprint.start),
           label: sp.sprint.name,
@@ -194,14 +209,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
   // The plan's own assignees (every mode, capacity Off too): their names, and a lane for each.
   for (const i of plan.items)
     if (i.assignee && !names.has(i.assignee.key)) names.set(i.assignee.key, i.assignee.name);
-  const members = new Map<string, { teams: Set<string>; skills: Record<string, Set<string>> }>();
-  for (const a of capacity?.availability ?? []) {
-    const m = members.get(a.person) ?? { teams: new Set(), skills: {} };
-    m.teams.add(a.team);
-    const set = (m.skills[a.team] ??= new Set());
-    for (const [act, hours] of Object.entries(a.hours)) if (act !== "" && hours > 0) set.add(act);
-    members.set(a.person, m);
-  }
+  const members = peopleSkills(capacity?.availability ?? []);
   const loads = capacity?.loads ?? [];
   const loadOf = new Map(loads.map((l) => [l.item.id, l.item]));
   const cardsRaw = plan.items.filter(
@@ -217,6 +225,9 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
       team: i.lane,
       sprint: nameKey(i.iterationPath),
       ...(assignee ? { assignee } : {}),
+      ...(capacity?.skills?.[String(i.id)]
+        ? { skill: capacity.skills[String(i.id)] as string }
+        : {}),
     };
   });
   const layoutInput: PeopleInput = {
@@ -248,10 +259,17 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
   const velocityOfTeam = (team: string): number | undefined =>
     capacity?.velocity.find((v) => v.team === team)?.value;
   const availability = capacity?.availability ?? [];
+  const meterData = {
+    availability,
+    loads,
+    velocity: capacity?.velocity ?? [],
+    ...(conversion ? { conversion } : {}),
+    ...(capacity?.daysOffInMeters ? { daysOffInMeters: true } : {}),
+  };
+  const sprintReads = (person: string, team: string, sprint: CadenceSprint) =>
+    personMeterOf(meterData, mode ?? "pbiEstimates", [person], team, sprint);
   const availOf = (person: string, team: string, sprint: CadenceSprint): Availability | undefined =>
-    availability.find(
-      (a) => a.person === person && a.team === team && nameKey(a.sprint) === nameKey(sprint.name),
-    );
+    sprintReads(person, team, sprint).availability;
   const itemsIn = (team: string, sprint: CadenceSprint, who?: string): LoadItem[] =>
     loads
       .filter(
@@ -261,47 +279,35 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           (who === undefined || l.item.assignee === who),
       )
       .map((l) => l.item);
-  /** Capacity of a person in a sprint of a team, in the unit of the mode; none: not known. */
-  const capacityOf = (
-    person: string,
-    team: string,
-    sprint: CadenceSprint,
-  ): { value: number; full: number } | undefined => {
-    const a = availOf(person, team, sprint);
-    if (!a || !mode) return undefined;
-    const hours = totalHours(a);
-    const sprintDays = { path: sprint.name, start: sprint.start, finish: sprint.end };
-    const withOff = workingDaysOf({ sprint: sprintDays, teamDaysOff: [], daysOff: a.daysOff });
-    const without = workingDaysOf({ sprint: sprintDays, teamDaysOff: [], daysOff: [] });
-    const factor = withOff > 0 ? without / withOff : 1;
-    if (mode === "taskHours") return { value: hours, full: round1(hours * factor) };
-    if (!conversion) return undefined;
-    const sameSprint = availability.filter(
-      (x) => x.team === team && nameKey(x.sprint) === nameKey(sprint.name),
-    );
-    const units = unitsOfHours(conversion, hours, {
-      hours: teamHours(sameSprint),
-      ...(velocityOfTeam(team) === undefined ? {} : { velocity: velocityOfTeam(team) as number }),
-    });
-    return units === undefined ? undefined : { value: round1(units), full: round1(units * factor) };
-  };
   const personMeter = (
     person: string,
     team: string,
     sprint: CadenceSprint,
   ): { meter: Meter; model: LoadMeterModel } | undefined => {
     if (!mode) return undefined;
-    const cap = capacityOf(person, team, sprint);
-    const a = availOf(person, team, sprint);
-    const meter = meterOf(
-      itemsIn(team, sprint, person),
-      capacity?.daysOffInMeters || cap === undefined ? cap?.value : cap.full,
-      unit,
-    );
+    const { meter, capacity: cap, availability: a } = sprintReads(person, team, sprint);
     const off = a
       ? daysOffIn(a, { path: sprint.name, start: sprint.start, finish: sprint.end })
       : [];
+    // "Check each person's activities": over in one activity of their own hours counts as over.
+    const overIn =
+      mode === "taskHours" && a && capacity?.settings?.checkPersonActivities
+        ? Object.entries(a.hours)
+            .filter(([act]) => act !== "")
+            .filter(
+              ([act, hrs]) =>
+                meterOf(itemsOfPersonIn(itemsIn(team, sprint, person), person, act), hrs, unit)
+                  .over,
+            )
+            .map(([act]) => act)
+        : [];
     const model = toModel(meter, {
+      ...(overIn.length > 0
+        ? {
+            over: true,
+            tip: `${amountText(meter.done, meter.inProgress, meter.notStarted, meter.capacity ?? 0, unit)}: over in ${overIn.join(", ")}`,
+          }
+        : {}),
       ...(capacity?.daysOffInMeters && cap && cap.full > cap.value
         ? { sprintCapacity: cap.full }
         : {}),
@@ -312,6 +318,64 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     return { meter, model };
   };
 
+  const skillOf = (id: number): string | undefined => capacity?.skills?.[String(id)];
+  /** PBI estimates: hours of a skill converted to estimate units in a sprint of a team; none: no conversion. */
+  const unitsIn = (team: string, sprint: CadenceSprint, hours: number): number | undefined => {
+    if (!conversion) return undefined;
+    const same = availability.filter(
+      (x) => x.team === team && nameKey(x.sprint) === nameKey(sprint.name),
+    );
+    const units = unitsOfHours(conversion, hours, {
+      hours: teamHours(same),
+      ...(velocityOfTeam(team) === undefined ? {} : { velocity: velocityOfTeam(team) as number }),
+    });
+    return units === undefined ? undefined : round1(units);
+  };
+  const skillHours = (team: string, sprint: CadenceSprint, skill: string): number =>
+    availability
+      .filter((a) => a.team === team && nameKey(a.sprint) === nameKey(sprint.name))
+      .reduce((n, a) => n + (a.hours[skill] ?? 0), 0);
+  /** The estimates of a skill's items (assigned or in the pool) in a sprint of a team. */
+  const skillItems = (team: string, sprint: CadenceSprint, skill: string): LoadItem[] =>
+    itemsIn(team, sprint).filter((i) => skillOf(i.id) === skill);
+  /** PBI estimates, a skill group's bar in each sprint: its items against the members' hours converted (FR-013). */
+  const estimateBars = (team: string, own: readonly TeamSpan[], skill: string) =>
+    own.map((sp) => {
+      const hours = unitsIn(team, sp.sprint, skillHours(team, sp.sprint, skill)) ?? 0;
+      const m = meterOf(skillItems(team, sp.sprint, skill), hours, unit);
+      return {
+        key: String(sp.sprint.start),
+        x: sp.x,
+        w: sp.w,
+        meter: skillMeterOf({
+          activity: skill,
+          done: m.done,
+          inProgress: m.inProgress,
+          notStarted: m.notStarted,
+          hours,
+          unit,
+        }),
+      };
+    });
+  /** The free room of a skill in a sprint: each person with the skill once, their capacity there less their open load (FR-010). */
+  const freeRoom = (team: string, sprint: CadenceSprint, skill: string): number => {
+    const seen = new Set<string>();
+    let room = 0;
+    for (const a of availability) {
+      if (a.team !== team || nameKey(a.sprint) !== nameKey(sprint.name)) continue;
+      if ((a.hours[skill] ?? 0) <= 0 || seen.has(a.person)) continue;
+      seen.add(a.person);
+      const cap = unitsIn(team, sprint, a.hours[skill] ?? 0) ?? 0;
+      const mine = meterOf(
+        skillItems(team, sprint, skill).filter((i) => i.assignee === a.person),
+        undefined,
+        unit,
+      );
+      room += Math.max(0, cap - mine.inProgress - mine.notStarted);
+    }
+    return round1(room);
+  };
+
   // Cards.
   const teamIndex = (team: string): number => Math.max(0, teams.indexOf(team));
   const cardModel = (id: number): PlanItemModel | undefined => {
@@ -319,7 +383,17 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     if (!item) return undefined;
     const load = loadOf.get(id);
     const amount = mode === "pbiEstimates" ? load?.amount : undefined;
-    const who = item.assignee?.name;
+    const skill = mode === "pbiEstimates" ? skillOf(id) : undefined;
+    // PBI estimates: an assignee with no hours in the item's activity in its sprint (035/FR-014).
+    const noCapacity =
+      skill !== undefined && item.assignee
+        ? (availability.find(
+            (a) =>
+              a.person === item.assignee?.key &&
+              a.team === item.lane &&
+              nameKey(a.sprint) === nameKey(item.iterationPath),
+          )?.hours[skill] ?? 0) <= 0
+        : false;
     return {
       level: item.level === "bug" ? "bug" : "requirement",
       id,
@@ -335,19 +409,33 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           : item.effort === undefined
             ? "–"
             : `${String(item.effort)}d`,
-      ...(who ? { who } : {}),
+      // No avatar: the card always sits in its person's lane (or a pool).
+      ...(skill ? { skill } : {}),
+      ...(noCapacity && skill ? { noCapacity: skill } : {}),
     };
   };
 
   const laneKeys: string[] = [];
+  const dropLanes = new Map<string, DropLane>();
   const cellsOf = (
     lane: PeopleLane,
     withMeter: (sprint: CadenceSprint) => LoadMeterModel | undefined,
   ) => {
     const own = spans.get(lane.team) ?? [];
+    const dropCells: { col: number; sprint: string }[] = [];
+    dropLanes.set(lane.key, {
+      team: lane.team,
+      kind: lane.kind === "person" ? "person" : "pool",
+      ...(lane.person === undefined ? {} : { person: lane.person }),
+      skills: lane.skills,
+      ...(lane.kind === "pool" && lane.skill !== undefined ? { skill: lane.skill } : {}),
+      cells: dropCells,
+    });
     return lane.cells.flatMap((cell, index): PeopleCellModel[] => {
       const sp = own.find((x) => nameKey(x.sprint.name) === cell.sprint);
       if (!sp) return [];
+      // A projected sprint does not exist yet: nothing can be dropped on it.
+      if (!sp.sprint.projected) dropCells.push({ col: index, sprint: sp.sprint.name });
       const meter = withMeter(sp.sprint);
       return [
         {
@@ -410,8 +498,33 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           ? (capacity?.velocity ?? []).filter((v) => v.value === undefined).map((v) => v.team)
           : [],
       laneKeys,
+      dropLanes,
     };
   };
+
+  /** Task hours: a skill's bar in each sprint: the Remaining Work of the activity (assigned or not) against its members' hours (FR-007). */
+  const activityBars = (team: string, own: readonly TeamSpan[], skill: string) =>
+    own.map((sp) => {
+      const hours = availability
+        .filter((a) => a.team === team && nameKey(a.sprint) === nameKey(sp.sprint.name))
+        .reduce((s, a) => s + (a.hours[skill] ?? 0), 0);
+      const tasks = itemsIn(team, sp.sprint);
+      const need = activityNeeds(tasks, { [skill]: hours }).find((n) => n.activity === skill);
+      const m = meterOf(itemsInActivity(tasks, skill), hours, unit);
+      return {
+        key: String(sp.sprint.start),
+        x: sp.x,
+        w: sp.w,
+        meter: skillMeterOf({
+          activity: skill,
+          done: m.done,
+          inProgress: m.inProgress,
+          notStarted: m.notStarted,
+          hours: need?.hours ?? 0,
+          unit,
+        }),
+      };
+    });
 
   if (grouping === "team") {
     const layout = layoutByTeam(layoutInput);
@@ -421,16 +534,33 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         section.groups.flatMap((g) => g.lanes.flatMap((l) => (l.person ? [l.person] : []))),
       ).size;
       const own = spans.get(section.team) ?? [];
+      // The sprint the pool's free room and the Capacity page link are about: the current one, else the first.
+      const roomSprint = (
+        own.find((sp) => sp.sprint.start <= today && today <= sp.sprint.end) ?? own[0]
+      )?.sprint;
       const header: PeopleGroupModel = {
         key: `team|${section.team}`,
+        section: true,
         name: section.team,
         sub: `${String(count)} ${count === 1 ? "person" : "people"}`,
         lead: createElement(TeamBadge, { name: section.team, size: "sm" }),
-        starts: own.map((sp) => ({
-          key: String(sp.sprint.start),
-          x: sp.x,
-          label: sp.sprint.name,
-        })),
+        starts: own.map((sp) => {
+          const days = { path: sp.sprint.name, start: sp.sprint.start, finish: sp.sprint.end };
+          const current = sp.sprint.start <= today && today <= sp.sprint.end;
+          const left = workingDaysOf({
+            sprint: days,
+            teamDaysOff: [],
+            daysOff: [],
+            fromToday: today,
+          });
+          const all = workingDaysOf({ sprint: days, teamDaysOff: [], daysOff: [] });
+          return {
+            key: String(sp.sprint.start),
+            x: sp.x,
+            label: sp.sprint.name,
+            ...(mode && current ? { note: `${String(left)} of ${String(all)} days left` } : {}),
+          };
+        }),
         lanes: [],
       };
       if (!mode) {
@@ -445,46 +575,77 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         const lanes = g.lanes.map((lane): PeopleLaneModel => {
           if (lane.kind === "person") return personLane(lane, false);
           laneKeys.push(lane.key);
+          const poolSkill = mode === "pbiEstimates" ? lane.skill : undefined;
           return {
             key: lane.key,
             pool: true,
             open: input.open.has(lane.key),
-            cells: cellsOf(lane, () => undefined),
+            cells: cellsOf(lane, (s) =>
+              poolSkill === undefined
+                ? undefined
+                : toModel(
+                    meterOf(
+                      skillItems(section.team, s, poolSkill).filter((i) => !i.assignee),
+                      freeRoom(section.team, s, poolSkill),
+                      unit,
+                    ),
+                  ),
+            ),
             label: {
               name: lane.skill ? `${lane.skill} pool` : "No skill pool",
-              lines: [{ text: "unassigned items" }],
+              lines: [
+                {
+                  text:
+                    poolSkill !== undefined && roomSprint
+                      ? `Unassigned · free room of ${String(freeRoom(section.team, roomSprint, poolSkill))}`
+                      : lane.skill
+                        ? "Unassigned"
+                        : "Unassigned, no rule matches",
+                },
+              ],
             },
           };
         });
         // The skill's bar: the people's meters added up, the pool's open work with them.
-        const meters = own.flatMap((sp) => {
-          const parts = g.lanes.flatMap((lane) => {
-            if (lane.kind !== "person") {
-              const items = lane.cells
-                .filter((c) => c.sprint === nameKey(sp.sprint.name))
-                .flatMap((c) => c.cardIds.flatMap((id) => loadOf.get(id) ?? []));
-              return items.length ? [meterOf(items, undefined, unit)] : [];
-            }
-            const m = personMeter(lane.person ?? "", lane.team, sp.sprint);
-            return m ? [m.meter] : [];
+        const taskMeters =
+          mode === "taskHours" && g.skill !== undefined
+            ? activityBars(section.team, own, g.skill)
+            : undefined;
+        const estimateMeters =
+          mode === "pbiEstimates" && g.skill !== undefined
+            ? estimateBars(section.team, own, g.skill)
+            : undefined;
+        const meters =
+          taskMeters ??
+          estimateMeters ??
+          own.flatMap((sp) => {
+            const parts = g.lanes.flatMap((lane) => {
+              if (lane.kind !== "person") {
+                const items = lane.cells
+                  .filter((c) => c.sprint === nameKey(sp.sprint.name))
+                  .flatMap((c) => c.cardIds.flatMap((id) => loadOf.get(id) ?? []));
+                return items.length ? [meterOf(items, undefined, unit)] : [];
+              }
+              const m = personMeter(lane.person ?? "", lane.team, sp.sprint);
+              return m ? [m.meter] : [];
+            });
+            if (parts.length === 0) return [];
+            const sum = (f: (m: Meter) => number): number =>
+              round1(parts.reduce((s, m) => s + f(m), 0));
+            const caps = parts.filter((m) => m.capacity !== undefined);
+            const total: Meter = {
+              done: sum((m) => m.done),
+              inProgress: sum((m) => m.inProgress),
+              notStarted: sum((m) => m.notStarted),
+              ...(caps.length
+                ? { capacity: round1(caps.reduce((s, m) => s + (m.capacity ?? 0), 0)) }
+                : {}),
+              over: false,
+              notEstimated: sum((m) => m.notEstimated),
+              unit,
+            };
+            return [{ key: String(sp.sprint.start), x: sp.x, w: sp.w, meter: toModel(total) }];
           });
-          if (parts.length === 0) return [];
-          const sum = (f: (m: Meter) => number): number =>
-            round1(parts.reduce((s, m) => s + f(m), 0));
-          const caps = parts.filter((m) => m.capacity !== undefined);
-          const total: Meter = {
-            done: sum((m) => m.done),
-            inProgress: sum((m) => m.inProgress),
-            notStarted: sum((m) => m.notStarted),
-            ...(caps.length
-              ? { capacity: round1(caps.reduce((s, m) => s + (m.capacity ?? 0), 0)) }
-              : {}),
-            over: false,
-            notEstimated: sum((m) => m.notEstimated),
-            unit,
-          };
-          return [{ key: String(sp.sprint.start), x: sp.x, w: sp.w, meter: toModel(total) }];
-        });
         const members = g.lanes.filter((l) => l.kind === "person").length;
         const poolItems = g.lanes
           .filter((l) => l.kind === "pool")
@@ -499,9 +660,44 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           ...(g.skill === undefined && g.lanes.some((l) => l.kind === "pool")
             ? { warn: true }
             : {}),
+          ...(g.skill === undefined && members > 0 && roomSprint
+            ? {
+                action: {
+                  text: "Open Capacity page",
+                  onClick: () =>
+                    input.onOpenCapacityPage?.(
+                      section.team,
+                      plan.items.find(
+                        (i) =>
+                          i.lane === section.team &&
+                          nameKey(i.iterationPath) === nameKey(roomSprint.name),
+                      )?.iterationPath ?? roomSprint.name,
+                    ),
+                },
+              }
+            : {}),
           ...(meters.length ? { meters } : {}),
           lanes,
         });
+      }
+      // Task hours: an activity the Tasks need and nobody has still gets its bar, against 0h.
+      if (mode === "taskHours") {
+        const known = new Set(section.groups.map((g) => g.skill));
+        const missing = [
+          ...new Set(
+            own.flatMap((sp) =>
+              itemsIn(section.team, sp.sprint).flatMap((i) => (i.activity ? [i.activity] : [])),
+            ),
+          ),
+        ].filter((a) => !known.has(a));
+        for (const skill of missing)
+          groups.push({
+            key: `${section.team}|${skill}`,
+            name: skill,
+            sub: "no one has hours",
+            meters: activityBars(section.team, own, skill),
+            lanes: [],
+          });
       }
     }
     return model(groups, { unassigned: layout.unassignedCount, withoutSkill: layout.noSkillCount });
@@ -535,6 +731,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
       : [];
     return {
       key: `person|${section.person}`,
+      section: true,
       name: section.name,
       sub: `${String(section.lanes.length)} ${section.lanes.length === 1 ? "team" : "teams"}`,
       lead: createElement(Avatar, { name: section.name, size: "sm", card: false }),
@@ -547,6 +744,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     const shown = !un.folded || input.unassignedOpen;
     groups.push({
       key: "unassigned",
+      section: true,
       name: "Unassigned",
       sub: `${String(un.count)} items`,
       ...(un.folded

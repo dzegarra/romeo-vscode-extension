@@ -16,7 +16,7 @@ export interface AttemptInput {
 }
 
 /** FNV-1a, 32 bits: short and stable, no crypto needed. */
-function hash(text: string): string {
+export function hash(text: string): string {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
     h ^= text.charCodeAt(i);

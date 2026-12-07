@@ -1,7 +1,7 @@
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (plan Data)
 import { describe, expect, it } from "vitest";
 import type { ChangeGroup, ChangeLine } from "../../webview/plannerProtocol";
-import { afterUndo, conflictLine, linkUndoOps, planUndo, relationOps } from "./undo";
+import { afterUndo, assignUndoOps, conflictLine, linkUndoOps, planUndo, relationOps } from "./undo";
 
 const line = (id: number, field: string, old: string, rev: number): ChangeLine => ({
   id,
@@ -215,5 +215,69 @@ describe("undo of a link edit (034)", () => {
         itemUrl,
       ),
     ).toBe(undefined);
+  });
+});
+
+describe("assign and estimate lines (035)", () => {
+  const assign = (from: string | undefined, to: string | undefined): ChangeLine => ({
+    id: 1,
+    field: "System.AssignedTo",
+    old: from ?? "",
+    new: to ?? "",
+    rev: 8,
+    assign: { ...(from ? { from } : {}), ...(to ? { to } : {}) },
+  });
+  const sprint: ChangeLine = {
+    id: 1,
+    field: "System.IterationPath",
+    old: "P\\S1",
+    new: "P\\S2",
+    rev: 8,
+  };
+
+  it("puts back the old identity and the old sprint", () => {
+    const [w] = planUndo(group([assign("ann@x", "bo@x"), sprint]));
+    expect(w!.ops).toEqual([
+      { op: "test", path: "/rev", value: 8 },
+      { op: "replace", path: "/fields/System.IterationPath", value: "P\\S1" },
+      { op: "replace", path: "/fields/System.AssignedTo", value: "ann@x" },
+    ]);
+    expect(w!.assign).toEqual({ from: "ann@x", to: "bo@x" });
+  });
+
+  it("removes the assignee when there was none", () => {
+    const [w] = planUndo(group([assign(undefined, "bo@x")]));
+    expect(w!.ops[1]).toEqual({ op: "remove", path: "/fields/System.AssignedTo" });
+  });
+
+  it("checks the fresh read: same revision and still the person we set", () => {
+    const [w] = planUndo(group([assign("ann@x", "bo@x")]));
+    expect(assignUndoOps(w!, { rev: 8, assignee: "BO@x" })).toBe(w!.ops);
+    expect(assignUndoOps(w!, { rev: 9, assignee: "bo@x" })).toBeUndefined();
+    expect(assignUndoOps(w!, { rev: 8, assignee: "cy@x" })).toBeUndefined();
+    expect(assignUndoOps(w!, { rev: 8 })).toBeUndefined();
+    const [none] = planUndo(group([assign("ann@x", undefined)]));
+    expect(assignUndoOps(none!, { rev: 8 })).toBe(none!.ops);
+    expect(assignUndoOps(none!, { rev: 8, assignee: "ann@x" })).toBeUndefined();
+  });
+
+  it("puts an estimate back as a number, or removes it", () => {
+    const est = (from?: number, to?: number): ChangeLine => ({
+      id: 2,
+      field: "F.Effort",
+      old: from === undefined ? "" : String(from),
+      new: to === undefined ? "" : String(to),
+      rev: 4,
+      estimate: { ...(from === undefined ? {} : { from }), ...(to === undefined ? {} : { to }) },
+    });
+    expect(planUndo(group([est(3, 5)]))[0]!.ops[1]).toEqual({
+      op: "add",
+      path: "/fields/F.Effort",
+      value: 3,
+    });
+    expect(planUndo(group([est(undefined, 5)]))[0]!.ops[1]).toEqual({
+      op: "remove",
+      path: "/fields/F.Effort",
+    });
   });
 });

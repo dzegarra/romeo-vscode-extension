@@ -78,4 +78,35 @@ describe("CapacitySettings", () => {
     expect(host!.querySelector("a")?.getAttribute("href")).toContain("set-capacity");
     expect(host!.querySelector("[role=alert]")?.textContent).toContain("Locked.");
   });
+
+  it("adds, reorders and removes skill rules and saves them in order", async () => {
+    const onSave = vi.fn();
+    const onNeedSkillValues = vi.fn();
+    render({
+      onSave,
+      onNeedSkillValues,
+      requirementPlural: "User Stories",
+      activities: ["Development", "Design"],
+      unmatched: 4,
+      value: { ...value, mode: "pbiEstimates", skillRules: [{ source: "tag", value: "a" }] },
+    });
+    expect(host!.textContent).toContain("4 User Stories and Bugs");
+    await userEvent.click(button("+ Add rule"));
+    const second = host!.querySelector<HTMLInputElement>('input[aria-label="Value of rule 2"]')!;
+    expect(button("Save").disabled).toBe(true);
+    await userEvent.fill(second, "b");
+    await userEvent.selectOptions(
+      host!.querySelector('select[aria-label="Activity of rule 2"]')!,
+      "Design",
+    );
+    await userEvent.click(host!.querySelector('button[aria-label="Move rule 2 up"]')!);
+    await userEvent.click(button("Pick…"));
+    expect(onNeedSkillValues).toHaveBeenCalledWith("tag", undefined);
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(host!.querySelector('button[aria-label="Remove rule 2"]')!);
+    await userEvent.click(button("Save"));
+    expect(onSave.mock.calls[0]![0].skillRules).toEqual([
+      { source: "tag", value: "b", activity: "Design" },
+    ]);
+  });
 });

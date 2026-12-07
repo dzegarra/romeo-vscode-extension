@@ -1,0 +1,241 @@
+/* Literals left: the 16/14/104/12/118 px columns of the approved board, the 12 px skeleton bars and the 160 px list height have no token. */
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.group {
+  font: 600 var(--text-caption-size) / var(--text-caption-line) var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.sub {
+  color: var(--fg-muted);
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  position: relative;
+  display: grid;
+  /* move, number, source, value, arrow, activity, remove: the fixed widths of the approved board */
+  grid-template-columns: 16px 14px 104px minmax(0, 1fr) 12px 118px 16px;
+  align-items: center;
+  gap: var(--space-1) var(--space-1);
+  column-gap: var(--space-1);
+}
+.head {
+  color: var(--fg-subtle);
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+.move {
+  display: flex;
+  flex-direction: column;
+}
+.num {
+  color: var(--fg-subtle);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-mono);
+  text-align: right;
+}
+.select,
+.input {
+  min-width: 0;
+  height: var(--control);
+  box-sizing: border-box;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.select {
+  padding: 0 var(--space-1);
+}
+.select.none {
+  color: var(--fg-subtle);
+}
+.input {
+  flex: 1;
+  padding: 0 var(--space-2);
+  font-size: var(--text-caption-size);
+}
+/* A Field rule: the field takes 2 parts of the row, its value 3. */
+.fieldInput {
+  flex: 2;
+}
+.valueInput {
+  flex: 3;
+}
+.input::placeholder {
+  color: var(--fg-subtle);
+}
+.select:focus-visible,
+.input:focus-visible,
+.pick:focus-visible,
+.icon:focus-visible,
+.add:focus-visible,
+.item:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.values {
+  display: flex;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.bad .input {
+  box-shadow: inset 0 0 0 1px var(--warning);
+  color: var(--warning-fg);
+}
+.pick {
+  flex: none;
+  height: var(--control);
+  padding: 0 var(--space-1\.5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / 16px var(--font-sans);
+  cursor: pointer;
+}
+.pick:hover {
+  color: var(--fg);
+}
+.pickOpen {
+  background: var(--raised);
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+.arrow {
+  color: var(--fg-subtle);
+  text-align: center;
+}
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* a fixed hit box: the glyph is centred, two of them stack on the row */
+  width: var(--space-4);
+  height: var(--space-3);
+  padding: 0;
+  border-radius: var(--radius-xs);
+  border: 0;
+  background: none;
+  color: var(--fg-subtle);
+  font-size: var(--text-caption-size);
+  line-height: 1;
+  cursor: pointer;
+}
+.icon:hover:not(:disabled) {
+  background: var(--raised);
+  color: var(--fg);
+}
+.icon:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+/* In the flow under its row (never over the footer): the row's own width. */
+.pop {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: var(--space-1\.5);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised-hover);
+  box-shadow: var(--shadow-pop);
+}
+.items {
+  display: flex;
+  flex-direction: column;
+  max-height: 160px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1) var(--space-1\.5);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--fg);
+  font: 400 var(--text-caption-size) / 16px var(--font-mono);
+  text-align: left;
+  cursor: pointer;
+}
+.item span {
+  color: var(--fg-subtle);
+  font-family: var(--font-sans);
+}
+.item:hover {
+  background: var(--raised);
+}
+.skeleton {
+  height: 12px;
+  margin: var(--space-1) var(--space-1\.5);
+  border-radius: var(--radius-xs);
+  background: color-mix(in oklab, var(--bg), var(--fg) 10%);
+}
+.err {
+  box-shadow: inset 0 0 0 1px var(--danger);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1\.5);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--bg), var(--danger) 14%);
+  color: var(--fg);
+}
+.err b {
+  color: var(--danger);
+  font-weight: 600;
+}
+.warn {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  color: var(--fg);
+}
+.sum {
+  color: var(--fg-muted);
+}
+.pill {
+  padding: 0 var(--space-1\.5);
+  border-radius: var(--radius-full);
+  background: var(--warning-soft);
+  color: var(--warning-fg);
+  font: 500 var(--text-caption-size) / 16px var(--font-sans);
+}
+.add {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: 500 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+  cursor: pointer;
+}
+.add:hover {
+  text-decoration: underline;
+}

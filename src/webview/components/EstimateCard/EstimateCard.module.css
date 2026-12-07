@@ -1,0 +1,57 @@
+/* No card chrome: the caller places it inline on the card. Literal left: the 72 px input width has no token. */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+.input {
+  box-sizing: border-box;
+  flex: none;
+  width: 72px;
+  height: var(--control);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline-strong);
+  background: var(--sunken);
+  color: var(--fg);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-mono);
+}
+.input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 var(--ring-width) var(--ring);
+}
+.input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.input[aria-invalid="true"]:focus-visible {
+  box-shadow: 0 0 0 var(--ring-width) var(--danger);
+}
+.input:disabled {
+  border-color: var(--hairline);
+  background: transparent;
+  cursor: progress;
+}
+/* One line kept for the hint or error: "Writing…" and the error swap without moving the card. */
+.hint,
+.error {
+  min-height: var(--text-caption-line);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+.hint {
+  color: var(--fg-muted);
+}
+.error {
+  color: var(--danger);
+}

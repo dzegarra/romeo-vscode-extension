@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MENU_FLAGS, flagKey, parseMenuTarget } from "../core/menu/target";
-import { markLinkTargets, markMenuTargets, NO_TARGET } from "./contextMenu";
+import { markLinkTargets, markMenuTargets, markPlannerCards, NO_TARGET } from "./contextMenu";
 
 // A minimal stand-in for the DOM: the unit tests run in Node. The browser tests of the pages
 // check the real elements (T015).
@@ -135,5 +135,28 @@ describe("markLinkTargets (034 T008)", () => {
     const partial = link({ linkLine: "dependency", linkA: "1" });
     markLinkTargets(rootOf({ "[data-link-line]": [partial] }), true);
     expect(partial.dataset["vscodeContext"]).toBeUndefined();
+  });
+});
+
+describe("markPlannerCards (035 Assign to…)", () => {
+  const root = (cards: FakeEl[]) => rootOf({ "[data-card-id]": cards });
+  it("writes the card, its state and its own id", () => {
+    const card = el({ cardId: "7" });
+    markPlannerCards(root([card]), { planEditing: true, pbiMode: true, picked: new Set() });
+    expect(ctx(card)).toEqual({
+      plannerCard: true,
+      plannerCardIds: "7",
+      planEditing: true,
+      pbiMode: true,
+    });
+  });
+  it("acts on the picked cards when the card is one of several", () => {
+    const a = el({ cardId: "7" });
+    const b = el({ cardId: "9" });
+    const state = { planEditing: true, pbiMode: false, picked: new Set([7, 8]) };
+    markPlannerCards(root([a, b]), state);
+    expect(ctx(a)["plannerCardIds"]).toBe("7,8");
+    expect(ctx(b)["plannerCardIds"]).toBe("9");
+    expect(ctx(a)["pbiMode"]).toBe(false);
   });
 });

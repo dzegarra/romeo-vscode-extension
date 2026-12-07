@@ -20,6 +20,10 @@ export interface PlanCardItemProps extends Pick<
   linkHandle?: { onStart: (event: ReactPointerEvent<HTMLButtonElement>, id: number) => void };
   /** A link (or a card) is being dragged: the handle hides. */
   hideLinkHandle?: boolean;
+  /** While editing (035/FR-016): a click on the estimate opens the editor (the page sets `estimateEditor`). */
+  onEstimate?: (id: number) => void;
+  /** The estimate editor, open on this card: drawn inline, under the card's head. */
+  estimateEditor?: ReactNode;
 }
 
 /**
@@ -33,12 +37,30 @@ export function PlanCardItem({
   onDragStart,
   linkHandle,
   hideLinkHandle,
+  onEstimate,
+  estimateEditor,
 }: PlanCardItemProps) {
   const { id, title } = model;
   const effortClass = cx(s.effort, model.effort === "–" && s.none);
   const effort: ReactNode =
     model.pending === "move" && model.spinner ? (
       <span className={s.spinner} role="status" aria-label="Writing" />
+    ) : onEstimate && !model.pending ? (
+      <button
+        type="button"
+        className={cx(effortClass, s.effortButton)}
+        title={model.effortTip ?? "Edit the estimate"}
+        aria-label={`Estimate of #${String(id)}: ${model.effort}`}
+        aria-expanded={estimateEditor ? true : undefined}
+        // A click here edits the estimate: it is neither a pick nor the start of a drag.
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          onEstimate(id);
+        }}
+      >
+        {model.effort}
+      </button>
     ) : (
       <span className={effortClass} title={model.effortTip}>
         {model.effort}
@@ -103,8 +125,22 @@ export function PlanCardItem({
             {...(model.category ? { category: model.category } : {})}
             {...(onOpen ? { onClick: () => onOpen(id) } : {})}
           />
-          {model.level === "requirement" && model.skill && (
-            <span className={s.skill}>{model.skill}</span>
+          {model.skill && (
+            <span className={s.skill} title={model.skill}>
+              {model.skill}
+            </span>
+          )}
+          {model.noCapacity && (
+            <span
+              className={s.noCapacity}
+              role="img"
+              aria-label={`No capacity in ${model.noCapacity}`}
+              title={`No capacity in ${model.noCapacity}`}
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 1.5 15 14H1L8 1.5Zm-.8 4.5v4h1.6V6H7.2Zm0 5v1.6h1.6V11H7.2Z" />
+              </svg>
+            </span>
           )}
           {model.badges.slice(0, max).map((badge) => (
             <PlanBadge key={badge} kind={badge} tip={false} />
@@ -119,6 +155,16 @@ export function PlanCardItem({
         </div>
       )}
       <div className={cx(s.title, model.eagle && s.eagleTitle)}>{title}</div>
+      {estimateEditor && (
+        <div
+          className={s.estimateEditor}
+          data-nopan=""
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
+        >
+          {estimateEditor}
+        </div>
+      )}
       {/* Centred ON the right border (half outside); an item card does not clip */}
       {linkHandle && !model.pending && (
         <button

@@ -42,9 +42,12 @@ export interface PlannerItem {
   team?: string;
   parentId?: number;
   /** `System.AssignedTo`: the identity key (id, else sign-in name, lower case) and the display name. */
-  assignee?: { key: string; name: string };
+  /** `signIn`: the sign-in name, the value a write of the assignee takes (the key is the identity id). */
+  assignee?: { key: string; name: string; signIn?: string };
   iterationPath: string;
   areaPath?: string;
+  /** `System.Tags` split on `;` (035/FR-011); read only when a capacity mode and a tag rule are set. */
+  tags?: string[];
   /** Its iteration's days `[from, to)`; none in the release node itself, an undated or an unknown iteration ("No sprint"). */
   from?: Day;
   to?: Day;
@@ -153,7 +156,9 @@ function isTeamSprint(iterationPath: string, ctx: Pick<ItemContext, "sprints">):
 }
 
 /** The person of an identity field: the key the capacity reads use, and the name to show. */
-export function assigneeOf(raw: unknown): { key: string; name: string } | undefined {
+export function assigneeOf(
+  raw: unknown,
+): { key: string; name: string; signIn?: string } | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
   const v = raw as { id?: unknown; uniqueName?: unknown; displayName?: unknown };
   const id = typeof v.id === "string" ? v.id : undefined;
@@ -164,7 +169,7 @@ export function assigneeOf(raw: unknown): { key: string; name: string } | undefi
   });
   if (!key) return undefined;
   const name = typeof v.displayName === "string" && v.displayName ? v.displayName : key;
-  return { key, name };
+  return { key, name, ...(uniqueName ? { signIn: uniqueName } : {}) };
 }
 
 /**
@@ -187,6 +192,10 @@ export function toPlannerItem(w: WorkItem, ctx: ItemContext): PlannerItem | unde
   const parentId = typeof rawParent === "number" ? rawParent : links.parent;
   const open = isOpenCategory(category);
   const areaPath = text(w.fields["System.AreaPath"]);
+  const tags = text(w.fields["System.Tags"])
+    .split(";")
+    .map((t) => t.trim())
+    .filter(Boolean);
   // A bug is a card of its own only where the requirement level also holds other types (Scrum); where every type of
   // the level is a bug type (Basic: the Issue), it is the requirement itself.
   const bugLevel =
@@ -213,6 +222,7 @@ export function toPlannerItem(w: WorkItem, ctx: ItemContext): PlannerItem | unde
     ...(who ? { assignee: who } : {}),
     iterationPath,
     ...(areaPath ? { areaPath } : {}),
+    ...(tags.length > 0 ? { tags } : {}),
     ...(place ? { from: place.from, to: place.to } : {}),
     ...(place && !place.own && owner !== undefined && open && !isTeamSprint(iterationPath, ctx)
       ? { foreignSprint: true as const }

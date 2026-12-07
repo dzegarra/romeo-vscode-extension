@@ -24,6 +24,10 @@ export interface LoadMeterModel {
   hideNumbers?: boolean;
   /** The unit written after the numbers: "d" (days, the default), "h" (hours) or "" (estimate units). */
   unit?: string;
+  /** Marked over by another rule than the total (a person over in one activity). */
+  over?: boolean;
+  /** Nobody has hours for this work (a skill bar against 0): the empty track is outlined and the bar red. */
+  noRoom?: boolean;
   /** The person has days off in this sprint: the hover text and the beach emoji. */
   daysOff?: string;
 }
@@ -47,7 +51,7 @@ export const formatLoad = (planned: number, capacity: number, unit = "d"): strin
   `${round1(planned)}/${round1(capacity)}${unit}`;
 
 /** "2d done, 3d in progress, 1d not started, of 8d available": the parts there are, at least one. */
-function amountText(
+export function amountText(
   done: number,
   inProgress: number,
   notStarted: number,
@@ -71,7 +75,7 @@ export function LoadMeter({ model, size = "thin" }: LoadMeterProps) {
   const { planned, done = 0, capacity, estimated = false, unit = "d" } = model;
   const inProgress = Math.min(model.inProgress ?? 0, planned);
   const total = planned + done;
-  const over = planned > capacity;
+  const over = model.over === true || planned > capacity;
   const scale = Math.max(model.sprintCapacity ?? 0, capacity);
   // No capacity: any load is full.
   const ratio = capacity > 0 ? total / capacity : Number(total > 0);
@@ -101,6 +105,7 @@ export function LoadMeter({ model, size = "thin" }: LoadMeterProps) {
         over && s.over,
         total === 0 && s.empty,
         estimated && s.estimated,
+        model.noRoom && total > 0 && capacity <= 0 && s.zero,
       )}
       style={style}
       title={label}

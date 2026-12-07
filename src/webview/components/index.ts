@@ -311,3 +311,10 @@ export {
   type PeopleLaneModel,
 } from "./PeopleBoard/PeopleBoard.tsx";
 export { LoadMeter, type LoadMeterModel, type LoadMeterProps } from "./LoadMeter/LoadMeter.tsx";
+export {
+  EstimateCard,
+  parseEstimate,
+  type EstimateCardProps,
+} from "./EstimateCard/EstimateCard.tsx";
+export { SkillBar, skillMeterOf, type SkillBarModel } from "./SkillBar/SkillBar.tsx";
+export { EditLockButton, type EditLockButtonProps } from "./EditLockButton/EditLockButton.tsx";

@@ -60,7 +60,7 @@ import type { DrawnArrow } from "../../core/planner/arrows.ts";
 import { flashItem } from "../flash.ts";
 import { WorkItemHoverCard } from "../components/Popover/WorkItemHover.tsx";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
-import { markLinkTargets } from "../contextMenu.ts";
+import { markLinkTargets, markPlannerCards } from "../contextMenu.ts";
 import { boardArrows } from "./arrowScene.ts";
 import { buildBoard, type Board } from "./board.ts";
 import { ScrollStore, todayHidden, useRenderWindow, usePlannerScroll } from "./usePlannerScroll.ts";
@@ -392,6 +392,14 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   const planIds = useMemo(() => new Set(board?.byId.keys() ?? []), [board]);
   const picks = usePlannerPicks(releaseKey, planIds);
   const clearPicks = picks.clear;
+  // Assign to… (035/FR-015): the cards' menu context, only offered in PBI estimates while the plan is unlocked.
+  useEffect(() =>
+    markPlannerCards(document.body, {
+      planEditing: !write.locked,
+      pbiMode: capacity?.mode === "pbiEstimates",
+      picked: picks.picked,
+    }),
+  );
   const dragging = useDragValue(drag, (s) => s.id);
   const linking = useSyncExternalStore(linkStore.subscribe, () => linkStore.state !== undefined);
   const linkEnabled = dragEnabled && !link && dragging === undefined;

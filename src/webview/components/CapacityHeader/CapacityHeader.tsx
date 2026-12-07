@@ -1,3 +1,4 @@
+import { EditLockButton } from "../EditLockButton/EditLockButton.tsx";
 import { cx } from "../cx.ts";
 import s from "./CapacityHeader.module.css";
 
@@ -21,6 +22,9 @@ export interface CapacityHeaderProps {
   onGrouping?: (grouping: CapacityGrouping) => void;
   /** "Settings…", and the prompt shown while capacity is Off. */
   onSettings?: () => void;
+  /** The edit lock (assign and estimate write to Azure DevOps): shown when given. */
+  lock?: { locked: boolean; minutesLeft?: number };
+  onLock?: (locked: boolean) => void;
 }
 
 const SWITCH: readonly { value: CapacityGrouping; text: string }[] = [
@@ -43,6 +47,8 @@ export function CapacityHeader({
   onEveryone,
   onGrouping,
   onSettings,
+  lock,
+  onLock,
 }: CapacityHeaderProps) {
   const off = modeLabel === undefined;
   return (
@@ -93,6 +99,13 @@ export function CapacityHeader({
         <span className={s.quiet} title={`No velocity yet: ${noVelocity.join(", ")}`}>
           No velocity yet
         </span>
+      )}
+      {lock && (
+        <EditLockButton
+          locked={lock.locked}
+          {...(lock.minutesLeft === undefined ? {} : { minutesLeft: lock.minutesLeft })}
+          {...(onLock ? { onLock } : {})}
+        />
       )}
       {off ? (
         <button type="button" className={s.link} onClick={onSettings}>

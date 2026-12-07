@@ -62,6 +62,9 @@ export type PlannerWrite = Extract<
       | "dropFeature"
       | "dropOnFeature"
       | "dropSeveral"
+      | "assignDrop"
+      | "assignWrite"
+      | "estimateWrite"
       | "linkWrite"
       | "confirmMove"
       | "undo"
@@ -72,11 +75,14 @@ export type PlannerWrite = Extract<
 /** What reaches the handlers: the page's own `ready`, `lock` and `unlock` stay in the panel. */
 export type PlannerRouted = Exclude<PlannerMessage, { type: "ready" | "lock" | "unlock" }>;
 
-const isWrite = (m: PlannerMessage): m is PlannerWrite =>
+export const isWrite = (m: PlannerMessage): m is PlannerWrite =>
   m.type === "drop" ||
   m.type === "dropFeature" ||
   m.type === "dropOnFeature" ||
   m.type === "dropSeveral" ||
+  m.type === "assignDrop" ||
+  m.type === "assignWrite" ||
+  m.type === "estimateWrite" ||
   m.type === "linkWrite" ||
   m.type === "confirmMove" ||
   m.type === "undo" ||
@@ -291,6 +297,8 @@ export class PlannerPanel implements Disposable {
         m.type === "dropFeature" ||
         m.type === "dropOnFeature" ||
         m.type === "dropSeveral" ||
+        m.type === "assignDrop" ||
+        m.type === "estimateWrite" ||
         m.type === "linkWrite"
       )
         this.arm(false);
@@ -338,6 +346,10 @@ export interface PlannerWriterLike {
   dropFeature?(featureId: number, lane: string, grabDay: Day, day: Day): Promise<void>;
   dropOnFeature?(ids: readonly number[], featureId: number, lane: string): Promise<void>;
   dropSeveral?(ids: readonly number[], day: Day): Promise<void>;
+  /** Cards given to a person and/or a sprint (035/FR-015): asks with the move dialog; `confirm` writes. */
+  assignDrop?(ids: readonly number[], person?: string, sprint?: string): Promise<void>;
+  /** The estimate of a card (035/FR-016); `null` empties it. */
+  writeEstimate?(id: number, value: number | null): Promise<void>;
   confirm(): Promise<void>;
   cancel(): void;
   undo(group: string): Promise<void>;
@@ -354,11 +366,13 @@ export interface PlannerFeatureDeps {
     PlannerStore,
     "state" | "chooseRelease" | "setOptions" | "refresh" | "setCapacityNeeded"
   > &
-    Partial<Pick<PlannerStore, "checkCapacity">>;
+    Partial<Pick<PlannerStore, "checkCapacity" | "skillValues" | "unmatchedFor">>;
   /** Writes `romeo-azdo.planner.capacity` for the current project (not an Azure DevOps write: no lock). */
   saveCapacity?: (value: ProjectCapacity) => PromiseLike<void> | void;
   /** The Release planner's button: opens the Capacity planner (035). */
   openCapacityPlanner?: () => void;
+  /** The No skill group's action: opens the team's Capacity page of the sprint (iteration path or name) in the browser. */
+  openCapacityPage?: (team: string, sprint: string) => void;
   /** A link to a section of the guide, by anchor. TODO(035 T025): the guide's address once the page is written. */
   openGuide?: (anchor: string) => void;
   /** Sends a message to the page (the link card, errors). Absent: nothing is sent. */
@@ -434,9 +448,45 @@ export function plannerFeatureHandler(
       case "openCapacityPlanner":
         deps.openCapacityPlanner?.();
         return;
+      case "openCapacityPage":
+        deps.openCapacityPage?.(m.team, m.sprint);
+        return;
       case "openGuide":
         deps.openGuide?.(m.anchor);
         return;
+      case "skillValues": {
+        try {
+          const values = (await store.skillValues?.(m.source, m.field)) ?? [];
+          deps.post?.({
+            type: "skillValues",
+            source: m.source,
+            ...(m.field ? { field: m.field } : {}),
+            values,
+          });
+        } catch (e) {
+          deps.post?.({
+            type: "skillValues",
+            source: m.source,
+            ...(m.field ? { field: m.field } : {}),
+            error: e instanceof Error ? e.message : "The values could not be read.",
+          });
+        }
+        return;
+      }
+      case "skillUnmatched": {
+        let unmatched: number | undefined;
+        try {
+          unmatched = await store.unmatchedFor?.(m.rules);
+        } catch {
+          unmatched = undefined;
+        }
+        deps.post?.({
+          type: "skillUnmatched",
+          seq: m.seq,
+          ...(unmatched === undefined ? {} : { unmatched }),
+        });
+        return;
+      }
       case "capacitySettings": {
         const reason = await store.checkCapacity?.(m.value);
         if (reason) {
@@ -463,6 +513,12 @@ export function plannerFeatureHandler(
         return deps.writer?.dropOnFeature?.(m.ids, m.featureId, m.lane);
       case "dropSeveral":
         return deps.writer?.dropSeveral?.(m.ids, m.day);
+      case "assignDrop":
+        return deps.writer?.assignDrop?.(m.ids, m.person, m.sprint);
+      case "assignWrite":
+        return deps.writer?.confirm();
+      case "estimateWrite":
+        return deps.writer?.writeEstimate?.(m.id, m.value);
       case "linkDrop": {
         // Nothing is read from Azure DevOps: the offers come from the plan loaded (FR-008).
         const items = store.state.plan?.model.items ?? [];

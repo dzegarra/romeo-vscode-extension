@@ -42,8 +42,8 @@
 }
 .label {
   flex: none;
-  width: 66px;
-  overflow-wrap: anywhere;
+  min-width: 66px;
+  white-space: nowrap;
   color: var(--link);
   font: 400 var(--text-id-size) / var(--text-id-line) var(--font-mono);
 }

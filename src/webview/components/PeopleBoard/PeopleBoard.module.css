@@ -8,18 +8,27 @@
 .axis {
   position: sticky;
   top: 0;
-  z-index: 6;
+  z-index: 7;
   display: flex;
   background: var(--page, var(--bg));
 }
 
+/* Fixed at the left and above the sprints that scroll under it, as the Release planner's axis label */
 .corner {
   position: sticky;
   left: 0;
+  z-index: 2;
   display: flex;
   flex: none;
   align-items: center;
+  box-sizing: border-box;
   padding-left: var(--space-3);
+  background: var(--page, var(--bg));
+}
+/* The teams of one cadence: a badge each, in one line. */
+.badges {
+  gap: var(--space-1\.5);
+  overflow: hidden;
 }
 
 .column {
@@ -79,28 +88,65 @@
   position: relative;
 }
 
+/* A section or a group: its header row, then its lanes; in the flow, so the header can stick */
+.band {
+  position: relative;
+}
+
+/* The lanes of a band: placed inside it (inline top), under its header row */
+.lanes {
+  position: relative;
+}
+
+/* A header row (a team, a skill group, a person): opaque, it stays under the axis (inline top) while its lanes
+   scroll under it */
 .rail {
-  position: absolute;
-  left: 0;
-  z-index: 5;
+  position: sticky;
+  z-index: 6;
+  box-sizing: border-box;
+  border-top: 1px solid var(--hairline);
+  --row-bg: var(--page, var(--bg));
+  background: var(--row-bg);
   pointer-events: none;
 }
 
-/* Fixed at the left, as the labels are */
+/* A section's header (a team, a person): a subtle tint and a stronger line above, as the design's person rows */
+.sectionRow {
+  --row-bg: color-mix(in oklab, var(--page, var(--bg)), var(--fg) 4%);
+  border-top-color: var(--hairline-strong);
+}
+
+/* Fixed at the left, as the labels are, and above the bars and sprint names that scroll under it */
 .group {
   position: sticky;
   left: 0;
+  z-index: 2;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-2);
+  box-sizing: border-box;
   width: max-content;
+  min-width: var(--label-width);
   height: 22px;
-  padding-left: var(--space-3);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  background: var(--row-bg, var(--page, var(--bg)));
 }
 
+/* A group's name (a skill): in capitals, as the design's */
 .groupName {
   color: var(--fg-muted);
-  font: 600 var(--text-meta-size) / 22px var(--font-sans);
+  font: 600 var(--text-caption-size) / var(--text-meta-line) var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* A section's name (a team, a person): larger, in the text colour, as typed */
+.sectionRow .groupName {
+  color: var(--fg);
+  font: 600 var(--text-group-size) / 18px var(--font-display);
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .warn {
@@ -109,26 +155,22 @@
 
 .groupSub {
   color: var(--fg-subtle);
-  font: 400 var(--text-caption-size) / 22px var(--font-sans);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  white-space: nowrap;
 }
 
+/* A row of the table (the design): the page's colour, a hairline above, edge to edge */
 .lane {
+  --lane-bg: var(--page, var(--bg));
   position: absolute;
   left: 0;
   box-sizing: border-box;
   width: 100%;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
-  background: color-mix(in oklab, var(--bg), var(--fg) 3%);
+  border-top: 1px solid var(--hairline);
+  background: var(--lane-bg);
 }
 
-/* A pool of unassigned items: quieter than a person */
-.pool {
-  border-style: dashed;
-  background: transparent;
-}
-
-/* See-through and blurred strip behind the label, so nothing passes under it sharp */
+/* The label column: opaque, in the row's colour, so the cards and bars scroll under it */
 .labels {
   position: sticky;
   left: 0;
@@ -137,10 +179,7 @@
   width: var(--label-width);
   height: 100%;
   border-right: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
-  background: color-mix(in oklab, var(--bg) 82%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: var(--lane-bg);
 }
 
 .meter,
@@ -197,7 +236,7 @@
 .axisRows {
   position: sticky;
   top: 0;
-  z-index: 6;
+  z-index: 7;
   background: var(--page, var(--bg));
 }
 
@@ -247,9 +286,17 @@
 /* The thick bar of a band, over the span of its sprint */
 .bar {
   position: absolute;
-  top: 9px;
+  top: 0;
+  bottom: 0;
   z-index: 1;
+  display: flex;
+  align-items: center;
   pointer-events: auto;
+}
+
+.bar > * {
+  flex: 1;
+  min-width: 0;
 }
 
 .axisLabel {
@@ -270,9 +317,72 @@
 .start {
   position: absolute;
   top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
   color: var(--fg-muted);
   font: 600 var(--text-caption-size) / 22px var(--font-display);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+/* "7 of 10 days left" after the current sprint's name */
+.startNote {
+  margin-left: var(--space-1\.5);
+  color: var(--fg-muted);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* A drag over the lanes (035/FR-015): nothing shifts; a dashed outline inside it, blue, or red where the drop is refused */
+.dropOk,
+.dropNo {
+  outline: 1.5px dashed var(--link);
+  outline-offset: -3px;
+}
+
+.dropNo {
+  outline-color: var(--danger);
+}
+
+.zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.zoneOn {
+  z-index: 1;
+  background: color-mix(in oklab, transparent, var(--link) 9%);
+}
+
+.dropNo .zoneOn {
+  background: color-mix(in oklab, transparent, var(--danger) 8%);
+}
+
+.dropLabel {
+  position: absolute;
+  /* Under the meter (16 px and its gap on the 8 px padding), not over it; as wide as its words, past the column */
+  top: 28px;
+  left: var(--space-1);
+  width: max-content;
+  max-width: 320px;
+  overflow: hidden;
+  padding: 0 var(--space-1\.5);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  color: var(--link);
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dropNo .dropLabel {
+  border-color: color-mix(in oklab, var(--page, var(--bg)), var(--danger) 45%);
+  background: color-mix(in oklab, var(--page, var(--bg)), var(--danger) 16%);
+  color: var(--danger);
 }

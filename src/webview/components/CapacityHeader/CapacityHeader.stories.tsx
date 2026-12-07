@@ -44,3 +44,12 @@ export const NoVelocity: Story = {
   },
 };
 export const Off: Story = { args: { grouping: "team" } };
+
+/** The plan is locked: "Edit plan". */
+export const Locked: Story = {
+  args: { grouping: "team", modeLabel: "Task hours", lock: { locked: true } },
+};
+/** Editing (assign and estimate write): the amber button with the minutes left. */
+export const Editing: Story = {
+  args: { grouping: "team", modeLabel: "Task hours", lock: { locked: false, minutesLeft: 9 } },
+};

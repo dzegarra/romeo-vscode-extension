@@ -692,6 +692,16 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     }
   });
 
+  it("skillValues: title starts come from the loaded plan, with no request", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    const before = t.calls.length;
+    const values = await t.store.skillValues("title");
+    expect(t.calls.length).toBe(before);
+    expect(Array.isArray(values)).toBe(true);
+  });
+
   it("a mode reads only while People or the drawer is shown", async () => {
     const t = setup({ capacity: { [KEY]: { mode: "taskHours" } } });
     t.store.setVisible(true);
@@ -725,6 +735,46 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     t.store.rebuildCapacity();
     await new Promise((r) => setTimeout(r, 0));
     expect(t.calls).toHaveLength(before);
+  });
+
+  it("a rule that needs a field the plan did not read reads the plan again; an edit that does not does not", async () => {
+    const t = setup({ capacity: { [KEY]: { mode: "pbiEstimates" } } });
+    t.store.setVisible(true);
+    await t.store.load();
+    t.store.setCapacityNeeded(true);
+    await vi.waitFor(() => expect(t.store.capacity?.mode).toBe("pbiEstimates"));
+    const tagged = () => t.batches.some((b) => b.fields?.includes("System.Tags"));
+    expect(tagged()).toBe(false);
+    t.capacity.raw = {
+      [KEY]: { mode: "pbiEstimates", skillRules: [{ source: "tag", value: "a" }] },
+    };
+    t.store.rebuildCapacity();
+    await vi.waitFor(() => expect(tagged()).toBe(true));
+    const reads = t.wiqls.length;
+    t.capacity.raw = {
+      [KEY]: { mode: "pbiEstimates", skillRules: [{ source: "tag", value: "b" }] },
+    };
+    t.store.rebuildCapacity();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(t.wiqls).toHaveLength(reads);
+  });
+
+  it("unmatchedFor: the draft rules' count; a field the plan lacked is read once", async () => {
+    const t = setup({ capacity: { [KEY]: { mode: "pbiEstimates" } } });
+    t.store.setVisible(true);
+    await t.store.load();
+    t.store.setCapacityNeeded(true);
+    await vi.waitFor(() => expect(t.store.capacity?.mode).toBe("pbiEstimates"));
+    const activities = t.store.capacity!.activities;
+    expect(activities.length).toBeGreaterThan(0);
+    const all = await t.store.unmatchedFor([]);
+    expect(all).toBe(t.store.capacity!.unmatched);
+    const tagged = () => t.batches.filter((b) => b.fields?.includes("System.Tags")).length;
+    const rules = [{ source: "tag" as const, value: "x", activity: activities[0]! }];
+    expect(await t.store.unmatchedFor(rules)).toBeLessThanOrEqual(all!);
+    expect(tagged()).toBe(1);
+    await t.store.unmatchedFor(rules);
+    expect(tagged()).toBe(1);
   });
 
   it("PBI estimates with velocity: Completed state names, one WIQL per team", async () => {

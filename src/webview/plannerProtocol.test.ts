@@ -21,6 +21,11 @@ describe("page messages of the Release planner are validated by the host (032 T0
       { type: "dropFeature", featureId: 20, lane: "Team A", grabDay: 20000, day: 20014 },
       { type: "dropOnFeature", ids: [12], featureId: 20, lane: "Team A" },
       { type: "dropSeveral", ids: [12, 13], day: 20000 },
+      { type: "assignDrop", ids: [12], person: "ann@x", sprint: "P\\R\\S1" },
+      { type: "assignDrop", ids: [12], sprint: "P\\R\\S1" },
+      { type: "assignWrite" },
+      { type: "estimateWrite", id: 12, value: 5 },
+      { type: "estimateWrite", id: 12, value: null },
       { type: "undo", group: "g1" },
       { type: "setEpicColour", id: 3, colour: "#aabbcc" },
       { type: "openItem", id: 42 },
@@ -75,6 +80,14 @@ describe("page messages of the Release planner are validated by the host (032 T0
       { type: "dropSeveral", ids: [0, 1], day: 5 },
       { type: "dropSeveral", ids: [1], day: 1.5 },
       { type: "dropSeveral", ids: [1] },
+      { type: "assignDrop", ids: [1] },
+      { type: "assignDrop", ids: [], person: "a" },
+      { type: "assignDrop", ids: [1], person: "" },
+      { type: "assignDrop", ids: [1], sprint: 3 },
+      { type: "estimateWrite", id: 1, value: -1 },
+      { type: "estimateWrite", id: 1, value: "3" },
+      { type: "estimateWrite", id: 0, value: 3 },
+      { type: "estimateWrite", id: 1 },
       { type: "linkDrop", from: 1 },
       { type: "linkDrop", from: 1, to: 1 },
       { type: "linkDrop", from: "1", to: 2 },
@@ -123,6 +136,16 @@ describe("dropSeveral", () => {
   });
 });
 
+describe("assignDrop (035/FR-015)", () => {
+  it("drops repeated ids and keeps only what is given", () => {
+    expect(parsePlannerMessage({ type: "assignDrop", ids: [3, 3, 4], person: "ann@x" })).toEqual({
+      type: "assignDrop",
+      ids: [3, 4],
+      person: "ann@x",
+    });
+  });
+});
+
 describe("capacityNeeded (035/FR-023)", () => {
   it("takes a boolean only", () => {
     expect(parsePlannerMessage({ type: "capacityNeeded", visible: true })).toEqual({
@@ -145,6 +168,16 @@ describe("Capacity planner messages (035)", () => {
     expect(
       parsePlannerMessage({ type: "setOptions", options: [{ name: "everyone", value: true }] }),
     ).toEqual({ type: "setOptions", options: [{ name: "everyone", value: true }] });
+  });
+
+  it("opens the Capacity page of a team and sprint", () => {
+    expect(
+      parsePlannerMessage({ type: "openCapacityPage", team: "Team A", sprint: "Proj\\Sprint 1" }),
+    ).toEqual({ type: "openCapacityPage", team: "Team A", sprint: "Proj\\Sprint 1" });
+    expect(parsePlannerMessage({ type: "openCapacityPage", team: "Team A" })).toBeUndefined();
+    expect(
+      parsePlannerMessage({ type: "openCapacityPage", team: "", sprint: "S" }),
+    ).toBeUndefined();
   });
 
   it("opens the Capacity planner and a guide section", () => {
@@ -186,5 +219,42 @@ describe("capacitySettings (035/FR-005)", () => {
   it("refuses a value that is not an object", () => {
     expect(parsePlannerMessage({ type: "capacitySettings", value: "x" })).toBeUndefined();
     expect(parsePlannerMessage({ type: "capacitySettings" })).toBeUndefined();
+  });
+});
+
+describe("skillUnmatched (035/FR-011)", () => {
+  it("accepts a sequence number and the rules, cleaned; refuses a bad one", () => {
+    expect(
+      parsePlannerMessage({
+        type: "skillUnmatched",
+        seq: 3,
+        rules: [{ source: "tag", value: "ui", activity: "Design" }, { source: "nope" }],
+      }),
+    ).toEqual({
+      type: "skillUnmatched",
+      seq: 3,
+      rules: [{ source: "tag", value: "ui", activity: "Design" }],
+    });
+    expect(parsePlannerMessage({ type: "skillUnmatched", seq: "3", rules: [] })).toBeUndefined();
+    expect(parsePlannerMessage({ type: "skillUnmatched", seq: 1 })).toBeUndefined();
+  });
+});
+
+describe("skillValues (035/FR-020)", () => {
+  it("accepts a source, with a field for a Field rule", () => {
+    expect(parsePlannerMessage({ type: "skillValues", source: "tag" })).toEqual({
+      type: "skillValues",
+      source: "tag",
+    });
+    expect(
+      parsePlannerMessage({ type: "skillValues", source: "field", field: "Custom.X" }),
+    ).toEqual({ type: "skillValues", source: "field", field: "Custom.X" });
+  });
+
+  it("refuses an unknown source or an empty field", () => {
+    expect(parsePlannerMessage({ type: "skillValues", source: "x" })).toBeUndefined();
+    expect(
+      parsePlannerMessage({ type: "skillValues", source: "field", field: "" }),
+    ).toBeUndefined();
   });
 });

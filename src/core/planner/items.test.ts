@@ -185,7 +185,7 @@ describe("toPlannerItem on the four processes", () => {
     expect(toPlannerItem(item(fields("P\\Nobody")), ctx)?.foreignSprint).toBe(true);
   });
 
-  it("carries the assignee: the identity key the capacity reads use, and the name (035)", () => {
+  it("carries the assignee: the identity key the capacity reads use, the name and the sign-in name (035)", () => {
     const ctx = context("scrum");
     const fields = (assigned: unknown) => ({
       "System.WorkItemType": requirementOf("scrum"),
@@ -196,10 +196,11 @@ describe("toPlannerItem on the four processes", () => {
     expect(
       toPlannerItem(item(fields({ id: "AB-1", uniqueName: "a@x.org", displayName: "Ann" })), ctx)
         ?.assignee,
-    ).toEqual({ key: "ab-1", name: "Ann" });
+    ).toEqual({ key: "ab-1", name: "Ann", signIn: "a@x.org" });
     expect(toPlannerItem(item(fields({ uniqueName: "A@x.org" })), ctx)?.assignee).toEqual({
       key: "a@x.org",
       name: "a@x.org",
+      signIn: "A@x.org",
     });
     expect(toPlannerItem(item(fields(undefined)), ctx)?.assignee).toBeUndefined();
   });

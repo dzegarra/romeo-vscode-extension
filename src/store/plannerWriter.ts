@@ -54,15 +54,20 @@ import {
   linkEditOps,
   type LinkEdit,
 } from "../core/planner/linkEdits";
+import { displayOf, identityOf, planEstimate } from "../core/planner/assignPlan";
+import { ASSIGNEE_FIELD, planAssign, type AssignRead } from "../core/planner/people/assign";
+import type { Meter } from "../core/planner/people/load";
+import { samePath } from "../core/sprints/paths";
 import {
   afterUndo,
+  assignUndoOps,
   conflictLine,
   linkUndoOps,
   planUndo,
   relationOps,
   type UndoOutcome,
 } from "../core/planner/undo";
-import { linesOf, type WritePlan } from "../core/planner/writes";
+import { linesOf, pathName, type WritePlan } from "../core/planner/writes";
 import type { DateRange } from "../core/sprints/workingDays";
 import type { ProcessModel } from "../core/process/model";
 import type {
@@ -111,6 +116,23 @@ export interface PlannerWriterDeps {
   ) => Promise<{ workingDays: string[]; daysOff: DateRange[] } | undefined>;
   /** `globalState`: the change log of every release. */
   storage: Storage;
+  /**
+   * The capacity settings of the project (035): the mode, and the estimate field (the setting, else the Effort
+   * role's). Assign is refused when a mode is set but is not PBI estimates (FR-015); absent: not checked.
+   */
+  capacity?: () => { mode?: "taskHours" | "pbiEstimates"; estimateField?: string } | undefined;
+  /**
+   * The meter of a person in a sprint of a team (035/FR-015): the dialog's capacity line. `sprint` is the iteration
+   * path; none: no capacity data there.
+   */
+  meters?: (person: string, team: string, sprintPath: string) => Meter | undefined;
+  /**
+   * A person by key (identity id) or sign-in name (035/FR-015): the sign-in name to write and the name to show.
+   * Absent or unknown: the value given is written and shown as it is.
+   */
+  personOf?: (key: string) => { signIn?: string; name?: string } | undefined;
+  /** The estimate a PBI adds to a load (035): none when it has none. */
+  estimateOf?: (id: number) => number | undefined;
   /** The reads of the date lines (033/FR-003); absent: a move writes no dates. */
   dates?: PlannerDatesDeps;
   /** Reads the plan again after a write (the disk cache keeps what did not change). */
@@ -453,6 +475,151 @@ export class PlannerWriter {
           ? planParentDrop(only.drop, { ...only.read, ...(dates ? { dates } : {}) })
           : planParentDropSeveral(entries, dates, staying);
       await this.ask(plan, releaseKeyOf(release));
+    } catch (e) {
+      this.refuse(messageOf(e));
+    } finally {
+      this.running = false;
+    }
+  }
+
+  /**
+   * PBIs given to a person and/or a sprint (035/FR-015, plan kind `assign`): checked again here on the plan on
+   * screen (a PBI of the board, the sprint one of its team's, not projected), read fresh (assignee, sprint, revision),
+   * then the dialog asks; `confirm` writes. Tasks are not touched.
+   */
+  async assignDrop(ids: readonly number[], person?: string, sprint?: string): Promise<void> {
+    if (this.busy) return this.refuse("Wait for the current move to finish.");
+    const c = this.deps.connection();
+    const loaded = this.deps.plan();
+    const release = loaded?.release;
+    if (!c || !loaded || !release || ids.length === 0)
+      return this.refuse("That item is not on the board.");
+    if (!person && !sprint) return this.refuse("Nothing to assign.");
+    if (this.deps.capacity && this.deps.capacity()?.mode !== "pbiEstimates")
+      return this.refuse("Assigning needs the PBI estimates mode.");
+    const sprints = planSprints(loaded);
+    let target: TeamSprint | undefined;
+    for (const id of ids) {
+      const item = loaded.snapshot.items.find((i) => i.id === id);
+      const model = loaded.model.items.find((i) => i.id === id);
+      if (!item || !model || model.outside)
+        return this.refuse(`#${String(id)}: It is not on the plan: refresh it.`);
+      if (item.level !== "requirement" && item.level !== "bug")
+        return this.refuse(`#${String(id)}: Only requirements and bugs can be assigned.`);
+      if (sprint) {
+        const found = sprints.find(
+          (sp) =>
+            (samePath(sp.path, sprint) ||
+              pathName(sp.path).toLowerCase() === pathName(sprint).toLowerCase()) &&
+            (item.lane === undefined || sp.team === item.lane),
+        );
+        if (!found || found.projected)
+          return this.refuse(`#${String(id)}: That is not a sprint of its team.`);
+        target = found;
+      }
+    }
+    this.running = true;
+    try {
+      const process = await this.deps.process();
+      const read = await readWorkItems(this.deps.gateway, c.org, ids, {
+        fields: [ASSIGNEE_FIELD, ITERATION_FIELD, "System.WorkItemType", "System.State"],
+      });
+      const byId = new Map(read.map((w) => [w.id, w]));
+      const items: AssignRead[] = [];
+      const names = new Map<string, string>();
+      for (const id of ids) {
+        const w = byId.get(id);
+        if (!w) return this.refuse(`#${String(id)} could not be read.`);
+        const assignee = identityOf(w.fields[ASSIGNEE_FIELD]);
+        const name = displayOf(w.fields[ASSIGNEE_FIELD]);
+        if (assignee && name) names.set(assignee, name);
+        const path = w.fields[ITERATION_FIELD];
+        const type = w.fields["System.WorkItemType"];
+        const state = w.fields["System.State"];
+        const st = typeof state === "string" ? state : "";
+        items.push({
+          id,
+          rev: w.rev,
+          ...(assignee ? { assignee } : {}),
+          iterationPath: typeof path === "string" ? path : "",
+          state: st,
+          started: classify(process, typeof type === "string" ? type : "", st) !== "Proposed",
+        });
+      }
+      const capacity: { sprint: string; meter: Meter; estimate?: number }[] = [];
+      if (person && this.deps.meters) {
+        const per = new Map<string, { team: string; estimate: number; known: boolean }>();
+        for (const it of items) {
+          const team = loaded.snapshot.items.find((i) => i.id === it.id)?.lane;
+          const path = target?.path ?? it.iterationPath;
+          if (!team || !path) continue;
+          const key = `${team}|${path}`;
+          const got = per.get(key) ?? { team, estimate: 0, known: false };
+          const est = this.deps.estimateOf?.(it.id);
+          if (est !== undefined) {
+            got.estimate += est;
+            got.known = true;
+          }
+          per.set(key, got);
+        }
+        for (const [key, v] of per) {
+          const path = key.slice(v.team.length + 1);
+          const meter = this.deps.meters(person, v.team, path);
+          if (meter)
+            capacity.push({ sprint: path, meter, ...(v.known ? { estimate: v.estimate } : {}) });
+        }
+      }
+      // The board's lanes are keyed by identity id: the write takes the sign-in name, the dialog the name.
+      const who = person ? this.deps.personOf?.(person) : undefined;
+      const to = who?.signIn ?? person;
+      const plan = planAssign({
+        items,
+        ...(to ? { to } : {}),
+        ...(who?.name ? { toName: who.name } : {}),
+        ...(capacity.length ? { capacity } : {}),
+        nameOf: (signIn) => names.get(signIn) ?? signIn,
+        ...(target ? { sprint: { path: target.path, name: target.name } } : {}),
+      });
+      if (plan.refusal) return this.refuse(plan.refusal);
+      await this.ask(plan, releaseKeyOf(release));
+    } catch (e) {
+      this.refuse(messageOf(e));
+    } finally {
+      this.running = false;
+    }
+  }
+
+  /**
+   * The estimate of a PBI edited on its card (035/FR-016, plan kind `estimate`): the field is the capacity
+   * setting's (else the Effort role's); the item is read fresh and `test /rev` guards the write. No dialog.
+   */
+  async writeEstimate(id: number, value: number | null): Promise<void> {
+    if (this.busy) return this.refuse("Wait for the current move to finish.");
+    const c = this.deps.connection();
+    const loaded = this.deps.plan();
+    const release = loaded?.release;
+    if (!c || !loaded || !release) return this.refuse("Not connected.");
+    const item = loaded.snapshot.items.find((i) => i.id === id);
+    if (!item || (item.level !== "requirement" && item.level !== "bug"))
+      return this.refuse(`#${String(id)}: Only requirements and bugs have an estimate.`);
+    const field = this.deps.capacity?.()?.estimateField;
+    if (!field) return this.refuse("No estimate field is set.");
+    this.running = true;
+    try {
+      const [w] = await readWorkItems(this.deps.gateway, c.org, [id], { fields: [field] });
+      if (!w) return this.refuse(`#${String(id)} could not be read.`);
+      const raw = w.fields[field];
+      const old = typeof raw === "number" && Number.isFinite(raw) ? raw : undefined;
+      const plan = planEstimate({
+        id,
+        rev: w.rev,
+        field,
+        ...(old === undefined ? {} : { old }),
+        value,
+      });
+      if (plan.refusal || plan.steps.length === 0)
+        return this.refuse(plan.refusal ?? "Nothing to write.");
+      await this.execute({ plan, key: releaseKeyOf(release), moves: [] });
     } catch (e) {
       this.refuse(messageOf(e));
     } finally {
@@ -1044,6 +1211,20 @@ export class PlannerWriter {
             });
             const resolved = now
               ? linkUndoOps(w, now.relations ?? [], (id) => itemUrlOf(c.org, id))
+              : undefined;
+            if (!resolved) {
+              outcomes.push({ id: w.id, result: "conflict" });
+              continue;
+            }
+            ops = resolved;
+          } else if (w.assign) {
+            // The assignee must still be the one we set, at the revision our write left: read fresh.
+            const [now] = await readWorkItems(this.deps.gateway, c.org, [w.id], {
+              fields: [ASSIGNEE_FIELD],
+            });
+            const assignee = now ? identityOf(now.fields[ASSIGNEE_FIELD]) : undefined;
+            const resolved = now
+              ? assignUndoOps(w, { rev: now.rev, ...(assignee ? { assignee } : {}) })
               : undefined;
             if (!resolved) {
               outcomes.push({ id: w.id, result: "conflict" });

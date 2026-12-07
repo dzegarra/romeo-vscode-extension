@@ -4,8 +4,11 @@ import {
   DEFAULT_VELOCITY_SPRINTS,
   type CapacityMode,
   type ProjectCapacity,
+  type SkillRule,
+  type SkillRuleSource,
 } from "../../../core/planner/people/settings.ts";
 import { Button } from "../Button/Button.tsx";
+import { ruleProblem, SkillRules, type SkillValuesState } from "./SkillRules.tsx";
 import s from "./CapacitySettings.module.css";
 
 export const CAPACITY_DOCS_URL =
@@ -40,8 +43,16 @@ export interface CapacitySettingsProps {
   refusal?: string;
   /** The save is running. */
   saving?: boolean;
-  /** The skill-rules section (T015). */
-  skillRules?: ReactNode;
+  /** The allowed Activity values of the skill rules. */
+  activities?: readonly string[];
+  /** How many requirements and bugs no rule gives a skill (035/FR-020). */
+  unmatched?: number;
+  /** What the host answered to `skillValues`, by source (and field); none: not asked. */
+  skillValues?: (source: SkillRuleSource, field?: string) => SkillValuesState | undefined;
+  /** A rule of this source is being edited: ask the host for its values. */
+  onNeedSkillValues?: (source: SkillRuleSource, field?: string) => void;
+  /** The skill rules changed (the complete ones, not saved): the host counts again how many match no rule. */
+  onRulesChange?: (rules: SkillRule[]) => void;
   onSave?: (value: ProjectCapacity) => void;
   onCancel?: () => void;
   /** A section of our guide (people-and-capacity.md), by anchor. */
@@ -61,6 +72,7 @@ function initial(value: ProjectCapacity) {
     focus: String(c.kind === "ratio" ? c.focus : DEFAULT_RATIO.focus),
     hoursPerDay: String(c.kind === "ratio" ? c.hoursPerDay : DEFAULT_RATIO.hoursPerDay),
     check: value.checkPersonActivities,
+    rules: value.skillRules as SkillRule[],
   };
 }
 
@@ -83,7 +95,11 @@ export function CapacitySettings({
   velocitySummary,
   refusal,
   saving,
-  skillRules,
+  activities = [],
+  unmatched,
+  skillValues,
+  onNeedSkillValues,
+  onRulesChange,
   onSave,
   onCancel,
   onOpenGuide,
@@ -96,9 +112,10 @@ export function CapacitySettings({
 
   const valid =
     d.mode !== "pbiEstimates" ||
-    (d.kind === "velocity"
+    ((d.kind === "velocity"
       ? good(d.sprints, true)
-      : good(d.unitsPerDay) && good(d.focus) && num(d.focus) <= 1 && good(d.hoursPerDay));
+      : good(d.unitsPerDay) && good(d.focus) && num(d.focus) <= 1 && good(d.hoursPerDay)) &&
+      d.rules.every((r) => ruleProblem(r) === undefined));
   const changed = JSON.stringify(d) !== JSON.stringify(start);
   const canSave = changed && valid && !saving;
 
@@ -120,6 +137,7 @@ export function CapacitySettings({
       ...(d.mode === "pbiEstimates" && d.estimateField ? { estimateField: d.estimateField } : {}),
       conversion,
       checkPersonActivities: d.check,
+      skillRules: d.rules,
     });
   };
 
@@ -361,7 +379,20 @@ export function CapacitySettings({
         </>
       )}
 
-      {skillRules}
+      {d.mode === "pbiEstimates" && (
+        <SkillRules
+          rules={d.rules}
+          onChange={(rules) => {
+            set({ rules });
+            onRulesChange?.(rules.filter((r) => ruleProblem(r) === undefined));
+          }}
+          requirementPlural={requirementPlural}
+          activities={activities}
+          {...(unmatched === undefined ? {} : { unmatched })}
+          {...(skillValues ? { valuesOf: skillValues } : {})}
+          {...(onNeedSkillValues ? { onNeedValues: onNeedSkillValues } : {})}
+        />
+      )}
 
       {refusal && (
         <div className={s.refusal} role="alert">

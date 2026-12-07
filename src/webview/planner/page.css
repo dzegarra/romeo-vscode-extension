@@ -124,7 +124,8 @@ body {
   position: absolute;
 }
 /* While a card is dragged nothing is selected, and the pointer says so. */
-.pl-scroll[data-dragging] {
+.pl-scroll[data-dragging],
+.pl-capacity-board[data-dragging] {
   cursor: grabbing;
   user-select: none;
 }
@@ -160,4 +161,10 @@ body {
   min-height: 0;
   overflow: auto;
   outline: none;
+}
+.pl-capacity-error {
+  padding: var(--space-1) var(--space-3);
+  background: color-mix(in oklab, var(--bg), var(--danger) 14%);
+  color: var(--danger);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
 }

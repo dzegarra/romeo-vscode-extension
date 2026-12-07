@@ -59,7 +59,7 @@ describe("layoutByTeam", () => {
     person("eve", { skills: {} }),
   ];
 
-  it("groups by activity order then No skill, people by name, a person once in their first skill", () => {
+  it("groups by activity order then No skill, people by name, a person in each of their skills", () => {
     const cards = [
       card({ id: 1, assignee: "zoe" }),
       card({ id: 2, assignee: "ann" }),
@@ -73,13 +73,29 @@ describe("layoutByTeam", () => {
     expect(a.team).toBe("A");
     expect(a.groups.map((g) => [g.skill, g.lanes.map((l) => l.person)])).toEqual([
       ["Dev", ["ann", "bob", "yan"]],
-      ["Test", ["zoe"]],
+      ["Test", ["yan", "zoe"]],
       [undefined, ["eve"]],
     ]);
-    // yan has both skills, listed in activity order, and stands once, in Dev
+    // yan has both skills, listed in activity order, and stands in each, a lane key per skill
     expect(a.groups[0]!.lanes[2]!.skills).toEqual(["Dev", "Test"]);
+    expect(a.groups[0]!.lanes[2]!.key).not.toBe(a.groups[1]!.lanes[0]!.key);
     // bob stands in team B with his skill there
     expect(out.sections[1]!.groups[0]!.skill).toBe("Test");
+  });
+
+  it("a person in two skills: each lane has the cards of its skill, the others go to the first", () => {
+    const yan = person("yan", { skills: { A: ["Dev", "Test"] } });
+    const cards = [
+      card({ id: 1, assignee: "yan", skill: "Dev" }),
+      card({ id: 2, assignee: "yan", skill: "Test" }),
+      card({ id: 3, assignee: "yan" }),
+      card({ id: 4, assignee: "yan", skill: "Design" }),
+    ];
+    const out = layoutByTeam(base({ people: [yan], cards, mode: "pbiEstimates" }));
+    const ids = (g: number): number[] =>
+      out.sections[0]!.groups[g]!.lanes[0]!.cells.flatMap((c) => c.cardIds);
+    expect(ids(0)).toEqual([1, 3, 4]);
+    expect(ids(1)).toEqual([2]);
   });
 
   it("leaves out people with no cards unless everyone is shown", () => {

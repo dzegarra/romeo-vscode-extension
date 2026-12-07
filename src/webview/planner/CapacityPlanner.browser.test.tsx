@@ -1,0 +1,204 @@
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MotionGlobalConfig } from "motion/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import "../tokens.css";
+import "./page.css";
+import { installHarness } from "../testing/harness.ts";
+import type { PlannerHostMessage } from "../plannerProtocol.ts";
+import { CAPACITY_BY_TEAM_ESTIMATES } from "./capacityFixtures.ts";
+import { TODAY } from "./fixtures.ts";
+import { CapacityPlanner } from "./CapacityPlanner.tsx";
+
+// The Capacity planner's estimate editor (035/FR-016): a click on the estimate while editing, Enter, Esc.
+
+MotionGlobalConfig.skipAnimations = true;
+let root: Root | undefined;
+let host: HTMLDivElement | undefined;
+
+async function mount(unlocked: boolean) {
+  const h = installHarness();
+  host = document.createElement("div");
+  host.style.width = "900px";
+  host.style.height = "800px";
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => root!.render(<CapacityPlanner today={TODAY} />));
+  const messages: PlannerHostMessage[] = [
+    ...CAPACITY_BY_TEAM_ESTIMATES,
+    { type: "lockState", locked: !unlocked },
+  ];
+  for (const m of messages) await act(async () => h.send(m));
+  return h;
+}
+
+afterEach(async () => {
+  await act(async () => root?.unmount());
+  host?.remove();
+});
+
+const estimates = () => host!.querySelectorAll<HTMLElement>('button[aria-label^="Estimate of #"]');
+const type = async (input: HTMLInputElement, value: string) => {
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+};
+const key = async (input: HTMLElement, k: string) =>
+  act(
+    async () => void input.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true })),
+  );
+
+describe("Capacity planner estimate editor", () => {
+  it("has no estimate button while locked", async () => {
+    await mount(false);
+    expect(estimates().length).toBe(0);
+  });
+
+  it("opens on a click, Esc closes without writing, a new value is written once", async () => {
+    const h = await mount(true);
+    expect(estimates().length).toBeGreaterThan(0);
+    await act(async () => estimates()[0]!.click());
+    let input = host!.querySelector<HTMLInputElement>("input[inputmode=decimal]")!;
+    expect(input).not.toBeNull();
+    await key(input, "Escape");
+    expect(host!.querySelector("input[inputmode=decimal]")).toBeNull();
+    expect(h.posted.some((m) => (m as { type: string }).type === "estimateWrite")).toBe(false);
+    await act(async () => estimates()[0]!.click());
+    input = host!.querySelector<HTMLInputElement>("input[inputmode=decimal]")!;
+    // Enter on the value it has: only closes.
+    await key(input, "Enter");
+    expect(h.posted.some((m) => (m as { type: string }).type === "estimateWrite")).toBe(false);
+    await act(async () => estimates()[0]!.click());
+    input = host!.querySelector<HTMLInputElement>("input[inputmode=decimal]")!;
+    await type(input, "13");
+    await key(input, "Enter");
+    expect(h.posted.filter((m) => (m as { type: string }).type === "estimateWrite")).toEqual([
+      { type: "estimateWrite", id: expect.any(Number), value: 13 },
+    ]);
+    expect(host!.querySelector("input[inputmode=decimal]")?.hasAttribute("disabled")).toBe(true);
+  });
+});
+
+describe("Capacity planner pending marks", () => {
+  it("marks the cards of a write, says so in the footer, and keeps the mark until the next plan", async () => {
+    const h = await mount(true);
+    const card = host!.querySelector<HTMLElement>("[data-flip^='item|']")!;
+    const id = Number(card.dataset["flip"]!.split("|")[1]);
+    const busy = () =>
+      host!.querySelector(`[data-flip='item|${String(id)}'] [aria-busy='true']`) !== null;
+    expect(busy()).toBe(false);
+    await act(async () => h.send({ type: "pending", ids: [id] }));
+    await act(async () => h.send({ type: "writeProgress", group: "g", done: 0, total: 1 }));
+    expect(busy()).toBe(true);
+    expect(host!.textContent).toContain("Writing · 0 of 1…");
+    await act(async () => h.send({ type: "pending", ids: [] }));
+    expect(busy()).toBe(true); // until the reloaded plan
+    const plan = CAPACITY_BY_TEAM_ESTIMATES.find((m) => m.type === "plan")!;
+    await act(async () => h.send({ type: "loading", loading: false }));
+    await act(async () => h.send(plan));
+    expect(busy()).toBe(false);
+  });
+});
+
+describe("Capacity planner card motion", () => {
+  it("after a write, a card given to a person slides from its old lane to the new one", async () => {
+    const h = await mount(true);
+    const plan = CAPACITY_BY_TEAM_ESTIMATES.find((m) => m.type === "plan")!;
+    if (plan.type !== "plan") throw new Error("fixture");
+    const giver = plan.plan.items.find((i) => i.assignee)!;
+    const free = plan.plan.items.find(
+      (i) =>
+        !i.assignee && i.lane === giver.lane && (i.level === "requirement" || i.level === "bug"),
+    )!;
+    const node = () => host!.querySelector<HTMLElement>(`[data-flip='item|${String(free.id)}']`)!;
+    const laneOf = () => node().closest("[data-lane]")?.getAttribute("data-lane");
+    const before = laneOf();
+    const given = {
+      ...plan,
+      plan: {
+        ...plan.plan,
+        items: plan.plan.items.map((i) =>
+          i.id === free.id ? { ...i, assignee: giver.assignee! } : i,
+        ),
+      },
+    };
+    const animate = vi.spyOn(Element.prototype, "animate");
+    const skip = MotionGlobalConfig.skipAnimations;
+    MotionGlobalConfig.skipAnimations = false;
+    try {
+      await act(async () => h.send({ type: "pending", ids: [free.id] }));
+      await act(async () => h.send({ type: "pending", ids: [] }));
+      await act(async () => h.send({ type: "loading", loading: false }));
+      await act(async () => h.send(given));
+      expect(laneOf()).not.toBe(before);
+      expect(animate.mock.contexts.filter((el) => el === node()).length).toBe(1);
+      // The capacity that follows the plan redraws mid-slide: the slide goes on to the same end, never back.
+      const end = () => {
+        const calls = animate.mock.calls.filter((_, i) => animate.mock.contexts[i] === node());
+        const frames = calls[calls.length - 1]![0] as Keyframe[];
+        return frames[frames.length - 1];
+      };
+      const target = end();
+      const capacity = CAPACITY_BY_TEAM_ESTIMATES.find((m) => m.type === "capacity")!;
+      await act(async () => h.send({ ...capacity }));
+      expect(end()).toEqual(target);
+      expect(node().getAnimations().length).toBeLessThanOrEqual(1);
+    } finally {
+      MotionGlobalConfig.skipAnimations = skip;
+      animate.mockRestore();
+    }
+  });
+});
+
+describe("Capacity planner header rows", () => {
+  it("team rows are taller and tinted, skill rows in capitals; both stay under the axis while the lanes scroll", async () => {
+    await mount(false);
+    host!.style.height = "320px";
+    const board = host!.querySelector<HTMLElement>(".pl-capacity-board")!;
+    const rails = [...board.querySelectorAll<HTMLElement>("div")].filter(
+      (el) => getComputedStyle(el).position === "sticky" && el.style.top !== "",
+    );
+    expect(rails.length).toBeGreaterThan(1);
+    const [team, skill] = rails;
+    expect(team!.getBoundingClientRect().height).toBe(40);
+    expect(skill!.getBoundingClientRect().height).toBe(32);
+    expect(getComputedStyle(team!).backgroundColor).not.toBe(
+      getComputedStyle(skill!).backgroundColor,
+    );
+    const name = (rail: HTMLElement) =>
+      [...rail.querySelectorAll<HTMLElement>("span")].find((el) => el.textContent !== "")!;
+    expect(getComputedStyle(name(skill!)).textTransform).toBe("uppercase");
+    expect(getComputedStyle(name(team!)).textTransform).toBe("none");
+    const axisH = parseFloat(team!.style.top);
+    expect(parseFloat(skill!.style.top)).toBe(axisH + 40);
+    expect(board.scrollHeight).toBeGreaterThan(board.clientHeight);
+    await act(async () => {
+      board.scrollTop = 120;
+    });
+    const top = board.getBoundingClientRect().top;
+    expect(team!.getBoundingClientRect().top).toBeCloseTo(top + axisH, 0);
+    expect(skill!.getBoundingClientRect().top).toBeCloseTo(top + axisH + 40, 0);
+  });
+
+  it("cards show no avatar (the lane is the person's), and the skill carries its name as a tooltip", async () => {
+    const h = await mount(false);
+    const capacity = CAPACITY_BY_TEAM_ESTIMATES.find((m) => m.type === "capacity")!;
+    if (capacity.type !== "capacity") throw new Error("fixture");
+    const first = host!.querySelector<HTMLElement>("[data-card-id]")!.dataset["cardId"]!;
+    const long = "Development and integration testing";
+    await act(async () => h.send({ ...capacity, skills: { ...capacity.skills, [first]: long } }));
+    const cards = host!.querySelectorAll<HTMLElement>("[data-card-id]");
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards)
+      expect(card.querySelector('[role="img"]:not([aria-label^="No capacity"])')).toBeNull();
+    const card = host!.querySelector<HTMLElement>(`[data-card-id='${first}']`)!;
+    const skill = card.querySelector<HTMLElement>(`span[title='${long}']`);
+    expect(skill?.textContent).toBe(long);
+    expect(getComputedStyle(skill!).textOverflow).toBe("ellipsis");
+    // Cut inside the card: the effort after it stays within the card's box
+    const box = card.getBoundingClientRect();
+    for (const el of card.querySelectorAll<HTMLElement>("span"))
+      expect(el.getBoundingClientRect().right).toBeLessThanOrEqual(box.right + 0.5);
+  });
+});

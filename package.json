@@ -181,10 +181,7 @@
         "command": "romeo-azdo.capacityPlanner.open",
         "title": "Open the capacity planner",
         "category": "Romeo",
-        "icon": {
-          "light": "media/icons/release-planner-light.svg",
-          "dark": "media/icons/release-planner-dark.svg"
-        }
+        "icon": "$(organization)"
       },
       {
         "command": "romeo-azdo.statusBar.open",
@@ -564,6 +561,11 @@
         "command": "romeo-azdo.planner.linkDelete",
         "title": "Delete link",
         "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.planner.assignTo",
+        "title": "Assign to…",
+        "category": "Romeo"
       }
     ],
     "menus": {
@@ -582,6 +584,11 @@
           "command": "romeo-azdo.planner.open",
           "when": "view == romeo-azdo.myWork",
           "group": "navigation@3"
+        },
+        {
+          "command": "romeo-azdo.capacityPlanner.open",
+          "when": "view == romeo-azdo.myWork",
+          "group": "navigation@4"
         },
         {
           "command": "romeo-azdo.refresh",
@@ -855,6 +862,11 @@
           "command": "romeo-azdo.planner.linkDelete",
           "when": "webviewId == 'romeo-azdo.planner' && planEditing && plannerLink =~ /^(dependency|related)$/",
           "group": "planner_link@3"
+        },
+        {
+          "command": "romeo-azdo.planner.assignTo",
+          "when": "webviewId =~ /^(romeo-azdo\\.planner|romeo-azdo\\.capacityPlanner)$/ && plannerCard && planEditing && pbiMode",
+          "group": "planner_card@1"
         }
       ],
       "commandPalette": [
@@ -1016,6 +1028,10 @@
         },
         {
           "command": "romeo-azdo.planner.linkDelete",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.planner.assignTo",
           "when": "false"
         }
       ]

@@ -177,7 +177,7 @@ const counts = (input: PeopleInput): Counts => {
   };
 };
 
-/** FR-001, By team: team › skill group › person lanes, then the pool lane of each skill (PBI estimates only). */
+/** FR-001, By team: team › skill group › person lanes (a person in each of their skills), then the pool lane of each skill (PBI estimates only). */
 export function layoutByTeam(input: PeopleInput): TeamLayout {
   const people = peopleOf(input);
   const known = new Set(input.activities);
@@ -188,19 +188,35 @@ export function layoutByTeam(input: PeopleInput): TeamLayout {
       .filter((p) => input.everyone || teamCards.some((c) => c.assignee === p.key))
       .sort(byName)
       .map((p) => ({ p, skills: skillsIn(input, p, team) }));
-    const laneOf = (p: PeoplePerson, skills: string[]): PeopleLane => ({
-      key: `person|${team}|${p.key}`,
-      kind: "person",
-      team,
-      person: p.key,
-      name: p.name,
-      skills,
-      cells: cellsOf(
-        input,
+    const laneOf = (
+      p: PeoplePerson,
+      skills: string[],
+      group?: { skill: string | undefined },
+    ): PeopleLane => {
+      const own = teamCards.filter((c) => c.assignee === p.key);
+      // A person with several skills has a lane in each: there the cards of that skill; the others (no skill, or
+      // one they don't have) in the lane of their first skill.
+      const mine =
+        group && skills.length > 1
+          ? own.filter((c) =>
+              c.skill !== undefined && skills.includes(c.skill)
+                ? c.skill === group.skill
+                : group.skill === skills[0],
+            )
+          : own;
+      return {
+        key:
+          group && skills.length > 1
+            ? `person|${team}|${p.key}|${group.skill ?? ""}`
+            : `person|${team}|${p.key}`,
+        kind: "person",
         team,
-        teamCards.filter((c) => c.assignee === p.key),
-      ),
-    });
+        person: p.key,
+        name: p.name,
+        skills,
+        cells: cellsOf(input, team, mine),
+      };
+    };
     if (input.mode === undefined) {
       return {
         team,
@@ -226,9 +242,14 @@ export function layoutByTeam(input: PeopleInput): TeamLayout {
     };
     const groups: PeopleGroup[] = [];
     for (const skill of [...input.activities, undefined]) {
-      const members = lanes.filter((l) => l.skills[0] === skill);
+      const members = lanes.filter((l) =>
+        skill === undefined ? l.skills.length === 0 : l.skills.includes(skill),
+      );
       const pool = poolOf(skill);
-      const all = [...members.map((l) => laneOf(l.p, l.skills)), ...(pool ? [pool] : [])];
+      const all = [
+        ...members.map((l) => laneOf(l.p, l.skills, { skill })),
+        ...(pool ? [pool] : []),
+      ];
       if (all.length) groups.push({ ...(skill === undefined ? {} : { skill }), lanes: all });
     }
     return { team, groups };

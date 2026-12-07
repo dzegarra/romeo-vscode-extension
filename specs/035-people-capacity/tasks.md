@@ -53,7 +53,7 @@
 
 **Independent Test**: spec US3 (current sprint, 6 h/day, hours from today; unassigned Tasks in team and activity bars only).
 
-- [ ] T012 [US3] [UI:variant] Meter in hours and the per-activity bar (red against 0h) in `LoadMeter/` and new `src/webview/components/SkillBar/`; "Check each person's activities" from the setting (T010); Task-hours layout (no pool lanes, unassigned Tasks in activity bars, FR-007); "7 of 10 days left" on the current sprint in the team header (board). Reference: T005 board. Self-check: ui-check
+- [x] T012 [US3] [UI:variant] Meter in hours and the per-activity bar (red against 0h) in `LoadMeter/` and new `src/webview/components/SkillBar/`; "Check each person's activities" from the setting (T010); Task-hours layout (no pool lanes, unassigned Tasks in activity bars, FR-007); "7 of 10 days left" on the current sprint in the team header (board). Reference: T005 board. Self-check: ui-check
 
 ---
 
@@ -63,9 +63,9 @@
 
 **Independent Test**: spec US4 (Team C, tags `UI`/`Frontend` mapped to Design).
 
-- [ ] T013 [US4] `people/skills.ts` with tests: people's activities, a PBI's or Bug's skill from the project's ordered rules (tag, prefix, area, field, title pattern; first match wins; same name, case ignored), skill bars (FR-011–FR-013).
-- [ ] T014 [US4] [UI:variant] Pool lanes (PBIs and Bugs) and skill bars in PBI estimates, warning mark on `PlanCardItem/` (PBIs and Bugs), "No skill" header with **Open Capacity page** (message `openCapacityPage`) (FR-014). Depends on T013. Reference: T005 board. Self-check: ui-check
-- [ ] T015 [US4] [UI:new] Skill rules section of `CapacitySettings/` (add, remove, reorder; message `skillValues`, values read only while a rule of that source is edited; count of PBIs no rule matches; FR-020). Depends on T010, T013. Reference: T009 board. Self-check: ui-check
+- [x] T013 [US4] `people/skills.ts` with tests: people's activities, a PBI's or Bug's skill from the project's ordered rules (tag, prefix, area, field, title pattern; first match wins; same name, case ignored), skill bars (FR-011–FR-013).
+- [x] T014 [US4] [UI:variant] Pool lanes (PBIs and Bugs) and skill bars in PBI estimates, warning mark on `PlanCardItem/` (PBIs and Bugs), "No skill" header with **Open Capacity page** (message `openCapacityPage`) (FR-014). Depends on T013. Reference: T005 board. Self-check: ui-check
+- [x] T015 [US4] [UI:new] Skill rules section of `CapacitySettings/` (add, remove, reorder; message `skillValues`, values read only while a rule of that source is edited; count of PBIs no rule matches; FR-020). Depends on T010, T013. Reference: T009 board. Self-check: ui-check
 
 ---
 
@@ -75,10 +75,10 @@
 
 **Independent Test**: spec US5 (drop Ann's PBI on Bo's lane in the next sprint; Undo restores both).
 
-- [ ] T016 [US5] `people/candidates.ts` and `assign.ts` with tests: free room, ranking (FR-010, FR-019), who can drop where, dialog lines, refusals (skill, other team). Port OLD `plannerCandidates.ts`.
-- [ ] T017 [US5] Writes: plan kind `assign` in `src/store/plannerWriter.ts` (one PATCH per item, `test /rev`, sprint with it, Tasks untouched), `assign` on the Change line, undo on a fresh read in `src/core/planner/undo.ts` and `writes.ts` (FR-015, FR-017).
-- [ ] T018 [US5] [UI:port] Drop on a lane or pool with the dashed "Give to Bo · Sprint 7" label, `MoveDialog/` lines ("Ann → Bo", started, capacity); nothing offered in Task hours or with no mode. Depends on T016, T017. Reference: OLD drop-on-person. Self-check: ui-check
-- [ ] T019 [US5] **Assign to…**: `data-vscode-context` on cards (`src/webview/contextMenu.ts`), command `romeo-azdo.planner.assignTo` (webview/context only, in both planners' webviewIds, package.json), QuickPick ranked by `candidates.ts` with a search over members, one dialog for picked cards (plan Decisions). Depends on T016, T017.
+- [x] T016 [US5] `people/candidates.ts` and `assign.ts` with tests: free room, ranking (FR-010, FR-019), who can drop where, dialog lines, refusals (skill, other team). Port OLD `plannerCandidates.ts`.
+- [x] T017 [US5] Writes: plan kind `assign` in `src/store/plannerWriter.ts` (one PATCH per item, `test /rev`, sprint with it, Tasks untouched), `assign` on the Change line, undo on a fresh read in `src/core/planner/undo.ts` and `writes.ts` (FR-015, FR-017).
+- [x] T018 [US5] [UI:port] Drop on a lane or pool with the dashed "Give to Bo · Sprint 7" label, `MoveDialog/` lines ("Ann → Bo", started, capacity); nothing offered in Task hours or with no mode. Depends on T016, T017. Reference: OLD drop-on-person. Self-check: ui-check
+- [x] T019 [US5] **Assign to…**: `data-vscode-context` on cards (`src/webview/contextMenu.ts`), command `romeo-azdo.planner.assignTo` (webview/context only, in both planners' webviewIds, package.json), QuickPick ranked by `candidates.ts` with a search over members, one dialog for picked cards (plan Decisions). Depends on T016, T017.
 
 ---
 
@@ -88,8 +88,8 @@
 
 **Independent Test**: spec US6 (empty to 3; meter and "not estimated" count update; Undo empties).
 
-- [ ] T020 [US6] Plan kind `estimate` in `src/store/plannerWriter.ts` (`test /rev`, add the field; empty removes it), `estimate` on the Change line, undo; message `estimateWrite` (FR-016).
-- [ ] T021 [US6] [UI:port] Port OLD `EstimateCard` as `src/webview/components/EstimateCard/` (empty, editing, invalid, writing; Enter and Esc) and the click in `PlanCardItem/`, editing only. Depends on T020. Reference: OLD stories. Self-check: ui-check
+- [x] T020 [US6] Plan kind `estimate` in `src/store/plannerWriter.ts` (`test /rev`, add the field; empty removes it), `estimate` on the Change line, undo; message `estimateWrite` (FR-016).
+- [x] T021 [US6] [UI:port] Port OLD `EstimateCard` as `src/webview/components/EstimateCard/` (empty, editing, invalid, writing; Enter and Esc) and the click in `PlanCardItem/`, editing only. Depends on T020. Reference: OLD stories. Self-check: ui-check
 
 ---
 

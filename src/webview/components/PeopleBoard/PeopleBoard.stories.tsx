@@ -176,3 +176,28 @@ export const ArrowHook: Story = {
     ),
   },
 };
+
+/** 035/FR-015: a PBI in the hand over Bo's lane: the lane dashed, the words in the sprint under the pointer. */
+export const DropOver: Story = {
+  args: {
+    columns,
+    labels,
+    groups: [group([...rows(false), pool])],
+    dragging: {
+      id: 100,
+      drop: { lane: "u3", col: 0, refused: false, label: "Give to User 3 \u00b7 Sprint 6" },
+    },
+  },
+};
+/** Refused: the lane in red with the reason. */
+export const DropRefused: Story = {
+  args: {
+    columns,
+    labels,
+    groups: [group([...rows(false), pool])],
+    dragging: {
+      id: 100,
+      drop: { lane: "pool|FE", col: 0, refused: true, label: "Only FE items." },
+    },
+  },
+};

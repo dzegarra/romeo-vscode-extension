@@ -61,6 +61,8 @@ const UI_COPY = new Set([
   "`Open run ${String(run.id)} in Azure DevOps`",
   '"Open the organization once in a browser and sign in with the same account, then refresh."',
   "`Open ${c.org}`",
+  // 035's No skill header (FR-014): the action on a team's Capacity page, not a work item state.
+  '"Open Capacity page"',
   // 008's pull request status (research R5): a PR's state, not a work item state.
   '"Ready to complete"',
   // 010's Now queue (story 2): the verb "review" of a pull request, not a work item state.

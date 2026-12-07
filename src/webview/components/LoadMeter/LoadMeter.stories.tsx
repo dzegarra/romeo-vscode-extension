@@ -51,3 +51,11 @@ export const Compact: Story = {
   decorators: [width(80)],
   args: { model: { planned: 10, capacity: 8, width: 72, daysOff: "Off on Jan 2" } },
 };
+/** Nobody has hours: a skill bar against 0h, thick. */
+export const NoRoom: Story = {
+  args: { size: "thick", model: { planned: 12, capacity: 0, unit: "h", noRoom: true } },
+};
+/** Marked over by another rule (a person over in one activity): only the number turns red. */
+export const OverFlag: Story = {
+  args: { model: { planned: 6, capacity: 8, unit: "h", over: true } },
+};

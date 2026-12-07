@@ -4,7 +4,7 @@ Work against available days of a person or a pool in one sprint (035): a bar and
 
 ## Props
 
-`model`: `planned` (open days: what "over" looks at), `done?`, `inProgress?`, `capacity` (days off already out), `sprintCapacity?` (the scale: the days off are hatched after `capacity`), `estimated?` (no capacity data: the number is italic), `width?` (below `FULL_METER_WIDTH`, 112 px: only the days), `tip?`, `daysOff?` (hover text and the beach emoji). `size?`: `thin` (4 px bar, default, the board) or `thick` (7 px, the drawer).
+`model`: `planned` (open days: what "over" looks at), `done?`, `inProgress?`, `capacity` (days off already out), `sprintCapacity?` (the scale: the days off are hatched after `capacity`), `estimated?` (no capacity data: the number is italic), `width?` (below `FULL_METER_WIDTH`, 112 px: only the days), `tip?`, `noRoom?` (a skill bar against 0: red outlined track), `unit?` (`d`, `h`, or none for estimates), `daysOff?` (hover text and the beach emoji). `size?`: `thin` (4 px bar, default, the board) or `thick` (7 px, the drawer).
 
 ## Rules
 

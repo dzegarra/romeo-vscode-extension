@@ -1,0 +1,25 @@
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  height: var(--space-6);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg);
+  font: 500 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+  cursor: pointer;
+}
+.tool:hover {
+  background: var(--raised-hover);
+}
+/* Editing: the one filled button of the header, in the amber of a warning. */
+.editing,
+.editing:hover {
+  --fill: var(--warning);
+  border-color: var(--warning);
+  background: var(--fill);
+  color: lch(from var(--fill) calc((l - 50) * -1000) 0 0);
+  font-weight: 600;
+}

@@ -1,6 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
-import type { ProjectCapacity } from "../../core/planner/people/settings.ts";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type {
+  ProjectCapacity,
+  SkillRule,
+  SkillRuleSource,
+} from "../../core/planner/people/settings.ts";
 import { CapacitySettings } from "../components/index.ts";
+import type { SkillValuesState } from "../components/CapacitySettings/SkillRules.tsx";
 import type { CapacityData, PlannerHostMessage, PlannerMessage } from "../plannerProtocol.ts";
 import { useHostMessages, vsCodeApi } from "../vscode.ts";
 
@@ -34,6 +39,30 @@ export function CapacitySettingsDialog({
 }: CapacitySettingsDialogProps) {
   const [saving, setSaving] = useState(false);
   const [refusal, setRefusal] = useState<string | undefined>();
+  // What the host answered to `skillValues`, by source and field: read only while a rule of that source is edited.
+  const [values, setValues] = useState<Record<string, SkillValuesState>>({});
+  const valuesKey = (source: SkillRuleSource, field?: string) => `${source}\u0000${field ?? ""}`;
+  const needValues = useCallback((source: SkillRuleSource, field?: string) => {
+    setValues((v) => {
+      const held = v[valuesKey(source, field)];
+      if (held && held.status !== "error") return v;
+      return { ...v, [valuesKey(source, field)]: { status: "loading" } };
+    });
+    send({ type: "skillValues", source, ...(field ? { field } : {}) });
+  }, []);
+  // The count of items the rules being edited give no skill: asked again a moment after each change.
+  const [unmatched, setUnmatched] = useState(capacity?.unmatched);
+  useEffect(() => setUnmatched(capacity?.unmatched), [capacity?.unmatched]);
+  const seq = useRef(0);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const rulesChanged = useCallback((rules: SkillRule[]) => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      seq.current += 1;
+      send({ type: "skillUnmatched", seq: seq.current, rules });
+    }, 300);
+  }, []);
   useEffect(() => {
     if (!needsRead) return undefined;
     send({ type: "capacityNeeded", visible: true });
@@ -43,6 +72,17 @@ export function CapacitySettingsDialog({
     useCallback(
       (data: unknown) => {
         const m = data as PlannerHostMessage | undefined;
+        if (m?.type === "skillValues") {
+          const next: SkillValuesState = m.values
+            ? { status: "ready", values: m.values }
+            : { status: "error", error: m.error ?? "The values could not be read." };
+          setValues((v) => ({ ...v, [valuesKey(m.source, m.field)]: next }));
+          return;
+        }
+        if (m?.type === "skillUnmatched") {
+          if (m.seq === seq.current) setUnmatched(m.unmatched);
+          return;
+        }
         if (m?.type !== "capacitySettingsResult") return;
         setSaving(false);
         if (m.ok) onClose();
@@ -79,6 +119,11 @@ export function CapacitySettingsDialog({
         {...(velocitySummary ? { velocitySummary } : {})}
         {...(refusal ? { refusal } : {})}
         saving={saving}
+        activities={capacity.activities}
+        {...(unmatched === undefined ? {} : { unmatched })}
+        onRulesChange={rulesChanged}
+        skillValues={(source, field) => values[valuesKey(source, field)]}
+        onNeedSkillValues={needValues}
         onSave={(value: ProjectCapacity) => {
           setRefusal(undefined);
           setSaving(true);

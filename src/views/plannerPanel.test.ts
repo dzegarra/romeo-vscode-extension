@@ -400,6 +400,61 @@ describe("plannerFeatureHandler", () => {
     });
   });
 
+  it("skillUnmatched: answers the count of the draft rules with the same sequence number (035/FR-011)", async () => {
+    const post = vi.fn();
+    const unmatchedFor = vi.fn(async () => 7);
+    const handle = plannerFeatureHandler({
+      store: { state: {}, unmatchedFor } as never,
+      pickRelease: () => Promise.resolve(undefined),
+      setEpicColour: () => undefined,
+      openItem: () => undefined,
+      post,
+    });
+    const rules = [{ source: "tag" as const, value: "ui" }];
+    await handle({ type: "skillUnmatched", seq: 4, rules });
+    expect(unmatchedFor).toHaveBeenCalledWith(rules);
+    expect(post).toHaveBeenCalledWith({ type: "skillUnmatched", seq: 4, unmatched: 7 });
+  });
+
+  describe("skillValues (035/FR-020)", () => {
+    function run(read: () => Promise<string[]>) {
+      const post = vi.fn();
+      const skillValues = vi.fn(read);
+      const handle = plannerFeatureHandler({
+        store: { state: {}, skillValues } as never,
+        pickRelease: () => Promise.resolve(undefined),
+        setEpicColour: () => undefined,
+        openItem: () => undefined,
+        post,
+      });
+      return { handle, post, skillValues };
+    }
+
+    it("answers with the values of the source", async () => {
+      const t = run(async () => ["a", "b"]);
+      await t.handle({ type: "skillValues", source: "field", field: "Custom.X" });
+      expect(t.skillValues).toHaveBeenCalledWith("field", "Custom.X");
+      expect(t.post).toHaveBeenCalledWith({
+        type: "skillValues",
+        source: "field",
+        field: "Custom.X",
+        values: ["a", "b"],
+      });
+    });
+
+    it("answers with the error when the read fails", async () => {
+      const t = run(async () => {
+        throw new Error("TF400813");
+      });
+      await t.handle({ type: "skillValues", source: "tag" });
+      expect(t.post).toHaveBeenCalledWith({
+        type: "skillValues",
+        source: "tag",
+        error: "TF400813",
+      });
+    });
+  });
+
   it("refreshes", async () => {
     const h = handler();
     await h.run({ type: "refresh" });
@@ -441,6 +496,21 @@ describe("plannerFeatureHandler", () => {
     await h.run({ type: "openItem", id: 7 });
     expect(h.setEpicColour).toHaveBeenCalledWith(4, "#fff");
     expect(h.openItem).toHaveBeenCalledWith(7);
+  });
+});
+
+describe("openCapacityPage (035)", () => {
+  it("passes the team and the sprint on to the host", async () => {
+    const openCapacityPage = vi.fn();
+    const run = plannerFeatureHandler({
+      store: { state: {} } as never,
+      pickRelease: vi.fn(),
+      setEpicColour: vi.fn(),
+      openItem: vi.fn(),
+      openCapacityPage,
+    });
+    await run({ type: "openCapacityPage", team: "Team A", sprint: "P\\Sprint 1" });
+    expect(openCapacityPage).toHaveBeenCalledWith("Team A", "P\\Sprint 1");
   });
 });
 
@@ -545,6 +615,8 @@ describe("write messages", () => {
       dropFeature: vi.fn(() => Promise.resolve()),
       dropOnFeature: vi.fn(() => Promise.resolve()),
       dropSeveral: vi.fn(() => Promise.resolve()),
+      assignDrop: vi.fn(() => Promise.resolve()),
+      writeEstimate: vi.fn(() => Promise.resolve()),
       confirm: vi.fn(() => Promise.resolve()),
       cancel: vi.fn(),
       undo: vi.fn(() => Promise.resolve()),
@@ -562,14 +634,19 @@ describe("write messages", () => {
     await handle({ type: "dropFeature", featureId: 20, lane: "A", grabDay: 3, day: 15 });
     await handle({ type: "dropOnFeature", ids: [1], featureId: 20, lane: "A" });
     await handle({ type: "dropSeveral", ids: [1, 2], day: 9 });
+    await handle({ type: "assignDrop", ids: [1], person: "ann@x", sprint: "P\\S2" });
+    await handle({ type: "estimateWrite", id: 1, value: null });
+    await handle({ type: "assignWrite" });
     await handle({ type: "confirmMove" });
     await handle({ type: "cancelMove" });
     await handle({ type: "undo", group: "g" });
+    expect(writer.assignDrop).toHaveBeenCalledWith([1], "ann@x", "P\\S2");
+    expect(writer.writeEstimate).toHaveBeenCalledWith(1, null);
+    expect(writer.confirm).toHaveBeenCalledTimes(2); // assignWrite and confirmMove
     expect(writer.drop).toHaveBeenCalledWith(1, "A", 3);
     expect(writer.dropFeature).toHaveBeenCalledWith(20, "A", 3, 15);
     expect(writer.dropOnFeature).toHaveBeenCalledWith([1], 20, "A");
     expect(writer.dropSeveral).toHaveBeenCalledWith([1, 2], 9);
-    expect(writer.confirm).toHaveBeenCalledOnce();
     expect(writer.cancel).toHaveBeenCalledOnce();
     expect(writer.undo).toHaveBeenCalledWith("g");
     // The panel still refuses a drop while locked.
@@ -579,6 +656,9 @@ describe("write messages", () => {
     panels[0]?.post({ type: "dropFeature", featureId: 20, lane: "A", grabDay: 3, day: 15 });
     panels[0]?.post({ type: "dropOnFeature", ids: [1], featureId: 20, lane: "A" });
     panels[0]?.post({ type: "dropSeveral", ids: [1, 2], day: 9 });
+    panels[0]?.post({ type: "assignDrop", ids: [1], person: "ann@x" });
+    panels[0]?.post({ type: "assignWrite" });
+    panels[0]?.post({ type: "estimateWrite", id: 1, value: 3 });
     expect(onMessage).not.toHaveBeenCalled();
   });
 

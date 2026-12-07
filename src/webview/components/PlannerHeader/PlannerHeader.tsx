@@ -1,3 +1,4 @@
+import { EditLockButton } from "../EditLockButton/EditLockButton.tsx";
 import * as RadixPopover from "@radix-ui/react-popover";
 import type { ReactNode } from "react";
 import { Button } from "../Button/Button.tsx";
@@ -78,7 +79,6 @@ export function PlannerHeader({
   onLock,
   onLog,
 }: PlannerHeaderProps) {
-  const editing = lock !== undefined && !lock.locked;
   return (
     <header className={s.root} aria-busy={loading}>
       <div className={s.left}>
@@ -161,20 +161,11 @@ export function PlannerHeader({
           </button>
         )}
         {lock && (
-          <button
-            type="button"
-            className={cx(s.tool, editing && s.editing)}
-            aria-pressed={editing}
-            title={
-              lock.locked
-                ? "Locked: nothing can be moved by mistake. Click to edit the plan"
-                : "Moves write to Azure DevOps. Click to lock now; it locks itself when idle and when the tab closes"
-            }
-            onClick={() => onLock?.(!lock.locked)}
-          >
-            <Glyph name={lock.locked ? "lock" : "unlock"} size={14} />
-            {lock.locked ? "Edit plan" : `Editing · locks in ${lock.minutesLeft ?? 0} min`}
-          </button>
+          <EditLockButton
+            locked={lock.locked}
+            {...(lock.minutesLeft === undefined ? {} : { minutesLeft: lock.minutesLeft })}
+            {...(onLock ? { onLock } : {})}
+          />
         )}
         {legend}
         {upToDate && !loading && !error && (

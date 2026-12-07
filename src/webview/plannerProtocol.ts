@@ -12,6 +12,8 @@ import {
   type CapacityMode,
   type Conversion,
   type ProjectCapacity,
+  type SkillRule,
+  type SkillRuleSource,
 } from "../core/planner/people/settings.ts";
 
 /** A calendar day as a whole number (days since an epoch fixed by the host). */
@@ -86,6 +88,10 @@ export type ChangeLine = {
   relation?: RelationChange;
   /** A link edit (034): what the write removed and added on the item `id`; Undo plans the opposite on a fresh read. */
   link?: { removed?: LinkKind; added?: LinkKind };
+  /** An assignee change (035/FR-015): the identities (sign-in name or display name) before and after; none: unassigned. */
+  assign?: { from?: string; to?: string };
+  /** An estimate edit (035/FR-016): `field` is the estimate field; none: no value. */
+  estimate?: { from?: number; to?: number };
 };
 
 export type ChangeGroup = {
@@ -149,6 +155,8 @@ export type PlanOptionValues = {
 /** One item of a load: a Task (Task hours) or a PBI (PBI estimates), in its team and sprint (035/FR-007). */
 export type CapacityLoad = { team: string; sprint: string; item: LoadItem };
 
+const SKILL_SOURCES: readonly SkillRuleSource[] = ["tag", "tagPrefix", "area", "field", "title"];
+
 /**
  * What People and the drawer draw (035/FR-023). No `mode`: the capacity features are off and the lists are empty.
  * `velocity` is the team's average of its last past sprints; `activities` the allowed values of the skill field.
@@ -161,8 +169,12 @@ export type CapacityData = {
   /** One entry per team of the conversion by velocity; no `value`: the team has no velocity yet (FR-005). */
   velocity: { team: string; value?: number }[];
   activities: string[];
+  /** The skill (an Activity) the rules give each requirement and bug, by item id; none: no rule matched (035/FR-011). */
+  skills?: Record<string, string>;
+  /** How many requirements and bugs no rule gave a skill. */
+  unmatched?: number;
   /** Display names of the people of the Capacity pages, by person key (a person with none shows the key). */
-  people?: { key: string; name: string }[];
+  people?: { key: string; name: string; signIn?: string }[];
   /** `romeo-azdo.planner.daysOffInMeters`: the meters show the capacity reduced by days off. */
   daysOffInMeters?: boolean;
   /** The process has the Activity and Remaining Work roles: Task hours can be chosen (FR-009). */
@@ -209,6 +221,16 @@ export type PlannerHostMessage =
   | ({ type: "capacity" } & CapacityData)
   /** The answer to `capacitySettings`: saved, or refused with the reason the page shows. */
   | { type: "capacitySettingsResult"; ok: boolean; reason?: string }
+  /** The answer to `skillValues` (035/FR-020): the known values of the source (of the field), or why they could not be read. */
+  | {
+      type: "skillValues";
+      source: SkillRuleSource;
+      field?: string;
+      values?: string[];
+      error?: string;
+    }
+  /** The answer to `skillUnmatched`: how many requirements and bugs the draft rules give no skill; none: not known. */
+  | { type: "skillUnmatched"; seq: number; unmatched?: number }
   | { type: "error"; message: string };
 
 /** Page → host. */
@@ -224,6 +246,14 @@ export type PlannerMessage =
   | { type: "dropOnFeature"; ids: number[]; featureId: number; lane: string }
   /** Several picked cards dropped on a day (033/FR-010): each goes to the sprint of its own team. */
   | { type: "dropSeveral"; ids: number[]; day: Day }
+  /**
+   * Cards given to a person and/or a sprint (035/FR-015): `person` is the sign-in name or display name to write,
+   * `sprint` the iteration path. The host answers `moveDialog`; `assignWrite` confirms it (`cancelMove` cancels).
+   */
+  | { type: "assignDrop"; ids: number[]; person?: string; sprint?: string }
+  | { type: "assignWrite" }
+  /** The estimate of a card edited (035/FR-016): `null` empties it. Written at once, no dialog. */
+  | { type: "estimateWrite"; id: number; value: number | null }
   /** A link drawn from a card to another (034): the host answers `linkOffers`. */
   | { type: "linkDrop"; from: number; to: number }
   /** The kind picked on the link card. */
@@ -241,8 +271,14 @@ export type PlannerMessage =
   | { type: "capacityNeeded"; visible: boolean }
   /** The capacity dialog saves the settings of the project (035/FR-005); the host answers `capacitySettingsResult`. */
   | { type: "capacitySettings"; value: ProjectCapacity }
+  /** A skill rule of this source is being edited: the host reads its known values (035/FR-020); `field` for a Field rule. */
+  | { type: "skillValues"; source: SkillRuleSource; field?: string }
+  /** The skill rules being edited (not saved): the host counts the items they give no skill (035/FR-011). */
+  | { type: "skillUnmatched"; seq: number; rules: SkillRule[] }
   /** The Release planner's button: the host opens the Capacity planner beside it (035). */
   | { type: "openCapacityPlanner" }
+  /** The No skill group's action: the host opens the team's Capacity page of the sprint (iteration path or name) in the browser. */
+  | { type: "openCapacityPage"; team: string; sprint: string }
   /** A link to a section of our guide (people-and-capacity.md), by anchor; the host opens it. */
   | { type: "openGuide"; anchor: string };
 
@@ -374,6 +410,39 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
         ? { type: "dropSeveral", ids: [...new Set(ids as number[])], day: o["day"] }
         : undefined;
     }
+    case "assignDrop": {
+      const ids = o["ids"];
+      const person = o["person"];
+      const sprint = o["sprint"];
+      const text = (v: unknown): v is string =>
+        typeof v === "string" && v.trim() !== "" && v.length <= 512;
+      if (
+        !Array.isArray(ids) ||
+        ids.length === 0 ||
+        ids.length > MAX_LIST ||
+        !ids.every(isId) ||
+        (person !== undefined && !text(person)) ||
+        (sprint !== undefined && !text(sprint)) ||
+        (person === undefined && sprint === undefined)
+      )
+        return undefined;
+      return {
+        type: "assignDrop",
+        ids: [...new Set(ids as number[])],
+        ...(person === undefined ? {} : { person: person as string }),
+        ...(sprint === undefined ? {} : { sprint: sprint as string }),
+      };
+    }
+    case "assignWrite":
+      return { type: "assignWrite" };
+    case "estimateWrite": {
+      const value = o["value"];
+      return isId(o["id"]) &&
+        (value === null ||
+          (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1_000_000))
+        ? { type: "estimateWrite", id: o["id"], value }
+        : undefined;
+    }
     case "linkDrop":
       return isId(o["from"]) && isId(o["to"]) && o["from"] !== o["to"]
         ? { type: "linkDrop", from: o["from"], to: o["to"] }
@@ -388,8 +457,34 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
         : undefined;
     case "openCapacityPlanner":
       return { type: "openCapacityPlanner" };
+    case "openCapacityPage":
+      return isKey(o["team"]) &&
+        typeof o["sprint"] === "string" &&
+        o["sprint"] !== "" &&
+        o["sprint"].length <= 256
+        ? { type: "openCapacityPage", team: o["team"], sprint: o["sprint"] }
+        : undefined;
     case "openGuide":
       return isKey(o["anchor"]) ? { type: "openGuide", anchor: o["anchor"] } : undefined;
+    case "skillValues": {
+      const source = SKILL_SOURCES.find((x) => x === o["source"]);
+      const field = o["field"];
+      if (!source) return undefined;
+      if (field === undefined) return { type: "skillValues", source };
+      return isKey(field) ? { type: "skillValues", source, field } : undefined;
+    }
+    case "skillUnmatched": {
+      const rules = o["rules"];
+      const seq = o["seq"];
+      if (typeof seq !== "number" || !Number.isSafeInteger(seq) || !Array.isArray(rules))
+        return undefined;
+      if (rules.length > MAX_LIST) return undefined;
+      return {
+        type: "skillUnmatched",
+        seq,
+        rules: readCapacitySettings({ k: { skillRules: rules } }, "k").skillRules,
+      };
+    }
     case "capacitySettings": {
       const v = o["value"];
       if (typeof v !== "object" || v === null || Array.isArray(v)) return undefined;

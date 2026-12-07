@@ -155,3 +155,57 @@ export const SeveralItems: Story = {
     ],
   },
 };
+
+/** 035/FR-015: a PBI given to Bo and moved to his sprint; the new person's capacity in it. */
+export const AssignMoves: Story = {
+  args: {
+    ...base,
+    title: "Give #60301 to Bo?",
+    lines: [
+      { label: "#60301", text: "Ann \u2192 Bo \u00b7 Sprint 6 \u2192 Sprint 7", tone: "plain" },
+      { label: "Bo \u00b7 Sprint 7", text: "5/10 \u2192 8/10", tone: "plain" },
+    ],
+  },
+};
+
+/** The item is past its first state: work may be under way. */
+export const AssignStarted: Story = {
+  args: {
+    ...base,
+    title: "Give 2 items to Bo?",
+    lines: [
+      { label: "#60301", text: "Ann \u2192 Bo", tone: "plain" },
+      { label: "started", text: "It is Doing: work may be under way on it.", tone: "warn" },
+      {
+        label: "#60302",
+        text: "unassigned \u2192 Bo \u00b7 Sprint 6 \u2192 Sprint 7",
+        tone: "plain",
+      },
+      { label: "Bo \u00b7 Sprint 7", text: "8/10 \u2192 11/10, over", tone: "warn" },
+    ],
+  },
+};
+
+/** The new person has no capacity in the sprint. */
+export const AssignNoCapacity: Story = {
+  args: {
+    ...base,
+    title: "Give #60301 to Bo?",
+    lines: [
+      { label: "#60301", text: "Ann \u2192 Bo \u00b7 Sprint 6 \u2192 Sprint 7", tone: "plain" },
+      { label: "Bo \u00b7 Sprint 7", text: "no capacity, 0/0 \u2192 3/0, over", tone: "warn" },
+    ],
+  },
+};
+
+/** Refused: why it cannot be given there. */
+export const AssignRefused: Story = {
+  args: {
+    ...base,
+    title: "Give #60301 to Bo?",
+    lines: [
+      { label: "#60301", text: "Bo has no BE capacity in Sprint 7.", tone: "error" },
+      { label: "Bo \u00b7 Sprint 7", text: "Bo has no capacity in Sprint 7", tone: "warn" },
+    ],
+  },
+};

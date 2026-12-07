@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
+import type { SkillRule } from "../../../core/planner/people/settings.ts";
 import { CapacitySettings } from "./CapacitySettings.tsx";
 
 const meta = {
@@ -77,5 +78,101 @@ export const Refused: Story = {
       checkPersonActivities: true,
       skillRules: [],
     },
+  },
+};
+
+const rules = [
+  { source: "tag", value: "skill:frontend", activity: "Development" },
+  { source: "tag", value: "skill:design", activity: "Design" },
+  { source: "title", value: "^\\[QA\\]", activity: "Testing" },
+  { source: "area", value: "example-project\\Documentation", activity: "Documentation" },
+  { source: "field", field: "Custom.ValueArea", value: "Architectural", activity: "Development" },
+] satisfies SkillRule[];
+
+const skillArgs = {
+  activities: ["Development", "Design", "Testing", "Documentation"],
+  skillValues: () => undefined,
+};
+const estimates = (skillRules: readonly SkillRule[]) => ({
+  mode: "pbiEstimates" as const,
+  conversion: { kind: "velocity" as const, sprints: 3 },
+  checkPersonActivities: false,
+  skillRules: [...skillRules],
+});
+const openFirstPicker = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  canvasElement.querySelector<HTMLButtonElement>("button[aria-expanded]")?.click();
+};
+
+export const SkillRulesEmpty: Story = {
+  args: { ...skillArgs, value: estimates([]), unmatched: 12 },
+};
+
+export const SkillRulesList: Story = {
+  args: { ...skillArgs, value: estimates(rules), unmatched: 4 },
+};
+
+export const SkillRulesAllMatched: Story = {
+  args: { ...skillArgs, value: estimates(rules.slice(0, 2)), unmatched: 0 },
+};
+
+export const SkillValuesLoading: Story = {
+  args: {
+    ...skillArgs,
+    value: estimates(rules.slice(0, 1)),
+    skillValues: () => ({ status: "loading" }),
+  },
+  play: openFirstPicker,
+};
+
+export const SkillValuesReadFailed: Story = {
+  args: {
+    ...skillArgs,
+    value: estimates(rules.slice(0, 1)),
+    skillValues: () => ({ status: "error", error: "TF400813: not authorized." }),
+  },
+  play: openFirstPicker,
+};
+
+export const SkillValuesPicking: Story = {
+  args: {
+    ...skillArgs,
+    value: estimates([{ source: "tag", value: "skill:frontend", activity: "Development" }]),
+    skillValues: () => ({
+      status: "ready",
+      values: ["skill:frontend", "skill:design", "skill:api", "skill:infra", "mobile"],
+    }),
+  },
+  play: openFirstPicker,
+};
+
+export const SkillSourceMissing: Story = {
+  args: {
+    ...skillArgs,
+    value: estimates([
+      { source: "tag", value: "skill:frontend", activity: "Development" },
+      { source: "field", field: "Custom.Component", value: "Web", activity: "Development" },
+    ]),
+    unmatched: 4,
+    skillValues: (source, field) =>
+      source === "field" && !field ? { status: "ready", values: ["Custom.ValueArea"] } : undefined,
+  },
+};
+
+export const SkillRuleInvalidPattern: Story = {
+  args: {
+    ...skillArgs,
+    value: estimates([
+      { source: "title", value: "^[QA", activity: "Testing" },
+      { source: "tag", value: "", activity: "Design" },
+    ]),
+    unmatched: 7,
+  },
+};
+
+export const SkillActivityNoLongerAllowed: Story = {
+  args: {
+    ...skillArgs,
+    value: estimates([{ source: "tag", value: "skill:ops", activity: "Deployment" }]),
+    unmatched: 2,
   },
 };

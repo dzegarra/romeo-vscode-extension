@@ -4,6 +4,7 @@ import readme from "./README.md?raw";
 import { T } from "../../../../design/data.ts";
 import { componentDocs, width } from "../storyFrames.tsx";
 import type { PlanItemModel } from "../PlanCard/planCardTypes.ts";
+import { EstimateCard } from "../EstimateCard/EstimateCard.tsx";
 import { PlanCardItem } from "./PlanCardItem.tsx";
 
 const pbi: PlanItemModel = {
@@ -53,6 +54,9 @@ export const Unassigned: Story = {
 };
 export const Badges: Story = {
   args: { model: { ...pbi, badges: ["late", "sprint", "same"], error: true } },
+};
+export const NoCapacity: Story = {
+  args: { model: { ...pbi, skill: "Design", noCapacity: "Design", effort: "3" } },
 };
 export const NotPlanned: Story = { args: { model: { ...pbi, unplanned: true, effort: "–" } } };
 export const LongTitle: Story = {
@@ -106,3 +110,23 @@ export const LinkHandleHidden: Story = {
 };
 /** Locked: no `linkHandle`, no handle. */
 export const LinkLocked: Story = { decorators: [forceHover] };
+
+const room = (Story: () => ReactNode) => <div style={{ paddingBottom: 96 }}>{Story()}</div>;
+/** 035/FR-016, editing: a click on the estimate shows the button; its editor opens under the card. */
+export const EstimateEditable: Story = { args: { onEstimate: () => undefined } };
+/** The editor open: Enter writes if the value changed, Esc closes. */
+export const EstimateEditorOpen: Story = {
+  decorators: [room],
+  args: {
+    onEstimate: () => undefined,
+    estimateEditor: <EstimateCard value={3} label="Story Points" />,
+  },
+};
+/** Enter sent the value: the input is locked until the write is over. */
+export const EstimateEditorWriting: Story = {
+  decorators: [room],
+  args: {
+    onEstimate: () => undefined,
+    estimateEditor: <EstimateCard value={3} draft="5" label="Story Points" writing />,
+  },
+};

@@ -100,3 +100,21 @@
 .estimated .text {
   font-style: italic;
 }
+
+/* Work against 0 hours (a skill bar): a red bar with a red outline drawn over it, so the edge shows */
+.zero .track {
+  background: transparent;
+}
+
+.zero .track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--danger);
+  pointer-events: none;
+}
+
+.zero .fill {
+  background: color-mix(in oklab, var(--bg), var(--danger) 60%);
+}
