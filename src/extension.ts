@@ -215,6 +215,7 @@ import {
 } from "./azdo/endpoints/tests";
 import { GitState } from "./vscode/gitState";
 import { StatusBarStore } from "./store/statusBarStore";
+import { clearAll } from "./store/data/dataLayer";
 import { registerStatusBarCommand, WorkItemStatusBarItem } from "./vscode/statusBarItem";
 import { registerBranchCommands } from "./commands/branches";
 import { buildUrl, registerPullRequestCommands } from "./commands/pullRequests";
@@ -2848,6 +2849,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.authentication.onDidChangeSessions((e) => {
       if (e.provider.id !== "microsoft") return;
       auth.sessionsChanged();
+      clearAll(); // change of account (036/FR-017)
       void connection.refresh({ forgetIdentity: true });
     }),
   );

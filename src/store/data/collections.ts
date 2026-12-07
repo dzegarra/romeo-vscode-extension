@@ -1,0 +1,110 @@
+import { createCollection, type Collection } from "@tanstack/db";
+import { mergeAnswer, type Answer } from "../../core/data/merge";
+import type { LinkRow, QueryRow, WorkItemRow } from "../../core/data/types";
+
+// The three collections of one organization (036/FR-001, FR-004). Rows are written only through
+// a custom sync (begin/write/commit), so `merge.ts` decides each row before it lands.
+
+type Op<T> = { type: "insert" | "update" | "delete"; value: T };
+interface SyncApi<T> {
+  begin: () => void;
+  write: (m: Op<T>) => void;
+  commit: () => void;
+}
+
+interface Synced<T extends { key: string }> {
+  collection: Collection<T, string>;
+  /** One transaction: inserts or updates by key, and deletes (FR-005). */
+  apply(upserts: readonly T[], deleteKeys?: readonly string[]): void;
+}
+
+let seq = 0;
+
+function synced<T extends { key: string }>(name: string): Synced<T> {
+  let api: SyncApi<T> | undefined;
+  const collection = createCollection<T, string>({
+    id: `${name}-${++seq}`,
+    getKey: (r) => r.key,
+    startSync: true,
+    sync: {
+      sync: (p) => {
+        api = p as unknown as SyncApi<T>;
+        p.markReady();
+      },
+    },
+  });
+  return {
+    collection,
+    apply(upserts, deleteKeys = []) {
+      const deletes = deleteKeys.filter((k) => collection.has(k));
+      if (upserts.length === 0 && deletes.length === 0) return;
+      api!.begin();
+      for (const value of upserts) {
+        api!.write({ type: collection.has(value.key) ? "update" : "insert", value });
+      }
+      for (const k of deletes) api!.write({ type: "delete", value: collection.get(k)! });
+      api!.commit();
+    },
+  };
+}
+
+export const workItemKey = (org: string, id: number) => `${org}:${id}`;
+
+export interface Collections {
+  workItems: Collection<WorkItemRow, string>;
+  links: Collection<LinkRow, string>;
+  queries: Collection<QueryRow, string>;
+  /** Merges answers by the rev rule; only rows that changed are written (FR-002, FR-004). Returns the ids written. */
+  applyAnswers(items: readonly { answer: Answer; project: string }[]): number[];
+  /** Deletes work items (an id a read left out, FR-005). */
+  removeWorkItems(ids: readonly number[]): void;
+  applyLinks(add: readonly LinkRow[], removeKeys?: readonly string[]): void;
+  /** Deletes every link whose source is one of these items. */
+  removeLinksOf(sources: readonly number[]): void;
+  applyQueries(add: readonly QueryRow[], removeKeys?: readonly string[]): void;
+  /** Empties all three (FR-017). */
+  clear(): void;
+}
+
+export function createCollections(org: string): Collections {
+  const wi = synced<WorkItemRow>("workItems");
+  const ln = synced<LinkRow>("links");
+  const qr = synced<QueryRow>("queries");
+  const keysOf = (c: { keys(): Iterable<string> }) => [...c.keys()];
+  return {
+    workItems: wi.collection,
+    links: ln.collection,
+    queries: qr.collection,
+    applyAnswers(items) {
+      const rows = new Map<string, WorkItemRow>();
+      for (const { answer, project } of items) {
+        const key = workItemKey(org, answer.id);
+        const held = rows.get(key) ?? wi.collection.get(key);
+        const { row, changed } = mergeAnswer(held, answer, { key, project });
+        if (changed) rows.set(key, row);
+      }
+      wi.apply([...rows.values()]);
+      return [...rows.values()].map((r) => r.id);
+    },
+    removeWorkItems(ids) {
+      wi.apply(
+        [],
+        ids.map((id) => workItemKey(org, id)),
+      );
+    },
+    applyLinks: (add, removeKeys) => ln.apply(add, removeKeys),
+    removeLinksOf(sources) {
+      const gone = new Set(sources);
+      ln.apply(
+        [],
+        [...ln.collection.values()].filter((l) => gone.has(l.source)).map((l) => l.key),
+      );
+    },
+    applyQueries: (add, removeKeys) => qr.apply(add, removeKeys),
+    clear() {
+      wi.apply([], keysOf(wi.collection));
+      ln.apply([], keysOf(ln.collection));
+      qr.apply([], keysOf(qr.collection));
+    },
+  };
+}

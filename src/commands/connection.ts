@@ -5,6 +5,7 @@ import { projects, type Project } from "../azdo/endpoints/core";
 import { withFeature } from "../azdo/feature";
 import type { Gateway } from "../azdo/gateway";
 import type { ConnectionStore } from "../store/connectionStore";
+import { clearAll } from "../store/data/dataLayer";
 import { connectionSettings, saveConnection, SECTION } from "../vscode/settings";
 
 // The commands of spec 001: sign in and out, choose a project, personal access token.
@@ -91,6 +92,7 @@ export function registerConnectionCommands(
     vscode.commands.registerCommand("romeo-azdo.signOut", async () => {
       const org = orgOf(store);
       await auth.signOut(org ? [org] : []);
+      clearAll(); // 036/FR-017
       await refresh();
     }),
     vscode.commands.registerCommand("romeo-azdo.openSettings", () =>
