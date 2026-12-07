@@ -66,7 +66,7 @@ docs/guide/release-planner.md, settings.md  # + a link section; the two settings
 
 | Component / screen                      | Path    | Reference                                  | States                                                                                                                                                           |
 | --------------------------------------- | ------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PeopleBoard (lanes, pools, +N more)     | port    | OLD `PeopleBoard`                          | loading, empty release, no mode, open rows, everyone                                                                                                             |
+| PeopleBoard (lanes, pools, +N more)     | port    | OLD `PeopleBoard`                          | loading, empty release, no mode, open rows, hidden people                                                                                                        |
 | LoadMeter                               | port    | OLD `LoadMeter`                            | under, over, no capacity (italic), days off, days off in meters                                                                                                  |
 | LoadMeter in hours                      | variant | canvas board "035 People" (to draw)        | Task hours: under, over, current sprint from today                                                                                                               |
 | Team sections, skill group header + bar | variant | canvas board "035 People"                  | ok, short, no capacity (0), No skill + Open Capacity page                                                                                                        |
@@ -142,7 +142,7 @@ type Candidate = {
 
 - Webview → host: `openCapacityPlanner`, `grouping {team|person}`, `capacityNeeded {visible}`, `assignDrop {ids, person?, sprint?}`, `assignWrite`, `estimateWrite {id, value}`, `capacitySettings {value}`, `skillValues {source, field?}`, `openCapacityPage {team, sprint}`.
 - Host → webview: `capacity {availability, loads, velocity, activities}` (with `plan`), `skillValues {source, values}`, `writeProgress`/`writeResult` as 032.
-- Command: `romeo-azdo.planner.assignTo` (webview/context only). Settings: `romeo-azdo.planner.capacity`, `romeo-azdo.planner.daysOffInMeters`. Kept options: `layout`, `grouping`, `drawer`, `everyone`, drawer height/sort/folded/overOnly.
+- Command: `romeo-azdo.planner.assignTo` (webview/context only). Settings: `romeo-azdo.planner.capacity` (with `hiddenPeople`, FR-022), `romeo-azdo.planner.daysOffInMeters`. Kept options: `layout`, `grouping`, `drawer`, drawer height/sort/folded/overOnly.
 
 ## Checks
 

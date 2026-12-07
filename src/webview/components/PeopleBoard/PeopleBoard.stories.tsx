@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { T } from "../../../../design/data.ts";
+import { parseDay } from "../../../core/planner/dates.ts";
 import { componentDocs } from "../storyFrames.tsx";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import type { LoadMeterModel } from "../LoadMeter/LoadMeter.tsx";
@@ -199,5 +200,44 @@ export const DropRefused: Story = {
       id: 100,
       drop: { lane: "pool|FE", col: 0, refused: true, label: "Only FE items." },
     },
+  },
+};
+
+/** The Release planner's header: months and today's chip in the date row, the Now line down the lanes (today in Sprint 42), Sprint 41 is past. */
+const START = parseDay("2026-11-02") ?? 0;
+const SPRINT_DATES = ["Nov 2 – 13", "Nov 16 – 27", "Nov 30 – Dec 11"];
+export const TimelineHeader: Story = {
+  args: {
+    columns,
+    colW: 180,
+    axisLabel: "2 teams",
+    axisRows: [
+      {
+        key: "a",
+        teams: ["Team Alpha"],
+        columns: columns.map((c, i) => ({
+          ...c,
+          sub: SPRINT_DATES[i] ?? "",
+          x: i * 180,
+          w: 180,
+          ...(i === 1 ? { current: true } : {}),
+        })),
+      },
+    ],
+    dates: { start: START, end: START + 41, today: START + 17 },
+    groups: [
+      group([
+        person("u2", "User 2", [
+          cell(
+            0,
+            { planned: 5, done: 6, inProgress: 2, capacity: 0, past: true },
+            cards(100, 3, "User 2"),
+          ),
+          cell(1, under, cards(110, 2, "User 2")),
+          cell(2, over, cards(120, 1, "User 2")),
+        ]),
+      ]),
+    ],
+    labels,
   },
 };

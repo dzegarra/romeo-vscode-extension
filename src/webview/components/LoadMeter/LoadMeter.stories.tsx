@@ -59,3 +59,13 @@ export const NoRoom: Story = {
 export const OverFlag: Story = {
   args: { model: { planned: 6, capacity: 8, unit: "h", over: true } },
 };
+/** A past sprint: capacity is not read; the work is the capacity. A full bar by state, never over, just the total. */
+export const Past: Story = {
+  args: { model: { planned: 5, done: 6, inProgress: 2, capacity: 0, past: true } },
+};
+export const PastThick: Story = {
+  args: {
+    size: "thick",
+    model: { planned: 20, done: 32, inProgress: 8, capacity: 0, unit: "h", past: true },
+  },
+};

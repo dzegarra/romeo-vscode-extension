@@ -28,6 +28,8 @@ export interface ProjectCapacity {
   conversion: Conversion;
   checkPersonActivities: boolean;
   skillRules: SkillRule[];
+  /** Person keys (as the capacity people and assignee keys) the managers left out of the board; none when empty. */
+  hiddenPeople?: string[];
 }
 
 export const DEFAULT_VELOCITY_SPRINTS = 3;
@@ -86,6 +88,21 @@ export function cleanSkillRule(raw: unknown): SkillRule | undefined {
   };
 }
 
+const MAX_HIDDEN = 500;
+const MAX_KEY = 256;
+
+/** The hidden people: text keys, trimmed, once each, in order; anything else is dropped. */
+export function cleanHiddenPeople(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const v of raw) {
+    const key = text(v);
+    if (key && key.length <= MAX_KEY && !out.includes(key)) out.push(key);
+    if (out.length >= MAX_HIDDEN) break;
+  }
+  return out;
+}
+
 /** The settings of one project (`<org>/<project>`) from the raw value of the setting. */
 export function readCapacitySettings(raw: unknown, projectKey: string): ProjectCapacity {
   const entry = isObject(raw) && isObject(raw[projectKey]) ? raw[projectKey] : {};
@@ -94,11 +111,13 @@ export function readCapacitySettings(raw: unknown, projectKey: string): ProjectC
     ? entry.skillRules.map(cleanSkillRule).filter((r): r is SkillRule => r !== undefined)
     : [];
   const estimateField = text(entry.estimateField);
+  const hiddenPeople = cleanHiddenPeople(entry.hiddenPeople);
   return {
     ...(mode ? { mode } : {}),
     ...(estimateField ? { estimateField } : {}),
     conversion: cleanConversion(entry.conversion),
     checkPersonActivities: entry.checkPersonActivities === true,
     skillRules,
+    ...(hiddenPeople.length ? { hiddenPeople } : {}),
   };
 }

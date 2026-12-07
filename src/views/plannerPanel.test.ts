@@ -125,6 +125,34 @@ describe("PlannerPanel", () => {
     expect(types(panels[0] as FakePanel).filter((t) => t === "capacity")).toHaveLength(2);
   });
 
+  it("tells the page when the capacity read runs, with the plan too (035)", () => {
+    const busy = { value: false };
+    const panels: FakePanel[] = [];
+    const panel = new PlannerPanel({
+      createPanel: () => {
+        const p = new FakePanel();
+        panels.push(p);
+        return p;
+      },
+      plan: () => plan([1]),
+      loading: () => false,
+      error: () => undefined,
+      capacityLoading: () => busy.value,
+      lockAfterMinutes: () => 5,
+    });
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    expect(types(panels[0] as FakePanel)).not.toContain("capacityLoading");
+    busy.value = true;
+    panel.sendCapacityLoading();
+    expect(panels[0]?.posted.at(-1)).toEqual({ type: "capacityLoading", loading: true });
+    panel.update();
+    expect(types(panels[0] as FakePanel).filter((t) => t === "capacityLoading")).toHaveLength(2);
+    busy.value = false;
+    panel.sendCapacityLoading();
+    expect(panels[0]?.posted.at(-1)).toEqual({ type: "capacityLoading", loading: false });
+  });
+
   it("ignores invalid messages", () => {
     const { panel, panels, onMessage } = setup();
     panel.open();
@@ -398,6 +426,31 @@ describe("plannerFeatureHandler", () => {
         reason: "denied",
       });
     });
+  });
+
+  it("hiddenPeople: saves the list at once, no answer, no lock needed (035)", async () => {
+    const saveHiddenPeople = vi.fn(async () => undefined);
+    const handle = plannerFeatureHandler({
+      store: { state: {} } as never,
+      pickRelease: () => Promise.resolve(undefined),
+      setEpicColour: () => undefined,
+      openItem: () => undefined,
+      saveHiddenPeople,
+    });
+    await handle({ type: "hiddenPeople", people: ["a@x.com", "id-2"] });
+    expect(saveHiddenPeople).toHaveBeenCalledWith(["a@x.com", "id-2"]);
+  });
+
+  it("refresh asks the store to read again (the plan and the capacity)", async () => {
+    const refresh = vi.fn(async () => undefined);
+    const handle = plannerFeatureHandler({
+      store: { state: {}, refresh } as never,
+      pickRelease: () => Promise.resolve(undefined),
+      setEpicColour: () => undefined,
+      openItem: () => undefined,
+    });
+    await handle({ type: "refresh" });
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it("skillUnmatched: answers the count of the draft rules with the same sequence number (035/FR-011)", async () => {

@@ -13,3 +13,5 @@ The lanes of the Capacity planner's People layout (035), ported from the old `Pe
 - The label sticks at the left. Tokens only: both themes with no extra rule. No level, skill or process name is fixed here.
 
 The lanes are rows of one table: a hairline between them, the page's colour (pools too). A section's header row (`section`: a team By team, a person By person) is 40 px on a subtle tint, its name as typed; a group's (a skill) is 32 px, its name in capitals. Their content is centred, each row sticks under the axis (a group's under its section's) while its lanes scroll.
+
+The axis follows the Release planner's header: `axisRows` (a row per cadence; the current sprint's name in `--link`, a 2 px bracket, tinted) and `dates` (`start`, `end`, `today?`, days; the board runs at 90 px a week): the date row under them is `AxisDates` of `PlannerAxis` (months with the year on the first and on January, today's date chip in amber), and `NowLine` (2 px amber) crosses the date row and all the lanes at today, not the header rows. A meter with `past` (a sprint that ended) never counts as over: no red "+N more".

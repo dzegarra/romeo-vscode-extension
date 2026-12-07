@@ -244,6 +244,12 @@
   position: static;
 }
 
+.dateRow {
+  box-sizing: border-box;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline-strong);
+}
+
 .cornerFold {
   margin-left: auto;
   padding-right: var(--space-2);

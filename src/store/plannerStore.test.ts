@@ -777,6 +777,26 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     expect(tagged()).toBe(1);
   });
 
+  it("Refresh reads the capacity again, and the read says when it runs", async () => {
+    const t = setup({ capacity: { [KEY]: { mode: "pbiEstimates" } } });
+    const seen: string[] = [];
+    t.store.onDidChange((c) => {
+      if (c.kind === "capacityLoading") seen.push(String(t.store.capacityLoading));
+    });
+    t.store.setVisible(true);
+    await t.store.load();
+    t.store.setCapacityNeeded(true);
+    await vi.waitFor(() => expect(t.store.capacity?.mode).toBe("pbiEstimates"));
+    await vi.waitFor(() => expect(t.store.capacityLoading).toBe(false));
+    expect(seen).toEqual(["true", "false"]);
+    const before = capacityCalls(t.calls);
+    expect(before).toBeGreaterThan(0);
+    await t.store.refresh();
+    await vi.waitFor(() => expect(capacityCalls(t.calls)).toBeGreaterThan(before));
+    await vi.waitFor(() => expect(t.store.capacityLoading).toBe(false));
+    expect(seen).toEqual(["true", "false", "true", "false"]);
+  });
+
   it("PBI estimates with velocity: Completed state names, one WIQL per team", async () => {
     const t = setup({
       capacity: { [KEY]: { mode: "pbiEstimates", conversion: { kind: "velocity", sprints: 3 } } },

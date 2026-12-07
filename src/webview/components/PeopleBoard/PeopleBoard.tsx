@@ -1,10 +1,13 @@
 import { useRef, type CSSProperties, type ReactNode } from "react";
+import type { Day } from "../../../core/planner/dates.ts";
 import { LABEL_W } from "../../../core/planner/geometry.ts";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import { LaneLabel, type LaneLabelProps } from "../LaneLabel/LaneLabel.tsx";
 import { BARE_METER_WIDTH, LoadMeter, type LoadMeterModel } from "../LoadMeter/LoadMeter.tsx";
 import type { PlanCardCallbacks, PlanItemModel } from "../PlanCard/planCardTypes.ts";
+import { AxisDates } from "../PlannerAxis/PlannerAxis.tsx";
+import { NowLine } from "../PlannerAxis/NowLine.tsx";
 import { PlanCardItem } from "../PlanCardItem/PlanCardItem.tsx";
 import { PlannerSkeleton } from "../PlannerSkeleton/PlannerSkeleton.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
@@ -15,6 +18,10 @@ import s from "./PeopleBoard.module.css";
 export const CLOSED_ITEMS = 2;
 
 const AXIS_H = 28;
+/** The date row under the sprint rows: months and today (as the Release planner's). */
+const DATE_H = 20;
+/** The board's days run at the Capacity planner's scale: a 14-day sprint is 180 px. */
+export const PEOPLE_PX_PER_WEEK = 90;
 /** Every header row (a team, a skill group, a person): one height, its content centred. */
 const GROUP_H = 32;
 /** A section's header row (a team By team, a person By person): taller, on a tint. */
@@ -103,6 +110,15 @@ export interface PeopleBoardLabels {
   loading: string;
 }
 
+/** The days the axis spans (days since the epoch): the date row's months and today's line. */
+export interface PeopleDates {
+  /** The day at x = 0 (the earliest sprint's start). */
+  start: Day;
+  end: Day;
+  /** The user's local day: the amber chip and the Now line. */
+  today?: Day;
+}
+
 /** What the board draws in place of its lanes. */
 export interface PeopleBoardNote {
   kind: "empty" | "noMode";
@@ -126,6 +142,8 @@ export interface PeopleBoardProps {
   columns: readonly { key: string; label: string }[];
   /** One axis row per cadence, each sprint at its own `x` and `w`: replaces the single row of `columns`. */
   axisRows?: readonly PeopleAxisRow[];
+  /** The days of the axis: months and today in the date row, and the Now line down the lanes. */
+  dates?: PeopleDates;
   /** The line under the axis rows in the corner ("2 teams"), where the fold icon sits. */
   axisLabel?: string;
   /** Width of a column (px). */
@@ -217,6 +235,7 @@ function place(lane: PeopleLaneModel, y: number): PlacedLane {
 export function PeopleBoard({
   columns,
   axisRows,
+  dates,
   axisLabel = "",
   colW = 160,
   groups,
@@ -371,7 +390,8 @@ export function PeopleBoard({
                 const cards = shown.get(cell.col) ?? [];
                 const hidden = more.get(cell.col) ?? 0;
                 const meterH = cell.meter ? METER_H + GAP : 0;
-                const over = cell.meter && cell.meter.planned > cell.meter.capacity;
+                const over =
+                  cell.meter && !cell.meter.past && cell.meter.planned > cell.meter.capacity;
                 return (
                   <div key={cell.col}>
                     <span
@@ -466,7 +486,7 @@ export function PeopleBoard({
     if (!band.group.section && last?.band.group.section) last.children.push(band);
     else tree.push({ band, children: [] });
   }
-  const axisH = rows.length > 0 ? (rows.length + 1) * AXIS_H : AXIS_H;
+  const axisH = rows.length > 0 ? rows.length * AXIS_H + DATE_H : AXIS_H;
   return (
     <div ref={root} className={s.board} style={vars}>
       {rows.length === 0 ? (
@@ -503,11 +523,20 @@ export function PeopleBoard({
               </div>
             </div>
           ))}
-          <div className={s.axis} style={{ height: AXIS_H }}>
+          <div className={cx(s.axis, s.dateRow)} style={{ height: DATE_H }}>
             <div className={s.corner} style={{ width: LABEL_W }}>
               <span className={s.axisLabel}>{axisLabel}</span>
               <span className={s.cornerFold}>{foldButton}</span>
             </div>
+            {dates && (
+              <AxisDates
+                releaseStart={dates.start}
+                releaseEnd={dates.end}
+                pxPerWeek={PEOPLE_PX_PER_WEEK}
+                mondays={false}
+                {...(dates.today === undefined ? {} : { today: dates.today })}
+              />
+            )}
           </div>
         </div>
       )}
@@ -524,6 +553,15 @@ export function PeopleBoard({
             ))}
           </div>
         ))}
+        {dates?.today !== undefined && dates.today >= dates.start && dates.today <= dates.end && (
+          // Ends at the last lane: the body has PAD below it
+          <div style={{ position: "absolute", top: 0, left: 0, width: 0, height }}>
+            <NowLine
+              x={LABEL_W + ((dates.today + 0.5 - dates.start) * PEOPLE_PX_PER_WEEK) / 7}
+              overCards
+            />
+          </div>
+        )}
         {overlay && <div className={s.overlay}>{overlay({ width, height, boxes })}</div>}
       </div>
     </div>

@@ -1784,7 +1784,7 @@
             "default": {},
             "scope": "application",
             "order": 8,
-            "markdownDescription": "The capacity settings of the planner, by project (`organization/project`): `mode` (`taskHours` or `pbiEstimates`; none: the capacity features are off), `estimateField`, `conversion`, `checkPersonActivities` and, by team, the skill `source` and `map`. Written by the Capacity settings screen of the planner."
+            "markdownDescription": "The capacity settings of the planner, by project (`organization/project`): `mode` (`taskHours` or `pbiEstimates`; none: the capacity features are off), `estimateField`, `conversion`, `checkPersonActivities`, `skillRules` and `hiddenPeople` (person keys left out of the Capacity planner: team members who need no planning; a person who still has items in the release stays). Written by the Capacity settings screen of the planner."
           },
           "romeo-azdo.planner.daysOffInMeters": {
             "type": "boolean",

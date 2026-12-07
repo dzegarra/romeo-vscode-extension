@@ -66,6 +66,20 @@ describe("readCapacitySettings", () => {
     expect(readCapacitySettings("junk", KEY).skillRules).toEqual([]);
   });
 
+  it("cleans hiddenPeople: text keys, trimmed, once each; none when empty", () => {
+    const got = readCapacitySettings(
+      { [KEY]: { hiddenPeople: [" a@x.com ", "a@x.com", "", 3, null, "id-2"] } },
+      KEY,
+    );
+    expect(got.hiddenPeople).toEqual(["a@x.com", "id-2"]);
+    expect(readCapacitySettings({ [KEY]: { hiddenPeople: "junk" } }, KEY).hiddenPeople).toBe(
+      undefined,
+    );
+    expect(readCapacitySettings({ [KEY]: { hiddenPeople: [] } }, KEY)).not.toHaveProperty(
+      "hiddenPeople",
+    );
+  });
+
   it("velocity sprints are a whole number of at least 1", () => {
     expect(cleanConversion({ kind: "velocity", sprints: 2.9 })).toEqual({
       kind: "velocity",

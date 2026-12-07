@@ -28,6 +28,11 @@ export interface LoadMeterModel {
   over?: boolean;
   /** Nobody has hours for this work (a skill bar against 0): the empty track is outlined and the bar red. */
   noRoom?: boolean;
+  /**
+   * A past sprint: capacity is not read for it. The planned amounts are the capacity: the bar is full, coloured only
+   * by the states, never over, and the number is the total ("13", "52h").
+   */
+  past?: boolean;
   /** The person has days off in this sprint: the hover text and the beach emoji. */
   daysOff?: string;
 }
@@ -72,11 +77,14 @@ export function amountText(
  * `sprintCapacity` the scale is the whole sprint and the days off are hatched after the days available.
  */
 export function LoadMeter({ model, size = "thin" }: LoadMeterProps) {
-  const { planned, done = 0, capacity, estimated = false, unit = "d" } = model;
+  const { planned, done = 0, estimated = false, unit = "d" } = model;
+  const past = model.past === true;
   const inProgress = Math.min(model.inProgress ?? 0, planned);
   const total = planned + done;
-  const over = model.over === true || planned > capacity;
-  const scale = Math.max(model.sprintCapacity ?? 0, capacity);
+  // Past: the work is the capacity (no days off, nothing over, no estimate flag)
+  const capacity = past ? total : model.capacity;
+  const over = !past && (model.over === true || planned > capacity);
+  const scale = past ? total : Math.max(model.sprintCapacity ?? 0, capacity);
   // No capacity: any load is full.
   const ratio = capacity > 0 ? total / capacity : Number(total > 0);
   const base = Math.max(scale, total) || 1;
@@ -86,11 +94,23 @@ export function LoadMeter({ model, size = "thin" }: LoadMeterProps) {
   const fill = at(total) - doneFill - progressFill;
   const offStart = at(capacity);
   const offFill = scale > capacity ? at(scale) - offStart : 0;
+  const pastTip = (): string => {
+    const parts = [
+      ...(done > 0 ? [`${round1(done)}${unit} done`] : []),
+      ...(inProgress > 0 ? [`${round1(inProgress)}${unit} in progress`] : []),
+      ...(planned - inProgress > 0 || total === 0
+        ? [`${round1(planned - inProgress)}${unit} not started`]
+        : []),
+    ];
+    return `${parts.join(", ")}: past sprint`;
+  };
   const tip =
     model.tip ??
-    `${amountText(done, inProgress, planned - inProgress, capacity, unit)}${
-      over ? `: ${round1(planned - capacity)}${unit} over` : ""
-    }${estimated ? ". Days off are not known for this sprint" : ""}`;
+    (past
+      ? pastTip()
+      : `${amountText(done, inProgress, planned - inProgress, capacity, unit)}${
+          over ? `: ${round1(planned - capacity)}${unit} over` : ""
+        }${estimated ? ". Days off are not known for this sprint" : ""}`);
   const compact = model.width !== undefined && model.width < FULL_METER_WIDTH;
   // The number does not fit (a narrow piece): the bar alone, the number stays in the hover.
   const bare = model.hideNumbers === true;
@@ -104,8 +124,8 @@ export function LoadMeter({ model, size = "thin" }: LoadMeterProps) {
         compact && s.compact,
         over && s.over,
         total === 0 && s.empty,
-        estimated && s.estimated,
-        model.noRoom && total > 0 && capacity <= 0 && s.zero,
+        estimated && !past && s.estimated,
+        model.noRoom && !past && total > 0 && capacity <= 0 && s.zero,
       )}
       style={style}
       title={label}
@@ -136,8 +156,10 @@ export function LoadMeter({ model, size = "thin" }: LoadMeterProps) {
       {/* The numbers and the emoji say which days. */}
       {!bare && (
         <span className={s.numbers} title={compact ? undefined : model.daysOff}>
-          <span className={s.text}>{formatLoad(total, capacity, unit)}</span>
-          {model.daysOff && !compact && (
+          <span className={s.text}>
+            {past ? `${round1(total)}${unit}` : formatLoad(total, capacity, unit)}
+          </span>
+          {model.daysOff && !compact && !past && (
             <span className={s.off} role="img" aria-label={model.daysOff}>
               🏖️
             </span>

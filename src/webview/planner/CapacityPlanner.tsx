@@ -11,7 +11,7 @@ import {
 import { DragGhost } from "../components/DragLayer/DragLayer.tsx";
 import type { PlannerHostMessage, PlannerMessage } from "../plannerProtocol.ts";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
-import { buildCapacityBoard, PEOPLE_LABELS } from "./capacityBoard.ts";
+import { buildCapacityBoard, knownPeople, PEOPLE_LABELS } from "./capacityBoard.ts";
 import { CapacitySettingsDialog } from "./CapacitySettingsDialog.tsx";
 import { useCapacityDrag } from "./useCapacityDrag.ts";
 import { usePlannerWrite } from "./usePlannerWrite.ts";
@@ -48,6 +48,11 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(saved.open));
   const [unassignedOpen, setUnassignedOpen] = useState(false);
   const [settings, setSettings] = useState(false);
+  // The capacity read runs (the host says so); the footer and Refresh show it.
+  const [capacityBusy, setCapacityBusy] = useState(false);
+  // The people filter: the keys left out, as saved in the project's settings (shown at once when ticked).
+  const [hidden, setHidden] = useState<readonly string[]>([]);
+  const [peopleOpen, setPeopleOpen] = useState(false);
   const today = fixedToday ?? dayOfDate(new Date());
   const write = usePlannerWrite(send);
   const { onHost } = write;
@@ -84,6 +89,9 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
           case "capacity":
             setCapacity(m);
             break;
+          case "capacityLoading":
+            setCapacityBusy(m.loading);
+            break;
           case "loading":
             loadingNow.current = m.loading;
             setLoading(m.loading);
@@ -105,11 +113,16 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     send({ type: "capacityNeeded", visible: true });
   }, []);
 
+  const savedHidden = capacity?.settings?.hiddenPeople;
+  useEffect(() => setHidden(savedHidden ?? []), [savedHidden]);
+  const hiddenSet = useMemo(() => new Set(hidden), [hidden]);
+  const saveHidden = (next: string[]): void => {
+    setHidden(next);
+    send({ type: "hiddenPeople", people: next });
+  };
+
   const grouping = message?.options?.grouping ?? "team";
-  const everyone = message?.options?.everyone ?? false;
-  const setOption = (
-    option: { name: "grouping"; value: "team" | "person" } | { name: "everyone"; value: boolean },
-  ) => {
+  const setOption = (option: { name: "grouping"; value: "team" | "person" }) => {
     send({ type: "setOptions", options: [option] });
     // Shown at once; the host's next plan has the kept value.
     setMessage((m) =>
@@ -125,7 +138,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             plan,
             ...(capacity ? { capacity } : {}),
             grouping,
-            everyone,
+            hiddenPeople: hiddenSet,
             today,
             open,
             unassignedOpen,
@@ -133,7 +146,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             onOpenCapacityPage: (team, sprint) => send({ type: "openCapacityPage", team, sprint }),
           })
         : undefined,
-    [plan, capacity, grouping, everyone, today, open, unassignedOpen],
+    [plan, capacity, grouping, hiddenSet, today, open, unassignedOpen],
   );
   // Dropping a card on a person's lane or a pool, or on its own lane (035/FR-015).
   const nameOf = useCallback(
@@ -143,6 +156,17 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
       key,
     [capacity, plan],
   );
+  // The Whole team control: every person the board knows, ticked = shown; the count is the people shown.
+  const peoplePicker = useMemo(() => {
+    const list = plan ? knownPeople(plan, capacity) : [];
+    const people = list.map((p) => ({
+      id: p.key,
+      name: p.name,
+      ...(p.signIn ? { uniqueName: p.signIn } : {}),
+      chosen: !hiddenSet.has(p.key),
+    }));
+    return { count: people.filter((p) => p.chosen).length, teams: [], people };
+  }, [plan, capacity, hiddenSet]);
   const pbiMode = capacity?.mode === "pbiEstimates";
   const editingPlan = !write.locked;
   const idle = editingPlan && write.dialog === null && write.progress === undefined;
@@ -248,10 +272,19 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             board?.modeLabel && capacity?.mode === "pbiEstimates" ? (capacity.unmatched ?? 0) : 0
           }
           noVelocity={board?.noVelocity ?? []}
-          everyone={everyone}
-          onEveryone={(value) => setOption({ name: "everyone", value })}
+          people={peoplePicker}
+          peopleOpen={peopleOpen}
+          onPeopleOpen={setPeopleOpen}
+          onTogglePerson={(p) =>
+            saveHidden(p.chosen ? [...hidden, p.id] : hidden.filter((k) => k !== p.id))
+          }
+          onShowEveryone={() => saveHidden([])}
+          loading={loading || capacityBusy}
+          upToDate={message !== undefined && !loading && !capacityBusy}
+          onRefresh={() => send({ type: "refresh" })}
           onGrouping={(value) => setOption({ name: "grouping", value })}
           onSettings={() => setSettings(true)}
+          settingsOpen={settings}
           lock={{
             locked: write.locked,
             ...(write.minutesLeft === undefined ? {} : { minutesLeft: write.minutesLeft }),
@@ -269,6 +302,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
           <PeopleBoard
             columns={[]}
             axisRows={board.axisRows}
+            dates={board.axisDates}
             axisLabel={board.axisLabel}
             groups={board.groups}
             labels={PEOPLE_LABELS}
@@ -324,10 +358,19 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
         footer={{
           loading:
             write.text ||
-            (marked.size > 0 && !write.dialog ? "Checking the move…" : (message?.footer ?? "")),
+            (marked.size > 0 && !write.dialog
+              ? "Checking the move…"
+              : capacityBusy
+                ? "Reading capacity…"
+                : (message?.footer ?? "")),
           asleep: [],
         }}
-        busy={loading || write.progress !== undefined || (marked.size > 0 && !write.dialog)}
+        busy={
+          loading ||
+          capacityBusy ||
+          write.progress !== undefined ||
+          (marked.size > 0 && !write.dialog)
+        }
       />
       {write.dialog && (
         <MoveDialog

@@ -136,9 +136,8 @@ export interface PlannerOptions {
   refreshOnReturn: boolean;
   /** Draw the dotted Related lines (034); off until chosen. */
   genericLinks: boolean;
-  /** The Capacity planner: By team or By person, and the people with no card too (035). */
+  /** The Capacity planner: By team or By person (035). */
   grouping: "team" | "person";
-  everyone: boolean;
 }
 
 /** PLANNER-191: a team left out of the plan, and why. */
@@ -239,7 +238,12 @@ export interface PlannerState {
   unread: UnreadTeam[];
 }
 
-export type PlannerChange = { kind: "state" } | { kind: "options" } | { kind: "capacity" };
+export type PlannerChange =
+  | { kind: "state" }
+  | { kind: "options" }
+  | { kind: "capacity" }
+  /** The capacity read started or ended (`capacityLoading`). */
+  | { kind: "capacityLoading" };
 
 export interface PlannerDeps {
   gateway: Gateway;
@@ -308,6 +312,8 @@ export class PlannerStore {
   private draftFieldNames = new Set<string>();
   private capacityGeneration = 0;
   private capacityData: CapacityData | undefined;
+  /** A capacity read is running (035): the Capacity planner's footer is busy meanwhile. */
+  private capacityBusy = false;
 
   constructor(private readonly deps: PlannerDeps) {
     const now = deps.now ?? Date.now;
@@ -318,6 +324,17 @@ export class PlannerStore {
       deps.gateway.log.cacheHit(currentFeature(), now()),
     );
     this.people = new CapacityStore(deps.gateway, now);
+  }
+
+  /** The capacity read is running. */
+  get capacityLoading(): boolean {
+    return this.capacityBusy;
+  }
+
+  private setCapacityBusy(busy: boolean): void {
+    if (this.capacityBusy === busy) return;
+    this.capacityBusy = busy;
+    this.changed.fire({ kind: "capacityLoading" });
   }
 
   /** What People and the drawer draw; undefined until asked for (`setCapacityNeeded`). */
@@ -363,7 +380,6 @@ export class PlannerStore {
       refreshOnReturn: saved.refreshOnReturn ?? s.refreshOnReturn,
       genericLinks: saved.genericLinks ?? false,
       grouping: saved.grouping ?? "team",
-      everyone: saved.everyone ?? false,
     };
   }
 
@@ -889,6 +905,7 @@ export class PlannerStore {
     const generation = ++this.capacityGeneration;
     const cfg = readCapacitySettings(this.deps.capacity?.(), `${c.org}/${c.project}`);
     if (!cfg.mode) {
+      this.setCapacityBusy(false);
       this.setCapacity({
         availability: [],
         loads: [],
@@ -898,11 +915,14 @@ export class PlannerStore {
       });
       return;
     }
+    this.setCapacityBusy(true);
     try {
       const data = await withFeature(FEATURE, () => this.buildCapacity(c, b, cfg));
       if (generation === this.capacityGeneration) this.setCapacity(data);
     } catch {
       // A failed read keeps what is drawn: load only, never a false warning (II).
+    } finally {
+      if (generation === this.capacityGeneration) this.setCapacityBusy(false);
     }
   }
 

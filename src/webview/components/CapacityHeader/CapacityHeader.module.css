@@ -6,7 +6,7 @@
   gap: var(--space-2);
   min-height: var(--control);
   min-width: 0;
-  overflow: hidden;
+  /* Not clipped: the people picker opens below the header. The texts clip themselves. */
   padding: 0;
   color: var(--fg-muted);
   font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
@@ -101,10 +101,6 @@
 
 .link:hover {
   color: var(--fg);
-}
-
-.pill {
-  background: var(--sunken);
 }
 
 /* The warning keeps its whole text on one line; the mode label gives way first */

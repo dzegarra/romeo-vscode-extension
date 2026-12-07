@@ -158,16 +158,33 @@ describe("capacityNeeded (035/FR-023)", () => {
 });
 
 describe("Capacity planner messages (035)", () => {
-  it("keeps the grouping and Everyone as options", () => {
+  it("keeps the grouping as an option", () => {
     expect(
       parsePlannerMessage({ type: "setOptions", options: [{ name: "grouping", value: "person" }] }),
     ).toEqual({ type: "setOptions", options: [{ name: "grouping", value: "person" }] });
     expect(
       parsePlannerMessage({ type: "setOptions", options: [{ name: "grouping", value: "x" }] }),
     ).toBeUndefined();
+    // "Everyone" is gone: the filter of hidden people replaced it.
     expect(
       parsePlannerMessage({ type: "setOptions", options: [{ name: "everyone", value: true }] }),
-    ).toEqual({ type: "setOptions", options: [{ name: "everyone", value: true }] });
+    ).toBeUndefined();
+  });
+
+  it("hiddenPeople: a list of person keys, trimmed and once each", () => {
+    expect(
+      parsePlannerMessage({ type: "hiddenPeople", people: [" a@x.com ", "a@x.com", "b"] }),
+    ).toEqual({
+      type: "hiddenPeople",
+      people: ["a@x.com", "b"],
+    });
+    expect(parsePlannerMessage({ type: "hiddenPeople", people: [] })).toEqual({
+      type: "hiddenPeople",
+      people: [],
+    });
+    expect(parsePlannerMessage({ type: "hiddenPeople", people: [1] })).toBeUndefined();
+    expect(parsePlannerMessage({ type: "hiddenPeople", people: [""] })).toBeUndefined();
+    expect(parsePlannerMessage({ type: "hiddenPeople" })).toBeUndefined();
   });
 
   it("opens the Capacity page of a team and sprint", () => {

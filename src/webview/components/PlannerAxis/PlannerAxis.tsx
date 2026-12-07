@@ -117,31 +117,6 @@ export function PlannerAxis({
   const daysW = x(end);
   const root = { "--label-width": `${String(LABEL_W)}px`, "--days-width": `${String(daysW)}px` };
 
-  // Months: the release's first month at the left edge, then each 1st; the year on the first and on January.
-  const months: { left: number; text: string }[] = [];
-  for (let day = releaseStart; day < end; day++) {
-    const p = parts(day);
-    if (day === releaseStart || p.d === 1) {
-      const text =
-        day === releaseStart || p.m === 0
-          ? `${MONTHS[p.m] ?? ""} ${String(p.y)}`
-          : (MONTHS[p.m] ?? "");
-      months.push({ left: Math.max(0, x(day)), text });
-    }
-  }
-  const mondays: Day[] = [];
-  if (!eagle)
-    for (let day = releaseStart + 1; day < end; day++) {
-      if (weekdayOf(day) !== 1) continue;
-      // A tick and number under a month label would overlap it: skip them
-      const mx = x(day);
-      const hidden = months.some(
-        (mo) => mx >= mo.left - MONDAY_ROOM && mx < mo.left + mo.text.length * CHAR_W + MONDAY_ROOM,
-      );
-      if (!hidden) mondays.push(day);
-    }
-  const showToday = today !== undefined && today >= releaseStart && today < end;
-
   return (
     <div className={s.axis} style={root as CSSProperties}>
       {cadences.map((cadence) => {
@@ -198,28 +173,84 @@ export function PlannerAxis({
       })}
       <div className={cx(s.row, s.date)}>
         <div className={s.lb}>{summary}</div>
-        <div className={s.dy}>
-          {months.map((mo) => (
-            <span key={mo.left} className={s.mo} style={{ left: mo.left }}>
-              {mo.text}
-            </span>
-          ))}
-          {mondays.map((day) => (
-            <span key={day}>
-              <span className={s.wk} style={{ left: x(day) }} />
-              <span className={s.wn} style={{ left: x(day) }}>
-                {parts(day).d}
-              </span>
-            </span>
-          ))}
-          {showToday && <NowLine x={x(today + 0.5)} />}
-          {showToday && (
-            <span className={s.td} style={{ left: x(today + 0.5) }}>
-              {monthDay(today)}
-            </span>
-          )}
-        </div>
+        <AxisDates
+          releaseStart={releaseStart}
+          releaseEnd={releaseEnd}
+          pxPerWeek={pxPerWeek}
+          {...(today === undefined ? {} : { today })}
+        />
       </div>
+    </div>
+  );
+}
+
+export interface AxisDatesProps {
+  releaseStart: Day;
+  releaseEnd: Day;
+  pxPerWeek: number;
+  today?: Day;
+  /** The day of each Monday under the months (the Release planner); the Capacity planner leaves them out. */
+  mondays?: boolean;
+}
+
+/** The days of the date row: months (year on the first and on January), Mondays, today's chip and the Now line. */
+export function AxisDates({
+  releaseStart,
+  releaseEnd,
+  pxPerWeek,
+  today,
+  mondays: withMondays = true,
+}: AxisDatesProps) {
+  const eagle = isEagle(pxPerWeek);
+  const x = (day: Day) => dayX(day, releaseStart, pxPerWeek);
+  const end = releaseEnd + 1;
+  const root = { "--days-width": `${String(x(end))}px` };
+  // Months: the release's first month at the left edge, then each 1st; the year on the first and on January.
+  const months: { left: number; text: string }[] = [];
+  for (let day = releaseStart; day < end; day++) {
+    const p = parts(day);
+    if (day === releaseStart || p.d === 1) {
+      const text =
+        day === releaseStart || p.m === 0
+          ? `${MONTHS[p.m] ?? ""} ${String(p.y)}`
+          : (MONTHS[p.m] ?? "");
+      months.push({ left: Math.max(0, x(day)), text });
+    }
+  }
+  const mondays: Day[] = [];
+  if (!eagle && withMondays)
+    for (let day = releaseStart + 1; day < end; day++) {
+      if (weekdayOf(day) !== 1) continue;
+      // A tick and number under a month label would overlap it: skip them
+      const mx = x(day);
+      const hidden = months.some(
+        (mo) => mx >= mo.left - MONDAY_ROOM && mx < mo.left + mo.text.length * CHAR_W + MONDAY_ROOM,
+      );
+      if (!hidden) mondays.push(day);
+    }
+  const showToday = today !== undefined && today >= releaseStart && today < end;
+
+  return (
+    <div className={s.dy} style={root as CSSProperties}>
+      {months.map((mo) => (
+        <span key={mo.left} className={s.mo} style={{ left: mo.left }}>
+          {mo.text}
+        </span>
+      ))}
+      {mondays.map((day) => (
+        <span key={day}>
+          <span className={s.wk} style={{ left: x(day) }} />
+          <span className={s.wn} style={{ left: x(day) }}>
+            {parts(day).d}
+          </span>
+        </span>
+      ))}
+      {showToday && <NowLine x={x(today + 0.5)} />}
+      {showToday && (
+        <span className={s.td} style={{ left: x(today + 0.5) }}>
+          {monthDay(today)}
+        </span>
+      )}
     </div>
   );
 }

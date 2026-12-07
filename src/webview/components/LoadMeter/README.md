@@ -8,4 +8,4 @@ Work against available days of a person or a pool in one sprint (035): a bar and
 
 ## Rules
 
-Done is green, in progress blue, not started grey; past the scale the parts share the whole bar. The number is red when `planned` is over `capacity`; grey when nothing is planned; no capacity takes any load as full. Capacity Off draws no meter at all (the caller leaves it out). Tokens only: both themes with no extra rule.
+Done is green, in progress blue, not started grey; past the scale the parts share the whole bar. The number is red when `planned` is over `capacity`; grey when nothing is planned; no capacity takes any load as full. Capacity Off draws no meter at all (the caller leaves it out). Tokens only: both themes with no extra rule. `past?` (a past sprint, capacity not read: the bar is full by state, never over, and the number is only the total: "13", "52h").

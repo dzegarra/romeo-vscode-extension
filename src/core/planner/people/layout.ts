@@ -43,8 +43,8 @@ export interface PeopleInput {
   mode?: CapacityMode;
   people: readonly PeoplePerson[];
   cards: readonly PeopleCard[];
-  /** Also the people with no card. */
-  everyone?: boolean;
+  /** Person keys left out (the managers' filter); one with a card in the release keeps the lane. */
+  hidden?: ReadonlySet<string>;
 }
 
 export interface PeopleCell {
@@ -142,7 +142,7 @@ function cellsOf(input: PeopleInput, team: string, cards: readonly PeopleCard[])
   }));
 }
 
-/** The people to draw: the known ones plus anyone a card names; with cards in `team`, or all when `everyone`. */
+/** The people to draw: the known ones plus anyone a card names, less the hidden ones that have no card. */
 function peopleOf(input: PeopleInput): PeoplePerson[] {
   const known = new Map(input.people.map((p) => [p.key, p]));
   const out = [...input.people];
@@ -153,7 +153,10 @@ function peopleOf(input: PeopleInput): PeoplePerson[] {
       out.push(p);
     }
   }
-  return out;
+  const { hidden } = input;
+  return hidden?.size
+    ? out.filter((p) => !hidden.has(p.key) || input.cards.some((c) => c.assignee === p.key))
+    : out;
 }
 
 const teamsOfPerson = (input: PeopleInput, p: PeoplePerson): string[] => {
@@ -185,7 +188,6 @@ export function layoutByTeam(input: PeopleInput): TeamLayout {
     const teamCards = input.cards.filter((c) => c.team === team);
     const lanes = people
       .filter((p) => teamsOfPerson(input, p).includes(team))
-      .filter((p) => input.everyone || teamCards.some((c) => c.assignee === p.key))
       .sort(byName)
       .map((p) => ({ p, skills: skillsIn(input, p, team) }));
     const laneOf = (
@@ -260,7 +262,6 @@ export function layoutByTeam(input: PeopleInput): TeamLayout {
 /** FR-001, By person: a section per person by name with a lane per team; then Unassigned when there are such cards. */
 export function layoutByPerson(input: PeopleInput): PersonLayout {
   const sections = peopleOf(input)
-    .filter((p) => input.everyone || input.cards.some((c) => c.assignee === p.key))
     .sort(byName)
     .map((p): PersonSection => ({
       person: p.key,
@@ -278,7 +279,9 @@ export function layoutByPerson(input: PeopleInput): PersonLayout {
           input.cards.filter((c) => c.team === team && c.assignee === p.key),
         ),
       })),
-    }));
+    }))
+    // A person with no team and no card has nothing to draw.
+    .filter((section) => section.lanes.length > 0);
   const free = input.cards.filter((c) => c.assignee === undefined);
   const unassigned: UnassignedSection | undefined = free.length
     ? {

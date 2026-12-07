@@ -114,3 +114,25 @@ export async function saveCapacitySettings(
     vscode.ConfigurationTarget.Global,
   );
 }
+
+/**
+ * The page's `hiddenPeople`: the project's entry of `romeo-azdo.planner.capacity` keeps its other values as they are
+ * and takes the new list (none: the key goes). The setting change makes the host send the capacity again.
+ */
+export async function saveHiddenPeople(projectKey: string, people: string[]): Promise<void> {
+  const raw = config().get<unknown>("planner.capacity");
+  const current =
+    typeof raw === "object" && raw !== null && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {};
+  const old = current[projectKey];
+  const { hiddenPeople: _gone, ...rest } =
+    typeof old === "object" && old !== null && !Array.isArray(old)
+      ? (old as Record<string, unknown>)
+      : {};
+  await config().update(
+    "planner.capacity",
+    { ...current, [projectKey]: people.length ? { ...rest, hiddenPeople: people } : rest },
+    vscode.ConfigurationTarget.Global,
+  );
+}

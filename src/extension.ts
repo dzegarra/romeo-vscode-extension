@@ -120,6 +120,7 @@ import {
   openPlannerItem,
   pickPlannerRelease,
   saveCapacitySettings,
+  saveHiddenPeople,
   saveEpicColour,
 } from "./views/plannerPanelHost";
 import { registerCapacityPlannerCommand, registerPlannerCommand } from "./commands/planner";
@@ -1825,6 +1826,10 @@ export function activate(context: vscode.ExtensionContext): void {
       const c = connection.ready?.connection;
       return c ? saveCapacitySettings(`${c.org}/${c.project}`, value) : undefined;
     },
+    saveHiddenPeople: (people) => {
+      const c = connection.ready?.connection;
+      return c ? saveHiddenPeople(`${c.org}/${c.project}`, people) : undefined;
+    },
   });
   // The Release planner and the Capacity planner (035) are two panels of one store and one writer, each with its own
   // lock. Which of them asked for the capacity reads is kept apart: the store reads while either does.
@@ -1839,6 +1844,7 @@ export function activate(context: vscode.ExtensionContext): void {
       options: () => plannerStore.options,
       unread: () => plannerStore.state.unread,
       capacity: () => plannerStore.capacity,
+      capacityLoading: () => plannerStore.capacityLoading,
       changes: () => plannerWriter.changes(),
       dateFields: () => {
         const f = plannerStore.state.plan?.dateFields;
@@ -1882,6 +1888,7 @@ export function activate(context: vscode.ExtensionContext): void {
       for (const panel of [plannerPanel, capacityPanel]) {
         if (!panel.isOpen) continue;
         if (c.kind === "capacity") panel.sendCapacity();
+        else if (c.kind === "capacityLoading") panel.sendCapacityLoading();
         else panel.update();
       }
     }),

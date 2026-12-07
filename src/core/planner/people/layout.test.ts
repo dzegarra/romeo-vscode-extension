@@ -51,6 +51,7 @@ describe("sortCellCards", () => {
 });
 
 describe("layoutByTeam", () => {
+  const hide = (...keys: string[]): ReadonlySet<string> => new Set(keys);
   const people = [
     person("zoe", { skills: { A: ["Test"] } }),
     person("yan", { skills: { A: ["Test", "Dev"] } }),
@@ -98,13 +99,19 @@ describe("layoutByTeam", () => {
     expect(ids(1)).toEqual([2]);
   });
 
-  it("leaves out people with no cards unless everyone is shown", () => {
-    const ps = [person("ann"), person("bob")];
+  it("draws every known person; hidden ones go unless they have a card", () => {
+    const ps = [person("ann"), person("bob"), person("cy")];
     const cards = [card({ id: 1, assignee: "ann" })];
-    expect(layoutByTeam(base({ people: ps, cards })).sections[0]!.groups[0]!.lanes).toHaveLength(1);
-    expect(
-      layoutByTeam(base({ people: ps, cards, everyone: true })).sections[0]!.groups[0]!.lanes,
-    ).toHaveLength(2);
+    const lanes = (hidden?: string[]) =>
+      layoutByTeam(
+        base({ people: ps, cards, ...(hidden ? { hidden: new Set(hidden) } : {}) }),
+      ).sections[0]!.groups[0]!.lanes.map((l) => l.person);
+    expect(lanes()).toEqual(["ann", "bob", "cy"]);
+    expect(lanes(["bob", "ann"])).toEqual(["ann", "cy"]);
+    const byPerson = layoutByPerson(
+      base({ people: ps, cards, hidden: new Set(["ann", "bob"]) }),
+    ).sections.map((x) => x.person);
+    expect(byPerson).toEqual(["ann", "cy"]);
   });
 
   it("puts cells in the team's sprints, ordered", () => {
@@ -127,12 +134,13 @@ describe("layoutByTeam", () => {
       card({ id: 2, skill: "Dev" }),
       card({ id: 3, skill: "Test", kind: "bug" }),
     ];
-    const none = layoutByTeam(base({ people, cards })).sections[0]!;
+    const idle = hide("zoe", "yan", "bob", "eve");
+    const none = layoutByTeam(base({ people, cards, hidden: idle })).sections[0]!;
     expect(none.groups.map((g) => g.lanes.map((l) => `${l.kind}:${l.skill ?? ""}`))).toEqual([
       ["person:", "pool:Dev"],
       ["pool:Test"],
     ]);
-    const out = layoutByTeam(base({ people, cards: [...cards, card({ id: 4 })] }));
+    const out = layoutByTeam(base({ people, cards: [...cards, card({ id: 4 })], hidden: idle }));
     const g = out.sections[0]!.groups.at(-1)!;
     expect(g.skill).toBeUndefined();
     expect(g.lanes[0]).toMatchObject({ kind: "pool", cells: [{ cardIds: [4] }, { cardIds: [] }] });
@@ -141,7 +149,13 @@ describe("layoutByTeam", () => {
   });
 
   it("treats a skill that is no activity as no skill", () => {
-    const out = layoutByTeam(base({ people, cards: [card({ id: 1, skill: "Gone" })] }));
+    const out = layoutByTeam(
+      base({
+        people,
+        cards: [card({ id: 1, skill: "Gone" })],
+        hidden: hide("zoe", "yan", "ann", "bob", "eve"),
+      }),
+    );
     expect(out.noSkillCount).toBe(1);
     expect(out.sections[0]!.groups[0]!.lanes[0]).toMatchObject({ kind: "pool" });
   });
@@ -151,6 +165,7 @@ describe("layoutByTeam", () => {
       base({
         mode: "taskHours",
         people,
+        hidden: hide("zoe", "yan", "bob", "eve"),
         cards: [card({ id: 1, assignee: "ann" }), card({ id: 2, skill: "Dev" })],
       }),
     );
@@ -163,6 +178,7 @@ describe("layoutByTeam", () => {
       base({
         mode: undefined,
         people,
+        hidden: hide("yan", "bob", "eve"),
         cards: [
           card({ id: 1, assignee: "zoe" }),
           card({ id: 2, assignee: "ann" }),

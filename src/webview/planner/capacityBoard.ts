@@ -41,6 +41,7 @@ import { amountText, type LoadMeterModel } from "../components/LoadMeter/LoadMet
 import { skillMeterOf } from "../components/SkillBar/SkillBar.tsx";
 import type {
   PeopleAxisRow,
+  PeopleDates,
   PeopleBoardLabels,
   PeopleBoardNote,
   PeopleCellModel,
@@ -84,7 +85,8 @@ export interface CapacityBoardInput {
   plan: PlanSnapshot;
   capacity?: CapacityData;
   grouping: "team" | "person";
-  everyone: boolean;
+  /** Person keys the managers left out; one with items in the release keeps the lane. */
+  hiddenPeople?: ReadonlySet<string>;
   today: Day;
   /** The lanes shown whole (all their cards). */
   open: ReadonlySet<string>;
@@ -97,6 +99,8 @@ export interface CapacityBoardInput {
 
 export interface CapacityBoardModel {
   axisRows: PeopleAxisRow[];
+  /** The days of the axis: the date row's months, today's chip and the Now line. */
+  axisDates: PeopleDates;
   /** The corner line under the sprint rows: "2 teams". */
   axisLabel: string;
   groups: PeopleGroupModel[];
@@ -159,9 +163,30 @@ const toModel = (m: Meter, extra: Partial<LoadMeterModel> = {}): LoadMeterModel 
   ...extra,
 });
 
+/** A past sprint's meter: capacity is not read; the work is the capacity (a full bar, never over, just the total). */
+const asPast = (m: LoadMeterModel): LoadMeterModel => {
+  const { tip: _tip, over: _over, sprintCapacity: _scale, daysOff: _off, ...rest } = m;
+  return { ...rest, past: true };
+};
+
+/** Every person the board knows: the Capacity pages' members and the release's assignees, by name. */
+export function knownPeople(
+  plan: PlanSnapshot,
+  capacity: CapacityData | undefined,
+): { key: string; name: string; signIn?: string }[] {
+  const out = new Map<string, { key: string; name: string; signIn?: string }>();
+  for (const p of capacity?.people ?? []) out.set(p.key, p);
+  for (const i of plan.items)
+    if (i.assignee && !out.has(i.assignee.key))
+      out.set(i.assignee.key, { key: i.assignee.key, name: i.assignee.name });
+  for (const a of capacity?.availability ?? [])
+    if (!out.has(a.person)) out.set(a.person, { key: a.person, name: a.person });
+  return [...out.values()].sort((x, y) => x.name.localeCompare(y.name));
+}
+
 /** The Capacity planner's board from the plan and the capacity reads. */
 export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardModel {
-  const { plan, capacity, grouping, everyone, today } = input;
+  const { plan, capacity, grouping, today } = input;
   const mode = capacity?.mode;
   const unit: "h" | "" = mode === "taskHours" ? "h" : "";
   const teams = teamsOf(plan);
@@ -179,6 +204,13 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
   );
   const origin =
     Number.isFinite(releaseStart) && releaseStart < Number.MAX_SAFE_INTEGER ? releaseStart : today;
+  /** A sprint that ended before today: capacity is not read for it. */
+  const isPast = (sprint: { end: Day }): boolean => sprint.end < today;
+  const pastOf = (sprint: { end: Day }, m: LoadMeterModel): LoadMeterModel =>
+    isPast(sprint) ? asPast(m) : m;
+  const axisSprints = plan.cadences
+    .filter((c) => (shown.length ? shown : teams).some((t) => c.teams.includes(t)))
+    .flatMap((c) => c.sprints);
   const spans = new Map(teams.map((t) => [t, spansOf(plan, t, origin)]));
   const requirement = capacity?.requirementType ?? plan.levels.requirement.types[0] ?? "";
   const modeLabel =
@@ -187,6 +219,12 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
       : mode === "pbiEstimates"
         ? `${requirement} estimates`
         : undefined;
+
+  const axisDates: PeopleDates = {
+    start: origin,
+    end: Math.max(origin, ...axisSprints.map((s) => s.end)),
+    today,
+  };
 
   // Axis: one row per cadence, led by the badges of its teams shown (teams with the same sprint dates share one).
   const axisRows: PeopleAxisRow[] = plan.cadences
@@ -255,8 +293,14 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           .map(([key, name]) => ({ key, name, teams: [], skills: {} })),
       ),
     cards,
-    // Task hours loads are Tasks, not the cards: every member of the Capacity pages is a lane.
-    everyone: everyone || mode === "taskHours",
+    // A hidden person keeps the lane while a card or a Task of the release is theirs: no item may vanish.
+    ...(input.hiddenPeople?.size
+      ? {
+          hidden: new Set(
+            [...input.hiddenPeople].filter((k) => !loads.some((l) => l.item.assignee === k)),
+          ),
+        }
+      : {}),
   };
 
   // Meters.
@@ -320,7 +364,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         ? { daysOff: `Off on ${off.map((d) => d.slice(5)).join(", ")}` }
         : {}),
     });
-    return { meter, model };
+    return { meter, model: pastOf(sprint, model) };
   };
 
   const skillOf = (id: number): string | undefined => capacity?.skills?.[String(id)];
@@ -352,14 +396,17 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         key: String(sp.sprint.start),
         x: sp.x,
         w: sp.w,
-        meter: skillMeterOf({
-          activity: skill,
-          done: m.done,
-          inProgress: m.inProgress,
-          notStarted: m.notStarted,
-          hours,
-          unit,
-        }),
+        meter: pastOf(
+          sp.sprint,
+          skillMeterOf({
+            activity: skill,
+            done: m.done,
+            inProgress: m.inProgress,
+            notStarted: m.notStarted,
+            hours,
+            unit,
+          }),
+        ),
       };
     });
   /** The free room of a skill in a sprint: each person with the skill once, their capacity there less their open load (FR-010). */
@@ -390,8 +437,12 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     const amount = mode === "pbiEstimates" ? load?.amount : undefined;
     const skill = mode === "pbiEstimates" ? skillOf(id) : undefined;
     // PBI estimates: an assignee with no hours in the item's activity in its sprint (035/FR-014).
+    // Past sprints: capacity is not read, so there is nothing to warn about.
+    const sprintOfItem = (spans.get(item.lane) ?? []).find(
+      (sp) => nameKey(sp.sprint.name) === nameKey(item.iterationPath),
+    );
     const noCapacity =
-      skill !== undefined && item.assignee
+      skill !== undefined && item.assignee && !(sprintOfItem && isPast(sprintOfItem.sprint))
         ? (availability.find(
             (a) =>
               a.person === item.assignee?.key &&
@@ -482,6 +533,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     const empty = groups.every((g) => g.lanes.length === 0 && !g.action);
     return {
       axisRows,
+      axisDates,
       axisLabel: `${String((shown.length ? shown : teams).length)} ${(shown.length ? shown : teams).length === 1 ? "team" : "teams"}`,
       groups,
       ...(empty
@@ -520,14 +572,17 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         key: String(sp.sprint.start),
         x: sp.x,
         w: sp.w,
-        meter: skillMeterOf({
-          activity: skill,
-          done: m.done,
-          inProgress: m.inProgress,
-          notStarted: m.notStarted,
-          hours: need?.hours ?? 0,
-          unit,
-        }),
+        meter: pastOf(
+          sp.sprint,
+          skillMeterOf({
+            activity: skill,
+            done: m.done,
+            inProgress: m.inProgress,
+            notStarted: m.notStarted,
+            hours: need?.hours ?? 0,
+            unit,
+          }),
+        ),
       };
     });
 
@@ -588,11 +643,14 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
             cells: cellsOf(lane, (s) =>
               poolSkill === undefined
                 ? undefined
-                : toModel(
-                    meterOf(
-                      skillItems(section.team, s, poolSkill).filter((i) => !i.assignee),
-                      freeRoom(section.team, s, poolSkill),
-                      unit,
+                : pastOf(
+                    s,
+                    toModel(
+                      meterOf(
+                        skillItems(section.team, s, poolSkill).filter((i) => !i.assignee),
+                        freeRoom(section.team, s, poolSkill),
+                        unit,
+                      ),
                     ),
                   ),
             ),
@@ -649,7 +707,14 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
               notEstimated: sum((m) => m.notEstimated),
               unit,
             };
-            return [{ key: String(sp.sprint.start), x: sp.x, w: sp.w, meter: toModel(total) }];
+            return [
+              {
+                key: String(sp.sprint.start),
+                x: sp.x,
+                w: sp.w,
+                meter: pastOf(sp.sprint, toModel(total)),
+              },
+            ];
           });
         const members = g.lanes.filter((l) => l.kind === "person").length;
         const poolItems = g.lanes
@@ -731,7 +796,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           key: `${String(piece.start)}`,
           x: Math.round((piece.start - origin) * PX_PER_DAY),
           w: Math.round((piece.end + 1 - piece.start) * PX_PER_DAY),
-          meter: toModel(piece.meter),
+          meter: pastOf({ end: piece.end }, toModel(piece.meter)),
         }))
       : [];
     return {

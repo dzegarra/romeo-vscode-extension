@@ -131,9 +131,7 @@ export type PlannerOption =
   /** The dotted Related lines between drawn cards (034, off by default). */
   | { name: "genericLinks"; value: boolean }
   /** The Capacity planner's grouping (035/FR-001): By team or By person. */
-  | { name: "grouping"; value: "team" | "person" }
-  /** The Capacity planner also draws the people with no card (035). */
-  | { name: "everyone"; value: boolean };
+  | { name: "grouping"; value: "team" | "person" };
 
 export type PlannerOptionName = PlannerOption["name"];
 
@@ -154,9 +152,8 @@ export type PlanOptionValues = {
   refreshOnReturn: boolean;
   /** Draw the Related lines (034 FR-001). */
   genericLinks: boolean;
-  /** The Capacity planner's grouping and "Everyone" (035); the defaults are By team and off. */
+  /** The Capacity planner's grouping (035); the default is By team. */
   grouping?: "team" | "person";
-  everyone?: boolean;
 };
 
 /** One item of a load: a Task (Task hours) or a PBI (PBI estimates), in its team and sprint (035/FR-007). */
@@ -226,6 +223,8 @@ export type PlannerHostMessage =
   | { type: "linkOffers"; from: number; to: number; offers: KindOffer[] | null }
   /** People or the drawer is shown (035/FR-023): the capacity reads. */
   | ({ type: "capacity" } & CapacityData)
+  /** The capacity read is running (true) or over (false): the Capacity planner's footer shows its busy state. */
+  | { type: "capacityLoading"; loading: boolean }
   /** The answer to `capacitySettings`: saved, or refused with the reason the page shows. */
   | { type: "capacitySettingsResult"; ok: boolean; reason?: string }
   /** The answer to `skillValues` (035/FR-020): the known values of the source (of the field), or why they could not be read. */
@@ -278,6 +277,11 @@ export type PlannerMessage =
   | { type: "capacityNeeded"; visible: boolean }
   /** The capacity dialog saves the settings of the project (035/FR-005); the host answers `capacitySettingsResult`. */
   | { type: "capacitySettings"; value: ProjectCapacity }
+  /**
+   * The people filter of the Capacity planner (035): the person keys left out of the board, saved at once to the
+   * project's `hiddenPeople` (no lock: a setting, not an Azure DevOps write). The page sends the whole list.
+   */
+  | { type: "hiddenPeople"; people: string[] }
   /** A skill rule of this source is being edited: the host reads its known values (035/FR-020); `field` for a Field rule. */
   | { type: "skillValues"; source: SkillRuleSource; field?: string }
   /** The skill rules being edited (not saved): the host counts the items they give no skill (035/FR-011). */
@@ -293,6 +297,8 @@ export type PlannerMessage =
 export const MAX_ID = 64;
 export const MAX_LIST = 200;
 const MAX_COLOUR = 32;
+const MAX_HIDDEN = 500;
+const MAX_HIDDEN_KEY = 256;
 const MAX_DAY = 1_000_000;
 
 const isKey = (v: unknown): v is string => typeof v === "string" && v !== "" && v.length <= MAX_ID;
@@ -317,7 +323,6 @@ function parseOption(raw: unknown): PlannerOption | undefined {
     case "hideTitlePrefixes":
     case "refreshOnReturn":
     case "genericLinks":
-    case "everyone":
       return typeof v === "boolean" ? { name: o["name"], value: v } : undefined;
     case "grouping":
       return v === "team" || v === "person" ? { name: "grouping", value: v } : undefined;
@@ -491,6 +496,14 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
         seq,
         rules: readCapacitySettings({ k: { skillRules: rules } }, "k").skillRules,
       };
+    }
+    case "hiddenPeople": {
+      const people = o["people"];
+      return Array.isArray(people) &&
+        people.length <= MAX_HIDDEN &&
+        people.every((k) => typeof k === "string" && k.trim() !== "" && k.length <= MAX_HIDDEN_KEY)
+        ? { type: "hiddenPeople", people: [...new Set((people as string[]).map((k) => k.trim()))] }
+        : undefined;
     }
     case "capacitySettings": {
       const v = o["value"];

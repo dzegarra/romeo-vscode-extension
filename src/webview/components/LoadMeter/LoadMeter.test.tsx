@@ -10,6 +10,15 @@ const part = (out: string, cls: string): string =>
   new RegExp(`<span class="[^"]*${cls}[^"]*" style="([^"]*)"`).exec(out)?.[1] ?? "";
 
 describe("LoadMeter", () => {
+  it("past sprint: the work is the capacity, never over, only the total", () => {
+    const out = html({ planned: 9, done: 4, inProgress: 2, capacity: 0, past: true });
+    expect(out).toContain(">13d<");
+    expect(out).not.toContain("13/");
+    expect(attr(out, "class")).not.toContain("over");
+    expect(attr(out, "title")).toBe("4d done, 2d in progress, 7d not started: past sprint");
+    expect(html({ planned: 2, capacity: 0, unit: "h", past: true })).toContain(">2h<");
+  });
+
   it("writes planned and available days and explains them", () => {
     const out = html({ planned: 6, capacity: 8 });
     expect(out).toContain("6/8d");

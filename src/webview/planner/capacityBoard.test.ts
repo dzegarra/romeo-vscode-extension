@@ -20,12 +20,12 @@ const of = (messages: PlannerHostMessage[]) => {
 const build = (
   messages: PlannerHostMessage[],
   grouping: "team" | "person" = "team",
-  everyone = false,
+  hiddenPeople?: ReadonlySet<string>,
 ) =>
   buildCapacityBoard({
     ...of(messages),
     grouping,
-    everyone,
+    ...(hiddenPeople ? { hiddenPeople } : {}),
     today: TODAY,
     open: new Set(),
     unassignedOpen: false,
@@ -55,7 +55,6 @@ describe("capacity board (035/FR-001–FR-004)", () => {
       plan: { ...plan, cadences: [merged] },
       capacity,
       grouping: "team",
-      everyone: false,
       today: TODAY,
       open: new Set(),
       unassignedOpen: false,
@@ -108,7 +107,6 @@ describe("capacity board (035/FR-001–FR-004)", () => {
         velocity: [{ team: "Team B" }, { team: "Team A", value: 14 }],
       },
       grouping: "team",
-      everyone: false,
       today: TODAY,
       open: new Set(),
       unassignedOpen: false,
@@ -133,7 +131,6 @@ describe("capacity board (035/FR-001–FR-004)", () => {
       plan: merged,
       capacity,
       grouping: "person",
-      everyone: false,
       today: TODAY,
       open: new Set(),
       unassignedOpen: false,
@@ -144,11 +141,25 @@ describe("capacity board (035/FR-001–FR-004)", () => {
     expect(board.axisRows[0]?.columns[0]?.label).toBe("Merged 0");
   });
 
-  it("everyone adds the people with no card", () => {
-    const count = (b: ReturnType<typeof build>) => b.groups.flatMap((g) => g.lanes).length;
-    expect(count(build(CAPACITY_BY_TEAM_TASK_HOURS, "team", true))).toBeGreaterThanOrEqual(
-      count(build(CAPACITY_BY_TEAM_TASK_HOURS, "team", false)),
-    );
+  it("hidden people leave the board, unless an item of the release is theirs", () => {
+    const lanes = (b: ReturnType<typeof build>) =>
+      b.groups.flatMap((g) => g.lanes).filter((l) => l.key.startsWith("person|"));
+    const all = lanes(build(CAPACITY_BY_TEAM_TASK_HOURS, "team"));
+    expect(all.length).toBeGreaterThan(1);
+    const personOf = (l: { key: string }) => l.key.split("|")[2] ?? "";
+    const keys = new Set(all.map(personOf));
+    const { plan, capacity } = of(CAPACITY_BY_TEAM_TASK_HOURS);
+    const owners = new Set([
+      ...plan.items.flatMap((i) => (i.assignee ? [i.assignee.key] : [])),
+      ...(capacity?.loads ?? []).flatMap((l) => (l.item.assignee ? [l.item.assignee] : [])),
+    ]);
+    const idle = [...keys].filter((k) => !owners.has(k));
+    const busy = [...keys].filter((k) => owners.has(k));
+    expect(idle.length).toBeGreaterThan(0);
+    const hidden = lanes(build(CAPACITY_BY_TEAM_TASK_HOURS, "team", new Set([...idle, ...busy])));
+    const left = new Set(hidden.map(personOf));
+    for (const k of idle) expect(left.has(k)).toBe(false);
+    for (const k of busy) expect(left.has(k)).toBe(true);
   });
 
   it("the Unassigned lanes and the pool lanes carry their cards, and the counts agree", () => {
@@ -199,7 +210,6 @@ describe("capacity board (035/FR-001–FR-004)", () => {
           ],
         },
         grouping: "team",
-        everyone: false,
         today: TODAY,
         open: new Set(),
         unassignedOpen: false,
@@ -247,7 +257,6 @@ describe("capacity board (035/FR-001–FR-004)", () => {
           ),
         },
         grouping: "team",
-        everyone: false,
         today: TODAY,
         open: new Set(),
         unassignedOpen: false,
@@ -275,7 +284,6 @@ describe("capacity board (035/FR-001–FR-004)", () => {
           },
         },
         grouping: "team",
-        everyone: false,
         today: TODAY,
         open: new Set(),
         unassignedOpen: false,
@@ -338,5 +346,56 @@ describe("capacity board (035/FR-001–FR-004)", () => {
       expect(notes.filter(Boolean)).toHaveLength(1);
       expect(notes.find(Boolean)).toMatch(/^\d+ of 10 days left$/);
     });
+  });
+
+  it("Axis: dates start at the earliest sprint and carry today (the Now line)", () => {
+    const board = build(CAPACITY_BY_TEAM_TASK_HOURS);
+    const xs = board.axisRows.flatMap((row) => row.columns.map((c) => c.x ?? 0));
+    expect(Math.min(...xs)).toBe(0);
+    expect(board.axisDates.today).toBe(TODAY);
+    expect(board.axisDates.end).toBeGreaterThanOrEqual(board.axisDates.start);
+    expect(board.axisRows.some((r) => r.columns.some((c) => c.current))).toBe(true);
+  });
+
+  it("Past sprints: meters are marked past, never over; the current one is not", () => {
+    const { plan, capacity } = of(CAPACITY_BY_TEAM_TASK_HOURS);
+    const today = Math.max(...plan.cadences.flatMap((c) => c.sprints.map((s) => s.end))) + 1;
+    const board = buildCapacityBoard({
+      plan,
+      capacity,
+      grouping: "team",
+      today,
+      open: new Set(),
+      unassignedOpen: false,
+    });
+    const meters = board.groups.flatMap((g) => [
+      ...g.lanes.flatMap((l) => l.cells.flatMap((c) => (c.meter ? [c.meter] : []))),
+      ...(g.meters ?? []).map((m) => m.meter),
+    ]);
+    expect(meters.length).toBeGreaterThan(0);
+    expect(meters.every((m) => m.past === true)).toBe(true);
+    // Today inside the sprints: some meters are not past
+    const now = build(CAPACITY_BY_TEAM_TASK_HOURS);
+    const nowMeters = now.groups.flatMap((g) =>
+      g.lanes.flatMap((l) => l.cells.flatMap((c) => (c.meter ? [c.meter] : []))),
+    );
+    expect(nowMeters.some((m) => m.past !== true)).toBe(true);
+  });
+
+  it("Past sprints: no 'No capacity' warning on the cards", () => {
+    const { plan, capacity } = of(CAPACITY_BY_TEAM_ESTIMATES);
+    const run = (today: number) =>
+      buildCapacityBoard({
+        plan,
+        capacity,
+        grouping: "team",
+        today,
+        open: new Set(),
+        unassignedOpen: false,
+      })
+        .groups.flatMap((g) => g.lanes.flatMap((l) => l.cells.flatMap((c) => c.items)))
+        .filter((i) => i.noCapacity !== undefined).length;
+    const far = Math.max(...plan.cadences.flatMap((c) => c.sprints.map((s) => s.end))) + 1;
+    expect(run(far)).toBe(0);
   });
 });

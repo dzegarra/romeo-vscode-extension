@@ -116,6 +116,8 @@ export interface PlannerPanelDeps {
   dateFieldProblems?: () => string[] | undefined;
   /** What People and the drawer draw (035/FR-023); undefined until the page asked for it. */
   capacity?: () => CapacityData | undefined;
+  /** The capacity read is running (the Capacity planner's footer is busy meanwhile). */
+  capacityLoading?: () => boolean;
   error: () => string | undefined;
   /** `romeo-azdo.planner.lockAfterMinutes`, read at each unlock or use. */
   lockAfterMinutes: () => number;
@@ -199,12 +201,19 @@ export class PlannerPanel implements Disposable {
       });
       if (dateFields && !this.deps.loading()) void this.sendMismatches();
     }
+    if (this.deps.capacityLoading?.()) this.sendCapacityLoading();
     this.sendCapacity();
     const changes = this.deps.changes?.();
     if (changes) this.post({ type: "changes", groups: changes });
     const error = this.deps.error();
     if (error) this.post({ type: "error", message: error });
     this.checkPending();
+  }
+
+  /** Tells the page that the capacity read started or ended (only when the host tracks it). */
+  sendCapacityLoading(): void {
+    if (this.deps.capacityLoading)
+      this.post({ type: "capacityLoading", loading: this.deps.capacityLoading() });
   }
 
   /** The capacity reads, when the page asked for them (`capacityNeeded`) and they arrived. */
@@ -369,6 +378,8 @@ export interface PlannerFeatureDeps {
     Partial<Pick<PlannerStore, "checkCapacity" | "skillValues" | "unmatchedFor">>;
   /** Writes `romeo-azdo.planner.capacity` for the current project (not an Azure DevOps write: no lock). */
   saveCapacity?: (value: ProjectCapacity) => PromiseLike<void> | void;
+  /** Writes `hiddenPeople` of the current project's entry (the Capacity planner's people filter); no lock. */
+  saveHiddenPeople?: (people: string[]) => PromiseLike<void> | void;
   /** The Release planner's button: opens the Capacity planner (035). */
   openCapacityPlanner?: () => void;
   /** The No skill group's action: opens the team's Capacity page of the sprint (iteration path or name) in the browser. */
@@ -487,6 +498,9 @@ export function plannerFeatureHandler(
         });
         return;
       }
+      case "hiddenPeople":
+        await deps.saveHiddenPeople?.(m.people);
+        return;
       case "capacitySettings": {
         const reason = await store.checkCapacity?.(m.value);
         if (reason) {
