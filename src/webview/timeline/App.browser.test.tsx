@@ -2080,3 +2080,38 @@ describe("the footer's loading note (022 FR-014)", () => {
     expect(host!.querySelector("[aria-busy='true']")).toBeNull();
   });
 });
+
+describe("render counts of the rows (037 T006)", () => {
+  it("changing one of 50 rows redraws only that row", async () => {
+    const h = installHarness();
+    const base = READY.sections[0]!.rows[2]!;
+    const rows = Array.from({ length: 50 }, (_, i) => ({
+      ...base,
+      id: `i${String(2000 + i)}`,
+      label: { ...base.label, title: `Row ${String(i)}` },
+    }));
+    const model = (list: typeof rows): TimelineModel => ({
+      ...READY,
+      sections: [{ ...READY.sections[0]!, rows: list }],
+    });
+    // The count is held in the module while the host says `measure on`; fake timers post it.
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      await mount(h, model(rows));
+      await act(async () => h.send({ type: "measure", on: true }));
+      await act(async () => new Promise((r) => setTimeout(r, 300))); // late layout effects settle
+      await act(async () => vi.advanceTimersByTime(10_000));
+      h.posted.length = 0;
+      const changed = rows.map((r, i) =>
+        i === 7 ? { ...r, label: { ...r.label, title: "Changed" } } : r,
+      );
+      await act(async () => h.send({ type: "model", seq: 1, model: model(changed) }));
+      await act(async () => vi.advanceTimersByTime(10_000));
+      expect(text()).toContain("Changed");
+      expect(h.posted.at(-1)).toMatchObject({ type: "renders", counts: { TimelineRow: 1 } });
+    } finally {
+      h.send({ type: "measure", on: false });
+      vi.useRealTimers();
+    }
+  });
+});

@@ -1,5 +1,13 @@
 import { AnimatePresence } from "motion/react";
-import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   Banner,
   Button,
@@ -26,6 +34,7 @@ import { markMenuTargets, NO_TARGET } from "../contextMenu.ts";
 import type { MenuFlagsMap } from "../menuFlagsMessage.ts";
 import { ensureTabStop, onTreeKey } from "./treeKeys.ts";
 import { post } from "../vscode.ts";
+import { RenderCount } from "../pageStore.ts";
 import type { UiState } from "./App.tsx";
 import { isTasksOpen, toggledTasks } from "./taskLists.ts";
 import {
@@ -166,6 +175,49 @@ function useChangedAt(groups: readonly GroupModel[]): ReadonlyMap<number, number
   return stamps.current;
 }
 
+interface WorkCardRowProps {
+  c: CardModel;
+  compact: boolean;
+  selected: boolean;
+  tasksOpen: boolean;
+  changedAt: number | undefined;
+  open: (id: number) => void;
+  setUi: WorkTabProps["setUi"];
+}
+
+/** One card of the tab; every prop is a value or a stable function, so only a changed card redraws. */
+const WorkCardRow = memo(function WorkCardRow({
+  c,
+  compact,
+  selected,
+  tasksOpen,
+  changedAt,
+  open,
+  setUi,
+}: WorkCardRowProps) {
+  const { id } = c;
+  const onToggleTasks = useCallback(
+    () => setUi((u) => toggledTasks(u, id, !isTasksOpen(id, u))),
+    [setUi, id],
+  );
+  const onOpen = useCallback(() => open(id), [open, id]);
+  return (
+    // Inside the memo: a Profiler re-created by a re-rendering parent fires even when its child bails out.
+    <RenderCount id="WorkCard">
+      <SidebarWorkItemCard
+        item={c}
+        level={3}
+        density={compact ? "compact" : "normal"}
+        selected={selected}
+        tasksOpen={tasksOpen}
+        onToggleTasks={onToggleTasks}
+        onOpen={onOpen}
+        {...(changedAt === undefined ? {} : { changedAt })}
+      />
+    </RenderCount>
+  );
+});
+
 export function WorkTab({
   work,
   ui,
@@ -263,16 +315,15 @@ export function WorkTab({
     });
 
   const card = (c: CardModel) => (
-    <SidebarWorkItemCard
+    <WorkCardRow
       key={c.id}
-      item={c}
-      level={3}
-      density={isCompact(c.id) ? "compact" : "normal"}
+      c={c}
+      compact={isCompact(c.id)}
       selected={ui.selected === c.id}
       tasksOpen={isTasksOpen(c.id, ui)}
-      onToggleTasks={() => setUi((u) => toggledTasks(u, c.id, !isTasksOpen(c.id, u)))}
-      onOpen={() => open(c.id)}
-      {...(changedAt.get(c.id) === undefined ? {} : { changedAt: changedAt.get(c.id)! })}
+      changedAt={changedAt.get(c.id)}
+      open={open}
+      setUi={setUi}
     />
   );
 
@@ -423,7 +474,7 @@ export function WorkTab({
                 onToggle={toggle(`group:${g.key}`, false)}
               >
                 {g.cards.map(card)}
-                <AnimatePresence initial={false}>
+                <AnimatePresence presenceAffectsLayout={false} initial={false}>
                   {g.closed.length > 0 ? (
                     <ClosedRow
                       count={g.closed.length}

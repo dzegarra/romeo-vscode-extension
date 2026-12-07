@@ -177,7 +177,7 @@ export function TimelineRow({
           onClick={expandable ? onLabelClick : undefined}
           onKeyDown={expandable ? onLabelKey : undefined}
         >
-          <AnimatePresence initial={false}>
+          <AnimatePresence presenceAffectsLayout={false} initial={false}>
             {expanded ? (
               <motion.span key="trunk" className={s.trunk} aria-hidden="true" {...TRUNK} />
             ) : null}
@@ -374,7 +374,7 @@ export function TimelineRow({
           {row.error ? <span className={cx(s.side, s.sideBad)}>{row.error}</span> : null}
         </div>
       </div>
-      <AnimatePresence initial={false}>
+      <AnimatePresence presenceAffectsLayout={false} initial={false}>
         {row.children?.length ? (
           <TimelineChildRows
             key="children"

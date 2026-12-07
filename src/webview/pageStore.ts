@@ -3,6 +3,9 @@
 // their objects and a component that selects one part does not redraw for the rest.
 
 import { createElement, Profiler, type ReactNode } from "react";
+import { produce } from "immer";
+// The light entry: no text diffs (diff-match-patch), a patch of ours never needs them.
+import { patch as applyDelta, type Delta } from "jsondiffpatch";
 import { replaceEqualDeep } from "@tanstack/query-core";
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
@@ -106,7 +109,20 @@ export function createPageStore<M>(
       takeModel(m.seq, m.model as M);
       return true;
     }
-    resync(); // T007 applies a patch here when `base` is the held `seq`
+    const { model, seq } = store.getState();
+    if (model === undefined || m.base !== seq) {
+      resync(); // a gap, or a page that has no model yet
+      return true;
+    }
+    try {
+      // Only the touched paths get new objects; the rest of the model keeps its identity.
+      const next = produce(model, (draft) => {
+        applyDelta(draft, m.delta as Delta);
+      }) as M;
+      store.setState({ model: replaceEqualDeep(model, next), seq: m.seq });
+    } catch {
+      resync(); // a delta that does not fit
+    }
     return true;
   };
 

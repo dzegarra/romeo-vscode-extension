@@ -221,7 +221,11 @@ export function WorkCard(props: WorkCardProps) {
     ))
   ) : (
     <div className={s.stack}>
-      <AnimatePresence initial={false} onExitComplete={onExitComplete}>
+      <AnimatePresence
+        presenceAffectsLayout={false}
+        initial={false}
+        onExitComplete={onExitComplete}
+      >
         <Face key={density} density={density}>
           {props.children}
         </Face>

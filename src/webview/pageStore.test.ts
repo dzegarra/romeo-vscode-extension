@@ -4,7 +4,7 @@ import { isPageModelMessage, isPageResyncMessage } from "./protocol.ts";
 
 interface M {
   a: { n: number };
-  list: { id: number }[];
+  list: { id: number; title?: string }[];
 }
 
 const setup = () => {
@@ -53,7 +53,7 @@ describe("pageStore", () => {
     page.receive({ type: "patch", seq: 1, base: 0, delta: {} });
     expect(post).toHaveBeenLastCalledWith({ type: "resync" });
     page.receive({ type: "model", seq: 2, model: { a: { n: 1 }, list: [] } });
-    page.receive({ type: "patch", seq: 3, base: 2, delta: {} });
+    page.receive({ type: "patch", seq: 3, base: 1, delta: {} });
     expect(post).toHaveBeenLastCalledWith({ type: "resync", have: 2 });
   });
 
@@ -101,5 +101,52 @@ describe("render counts", () => {
     vi.advanceTimersByTime(20_000);
     expect(post).not.toHaveBeenCalled();
     vi.useRealTimers();
+  });
+
+  describe("patches", () => {
+    const rows = (title: string) => [
+      { id: 1, title },
+      { id: 2, title: "two" },
+      { id: 3, title: "three" },
+    ];
+    const model = (title: string) => ({ a: { n: 1 }, list: rows(title) });
+
+    it("round-trips: the patched model equals the whole one", async () => {
+      const { diff } = await import("jsondiffpatch");
+      const { page, post } = setup();
+      page.receive({ type: "model", seq: 1, model: model("a") });
+      const next = { a: { n: 1 }, list: rows("b").slice(0, 2) };
+      page.receive({ type: "patch", seq: 2, base: 1, delta: diff(model("a"), next) });
+      expect(page.store.getState().model).toEqual(next);
+      expect(page.store.getState().seq).toBe(2);
+      expect(post).not.toHaveBeenCalled();
+    });
+
+    it("keeps the identity of untouched rows", async () => {
+      const { diff } = await import("jsondiffpatch");
+      const { page } = setup();
+      page.receive({ type: "model", seq: 1, model: model("a") });
+      const first = page.store.getState().model!;
+      page.receive({
+        type: "patch",
+        seq: 2,
+        base: 1,
+        delta: diff(model("a"), model("b")),
+      });
+      const second = page.store.getState().model!;
+      expect(second.list[0]!.title).toBe("b");
+      expect(second.list[1]).toBe(first.list[1]);
+      expect(second.a).toBe(first.a);
+    });
+
+    it("posts resync when base is not the held seq or there is no model", () => {
+      const { page, post } = setup();
+      page.receive({ type: "patch", seq: 2, base: 1, delta: {} });
+      expect(post).toHaveBeenLastCalledWith({ type: "resync" });
+      page.receive({ type: "model", seq: 1, model: model("a") });
+      page.receive({ type: "patch", seq: 5, base: 4, delta: {} });
+      expect(post).toHaveBeenLastCalledWith({ type: "resync", have: 1 });
+      expect(page.store.getState().seq).toBe(1);
+    });
   });
 });

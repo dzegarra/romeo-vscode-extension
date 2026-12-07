@@ -82,7 +82,7 @@ export function SearchBox({
           />
           {/* Decorative: the field's name says what it searches. */}
           <span className={s.hints} aria-hidden="true">
-            <AnimatePresence mode="wait" initial={false}>
+            <AnimatePresence presenceAffectsLayout={false} mode="wait" initial={false}>
               {value || hints.length === 0 ? null : (
                 <motion.span
                   key={index}

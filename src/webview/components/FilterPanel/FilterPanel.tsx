@@ -198,7 +198,7 @@ export function FilterPanel(p: FilterPanelProps) {
           </div>
         ) : null
       ) : (
-        <AnimatePresence initial={false}>
+        <AnimatePresence presenceAffectsLayout={false} initial={false}>
           {p.open ? (
             <motion.div
               key="panel"

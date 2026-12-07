@@ -48,8 +48,8 @@ description: "Tasks for 037: rendering and diagnostics"
 
 **Independent Test**: browser test of the sidebar with 50 cards: change one card, only that card re-renders.
 
-- [ ] T006 [US2] Components read slices: selectors (`useShallow` for lists) and `memo` rows in `src/webview/myWork/` (`SidebarCards.tsx`, `prCards.tsx`, tabs), `details/`, `planner/`, `timeline/`, `glossary/` (FR-002, FR-005). Browser test in `src/webview/myWork/SidebarCards.browser.test.tsx`: 50 cards, one changed, render counts show one card (Acceptance 2.1). Depends on T005.
-- [ ] T007 [US2] Patches: `jsondiffpatch` with `objectHash` by `id`/`key` in `pageChannel.ts`, `patch { seq, base, delta }`; applied in `pageStore.ts` inside Immer's `produce`; a `base` the page does not hold posts `resync` (FR-003, FR-004, edge case). The pure choice of which views get patches (from T005's baseline: model over 20 KB or updates more often than once per poll) is tested. Check SC-001 against the baseline and add the numbers after it. Depends on T005, T006.
+- [x] T006 [US2] Components read slices: selectors (`useShallow` for lists) and `memo` rows in `src/webview/myWork/` (`SidebarCards.tsx`, `prCards.tsx`, tabs), `details/`, `planner/`, `timeline/`, `glossary/` (FR-002, FR-005). Browser test in `src/webview/myWork/SidebarCards.browser.test.tsx`: 50 cards, one changed, render counts show one card (Acceptance 2.1). Depends on T005.
+- [x] T007 [US2] Patches: `jsondiffpatch` with `objectHash` by `id`/`key` in `pageChannel.ts`, `patch { seq, base, delta }`; applied in `pageStore.ts` inside Immer's `produce`; a `base` the page does not hold posts `resync` (FR-003, FR-004, edge case). The pure choice of which views get patches (from T005's baseline: model over 20 KB or updates more often than once per poll) is tested. Check SC-001 against the baseline and add the numbers after it. Depends on T005, T006.
 
 ---
 
@@ -132,3 +132,7 @@ Size of the largest fixture or story model of each view, as the `model` message 
 | Timeline | `src/webview/timeline/fixtures.ts` `WHOLE_TEAM_DAY_BAND`    | 16834         |
 
 Messages per poll and render counts are to be read from the report with `measureViews` on in the running extension (not yet recorded).
+
+### After patches (T007, SC-001)
+
+Sidebar `WorkFiltersStuck`, one card's title changed: `patch` message 274 bytes against the 68768-byte whole model (0.4%). Patches go to the sidebar only (`PATCH_VIEWS`, from the baseline; `wantsPatches` is the tested rule); Details, Planner, Timeline and Glossary stay on whole models. Slices (T006): sidebar, Timeline rows and Details task/child rows are `memo`; Planner rows are rebuilt by `buildCapacityBoard` (left to T011–T012), Glossary is small and static. `AnimatePresence` gets `presenceAffectsLayout={false}` everywhere: its default gave every motion child a new context on each render, so `memo` cards still redrew.

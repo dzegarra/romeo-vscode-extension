@@ -1,6 +1,7 @@
 import {
   type KeyboardEvent,
   type MouseEvent,
+  memo,
   useCallback,
   useEffect,
   useRef,
@@ -58,6 +59,45 @@ export interface NowTabProps {
 
 const MAX_FOLDED = 200;
 
+interface NowCardRowProps {
+  c: CardModel;
+  level: number;
+  density: "compact" | "normal";
+  selected: boolean;
+  open: (id: number) => void;
+  /** Present when the page drives the task lists. */
+  tasksOpen?: boolean;
+  setUi?: NowTabProps["setUi"];
+}
+
+/** One card of the tab; value props and stable functions only, so a changed card alone redraws. */
+const NowCardRow = memo(function NowCardRow({
+  c,
+  level,
+  density,
+  selected,
+  open,
+  tasksOpen,
+  setUi,
+}: NowCardRowProps) {
+  const { id } = c;
+  const onOpen = useCallback(() => open(id), [open, id]);
+  const onToggleTasks = useCallback(
+    () => setUi?.((u) => toggledTasks(u, id, !isTasksOpen(id, u))),
+    [setUi, id],
+  );
+  return (
+    <SidebarWorkItemCard
+      item={c}
+      level={level}
+      density={density}
+      selected={selected}
+      onOpen={onOpen}
+      {...(tasksOpen === undefined ? {} : { tasksOpen, onToggleTasks })}
+    />
+  );
+});
+
 export function NowTab({ now, selected, open, menuFlags, linked, writes, ui, setUi }: NowTabProps) {
   const root = useRef<HTMLDivElement>(null);
   const [unfolded, setUnfolded] = useState<string[]>([]);
@@ -106,19 +146,14 @@ export function NowTab({ now, selected, open, menuFlags, linked, writes, ui, set
     c: CardModel,
     at: { key: string; level: number; density: "compact" | "normal" },
   ) => (
-    <SidebarWorkItemCard
+    <NowCardRow
       key={at.key}
-      item={c}
+      c={c}
       level={at.level}
       density={at.density}
       selected={selected === c.id}
-      onOpen={() => open(c.id)}
-      {...(ui
-        ? {
-            tasksOpen: isTasksOpen(c.id, ui),
-            onToggleTasks: () => setUi?.((u) => toggledTasks(u, c.id, !isTasksOpen(c.id, u))),
-          }
-        : {})}
+      open={open}
+      {...(ui ? { tasksOpen: isTasksOpen(c.id, ui), setUi } : {})}
     />
   );
 

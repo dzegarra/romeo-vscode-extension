@@ -13,7 +13,7 @@ import {
 } from "../webview/protocol";
 import type { AvatarLink, AvatarLinks } from "./avatarLinks";
 import { shellHtml } from "./shell";
-import { PageChannel } from "./pageChannel";
+import { PageChannel, PATCH_VIEWS } from "./pageChannel";
 import type { ViewMeasures } from "./viewMeasures";
 
 // The sidebar webview host (004 T013; 010 T012: it posts the sidebar's view model): the HTML shell with the strict CSP of docs/architecture.md,
@@ -73,6 +73,7 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
         if (this.view) void this.view.webview.postMessage(m);
       },
       isVisible: () => !!this.view && this.pageReady && this.view.visible,
+      patches: PATCH_VIEWS.includes("sidebar"),
       ...(measures ? { measure: { view: "sidebar", measures } } : {}),
     });
   }

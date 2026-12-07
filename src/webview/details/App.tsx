@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ActionBar,
   ActivityList,
@@ -22,7 +22,12 @@ import {
 import type { ActionBarName } from "../components/ActionBar/ActionBar.tsx";
 import type { ActivityFilter } from "../components/index.ts";
 import type { Category } from "../components/types.ts";
-import type { DetailsActionName, DetailsMessage, DetailsViewModel } from "../detailsProtocol.ts";
+import type {
+  ChildRowModel,
+  DetailsActionName,
+  DetailsMessage,
+  DetailsViewModel,
+} from "../detailsProtocol.ts";
 import { useNarrow } from "../useNarrow.ts";
 import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
 import { markMenuTargets } from "../contextMenu.ts";
@@ -43,6 +48,79 @@ export interface UiState {
 }
 
 const send = (m: DetailsMessage): void => vsCodeApi().postMessage(m);
+
+const openItem = (id: number): void => send({ type: "open", id });
+
+type TaskRowModel = ChildRowModel;
+
+/** One task row, redrawn only when it changes: the page store keeps unchanged rows' identity (037 FR-002). */
+const TaskRowItem = memo(function TaskRowItem({
+  r,
+  disabled,
+}: {
+  r: TaskRowModel;
+  disabled: boolean;
+}) {
+  return (
+    <RenderCount id="DetailsTaskRow">
+      <DetailsTaskRow
+        id={r.id}
+        title={r.title}
+        type={{
+          name: r.type,
+          color: r.typeColor ?? "var(--fg-muted)",
+          icon: r.typeIcon ?? "",
+        }}
+        {...(r.menuLevel ? { menuLevel: r.menuLevel } : {})}
+        {...(r.assignee ? { assignee: r.assignee } : {})}
+        {...(r.personKey ? { personKey: r.personKey } : {})}
+        states={r.states ?? []}
+        {...(r.writing !== undefined ? { writing: r.writing } : {})}
+        {...(r.refused !== undefined ? { refused: r.refused } : {})}
+        {...(r.branches?.length ? { branches: r.branches } : {})}
+        {...(r.pullRequests?.length ? { pullRequests: r.pullRequests } : {})}
+        disabled={disabled}
+        onOpen={() => openItem(r.id)}
+        onMove={(to) => {
+          if (r.rev !== undefined) send({ type: "moveState", to, rev: r.rev, id: r.id });
+        }}
+      />
+    </RenderCount>
+  );
+});
+
+/** One child row (037 FR-002). */
+const ChildItem = memo(function ChildItem({ c }: { c: ChildRowModel }) {
+  return (
+    <li className="children-row" data-id={c.id} data-level={c.menuLevel} data-type-name={c.type}>
+      <TypeMarker
+        type={{
+          name: c.type,
+          color: c.typeColor ?? "var(--fg-muted)",
+          icon: c.typeIcon ?? "",
+        }}
+        size="sm"
+      />
+      <span className="children-id">#{c.id}</span>
+      <button type="button" className="children-title" onClick={() => openItem(c.id)}>
+        {c.title}
+      </button>
+      {c.assignee ? <Avatar name={c.assignee} person={c.personKey} size="sm" /> : null}
+      <span className="children-state">
+        <StateMarker
+          ringOnly
+          size="sm"
+          state={{
+            name: c.state,
+            category: (c.category as Category | undefined) ?? "Unknown",
+            ...(c.stateColor ? { color: c.stateColor } : {}),
+          }}
+        />
+        {c.state}
+      </span>
+    </li>
+  );
+});
 
 // The details page (012): it draws the view model the host posts and keeps only what the reader
 // did with the page (scroll, folds) in the webview state. The parts of the later stories (track,
@@ -305,30 +383,7 @@ function AppBody({ avatars, page }: { avatars: AvatarStore; page: PageStore<Deta
               </h2>
               <TaskList>
                 {taskRows.map((r) => (
-                  <DetailsTaskRow
-                    key={r.id}
-                    id={r.id}
-                    title={r.title}
-                    type={{
-                      name: r.type,
-                      color: r.typeColor ?? "var(--fg-muted)",
-                      icon: r.typeIcon ?? "",
-                    }}
-                    {...(r.menuLevel ? { menuLevel: r.menuLevel } : {})}
-                    {...(r.assignee ? { assignee: r.assignee } : {})}
-                    {...(r.personKey ? { personKey: r.personKey } : {})}
-                    states={r.states ?? []}
-                    {...(r.writing !== undefined ? { writing: r.writing } : {})}
-                    {...(r.refused !== undefined ? { refused: r.refused } : {})}
-                    {...(r.branches?.length ? { branches: r.branches } : {})}
-                    {...(r.pullRequests?.length ? { pullRequests: r.pullRequests } : {})}
-                    disabled={taskBusy}
-                    onOpen={() => open(r.id)}
-                    onMove={(to) => {
-                      if (r.rev !== undefined)
-                        send({ type: "moveState", to, rev: r.rev, id: r.id });
-                    }}
-                  />
+                  <TaskRowItem key={r.id} r={r} disabled={taskBusy} />
                 ))}
                 {children.canAddTask ? (
                   <AddTaskRow
@@ -357,41 +412,7 @@ function AppBody({ avatars, page }: { avatars: AvatarStore; page: PageStore<Deta
               </h2>
               <ul className="children-list">
                 {children.rows.map((c) => (
-                  <li
-                    key={c.id}
-                    className="children-row"
-                    data-id={c.id}
-                    data-level={c.menuLevel}
-                    data-type-name={c.type}
-                  >
-                    <TypeMarker
-                      type={{
-                        name: c.type,
-                        color: c.typeColor ?? "var(--fg-muted)",
-                        icon: c.typeIcon ?? "",
-                      }}
-                      size="sm"
-                    />
-                    <span className="children-id">#{c.id}</span>
-                    <button type="button" className="children-title" onClick={() => open(c.id)}>
-                      {c.title}
-                    </button>
-                    {c.assignee ? (
-                      <Avatar name={c.assignee} person={c.personKey} size="sm" />
-                    ) : null}
-                    <span className="children-state">
-                      <StateMarker
-                        ringOnly
-                        size="sm"
-                        state={{
-                          name: c.state,
-                          category: (c.category as Category | undefined) ?? "Unknown",
-                          ...(c.stateColor ? { color: c.stateColor } : {}),
-                        }}
-                      />
-                      {c.state}
-                    </span>
-                  </li>
+                  <ChildItem key={c.id} c={c} />
                 ))}
               </ul>
             </section>

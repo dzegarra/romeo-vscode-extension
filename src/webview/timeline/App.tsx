@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   IterationPicker,
   OptionsPanel,
@@ -29,7 +29,7 @@ import {
   rowsToFold,
   rowsToUnfold,
 } from "../../core/timeline/foldLevels.ts";
-import { DEFAULT_VIEW, type TimelineView } from "../../core/timeline/types.ts";
+import { DEFAULT_VIEW, type RowAction, type TimelineView } from "../../core/timeline/types.ts";
 import {
   drawnDayWidth,
   fitZoom,
@@ -66,6 +66,48 @@ import {
 } from "../../core/timeline/labelWidth";
 import { LabelResizer } from "./LabelResizer.tsx";
 import { useDragPan } from "./useDragPan.ts";
+
+interface TimelineRowItemProps {
+  row: Row;
+  density: "normal" | "compact";
+  eventsAlwaysVisible: boolean | undefined;
+  dayCount: number;
+  flashed: boolean;
+  onHoverPr: (key: string) => void;
+  onToggle: (id: string, open: boolean) => void;
+}
+
+const onRowAction = (a: RowAction): void =>
+  send(
+    a.kind === "createPr"
+      ? { type: "createPr", taskId: Number(a.key) }
+      : a.kind === "checkout"
+        ? { type: "checkout", key: a.key }
+        : { type: "openPr", key: a.key },
+  );
+const onRowOpenItem = (id: number, kind: "item" | "pr"): void =>
+  send(kind === "pr" ? { type: "openPr", key: String(id) } : { type: "openItem", id });
+
+/** One row, redrawn only when it (or the view) changes: unchanged rows keep their identity (037 FR-002). */
+const TimelineRowItem = memo(function TimelineRowItem({
+  row: r,
+  onHoverPr,
+  ...rest
+}: TimelineRowItemProps) {
+  return (
+    // Inside the memo: a Profiler re-created by a re-rendering parent fires even when its child bails out.
+    <RenderCount id="TimelineRow">
+      <TimelineRow
+        row={r}
+        {...rest}
+        // Another person's row has no button, and its commits are never read (015 FR-010).
+        onHoverPr={r.readOnly ? undefined : onHoverPr}
+        onAction={r.readOnly ? undefined : onRowAction}
+        onOpenItem={onRowOpenItem}
+      />
+    </RenderCount>
+  );
+});
 
 /** The right padding of `.tl-grid` (page.css). */
 const GRID_PAD = 20;
@@ -360,16 +402,20 @@ function AppBody({
     },
     [setModel],
   );
+  // Read through a ref so the handler keeps its identity and the memo rows are not redrawn by it.
+  const modelNow = useRef(model);
+  modelNow.current = model;
   const toggle = useCallback(
     (id: string, open: boolean) => {
-      if (!model) return;
+      const cur = modelNow.current;
+      if (!cur) return;
       applyOpen(
-        mapSections(model, (sections) =>
+        mapSections(cur, (sections) =>
           sections.map((s) => ({ ...s, rows: setOpen(s.rows, id, open) })),
         ),
       );
     },
-    [model, applyOpen],
+    [applyOpen],
   );
   // Fold or unfold one level, the sections being the outermost level: rows go as the full set
   // of open ids (like a single toggle), sections as one `setFolds`.
@@ -769,31 +815,15 @@ function AppBody({
   );
 
   const row = (r: Row) => (
-    <TimelineRow
+    <TimelineRowItem
       key={r.id}
       row={r}
       density={view.density}
       eventsAlwaysVisible={view.eventsAlwaysVisible}
       dayCount={days}
       flashed={flashed === r.id}
-      // Another person's row has no button, and its commits are never read (015 FR-010).
-      onHoverPr={r.readOnly ? undefined : hoverPr}
+      onHoverPr={hoverPr}
       onToggle={toggle}
-      onAction={
-        r.readOnly
-          ? undefined
-          : (a) =>
-              send(
-                a.kind === "createPr"
-                  ? { type: "createPr", taskId: Number(a.key) }
-                  : a.kind === "checkout"
-                    ? { type: "checkout", key: a.key }
-                    : { type: "openPr", key: a.key },
-              )
-      }
-      onOpenItem={(id, kind) =>
-        send(kind === "pr" ? { type: "openPr", key: String(id) } : { type: "openItem", id })
-      }
     />
   );
   const drawSections = (sections: Section[], onFold: (id: SectionId, folded: boolean) => void) =>

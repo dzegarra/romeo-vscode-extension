@@ -57,7 +57,9 @@ export function NeedsYouGroup({ verb, hint, children }: NeedsYouGroupProps) {
         <span className={s.rule} />
       </div>
       <ul className={s.list} role="group">
-        <AnimatePresence initial={false}>{children}</AnimatePresence>
+        <AnimatePresence presenceAffectsLayout={false} initial={false}>
+          {children}
+        </AnimatePresence>
       </ul>
     </motion.li>
   );
@@ -131,12 +133,16 @@ export function NeedsYouQueue({
       ) : null}
       {empty ? null : (
         <ul className={cx(s.tree)} role="tree" aria-label="Needs you">
-          <AnimatePresence initial={false}>{children}</AnimatePresence>
+          <AnimatePresence presenceAffectsLayout={false} initial={false}>
+            {children}
+          </AnimatePresence>
         </ul>
       )}
       {workingOn ? (
         <ul className={cx(s.tree)} role="tree" aria-label="Working on" data-working-on="">
-          <AnimatePresence initial={false}>{workingOn}</AnimatePresence>
+          <AnimatePresence presenceAffectsLayout={false} initial={false}>
+            {workingOn}
+          </AnimatePresence>
         </ul>
       ) : null}
     </div>

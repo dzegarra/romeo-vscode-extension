@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { CardDensity } from "../../core/cards/models.ts";
 import { WorkItemCard } from "../components/index.ts";
 import type { CardModel } from "../protocol.ts";
@@ -25,7 +26,7 @@ export interface SidebarWorkItemCardProps {
  * density, the selection and, when it wants to drive them, which task lists are open. A card
  * without a model draws nothing.
  */
-export function SidebarWorkItemCard(p: SidebarWorkItemCardProps) {
+export const SidebarWorkItemCard = memo(function SidebarWorkItemCard(p: SidebarWorkItemCardProps) {
   const { item: c } = p;
   if (!c.card) return null;
   return (
@@ -49,4 +50,4 @@ export function SidebarWorkItemCard(p: SidebarWorkItemCardProps) {
       {...(p.onToggleTasks ? { onToggleTasks: p.onToggleTasks } : {})}
     />
   );
-}
+});

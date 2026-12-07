@@ -44,7 +44,7 @@ export function TimelineSection({ section, onFold, children }: TimelineSectionPr
         </button>
         <span className={s.hint}>{summary}</span>
       </div>
-      <AnimatePresence initial={false}>
+      <AnimatePresence presenceAffectsLayout={false} initial={false}>
         {folded ? null : (
           <motion.div
             key="rows"

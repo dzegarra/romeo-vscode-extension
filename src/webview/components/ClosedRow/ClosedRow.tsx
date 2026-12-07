@@ -30,7 +30,7 @@ export function ClosedRow({ count, expanded = false, children, onToggle }: Close
         <Glyph name="check" size={14} className={s.check} />
         <span>{count} closed</span>
       </div>
-      <AnimatePresence initial={false}>
+      <AnimatePresence presenceAffectsLayout={false} initial={false}>
         {expanded && Children.toArray(children).length > 0 ? (
           <motion.ul
             key="list"
@@ -39,7 +39,9 @@ export function ClosedRow({ count, expanded = false, children, onToggle }: Close
             {...FOLD}
             style={{ overflow: "hidden" }}
           >
-            <AnimatePresence initial={false}>{children}</AnimatePresence>
+            <AnimatePresence presenceAffectsLayout={false} initial={false}>
+              {children}
+            </AnimatePresence>
           </motion.ul>
         ) : null}
       </AnimatePresence>

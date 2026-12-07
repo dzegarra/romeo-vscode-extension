@@ -37,7 +37,7 @@ export function Fold({
       : CARD_FOLD_REDUCED
     : CARD_FOLD;
   return (
-    <AnimatePresence initial={false}>
+    <AnimatePresence presenceAffectsLayout={false} initial={false}>
       {open ? (
         <Tag
           key="fold"

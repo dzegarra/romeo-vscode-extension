@@ -199,7 +199,7 @@ export function SprintGroup({
       >
         <SprintGroupHeader {...header} onToggle={toggle} />
       </div>
-      <AnimatePresence initial={false}>
+      <AnimatePresence presenceAffectsLayout={false} initial={false}>
         {header.collapsed ? (
           hiddenCount ? (
             <motion.div key="folded" {...FOLD} className={s.note}>
