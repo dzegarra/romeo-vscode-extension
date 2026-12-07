@@ -68,6 +68,14 @@ describe("buildSidebarViewModel wraps 004's view model (010 T009)", () => {
     expect(cards.filter((c) => c.changed).map((c) => c.id)).toEqual([first.id]);
   });
 
+  it("036/FR-016: unsettled, the changed dot is left out and the model says so", () => {
+    const input = sidebarInput("agile");
+    const first = buildSidebarViewModel(input).work.groups[0]!.cards[0]!;
+    const vm = buildSidebarViewModel({ ...input, changed: new Set([first.id]), settled: false });
+    expect(vm.settled).toBe(false);
+    expect(vm.work.groups.flatMap((g) => g.cards).some((c) => c.changed)).toBe(false);
+  });
+
   it("viewState passes through unchanged (a connection state)", () => {
     const input = sidebarInput("agile", "2026-11-14", {
       connection: { kind: "signIn", org: "example-org" },

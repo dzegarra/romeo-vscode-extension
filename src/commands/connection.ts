@@ -31,7 +31,13 @@ async function askOrg(store: ConnectionStore): Promise<string | undefined> {
 
 export function registerConnectionCommands(
   context: vscode.ExtensionContext,
-  deps: { store: ConnectionStore; auth: Auth; gateway: Gateway },
+  deps: {
+    store: ConnectionStore;
+    auth: Auth;
+    gateway: Gateway;
+    /** Deletes the saved copy (036/FR-017). */
+    clearSaved?: () => Promise<void>;
+  },
 ): void {
   const { store, auth, gateway } = deps;
   const refresh = () => store.refresh({ forgetIdentity: true });
@@ -93,6 +99,7 @@ export function registerConnectionCommands(
       const org = orgOf(store);
       await auth.signOut(org ? [org] : []);
       clearAll(); // 036/FR-017
+      void deps.clearSaved?.();
       await refresh();
     }),
     vscode.commands.registerCommand("romeo-azdo.openSettings", () =>

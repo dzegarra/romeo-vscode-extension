@@ -48,7 +48,11 @@ export class Reader {
     return this.layer.collections;
   }
 
+  /** Set while the saved copy loads: every read waits for it (036/FR-015). */
+  gate: Promise<unknown> | undefined;
+
   async want(ids: readonly number[], fields: readonly string[], opts: WantOptions): Promise<void> {
+    await this.gate;
     const org = this.layer.org;
     const unique = [...new Set(ids)];
     const held = new Map<number, WorkItemRow>();

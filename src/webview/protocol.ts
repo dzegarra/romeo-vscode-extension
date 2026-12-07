@@ -86,6 +86,8 @@ export interface MyWorkViewModel {
   viewState?: ViewStateModel;
   banner?: Omit<BannerProps, "onAction"> & { command?: string };
   groups: GroupModel[];
+  /** False while the first check after a load from the saved copy runs (036/FR-016). */
+  settled?: false;
   /** Base URL of the work item pages: `<base><id>` (FR-012). */
   itemUrl?: string;
 }
@@ -325,6 +327,8 @@ export interface SidebarViewModel {
   /** 004: connection and empty states, the whole view. */
   viewState?: ViewStateModel;
   banner?: MyWorkViewModel["banner"];
+  /** False while the first check after a load from the saved copy runs (036/FR-016). */
+  settled?: false;
   tabs: {
     /** Undefined until slice B: the tab is not drawn. */
     now?: TabCount;

@@ -64,6 +64,26 @@ export interface ViewModelInput {
   priorityField?: string;
   /** `romeo-azdo.teams.colors`, parsed: the lane colour of a team (031). */
   teamColors?: TeamColors;
+  /**
+   * False until the first check after a load from the saved copy ends (036/FR-016): what could be
+   * stale (waiting lists) is left out. Default true.
+   */
+  settled?: boolean;
+}
+
+/** The list without the facts a stale copy could get wrong: the waiting lists (constitution II). */
+export function withoutStaleFacts(list: ListView): ListView {
+  if (list.kind !== "ready") return list;
+  const quiet = (c: WorkItemCard): WorkItemCard =>
+    c.waitingFor.length || c.waitingUnknown || c.waitingOn.length
+      ? { ...c, waitingFor: [], waitingOn: [], waitingUnknown: 0 }
+      : c;
+  const groups = list.data.list.groups.map((g) => ({
+    ...g,
+    cards: { open: g.cards.open.map(quiet), closed: g.cards.closed.map(quiet) },
+    other: { open: g.other.open.map(quiet), closed: g.other.closed.map(quiet) },
+  }));
+  return { ...list, data: { ...list.data, list: { ...list.data.list, groups } } };
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -322,7 +342,8 @@ function connectionState(c: Exclude<ConnectionView, { kind: "ready" }>): ViewSta
   }
 }
 
-export function buildViewModel(input: ViewModelInput): MyWorkViewModel {
+export function buildViewModel(raw: ViewModelInput): MyWorkViewModel {
+  const input = raw.settled === false ? { ...raw, list: withoutStaleFacts(raw.list) } : raw;
   const { connection, list } = input;
   if (connection.kind !== "ready") return { viewState: connectionState(connection), groups: [] };
   const base = `https://dev.azure.com/${encodeURIComponent(connection.connection.org)}/${encodeURIComponent(connection.connection.project)}/_workitems/edit/`;
@@ -389,6 +410,7 @@ export function buildViewModel(input: ViewModelInput): MyWorkViewModel {
       const banner = throttled ?? stale;
       return {
         ...(banner ? { banner } : {}),
+        ...(input.settled === false ? { settled: false as const } : {}),
         groups: groups(
           list.data.list,
           list.data.groups,

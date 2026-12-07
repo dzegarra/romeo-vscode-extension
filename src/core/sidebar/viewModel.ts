@@ -22,7 +22,13 @@ import { applyFilters, cardPrStatus, searchHints } from "./filters";
 import type { CoverageThresholds } from "../cards/coverage";
 import { factsByKey } from "../cards/prChip";
 import type { TeamColors } from "../cards/teamColors";
-import { buildViewModel, cardModel, teamOfGroup, type ViewModelInput } from "../myWork/viewModel";
+import {
+  buildViewModel,
+  cardModel,
+  teamOfGroup,
+  withoutStaleFacts,
+  type ViewModelInput,
+} from "../myWork/viewModel";
 import type { TeamBacklogModel } from "../process/model";
 import {
   NO_BRANCH_FACTS,
@@ -450,7 +456,12 @@ function slice(
   };
 }
 
-export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
+export function buildSidebarViewModel(raw: SidebarInput): SidebarViewModel {
+  // Unsettled (036/FR-016): no alerts, no waiting lists, no "changed" dots; unknown is silent.
+  const unsettled = raw.settled === false;
+  const input: SidebarInput = unsettled
+    ? { ...raw, list: withoutStaleFacts(raw.list), changed: undefined }
+    : raw;
   const base = buildViewModel(input);
   const { list } = input;
   const pullRequestsKnown = input.pullRequests ?? NO_PULL_REQUEST_FACTS;
@@ -464,6 +475,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
   const alertsById = new Map<number, Alert[]>();
   const toFix: NonNullable<SidebarViewModel["toFix"]> = [];
   if (
+    !unsettled &&
     rulesInput &&
     (anyWorkItemRuleOn(rulesInput.settings) || fillClearOn(input.fillEntries)) &&
     list.kind === "ready" &&
@@ -498,6 +510,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
     }
   }
   const alertsOn =
+    !unsettled &&
     rulesInput !== undefined &&
     (anyWorkItemRuleOn(rulesInput.settings) || fillClearOn(input.fillEntries));
   const filtered =
@@ -645,6 +658,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
   return {
     ...(base.viewState ? { viewState: base.viewState } : {}),
     ...(base.banner ? { banner: base.banner } : {}),
+    ...(unsettled ? { settled: false as const } : {}),
     ...(linked ? { linked } : {}),
     tabs,
     work: {

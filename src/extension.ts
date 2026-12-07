@@ -162,6 +162,7 @@ import { personSource } from "./views/personSource";
 import { SharedRecordStore } from "./vscode/sharedRecordStore";
 import { LIST_KINDS } from "./store/listSnapshot";
 import { ChangeFeeds, FEED_KIND } from "./store/data/changeFeed";
+import { SavedCopyStore } from "./store/data/savedCopy";
 import { RefreshSchedule } from "./core/freshness/schedule";
 import { sprintCounts } from "./azdo/endpoints/analytics";
 import { queryIds } from "./azdo/endpoints/wiql";
@@ -318,10 +319,13 @@ export function activate(context: vscode.ExtensionContext): void {
   // The photos' memory is forgotten when "Clear the cache" ran; the store is made after the disk it
   // reads, so the command reaches it through this holder (no construction cycle).
   let avatarStore: AvatarStore | undefined;
+  let savedCopy: SavedCopyStore | undefined;
   const disk = registerDiskCache(
     context,
     diskCache,
-    () => shared.clear(),
+    async () => {
+      await Promise.all([shared.clear(), savedCopy?.clear()]);
+    },
     () => avatarStore?.forget(),
   );
   context.subscriptions.push(shared, ...disk.disposables);
@@ -429,12 +433,45 @@ export function activate(context: vscode.ExtensionContext): void {
     query: (org, project, wiql, options) => queryIds(gateway, org, project, wiql, options),
     links: (org, project, since) =>
       withFeature("change feed", () => linksChangedSince(gateway, org, project, since)),
+    rerun: async (_org, keys) => {
+      await myWork.queriesDue(keys);
+    },
     shared: {
       fetch: shared.fetch,
       intervals: refreshSettings,
       onUsed: () => gateway.log.cacheHit(currentFeature()),
     },
   });
+  // The saved copy (036/FR-014): loaded for the connected organization and project, saved after
+  // changes and on deactivate. `load` returns the saved watermarks per project (T018 seeds the feed).
+  const saved = new SavedCopyStore({
+    store: () => disk.store,
+    layer: dataLayerFor,
+    marks: (org, project) => feeds.of(org).watermarks(project),
+  });
+  savedCopy = saved;
+  flushSaved = () => saved.flush();
+  let loadedFor = "";
+  context.subscriptions.push(
+    { dispose: () => saved.dispose() },
+    connection.onDidChange(() => {
+      const c = connection.ready?.connection;
+      const id = c ? `${c.org}/${c.project}`.toLowerCase() : "";
+      if (!c || id === loadedFor) return;
+      loadedFor = id;
+      // Every read waits for the load (036/FR-015); then the feed starts from the saved marks and
+      // the first check runs once (FR-005). With no saved copy nothing is unsettled.
+      const feed = feeds.of(c.org);
+      const loaded = saved
+        .load(c.org, [c.project])
+        .then((marks) => {
+          for (const [project, m] of marks) feed.seed(project, m);
+        })
+        .catch(() => undefined);
+      readerFor(c.org, gateway).gate = loaded;
+      void loaded.then(() => feed.firstCheck(c.project)).catch(() => undefined);
+    }),
+  );
   const myWork = new MyWorkStore({
     feed: (org) => feeds.of(org),
     teams,
@@ -2129,6 +2166,10 @@ export function activate(context: vscode.ExtensionContext): void {
       connection: connection.state,
       ...sidebarInputs(),
       changed: seen.changed,
+      // Loaded from the saved copy and not checked yet: no alerts, waiting lists or dots (036/FR-016).
+      ...(ready && !feeds.of(ready.connection.org).settled(ready.connection.project)
+        ? { settled: false }
+        : {}),
       linkedItems: linkedItems.value,
       list: myWork.state,
       today: localDate(new Date()),
@@ -2152,6 +2193,15 @@ export function activate(context: vscode.ExtensionContext): void {
   };
   // The run foot of the PR cards draws again when the PR runs change; the store starts now.
   context.subscriptions.push(prRunsStore.onDidChange(() => render()));
+  const settledOrgs = new Set<string>();
+  context.subscriptions.push(
+    connection.onDidChange(() => {
+      const org = connection.ready?.connection.org;
+      if (!org || settledOrgs.has(org)) return;
+      settledOrgs.add(org);
+      context.subscriptions.push(feeds.of(org).onSettled(() => render()));
+    }),
+  );
   syncPrRuns();
   void prRunsStore.start();
   /** Set by the Refresh command: the next load reads even if another window just did. */
@@ -2393,7 +2443,12 @@ export function activate(context: vscode.ExtensionContext): void {
     },
   });
 
-  registerConnectionCommands(context, { store: connection, auth, gateway });
+  registerConnectionCommands(context, {
+    store: connection,
+    auth,
+    gateway,
+    clearSaved: () => saved.clear(),
+  });
   registerTeamCommands(context, { connection, teams });
   registerSidebarCommands(context, { view, sidebar });
   const avatarIcons = new AvatarIcons(context.globalStorageUri);
@@ -2910,6 +2965,7 @@ export function activate(context: vscode.ExtensionContext): void {
       if (e.provider.id !== "microsoft") return;
       auth.sessionsChanged();
       clearAll(); // change of account (036/FR-017)
+      void saved.clear();
       void connection.refresh({ forgetIdentity: true });
     }),
   );
@@ -2917,6 +2973,9 @@ export function activate(context: vscode.ExtensionContext): void {
   void connection.refresh();
 }
 
-export function deactivate(): void {
-  // Everything is released through context.subscriptions.
+/** Writes the saved copy (036/FR-014); the rest is released through context.subscriptions. */
+let flushSaved: (() => Promise<void>) | undefined;
+
+export function deactivate(): Promise<void> {
+  return (flushSaved?.() ?? Promise.resolve()).catch(() => undefined);
 }

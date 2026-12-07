@@ -185,4 +185,52 @@ describe("ChangeFeed", () => {
     await feed.cycle("slow");
     expect(asked[2]).toBe("T70");
   });
+
+  it("036/FR-015: seeded from the saved mark, the first check re-runs the held queries once, then settles", async () => {
+    const w = world();
+    const reader = readerOver("o", w.read, () => 1);
+    await reader.want([1], ["System.Title"], { feature: "t" });
+    reader.collections.applyQueries([{ key: "q", project: "P", ids: [1], asOf: "T0" }]);
+    const reruns: string[][] = [];
+    const feed = new ChangeFeed(reader, {
+      query: w.query,
+      rerun: async (_o, keys) => void reruns.push(keys),
+    });
+    const settled: string[] = [];
+    feed.onSettled((p) => settled.push(p));
+    feed.seed("P", { asOf: "T50" });
+    expect(feed.settled("P")).toBe(false);
+    expect(feed.watermarks("P").asOf).toBe("T50");
+    await feed.firstCheck("P");
+    expect(w.log.queries[0]).toContain(">= 'T50'");
+    expect(reruns).toEqual([["q"]]);
+    expect(feed.settled("P")).toBe(true);
+    expect(settled).toEqual(["p"]);
+    await feed.firstCheck("P"); // once
+    expect(reruns).toHaveLength(1);
+  });
+
+  it("a project with no saved copy is settled; seeding does not replace a held mark", async () => {
+    const w = world();
+    const reader = readerOver("o", w.read, () => 1);
+    const feed = new ChangeFeed(reader, { query: w.query });
+    expect(feed.settled("P")).toBe(true);
+    feed.seed("P", { asOf: "T5" });
+    feed.seed("P", { asOf: "T9" });
+    expect(feed.watermarks("P").asOf).toBe("T5");
+  });
+
+  it("every read waits for the gate (the saved copy loads first)", async () => {
+    const w = world();
+    const reader = readerOver("o", w.read, () => 1);
+    let open!: () => void;
+    reader.gate = new Promise<void>((r) => (open = r));
+    let done = false;
+    const p = reader.want([1], [], { feature: "t" }).then(() => (done = true));
+    await Promise.resolve();
+    expect(done).toBe(false);
+    open();
+    await p;
+    expect(done).toBe(true);
+  });
 });

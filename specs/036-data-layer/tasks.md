@@ -82,15 +82,15 @@
 
 **Independent Test**: use the sidebar, close VS Code, change one item in the web UI, restart: cards appear before any answer; log shows one change check, the sidebar's query and one batch (SC-004).
 
-- [ ] T016 [P] [US5] `src/core/data/saved.ts` with tests: is a saved copy usable (format, 7-day age, org/project), what to save (synced rows only, no token, no pending writes), row-by-row merge with another window's copy (FR-014, FR-015).
-- [ ] T017 [US5] `src/store/data/savedCopy.ts`: one cacache entry per organization and project, saved at most once a minute after a change and on `deactivate` (`src/extension.ts`), read-merge-write; load at start through the sync path with `fromDisk`; delete on "Clear the cache", sign-out and change of account, stop using on a change of organization; counted in `romeo-azdo.cache.maxSizeMB` (FR-014, FR-017). Unreadable copy = miss. Tests. Depends on T003, T016.
-- [ ] T018 [US5] First check after a load: change feed starts from the saved watermarks and re-runs each visible view's query once to drop deleted items (FR-015, FR-005); view models carry `settled: false` until it ends and the builders in `src/core` leave out alerts, waiting lists and "changed since you saw it" meanwhile (FR-016, constitution II). Tests for the builders and the start sequence. Depends on T009, T017.
+- [x] T016 [P] [US5] `src/core/data/saved.ts` with tests: is a saved copy usable (format, 7-day age, org/project), what to save (synced rows only, no token, no pending writes), row-by-row merge with another window's copy (FR-014, FR-015).
+- [x] T017 [US5] `src/store/data/savedCopy.ts`: one cacache entry per organization and project, saved at most once a minute after a change and on `deactivate` (`src/extension.ts`), read-merge-write; load at start through the sync path with `fromDisk`; delete on "Clear the cache", sign-out and change of account, stop using on a change of organization; counted in `romeo-azdo.cache.maxSizeMB` (FR-014, FR-017). Unreadable copy = miss. Tests. Depends on T003, T016.
+- [x] T018 [US5] First check after a load: change feed starts from the saved watermarks and re-runs each visible view's query once to drop deleted items (FR-015, FR-005); view models carry `settled: false` until it ends and the builders in `src/core` leave out alerts, waiting lists and "changed since you saw it" meanwhile (FR-016, constitution II). Tests for the builders and the start sequence. Depends on T009, T017.
 
 ---
 
 ## Phase 8: Polish
 
-- [ ] T019 Update `docs/architecture.md` (rows Caching and Optimistic updates, section Data flow, Runtime dependencies), `docs/azure-devops-api.md` if not done in T009, and 006/FR-005 note (amended by owner decision 4). The user guides are 037's.
+- [x] T019 Update `docs/architecture.md` (rows Caching and Optimistic updates, section Data flow, Runtime dependencies), `docs/azure-devops-api.md` if not done in T009, and 006/FR-005 note (amended by owner decision 4). The user guides are 037's.
 - [ ] T020 Run the Checks of plan.md (1–7) on the test organization; run `npm run check`, `npm run lint`, all stories in dark and light (FR-018); confirm no request budget of an earlier spec went up (SC-005); report findings.
 
 ---

@@ -67,6 +67,8 @@ export interface Collections {
   queries: Collection<QueryRow, string>;
   /** Merges answers by the rev rule; only rows that changed are written (FR-002, FR-004). Returns the ids written. */
   applyAnswers(items: readonly { answer: Answer; project: string }[]): number[];
+  /** Rows loaded from the saved copy (036/FR-014): kept as they are (rev, reads, relations) unless a row at least as new is held. */
+  restoreRows(rows: readonly WorkItemRow[]): void;
   /** Deletes work items (an id a read left out, FR-005). */
   removeWorkItems(ids: readonly number[]): void;
   applyLinks(add: readonly LinkRow[], removeKeys?: readonly string[]): void;
@@ -124,6 +126,9 @@ export function createCollections(org: string): Collections {
       }
       wi.apply([...rows.values()]);
       return [...rows.values()].map((r) => r.id);
+    },
+    restoreRows(rows) {
+      wi.apply(rows.filter((r) => (wi.collection.get(r.key)?.rev ?? -1) < r.rev));
     },
     removeWorkItems(ids) {
       wi.apply(

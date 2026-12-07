@@ -54,6 +54,8 @@ export interface FeedDeps {
   now?: () => number;
   /** Links changed in a project since a moment (API-WI-7); without it links are not followed. */
   links?: (org: string, project: string, since: string) => Promise<ChangedLink[]>;
+  /** Runs the held queries again (the owners of the queries); the first check waits for it. */
+  rerun?: (org: string, keys: string[]) => Promise<void>;
 }
 
 export interface QueriesDue {
@@ -69,10 +71,58 @@ export class ChangeFeed {
   /** Queries to re-run after another window's record was adopted (the watcher, 006/FR-017). */
   readonly onQueriesDue = this.due.event;
 
+  /** Projects loaded from the saved copy whose first check has not ended (036/FR-016). */
+  private readonly unsettled = new Set<string>();
+  private readonly settledEvent = new Emitter<string>();
+  /** Fires the project name (lower case) when its first check ended. */
+  readonly onSettled = this.settledEvent.event;
+
   constructor(
     private readonly reader: Reader,
     private readonly deps: FeedDeps,
   ) {}
+
+  /**
+   * Starts a project from the watermarks of its saved copy (036/FR-015): marks are set only when
+   * none is held, and the project is unsettled until `firstCheck` ends.
+   */
+  seed(project: string, marks: { asOf?: string; linksAsOf?: string }): void {
+    const slot = project.toLowerCase();
+    if (marks.asOf && !this.marks.has(slot)) this.marks.set(slot, marks.asOf);
+    if (marks.linksAsOf && !this.linkMarks.has(slot)) this.linkMarks.set(slot, marks.linksAsOf);
+    if (marks.asOf) this.unsettled.add(slot);
+  }
+
+  /** False while a project loaded from the saved copy has not had its first check. */
+  settled(project: string): boolean {
+    return !this.unsettled.has(project.toLowerCase());
+  }
+
+  /**
+   * The first check after a load (036/FR-005, API-DEL-1): what changed since the saved mark is read
+   * again and every held query of the project runs once, so items that left are dropped. Then the
+   * project is settled. A failure leaves it unsettled; the next cycle tries again.
+   */
+  async firstCheck(project: string): Promise<void> {
+    const slot = project.toLowerCase();
+    if (!this.unsettled.has(slot)) return;
+    await this.project(project, false);
+    await this.linkChanges(project);
+    const keys = [...this.reader.collections.queries.values()]
+      .filter((q) => q.project.toLowerCase() === slot)
+      .map((q) => q.key);
+    if (keys.length > 0) await this.deps.rerun?.(this.reader.org, keys);
+    this.unsettled.delete(slot);
+    this.settledEvent.fire(slot);
+  }
+
+  /** The watermarks of a project, for the saved copy (036/FR-015). */
+  watermarks(project: string): { asOf?: string; linksAsOf?: string } {
+    const slot = project.toLowerCase();
+    const asOf = this.marks.get(slot);
+    const linksAsOf = this.linkMarks.get(slot);
+    return { ...(asOf ? { asOf } : {}), ...(linksAsOf ? { linksAsOf } : {}) };
+  }
 
   /** The projects of the held rows and queries. */
   private projects(): Map<string, string> {
@@ -89,6 +139,8 @@ export class ChangeFeed {
    * which finds the items that left, API-DEL-1). `force` (Refresh) asks even when another window did.
    */
   async cycle(kind: "fast" | "slow", o: { force?: boolean } = {}): Promise<string[]> {
+    await this.reader.gate; // the saved copy is loaded before any read (036/FR-015)
+    await Promise.all([...this.unsettled].map((p) => this.firstCheck(p).catch(() => undefined)));
     const projects = [...this.projects().values()];
     const changed = new Map<string, readonly number[]>();
     await Promise.all(

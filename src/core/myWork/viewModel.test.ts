@@ -93,6 +93,21 @@ describe("buildViewModel (004 T012)", () => {
     expect(typeof card.rev).toBe("number");
   });
 
+  it("036/FR-016: unsettled, the waiting marker and predecessors are left out and the model says so", () => {
+    const card = (settled?: boolean) => {
+      const vm = buildViewModel(
+        input("scrum", "2026-11-14", settled === undefined ? {} : { settled }),
+      );
+      return { vm, card: vm.groups[0]!.cards.find((c) => c.id === 24)! };
+    };
+    expect(card().card.predecessors).toBeDefined();
+    expect(card(true).vm.settled).toBeUndefined();
+    const quiet = card(false);
+    expect(quiet.vm.settled).toBe(false);
+    expect(quiet.card.predecessors).toBeUndefined();
+    expect(quiet.card.markers?.some((m) => m.kind === "waiting") ?? false).toBe(false);
+  });
+
   it("uses the process's names, colours and icons, with # added", () => {
     const card = buildViewModel(input("scrum", "2026-11-14")).groups[0]!.cards.find(
       (c) => c.id === 24,

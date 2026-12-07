@@ -122,6 +122,8 @@ export function registerDiskCache(
 ): {
   info(): Promise<CacheInfo | undefined>;
   avatars: AvatarsDisk;
+  /** The answers' store: the saved copy (036/FR-014) keeps its entries in it. */
+  store: CacacheStore;
   disposables: vscode.Disposable[];
 } {
   const avatars = avatarsDisk(context.globalStorageUri.fsPath);
@@ -143,6 +145,7 @@ export function registerDiskCache(
   return {
     info: () => store.info().catch(() => undefined),
     avatars,
+    store,
     disposables: [
       { dispose: () => avatars.generation.dispose() },
       { dispose: () => clearTimeout(timer) },
