@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import type { DetailsMessage, DetailsViewModel } from "../webview/detailsProtocol";
+import type {
+  DetailsHostMessage,
+  DetailsMessage,
+  DetailsViewModel,
+} from "../webview/detailsProtocol";
 import { DetailsPanels, isWebUrl, type PanelLike } from "./detailsPanels";
 
 class FakePanel implements PanelLike {
@@ -7,13 +11,13 @@ class FakePanel implements PanelLike {
   visible = true;
   disposed = false;
   revealed = 0;
-  posted: { type: "state"; model: DetailsViewModel }[] = [];
+  posted: { type: "model"; seq: number; model: DetailsViewModel }[] = [];
   private received: ((m: unknown) => void)[] = [];
   private viewState: ((v: unknown) => void)[] = [];
   private disposeListeners: (() => void)[] = [];
   readonly webview = {
-    postMessage: (m: { type: "state"; model: DetailsViewModel }) => {
-      this.posted.push(m);
+    postMessage: (m: DetailsHostMessage) => {
+      if (m.type === "model") this.posted.push(m as (typeof this.posted)[number]);
       return true;
     },
     onDidReceiveMessage: (l: (m: unknown) => void) => {

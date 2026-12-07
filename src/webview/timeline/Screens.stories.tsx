@@ -62,7 +62,7 @@ function installApi(): void {
 function Screen({ model, width, compact, scrollX, height = 560, labelWidth, open }: ScreenProps) {
   useState(installApi);
   useEffect(() => {
-    window.dispatchEvent(new MessageEvent("message", { data: { type: "model", model } }));
+    window.dispatchEvent(new MessageEvent("message", { data: { type: "model", seq: 0, model } }));
   }, [model]);
   useEffect(() => {
     if (!compact) return;

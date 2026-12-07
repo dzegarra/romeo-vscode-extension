@@ -1,5 +1,7 @@
 import { Emitter } from "../core/emitter";
 import type { GlossaryModel } from "../core/glossary/model";
+import { PageChannel } from "./pageChannel";
+import type { ViewMeasures } from "./viewMeasures";
 import {
   parseGlossaryMessage,
   type GlossaryHostMessage,
@@ -40,11 +42,15 @@ export interface GlossaryPanelDeps {
   clipboard?: { writeText(text: string): PromiseLike<void> | void };
   /** A validated page message other than `ready` and `copy`. */
   onMessage?: (message: Exclude<GlossaryMessage, { type: "ready" | "copy" }>) => void;
+  /** The collector of "Developer: measure views" (037); absent: nothing is measured. */
+  measures?: ViewMeasures;
 }
 
 export class GlossaryPanel implements Disposable {
   private panel: GlossaryPanelLike | undefined;
   private ready = false;
+  /** The model's numbered path to the page (037); one per open panel. */
+  private channel: PageChannel | undefined;
   private subscriptions: Disposable[] = [];
   private readonly visibleEmitter = new Emitter<boolean>();
   readonly onDidChangeVisible = this.visibleEmitter.event;
@@ -68,6 +74,13 @@ export class GlossaryPanel implements Disposable {
     const panel = this.deps.createPanel();
     this.panel = panel;
     this.ready = false;
+    this.channel = new PageChannel({
+      post: (m) => void panel.webview.postMessage(m),
+      isVisible: () => this.ready && panel.visible,
+      ...(this.deps.measures
+        ? { measure: { view: "glossary", measures: this.deps.measures } }
+        : {}),
+    });
     this.subscriptions = [
       panel.webview.onDidReceiveMessage((raw) => void this.receive(raw)),
       panel.onDidChangeViewState(() => {
@@ -87,8 +100,9 @@ export class GlossaryPanel implements Disposable {
       signedIn: c.signedIn,
       ...(c.project ? { project: c.project } : {}),
     });
+    const buildStart = performance.now();
     const model = this.deps.model?.();
-    if (model) this.post({ type: "model", model });
+    if (model) this.channel?.send(model, performance.now() - buildStart);
   }
 
   dispose(): void {
@@ -104,10 +118,18 @@ export class GlossaryPanel implements Disposable {
   }
 
   private async receive(raw: unknown): Promise<void> {
+    // `resync` and `renders` belong to the page channel.
+    if (
+      typeof raw === "object" &&
+      raw !== null &&
+      this.channel?.intercept(raw as Record<string, unknown>)
+    )
+      return;
     const m = parseGlossaryMessage(raw);
     if (!m) return;
     if (m.type === "ready") {
       this.ready = true;
+      this.channel?.syncMeasure();
       this.update();
       return;
     }
@@ -123,6 +145,8 @@ export class GlossaryPanel implements Disposable {
     if (!this.panel) return;
     this.panel = undefined;
     this.ready = false;
+    this.channel?.dispose();
+    this.channel = undefined;
     for (const s of this.subscriptions) s.dispose();
     this.subscriptions = [];
     this.visibleEmitter.fire(false);

@@ -11,11 +11,12 @@ export type {
   Section,
 } from "../core/glossary/model";
 
-import type { GlossaryModel } from "../core/glossary/model";
+import type { PageMeasureMessage, PageModelMessage } from "./protocol.ts";
 
 /** Host → page. `model` is the whole model, sent on each section update. */
 export type GlossaryHostMessage =
-  | { type: "model"; model: GlossaryModel }
+  | PageModelMessage // the whole model (037: the page channel)
+  | PageMeasureMessage
   | { type: "copied"; text: string }
   | { type: "connection"; signedIn: boolean; project?: string };
 

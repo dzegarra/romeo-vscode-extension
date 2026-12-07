@@ -8,6 +8,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { dayOfDate, type Day } from "../../core/planner/dates.ts";
 import {
   DEFAULT_STEP,
@@ -22,6 +23,7 @@ import {
 import type {
   PlanOptionValues,
   PlannerHostMessage,
+  PlannerModel,
   PlannerMessage,
   PlannerOption,
   SyncRow,
@@ -60,6 +62,7 @@ import type { DrawnArrow } from "../../core/planner/arrows.ts";
 import { flashItem } from "../flash.ts";
 import { WorkItemHoverCard } from "../components/Popover/WorkItemHover.tsx";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
+import { createPageStore, RenderCount } from "../pageStore.ts";
 import { markLinkTargets, markPlannerCards } from "../contextMenu.ts";
 import { boardArrows } from "./arrowScene.ts";
 import { buildBoard, type Board } from "./board.ts";
@@ -94,7 +97,7 @@ interface SyncState {
   items: readonly SyncRow[];
 }
 
-type PlanMessage = Extract<PlannerHostMessage, { type: "plan" }>;
+type PlanMessage = PlannerModel;
 
 /** What the page keeps across a hidden tab (`vscode.setState`): the zoom, the folds and where it was scrolled. */
 interface Saved {
@@ -190,14 +193,25 @@ const bootView = (): "release" | "capacity" =>
 /** The one page bundle serves both panels: the Release planner, and the Capacity planner when booted so. */
 export function App({ today, view = bootView() }: AppProps) {
   return view === "capacity" ? (
-    <CapacityPlanner {...(today === undefined ? {} : { today })} />
+    <RenderCount id="CapacityPlannerView">
+      <CapacityPlanner {...(today === undefined ? {} : { today })} />
+    </RenderCount>
   ) : (
-    <ReleasePlanner {...(today === undefined ? {} : { today })} />
+    <RenderCount id="PlannerView">
+      <ReleasePlanner {...(today === undefined ? {} : { today })} />
+    </RenderCount>
   );
 }
 
 function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
-  const [message, setMessage] = useState<PlanMessage | undefined>();
+  const [page] = useState(() => createPageStore<PlanMessage>((m) => vsCodeApi().postMessage(m)));
+  const message = page.usePage((m) => m);
+  /** The reader's own option shows at once; the host's next plan has the kept value. */
+  const setMessage = useCallback(
+    (change: (cur: PlanMessage | undefined) => PlanMessage | undefined): void =>
+      page.store.setState((s) => ({ model: change(s.model) })),
+    [page],
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | undefined>();
   const [panel, setPanel] = useState<"legend" | "options" | undefined>();
@@ -261,20 +275,21 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   useHostMessages(
     useCallback(
       (data: unknown) => {
+        if ((data as { type?: unknown } | null)?.type === "model") {
+          // Before the store takes the plan, and drawn at once: the slide needs `moved` set when the plan draws.
+          if (Date.now() < moveUntil.current) {
+            if (!loadingNow.current) {
+              moveUntil.current = 0;
+              setHeld(new Set());
+            }
+            flushSync(() => setMoved((n) => n + 1));
+          }
+          setError(undefined);
+        }
+        if (page.receive(data)) return;
         const m = data as PlannerHostMessage | undefined;
         if (m && onWriteMessage(m)) return;
         switch (m?.type) {
-          case "plan":
-            if (Date.now() < moveUntil.current) {
-              if (!loadingNow.current) {
-                moveUntil.current = 0;
-                setHeld(new Set());
-              }
-              setMoved((n) => n + 1);
-            }
-            setMessage(m);
-            setError(undefined);
-            break;
           case "capacity":
             setCapacity(m);
             break;
@@ -311,7 +326,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             break;
         }
       },
-      [onWriteMessage],
+      [onWriteMessage, page],
     ),
   );
   useEffect(() => {

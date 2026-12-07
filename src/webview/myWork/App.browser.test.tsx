@@ -77,7 +77,7 @@ async function mount(h: Harness, model: SidebarViewModel | undefined = MODEL) {
       </ErrorBoundary>,
     ),
   );
-  if (model) await act(async () => h.send({ type: "state", model }));
+  if (model) await act(async () => h.send({ type: "model", seq: 0, model }));
 }
 
 afterEach(async () => {
@@ -98,7 +98,7 @@ describe("sidebar page (004 T016)", () => {
     const many = sidebar(
       [0, 1, 2, 3, 4, 5].flatMap((n) => groups.map((g) => ({ ...g, key: `${g.key}:${n}` }))),
     );
-    await act(async () => h.send({ type: "state", model: many }));
+    await act(async () => h.send({ type: "model", seq: 0, model: many }));
     const scrolling = document.scrollingElement!;
     expect(scrolling.scrollHeight).toBeGreaterThan(scrolling.clientHeight);
     expect(getComputedStyle(document.documentElement).scrollbarWidth).toBe("none");
@@ -416,7 +416,7 @@ describe("sidebar tabs (010 T022, story 1)", () => {
     const h = installHarness();
     await mount(h, THREE_TABS);
     const panel = document.querySelector('[role="tabpanel"]');
-    await act(async () => h.send({ type: "state", model: structuredClone(THREE_TABS) }));
+    await act(async () => h.send({ type: "model", seq: 0, model: structuredClone(THREE_TABS) }));
     expect(document.querySelector('[role="tabpanel"]')).toBe(panel);
   });
 
@@ -565,7 +565,8 @@ describe("Work tab toolbar (010 T032, story 4)", () => {
     await userEvent.keyboard("zzz");
     await act(async () =>
       h.send({
-        type: "state",
+        type: "model",
+        seq: 0,
         model: sidebar([], { work: { ...FILTERED.work, groups: [] } }),
       }),
     );
@@ -665,7 +666,7 @@ describe("Work tab toolbar (010 T032, story 4)", () => {
     expect(groupLine("State").getAttribute("aria-expanded")).toBe("true");
     // Panel closed and opened again, and a refreshed model.
     await userEvent.click(funnel());
-    await act(async () => h.send({ type: "state", model: { ...model } }));
+    await act(async () => h.send({ type: "model", seq: 0, model: { ...model } }));
     await userEvent.click(funnel());
     await vi.waitFor(() => expect(groupLine("State")).toBeDefined());
     expect(groupLine("State").getAttribute("aria-expanded")).toBe("true");
@@ -1411,7 +1412,9 @@ describe("Track and Working on (010 T060, story 3)", () => {
     const card = () =>
       document.querySelector<HTMLElement>('[aria-label="Working on"] [data-id="24"]')!;
     await act(async () => (card().querySelector("[data-card-head]") as HTMLElement).click());
-    await act(async () => h.send({ type: "state", model: SLICE_B({ workingOn: WORKING }) }));
+    await act(async () =>
+      h.send({ type: "model", seq: 0, model: SLICE_B({ workingOn: WORKING }) }),
+    );
     expect(card().dataset["density"]).toBe("compact");
     expect(
       document.querySelector<HTMLElement>('[aria-label="Working on"] [data-id="33"]')!.dataset[
@@ -1439,7 +1442,9 @@ describe("Track and Working on (010 T060, story 3)", () => {
     expect(document.body.textContent).toContain("Retrying…");
     expect(buttons()).toHaveLength(1);
     // The source is read: a model without it ends the busy state.
-    await act(async () => h.send({ type: "state", model: SLICE_B({ missing: ["pullRequests"] }) }));
+    await act(async () =>
+      h.send({ type: "model", seq: 0, model: SLICE_B({ missing: ["pullRequests"] }) }),
+    );
     expect(document.body.textContent).not.toContain("Retrying…");
     await act(async () => buttons()[0]!.click());
     expect(retries()).toHaveLength(2);
@@ -1824,7 +1829,7 @@ describe("motion of a refresh (004 T026, FR-021)", () => {
       attributes: true,
       characterData: true,
     });
-    await act(async () => h.send({ type: "state", model: structuredClone(model) }));
+    await act(async () => h.send({ type: "model", seq: 0, model: structuredClone(model) }));
     await new Promise((r) => setTimeout(r, 50));
     obs.disconnect();
     expect(
@@ -1858,14 +1863,16 @@ describe("motion of a refresh (004 T026, FR-021)", () => {
           : c,
       ),
     }));
-    await act(async () => h.send({ type: "state", model: sidebar(next) }));
+    await act(async () => h.send({ type: "model", seq: 0, model: sidebar(next) }));
     await vi.waitFor(() => expect(updated()).toEqual(["24"]));
   });
 
   it("a revision that goes up on a refresh with the same state flashes too", async () => {
     const h = installHarness();
     await mount(h, sidebar(withRevs(groups, { 24: 3 })));
-    await act(async () => h.send({ type: "state", model: sidebar(withRevs(groups, { 24: 4 })) }));
+    await act(async () =>
+      h.send({ type: "model", seq: 0, model: sidebar(withRevs(groups, { 24: 4 })) }),
+    );
     await vi.waitFor(() => expect(updated()).toEqual(["24"]));
   });
 
@@ -1878,7 +1885,7 @@ describe("motion of a refresh (004 T026, FR-021)", () => {
       ...g,
       cards: g.cards.filter((c) => c.id !== gone),
     }));
-    await act(async () => h.send({ type: "state", model: sidebar(next) }));
+    await act(async () => h.send({ type: "model", seq: 0, model: sidebar(next) }));
     await vi.waitFor(() => expect(document.querySelector(`[data-id="${gone}"]`)).toBeNull());
     expect(updated()).toEqual([]);
   });
@@ -2392,7 +2399,8 @@ describe("Work tab, 019 US1", () => {
     const rest = { ...first, cards: first.cards.slice(1), hiddenCount: 1 };
     await act(async () =>
       h.send({
-        type: "state",
+        type: "model",
+        seq: 0,
         model: sidebar([rest], {
           work: { groups: [rest], filters: hiddenPanel, hiddenByFilters: 1 },
         }),
@@ -2441,7 +2449,8 @@ describe("Work tab, 019 US1", () => {
     });
     await act(async () =>
       h.send({
-        type: "state",
+        type: "model",
+        seq: 0,
         model: sidebar(groups, { work: { groups, filters: withPriority, hiddenByFilters: 0 } }),
       }),
     );
@@ -3060,7 +3069,11 @@ describe("Collapse and Expand (019 US3, 031 FR-011)", () => {
     expect(collapseAll().disabled).toBe(false);
     expect(expandAll().disabled).toBe(false);
     await act(async () =>
-      h.send({ type: "state", model: sidebar([], { work: { groups: [], hiddenByFilters: 0 } }) }),
+      h.send({
+        type: "model",
+        seq: 0,
+        model: sidebar([], { work: { groups: [], hiddenByFilters: 0 } }),
+      }),
     );
     expect(labels()).toEqual(["Collapse all", "Expand all"]);
     expect(collapseAll().disabled).toBe(true);

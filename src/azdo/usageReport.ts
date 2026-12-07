@@ -1,3 +1,4 @@
+import type { ViewMeasureRow } from "../views/viewMeasures";
 import { isFailure, type FeatureTotals, type RequestRecord } from "./requestLog";
 
 // "Show Azure DevOps usage" (006 story 3, FR-012): a Markdown report built from the request records
@@ -18,6 +19,8 @@ export interface UsageInput {
   /** Formats an epoch time as the user's clock time. */
   clock: (ms: number) => string;
   /** The disk cache (006/FR-005), when it could be read. */
+  /** Per-view measures (037 FR-001), when "measure views" is on and something was counted. */
+  views?: readonly ViewMeasureRow[];
   disk?: { entries: number; bytes: number; maxBytes: number };
 }
 
@@ -148,6 +151,29 @@ function throttlingSection(input: UsageInput, lastHour: readonly RequestRecord[]
   return [...lines, ""];
 }
 
+const TOP_RENDERS = 5;
+
+/** Names and numbers only (037 FR-016). */
+function viewsSection(rows: readonly ViewMeasureRow[] | undefined): string[] {
+  if (!rows || rows.length === 0) return [];
+  const lines = [
+    "## Views",
+    "",
+    "| View | Messages | Bytes | Largest | Build ms (avg / max) | Most re-rendered |",
+    "| --- | ---: | ---: | ---: | ---: | --- |",
+  ];
+  for (const r of rows) {
+    const top = Object.entries(r.renders)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, TOP_RENDERS)
+      .map(([name, n]) => `${name} ${n}`)
+      .join(", ");
+    const build = r.builds ? `${r.buildAvgMs.toFixed(1)} / ${r.buildMaxMs.toFixed(1)}` : "";
+    lines.push(`| ${r.view} | ${r.messages} | ${r.bytes} | ${r.largest} | ${build} | ${top} |`);
+  }
+  return [...lines, ""];
+}
+
 export function usageReport(input: UsageInput): string {
   const lastHour = input.records.filter((r) => r.time > input.now - WINDOW_MINUTES * MINUTE_MS);
   return [
@@ -159,6 +185,7 @@ export function usageReport(input: UsageInput): string {
     ...minutesSection(input, lastHour),
     ...failuresSection(input, lastHour),
     ...throttlingSection(input, lastHour),
+    ...viewsSection(input.views),
     "## Disk cache",
     "",
     input.disk

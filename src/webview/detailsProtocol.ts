@@ -9,6 +9,7 @@ import {
 import type { PersonKey } from "../core/avatars/descriptor.ts";
 import type { MenuLevel } from "../core/menu/target.ts";
 import type { MenuFlagsHostMessage } from "./menuFlagsMessage.ts";
+import type { PageMeasureMessage, PageModelMessage } from "./protocol.ts";
 import type { Category, StateInfo } from "./components/types.ts";
 import type { Track } from "../core/track/track.ts";
 
@@ -297,7 +298,8 @@ export interface DetailsViewModel {
 
 /** Host → page. */
 export type DetailsHostMessage =
-  | { type: "state"; model: DetailsViewModel }
+  | PageModelMessage // the panel's model (037: the page channel)
+  | PageMeasureMessage
   | MenuFlagsHostMessage
   | AvatarsHostMessage;
 

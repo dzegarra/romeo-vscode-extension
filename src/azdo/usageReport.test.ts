@@ -68,3 +68,36 @@ describe("usage report (006 story 3)", () => {
     expect(md).toContain("wiql?api-version&timePrecision");
   });
 });
+
+describe("usage report views section (037 FR-001, FR-016)", () => {
+  const base = {
+    now: NOW,
+    startedAt: NOW - 60_000,
+    records: [],
+    sinceStart: new Map(),
+    clock,
+  };
+  it("is left out without measures", () => {
+    expect(usageReport(base)).not.toContain("## Views");
+    expect(usageReport({ ...base, views: [] })).not.toContain("## Views");
+  });
+  it("lists numbers and component names per view", () => {
+    const md = usageReport({
+      ...base,
+      views: [
+        {
+          view: "sidebar",
+          messages: 3,
+          bytes: 900,
+          largest: 500,
+          builds: 3,
+          buildAvgMs: 2,
+          buildMaxMs: 4.5,
+          renders: { Card: 9, List: 2 },
+        },
+      ],
+    });
+    expect(md).toContain("## Views");
+    expect(md).toContain("| sidebar | 3 | 900 | 500 | 2.0 / 4.5 | Card 9, List 2 |");
+  });
+});

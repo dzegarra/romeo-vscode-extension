@@ -36,7 +36,7 @@ function Screen({ model, ui = {}, width }: ScreenProps) {
   useState(() => installApi(ui));
   // After App's own effects (children run first): the host posts the model.
   useEffect(() => {
-    window.dispatchEvent(new MessageEvent("message", { data: { type: "state", model } }));
+    window.dispatchEvent(new MessageEvent("message", { data: { type: "model", seq: 0, model } }));
   }, [model]);
   return (
     <div

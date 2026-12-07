@@ -58,6 +58,7 @@ import { markMenuTargets } from "../contextMenu.ts";
 import { menuFlagsOf, type MenuFlagsMap } from "../menuFlagsMessage.ts";
 import { MenuFlagsContext } from "../components/Popover/menuFlagsContext.ts";
 import { useHostMessages, vsCodeApi } from "../vscode.ts";
+import { createPageStore, RenderCount, type PageStore } from "../pageStore.ts";
 import {
   DEFAULT_LABEL_WIDTH,
   clampLabelWidth,
@@ -213,9 +214,12 @@ const FLASH_MS = 10_000;
 
 export function App(props: { initialLabelWidth?: number }) {
   const avatars = useAvatarStore();
+  const [page] = useState(() => createPageStore<TimelineModel>((m) => vsCodeApi().postMessage(m)));
   return (
     <AvatarProvider store={avatars}>
-      <AppBody {...props} avatars={avatars} />
+      <RenderCount id="TimelineView">
+        <AppBody {...props} avatars={avatars} page={page} />
+      </RenderCount>
     </AvatarProvider>
   );
 }
@@ -223,10 +227,12 @@ export function App(props: { initialLabelWidth?: number }) {
 function AppBody({
   initialLabelWidth = DEFAULT_LABEL_WIDTH,
   avatars,
+  page,
 }: {
   /** The width stored by the host, so the first render (the skeleton too) already uses it. */
   initialLabelWidth?: number;
   avatars: AvatarStore;
+  page: PageStore<TimelineModel>;
 }) {
   const [storedWidth, setStoredWidth] = useState(() => sanitizeLabelWidth(initialLabelWidth));
   const screenRef = useRef<HTMLDivElement>(null);
@@ -247,7 +253,17 @@ function AppBody({
   }, []);
   // A narrow panel clamps what is drawn; the stored width is kept.
   const labelWidth = clampLabelWidth(storedWidth, panelWidth);
-  const [model, setModel] = useState<TimelineModel | undefined>();
+  const model = page.usePage((m) => m);
+  /** The reader's own changes (folds, opened rows) show at once; the host's next model replaces them. */
+  const setModel = useCallback(
+    (
+      change: TimelineModel | ((cur: TimelineModel | undefined) => TimelineModel | undefined),
+    ): void =>
+      page.store.setState((s) => ({
+        model: typeof change === "function" ? change(s.model) : change,
+      })),
+    [page],
+  );
   const [view, setView] = useState<TimelineView>(DEFAULT_VIEW);
   const hostView = useRef<TimelineView>(DEFAULT_VIEW);
   const [panel, setPanel] = useState<"legend" | "options" | undefined>();
@@ -275,6 +291,7 @@ function AppBody({
     useCallback(
       (data: unknown) => {
         if (avatars.receive(data)) return;
+        if (page.receive(data)) return;
         const flags = menuFlagsOf(data);
         if (flags) {
           setMenuFlags(flags);
@@ -286,9 +303,8 @@ function AppBody({
           return;
         }
         const m = data as TimelineHostMessage | undefined;
-        if (m?.type === "model") setModel(m.model);
-        else if (m?.type === "branchLanes") setBranchLanes(m.lanes);
-        else if (m?.type === "patch")
+        if (m?.type === "branchLanes") setBranchLanes(m.lanes);
+        else if (m?.type === "rowsPatch")
           setModel((cur) =>
             cur
               ? mapSections(cur, (sections) =>
@@ -300,7 +316,7 @@ function AppBody({
               : cur,
           );
       },
-      [avatars],
+      [avatars, page, setModel],
     ),
   );
   // The targets drawn now get their menu context (017; the components write what identifies them).
@@ -334,13 +350,16 @@ function AppBody({
   }, []);
 
   // The host takes the FULL set of open ids on each change; the page shows it at once.
-  const applyOpen = useCallback((next: TimelineModel) => {
-    setModel(next);
-    send({
-      type: "expand",
-      ids: [...new Set(drawnSections(next).flatMap((s) => openIds(s.rows)))],
-    });
-  }, []);
+  const applyOpen = useCallback(
+    (next: TimelineModel) => {
+      setModel(next);
+      send({
+        type: "expand",
+        ids: [...new Set(drawnSections(next).flatMap((s) => openIds(s.rows)))],
+      });
+    },
+    [setModel],
+  );
   const toggle = useCallback(
     (id: string, open: boolean) => {
       if (!model) return;

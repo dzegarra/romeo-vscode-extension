@@ -18,14 +18,14 @@ description: "Tasks for 037: rendering and diagnostics"
 
 ## Phase 1: Setup
 
-- [ ] T001 Add `zustand`, `immer`, `jsondiffpatch`, `@tanstack/react-virtual` (webview) and `jsondiffpatch` (host) to package.json; check that the webview bundle takes `@tanstack/query-core`'s `replaceEqualDeep` alone, and that none of them injects styles under the CSP (`src/webview/csp.test.ts`). Settings in package.json: add `romeo-azdo.diagnostics.measureViews` (developer, false) and `romeo-azdo.diagnostics.logBodies` (false); remove `diagnostics.logAnalytics` (plan "Messages").
+- [x] T001 Add `zustand`, `immer`, `jsondiffpatch`, `@tanstack/react-virtual` (webview) and `jsondiffpatch` (host) to package.json; check that the webview bundle takes `@tanstack/query-core`'s `replaceEqualDeep` alone, and that none of them injects styles under the CSP (`src/webview/csp.test.ts`). Settings in package.json: add `romeo-azdo.diagnostics.measureViews` (developer, false) and `romeo-azdo.diagnostics.logBodies` (false); remove `diagnostics.logAnalytics` (plan "Messages").
 
 ---
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T002 `src/views/pageChannel.ts` with tests: keeps the last model and `seq` per page, posts `model { seq, model }`, answers `resync` with the whole model, sends the whole model when a discarded page comes back (FR-003, plan "Data", "Messages"). Whole models only for now; patches come in T007. Depends on T001.
-- [ ] T003 `src/webview/pageStore.ts` with tests: a Zustand store factory per page; `model` goes through `replaceEqualDeep`, a gap in `seq` posts `resync` (FR-002, FR-003, plan "Page store"). Add both message types to `src/webview/protocol.ts`. Depends on T001.
+- [x] T002 `src/views/pageChannel.ts` with tests: keeps the last model and `seq` per page, posts `model { seq, model }`, answers `resync` with the whole model, sends the whole model when a discarded page comes back (FR-003, plan "Data", "Messages"). Whole models only for now; patches come in T007. Depends on T001.
+- [x] T003 `src/webview/pageStore.ts` with tests: a Zustand store factory per page; `model` goes through `replaceEqualDeep`, a gap in `seq` posts `resync` (FR-002, FR-003, plan "Page store"). Add both message types to `src/webview/protocol.ts`. Depends on T001.
 
 **Checkpoint**: channel and store exist; no view uses them yet.
 
@@ -37,8 +37,8 @@ description: "Tasks for 037: rendering and diagnostics"
 
 **Independent Test**: setting on, open sidebar, Details and Planner, run the report: the Views section lists the three.
 
-- [ ] T004 [US1] Measures in `pageChannel.ts` (count, bytes as `JSON.stringify` length, largest, model build time) and render counts in `pageStore.ts` through a small `Profiler` wrapper, posted as `renders` every 10 s; all only while `measureViews` is on (FR-001, plan "Measuring"). Views section in `src/azdo/usageReport.ts`, no content (FR-016). Tests. Depends on T002, T003.
-- [ ] T005 [US1] Every view host posts through `pageChannel` and every page reads through `pageStore`, still with whole models: `src/views/myWorkView.ts`, `detailsPanelHost.ts`, `plannerPanelHost.ts`, `timelinePanelHost.ts`, `glossaryPanelHost.ts` and their `src/webview/*/main.tsx`/`App.tsx`; replace each view's own `state`/`model` message in `*Protocol.ts`. Then record the baseline (plan Check 1) for sidebar, Details, Planner, Timeline in a "Baseline" note at the end of this file. Depends on T004.
+- [x] T004 [US1] Measures in `pageChannel.ts` (count, bytes as `JSON.stringify` length, largest, model build time) and render counts in `pageStore.ts` through a small `Profiler` wrapper, posted as `renders` every 10 s; all only while `measureViews` is on (FR-001, plan "Measuring"). Views section in `src/azdo/usageReport.ts`, no content (FR-016). Tests. Depends on T002, T003.
+- [x] T005 [US1] Every view host posts through `pageChannel` and every page reads through `pageStore`, still with whole models: `src/views/myWorkView.ts`, `detailsPanelHost.ts`, `plannerPanelHost.ts`, `timelinePanelHost.ts`, `glossaryPanelHost.ts` and their `src/webview/*/main.tsx`/`App.tsx`; replace each view's own `state`/`model` message in `*Protocol.ts`. Then record the baseline (plan Check 1) for sidebar, Details, Planner, Timeline in a "Baseline" note at the end of this file. Depends on T004.
 
 ---
 
@@ -119,3 +119,16 @@ MVP is T001–T005: the channel, the store and the measures, giving the baseline
 5. **Chat E: T013–T016** (US5 + Polish): log, then docs and the Checks; last.
 
 If a chat gets heavy, move T005's view moves into two halves (sidebar + Details, then Planner + Timeline + Glossary), or T012 out of D. Each chat delegates its tasks to Sonnet sub-agents, ticks them in the same commit as the work and commits at its end.
+
+## Baseline
+
+Size of the largest fixture or story model of each view, as the `model` message (`JSON.stringify` of `{ type, seq, model }`), whole, before patches (T005, plan Check 1):
+
+| View     | Fixture used                                                | Message bytes |
+| -------- | ----------------------------------------------------------- | ------------- |
+| Sidebar  | `src/webview/myWork/Screens.stories.tsx` `WorkFiltersStuck` | 68768         |
+| Details  | `design/data.ts` `DETAILS.scrum`                            | 9405          |
+| Planner  | `src/webview/planner/fixtures.ts` `THREE_CADENCES`          | 7382          |
+| Timeline | `src/webview/timeline/fixtures.ts` `WHOLE_TEAM_DAY_BAND`    | 16834         |
+
+Messages per poll and render counts are to be read from the report with `measureViews` on in the running extension (not yet recorded).

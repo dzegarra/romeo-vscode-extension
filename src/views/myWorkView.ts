@@ -13,6 +13,8 @@ import {
 } from "../webview/protocol";
 import type { AvatarLink, AvatarLinks } from "./avatarLinks";
 import { shellHtml } from "./shell";
+import { PageChannel } from "./pageChannel";
+import type { ViewMeasures } from "./viewMeasures";
 
 // The sidebar webview host (004 T013; 010 T012: it posts the sidebar's view model): the HTML shell with the strict CSP of docs/architecture.md,
 // the latest view model posted on every change, and the page's messages validated before use.
@@ -52,6 +54,7 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
   private areasPosted = "";
   private areasMessage: ReturnType<typeof branchAreasMessage> | undefined;
   private link: AvatarLink | undefined;
+  private readonly channel: PageChannel;
   private readonly visibility = new vscode.EventEmitter<boolean>();
   /** Fires when the view is shown or hidden (010 FR-011: facts are read only while shown). */
   readonly onDidChangeVisible = this.visibility.event;
@@ -61,7 +64,18 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
     private readonly onMessage: (message: PageMessage) => void,
     /** The page's avatar channel (016): without it, initials only. */
     private readonly avatars?: AvatarLinks,
-  ) {}
+    /** The collector of "Developer: measure views" (037); absent: nothing is measured. */
+    measures?: ViewMeasures,
+  ) {
+    // The model goes to the page through the page channel (037): numbered, kept while the view is hidden.
+    this.channel = new PageChannel({
+      post: (m) => {
+        if (this.view) void this.view.webview.postMessage(m);
+      },
+      isVisible: () => !!this.view && this.pageReady && this.view.visible,
+      ...(measures ? { measure: { view: "sidebar", measures } } : {}),
+    });
+  }
 
   resolveWebviewView(view: vscode.WebviewView): void {
     this.view = view;
@@ -80,9 +94,17 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
       view.webview.onDidReceiveMessage((m: unknown) => {
         // The photos first: `avatarsWanted` never reaches the handling below.
         if (link?.intercept(m)) return;
+        // `resync` and `renders` belong to the page channel.
+        if (
+          typeof m === "object" &&
+          m !== null &&
+          this.channel.intercept(m as Record<string, unknown>)
+        )
+          return;
         if (!isPageMessage(m)) return;
         if (m.type === "ready") {
           this.pageReady = true;
+          this.channel.shown();
           this.flush();
         } else if (m.type === "openDetails") {
           // 012 FR-001: the details panel (the command opens or reveals it).
@@ -99,6 +121,7 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
       view.onDidChangeVisibility(() => {
         this.syncAreasInterest();
         if (view.visible) {
+          this.channel.shown();
           this.flush();
           link?.shown();
         }
@@ -186,9 +209,10 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
     if (this.view) this.view.title = this.project ?? "My sprint work";
   }
 
-  /** Posts the view model now, or when the page is ready. */
-  update(model: SidebarViewModel): void {
+  /** Posts the view model now, or when the page is ready. `buildMs`: how long it took to build (measures). */
+  update(model: SidebarViewModel, buildMs?: number): void {
     this.model = model;
+    this.channel.send(model, buildMs);
     this.flush();
   }
 
@@ -244,7 +268,6 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
 
   private flush(): void {
     if (!this.view || !this.model) return;
-    void this.view.webview.postMessage({ type: "state", model: this.model });
     this.postMenuFlags();
     this.postAreas(true);
     if (this.pendingReveal !== undefined && this.pageReady && this.view.visible) {
@@ -264,6 +287,7 @@ export class MyWorkView implements vscode.WebviewViewProvider, vscode.Disposable
     this.areasListener?.dispose();
     this.areasConfig?.dispose();
     this.link?.dispose();
+    this.channel.dispose();
     this.visibility.dispose();
     for (const s of this.subscriptions) s.dispose();
   }

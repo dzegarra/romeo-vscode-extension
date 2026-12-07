@@ -380,7 +380,8 @@ export interface SidebarViewModel {
 
 /** Host → page. */
 export type HostMessage =
-  | { type: "state"; model: SidebarViewModel }
+  | PageModelMessage // the view model (037: the page channel)
+  | PageMeasureMessage
   | { type: "reveal"; id: number } // research R8
   | { type: "showTab"; tab: "now" | "work" | "prs" } // 025: the status bar item opens the Work tab
   | { type: "retryEnded"; source: MissingSource } // the read of a Retry ended, whatever came of it (019 FR-009)
@@ -431,6 +432,63 @@ export type PageMessage =
   | { type: "showWhatBroke"; repositoryId: string; branch: string } // 024: Show What Broke
   | { type: "hideBranchStatus" } // 024 FR-016
   | AvatarsWantedMessage;
+
+/** Host → page, every view (037 plan "Data"): the whole model, or a delta against `base`. `seq`
+ * counts the posts of one page; a patch applies only on top of `base`. */
+export type PageModelMessage =
+  | { type: "model"; seq: number; model: unknown }
+  | { type: "patch"; seq: number; base: number; delta: unknown };
+
+/** Page → host: it cannot apply what it got (a gap, a garbled message); `have` is its last `seq`. */
+export interface PageResyncMessage {
+  type: "resync";
+  have?: number;
+}
+
+/** Host → page: count renders and report them every 10 s (on), or stop. */
+export interface PageMeasureMessage {
+  type: "measure";
+  on: boolean;
+}
+
+/** Page → host: renders per component name since the last report (only while measuring). */
+export interface PageRendersMessage {
+  type: "renders";
+  counts: Record<string, number>;
+}
+
+export function isPageMeasureMessage(m: unknown): m is PageMeasureMessage {
+  if (typeof m !== "object" || m === null) return false;
+  const o = m as Record<string, unknown>;
+  return o["type"] === "measure" && typeof o["on"] === "boolean";
+}
+
+export function isPageRendersMessage(m: unknown): m is PageRendersMessage {
+  if (typeof m !== "object" || m === null) return false;
+  const o = m as Record<string, unknown>;
+  if (o["type"] !== "renders" || typeof o["counts"] !== "object" || o["counts"] === null)
+    return false;
+  return Object.values(o["counts"]).every((n) => typeof n === "number" && Number.isFinite(n));
+}
+
+const isSeq = (v: unknown): v is number =>
+  typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
+
+/** A host → page `model` or `patch` with the right shape, or false for anything else. */
+export function isPageModelMessage(m: unknown): m is PageModelMessage {
+  if (typeof m !== "object" || m === null) return false;
+  const o = m as Record<string, unknown>;
+  if (o["type"] === "model") return isSeq(o["seq"]) && "model" in o;
+  if (o["type"] === "patch") return isSeq(o["seq"]) && isSeq(o["base"]) && "delta" in o;
+  return false;
+}
+
+/** A page → host `resync` with the right shape, or false for anything else. */
+export function isPageResyncMessage(m: unknown): m is PageResyncMessage {
+  if (typeof m !== "object" || m === null) return false;
+  const o = m as Record<string, unknown>;
+  return o["type"] === "resync" && (o["have"] === undefined || isSeq(o["have"]));
+}
 
 /** The source of a `retryEnded` host message; undefined for anything else (the page checks what it receives). */
 export function parseRetryEnded(data: unknown): MissingSource | undefined {

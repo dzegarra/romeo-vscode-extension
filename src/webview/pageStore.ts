@@ -1,0 +1,117 @@
+// The page side of the page channel (037 plan "Page store"): one Zustand store per page holds the
+// last model. A whole model goes through `replaceEqualDeep`, so the parts that did not change keep
+// their objects and a component that selects one part does not redraw for the rest.
+
+import { createElement, Profiler, type ReactNode } from "react";
+import { replaceEqualDeep } from "@tanstack/query-core";
+import { useStore } from "zustand";
+import { createStore, type StoreApi } from "zustand/vanilla";
+import {
+  isPageMeasureMessage,
+  isPageModelMessage,
+  type PageModelMessage,
+  type PageRendersMessage,
+  type PageResyncMessage,
+} from "./protocol.ts";
+
+const REPORT_MS = 10_000;
+
+// Render counts (T004, FR-001): held in the module, counted only while the host says `measure on`,
+// posted as `renders` every 10 s and reset.
+let measuring = false;
+let counts: Record<string, number> = {};
+let timer: ReturnType<typeof setInterval> | undefined;
+
+function setMeasuring(on: boolean, post: (message: PageRendersMessage) => void): void {
+  if (on === measuring) return;
+  measuring = on;
+  counts = {};
+  if (timer !== undefined) clearInterval(timer);
+  timer = undefined;
+  if (!on) return;
+  timer = setInterval(() => {
+    if (Object.keys(counts).length === 0) return;
+    const sent = counts;
+    counts = {};
+    post({ type: "renders", counts: sent });
+  }, REPORT_MS);
+}
+
+/** Wraps a component to count its renders under `id` (a name, never content); free when not measuring. */
+export function RenderCount({ id, children }: { id: string; children?: ReactNode }): ReactNode {
+  return createElement(
+    Profiler,
+    {
+      id,
+      onRender: (name: string) => {
+        if (measuring) counts[name] = (counts[name] ?? 0) + 1;
+      },
+    },
+    children,
+  );
+}
+
+export interface PageState<M> {
+  model: M | undefined;
+  /** The `seq` of the last message taken; -1 before the first one. */
+  seq: number;
+}
+
+export interface PageStore<M> {
+  store: StoreApi<PageState<M>>;
+  /** Takes a host message if it is a page message; false for any other (the page's own handlers). */
+  receive: (message: unknown) => boolean;
+  /** `usePage(selector)`: the selected part of the model; re-renders only when it changes. */
+  usePage: <T>(selector: (model: M) => T) => T | undefined;
+}
+
+/** Whether `message` has the shape of the page channel (`type` model/patch), valid or not. */
+function isChannelShape(message: unknown): boolean {
+  if (typeof message !== "object" || message === null) return false;
+  const type = (message as Record<string, unknown>)["type"];
+  return type === "model" || type === "patch";
+}
+
+export function createPageStore<M>(
+  post: (message: PageResyncMessage | PageRendersMessage) => void,
+): PageStore<M> {
+  const store = createStore<PageState<M>>(() => ({ model: undefined, seq: -1 }));
+
+  const resync = (): void => {
+    const { seq } = store.getState();
+    post(seq < 0 ? { type: "resync" } : { type: "resync", have: seq });
+  };
+
+  /** A whole model is always valid, whatever its `seq` (a gap only matters for a patch). */
+  const takeModel = (seq: number, model: M): void => {
+    const previous = store.getState().model;
+    store.setState({
+      model: previous === undefined ? model : replaceEqualDeep(previous, model),
+      seq,
+    });
+  };
+
+  const receive = (message: unknown): boolean => {
+    if (isPageMeasureMessage(message)) {
+      setMeasuring(message.on, post);
+      return true;
+    }
+    if (!isChannelShape(message)) return false;
+    if (!isPageModelMessage(message)) {
+      resync(); // garbled
+      return true;
+    }
+    const m: PageModelMessage = message;
+    if (m.type === "model") {
+      takeModel(m.seq, m.model as M);
+      return true;
+    }
+    resync(); // T007 applies a patch here when `base` is the held `seq`
+    return true;
+  };
+
+  const usePage = <T>(selector: (model: M) => T): T | undefined =>
+    useStore(store, (s) => (s.model === undefined ? undefined : selector(s.model)));
+
+  return { store, receive, usePage };
+}

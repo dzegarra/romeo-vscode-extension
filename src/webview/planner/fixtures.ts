@@ -10,6 +10,7 @@ import type {
   PlanSnapshot,
   PlanTone,
   PlannerHostMessage,
+  PlannerModel,
 } from "../plannerProtocol.ts";
 
 const d = (iso: string): Day => parseDay(iso) as Day;
@@ -157,13 +158,22 @@ export const OPTIONS: PlanOptionValues = {
   genericLinks: false,
 };
 
-const planMessage = (snapshot: PlanSnapshot, footer: string): PlannerHostMessage => ({
-  type: "plan",
-  plan: snapshot,
-  footer,
-  releaseLabel: "Release 3",
-  options: OPTIONS,
+/** The plan message of a fixture, whole (037: `model` is a `PlannerModel`). */
+export const planModelMessage = (model: PlannerModel): PlannerHostMessage => ({
+  type: "model",
+  seq: 0,
+  model,
 });
+
+/** The plan of the first model message of a fixture. */
+export const planModelOf = (messages: readonly PlannerHostMessage[]): PlannerModel => {
+  const m = messages.find((x) => x.type === "model");
+  if (m?.type !== "model") throw new Error("fixture: no plan");
+  return m.model as PlannerModel;
+};
+
+const planMessage = (snapshot: PlanSnapshot, footer: string): PlannerHostMessage =>
+  planModelMessage({ plan: snapshot, footer, releaseLabel: "Release 3", options: OPTIONS });
 
 /** Team A and Team B share one cadence: one header row. */
 export const ONE_CADENCE: PlannerHostMessage[] = [
@@ -262,8 +272,11 @@ export const ERROR: PlannerHostMessage[] = [
 
 /** A team that could not be read stays in the board as a lane that says so (PLANNER-191). */
 export const NOT_READ: PlannerHostMessage[] = ONE_CADENCE.map((m) =>
-  m.type === "plan"
-    ? { ...m, unread: [{ team: "Team E", reason: "its backlog could not be loaded." }] }
+  m.type === "model"
+    ? planModelMessage({
+        ...(m.model as PlannerModel),
+        unread: [{ team: "Team E", reason: "its backlog could not be loaded." }],
+      })
     : m,
 );
 
@@ -272,25 +285,25 @@ export const withLinks = (
   messages: PlannerHostMessage[],
   links: readonly (readonly [number, number])[],
 ): PlannerHostMessage[] =>
-  messages.map((m) =>
-    m.type === "plan"
-      ? {
-          ...m,
-          plan: {
-            ...m.plan,
-            items: m.plan.items.map((i) => {
-              const before = links.filter(([, to]) => to === i.id).map(([from]) => from);
-              const after = links.filter(([from]) => from === i.id).map(([, to]) => to);
-              return {
-                ...i,
-                ...(before.length ? { predecessorIds: before } : {}),
-                ...(after.length ? { successorIds: after } : {}),
-              };
-            }),
-          },
-        }
-      : m,
-  );
+  messages.map((m) => {
+    if (m.type !== "model") return m;
+    const model = m.model as PlannerModel;
+    return planModelMessage({
+      ...model,
+      plan: {
+        ...model.plan,
+        items: model.plan.items.map((i) => {
+          const before = links.filter(([, to]) => to === i.id).map(([from]) => from);
+          const after = links.filter(([from]) => from === i.id).map(([, to]) => to);
+          return {
+            ...i,
+            ...(before.length ? { predecessorIds: before } : {}),
+            ...(after.length ? { successorIds: after } : {}),
+          };
+        }),
+      },
+    });
+  });
 
 /**
  * Team A's 104 (Sprint 2, Nov 30 to Dec 11) comes before Team C's 303 (Iteration 1, Nov 9 to 27): `late`, across two

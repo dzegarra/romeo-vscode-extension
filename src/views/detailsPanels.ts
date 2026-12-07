@@ -7,6 +7,8 @@ import {
   type DetailsMessage,
   type DetailsViewModel,
 } from "../webview/detailsProtocol";
+import { PageChannel } from "./pageChannel";
+import type { ViewMeasures } from "./viewMeasures";
 
 // The details panels (012, research R9, data-model PanelSet): one reused panel with a history
 // (open pushes, Back pops) and one panel per pinned item. Nothing is persisted or restored. The
@@ -94,6 +96,8 @@ export interface DetailsPanelsDeps {
   closed?: (ids: number[]) => void;
   /** What the host knows of each target the panel of this item draws (017); posted after the model. */
   menuFlags?: (id: number) => MenuFlagsMap;
+  /** The collector of "Developer: measure views" (037); absent: nothing is measured. */
+  measures?: ViewMeasures;
   /** The flows of the page's `action` message. */
   flows?: DetailsFlows;
   /** The messages of later stories (`addTask`, `activityVisible`) with the panel's item. */
@@ -107,6 +111,8 @@ interface Entry {
   history: number[];
   ready: boolean;
   closing: boolean;
+  /** The model's numbered path to the page (037). */
+  readonly channel: PageChannel;
   readonly subscriptions: Disposable[];
 }
 
@@ -263,6 +269,13 @@ export class DetailsPanels implements Disposable {
       history: [],
       ready: false,
       closing: false,
+      channel: new PageChannel({
+        post: (m) => void panel.webview.postMessage(m),
+        isVisible: () => entry.ready && panel.visible && !entry.closing,
+        ...(this.deps.measures
+          ? { measure: { view: "details", measures: this.deps.measures } }
+          : {}),
+      }),
       subscriptions: [],
     };
     if (pinned) this.pinned.set(id, entry);
@@ -279,6 +292,7 @@ export class DetailsPanels implements Disposable {
         if (this.reused === entry) this.reused = undefined;
         if (this.pinned.get(entry.id) === entry) this.pinned.delete(entry.id);
         for (const s of entry.subscriptions) s.dispose();
+        entry.channel.dispose();
         this.reportClosed([entry.id, ...entry.history]);
         this.changed();
       }),
@@ -293,6 +307,7 @@ export class DetailsPanels implements Disposable {
     entry.closing = true;
     if (entry.pinned && this.pinned.get(entry.id) === entry) this.pinned.delete(entry.id);
     for (const s of entry.subscriptions) s.dispose();
+    entry.channel.dispose();
     entry.panel.dispose();
     this.reportClosed([entry.id, ...entry.history]);
   }
@@ -316,6 +331,7 @@ export class DetailsPanels implements Disposable {
 
   private send(entry: Entry): void {
     if (entry.closing) return;
+    const buildStart = performance.now();
     const base = this.deps.model(entry.id);
     const backTo = entry.pinned ? undefined : entry.history.at(-1);
     const running = this.creating.get(entry.id);
@@ -340,19 +356,28 @@ export class DetailsPanels implements Disposable {
         ...(backTo !== undefined ? { backTo } : {}),
       },
     };
+    const buildMs = performance.now() - buildStart;
     entry.panel.title = base.header ? `#${entry.id} ${base.header.title}` : titleOf(entry.id);
     if (!entry.ready || !entry.panel.visible) return;
-    void entry.panel.webview.postMessage({ type: "state", model });
+    entry.channel.send(model, buildMs);
     const flags = this.deps.menuFlags?.(entry.id);
     if (flags) void entry.panel.webview.postMessage({ type: "menuFlags", flags });
   }
 
   private receive(entry: Entry, raw: unknown): void {
+    // `resync` and `renders` belong to the page channel.
+    if (
+      typeof raw === "object" &&
+      raw !== null &&
+      entry.channel.intercept(raw as Record<string, unknown>)
+    )
+      return;
     const m = parseDetailsMessage(raw);
     if (!m) return;
     switch (m.type) {
       case "ready":
         entry.ready = true;
+        entry.channel.syncMeasure();
         this.send(entry);
         return;
       case "open":

@@ -22,18 +22,14 @@ import {
 import type { ActionBarName } from "../components/ActionBar/ActionBar.tsx";
 import type { ActivityFilter } from "../components/index.ts";
 import type { Category } from "../components/types.ts";
-import type {
-  DetailsActionName,
-  DetailsHostMessage,
-  DetailsMessage,
-  DetailsViewModel,
-} from "../detailsProtocol.ts";
+import type { DetailsActionName, DetailsMessage, DetailsViewModel } from "../detailsProtocol.ts";
 import { useNarrow } from "../useNarrow.ts";
 import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
 import { markMenuTargets } from "../contextMenu.ts";
 import { menuFlagsOf, type MenuFlagsMap } from "../menuFlagsMessage.ts";
 import { MenuFlagsContext } from "../components/Popover/menuFlagsContext.ts";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
+import { createPageStore, RenderCount, type PageStore } from "../pageStore.ts";
 
 /** What the page keeps while it is hidden: where it was scrolled and which texts were unfolded. */
 export interface UiState {
@@ -54,15 +50,20 @@ const send = (m: DetailsMessage): void => vsCodeApi().postMessage(m);
 
 export function App() {
   const avatars = useAvatarStore();
+  const [page] = useState(() =>
+    createPageStore<DetailsViewModel>((m) => vsCodeApi().postMessage(m)),
+  );
   return (
     <AvatarProvider store={avatars}>
-      <AppBody avatars={avatars} />
+      <RenderCount id="DetailsView">
+        <AppBody avatars={avatars} page={page} />
+      </RenderCount>
     </AvatarProvider>
   );
 }
 
-function AppBody({ avatars }: { avatars: AvatarStore }) {
-  const [model, setModel] = useState<DetailsViewModel | undefined>();
+function AppBody({ avatars, page }: { avatars: AvatarStore; page: PageStore<DetailsViewModel> }) {
+  const model = page.usePage((m) => m);
   /** What the host knows of each target, for the right-click menu (017). */
   const [menuFlags, setMenuFlags] = useState<MenuFlagsMap>({});
   const [ui, setUi] = useVsCodeState<UiState>({ scroll: 0, folds: {} });
@@ -76,18 +77,18 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
     useCallback(
       (data: unknown) => {
         if (avatars.receive(data)) return;
+        if (page.receive(data)) {
+          // The action in progress stays until the host posts the next model.
+          if ((data as { type?: unknown } | null)?.type === "model") setRunning(undefined);
+          return;
+        }
         const flags = menuFlagsOf(data);
         if (flags) {
           setMenuFlags(flags);
           return;
         }
-        const m = data as DetailsHostMessage | undefined;
-        if (m?.type === "state") {
-          setModel(m.model);
-          setRunning(undefined);
-        }
       },
-      [avatars],
+      [avatars, page],
     ),
   );
   useEffect(() => {

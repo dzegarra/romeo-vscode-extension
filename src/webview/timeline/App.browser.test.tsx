@@ -69,7 +69,7 @@ async function mount(h: Harness, model?: TimelineModel) {
   document.body.append(host);
   root = createRoot(host);
   await act(async () => root!.render(<App />));
-  if (model) await act(async () => h.send({ type: "model", model }));
+  if (model) await act(async () => h.send({ type: "model", seq: 0, model }));
 }
 
 afterEach(async () => {
@@ -235,7 +235,7 @@ describe("timeline page (014 T021)", () => {
     const row = READY.sections[0]!.rows[0]!;
     await act(async () =>
       h.send({
-        type: "patch",
+        type: "rowsPatch",
         rows: [{ ...row, label: { ...row.label, title: "Renamed" } }],
       }),
     );
@@ -361,7 +361,7 @@ describe("timeline page (014 T021)", () => {
     expect(host!.querySelector('[data-row-id="vrepo/9"]')).toBeNull();
     await userEvent.click(head());
     expect(h.posted).toContainEqual({ type: "fold", section: "reviewed" });
-    await act(async () => h.send({ type: "model", model: reviewed(false) }));
+    await act(async () => h.send({ type: "model", seq: 0, model: reviewed(false) }));
     expect(head().getAttribute("aria-expanded")).toBe("true");
     expect(host!.querySelector('[data-row-id="vrepo/9"]')).not.toBeNull();
   });
@@ -432,7 +432,7 @@ describe("timeline page (014 T021)", () => {
     document.body.append(host);
     root = createRoot(host);
     await act(async () => root!.render(<App />));
-    await act(async () => h.send({ type: "model", model: READY }));
+    await act(async () => h.send({ type: "model", seq: 0, model: READY }));
     const scroller = host.querySelector<HTMLElement>(".tl-scroll")!;
     const opened = scroller.scrollLeft;
     expect(opened).toBeGreaterThan(0);
@@ -454,7 +454,7 @@ describe("timeline page (014 T021)", () => {
     document.body.append(host);
     root = createRoot(host);
     await act(async () => root!.render(<App />));
-    await act(async () => h.send({ type: "model", model: READY }));
+    await act(async () => h.send({ type: "model", seq: 0, model: READY }));
     const scroller = host.querySelector<HTMLElement>(".tl-scroll")!;
     const chip = host.querySelector<HTMLElement>("[data-now-label]")!;
     const label = host.querySelector<HTMLElement>(".tl-axis-label")!;
@@ -481,7 +481,7 @@ describe("timeline page (014 T021)", () => {
     await act(async () => root!.render(<App />));
     // The view of the host (zoom 150) differs from the page's default: it is applied one effect later.
     await act(async () =>
-      h.send({ type: "model", model: { ...READY, view: { ...DEFAULT_VIEW, zoom: 150 } } }),
+      h.send({ type: "model", seq: 0, model: { ...READY, view: { ...DEFAULT_VIEW, zoom: 150 } } }),
     );
     const scroller = host.querySelector<HTMLElement>(".tl-scroll")!;
     const opened = scroller.scrollLeft;
@@ -544,9 +544,9 @@ describe("timeline page (014 T021)", () => {
     await mount(h, READY);
     const row = () => host!.querySelector('[data-row-id="p41c"]');
     expect(row()).toBeNull();
-    await act(async () => h.send({ type: "model", model: EXPANDED }));
+    await act(async () => h.send({ type: "model", seq: 0, model: EXPANDED }));
     await vi.waitFor(() => expect(row()).not.toBeNull());
-    await act(async () => h.send({ type: "model", model: READY }));
+    await act(async () => h.send({ type: "model", seq: 0, model: READY }));
     // The rows stay while they fade out, then leave.
     await vi.waitFor(() => expect(row()).toBeNull(), { timeout: 2000 });
   });
@@ -603,7 +603,7 @@ describe("timeline page (014 T021)", () => {
     );
     await userEvent.click(entry!);
     expect(h.posted).toContainEqual({ type: "fold", section: "inProgress" });
-    await act(async () => h.send({ type: "model", model: ASLEEP }));
+    await act(async () => h.send({ type: "model", seq: 0, model: ASLEEP }));
     await vi.waitFor(() =>
       expect(host!.querySelector('[data-row-id="i125"]')?.className).toContain("flashed"),
     );
@@ -643,7 +643,7 @@ describe("timeline page (014 T021)", () => {
     );
     await userEvent.click(entry!);
     expect(h.posted).toContainEqual({ type: "foldPerson", id: iris.id });
-    await act(async () => h.send({ type: "model", model: withFolds(false, true) }));
+    await act(async () => h.send({ type: "model", seq: 0, model: withFolds(false, true) }));
     expect(h.posted).toContainEqual({
       type: "foldPersonSection",
       id: iris.id,
@@ -651,7 +651,7 @@ describe("timeline page (014 T021)", () => {
       folded: false,
     });
     expect(h.posted.filter((m) => (m as { type: string }).type === "foldPerson")).toHaveLength(1);
-    await act(async () => h.send({ type: "model", model: withFolds(false, false) }));
+    await act(async () => h.send({ type: "model", seq: 0, model: withFolds(false, false) }));
     await vi.waitFor(() =>
       expect(host!.querySelector(`[data-row-id="${CSS.escape(target.id)}"]`)?.className).toContain(
         "flashed",
@@ -751,7 +751,7 @@ describe("timeline page (014 T021)", () => {
         ...READY,
         sections: READY.sections.map((s) => ({ ...s, folded: true })),
       };
-      await act(async () => h.send({ type: "model", model: folded }));
+      await act(async () => h.send({ type: "model", seq: 0, model: folded }));
       await vi.waitFor(() => expect(toggle().getAttribute("aria-expanded")).toBe("false"));
     });
 
@@ -800,7 +800,7 @@ describe("timeline page (014 T021)", () => {
       expect(handle().getAttribute("aria-valuenow")).toBe("420");
       expect(handle().getAttribute("aria-valuemin")).toBe("200");
       expect(handle().getAttribute("aria-label")).toBe("Resize the label column");
-      await act(async () => h.send({ type: "model", model: READY }));
+      await act(async () => h.send({ type: "model", seq: 0, model: READY }));
       expect(width()).toBe("420px");
     });
 
@@ -1111,7 +1111,7 @@ describe("Whole team: scope and people (015 US1)", () => {
     expect(panel()!.getAttribute("aria-busy")).toBe("true");
     expect(panel()!.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThan(0);
     expect(tick("Iris Mendel").checked).toBe(true);
-    await act(async () => h.send({ type: "model", model: WHOLE_TEAM_FAILED }));
+    await act(async () => h.send({ type: "model", seq: 0, model: WHOLE_TEAM_FAILED }));
     expect(panel()!.textContent).toContain("Your teams could not be read.");
     const retry = [...panel()!.querySelectorAll("button")].find(
       (b) => b.textContent?.trim() === "Retry",
@@ -1451,7 +1451,7 @@ describe("Whole team: one section per person (015 US2)", () => {
     const row = WHOLE_TEAM_READY.personSections[1]!.sections[0]!.rows[1]!;
     await act(async () =>
       h.send({
-        type: "patch",
+        type: "rowsPatch",
         rows: [{ ...row, label: { ...row.label, title: "Patched title" } }],
       }),
     );
@@ -1696,7 +1696,7 @@ describe("days off (015 US4; TIMELINE-60..62)", () => {
       height: axis().height,
       rows: host!.querySelector(".tl-rows")!.getBoundingClientRect().top,
     };
-    await act(async () => h.send({ type: "model", model: MINE_DAYS_OFF }));
+    await act(async () => h.send({ type: "model", seq: 0, model: MINE_DAYS_OFF }));
     expect(axis().height).toBe(before.height);
     expect(host!.querySelector(".tl-rows")!.getBoundingClientRect().top).toBe(before.rows);
     expect(host!.querySelector("[data-off-strip]")).toBeNull();
@@ -1707,7 +1707,7 @@ describe("days off (015 US4; TIMELINE-60..62)", () => {
     await mount(h, WHOLE_TEAM_READY);
     expect(strip().getBoundingClientRect().height).toBe(28);
     const before = host!.querySelector<HTMLElement>(".tl-rows")!.getBoundingClientRect().top;
-    await act(async () => h.send({ type: "model", model: WHOLE_TEAM_DAYS_OFF }));
+    await act(async () => h.send({ type: "model", seq: 0, model: WHOLE_TEAM_DAYS_OFF }));
     expect(host!.querySelector<HTMLElement>(".tl-rows")!.getBoundingClientRect().top).toBe(before);
   });
 

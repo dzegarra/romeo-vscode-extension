@@ -7,7 +7,7 @@ import "./page.css";
 import { installHarness } from "../testing/harness.ts";
 import type { PlannerHostMessage } from "../plannerProtocol.ts";
 import { CAPACITY_BY_TEAM_ESTIMATES } from "./capacityFixtures.ts";
-import { TODAY } from "./fixtures.ts";
+import { TODAY, planModelOf } from "./fixtures.ts";
 import { CapacityPlanner } from "./CapacityPlanner.tsx";
 
 // The Capacity planner's estimate editor (035/FR-016): a click on the estimate while editing, Enter, Esc.
@@ -94,7 +94,7 @@ describe("Capacity planner pending marks", () => {
     expect(host!.textContent).toContain("Writing · 0 of 1…");
     await act(async () => h.send({ type: "pending", ids: [] }));
     expect(busy()).toBe(true); // until the reloaded plan
-    const plan = CAPACITY_BY_TEAM_ESTIMATES.find((m) => m.type === "plan")!;
+    const plan = CAPACITY_BY_TEAM_ESTIMATES.find((m) => m.type === "model")!;
     await act(async () => h.send({ type: "loading", loading: false }));
     await act(async () => h.send(plan));
     expect(busy()).toBe(false);
@@ -104,8 +104,7 @@ describe("Capacity planner pending marks", () => {
 describe("Capacity planner card motion", () => {
   it("after a write, a card given to a person slides from its old lane to the new one", async () => {
     const h = await mount(true);
-    const plan = CAPACITY_BY_TEAM_ESTIMATES.find((m) => m.type === "plan")!;
-    if (plan.type !== "plan") throw new Error("fixture");
+    const plan = planModelOf(CAPACITY_BY_TEAM_ESTIMATES);
     const giver = plan.plan.items.find((i) => i.assignee)!;
     const free = plan.plan.items.find(
       (i) =>
@@ -115,12 +114,16 @@ describe("Capacity planner card motion", () => {
     const laneOf = () => node().closest("[data-lane]")?.getAttribute("data-lane");
     const before = laneOf();
     const given = {
-      ...plan,
-      plan: {
-        ...plan.plan,
-        items: plan.plan.items.map((i) =>
-          i.id === free.id ? { ...i, assignee: giver.assignee! } : i,
-        ),
+      type: "model" as const,
+      seq: 0,
+      model: {
+        ...plan,
+        plan: {
+          ...plan.plan,
+          items: plan.plan.items.map((i) =>
+            i.id === free.id ? { ...i, assignee: giver.assignee! } : i,
+          ),
+        },
       },
     };
     const animate = vi.spyOn(Element.prototype, "animate");

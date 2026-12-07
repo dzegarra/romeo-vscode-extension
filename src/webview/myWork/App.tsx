@@ -19,7 +19,8 @@ import { DURATION, EASE } from "../motion.tsx";
 import { menuFlagsOf, type MenuFlagsMap } from "../menuFlagsMessage.ts";
 import type { Density } from "../components/DensityToggle/DensityToggle.tsx";
 import { MenuFlagsContext } from "../components/Popover/menuFlagsContext.ts";
-import { post, useHostMessages, useVsCodeState } from "../vscode.ts";
+import { post, useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
+import { createPageStore, RenderCount, type PageStore } from "../pageStore.ts";
 import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
 import { ConfettiMinutesContext } from "../components/WorkCard/confettiMinutes.ts";
 import { CONFETTI_MINUTES_DEFAULT } from "../../core/cards/confetti.ts";
@@ -93,15 +94,20 @@ function tabOf(id: TabId, t: TabCount & { reviews?: number; mine?: number }): Si
 
 export function App() {
   const avatars = useAvatarStore();
+  const [page] = useState(() =>
+    createPageStore<SidebarViewModel>((m) => vsCodeApi().postMessage(m)),
+  );
   return (
     <AvatarProvider store={avatars}>
-      <AppBody avatars={avatars} />
+      <RenderCount id="SidebarView">
+        <AppBody avatars={avatars} page={page} />
+      </RenderCount>
     </AvatarProvider>
   );
 }
 
-function AppBody({ avatars }: { avatars: AvatarStore }) {
-  const [model, setModel] = useState<SidebarViewModel | undefined>();
+function AppBody({ avatars, page }: { avatars: AvatarStore; page: PageStore<SidebarViewModel> }) {
+  const model = page.usePage((m) => m);
   /** What the host knows of each target, for the right-click menu (017). */
   const [menuFlags, setMenuFlags] = useState<MenuFlagsMap>({});
   /** Restart merge / Retarget in flight or refused, by PR key (020 US2). */
@@ -123,9 +129,9 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
       (data: unknown) => {
         const m = data as HostMessage | undefined;
         if (avatars.receive(data)) return;
+        if (page.receive(data)) return;
         const flags = menuFlagsOf(data);
         if (flags) setMenuFlags(flags);
-        else if (m?.type === "state") setModel(m.model);
         else if (m?.type === "showTab") setUi({ tab: m.tab });
         else if (m?.type === "branchAreas") {
           const { areas: list, showRepositoryNames, siren: sound } = m;
@@ -149,7 +155,7 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
           setFlashId(m.id);
         }
       },
-      [setUi, avatars],
+      [setUi, avatars, page],
     ),
   );
   useEffect(() => {

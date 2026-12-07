@@ -150,6 +150,7 @@ import { syncDeps } from "./vscode/branchUi";
 import { pullLatestChanges, rebaseOverDefault } from "./vscode/syncBranch";
 import { headsName } from "./core/branches/key";
 import { usageReport } from "./azdo/usageReport";
+import { ViewMeasures } from "./views/viewMeasures";
 import { DiskCache } from "./azdo/diskCache";
 import { currentFeature } from "./azdo/feature";
 import { formatAnalyticsLines } from "./azdo/requestLog";
@@ -310,6 +311,18 @@ export function activate(context: vscode.ExtensionContext): void {
     secrets: context.secrets,
   });
   const gateway = new Gateway({ auth });
+  // Per-view message/render counts for the usage report (037 FR-001); counting only while the setting is on.
+  // View hosts pass `{ view, measures: viewMeasures }` to their PageChannel (T005).
+  const viewMeasures = new ViewMeasures();
+  const readMeasureViews = () =>
+    vscode.workspace.getConfiguration("romeo-azdo.diagnostics").get<boolean>("measureViews", false);
+  viewMeasures.setOn(readMeasureViews());
+  context.subscriptions.push(
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration("romeo-azdo.diagnostics.measureViews"))
+        viewMeasures.setOn(readMeasureViews());
+    }),
+  );
   // Answers that can no longer change, kept between restarts (006/FR-005). No phase-one read uses it
   // yet: work item histories and pull requests will.
   const diskCache = new DiskCache(undefined, () => gateway.log.cacheHit(currentFeature()));
@@ -588,7 +601,12 @@ export function activate(context: vscode.ExtensionContext): void {
       hour: "2-digit",
       minute: "2-digit",
     });
-  const view = new MyWorkView(context.extensionUri, (m) => void onPageMessage(m), avatars);
+  const view = new MyWorkView(
+    context.extensionUri,
+    (m) => void onPageMessage(m),
+    avatars,
+    viewMeasures,
+  );
   /** The tab the page draws (018 FR-009): the PR threads are re-read only while it is "prs". */
   let prsTabVisible = false;
   const facts = new SidebarFacts({
@@ -1071,6 +1089,7 @@ export function activate(context: vscode.ExtensionContext): void {
       },
     }),
     createPanel: createDetailsPanel(context.extensionUri, avatars),
+    measures: viewMeasures,
     model: (id) => {
       const inputs = detailsStore.inputs(id);
       // The settings are read again at each draw: a change needs no new read (affectsDetails).
@@ -1685,6 +1704,7 @@ export function activate(context: vscode.ExtensionContext): void {
       set: (w) => void context.globalState.update(TIMELINE_LABEL_WIDTH_KEY, w),
     },
     model: () => timelineController.model(),
+    measures: viewMeasures,
     menuFlags: (model) => {
       const items = timelineItems(model);
       const ids = new Set(items.map((i) => i.id));
@@ -1909,6 +1929,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const newPlannerPanel = (createPanel: () => PlannerPanelLike, from: "release" | "capacity") =>
     new PlannerPanel({
       createPanel,
+      measures: viewMeasures,
       plan: () => plannerStore.state.plan?.snapshot,
       loading: () => plannerStore.state.loading,
       error: () => plannerStore.state.error,
@@ -2083,6 +2104,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const glossaryPanel = new GlossaryPanel({
     createPanel: createGlossaryPanel(context.extensionUri),
     model: () => glossaryStore.model(),
+    measures: viewMeasures,
     connection: () => {
       const c = connection.ready?.connection;
       return { signedIn: connection.ready !== undefined, ...(c ? { project: c.project } : {}) };
@@ -2162,6 +2184,7 @@ export function activate(context: vscode.ExtensionContext): void {
     const until = ready ? gateway.throttledUntil(ready.connection.org) : undefined;
     view.setProject(ready?.connection.project);
     // The items to fix go to the status bar and the badge, not to the page (025 FR-005).
+    const buildStart = performance.now();
     const { toFix, ...model } = buildSidebarViewModel({
       connection: connection.state,
       ...sidebarInputs(),
@@ -2178,7 +2201,10 @@ export function activate(context: vscode.ExtensionContext): void {
       ...(until !== undefined ? { throttledUntil: until } : {}),
       clock,
     });
-    view.update({ ...model, confettiMinutes: cardsConfettiMinutes() });
+    view.update(
+      { ...model, confettiMinutes: cardsConfettiMinutes() },
+      performance.now() - buildStart,
+    );
     rulesStatusBar.update(toFix ?? []);
     const alertsPrint = JSON.stringify(toFix ?? []);
     heldAlerts = new Map(
@@ -2905,6 +2931,7 @@ export function activate(context: vscode.ExtensionContext): void {
         records: gateway.log.all(),
         sinceStart: gateway.log.sinceStart(),
         clock,
+        views: viewMeasures.snapshot(),
         ...(await disk.info().then((info) => (info ? { disk: info } : {}))),
       });
       const doc = await vscode.workspace.openTextDocument({

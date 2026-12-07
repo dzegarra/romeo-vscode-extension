@@ -26,6 +26,7 @@ describe("glossary page: Fields (030 T006)", () => {
       h.send({ type: "connection", signedIn: true, project: "P" });
       h.send({
         type: "model",
+        seq: 0,
         model: {
           project: "P",
           chosen: "Bug",
@@ -81,6 +82,7 @@ describe("glossary page: search (030 T011)", () => {
       h.send({ type: "connection", signedIn: true, project: "P" });
       h.send({
         type: "model",
+        seq: 0,
         model: {
           project: "P",
           chosen: "Bug",
@@ -137,6 +139,7 @@ describe("glossary page: values and tags (030 T012)", () => {
       h.send({ type: "connection", signedIn: true, project: "P" });
       h.send({
         type: "model",
+        seq: 0,
         model: {
           project: "P",
           chosen: "Bug",

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { dayOfDate, type Day } from "../../core/planner/dates.ts";
 import {
   CapacityHeader,
@@ -9,8 +10,9 @@ import {
   ViewState,
 } from "../components/index.ts";
 import { DragGhost } from "../components/DragLayer/DragLayer.tsx";
-import type { PlannerHostMessage, PlannerMessage } from "../plannerProtocol.ts";
+import type { PlannerHostMessage, PlannerMessage, PlannerModel } from "../plannerProtocol.ts";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
+import { createPageStore } from "../pageStore.ts";
 import { buildCapacityBoard, knownPeople, PEOPLE_LABELS } from "./capacityBoard.ts";
 import { CapacitySettingsDialog } from "./CapacitySettingsDialog.tsx";
 import { useCapacityDrag } from "./useCapacityDrag.ts";
@@ -23,7 +25,7 @@ const MARK_WAIT_MS = 30_000;
 /** How long the cards slide after the plan that follows a write (the Release planner's MOVE_MS). */
 const MOVE_MS = 400;
 
-type PlanMessage = Extract<PlannerHostMessage, { type: "plan" }>;
+type PlanMessage = PlannerModel;
 type CapacityMessage = Extract<PlannerHostMessage, { type: "capacity" }>;
 
 interface Saved {
@@ -40,7 +42,14 @@ export interface CapacityPlannerProps {
  * reads while this page is shown. The same bundle as the Release planner, booted with `view: "capacity"`.
  */
 export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
-  const [message, setMessage] = useState<PlanMessage | undefined>();
+  const [page] = useState(() => createPageStore<PlanMessage>((m) => vsCodeApi().postMessage(m)));
+  const message = page.usePage((m) => m);
+  /** The reader's own option shows at once; the host's next plan has the kept value. */
+  const setMessage = useCallback(
+    (change: (cur: PlanMessage | undefined) => PlanMessage | undefined): void =>
+      page.store.setState((s) => ({ model: change(s.model) })),
+    [page],
+  );
   const [capacity, setCapacity] = useState<CapacityMessage | undefined>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | undefined>();
@@ -74,18 +83,19 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   useHostMessages(
     useCallback(
       (data: unknown) => {
+        if ((data as { type?: unknown } | null)?.type === "model") {
+          // Before the store takes the plan, and drawn at once: the slide needs `moved` set when the plan draws.
+          if (Date.now() < markUntil.current && !loadingNow.current) {
+            markUntil.current = 0;
+            setMarked(NO_IDS);
+            flushSync(() => setMoved((n) => n + 1));
+          }
+          setError(undefined);
+        }
+        if (page.receive(data)) return;
         const m = data as PlannerHostMessage | undefined;
         if (m && onHost(m)) return;
         switch (m?.type) {
-          case "plan":
-            if (Date.now() < markUntil.current && !loadingNow.current) {
-              markUntil.current = 0;
-              setMarked(NO_IDS);
-              setMoved((n) => n + 1);
-            }
-            setMessage(m);
-            setError(undefined);
-            break;
           case "capacity":
             setCapacity(m);
             break;
@@ -105,7 +115,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             break;
         }
       },
-      [onHost],
+      [onHost, page],
     ),
   );
   useEffect(() => {

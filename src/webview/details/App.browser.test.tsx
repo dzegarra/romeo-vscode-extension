@@ -40,7 +40,7 @@ async function mount(h: Harness, model?: DetailsViewModel) {
   document.body.append(host);
   root = createRoot(host);
   await act(async () => root!.render(<App />));
-  if (model) await act(async () => h.send({ type: "state", model }));
+  if (model) await act(async () => h.send({ type: "model", seq: 0, model }));
 }
 
 afterEach(async () => {
@@ -528,7 +528,7 @@ describe("details page (012 T030)", () => {
       expect(asked().length).toBe(1);
       expect(live[0]!.gone).toBe(true);
       // The same item sent again (still not loaded) is not asked for twice.
-      await act(async () => h.send({ type: "state", model }));
+      await act(async () => h.send({ type: "model", seq: 0, model }));
       expect(watching.filter((w) => !w.gone).length).toBe(0);
       expect(asked().length).toBe(1);
     } finally {
@@ -634,7 +634,7 @@ describe("details page (012 T030)", () => {
       folds: { Description: true },
     });
     await mount(h, DETAILS.scrum);
-    await act(async () => h.send({ type: "state", model: DETAILS.scrum }));
+    await act(async () => h.send({ type: "model", seq: 0, model: DETAILS.scrum }));
     expect(h.saved()).toMatchObject({ folds: { Description: true } });
   });
 
@@ -667,7 +667,7 @@ describe("details page (012 T030)", () => {
     document.body.append(host);
     root = createRoot(host);
     await act(async () => root!.render(<App />));
-    await act(async () => h.send({ type: "state", model: NEXT_STEPS.createPullRequest }));
+    await act(async () => h.send({ type: "model", seq: 0, model: NEXT_STEPS.createPullRequest }));
     const steps = host.querySelector<HTMLElement>('[aria-label="Track"]')!;
     expect(steps.children).toHaveLength(6);
     const look = host.querySelector("[data-track]")!.getAttribute("data-look-at");
