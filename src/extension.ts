@@ -1,10 +1,14 @@
 import { readCapacitySettings } from "./core/planner/people/settings";
 import { parseTeamColors } from "./core/cards/teamColors";
 import * as vscode from "vscode";
+import * as path from "node:path";
+import { randomBytes } from "node:crypto";
 import { Auth } from "./azdo/auth";
 import { Gateway } from "./azdo/gateway";
 import { ConnectionStore } from "./store/connectionStore";
-import { readerFor } from "./store/data/readers";
+import { writeHeld as writeHeldItem } from "./store/data/menuWrite";
+import { landItem, readerFor, writerFor } from "./store/data/readers";
+import { startWriteShare } from "./store/data/writeShare";
 import { workItemKey } from "./store/data/collections";
 import { BranchRunsStore } from "./store/branchRunsStore";
 import {
@@ -62,12 +66,8 @@ import {
   projectTags as readProjectTags,
   projectFields as readProjectFields,
   typeFields as readTypeFields,
-  updateField,
   typeXmlForm,
-  updateState,
-  updateAssignee,
   addArtifactLink,
-  addDependency,
   createChild,
   workItemUpdates,
   linksChangedSince,
@@ -407,6 +407,21 @@ export function activate(context: vscode.ExtensionContext): void {
         ),
     }),
   );
+  // The one write path of an organization (036/FR-013), built once beside its reader.
+  // Answered writes go to the other windows through the shared folder (036/FR-013).
+  const windowId = randomBytes(6).toString("hex");
+  const sharedDir = path.join(context.globalStorageUri.fsPath, "shared-fetch");
+  const writerOf = (org: string) =>
+    writerFor(
+      org,
+      gateway,
+      (message) => void vscode.window.showWarningMessage(message),
+      (layer) => {
+        const share = startWriteShare(layer, sharedDir, windowId);
+        context.subscriptions.push({ dispose: () => share.dispose() });
+        return share.onAnswered;
+      },
+    );
   const processes = new ProcessStore(gateway, Date.now, stateColors);
   const teams = new TeamStore(gateway);
   // The change feed (036/FR-009): one "changed since" query per project and cycle, shared between windows.
@@ -758,8 +773,7 @@ export function activate(context: vscode.ExtensionContext): void {
     typeRules: (org, processId, witRefName) =>
       withFeature("details", () => readTypeRules(gateway, org, processId, witRefName)),
     image: (org, url) => withFeature("details", () => imageAsDataUri(gateway, org, url)),
-    writeState: (org, project, id, rev, to) =>
-      withFeature("details", () => updateState(gateway, org, project, id, rev, to)),
+    writer: writerOf,
     moved: (before, after) => {
       const type = before.fields["System.WorkItemType"];
       const state = before.fields["System.State"];
@@ -1757,6 +1771,7 @@ export function activate(context: vscode.ExtensionContext): void {
   // The page's writes (drop, confirm, cancel, undo): one at a time; the host checks every drop again.
   const plannerWriter = new PlannerWriter({
     gateway,
+    writer: writerOf,
     connection: () => connection.ready?.connection,
     plan: () => plannerStore.state.plan,
     process: async () => {
@@ -2382,6 +2397,14 @@ export function activate(context: vscode.ExtensionContext): void {
     const p = item.fields["System.TeamProject"];
     return typeof p === "string" && p !== "" ? p : fallback;
   };
+  // A menu write goes through the writer: the item the menu just read is landed in the layer first
+  // (a write to an item the layer does not hold fails), the writer adds `test /rev` and rolls back.
+  const writeHeld = (
+    org: string,
+    item: BatchItem,
+    ops: readonly { op: string; path: string; value?: unknown }[],
+    optimistic?: (d: { fields: Record<string, unknown> }) => void,
+  ) => writeHeldItem(readerFor(org, gateway), writerOf(org), item, ops, optimistic);
   const fillDeps: FillDeps = {
     write: {
       read: (id) => menuDeps.write.read(id),
@@ -2418,10 +2441,11 @@ export function activate(context: vscode.ExtensionContext): void {
     writeField: async (item, referenceName, value) => {
       const c = connection.ready?.connection;
       if (!c) return { ok: false, error: { kind: "refused", message: "Not connected." } };
-      const project = projectOf(item, c.project);
-      return withFeature("details", () =>
-        updateField(gateway, c.org, project, item.id, item.rev, referenceName, value),
-      );
+      return writeHeld(c.org, item, [
+        value === undefined
+          ? { op: "remove", path: `/fields/${referenceName}` }
+          : { op: "replace", path: `/fields/${referenceName}`, value },
+      ]);
     },
   };
   menuDeps = {
@@ -2510,9 +2534,13 @@ export function activate(context: vscode.ExtensionContext): void {
     writeState: async (fresh, to) => {
       const c = connection.ready?.connection;
       if (!c) return { ok: false, error: { kind: "refused", message: "Not connected." } };
-      const project = projectOf(fresh, c.project);
-      return withFeature("details", () =>
-        updateState(gateway, c.org, project, fresh.id, fresh.rev, to),
+      return writeHeld(
+        c.org,
+        fresh,
+        [{ op: "replace", path: "/fields/System.State", value: to }],
+        (d) => {
+          d.fields["System.State"] = to;
+        },
       );
     },
     createChild: async (parent, type, fields) => {
@@ -2526,10 +2554,9 @@ export function activate(context: vscode.ExtensionContext): void {
     addDependency: async (fresh, rel, otherUrl) => {
       const c = connection.ready?.connection;
       if (!c) return { ok: false, error: { kind: "refused", message: "Not connected." } };
-      const project = projectOf(fresh, c.project);
-      return withFeature("details", () =>
-        addDependency(gateway, c.org, project, fresh.id, fresh.rev, rel, otherUrl),
-      );
+      return writeHeld(c.org, fresh, [
+        { op: "add", path: "/relations/-", value: { rel, url: otherUrl } },
+      ]);
     },
     taskAdded: (parent, child) => {
       const item = (b: BatchItem): WorkItem => ({
@@ -2612,10 +2639,11 @@ export function activate(context: vscode.ExtensionContext): void {
       write: async (fresh, to) => {
         const c = connection.ready?.connection;
         if (!c) return { ok: false, error: { kind: "refused", message: "Not connected." } };
-        const project = projectOf(fresh, c.project);
-        return withFeature("details", () =>
-          updateAssignee(gateway, c.org, project, fresh.id, fresh.rev, to),
-        );
+        return writeHeld(c.org, fresh, [
+          to === undefined
+            ? { op: "remove", path: "/fields/System.AssignedTo" }
+            : { op: "add", path: "/fields/System.AssignedTo", value: to },
+        ]);
       },
     },
     link: {
@@ -2739,6 +2767,7 @@ export function activate(context: vscode.ExtensionContext): void {
         const [item] = await readWorkItems(gateway, ready.connection.org, [id], {
           expand: "relations",
         });
+        if (item) landItem(readerFor(ready.connection.org, gateway), item);
         return item;
       },
       applied: (item) => detailsStore.adopt(item),

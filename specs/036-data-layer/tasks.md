@@ -59,9 +59,9 @@
 
 **Independent Test**: stub a 412 on a state move from the sidebar: card moves, moves back, notification, item read again.
 
-- [ ] T011 [US3] `src/store/data/writes.ts`: `createOptimisticAction` (apply, send with `test /rev`, apply the answer's rev, or undo + notification naming item and reason + reader re-read), per-item promise chain taking the previous answer's rev (FR-013, plan "Writes"); tests for refusal and for two writes in a row (Acceptance 3.3). Depends on T006.
-- [ ] T012 [US3] Move the existing writers onto it: Details' optimistic update in `detailsStore.ts`, `plannerWriter.ts` (Planner Undo builds its inverse write through the same path: 032/FR-014; Changes list keeps working), sidebar state/assignment commands, link and child-task writes (link-only write keeps rev, API-WI-26). Keep their tests green. Depends on T011.
-- [ ] T013 [US3] Shared-folder write files: after an answered write, write the row to `writes/<org>/<window id>-<n>.json`; other windows' watcher applies it through `merge.ts` and ignores its own files; remove files older than 10 minutes (FR-013 last sentence, plan "Save-sharing"). Tests with two data layers. Depends on T011.
+- [x] T011 [US3] `src/store/data/writes.ts`: `createOptimisticAction` (apply, send with `test /rev`, apply the answer's rev, or undo + notification naming item and reason + reader re-read), per-item promise chain taking the previous answer's rev (FR-013, plan "Writes"); tests for refusal and for two writes in a row (Acceptance 3.3). Depends on T006.
+- [x] T012 [US3] Move the existing writers onto it: Details' optimistic update in `detailsStore.ts`, `plannerWriter.ts` (Planner Undo builds its inverse write through the same path: 032/FR-014; Changes list keeps working), sidebar state/assignment commands, link and child-task writes (link-only write keeps rev, API-WI-26). Keep their tests green. Depends on T011.
+- [x] T013 [US3] Shared-folder write files: after an answered write, write the row to `writes/<org>/<window id>-<n>.json`; other windows' watcher applies it through `merge.ts` and ignores its own files; remove files older than 10 minutes (FR-013 last sentence, plan "Save-sharing"). Tests with two data layers. Depends on T011.
 
 ---
 

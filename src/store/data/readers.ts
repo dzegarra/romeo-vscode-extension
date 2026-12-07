@@ -1,7 +1,19 @@
 import type { Gateway } from "../../azdo/gateway";
 import { RequestLog } from "../../azdo/requestLog";
 import { DataLayer, dataLayerFor } from "./dataLayer";
+import type { UpdateStateResult } from "../../azdo/endpoints/wit";
+import type { BatchItem } from "../../azdo/batch";
+import { linksFromRelations } from "../../core/data/links";
+import { itemAnswer } from "./items";
 import { Reader, type ReadFn } from "./reader";
+import {
+  CONFLICT_REASON,
+  createWriter,
+  gatewaySender,
+  type WriteResult,
+  type Writer,
+  type WriterDeps,
+} from "./writes";
 
 // One Reader per organization (and gateway), over that organization's data layer, so the stores
 // share rows and the reads in flight (036/FR-001, FR-003).
@@ -17,6 +29,95 @@ export function readerFor(org: string, gateway: Gateway): Reader {
     byOrg.set(org, reader);
   }
   return reader;
+}
+
+// One Writer per organization (and gateway), built here beside the Reader: the one write path
+// (036/FR-013). `notify` is the host's `window.showWarningMessage`; the first call per
+// organization fixes it. `share` (when given) builds the organization's sharing of answered
+// writes with the other windows (FR-013 last sentence, `writeShare.ts`).
+const writers = new WeakMap<Gateway, Map<string, Writer>>();
+
+export function writerFor(
+  org: string,
+  gateway: Gateway,
+  notify: (message: string) => void,
+  share?: (layer: DataLayer) => WriterDeps["onAnswered"],
+): Writer {
+  let byOrg = writers.get(gateway);
+  if (!byOrg) writers.set(gateway, (byOrg = new Map()));
+  let writer = byOrg.get(org);
+  if (!writer) {
+    const reader = readerFor(org, gateway);
+    const onAnswered = share?.(reader.layer);
+    writer = createWriter(reader.layer, {
+      send: gatewaySender(gateway, org),
+      notify,
+      reader,
+      ...(onAnswered ? { onAnswered } : {}),
+    });
+    byOrg.set(org, writer);
+  }
+  return writer;
+}
+
+/** A Writer over a reader's layer and a send function (stores built without a gateway: tests). */
+export function writerOver(
+  reader: Reader,
+  send: WriterDeps["send"],
+  notify: (message: string) => void = () => {},
+  now?: () => number,
+): Writer {
+  return createWriter(reader.layer, { send, notify, reader, ...(now ? { now } : {}) });
+}
+
+/** What a store takes to write: the writer of an organization, or (tests) a send function. */
+export interface WriterSource {
+  writer?: (org: string) => Writer;
+  send?: WriterDeps["send"];
+  notify?: (message: string) => void;
+}
+
+/** The Writer of an organization for a store: from `deps.writer`, else one over its reader and `deps.send`. */
+export class Writers {
+  private readonly own = new Map<string, Writer>();
+
+  constructor(
+    private readonly readers: Readers,
+    private readonly deps: WriterSource,
+    private readonly now?: () => number,
+  ) {}
+
+  of(org: string): Writer | undefined {
+    if (this.deps.writer) return this.deps.writer(org);
+    if (!this.deps.send) return undefined;
+    let w = this.own.get(org);
+    if (!w)
+      this.own.set(
+        org,
+        (w = writerOver(this.readers.of(org), this.deps.send, this.deps.notify, this.now)),
+      );
+    return w;
+  }
+}
+
+/** A write's result as the endpoint functions answered (`{ok, item}` or `{ok:false, error}`). */
+export function toUpdateResult(r: WriteResult): UpdateStateResult {
+  if (r.ok) return { ok: true, item: r.item };
+  return {
+    ok: false,
+    error:
+      r.reason === CONFLICT_REASON ? { kind: "conflict" } : { kind: "refused", message: r.reason },
+  };
+}
+
+/** An item read outside the reader (a menu's fresh read) lands in the layer, links included. */
+export function landItem(reader: Reader, item: BatchItem, now = Date.now()): void {
+  const { answer, project } = itemAnswer(item, now);
+  const written = reader.collections.applyAnswers([{ answer, project }]);
+  if (answer.relations && written.includes(item.id)) {
+    reader.collections.removeLinksOf([item.id]);
+    reader.collections.applyLinks(linksFromRelations(reader.org, item.id, answer.relations));
+  }
 }
 
 /** A Reader over a layer of its own and a read function (stores built without a gateway: tests). */

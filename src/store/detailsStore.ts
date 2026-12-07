@@ -37,7 +37,14 @@ import type { ProjectRef } from "./processStore";
 import { workItemKey } from "./data/collections";
 import { itemAnswer, rowToItem } from "./data/items";
 import type { Reader, ReadFn } from "./data/reader";
-import { Readers, watchWorkItems } from "./data/readers";
+import {
+  Readers,
+  toUpdateResult,
+  watchWorkItems,
+  Writers,
+  type WriterSource,
+} from "./data/readers";
+import type { Writer } from "./data/writes";
 import type { WorkItemRow } from "../core/data/types";
 
 // The details panel's data (012, research R5): per item id, what `DetailsInputs` needs. It takes
@@ -111,14 +118,9 @@ export interface DetailsDeps {
   typeRules: (org: string, processId: string, witRefName: string) => Promise<TypeRule[]>;
   /** `imageAsDataUri` of the gateway: undefined = refused (the image becomes a link). */
   image: (org: string, url: string) => Promise<string | undefined>;
-  /** The state write (API-WI-16/17), tested on the revision: `updateState` of the gateway. */
-  writeState: (
-    org: string,
-    project: string,
-    id: number,
-    rev: number,
-    to: string,
-  ) => Promise<UpdateStateResult>;
+  /** The writer of an organization (036/FR-013); without it, one over `send` (tests). */
+  writer?: (org: string) => Writer;
+  send?: WriterSource["send"];
   /** `moveState` succeeded (029 US2): the item before and what the PATCH returned; not awaited. */
   moved?: (before: WorkItem, after: BatchItem) => void;
   /** Creates a child (API-WI-18): `createChild` of the gateway. */
@@ -216,6 +218,7 @@ export class DetailsStore {
   /** When this store read an item itself; an item it did not read is the list's, which a cycle keeps. */
   private readonly own = new Map<number, number>();
   private readonly readers: Readers;
+  private readonly writers: Writers;
   /** Ids asked for and not returned: the item cannot be read (deleted, no access). */
   private readonly unreadable = new Set<number>();
   private readonly images = new Map<number, Record<string, string>>();
@@ -246,6 +249,7 @@ export class DetailsStore {
   constructor(private readonly deps: DetailsDeps) {
     this.now = deps.now ?? Date.now;
     this.readers = new Readers({ ...deps, now: deps.now });
+    this.writers = new Writers(this.readers, deps, deps.now);
     this.cardCache = new TtlCache(HOUR_MS, this.now);
     this.fieldCache = new TtlCache(HOUR_MS, this.now);
     this.formCache = new TtlCache(HOUR_MS, this.now);
@@ -381,7 +385,7 @@ export class DetailsStore {
    * refusal or a failure shows the previous item again with `error`. A second move of the same id
    * while one is in flight is ignored. Never throws.
    */
-  moveState(id: number, to: string, rev: number): Promise<void> {
+  moveState(id: number, to: string, _rev: number): Promise<void> {
     return withFeature(FEATURE, async () => {
       const connection = this.deps.connection();
       // A task shown in its parent's panel is held without relations: its fields are enough.
@@ -389,21 +393,23 @@ export class DetailsStore {
         ? undefined
         : (this.copy(id, true) ?? this.copy(id, false));
       if (!connection || !before || this.pending.has(id)) return;
-      const project = str(before, "System.TeamProject") || connection.project;
       this.errors.delete(id);
       this.pending.set(id, { kind: "state", to });
       await this.emitWithParents(id, connection);
       let result: UpdateStateResult;
-      try {
-        result = await this.deps.writeState(connection.org, project, id, rev, to);
-      } catch (e) {
-        result = {
-          ok: false,
-          error: {
-            kind: "refused",
-            message: e instanceof Error ? e.message : String(e),
-          },
-        };
+      const writer = this.writers.of(connection.org);
+      if (!writer) {
+        result = { ok: false, error: { kind: "refused", message: "Nothing to write with." } };
+      } else {
+        result = toUpdateResult(
+          await writer.write({
+            id,
+            ops: [{ op: "replace", path: "/fields/System.State", value: to }],
+            optimistic: (d) => {
+              d.fields["System.State"] = to;
+            },
+          }),
+        );
       }
       this.pending.delete(id);
       if (!result.ok && result.error.kind === "refused") result.error = { ...result.error, to };

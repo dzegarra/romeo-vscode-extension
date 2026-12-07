@@ -28,6 +28,7 @@ import { ProcessStore } from "./processStore";
 import { fixtureGateway } from "../../test/support/processGateway";
 import { readerOver } from "./data/readers";
 import { itemAnswer } from "./data/items";
+import { CONFLICT_REASON } from "./data/writes";
 import { workItemKey } from "./data/collections";
 import { DetailsStore, toLinked, type DetailsDeps } from "./detailsStore";
 
@@ -262,7 +263,7 @@ function setup(
     typeFields: (org, project, type) => typeFields(gateway, org, project, type),
     typeRules: (org, processId, ref) => typeRules(gateway, org, processId, ref),
     image: (org, url) => imageAsDataUri(gateway, org, url),
-    writeState: () => Promise.reject(new Error("unexpected write")),
+    send: () => Promise.reject(new Error("unexpected write")),
     createChild: (org, project, type, fields, parentUrl) =>
       createChild(gateway, org, project, type, fields, parentUrl),
     me: () => ({ id: "me", displayName: "Me", uniqueName: "me@x" }),
@@ -667,6 +668,23 @@ describe("DetailsStore.adopt (017 T007)", () => {
   });
 });
 
+/** The state write the tests describe (org, project, id, rev, to) as the writer sends it (id, project, ops). */
+const asSend =
+  (
+    fn: (
+      org: string,
+      project: string,
+      id: number,
+      rev: number,
+      to: string,
+    ) => Promise<UpdateStateResult>,
+  ): NonNullable<DetailsDeps["send"]> =>
+  async (id, project, ops) => {
+    const r = await fn(ORG, project, id, ops[0]!.value as number, ops[1]!.value as string);
+    if (r.ok) return r.item;
+    throw new Error(r.error.kind === "conflict" ? CONFLICT_REASON : r.error.message);
+  };
+
 describe("DetailsStore.moveState (012 US2, FR-019, R1)", () => {
   const answer = (state: string): UpdateStateResult => ({
     ok: true,
@@ -680,8 +698,10 @@ describe("DetailsStore.moveState (012 US2, FR-019, R1)", () => {
   const stateOf = (i: DetailsInputs | undefined) => i?.item?.fields["System.State"];
 
   function writer(result: () => Promise<UpdateStateResult>) {
-    const writeState = vi.fn<NonNullable<DetailsDeps["writeState"]>>(result);
-    return { writeState };
+    const writeState = vi.fn(
+      (_org: string, _project: string, _id: number, _rev: number, _to: string) => result(),
+    );
+    return { writeState, send: asSend(writeState) };
   }
 
   it("shows the state at once, writes once, and the answer becomes the item without a read", async () => {
@@ -956,7 +976,7 @@ describe("DetailsStore: a task's state move in its parent's panel (012 US5)", ()
   it("the parent's inputs carry taskPending, then the task's new state; the write goes once", async () => {
     let finish!: (r: UpdateStateResult) => void;
     const writeState = vi.fn(() => new Promise<UpdateStateResult>((res) => (finish = res)));
-    const t = setup(listed, { writeState });
+    const t = setup(listed, { send: asSend(writeState) });
     await t.store.open(1);
     const seen: DetailsInputs[] = [];
     t.store.onDidChange((u) => u.id === 1 && seen.push(u.inputs));
@@ -976,7 +996,7 @@ describe("DetailsStore: a task's state move in its parent's panel (012 US5)", ()
     const writeState = vi.fn(() =>
       Promise.resolve<UpdateStateResult>({ ok: false, error: { kind: "refused", message: "No" } }),
     );
-    const t = setup(listed, { writeState });
+    const t = setup(listed, { send: asSend(writeState) });
     await t.store.open(1);
     await t.store.moveState(2, "Closed", 1);
     expect(t.store.inputs(1)?.taskRefused).toEqual({ 2: "No" });
