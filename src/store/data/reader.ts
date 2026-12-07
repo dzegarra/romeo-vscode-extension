@@ -1,5 +1,5 @@
 import type { Gateway } from "../../azdo/gateway";
-import { BATCH_SIZE, readWorkItems, type BatchItem } from "../../azdo/batch";
+import { BATCH_SIZE, readWorkItems, type BatchItem, type BatchShape } from "../../azdo/batch";
 import type { RequestLog } from "../../azdo/requestLog";
 import { gaps, type Read } from "../../core/data/gaps";
 import { linksFromRelations } from "../../core/data/links";
@@ -15,7 +15,16 @@ export interface WantOptions {
   relations?: boolean;
   /** The feature asking, for the request log. */
   feature: string;
+  /** Read even what the layer holds (a refresh looking for changes the feed cannot see). */
+  force?: boolean;
 }
+
+/** How the items come from the server; the gateway's batch read unless a store injects its own. */
+export type ReadFn = (
+  org: string,
+  ids: readonly number[],
+  shape: BatchShape,
+) => Promise<BatchItem[]>;
 
 const PROJECT = "System.TeamProject";
 
@@ -23,11 +32,21 @@ export class Reader {
   private readonly inFlight = new Map<string, Promise<void>>();
 
   constructor(
-    private readonly layer: DataLayer,
+    readonly layer: DataLayer,
     private readonly gateway: Gateway,
     private readonly log: RequestLog,
     private readonly now: () => number = Date.now,
+    private readonly readFn: ReadFn = (org, ids, shape) =>
+      readWorkItems(this.gateway, org, ids, shape),
   ) {}
+
+  get org(): string {
+    return this.layer.org;
+  }
+
+  get collections() {
+    return this.layer.collections;
+  }
 
   async want(ids: readonly number[], fields: readonly string[], opts: WantOptions): Promise<void> {
     const org = this.layer.org;
@@ -37,7 +56,7 @@ export class Reader {
       const row = this.layer.collections.workItems.get(workItemKey(org, id));
       if (row) held.set(id, row);
     }
-    const reads = gaps(held, unique, fields, opts.relations === true);
+    const reads = gaps(opts.force ? new Map() : held, unique, fields, opts.relations === true);
     let sent = 0;
     const pending = reads.map((read) => {
       const key = readKey(read);
@@ -59,7 +78,7 @@ export class Reader {
       "fields" in read.shape
         ? { fields: [...new Set([...read.shape.fields, PROJECT])] }
         : read.shape;
-    const items = await readWorkItems(this.gateway, this.layer.org, read.ids, shape);
+    const items = await this.readFn(this.layer.org, read.ids, shape);
     const readAt = this.now();
     const c = this.layer.collections;
     const answers = items.map((item) => ({

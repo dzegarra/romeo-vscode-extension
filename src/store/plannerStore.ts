@@ -8,6 +8,9 @@ import {
   type IterationNode as TreeNode,
 } from "../azdo/endpoints/wit";
 import { areaItemPaths, areaTree } from "../azdo/endpoints/work";
+import { workItemKey } from "./data/collections";
+import { rowToItem } from "./data/items";
+import { readerFor, watchWorkItems } from "./data/readers";
 import { diskKey, type DiskCache } from "../azdo/diskCache";
 import { availabilityOf, type Availability } from "../core/planner/people/availability";
 import type { LoadItem } from "../core/planner/people/load";
@@ -30,7 +33,6 @@ import { classify } from "../core/process/stateCategory";
 import type { Sprint } from "../core/sprints/model";
 import type { CapacityData, CapacityLoad } from "../webview/plannerProtocol";
 import { CapacityStore, type CapacityRequest } from "./capacityStore";
-import { readWorkItems } from "../azdo/batch";
 import { currentFeature, withFeature } from "../azdo/feature";
 import type { Gateway } from "../azdo/gateway";
 import { Emitter } from "../core/emitter";
@@ -444,6 +446,78 @@ export class PlannerStore {
     this.set({ ...this.current, plan: this.assemble(this.built, this.deps.settings()) });
   }
 
+  /**
+   * The items of these ids through the shared reader (036): the rows land in the layer for every
+   * store. `force`: read again whatever the layer holds (a load, as before the change feed exists).
+   * A fields read gives the item without relations, as the batch read did.
+   */
+  private async rows(
+    org: string,
+    ids: readonly number[],
+    shape: { fields: readonly string[] } | { expand: "relations" },
+    force = true,
+  ): Promise<WorkItem[]> {
+    const reader = readerFor(org, this.deps.gateway);
+    const relations = "expand" in shape;
+    await reader.want(ids, relations ? [] : shape.fields, { relations, feature: FEATURE, force });
+    reader.layer.use("planner", [...this.held, ...this.extra.keys(), ...ids]);
+    this.usedIn = reader.layer;
+    return ids.flatMap((id) => {
+      const row = reader.collections.workItems.get(workItemKey(org, id));
+      if (!row) return [];
+      const item = rowToItem(row);
+      if (relations) return [item];
+      const { relations: _r, ...plain } = item;
+      return [plain];
+    });
+  }
+
+  private rowSub: { org: string; dispose(): void } | undefined;
+
+  /**
+   * The plan follows the rows (036): an item of the plan that another store wrote or read at a
+   * higher revision (a state moved in Details) takes the row's fields, and the model is built
+   * again once per microtask, with no request. Relations stay as the load read them.
+   */
+  private watchRows(org: string): void {
+    if (this.rowSub?.org === org) return;
+    this.rowSub?.dispose();
+    const sub = watchWorkItems(
+      readerFor(org, this.deps.gateway),
+      (ids) => this.followRows(org, ids),
+      () => new Set([...this.held, ...this.extra.keys()]),
+    );
+    this.rowSub = { org, dispose: () => sub.dispose() };
+  }
+
+  private followRows(org: string, ids: ReadonlySet<number>): void {
+    const b = this.built;
+    const plan = this.current.plan;
+    if (!b || !plan || this.current.loading) return;
+    const rows = readerFor(org, this.deps.gateway).collections.workItems;
+    let changed = false;
+    const take = (w: WorkItem): WorkItem => {
+      const row = ids.has(w.id) ? rows.get(workItemKey(org, w.id)) : undefined;
+      if (!row || row.rev <= (w.rev ?? 0)) return w;
+      changed = true;
+      return { ...w, rev: row.rev, fields: { ...w.fields, ...row.fields } };
+    };
+    const items = b.items.map(take);
+    for (const [id, w] of this.extra) this.extra.set(id, take(w));
+    if (!changed) return;
+    this.built = { ...b, items };
+    this.set({ ...this.current, plan: this.assemble(this.built, this.deps.settings()) });
+  }
+
+  private usedIn: { release(owner: string): void } | undefined;
+
+  dispose(): void {
+    this.usedIn?.release("planner");
+    this.rowSub?.dispose();
+    this.rowSub = undefined;
+    this.changed.dispose();
+  }
+
   /** True when every child of the Feature or Epic was read (033/FR-012, FR-013). */
   childrenRead(id: number): boolean {
     if (this.readChildren.has(id)) return true;
@@ -460,20 +534,18 @@ export class PlannerStore {
     const c = this.deps.connection();
     const out = new Map<number, WorkItem[]>();
     if (!c || !this.built) return out;
-    const { gateway } = this.deps;
     const missing = [...new Set(ids)].filter((id) => !this.childrenRead(id));
     if (missing.length > 0) {
       // Relations only for what the load did not read them for.
       const unknown = missing.filter((id) => !this.relationKids.has(id));
-      for (const p of await readWorkItems(gateway, c.org, unknown, { expand: "relations" }))
+      for (const p of await this.rows(c.org, unknown, { expand: "relations" }))
         this.relationKids.set(p.id, parseRelations(p.relations).children);
       const known = new Set([...this.held, ...this.extra.keys()]);
       const need = [...new Set(missing.flatMap((id) => this.relationKids.get(id) ?? []))].filter(
         (id) => !known.has(id),
       );
       const fields = [...ITEM_FIELDS, ...dateFieldNames(this.deps.settings().dateFields)];
-      for (const w of await readWorkItems(gateway, c.org, need, { fields }))
-        this.extra.set(w.id, w);
+      for (const w of await this.rows(c.org, need, { fields })) this.extra.set(w.id, w);
       for (const id of missing) this.readChildren.set(id, this.relationKids.get(id) ?? []);
     }
     const byId = new Map([...this.built.items, ...this.extra.values()].map((w) => [w.id, w]));
@@ -720,6 +792,7 @@ export class PlannerStore {
       typeFieldTypes,
     };
     this.built = built;
+    this.watchRows(c.org);
     const plan = this.assemble(built, settings);
     return {
       plan,
@@ -795,7 +868,7 @@ export class PlannerStore {
     ].filter((f) => !this.readSkillFields.includes(f) && !this.draftFieldNames.has(f));
     const ids = this.skillItems(b).map((s) => s.id);
     if (wanted.length && ids.length) {
-      for (const w of await readWorkItems(this.deps.gateway, c.org, ids, { fields: wanted }))
+      for (const w of await this.rows(c.org, ids, { fields: wanted }, false))
         this.draftFields.set(w.id, { ...this.draftFields.get(w.id), ...w.fields });
       for (const f of wanted) this.draftFieldNames.add(f);
     }
@@ -1251,7 +1324,7 @@ export class PlannerStore {
     const fieldSig = `+${hash([...fields].sort().join(","))}`;
     // The links between items are read fresh with the revisions: adding one raises no `rev` (API-WI-5).
     const [head, links] = await Promise.all([
-      readWorkItems(gateway, c.org, ids, { fields: FRESH_FIELDS }),
+      this.rows(c.org, ids, { fields: FRESH_FIELDS }),
       queryLinks(gateway, c.org, c.project, ids),
     ]);
     const heads = new Map(head.map((h) => [h.id, h]));
@@ -1269,16 +1342,14 @@ export class PlannerStore {
     const withRelations = readable.filter(isRich);
     const plain = readable.filter((id) => !isRich(id));
     const relations = new Map(
-      (await readWorkItems(gateway, c.org, withRelations, { expand: "relations" })).map(
+      (await this.rows(c.org, withRelations, { expand: "relations" })).map(
         (f) => [f.id, f] as const,
       ),
     );
     for (const [id, f] of relations)
       this.relationKids.set(id, parseRelations(f.relations).children);
     const read = (missing: number[]) =>
-      readWorkItems(gateway, c.org, missing, { fields }).then(
-        (full) => new Map(full.map((f) => [f.id, f])),
-      );
+      this.rows(c.org, missing, { fields }).then((full) => new Map(full.map((f) => [f.id, f])));
     const kept = disk
       ? await disk.readManyThrough({
           ids: plain,

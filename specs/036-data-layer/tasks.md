@@ -33,9 +33,9 @@
 
 **Independent Test**: sidebar loaded, open Details on one of its items: only missing fields/relations are asked for (SC-002); a deleted item leaves every view.
 
-- [ ] T005 [US1] Move `myWorkStore.ts` and `teamWorkStore.ts` onto the reader and collections (queries held as ids + `asOf`, FR-004; items left out of a batch removed silently, FR-005); keep public API and tests green; drop their own item copies.
-- [ ] T006 [US1] Move `detailsStore.ts`, `linkedItemsStore.ts`, `plannerStore.ts`, `timelineStore.ts`, `capacityStore.ts`, `rulesStore.ts` (work item reads only) and `sidebarStore.ts` onto the reader; Details pushes nothing to other stores any more (they read the same rows). Each view host subscribes with `subscribeChanges` and rebuilds once per microtask (plan "Rebuilding view models"): `src/views/*Host.ts`. Depends on T005.
-- [ ] T007 [US1] Row eviction after 10 minutes for rows no open view or held query uses (FR-006) in `dataLayer.ts`, with test; confirm the 006/FR-005 disk cache of final answers still feeds the reader.
+- [x] T005 [US1] Move `myWorkStore.ts` and `teamWorkStore.ts` onto the reader and collections (queries held as ids + `asOf`, FR-004; items left out of a batch removed silently, FR-005); keep public API and tests green; drop their own item copies.
+- [x] T006 [US1] Move `detailsStore.ts`, `linkedItemsStore.ts`, `plannerStore.ts`, `timelineStore.ts`, `capacityStore.ts`, `rulesStore.ts` (work item reads only) and `sidebarStore.ts` onto the reader; Details pushes nothing to other stores any more (they read the same rows). Each view host subscribes with `subscribeChanges` and rebuilds once per microtask (plan "Rebuilding view models"): `src/views/*Host.ts`. Depends on T005.
+- [x] T007 [US1] Row eviction after 10 minutes for rows no open view or held query uses (FR-006) in `dataLayer.ts`, with test; confirm the 006/FR-005 disk cache of final answers still feeds the reader.
 
 **Checkpoint**: story 1 testable alone (checks 2 and 4 of plan, by hand on the change-free path).
 
@@ -48,7 +48,7 @@
 **Independent Test**: sidebar, Details and Timeline visible, nothing changing: one request per fast cycle (SC-001).
 
 - [ ] T008 [P] [US2] `src/core/data/changeFeed.ts` with tests: ids to re-read from a changed-since answer, held queries to re-run only for a project with changes (FR-009), watermark from the server's `asOf` (API-WIQL-6).
-- [ ] T009 [US2] `src/store/data/changeFeed.ts`: fast and slow cycles per project, shared record between windows (FR-009, FR-011, 006/FR-006, 006/FR-014–FR-017); remove the per-store polls from `myWorkStore.ts` and its siblings; keep `myWorkStore.cycles.test.ts` and `.shared.test.ts` passing (updated). Check on the four projects that a project-wide `[System.TeamProject] = @project AND [System.ChangedDate] >= asOf` WIQL works, and write the fact in `docs/azure-devops-api.md` (constitution V). Depends on T005, T008.
+- [ ] T009 [US2] `src/store/data/changeFeed.ts`: fast and slow cycles per project, shared record between windows (FR-009, FR-011, 006/FR-006, 006/FR-014–FR-017); remove the per-store polls from `myWorkStore.ts` and its siblings; keep `myWorkStore.cycles.test.ts` and `.shared.test.ts` passing (updated). Check on the four projects that a project-wide `[System.TeamProject] = @project AND [System.ChangedDate] >= asOf` WIQL works, and write the fact in `docs/azure-devops-api.md` (constitution V). Drop the `force: true` re-reads that T005/T006 kept on the slow cycle, Refresh and team loads (the feed now finds changes). Depends on T005, T008.
 - [ ] T010 [US2] Link changes through the reporting links endpoint since the link watermark, on the slow cycle and after Refresh; update held items on both ends (FR-010, API-WI-7) in `src/store/data/changeFeed.ts`, with test. Depends on T009.
 
 ---

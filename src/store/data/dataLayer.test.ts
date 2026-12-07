@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { clearAll, dataLayerFor, resetRegistry } from "./dataLayer";
+import { DataLayer, UNUSED_TTL_MS, clearAll, dataLayerFor, resetRegistry } from "./dataLayer";
 
 const answer = (id: number, rev: number, fields: Record<string, unknown> = { a: 1 }) => ({
   answer: { id, rev, fields, readAt: 5, fieldsAsked: Object.keys(fields) },
@@ -51,5 +51,58 @@ describe("data layer (036/FR-001, FR-004, FR-005, FR-017)", () => {
     clearAll();
     expect(b.collections.workItems.size).toBe(0);
     expect(b.queryClient.getQueryData(["k"])).toBeUndefined();
+  });
+
+  describe("unused rows (FR-006)", () => {
+    const setup = () => {
+      let t = 0;
+      const layer = new DataLayer("o1", () => t);
+      layer.collections.applyAnswers([answer(1, 1), answer(2, 1), answer(3, 1)]);
+      layer.collections.applyLinks([{ key: "k", source: 2, target: 3, type: "t" }]);
+      return { layer, at: (ms: number) => (t = ms) };
+    };
+
+    it("keeps rows an owner uses and drops the rest after 10 minutes", () => {
+      const { layer, at } = setup();
+      layer.use("view", [1]);
+      layer.sweep(); // stamps the unused rows
+      at(UNUSED_TTL_MS - 1);
+      expect(layer.sweep()).toEqual([]);
+      at(UNUSED_TTL_MS + 1);
+      expect(layer.sweep().sort((a, b) => a - b)).toEqual([2, 3]);
+      expect(layer.collections.workItems.has("o1:1")).toBe(true);
+      expect(layer.collections.workItems.has("o1:2")).toBe(false);
+      expect(layer.collections.links.size).toBe(0);
+    });
+
+    it("a released owner's rows start their 10 minutes then", () => {
+      const { layer, at } = setup();
+      layer.use("view", [1]);
+      layer.sweep();
+      at(UNUSED_TTL_MS * 2);
+      layer.release("view");
+      expect(layer.sweep().sort((a, b) => a - b)).toEqual([2, 3]);
+      at(UNUSED_TTL_MS * 3);
+      expect(layer.sweep()).toEqual([1]);
+    });
+
+    it("ids of a held query stay; touch starts the time again", () => {
+      const { layer, at } = setup();
+      layer.collections.applyQueries([{ key: "q", ids: [2], asOf: "x" }]);
+      layer.sweep();
+      at(UNUSED_TTL_MS + 1);
+      layer.touch([3]);
+      expect(layer.sweep()).toEqual([1]);
+      expect(layer.collections.workItems.has("o1:2")).toBe(true);
+      expect(layer.collections.workItems.has("o1:3")).toBe(true);
+    });
+
+    it("clear still empties everything", () => {
+      const { layer } = setup();
+      layer.use("view", [1]);
+      layer.clear();
+      expect(layer.collections.workItems.size).toBe(0);
+      expect(layer.sweep()).toEqual([]);
+    });
   });
 });

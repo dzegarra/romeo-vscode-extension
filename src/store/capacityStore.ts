@@ -1,5 +1,4 @@
 import { isAzdoError } from "../azdo/errors";
-import { readWorkItems } from "../azdo/batch";
 import { queryIds } from "../azdo/endpoints/wiql";
 import { teamCapacity, teamDaysOff } from "../azdo/endpoints/work";
 import type { Gateway } from "../azdo/gateway";
@@ -7,6 +6,9 @@ import type { CapacityAnswer } from "../core/answers";
 import type { DayRange } from "../core/team/daysOff";
 import { completedQuery, personKey, tasksQuery } from "../core/planner/people/reads";
 import type { TeamFieldArea } from "../core/planner/query";
+import type { WorkItemRow } from "../core/data/types";
+import { workItemKey } from "./data/collections";
+import { readerFor } from "./data/readers";
 
 // The reads behind the planner's People and drawer (035/FR-023), asked only for the teams, sprints and mode the
 // caller names, so no mode set means no request. Per team and sprint from the current one to the release's end:
@@ -213,7 +215,7 @@ export class CapacityStore {
     ];
     const batch = await this.limited(async () => {
       const ids = (await queryIds(this.gateway, r.org, r.project, wiql)).ids;
-      return readWorkItems(this.gateway, r.org, ids, { fields });
+      return this.rows(r.org, ids, fields);
     });
     return batch.map((w) => {
       const f = w.fields;
@@ -246,9 +248,7 @@ export class CapacityStore {
     if (!wiql) return undefined;
     const batch = await this.limited(async () => {
       const ids = (await queryIds(this.gateway, r.org, r.project, wiql)).ids;
-      return readWorkItems(this.gateway, r.org, ids, {
-        fields: ["System.IterationPath", q.estimateField],
-      });
+      return this.rows(r.org, ids, ["System.IterationPath", q.estimateField]);
     });
     const totals = new Map<string, number>(t.pastPaths.map((p) => [p.toLowerCase(), 0]));
     for (const w of batch) {
@@ -274,9 +274,10 @@ export class CapacityStore {
     if (missing.length > 0) {
       try {
         const read = await this.limited(() =>
-          readWorkItems(this.gateway, r.org, missing, {
-            fields: ["System.AssignedTo", ...(q.estimateField ? [q.estimateField] : [])],
-          }),
+          this.rows(r.org, missing, [
+            "System.AssignedTo",
+            ...(q.estimateField ? [q.estimateField] : []),
+          ]),
         );
         for (const w of read) {
           const assignee = identity(w.fields["System.AssignedTo"]);
@@ -297,6 +298,20 @@ export class CapacityStore {
       const e = this.held.get(known(id));
       if (e) out.items.set(id, (await e.value) as { assignee?: string; amount?: number });
     }
+  }
+
+  /**
+   * The rows of these ids through the shared reader (036), read again whatever the layer holds: the
+   * answers are kept here for an hour, and no change feed exists yet to tell the rows are current.
+   */
+  private async rows(org: string, ids: readonly number[], fields: readonly string[]) {
+    const reader = readerFor(org, this.gateway);
+    await reader.want(ids, fields, { feature: "planner", force: true });
+    reader.layer.touch(ids);
+    return ids.flatMap((id): WorkItemRow[] => {
+      const row = reader.collections.workItems.get(workItemKey(org, id));
+      return row ? [row] : [];
+    });
   }
 
   private async limited<T>(task: () => Promise<T>): Promise<T> {

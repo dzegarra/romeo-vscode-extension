@@ -1,4 +1,3 @@
-import type { BatchItem, BatchShape } from "../azdo/batch";
 import type { WiqlAnswer } from "../azdo/endpoints/wiql";
 import type { PullRequestCriteria } from "../azdo/endpoints/pullRequests";
 import { isAzdoError } from "../azdo/errors";
@@ -7,6 +6,10 @@ import type { PullRequestAnswer, PullRequestThread } from "../core/answers";
 import { Emitter } from "../core/emitter";
 import { parseRelations } from "../core/links/parseRelations";
 import type { WorkItem } from "../core/myWork/model";
+import { workItemKey } from "./data/collections";
+import { rowToItem } from "./data/items";
+import type { Reader, ReadFn } from "./data/reader";
+import { readerOver } from "./data/readers";
 import { attemptKey } from "../core/team/attempt";
 import { effectivePeople, type Entry } from "../core/team/people";
 import {
@@ -87,7 +90,9 @@ export interface TeamWorkDeps {
   /** 008's active list of the project, as held; undefined: 008 has not read it (it is read here). */
   active: () => { prs: readonly PullRequestAnswer[]; complete: boolean } | undefined;
   query: (org: string, project: string, wiql: string) => Promise<WiqlAnswer>;
-  read: (org: string, ids: readonly number[], shape: BatchShape) => Promise<BatchItem[]>;
+  /** The reader of an organization's data layer (036); without it, one over `read` (tests). */
+  reader?: (org: string) => Reader;
+  read?: ReadFn;
   listPrs: (
     org: string,
     project: string,
@@ -100,13 +105,6 @@ export interface TeamWorkDeps {
   threads: (org: string, repoId: string, prId: number) => Promise<PullRequestThread[]>;
   now?: () => number;
 }
-
-const toItem = (b: BatchItem): WorkItem => ({
-  id: b.id,
-  rev: b.rev,
-  fields: b.fields,
-  ...(b.relations ? { relations: b.relations } : {}),
-});
 
 const byId = (a: number, b: number): number => a - b;
 
@@ -477,6 +475,17 @@ export class TeamWorkStore {
     const stale = (): boolean => this.dropped(generation);
     const answer = await this.deps.query(ctx.org, ctx.project, wiql);
     if (stale()) return work(new Map(), new Map());
+    // The query is held in the layer as ids and the answer's time (036/FR-004).
+    this.readerFor(ctx.org).collections.applyQueries([
+      {
+        key: `team-work:${ctx.org}:${ctx.project}:${people
+          .map((p) => p.id.toLowerCase())
+          .sort()
+          .join(",")}`,
+        ids: answer.ids,
+        asOf: answer.asOf,
+      },
+    ]);
     const own = this.deps.ownIds();
     const items = new Map<number, WorkItem>();
     await this.readInto(
@@ -593,6 +602,15 @@ export class TeamWorkStore {
     });
   }
 
+  private readonly readers = new Map<string, Reader>();
+
+  private readerFor(org: string): Reader {
+    if (this.deps.reader) return this.deps.reader(org);
+    let r = this.readers.get(org);
+    if (!r) this.readers.set(org, (r = readerOver(org, this.deps.read!, this.deps.now)));
+    return r;
+  }
+
   /** Reads these items in batches of 200, the user's store's copies (with relations) first. */
   private async readInto(
     org: string,
@@ -610,10 +628,14 @@ export class TeamWorkStore {
       chunk(todo).map((ids200) =>
         this.limited(async () => {
           if (this.dropped(generation)) return;
-          for (const b of await this.deps.read(org, ids200, {
-            expand: "relations",
-          }))
-            into.set(b.id, toItem(b));
+          // Every load reads its items again (the change feed of 036 does not exist yet).
+          const reader = this.readerFor(org);
+          await reader.want(ids200, [], { relations: true, feature: TEAM_FEATURE, force: true });
+          reader.layer.touch(ids200);
+          for (const id of ids200) {
+            const row = reader.collections.workItems.get(workItemKey(org, id));
+            if (row) into.set(id, rowToItem(row));
+          }
         }),
       ),
     );

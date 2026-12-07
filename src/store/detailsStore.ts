@@ -1,6 +1,6 @@
 import { keyOfUnknown } from "../core/avatars/descriptor";
 import { mapLimit } from "../azdo/concurrency";
-import type { BatchItem, BatchShape } from "../azdo/batch";
+import type { BatchItem } from "../azdo/batch";
 import { diskKey, type DiskCache } from "../azdo/diskCache";
 import type {
   ChildFields,
@@ -34,6 +34,11 @@ import type { Sprint } from "../core/sprints/model";
 import { TtlCache } from "./cache";
 import type { Connection, Me } from "./connectionStore";
 import type { ProjectRef } from "./processStore";
+import { workItemKey } from "./data/collections";
+import { itemAnswer, rowToItem } from "./data/items";
+import type { Reader, ReadFn } from "./data/reader";
+import { Readers, watchWorkItems } from "./data/readers";
+import type { WorkItemRow } from "../core/data/types";
 
 // The details panel's data (012, research R5): per item id, what `DetailsInputs` needs. It takes
 // the item and its linked items from the sidebar's list first (0 requests), reads the ids it
@@ -60,14 +65,13 @@ const IMAGES_IN_FLIGHT = 4;
 const FORM_RETRY_MS = 60 * 1000;
 /** A bound on the ancestors read, against a broken hierarchy. */
 const MAX_ANCESTORS = 12;
-const EXPAND: BatchShape = { expand: "relations" };
 
 export interface DetailsDeps {
   /** The ready connection; undefined: signed out (or not connected), the panels say so. */
   connection: () => Connection | undefined;
-  read: (org: string, ids: readonly number[], shape: BatchShape) => Promise<BatchItem[]>;
-  /** What the sidebar's list holds (`MyWorkStore.heldItem`). */
-  held: (id: number) => { item: WorkItem; expanded: boolean } | undefined;
+  /** The reader of an organization's data layer (036); without it, one over `read` (tests). */
+  reader?: (org: string) => Reader;
+  read?: ReadFn;
   /** The listed card of an item (004), when it is listed. */
   card: (id: number) => WorkItemCard | undefined;
   /** 025: the team rule alerts of an item, as the sidebar found them; none or absent: nothing to list. */
@@ -115,8 +119,6 @@ export interface DetailsDeps {
     rev: number,
     to: string,
   ) => Promise<UpdateStateResult>;
-  /** A write succeeded: the sidebar's copy of the item follows at once (`MyWorkStore.applyItem`). */
-  written?: (item: WorkItem) => void;
   /** `moveState` succeeded (029 US2): the item before and what the PATCH returned; not awaited. */
   moved?: (before: WorkItem, after: BatchItem) => void;
   /** Creates a child (API-WI-18): `createChild` of the gateway. */
@@ -127,8 +129,6 @@ export interface DetailsDeps {
     fields: ChildFields,
     parentUrl: string,
   ) => Promise<CreateChildResult>;
-  /** A child was created: the sidebar's parent and list follow at once (`MyWorkStore.applyChild`). */
-  childAdded?: (parent: WorkItem, child: WorkItem) => void;
   /** The signed-in user ("You" in the activity, the new task's assignee). */
   me?: () => Me | undefined;
   /** The reads of the activity (012 US5, research R10); each one request, answers as the server's. */
@@ -156,11 +156,6 @@ export interface DetailsUpdate {
 interface LoadOptions {
   force?: boolean;
   all?: boolean;
-}
-
-interface Own {
-  item: WorkItem;
-  at: number;
 }
 
 const toItem = (b: BatchItem): WorkItem => ({
@@ -218,15 +213,15 @@ const parentIdOf = (w: WorkItem): number | undefined =>
   parentOf(w) ?? parseRelations(w.relations).parent;
 
 export class DetailsStore {
-  private readonly own = new Map<number, Own>();
+  /** When this store read an item itself; an item it did not read is the list's, which a cycle keeps. */
+  private readonly own = new Map<number, number>();
+  private readonly readers: Readers;
   /** Ids asked for and not returned: the item cannot be read (deleted, no access). */
   private readonly unreadable = new Set<number>();
   private readonly images = new Map<number, Record<string, string>>();
   private readonly known = new Map<number, DetailsInputs>();
   /** Writes in flight: the state shown while the request runs (optimistic, FR-019). */
   private readonly pending = new Map<number, PendingWrite>();
-  /** Parents whose own copy gained a child (same revision, API-WI-18): it beats an older held copy. */
-  private readonly withNewChild = new Set<number>();
   /** The last Add task refusal per parent. */
   private readonly addRefused = new Map<number, { title: string; message: string }>();
   /** The activity per item: set by the first `activityVisible`, never read before (scenario 3). */
@@ -250,6 +245,7 @@ export class DetailsStore {
 
   constructor(private readonly deps: DetailsDeps) {
     this.now = deps.now ?? Date.now;
+    this.readers = new Readers({ ...deps, now: deps.now });
     this.cardCache = new TtlCache(HOUR_MS, this.now);
     this.fieldCache = new TtlCache(HOUR_MS, this.now);
     this.formCache = new TtlCache(HOUR_MS, this.now);
@@ -296,7 +292,6 @@ export class DetailsStore {
     this.errors.delete(id);
     this.addRefused.delete(id);
     this.activities.delete(id);
-    this.withNewChild.delete(id);
   }
 
   /** Reload and Refresh: the cached card settings and field metadata are read again. */
@@ -315,6 +310,7 @@ export class DetailsStore {
     return withFeature(FEATURE, async () => {
       const connection = this.deps.connection();
       if (!connection) return this.emit(id, this.signedOut());
+      this.watch(connection.org);
       this.unreadable.delete(id);
       this.errors.delete(id);
       this.addRefused.delete(id);
@@ -415,8 +411,7 @@ export class DetailsStore {
         const answer = toItem(result.item);
         const item = answer.relations ? answer : { ...answer, relations: before.relations };
         if (item.relations === undefined) delete item.relations;
-        this.own.set(id, { item, at: this.now() });
-        this.deps.written?.(item);
+        this.write(connection.org, item);
         this.deps.moved?.(before, result.item);
       } else {
         this.errors.set(id, result.error);
@@ -440,8 +435,7 @@ export class DetailsStore {
         written.relations || !before?.relations
           ? written
           : { ...written, relations: before.relations };
-      this.own.set(answer.id, { item, at: this.now() });
-      this.deps.written?.(item);
+      this.write(connection.org, item);
       await this.emitWithParents(answer.id, connection);
     });
   }
@@ -517,10 +511,10 @@ export class DetailsStore {
             },
           ],
         };
-        this.own.set(child.id, { item: child, at: this.now() });
-        this.own.set(id, { item: next, at: this.now() });
-        this.withNewChild.add(id);
-        this.deps.childAdded?.(next, child);
+        // The new item's one link is to its parent: written with it, so it reads as expanded.
+        const parentLink = { rel: "System.LinkTypes.Hierarchy-Reverse", url: parentUrl };
+        this.write(connection.org, { ...child, relations: child.relations ?? [parentLink] });
+        this.write(connection.org, next);
       } else {
         this.addRefused.set(id, {
           title: name,
@@ -751,28 +745,85 @@ export class DetailsStore {
     return inputs;
   }
 
-  /** The best copy of an item: the sidebar's, when it holds it with relations, else our own. */
+  private reader(org: string): Reader {
+    return this.readers.of(org);
+  }
+
+  private org(): string | undefined {
+    return this.deps.connection()?.org;
+  }
+
+  /** The row of an item in the shared layer: the list's copy and ours are the same row (036). */
+  private row(id: number) {
+    const org = this.org();
+    return org === undefined
+      ? undefined
+      : this.reader(org).collections.workItems.get(workItemKey(org, id));
+  }
+
+  /** The copy of an item: the row, when it holds the relations the caller needs. */
   private copy(id: number, needRelations: boolean): WorkItem | undefined {
-    const held = this.deps.held(id);
-    const own = this.own.get(id);
-    if (held && (held.expanded || !needRelations)) {
-      const newer =
-        own && (held.item.rev ?? 0) === (own.item.rev ?? 0) && this.withNewChild.has(id);
-      if (!newer && (!own || (held.item.rev ?? 0) >= (own.item.rev ?? 0))) return held.item;
+    const row = this.row(id);
+    if (!row || (row.relations === undefined && needRelations)) return undefined;
+    this.seen.set(id, row);
+    return rowToItem(row);
+  }
+
+  /** The rows the panels were last drawn from: a row that is another one now is a change to draw. */
+  private readonly seen = new Map<number, WorkItemRow>();
+  private watching: { org: string; dispose(): void } | undefined;
+
+  /**
+   * The panels follow the rows (036): when another store's write or read changes a row a panel
+   * shows (the item or one it lists), the panel is drawn again once per microtask, with no request.
+   */
+  private watch(org: string): void {
+    if (this.watching?.org === org) return;
+    this.watching?.dispose();
+    const sub = watchWorkItems(this.reader(org), (ids) => void this.follow(org, ids));
+    this.watching = { org, dispose: () => sub.dispose() };
+  }
+
+  private async follow(org: string, ids: ReadonlySet<number>): Promise<void> {
+    const connection = this.deps.connection();
+    if (!connection || connection.org !== org) return;
+    // A row that is gone is a read that found the item deleted: the read's own flow tells the panel.
+    const changed = [...ids].filter((id) => {
+      const row = this.row(id);
+      return row !== undefined && this.seen.has(id) && row !== this.seen.get(id);
+    });
+    if (changed.length === 0) return;
+    for (const pid of this.known.keys()) {
+      const w = this.copy(pid, true);
+      const shows =
+        changed.includes(pid) || (w !== undefined && linkedIds(w).some((l) => changed.includes(l)));
+      if (shows && !this.pending.has(pid)) this.emit(pid, await this.compose(pid, connection));
     }
-    return own?.item;
+  }
+
+  private readonly used = new Set<number>();
+  private usedIn: { release(owner: string): void } | undefined;
+
+  dispose(): void {
+    this.usedIn?.release("details");
+    this.watching?.dispose();
+    this.watching = undefined;
+    this.changed.dispose();
+  }
+
+  /** A write's answer is the item now: it lands in the row every store reads (no push, FR-001). */
+  private write(org: string, item: WorkItem): void {
+    const { answer, project } = itemAnswer(item, this.now());
+    const reader = this.reader(org);
+    if (!reader.collections.workItems.has(workItemKey(org, item.id)))
+      this.own.set(item.id, this.now());
+    reader.collections.applyAnswers([{ answer, project }]);
   }
 
   private fresh(id: number, needRelations: boolean): boolean {
-    if (this.deps.held(id)?.expanded || (!needRelations && this.deps.held(id))) return true;
-    const own = this.own.get(id);
-    return own !== undefined && this.now() - own.at < OWN_FRESH_MS;
-  }
-
-  /** An item read again (Reload) is newer than the sidebar's copy: the sidebar takes it. */
-  private follow(item: WorkItem): void {
-    const held = this.deps.held(item.id);
-    if (held && (item.rev ?? 0) > (held.item.rev ?? 0)) this.deps.written?.(item);
+    if (!this.copy(id, needRelations)) return false;
+    const at = this.own.get(id);
+    return at === undefined || this.now() - at < OWN_FRESH_MS;
   }
 
   /**
@@ -787,7 +838,8 @@ export class DetailsStore {
   ): Promise<void> {
     const need = (id: number, relations: boolean) => {
       if (o.all) return true;
-      if (this.deps.held(id)?.expanded || (!relations && this.deps.held(id))) return false;
+      // The row is the list's (read by someone else): its cycles keep it.
+      if (this.copy(id, relations) && !this.own.has(id)) return false;
       return o.force ? true : !this.fresh(id, relations);
     };
     const items = ids.filter((id) => need(id, true));
@@ -804,7 +856,6 @@ export class DetailsStore {
     );
     const first = [...items, ...taskReads, ...linked];
     const got = await this.read(connection.org, first);
-    if (o.all) for (const w of got.values()) this.follow(w);
     for (const id of items) if (!got.has(id)) this.dropped(id);
     const asked = new Set(first);
     for (const id of got.keys()) asked.delete(id);
@@ -826,7 +877,6 @@ export class DetailsStore {
     if (more.length > 0) {
       const gotMore = await this.read(connection.org, more);
       for (const id of more) if (!gotMore.has(id)) asked.add(id);
-      if (o.all) for (const w of gotMore.values()) this.follow(w);
     }
     await this.loadAncestors(ids, connection, asked);
   }
@@ -915,12 +965,18 @@ export class DetailsStore {
   private async read(org: string, ids: readonly number[]): Promise<Map<number, WorkItem>> {
     const out = new Map<number, WorkItem>();
     if (ids.length === 0) return out;
-    for (const b of await this.deps.read(org, ids, EXPAND)) {
-      const w = toItem(b);
-      out.set(b.id, w);
-      this.unreadable.delete(b.id);
-      this.own.set(b.id, { item: w, at: this.now() });
-      this.withNewChild.delete(b.id);
+    const reader = this.reader(org);
+    // Called for what `need` found missing or stale: read it again, whatever the layer holds.
+    await reader.want(ids, [], { relations: true, feature: FEATURE, force: true });
+    for (const id of ids) this.used.add(id);
+    reader.layer.use("details", this.used);
+    this.usedIn = reader.layer;
+    for (const id of ids) {
+      const row = reader.collections.workItems.get(workItemKey(org, id));
+      if (!row) continue;
+      out.set(id, rowToItem(row));
+      this.unreadable.delete(id);
+      this.own.set(id, this.now());
     }
     return out;
   }

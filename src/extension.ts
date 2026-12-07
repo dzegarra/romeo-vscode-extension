@@ -4,6 +4,8 @@ import * as vscode from "vscode";
 import { Auth } from "./azdo/auth";
 import { Gateway } from "./azdo/gateway";
 import { ConnectionStore } from "./store/connectionStore";
+import { readerFor } from "./store/data/readers";
+import { workItemKey } from "./store/data/collections";
 import { BranchRunsStore } from "./store/branchRunsStore";
 import {
   branchBuilds,
@@ -409,7 +411,7 @@ export function activate(context: vscode.ExtensionContext): void {
     teams,
     processes,
     query: (org, project, wiql, options) => queryIds(gateway, org, project, wiql, options),
-    read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
+    reader: (org) => readerFor(org, gateway),
     sprintCounts: (org, project, path, areas, excluded) =>
       sprintCounts(gateway, org, project, path, areas, excluded, (d) => {
         if (gateway.log.wantsDetail) gateway.log.detail(formatAnalyticsLines(d));
@@ -452,20 +454,24 @@ export function activate(context: vscode.ExtensionContext): void {
       }),
     readRepoFiles: (org, repoId, scopePath) =>
       withFeature("team rules", () => pathExists(gateway, org, repoId, scopePath)),
-    readOthers: async (org, ids) =>
-      (
-        await withFeature("team rules", () =>
-          readWorkItems(gateway, org, ids, {
-            fields: ["System.State", "System.IterationPath"],
-          }),
-        )
-      ).flatMap((b) => {
-        const state = b.fields["System.State"];
-        const path = b.fields["System.IterationPath"];
-        return typeof state === "string" && typeof path === "string"
-          ? [{ id: b.id, rev: b.rev, state, iterationPath: path }]
+    readOthers: async (org, ids) => {
+      // Through the shared reader (036): the rows land in the layer. Read again each time, as before.
+      const reader = readerFor(org, gateway);
+      await withFeature("team rules", () =>
+        reader.want(ids, ["System.State", "System.IterationPath"], {
+          feature: "team rules",
+          force: true,
+        }),
+      );
+      return ids.flatMap((id) => {
+        const row = reader.collections.workItems.get(workItemKey(org, id));
+        const state = row?.fields["System.State"];
+        const path = row?.fields["System.IterationPath"];
+        return row && typeof state === "string" && typeof path === "string"
+          ? [{ id, rev: row.rev, state, iterationPath: path }]
           : [];
-      }),
+      });
+    },
     readPlans: async () => {
       const c = connection.ready?.connection;
       if (!c) return [];
@@ -505,11 +511,8 @@ export function activate(context: vscode.ExtensionContext): void {
     disk: diskCache,
   });
   // The work items the PRs link to that the list does not hold: one batch per load (canvas v208).
-  const linkedItems = new LinkedItemsStore({
-    read: (org, ids, shape) =>
-      withFeature("pull requests", () => readWorkItems(gateway, org, ids, shape)),
-  });
-  context.subscriptions.push(git, sidebar, gitState, branches, pullRequests, linkedItems);
+  const linkedItems = new LinkedItemsStore({ reader: (org) => readerFor(org, gateway) });
+  context.subscriptions.push(git, sidebar, gitState, branches, pullRequests, linkedItems, myWork);
 
   // The sidebar: the view model is rebuilt from the stores on every change and posted to the page.
   const clock = (ms: number) =>
@@ -684,8 +687,7 @@ export function activate(context: vscode.ExtensionContext): void {
     withFeature("details", () => readTypeFields(gateway, org, project, type));
   const detailsStore = new DetailsStore({
     connection: () => connection.ready?.connection,
-    read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
-    held: (id) => myWork.heldItem(id),
+    reader: (org) => readerFor(org, gateway),
     alerts: (id) => heldAlerts.get(id),
     card: (id) => {
       const list = myWork.state;
@@ -744,7 +746,6 @@ export function activate(context: vscode.ExtensionContext): void {
     image: (org, url) => withFeature("details", () => imageAsDataUri(gateway, org, url)),
     writeState: (org, project, id, rev, to) =>
       withFeature("details", () => updateState(gateway, org, project, id, rev, to)),
-    written: (item) => myWork.applyItem(item),
     moved: (before, after) => {
       const type = before.fields["System.WorkItemType"];
       const state = before.fields["System.State"];
@@ -759,7 +760,6 @@ export function activate(context: vscode.ExtensionContext): void {
     },
     createChild: (org, project, type, fields, parentUrl) =>
       withFeature("details", () => createChild(gateway, org, project, type, fields, parentUrl)),
-    childAdded: (parent, child) => myWork.applyChild(parent, child),
     me: () => connection.ready?.me,
     activity: {
       updates: (org, project, id) =>
@@ -774,6 +774,7 @@ export function activate(context: vscode.ExtensionContext): void {
     },
     disk: diskCache,
   });
+  context.subscriptions.push(detailsStore);
   const imageRequests = new ImageRequests();
   // The ports of 007's and 008's flows are made by their commands (below); the page's action
   // buttons run the same flows (012, research R7).
@@ -1439,7 +1440,7 @@ export function activate(context: vscode.ExtensionContext): void {
       return a.status === "known" ? a.value : undefined;
     },
     query: (org, project, wiql) => queryIds(gateway, org, project, wiql, {}),
-    read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
+    reader: (org) => readerFor(org, gateway),
     listPrs: (org, project, criteria) => projectPullRequests(gateway, org, project, criteria),
     prById: (org, id) => pullRequestById(gateway, org, id),
     builds: (org, project, minTime, top) => projectBuilds(org, project, minTime, top),
@@ -1533,7 +1534,7 @@ export function activate(context: vscode.ExtensionContext): void {
           resolvedCountsAsDone: resolvedCountsAsDone(),
           backlogs,
           query: (wiql) => queryIds(gateway, org, project, wiql, {}),
-          read: (ids, shape) => readWorkItems(gateway, org, ids, shape),
+          reader: readerFor(org, gateway),
         },
         groups,
       );
@@ -1885,6 +1886,7 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     plannerPanel,
     capacityPanel,
+    plannerStore,
     plannerStore.onDidChange((c) => {
       for (const panel of [plannerPanel, capacityPanel]) {
         if (!panel.isOpen) continue;
