@@ -2,7 +2,7 @@ import { AzdoError, isAzdoError } from "../azdo/errors";
 import { processTypes, typeStates } from "../azdo/endpoints/process";
 import type { TeamSettings } from "../core/answers";
 import { backlogConfiguration } from "../azdo/endpoints/work";
-import { typeCategories } from "../azdo/endpoints/wit";
+import { typeCategories, typeFields } from "../azdo/endpoints/wit";
 import { currentFeature, withFeature } from "../azdo/feature";
 import type { Gateway } from "../azdo/gateway";
 import type { ProcessModel, TeamBacklogModel } from "../core/process/model";
@@ -28,6 +28,7 @@ export interface ProjectRef {
 export class ProcessStore {
   private readonly models: TtlCache<ProcessModel>;
   private readonly backlogs: TtlCache<TeamBacklogModel | undefined>;
+  private readonly activities: TtlCache<string[]>;
   /** Each model given out (as read, or recolored) and the one it comes from, for `recolor`. */
   private readonly origins = new WeakMap<
     ProcessModel,
@@ -44,6 +45,7 @@ export class ProcessStore {
     const hit = () => gateway.log.cacheHit(currentFeature(), now());
     this.models = new TtlCache(DAY_MS, now, hit);
     this.backlogs = new TtlCache(DAY_MS, now, hit);
+    this.activities = new TtlCache(DAY_MS, now, hit);
   }
 
   get cacheHits(): number {
@@ -119,9 +121,23 @@ export class ProcessStore {
     );
   }
 
+  /**
+   * The allowed values of a task type's skill field (the Activity role, API-PROCX-27), once per project and
+   * kept with the process. `[]` when the field has no list (CMMI's Activity answers `[]`).
+   */
+  activityValues(p: ProjectRef, type: string, field: string): Promise<string[]> {
+    return this.activities.get(`${p.org}/${p.project}/${type}/${field}`.toLowerCase(), () =>
+      withFeature(FEATURE, async () => {
+        const fields = await typeFields(this.gateway, p.org, p.project, type);
+        return fields.find((f) => f.referenceName === field)?.allowedValues ?? [];
+      }),
+    );
+  }
+
   clear(): void {
     this.models.clear();
     this.backlogs.clear();
+    this.activities.clear();
   }
 
   private async loadModel(p: ProjectRef): Promise<ProcessModel> {

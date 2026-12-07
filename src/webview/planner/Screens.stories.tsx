@@ -12,6 +12,12 @@ import {
   TODAY,
   TWO_CADENCES,
 } from "./fixtures.ts";
+import {
+  CAPACITY_BY_PERSON,
+  CAPACITY_BY_TEAM_ESTIMATES,
+  CAPACITY_BY_TEAM_TASK_HOURS,
+  CAPACITY_OFF,
+} from "./capacityFixtures.ts";
 import type { PlannerHostMessage } from "../plannerProtocol.ts";
 
 // Screens: the real planner page (App) fed the host's messages, at a wide width so the board scrolls.
@@ -24,6 +30,8 @@ interface ScreenProps {
   /** Unfolds the first group and card; with `hold`, also holds the card 104 over the lane of Team A (a drag not yet dropped). */
   unfold?: boolean;
   hold?: boolean;
+  /** The page of the bundle; "capacity" is the Capacity planner (035). */
+  view?: "release" | "capacity";
 }
 
 function installApi(): void {
@@ -36,7 +44,7 @@ function installApi(): void {
   delete g.__vscodeApi;
 }
 
-function Screen({ messages, width, height = 640, unfold, hold }: ScreenProps) {
+function Screen({ messages, width, height = 640, unfold, hold, view }: ScreenProps) {
   useState(installApi);
   useEffect(() => {
     for (const data of messages) window.dispatchEvent(new MessageEvent("message", { data }));
@@ -80,7 +88,7 @@ function Screen({ messages, width, height = 640, unfold, hold }: ScreenProps) {
         borderRadius: 4,
       }}
     >
-      <App today={TODAY} />
+      <App today={TODAY} {...(view ? { view } : {})} />
     </div>
   );
 }
@@ -149,4 +157,26 @@ export const Dropping: Story = {
     hold: true,
     messages: [...ONE_CADENCE, { type: "lockState", locked: false, remainingMinutes: 9 }],
   },
+};
+
+// The Capacity planner (035): its own panel, the page booted with `view: "capacity"`; 740 px as the approved boards.
+
+/** Task hours, By team: a meter in hours on each person's sprint, no pool lanes. */
+export const CapacityByTeamTaskHours: Story = {
+  args: { messages: CAPACITY_BY_TEAM_TASK_HOURS, width: 740, height: 760, view: "capacity" },
+};
+
+/** User Story estimates, By team: skill groups with their thick bars, the pool lane last, "N without skill". */
+export const CapacityByTeamEstimates: Story = {
+  args: { messages: CAPACITY_BY_TEAM_ESTIMATES, width: 740, height: 906, view: "capacity" },
+};
+
+/** By person: one section per person with the bar over all their teams, then Unassigned at the bottom. */
+export const CapacityByPerson: Story = {
+  args: { messages: CAPACITY_BY_PERSON, width: 740, height: 816, view: "capacity" },
+};
+
+/** Capacity Off: no meters, bars, pools or drawer, and the header asks how to count capacity. */
+export const CapacityOff: Story = {
+  args: { messages: CAPACITY_OFF, width: 740, height: 360, view: "capacity" },
 };

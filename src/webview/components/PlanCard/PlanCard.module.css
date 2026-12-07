@@ -286,15 +286,71 @@
   line-height: 16px;
 }
 
+/* Shrinks first, cut with an ellipsis: the badges and the effort keep their place in the card */
 .skill {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   color: var(--fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.noCapacity {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  color: var(--warning);
+}
+
+.noCapacity svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
 }
 
 .effort {
   flex: none;
   margin-left: auto;
   color: var(--fg);
+}
+
+/* The estimate as a button while editing (035/FR-016): looks like the text, a hover wash says it can be clicked */
+.effortButton {
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  font: inherit;
+  cursor: text;
+}
+
+.effortButton:hover {
+  background: var(--raised-hover);
+}
+
+.effortButton:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+/* The editor open on a card: under it, over the cards below */
+.estimateEditor {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  min-width: 160px;
+  padding: var(--space-2);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  box-shadow: var(--shadow-pop);
+  outline: none;
 }
 
 .none {

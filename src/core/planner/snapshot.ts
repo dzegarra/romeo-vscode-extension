@@ -63,6 +63,9 @@ export function toPlanSnapshot(input: {
         start: s.start,
         end: s.end,
         ...(s.projected ? { projected: true as const } : {}),
+        ...(s.names
+          ? { teamNames: Object.fromEntries(s.members.map((m) => [m.team, m.name])) }
+          : {}),
       })),
     })),
     items: input.model.items.map((i) => ({
@@ -80,6 +83,7 @@ export function toPlanSnapshot(input: {
       tone: i.tone,
       ...(i.effort === undefined ? {} : { effort: i.effort }),
       ...(i.parentId === undefined ? {} : { parentId: i.parentId }),
+      ...(i.assignee ? { assignee: i.assignee } : {}),
       badges: [...i.badges],
       ...(i.predecessorIds.length > 0 ? { predecessorIds: [...i.predecessorIds] } : {}),
       ...(i.successorIds.length > 0 ? { successorIds: [...i.successorIds] } : {}),

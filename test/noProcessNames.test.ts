@@ -61,6 +61,8 @@ const UI_COPY = new Set([
   "`Open run ${String(run.id)} in Azure DevOps`",
   '"Open the organization once in a browser and sign in with the same account, then refresh."',
   "`Open ${c.org}`",
+  // 035's No skill header (FR-014): the action on a team's Capacity page, not a work item state.
+  '"Open Capacity page"',
   // 008's pull request status (research R5): a PR's state, not a work item state.
   '"Ready to complete"',
   // 010's Now queue (story 2): the verb "review" of a pull request, not a work item state.
@@ -97,6 +99,10 @@ const UI_COPY = new Set([
   // 017's link pickers (approved board, section 2): the generic word "task" for the task level, not a type name.
   '"Tasks of the PR\'s work items"',
   "`Task of ${String(t.parentId)}`",
+  // 035: our own words for how the Capacity planner counts capacity (not process names).
+  '"Task hours"',
+  '"Remaining Work of each person\'s Tasks against their hours."',
+  '"Task hours needs the Activity and Remaining Work fields, and this process does not have both."',
   // 025 US5: the pick that adds a value to a naming list ("New <name>…"): the word "New", not a state name.
   '"New <name>…"',
   "`New ${s.name}`",

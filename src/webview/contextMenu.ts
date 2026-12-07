@@ -8,6 +8,7 @@ import {
   type MenuLevel,
 } from "../core/menu/target";
 import { linkMenuContext } from "../core/planner/linkEdits";
+import { assignMenuContext } from "../core/planner/people/assignMenu";
 import type { MenuFlagsMap } from "./menuFlagsMessage";
 
 // VS Code's own right-click menu in the webview (004 T014, 017 FR-001): an element carries
@@ -107,6 +108,26 @@ export function markLinkTargets(root: ParentNode, planEditing: boolean): void {
     );
     if ((line !== "dependency" && line !== "related") || !a || !b || !from || !to) continue;
     const text = JSON.stringify(linkMenuContext({ line, a, b, drawn: [from, to] }, planEditing));
+    if (el.dataset["vscodeContext"] !== text) el.dataset["vscodeContext"] = text;
+  }
+}
+
+/**
+ * Gives every card of the planner its menu context for Assign to… (035/FR-015): `plannerCard`, the ids it acts on (the
+ * picked cards when the card is one of several picked, else itself), `planEditing` (unlocked) and `pbiMode` (PBI
+ * estimates). The command checks the same keys again.
+ */
+export function markPlannerCards(
+  root: ParentNode,
+  state: { planEditing: boolean; pbiMode: boolean; picked: ReadonlySet<number> },
+): void {
+  for (const el of root.querySelectorAll<HTMLElement>("[data-card-id]")) {
+    const id = Number(el.dataset["cardId"]);
+    if (!id) continue;
+    const ids = state.picked.size > 1 && state.picked.has(id) ? [...state.picked] : [id];
+    const text = JSON.stringify(
+      assignMenuContext(ids, { planEditing: state.planEditing, pbiMode: state.pbiMode }),
+    );
     if (el.dataset["vscodeContext"] !== text) el.dataset["vscodeContext"] = text;
   }
 }

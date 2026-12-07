@@ -54,6 +54,8 @@ export interface PlanItemModel extends PlanCardBase {
   id: number;
   title: string;
   skill?: string;
+  /** PBI estimates: the assignee has no hours in this activity in the sprint; the mark says "No capacity in <activity>" (035/FR-014). */
+  noCapacity?: string;
   /** "3d", or "–"; a bug: the time spent on it. */
   effort: string;
   effortTip?: string;

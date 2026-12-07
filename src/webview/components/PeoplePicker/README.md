@@ -4,7 +4,7 @@ The people of the Whole team view (015 US1): the "People N ▾" button (`PeopleB
 
 ## Props
 
-`picker` (`PeoplePicker` of `core/timeline/types`: `count`, `teams` with `id`, `name`, `projectId`, `ticked`, `state`, `members?`, `people` with `id`, `name`, `uniqueName?`, `chosen`, `via?`, and `state?`: `loading` or `failed`); `open`; `onOpenChange?`; `onTogglePerson?(person)`; `onToggleTeam?(team)`; `onClear?`; `onRetry?`; `disabled?`.
+`picker` (`PeoplePicker` of `core/timeline/types`: `count`, `teams` with `id`, `name`, `projectId`, `ticked`, `state`, `members?`, `people` with `id`, `name`, `uniqueName?`, `chosen`, `via?`, and `state?`: `loading` or `failed`); `open`; `onOpenChange?`; `onTogglePerson?(person)`; `onToggleTeam?(team)`; `onClear?`; `onRetry?`; `disabled?`; `clearLabel?` (default "Clear"); `clearDisabled?` (default: nothing chosen); `emptyText?` (default "Nobody to choose: your teams have no members."). The Capacity planner uses it as a filter: ticked = shown, no teams, Clear is "Show everyone".
 
 ## Rules
 

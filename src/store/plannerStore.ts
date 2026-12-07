@@ -1,12 +1,35 @@
-import { queryIds } from "../azdo/endpoints/wiql";
+import { queryIds, queryLinks } from "../azdo/endpoints/wiql";
 import {
   iterationTree,
   linksChangedSince,
   projectFields,
+  projectTags,
   typeFields,
   type IterationNode as TreeNode,
 } from "../azdo/endpoints/wit";
+import { areaItemPaths, areaTree } from "../azdo/endpoints/work";
 import { diskKey, type DiskCache } from "../azdo/diskCache";
+import { availabilityOf, type Availability } from "../core/planner/people/availability";
+import type { LoadItem } from "../core/planner/people/load";
+import { velocityOf } from "../core/planner/people/conversion";
+import {
+  completedStates,
+  lastPastSprints,
+  nextSprintStart,
+  personKey,
+} from "../core/planner/people/reads";
+import { skillOf, unmatchedCount, type SkillItem } from "../core/planner/people/skills";
+import { hash } from "../core/team/attempt";
+import {
+  readCapacitySettings,
+  type ProjectCapacity,
+  type SkillRule,
+  type SkillRuleSource,
+} from "../core/planner/people/settings";
+import { classify } from "../core/process/stateCategory";
+import type { Sprint } from "../core/sprints/model";
+import type { CapacityData, CapacityLoad } from "../webview/plannerProtocol";
+import { CapacityStore, type CapacityRequest } from "./capacityStore";
 import { readWorkItems } from "../azdo/batch";
 import { currentFeature, withFeature } from "../azdo/feature";
 import type { Gateway } from "../azdo/gateway";
@@ -85,6 +108,7 @@ const ITEM_FIELDS = [
   "System.IterationPath",
   "System.AreaPath",
   "System.Parent",
+  "System.AssignedTo",
 ];
 
 /** The `romeo-azdo.planner.*` settings the store reads, on every load. */
@@ -112,6 +136,8 @@ export interface PlannerOptions {
   refreshOnReturn: boolean;
   /** Draw the dotted Related lines (034); off until chosen. */
   genericLinks: boolean;
+  /** The Capacity planner: By team or By person (035). */
+  grouping: "team" | "person";
 }
 
 /** PLANNER-191: a team left out of the plan, and why. */
@@ -121,6 +147,8 @@ export interface UnreadTeam {
 }
 
 export interface LoadedPlan {
+  /** The Effort role's field of the backlog (035): the estimate field unless the capacity settings name one. */
+  effortField?: string;
   /** Undefined: no release could be chosen (no planner team has a dated sprint under a node). */
   release?: Release;
   /** The menu of releases (nodes holding planner sprints). */
@@ -155,6 +183,11 @@ interface Built {
   levels: PlannerLevels;
   teams: PlannerTeam[];
   effortField?: string;
+  /** The Task fields of the backlog's roles (035): Remaining Work and the skill field. */
+  remainingField?: string;
+  activityField?: string;
+  /** The planner teams' ids, working days and sprints as read, for the Capacity pages (035). */
+  people: { name: string; id: string; workingDays: string[]; sprints: Sprint[] }[];
   tree: ReturnType<typeof toIterationTree>[];
   release: Release;
   releases: ReleaseNode[];
@@ -205,15 +238,24 @@ export interface PlannerState {
   unread: UnreadTeam[];
 }
 
-export type PlannerChange = { kind: "state" } | { kind: "options" };
+export type PlannerChange =
+  | { kind: "state" }
+  | { kind: "options" }
+  | { kind: "capacity" }
+  /** The capacity read started or ended (`capacityLoading`). */
+  | { kind: "capacityLoading" };
 
 export interface PlannerDeps {
   gateway: Gateway;
   teams: Pick<TeamStore, "allTeams" | "myTeams" | "team">;
-  process: Pick<ProcessStore, "processModel" | "teamBacklog">;
+  process: Pick<ProcessStore, "processModel" | "teamBacklog" | "activityValues">;
   /** The ready connection; undefined: signed out. */
   connection: () => Connection | undefined;
   settings: () => PlannerSettings;
+  /** The raw `romeo-azdo.planner.capacity` (035/FR-005); absent: no mode, nothing extra is read. */
+  capacity?: () => unknown;
+  /** `romeo-azdo.planner.daysOffInMeters`: the meters take the days off out of the capacity. */
+  daysOffInMeters?: () => boolean;
   /** `romeo-azdo.teams.followed`: the planner teams when `planner.teams` is empty and it is set. */
   followed: () => readonly string[] | undefined;
   /** `workspaceState`. */
@@ -260,6 +302,18 @@ export class PlannerStore {
   private held = new Set<number>();
   /** Children read for the moves, beyond the plan's own items. */
   private readonly extra = new Map<number, WorkItem>();
+  /** Capacity reads (035): used only while People or the drawer is shown and a mode is set. */
+  private readonly people: CapacityStore;
+  private capacityShown = false;
+  /** The skill rule fields the last plan read asked for (035/FR-011). */
+  private readSkillFields: string[] = [];
+  /** Fields the draft skill rules read that the plan read lacked (`unmatchedFor`), by item; kept until the next read. */
+  private draftFields = new Map<number, Record<string, unknown>>();
+  private draftFieldNames = new Set<string>();
+  private capacityGeneration = 0;
+  private capacityData: CapacityData | undefined;
+  /** A capacity read is running (035): the Capacity planner's footer is busy meanwhile. */
+  private capacityBusy = false;
 
   constructor(private readonly deps: PlannerDeps) {
     const now = deps.now ?? Date.now;
@@ -269,6 +323,46 @@ export class PlannerStore {
     this.fieldTypes = new TtlCache(HOUR_MS, now, () =>
       deps.gateway.log.cacheHit(currentFeature(), now()),
     );
+    this.people = new CapacityStore(deps.gateway, now);
+  }
+
+  /** The capacity read is running. */
+  get capacityLoading(): boolean {
+    return this.capacityBusy;
+  }
+
+  private setCapacityBusy(busy: boolean): void {
+    if (this.capacityBusy === busy) return;
+    this.capacityBusy = busy;
+    this.changed.fire({ kind: "capacityLoading" });
+  }
+
+  /** What People and the drawer draw; undefined until asked for (`setCapacityNeeded`). */
+  get capacity(): CapacityData | undefined {
+    return this.capacityData;
+  }
+
+  /**
+   * People or the drawer is shown (or not), 035/FR-023: the capacity is read only while it is, and only when the
+   * project's mode asks for it (no mode: no request).
+   */
+  setCapacityNeeded(shown: boolean): void {
+    this.capacityShown = shown;
+    if (shown) void this.loadCapacity();
+  }
+
+  /**
+   * `romeo-azdo.planner.capacity` changed (035/FR-005): the capacity is built again from what is held, with only the
+   * reads the new values need (a hand edit of a number asks for nothing).
+   */
+  rebuildCapacity(): void {
+    const c = this.deps.connection();
+    // A rule now reads a field the last plan read lacked: read the plan again, as Refresh does.
+    if (c && this.built && this.skillRuleFields(c).some((f) => !this.readSkillFields.includes(f))) {
+      void this.refresh();
+      return;
+    }
+    void this.loadCapacity();
   }
 
   get state(): PlannerState {
@@ -285,6 +379,7 @@ export class PlannerStore {
       hideTitlePrefixes: saved.hideTitlePrefixes ?? s.hideTitlePrefixes,
       refreshOnReturn: saved.refreshOnReturn ?? s.refreshOnReturn,
       genericLinks: saved.genericLinks ?? false,
+      grouping: saved.grouping ?? "team",
     };
   }
 
@@ -296,6 +391,7 @@ export class PlannerStore {
   /** The panel shows or hides: nothing is read while hidden; showing reads what waits. */
   setVisible(visible: boolean): void {
     this.visible = visible;
+    if (!visible) this.capacityShown = false; // a hidden page is destroyed: it asks again when shown
     if (visible && this.stale) void this.load();
   }
 
@@ -396,6 +492,7 @@ export class PlannerStore {
   async refresh(): Promise<void> {
     this.tree.clear();
     this.fieldTypes.clear();
+    this.people.clear();
     this.stale = true;
     if (this.visible) await this.load();
   }
@@ -473,6 +570,7 @@ export class PlannerStore {
       if (generation !== this.generation) return;
       this.watch = watch;
       this.set({ loading: false, ...(plan ? { plan } : {}), unread });
+      if (plan && this.capacityShown) void this.loadCapacity();
     } catch (e) {
       if (generation !== this.generation) return;
       this.set({ ...this.current, loading: false, error: messageOf(e) });
@@ -574,14 +672,19 @@ export class PlannerStore {
       ? await queryIds(gateway, c.org, c.project, planQuery, { timePrecision: true })
       : { ids: [] as number[], asOf: undefined };
 
+    const skillFields = this.skillRuleFields(c);
     const fields = [
       ...new Set([
         ...ITEM_FIELDS,
         ...teams.map((t) => t.field),
         ...(backlog.fieldRoles.effort ? [backlog.fieldRoles.effort] : []),
         ...dateFieldNames(settings.dateFields),
+        ...skillFields,
       ]),
     ];
+    this.readSkillFields = skillFields;
+    this.draftFields = new Map();
+    this.draftFieldNames = new Set();
     this.readChildren = new Map(); // the items are read again: the move reads the children the plan lacks
     this.relationKids = new Map();
     this.extra.clear();
@@ -598,6 +701,16 @@ export class PlannerStore {
       levels,
       teams,
       ...(backlog.fieldRoles.effort ? { effortField: backlog.fieldRoles.effort } : {}),
+      ...(backlog.fieldRoles.remainingWork
+        ? { remainingField: backlog.fieldRoles.remainingWork }
+        : {}),
+      ...(backlog.fieldRoles.activity ? { activityField: backlog.fieldRoles.activity } : {}),
+      people: teamsLoaded.map(({ ref, loaded: l }) => ({
+        name: ref.name,
+        id: ref.id,
+        workingDays: l.team.workingDays,
+        sprints: l.team.sprints,
+      })),
       tree,
       release,
       releases,
@@ -625,6 +738,394 @@ export class PlannerStore {
     };
   }
 
+  /**
+   * A person by key (identity id) or sign-in name (035/FR-015): the sign-in name an assignee write takes and the name
+   * the dialog shows, from the Capacity pages, else from the plan's assignees. None: not known.
+   */
+  personOf(key: string): { signIn?: string; name?: string } | undefined {
+    const k = key.toLowerCase();
+    const member = this.capacityData?.people?.find(
+      (p) => p.key === k || p.signIn?.toLowerCase() === k,
+    );
+    if (member) return { ...(member.signIn ? { signIn: member.signIn } : {}), name: member.name };
+    const item = this.current.plan?.model.items.find(
+      (i) => i.assignee && (i.assignee.key === k || i.assignee.signIn?.toLowerCase() === k),
+    )?.assignee;
+    return item ? { ...(item.signIn ? { signIn: item.signIn } : {}), name: item.name } : undefined;
+  }
+
+  /** The requirements and bugs of the release as the skill rules see them (FR-011). */
+  private skillItems(b: Built): { id: number; item: SkillItem }[] {
+    const raw = new Map(b.items.map((w) => [w.id, w.fields]));
+    return (this.current.plan?.model.items ?? [])
+      .filter((i) => (i.level === "requirement" || i.level === "bug") && !i.outside)
+      .map((i) => {
+        const fields = { ...raw.get(i.id), ...this.draftFields.get(i.id) };
+        const tagText = fields["System.Tags"];
+        const tags =
+          typeof tagText === "string"
+            ? tagText
+                .split(";")
+                .map((t) => t.trim())
+                .filter(Boolean)
+            : (i.tags ?? []);
+        return {
+          id: i.id,
+          item: { tags, ...(i.areaPath ? { areaPath: i.areaPath } : {}), title: i.title, fields },
+        };
+      });
+  }
+
+  /**
+   * How many requirements and bugs of the release the skill rules being edited give no skill (035/FR-011): the
+   * dialog's count before Save. A field the plan read lacked is read once for them. None: no plan or no Activities.
+   */
+  async unmatchedFor(rules: readonly SkillRule[]): Promise<number | undefined> {
+    const c = this.deps.connection();
+    const b = this.built;
+    const activities = this.capacityData?.activities;
+    if (!c || !b || !activities?.length) return undefined;
+    const wanted = [
+      ...new Set([
+        ...(rules.some((r) => r.source === "tag" || r.source === "tagPrefix")
+          ? ["System.Tags"]
+          : []),
+        ...rules.flatMap((r) => (r.source === "field" && r.field ? [r.field] : [])),
+      ]),
+    ].filter((f) => !this.readSkillFields.includes(f) && !this.draftFieldNames.has(f));
+    const ids = this.skillItems(b).map((s) => s.id);
+    if (wanted.length && ids.length) {
+      for (const w of await readWorkItems(this.deps.gateway, c.org, ids, { fields: wanted }))
+        this.draftFields.set(w.id, { ...this.draftFields.get(w.id), ...w.fields });
+      for (const f of wanted) this.draftFieldNames.add(f);
+    }
+    return unmatchedCount(
+      this.skillItems(b).map((s) => s.item),
+      rules,
+      activities,
+    );
+  }
+
+  /**
+   * The known values for a skill rule of one source (035/FR-020), read only when the dialog asks (a rule of that
+   * source is being edited). Tag: the project's tags (API-WI-13); tag prefix: the prefixes before a `:`; area: the
+   * area paths (API-TEAM-22); field: the picklist fields of the requirement types, then one field's values
+   * (API-PROCX-26); title: the starts of the loaded titles, as patterns. Throws when a read fails.
+   */
+  async skillValues(source: SkillRuleSource, field?: string): Promise<string[]> {
+    const c = this.deps.connection();
+    if (!c) return [];
+    const { gateway } = this.deps;
+    const sort = (v: Iterable<string>) => [...new Set(v)].sort((a, b) => a.localeCompare(b));
+    switch (source) {
+      case "tag":
+        return sort(await projectTags(gateway, c.org, c.project));
+      case "tagPrefix": {
+        const tags = await projectTags(gateway, c.org, c.project);
+        return sort(tags.flatMap((t) => (t.includes(":") ? [t.slice(0, t.indexOf(":") + 1)] : [])));
+      }
+      case "area":
+        return areaItemPaths(await areaTree(gateway, c.org, c.project));
+      case "title": {
+        const out: string[] = [];
+        for (const i of this.current.plan?.model.items ?? []) {
+          if (i.level !== "requirement" && i.level !== "bug") continue;
+          const m = /^\[([^\]]{1,30})\]/.exec(i.title) ?? /^([^:]{1,30}):/.exec(i.title);
+          if (m?.[1]) out.push(i.title.startsWith("[") ? `^\\[${m[1]}\\]` : `^${m[1]}:`);
+        }
+        return sort(out);
+      }
+      case "field": {
+        const types = this.built?.levels.requirement?.types ?? [];
+        const ref = { org: c.org, project: c.project, templateTypeId: c.templateTypeId };
+        if (field) {
+          const lists = await Promise.all(
+            types.map((t) => this.deps.process.activityValues(ref, t, field)),
+          );
+          return sort(lists.flat());
+        }
+        const lists = await Promise.all(types.map((t) => typeFields(gateway, c.org, c.project, t)));
+        return sort(
+          lists.flat().flatMap((f) => (f.allowedValues.length > 0 ? [f.referenceName] : [])),
+        );
+      }
+    }
+  }
+
+  /**
+   * Why the settings cannot be saved (035/FR-005, FR-009), or undefined: the estimate field must be a number field
+   * of the requirement level's types, and Task hours needs the Activity and Remaining Work roles.
+   */
+  async checkCapacity(cfg: ProjectCapacity): Promise<string | undefined> {
+    const b = this.built;
+    const c = this.deps.connection();
+    if (!b || !c) return undefined; // nothing loaded to check against
+    if (cfg.mode === "taskHours" && !(b.remainingField && b.activityField))
+      return "Task hours needs the Activity and Remaining Work fields, and this process does not have both.";
+    if (cfg.estimateField) {
+      const types = b.levels.requirement?.types ?? [];
+      const fields = await this.readTypeFieldTypes(c, types);
+      const ref = cfg.estimateField.toLowerCase();
+      const ok =
+        types.length > 0 &&
+        types.every((t) => {
+          for (const [name, members] of fields) {
+            if (name.toLowerCase() !== t.toLowerCase()) continue;
+            for (const [f, kind] of members)
+              if (f.toLowerCase() === ref) return kind === "double" || kind === "integer";
+          }
+          return false;
+        });
+      if (!ok)
+        return `${cfg.estimateField} is not a number field of every ${b.levels.requirement?.name ?? "requirement"} type.`;
+    }
+    return undefined;
+  }
+
+  /** The fields the skill rules read (035/FR-011): none unless a capacity mode is set and a rule uses them. */
+  private skillRuleFields(c: Connection): string[] {
+    const cfg = readCapacitySettings(this.deps.capacity?.(), `${c.org}/${c.project}`);
+    if (!cfg.mode) return [];
+    const rules = cfg.skillRules;
+    return [
+      ...(rules.some((r) => r.source === "tag" || r.source === "tagPrefix") ? ["System.Tags"] : []),
+      ...rules.flatMap((r) => (r.source === "field" && r.field ? [r.field] : [])),
+    ];
+  }
+
+  private setCapacity(data: CapacityData): void {
+    this.capacityData = data;
+    this.changed.fire({ kind: "capacity" });
+  }
+
+  private async loadCapacity(): Promise<void> {
+    const c = this.deps.connection();
+    const b = this.built;
+    if (!c || !b || !this.capacityShown) return;
+    const generation = ++this.capacityGeneration;
+    const cfg = readCapacitySettings(this.deps.capacity?.(), `${c.org}/${c.project}`);
+    if (!cfg.mode) {
+      this.setCapacityBusy(false);
+      this.setCapacity({
+        availability: [],
+        loads: [],
+        velocity: [],
+        activities: [],
+        ...this.flags(b, cfg),
+      });
+      return;
+    }
+    this.setCapacityBusy(true);
+    try {
+      const data = await withFeature(FEATURE, () => this.buildCapacity(c, b, cfg));
+      if (generation === this.capacityGeneration) this.setCapacity(data);
+    } catch {
+      // A failed read keeps what is drawn: load only, never a false warning (II).
+    } finally {
+      if (generation === this.capacityGeneration) this.setCapacityBusy(false);
+    }
+  }
+
+  /** The reads of the mode (held ones are free), then availability, loads and velocity from the pure modules. */
+  private async buildCapacity(
+    c: Connection,
+    b: Built,
+    cfg: ProjectCapacity,
+  ): Promise<CapacityData> {
+    const mode = cfg.mode;
+    const today = (this.deps.today ?? (() => dayOfDate(new Date())))();
+    const taskHours = mode === "taskHours";
+    const taskTypes = b.levels.task?.types ?? [];
+    const requirementTypes = b.levels.requirement?.types ?? [];
+    const estimateField = cfg.estimateField ?? b.effortField;
+    const velocitySprints = cfg.conversion.kind === "velocity" ? cfg.conversion.sprints : 0;
+
+    const teams = b.teams.flatMap((t) => {
+      const info = b.people.find((p) => p.name === t.name);
+      if (!info) return [];
+      const inRelease = sprintsInRelease(b.release, t.sprints);
+      // The Capacity pages: from the team's current sprint to the release's end, by iteration id.
+      const sprints = inRelease.map((s) => ({
+        s,
+        id: info.sprints.find((x) => x.path.toLowerCase() === s.path.toLowerCase())?.id,
+      }));
+      const pages = sprints.flatMap(({ s, id }) => (s.end >= today && id ? [{ id }] : []));
+      const past = velocitySprints > 0 ? lastPastSprints(t.sprints, today, velocitySprints) : [];
+      const next = nextSprintStart(t.sprints, today);
+      return [
+        {
+          sprints,
+          working: info.workingDays,
+          team: {
+            id: info.id,
+            name: t.name,
+            areas: t.areas.map((a) => ({
+              field: t.field,
+              value: a.value,
+              includeChildren: a.includeChildren,
+            })),
+            pages,
+            taskPaths: inRelease.map((s) => s.path),
+            pastPaths: past.map((s) => s.path),
+            ...(next === undefined ? {} : { velocityUntil: next * 86_400_000 }),
+          },
+        },
+      ];
+    });
+
+    const planItems = (this.current.plan?.model.items ?? []).filter(
+      (i) => (i.level === "requirement" || i.level === "bug") && !i.outside && i.team,
+    );
+    const request: CapacityRequest = {
+      org: c.org,
+      project: c.project,
+      projectId: c.projectId,
+      teams: teams.map((t) => t.team),
+      ...(taskHours && taskTypes.length > 0
+        ? {
+            tasks: {
+              types: taskTypes,
+              removedStates: removedStates(b.process),
+              ...(b.remainingField ? { remainingField: b.remainingField } : {}),
+              ...(b.activityField ? { activityField: b.activityField } : {}),
+            },
+          }
+        : {}),
+      ...(!taskHours && velocitySprints > 0 && estimateField && requirementTypes.length > 0
+        ? {
+            velocity: {
+              types: requirementTypes,
+              completedStates: completedStates(b.process, requirementTypes),
+              estimateField,
+            },
+          }
+        : {}),
+      // The assignee comes with the plan; only an estimate field other than the plan's effort needs a read.
+      ...(!taskHours && cfg.estimateField && cfg.estimateField !== b.effortField
+        ? { items: { ids: planItems.map((i) => i.id), estimateField: cfg.estimateField } }
+        : {}),
+    };
+    const taskType = taskTypes[0];
+    const [read, activities] = await Promise.all([
+      this.people.read(request),
+      taskType && b.activityField
+        ? this.deps.process
+            .activityValues(
+              { org: c.org, project: c.project, templateTypeId: c.templateTypeId },
+              taskType,
+              b.activityField,
+            )
+            .catch(() => [] as string[])
+        : Promise.resolve([] as string[]),
+    ]);
+
+    const availability: Availability[] = [];
+    const people = new Map<string, string>();
+    const signIns = new Map<string, string>();
+    const loads: CapacityLoad[] = [];
+    const velocity: CapacityData["velocity"] = [];
+    for (const { team, sprints, working } of teams) {
+      for (const { s, id } of sprints) {
+        const page = id && s.end >= today ? read.pages.get(`${team.id}/${id}`) : undefined;
+        for (const m of page?.capacity?.teamMembers ?? []) {
+          const person = personKey(m.teamMember);
+          if (!person) continue;
+          if (m.teamMember.displayName) people.set(person, m.teamMember.displayName);
+          if (m.teamMember.uniqueName) signIns.set(person, m.teamMember.uniqueName);
+          availability.push(
+            availabilityOf({
+              team: team.name,
+              member: { person, activities: m.activities ?? [], daysOff: m.daysOff ?? [] },
+              sprint: { path: s.path, start: s.start, finish: s.end },
+              ...(working.length > 0 ? { workingDays: working } : {}),
+              teamDaysOff: page?.teamDaysOff ?? [],
+              ...(taskHours && s.start <= today ? { fromToday: today } : {}),
+            }),
+          );
+        }
+      }
+      for (const row of read.tasks.get(team.id) ?? []) {
+        const category = classify(b.process, row.type, row.state);
+        const amount = row.remaining ?? (category === "Completed" ? 0 : undefined);
+        const item: LoadItem = {
+          id: row.id,
+          category,
+          ...(row.assignee ? { assignee: row.assignee } : {}),
+          ...(row.activity ? { activity: row.activity } : {}),
+          ...(amount === undefined ? {} : { amount }),
+        };
+        loads.push({ team: team.name, sprint: row.sprint, item });
+      }
+      if (!taskHours && cfg.conversion.kind === "velocity") {
+        const totals = read.velocity.get(team.id);
+        const value = totals ? velocityOf(totals, cfg.conversion.sprints) : undefined;
+        velocity.push({ team: team.name, ...(value === undefined ? {} : { value }) });
+      }
+    }
+    if (!taskHours) {
+      for (const i of planItems) {
+        const held = read.items.get(i.id);
+        const amount =
+          cfg.estimateField && cfg.estimateField !== b.effortField ? held?.amount : i.effort;
+        const item: LoadItem = {
+          id: i.id,
+          category: classify(b.process, i.type, i.state),
+          ...(i.assignee ? { assignee: i.assignee.key } : {}),
+          ...(amount === undefined ? {} : { amount }),
+        };
+        loads.push({ team: i.team ?? "", sprint: i.iterationPath, item });
+      }
+    }
+    // The skill of each requirement and bug (FR-011): the first rule that names an allowed Activity.
+    const skills: Record<string, string> = {};
+    let unmatched = 0;
+    for (const { id, item } of this.skillItems(b)) {
+      const skill = skillOf(item, cfg.skillRules, activities);
+      if (skill === undefined) unmatched++;
+      else skills[String(id)] = skill;
+    }
+    return {
+      ...(mode ? { mode } : {}),
+      conversion: cfg.conversion,
+      skills,
+      unmatched,
+      availability,
+      loads,
+      velocity,
+      activities,
+      people: [...people].map(([key, name]) => ({
+        key,
+        name,
+        ...(signIns.has(key) ? { signIn: signIns.get(key) } : {}),
+      })),
+      ...(this.deps.daysOffInMeters?.() ? { daysOffInMeters: true } : {}),
+      ...this.flags(b, cfg),
+    };
+  }
+
+  /** What the dialog needs: the settings as saved, Task hours available, the requirement level's own name, the fields. */
+  private flags(
+    b: Built,
+    cfg: ProjectCapacity,
+  ): Pick<
+    CapacityData,
+    "taskHoursAvailable" | "requirementType" | "settings" | "projectKey" | "estimateFields"
+  > {
+    // The level's default type, not its first one (a process may list another type first).
+    const name = b.levels.requirement?.defaultType ?? b.levels.requirement?.types[0];
+    const c = this.deps.connection();
+    const refs = [b.effortField, cfg.estimateField].filter(
+      (r, i, all): r is string => !!r && all.indexOf(r) === i,
+    );
+    return {
+      taskHoursAvailable: !!(b.remainingField && b.activityField),
+      ...(name ? { requirementType: name } : {}),
+      settings: cfg,
+      ...(c ? { projectKey: `${c.org}/${c.project}` } : {}),
+      estimateFields: refs.map((ref) => ({ ref, name: ref.split(".").pop() ?? ref })),
+    };
+  }
+
   private assemble(b: Built, settings: PlannerSettings): LoadedPlan {
     const model = buildPlannerModel({
       process: b.process,
@@ -643,6 +1144,7 @@ export class PlannerStore {
       model.range?.end ?? 0,
     );
     return {
+      ...(b.effortField ? { effortField: b.effortField } : {}),
       release: b.release,
       releases: b.releases,
       levels: b.levels,
@@ -744,7 +1246,14 @@ export class PlannerStore {
     levels: PlannerLevels,
   ): Promise<WorkItem[]> {
     const { gateway, disk } = this.deps;
-    const head = await readWorkItems(gateway, c.org, ids, { fields: FRESH_FIELDS });
+    // The kept copy holds the fields it was read with: the field list is part of its key (a field added since,
+    // such as the assignee, is read again).
+    const fieldSig = `+${hash([...fields].sort().join(","))}`;
+    // The links between items are read fresh with the revisions: adding one raises no `rev` (API-WI-5).
+    const [head, links] = await Promise.all([
+      readWorkItems(gateway, c.org, ids, { fields: FRESH_FIELDS }),
+      queryLinks(gateway, c.org, c.project, ids),
+    ]);
     const heads = new Map(head.map((h) => [h.id, h]));
     const readable = ids.filter((id) => heads.has(id));
     // The Features and Epics (card and group levels) come with their relations, not with `fields`
@@ -774,7 +1283,8 @@ export class PlannerStore {
       ? await disk.readManyThrough({
           ids: plain,
           perRequest: 200,
-          key: (id) => diskKey(c.org, c.project, "plannerItem", `${id}@${heads.get(id)?.rev ?? 0}`),
+          key: (id) =>
+            diskKey(c.org, c.project, "plannerItem", `${id}@${heads.get(id)?.rev ?? 0}${fieldSig}`),
           read,
           keep: () => ({ final: true }),
         })
@@ -786,7 +1296,9 @@ export class PlannerStore {
       const fields = { ...full.fields, ...h.fields };
       // No parent now: the kept copy's parent is stale (the swap kept the rev).
       if (!("System.Parent" in h.fields)) delete fields["System.Parent"];
-      return [{ id, rev: h.rev, fields } as WorkItem];
+      // A Feature or Epic keeps all its relations (children too); the others get their links.
+      const rels = relations.get(id)?.relations ?? links.get(id) ?? [];
+      return [{ id, rev: h.rev, fields, relations: rels } as WorkItem];
     });
   }
 }

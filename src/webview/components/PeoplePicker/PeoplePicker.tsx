@@ -34,6 +34,12 @@ export interface PeoplePickerProps {
   onRetry?: () => void;
   /** Not connected: the button is disabled. */
   disabled?: boolean;
+  /** The text of the Clear button (default "Clear"), for a picker where Clear means something else. */
+  clearLabel?: string;
+  /** Overrides when Clear is disabled (default: while nothing is chosen). */
+  clearDisabled?: boolean;
+  /** Said when there is nobody to choose and nothing typed. */
+  emptyText?: string;
 }
 
 /** The widest panel, and the space kept between it and the edges of the tab (px, measured at runtime). */
@@ -103,6 +109,9 @@ export function PeoplePicker({
   onClear,
   onRetry,
   disabled,
+  clearLabel = "Clear",
+  clearDisabled,
+  emptyText = "Nobody to choose: your teams have no members.",
 }: PeoplePickerProps) {
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -250,8 +259,12 @@ export function PeoplePicker({
                 </button>
               )}
             </label>
-            <Button variant="link" disabled={picker.count === 0 && !anyTicked} onClick={onClear}>
-              Clear
+            <Button
+              variant="link"
+              disabled={clearDisabled ?? (picker.count === 0 && !anyTicked)}
+              onClick={onClear}
+            >
+              {clearLabel}
             </Button>
           </div>
           <div className={s.lists}>
@@ -262,7 +275,7 @@ export function PeoplePicker({
             )}
             {nothing && !query && (
               <p className={s.empty} role="status">
-                Nobody to choose: your teams have no members.
+                {emptyText}
               </p>
             )}
             {(teams.length > 0 || loading || failed) && (

@@ -2,6 +2,7 @@
 // own write, so a work item someone changed since is not written but reported as a conflict line (FR-014).
 import type { ChangeGroup, ChangeLine, RelationChange } from "../../webview/plannerProtocol";
 import { linkEditOps, reverseEdit, type LinkEdit } from "./linkEdits";
+import { sameIdentity } from "./assignPlan";
 import type { JsonPatchOp } from "./writes";
 
 /** The PATCH of one work item. */
@@ -16,6 +17,8 @@ export interface UndoWrite {
   relation?: RelationChange;
   /** A link edit to put back (034): the opposite edit; the host resolves it on a fresh read (`linkUndoOps`). */
   link?: LinkEdit;
+  /** An assignee to put back (035): the host checks it on a fresh read (`assignUndoOps`). */
+  assign?: { from?: string; to?: string };
 }
 
 export type UndoOutcome =
@@ -36,8 +39,29 @@ export function planUndo(group: ChangeGroup): UndoWrite[] {
   const writes: UndoWrite[] = [];
   for (const [id, lines] of byId) {
     const oldest = new Map<string, string>();
+    // The estimate fields hold numbers: put back as a number, or removed.
+    const estimates = new Map<string, number | undefined>();
+    let assign: { from?: string; to?: string } | undefined;
     for (const line of lines) {
       if (line.relation || line.link) continue;
+      if (line.assign) {
+        // The oldest identity comes back; the latest one is what the fresh read must still show.
+        assign = {
+          ...(assign
+            ? assign.from === undefined
+              ? {}
+              : { from: assign.from }
+            : line.assign.from === undefined
+              ? {}
+              : { from: line.assign.from }),
+          ...(line.assign.to === undefined ? {} : { to: line.assign.to }),
+        };
+        continue;
+      }
+      if (line.estimate) {
+        if (!estimates.has(line.field)) estimates.set(line.field, line.estimate.from);
+        continue;
+      }
       if (!oldest.has(line.field)) oldest.set(line.field, line.old);
     }
     const swaps = lines.flatMap((l) => (l.relation ? [l.relation] : []));
@@ -66,6 +90,22 @@ export function planUndo(group: ChangeGroup): UndoWrite[] {
           ? { op: "remove", path: `/fields/${field}` }
           : { op: "replace", path: `/fields/${field}`, value: old },
       ),
+      ...[...estimates].map(([field, old]): JsonPatchOp =>
+        old === undefined
+          ? { op: "remove", path: `/fields/${field}` }
+          : { op: "add", path: `/fields/${field}`, value: old },
+      ),
+      ...(assign
+        ? [
+            assign.from === undefined
+              ? ({ op: "remove", path: "/fields/System.AssignedTo" } as JsonPatchOp)
+              : ({
+                  op: "replace",
+                  path: "/fields/System.AssignedTo",
+                  value: assign.from,
+                } as JsonPatchOp),
+          ]
+        : []),
     ];
     writes.push({
       id,
@@ -74,6 +114,7 @@ export function planUndo(group: ChangeGroup): UndoWrite[] {
       lines,
       ...(relation ? { relation } : {}),
       ...(link ? { link } : {}),
+      ...(assign ? { assign } : {}),
     });
   }
   return writes.reverse();
@@ -168,4 +209,25 @@ export function linkUndoOps(
   if (!write.link) return write.ops;
   const result = linkEditOps(write.link, { rev: write.rev, relations }, itemUrl);
   return "ops" in result ? result.ops : undefined;
+}
+
+/**
+ * The operations that put an assignee back, from the item as read just now: only while it is still at the revision
+ * our write left and still assigned to the person we set (or to nobody, when we emptied it). Undefined otherwise:
+ * someone changed it since (a conflict line, FR-014).
+ */
+export function assignUndoOps(
+  write: UndoWrite,
+  fresh: { rev: number; assignee?: string },
+): JsonPatchOp[] | undefined {
+  const assign = write.assign;
+  if (!assign) return write.ops;
+  if (fresh.rev !== write.rev) return undefined;
+  if (
+    assign.to === undefined
+      ? fresh.assignee !== undefined
+      : !sameIdentity(fresh.assignee, assign.to)
+  )
+    return undefined;
+  return write.ops;
 }

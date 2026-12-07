@@ -114,15 +114,6 @@
   color: var(--fg-muted);
   font: 600 var(--text-caption-size) / var(--text-caption-line) var(--font-mono);
 }
-/* Editing: the one filled button of the header, in the amber of a warning. */
-.editing,
-.editing:hover {
-  --fill: var(--warning);
-  border-color: var(--warning);
-  background: var(--fill);
-  color: lch(from var(--fill) calc((l - 50) * -1000) 0 0);
-  font-weight: 600;
-}
 .status {
   color: var(--fg-muted);
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);

@@ -8,7 +8,7 @@ import {
   teamAnswer,
 } from "../../../test/fixtures";
 import type { CapacityAnswer } from "../../core/answers";
-import { cardSettings, teamCapacity } from "./work";
+import { areaItemPaths, areaTree, cardSettings, teamCapacity, type AreaNode } from "./work";
 
 describe("cardSettings (API-BOARD-9)", () => {
   it("asks the level's id as the board and keeps the field order per type", async () => {
@@ -108,5 +108,35 @@ describe("teamCapacity (API-TEAM-19)", () => {
       }
     }
     expect(withDaysOff).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("areaTree (API-TEAM-22)", () => {
+  it("asks the tree with $depth and builds the paths a work item has", async () => {
+    const root: AreaNode = {
+      id: 1,
+      name: "My Project",
+      hasChildren: true,
+      children: [
+        {
+          id: 2,
+          name: "Team A",
+          hasChildren: true,
+          children: [{ id: 3, name: "UI", hasChildren: false }],
+        },
+        { id: 4, name: "Team B", hasChildren: false },
+      ],
+    };
+    const { gateway, calls } = makeGateway([{ body: root }]);
+    const tree = await areaTree(gateway, "o", "My Project");
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url.pathname).toBe("/o/My%20Project/_apis/wit/classificationnodes/areas");
+    expect(calls[0]!.url.searchParams.get("$depth")).toBe("10");
+    expect(areaItemPaths(tree)).toEqual([
+      "My Project",
+      "My Project\\Team A",
+      "My Project\\Team A\\UI",
+      "My Project\\Team B",
+    ]);
   });
 });

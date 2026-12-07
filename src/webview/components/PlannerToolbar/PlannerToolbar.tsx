@@ -30,6 +30,8 @@ export interface PlannerToolbarProps {
   onToday?: () => void;
   /** ← and →: one sprint of the first cadence back or forward. */
   onMove?: (direction: "back" | "forward") => void;
+  /** Opens the Capacity planner beside this tab (035); the button shows when this is given. */
+  onCapacityPlanner?: () => void;
 }
 
 function Choice<T extends string>({
@@ -81,6 +83,7 @@ export function PlannerToolbar({
   onZoom,
   onToday,
   onMove,
+  onCapacityPlanner,
 }: PlannerToolbarProps) {
   const at = clampStep(step);
   const px = ZOOM_STEPS[at] ?? DEFAULT_PX_PER_WEEK;
@@ -106,6 +109,15 @@ export function PlannerToolbar({
         ]}
         onChange={onDensity}
       />
+      {onCapacityPlanner && (
+        <Button
+          variant="mini"
+          label="Show the Capacity planner beside this tab"
+          onClick={onCapacityPlanner}
+        >
+          Capacity planner
+        </Button>
+      )}
       <span className={s.nav} role="group" aria-label="Zoom and position">
         <Button
           variant="icon"

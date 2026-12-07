@@ -178,6 +178,12 @@
         }
       },
       {
+        "command": "romeo-azdo.capacityPlanner.open",
+        "title": "Open the capacity planner",
+        "category": "Romeo",
+        "icon": "$(organization)"
+      },
+      {
         "command": "romeo-azdo.statusBar.open",
         "title": "Open the work item of the branch",
         "category": "Romeo"
@@ -555,6 +561,11 @@
         "command": "romeo-azdo.planner.linkDelete",
         "title": "Delete link",
         "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.planner.assignTo",
+        "title": "Assign to…",
+        "category": "Romeo"
       }
     ],
     "menus": {
@@ -573,6 +584,11 @@
           "command": "romeo-azdo.planner.open",
           "when": "view == romeo-azdo.myWork",
           "group": "navigation@3"
+        },
+        {
+          "command": "romeo-azdo.capacityPlanner.open",
+          "when": "view == romeo-azdo.myWork",
+          "group": "navigation@4"
         },
         {
           "command": "romeo-azdo.refresh",
@@ -846,6 +862,11 @@
           "command": "romeo-azdo.planner.linkDelete",
           "when": "webviewId == 'romeo-azdo.planner' && planEditing && plannerLink =~ /^(dependency|related)$/",
           "group": "planner_link@3"
+        },
+        {
+          "command": "romeo-azdo.planner.assignTo",
+          "when": "webviewId =~ /^(romeo-azdo\\.planner|romeo-azdo\\.capacityPlanner)$/ && plannerCard && planEditing && pbiMode",
+          "group": "planner_card@1"
         }
       ],
       "commandPalette": [
@@ -1007,6 +1028,10 @@
         },
         {
           "command": "romeo-azdo.planner.linkDelete",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.planner.assignTo",
           "when": "false"
         }
       ]
@@ -1750,6 +1775,23 @@
             "scope": "application",
             "order": 7,
             "markdownDescription": "The reference names (not the display names) of the fields that hold the start and target dates of Features and Epics, for example `{ \"start\": \"Microsoft.VSTS.Scheduling.StartDate\", \"target\": \"Microsoft.VSTS.Scheduling.TargetDate\" }`. Empty: the planner never writes dates. A reference name is used for a type only when that type has it as a date field."
+          },
+          "romeo-azdo.planner.capacity": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object"
+            },
+            "default": {},
+            "scope": "application",
+            "order": 8,
+            "markdownDescription": "The capacity settings of the planner, by project (`organization/project`): `mode` (`taskHours` or `pbiEstimates`; none: the capacity features are off), `estimateField`, `conversion`, `checkPersonActivities`, `skillRules` and `hiddenPeople` (person keys left out of the Capacity planner: team members who need no planning; a person who still has items in the release stays). Written by the Capacity settings screen of the planner."
+          },
+          "romeo-azdo.planner.daysOffInMeters": {
+            "type": "boolean",
+            "default": false,
+            "scope": "application",
+            "order": 9,
+            "markdownDescription": "The load meters of the planner count days off: the capacity of a person with days off is shown reduced, as the Capacity page does."
           }
         }
       },

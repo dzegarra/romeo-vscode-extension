@@ -1,0 +1,394 @@
+/* The People layout (035). Lane and card positions are runtime values (inline top/left/width/height). */
+.board {
+  position: relative;
+  box-sizing: border-box;
+  background: var(--page, var(--bg));
+}
+
+.axis {
+  position: sticky;
+  top: 0;
+  z-index: 7;
+  display: flex;
+  background: var(--page, var(--bg));
+}
+
+/* Fixed at the left and above the sprints that scroll under it, as the Release planner's axis label */
+.corner {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex: none;
+  align-items: center;
+  box-sizing: border-box;
+  padding-left: var(--space-3);
+  background: var(--page, var(--bg));
+}
+/* The teams of one cadence: a badge each, in one line. */
+.badges {
+  gap: var(--space-1\.5);
+  overflow: hidden;
+}
+
+.column {
+  flex: none;
+  box-sizing: border-box;
+  padding: 0 var(--space-2);
+  color: var(--fg-muted);
+  font: 500 var(--text-caption-size) / 28px var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.fold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.setSkills {
+  height: 20px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--link);
+  font: 400 var(--text-caption-size) / 18px var(--font-sans);
+  cursor: pointer;
+}
+
+.setSkills {
+  border-color: var(--warning);
+  color: var(--warning-fg);
+  pointer-events: auto;
+}
+
+.fold:hover,
+.setSkills:hover {
+  background: var(--raised-hover);
+}
+
+.fold:focus-visible,
+.setSkills:focus-visible,
+.more:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.body {
+  position: relative;
+}
+
+/* A section or a group: its header row, then its lanes; in the flow, so the header can stick */
+.band {
+  position: relative;
+}
+
+/* The lanes of a band: placed inside it (inline top), under its header row */
+.lanes {
+  position: relative;
+}
+
+/* A header row (a team, a skill group, a person): opaque, it stays under the axis (inline top) while its lanes
+   scroll under it */
+.rail {
+  position: sticky;
+  z-index: 6;
+  box-sizing: border-box;
+  border-top: 1px solid var(--hairline);
+  --row-bg: var(--page, var(--bg));
+  background: var(--row-bg);
+  pointer-events: none;
+}
+
+/* A section's header (a team, a person): a subtle tint and a stronger line above, as the design's person rows */
+.sectionRow {
+  --row-bg: color-mix(in oklab, var(--page, var(--bg)), var(--fg) 4%);
+  border-top-color: var(--hairline-strong);
+}
+
+/* Fixed at the left, as the labels are, and above the bars and sprint names that scroll under it */
+.group {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: max-content;
+  min-width: var(--label-width);
+  height: 22px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  background: var(--row-bg, var(--page, var(--bg)));
+}
+
+/* A group's name (a skill): in capitals, as the design's */
+.groupName {
+  color: var(--fg-muted);
+  font: 600 var(--text-caption-size) / var(--text-meta-line) var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* A section's name (a team, a person): larger, in the text colour, as typed */
+.sectionRow .groupName {
+  color: var(--fg);
+  font: 600 var(--text-group-size) / 18px var(--font-display);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.warn {
+  color: var(--warning-fg);
+}
+
+.groupSub {
+  color: var(--fg-subtle);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  white-space: nowrap;
+}
+
+/* A row of the table (the design): the page's colour, a hairline above, edge to edge */
+.lane {
+  --lane-bg: var(--page, var(--bg));
+  position: absolute;
+  left: 0;
+  box-sizing: border-box;
+  width: 100%;
+  border-top: 1px solid var(--hairline);
+  background: var(--lane-bg);
+}
+
+/* The label column: opaque, in the row's colour, so the cards and bars scroll under it */
+.labels {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  box-sizing: border-box;
+  width: var(--label-width);
+  height: 100%;
+  border-right: 1px solid var(--hairline-strong);
+  background: var(--lane-bg);
+}
+
+.meter,
+.item,
+.moreSlot {
+  position: absolute;
+  z-index: 2;
+}
+
+.more {
+  height: 18px;
+  padding: 0 var(--space-1\.5);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / 18px var(--font-sans);
+  cursor: pointer;
+}
+
+.more:hover {
+  background: var(--raised-hover);
+}
+
+.over {
+  color: var(--danger);
+}
+
+/* Drawn over the cards; the pointer goes through, the layer's own tags take it back */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-6);
+  color: var(--fg-muted);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+  text-align: center;
+}
+
+.note b {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* One row per cadence: the badge of its first team, then its sprints at their own widths */
+.axisRows {
+  position: sticky;
+  top: 0;
+  z-index: 7;
+  background: var(--page, var(--bg));
+}
+
+.axisRows .axis {
+  position: static;
+}
+
+.dateRow {
+  box-sizing: border-box;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline-strong);
+}
+
+.cornerFold {
+  margin-left: auto;
+  padding-right: var(--space-2);
+}
+
+.span {
+  position: relative;
+  flex: none;
+}
+
+.sprint {
+  position: absolute;
+  top: 0;
+  display: flex;
+  gap: var(--space-1\.5);
+  align-items: baseline;
+  overflow: hidden;
+  white-space: nowrap;
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 28px;
+}
+
+.sprint b {
+  color: var(--fg);
+  font: 600 var(--text-caption-size) / 28px var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.current {
+  background: color-mix(in oklab, var(--page, var(--bg)), var(--link) 7%);
+  box-shadow: inset 0 -2px 0 var(--link);
+}
+
+.current b {
+  color: var(--link);
+}
+
+/* The thick bar of a band, over the span of its sprint */
+.bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+}
+
+.bar > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.axisLabel {
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / 28px var(--font-sans);
+}
+
+/* A hairline at the start of each sprint of the team's lanes */
+.divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--hairline);
+  pointer-events: none;
+}
+
+/* The sprint's name in the header of its team */
+.start {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  color: var(--fg-muted);
+  font: 600 var(--text-caption-size) / 22px var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* "7 of 10 days left" after the current sprint's name */
+.startNote {
+  margin-left: var(--space-1\.5);
+  color: var(--fg-muted);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* A drag over the lanes (035/FR-015): nothing shifts; a dashed outline inside it, blue, or red where the drop is refused */
+.dropOk,
+.dropNo {
+  outline: 1.5px dashed var(--link);
+  outline-offset: -3px;
+}
+
+.dropNo {
+  outline-color: var(--danger);
+}
+
+.zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.zoneOn {
+  z-index: 1;
+  background: color-mix(in oklab, transparent, var(--link) 9%);
+}
+
+.dropNo .zoneOn {
+  background: color-mix(in oklab, transparent, var(--danger) 8%);
+}
+
+.dropLabel {
+  position: absolute;
+  /* Under the meter (16 px and its gap on the 8 px padding), not over it; as wide as its words, past the column */
+  top: 28px;
+  left: var(--space-1);
+  width: max-content;
+  max-width: 320px;
+  overflow: hidden;
+  padding: 0 var(--space-1\.5);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  color: var(--link);
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dropNo .dropLabel {
+  border-color: color-mix(in oklab, var(--page, var(--bg)), var(--danger) 45%);
+  background: color-mix(in oklab, var(--page, var(--bg)), var(--danger) 16%);
+  color: var(--danger);
+}

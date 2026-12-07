@@ -107,6 +107,10 @@ function setup(
     plan?: LoadedPlan;
     dates?: (gateway: PlannerWriterDeps["gateway"]) => NonNullable<PlannerWriterDeps["dates"]>;
     fields?: (id: number) => Record<string, unknown>;
+    capacity?: PlannerWriterDeps["capacity"];
+    meters?: PlannerWriterDeps["meters"];
+    estimateOf?: PlannerWriterDeps["estimateOf"];
+    personOf?: PlannerWriterDeps["personOf"];
   } = {},
 ) {
   const patches: Patch[] = [];
@@ -169,6 +173,10 @@ function setup(
     process: () => Promise.resolve(process),
     ...(opts.dates ? { dates: opts.dates(gateway) } : {}),
     ...(opts.teamDays ? { teamDays: opts.teamDays } : {}),
+    ...(opts.capacity ? { capacity: opts.capacity } : {}),
+    ...(opts.meters ? { meters: opts.meters } : {}),
+    ...(opts.personOf ? { personOf: opts.personOf } : {}),
+    ...(opts.estimateOf ? { estimateOf: opts.estimateOf } : {}),
     storage: {
       get: <T>(k: string) => store.get(k) as T | undefined,
       update: (k, v) => void store.set(k, v),
@@ -845,5 +853,161 @@ describe("PlannerWriter dropOnFeature, several (033/FR-010)", () => {
     await all.writer.dropOnFeature([1, 1], 30, "A"); // one id: refuses as a single drop
     expect(all.patches).toEqual([]);
     expect(all.posted.at(-1)).toMatchObject({ type: "error" });
+  });
+});
+
+const pbi = { mode: "pbiEstimates", estimateField: "F.Effort" } as const;
+const ann = { uniqueName: "ann@x", displayName: "Ann" };
+
+describe("PlannerWriter assignDrop (035/FR-015)", () => {
+  it("asks, then one PATCH with replace assignee and the sprint; Undo checks a fresh read", async () => {
+    const { writer, patches, posted } = setup({
+      capacity: () => pbi,
+      fields: () => ({ "System.AssignedTo": ann }),
+    });
+    await writer.assignDrop([1], "bo@x", TO);
+    expect(patches).toEqual([]);
+    expect(posted.at(-1)).toMatchObject({
+      type: "moveDialog",
+      dialog: { lines: [{ label: "#1", text: "Ann \u2192 bo@x \u00b7 Sprint 1 \u2192 Sprint 2" }] },
+    });
+    await writer.confirm();
+    expect(patches).toHaveLength(1);
+    expect(patches[0]?.body).toEqual([
+      { op: "test", path: "/rev", value: 5 },
+      { op: "replace", path: "/fields/System.AssignedTo", value: "bo@x" },
+      { op: "add", path: "/fields/System.IterationPath", value: TO },
+    ]);
+    const lines = writer.changes()[0]!.lines;
+    expect(lines.map((l) => l.assign ?? l.field)).toEqual([
+      { from: "ann@x", to: "bo@x" },
+      "System.IterationPath",
+    ]);
+  });
+
+  it("a lane's identity id is written as the person's sign-in name; the dialog shows their name", async () => {
+    const id = "5f1c2a9e-0000-4000-8000-000000000001";
+    const { writer, patches, posted } = setup({
+      capacity: () => pbi,
+      fields: () => ({}),
+      personOf: (key) => (key === id ? { signIn: "bo@x", name: "Bo" } : undefined),
+    });
+    await writer.assignDrop([1], id);
+    expect(posted.at(-1)).toMatchObject({
+      type: "moveDialog",
+      dialog: { title: "Give #1 to Bo?", lines: [{ label: "#1", text: "unassigned \u2192 Bo" }] },
+    });
+    await writer.confirm();
+    expect(patches[0]?.body).toContainEqual({
+      op: "replace",
+      path: "/fields/System.AssignedTo",
+      value: "bo@x",
+    });
+  });
+
+  it("the sprint can be named, and the dialog has the new person's capacity line", async () => {
+    const meter = {
+      unit: "" as const,
+      done: 0,
+      inProgress: 2,
+      notStarted: 6,
+      notEstimated: 0,
+      capacity: 10,
+      over: false,
+    };
+    const asked: string[][] = [];
+    const { writer, posted } = setup({
+      capacity: () => pbi,
+      fields: () => ({ "System.AssignedTo": ann }),
+      meters: (person, team, path) => {
+        asked.push([person, team, path]);
+        return meter;
+      },
+      estimateOf: () => 3,
+    });
+    await writer.assignDrop([1], "bo@x", "Sprint 2");
+    expect(asked).toEqual([["bo@x", "A", TO]]);
+    expect(posted.at(-1)).toMatchObject({
+      type: "moveDialog",
+      dialog: {
+        lines: expect.arrayContaining([
+          expect.objectContaining({
+            label: "bo@x \u00b7 Sprint 2",
+            text: "8/10 \u2192 11/10, over",
+          }),
+        ]),
+      },
+    });
+  });
+
+  it("Undo is a conflict line when the item changed since our write", async () => {
+    let reads = 0;
+    const { writer, patches } = setup({
+      capacity: () => pbi,
+      // The first read is before our write; the fake's fresh read answers revision 5, not the 101 we left.
+      fields: () => ({ "System.AssignedTo": reads++ === 0 ? ann : { uniqueName: "bo@x" } }),
+    });
+    await writer.assignDrop([1], "bo@x", TO);
+    await writer.confirm();
+    await writer.undo("g1");
+    expect(patches).toHaveLength(1);
+    expect(writer.changes()[0]?.error).toContain("changed by someone else");
+  });
+
+  it("refuses outside PBI estimates, a sprint of another team, and nothing to change", async () => {
+    const off = setup({ capacity: () => ({ mode: "taskHours" }) });
+    await off.writer.assignDrop([1], "bo@x");
+    const none = setup({ capacity: () => pbi });
+    await none.writer.assignDrop([1]);
+    await none.writer.assignDrop([1], undefined, "P\\R\\Elsewhere");
+    await none.writer.assignDrop([2], "bo@x"); // a Feature
+    await none.writer.assignDrop([99], "bo@x");
+    expect(off.posted.filter((m) => m.type === "error")).toHaveLength(1);
+    expect(none.posted.filter((m) => m.type === "error")).toHaveLength(4);
+    expect(none.posted.some((m) => m.type === "moveDialog")).toBe(false);
+    const same = setup({
+      capacity: () => pbi,
+      fields: () => ({ "System.AssignedTo": { uniqueName: "bo@x" } }),
+    });
+    await same.writer.assignDrop([1], "bo@x");
+    expect(same.posted.at(-1)).toMatchObject({ type: "error" });
+    expect(same.patches).toEqual([]);
+  });
+});
+
+describe("PlannerWriter writeEstimate (035/FR-016)", () => {
+  it("writes test /rev and add of the estimate field; Undo puts the old number back", async () => {
+    const { writer, patches } = setup({
+      capacity: () => pbi,
+      fields: () => ({ "F.Effort": 3 }),
+    });
+    await writer.writeEstimate(1, 8);
+    expect(patches[0]?.body).toEqual([
+      { op: "test", path: "/rev", value: 5 },
+      { op: "add", path: "/fields/F.Effort", value: 8 },
+    ]);
+    expect(writer.changes()[0]?.lines[0]).toMatchObject({
+      field: "F.Effort",
+      estimate: { from: 3, to: 8 },
+    });
+    await writer.undo("g1");
+    expect(patches[1]?.body).toEqual([
+      { op: "test", path: "/rev", value: 101 },
+      { op: "add", path: "/fields/F.Effort", value: 3 },
+    ]);
+  });
+
+  it("an empty value removes the field; no field or a Feature is refused", async () => {
+    const { writer, patches } = setup({ capacity: () => pbi, fields: () => ({ "F.Effort": 3 }) });
+    await writer.writeEstimate(1, null);
+    expect(patches[0]?.body).toEqual([
+      { op: "test", path: "/rev", value: 5 },
+      { op: "remove", path: "/fields/F.Effort" },
+    ]);
+    const bad = setup({ capacity: () => ({ mode: "pbiEstimates" }) });
+    await bad.writer.writeEstimate(1, 2);
+    await bad.writer.writeEstimate(2, 2);
+    expect(bad.posted.filter((m) => m.type === "error")).toHaveLength(2);
+    expect(bad.patches).toEqual([]);
   });
 });

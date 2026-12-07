@@ -1,5 +1,6 @@
+import type { ProjectCapacity } from "../core/planner/people/settings";
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (plan Data)
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { makeGateway } from "../../test/support/fakeGateway";
 import { loadFixture, projectFixture } from "../../test/fixtures";
 import type { DiskEntry, DiskMetadata, DiskStore } from "../azdo/diskCache";
@@ -51,12 +52,18 @@ interface Answers {
 
 const bodyOf = (init: RequestInit): string => (typeof init.body === "string" ? init.body : "");
 
-function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[] } = {}) {
+function setup(
+  over: { settings?: Partial<PlannerSettings>; wiql?: () => number[]; capacity?: unknown } = {},
+) {
+  const capacity = { raw: over.capacity };
   const batches: { ids: number[]; fields?: string[]; $expand?: string }[] = [];
   const wiqls: string[] = [];
   const revs = new Map<number, number>();
   const answers: Answers = { changed: [], links: [], inPlan: [] };
   const kids = new Map<number, number[]>([[271, [211, 215, 28]]]);
+  /** Dependency links the link query answers: [predecessor, successor]. */
+  const deps: [number, number][] = [];
+  const linkQueries: string[] = [];
   const { gateway, calls } = makeGateway((url, init) => {
     const path = decodeURIComponent(url.pathname);
     if (path.endsWith("/_apis/teams")) return { body: loadFixture("_org/myTeams.json") };
@@ -70,7 +77,33 @@ function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[
       return { body: loadFixture(`${FX}/iteration-tree.json`) };
     if (path.endsWith("/_apis/wit/wiql")) {
       const body = JSON.parse(bodyOf(init)) as { query: string };
+      if (body.query.includes("FROM WorkItemLinks")) {
+        linkQueries.push(body.query);
+        return {
+          body: {
+            workItemRelations: deps.flatMap(([from, to]) => [
+              {
+                rel: null,
+                source: null,
+                target: { id: from, url: `https://x/_apis/wit/workItems/${from}` },
+              },
+              {
+                rel: "System.LinkTypes.Dependency-Forward",
+                source: { id: from },
+                target: { id: to, url: `https://x/_apis/wit/workItems/${to}` },
+              },
+              {
+                rel: "System.LinkTypes.Dependency-Reverse",
+                source: { id: to },
+                target: { id: from, url: `https://x/_apis/wit/workItems/${from}` },
+              },
+            ]),
+          },
+        };
+      }
       wiqls.push(body.query);
+      if (body.query.includes("IN ('Task')") || body.query.includes("IN ('Done')"))
+        return { body: { asOf: "x", workItems: [{ id: 9001 }, { id: 9002 }] } };
       const ids = body.query.includes("ChangedDate")
         ? answers.changed
         : body.query.includes("ORDER BY")
@@ -96,6 +129,14 @@ function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[
           value: [
             { referenceName: "System.Title", name: "Title", alwaysRequired: true },
             ...(typeFieldsOf === "Epic" ? [] : [{ referenceName: "My.Start", name: "Start" }]),
+            ...(typeFieldsOf === "Task"
+              ? [
+                  {
+                    referenceName: "Microsoft.VSTS.Common.Activity",
+                    allowedValues: ["Design", "Development"],
+                  },
+                ]
+              : []),
             { referenceName: "My.Text", name: "Text" },
           ],
         },
@@ -111,6 +152,25 @@ function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[
         $expand?: string;
       };
       batches.push(body);
+      if (body.ids.every((id) => id >= 9000))
+        return {
+          body: {
+            value: body.ids.map((id) => ({
+              id,
+              rev: 1,
+              url: "",
+              fields: {
+                "System.WorkItemType": "Task",
+                "System.State": "To Do",
+                "System.IterationPath": `${p.name}\\Release 1\\C Sprint 2`,
+                "System.AssignedTo": { id: "u1", uniqueName: "u1@x.test" },
+                "Microsoft.VSTS.Scheduling.RemainingWork": 5,
+                "Microsoft.VSTS.Common.Activity": "Development",
+                "Microsoft.VSTS.Scheduling.Effort": 3,
+              },
+            })),
+          },
+        };
       if (body.$expand)
         return {
           body: {
@@ -139,6 +199,19 @@ function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[
         },
       };
     }
+    if (path.endsWith("/capacities"))
+      return {
+        body: {
+          teamMembers: [
+            {
+              teamMember: { id: "u1", displayName: "U1", uniqueName: "u1@x.test" },
+              activities: [{ capacityPerDay: 6, name: "Development" }],
+              daysOff: [],
+            },
+          ],
+        },
+      };
+    if (path.endsWith("/teamdaysoff")) return { body: { daysOff: [] } };
     const team = plannerTeams.find((t) => path.includes(`/${t.id}/_apis/work/`));
     if (team) {
       const file = path.endsWith("/backlogconfiguration")
@@ -171,6 +244,7 @@ function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[
     process: new ProcessStore(gateway),
     connection: () => connection,
     settings: () => settings,
+    capacity: () => capacity.raw,
     followed: () => undefined,
     storage: {
       get: <T>(key: string) => memory.get(key) as T | undefined,
@@ -182,7 +256,21 @@ function setup(over: { settings?: Partial<PlannerSettings>; wiql?: () => number[
     disk: new DiskCache(disk.store),
     today: () => dayOfDate(new Date("2026-12-08")),
   });
-  return { store, calls, batches, wiqls, revs, memory, gateway, disk, answers, settings };
+  return {
+    store,
+    calls,
+    batches,
+    wiqls,
+    revs,
+    memory,
+    gateway,
+    disk,
+    answers,
+    settings,
+    deps,
+    linkQueries,
+    capacity,
+  };
 }
 
 const full = (b: { fields?: string[] }): boolean => b.fields?.includes("System.Title") ?? false;
@@ -223,12 +311,29 @@ describe("planner store: load (032 FR-015)", () => {
     expect(own.every((r) => r.feature === "releasePlanner")).toBe(true);
   });
 
+  it("reads the links fresh at each load: a dependency added with no new rev shows", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    expect(t.linkQueries.length).toBeGreaterThan(0);
+    expect(t.linkQueries[0]).toContain("System.LinkTypes.Dependency-Forward");
+    expect(
+      t.store.state.plan!.snapshot.items.find((i) => i.id === 354)?.predecessorIds,
+    ).toBeUndefined();
+    await new Promise((r) => setTimeout(r, 0));
+    t.deps.push([353, 354]); // linked in Azure DevOps: no rev changes (API-WI-5)
+    await t.store.load();
+    const items = t.store.state.plan!.snapshot.items;
+    expect(items.find((i) => i.id === 354)?.predecessorIds).toEqual([353]);
+  });
+
   it("warm reload: the metadata is cached and only the changed items are read in full", async () => {
     const t = setup();
     t.store.setVisible(true);
     await t.store.load();
     await new Promise((r) => setTimeout(r, 0)); // the disk writes are not awaited
     const before = t.calls.length;
+    const linksBefore = t.linkQueries.length;
     t.batches.length = 0;
     t.revs.set(353, 99); // changed in Azure DevOps
     await t.store.load();
@@ -236,7 +341,11 @@ describe("planner store: load (032 FR-015)", () => {
     expect(requests.filter((r) => r.endsWith("/_apis/work/teamsettings")).length).toBe(0);
     expect(requests.some((r) => r.includes("/_apis/work/"))).toBe(false);
     expect(requests.some((r) => r.includes("classificationnodes"))).toBe(false);
-    expect(requests.filter((r) => r.endsWith("/wiql"))).toHaveLength(1);
+    // The plan query, and the links (read fresh at each round, API-WI-5)
+    expect(requests.filter((r) => r.endsWith("/wiql"))).toHaveLength(
+      1 + t.linkQueries.length - linksBefore,
+    );
+    expect(t.linkQueries.length).toBeGreaterThan(linksBefore);
     const fulls = t.batches.filter(full);
     expect(fulls).toHaveLength(1);
     expect(fulls[0]!.ids).toEqual([353]);
@@ -520,5 +629,184 @@ describe("planner store: link edits in place (034)", () => {
     expect(snap().find((i) => i.id === 215)?.predecessorIds ?? []).not.toContain(211);
     expect(items().find((i) => i.id === 215)?.predecessorIds).not.toContain(211);
     expect(items().find((i) => i.id === 211)?.successorIds).not.toContain(215);
+  });
+});
+
+describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
+  const KEY = `example-org/${p.name}`;
+  const capacityCalls = (calls: { url: URL }[]) =>
+    calls.filter((c) => /\/(capacities|teamdaysoff)$/.test(c.url.pathname)).length;
+
+  it("no mode: showing People reads nothing more than the plan", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    const before = t.calls.length;
+    t.store.setCapacityNeeded(true);
+    await new Promise((r) => setTimeout(r, 0));
+    t.store.rebuildCapacity();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(t.calls).toHaveLength(before);
+    expect(t.store.capacity).toMatchObject({
+      availability: [],
+      loads: [],
+      velocity: [],
+      activities: [],
+    });
+    expect(typeof t.store.capacity?.taskHoursAvailable).toBe("boolean");
+  });
+
+  it("refuses an estimate field that is not a number field of the requirement types", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    const base: ProjectCapacity = {
+      conversion: { kind: "velocity", sprints: 3 },
+      checkPersonActivities: false,
+      skillRules: [],
+    };
+    expect(await t.store.checkCapacity({ ...base, estimateField: "My.Text" })).toMatch(
+      /not a number field/,
+    );
+    expect(await t.store.checkCapacity({ ...base })).toBeUndefined();
+  });
+
+  it("refuses Task hours when the process lacks the Activity or Remaining Work role", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    const built = (t.store as unknown as { built: Record<string, unknown> }).built;
+    const base: ProjectCapacity = {
+      mode: "taskHours",
+      conversion: { kind: "velocity", sprints: 3 },
+      checkPersonActivities: false,
+      skillRules: [],
+    };
+    expect(await t.store.checkCapacity(base)).toBeUndefined();
+    for (const role of ["activityField", "remainingField"]) {
+      const kept = built[role];
+      built[role] = undefined;
+      expect(await t.store.checkCapacity(base)).toMatch(/Task hours needs/);
+      expect(await t.store.checkCapacity({ ...base, mode: "pbiEstimates" })).toBeUndefined();
+      built[role] = kept;
+    }
+  });
+
+  it("skillValues: title starts come from the loaded plan, with no request", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    const before = t.calls.length;
+    const values = await t.store.skillValues("title");
+    expect(t.calls.length).toBe(before);
+    expect(Array.isArray(values)).toBe(true);
+  });
+
+  it("a mode reads only while People or the drawer is shown", async () => {
+    const t = setup({ capacity: { [KEY]: { mode: "taskHours" } } });
+    t.store.setVisible(true);
+    await t.store.load();
+    expect(capacityCalls(t.calls)).toBe(0);
+    expect(t.store.capacity).toBeUndefined();
+  });
+
+  it("Task hours: 2 requests per team and sprint, Tasks by WIQL and batch; edits ask for nothing", async () => {
+    const t = setup({ capacity: { [KEY]: { mode: "taskHours" } } });
+    t.store.setVisible(true);
+    await t.store.load();
+    t.store.setCapacityNeeded(true);
+    await vi.waitFor(() => expect(t.store.capacity?.mode).toBe("taskHours"));
+    const data = t.store.capacity!;
+    const pages = capacityCalls(t.calls);
+    expect(pages).toBeGreaterThan(0);
+    expect(pages % 2).toBe(0);
+    expect(data.availability.length).toBeGreaterThan(0);
+    expect(data.availability[0]!.hours["Development"]).toBeGreaterThan(0);
+    expect(data.loads.length).toBeGreaterThan(0);
+    expect(data.loads[0]!.item).toMatchObject({
+      assignee: "u1",
+      activity: "Development",
+      amount: 5,
+    });
+    expect(data.activities).toEqual(["Design", "Development"]);
+    expect(t.wiqls.filter((q) => q.includes("IN ('Task')"))).toHaveLength(2); // one per team
+    const before = t.calls.length;
+    t.capacity.raw = { [KEY]: { mode: "taskHours", checkPersonActivities: true } }; // a hand edit
+    t.store.rebuildCapacity();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(t.calls).toHaveLength(before);
+  });
+
+  it("a rule that needs a field the plan did not read reads the plan again; an edit that does not does not", async () => {
+    const t = setup({ capacity: { [KEY]: { mode: "pbiEstimates" } } });
+    t.store.setVisible(true);
+    await t.store.load();
+    t.store.setCapacityNeeded(true);
+    await vi.waitFor(() => expect(t.store.capacity?.mode).toBe("pbiEstimates"));
+    const tagged = () => t.batches.some((b) => b.fields?.includes("System.Tags"));
+    expect(tagged()).toBe(false);
+    t.capacity.raw = {
+      [KEY]: { mode: "pbiEstimates", skillRules: [{ source: "tag", value: "a" }] },
+    };
+    t.store.rebuildCapacity();
+    await vi.waitFor(() => expect(tagged()).toBe(true));
+    const reads = t.wiqls.length;
+    t.capacity.raw = {
+      [KEY]: { mode: "pbiEstimates", skillRules: [{ source: "tag", value: "b" }] },
+    };
+    t.store.rebuildCapacity();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(t.wiqls).toHaveLength(reads);
+  });
+
+  it("unmatchedFor: the draft rules' count; a field the plan lacked is read once", async () => {
+    const t = setup({ capacity: { [KEY]: { mode: "pbiEstimates" } } });
+    t.store.setVisible(true);
+    await t.store.load();
+    t.store.setCapacityNeeded(true);
+    await vi.waitFor(() => expect(t.store.capacity?.mode).toBe("pbiEstimates"));
+    const activities = t.store.capacity!.activities;
+    expect(activities.length).toBeGreaterThan(0);
+    const all = await t.store.unmatchedFor([]);
+    expect(all).toBe(t.store.capacity!.unmatched);
+    const tagged = () => t.batches.filter((b) => b.fields?.includes("System.Tags")).length;
+    const rules = [{ source: "tag" as const, value: "x", activity: activities[0]! }];
+    expect(await t.store.unmatchedFor(rules)).toBeLessThanOrEqual(all!);
+    expect(tagged()).toBe(1);
+    await t.store.unmatchedFor(rules);
+    expect(tagged()).toBe(1);
+  });
+
+  it("Refresh reads the capacity again, and the read says when it runs", async () => {
+    const t = setup({ capacity: { [KEY]: { mode: "pbiEstimates" } } });
+    const seen: string[] = [];
+    t.store.onDidChange((c) => {
+      if (c.kind === "capacityLoading") seen.push(String(t.store.capacityLoading));
+    });
+    t.store.setVisible(true);
+    await t.store.load();
+    t.store.setCapacityNeeded(true);
+    await vi.waitFor(() => expect(t.store.capacity?.mode).toBe("pbiEstimates"));
+    await vi.waitFor(() => expect(t.store.capacityLoading).toBe(false));
+    expect(seen).toEqual(["true", "false"]);
+    const before = capacityCalls(t.calls);
+    expect(before).toBeGreaterThan(0);
+    await t.store.refresh();
+    await vi.waitFor(() => expect(capacityCalls(t.calls)).toBeGreaterThan(before));
+    await vi.waitFor(() => expect(t.store.capacityLoading).toBe(false));
+    expect(seen).toEqual(["true", "false", "true", "false"]);
+  });
+
+  it("PBI estimates with velocity: Completed state names, one WIQL per team", async () => {
+    const t = setup({
+      capacity: { [KEY]: { mode: "pbiEstimates", conversion: { kind: "velocity", sprints: 3 } } },
+    });
+    t.store.setVisible(true);
+    await t.store.load();
+    t.store.setCapacityNeeded(true);
+    await vi.waitFor(() => expect(t.store.capacity?.mode).toBe("pbiEstimates"));
+    expect(t.wiqls.filter((q) => q.includes("[System.State] IN (")).length).toBeGreaterThan(0);
+    expect(t.wiqls.every((q) => !q.includes("GROUP"))).toBe(true);
+    expect(t.store.capacity!.velocity.map((v) => v.team)).toEqual(["Team B", "Team C"]);
   });
 });

@@ -1,4 +1,5 @@
 import { linkPackageMenus } from "../planner/linkMenu";
+import { assignPackageMenus } from "../planner/people/assignMenu";
 import { flagKey, menuContext, type MenuFlag, type MenuFlags, type MenuTarget } from "./target";
 
 // Every action of the right-click menu, once (017 FR-002). The `webview/context` menus, the
@@ -354,10 +355,12 @@ export function packageMenus(): {
   context: { command: string; when: string; group: string }[];
 } {
   const links = linkPackageMenus();
+  const assign = assignPackageMenus();
   return {
     commands: [
       ...ACTION_CATALOG.map(({ command, title }) => ({ command, title, category: "Romeo" })),
       ...links.commands,
+      ...assign.commands,
     ],
     palette: [
       ...ACTION_CATALOG.filter((e) => !e.palette).map(({ command }) => ({
@@ -365,6 +368,7 @@ export function packageMenus(): {
         when: "false",
       })),
       ...links.palette,
+      ...assign.palette,
     ],
     context: [
       ...ACTION_CATALOG.map((e) => ({
@@ -373,6 +377,7 @@ export function packageMenus(): {
         group: `${e.group}@${String(e.order)}`,
       })),
       ...links.context,
+      ...assign.context,
     ],
   };
 }

@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { dayOfDate, dayToIso, parseDay } from "../core/planner/dates";
+import type { ProjectCapacity } from "../core/planner/people/settings";
 import type { Release, ReleaseNode } from "../core/planner/release";
 import { OPEN_DETAILS } from "../commands/details";
 import { config } from "../vscode/settings";
@@ -11,16 +12,23 @@ import { shellHtml } from "./shell";
 // No serializer is registered.
 
 export const PLANNER_VIEW_TYPE = "romeo-azdo.planner";
+/** The Capacity planner (035): a second panel on the same store, the same page bundle booted with `view: "capacity"`. */
+export const CAPACITY_VIEW_TYPE = "romeo-azdo.capacityPlanner";
 
-export function createPlannerPanel(extensionUri: vscode.Uri): () => PlannerPanelLike {
+function createPanelOf(
+  extensionUri: vscode.Uri,
+  viewType: string,
+  title: string,
+  column: vscode.ViewColumn,
+  rootData: Record<string, string>,
+): () => PlannerPanelLike {
   const root = vscode.Uri.joinPath(extensionUri, "dist", "webview");
   return () => {
-    const panel = vscode.window.createWebviewPanel(
-      PLANNER_VIEW_TYPE,
-      "Release planner",
-      vscode.ViewColumn.Active,
-      { enableScripts: true, retainContextWhenHidden: false, localResourceRoots: [root] },
-    );
+    const panel = vscode.window.createWebviewPanel(viewType, title, column, {
+      enableScripts: true,
+      retainContextWhenHidden: false,
+      localResourceRoots: [root],
+    });
     const icon = (theme: string) =>
       vscode.Uri.joinPath(extensionUri, "media", "icons", `release-planner-${theme}.svg`);
     panel.iconPath = { light: icon("light"), dark: icon("dark") };
@@ -28,10 +36,20 @@ export function createPlannerPanel(extensionUri: vscode.Uri): () => PlannerPanel
       panel.webview.cspSource,
       (file) => panel.webview.asWebviewUri(vscode.Uri.joinPath(root, file)).toString(),
       "planner",
+      rootData,
     );
     return panel;
   };
 }
+
+export const createPlannerPanel = (extensionUri: vscode.Uri): (() => PlannerPanelLike) =>
+  createPanelOf(extensionUri, PLANNER_VIEW_TYPE, "Release planner", vscode.ViewColumn.Active, {});
+
+/** The Capacity planner opens beside the Release planner, so both can be read side by side. */
+export const createCapacityPlannerPanel = (extensionUri: vscode.Uri): (() => PlannerPanelLike) =>
+  createPanelOf(extensionUri, CAPACITY_VIEW_TYPE, "Capacity planner", vscode.ViewColumn.Beside, {
+    view: "capacity",
+  });
 
 const DATE_RANGE = "Date range…";
 
@@ -79,3 +97,42 @@ export async function saveEpicColour(id: number, colour: string): Promise<void> 
 /** The page's `openItem`: the work item in the Details panel. */
 export const openPlannerItem: PlannerFeatureDeps["openItem"] = (id) =>
   vscode.commands.executeCommand(OPEN_DETAILS, id);
+
+/** The page's `capacitySettings`: the entry of the project in `romeo-azdo.planner.capacity` (application scope). */
+export async function saveCapacitySettings(
+  projectKey: string,
+  value: ProjectCapacity,
+): Promise<void> {
+  const raw = config().get<unknown>("planner.capacity");
+  const current =
+    typeof raw === "object" && raw !== null && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {};
+  await config().update(
+    "planner.capacity",
+    { ...current, [projectKey]: value },
+    vscode.ConfigurationTarget.Global,
+  );
+}
+
+/**
+ * The page's `hiddenPeople`: the project's entry of `romeo-azdo.planner.capacity` keeps its other values as they are
+ * and takes the new list (none: the key goes). The setting change makes the host send the capacity again.
+ */
+export async function saveHiddenPeople(projectKey: string, people: string[]): Promise<void> {
+  const raw = config().get<unknown>("planner.capacity");
+  const current =
+    typeof raw === "object" && raw !== null && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {};
+  const old = current[projectKey];
+  const { hiddenPeople: _gone, ...rest } =
+    typeof old === "object" && old !== null && !Array.isArray(old)
+      ? (old as Record<string, unknown>)
+      : {};
+  await config().update(
+    "planner.capacity",
+    { ...current, [projectKey]: people.length ? { ...rest, hiddenPeople: people } : rest },
+    vscode.ConfigurationTarget.Global,
+  );
+}

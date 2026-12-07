@@ -1,0 +1,395 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { dayOfDate, type Day } from "../../core/planner/dates.ts";
+import {
+  CapacityHeader,
+  EstimateCard,
+  MoveDialog,
+  PeopleBoard,
+  TimelineFooter,
+  ViewState,
+} from "../components/index.ts";
+import { DragGhost } from "../components/DragLayer/DragLayer.tsx";
+import type { PlannerHostMessage, PlannerMessage } from "../plannerProtocol.ts";
+import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
+import { buildCapacityBoard, knownPeople, PEOPLE_LABELS } from "./capacityBoard.ts";
+import { CapacitySettingsDialog } from "./CapacitySettingsDialog.tsx";
+import { useCapacityDrag } from "./useCapacityDrag.ts";
+import { usePlannerWrite } from "./usePlannerWrite.ts";
+
+const send = (m: PlannerMessage): void => vsCodeApi().postMessage(m);
+const NO_IDS: ReadonlySet<number> = new Set();
+/** The longest a pending mark waits for the plan that follows its write. */
+const MARK_WAIT_MS = 30_000;
+/** How long the cards slide after the plan that follows a write (the Release planner's MOVE_MS). */
+const MOVE_MS = 400;
+
+type PlanMessage = Extract<PlannerHostMessage, { type: "plan" }>;
+type CapacityMessage = Extract<PlannerHostMessage, { type: "capacity" }>;
+
+interface Saved {
+  open?: string[];
+}
+
+export interface CapacityPlannerProps {
+  /** The local day, for tests and stories (a fixed "today"). */
+  today?: Day;
+}
+
+/**
+ * The Capacity planner's page (035): the header and the People board, from the plan the host sends and the capacity it
+ * reads while this page is shown. The same bundle as the Release planner, booted with `view: "capacity"`.
+ */
+export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
+  const [message, setMessage] = useState<PlanMessage | undefined>();
+  const [capacity, setCapacity] = useState<CapacityMessage | undefined>();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | undefined>();
+  const [saved, setSaved] = useVsCodeState<Saved>({});
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(saved.open));
+  const [unassignedOpen, setUnassignedOpen] = useState(false);
+  const [settings, setSettings] = useState(false);
+  // The capacity read runs (the host says so); the footer and Refresh show it.
+  const [capacityBusy, setCapacityBusy] = useState(false);
+  // The people filter: the keys left out, as saved in the project's settings (shown at once when ticked).
+  const [hidden, setHidden] = useState<readonly string[]>([]);
+  const [peopleOpen, setPeopleOpen] = useState(false);
+  const today = fixedToday ?? dayOfDate(new Date());
+  const write = usePlannerWrite(send);
+  const { onHost } = write;
+  // The estimate editor (035/FR-016): open on a card; `writing` once Enter sent the value, until the write is over.
+  const [editing, setEditing] = useState<number | undefined>();
+  const [writing, setWriting] = useState<{ id: number; seen: boolean } | undefined>();
+  const area = useRef<HTMLDivElement>(null);
+  // The cards of a drop keep a pending mark from the drop (the host reads them before its dialog) until the reloaded
+  // plan shows them in place, as the Release planner's do; an error, the dialog or a wait of MARK_WAIT_MS ends it.
+  const [marked, setMarked] = useState<ReadonlySet<number>>(NO_IDS);
+  const markUntil = useRef(0);
+  // After a write the plan that follows slides the cards to their new places, for a moment.
+  const [moved, setMoved] = useState(0);
+  const loadingNow = useRef(true);
+
+  useEffect(() => {
+    setSaved({ open: [...open] });
+  }, [open, setSaved]);
+  useHostMessages(
+    useCallback(
+      (data: unknown) => {
+        const m = data as PlannerHostMessage | undefined;
+        if (m && onHost(m)) return;
+        switch (m?.type) {
+          case "plan":
+            if (Date.now() < markUntil.current && !loadingNow.current) {
+              markUntil.current = 0;
+              setMarked(NO_IDS);
+              setMoved((n) => n + 1);
+            }
+            setMessage(m);
+            setError(undefined);
+            break;
+          case "capacity":
+            setCapacity(m);
+            break;
+          case "capacityLoading":
+            setCapacityBusy(m.loading);
+            break;
+          case "loading":
+            loadingNow.current = m.loading;
+            setLoading(m.loading);
+            break;
+          case "error":
+            setError(m.message);
+            setWriting(undefined);
+            setMarked(NO_IDS);
+            break;
+          default:
+            break;
+        }
+      },
+      [onHost],
+    ),
+  );
+  useEffect(() => {
+    send({ type: "ready" });
+    send({ type: "capacityNeeded", visible: true });
+  }, []);
+
+  const savedHidden = capacity?.settings?.hiddenPeople;
+  useEffect(() => setHidden(savedHidden ?? []), [savedHidden]);
+  const hiddenSet = useMemo(() => new Set(hidden), [hidden]);
+  const saveHidden = (next: string[]): void => {
+    setHidden(next);
+    send({ type: "hiddenPeople", people: next });
+  };
+
+  const grouping = message?.options?.grouping ?? "team";
+  const setOption = (option: { name: "grouping"; value: "team" | "person" }) => {
+    send({ type: "setOptions", options: [option] });
+    // Shown at once; the host's next plan has the kept value.
+    setMessage((m) =>
+      m && m.options ? { ...m, options: { ...m.options, [option.name]: option.value } } : m,
+    );
+  };
+
+  const plan = message?.plan;
+  const board = useMemo(
+    () =>
+      plan
+        ? buildCapacityBoard({
+            plan,
+            ...(capacity ? { capacity } : {}),
+            grouping,
+            hiddenPeople: hiddenSet,
+            today,
+            open,
+            unassignedOpen,
+            onToggleUnassigned: () => setUnassignedOpen((o) => !o),
+            onOpenCapacityPage: (team, sprint) => send({ type: "openCapacityPage", team, sprint }),
+          })
+        : undefined,
+    [plan, capacity, grouping, hiddenSet, today, open, unassignedOpen],
+  );
+  // Dropping a card on a person's lane or a pool, or on its own lane (035/FR-015).
+  const nameOf = useCallback(
+    (key: string): string =>
+      capacity?.people?.find((p) => p.key === key)?.name ??
+      plan?.items.find((i) => i.assignee?.key === key)?.assignee?.name ??
+      key,
+    [capacity, plan],
+  );
+  // The Whole team control: every person the board knows, ticked = shown; the count is the people shown.
+  const peoplePicker = useMemo(() => {
+    const list = plan ? knownPeople(plan, capacity) : [];
+    const people = list.map((p) => ({
+      id: p.key,
+      name: p.name,
+      ...(p.signIn ? { uniqueName: p.signIn } : {}),
+      chosen: !hiddenSet.has(p.key),
+    }));
+    return { count: people.filter((p) => p.chosen).length, teams: [], people };
+  }, [plan, capacity, hiddenSet]);
+  const pbiMode = capacity?.mode === "pbiEstimates";
+  const editingPlan = !write.locked;
+  const idle = editingPlan && write.dialog === null && write.progress === undefined;
+  const drag = useCapacityDrag({
+    enabled: idle,
+    area,
+    mode: capacity?.mode,
+    lanes: board?.dropLanes,
+    nameOf,
+    itemOf: (id) => {
+      const item = plan?.items.find((i) => i.id === id);
+      if (!item || item.lane === undefined) return undefined;
+      const skill = capacity?.skills?.[String(id)];
+      return {
+        title: item.title,
+        team: item.lane,
+        sprint: item.iterationPath.split("\\").pop() ?? item.iterationPath,
+        ...(item.assignee ? { assignee: item.assignee.key } : {}),
+        ...(skill ? { skill } : {}),
+      };
+    },
+    onAssign: (id, person, sprint) => {
+      setMarked(new Set([id]));
+      send({ type: "assignDrop", ids: [id], ...(person ? { person } : {}), sprint });
+    },
+    onMove: (id, team, sprint) => {
+      const found = plan?.cadences
+        .filter((c) => c.teams.includes(team))
+        .flatMap((c) => c.sprints)
+        .find((sp) => (sp.teamNames?.[team] ?? sp.name) === sprint);
+      if (!found) return;
+      setMarked(new Set([id]));
+      write.drop(id, team, found.start);
+    },
+  });
+  // The dialog asks: no mark while it is open (Cancel writes nothing).
+  useEffect(() => {
+    if (write.dialog) setMarked(NO_IDS);
+  }, [write.dialog]);
+  // The write runs: its cards are marked, and stay so until the plan that follows.
+  const waiting = write.pending.size > 0;
+  const wasWaiting = useRef(false);
+  useEffect(() => {
+    if (waiting) setMarked((h) => new Set([...h, ...write.pending]));
+    else if (wasWaiting.current) markUntil.current = Date.now() + MARK_WAIT_MS;
+    wasWaiting.current = waiting;
+  }, [waiting, write.pending]);
+  // No plan came (the reload failed, or the host answered nothing): the marks go anyway.
+  useEffect(() => {
+    if (waiting || marked.size === 0) return undefined;
+    const timer = window.setTimeout(() => setMarked(NO_IDS), MARK_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [waiting, marked]);
+  useEffect(() => {
+    if (moved === 0) return undefined;
+    const timer = window.setTimeout(() => setMoved(0), MOVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [moved]);
+  const pending = useMemo(
+    () => (marked.size === 0 ? write.pending : new Set([...marked, ...write.pending])),
+    [marked, write.pending],
+  );
+  const estimateOf = (id: number): number | undefined =>
+    capacity?.loads.find((l) => l.item.id === id && l.team !== undefined)?.item.amount;
+  const estimateLabel =
+    capacity?.estimateFields?.find((f) => f.ref === capacity.settings?.estimateField)?.name ??
+    capacity?.estimateFields?.[0]?.name ??
+    "Estimate";
+  // The editor closes once its write is over (the host's `pending` list empties).
+  useEffect(() => {
+    if (!writing) return;
+    if (write.pending.has(writing.id)) {
+      if (!writing.seen) setWriting({ ...writing, seen: true });
+    } else if (writing.seen) {
+      setWriting(undefined);
+      setEditing(undefined);
+    }
+  }, [write.pending, writing]);
+  useEffect(() => {
+    if (write.locked) setEditing(undefined);
+  }, [write.locked]);
+  const writeEstimate = (id: number, value: number | undefined): void => {
+    // Unchanged: just close; the host is not asked.
+    if ((value ?? null) === (estimateOf(id) ?? null)) return setEditing(undefined);
+    setWriting({ id, seen: false });
+    send({ type: "estimateWrite", id, value: value ?? null });
+  };
+  const toggleRow = (key: string): void =>
+    setOpen((set) => {
+      const next = new Set(set);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+
+  return (
+    <div className="pl-screen">
+      <div className="pl-head">
+        <CapacityHeader
+          grouping={grouping}
+          {...(board?.modeLabel ? { modeLabel: board.modeLabel } : {})}
+          {...(board ? { unassigned: board.unassigned, withoutSkill: board.withoutSkill } : {})}
+          unmatchedRules={
+            board?.modeLabel && capacity?.mode === "pbiEstimates" ? (capacity.unmatched ?? 0) : 0
+          }
+          noVelocity={board?.noVelocity ?? []}
+          people={peoplePicker}
+          peopleOpen={peopleOpen}
+          onPeopleOpen={setPeopleOpen}
+          onTogglePerson={(p) =>
+            saveHidden(p.chosen ? [...hidden, p.id] : hidden.filter((k) => k !== p.id))
+          }
+          onShowEveryone={() => saveHidden([])}
+          loading={loading || capacityBusy}
+          upToDate={message !== undefined && !loading && !capacityBusy}
+          onRefresh={() => send({ type: "refresh" })}
+          onGrouping={(value) => setOption({ name: "grouping", value })}
+          onSettings={() => setSettings(true)}
+          settingsOpen={settings}
+          lock={{
+            locked: write.locked,
+            ...(write.minutesLeft === undefined ? {} : { minutesLeft: write.minutesLeft }),
+          }}
+          onLock={write.setLocked}
+        />
+      </div>
+      <div
+        ref={area}
+        className="pl-capacity-board"
+        tabIndex={0}
+        aria-label="Capacity planner board"
+      >
+        {board ? (
+          <PeopleBoard
+            columns={[]}
+            axisRows={board.axisRows}
+            dates={board.axisDates}
+            axisLabel={board.axisLabel}
+            groups={board.groups}
+            labels={PEOPLE_LABELS}
+            {...(board.note ? { note: board.note } : {})}
+            loading={loading && !plan}
+            overText={(meter) =>
+              `${String(Math.round((meter.planned - meter.capacity) * 10) / 10)}${board.unit}`
+            }
+            onToggleRow={toggleRow}
+            onFoldAll={(mode) => setOpen(mode === "unfold" ? new Set(board.laneKeys) : new Set())}
+            onOpen={(id) => send({ type: "openItem", id })}
+            {...(idle ? { onDragStart: drag.onDragStart } : {})}
+            {...(drag.dragging ? { dragging: drag.dragging } : {})}
+            pending={pending}
+            moved={moved > 0}
+            {...(editingPlan && pbiMode ? { onEstimate: (id: number) => setEditing(id) } : {})}
+            renderEstimate={(id) =>
+              editing === id ? (
+                <EstimateCard
+                  value={estimateOf(id)}
+                  label={estimateLabel}
+                  writing={writing?.id === id}
+                  onWrite={(value) => writeEstimate(id, value)}
+                  onCancel={() => setEditing(undefined)}
+                />
+              ) : undefined
+            }
+          />
+        ) : error ? (
+          <div className="pl-state">
+            <ViewState kind="error" title="The release could not be loaded" />
+          </div>
+        ) : (
+          <PeopleBoard columns={[]} groups={[]} labels={PEOPLE_LABELS} loading />
+        )}
+      </div>
+      {drag.ghost && (
+        <div
+          ref={drag.ghost.ref}
+          style={{ position: "fixed", left: 0, top: 0, zIndex: 60, pointerEvents: "none" }}
+        >
+          <DragGhost
+            ghost={{ left: 0, top: 0, width: drag.ghost.width, title: drag.ghost.title }}
+          />
+        </div>
+      )}
+      {error && board && (
+        <div className="pl-capacity-error" role="alert">
+          {error}
+        </div>
+      )}
+      <TimelineFooter
+        footer={{
+          loading:
+            write.text ||
+            (marked.size > 0 && !write.dialog
+              ? "Checking the move…"
+              : capacityBusy
+                ? "Reading capacity…"
+                : (message?.footer ?? "")),
+          asleep: [],
+        }}
+        busy={
+          loading ||
+          capacityBusy ||
+          write.progress !== undefined ||
+          (marked.size > 0 && !write.dialog)
+        }
+      />
+      {write.dialog && (
+        <MoveDialog
+          title={write.dialog.title}
+          lines={write.dialog.lines}
+          dontAsk={false}
+          onConfirm={write.confirm}
+          onCancel={write.cancel}
+        />
+      )}
+      {settings && (
+        <CapacitySettingsDialog
+          capacity={capacity}
+          {...(plan?.levels.requirement.name
+            ? { requirementPlural: plan.levels.requirement.name }
+            : {})}
+          onClose={() => setSettings(false)}
+        />
+      )}
+    </div>
+  );
+}

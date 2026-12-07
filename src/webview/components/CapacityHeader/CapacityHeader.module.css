@@ -1,0 +1,109 @@
+.root {
+  display: flex;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control);
+  min-width: 0;
+  /* Not clipped: the people picker opens below the header. The texts clip themselves. */
+  padding: 0;
+  color: var(--fg-muted);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+
+.root > * {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* The texts give way, with an ellipsis, before the header wraps */
+.root > .quiet,
+.root > .mode {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.title {
+  color: var(--fg);
+  font: 600 var(--text-heading-size) / var(--text-heading-line) var(--font-display);
+}
+
+.group {
+  display: inline-flex;
+  gap: 1px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+}
+
+.choice {
+  height: 22px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.choice:hover {
+  color: var(--fg);
+}
+
+.choice:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.on,
+.on:hover {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+  color: var(--fg);
+}
+
+.root > .fill {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.warn {
+  color: var(--warning-fg);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--bg), var(--warning) 50%);
+  text-underline-offset: 3px;
+}
+
+.quiet {
+  color: var(--fg-muted);
+}
+
+.mode {
+  color: var(--fg);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--hairline-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--fg);
+}
+
+/* The warning keeps its whole text on one line; the mode label gives way first */
+.root > .warn {
+  flex: none;
+}

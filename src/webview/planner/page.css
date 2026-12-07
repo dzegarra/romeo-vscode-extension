@@ -124,7 +124,8 @@ body {
   position: absolute;
 }
 /* While a card is dragged nothing is selected, and the pointer says so. */
-.pl-scroll[data-dragging] {
+.pl-scroll[data-dragging],
+.pl-capacity-board[data-dragging] {
   cursor: grabbing;
   user-select: none;
 }
@@ -141,4 +142,29 @@ body {
   z-index: 70;
   max-height: calc(100vh - 2 * var(--space-2));
   overflow-y: auto;
+}
+
+/* The Capacity planner (035): the dialog of the settings sits over the page. */
+.pl-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: auto;
+  padding: var(--space-6) var(--space-4);
+  background: color-mix(in oklab, transparent, black 45%);
+}
+.pl-capacity-board {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+}
+.pl-capacity-error {
+  padding: var(--space-1) var(--space-3);
+  background: color-mix(in oklab, var(--bg), var(--danger) 14%);
+  color: var(--danger);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
 }

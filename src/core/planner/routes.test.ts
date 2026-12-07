@@ -70,6 +70,22 @@ describe("roundedPath (PLANNER-56)", () => {
   });
 });
 
+describe("roundedPath: a last piece shorter than the head", () => {
+  it("into a card from the row gap, CHANNEL px below it: the line ends between the corner and the card, pointing at it", () => {
+    // Along the gap under a card whose bottom is at y 100, then up into it (the 1816 → 1817 report)
+    const d = roundedPath([
+      { x: 0, y: 100 + CHANNEL },
+      { x: 40, y: 100 + CHANNEL },
+      { x: 40, y: 100 },
+    ]);
+    const [x = 0, y = 0] = d.split(" ").slice(-2).map(Number);
+    expect(x).toBe(40);
+    // Short of the corner (it does not turn back down), still below the card
+    expect(y).toBeLessThan(100 + CHANNEL);
+    expect(y).toBeGreaterThan(100);
+  });
+});
+
 describe("chevrons (PLANNER-57)", () => {
   it("are used for neighbours: the target starts within 24 px after the source ends, in the same rows", () => {
     const a = card(0, 100);

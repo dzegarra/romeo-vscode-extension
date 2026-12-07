@@ -1,3 +1,4 @@
+import { readCapacitySettings } from "./core/planner/people/settings";
 import { parseTeamColors } from "./core/cards/teamColors";
 import * as vscode from "vscode";
 import { Auth } from "./azdo/auth";
@@ -79,6 +80,8 @@ import { DetailsStore } from "./store/detailsStore";
 import { DetailsPanels } from "./views/detailsPanels";
 import { createDetailsPanel, openExternal } from "./views/detailsPanelHost";
 import { ImageRequests, detailsModel, workItemUrl } from "./views/detailsWiring";
+import { capacityPageUrl } from "./core/planner/people/capacityUrl";
+import { personMeter } from "./core/planner/people/personMeter";
 import { registerDetailsCommands } from "./commands/details";
 import {
   openWorktreeFolder,
@@ -103,15 +106,26 @@ import { registerTimelineCommand } from "./commands/timeline";
 import { PlannerStore } from "./store/plannerStore";
 import { samePath } from "./core/sprints/paths";
 import { PlannerWriter } from "./store/plannerWriter";
-import { PlannerPanel, plannerFeatureHandler, plannerFooter } from "./views/plannerPanel";
 import {
+  PlannerPanel,
+  plannerFeatureHandler,
+  plannerFooter,
+  type PlannerPanelLike,
+  isWrite,
+  type PlannerRouted,
+} from "./views/plannerPanel";
+import {
+  createCapacityPlannerPanel,
   createPlannerPanel,
   openPlannerItem,
   pickPlannerRelease,
+  saveCapacitySettings,
+  saveHiddenPeople,
   saveEpicColour,
 } from "./views/plannerPanelHost";
-import { registerPlannerCommand } from "./commands/planner";
+import { registerCapacityPlannerCommand, registerPlannerCommand } from "./commands/planner";
 import { registerPlannerLinkCommands } from "./commands/plannerLinks";
+import { registerPlannerAssignCommand } from "./commands/plannerAssign";
 import { GlossaryStore } from "./store/glossaryStore";
 import { GlossaryPanel } from "./views/glossaryPanel";
 import { createGlossaryPanel } from "./views/glossaryPanelHost";
@@ -243,6 +257,8 @@ import {
   affectsStatusBar,
   affectsTimeline,
   affectsPlanner,
+  plannerCapacitySetting,
+  plannerDaysOffInMeters,
   plannerSettings,
   plannerLockMinutes,
   affectsAvatars,
@@ -1711,6 +1727,8 @@ export function activate(context: vscode.ExtensionContext): void {
     process: processes,
     connection: () => connection.ready?.connection,
     settings: plannerSettings,
+    capacity: plannerCapacitySetting,
+    daysOffInMeters: plannerDaysOffInMeters,
     followed: () => {
       const c = connection.ready?.connection;
       return c ? followedTeams(c.org, c.project) : undefined;
@@ -1718,6 +1736,8 @@ export function activate(context: vscode.ExtensionContext): void {
     storage: context.workspaceState,
     disk: diskCache,
   });
+  // The planner panel whose write the writer is running (035): its dialog and refusals go there.
+  let writeFrom: "release" | "capacity" = "release";
   // The page's writes (drop, confirm, cancel, undo): one at a time; the host checks every drop again.
   const plannerWriter = new PlannerWriter({
     gateway,
@@ -1751,71 +1771,206 @@ export function activate(context: vscode.ExtensionContext): void {
       childrenRead: (id) => plannerStore.childrenRead(id),
     },
     storage: context.globalState,
+    // The capacity setting of the project and its estimate field (the setting's, else the Effort role's): assign and estimate writes (035).
+    capacity: () => {
+      const c = connection.ready?.connection;
+      if (!c) return undefined;
+      const cfg = readCapacitySettings(plannerCapacitySetting(), `${c.org}/${c.project}`);
+      const estimateField = cfg.estimateField ?? plannerStore.state.plan?.effortField;
+      return {
+        ...(cfg.mode ? { mode: cfg.mode } : {}),
+        ...(estimateField ? { estimateField } : {}),
+      };
+    },
+    // The capacity line of the assign dialog (035/FR-015): the new person's meter in a sprint, from the reads the People board uses.
+    meters: (person, team, sprintPath) => {
+      const sprint = plannerStore.state.plan?.cadences
+        .flatMap((c) => c.sprints)
+        .find((sp) => sp.members.some((m) => m.team === team && samePath(m.path, sprintPath)));
+      const capacity = plannerStore.capacity;
+      if (!sprint || !capacity?.mode) return undefined;
+      const name = sprint.members.find((m) => m.team === team)?.name ?? sprint.label;
+      return personMeter(capacity, capacity.mode, [person], team, {
+        name,
+        start: sprint.start,
+        end: sprint.end,
+      }).meter;
+    },
+    estimateOf: (id) => plannerStore.capacity?.loads.find((l) => l.item.id === id)?.item.amount,
+    personOf: (key) => plannerStore.personOf(key),
     reload: () => plannerStore.load(),
     applyLinkEdit: (edit) => plannerStore.applyLinkEdit(edit),
-    post: (m) => plannerPanel.send(m),
+    // The dialog and a refusal go to the panel that asked; the progress, the pending marks and the changes to both.
+    post: (m) => {
+      if (m.type === "moveDialog" || m.type === "error" || m.type === "linkOffers")
+        (writeFrom === "capacity" ? capacityPanel : plannerPanel).send(m);
+      else for (const panel of [plannerPanel, capacityPanel]) panel.send(m);
+    },
   });
   const plannerFeatures = plannerFeatureHandler({
     store: plannerStore,
     writer: plannerWriter,
-    post: (m) => plannerPanel.send(m),
+    post: (m) => {
+      plannerPanel.send(m);
+      capacityPanel.send(m);
+    },
+    openCapacityPlanner: () => capacityPanel.open(),
+    openCapacityPage: (team, sprint) => {
+      const c = connection.ready?.connection;
+      if (c) void vscode.env.openExternal(vscode.Uri.parse(capacityPageUrl(c, team, sprint)));
+    },
     pickRelease: pickPlannerRelease,
     setEpicColour: saveEpicColour,
     openItem: openPlannerItem,
-  });
-  const plannerPanel = new PlannerPanel({
-    createPanel: createPlannerPanel(context.extensionUri),
-    plan: () => plannerStore.state.plan?.snapshot,
-    loading: () => plannerStore.state.loading,
-    error: () => plannerStore.state.error,
-    footer: () => plannerFooter(plannerStore.state),
-    options: () => plannerStore.options,
-    unread: () => plannerStore.state.unread,
-    changes: () => plannerWriter.changes(),
-    dateFields: () => {
-      const f = plannerStore.state.plan?.dateFields;
-      return !!f && (!!f.start || !!f.target);
+    saveCapacity: (value) => {
+      const c = connection.ready?.connection;
+      return c ? saveCapacitySettings(`${c.org}/${c.project}`, value) : undefined;
     },
-    dateMismatches: () => plannerWriter.mismatches(),
-    dateFieldProblems: () => plannerStore.state.plan?.dateFieldProblems,
-    epicColours: () => {
-      const chosen = plannerStore.state.plan?.epicColours;
-      return chosen
-        ? Object.fromEntries(
-            Object.entries(chosen).filter((e): e is [string, string] => typeof e[1] === "string"),
-          )
-        : undefined;
+    saveHiddenPeople: (people) => {
+      const c = connection.ready?.connection;
+      return c ? saveHiddenPeople(`${c.org}/${c.project}`, people) : undefined;
     },
-    lockAfterMinutes: plannerLockMinutes,
-    notice: (text) => void vscode.window.showInformationMessage(text),
-    onMessage: (m) =>
-      void plannerFeatures(m).catch(
-        (e: unknown) =>
-          void vscode.window.showErrorMessage(e instanceof Error ? e.message : String(e)),
-      ),
   });
+  // The Release planner and the Capacity planner (035) are two panels of one store and one writer, each with its own
+  // lock. Which of them asked for the capacity reads is kept apart: the store reads while either does.
+  const wantsCapacity = { release: false, capacity: false };
+  const newPlannerPanel = (createPanel: () => PlannerPanelLike, from: "release" | "capacity") =>
+    new PlannerPanel({
+      createPanel,
+      plan: () => plannerStore.state.plan?.snapshot,
+      loading: () => plannerStore.state.loading,
+      error: () => plannerStore.state.error,
+      footer: () => plannerFooter(plannerStore.state),
+      options: () => plannerStore.options,
+      unread: () => plannerStore.state.unread,
+      capacity: () => plannerStore.capacity,
+      capacityLoading: () => plannerStore.capacityLoading,
+      changes: () => plannerWriter.changes(),
+      dateFields: () => {
+        const f = plannerStore.state.plan?.dateFields;
+        return !!f && (!!f.start || !!f.target);
+      },
+      dateMismatches: () => plannerWriter.mismatches(),
+      dateFieldProblems: () => plannerStore.state.plan?.dateFieldProblems,
+      epicColours: () => {
+        const chosen = plannerStore.state.plan?.epicColours;
+        return chosen
+          ? Object.fromEntries(
+              Object.entries(chosen).filter((e): e is [string, string] => typeof e[1] === "string"),
+            )
+          : undefined;
+      },
+      lockAfterMinutes: plannerLockMinutes,
+      notice: (text) => void vscode.window.showInformationMessage(text),
+      onMessage: (m: PlannerRouted) => {
+        if (isWrite(m) || m.type === "cancelMove") writeFrom = from;
+        if (m.type === "capacityNeeded") {
+          wantsCapacity[from] = m.visible;
+          plannerStore.setCapacityNeeded(wantsCapacity.release || wantsCapacity.capacity);
+          return;
+        }
+        void plannerFeatures(m).catch(
+          (e: unknown) =>
+            void vscode.window.showErrorMessage(e instanceof Error ? e.message : String(e)),
+        );
+      },
+    });
+  const plannerPanel = newPlannerPanel(createPlannerPanel(context.extensionUri), "release");
+  const capacityPanel = newPlannerPanel(
+    createCapacityPlannerPanel(context.extensionUri),
+    "capacity",
+  );
+  const eitherVisible = (): boolean => plannerPanel.visible || capacityPanel.visible;
   context.subscriptions.push(
     plannerPanel,
-    plannerStore.onDidChange(() => plannerPanel.isOpen && plannerPanel.update()),
+    capacityPanel,
+    plannerStore.onDidChange((c) => {
+      for (const panel of [plannerPanel, capacityPanel]) {
+        if (!panel.isOpen) continue;
+        if (c.kind === "capacity") panel.sendCapacity();
+        else if (c.kind === "capacityLoading") panel.sendCapacityLoading();
+        else panel.update();
+      }
+    }),
     plannerPanel.onDidChangeVisible((v) => {
-      plannerStore.setVisible(v);
+      if (!v) wantsCapacity.release = false;
+      plannerStore.setVisible(eitherVisible());
+      if (!v && eitherVisible())
+        plannerStore.setCapacityNeeded(wantsCapacity.release || wantsCapacity.capacity);
       if (v) void plannerStore.returned(); // a tab brought back reads what changed (PLANNER-187)
     }),
+    capacityPanel.onDidChangeVisible((v) => {
+      if (!v) wantsCapacity.capacity = false;
+      plannerStore.setVisible(eitherVisible());
+      if (!v && eitherVisible())
+        plannerStore.setCapacityNeeded(wantsCapacity.release || wantsCapacity.capacity);
+      if (v) void plannerStore.returned();
+    }),
     vscode.window.onDidChangeWindowState((s) => {
-      if (s.focused && plannerPanel.visible) void plannerStore.returned();
+      if (s.focused && eitherVisible()) void plannerStore.returned();
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (affectsPlanner(e) && plannerPanel.visible) {
+      if (affectsPlanner(e) && eitherVisible()) {
         if (e.affectsConfiguration("romeo-azdo.planner.dateFields")) plannerStore.rebuild();
+        else if (
+          e.affectsConfiguration("romeo-azdo.planner.capacity") ||
+          e.affectsConfiguration("romeo-azdo.planner.daysOffInMeters")
+        )
+          plannerStore.rebuildCapacity(); // no request for a hand edit (035/FR-005)
         else void plannerStore.refresh();
       }
     }),
   );
   registerPlannerCommand(context, { panel: plannerPanel });
+  registerCapacityPlannerCommand(context, { panel: capacityPanel });
   registerPlannerLinkCommands(context, {
     items: () => plannerStore.state.plan?.model.items ?? [],
     editing: () => plannerPanel.isOpen && !plannerPanel.locked,
     write: (edit) => plannerWriter.writeLink(edit),
+  });
+  // Assign to… on a planner card (035/FR-015, FR-019): people of the planner teams, ranked by the capacity reads.
+  registerPlannerAssignCommand(context, {
+    editing: () =>
+      (plannerPanel.isOpen && !plannerPanel.locked) ||
+      (capacityPanel.isOpen && !capacityPanel.locked),
+    item: (id) => {
+      const it = plannerStore.state.plan?.snapshot.items.find((i) => i.id === id);
+      if (!it?.lane) return undefined;
+      const skill = plannerStore.capacity?.skills?.[String(id)];
+      const estimate =
+        it.effort ?? plannerStore.capacity?.loads.find((l) => l.item.id === id)?.item.amount;
+      return {
+        team: it.lane,
+        sprint: it.iterationPath,
+        ...(skill ? { skill } : {}),
+        ...(estimate === undefined ? {} : { estimate }),
+      };
+    },
+    capacity: () => plannerStore.capacity,
+    people: async () => {
+      const c = connection.ready?.connection;
+      if (!c) return [];
+      const k = { org: c.org, project: c.project, projectId: c.projectId };
+      const all = await teams.allTeams(k);
+      const lists = await Promise.all(
+        (plannerStore.state.plan?.teams ?? []).map(async (name) => {
+          const ref = all.find((t) => t.name === name);
+          if (!ref) return [];
+          return (await teams.teamMembers(k, ref)).map(({ identity }) => ({
+            team: name,
+            ...(identity.id ? { id: identity.id } : {}),
+            signIn: identity.uniqueName ?? identity.displayName,
+            name: identity.displayName,
+          }));
+        }),
+      );
+      return lists.flat();
+    },
+    assign: (ids, signIn) => {
+      // The menu's card is on the unlocked panel: the Capacity planner's when both are.
+      writeFrom = capacityPanel.isOpen && !capacityPanel.locked ? "capacity" : "release";
+      return plannerWriter.assignDrop(ids, signIn);
+    },
   });
   // The glossary (030): one tab; the field readers are those of Details, so both share their caches.
   const glossaryStore = new GlossaryStore({

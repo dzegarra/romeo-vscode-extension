@@ -1,4 +1,5 @@
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (034)
+import type { ProjectCapacity } from "../core/planner/people/settings";
 import { Emitter } from "../core/emitter";
 import { dayToIso } from "../core/planner/dates";
 import { EditLock } from "../core/planner/lock";
@@ -18,6 +19,7 @@ import type { Release, ReleaseNode } from "../core/planner/release";
 import type { PlannerOptions, PlannerState, PlannerStore } from "../store/plannerStore";
 import {
   parsePlannerMessage,
+  type CapacityData,
   type ChangeGroup,
   type Day,
   type PlanOptionValues,
@@ -60,6 +62,9 @@ export type PlannerWrite = Extract<
       | "dropFeature"
       | "dropOnFeature"
       | "dropSeveral"
+      | "assignDrop"
+      | "assignWrite"
+      | "estimateWrite"
       | "linkWrite"
       | "confirmMove"
       | "undo"
@@ -70,11 +75,14 @@ export type PlannerWrite = Extract<
 /** What reaches the handlers: the page's own `ready`, `lock` and `unlock` stay in the panel. */
 export type PlannerRouted = Exclude<PlannerMessage, { type: "ready" | "lock" | "unlock" }>;
 
-const isWrite = (m: PlannerMessage): m is PlannerWrite =>
+export const isWrite = (m: PlannerMessage): m is PlannerWrite =>
   m.type === "drop" ||
   m.type === "dropFeature" ||
   m.type === "dropOnFeature" ||
   m.type === "dropSeveral" ||
+  m.type === "assignDrop" ||
+  m.type === "assignWrite" ||
+  m.type === "estimateWrite" ||
   m.type === "linkWrite" ||
   m.type === "confirmMove" ||
   m.type === "undo" ||
@@ -106,6 +114,10 @@ export interface PlannerPanelDeps {
   dateMismatches?: () => Promise<PlannerHostMessage | undefined>;
   /** The options panel notes of the date fields (033 T012), sent with the plan. */
   dateFieldProblems?: () => string[] | undefined;
+  /** What People and the drawer draw (035/FR-023); undefined until the page asked for it. */
+  capacity?: () => CapacityData | undefined;
+  /** The capacity read is running (the Capacity planner's footer is busy meanwhile). */
+  capacityLoading?: () => boolean;
   error: () => string | undefined;
   /** `romeo-azdo.planner.lockAfterMinutes`, read at each unlock or use. */
   lockAfterMinutes: () => number;
@@ -189,11 +201,25 @@ export class PlannerPanel implements Disposable {
       });
       if (dateFields && !this.deps.loading()) void this.sendMismatches();
     }
+    if (this.deps.capacityLoading?.()) this.sendCapacityLoading();
+    this.sendCapacity();
     const changes = this.deps.changes?.();
     if (changes) this.post({ type: "changes", groups: changes });
     const error = this.deps.error();
     if (error) this.post({ type: "error", message: error });
     this.checkPending();
+  }
+
+  /** Tells the page that the capacity read started or ended (only when the host tracks it). */
+  sendCapacityLoading(): void {
+    if (this.deps.capacityLoading)
+      this.post({ type: "capacityLoading", loading: this.deps.capacityLoading() });
+  }
+
+  /** The capacity reads, when the page asked for them (`capacityNeeded`) and they arrived. */
+  sendCapacity(): void {
+    const capacity = this.deps.capacity?.();
+    if (capacity) this.post({ type: "capacity", ...capacity });
   }
 
   /** The mismatch list after a plan; an older answer than the last asked is dropped. */
@@ -280,6 +306,8 @@ export class PlannerPanel implements Disposable {
         m.type === "dropFeature" ||
         m.type === "dropOnFeature" ||
         m.type === "dropSeveral" ||
+        m.type === "assignDrop" ||
+        m.type === "estimateWrite" ||
         m.type === "linkWrite"
       )
         this.arm(false);
@@ -327,6 +355,10 @@ export interface PlannerWriterLike {
   dropFeature?(featureId: number, lane: string, grabDay: Day, day: Day): Promise<void>;
   dropOnFeature?(ids: readonly number[], featureId: number, lane: string): Promise<void>;
   dropSeveral?(ids: readonly number[], day: Day): Promise<void>;
+  /** Cards given to a person and/or a sprint (035/FR-015): asks with the move dialog; `confirm` writes. */
+  assignDrop?(ids: readonly number[], person?: string, sprint?: string): Promise<void>;
+  /** The estimate of a card (035/FR-016); `null` empties it. */
+  writeEstimate?(id: number, value: number | null): Promise<void>;
   confirm(): Promise<void>;
   cancel(): void;
   undo(group: string): Promise<void>;
@@ -339,7 +371,21 @@ export interface PlannerWriterLike {
 
 /** What the feature messages need from the editor (supplied by `plannerPanelHost.ts`). */
 export interface PlannerFeatureDeps {
-  store: Pick<PlannerStore, "state" | "chooseRelease" | "setOptions" | "refresh">;
+  store: Pick<
+    PlannerStore,
+    "state" | "chooseRelease" | "setOptions" | "refresh" | "setCapacityNeeded"
+  > &
+    Partial<Pick<PlannerStore, "checkCapacity" | "skillValues" | "unmatchedFor">>;
+  /** Writes `romeo-azdo.planner.capacity` for the current project (not an Azure DevOps write: no lock). */
+  saveCapacity?: (value: ProjectCapacity) => PromiseLike<void> | void;
+  /** Writes `hiddenPeople` of the current project's entry (the Capacity planner's people filter); no lock. */
+  saveHiddenPeople?: (people: string[]) => PromiseLike<void> | void;
+  /** The Release planner's button: opens the Capacity planner (035). */
+  openCapacityPlanner?: () => void;
+  /** The No skill group's action: opens the team's Capacity page of the sprint (iteration path or name) in the browser. */
+  openCapacityPage?: (team: string, sprint: string) => void;
+  /** A link to a section of the guide, by anchor. TODO(035 T025): the guide's address once the page is written. */
+  openGuide?: (anchor: string) => void;
   /** Sends a message to the page (the link card, errors). Absent: nothing is sent. */
   post?: (message: PlannerHostMessage) => void;
   /** The menu: the nodes plus "Date range\u2026"; undefined when the user cancels. */
@@ -396,6 +442,7 @@ export function plannerFeatureHandler(
         const change: Partial<PlannerOptions> = {};
         for (const o of m.options) {
           if (o.name === "levels") change.levels = o.value;
+          else if (o.name === "grouping") change.grouping = o.value;
           else change[o.name] = o.value;
         }
         return store.setOptions(change);
@@ -406,6 +453,72 @@ export function plannerFeatureHandler(
       case "openItem":
         await deps.openItem(m.id);
         return;
+      case "capacityNeeded":
+        store.setCapacityNeeded(m.visible);
+        return;
+      case "openCapacityPlanner":
+        deps.openCapacityPlanner?.();
+        return;
+      case "openCapacityPage":
+        deps.openCapacityPage?.(m.team, m.sprint);
+        return;
+      case "openGuide":
+        deps.openGuide?.(m.anchor);
+        return;
+      case "skillValues": {
+        try {
+          const values = (await store.skillValues?.(m.source, m.field)) ?? [];
+          deps.post?.({
+            type: "skillValues",
+            source: m.source,
+            ...(m.field ? { field: m.field } : {}),
+            values,
+          });
+        } catch (e) {
+          deps.post?.({
+            type: "skillValues",
+            source: m.source,
+            ...(m.field ? { field: m.field } : {}),
+            error: e instanceof Error ? e.message : "The values could not be read.",
+          });
+        }
+        return;
+      }
+      case "skillUnmatched": {
+        let unmatched: number | undefined;
+        try {
+          unmatched = await store.unmatchedFor?.(m.rules);
+        } catch {
+          unmatched = undefined;
+        }
+        deps.post?.({
+          type: "skillUnmatched",
+          seq: m.seq,
+          ...(unmatched === undefined ? {} : { unmatched }),
+        });
+        return;
+      }
+      case "hiddenPeople":
+        await deps.saveHiddenPeople?.(m.people);
+        return;
+      case "capacitySettings": {
+        const reason = await store.checkCapacity?.(m.value);
+        if (reason) {
+          deps.post?.({ type: "capacitySettingsResult", ok: false, reason });
+          return;
+        }
+        try {
+          await deps.saveCapacity?.(m.value);
+          deps.post?.({ type: "capacitySettingsResult", ok: true });
+        } catch (e) {
+          deps.post?.({
+            type: "capacitySettingsResult",
+            ok: false,
+            reason: e instanceof Error ? e.message : "The setting could not be saved.",
+          });
+        }
+        return;
+      }
       case "drop":
         return deps.writer?.drop(m.id, m.lane, m.day);
       case "dropFeature":
@@ -414,6 +527,12 @@ export function plannerFeatureHandler(
         return deps.writer?.dropOnFeature?.(m.ids, m.featureId, m.lane);
       case "dropSeveral":
         return deps.writer?.dropSeveral?.(m.ids, m.day);
+      case "assignDrop":
+        return deps.writer?.assignDrop?.(m.ids, m.person, m.sprint);
+      case "assignWrite":
+        return deps.writer?.confirm();
+      case "estimateWrite":
+        return deps.writer?.writeEstimate?.(m.id, m.value);
       case "linkDrop": {
         // Nothing is read from Azure DevOps: the offers come from the plan loaded (FR-008).
         const items = store.state.plan?.model.items ?? [];

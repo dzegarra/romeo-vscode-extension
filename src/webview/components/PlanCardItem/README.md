@@ -4,11 +4,11 @@ A requirement or a bug of the Release planner (032): a grey card with a border i
 
 ## Props
 
-`model` (`PlanItemModel`: `level` `requirement` | `bug`, `id`, `title`, `type`, `category?`, `hue`, `tone`, `shade?`, `badges`, `error?`, `unplanned?`, `width?`, `eagle?`, `skill?`, `effort`, `effortTip?`, `who?`, `picked?`, `selected?`, `pending?` `move` | `link`, `spinner?`); `onOpen(id)` (the RefBadge becomes a button); `onSelect(id, shift)` (a click on the card, not on a button; Shift picks).
+`model` (`PlanItemModel`: `level` `requirement` | `bug`, `id`, `title`, `type`, `category?`, `hue`, `tone`, `shade?`, `badges`, `error?`, `unplanned?`, `width?`, `eagle?`, `skill?`, `noCapacity?` (an activity: the warning mark "No capacity in <activity>", PBI estimates), `effort`, `effortTip?`, `who?`, `picked?`, `selected?`, `pending?` `move` | `link`, `spinner?`); `onOpen(id)` (the RefBadge becomes a button); `onSelect(id, shift)` (a click on the card, not on a button; Shift picks).
 
 ## Rules
 
-First line: RefBadge, skill (requirements only), at most two badges (none under 150 px, only "+N"), effort at the right, assignee avatar; second line: the title on one line. New is dashed, Committed stronger, Done faded. In the eagle view only the title, up to three lines. Pending `move` fades the card and runs dashes round it; with `spinner` the days give way to a spinner; `link` is the dashes alone. Picked (Shift + click, 033 FR-009) has a ring outside, and when it is dragged with the other picked ones its place is dashed and faded like the dragged card's; selected a focus ring. The effort `–` is faint. Moving and linking by drag come with the move story (US3).
+First line: RefBadge, skill (cut with an ellipsis, its name as the hover), the no-capacity mark (a warning triangle with a hover), at most two badges (none under 150 px, only "+N"), effort at the right, assignee avatar (when `who` is set; the Capacity planner leaves it out, the lane is the person's); second line: the title on one line. New is dashed, Committed stronger, Done faded. In the eagle view only the title, up to three lines. Pending `move` fades the card and runs dashes round it; with `spinner` the days give way to a spinner; `link` is the dashes alone. Picked (Shift + click, 033 FR-009) has a ring outside, and when it is dragged with the other picked ones its place is dashed and faded like the dragged card's; selected a focus ring. The effort `–` is faint. Moving and linking by drag come with the move story (US3).
 
 ## Link handle (034 US2)
 

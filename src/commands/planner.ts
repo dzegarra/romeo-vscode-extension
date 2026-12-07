@@ -20,3 +20,15 @@ export function registerPlannerCommand(
     ),
   );
 }
+
+export const OPEN_CAPACITY_PLANNER = "romeo-azdo.capacityPlanner.open";
+
+/** The Capacity planner's command (035): opens its own tab beside the Release planner, or brings it forward. */
+export function registerCapacityPlannerCommand(
+  context: Pick<vscode.ExtensionContext, "subscriptions">,
+  deps: { panel: { open(): void } },
+): void {
+  context.subscriptions.push(
+    vscode.commands.registerCommand(OPEN_CAPACITY_PLANNER, () => deps.panel.open()),
+  );
+}

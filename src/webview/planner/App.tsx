@@ -60,7 +60,7 @@ import type { DrawnArrow } from "../../core/planner/arrows.ts";
 import { flashItem } from "../flash.ts";
 import { WorkItemHoverCard } from "../components/Popover/WorkItemHover.tsx";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
-import { markLinkTargets } from "../contextMenu.ts";
+import { markLinkTargets, markPlannerCards } from "../contextMenu.ts";
 import { boardArrows } from "./arrowScene.ts";
 import { buildBoard, type Board } from "./board.ts";
 import { ScrollStore, todayHidden, useRenderWindow, usePlannerScroll } from "./usePlannerScroll.ts";
@@ -69,6 +69,8 @@ import { usePlannerPicks } from "./usePlannerPicks.ts";
 import { DragStore, useDragValue, usePlannerDrag } from "./usePlannerDrag.ts";
 import { LinkStore, useLinkDragState, usePlannerLinkDrag } from "./usePlannerLinkDrag.ts";
 import { usePlannerWrite } from "./usePlannerWrite.ts";
+import { CapacityPlanner } from "./CapacityPlanner.tsx";
+import { CapacitySettingsDialog } from "./CapacitySettingsDialog.tsx";
 
 const send = (m: PlannerMessage): void => vsCodeApi().postMessage(m);
 
@@ -177,14 +179,34 @@ const LINK_MARGIN = 8;
 export interface AppProps {
   /** The local day, for tests and stories (a fixed "today"). */
   today?: Day;
+  /** The page of this bundle; by default the one the shell booted (`data-view` of the root). */
+  view?: "release" | "capacity";
 }
 
-export function App({ today: fixedToday }: AppProps) {
+/** The shell boots the Capacity planner with `data-view="capacity"` on the root (035). */
+const bootView = (): "release" | "capacity" =>
+  document.getElementById("root")?.dataset["view"] === "capacity" ? "capacity" : "release";
+
+/** The one page bundle serves both panels: the Release planner, and the Capacity planner when booted so. */
+export function App({ today, view = bootView() }: AppProps) {
+  return view === "capacity" ? (
+    <CapacityPlanner {...(today === undefined ? {} : { today })} />
+  ) : (
+    <ReleasePlanner {...(today === undefined ? {} : { today })} />
+  );
+}
+
+function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   const [message, setMessage] = useState<PlanMessage | undefined>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | undefined>();
   const [panel, setPanel] = useState<"legend" | "options" | undefined>();
   const [logOpen, setLogOpen] = useState(false);
+  // The Capacity settings dialog (035), opened from the options panel: the host reads the capacity while it is open.
+  const [capacityDialog, setCapacityDialog] = useState(false);
+  const [capacity, setCapacity] = useState<
+    Extract<PlannerHostMessage, { type: "capacity" }> | undefined
+  >();
   const [saved, setSaved] = useVsCodeState<Saved>({ step: DEFAULT_STEP, density: "compact" });
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(saved.open));
   const [groupsOpen, setGroupsOpen] = useState<ReadonlySet<number>>(
@@ -252,6 +274,9 @@ export function App({ today: fixedToday }: AppProps) {
             }
             setMessage(m);
             setError(undefined);
+            break;
+          case "capacity":
+            setCapacity(m);
             break;
           case "loading":
             loadingNow.current = m.loading;
@@ -367,6 +392,14 @@ export function App({ today: fixedToday }: AppProps) {
   const planIds = useMemo(() => new Set(board?.byId.keys() ?? []), [board]);
   const picks = usePlannerPicks(releaseKey, planIds);
   const clearPicks = picks.clear;
+  // Assign to… (035/FR-015): the cards' menu context, only offered in PBI estimates while the plan is unlocked.
+  useEffect(() =>
+    markPlannerCards(document.body, {
+      planEditing: !write.locked,
+      pbiMode: capacity?.mode === "pbiEstimates",
+      picked: picks.picked,
+    }),
+  );
   const dragging = useDragValue(drag, (s) => s.id);
   const linking = useSyncExternalStore(linkStore.subscribe, () => linkStore.state !== undefined);
   const linkEnabled = dragEnabled && !link && dragging === undefined;
@@ -691,6 +724,10 @@ export function App({ today: fixedToday }: AppProps) {
               groupName={board?.names.groupSingular.toLowerCase() ?? "group"}
               dateFieldProblems={message?.dateFieldProblems}
               onChange={setOption}
+              onCapacitySettings={() => {
+                setPanel(undefined);
+                setCapacityDialog(true);
+              }}
             />
           </div>
         )}
@@ -756,6 +793,7 @@ export function App({ today: fixedToday }: AppProps) {
           onZoom={(next) => controls.zoomTo(next)}
           onToday={() => controls.toToday(true)}
           onMove={(direction) => controls.moveDays(direction === "back" ? -sprintDays : sprintDays)}
+          onCapacityPlanner={() => send({ type: "openCapacityPlanner" })}
         />
       </div>
       {board && options.colourByEpic && board.groupColours.length > 0 && (
@@ -927,6 +965,16 @@ export function App({ today: fixedToday }: AppProps) {
             setSyncDialog(false);
             send({ type: "cancelSync" });
           }}
+        />
+      )}
+      {capacityDialog && (
+        <CapacitySettingsDialog
+          capacity={capacity}
+          {...(plan?.levels.requirement.name
+            ? { requirementPlural: plan.levels.requirement.name }
+            : {})}
+          needsRead
+          onClose={() => setCapacityDialog(false)}
         />
       )}
       {write.dialog && (

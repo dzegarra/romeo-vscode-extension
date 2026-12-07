@@ -1,0 +1,846 @@
+// The Capacity planner's board (035/FR-001–FR-004): what the People layout (`people/layout.ts`) and the meters
+// (`people/load.ts`, `availability.ts`, `conversion.ts`) say, as the models `PeopleBoard` draws. Pure; the page only
+// holds the folds and the grouping. Sprints are matched by name (the last segment of the iteration path).
+import { createElement } from "react";
+import type { Day } from "../../core/planner/dates.ts";
+import { unitsOfHours } from "../../core/planner/people/conversion.ts";
+import { personMeter as personMeterOf } from "../../core/planner/people/personMeter.ts";
+import {
+  daysOffIn,
+  teamHours,
+  workingDaysOf,
+  type Availability,
+} from "../../core/planner/people/availability.ts";
+import {
+  layoutByPerson,
+  layoutByTeam,
+  personPieces,
+  type PeopleCard,
+  type PeopleInput,
+  type PeopleLane,
+  type SprintMeter,
+} from "../../core/planner/people/layout.ts";
+import { peopleSkills } from "../../core/planner/people/skills.ts";
+import {
+  activityNeeds,
+  itemsInActivity,
+  itemsOfPersonIn,
+  meterOf,
+  type LoadItem,
+  type Meter,
+} from "../../core/planner/people/load.ts";
+import type {
+  CadenceSprint,
+  CapacityData,
+  PlanItem,
+  PlanSnapshot,
+  PlanType,
+} from "../plannerProtocol.ts";
+import { Avatar } from "../components/Avatar/Avatar.tsx";
+import { amountText, type LoadMeterModel } from "../components/LoadMeter/LoadMeter.tsx";
+import { skillMeterOf } from "../components/SkillBar/SkillBar.tsx";
+import type {
+  PeopleAxisRow,
+  PeopleDates,
+  PeopleBoardLabels,
+  PeopleBoardNote,
+  PeopleCellModel,
+  PeopleGroupModel,
+  PeopleLaneModel,
+} from "../components/PeopleBoard/PeopleBoard.tsx";
+import type { PlanItemModel } from "../components/PlanCard/planCardTypes.ts";
+import { TeamBadge } from "../components/TeamBadge/TeamBadge.tsx";
+import type { TypeInfo } from "../components/types.ts";
+import { teamsOf } from "./board.ts";
+import type { DropLane } from "./capacityDrop.ts";
+
+/** Pixels per day of the board: a two-week sprint is 180 px. */
+export const PX_PER_DAY = 180 / 14;
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const monthDay = (day: Day): string => {
+  const d = new Date(day * 86_400_000);
+  return `${MONTHS[d.getUTCMonth()] ?? ""} ${String(d.getUTCDate())}`;
+};
+const dates = (s: CadenceSprint): string => {
+  const a = monthDay(s.start);
+  const b = monthDay(s.end);
+  return a.slice(0, 3) === b.slice(0, 3) ? `${a} – ${b.slice(4)}` : `${a} – ${b}`;
+};
+
+const nameKey = (path: string): string => (path.split("\\").pop() ?? path).toLowerCase();
+const round1 = (n: number): number => Math.round(n * 10) / 10;
+
+export const PEOPLE_LABELS: PeopleBoardLabels = {
+  more: (count, over) => `+${String(count)} more${over ? ` · ${over} over` : ""}`,
+  moreTip: "Opens the whole row: every item of this person in every sprint",
+  showMore: "▾ Show more",
+  showLess: "▴ Show less",
+  foldAll: "Fold all",
+  unfoldAll: "Unfold all",
+  loading: "Loading the people",
+};
+
+export interface CapacityBoardInput {
+  plan: PlanSnapshot;
+  capacity?: CapacityData;
+  grouping: "team" | "person";
+  /** Person keys the managers left out; one with items in the release keeps the lane. */
+  hiddenPeople?: ReadonlySet<string>;
+  today: Day;
+  /** The lanes shown whole (all their cards). */
+  open: ReadonlySet<string>;
+  /** The Unassigned section of By person is open though it has many items. */
+  unassignedOpen: boolean;
+  onToggleUnassigned?: () => void;
+  /** The Capacity page action of the No skill group: the team and the sprint's iteration path (or name). */
+  onOpenCapacityPage?: (team: string, sprint: string) => void;
+}
+
+export interface CapacityBoardModel {
+  axisRows: PeopleAxisRow[];
+  /** The days of the axis: the date row's months, today's chip and the Now line. */
+  axisDates: PeopleDates;
+  /** The corner line under the sprint rows: "2 teams". */
+  axisLabel: string;
+  groups: PeopleGroupModel[];
+  note?: PeopleBoardNote;
+  /** How capacity is counted, in words; none: capacity is Off. */
+  modeLabel?: string;
+  /** The unit after the numbers of a meter: "h" in Task hours, none in estimates. */
+  unit: "h" | "";
+  unassigned: number;
+  withoutSkill: number;
+  noVelocity: string[];
+  /** Every lane key, and those whose cells hide cards (for "Fold all"). */
+  laneKeys: string[];
+  /** What a drop on each lane means (035/FR-015), by lane key. */
+  dropLanes: ReadonlyMap<string, DropLane>;
+}
+
+interface TeamSpan {
+  /** The sprint under the team's own name (the one its items' iteration paths and Capacity pages use). */
+  sprint: CadenceSprint;
+  /** The cadence's name: merged when the teams' names differ ("Sprint 74" for "UI Sprint 74" and "Platform Sprint 74"). */
+  label: string;
+  x: number;
+  w: number;
+}
+
+/** One cadence's sprints of a team, placed on the days of the release. */
+function spansOf(plan: PlanSnapshot, team: string, origin: Day): TeamSpan[] {
+  const sprints = plan.cadences
+    .filter((c) => c.teams.includes(team))
+    .flatMap((c) => c.sprints)
+    .sort((a, b) => a.start - b.start);
+  return sprints.map((sprint, i) => {
+    const next = sprints[i + 1];
+    const finish = next ? next.start : sprint.end + 1;
+    const own = sprint.teamNames?.[team];
+    return {
+      sprint: own ? { ...sprint, name: own } : sprint,
+      label: sprint.name,
+      x: Math.round((sprint.start - origin) * PX_PER_DAY),
+      w: Math.round((finish - sprint.start) * PX_PER_DAY),
+    };
+  });
+}
+
+const typeOf = (types: readonly PlanType[] | undefined, name: string): TypeInfo => {
+  const found = types?.find((t) => t.name === name);
+  return found
+    ? { name: found.name, color: found.color, icon: found.icon }
+    : { name, color: "var(--fg-muted)", icon: "" };
+};
+
+const toModel = (m: Meter, extra: Partial<LoadMeterModel> = {}): LoadMeterModel => ({
+  planned: round1(m.inProgress + m.notStarted),
+  done: m.done,
+  inProgress: m.inProgress,
+  capacity: m.capacity ?? 0,
+  ...(m.capacity === undefined ? { estimated: true } : {}),
+  unit: m.unit,
+  ...extra,
+});
+
+/** A past sprint's meter: capacity is not read; the work is the capacity (a full bar, never over, just the total). */
+const asPast = (m: LoadMeterModel): LoadMeterModel => {
+  const { tip: _tip, over: _over, sprintCapacity: _scale, daysOff: _off, ...rest } = m;
+  return { ...rest, past: true };
+};
+
+/** Every person the board knows: the Capacity pages' members and the release's assignees, by name. */
+export function knownPeople(
+  plan: PlanSnapshot,
+  capacity: CapacityData | undefined,
+): { key: string; name: string; signIn?: string }[] {
+  const out = new Map<string, { key: string; name: string; signIn?: string }>();
+  for (const p of capacity?.people ?? []) out.set(p.key, p);
+  for (const i of plan.items)
+    if (i.assignee && !out.has(i.assignee.key))
+      out.set(i.assignee.key, { key: i.assignee.key, name: i.assignee.name });
+  for (const a of capacity?.availability ?? [])
+    if (!out.has(a.person)) out.set(a.person, { key: a.person, name: a.person });
+  return [...out.values()].sort((x, y) => x.name.localeCompare(y.name));
+}
+
+/** The Capacity planner's board from the plan and the capacity reads. */
+export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardModel {
+  const { plan, capacity, grouping, today } = input;
+  const mode = capacity?.mode;
+  const unit: "h" | "" = mode === "taskHours" ? "h" : "";
+  const teams = teamsOf(plan);
+  // One shared day axis, from the earliest sprint of the teams shown: no blank span before it.
+  const shown = teams.filter(
+    (t) =>
+      plan.items.some((i) => i.lane === t) ||
+      (capacity?.availability ?? []).some((a) => a.team === t),
+  );
+  const releaseStart = Math.min(
+    ...plan.cadences
+      .filter((c) => (shown.length ? shown : teams).some((t) => c.teams.includes(t)))
+      .flatMap((c) => c.sprints.map((s) => s.start)),
+    Number.MAX_SAFE_INTEGER,
+  );
+  const origin =
+    Number.isFinite(releaseStart) && releaseStart < Number.MAX_SAFE_INTEGER ? releaseStart : today;
+  /** A sprint that ended before today: capacity is not read for it. */
+  const isPast = (sprint: { end: Day }): boolean => sprint.end < today;
+  const pastOf = (sprint: { end: Day }, m: LoadMeterModel): LoadMeterModel =>
+    isPast(sprint) ? asPast(m) : m;
+  const axisSprints = plan.cadences
+    .filter((c) => (shown.length ? shown : teams).some((t) => c.teams.includes(t)))
+    .flatMap((c) => c.sprints);
+  const spans = new Map(teams.map((t) => [t, spansOf(plan, t, origin)]));
+  const requirement = capacity?.requirementType ?? plan.levels.requirement.types[0] ?? "";
+  const modeLabel =
+    mode === "taskHours"
+      ? "Task hours"
+      : mode === "pbiEstimates"
+        ? `${requirement} estimates`
+        : undefined;
+
+  const axisDates: PeopleDates = {
+    start: origin,
+    end: Math.max(origin, ...axisSprints.map((s) => s.end)),
+    today,
+  };
+
+  // Axis: one row per cadence, led by the badges of its teams shown (teams with the same sprint dates share one).
+  const axisRows: PeopleAxisRow[] = plan.cadences
+    .filter((c) => c.teams.some((t) => (shown.length ? shown : teams).includes(t)))
+    .map((c) => {
+      const rowTeams = c.teams.filter((t) => (shown.length ? shown : teams).includes(t));
+      const team = rowTeams[0] ?? "";
+      const own = spans.get(team) ?? spansOf(plan, team, origin);
+      return {
+        key: c.key,
+        teams: rowTeams,
+        columns: own.map((sp) => ({
+          key: String(sp.sprint.start),
+          label: sp.label,
+          sub: dates(sp.sprint),
+          x: sp.x,
+          w: sp.w,
+          current: sp.sprint.start <= today && today <= sp.sprint.end,
+        })),
+      };
+    });
+
+  // People: the Capacity pages' members, with their skills (activities with hours) in each team.
+  const names = new Map((capacity?.people ?? []).map((p) => [p.key, p.name]));
+  // The plan's own assignees (every mode, capacity Off too): their names, and a lane for each.
+  for (const i of plan.items)
+    if (i.assignee && !names.has(i.assignee.key)) names.set(i.assignee.key, i.assignee.name);
+  const members = peopleSkills(capacity?.availability ?? []);
+  const loads = capacity?.loads ?? [];
+  const loadOf = new Map(loads.map((l) => [l.item.id, l.item]));
+  const cardsRaw = plan.items.filter(
+    (i): i is PlanItem & { lane: string } =>
+      (i.level === "requirement" || i.level === "bug") && i.lane !== undefined,
+  );
+  const cards: PeopleCard[] = cardsRaw.map((i) => {
+    const assignee = i.assignee?.key;
+    return {
+      id: i.id,
+      kind: i.level === "bug" ? "bug" : "requirement",
+      category: i.category,
+      team: i.lane,
+      sprint: nameKey(i.iterationPath),
+      ...(assignee ? { assignee } : {}),
+      ...(capacity?.skills?.[String(i.id)]
+        ? { skill: capacity.skills[String(i.id)] as string }
+        : {}),
+    };
+  });
+  const layoutInput: PeopleInput = {
+    teams,
+    sprints: Object.fromEntries(
+      teams.map((t) => [t, (spans.get(t) ?? []).map((sp) => nameKey(sp.sprint.name))]),
+    ),
+    activities: capacity?.activities ?? [],
+    ...(mode ? { mode } : {}),
+    people: [...members]
+      .map(([key, m]) => ({
+        key,
+        name: names.get(key) ?? key,
+        teams: [...m.teams],
+        skills: Object.fromEntries(Object.entries(m.skills).map(([t, set]) => [t, [...set]])),
+      }))
+      .concat(
+        [...names]
+          .filter(([key]) => !members.has(key))
+          .map(([key, name]) => ({ key, name, teams: [], skills: {} })),
+      ),
+    cards,
+    // A hidden person keeps the lane while a card or a Task of the release is theirs: no item may vanish.
+    ...(input.hiddenPeople?.size
+      ? {
+          hidden: new Set(
+            [...input.hiddenPeople].filter((k) => !loads.some((l) => l.item.assignee === k)),
+          ),
+        }
+      : {}),
+  };
+
+  // Meters.
+  const conversion = capacity?.conversion;
+  const velocityOfTeam = (team: string): number | undefined =>
+    capacity?.velocity.find((v) => v.team === team)?.value;
+  const availability = capacity?.availability ?? [];
+  const meterData = {
+    availability,
+    loads,
+    velocity: capacity?.velocity ?? [],
+    ...(conversion ? { conversion } : {}),
+    ...(capacity?.daysOffInMeters ? { daysOffInMeters: true } : {}),
+  };
+  const sprintReads = (person: string, team: string, sprint: CadenceSprint) =>
+    personMeterOf(meterData, mode ?? "pbiEstimates", [person], team, sprint);
+  const availOf = (person: string, team: string, sprint: CadenceSprint): Availability | undefined =>
+    sprintReads(person, team, sprint).availability;
+  const itemsIn = (team: string, sprint: CadenceSprint, who?: string): LoadItem[] =>
+    loads
+      .filter(
+        (l) =>
+          l.team === team &&
+          nameKey(l.sprint) === nameKey(sprint.name) &&
+          (who === undefined || l.item.assignee === who),
+      )
+      .map((l) => l.item);
+  const personMeter = (
+    person: string,
+    team: string,
+    sprint: CadenceSprint,
+  ): { meter: Meter; model: LoadMeterModel } | undefined => {
+    if (!mode) return undefined;
+    const { meter, capacity: cap, availability: a } = sprintReads(person, team, sprint);
+    const off = a
+      ? daysOffIn(a, { path: sprint.name, start: sprint.start, finish: sprint.end })
+      : [];
+    // "Check each person's activities": over in one activity of their own hours counts as over.
+    const overIn =
+      mode === "taskHours" && a && capacity?.settings?.checkPersonActivities
+        ? Object.entries(a.hours)
+            .filter(([act]) => act !== "")
+            .filter(
+              ([act, hrs]) =>
+                meterOf(itemsOfPersonIn(itemsIn(team, sprint, person), person, act), hrs, unit)
+                  .over,
+            )
+            .map(([act]) => act)
+        : [];
+    const model = toModel(meter, {
+      ...(overIn.length > 0
+        ? {
+            over: true,
+            tip: `${amountText(meter.done, meter.inProgress, meter.notStarted, meter.capacity ?? 0, unit)}: over in ${overIn.join(", ")}`,
+          }
+        : {}),
+      ...(capacity?.daysOffInMeters && cap && cap.full > cap.value
+        ? { sprintCapacity: cap.full }
+        : {}),
+      ...(capacity?.daysOffInMeters && off.length > 0
+        ? { daysOff: `Off on ${off.map((d) => d.slice(5)).join(", ")}` }
+        : {}),
+    });
+    return { meter, model: pastOf(sprint, model) };
+  };
+
+  const skillOf = (id: number): string | undefined => capacity?.skills?.[String(id)];
+  /** PBI estimates: hours of a skill converted to estimate units in a sprint of a team; none: no conversion. */
+  const unitsIn = (team: string, sprint: CadenceSprint, hours: number): number | undefined => {
+    if (!conversion) return undefined;
+    const same = availability.filter(
+      (x) => x.team === team && nameKey(x.sprint) === nameKey(sprint.name),
+    );
+    const units = unitsOfHours(conversion, hours, {
+      hours: teamHours(same),
+      ...(velocityOfTeam(team) === undefined ? {} : { velocity: velocityOfTeam(team) as number }),
+    });
+    return units === undefined ? undefined : round1(units);
+  };
+  const skillHours = (team: string, sprint: CadenceSprint, skill: string): number =>
+    availability
+      .filter((a) => a.team === team && nameKey(a.sprint) === nameKey(sprint.name))
+      .reduce((n, a) => n + (a.hours[skill] ?? 0), 0);
+  /** The estimates of a skill's items (assigned or in the pool) in a sprint of a team. */
+  const skillItems = (team: string, sprint: CadenceSprint, skill: string): LoadItem[] =>
+    itemsIn(team, sprint).filter((i) => skillOf(i.id) === skill);
+  /** PBI estimates, a skill group's bar in each sprint: its items against the members' hours converted (FR-013). */
+  const estimateBars = (team: string, own: readonly TeamSpan[], skill: string) =>
+    own.map((sp) => {
+      const hours = unitsIn(team, sp.sprint, skillHours(team, sp.sprint, skill)) ?? 0;
+      const m = meterOf(skillItems(team, sp.sprint, skill), hours, unit);
+      return {
+        key: String(sp.sprint.start),
+        x: sp.x,
+        w: sp.w,
+        meter: pastOf(
+          sp.sprint,
+          skillMeterOf({
+            activity: skill,
+            done: m.done,
+            inProgress: m.inProgress,
+            notStarted: m.notStarted,
+            hours,
+            unit,
+          }),
+        ),
+      };
+    });
+  /** The free room of a skill in a sprint: each person with the skill once, their capacity there less their open load (FR-010). */
+  const freeRoom = (team: string, sprint: CadenceSprint, skill: string): number => {
+    const seen = new Set<string>();
+    let room = 0;
+    for (const a of availability) {
+      if (a.team !== team || nameKey(a.sprint) !== nameKey(sprint.name)) continue;
+      if ((a.hours[skill] ?? 0) <= 0 || seen.has(a.person)) continue;
+      seen.add(a.person);
+      const cap = unitsIn(team, sprint, a.hours[skill] ?? 0) ?? 0;
+      const mine = meterOf(
+        skillItems(team, sprint, skill).filter((i) => i.assignee === a.person),
+        undefined,
+        unit,
+      );
+      room += Math.max(0, cap - mine.inProgress - mine.notStarted);
+    }
+    return round1(room);
+  };
+
+  // Cards.
+  const teamIndex = (team: string): number => Math.max(0, teams.indexOf(team));
+  const cardModel = (id: number): PlanItemModel | undefined => {
+    const item = cardsRaw.find((i) => i.id === id);
+    if (!item) return undefined;
+    const load = loadOf.get(id);
+    const amount = mode === "pbiEstimates" ? load?.amount : undefined;
+    const skill = mode === "pbiEstimates" ? skillOf(id) : undefined;
+    // PBI estimates: an assignee with no hours in the item's activity in its sprint (035/FR-014).
+    // Past sprints: capacity is not read, so there is nothing to warn about.
+    const sprintOfItem = (spans.get(item.lane) ?? []).find(
+      (sp) => nameKey(sp.sprint.name) === nameKey(item.iterationPath),
+    );
+    const noCapacity =
+      skill !== undefined && item.assignee && !(sprintOfItem && isPast(sprintOfItem.sprint))
+        ? (availability.find(
+            (a) =>
+              a.person === item.assignee?.key &&
+              a.team === item.lane &&
+              nameKey(a.sprint) === nameKey(item.iterationPath),
+          )?.hours[skill] ?? 0) <= 0
+        : false;
+    return {
+      level: item.level === "bug" ? "bug" : "requirement",
+      id,
+      title: item.title,
+      type: typeOf(plan.types, item.type),
+      category: item.category,
+      hue: `var(--team-${String(teamIndex(item.lane) % 8)})`,
+      tone: item.tone,
+      badges: item.badges,
+      effort:
+        amount !== undefined
+          ? String(amount)
+          : item.effort === undefined
+            ? "–"
+            : `${String(item.effort)}d`,
+      // No avatar: the card always sits in its person's lane (or a pool).
+      ...(skill ? { skill } : {}),
+      ...(noCapacity && skill ? { noCapacity: skill } : {}),
+    };
+  };
+
+  const laneKeys: string[] = [];
+  const dropLanes = new Map<string, DropLane>();
+  const cellsOf = (
+    lane: PeopleLane,
+    withMeter: (sprint: CadenceSprint) => LoadMeterModel | undefined,
+  ) => {
+    const own = spans.get(lane.team) ?? [];
+    const dropCells: { col: number; sprint: string }[] = [];
+    dropLanes.set(lane.key, {
+      team: lane.team,
+      kind: lane.kind === "person" ? "person" : "pool",
+      ...(lane.person === undefined ? {} : { person: lane.person }),
+      skills: lane.skills,
+      ...(lane.kind === "pool" && lane.skill !== undefined ? { skill: lane.skill } : {}),
+      cells: dropCells,
+    });
+    return lane.cells.flatMap((cell, index): PeopleCellModel[] => {
+      const sp = own.find((x) => nameKey(x.sprint.name) === cell.sprint);
+      if (!sp) return [];
+      // A projected sprint does not exist yet: nothing can be dropped on it.
+      if (!sp.sprint.projected) dropCells.push({ col: index, sprint: sp.sprint.name });
+      const meter = withMeter(sp.sprint);
+      return [
+        {
+          col: index, // the board keys a cell's cards by it: one per cell
+          x: sp.x,
+          w: sp.w,
+          ...(meter ? { meter } : {}),
+          items: cell.cardIds.flatMap((id) => cardModel(id) ?? []),
+        },
+      ];
+    });
+  };
+  const skillText = (lane: PeopleLane): string => lane.skills.join(", ");
+  const personLane = (lane: PeopleLane, byPerson: boolean): PeopleLaneModel => {
+    laneKeys.push(lane.key);
+    const person = lane.person ?? "";
+    return {
+      key: lane.key,
+      open: input.open.has(lane.key),
+      cells: cellsOf(lane, (s) => personMeter(person, lane.team, s)?.model),
+      label: byPerson
+        ? {
+            name: lane.team,
+            lead: createElement(TeamBadge, { name: lane.team, size: "sm" }),
+            ...(skillText(lane) ? { sub: skillText(lane) } : {}),
+          }
+        : {
+            name: lane.name ?? person,
+            lead: createElement(Avatar, { name: lane.name ?? person, size: "sm", card: false }),
+            ...(skillText(lane) ? { sub: skillText(lane) } : {}),
+          },
+    };
+  };
+
+  const model = (
+    groups: PeopleGroupModel[],
+    counts: { unassigned: number; withoutSkill: number },
+  ): CapacityBoardModel => {
+    const empty = groups.every((g) => g.lanes.length === 0 && !g.action);
+    return {
+      axisRows,
+      axisDates,
+      axisLabel: `${String((shown.length ? shown : teams).length)} ${(shown.length ? shown : teams).length === 1 ? "team" : "teams"}`,
+      groups,
+      ...(empty
+        ? {
+            note: {
+              kind: mode ? ("empty" as const) : ("noMode" as const),
+              title: mode ? "No people to show" : "No people to show yet",
+              text: mode
+                ? "No one has capacity or items in this release."
+                : "Choose how this project counts capacity to see the people of each team and their load.",
+            },
+          }
+        : {}),
+      ...(modeLabel ? { modeLabel } : {}),
+      unit,
+      ...counts,
+      noVelocity:
+        mode === "pbiEstimates" && conversion?.kind === "velocity"
+          ? (capacity?.velocity ?? []).filter((v) => v.value === undefined).map((v) => v.team)
+          : [],
+      laneKeys,
+      dropLanes,
+    };
+  };
+
+  /** Task hours: a skill's bar in each sprint: the Remaining Work of the activity (assigned or not) against its members' hours (FR-007). */
+  const activityBars = (team: string, own: readonly TeamSpan[], skill: string) =>
+    own.map((sp) => {
+      const hours = availability
+        .filter((a) => a.team === team && nameKey(a.sprint) === nameKey(sp.sprint.name))
+        .reduce((s, a) => s + (a.hours[skill] ?? 0), 0);
+      const tasks = itemsIn(team, sp.sprint);
+      const need = activityNeeds(tasks, { [skill]: hours }).find((n) => n.activity === skill);
+      const m = meterOf(itemsInActivity(tasks, skill), hours, unit);
+      return {
+        key: String(sp.sprint.start),
+        x: sp.x,
+        w: sp.w,
+        meter: pastOf(
+          sp.sprint,
+          skillMeterOf({
+            activity: skill,
+            done: m.done,
+            inProgress: m.inProgress,
+            notStarted: m.notStarted,
+            hours: need?.hours ?? 0,
+            unit,
+          }),
+        ),
+      };
+    });
+
+  if (grouping === "team") {
+    const layout = layoutByTeam(layoutInput);
+    const groups: PeopleGroupModel[] = [];
+    for (const section of layout.sections) {
+      const count = new Set(
+        section.groups.flatMap((g) => g.lanes.flatMap((l) => (l.person ? [l.person] : []))),
+      ).size;
+      const own = spans.get(section.team) ?? [];
+      // The sprint the pool's free room and the Capacity page link are about: the current one, else the first.
+      const roomSprint = (
+        own.find((sp) => sp.sprint.start <= today && today <= sp.sprint.end) ?? own[0]
+      )?.sprint;
+      const header: PeopleGroupModel = {
+        key: `team|${section.team}`,
+        section: true,
+        name: section.team,
+        sub: `${String(count)} ${count === 1 ? "person" : "people"}`,
+        lead: createElement(TeamBadge, { name: section.team, size: "sm" }),
+        starts: own.map((sp) => {
+          const days = { path: sp.sprint.name, start: sp.sprint.start, finish: sp.sprint.end };
+          const current = sp.sprint.start <= today && today <= sp.sprint.end;
+          const left = workingDaysOf({
+            sprint: days,
+            teamDaysOff: [],
+            daysOff: [],
+            fromToday: today,
+          });
+          const all = workingDaysOf({ sprint: days, teamDaysOff: [], daysOff: [] });
+          return {
+            key: String(sp.sprint.start),
+            x: sp.x,
+            label: sp.sprint.name,
+            ...(mode && current ? { note: `${String(left)} of ${String(all)} days left` } : {}),
+          };
+        }),
+        lanes: [],
+      };
+      if (!mode) {
+        groups.push({
+          ...header,
+          lanes: section.groups.flatMap((g) => g.lanes.map((l) => personLane(l, false))),
+        });
+        continue;
+      }
+      groups.push(header);
+      for (const g of section.groups) {
+        const lanes = g.lanes.map((lane): PeopleLaneModel => {
+          if (lane.kind === "person") return personLane(lane, false);
+          laneKeys.push(lane.key);
+          const poolSkill = mode === "pbiEstimates" ? lane.skill : undefined;
+          return {
+            key: lane.key,
+            pool: true,
+            open: input.open.has(lane.key),
+            cells: cellsOf(lane, (s) =>
+              poolSkill === undefined
+                ? undefined
+                : pastOf(
+                    s,
+                    toModel(
+                      meterOf(
+                        skillItems(section.team, s, poolSkill).filter((i) => !i.assignee),
+                        freeRoom(section.team, s, poolSkill),
+                        unit,
+                      ),
+                    ),
+                  ),
+            ),
+            label: {
+              name: lane.skill ? `${lane.skill} pool` : "No skill pool",
+              lines: [
+                {
+                  text:
+                    poolSkill !== undefined && roomSprint
+                      ? `Unassigned · free room of ${String(freeRoom(section.team, roomSprint, poolSkill))}`
+                      : lane.skill
+                        ? "Unassigned"
+                        : "Unassigned, no rule matches",
+                },
+              ],
+            },
+          };
+        });
+        // The skill's bar: the people's meters added up, the pool's open work with them.
+        const taskMeters =
+          mode === "taskHours" && g.skill !== undefined
+            ? activityBars(section.team, own, g.skill)
+            : undefined;
+        const estimateMeters =
+          mode === "pbiEstimates" && g.skill !== undefined
+            ? estimateBars(section.team, own, g.skill)
+            : undefined;
+        const meters =
+          taskMeters ??
+          estimateMeters ??
+          own.flatMap((sp) => {
+            const parts = g.lanes.flatMap((lane) => {
+              if (lane.kind !== "person") {
+                const items = lane.cells
+                  .filter((c) => c.sprint === nameKey(sp.sprint.name))
+                  .flatMap((c) => c.cardIds.flatMap((id) => loadOf.get(id) ?? []));
+                return items.length ? [meterOf(items, undefined, unit)] : [];
+              }
+              const m = personMeter(lane.person ?? "", lane.team, sp.sprint);
+              return m ? [m.meter] : [];
+            });
+            if (parts.length === 0) return [];
+            const sum = (f: (m: Meter) => number): number =>
+              round1(parts.reduce((s, m) => s + f(m), 0));
+            const caps = parts.filter((m) => m.capacity !== undefined);
+            const total: Meter = {
+              done: sum((m) => m.done),
+              inProgress: sum((m) => m.inProgress),
+              notStarted: sum((m) => m.notStarted),
+              ...(caps.length
+                ? { capacity: round1(caps.reduce((s, m) => s + (m.capacity ?? 0), 0)) }
+                : {}),
+              over: false,
+              notEstimated: sum((m) => m.notEstimated),
+              unit,
+            };
+            return [
+              {
+                key: String(sp.sprint.start),
+                x: sp.x,
+                w: sp.w,
+                meter: pastOf(sp.sprint, toModel(total)),
+              },
+            ];
+          });
+        const members = g.lanes.filter((l) => l.kind === "person").length;
+        const poolItems = g.lanes
+          .filter((l) => l.kind === "pool")
+          .reduce((n, l) => n + l.cells.reduce((m, c) => m + c.cardIds.length, 0), 0);
+        groups.push({
+          key: `${section.team}|${g.skill ?? ""}`,
+          name: g.skill ?? "No skill",
+          sub: [
+            ...(members > 0 ? [`${String(members)} ${members === 1 ? "person" : "people"}`] : []),
+            ...(poolItems > 0 ? [`${String(poolItems)} unassigned`] : []),
+          ].join(" · "),
+          ...(g.skill === undefined && g.lanes.some((l) => l.kind === "pool")
+            ? { warn: true }
+            : {}),
+          ...(g.skill === undefined && members > 0 && roomSprint
+            ? {
+                action: {
+                  text: "Open Capacity page",
+                  onClick: () =>
+                    input.onOpenCapacityPage?.(
+                      section.team,
+                      plan.items.find(
+                        (i) =>
+                          i.lane === section.team &&
+                          nameKey(i.iterationPath) === nameKey(roomSprint.name),
+                      )?.iterationPath ?? roomSprint.name,
+                    ),
+                },
+              }
+            : {}),
+          ...(meters.length ? { meters } : {}),
+          lanes,
+        });
+      }
+      // Task hours: an activity the Tasks need and nobody has still gets its bar, against 0h.
+      if (mode === "taskHours") {
+        const known = new Set(section.groups.map((g) => g.skill));
+        const missing = [
+          ...new Set(
+            own.flatMap((sp) =>
+              itemsIn(section.team, sp.sprint).flatMap((i) => (i.activity ? [i.activity] : [])),
+            ),
+          ),
+        ].filter((a) => !known.has(a));
+        for (const skill of missing)
+          groups.push({
+            key: `${section.team}|${skill}`,
+            name: skill,
+            sub: "no one has hours",
+            meters: activityBars(section.team, own, skill),
+            lanes: [],
+          });
+      }
+    }
+    return model(groups, { unassigned: layout.unassignedCount, withoutSkill: layout.noSkillCount });
+  }
+
+  // By person: a section per person (the aggregate bar over all their teams), then Unassigned.
+  const layout = layoutByPerson(layoutInput);
+  const groups: PeopleGroupModel[] = layout.sections.map((section) => {
+    const parts: SprintMeter[] = section.lanes.flatMap((lane) =>
+      (spans.get(lane.team) ?? []).flatMap((sp): SprintMeter[] => {
+        const m = personMeter(section.person, lane.team, sp.sprint);
+        return m
+          ? [
+              {
+                sprint: { path: sp.sprint.name, start: sp.sprint.start, finish: sp.sprint.end },
+                meter: m.meter,
+                teamDaysOff: [],
+                daysOff: availOf(section.person, lane.team, sp.sprint)?.daysOff ?? [],
+              },
+            ]
+          : [];
+      }),
+    );
+    const meters = mode
+      ? personPieces(parts).map((piece) => ({
+          key: `${String(piece.start)}`,
+          x: Math.round((piece.start - origin) * PX_PER_DAY),
+          w: Math.round((piece.end + 1 - piece.start) * PX_PER_DAY),
+          meter: pastOf({ end: piece.end }, toModel(piece.meter)),
+        }))
+      : [];
+    return {
+      key: `person|${section.person}`,
+      section: true,
+      name: section.name,
+      sub: `${String(section.lanes.length)} ${section.lanes.length === 1 ? "team" : "teams"}`,
+      lead: createElement(Avatar, { name: section.name, size: "sm", card: false }),
+      ...(meters.length ? { meters } : {}),
+      lanes: section.lanes.map((lane) => personLane(lane, true)),
+    };
+  });
+  const un = layout.unassigned;
+  if (un) {
+    const shown = !un.folded || input.unassignedOpen;
+    groups.push({
+      key: "unassigned",
+      section: true,
+      name: "Unassigned",
+      sub: `${String(un.count)} items`,
+      ...(un.folded
+        ? {
+            action: {
+              text: input.unassignedOpen ? "Hide" : "Show",
+              onClick: () => input.onToggleUnassigned?.(),
+            },
+          }
+        : {}),
+      lanes: shown
+        ? un.lanes.map((lane): PeopleLaneModel => {
+            laneKeys.push(lane.key);
+            return {
+              key: lane.key,
+              pool: true,
+              open: input.open.has(lane.key),
+              cells: cellsOf(lane, () => undefined),
+              label: {
+                name: lane.team,
+                lead: createElement(TeamBadge, { name: lane.team, size: "sm" }),
+              },
+            };
+          })
+        : [],
+    });
+  }
+  return model(groups, { unassigned: layout.unassignedCount, withoutSkill: 0 });
+}

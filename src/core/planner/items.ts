@@ -12,6 +12,7 @@ import type { Day } from "./dates";
 import { plannerLevelOfType, type PlannerLevels } from "./levels";
 import type { IterationNode, Release, TeamSprint } from "./release";
 import { teamSprintsInOrder } from "./cadences";
+import { personKey } from "./people/reads";
 
 export type { Tone };
 export type ItemLevel = "group" | "card" | "requirement" | "bug";
@@ -40,8 +41,13 @@ export interface PlannerItem {
   /** The planner team whose team field values own it; undefined when none does. */
   team?: string;
   parentId?: number;
+  /** `System.AssignedTo`: the identity key (id, else sign-in name, lower case) and the display name. */
+  /** `signIn`: the sign-in name, the value a write of the assignee takes (the key is the identity id). */
+  assignee?: { key: string; name: string; signIn?: string };
   iterationPath: string;
   areaPath?: string;
+  /** `System.Tags` split on `;` (035/FR-011); read only when a capacity mode and a tag rule are set. */
+  tags?: string[];
   /** Its iteration's days `[from, to)`; none in the release node itself, an undated or an unknown iteration ("No sprint"). */
   from?: Day;
   to?: Day;
@@ -149,6 +155,23 @@ function isTeamSprint(iterationPath: string, ctx: Pick<ItemContext, "sprints">):
   return ctx.sprints.some((s) => samePath(s.path, iterationPath));
 }
 
+/** The person of an identity field: the key the capacity reads use, and the name to show. */
+export function assigneeOf(
+  raw: unknown,
+): { key: string; name: string; signIn?: string } | undefined {
+  if (typeof raw !== "object" || raw === null) return undefined;
+  const v = raw as { id?: unknown; uniqueName?: unknown; displayName?: unknown };
+  const id = typeof v.id === "string" ? v.id : undefined;
+  const uniqueName = typeof v.uniqueName === "string" ? v.uniqueName : undefined;
+  const key = personKey({
+    ...(id ? { id } : {}),
+    ...(uniqueName ? { uniqueName } : {}),
+  });
+  if (!key) return undefined;
+  const name = typeof v.displayName === "string" && v.displayName ? v.displayName : key;
+  return { key, name, ...(uniqueName ? { signIn: uniqueName } : {}) };
+}
+
 /**
  * A work item of a planner level (group, card, requirement or bug) as a planner item. Undefined for another type
  * (a task, a type on no planner level) and for a Removed item (excluded, as in the old planner).
@@ -169,6 +192,10 @@ export function toPlannerItem(w: WorkItem, ctx: ItemContext): PlannerItem | unde
   const parentId = typeof rawParent === "number" ? rawParent : links.parent;
   const open = isOpenCategory(category);
   const areaPath = text(w.fields["System.AreaPath"]);
+  const tags = text(w.fields["System.Tags"])
+    .split(";")
+    .map((t) => t.trim())
+    .filter(Boolean);
   // A bug is a card of its own only where the requirement level also holds other types (Scrum); where every type of
   // the level is a bug type (Basic: the Issue), it is the requirement itself.
   const bugLevel =
@@ -179,6 +206,7 @@ export function toPlannerItem(w: WorkItem, ctx: ItemContext): PlannerItem | unde
   // Effort is the requirement level's (FR-007); a card's is the sum of its items'.
   const effort =
     level === "requirement" || level === "bug" ? effortOf(w.fields, ctx.effortField) : undefined;
+  const who = assigneeOf(w.fields["System.AssignedTo"]);
   return {
     id: w.id,
     rev: w.rev ?? 0,
@@ -191,8 +219,10 @@ export function toPlannerItem(w: WorkItem, ctx: ItemContext): PlannerItem | unde
     ...(effort === undefined ? {} : { effort }),
     ...(owner === undefined ? {} : { team: owner }),
     ...(parentId === undefined ? {} : { parentId }),
+    ...(who ? { assignee: who } : {}),
     iterationPath,
     ...(areaPath ? { areaPath } : {}),
+    ...(tags.length > 0 ? { tags } : {}),
     ...(place ? { from: place.from, to: place.to } : {}),
     ...(place && !place.own && owner !== undefined && open && !isTeamSprint(iterationPath, ctx)
       ? { foreignSprint: true as const }

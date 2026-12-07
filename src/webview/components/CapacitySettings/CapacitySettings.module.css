@@ -1,0 +1,226 @@
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  width: 560px;
+  max-width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised-hover);
+  box-shadow: var(--shadow-pop);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+  color: var(--fg);
+}
+.title {
+  margin: 0;
+  font: 600 var(--text-heading-size) / var(--text-heading-line) var(--font-display);
+}
+.sub {
+  display: block;
+  color: var(--fg-muted);
+}
+.muted {
+  color: var(--fg-muted);
+}
+.muted em {
+  font-style: normal;
+  color: var(--fg);
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.group {
+  padding: 0;
+  font: 600 11px / 14px var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.legendLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+.card {
+  display: flex;
+  gap: var(--space-2);
+  padding: 10px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  cursor: pointer;
+}
+.card.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.card.off {
+  cursor: default;
+}
+.card.off b,
+.card.off .sub {
+  color: var(--fg-subtle);
+}
+.card:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.cardText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cardText b,
+.option b {
+  display: block;
+  font: 600 13px / 18px var(--font-sans);
+}
+.option b {
+  font-weight: 500;
+}
+.radio,
+.card input[type="radio"],
+.option input[type="radio"],
+.option input[type="checkbox"] {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+}
+.why,
+.cardText > .link {
+  margin-top: var(--space-1);
+}
+.why {
+  color: var(--fg-muted);
+}
+.link {
+  color: var(--link);
+  text-decoration: none;
+}
+.link::after {
+  content: " ↗";
+  font-size: 10px;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.plain {
+  display: inline;
+  text-align: left;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.plain::after {
+  content: "";
+}
+.small {
+  font-size: 11px;
+}
+.option {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+.option > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  color: var(--fg);
+}
+.label {
+  width: 110px;
+  flex: none;
+  color: var(--fg-muted);
+}
+.select,
+.number {
+  height: var(--control);
+  box-sizing: border-box;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.select {
+  min-width: 180px;
+  padding: 0 var(--space-2);
+}
+.number {
+  width: 52px;
+  padding: 0 var(--space-1);
+  text-align: right;
+  font-family: var(--font-mono);
+}
+.number[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1px var(--warning);
+  color: var(--warning-fg);
+}
+.select:focus-visible,
+.number:focus-visible,
+.plain:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.refusal {
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--bg), var(--danger) 12%);
+}
+.refusal b {
+  color: var(--danger);
+  font-weight: 600;
+}
+.footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--hairline);
+}
+.key {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-subtle);
+  font: 400 11px / 14px var(--font-mono);
+}
