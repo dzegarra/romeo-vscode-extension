@@ -301,12 +301,12 @@ export class CapacityStore {
   }
 
   /**
-   * The rows of these ids through the shared reader (036), read again whatever the layer holds: the
-   * answers are kept here for an hour, and no change feed exists yet to tell the rows are current.
+   * The rows of these ids through the shared reader (036): held rows are kept current by the
+   * change feed, so only what is missing is read.
    */
   private async rows(org: string, ids: readonly number[], fields: readonly string[]) {
     const reader = readerFor(org, this.gateway);
-    await reader.want(ids, fields, { feature: "planner", force: true });
+    await reader.want(ids, fields, { feature: "planner" });
     reader.layer.touch(ids);
     return ids.flatMap((id): WorkItemRow[] => {
       const row = reader.collections.workItems.get(workItemKey(org, id));

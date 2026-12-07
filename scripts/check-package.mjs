@@ -64,6 +64,9 @@ for (const f of shipped.filter((p) => /^dist\/.*\.js$/.test(p))) {
   }
   const src = readFileSync(path, "utf8");
   for (const m of src.matchAll(specRe)) {
+    // A doc-comment line (`* import … from './X'` in a library's JSDoc) loads nothing.
+    const lineStart = src.lastIndexOf("\n", m.index) + 1;
+    if (/^\s*(\*|\/\/)/.test(src.slice(lineStart, m.index))) continue;
     const target = posix.normalize(posix.join(posix.dirname(f), m[2]));
     if (!shippedSet.has(target)) {
       problems.push(`${f} loads "${m[2]}" (${target}), which is not shipped`);

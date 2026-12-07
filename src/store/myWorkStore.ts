@@ -10,13 +10,7 @@ import { missingAncestors } from "../core/myWork/breadcrumbs";
 import { buildList } from "../core/myWork/buildList";
 import { parentOf, str } from "../core/myWork/fields";
 import type { MyWorkList, WorkItem } from "../core/myWork/model";
-import {
-  foldCounts,
-  myWorkQuery,
-  needsTimePrecision,
-  sprintCountQuery,
-} from "../core/myWork/query";
-import { Watermarks } from "../core/freshness/watermark";
+import { foldCounts, myWorkQuery, sprintCountQuery } from "../core/myWork/query";
 import type { ProcessModel, TeamBacklogModel } from "../core/process/model";
 import { groupCurrentSprints } from "../core/sprints/group";
 import type { AreaValue, SprintCounts, SprintGroup, Team } from "../core/sprints/model";
@@ -28,6 +22,7 @@ import type { SharedFetch } from "../core/freshness/sharedFetch";
 import type { SharedRecord, SharedRecords } from "../core/freshness/sharedRecord";
 import type { WorkItemRow } from "../core/data/types";
 import { workItemKey } from "./data/collections";
+import type { ChangeFeed } from "./data/changeFeed";
 import { itemAnswer, rowToItem } from "./data/items";
 import type { Reader, ReadFn } from "./data/reader";
 import { readerOver, watchWorkItems } from "./data/readers";
@@ -38,13 +33,13 @@ import { LIST_KINDS, leanItem, snapshotFor, type ListSnapshot } from "./listSnap
 // parents, children, predecessors and duplicates not read yet, and 1 batch per missing ancestor
 // level. A failed refresh keeps the last list on screen, marked stale (006 story 2).
 //
-// Then two cycles keep it fresh (006 FR-007, FR-008, FR-009), run by the `RefreshSchedule`:
-// - fast: the same query "changed since" the previous answer's `asOf`, then a batch of the changed
-//   ids only (and whatever new item they bring). Nothing changed: 1 request.
+// Then two cycles keep it fresh (006 FR-007..FR-009), run by the `RefreshSchedule` through the change
+// feed of 036 (one "changed since" query per project, shared by every view):
+// - fast: the feed reads again the held rows that changed; when its project changed, the full ids
+//   query runs again (a new item may join). Nothing changed: the feed's 1 request, none from here.
 // - slow: the full ids query, which finds the items that left (moved, deleted, reassigned,
-//   API-DEL-1, API-DEL-3), and one read of every listed item with its relations, which finds the
-//   link-only changes and tag renames that "changed since" cannot see (API-WI-5, API-WI-13).
-//   It also takes the team and process data again from their caches: a new sprint shows up here.
+//   API-DEL-1, API-DEL-3), and the context of the cards. It also takes the team and process data
+//   again from their caches: a new sprint shows up here.
 //
 // With `shared`, the windows of one project share these reads (006 FR-014..FR-017): each cycle
 // first looks at the record another window wrote, uses it when it is fresh, and writes its own
@@ -56,11 +51,6 @@ const FEATURE = "sprint list";
 const MAX_ANCESTOR_LEVELS = 8;
 const ANCESTOR_FIELDS = ["System.Title", "System.WorkItemType", "System.State", "System.Parent"];
 /**
- * The most ids a WIQL answer holds. Not verified (constitution V): taken from the documentation.
- * A "changed since" answer that reaches it may have lost ids: read everything again instead.
- */
-export const WIQL_CAP = 20_000;
-/**
  * A record is due a little before one full interval (006 T027). It is written when the read ends,
  * and the next timer fires one period after the previous one: without this margin a window alone
  * found its own record a fraction of a second too young and skipped every other cycle.
@@ -71,7 +61,7 @@ export interface MyWorkData {
   list: MyWorkList;
   groups: SprintGroup[];
   process: ProcessModel;
-  /** Server time of the query answer: the watermark of 006. */
+  /** Server time of the query answer. */
   asOf: string;
   /** When this list was loaded (epoch ms): "Last refreshed" of the stale banner. */
   loadedAt: number;
@@ -135,6 +125,8 @@ export interface MyWorkDeps {
   ) => Promise<SprintCounts>;
   now?: () => number;
   /** The fetch shared by the windows of the project (006 T026); without it, each reads alone. */
+  /** The change feed of an organization (036/FR-009): a cycle asks it which queries to run again. */
+  feed?: (org: string) => Pick<ChangeFeed, "cycle">;
   shared?: {
     fetch: Pick<SharedFetch, "run">;
     records: Pick<SharedRecords, "read" | "write">;
@@ -159,11 +151,9 @@ class ItemSet {
   /** Asked for and not returned (deleted, another project, no access): not asked again until slow. */
   private readonly unreadable: Set<number>;
 
-  /** `fresh`: a read of the whole list, which reads again what the layer holds (slow cycle, Refresh). */
   constructor(
     private readonly reader: Reader,
     private readonly now: () => number,
-    private readonly fresh: boolean,
     from?: ItemSet,
   ) {
     this.ids = new Set(from?.ids);
@@ -257,7 +247,7 @@ class ItemSet {
 
   /** Another window's list: its items are written to the layer by the rev rule (FR-002). */
   static fromSnapshot(reader: Reader, now: () => number, s: ListSnapshot): ItemSet {
-    const set = new ItemSet(reader, now, false);
+    const set = new ItemSet(reader, now);
     const expanded = new Set(s.expanded);
     reader.collections.applyAnswers(
       s.items.map((w) =>
@@ -270,19 +260,16 @@ class ItemSet {
     return set;
   }
 
-  /** Reads the ids not read yet in that shape; `force` reads them again (they changed). */
-  async fetch(ids: readonly number[], shape: BatchShape, force = false): Promise<void> {
+  /** Reads the ids not read yet in that shape (the change feed reads again what changed). */
+  async fetch(ids: readonly number[], shape: BatchShape): Promise<void> {
     const relations = "expand" in shape;
-    const wanted = force
-      ? [...new Set(ids)]
-      : ids.filter(
-          (id) => !this.unreadable.has(id) && !(relations ? this.expanded : this.ids).has(id),
-        );
+    const wanted = ids.filter(
+      (id) => !this.unreadable.has(id) && !(relations ? this.expanded : this.ids).has(id),
+    );
     if (wanted.length === 0) return;
     await this.reader.want(wanted, "fields" in shape ? shape.fields : [], {
       relations,
       feature: FEATURE,
-      force: force || this.fresh,
     });
     for (const id of wanted) {
       if (this.row(id)) {
@@ -361,7 +348,7 @@ interface ListContext {
   groups: SprintGroup[];
   process: ProcessModel;
   backlogs: Map<string, TeamBacklogModel | undefined>;
-  /** The sprint paths: the "query shape" of the watermark (006 T007). */
+  /** The sprint paths: the "query shape" of the list. */
   shape: string;
   /** Whole-sprint counts by lower-case sprint path; a sprint without an entry has none (II). */
   counts?: ReadonlyMap<string, SprintCounts>;
@@ -385,11 +372,9 @@ interface Basis {
 interface Outcome {
   state: MyWorkState;
   basis?: Basis;
-  /** The server time of the answer; `fresh`: a full read, which starts the watermark again. */
-  watermark?: { asOf: string; fresh: boolean };
 }
 
-type ListOutcome = Outcome & { basis: Basis; watermark: { asOf: string; fresh: boolean } };
+type ListOutcome = Outcome & { basis: Basis };
 
 type CycleKind = keyof typeof LIST_KINDS;
 
@@ -414,7 +399,6 @@ export class MyWorkStore {
   private basis: Basis | undefined;
   /** Analytics refused this session (401/403): sprint counts go straight to WIQL. */
   private analyticsRefused = false;
-  private readonly watermarks = new Watermarks();
 
   constructor(private readonly deps: MyWorkDeps) {}
 
@@ -463,7 +447,7 @@ export class MyWorkStore {
   /**
    * An item was written by this window (012 US2): the list's copy is replaced and the cards are
    * built again, without a request. Nothing when the list does not hold the item. The next cycle
-   * reads the change anyway (it is newer than the watermark), so nothing else is kept.
+   * finds the change anyway (the change feed), so nothing else is kept.
    */
   applyItem(item: WorkItem): void {
     const basis = this.basis;
@@ -488,7 +472,6 @@ export class MyWorkStore {
   reset(): void {
     this.run++;
     this.basis = undefined;
-    this.watermarks.reset();
     this.set({ kind: "idle" });
   }
 
@@ -526,15 +509,32 @@ export class MyWorkStore {
   }
 
   /**
-   * A fast or slow cycle of the schedule (006 FR-007). Does nothing before a first list, or while
-   * another load runs (it would answer the same question); without a watermark it reads in full.
+   * A fast or slow cycle of the schedule (006 FR-007): the change feed reads again what changed and
+   * says which queries to run; this one runs again only when it is among them (every slow cycle).
+   * Does nothing before a first list, or while another load runs (it would answer the same question).
    */
   async cycle(kind: "fast" | "slow"): Promise<MyWorkState> {
     const basis = this.basis;
     if (!basis || this.inFlight > 0) return this.current;
-    return this.runLoad(basis.connection, () =>
-      kind === "fast" ? this.fast(basis) : this.slow(basis),
-    );
+    return this.runLoad(basis.connection, async () => {
+      const due = this.deps.feed
+        ? await this.deps.feed(basis.connection.org).cycle(kind)
+        : [this.queryKey(basis)];
+      if (!due.includes(this.queryKey(basis))) return { basis, state: this.ready(basis).state };
+      return kind === "fast" ? this.fast(basis) : this.slow(basis);
+    });
+  }
+
+  /** The feed found changes in the project of the list (another window's record, 006/FR-017). */
+  async queriesDue(keys: readonly string[]): Promise<MyWorkState> {
+    const basis = this.basis;
+    if (!basis || this.inFlight > 0 || !keys.includes(this.queryKey(basis))) return this.current;
+    return this.runLoad(basis.connection, () => this.fast(basis));
+  }
+
+  private queryKey(basis: Basis): string {
+    const { org, project } = basis.connection;
+    return `my-work:${org}:${project}:${basis.me.id}:${basis.context.shape}`;
   }
 
   private async runLoad(
@@ -547,7 +547,6 @@ export class MyWorkStore {
     this.inFlight++;
     try {
       const next = await withFeature(FEATURE, load);
-      // Only the run that wins moves the watermark: a dropped answer's asOf would skip changes.
       if (run === this.run) this.commit(next);
     } catch (e) {
       if (run !== this.run) return this.current;
@@ -608,9 +607,6 @@ export class MyWorkStore {
     }
     this.basis = next.basis;
     this.watch(next.basis);
-    if (!next.basis || next.watermark?.fresh) this.watermarks.reset();
-    if (next.basis && next.watermark?.asOf)
-      this.watermarks.record(next.basis.context.shape, next.watermark.asOf);
     this.set(next.state);
   }
 
@@ -743,20 +739,10 @@ export class MyWorkStore {
     return bv.plans(key).catch(() => undefined);
   }
 
-  private async queryMine(
-    connection: Connection,
-    context: ListContext,
-    changedSince?: string,
-  ): Promise<WiqlAnswer> {
-    const options = changedSince !== undefined ? { changedSince } : {};
-    const wiql = myWorkQuery(
-      context.groups.map((g) => g.sprint.path),
-      options,
-    );
+  private async queryMine(connection: Connection, context: ListContext): Promise<WiqlAnswer> {
+    const wiql = myWorkQuery(context.groups.map((g) => g.sprint.path));
     if (!wiql) return { ids: [], asOf: "" };
-    return this.deps.query(connection.org, connection.project, wiql, {
-      timePrecision: needsTimePrecision(options),
-    });
+    return this.deps.query(connection.org, connection.project, wiql, {});
   }
 
   private readers = new Map<string, Reader>();
@@ -772,12 +758,14 @@ export class MyWorkStore {
     return r;
   }
 
-  private newSet(connection: Connection, fresh: boolean, from?: ItemSet): ItemSet {
-    return new ItemSet(this.readerFor(connection), this.deps.now ?? Date.now, fresh, from);
+  private newSet(connection: Connection): ItemSet {
+    return new ItemSet(this.readerFor(connection), this.deps.now ?? Date.now);
   }
 
   /** The cold load, and the Refresh command (006 story 1.3). */
   private async full(connection: Connection, me: Me, force: boolean): Promise<Outcome> {
+    // Refresh: the feed looks for changes now, whatever another window did (the rows are held).
+    if (force) await this.deps.feed?.(connection.org).cycle("slow", { force: true });
     const context = await this.context(connection);
     if (!("shape" in context)) return { state: context };
     // A cold start may use a list another window read less than a fast interval ago.
@@ -799,56 +787,25 @@ export class MyWorkStore {
     alsoExpand: readonly number[],
   ): Promise<ListOutcome> {
     const answer = await this.queryMine(connection, context);
-    const items = this.newSet(connection, true);
+    const items = this.newSet(connection);
     await items.fetch(union(answer.ids, alsoExpand), { expand: "relations" });
     await items.complete(answer.ids);
-    return this.ready(
-      { connection, me, context, items, mine: answer.ids, asOf: answer.asOf, writtenAt: 0 },
-      true,
-    );
+    return this.ready({
+      connection,
+      me,
+      context,
+      items,
+      mine: answer.ids,
+      asOf: answer.asOf,
+      writtenAt: 0,
+    });
   }
 
+  /** The list's query runs again: the feed already read again the rows that changed. */
   private fast(basis: Basis): Promise<Outcome> {
-    return this.viaShared(
-      basis.connection,
-      basis.me,
-      basis.context,
-      "fast",
-      { basis },
-      async () => {
-        // A record too old to use may still be newer than this list: start from it and its asOf.
-        const newer = await this.newerRecord(basis);
-        return newer ? this.ownFast(newer, newer.asOf) : this.ownFast(basis);
-      },
+    return this.viaShared(basis.connection, basis.me, basis.context, "fast", { basis }, () =>
+      this.fromScratch(basis.connection, basis.me, basis.context, []),
     );
-  }
-
-  private async newerRecord(basis: Basis): Promise<Basis | undefined> {
-    const shared = this.deps.shared;
-    if (!shared) return undefined;
-    const { connection, me, context } = basis;
-    const r = await shared.records
-      .read(connection.org, connection.project, LIST_KINDS.fast, snapshotFor(me.id, context.shape))
-      .catch(() => undefined);
-    if (!r?.asOf || r.writtenAt <= basis.writtenAt) return undefined;
-    return this.fromRecord(connection, me, context, { ...r, asOf: r.asOf }).basis;
-  }
-
-  private async ownFast(
-    basis: Basis,
-    since = this.watermarks.get(basis.context.shape),
-  ): Promise<ListOutcome> {
-    const { connection, me, context } = basis;
-    if (since === undefined) return this.fromScratch(connection, me, context, []);
-    const answer = await this.queryMine(connection, context, since);
-    if (answer.ids.length >= WIQL_CAP) return this.fromScratch(connection, me, context, []);
-    const mine = union(basis.mine, answer.ids);
-    const next = { ...basis, mine, asOf: answer.asOf };
-    if (answer.ids.length === 0) return this.ready(next); // 1 request
-    const items = this.newSet(connection, false, basis.items);
-    await items.fetch(answer.ids, { expand: "relations" }, true);
-    await items.complete(mine);
-    return this.ready({ ...next, items });
   }
 
   private async slow(basis: Basis): Promise<Outcome> {
@@ -929,7 +886,7 @@ export class MyWorkStore {
     });
   }
 
-  /** The list of another window's record; its asOf is this window's watermark from now on (T007). */
+  /** The list of another window's record; its asOf is the list's. */
   private fromRecord(
     connection: Connection,
     me: Me,
@@ -941,19 +898,25 @@ export class MyWorkStore {
       this.deps.now ?? Date.now,
       r.answer,
     );
-    return this.ready(
-      { connection, me, context, items, mine: r.answer.mine, asOf: r.asOf, writtenAt: r.writtenAt },
-      true,
-    );
+    return this.ready({
+      connection,
+      me,
+      context,
+      items,
+      mine: r.answer.mine,
+      asOf: r.asOf,
+      writtenAt: r.writtenAt,
+    });
   }
 
-  private ready(basis: Basis, fresh = false): ListOutcome {
+  private ready(basis: Basis): ListOutcome {
     const asOf = basis.asOf;
     // The list's query is held in the layer as ids and the answer's time (036/FR-004).
-    const { org, project } = basis.connection;
+    const { project } = basis.connection;
     this.readerFor(basis.connection).collections.applyQueries([
       {
-        key: `my-work:${org}:${project}:${basis.me.id}:${basis.context.shape}`,
+        key: this.queryKey(basis),
+        project,
         ids: basis.mine,
         asOf,
       },
@@ -983,7 +946,6 @@ export class MyWorkStore {
     });
     return {
       basis,
-      watermark: { asOf, fresh },
       state: {
         kind: "ready",
         data: {

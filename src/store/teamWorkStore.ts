@@ -482,6 +482,7 @@ export class TeamWorkStore {
           .map((p) => p.id.toLowerCase())
           .sort()
           .join(",")}`,
+        project: ctx.project,
         ids: answer.ids,
         asOf: answer.asOf,
       },
@@ -628,9 +629,9 @@ export class TeamWorkStore {
       chunk(todo).map((ids200) =>
         this.limited(async () => {
           if (this.dropped(generation)) return;
-          // Every load reads its items again (the change feed of 036 does not exist yet).
+          // Held rows are kept current by the change feed (036): only what is missing is read.
           const reader = this.readerFor(org);
-          await reader.want(ids200, [], { relations: true, feature: TEAM_FEATURE, force: true });
+          await reader.want(ids200, [], { relations: true, feature: TEAM_FEATURE });
           reader.layer.touch(ids200);
           for (const id of ids200) {
             const row = reader.collections.workItems.get(workItemKey(org, id));

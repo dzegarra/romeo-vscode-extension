@@ -29,11 +29,12 @@ function machine() {
       },
     });
     const used = vi.fn();
-    const store = new MyWorkStore({
-      ...srv.deps,
-      now: () => clock.now,
-      shared: { fetch, records, intervals: () => ({ fastMs: FAST, slowMs: SLOW }), onUsed: used },
-    });
+    const store = new MyWorkStore(
+      srv.windowDeps({
+        now: () => clock.now,
+        shared: { fetch, records, intervals: () => ({ fastMs: FAST, slowMs: SLOW }), onUsed: used },
+      }),
+    );
     return { store, records, used, who };
   };
   const requests = () => srv.log.queries.length + srv.log.batches.length;
@@ -80,7 +81,7 @@ describe("MyWorkStore shared between windows (006 T026)", () => {
     m.srv.edit(mine.id, (w) => (w.fields["System.Title"] = "Renamed in the web UI"));
     await a.store.cycle("fast");
     const s = await b.store.cycle("fast");
-    expect(m.srv.log.queries).toHaveLength(1);
+    expect(m.srv.log.queries).toHaveLength(2); // a's feed query and a's ids query; b used both records
     expect(card(s, mine.id)?.title).toBe("Renamed in the web UI");
   });
 
@@ -147,7 +148,7 @@ describe("MyWorkStore shared between windows (006 T026)", () => {
     await a.records.write({ ...older, kind: LIST_KINDS.fast });
     m.srv.reset();
     const s = ready(await b.store.cycle("fast"));
-    expect(m.requests()).toBe(0);
+    expect(m.requests()).toBe(1); // b's own feed query: nothing changed, so no list read
     expect(s.data.asOf).toBe(own.data.asOf);
   });
 

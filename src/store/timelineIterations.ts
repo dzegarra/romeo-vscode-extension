@@ -37,8 +37,8 @@ export async function loadIterationItems(
   const ids = wiql ? (await reads.query(wiql)).ids : [];
   const items = new Map<number, WorkItem>();
   if (ids.length > 0) {
-    // Read again whatever the layer holds: today's read at each choice and Refresh.
-    await reads.reader.want(ids, [], { relations: true, feature: "timeline", force: true });
+    // Held rows are kept current by the change feed (036): only what is missing is read.
+    await reads.reader.want(ids, [], { relations: true, feature: "timeline" });
     for (const id of ids) {
       const row = reads.reader.collections.workItems.get(workItemKey(reads.reader.org, id));
       if (row) items.set(id, rowToItem(row));

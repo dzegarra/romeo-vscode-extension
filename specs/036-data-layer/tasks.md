@@ -47,9 +47,9 @@
 
 **Independent Test**: sidebar, Details and Timeline visible, nothing changing: one request per fast cycle (SC-001).
 
-- [ ] T008 [P] [US2] `src/core/data/changeFeed.ts` with tests: ids to re-read from a changed-since answer, held queries to re-run only for a project with changes (FR-009), watermark from the server's `asOf` (API-WIQL-6).
-- [ ] T009 [US2] `src/store/data/changeFeed.ts`: fast and slow cycles per project, shared record between windows (FR-009, FR-011, 006/FR-006, 006/FR-014–FR-017); remove the per-store polls from `myWorkStore.ts` and its siblings; keep `myWorkStore.cycles.test.ts` and `.shared.test.ts` passing (updated). Check on the four projects that a project-wide `[System.TeamProject] = @project AND [System.ChangedDate] >= asOf` WIQL works, and write the fact in `docs/azure-devops-api.md` (constitution V). Drop the `force: true` re-reads that T005/T006 kept on the slow cycle, Refresh and team loads (the feed now finds changes). Depends on T005, T008.
-- [ ] T010 [US2] Link changes through the reporting links endpoint since the link watermark, on the slow cycle and after Refresh; update held items on both ends (FR-010, API-WI-7) in `src/store/data/changeFeed.ts`, with test. Depends on T009.
+- [x] T008 [P] [US2] `src/core/data/changeFeed.ts` with tests: ids to re-read from a changed-since answer, held queries to re-run only for a project with changes (FR-009), watermark from the server's `asOf` (API-WIQL-6).
+- [x] T009 [US2] `src/store/data/changeFeed.ts`: fast and slow cycles per project, shared record between windows (FR-009, FR-011, 006/FR-006, 006/FR-014–FR-017); remove the per-store polls from `myWorkStore.ts` and its siblings; keep `myWorkStore.cycles.test.ts` and `.shared.test.ts` passing (updated). Check on the four projects that a project-wide `[System.TeamProject] = @project AND [System.ChangedDate] >= asOf` WIQL works, and write the fact in `docs/azure-devops-api.md` (constitution V). Drop the `force: true` re-reads that T005/T006 kept on the slow cycle, Refresh and team loads (the feed now finds changes). Depends on T005, T008.
+- [x] T010 [US2] Link changes through the reporting links endpoint since the link watermark, on the slow cycle and after Refresh; update held items on both ends (FR-010, API-WI-7) in `src/store/data/changeFeed.ts`, with test. Depends on T009.
 
 ---
 

@@ -394,12 +394,12 @@ describe("DetailsStore.refresh (FR-016)", () => {
     expect(t.calls).toHaveLength(before);
   });
 
-  it("reads the visible items and their linked items in one batch", async () => {
+  it("reads nothing at a cycle: the held rows are kept current by the change feed (036)", async () => {
     const t = setup({});
     await t.store.open(3); // 2 batches
     const before = t.batches();
     await t.store.refresh([3]);
-    expect(t.batches() - before).toBe(1);
+    expect(t.batches() - before).toBe(0);
   });
 
   it("a listed item with its linked items in the sidebar costs nothing", async () => {
@@ -407,43 +407,6 @@ describe("DetailsStore.refresh (FR-016)", () => {
     await t.store.open(1);
     await t.store.refresh([1]);
     expect(t.batches()).toBe(0);
-  });
-
-  it("a deleted item is unreadable at the next refresh", async () => {
-    const t = setup({});
-    expect((await t.store.open(3)).item?.id).toBe(3);
-    world.delete(3);
-    try {
-      const seen: DetailsInputs[] = [];
-      t.store.onDidChange((u) => seen.push(u.inputs));
-      await t.store.refresh([3]);
-      expect(seen).toHaveLength(1);
-      expect(seen[0]!.item).toBeUndefined();
-      expect(t.store.inputs(3)?.item).toBeUndefined();
-    } finally {
-      world.set(3, wi(3, {}, [rel("System.LinkTypes.Hierarchy-Reverse", 4)]));
-    }
-  });
-
-  it("a failed refresh keeps what is on screen and emits nothing", async () => {
-    let fail = false;
-    const inner = setup({});
-    const t = setup(
-      {},
-      {
-        read: (org, ids, shape) =>
-          fail
-            ? Promise.reject(new Error("offline"))
-            : readWorkItems(inner.gateway, org, ids, shape),
-      },
-    );
-    await t.store.open(3);
-    fail = true;
-    const seen: number[] = [];
-    t.store.onDidChange((u) => seen.push(u.id));
-    await t.store.refresh([3]);
-    expect(seen).toEqual([]);
-    expect(t.store.inputs(3)?.item?.id).toBe(3);
   });
 });
 

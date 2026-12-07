@@ -70,6 +70,7 @@ import {
   addDependency,
   createChild,
   workItemUpdates,
+  linksChangedSince,
 } from "./azdo/endpoints/wit";
 import { buildTimeline, prBuilds, projectPrBuilds } from "./azdo/endpoints/builds";
 import { teamMembers } from "./azdo/endpoints/teams";
@@ -160,6 +161,7 @@ import { AvatarLinks } from "./views/avatarLinks";
 import { personSource } from "./views/personSource";
 import { SharedRecordStore } from "./vscode/sharedRecordStore";
 import { LIST_KINDS } from "./store/listSnapshot";
+import { ChangeFeeds, FEED_KIND } from "./store/data/changeFeed";
 import { RefreshSchedule } from "./core/freshness/schedule";
 import { sprintCounts } from "./azdo/endpoints/analytics";
 import { queryIds } from "./azdo/endpoints/wiql";
@@ -407,7 +409,19 @@ export function activate(context: vscode.ExtensionContext): void {
   );
   const processes = new ProcessStore(gateway, Date.now, stateColors);
   const teams = new TeamStore(gateway);
+  // The change feed (036/FR-009): one "changed since" query per project and cycle, shared between windows.
+  const feeds = new ChangeFeeds((org) => readerFor(org, gateway), {
+    query: (org, project, wiql, options) => queryIds(gateway, org, project, wiql, options),
+    links: (org, project, since) =>
+      withFeature("change feed", () => linksChangedSince(gateway, org, project, since)),
+    shared: {
+      fetch: shared.fetch,
+      intervals: refreshSettings,
+      onUsed: () => gateway.log.cacheHit(currentFeature()),
+    },
+  });
   const myWork = new MyWorkStore({
+    feed: (org) => feeds.of(org),
     teams,
     processes,
     query: (org, project, wiql, options) => queryIds(gateway, org, project, wiql, options),
@@ -2141,9 +2155,20 @@ export function activate(context: vscode.ExtensionContext): void {
     followed = undefined;
     if (!ready) return;
     const { org, project } = ready.connection;
+    // Another window's feed answer: the held rows it names are read here too, and the list runs again.
+    const feed = feeds.of(org);
+    const due = feed.onQueriesDue((e) => void myWork.queriesDue(e.keys));
+    const list = shared.follow({ org, project, kind: LIST_KINDS.fast }, (r) => myWork.adopt(r));
+    const changes = shared.follow({ org, project, kind: FEED_KIND }, (r) => void feed.adopt(r));
     followed = {
       key,
-      stop: shared.follow({ org, project, kind: LIST_KINDS.fast }, (r) => myWork.adopt(r)),
+      stop: {
+        dispose: () => {
+          due.dispose();
+          list.dispose();
+          changes.dispose();
+        },
+      },
     };
   };
 

@@ -523,6 +523,10 @@ export interface ChangedLink {
   targetId: number;
   /** Has the direction: `System.LinkTypes.Hierarchy-Forward`. */
   linkType: string;
+  /** False when the link was removed (`attributes.isActive`). */
+  isActive: boolean;
+  /** `attributes.changedDate`, when the answer has it. */
+  changedDate?: string;
 }
 
 /** Links changed since a moment, every page (API-WI-7); the rows without ids are left out. */
@@ -554,7 +558,13 @@ export async function linksChangedSince(
         typeof targetId === "number" &&
         typeof linkType === "string"
       )
-        out.push({ sourceId, targetId, linkType });
+        out.push({
+          sourceId,
+          targetId,
+          linkType,
+          isActive: at.isActive !== false,
+          ...(typeof at.changedDate === "string" ? { changedDate: at.changedDate } : {}),
+        });
     }
     if (a.isLastBatch !== false || !a.continuationToken) break;
     token = a.continuationToken;

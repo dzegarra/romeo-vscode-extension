@@ -12,6 +12,8 @@ import {
 
 // The fast and slow cycles of 006 (T010, T011, FR-007..FR-009) on the recorded Agile project.
 
+const since = (wiql: string): string => /ChangedDate\] >= '([^']+)'/.exec(wiql)![1]!;
+
 describe("MyWorkStore cycles (006 T010, T011)", () => {
   it("does nothing before a first list", async () => {
     const srv = server();
@@ -29,19 +31,20 @@ describe("MyWorkStore cycles (006 T010, T011)", () => {
     expect(log.queries[0]!.timePrecision).toBe(true);
   });
 
-  it("the next changed-since uses the asOf of the previous answer (T007)", async () => {
+  it("the next changed-since starts from the previous answer: the mark only moves forward (T007)", async () => {
     const { store, log } = await loaded();
-    const a = ready(await store.cycle("fast")).data.asOf;
     await store.cycle("fast");
-    expect(log.queries[1]!.wiql).toContain(`>= '${a}'`);
+    await store.cycle("fast");
+    expect(log.queries).toHaveLength(2);
+    expect(since(log.queries[1]!.wiql) > since(log.queries[0]!.wiql)).toBe(true);
   });
 
-  it("a change by someone else reaches the card with 1 query and 1 batch of that item", async () => {
+  it("a change by someone else reaches the card with the feed query, the list's ids query and 1 batch of that item", async () => {
     const { store, log, edit, mineCard } = await loaded();
     edit(mineCard.id, (w) => (w.fields["System.Title"] = "Renamed in the web UI"));
     const s = await store.cycle("fast");
     expect(card(s, mineCard.id)?.title).toBe("Renamed in the web UI");
-    expect(log.queries).toHaveLength(1);
+    expect(log.queries).toHaveLength(2);
     expect(log.batches).toEqual([{ ids: [mineCard.id], shape: { expand: "relations" } }]);
   });
 
@@ -62,7 +65,7 @@ describe("MyWorkStore cycles (006 T010, T011)", () => {
     });
     await store.cycle("fast");
     expect([...seen.changed]).toEqual([mineCard.id]);
-    expect(log.queries).toHaveLength(1);
+    expect(log.queries).toHaveLength(2);
     expect(log.batches).toHaveLength(1);
     // Only id → revision is kept (FR-013).
     const kept = [...data.values()][0] as Record<string, unknown>;
@@ -94,22 +97,23 @@ describe("MyWorkStore cycles (006 T010, T011)", () => {
     expect(card(await store.cycle("slow"), mineCard.id)).toBeUndefined();
   });
 
-  it("a change without a new revision (link, tag rename) shows on the slow cycle only (FR-009)", async () => {
+  it("a change without a new revision (link, tag rename) is not found by either cycle: links come with the link feed (036 T010)", async () => {
     const { store, silent, mineCard } = await loaded();
     silent(mineCard.id, (w) => (w.fields["System.Title"] = "Changed without a revision"));
     expect(card(await store.cycle("fast"), mineCard.id)?.title).not.toBe(
       "Changed without a revision",
     );
-    expect(card(await store.cycle("slow"), mineCard.id)?.title).toBe("Changed without a revision");
+    expect(card(await store.cycle("slow"), mineCard.id)?.title).not.toBe(
+      "Changed without a revision",
+    );
   });
 
-  it("the slow cycle: the full ids query and one batch of every listed item with its relations", async () => {
+  it("the slow cycle: the feed query and the full ids query; held items are not read again", async () => {
     const { store, log, first } = await loaded();
     const s = ready(await store.cycle("slow"));
-    expect(log.queries).toHaveLength(1);
-    expect(log.queries[0]!.wiql).not.toContain("ChangedDate");
-    const withRelations = log.batches.filter((b) => "expand" in b.shape);
-    expect(withRelations).toHaveLength(1);
+    expect(log.queries).toHaveLength(2);
+    expect(log.queries.filter((q) => !q.wiql.includes("ChangedDate"))).toHaveLength(1);
+    expect(log.batches).toHaveLength(0);
     expect(cards(s.data.list).map((c) => c.id)).toEqual(cards(first.data.list).map((c) => c.id));
   });
 
@@ -145,21 +149,24 @@ describe("MyWorkStore cycles (006 T010, T011)", () => {
     await store.cycle("fast");
     open();
     await slow;
-    expect(log.queries).toHaveLength(1);
+    expect(log.queries).toHaveLength(2); // the slow cycle's: feed and ids
   });
 
-  it("an answer dropped by a later Refresh does not move the watermark", async () => {
+  it("an answer that comes after a Refresh does not move the mark back", async () => {
     const { store, log, hold, first } = await loaded();
     const open = hold();
-    const fast = store.cycle("fast"); // held: it answers after the Refresh, with a later asOf
+    const fast = store.cycle("fast"); // held: its feed answer comes after the Refresh's
     await store.refresh(connection(), me);
     const kept = ready(store.state).data.asOf;
     open();
     await fast;
     expect(ready(store.state).data.asOf).toBe(kept);
+    expect(kept).not.toBe(first.data.asOf);
+    const marks = log.queries
+      .filter((q) => q.wiql.includes("ChangedDate"))
+      .map((q) => since(q.wiql));
     log.queries.length = 0;
     await store.cycle("fast");
-    expect(log.queries[0]!.wiql).toContain(`>= '${kept}'`);
-    expect(kept).not.toBe(first.data.asOf);
+    expect(since(log.queries[0]!.wiql) >= marks[marks.length - 1]!).toBe(true);
   });
 });

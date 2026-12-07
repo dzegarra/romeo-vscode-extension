@@ -22,6 +22,8 @@ export interface LinkRow {
 
 export interface QueryRow {
   key: string;
+  /** The project the query ran in: the change feed re-runs it when that project changes (036/FR-009). */
+  project: string;
   ids: number[];
   asOf: string;
 }

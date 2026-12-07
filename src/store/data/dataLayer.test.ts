@@ -40,7 +40,7 @@ describe("data layer (036/FR-001, FR-004, FR-005, FR-017)", () => {
     const b = dataLayerFor("o2");
     for (const l of [a, b]) {
       l.collections.applyAnswers([answer(1, 1)]);
-      l.collections.applyQueries([{ key: "q", ids: [1], asOf: "x" }]);
+      l.collections.applyQueries([{ key: "q", project: "p", ids: [1], asOf: "x" }]);
       await l.queryClient.fetchQuery({ queryKey: ["k"], queryFn: () => 1 });
     }
     a.clear();
@@ -88,7 +88,7 @@ describe("data layer (036/FR-001, FR-004, FR-005, FR-017)", () => {
 
     it("ids of a held query stay; touch starts the time again", () => {
       const { layer, at } = setup();
-      layer.collections.applyQueries([{ key: "q", ids: [2], asOf: "x" }]);
+      layer.collections.applyQueries([{ key: "q", project: "p", ids: [2], asOf: "x" }]);
       layer.sweep();
       at(UNUSED_TTL_MS + 1);
       layer.touch([3]);

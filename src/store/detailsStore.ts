@@ -339,7 +339,7 @@ export class DetailsStore {
    * panel is visible (FR-016). An item the batch does not return is unreadable from now on.
    */
   refresh(visibleIds: readonly number[]): Promise<void> {
-    return this.readAgain(visibleIds, { force: true });
+    return this.readAgain(visibleIds, {});
   }
 
   private readAgain(visibleIds: readonly number[], how: LoadOptions): Promise<void> {
@@ -855,7 +855,7 @@ export class DetailsStore {
       (id) => !ids.includes(id) && !taskReads.includes(id) && need(id, false),
     );
     const first = [...items, ...taskReads, ...linked];
-    const got = await this.read(connection.org, first);
+    const got = await this.read(connection.org, first, o.all === true);
     for (const id of items) if (!got.has(id)) this.dropped(id);
     const asked = new Set(first);
     for (const id of got.keys()) asked.delete(id);
@@ -875,7 +875,7 @@ export class DetailsStore {
           if (!first.includes(t) && !more.includes(t) && need(t, true)) more.push(t);
     }
     if (more.length > 0) {
-      const gotMore = await this.read(connection.org, more);
+      const gotMore = await this.read(connection.org, more, o.all === true);
       for (const id of more) if (!gotMore.has(id)) asked.add(id);
     }
     await this.loadAncestors(ids, connection, asked);
@@ -962,12 +962,17 @@ export class DetailsStore {
     this.unreadable.add(id);
   }
 
-  private async read(org: string, ids: readonly number[]): Promise<Map<number, WorkItem>> {
+  private async read(
+    org: string,
+    ids: readonly number[],
+    again = false,
+  ): Promise<Map<number, WorkItem>> {
     const out = new Map<number, WorkItem>();
     if (ids.length === 0) return out;
     const reader = this.reader(org);
-    // Called for what `need` found missing or stale: read it again, whatever the layer holds.
-    await reader.want(ids, [], { relations: true, feature: FEATURE, force: true });
+    // Held rows are kept current by the change feed (036): only what is missing is read, except
+    // a Reload (`again`), which follows a write and must see the server's answer.
+    await reader.want(ids, [], { relations: true, feature: FEATURE, force: again });
     for (const id of ids) this.used.add(id);
     reader.layer.use("details", this.used);
     this.usedIn = reader.layer;

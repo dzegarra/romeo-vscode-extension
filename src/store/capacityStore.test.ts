@@ -1,8 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { makeGateway } from "../../test/support/fakeGateway";
 import { loadFixture } from "../../test/fixtures";
 import type { CapacityAnswer } from "../core/answers";
+import { resetRegistry } from "./data/dataLayer";
 import { CapacityStore, type CapacityRequest, type CapacityTeam } from "./capacityStore";
+
+// The rows live in one layer per organization: each test starts with none.
+beforeEach(resetRegistry);
 
 const HOUR = 3_600_000;
 const capacities = loadFixture<CapacityAnswer>(
@@ -168,7 +172,7 @@ describe("CapacityStore (035/FR-023)", () => {
     expect(t.calls).toHaveLength(2);
     t.advance(HOUR * 24 + 1);
     await t.store.read(req);
-    expect(t.calls).toHaveLength(4);
+    expect(t.calls).toHaveLength(3); // the query again; the held rows are not read again (036)
   });
 
   it("PBI assignees: one batch for the ids not held", async () => {
