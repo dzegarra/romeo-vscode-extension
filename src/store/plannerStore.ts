@@ -74,7 +74,7 @@ import { editEnds, relationsAfter, type LinkEdit } from "../core/planner/linkEdi
 import { toPlanSnapshot } from "../core/planner/snapshot";
 import type { PlanSnapshot } from "../webview/plannerProtocol";
 import type { Connection } from "./connectionStore";
-import { TtlCache } from "./cache";
+import { QueryCache } from "./data/queryCache";
 import type { ProcessStore } from "./processStore";
 import type { TeamStore } from "./teamStore";
 import type { Storage } from "./timelineStore";
@@ -285,9 +285,9 @@ const messageOf = (e: unknown): string => (e instanceof Error ? e.message : Stri
 export class PlannerStore {
   private readonly changed = new Emitter<PlannerChange>();
   readonly onDidChange = this.changed.event;
-  private readonly tree: TtlCache<TreeNode>;
+  private readonly tree: QueryCache<TreeNode>;
   /** Field types of the project and the fields of a type, for the date fields (033/FR-001). */
-  private readonly fieldTypes: TtlCache<Map<string, string>>;
+  private readonly fieldTypes: QueryCache<Map<string, string>>;
   private current: PlannerState = { loading: false, unread: [] };
   private visible = false;
   /** A load was asked while hidden, or the release or options changed: read when shown. */
@@ -319,10 +319,10 @@ export class PlannerStore {
 
   constructor(private readonly deps: PlannerDeps) {
     const now = deps.now ?? Date.now;
-    this.tree = new TtlCache(HOUR_MS, now, () =>
+    this.tree = new QueryCache("planner.tree", HOUR_MS, now, () =>
       deps.gateway.log.cacheHit(currentFeature(), now()),
     );
-    this.fieldTypes = new TtlCache(HOUR_MS, now, () =>
+    this.fieldTypes = new QueryCache("planner.fieldTypes", HOUR_MS, now, () =>
       deps.gateway.log.cacheHit(currentFeature(), now()),
     );
     this.people = new CapacityStore(deps.gateway, now);
@@ -710,7 +710,7 @@ export class PlannerStore {
       if (backlog) break;
     }
 
-    const root = await this.tree.get(`${c.org}/${c.project}`.toLowerCase(), () =>
+    const root = await this.tree.get(c.org, `${c.org}/${c.project}`.toLowerCase(), () =>
       iterationTree(gateway, c.org, c.project),
     );
     const tree = [toIterationTree(root as Parameters<typeof toIterationTree>[0])];
@@ -1261,16 +1261,20 @@ export class PlannerStore {
   ): Promise<TypeFieldTypes> {
     const { gateway } = this.deps;
     const base = `${c.org}/${c.project}`.toLowerCase();
-    const kinds = await this.fieldTypes.get(`${base}/fields`, async () => {
+    const kinds = await this.fieldTypes.get(c.org, `${base}/fields`, async () => {
       const all = await projectFields(gateway, c.org, c.project);
       return new Map(all.map((f) => [f.referenceName, f.type]));
     });
     const out = new Map<string, Map<string, string>>();
     for (const type of new Set(types)) {
-      const members = await this.fieldTypes.get(`${base}/type/${type.toLowerCase()}`, async () => {
-        const list = await typeFields(gateway, c.org, c.project, type);
-        return new Map(list.map((f) => [f.referenceName, kinds.get(f.referenceName) ?? ""]));
-      });
+      const members = await this.fieldTypes.get(
+        c.org,
+        `${base}/type/${type.toLowerCase()}`,
+        async () => {
+          const list = await typeFields(gateway, c.org, c.project, type);
+          return new Map(list.map((f) => [f.referenceName, kinds.get(f.referenceName) ?? ""]));
+        },
+      );
       out.set(type, members);
     }
     return out;

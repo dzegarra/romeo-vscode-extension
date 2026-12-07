@@ -219,7 +219,7 @@ import {
 } from "./azdo/endpoints/tests";
 import { GitState } from "./vscode/gitState";
 import { StatusBarStore } from "./store/statusBarStore";
-import { clearAll } from "./store/data/dataLayer";
+import { clearAll, dataLayerFor } from "./store/data/dataLayer";
 import { registerStatusBarCommand, WorkItemStatusBarItem } from "./vscode/statusBarItem";
 import { registerBranchCommands } from "./commands/branches";
 import { buildUrl, registerPullRequestCommands } from "./commands/pullRequests";
@@ -517,11 +517,13 @@ export function activate(context: vscode.ExtensionContext): void {
   // The facts of 007–009 (010 T041): read only while the sidebar is shown.
   const gitState = new GitState();
   const branches = new BranchStore({
+    layer: dataLayerFor,
     refs: (org, repoId) => gitRefs(gateway, org, repoId),
     repositories: (org, project) => repositories(gateway, org, project),
     policies: (org, project) => policyConfigurations(gateway, org, project),
   });
   const pullRequests = new PullRequestStore({
+    layer: dataLayerFor,
     list: (org, project, criteria) => projectPullRequests(gateway, org, project, criteria),
     byId: (org, id) => pullRequestById(gateway, org, id),
     evaluations: (org, project, projectId, id) =>
@@ -1200,6 +1202,7 @@ export function activate(context: vscode.ExtensionContext): void {
     return answer;
   };
   const branchRuns = new BranchRunsStore({
+    layer: dataLayerFor,
     loader: activeRunsLoader,
     fetch: shared.fetch,
     builds: (org, project, repoId, ref, minTime, top) =>
@@ -1282,6 +1285,7 @@ export function activate(context: vscode.ExtensionContext): void {
     branchRuns.onDidChange((snapshots) => void branchAlert.update(snapshots)),
   );
   const prRunsStore = new PrRunsStore({
+    layer: dataLayerFor,
     fetch: shared.fetch,
     loader: activeRunsLoader,
     projectBuilds,

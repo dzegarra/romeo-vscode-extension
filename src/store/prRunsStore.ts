@@ -27,6 +27,8 @@ import {
   type FollowedPullRequest,
 } from "../core/ci/runsPolling";
 import { Emitter } from "../core/emitter";
+import type { DataLayer } from "./data/dataLayer";
+import { HeldCell, StoreLayer } from "./data/held";
 import type {
   FetchedAnswer,
   SharedAnswer,
@@ -57,6 +59,8 @@ export interface PrRunsDeps {
   fetch: { run<T>(req: SharedFetchRequest<T>): Promise<SharedAnswer<T>> };
   /** API-BLD-8, the project's PR builds since `minTime`, newest first. */
   projectBuilds: (org: string, project: string, minTime: string, top: number) => Promise<CiBuild[]>;
+  /** The data layer of an organization (036/FR-012); absent: the store holds its own (tests). */
+  layer?: (org: string) => DataLayer;
   /** API-BLD-2, the runs of one PR (a PR seen for the first time). */
   prBuilds: (org: string, project: string, prId: number) => Promise<CiBuild[]>;
   /** API-BLD-10, chunks of 100 inside. */
@@ -145,7 +149,15 @@ export class PrRunsStore {
   private readonly poller: RunsPoller;
   private input: PrRunsInput | undefined;
   private followedKey = "";
-  private current: PrRunsSnapshot = { runs: new Map(), branchRuns: [], mergeRuns: [] };
+  /** The snapshot is a row of the organization's data layer (036/FR-012). */
+  private readonly layer: StoreLayer;
+  private readonly snapshotCell: HeldCell<PrRunsSnapshot>;
+  private get current(): PrRunsSnapshot {
+    return this.snapshotCell.get() ?? { runs: new Map(), branchRuns: [], mergeRuns: [] };
+  }
+  private set current(v: PrRunsSnapshot) {
+    this.snapshotCell.set(v);
+  }
   private readonly changed = new Emitter<PrRunsSnapshot>();
   private readonly finished = new Emitter<readonly FinishedRun[]>();
   /** The snapshot changed (after a refresh). */
@@ -154,6 +166,8 @@ export class PrRunsStore {
   readonly onDidFinish = this.finished.event;
 
   constructor(private readonly deps: PrRunsDeps) {
+    this.layer = new StoreLayer(deps.layer);
+    this.snapshotCell = new HeldCell<PrRunsSnapshot>(this.layer.current, "runs", "prRuns");
     this.loader = deps.loader ?? new ActiveRunsLoader();
     this.poller = new RunsPoller({
       settings: () => {
@@ -192,6 +206,7 @@ export class PrRunsStore {
   /** What the store follows: set at every change (cards, own PRs); a new PR loads at once. */
   setInput(input: PrRunsInput | undefined): Promise<void> {
     this.input = input;
+    if (input?.connection) this.layer.use(input.connection.org);
     const key = input
       ? JSON.stringify([
           input.connection,

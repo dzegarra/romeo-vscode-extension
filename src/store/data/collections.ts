@@ -1,6 +1,17 @@
 import { createCollection, type Collection } from "@tanstack/db";
 import { mergeAnswer, type Answer } from "../../core/data/merge";
-import type { LinkRow, QueryRow, WorkItemRow } from "../../core/data/types";
+import type {
+  BuildRow,
+  HeldRow,
+  LinkRow,
+  PolicyRow,
+  PullRequestRow,
+  QueryRow,
+  RepoRow,
+  RunRow,
+  ThreadRow,
+  WorkItemRow,
+} from "../../core/data/types";
 
 // The three collections of one organization (036/FR-001, FR-004). Rows are written only through
 // a custom sync (begin/write/commit), so `merge.ts` decides each row before it lands.
@@ -62,14 +73,42 @@ export interface Collections {
   /** Deletes every link whose source is one of these items. */
   removeLinksOf(sources: readonly number[]): void;
   applyQueries(add: readonly QueryRow[], removeKeys?: readonly string[]): void;
-  /** Empties all three (FR-017). */
+  pullRequests: Collection<PullRequestRow, string>;
+  policies: Collection<PolicyRow, string>;
+  threads: Collection<ThreadRow, string>;
+  builds: Collection<BuildRow, string>;
+  runs: Collection<RunRow, string>;
+  repos: Collection<RepoRow, string>;
+  /** Adds or replaces rows and deletes keys, one transaction each (036/FR-012). */
+  applyPullRequests(add: readonly PullRequestRow[], removeKeys?: readonly string[]): void;
+  applyPolicies(add: readonly PolicyRow[], removeKeys?: readonly string[]): void;
+  applyThreads(add: readonly ThreadRow[], removeKeys?: readonly string[]): void;
+  applyBuilds(add: readonly BuildRow[], removeKeys?: readonly string[]): void;
+  applyRuns(add: readonly RunRow[], removeKeys?: readonly string[]): void;
+  applyRepos(add: readonly RepoRow[], removeKeys?: readonly string[]): void;
+  removePullRequests(keys: readonly string[]): void;
+  removePolicies(keys: readonly string[]): void;
+  removeThreads(keys: readonly string[]): void;
+  removeBuilds(keys: readonly string[]): void;
+  removeRuns(keys: readonly string[]): void;
+  removeRepos(keys: readonly string[]): void;
+  /** Empties every collection (FR-017). */
   clear(): void;
 }
+
+/** The held-row collections by name. */
+export type HeldKind = "pullRequests" | "policies" | "threads" | "builds" | "runs" | "repos";
 
 export function createCollections(org: string): Collections {
   const wi = synced<WorkItemRow>("workItems");
   const ln = synced<LinkRow>("links");
   const qr = synced<QueryRow>("queries");
+  const pr = synced<HeldRow>("pullRequests");
+  const po = synced<HeldRow>("policies");
+  const th = synced<HeldRow>("threads");
+  const bu = synced<HeldRow>("builds");
+  const ru = synced<HeldRow>("runs");
+  const re = synced<HeldRow>("repos");
   const keysOf = (c: { keys(): Iterable<string> }) => [...c.keys()];
   return {
     workItems: wi.collection,
@@ -101,10 +140,29 @@ export function createCollections(org: string): Collections {
       );
     },
     applyQueries: (add, removeKeys) => qr.apply(add, removeKeys),
+    pullRequests: pr.collection,
+    policies: po.collection,
+    threads: th.collection,
+    builds: bu.collection,
+    runs: ru.collection,
+    repos: re.collection,
+    applyPullRequests: (add, removeKeys) => pr.apply(add, removeKeys),
+    applyPolicies: (add, removeKeys) => po.apply(add, removeKeys),
+    applyThreads: (add, removeKeys) => th.apply(add, removeKeys),
+    applyBuilds: (add, removeKeys) => bu.apply(add, removeKeys),
+    applyRuns: (add, removeKeys) => ru.apply(add, removeKeys),
+    applyRepos: (add, removeKeys) => re.apply(add, removeKeys),
+    removePullRequests: (keys) => pr.apply([], keys),
+    removePolicies: (keys) => po.apply([], keys),
+    removeThreads: (keys) => th.apply([], keys),
+    removeBuilds: (keys) => bu.apply([], keys),
+    removeRuns: (keys) => ru.apply([], keys),
+    removeRepos: (keys) => re.apply([], keys),
     clear() {
       wi.apply([], keysOf(wi.collection));
       ln.apply([], keysOf(ln.collection));
       qr.apply([], keysOf(qr.collection));
+      for (const h of [pr, po, th, bu, ru, re]) h.apply([], keysOf(h.collection));
     },
   };
 }

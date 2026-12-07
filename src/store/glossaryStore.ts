@@ -13,7 +13,7 @@ import { sameName } from "../core/process/names";
 import { parseForm } from "../core/details/form";
 import type { ProcessModel, TeamBacklogModel } from "../core/process/model";
 import type { ProjectField } from "../azdo/endpoints/wit";
-import { TtlCache } from "./cache";
+import { QueryCache } from "./data/queryCache";
 import { DAY_MS } from "./processStore";
 import type { Connection } from "./connectionStore";
 
@@ -75,10 +75,10 @@ export class GlossaryStore {
   private readonly changed = new Emitter<void>();
   readonly onDidChange = this.changed.event;
   /** Boards and tags of the project, kept for the time of the process metadata. */
-  readonly cache: TtlCache<unknown>;
+  readonly cache: QueryCache<unknown>;
 
   constructor(private readonly deps: GlossaryDeps) {
-    this.cache = new TtlCache(DAY_MS, deps.now ?? Date.now);
+    this.cache = new QueryCache("glossary", DAY_MS, deps.now ?? Date.now);
   }
 
   /** The model of the current project, or undefined when signed out or without a project. */
@@ -120,8 +120,8 @@ export class GlossaryStore {
     await Promise.all(Array.from({ length: Math.min(MAX_PARALLEL, queue.length) }, worker));
   }
 
-  private cached<T>(key: string, load: () => Promise<T>): Promise<T> {
-    return this.cache.get(key, load) as Promise<T>;
+  private cached<T>(org: string, key: string, load: () => Promise<T>): Promise<T> {
+    return this.cache.get(org, key, load) as Promise<T>;
   }
 
   private set(g: number, patch: (m: GlossaryModel) => GlossaryModel): void {
@@ -171,7 +171,7 @@ export class GlossaryStore {
     try {
       const read = this.deps.tags;
       const items = read
-        ? await this.cached(`tags:${org}/${project}`, () => read(org, project))
+        ? await this.cached(org, `tags:${org}/${project}`, () => read(org, project))
         : [];
       this.set(g, (m) => ({ ...m, tags: { state: "ready", items } }));
     } catch {
@@ -201,7 +201,7 @@ export class GlossaryStore {
         if (!t.backlog) return [failedTeamBlock(t.name)];
         let refs: BoardRefInput[];
         try {
-          refs = await this.cached(`boards:${org}/${project}/${t.id}`, () =>
+          refs = await this.cached(org, `boards:${org}/${project}/${t.id}`, () =>
             listBoards(org, project, t.id),
           );
         } catch {
@@ -215,8 +215,10 @@ export class GlossaryStore {
         await Promise.all(
           wanted.map(async (r) => {
             try {
-              const columns = await this.cached(`board:${org}/${project}/${t.id}/${r.id}`, () =>
-                readBoard(org, project, t.id, r.id),
+              const columns = await this.cached(
+                org,
+                `board:${org}/${project}/${t.id}/${r.id}`,
+                () => readBoard(org, project, t.id, r.id),
               );
               reads[r.id] = { ok: true, columns };
             } catch {
@@ -238,9 +240,11 @@ export class GlossaryStore {
     this.set(g, (m) => ({ ...m, fields: { ...m.fields, [type]: { state: "loading" } } }));
     try {
       const [projectFields, typeFields, xml] = await Promise.all([
-        this.cached(`pf:${org}/${project}`, () => this.deps.projectFields(org, project)),
-        this.cached(`tf:${org}/${project}/${type}`, () => this.deps.typeFields(org, project, type)),
-        this.cached(`xml:${org}/${project}/${type}`, () =>
+        this.cached(org, `pf:${org}/${project}`, () => this.deps.projectFields(org, project)),
+        this.cached(org, `tf:${org}/${project}/${type}`, () =>
+          this.deps.typeFields(org, project, type),
+        ),
+        this.cached(org, `xml:${org}/${project}/${type}`, () =>
           this.deps.typeForm(org, project, type),
         ).catch(() => undefined),
       ]);

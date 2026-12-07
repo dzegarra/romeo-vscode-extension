@@ -71,8 +71,8 @@
 
 **Independent Test**: PRs tab and Timeline open together read the active PR list once.
 
-- [ ] T014 [P] [US4] Add PR, policy, thread, build and run rows to `collections.ts`, keeping 019b's keys and ages as row metadata; move `pullRequestStore.ts`, `prRunsStore.ts`, `branchRunsStore.ts`, `branchStore.ts` and the PR/run reads of `timelineController.ts` onto it (FR-012, FR-001). Tests green.
-- [ ] T015 [P] [US4] Move members, sprints, days off, process models, field and form metadata onto the `QueryClient` with today's times to live (FR-007, 002/FR-011, 003/FR-010, 015, 022): `teamStore.ts`, `teamPeopleStore.ts`, `daysOffStore.ts`, `processStore.ts`, `glossaryStore.ts`, `timelineIterations.ts`. Remove `TtlCache` from `src/store/cache.ts` (keep the disk-cache part). `avatarStore.ts` stays as is.
+- [x] T014 [P] [US4] Add PR, policy, thread, build and run rows to `collections.ts`, keeping 019b's keys and ages as row metadata; move `pullRequestStore.ts`, `prRunsStore.ts`, `branchRunsStore.ts`, `branchStore.ts` and the PR/run reads of `timelineController.ts` onto it (FR-012, FR-001). Tests green.
+- [x] T015 [P] [US4] Move members, sprints, days off, process models, field and form metadata onto the `QueryClient` with today's times to live (FR-007, 002/FR-011, 003/FR-010, 015, 022): `teamStore.ts`, `teamPeopleStore.ts`, `daysOffStore.ts`, `processStore.ts`, `glossaryStore.ts`, `timelineIterations.ts`. Remove `TtlCache` from `src/store/cache.ts` (keep the disk-cache part). `avatarStore.ts` stays as is.
 
 ---
 

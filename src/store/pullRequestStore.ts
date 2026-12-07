@@ -41,6 +41,8 @@ import { prRuleResult, type LinkedKind, type PrWarning } from "../core/rules/prW
 import { requiredChangeWarnings } from "../core/rules/requiredChanges";
 import type { PullRequestRules } from "../core/rules/settings";
 import { failReason } from "./branchStore";
+import type { DataLayer } from "./data/dataLayer";
+import { HeldCell, HeldMap, StoreLayer } from "./data/held";
 
 // The read slice of 008 (PullRequestFacts of specs/010-sidebar/contracts/inputs.md). Per cycle:
 // one list of the project's active PRs (shared with 009, research R2). Every 10 minutes: my PRs
@@ -117,6 +119,8 @@ export interface PullRequestStoreDeps {
   timeline?: (org: string, project: string, buildId: number) => Promise<TimelineRecord[]>;
   disk?: Pick<DiskCache, "readThrough">;
   now?: () => number;
+  /** The data layer of an organization (036/FR-012); absent: the store holds its own (tests). */
+  layer?: (org: string) => DataLayer;
 }
 
 /** Files counted for a push before "N+" (the old card's cap). */
@@ -182,6 +186,52 @@ interface DetailsEntry {
   threads?: CachedPart<PullRequestThread[]>;
 }
 
+/**
+ * The held parts of the shown PRs as rows: the evaluations in the policy rows (their policy key is
+ * the row's `fp`), the threads in the thread rows (019b FR-003: keys and ages kept as metadata).
+ */
+class Details {
+  private readonly policies: HeldMap<CachedPart<PolicyEvaluation[]>>;
+  private readonly threads: HeldMap<CachedPart<PullRequestThread[]>>;
+
+  constructor(layer: () => DataLayer | undefined) {
+    const meta = (v: { key: string; readAt: number }) => ({ fp: v.key, readAt: v.readAt });
+    this.policies = new HeldMap<CachedPart<PolicyEvaluation[]>>(
+      layer,
+      "policies",
+      "evaluations",
+      meta,
+    );
+    this.threads = new HeldMap<CachedPart<PullRequestThread[]>>(layer, "threads", "shown", meta);
+  }
+
+  get(k: string): DetailsEntry | undefined {
+    const evaluations = this.policies.get(k);
+    const threads = this.threads.get(k);
+    if (!evaluations && !threads) return undefined;
+    return { ...(evaluations ? { evaluations } : {}), ...(threads ? { threads } : {}) };
+  }
+
+  set(k: string, d: DetailsEntry): void {
+    if (d.evaluations) this.policies.set(k, d.evaluations);
+    if (d.threads) this.threads.set(k, d.threads);
+  }
+
+  delete(k: string): void {
+    this.policies.delete(k);
+    this.threads.delete(k);
+  }
+
+  keys(): string[] {
+    return [...new Set([...this.policies.keys(), ...this.threads.keys()])];
+  }
+
+  clear(): void {
+    this.policies.clear();
+    this.threads.clear();
+  }
+}
+
 /** The repository and target branch my active PRs share: one branch-stats read (020). */
 interface BehindPair {
   repoId: string;
@@ -219,20 +269,46 @@ export class PullRequestStore {
   private facts: PullRequestFacts = NO_PULL_REQUEST_FACTS;
   private readonly changed = new Emitter<PullRequestFacts>();
   readonly onDidChange = this.changed.event;
-  private activeList: Known<{ prs: PullRequestAnswer[]; complete: boolean }> = {
-    status: "unknown",
-  };
-  private completedMine: { at: number; prs: PullRequestAnswer[] } | undefined;
+  /** Shared data: rows of the organization's data layer (036/FR-012), with 019b's keys and ages. */
+  private readonly layer: StoreLayer;
+  private readonly activeCell: HeldCell<Known<{ prs: PullRequestAnswer[]; complete: boolean }>>;
+  private readonly completedMineCell: HeldCell<{ at: number; prs: PullRequestAnswer[] }>;
+  private readonly completedReviewedCell: HeldCell<{
+    at: number;
+    prs: PullRequestAnswer[];
+    since: number;
+  }>;
+  private get activeList(): Known<{ prs: PullRequestAnswer[]; complete: boolean }> {
+    return this.activeCell.get() ?? { status: "unknown" };
+  }
+  private set activeList(v: Known<{ prs: PullRequestAnswer[]; complete: boolean }>) {
+    this.activeCell.set(v);
+  }
+  private get completedMine(): { at: number; prs: PullRequestAnswer[] } | undefined {
+    return this.completedMineCell.get();
+  }
+  private set completedMine(v: { at: number; prs: PullRequestAnswer[] } | undefined) {
+    this.completedMineCell.set(v);
+  }
   /** The ids of my active PRs in the last known active list (FR-008: one that left was completed). */
   private previousActiveMine: number[] = [];
-  private completedReviewed: { at: number; prs: PullRequestAnswer[]; since: number } | undefined;
+  private get completedReviewed():
+    | { at: number; prs: PullRequestAnswer[]; since: number }
+    | undefined {
+    return this.completedReviewedCell.get();
+  }
+  private set completedReviewed(
+    v: { at: number; prs: PullRequestAnswer[]; since: number } | undefined,
+  ) {
+    this.completedReviewedCell.set(v);
+  }
   /** The timeline axis start (022): the closed-by-reviewer read goes back this far (API-PR-15). */
   private reviewedSince: number | undefined;
   /** My vote moment per PR (022): held for an active PR until its source commit moves. */
   private readonly voteMoments = new Map<string, { commit: string; at: string | undefined }>();
   private readonly iterations = new Map<string, { fp: string; value: PullRequestIteration[] }>();
-  private readonly closed = new Map<string, { at: number; pr: PullRequestAnswer }>();
-  private readonly details = new Map<string, DetailsEntry>();
+  private readonly closed: HeldMap<{ at: number; pr: PullRequestAnswer }>;
+  private readonly details: Details;
   /**
    * The behind part (020), by repository and target: the commits each branch lacks, read for the
    * source commits of my active PRs of the pair, again after 10 minutes only while the PRs tab is shown.
@@ -244,10 +320,10 @@ export class PullRequestStore {
     CachedPart<Map<string, number>> & { targetMissing?: true }
   >();
   /** The threads of my completed PRs, read once: a completed PR cannot change (020). */
-  private readonly completedThreads = new Map<string, PullRequestThread[]>();
+  private readonly completedThreads: HeldMap<PullRequestThread[]>;
   /** Size by PR and the push it was read for; parts by finished build. A failed read leaves no entry. */
   private readonly sizes = new Map<string, { commit: string; value: Size }>();
-  private readonly runs = new Map<number, RunParts>();
+  private readonly runs: HeldMap<RunParts>;
   /** When a part last failed, so a dead endpoint is not asked at every refresh. */
   private readonly extraFailed = new Map<string, number>();
   private watched: (pr: PullRequestAnswer, meId: string) => boolean = () => false;
@@ -272,7 +348,36 @@ export class PullRequestStore {
       }
     | undefined;
 
-  constructor(private readonly deps: PullRequestStoreDeps) {}
+  constructor(private readonly deps: PullRequestStoreDeps) {
+    this.layer = new StoreLayer(deps.layer);
+    const at = (v: { at: number }) => ({ readAt: v.at });
+    const source = this.layer.current;
+    this.activeCell = new HeldCell<Known<{ prs: PullRequestAnswer[]; complete: boolean }>>(
+      source,
+      "pullRequests",
+      "active",
+    );
+    this.completedMineCell = new HeldCell<{ at: number; prs: PullRequestAnswer[] }>(
+      source,
+      "pullRequests",
+      "completedMine",
+      at,
+    );
+    this.completedReviewedCell = new HeldCell<{
+      at: number;
+      prs: PullRequestAnswer[];
+      since: number;
+    }>(source, "pullRequests", "reviewed", at);
+    this.closed = new HeldMap<{ at: number; pr: PullRequestAnswer }>(
+      source,
+      "pullRequests",
+      "closed",
+      at,
+    );
+    this.completedThreads = new HeldMap<PullRequestThread[]>(source, "threads", "completed");
+    this.runs = new HeldMap<RunParts>(source, "runs", "parts");
+    this.details = new Details(source);
+  }
 
   get value(): PullRequestFacts {
     return this.facts;
@@ -429,6 +534,7 @@ export class PullRequestStore {
 
   async refresh(input: PullRequestStoreInput): Promise<PullRequestFacts> {
     const { connection } = input;
+    if (connection) this.layer.use(connection.org);
     if (!connection) {
       this.activeList = { status: "unknown" };
       this.held = undefined;
@@ -724,7 +830,7 @@ export class PullRequestStore {
     // Held parts, 0 requests; the size only while it is that of the PR's current push.
     const size = this.sizes.get(k);
     const run = d.evaluations ? finishedRunOf(d.evaluations.value) : undefined;
-    const parts = run ? this.runs.get(run.buildId) : undefined;
+    const parts = run ? this.runs.get(String(run.buildId)) : undefined;
     return {
       ...fact,
       ...(size && size.commit === (pr.lastMergeSourceCommit?.commitId ?? "")
@@ -818,7 +924,7 @@ export class PullRequestStore {
   ): Promise<void> {
     const { org, project } = connection;
     const d = this.deps;
-    const parts: RunParts = this.runs.get(buildId) ?? {};
+    const parts: RunParts = this.runs.get(String(buildId)) ?? {};
     const part = <T>(name: string, read: (() => Promise<T>) | undefined) =>
       read
         ? this.extra<T | null>(
@@ -859,7 +965,7 @@ export class PullRequestStore {
       const failure = await part<{ text: string; tip: string } | null>("failure", read);
       if (failure) parts.failure = failure.value;
     }
-    if (epoch === this.epoch) this.runs.set(buildId, parts);
+    if (epoch === this.epoch) this.runs.set(String(buildId), parts);
   }
 
   private async testsOf(org: string, project: string, buildId: number): Promise<Tests | null> {

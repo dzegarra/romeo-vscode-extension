@@ -5,6 +5,8 @@ import { deletableBranches } from "../core/branches/deletable";
 import { headsName } from "../core/branches/key";
 import { existence, type RepoRefs } from "../core/branches/refs";
 import { Emitter } from "../core/emitter";
+import type { DataLayer } from "./data/dataLayer";
+import { HeldMap, StoreLayer } from "./data/held";
 import type { WorkItemCard } from "../core/myWork/model";
 import {
   known,
@@ -31,6 +33,8 @@ export interface BranchStoreDeps {
   repositories: (org: string, project: string) => Promise<GitRepository[]>;
   policies: (org: string, project: string) => Promise<PolicyConfiguration[]>;
   now?: () => number;
+  /** The data layer of an organization (036/FR-012); absent: the store holds its own (tests). */
+  layer?: (org: string) => DataLayer;
 }
 
 export interface BranchStoreInput {
@@ -80,11 +84,29 @@ export class BranchStore {
   private current: BranchFacts = NO_BRANCH_FACTS;
   private readonly changed = new Emitter<BranchFacts>();
   readonly onDidChange = this.changed.event;
-  private readonly refsCache = new Map<string, Entry<RepoRefs>>();
-  private readonly repoCache = new Map<string, Entry<GitRepository[]>>();
-  private readonly policyCache = new Map<string, Entry<PolicyConfiguration[]>>();
+  // Held answers as rows of the organization's data layer (036/FR-012), with their age (`at`).
+  private readonly layer: StoreLayer;
+  private readonly refsCache: HeldMap<Entry<RepoRefs>>;
+  private readonly repoCache: HeldMap<Entry<GitRepository[]>>;
+  private readonly policyCache: HeldMap<Entry<PolicyConfiguration[]>>;
 
-  constructor(private readonly deps: BranchStoreDeps) {}
+  constructor(private readonly deps: BranchStoreDeps) {
+    this.layer = new StoreLayer(deps.layer);
+    const at = (e: { at: number }) => ({ readAt: e.at });
+    this.refsCache = new HeldMap<Entry<RepoRefs>>(this.layer.current, "repos", "refs", at);
+    this.repoCache = new HeldMap<Entry<GitRepository[]>>(
+      this.layer.current,
+      "repos",
+      "repositories",
+      at,
+    );
+    this.policyCache = new HeldMap<Entry<PolicyConfiguration[]>>(
+      this.layer.current,
+      "policies",
+      "configurations",
+      at,
+    );
+  }
 
   get facts(): BranchFacts {
     return this.current;
@@ -108,8 +130,8 @@ export class BranchStore {
    * 10 minutes of a refused repository.
    */
   forgetFailedRefs(): void {
-    for (const [id, e] of this.refsCache)
-      if (e.value.status === "failed") this.refsCache.delete(id);
+    for (const id of this.refsCache.keys())
+      if (this.refsCache.get(id)?.value.status === "failed") this.refsCache.delete(id);
   }
 
   /**
@@ -121,6 +143,7 @@ export class BranchStore {
     connection: { org: string; project: string } | undefined,
     git: GitWindowState,
   ): Promise<BranchRef | null | undefined> {
+    if (connection) this.layer.use(connection.org);
     if (git.kind === "unknown") return undefined;
     if (
       !connection ||
@@ -148,6 +171,7 @@ export class BranchStore {
     if (!connection) return this.set(NO_BRANCH_FACTS);
     const asOf = new Date(this.now()).toISOString();
     const { org, project } = connection;
+    this.layer.use(org);
 
     // 1. Existence of the linked branches (story 1).
     const linked = [...input.cards.flatMap((c) => c.branchRefs), ...(input.prBranches ?? [])];
@@ -243,7 +267,7 @@ export class BranchStore {
   }
 
   private async project<T>(
-    cache: Map<string, Entry<T>>,
+    cache: HeldMap<Entry<T>>,
     org: string,
     project: string,
     read: (org: string, project: string) => Promise<T>,

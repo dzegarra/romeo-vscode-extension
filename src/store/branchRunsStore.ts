@@ -21,6 +21,8 @@ import {
 } from "../core/ci/activeRuns";
 import { isActive, runState, type RunProgress, type RunState } from "../core/ci/pipelines";
 import { Emitter } from "../core/emitter";
+import type { DataLayer } from "./data/dataLayer";
+import { HeldMap, StoreLayer } from "./data/held";
 import type {
   FetchedAnswer,
   SharedAnswer,
@@ -69,6 +71,8 @@ export interface BranchRunsDeps {
   ) => Promise<readonly BranchCommit[]>;
   /** Finished runs and their merges are final: kept on disk by run id. */
   disk?: Pick<DiskCache, "readThrough">;
+  /** The data layer of an organization (036/FR-012); absent: the store holds its own (tests). */
+  layer?: (org: string) => DataLayer;
   loader?: ActiveRunsLoader;
   now?: () => number;
 }
@@ -140,15 +144,19 @@ const keyOf = (b: WatchedBranch) => `${b.repository.id.toLowerCase()}|${b.branch
 
 export class BranchRunsStore {
   private readonly interests = new Set<Interest>();
-  private readonly snapshotsByKey = new Map<string, BranchSnapshot>();
+  private readonly snapshotsByKey: HeldMap<BranchSnapshot>;
   private order: string[] = [];
-  private readonly mergesByRun = new Map<string, BranchMerge[]>();
+  private readonly mergesByRun: HeldMap<BranchMerge[]>;
+  private readonly layer: StoreLayer;
   private readonly changed = new Emitter<readonly BranchSnapshot[]>();
   readonly onDidChange = this.changed.event;
   private readonly loader: ActiveRunsLoader;
   private inFlight: Promise<void> | undefined;
 
   constructor(private readonly deps: BranchRunsDeps) {
+    this.layer = new StoreLayer(deps.layer);
+    this.snapshotsByKey = new HeldMap<BranchSnapshot>(this.layer.current, "builds", "branch");
+    this.mergesByRun = new HeldMap<BranchMerge[]>(this.layer.current, "builds", "merges");
     this.loader = deps.loader ?? new ActiveRunsLoader();
   }
 
@@ -206,6 +214,7 @@ export class BranchRunsStore {
       return;
     }
     if (!this.interested) return;
+    this.layer.use(connection.org);
     this.order = input.branches.map(keyOf);
     const wanted = new Set(this.order);
     for (const key of this.snapshotsByKey.keys())

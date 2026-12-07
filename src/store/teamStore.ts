@@ -7,7 +7,7 @@ import { myTeams, projectTeams, teamMembers, type TeamRef } from "../azdo/endpoi
 import { teamDaysOff, teamFieldValues, teamIterations, teamSettings } from "../azdo/endpoints/work";
 import { currentFeature, withFeature } from "../azdo/feature";
 import type { Gateway } from "../azdo/gateway";
-import { TtlCache } from "./cache";
+import { QueryCache } from "./data/queryCache";
 
 // Teams and sprints (003): my teams (1 request for every project), then per followed team its
 // settings, areas and sprints (3 requests), cached for an hour and cleared by Refresh
@@ -28,22 +28,22 @@ export interface LoadedTeam {
 }
 
 export class TeamStore {
-  private readonly mine: TtlCache<TeamRef[]>;
-  private readonly all: TtlCache<TeamRef[]>;
-  private readonly teams: TtlCache<LoadedTeam>;
-  private readonly daysOff: TtlCache<DateRange[]>;
-  private readonly members: TtlCache<TeamMemberAnswer[]>;
+  private readonly mine: QueryCache<TeamRef[]>;
+  private readonly all: QueryCache<TeamRef[]>;
+  private readonly teams: QueryCache<LoadedTeam>;
+  private readonly daysOff: QueryCache<DateRange[]>;
+  private readonly members: QueryCache<TeamMemberAnswer[]>;
 
   constructor(
     private readonly gateway: Gateway,
     now: () => number = Date.now,
   ) {
     const hit = () => gateway.log.cacheHit(currentFeature(), now());
-    this.mine = new TtlCache(HOUR_MS, now, hit);
-    this.all = new TtlCache(HOUR_MS, now, hit);
-    this.teams = new TtlCache(HOUR_MS, now, hit);
-    this.daysOff = new TtlCache(HOUR_MS, now, hit);
-    this.members = new TtlCache(HOUR_MS, now, hit);
+    this.mine = new QueryCache("team.mine", HOUR_MS, now, hit);
+    this.all = new QueryCache("team.all", HOUR_MS, now, hit);
+    this.teams = new QueryCache("team.teams", HOUR_MS, now, hit);
+    this.daysOff = new QueryCache("team.daysOff", HOUR_MS, now, hit);
+    this.members = new QueryCache("team.members", HOUR_MS, now, hit);
   }
 
   get cacheHits(): number {
@@ -52,7 +52,7 @@ export class TeamStore {
 
   /** The user's teams of this project (API-TEAM-1 answers for every project at once). */
   async myTeams(p: ProjectKey): Promise<TeamRef[]> {
-    const all = await this.mine.get(p.org.toLowerCase(), () =>
+    const all = await this.mine.get(p.org, p.org.toLowerCase(), () =>
       withFeature(FEATURE, () => myTeams(this.gateway, p.org)),
     );
     return all.filter(
@@ -62,7 +62,7 @@ export class TeamStore {
   }
 
   allTeams(p: ProjectKey): Promise<TeamRef[]> {
-    return this.all.get(`${p.org}/${p.project}`.toLowerCase(), () =>
+    return this.all.get(p.org, `${p.org}/${p.project}`.toLowerCase(), () =>
       withFeature(FEATURE, () => projectTeams(this.gateway, p.org, p.project)),
     );
   }
@@ -79,7 +79,7 @@ export class TeamStore {
   }
 
   team(p: ProjectKey, ref: TeamRef, member: boolean): Promise<LoadedTeam> {
-    return this.teams.get(`${p.org}/${p.project}/${ref.id}`.toLowerCase(), () =>
+    return this.teams.get(p.org, `${p.org}/${p.project}/${ref.id}`.toLowerCase(), () =>
       withFeature(FEATURE, async () => {
         const [settings, fields, iterations] = await Promise.all([
           teamSettings(this.gateway, p.org, p.project, ref.id),
@@ -111,27 +111,30 @@ export class TeamStore {
 
   /** The members of a team (API-PPL-1), cached with the team metadata (017 FR-015). */
   teamMembers(p: ProjectKey, ref: TeamRef): Promise<TeamMemberAnswer[]> {
-    return this.members.get(`${p.org}/${p.project}/${ref.id}`.toLowerCase(), () =>
+    return this.members.get(p.org, `${p.org}/${p.project}/${ref.id}`.toLowerCase(), () =>
       withFeature(FEATURE, () => teamMembers(this.gateway, p.org, p.project, ref.id)),
     );
   }
 
   /** Team days off of one sprint (003 story 3, P3): only when the setting asks for it. */
   teamDaysOff(p: ProjectKey, team: Team, sprintId: string): Promise<DateRange[]> {
-    return this.daysOff.get(`${p.org}/${p.project}/${team.id}/${sprintId}`.toLowerCase(), () =>
-      withFeature(FEATURE, async () => {
-        try {
-          return (await teamDaysOff(this.gateway, p.org, p.project, team.id, sprintId)).daysOff;
-        } catch (e) {
-          // An iteration the endpoint does not know answers 404: no days off known (API-TEAM-18).
-          if (
-            isAzdoError(e) &&
-            (e.kind === "projectNotFound" || (e.kind === "http" && e.status === 404))
-          )
-            return [];
-          throw e;
-        }
-      }),
+    return this.daysOff.get(
+      p.org,
+      `${p.org}/${p.project}/${team.id}/${sprintId}`.toLowerCase(),
+      () =>
+        withFeature(FEATURE, async () => {
+          try {
+            return (await teamDaysOff(this.gateway, p.org, p.project, team.id, sprintId)).daysOff;
+          } catch (e) {
+            // An iteration the endpoint does not know answers 404: no days off known (API-TEAM-18).
+            if (
+              isAzdoError(e) &&
+              (e.kind === "projectNotFound" || (e.kind === "http" && e.status === 404))
+            )
+              return [];
+            throw e;
+          }
+        }),
     );
   }
 

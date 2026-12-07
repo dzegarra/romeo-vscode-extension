@@ -64,12 +64,12 @@ describe("GlossaryStore skeleton", () => {
       now: () => t,
     });
     const load = vi.fn(async () => 1);
-    await store.cache.get("k", load);
+    await store.cache.get("o", "k", load);
     t = 23 * 3600_000;
-    await store.cache.get("k", load);
+    await store.cache.get("o", "k", load);
     expect(load).toHaveBeenCalledTimes(1);
     store.refresh();
-    await store.cache.get("k", load);
+    await store.cache.get("o", "k", load);
     expect(load).toHaveBeenCalledTimes(2);
   });
 });

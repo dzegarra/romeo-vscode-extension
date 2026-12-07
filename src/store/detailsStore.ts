@@ -31,7 +31,7 @@ import type { WorkItem, WorkItemCard } from "../core/myWork/model";
 import type { ProcessModel, TeamBacklogModel } from "../core/process/model";
 import { known, UNKNOWN, type BranchFacts, type PullRequestFacts } from "../core/sidebar/inputs";
 import type { Sprint } from "../core/sprints/model";
-import { TtlCache } from "./cache";
+import { QueryCache } from "./data/queryCache";
 import type { Connection, Me } from "./connectionStore";
 import type { ProjectRef } from "./processStore";
 import { workItemKey } from "./data/collections";
@@ -235,26 +235,26 @@ export class DetailsStore {
   private readonly errors = new Map<number, DetailsError>();
   private readonly changed = new Emitter<DetailsUpdate>();
   readonly onDidChange = this.changed.event;
-  private readonly cardCache: TtlCache<CardSettings>;
-  private readonly fieldCache: TtlCache<FieldMeta[]>;
+  private readonly cardCache: QueryCache<CardSettings>;
+  private readonly fieldCache: QueryCache<FieldMeta[]>;
   /** The parsed form per org/project/type; `null`: the form is not usable (plain list). */
-  private readonly formCache: TtlCache<TypeForm | null>;
+  private readonly formCache: QueryCache<TypeForm | null>;
   private readonly formFailed = new Map<string, number>();
-  private readonly fieldsOfTypeCache: TtlCache<
+  private readonly fieldsOfTypeCache: QueryCache<
     { referenceName: string; alwaysRequired: boolean }[]
   >;
-  private readonly rulesCache: TtlCache<TypeRule[]>;
+  private readonly rulesCache: QueryCache<TypeRule[]>;
   private readonly now: () => number;
 
   constructor(private readonly deps: DetailsDeps) {
     this.now = deps.now ?? Date.now;
     this.readers = new Readers({ ...deps, now: deps.now });
     this.writers = new Writers(this.readers, deps, deps.now);
-    this.cardCache = new TtlCache(HOUR_MS, this.now);
-    this.fieldCache = new TtlCache(HOUR_MS, this.now);
-    this.formCache = new TtlCache(HOUR_MS, this.now);
-    this.fieldsOfTypeCache = new TtlCache(DAY_MS, this.now);
-    this.rulesCache = new TtlCache(DAY_MS, this.now);
+    this.cardCache = new QueryCache("details.card", HOUR_MS, this.now);
+    this.fieldCache = new QueryCache("details.field", HOUR_MS, this.now);
+    this.formCache = new QueryCache("details.form", HOUR_MS, this.now);
+    this.fieldsOfTypeCache = new QueryCache("details.typeFields", DAY_MS, this.now);
+    this.rulesCache = new QueryCache("details.rules", DAY_MS, this.now);
   }
 
   /** The last inputs of an id, if it was opened. */
@@ -1084,7 +1084,7 @@ export class DetailsStore {
     const failed = this.formFailed.get(key);
     if (failed !== undefined && this.now() - failed < FORM_RETRY_MS) return undefined;
     try {
-      const form = await this.formCache.get(key, async () => {
+      const form = await this.formCache.get(org, key, async () => {
         const xml = await this.deps.typeForm(org, project, type);
         return (xml === undefined ? undefined : parseForm(xml)) ?? null;
       });
@@ -1113,7 +1113,9 @@ export class DetailsStore {
     if (fieldsFailed !== undefined && this.now() - fieldsFailed < FORM_RETRY_MS) return undefined;
     let list: { referenceName: string; alwaysRequired: boolean }[];
     try {
-      list = await this.fieldsOfTypeCache.get(fkey, () => this.deps.typeFields(org, project, type));
+      list = await this.fieldsOfTypeCache.get(org, fkey, () =>
+        this.deps.typeFields(org, project, type),
+      );
       this.formFailed.delete(`fields:${fkey}`);
     } catch {
       this.formFailed.set(`fields:${fkey}`, this.now());
@@ -1144,7 +1146,7 @@ export class DetailsStore {
       const failed = this.formFailed.get(`rules:${key}`);
       if (failed !== undefined && this.now() - failed < FORM_RETRY_MS) return undefined;
       try {
-        const rules = await this.rulesCache.get(key, () =>
+        const rules = await this.rulesCache.get(org, key, () =>
           this.deps.typeRules(org, processId, witRefName),
         );
         this.formFailed.delete(`rules:${key}`);
@@ -1168,7 +1170,7 @@ export class DetailsStore {
 
   private async fields(org: string, project: string): Promise<FieldMeta[]> {
     try {
-      return await this.fieldCache.get(`${org}/${project}`.toLowerCase(), async () =>
+      return await this.fieldCache.get(org, `${org}/${project}`.toLowerCase(), async () =>
         (await this.deps.projectFields(org, project)).map((f) => ({
           referenceName: f.referenceName,
           name: f.name,
@@ -1193,6 +1195,7 @@ export class DetailsStore {
     if (!followed || !level) return undefined;
     try {
       const all = await this.cardCache.get(
+        org,
         `${org}/${project}/${followed.team}/${level.id}`.toLowerCase(),
         () => this.deps.cardSettings(org, project, followed.team, level.id),
       );

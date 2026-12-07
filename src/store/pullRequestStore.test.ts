@@ -21,6 +21,7 @@ import type { PullRequestCriteria } from "../azdo/endpoints/pullRequests";
 import { prKey } from "../core/pullRequests/facts";
 import type { LinkedKind } from "../core/rules/prWarnings";
 import type { PullRequestRules } from "../core/rules/settings";
+import { DataLayer } from "./data/dataLayer";
 import { PullRequestStore, THREADS_TTL_MS, type PullRequestStoreDeps } from "./pullRequestStore";
 
 const CONN = { org: "example-org", project: "My Scrum project", projectId: "p" };
@@ -1490,5 +1491,34 @@ describe("025 story 4: required changes on the card", () => {
     const { run, reads } = make({ changed: [], has: true });
     await run({ ...settings, requiredChanges: [] });
     expect(reads).toEqual([]);
+  });
+});
+
+describe("the shared data layer (036/FR-012)", () => {
+  it("the PRs tab and the Timeline read the active list once, from its row", async () => {
+    const layer = new DataLayer(CONN.org);
+    const { store, calls } = setup({ layer: () => layer });
+    await store.refresh({ ...input(), prsTabVisible: true });
+    // The PRs tab reads the facts, the Timeline reads the active list of the same store: no new request.
+    const tab = store.value;
+    const timeline = store.active;
+    expect(tab.mine.status).toBe("known");
+    expect(timeline.status === "known" && timeline.value.prs.length).toBe(active.length);
+    expect(calls.active).toBe(1);
+    // The list is a row of the organization's layer, with its age as metadata.
+    const row = layer.collections.pullRequests.get(`${CONN.org}:active:`);
+    expect(row).toBeDefined();
+    expect(layer.collections.policies.size).toBeGreaterThan(0);
+    expect(layer.collections.threads.size).toBeGreaterThan(0);
+    for (const r of layer.collections.policies.values()) expect(r.readAt).toBeTypeOf("number");
+  });
+
+  it("clear removes the store's rows from the layer", async () => {
+    const layer = new DataLayer(CONN.org);
+    const a = setup({ layer: () => layer });
+    await a.store.refresh(input());
+    a.store.clear();
+    expect(layer.collections.policies.size).toBe(0);
+    expect(layer.collections.threads.size).toBe(0);
   });
 });
