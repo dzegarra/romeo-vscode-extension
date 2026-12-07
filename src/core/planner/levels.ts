@@ -11,6 +11,8 @@ export interface PlannerLevel {
   /** The process's own name of the level, from its backlog configuration. */
   name: string;
   types: string[];
+  /** The level's default type (backlogconfiguration's defaultWorkItemType), when it is among `types`. */
+  defaultType?: string;
   color?: string;
 }
 
@@ -39,6 +41,7 @@ const toLevel = (l: BacklogLevel, types: string[] = l.types): PlannerLevel => ({
   id: l.id,
   name: l.name,
   types,
+  ...(l.defaultType && includesName(types, l.defaultType) ? { defaultType: l.defaultType } : {}),
   ...(l.color ? { color: l.color } : {}),
 });
 

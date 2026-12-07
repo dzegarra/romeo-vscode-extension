@@ -116,6 +116,34 @@ describe("capacity board (035/FR-001–FR-004)", () => {
     expect(board.noVelocity).toEqual(["Team B"]);
   });
 
+  it("places cards by the team's own sprint name when the cadence's name is merged", () => {
+    const { plan, capacity } = of(CAPACITY_BY_PERSON);
+    const merged = {
+      ...plan,
+      cadences: plan.cadences.map((c) => ({
+        ...c,
+        sprints: c.sprints.map((s, i) => ({
+          ...s,
+          name: `Merged ${String(i)}`,
+          teamNames: Object.fromEntries(c.teams.map((t) => [t, s.name])),
+        })),
+      })),
+    };
+    const board = buildCapacityBoard({
+      plan: merged,
+      capacity,
+      grouping: "person",
+      everyone: false,
+      today: TODAY,
+      open: new Set(),
+      unassignedOpen: false,
+    });
+    const un = board.groups.find((g) => g.name === "Unassigned");
+    const ids = un?.lanes.flatMap((l) => l.cells.flatMap((c) => c.items.map((i) => i.id))) ?? [];
+    expect(ids.sort((a, b) => a - b)).toEqual([1219, 1310]);
+    expect(board.axisRows[0]?.columns[0]?.label).toBe("Merged 0");
+  });
+
   it("everyone adds the people with no card", () => {
     const count = (b: ReturnType<typeof build>) => b.groups.flatMap((g) => g.lanes).length;
     expect(count(build(CAPACITY_BY_TEAM_TASK_HOURS, "team", true))).toBeGreaterThanOrEqual(

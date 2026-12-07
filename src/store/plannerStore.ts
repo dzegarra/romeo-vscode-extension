@@ -1091,7 +1091,8 @@ export class PlannerStore {
     CapacityData,
     "taskHoursAvailable" | "requirementType" | "settings" | "projectKey" | "estimateFields"
   > {
-    const name = b.levels.requirement?.types[0];
+    // The level's default type, not its first one (a process may list another type first).
+    const name = b.levels.requirement?.defaultType ?? b.levels.requirement?.types[0];
     const c = this.deps.connection();
     const refs = [b.effortField, cfg.estimateField].filter(
       (r, i, all): r is string => !!r && all.indexOf(r) === i,

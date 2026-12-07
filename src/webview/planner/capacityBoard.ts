@@ -115,7 +115,10 @@ export interface CapacityBoardModel {
 }
 
 interface TeamSpan {
+  /** The sprint under the team's own name (the one its items' iteration paths and Capacity pages use). */
   sprint: CadenceSprint;
+  /** The cadence's name: merged when the teams' names differ ("Sprint 74" for "UI Sprint 74" and "Platform Sprint 74"). */
+  label: string;
   x: number;
   w: number;
 }
@@ -129,8 +132,10 @@ function spansOf(plan: PlanSnapshot, team: string, origin: Day): TeamSpan[] {
   return sprints.map((sprint, i) => {
     const next = sprints[i + 1];
     const finish = next ? next.start : sprint.end + 1;
+    const own = sprint.teamNames?.[team];
     return {
-      sprint,
+      sprint: own ? { ...sprint, name: own } : sprint,
+      label: sprint.name,
       x: Math.round((sprint.start - origin) * PX_PER_DAY),
       w: Math.round((finish - sprint.start) * PX_PER_DAY),
     };
@@ -195,7 +200,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         teams: rowTeams,
         columns: own.map((sp) => ({
           key: String(sp.sprint.start),
-          label: sp.sprint.name,
+          label: sp.label,
           sub: dates(sp.sprint),
           x: sp.x,
           w: sp.w,

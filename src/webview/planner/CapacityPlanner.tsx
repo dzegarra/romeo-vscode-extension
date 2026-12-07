@@ -172,7 +172,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
       const found = plan?.cadences
         .filter((c) => c.teams.includes(team))
         .flatMap((c) => c.sprints)
-        .find((sp) => sp.name === sprint);
+        .find((sp) => (sp.teamNames?.[team] ?? sp.name) === sprint);
       if (!found) return;
       setMarked(new Set([id]));
       write.drop(id, team, found.start);

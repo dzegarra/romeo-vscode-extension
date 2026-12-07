@@ -63,6 +63,9 @@ export function toPlanSnapshot(input: {
         start: s.start,
         end: s.end,
         ...(s.projected ? { projected: true as const } : {}),
+        ...(s.names
+          ? { teamNames: Object.fromEntries(s.members.map((m) => [m.team, m.name])) }
+          : {}),
       })),
     })),
     items: input.model.items.map((i) => ({

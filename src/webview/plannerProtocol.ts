@@ -30,7 +30,14 @@ export type TeamSprint = {
   projected?: true;
 };
 
-export type CadenceSprint = { name: string; start: Day; end: Day; projected?: true };
+export type CadenceSprint = {
+  name: string;
+  start: Day;
+  end: Day;
+  projected?: true;
+  /** Each team's own sprint name, when the teams' names differ and `name` is the merged one. */
+  teamNames?: Record<string, string>;
+};
 
 /** Teams with the same sprint dates share a cadence (names merged per 022). */
 export type Cadence = { key: string; teams: string[]; sprints: CadenceSprint[] };

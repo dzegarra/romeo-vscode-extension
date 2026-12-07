@@ -73,6 +73,20 @@ const initiatives = lv("Custom.0a1b2c", "Initiatives", 4, "portfolio", ["Initiat
 const custom = team([initiatives, ...agile.levels], "tasks", ["Bug"]);
 
 describe("buildLevels (032/FR-006)", () => {
+  it("keeps the requirement level's default type, not its first one", () => {
+    const req: BacklogLevel = {
+      ...lv("Microsoft.RequirementCategory", "Backlog items", 1, "requirement", [
+        "Impediment",
+        "Product Backlog Item",
+        "Bug",
+      ]),
+      defaultType: "Product Backlog Item",
+    };
+    const l = buildLevels(team([features, req, task(["Task"])], "tasks", ["Bug"]));
+    expect(l.requirement?.types).toEqual(["Impediment", "Product Backlog Item"]);
+    expect(l.requirement?.defaultType).toBe("Product Backlog Item");
+  });
+
   it("Basic: Epics are the card level, no group level, Issues are the requirement", () => {
     const l = buildLevels(basic);
     expect(l.card?.name).toBe("Epics");
