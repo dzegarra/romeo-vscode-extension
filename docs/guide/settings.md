@@ -4,7 +4,7 @@ This guide lists every Romeo setting, with its type, its default and what it doe
 
 Open them with **Romeo: Open settings**, or search for `romeo-azdo.` in the VS Code settings editor. You can also edit `settings.json`. A default is shown as JSON, so you can paste it as is.
 
-`romeo-azdo.organization`, `romeo-azdo.project`, `romeo-azdo.resolvedCountsAsDone` and `romeo-azdo.states.colors` can differ per workspace. The others are user-wide.
+`romeo-azdo.organization`, `romeo-azdo.project`, `romeo-azdo.resolvedCountsAsDone`, `romeo-azdo.states.colors` and `romeo-azdo.states.categories` can differ per workspace. The others are user-wide.
 
 ## Find reference names
 
@@ -52,6 +52,7 @@ The glossary also lists the exact names of your project's types, states, tags an
 | `romeo-azdo.myWork.boardVisibilityCheck` | boolean | `true`                     | Mark items that no team's sprint board shows (their area belongs to a team that did not select their sprint). Reads the areas and sprints of the teams once an hour.                                                                                                                                 |
 | `romeo-azdo.resolvedCountsAsDone`        | boolean | `false`                    | Count the work items in a Resolved state category as done: sprint progress, the closed fold, the timeline, Whole team and the predecessors that no longer block. Off: only Completed counts as done.                                                                                                 |
 | `romeo-azdo.states.colors`               | object  | `{}`                       | Your own colours for work item states. See the example below.                                                                                                                                                                                                                                        |
+| `romeo-azdo.states.categories`           | object  | `{}`                       | The category a work item state counts as in Romeo, in place of its Azure DevOps category. See the example below.                                                                                                                                                                                     |
 | `romeo-azdo.cards.asleepAfterDays`       | number  | `0`                        | A work item in progress that has not changed for this many working days shows the asleep badge on its card. `0`: never.                                                                                                                                                                              |
 | `romeo-azdo.cards.confettiMinutes`       | number  | `60`                       | The card of a merged pull request or a finished work item keeps its confetti, fading, for this many minutes after the merge or the finish. `0`: no confetti.                                                                                                                                         |
 | `romeo-azdo.cards.priorityField`         | string  | `""`                       | The reference name of the work item field shown as the priority badge on a card, for the work item types that have it. Empty: no badge. See [Find reference names](#find-reference-names).                                                                                                           |
@@ -67,6 +68,18 @@ The glossary also lists the exact names of your project's types, states, tags an
   "romeo-azdo.states.colors": {
     "example-org/My project": { "Bug": { "Active": "#d13438" } },
     "*": { "*": { "Blocked": "#ca5010" } }
+  }
+}
+```
+
+`romeo-azdo.states.categories` makes a state count as another category, in this extension only. Azure DevOps is not changed: its boards, queries and reports keep the categories of your process. It has the same form as `romeo-azdo.states.colors`, with a category in place of a colour: `Proposed`, `InProgress`, `Resolved`, `Completed` or `Removed`. The same rules apply: `*` for every project or type, the most specific entry wins, names ignore case and invalid entries are ignored. This setting is per window, and a change applies at once, with no reload.
+
+For example, if your testers wait weeks for a release build, a bug in Ready-to-test is finished for its developer. With the entry below it leaves **Working on**, counts as done in sprint progress and in the timeline, and no longer blocks the items that depend on it. It takes the colour of your process's first Completed state of that type (Done), unless `romeo-azdo.states.colors` gives it one.
+
+```json
+{
+  "romeo-azdo.states.categories": {
+    "example-org/My project": { "Bug": { "Ready-to-test": "Completed" } }
   }
 }
 ```

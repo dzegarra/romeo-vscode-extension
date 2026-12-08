@@ -82,6 +82,71 @@ describe("process store (002/FR-011, SC-003)", () => {
     expect(calls).toHaveLength(requests);
   });
 
+  it("applies the state categories on read; removing the entry brings the original back (039)", async () => {
+    const p = projectFixture("agile");
+    const { gateway, calls } = fixtureGateway("agile");
+    let categories: unknown;
+    let colors: unknown;
+    const store = new ProcessStore(
+      gateway,
+      Date.now,
+      () => colors,
+      () => categories,
+    );
+    const ref = { org: "example-org", project: p.name, templateTypeId: p.templateTypeId };
+    const first = await store.processModel(ref);
+    const type = first.types.find((t) => t.states.some((s) => s.category === "InProgress"))!;
+    const state = type.states.find((s) => s.category === "InProgress")!;
+    const done = type.states.find((s) => s.category === "Completed")!;
+    const find = (m: typeof first) =>
+      m.types.find((t) => t.name === type.name)!.states.find((s) => s.name === state.name)!;
+    const requests = calls.length;
+
+    categories = { "*": { [type.name]: { [state.name]: "Completed" } } };
+    const second = await store.processModel(ref);
+    expect(find(second)).toMatchObject({
+      category: "Completed",
+      color: done.color,
+      categoryOverridden: true,
+    });
+    expect(find(second).overridden).toBeUndefined();
+
+    colors = { "*": { "*": { [state.name]: "#123456" } } }; // states.colors wins over the category color
+    expect(find(await store.processModel(ref))).toMatchObject({
+      category: "Completed",
+      color: "#123456",
+      overridden: true,
+    });
+    colors = undefined;
+
+    // recolor follows the setting from the pristine model, never on top of an override
+    categories = { "*": { [type.name]: { [state.name]: "Resolved" } } };
+    expect(find(store.recolor(second)).category).toBe("Resolved");
+    categories = {};
+    expect(store.recolor(second)).toBe(first);
+
+    categories = undefined;
+    const third = await store.processModel(ref);
+    expect(third).toBe(first);
+    expect(find(third)).toEqual(state);
+    expect(calls).toHaveLength(requests);
+  });
+
+  it("the cached model and the team backlog stay pristine under a category override (039)", async () => {
+    const p = projectFixture("agile");
+    const { gateway } = fixtureGateway("agile");
+    let categories: unknown;
+    const store = new ProcessStore(gateway, Date.now, undefined, () => categories);
+    const ref = { org: "example-org", project: p.name, templateTypeId: p.templateTypeId };
+    const first = await store.processModel(ref);
+    categories = { "*": { "*": { [first.types[0]!.states[0]!.name]: "Removed" } } };
+    await store.processModel(ref);
+    categories = undefined;
+    expect(await store.processModel(ref)).toBe(first);
+    await store.teamBacklog(ref, "Team C", undefined);
+    expect(await store.processModel(ref)).toBe(first);
+  });
+
   it("a team with no area has no backlog model, without an error (API-TEAM-17)", async () => {
     const p = projectFixture("basic");
     const store = new ProcessStore(fixtureGateway("basic").gateway);

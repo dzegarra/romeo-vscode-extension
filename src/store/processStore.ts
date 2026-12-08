@@ -7,6 +7,11 @@ import { currentFeature, withFeature } from "../azdo/feature";
 import type { Gateway } from "../azdo/gateway";
 import type { ProcessModel, TeamBacklogModel } from "../core/process/model";
 import { buildProcessModel, fallbackTypeNames } from "../core/process/processModel";
+import {
+  applyStateCategories,
+  parseStateCategories,
+  type StateCategoryOverrides,
+} from "../core/process/stateCategories";
 import { applyStateColors, parseStateColors, type StateColors } from "../core/process/stateColors";
 import { buildTeamBacklog } from "../core/process/teamBacklog";
 import { QueryCache } from "./data/queryCache";
@@ -34,13 +39,16 @@ export class ProcessStore {
     ProcessModel,
     { pristine: ProcessModel; ref: ProjectRef }
   >();
-  private lastParsed: { raw: unknown; colors: StateColors } | undefined;
+  private lastColors: { raw: unknown; parsed: StateColors } | undefined;
+  private lastCategories: { raw: unknown; parsed: StateCategoryOverrides } | undefined;
 
   constructor(
     private readonly gateway: Gateway,
     now: () => number = Date.now,
     /** The raw `romeo-azdo.states.colors` setting, read on each model read (never cached). */
     private readonly stateColors: () => unknown = () => undefined,
+    /** The raw `romeo-azdo.states.categories` setting (039), read the same way. */
+    private readonly stateCategories: () => unknown = () => undefined,
   ) {
     const hit = (name: string) =>
       gateway.log.cacheHit(currentFeature(), now(), { source: "memory", path: name });
@@ -53,9 +61,9 @@ export class ProcessStore {
     return this.models.hits + this.backlogs.hits;
   }
 
-  /** The model with the user's state colors; the cache holds it without them. */
+  /** The model with the user's state categories and colors; the cache holds it without them. */
   async processModel(p: ProjectRef): Promise<ProcessModel> {
-    return this.colored(await this.cachedModel(p), p);
+    return this.adjusted(await this.cachedModel(p), p);
   }
 
   /**
@@ -65,27 +73,38 @@ export class ProcessStore {
    */
   recolor(model: ProcessModel): ProcessModel {
     const origin = this.origins.get(model);
-    return origin ? this.colored(origin.pristine, origin.ref) : model;
+    return origin ? this.adjusted(origin.pristine, origin.ref) : model;
   }
 
-  private colored(pristine: ProcessModel, ref: ProjectRef): ProcessModel {
-    const raw = this.stateColors();
-    const out =
-      raw === undefined || raw === null
-        ? pristine
-        : applyStateColors(pristine, this.parsed(raw), ref.org, ref.project);
+  /** Categories first, then colors: a `states.colors` entry replaces the color a category gave (039). */
+  private adjusted(pristine: ProcessModel, ref: ProjectRef): ProcessModel {
+    const categories = this.stateCategories();
+    const colors = this.stateColors();
+    let out = pristine;
+    if (categories !== undefined && categories !== null)
+      out = applyStateCategories(out, this.parsedCategories(categories), ref.org, ref.project);
+    if (colors !== undefined && colors !== null)
+      out = applyStateColors(out, this.parsedColors(colors), ref.org, ref.project);
     const origin = { pristine, ref };
     this.origins.set(pristine, origin);
     this.origins.set(out, origin);
     return out;
   }
 
-  private parsed(raw: unknown): StateColors {
-    const last = this.lastParsed;
-    if (last && last.raw === raw) return last.colors;
-    const colors = parseStateColors(raw);
-    this.lastParsed = { raw, colors };
-    return colors;
+  private parsedColors(raw: unknown): StateColors {
+    const last = this.lastColors;
+    if (last && last.raw === raw) return last.parsed;
+    const parsed = parseStateColors(raw);
+    this.lastColors = { raw, parsed };
+    return parsed;
+  }
+
+  private parsedCategories(raw: unknown): StateCategoryOverrides {
+    const last = this.lastCategories;
+    if (last && last.raw === raw) return last.parsed;
+    const parsed = parseStateCategories(raw);
+    this.lastCategories = { raw, parsed };
+    return parsed;
   }
 
   private cachedModel(p: ProjectRef): Promise<ProcessModel> {

@@ -20,6 +20,8 @@ export interface StateInfo {
   color?: string;
   /** The color comes from the user's `romeo-azdo.states.colors` setting, not from Azure DevOps. */
   overridden?: true;
+  /** The category comes from `romeo-azdo.states.categories`, not from Azure DevOps (039). */
+  categoryOverridden?: true;
 }
 
 export interface WorkItemTypeInfo {

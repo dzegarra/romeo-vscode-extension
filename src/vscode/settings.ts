@@ -224,6 +224,15 @@ export function affectsStateColors(e: vscode.ConfigurationChangeEvent): boolean 
   return e.affectsConfiguration(`${SECTION}.states.colors`);
 }
 
+/** 039: the raw `states.categories` value of this window; core validates it (`parseStateCategories`). */
+export function stateCategories(): unknown {
+  return config().get<unknown>("states.categories");
+}
+
+export function affectsStateCategories(e: vscode.ConfigurationChangeEvent): boolean {
+  return e.affectsConfiguration(`${SECTION}.states.categories`);
+}
+
 export function boardVisibilityCheck(): boolean {
   return config().get<boolean>("myWork.boardVisibilityCheck") ?? true;
 }
