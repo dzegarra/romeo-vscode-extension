@@ -26,6 +26,18 @@ export function named<T extends object>(feature: string, deps: T): T {
   return out as T;
 }
 
+/** An object (a class instance too) whose methods each run under `feature` unless the caller named one. */
+export function namedObject<T extends object>(feature: string, target: T): T {
+  return new Proxy(target, {
+    get(t, key) {
+      const value = Reflect.get(t, key, t) as unknown;
+      if (typeof value !== "function") return value;
+      const fn = value as (...args: unknown[]) => unknown;
+      return (...args: unknown[]) => withDefaultFeature(feature, () => fn.apply(t, args));
+    },
+  });
+}
+
 export function currentFeature(): string {
   return storage.getStore() ?? "unnamed";
 }

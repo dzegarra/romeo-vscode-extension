@@ -37,6 +37,10 @@ function synced<T extends { key: string }>(name: string): Synced<T> {
     id: `${name}-${++seq}`,
     getKey: (r) => r.key,
     startSync: true,
+    // No GC: rows are read with get(), not subscriptions, so TanStack's default (5 minutes with
+    // no subscriber) would empty the collection and leave writes on a dead sync. The layer's own
+    // sweep (FR-006) and clear() decide what goes.
+    gcTime: 0,
     sync: {
       sync: (p) => {
         api = p as unknown as SyncApi<T>;

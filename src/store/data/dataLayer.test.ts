@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DataLayer, UNUSED_TTL_MS, clearAll, dataLayerFor, resetRegistry } from "./dataLayer";
 
 const answer = (id: number, rev: number, fields: Record<string, unknown> = { a: 1 }) => ({
@@ -104,5 +104,26 @@ describe("data layer (036/FR-001, FR-004, FR-005, FR-017)", () => {
       expect(layer.collections.workItems.size).toBe(0);
       expect(layer.sweep()).toEqual([]);
     });
+  });
+});
+
+describe("rows outlive TanStack's garbage collection", () => {
+  beforeEach(resetRegistry);
+
+  it("keeps held rows with no subscriber after more than 5 minutes", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance", "Date"] });
+    try {
+      const c = dataLayerFor("o1").collections;
+      c.applyAnswers([answer(1, 1)]);
+      c.applyPullRequests([{ key: "o1:active:", value: { prs: [] } }]);
+      await vi.advanceTimersByTimeAsync(6 * 60_000);
+      expect(c.workItems.get("o1:1")?.rev).toBe(1);
+      expect(c.pullRequests.get("o1:active:")).toBeDefined();
+      // Later writes still land.
+      c.applyPullRequests([{ key: "o1:active:", value: { prs: [1] } }]);
+      expect(c.pullRequests.get("o1:active:")?.value).toEqual({ prs: [1] });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

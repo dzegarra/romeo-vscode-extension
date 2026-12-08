@@ -200,7 +200,7 @@ import {
   refs as gitRefs,
   repositories,
 } from "./azdo/endpoints/git";
-import { named, withDefaultFeature, withFeature } from "./azdo/feature";
+import { named, namedObject, withDefaultFeature, withFeature } from "./azdo/feature";
 import {
   iterationChanges,
   policyEvaluations,
@@ -550,7 +550,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const rulesStore = new RulesStore({
     get: (key) => vscode.workspace.getConfiguration("romeo-azdo.rules").get(key),
     log: (message) => gateway.log.detail([message]),
-    disk: diskCache,
+    disk: namedObject("team rules", diskCache),
     // The required-changes rule: the paths of the last push against the base, and the files of the
     // default branch under the folder of `paths`.
     readChangedPaths: async (org, repoId, prId) =>
@@ -620,7 +620,7 @@ export function activate(context: vscode.ExtensionContext): void {
       failedTest: (org, project, runId) => firstFailedTest(gateway, org, project, runId),
       coverage: (org, project, buildId) => coverageSummary(gateway, org, project, buildId),
       timeline: (org, project, buildId) => buildTimeline(gateway, org, project, buildId),
-      disk: diskCache,
+      disk: namedObject("pull requests", diskCache),
     }),
   );
   // The work items the PRs link to that the list does not hold: one batch per load (canvas v208).
@@ -821,7 +821,7 @@ export function activate(context: vscode.ExtensionContext): void {
       return list.kind === "ready" ? list.data.groups.map((g) => g.sprint) : [];
     },
     settings: detailsSettings,
-    processes,
+    processes: namedObject("details", processes),
     projectRef: async (org, project) => {
       const own = connection.ready?.connection;
       if (own && own.org === org && own.project.toLowerCase() === project.toLowerCase())
@@ -889,7 +889,7 @@ export function activate(context: vscode.ExtensionContext): void {
       builds: (org, project, prId) =>
         withFeature("details", () => prBuilds(gateway, org, project, prId)),
     },
-    disk: diskCache,
+    disk: namedObject("details", diskCache),
   });
   context.subscriptions.push(detailsStore);
   const imageRequests = new ImageRequests();
@@ -1303,7 +1303,7 @@ export function activate(context: vscode.ExtensionContext): void {
       withFeature("branchRuns", () =>
         branchCommits(gateway, org, project, repoId, branch, from, to),
       ),
-    disk: diskCache,
+    disk: namedObject("branchRuns", diskCache),
   });
   const activityBadge = new ActivityBadge({ set: (b) => worktreesView.setBadge(b) });
   // 025: "N to fix" beside the other items, and +1 per item with alerts on the badge.
@@ -1529,7 +1529,7 @@ export function activate(context: vscode.ExtensionContext): void {
     storage: context.workspaceState,
     updates: (org, project, id) =>
       withDefaultFeature("sprintTimeline", () => workItemUpdates(gateway, org, project, id)),
-    disk: diskCache,
+    disk: namedObject("sprintTimeline", diskCache),
     pr: named("sprintTimeline", {
       threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
       iterations: (org, repoId, id) => pullRequestIterations(gateway, org, repoId, id),
@@ -1583,7 +1583,7 @@ export function activate(context: vscode.ExtensionContext): void {
       teamCapacity(gateway, org, projectId, teamId, sprintId),
     teamDaysOff: (org, projectId, teamId, sprintId) =>
       teamDaysOff(gateway, org, projectId, teamId, sprintId),
-    disk: diskCache,
+    disk: namedObject("sprintTimeline", diskCache),
   });
   const timelineController = new TimelineController({
     avatars: avatarStore,
@@ -1636,39 +1636,40 @@ export function activate(context: vscode.ExtensionContext): void {
     teams: loadTeams,
     clearTeams: () => teams.clear(),
     reloadCurrent: () => reloadList(true),
-    otherIterations: async (groups) => {
-      const ready = connection.ready;
-      if (!ready) return { list: { groups: [] }, items: new Map() };
-      const { org, project, templateTypeId } = ready.connection;
-      const ref = { org, project, templateTypeId };
-      const backlogs = new Map<string, TeamBacklogModel | undefined>();
-      await Promise.all(
-        groups
-          .flatMap((g) => g.teams)
-          .map(async (t) => {
-            if (backlogs.has(t.id)) return;
-            const backlog = await processes.teamBacklog(
-              ref,
-              t.id,
-              timelineTeams.get(t.id)?.settings,
-            );
-            backlogs.set(t.id, backlog);
-            otherBacklogs.set(t.id, backlog);
-          }),
-      );
-      return loadIterationItems(
-        {
-          meId: ready.me.id,
-          process: await processes.processModel(ref),
-          resolvedCountsAsDone: resolvedCountsAsDone(),
-          backlogs,
-          query: (wiql) =>
-            withDefaultFeature("sprintTimeline", () => queryIds(gateway, org, project, wiql, {})),
-          reader: readerFor(org, gateway),
-        },
-        groups,
-      );
-    },
+    otherIterations: (groups) =>
+      withDefaultFeature("sprintTimeline", async () => {
+        const ready = connection.ready;
+        if (!ready) return { list: { groups: [] }, items: new Map() };
+        const { org, project, templateTypeId } = ready.connection;
+        const ref = { org, project, templateTypeId };
+        const backlogs = new Map<string, TeamBacklogModel | undefined>();
+        await Promise.all(
+          groups
+            .flatMap((g) => g.teams)
+            .map(async (t) => {
+              if (backlogs.has(t.id)) return;
+              const backlog = await processes.teamBacklog(
+                ref,
+                t.id,
+                timelineTeams.get(t.id)?.settings,
+              );
+              backlogs.set(t.id, backlog);
+              otherBacklogs.set(t.id, backlog);
+            }),
+        );
+        return loadIterationItems(
+          {
+            meId: ready.me.id,
+            process: await processes.processModel(ref),
+            resolvedCountsAsDone: resolvedCountsAsDone(),
+            backlogs,
+            query: (wiql) =>
+              withDefaultFeature("sprintTimeline", () => queryIds(gateway, org, project, wiql, {})),
+            reader: readerFor(org, gateway),
+          },
+          groups,
+        );
+      }),
     facts: () => ({
       pullRequests: sidebar.inputs.pullRequests,
       reviews: sidebar.inputs.reviews,
@@ -1735,7 +1736,7 @@ export function activate(context: vscode.ExtensionContext): void {
       withFeature("branchRuns", () =>
         branchCommits(gateway, org, project, repoId, branch, from, to),
       ),
-    disk: diskCache,
+    disk: namedObject("branchRuns", diskCache),
   });
   const timelinePanel = new TimelinePanel({
     createPanel: createTimelinePanel(context.extensionUri, avatars),
@@ -1867,7 +1868,7 @@ export function activate(context: vscode.ExtensionContext): void {
       return c ? followedTeams(c.org, c.project) : undefined;
     },
     storage: context.workspaceState,
-    disk: diskCache,
+    disk: namedObject("releasePlanner", diskCache),
   });
   // The planner panel whose write the writer is running (035): its dialog and refusals go there.
   let writeFrom: "release" | "capacity" = "release";
@@ -1880,11 +1881,13 @@ export function activate(context: vscode.ExtensionContext): void {
     process: async () => {
       const c = connection.ready?.connection;
       if (!c) throw new Error("Not connected.");
-      return processes.processModel({
-        org: c.org,
-        project: c.project,
-        templateTypeId: c.templateTypeId,
-      });
+      return withDefaultFeature("releasePlanner", () =>
+        processes.processModel({
+          org: c.org,
+          project: c.project,
+          templateTypeId: c.templateTypeId,
+        }),
+      );
     },
     teamDays: async (name, sprintPath) => {
       const c = connection.ready?.connection;
@@ -2140,7 +2143,9 @@ export function activate(context: vscode.ExtensionContext): void {
     processModel: async (org, project) => {
       const c = connection.ready?.connection;
       if (!c) return undefined;
-      return processes.processModel({ org, project, templateTypeId: c.templateTypeId });
+      return withDefaultFeature("glossary", () =>
+        processes.processModel({ org, project, templateTypeId: c.templateTypeId }),
+      );
     },
   });
   const glossaryPanel = new GlossaryPanel({
