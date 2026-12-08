@@ -319,11 +319,11 @@ export class PlannerStore {
 
   constructor(private readonly deps: PlannerDeps) {
     const now = deps.now ?? Date.now;
-    this.tree = new QueryCache("planner.tree", HOUR_MS, now, () =>
-      deps.gateway.log.cacheHit(currentFeature(), now()),
+    this.tree = new QueryCache("planner.tree", HOUR_MS, now, (name) =>
+      deps.gateway.log.cacheHit(currentFeature(), now(), { source: "memory", path: name }),
     );
-    this.fieldTypes = new QueryCache("planner.fieldTypes", HOUR_MS, now, () =>
-      deps.gateway.log.cacheHit(currentFeature(), now()),
+    this.fieldTypes = new QueryCache("planner.fieldTypes", HOUR_MS, now, (name) =>
+      deps.gateway.log.cacheHit(currentFeature(), now(), { source: "memory", path: name }),
     );
     this.people = new CapacityStore(deps.gateway, now);
   }

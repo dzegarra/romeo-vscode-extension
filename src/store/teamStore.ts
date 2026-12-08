@@ -38,7 +38,8 @@ export class TeamStore {
     private readonly gateway: Gateway,
     now: () => number = Date.now,
   ) {
-    const hit = () => gateway.log.cacheHit(currentFeature(), now());
+    const hit = (name: string) =>
+      gateway.log.cacheHit(currentFeature(), now(), { source: "memory", path: name });
     this.mine = new QueryCache("team.mine", HOUR_MS, now, hit);
     this.all = new QueryCache("team.all", HOUR_MS, now, hit);
     this.teams = new QueryCache("team.teams", HOUR_MS, now, hit);

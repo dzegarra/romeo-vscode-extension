@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { withDefaultFeature } from "../azdo/feature";
 import type { BatchItem } from "../azdo/batch";
 import type { UpdateStateResult } from "../azdo/endpoints/wit";
 import { afterMove } from "../core/fill/afterMove";
@@ -227,15 +228,17 @@ export async function openFillBox(
       title: `Reading the value of ${label}…`,
     },
     () =>
-      readSource(entry, {
-        ...base,
-        item: {
-          id: item.id,
-          type: text(item, "System.WorkItemType"),
-          state: text(item, "System.State"),
-          referenceName,
-        },
-      }),
+      withDefaultFeature("fill field", () =>
+        readSource(entry, {
+          ...base,
+          item: {
+            id: item.id,
+            type: text(item, "System.WorkItemType"),
+            state: text(item, "System.State"),
+            referenceName,
+          },
+        }),
+      ),
   );
   const value = await vscode.window.showInputBox({
     title: `"${label}" of #${String(item.id)}`,

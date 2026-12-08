@@ -8,6 +8,7 @@ import { Gateway } from "./azdo/gateway";
 import { ConnectionStore } from "./store/connectionStore";
 import { writeHeld as writeHeldItem } from "./store/data/menuWrite";
 import { landItem, readerFor, writerFor } from "./store/data/readers";
+import { setDefaultCacheHit } from "./store/data/queryCache";
 import { startWriteShare } from "./store/data/writeShare";
 import { workItemKey } from "./store/data/collections";
 import { BranchRunsStore } from "./store/branchRunsStore";
@@ -199,7 +200,7 @@ import {
   refs as gitRefs,
   repositories,
 } from "./azdo/endpoints/git";
-import { withFeature } from "./azdo/feature";
+import { named, withDefaultFeature, withFeature } from "./azdo/feature";
 import {
   iterationChanges,
   policyEvaluations,
@@ -325,6 +326,11 @@ export function activate(context: vscode.ExtensionContext): void {
   );
   // Answers that can no longer change, kept between restarts (006/FR-005). No phase-one read uses it
   // yet: work item histories and pull requests will.
+  // Every other time-to-live cache logs its hits under the asking feature (037/FR-013).
+  setDefaultCacheHit((name) =>
+    gateway.log.cacheHit(currentFeature(), Date.now(), { source: "memory", path: name }),
+  );
+  context.subscriptions.push({ dispose: () => setDefaultCacheHit(undefined) });
   const diskCache = new DiskCache(undefined, (info) =>
     gateway.log.cacheHit(currentFeature(), Date.now(), { source: "disk", ...info }),
   );
@@ -460,7 +466,8 @@ export function activate(context: vscode.ExtensionContext): void {
   const teams = new TeamStore(gateway);
   // The change feed (036/FR-009): one "changed since" query per project and cycle, shared between windows.
   const feeds = new ChangeFeeds((org) => readerFor(org, gateway), {
-    query: (org, project, wiql, options) => queryIds(gateway, org, project, wiql, options),
+    query: (org, project, wiql, options) =>
+      withDefaultFeature("change feed", () => queryIds(gateway, org, project, wiql, options)),
     links: (org, project, since) =>
       withFeature("change feed", () => linksChangedSince(gateway, org, project, since)),
     rerun: async (_org, keys) => {
@@ -469,7 +476,8 @@ export function activate(context: vscode.ExtensionContext): void {
     shared: {
       fetch: shared.fetch,
       intervals: refreshSettings,
-      onUsed: () => gateway.log.cacheHit(currentFeature(), Date.now(), { source: "shared record" }),
+      onUsed: (kind) =>
+        gateway.log.cacheHit(currentFeature(), Date.now(), { source: "shared record", path: kind }),
     },
   });
   // The saved copy (036/FR-014): loaded for the connected organization and project, saved after
@@ -507,10 +515,13 @@ export function activate(context: vscode.ExtensionContext): void {
     feed: (org) => feeds.of(org),
     teams,
     processes,
-    query: (org, project, wiql, options) => queryIds(gateway, org, project, wiql, options),
+    query: (org, project, wiql, options) =>
+      withDefaultFeature("sprint list", () => queryIds(gateway, org, project, wiql, options)),
     reader: (org) => readerFor(org, gateway),
     sprintCounts: (org, project, path, areas, excluded) =>
-      sprintCounts(gateway, org, project, path, areas, excluded),
+      withDefaultFeature("sprint list", () =>
+        sprintCounts(gateway, org, project, path, areas, excluded),
+      ),
     followed: followedTeams,
     doneForDependencies,
     resolvedCountsAsDone,
@@ -523,7 +534,8 @@ export function activate(context: vscode.ExtensionContext): void {
       fetch: shared.fetch,
       records: shared.records,
       intervals: refreshSettings,
-      onUsed: () => gateway.log.cacheHit(currentFeature(), Date.now(), { source: "shared record" }),
+      onUsed: (kind) =>
+        gateway.log.cacheHit(currentFeature(), Date.now(), { source: "shared record", path: kind }),
     },
   });
   const sidebar = new SidebarStore({
@@ -582,31 +594,35 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(seen);
   // The facts of 007–009 (010 T041): read only while the sidebar is shown.
   const gitState = new GitState();
-  const branches = new BranchStore({
-    layer: dataLayerFor,
-    refs: (org, repoId) => gitRefs(gateway, org, repoId),
-    repositories: (org, project) => repositories(gateway, org, project),
-    policies: (org, project) => policyConfigurations(gateway, org, project),
-  });
-  const pullRequests = new PullRequestStore({
-    layer: dataLayerFor,
-    list: (org, project, criteria) => projectPullRequests(gateway, org, project, criteria),
-    byId: (org, id) => pullRequestById(gateway, org, id),
-    evaluations: (org, project, projectId, id) =>
-      policyEvaluations(gateway, org, project, projectId, id),
-    threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
-    iterations: (org, repoId, id) => pullRequestIterations(gateway, org, repoId, id),
-    branchStats: (org, repoId, target) => branchStats(gateway, org, repoId, target),
-    workItemIds: (org, repoId, id) => pullRequestWorkItemIds(gateway, org, repoId, id),
-    iterationChanges: (org, repoId, id, iteration, limit) =>
-      iterationChanges(gateway, org, repoId, id, iteration, limit),
-    testRuns: (org, project, buildId) => testRuns(gateway, org, project, buildId),
-    runStatistics: (org, project, runId) => runStatistics(gateway, org, project, runId),
-    failedTest: (org, project, runId) => firstFailedTest(gateway, org, project, runId),
-    coverage: (org, project, buildId) => coverageSummary(gateway, org, project, buildId),
-    timeline: (org, project, buildId) => buildTimeline(gateway, org, project, buildId),
-    disk: diskCache,
-  });
+  const branches = new BranchStore(
+    named("branches", {
+      layer: dataLayerFor,
+      refs: (org, repoId) => gitRefs(gateway, org, repoId),
+      repositories: (org, project) => repositories(gateway, org, project),
+      policies: (org, project) => policyConfigurations(gateway, org, project),
+    }),
+  );
+  const pullRequests = new PullRequestStore(
+    named("pull requests", {
+      layer: dataLayerFor,
+      list: (org, project, criteria) => projectPullRequests(gateway, org, project, criteria),
+      byId: (org, id) => pullRequestById(gateway, org, id),
+      evaluations: (org, project, projectId, id) =>
+        policyEvaluations(gateway, org, project, projectId, id),
+      threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
+      iterations: (org, repoId, id) => pullRequestIterations(gateway, org, repoId, id),
+      branchStats: (org, repoId, target) => branchStats(gateway, org, repoId, target),
+      workItemIds: (org, repoId, id) => pullRequestWorkItemIds(gateway, org, repoId, id),
+      iterationChanges: (org, repoId, id, iteration, limit) =>
+        iterationChanges(gateway, org, repoId, id, iteration, limit),
+      testRuns: (org, project, buildId) => testRuns(gateway, org, project, buildId),
+      runStatistics: (org, project, runId) => runStatistics(gateway, org, project, runId),
+      failedTest: (org, project, runId) => firstFailedTest(gateway, org, project, runId),
+      coverage: (org, project, buildId) => coverageSummary(gateway, org, project, buildId),
+      timeline: (org, project, buildId) => buildTimeline(gateway, org, project, buildId),
+      disk: diskCache,
+    }),
+  );
   // The work items the PRs link to that the list does not hold: one batch per load (canvas v208).
   const linkedItems = new LinkedItemsStore({ reader: (org) => readerFor(org, gateway) });
   context.subscriptions.push(git, sidebar, gitState, branches, pullRequests, linkedItems, myWork);
@@ -1326,16 +1342,19 @@ export function activate(context: vscode.ExtensionContext): void {
   // The sidebar areas (T009) share the store; `hidden` redraws them through the config listener.
   // The CI runs of the user's PRs (024 US2): the idle read is the project builds read above; the
   // tests, coverage and failure cause of a finished run come from `runDetails` (once per run).
-  const runDetails = new RunDetailsReader({
-    testRuns: (org, project, id) => testRuns(gateway, org, project, id),
-    runStatistics: (org, project, id) => runStatistics(gateway, org, project, id),
-    failedTest: (org, project, id) => firstFailedTest(gateway, org, project, id),
-    coverage: (org, project, id) => coverageSummary(gateway, org, project, id),
-    timeline: (org, project, id) => buildTimeline(gateway, org, project, id),
-  });
+  const runDetails = new RunDetailsReader(
+    named("branchRuns", {
+      testRuns: (org, project, id) => testRuns(gateway, org, project, id),
+      runStatistics: (org, project, id) => runStatistics(gateway, org, project, id),
+      failedTest: (org, project, id) => firstFailedTest(gateway, org, project, id),
+      coverage: (org, project, id) => coverageSummary(gateway, org, project, id),
+      timeline: (org, project, id) => buildTimeline(gateway, org, project, id),
+    }),
+  );
   // Coverage of the green runs and the failure cause of the red ones, for the areas.
   const branchExtras = new BranchRunExtras({
-    coverage: (org, project, id) => coverageCounts(gateway, org, project, id),
+    coverage: (org, project, id) =>
+      withDefaultFeature("branchRuns", () => coverageCounts(gateway, org, project, id)),
     enrich: (c, runs) => runDetails.enrich(c, runs),
   });
   view.setBranchRunsStore(branchRuns, {
@@ -1508,14 +1527,15 @@ export function activate(context: vscode.ExtensionContext): void {
         })),
       ),
     storage: context.workspaceState,
-    updates: (org, project, id) => workItemUpdates(gateway, org, project, id),
+    updates: (org, project, id) =>
+      withDefaultFeature("sprintTimeline", () => workItemUpdates(gateway, org, project, id)),
     disk: diskCache,
-    pr: {
+    pr: named("sprintTimeline", {
       threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
       iterations: (org, repoId, id) => pullRequestIterations(gateway, org, repoId, id),
       builds: (org, project, id) => prBuilds(gateway, org, project, id),
       commits: (org, repoId, id) => pullRequestCommits(gateway, org, repoId, id),
-    },
+    }),
   });
   // The people of the whole-team views (015): the two settings, the scope and the members of the
   // teams, read only while Whole team is shown (the controller asks, SC-003).
@@ -1523,7 +1543,8 @@ export function activate(context: vscode.ExtensionContext): void {
     settings: teamPeopleSettings(),
     storage: context.globalState,
     org: () => connection.ready?.connection.org,
-    readMembers: (org, projectId, teamId) => teamMembers(gateway, org, projectId, teamId),
+    readMembers: (org, projectId, teamId) =>
+      withDefaultFeature("teamView", () => teamMembers(gateway, org, projectId, teamId)),
   });
   // The work of the people chosen (015 US2): loads only while the tab is shown and in Whole team.
   // `userRevision` changes when 004's list was read again (the attempt key, FR-007).
@@ -1543,12 +1564,16 @@ export function activate(context: vscode.ExtensionContext): void {
       const a = pullRequests.active;
       return a.status === "known" ? a.value : undefined;
     },
-    query: (org, project, wiql) => queryIds(gateway, org, project, wiql, {}),
+    query: (org, project, wiql) =>
+      withDefaultFeature("teamView", () => queryIds(gateway, org, project, wiql, {})),
     reader: (org) => readerFor(org, gateway),
-    listPrs: (org, project, criteria) => projectPullRequests(gateway, org, project, criteria),
-    prById: (org, id) => pullRequestById(gateway, org, id),
-    builds: (org, project, minTime, top) => projectBuilds(org, project, minTime, top),
-    threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
+    listPrs: (org, project, criteria) =>
+      withDefaultFeature("teamView", () => projectPullRequests(gateway, org, project, criteria)),
+    prById: (org, id) => withDefaultFeature("teamView", () => pullRequestById(gateway, org, id)),
+    builds: (org, project, minTime, top) =>
+      withDefaultFeature("teamView", () => projectBuilds(org, project, minTime, top)),
+    threads: (org, repoId, id) =>
+      withDefaultFeature("teamView", () => pullRequestThreads(gateway, org, repoId, id)),
   });
   // The days off of the current sprint of the teams drawn (015 US4): the Capacity and the team
   // days off, one hour, read only while the timeline is shown (the controller asks).
@@ -1637,7 +1662,8 @@ export function activate(context: vscode.ExtensionContext): void {
           process: await processes.processModel(ref),
           resolvedCountsAsDone: resolvedCountsAsDone(),
           backlogs,
-          query: (wiql) => queryIds(gateway, org, project, wiql, {}),
+          query: (wiql) =>
+            withDefaultFeature("sprintTimeline", () => queryIds(gateway, org, project, wiql, {})),
           reader: readerFor(org, gateway),
         },
         groups,
@@ -2865,9 +2891,9 @@ export function activate(context: vscode.ExtensionContext): void {
       read: async (id) => {
         const ready = connection.ready;
         if (!ready) return undefined;
-        const [item] = await readWorkItems(gateway, ready.connection.org, [id], {
-          expand: "relations",
-        });
+        const [item] = await withDefaultFeature("details", () =>
+          readWorkItems(gateway, ready.connection.org, [id], { expand: "relations" }),
+        );
         if (item) landItem(readerFor(ready.connection.org, gateway), item);
         return item;
       },
@@ -2935,6 +2961,18 @@ export function activate(context: vscode.ExtensionContext): void {
     outcome: (event) => view.prWrite(event),
     refreshFacts: () => facts.refresh(),
   });
+  // The usage report is a read-only virtual document: the preview opens alone, with no editor
+  // and no "save changes?" on close (an untitled document is dirty and shows both).
+  const usageUri = vscode.Uri.from({ scheme: "romeo-usage", path: "/Azure DevOps usage.md" });
+  const usageChanged = new vscode.EventEmitter<vscode.Uri>();
+  let usageText = "";
+  context.subscriptions.push(
+    usageChanged,
+    vscode.workspace.registerTextDocumentContentProvider("romeo-usage", {
+      onDidChange: usageChanged.event,
+      provideTextDocumentContent: () => usageText,
+    }),
+  );
   context.subscriptions.push(
     ...registerRequestLog(gateway.log),
     // Refresh reads everything again, the caches of 002 and 003 included (006 story 1).
@@ -2954,11 +2992,9 @@ export function activate(context: vscode.ExtensionContext): void {
         ...(snapshot ? { usage: snapshot } : {}),
         ...(await disk.info().then((info) => (info ? { disk: info } : {}))),
       });
-      const doc = await vscode.workspace.openTextDocument({
-        content,
-        language: "markdown",
-      });
-      await vscode.commands.executeCommand("markdown.showPreview", doc.uri);
+      usageText = content;
+      usageChanged.fire(usageUri);
+      await vscode.commands.executeCommand("markdown.showPreview", usageUri);
     }),
     vscode.commands.registerCommand("romeo-azdo.myWork.markAllSeen", () => seen.markAll()),
     vscode.commands.registerCommand("romeo-azdo.refresh", () => {

@@ -2,6 +2,13 @@ import { dataLayerFor } from "./dataLayer";
 
 let nextId = 0;
 
+/** Where a cache without its own `onHit` reports its hits (the request log, set by the host). */
+let defaultHit: ((name: string) => void) | undefined;
+
+export function setDefaultCacheHit(fn: ((name: string) => void) | undefined): void {
+  defaultHit = fn;
+}
+
 /**
  * A time-to-live read cache on the data layer's query client (036/FR-007): one per store and
  * organization. Concurrent asks share one request, failures are not cached, and each fresh hit
@@ -16,8 +23,8 @@ export class QueryCache<T> {
     private readonly name: string,
     private readonly ttlMs: number,
     private readonly now: () => number = Date.now,
-    /** Called on every hit, for the usage report (006 story 3). */
-    private readonly onHit?: () => void,
+    /** Called on every hit with the cache's name, for the usage report and the log (006 story 3, 037/FR-013). */
+    private readonly onHit?: (name: string) => void,
   ) {}
 
   private keyOf(org: string, key: string): readonly unknown[] {
@@ -37,7 +44,7 @@ export class QueryCache<T> {
       this.now() - at < this.ttlMs;
     if (fresh) {
       this.hits++;
-      this.onHit?.();
+      (this.onHit ?? defaultHit)?.(this.name);
     }
     const fetching = state?.fetchStatus === "fetching";
     // The value is boxed: a query may not resolve to undefined, and some reads do.

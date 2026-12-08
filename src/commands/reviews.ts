@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { named } from "../azdo/feature";
 import {
   addComment,
   pullRequestById,
@@ -37,13 +38,13 @@ export function registerReviewCommands(
         reviewed: reviews.reviewed,
       };
     },
-    api: {
+    api: named("reviews", {
       pullRequest: (org, id) => pullRequestById(g, org, id),
       workItemIds: (org, repoId, id) => pullRequestWorkItemIds(g, org, repoId, id),
       setVote: (org, repoId, id, meId, vote, isRequired) =>
         setVote(g, org, repoId, id, meId, vote, isRequired),
       addComment: (org, repoId, id, content) => addComment(g, org, repoId, id, content),
-    },
+    }),
     ui: reviewUi,
     checkOut: (remote, branch) =>
       checkOutBranch(checkOutDeps, { name: remote.repo }, branch, "here"),

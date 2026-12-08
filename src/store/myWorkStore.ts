@@ -131,8 +131,8 @@ export interface MyWorkDeps {
     fetch: Pick<SharedFetch, "run">;
     records: Pick<SharedRecords, "read" | "write">;
     intervals: () => { fastMs: number; slowMs: number };
-    /** Another window's answer was used: the requests it saved, for the usage report. */
-    onUsed?: () => void;
+    /** Another window's answer was used (the record's kind): the requests it saved, for the usage report. */
+    onUsed?: (kind: string) => void;
   };
 }
 
@@ -877,7 +877,7 @@ export class MyWorkStore {
       }
       return outcome;
     }
-    shared.onUsed?.();
+    shared.onUsed?.(LIST_KINDS[kind]);
     if (o.basis && got.writtenAt <= o.basis.writtenAt) return this.ready(o.basis);
     return this.fromRecord(connection, me, context, {
       answer: got.answer,

@@ -49,7 +49,8 @@ export interface FeedDeps {
   shared?: {
     fetch: Pick<SharedFetch, "run">;
     intervals: () => { fastMs: number; slowMs: number };
-    onUsed?: () => void;
+    /** Another window's answer was used (the record's kind). */
+    onUsed?: (kind: string) => void;
   };
   now?: () => number;
   /** Links changed in a project since a moment (API-WI-7); without it links are not followed. */
@@ -273,7 +274,7 @@ export class ChangeFeed {
           fetch,
         })
       : { ...(await fetch()), source: "fetched" as const };
-    if (got.source === "record") shared?.onUsed?.();
+    if (got.source === "record") shared?.onUsed?.(FEED_KIND);
     await this.apply(project, got.answer, nextWatermark(this.marks.get(slot), got.asOf));
     return got.answer.ids;
   }

@@ -7,6 +7,7 @@ import type { Answer } from "../../core/data/merge";
 import type { WorkItemRow } from "../../core/data/types";
 import { workItemKey } from "./collections";
 import type { DataLayer } from "./dataLayer";
+import { withFeature } from "../../azdo/feature";
 
 // Reads only what the layer lacks (036/FR-003), shares reads in flight and counts the requests
 // it saved for the asking feature (FR-008). An id the answer leaves out is removed (FR-005).
@@ -72,7 +73,10 @@ export class Reader {
       const shared = this.inFlight.get(key);
       if (shared) return shared;
       sent++;
-      const p = this.run(read, fields).finally(() => this.inFlight.delete(key));
+      // The batch runs under the asking feature: the first asker of a shared read is billed.
+      const p = withFeature(opts.feature, () => this.run(read, fields)).finally(() =>
+        this.inFlight.delete(key),
+      );
       this.inFlight.set(key, p);
       return p;
     });

@@ -42,7 +42,8 @@ export class ProcessStore {
     /** The raw `romeo-azdo.states.colors` setting, read on each model read (never cached). */
     private readonly stateColors: () => unknown = () => undefined,
   ) {
-    const hit = () => gateway.log.cacheHit(currentFeature(), now());
+    const hit = (name: string) =>
+      gateway.log.cacheHit(currentFeature(), now(), { source: "memory", path: name });
     this.models = new QueryCache("process.models", DAY_MS, now, hit);
     this.backlogs = new QueryCache("process.backlogs", DAY_MS, now, hit);
     this.activities = new QueryCache("process.activities", DAY_MS, now, hit);
