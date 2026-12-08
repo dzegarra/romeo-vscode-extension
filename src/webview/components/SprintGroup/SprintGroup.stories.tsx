@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { useEffect, useRef, type ReactNode } from "react";
-import { expect, fn } from "storybook/test";
+import { fn } from "storybook/test";
 import { AGILE, SCRUM } from "../../../../design/data.ts";
 import { SearchBox } from "../SearchBox/SearchBox.tsx";
 import { SprintTree } from "../SprintTree/SprintTree.tsx";
@@ -208,21 +208,15 @@ function Viewport({ scroll, children }: { scroll: number; children: ReactNode })
   );
 }
 const TOOLBAR = 44;
-const sticky = (scroll: number, collapsed = false): Story => ({
+const sticky = (scroll: number): Story => ({
   args: { title: "Iteration 1" },
   render: () => (
     <Viewport scroll={scroll}>
       <SprintTree>
-        <SprintGroup
-          {...ITERATION}
-          sprint={SPRINT}
-          stickyTop={TOOLBAR}
-          collapsed={collapsed}
-          {...(collapsed ? { hiddenCount: 5 } : {})}
-        >
-          {collapsed
-            ? null
-            : AGILE.groups[0]!.cards.map((c) => <WorkItemCard key={c.id} {...cardProps(c)} />)}
+        <SprintGroup {...ITERATION} sprint={SPRINT} stickyTop={TOOLBAR}>
+          {AGILE.groups[0]!.cards.map((c) => (
+            <WorkItemCard key={c.id} {...cardProps(c)} />
+          ))}
         </SprintGroup>
         <SprintGroup
           {...ITERATION}
@@ -244,23 +238,8 @@ const sticky = (scroll: number, collapsed = false): Story => ({
 export const StickyAtTop: Story = sticky(0);
 /** Scrolled: the header is stuck under the toolbar with the page background, a hairline and the card shadow. */
 export const StickyStuck: Story = sticky(260);
-/** A collapsed sprint's header sticks the same way. */
-export const StickyCollapsed: Story = {
-  ...sticky(15, true),
-  play: async ({ canvasElement }) => {
-    const head = () => canvasElement.querySelector<HTMLElement>("[data-sticky]");
-    for (let i = 0; i < 60 && !head()?.hasAttribute("data-stuck"); i++)
-      await new Promise((r) => setTimeout(r, 50));
-    const toolbar = canvasElement.querySelector<HTMLElement>('[data-testid="story-toolbar"]');
-    await expect(head()?.hasAttribute("data-stuck"), "the header is stuck").toBe(true);
-    await expect(
-      head()!.getBoundingClientRect().top,
-      "header top at the toolbar's bottom",
-    ).toBeCloseTo(toolbar!.getBoundingClientRect().bottom, 0);
-  },
-};
 
-/** Folded: the header, then "N cards hidden" (working-on cards fold away too; 031 FR-009). */
+/** Folded: the header alone (working-on cards fold away too; 031 FR-009). */
 export const Folded: Story = {
   args: {
     ...ITERATION,
@@ -268,7 +247,5 @@ export const Folded: Story = {
     status: "running",
     sprint: SPRINT,
     collapsed: true,
-    hiddenCount: 5,
   },
 };
-export const FoldedOneCard: Story = { args: { ...Folded.args, hiddenCount: 1 } };

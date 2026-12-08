@@ -2634,38 +2634,6 @@ describe("Work tab, 019 T015 sticky details (FR-015)", () => {
     await vi.waitFor(() => expect(stuck()).toEqual([false, false]));
   });
 
-  it("a collapsed header sticks under the toolbar too", async () => {
-    const h = installHarness();
-    // A folded sprint has only its header and the working-on cards kept under it: it sticks over those.
-    const sprint = groups[0]!;
-    const here = { ...sprint.cards[0]!, workingOn: "here" as const };
-    const wt = { ...sprint.cards[1]!, workingOn: "worktree" as const };
-    const a = { ...sprint, cards: [wt, here], closed: [] };
-    const b = tallOf(groups[1]!, 14);
-    await mount(h, sidebar([a, b]));
-    await userEvent.click(heads()[0]!.querySelector("[data-toggle]")!);
-    await vi.waitFor(() =>
-      expect(heads()[0]!.closest('[role="treeitem"]')!.getAttribute("aria-expanded")).toBe("false"),
-    );
-    const head = heads()[0]!;
-    const li = head.closest<HTMLElement>('[role="treeitem"]')!;
-    await new Promise((r) => setTimeout(r, 400));
-    const natural = scroller(toolbarEl()) as HTMLElement;
-    // Settle: put the sprint's place 12 px above the stick line (layout settles over a few frames;
-    // the toolbar's own gap is padding now, so the page needs more than one step to get there).
-    for (let i = 0; i < 5; i++) {
-      natural.scrollTop +=
-        li.getBoundingClientRect().top - toolbarEl().getBoundingClientRect().bottom + 12;
-      await new Promise((r) => setTimeout(r, 150));
-    }
-    expect(li.getBoundingClientRect().top).toBeLessThan(toolbarEl().getBoundingClientRect().bottom);
-    expect(Math.round(head.getBoundingClientRect().top)).toBe(
-      Math.round(toolbarEl().getBoundingClientRect().bottom),
-    );
-    await vi.waitFor(() => expect(head.hasAttribute("data-stuck")).toBe(true));
-    expect(li.textContent).toContain("2 cards hidden");
-  });
-
   it("the next header pushes the current one up, then takes its place", async () => {
     const h = installHarness();
     await mount(h, sidebar([tallOf(groups[0]!), tallOf(groups[1]!)]));
@@ -2891,19 +2859,16 @@ describe("Work tab, 019 US2", () => {
     expect(cardIds()).not.toContain(here.id);
   });
 
-  it("a folded group hides every card, working-on ones too, and says how many (031 FR-009)", async () => {
+  it("a folded group hides every card, working-on ones too (031 FR-009)", async () => {
     const h = installHarness();
     await mount(h, listed(kept));
     expect(cardIds()).toEqual([wt.id, ...other.map((c) => c.id), here.id]);
     const head = document.querySelector<HTMLElement>('[role="treeitem"][aria-level="1"]')!;
-    const n = kept.cards.length + kept.closed.length;
     await userEvent.click(head.querySelector("[data-toggle]")!);
     await vi.waitFor(() => expect(cardIds()).toEqual([]));
     expect(head.getAttribute("aria-expanded")).toBe("false");
-    expect(head.textContent).toContain(`${n} cards hidden`);
     await userEvent.click(head.querySelector("[data-toggle]")!);
     await vi.waitFor(() => expect(cardIds()).toContain(here.id));
-    expect(head.textContent).not.toContain("cards hidden");
   });
 
   it("Space, ArrowLeft and ArrowRight on the sprint row fold and unfold it (031 FR-009)", async () => {

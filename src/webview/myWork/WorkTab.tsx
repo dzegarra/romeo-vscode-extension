@@ -467,7 +467,6 @@ export function WorkTab({
                 {...g.header}
                 {...(sprint ? { sprint } : {})}
                 {...(allHidden(g) ? { allHidden: true, hiddenByFilters: g.hiddenCount ?? 0 } : {})}
-                hiddenCount={g.cards.length + g.closed.length}
                 onShowHidden={showFilters}
                 {...(toolbarH === undefined ? {} : { stickyTop: toolbarH })}
                 collapsed={folded(`group:${g.key}`, false)}

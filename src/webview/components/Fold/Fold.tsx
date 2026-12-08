@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, type Ref, useRef } from "react";
-import { CARD_FOLD, CARD_FOLD_INSTANT, CARD_FOLD_REDUCED } from "../../motion.tsx";
+import { CARD_FOLD, CARD_FOLD_INSTANT, CARD_FOLD_REDUCED, FOLD } from "../../motion.tsx";
 import s from "./Fold.module.css";
 
 const TAGS = { div: motion.div, ul: motion.ul } as const;
@@ -11,6 +11,11 @@ export interface FoldProps {
   className?: string;
   /** Under reduced motion it opens and closes at once instead of fading briefly. */
   instantWhenReduced?: boolean;
+  /**
+   * Closes with the height and the fade at once (`FOLD`), not the fade first: a fold that closes
+   * while a sibling opens (one open at a time) then moves with it, and the list never grows first.
+   */
+  together?: boolean;
   children: ReactNode;
 }
 
@@ -26,6 +31,7 @@ export function Fold({
   as = "div",
   className,
   instantWhenReduced = false,
+  together = false,
   children,
 }: FoldProps) {
   const ref = useRef<HTMLElement>(null);
@@ -35,7 +41,9 @@ export function Fold({
     ? instantWhenReduced
       ? CARD_FOLD_INSTANT
       : CARD_FOLD_REDUCED
-    : CARD_FOLD;
+    : together
+      ? FOLD
+      : CARD_FOLD;
   return (
     <AnimatePresence presenceAffectsLayout={false} initial={false}>
       {open ? (

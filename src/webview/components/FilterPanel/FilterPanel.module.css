@@ -6,8 +6,11 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: var(--control);
-  height: var(--control);
+  /* The size of the toolbar's other icon buttons (Button `icon`); the margin keeps the row at the
+     control height, so the toolbar stays 44 px tall (where the sprint headers stick). */
+  width: 24px;
+  height: 24px;
+  margin-block: calc((var(--control) - 24px) / 2);
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   background: transparent;

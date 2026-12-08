@@ -38,7 +38,8 @@ body {
 .work-toolbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  /* The search box (26 px) and the 24 px icon buttons share one centre line. */
+  align-items: center;
   gap: var(--space-1\.5);
   /* Room for the funnel's badge, which overlaps the button's corner. */
   padding-right: var(--space-1);

@@ -26,8 +26,6 @@ export interface SprintGroupProps extends SprintGroupHeaderProps {
    * until the next sprint pushes it up (019 FR-015). Absent: it scrolls with the list.
    */
   stickyTop?: number;
-  /** The cards a folded lane hides (cards and closed): "N cards hidden" (031 FR-009). */
-  hiddenCount?: number;
   /** Every card of the sprint is hidden by the filters: says so instead of "nothing assigned". */
   allHidden?: boolean;
   /** The cards the filters hide, for "N hidden by filters". */
@@ -116,7 +114,6 @@ function useStuck(top: number | undefined) {
 /** A sprint (tree level 1): its header, then its cards directly (no state sections); an empty sprint says so and stays visible. */
 export function SprintGroup({
   children,
-  hiddenCount,
   stickyTop,
   allHidden,
   hiddenByFilters,
@@ -200,15 +197,7 @@ export function SprintGroup({
         <SprintGroupHeader {...header} onToggle={toggle} />
       </div>
       <AnimatePresence presenceAffectsLayout={false} initial={false}>
-        {header.collapsed ? (
-          hiddenCount ? (
-            <motion.div key="folded" {...FOLD} className={s.note}>
-              <div className={s.noteIn}>
-                {hiddenCount === 1 ? "1 card hidden" : `${hiddenCount} cards hidden`}
-              </div>
-            </motion.div>
-          ) : null
-        ) : header.loading ? (
+        {header.collapsed ? null : header.loading ? (
           <motion.div key="body" {...FOLD} className={s.note}>
             <div className={s.noteIn}>Loading cards…</div>
           </motion.div>

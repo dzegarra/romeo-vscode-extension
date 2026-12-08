@@ -12,4 +12,4 @@ Present in the page only while open. It clips its content only while it moves, s
 
 ## Behaviour
 
-Opens as the card's task list does (height and opacity, `CARD_FOLD`); closes with the content fading first. Nothing animates on the first draw. Under reduced motion: a short fade only, or no motion at all with `instantWhenReduced`.
+Opens as the card's task list does (height and opacity, `CARD_FOLD`); closes with the content fading first, or with `together` the height and the fade at once (`FOLD`: for one-open-at-a-time lists, so the closing fold shrinks while the next one grows). Nothing animates on the first draw. Under reduced motion: a short fade only, or no motion at all with `instantWhenReduced`.

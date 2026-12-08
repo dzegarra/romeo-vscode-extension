@@ -20,9 +20,12 @@
   font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   letter-spacing: 0.01em;
 }
+/* Upper case, as the Now tab's group heads. */
 .title {
   color: var(--fg);
   white-space: nowrap;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 .count {
   font-variant-numeric: tabular-nums;

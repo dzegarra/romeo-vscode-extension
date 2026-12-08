@@ -67,6 +67,8 @@ const UI_COPY = new Set([
   '"Ready to complete"',
   // 010's Now queue (story 2): the verb "review" of a pull request, not a work item state.
   '"Review"',
+  // The Now queue's finish group: the user's own step on a card, not a work item state.
+  '"Ready to be completed"',
   // 009's Review of a pull request (the pick, its title): the verb, not a work item state.
   '"Review a pull request"',
   "`Review !${pr.pullRequestId} ${pr.title}`",

@@ -12,9 +12,9 @@ import s from "./NeedsYouQueue.module.css";
 type QueueVerb = Exclude<NeedsYouVerb, "clean"> | "workingOn";
 
 const VERBS: Record<QueueVerb, { label: string; icon: GlyphName }> = {
-  review: { label: "Review", icon: "eye" },
-  unblock: { label: "Unblock", icon: "alert" },
-  finish: { label: "Finish", icon: "check" },
+  review: { label: "To review", icon: "eye" },
+  unblock: { label: "To unblock", icon: "alert" },
+  finish: { label: "Ready to be completed", icon: "check" },
   ship: { label: "Ship", icon: "git-merge" },
   workingOn: { label: "Working on", icon: "git-branch" },
 };
