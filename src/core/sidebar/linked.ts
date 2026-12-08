@@ -1,6 +1,6 @@
 import type { LinkedItemModel } from "../../webview/protocol";
 import { teamOf } from "../cards/workItemCard";
-import type { TeamColors } from "../cards/teamColors";
+import type { TeamPalette } from "../cards/teamColors";
 import type { MyWorkList } from "../myWork/model";
 import { stateOf, typeOf } from "../myWork/viewModel";
 import type { ProcessModel } from "../process/model";
@@ -28,7 +28,7 @@ export function linkedModels(
   opts: {
     resolvedCountsAsDone: boolean;
     followedTeams: readonly string[];
-    teamColors?: TeamColors;
+    teamColors?: TeamPalette;
   },
 ): Record<number, LinkedItemModel> | undefined {
   if (held.size === 0) return undefined;

@@ -26,7 +26,7 @@ import {
   type TimelineRow,
   type TimelineView,
 } from "./types";
-import type { TeamColors } from "../cards/teamColors";
+import type { TeamPalette } from "../cards/teamColors";
 import { shortDay } from "./axis";
 import { buildPersonSections, type Folds, type TeamViewInput } from "./teamSections";
 
@@ -106,7 +106,7 @@ export interface ViewModelInput {
   /** 022: the PRs the user reviewed with their vote moment; absent: not read (option off, unknown or failed). */
   reviewedByMe?: readonly ReviewedPr[];
   /** `romeo-azdo.teams.colors` parsed (018 FR-006): the colour of a team badge in the hover card. */
-  teamColors?: TeamColors;
+  teamColors?: TeamPalette;
   /** The user's fold choices per section, and per person in Whole team (`romeo-azdo.timeline.folds`). */
   folded?: Folds;
   /** Whole team (015 US2): the scope and the people's snapshot; absent: Mine's model, unchanged. */
@@ -194,6 +194,11 @@ function reviewRows(
 }
 
 export function buildTimelineModel(input: ViewModelInput): TimelineModel {
+  const model = buildModel(input);
+  return input.teamColors ? { ...model, teamPalette: input.teamColors } : model;
+}
+
+function buildModel(input: ViewModelInput): TimelineModel {
   const { list, teams, now } = input;
   const view: TimelineView = input.view ?? {
     ...DEFAULT_VIEW,

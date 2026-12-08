@@ -15,8 +15,7 @@ import type { SprintCounts, SprintGroup } from "../sprints/model";
 import { sprintStatus } from "../sprints/teamSprints";
 import type { MyWorkGroup, MyWorkList, WorkItemCard } from "./model";
 import { sortCards } from "../sidebar/sort";
-import { teamColour } from "../cards/teamInitials";
-import { teamColorOverride, type TeamColors } from "../cards/teamColors";
+import { teamPaint, type TeamPalette } from "../cards/teamColors";
 
 // The sidebar's view model (004 T012, FR-010, FR-013): everything the page draws, as the
 // components' props. Names, colours and icons come from the process (002/FR-006); texts here
@@ -62,8 +61,8 @@ export interface ViewModelInput {
   clock: (ms: number) => string;
   /** `romeo-azdo.cards.priorityField`: the field shown as the priority; empty: off (018 FR-012, 019 FR-001). */
   priorityField?: string;
-  /** `romeo-azdo.teams.colors`, parsed: the lane colour of a team (031). */
-  teamColors?: TeamColors;
+  /** The team palette (followed teams distinct, plus `romeo-azdo.teams.colors`): the lane colour of a team (031). */
+  teamColors?: TeamPalette;
   /**
    * False until the first check after a load from the saved copy ends (036/FR-016): what could be
    * stale (waiting lists) is left out. Default true.
@@ -236,7 +235,7 @@ function sprintHeader(
   g: MyWorkGroup,
   sg: SprintGroup | undefined,
   today: string,
-  colors?: TeamColors,
+  palette?: TeamPalette,
 ): GroupModel["header"] {
   const all = [...g.cards.open, ...g.cards.closed];
   const team = sg?.teams[0];
@@ -269,8 +268,8 @@ function sprintHeader(
     badge,
     badgeTone: tone,
     teams: g.teams.map((t) => {
-      const override = teamColorOverride(t.name, colors);
-      return { name: t.name, colour: teamColour(t.name), ...(override ? { override } : {}) };
+      const { colour, override } = teamPaint(t.name, palette);
+      return { name: t.name, colour, ...(override ? { override } : {}) };
     }),
     status: lane,
     ...(range
@@ -289,7 +288,7 @@ function groups(
   today: string,
   backlogs?: ReadonlyMap<string, TeamBacklogModel | undefined>,
   priorityField?: string,
-  colors?: TeamColors,
+  palette?: TeamPalette,
 ): GroupModel[] {
   const out: GroupModel[] = [];
   for (const g of list.groups) {
@@ -299,7 +298,7 @@ function groups(
     );
     out.push({
       key: `sprint:${g.sprint.path.toLowerCase()}`,
-      header: sprintHeader(g, sg, today, colors),
+      header: sprintHeader(g, sg, today, palette),
       cards: ordered(g.cards.open, process, team, priorityField),
       closed: g.cards.closed.map((c) => cardModel(c, process, team)),
     });

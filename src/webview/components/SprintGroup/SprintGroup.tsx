@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { FOLD } from "../../motion.tsx";
+import { useTeamEntry } from "../../teamPalette.tsx";
 import { Button } from "../Button/Button.tsx";
 import { Hint } from "../Tooltip/Hint.tsx";
 import {
@@ -37,11 +38,13 @@ export interface SprintGroupProps extends SprintGroupHeaderProps {
 /** Longest cascade (lead + 4 staggers + ROW_IN of motion.tsx, 310 ms) plus a margin, then the flag goes. */
 const ENTER_MS = 450;
 
-/** The lane colour (031 FR-001): the first team's own colour, else its palette slot. */
-function laneColour(teams: SprintGroupProps["teams"]): string {
-  const first = teams?.[0];
+/** The lane colour (031 FR-001): the first team's own colour, else its palette slot (the page's palette first). */
+function laneColour(
+  first: NonNullable<SprintGroupProps["teams"]>[number] | undefined,
+  entry: { colour: number; override?: string } | undefined,
+): string {
   if (!first) return "var(--accent)";
-  return first.override ?? `var(--team-${first.colour})`;
+  return first.override ?? entry?.override ?? `var(--team-${entry?.colour ?? first.colour})`;
 }
 
 /** The nearest element that scrolls its content (stories); the page itself scrolls the viewport. */
@@ -172,7 +175,8 @@ export function SprintGroup({
   };
   const other = header.variant === "other";
   const teams = header.teams ?? [];
-  const lane = { "--lane": laneColour(header.teams) } as CSSProperties;
+  const laneEntry = useTeamEntry(teams[0]?.name ?? "");
+  const lane = { "--lane": laneColour(teams[0], laneEntry) } as CSSProperties;
   const edge = <span className={s.edge} aria-hidden="true" />;
   return (
     <li

@@ -21,7 +21,7 @@ import { splitOptional } from "../reviews/clock";
 import { applyFilters, cardPrStatus, searchHints } from "./filters";
 import type { CoverageThresholds } from "../cards/coverage";
 import { factsByKey } from "../cards/prChip";
-import type { TeamColors } from "../cards/teamColors";
+import type { TeamPalette } from "../cards/teamColors";
 import {
   buildViewModel,
   cardModel,
@@ -110,7 +110,7 @@ export interface SidebarInput extends ViewModelInput {
   /** `romeo-azdo.cards.asleepAfterDays`: working days without a change for the asleep badge; 0: off (018 FR-012). */
   asleepAfterDays?: number;
   /** `romeo-azdo.teams.colors`, parsed: a colour per team name for the team badge (018 FR-006). */
-  teamColors?: TeamColors;
+  teamColors?: TeamPalette;
   /** 029: the fill entries and the fields of a type (cached); the cards carry `fillFields`. */
   fillEntries?: readonly FillEntry[];
   typeFieldsOf?: (type: string) => readonly FieldInfo[] | undefined;
@@ -262,7 +262,7 @@ function slice(
     resolvedCountsAsDone: boolean;
     priorityField: string;
     asleepAfterDays: number;
-    teamColors?: TeamColors;
+    teamColors?: TeamPalette;
     now: number;
     followedTeams: string[];
     workingOn: WorkingOnSettings;

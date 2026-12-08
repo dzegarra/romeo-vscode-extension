@@ -33,6 +33,7 @@ export class TeamStore {
   private readonly teams: QueryCache<LoadedTeam>;
   private readonly daysOff: QueryCache<DateRange[]>;
   private readonly members: QueryCache<TeamMemberAnswer[]>;
+  private readonly lastFollowed = new Map<string, string[]>();
 
   constructor(
     private readonly gateway: Gateway,
@@ -73,10 +74,23 @@ export class TeamStore {
    * name that no longer exists is dropped silently.
    */
   async followedTeams(p: ProjectKey, saved: readonly string[] | undefined): Promise<TeamRef[]> {
-    if (!saved || saved.length === 0) return this.myTeams(p);
-    const all = await this.allTeams(p);
-    const wanted = new Set(saved.map((s) => s.toLowerCase()));
-    return all.filter((t) => wanted.has(t.name.toLowerCase()) || wanted.has(t.id.toLowerCase()));
+    let out: TeamRef[];
+    if (!saved || saved.length === 0) out = await this.myTeams(p);
+    else {
+      const all = await this.allTeams(p);
+      const wanted = new Set(saved.map((s) => s.toLowerCase()));
+      out = all.filter((t) => wanted.has(t.name.toLowerCase()) || wanted.has(t.id.toLowerCase()));
+    }
+    this.lastFollowed.set(
+      `${p.org}/${p.project}`.toLowerCase(),
+      out.map((t) => t.name),
+    );
+    return out;
+  }
+
+  /** The names `followedTeams` resolved last for this project, for the one team palette; none before. */
+  followedNames(p: Pick<ProjectKey, "org" | "project">): string[] | undefined {
+    return this.lastFollowed.get(`${p.org}/${p.project}`.toLowerCase());
   }
 
   team(p: ProjectKey, ref: TeamRef, member: boolean): Promise<LoadedTeam> {

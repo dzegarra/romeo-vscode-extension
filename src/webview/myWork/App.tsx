@@ -21,6 +21,7 @@ import type { Density } from "../components/DensityToggle/DensityToggle.tsx";
 import { MenuFlagsContext } from "../components/Popover/menuFlagsContext.ts";
 import { post, useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
 import { createPageStore, RenderCount, type PageStore } from "../pageStore.ts";
+import { TeamPaletteProvider } from "../teamPalette.tsx";
 import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
 import { ConfettiMinutesContext } from "../components/WorkCard/confettiMinutes.ts";
 import { CONFETTI_MINUTES_DEFAULT } from "../../core/cards/confetti.ts";
@@ -97,11 +98,14 @@ export function App() {
   const [page] = useState(() =>
     createPageStore<SidebarViewModel>((m) => vsCodeApi().postMessage(m)),
   );
+  const teamPalette = page.usePage((m) => m.teamPalette);
   return (
     <AvatarProvider store={avatars}>
-      <RenderCount id="SidebarView">
-        <AppBody avatars={avatars} page={page} />
-      </RenderCount>
+      <TeamPaletteProvider palette={teamPalette}>
+        <RenderCount id="SidebarView">
+          <AppBody avatars={avatars} page={page} />
+        </RenderCount>
+      </TeamPaletteProvider>
     </AvatarProvider>
   );
 }

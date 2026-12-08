@@ -3,6 +3,7 @@
 // "Messages"). Self-contained: the page cannot import vscode, and the model is plain data. The host
 // validates every page message.
 
+import type { TeamPalette } from "../core/cards/teamColors.ts";
 import type { PageMeasureMessage, PageModelMessage } from "./protocol.ts";
 import type { KindOffer, LinkKind } from "../core/planner/linkEdits.ts";
 import type { SyncItem } from "../core/planner/sync.ts";
@@ -195,6 +196,8 @@ export type CapacityData = {
 
 /** The plan the page draws (037: the page channel's `model`, whole). */
 export interface PlannerModel {
+  /** The one team palette: the team badges of the axes and lanes read it. */
+  teamPalette?: TeamPalette;
   plan: PlanSnapshot;
   footer?: string;
   /** The release in words, for the header: a node's name, or the dates of a range. */

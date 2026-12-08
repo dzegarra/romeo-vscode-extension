@@ -62,6 +62,7 @@ import type { DrawnArrow } from "../../core/planner/arrows.ts";
 import { flashItem } from "../flash.ts";
 import { WorkItemHoverCard } from "../components/Popover/WorkItemHover.tsx";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
+import { TeamPaletteProvider } from "../teamPalette.tsx";
 import { createPageStore, RenderCount } from "../pageStore.ts";
 import { markLinkTargets, markPlannerCards } from "../contextMenu.ts";
 import { boardArrows } from "./arrowScene.ts";
@@ -683,325 +684,331 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   const axis = axisPx;
 
   return (
-    <div className="pl-screen">
-      <div className="pl-head">
-        <PlannerHeader
-          release={label}
-          {...(releasePath ? { releasePath } : {})}
-          releases={[]}
-          onChooseRelease={() => send({ type: "chooseRelease" })}
-          loading={loading}
-          lock={{
-            locked: write.locked,
-            ...(write.minutesLeft === undefined ? {} : { minutesLeft: write.minutesLeft }),
-          }}
-          onLock={write.setLocked}
-          changes={write.groups.length}
-          logOpen={logOpen}
-          onLog={() => setLogOpen((o) => !o)}
-          upToDate={message !== undefined && !loading}
-          {...(error ? { error } : {})}
-          onRefresh={() => send({ type: "refresh" })}
-          legend={
-            <Button
-              variant="icon"
-              icon="info"
-              label="Legend"
-              expanded={panel === "legend"}
-              onClick={() => setPanel(panel === "legend" ? undefined : "legend")}
-            />
-          }
-          options={
-            <Button
-              variant="icon"
-              icon="sliders"
-              label="View options"
-              expanded={panel === "options"}
-              onClick={() => setPanel(panel === "options" ? undefined : "options")}
-            />
-          }
-        />
-        {panel === "legend" && plan && board && (
-          <div className="pl-pop pl-pop-legend">
-            <PlannerLegend
-              colourByEpic={options.colourByEpic}
-              groupName={board.names.groupSingular.toLowerCase()}
-              hues={board.hues}
-              light={light}
+    <TeamPaletteProvider palette={message?.teamPalette}>
+      <div className="pl-screen">
+        <div className="pl-head">
+          <PlannerHeader
+            release={label}
+            {...(releasePath ? { releasePath } : {})}
+            releases={[]}
+            onChooseRelease={() => send({ type: "chooseRelease" })}
+            loading={loading}
+            lock={{
+              locked: write.locked,
+              ...(write.minutesLeft === undefined ? {} : { minutesLeft: write.minutesLeft }),
+            }}
+            onLock={write.setLocked}
+            changes={write.groups.length}
+            logOpen={logOpen}
+            onLog={() => setLogOpen((o) => !o)}
+            upToDate={message !== undefined && !loading}
+            {...(error ? { error } : {})}
+            onRefresh={() => send({ type: "refresh" })}
+            legend={
+              <Button
+                variant="icon"
+                icon="info"
+                label="Legend"
+                expanded={panel === "legend"}
+                onClick={() => setPanel(panel === "legend" ? undefined : "legend")}
+              />
+            }
+            options={
+              <Button
+                variant="icon"
+                icon="sliders"
+                label="View options"
+                expanded={panel === "options"}
+                onClick={() => setPanel(panel === "options" ? undefined : "options")}
+              />
+            }
+          />
+          {panel === "legend" && plan && board && (
+            <div className="pl-pop pl-pop-legend">
+              <PlannerLegend
+                colourByEpic={options.colourByEpic}
+                groupName={board.names.groupSingular.toLowerCase()}
+                hues={board.hues}
+                light={light}
+              />
+            </div>
+          )}
+          {panel === "options" && plan && (
+            <div className="pl-pop pl-pop-options">
+              <PlannerOptions
+                levels={plan.levels}
+                value={{ ...options, levels: levelsValue }}
+                groupName={board?.names.groupSingular.toLowerCase() ?? "group"}
+                dateFieldProblems={message?.dateFieldProblems}
+                onChange={setOption}
+                onCapacitySettings={() => {
+                  setPanel(undefined);
+                  setCapacityDialog(true);
+                }}
+              />
+            </div>
+          )}
+        </div>
+        {board && (
+          <div className="pl-strip">
+            <ReleaseStrip
+              start={board.start}
+              end={board.end}
+              today={today}
+              from={visible.from}
+              to={visible.to}
+              startLabel={monthDay(board.start)}
+              endLabel={monthDay(board.end)}
+              {...(createdUntil(plan?.cadences ?? []) === undefined
+                ? {}
+                : {
+                    createdUntil: createdUntil(plan?.cadences ?? []) as Day,
+                    createdLabel: `sprints created until ${monthDay(createdUntil(plan?.cadences ?? []) as Day)}`,
+                  })}
+              onCenter={centreOn}
             />
           </div>
         )}
-        {panel === "options" && plan && (
-          <div className="pl-pop pl-pop-options">
-            <PlannerOptions
-              levels={plan.levels}
-              value={{ ...options, levels: levelsValue }}
-              groupName={board?.names.groupSingular.toLowerCase() ?? "group"}
-              dateFieldProblems={message?.dateFieldProblems}
-              onChange={setOption}
-              onCapacitySettings={() => {
-                setPanel(undefined);
-                setCapacityDialog(true);
+        {showSync && (
+          <div className="pl-sync">
+            <SyncBar
+              items={sync.items}
+              {...(syncing && write.progress
+                ? { progress: { done: write.progress.done, total: write.progress.total } }
+                : {})}
+              {...(stopped ? { stopped } : {})}
+              onSync={() => {
+                setStopped(undefined);
+                setSyncDialog(true);
+                send({ type: "syncDates" });
+              }}
+              onCancel={() => {
+                if (write.progress)
+                  setStopped({ done: write.progress.done, total: write.progress.total });
+                setSyncing(false);
+                send({ type: "cancelSync" });
               }}
             />
           </div>
         )}
-      </div>
-      {board && (
-        <div className="pl-strip">
-          <ReleaseStrip
-            start={board.start}
-            end={board.end}
-            today={today}
-            from={visible.from}
-            to={visible.to}
-            startLabel={monthDay(board.start)}
-            endLabel={monthDay(board.end)}
-            {...(createdUntil(plan?.cadences ?? []) === undefined
-              ? {}
-              : {
-                  createdUntil: createdUntil(plan?.cadences ?? []) as Day,
-                  createdLabel: `sprints created until ${monthDay(createdUntil(plan?.cadences ?? []) as Day)}`,
-                })}
-            onCenter={centreOn}
+        <div className="pl-toolbar">
+          <PlannerToolbar
+            epics={epics}
+            density={density}
+            groupName={groupName || "Groups"}
+            step={step}
+            todayHidden={hidden}
+            loading={loading && !board}
+            onEpics={(mode) => {
+              hold(undefined);
+              setGroupsOpen(mode === "unfolded" ? new Set(board?.groupIds ?? []) : new Set());
+            }}
+            onDensity={(d) => {
+              setDensity(d);
+              setSaved({ density: d });
+            }}
+            onZoom={(next) => controls.zoomTo(next)}
+            onToday={() => controls.toToday(true)}
+            onMove={(direction) =>
+              controls.moveDays(direction === "back" ? -sprintDays : sprintDays)
+            }
+            onCapacityPlanner={() => send({ type: "openCapacityPlanner" })}
           />
         </div>
-      )}
-      {showSync && (
-        <div className="pl-sync">
-          <SyncBar
+        {board && options.colourByEpic && board.groupColours.length > 0 && (
+          <div className="pl-colours" aria-label={`Colours by ${groupName.toLowerCase()}`}>
+            {board.groupColours.map((g) => (
+              <span key={g.id} className="pl-colour">
+                <EpicColourPicker
+                  name={g.name}
+                  hue={g.hue}
+                  custom={g.custom}
+                  light={light}
+                  onPick={(colour) =>
+                    send({ type: "setEpicColour", id: g.id, colour: colour ?? "" })
+                  }
+                />
+                <span className="pl-colour-name">{g.name}</span>
+              </span>
+            ))}
+          </div>
+        )}
+        <div
+          className="pl-scroll"
+          ref={area}
+          tabIndex={0}
+          aria-label="Release planner board"
+          style={{ scrollPaddingTop: axis, scrollPaddingLeft: LABEL_W }}
+        >
+          {board ? (
+            board.teams.length === 0 ? (
+              <p className="pl-state">No team has work in this release.</p>
+            ) : (
+              <TeamsBoard
+                cadences={
+                  plan?.cadences.map((c) => ({
+                    key: c.key,
+                    teams: c.teams,
+                    sprints: c.sprints.map((s) => ({
+                      start: s.start,
+                      end: s.end,
+                      label: s.name,
+                      members: [],
+                      ...(s.projected ? { projected: true as const } : {}),
+                    })),
+                  })) ?? []
+                }
+                releaseStart={board.start}
+                releaseEnd={board.end}
+                pxPerWeek={pxPerWeek}
+                today={today}
+                summary={`${String(board.teams.length)} ${board.teams.length === 1 ? "team" : "teams"}`}
+                layout={board.layout}
+                window={renderWin}
+                lanes={board.laneModels}
+                groups={board.groups}
+                cards={board.cards}
+                items={board.items}
+                density={density}
+                labels={board.labels}
+                onToggleLane={(team) => setFoldedLanes((s) => toggle(s, team))}
+                onToggleGroup={(id) => {
+                  hold(`group:${String(id)}`);
+                  setGroupsOpen((s) => toggle(s, id));
+                }}
+                onToggleCard={(id) => {
+                  hold(`card:${String(id)}`);
+                  setOpen((s) => toggle(s, id));
+                }}
+                onToggleDone={(key) => setUnfolded((s) => toggle(s, key))}
+                onOpen={(id) => send({ type: "openItem", id })}
+                onSelect={(id, shift) => {
+                  if (shift) picks.toggle(id);
+                  else clearPicks();
+                }}
+                picked={picks.picked}
+                pending={pending}
+                moved={moved > 0}
+                {...(dragEnabled
+                  ? {
+                      onDragStart: startDrag,
+                      onCardDragStart: (
+                        id: number,
+                        lane: string,
+                        event: PointerEvent<HTMLElement>,
+                      ) => {
+                        startDrag(id, event, lane);
+                      },
+                    }
+                  : {})}
+                {...(linkEnabled ? { linkHandle: { onStart: (e, id) => startLink(id, e) } } : {})}
+                {...(linking || dragging !== undefined ? { hideLinkHandle: true } : {})}
+                {...(dragging === undefined ? {} : { draggingId: dragging })}
+                {...(draggingGroup ? { draggingGroup } : {})}
+                {...(drop ? { drop } : {})}
+                {...(arrows
+                  ? {
+                      overlay: (
+                        <ArrowLayer
+                          arrows={arrows.arrows}
+                          related={arrows.related}
+                          width={boardX(board.end + 1, board.start, pxPerWeek)}
+                          height={board.layout.height}
+                          clip={arrowClip}
+                          onGoTo={goTo}
+                          inView={arrowInView}
+                          onUnfold={unfoldArrow}
+                          hidden={moved > 0}
+                          editing={!write.locked}
+                        />
+                      ),
+                    }
+                  : {})}
+              />
+            )
+          ) : error ? (
+            <div className="pl-state">
+              <ViewState kind="error" title="The release could not be loaded" />
+            </div>
+          ) : plan ? (
+            <p className="pl-state">
+              No team has dated sprints in this release. Choose another release or a date range.
+            </p>
+          ) : (
+            <PlannerSkeleton />
+          )}
+        </div>
+        <TimelineFooter
+          footer={{ loading: write.text || (message?.footer ?? ""), asleep: [] }}
+          busy={loading || write.progress !== undefined}
+        />
+        <HoverCardHost area={area} render={render} />
+        {logOpen && (
+          <div className="pl-log">
+            <ChangeLogPanel
+              subtitle={`${label} · ${String(write.groups.length)} ${write.groups.length === 1 ? "change" : "changes"}`}
+              groups={write.groups}
+              locked={write.locked}
+              busy={write.progress !== undefined}
+              onUndo={write.undo}
+              onClose={() => setLogOpen(false)}
+            />
+          </div>
+        )}
+        <DragFloat store={drag} />
+        <LinkLine store={linkStore} />
+        {link && (
+          <LinkPlace anchor={link.anchor}>
+            <LinkCard
+              from={link.from}
+              to={link.to}
+              offers={link.offers}
+              ends={linkEnds()}
+              writing={linkWriting}
+              onChoose={(choice: LinkKind) => {
+                setLinkWriting(true);
+                send({ type: "linkWrite", link: choice });
+              }}
+              onCancel={closeLink}
+            />
+          </LinkPlace>
+        )}
+        {showSync && syncDialog && (
+          <SyncDialog
             items={sync.items}
-            {...(syncing && write.progress
-              ? { progress: { done: write.progress.done, total: write.progress.total } }
-              : {})}
-            {...(stopped ? { stopped } : {})}
-            onSync={() => {
-              setStopped(undefined);
-              setSyncDialog(true);
-              send({ type: "syncDates" });
+            {...(syncChanged ? { changed: true } : {})}
+            onConfirm={() => {
+              setSyncDialog(false);
+              setSyncing(true);
+              send({ type: "confirmSync" });
             }}
             onCancel={() => {
-              if (write.progress)
-                setStopped({ done: write.progress.done, total: write.progress.total });
-              setSyncing(false);
+              setSyncDialog(false);
               send({ type: "cancelSync" });
             }}
           />
-        </div>
-      )}
-      <div className="pl-toolbar">
-        <PlannerToolbar
-          epics={epics}
-          density={density}
-          groupName={groupName || "Groups"}
-          step={step}
-          todayHidden={hidden}
-          loading={loading && !board}
-          onEpics={(mode) => {
-            hold(undefined);
-            setGroupsOpen(mode === "unfolded" ? new Set(board?.groupIds ?? []) : new Set());
-          }}
-          onDensity={(d) => {
-            setDensity(d);
-            setSaved({ density: d });
-          }}
-          onZoom={(next) => controls.zoomTo(next)}
-          onToday={() => controls.toToday(true)}
-          onMove={(direction) => controls.moveDays(direction === "back" ? -sprintDays : sprintDays)}
-          onCapacityPlanner={() => send({ type: "openCapacityPlanner" })}
-        />
-      </div>
-      {board && options.colourByEpic && board.groupColours.length > 0 && (
-        <div className="pl-colours" aria-label={`Colours by ${groupName.toLowerCase()}`}>
-          {board.groupColours.map((g) => (
-            <span key={g.id} className="pl-colour">
-              <EpicColourPicker
-                name={g.name}
-                hue={g.hue}
-                custom={g.custom}
-                light={light}
-                onPick={(colour) => send({ type: "setEpicColour", id: g.id, colour: colour ?? "" })}
-              />
-              <span className="pl-colour-name">{g.name}</span>
-            </span>
-          ))}
-        </div>
-      )}
-      <div
-        className="pl-scroll"
-        ref={area}
-        tabIndex={0}
-        aria-label="Release planner board"
-        style={{ scrollPaddingTop: axis, scrollPaddingLeft: LABEL_W }}
-      >
-        {board ? (
-          board.teams.length === 0 ? (
-            <p className="pl-state">No team has work in this release.</p>
-          ) : (
-            <TeamsBoard
-              cadences={
-                plan?.cadences.map((c) => ({
-                  key: c.key,
-                  teams: c.teams,
-                  sprints: c.sprints.map((s) => ({
-                    start: s.start,
-                    end: s.end,
-                    label: s.name,
-                    members: [],
-                    ...(s.projected ? { projected: true as const } : {}),
-                  })),
-                })) ?? []
-              }
-              releaseStart={board.start}
-              releaseEnd={board.end}
-              pxPerWeek={pxPerWeek}
-              today={today}
-              summary={`${String(board.teams.length)} ${board.teams.length === 1 ? "team" : "teams"}`}
-              layout={board.layout}
-              window={renderWin}
-              lanes={board.laneModels}
-              groups={board.groups}
-              cards={board.cards}
-              items={board.items}
-              density={density}
-              labels={board.labels}
-              onToggleLane={(team) => setFoldedLanes((s) => toggle(s, team))}
-              onToggleGroup={(id) => {
-                hold(`group:${String(id)}`);
-                setGroupsOpen((s) => toggle(s, id));
-              }}
-              onToggleCard={(id) => {
-                hold(`card:${String(id)}`);
-                setOpen((s) => toggle(s, id));
-              }}
-              onToggleDone={(key) => setUnfolded((s) => toggle(s, key))}
-              onOpen={(id) => send({ type: "openItem", id })}
-              onSelect={(id, shift) => {
-                if (shift) picks.toggle(id);
-                else clearPicks();
-              }}
-              picked={picks.picked}
-              pending={pending}
-              moved={moved > 0}
-              {...(dragEnabled
-                ? {
-                    onDragStart: startDrag,
-                    onCardDragStart: (
-                      id: number,
-                      lane: string,
-                      event: PointerEvent<HTMLElement>,
-                    ) => {
-                      startDrag(id, event, lane);
-                    },
-                  }
-                : {})}
-              {...(linkEnabled ? { linkHandle: { onStart: (e, id) => startLink(id, e) } } : {})}
-              {...(linking || dragging !== undefined ? { hideLinkHandle: true } : {})}
-              {...(dragging === undefined ? {} : { draggingId: dragging })}
-              {...(draggingGroup ? { draggingGroup } : {})}
-              {...(drop ? { drop } : {})}
-              {...(arrows
-                ? {
-                    overlay: (
-                      <ArrowLayer
-                        arrows={arrows.arrows}
-                        related={arrows.related}
-                        width={boardX(board.end + 1, board.start, pxPerWeek)}
-                        height={board.layout.height}
-                        clip={arrowClip}
-                        onGoTo={goTo}
-                        inView={arrowInView}
-                        onUnfold={unfoldArrow}
-                        hidden={moved > 0}
-                        editing={!write.locked}
-                      />
-                    ),
-                  }
-                : {})}
-            />
-          )
-        ) : error ? (
-          <div className="pl-state">
-            <ViewState kind="error" title="The release could not be loaded" />
-          </div>
-        ) : plan ? (
-          <p className="pl-state">
-            No team has dated sprints in this release. Choose another release or a date range.
-          </p>
-        ) : (
-          <PlannerSkeleton />
+        )}
+        {capacityDialog && (
+          <CapacitySettingsDialog
+            capacity={capacity}
+            {...(plan?.levels.requirement.name
+              ? { requirementPlural: plan.levels.requirement.name }
+              : {})}
+            needsRead
+            onClose={() => setCapacityDialog(false)}
+          />
+        )}
+        {write.dialog && (
+          <MoveDialog
+            title={write.dialog.title}
+            lines={write.dialog.lines}
+            dontAsk={false}
+            onConfirm={write.confirm}
+            onCancel={write.cancel}
+          />
         )}
       </div>
-      <TimelineFooter
-        footer={{ loading: write.text || (message?.footer ?? ""), asleep: [] }}
-        busy={loading || write.progress !== undefined}
-      />
-      <HoverCardHost area={area} render={render} />
-      {logOpen && (
-        <div className="pl-log">
-          <ChangeLogPanel
-            subtitle={`${label} · ${String(write.groups.length)} ${write.groups.length === 1 ? "change" : "changes"}`}
-            groups={write.groups}
-            locked={write.locked}
-            busy={write.progress !== undefined}
-            onUndo={write.undo}
-            onClose={() => setLogOpen(false)}
-          />
-        </div>
-      )}
-      <DragFloat store={drag} />
-      <LinkLine store={linkStore} />
-      {link && (
-        <LinkPlace anchor={link.anchor}>
-          <LinkCard
-            from={link.from}
-            to={link.to}
-            offers={link.offers}
-            ends={linkEnds()}
-            writing={linkWriting}
-            onChoose={(choice: LinkKind) => {
-              setLinkWriting(true);
-              send({ type: "linkWrite", link: choice });
-            }}
-            onCancel={closeLink}
-          />
-        </LinkPlace>
-      )}
-      {showSync && syncDialog && (
-        <SyncDialog
-          items={sync.items}
-          {...(syncChanged ? { changed: true } : {})}
-          onConfirm={() => {
-            setSyncDialog(false);
-            setSyncing(true);
-            send({ type: "confirmSync" });
-          }}
-          onCancel={() => {
-            setSyncDialog(false);
-            send({ type: "cancelSync" });
-          }}
-        />
-      )}
-      {capacityDialog && (
-        <CapacitySettingsDialog
-          capacity={capacity}
-          {...(plan?.levels.requirement.name
-            ? { requirementPlural: plan.levels.requirement.name }
-            : {})}
-          needsRead
-          onClose={() => setCapacityDialog(false)}
-        />
-      )}
-      {write.dialog && (
-        <MoveDialog
-          title={write.dialog.title}
-          lines={write.dialog.lines}
-          dontAsk={false}
-          onConfirm={write.confirm}
-          onCancel={write.cancel}
-        />
-      )}
-    </div>
+    </TeamPaletteProvider>
   );
 }
 

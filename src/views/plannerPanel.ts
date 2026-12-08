@@ -1,4 +1,5 @@
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (034)
+import type { TeamPalette } from "../core/cards/teamColors";
 import type { ProjectCapacity } from "../core/planner/people/settings";
 import { Emitter } from "../core/emitter";
 import { dayToIso } from "../core/planner/dates";
@@ -109,6 +110,8 @@ export interface PlannerPanelDeps {
   unread?: () => { team: string; reason: string }[] | undefined;
   /** The Epic colours the user chose, sent with the plan. */
   epicColours?: () => Record<string, string> | undefined;
+  /** The one team palette, sent with the plan. */
+  teamPalette?: () => TeamPalette | undefined;
   /** The change log of the release on screen, sent with the plan. */
   changes?: () => ChangeGroup[] | undefined;
   /** `romeo-azdo.planner.dateFields` names a field (033): sent with the plan. */
@@ -198,6 +201,7 @@ export class PlannerPanel implements Disposable {
       const footer = this.deps.footer?.();
       const options = this.deps.options?.();
       const epicColours = this.deps.epicColours?.();
+      const teamPalette = this.deps.teamPalette?.();
       const unread = this.deps.unread?.();
       const dateFields = this.deps.dateFields?.() ?? false;
       const problems = this.deps.dateFieldProblems?.() ?? [];
@@ -207,6 +211,7 @@ export class PlannerPanel implements Disposable {
         ...(plan.release ? { releaseLabel: releaseLabel(plan.release) } : {}),
         ...(options ? { options } : {}),
         ...(epicColours ? { epicColours } : {}),
+        ...(teamPalette ? { teamPalette } : {}),
         ...(unread && unread.length > 0 ? { unread } : {}),
         ...(dateFields ? { dateFields: true } : {}),
         ...(problems.length > 0 ? { dateFieldProblems: problems } : {}),

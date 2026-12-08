@@ -1,5 +1,5 @@
 import { readCapacitySettings } from "./core/planner/people/settings";
-import { parseTeamColors } from "./core/cards/teamColors";
+import { buildTeamPalette, parseTeamColors, type TeamPalette } from "./core/cards/teamColors";
 import * as vscode from "vscode";
 import * as path from "node:path";
 import { randomBytes } from "node:crypto";
@@ -464,6 +464,11 @@ export function activate(context: vscode.ExtensionContext): void {
     );
   const processes = new ProcessStore(gateway, Date.now, stateColors);
   const teams = new TeamStore(gateway);
+  /** The one team palette of the project on screen: the followed teams distinct, plus the user's colours. */
+  const teamPalette = (): TeamPalette => {
+    const c = connection.ready?.connection;
+    return buildTeamPalette((c && teams.followedNames(c)) ?? [], parseTeamColors(teamColors()));
+  };
   // The change feed (036/FR-009): one "changed since" query per project and cycle, shared between windows.
   const feeds = new ChangeFeeds((org) => readerFor(org, gateway), {
     query: (org, project, wiql, options) =>
@@ -1693,7 +1698,7 @@ export function activate(context: vscode.ExtensionContext): void {
       );
       return got.status === "known" ? got.value : undefined;
     },
-    teamColors: () => parseTeamColors(teamColors()),
+    teamColors: () => teamPalette(),
     resolvedCountsAsDone,
     reviewOverdueDays,
     reviewDueSoonHours,
@@ -1990,6 +1995,7 @@ export function activate(context: vscode.ExtensionContext): void {
       },
       dateMismatches: () => plannerWriter.mismatches(),
       dateFieldProblems: () => plannerStore.state.plan?.dateFieldProblems,
+      teamPalette: () => teamPalette(),
       epicColours: () => {
         const chosen = plannerStore.state.plan?.epicColours;
         return chosen
@@ -2198,7 +2204,7 @@ export function activate(context: vscode.ExtensionContext): void {
       resolvedCountsAsDone: resolvedCountsAsDone(),
       priorityField: cardsPriorityField(),
       asleepAfterDays: cardsAsleepAfterDays(),
-      teamColors: parseTeamColors(teamColors()),
+      teamColors: teamPalette(),
       ...(fillEntries.length ? { fillEntries } : {}),
       // The fields of the types settings name: fill (029) and the labels of the alerts' texts.
       ...(fillEntries.length || rulesStore.settings.workItems.requiredFields.length
@@ -2249,7 +2255,7 @@ export function activate(context: vscode.ExtensionContext): void {
       clock,
     });
     view.update(
-      { ...model, confettiMinutes: cardsConfettiMinutes() },
+      { ...model, confettiMinutes: cardsConfettiMinutes(), teamPalette: teamPalette() },
       performance.now() - buildStart,
     );
     rulesStatusBar.update(toFix ?? []);

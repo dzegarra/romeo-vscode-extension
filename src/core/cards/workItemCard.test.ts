@@ -1,4 +1,4 @@
-import { parseTeamColors } from "./teamColors";
+import { buildTeamPalette, parseTeamColors } from "./teamColors";
 import { formatMoment } from "../track/stationDates";
 import { describe, expect, it } from "vitest";
 import { listOf } from "../../../test/support/myWorkFixtures";
@@ -378,7 +378,10 @@ describe("the team badge (FR-006)", () => {
       input("agile", card, {
         team: "Beta Team",
         followedTeams: ["Alpha Team", "Beta Team"],
-        teamColors: parseTeamColors({ "alpha team": "#112233", "Beta Team": "#445566" }),
+        teamColors: buildTeamPalette(
+          ["Alpha Team", "Beta Team"],
+          parseTeamColors({ "alpha team": "#112233", "Beta Team": "#445566" }),
+        ),
       }),
     );
     expect(m.team?.override).toBe("#445566");

@@ -1,6 +1,7 @@
 // The contract between the extension host and the sidebar page (004/FR-013, T014): the view
 // model the host posts, and the messages the page posts back. Plain data only.
 
+import type { TeamPalette } from "../core/cards/teamColors.ts";
 import {
   parseAvatarsWanted,
   type AvatarsHostMessage,
@@ -322,6 +323,8 @@ const PR_KEY = /^[^/\s]{1,100}\/[1-9][0-9]{0,9}$/;
 export type MissingSource = "reviews" | "pullRequests" | "branches";
 
 export interface SidebarViewModel {
+  /** The one team palette: lanes and card badges read it. */
+  teamPalette?: TeamPalette;
   /** `romeo-azdo.cards.confettiMinutes` (022 FR-017), put in by the host; absent: the default. */
   confettiMinutes?: number;
   /** 004: connection and empty states, the whole view. */

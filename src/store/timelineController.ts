@@ -1,4 +1,4 @@
-import type { TeamColors } from "../core/cards/teamColors";
+import type { TeamPalette } from "../core/cards/teamColors";
 import { branchForTask } from "../core/timeline/taskBranch";
 import { allCards } from "./sidebarFacts";
 import { str } from "../core/myWork/fields";
@@ -153,7 +153,7 @@ export interface TimelineControllerDeps {
   };
   settings: () => TimelineView;
   /** `romeo-azdo.teams.colors`, parsed (018 FR-006); unset: none. */
-  teamColors?: () => TeamColors;
+  teamColors?: () => TeamPalette;
   /** `romeo-azdo.resolvedCountsAsDone`; unset: off. */
   resolvedCountsAsDone?: () => boolean;
   /** `romeo-azdo.reviews.overdueAfterDays` and `dueSoonHours` (the sidebar's) for the review notes; unset: defaults. */
@@ -1087,7 +1087,7 @@ export class TimelineController {
       asleepAfterDays: view.asleepAfterDays,
       ...(view.mergeSprints !== undefined ? { mergeSprints: view.mergeSprints } : {}),
       ...(view.showReviews !== undefined ? { showReviews: view.showReviews } : {}),
-      ...(teamColors?.size ? { teamColors } : {}),
+      ...(teamColors ? { teamColors } : {}),
       view,
       folded: this.folds(),
       ...(team ? { team } : {}),

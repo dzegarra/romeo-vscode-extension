@@ -118,6 +118,16 @@ export const TEAM_PALETTE: { name: string; values: { dark: string; light: string
   { name: "team-3", values: { dark: "#ad5cd6", light: "#7a29a3" }, usage: "Team badge colour 3 (purple)." },
   { name: "team-4", values: { dark: "#d65c85", light: "#a32952" }, usage: "Team badge colour 4 (pink)." },
   { name: "team-5", values: { dark: "#99d65c", light: "#66a329" }, usage: "Team badge colour 5 (lime)." },
+  { name: "team-6", values: { dark: "#d65c5c", light: "#a32929" }, usage: "Team badge colour 6 (red)." },
+  { name: "team-7", values: { dark: "#33cccc", light: "#218383" }, usage: "Team badge colour 7 (teal)." },
+  { name: "team-8", values: { dark: "#857cde", light: "#4339ac" }, usage: "Team badge colour 8 (indigo)." },
+  { name: "team-9", values: { dark: "#d65cc2", light: "#9b2788" }, usage: "Team badge colour 9 (magenta)." },
+  { name: "team-10", values: { dark: "#d1c647", light: "#837a21" }, usage: "Team badge colour 10 (olive)." },
+  { name: "team-11", values: { dark: "#a8c7e6", light: "#194066" }, usage: "Team badge colour 11 (pale/deep blue)." },
+  { name: "team-12", values: { dark: "#9fdfbf", light: "#165a38" }, usage: "Team badge colour 12 (pale/deep green)." },
+  { name: "team-13", values: { dark: "#e9cda5", light: "#664619" }, usage: "Team badge colour 13 (pale/deep amber)." },
+  { name: "team-14", values: { dark: "#d5b3e6", light: "#53246b" }, usage: "Team badge colour 14 (pale/deep purple)." },
+  { name: "team-15", values: { dark: "#ebadc2", light: "#721d39" }, usage: "Team badge colour 15 (pale/deep pink)." },
 ];
 
 type Kind = "dark" | "light" | "hc";

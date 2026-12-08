@@ -53,6 +53,7 @@ import type {
   TimelineRow as Row,
 } from "../timelineProtocol.ts";
 import { revealOf } from "../timelineProtocol.ts";
+import { TeamPaletteProvider } from "../teamPalette.tsx";
 import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
 import { markMenuTargets } from "../contextMenu.ts";
 import { menuFlagsOf, type MenuFlagsMap } from "../menuFlagsMessage.ts";
@@ -272,11 +273,14 @@ const FLASH_MS = 10_000;
 export function App(props: { initialLabelWidth?: number }) {
   const avatars = useAvatarStore();
   const [page] = useState(() => createPageStore<TimelineModel>((m) => vsCodeApi().postMessage(m)));
+  const teamPalette = page.usePage((m) => m.teamPalette);
   return (
     <AvatarProvider store={avatars}>
-      <RenderCount id="TimelineView">
-        <AppBody {...props} avatars={avatars} page={page} />
-      </RenderCount>
+      <TeamPaletteProvider palette={teamPalette}>
+        <RenderCount id="TimelineView">
+          <AppBody {...props} avatars={avatars} page={page} />
+        </RenderCount>
+      </TeamPaletteProvider>
     </AvatarProvider>
   );
 }
