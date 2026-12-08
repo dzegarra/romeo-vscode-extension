@@ -10,6 +10,16 @@ export interface RateLimitHeaders {
   reset?: string;
 }
 
+/** Where an answer served without a request came from (037/FR-013). */
+export type CacheSource = "memory" | "disk" | "shared copy" | "saved copy" | "shared record";
+
+/** What was asked of a cache: how many ids, which path or kind (never a name, title or query value). */
+export interface CacheInfo {
+  source: CacheSource;
+  ids?: number;
+  path?: string;
+}
+
 export interface RequestRecord {
   /** Epoch milliseconds when the request started. */
   time: number;
@@ -26,6 +36,10 @@ export interface RequestRecord {
   /** `X-RateLimit-Cost` in TSTUs (API-LIM-4), when the answer had it. */
   cost?: number;
   fromCache: boolean;
+  /** Size of the answer text in UTF-8 bytes (037/FR-012); absent for a cache hit or no answer. */
+  bytes?: number;
+  /** What a cache answered (037/FR-013); only on `fromCache` records. */
+  cache?: CacheInfo;
   /** Why the answer was refused although it came back, e.g. `not JSON: text/html`. */
   note?: string;
 }
@@ -98,7 +112,7 @@ export function localTimeWithMs(t: number): string {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
 }
 
-/** One line for the Output channel: time, method, status, duration, feature, host and path. No query values, no token. */
+/** One line for the Output channel: time, method, status, duration, size, feature, host and path. No query values, no token. */
 export function formatRequestLine(
   r: RequestRecord,
   clock: (t: number) => string = localTimeWithMs,
@@ -107,27 +121,57 @@ export function formatRequestLine(
   const wait = r.rateLimit.retryAfter ?? r.rateLimit.delay;
   const throttle = wait !== undefined ? `  throttled (wait ${wait})` : "";
   const note = r.note ? `  (${r.note})` : "";
-  return `[${clock(r.time)}] ${r.method} ${status} ${r.durationMs} ms  ${r.feature}  ${r.host ?? ""}${r.url}${throttle}${note}`;
+  const size = r.bytes !== undefined ? ` ${r.bytes} B` : "";
+  return `[${clock(r.time)}] ${r.method} ${status} ${r.durationMs} ms${size}  ${r.feature}  ${r.host ?? ""}${r.url}${throttle}${note}`;
 }
 
-/** What the Analytics sprint-count request sent and got (opt-in setting `diagnostics.logAnalytics`). */
-export interface AnalyticsDiagnostics {
-  /** The decoded `$apply` value, as sent. */
-  filter: string;
-  /** The rows as received (raw values), StateCategory and Count only. */
-  rows: { StateCategory?: unknown; Count?: unknown }[];
-  /** The total sprintCounts computed, before foldCounts. */
-  total: number;
+/** A cache line (037/FR-013): time, feature, ids count, path and source. */
+export function formatCacheLine(
+  r: RequestRecord,
+  clock: (t: number) => string = localTimeWithMs,
+): string {
+  const c = r.cache ?? { source: "memory" as const };
+  const ids = c.ids !== undefined ? `  ${c.ids} ids` : "";
+  const path = c.path ? `  ${c.path}` : "";
+  return `[${clock(r.time)}] cache  ${r.feature}${ids}${path}  from ${c.source}`;
 }
 
-/** Two indented lines for the Output channel: the filter sent and the answer received. */
-export function formatAnalyticsLines(d: AnalyticsDiagnostics): string[] {
-  return [`  filter: ${d.filter}`, `  answer: ${JSON.stringify(d.rows)} total ${d.total}`];
+/** The line of a record, whichever kind it is. */
+export const formatLogLine = (r: RequestRecord): string =>
+  r.fromCache ? formatCacheLine(r) : formatRequestLine(r);
+
+/** A data-layer step line (037/FR-013): `[time] data  saved copy loaded: 120 items, 3 h old`. */
+export function formatStepLine(text: string, time: number): string {
+  return `[${localTimeWithMs(time)}] data  ${text}`;
+}
+
+/** UTF-8 byte length of a text (037/FR-012). */
+export const byteLength = (text: string): number => new TextEncoder().encode(text).length;
+
+/** The most a body or an answer writes to the log (037/FR-014). */
+export const BODY_LIMIT = 4096;
+
+/** A body or answer text cut at 4 KB, with the number of bytes left out. */
+export function cutBody(text: string, limit = BODY_LIMIT): string {
+  const bytes = new TextEncoder().encode(text);
+  if (bytes.length <= limit) return text;
+  const head = new TextDecoder().decode(bytes.slice(0, limit)).replace(/\uFFFD+$/, "");
+  return `${head} ... (${bytes.length - limit} more bytes)`;
+}
+
+/** The lines of the opt-in bodies log, after the response line (037/FR-014): request body, query values, answer. */
+export function formatBodyLines(d: { query?: string; body?: string; answer?: string }): string[] {
+  const out: string[] = [];
+  if (d.query) out.push(`  query: ${cutBody(d.query)}`);
+  if (d.body !== undefined) out.push(`  body: ${cutBody(d.body)}`);
+  if (d.answer) out.push(`  answer: ${cutBody(d.answer)}`);
+  return out;
 }
 
 export class RequestLog {
   private writer: ((r: RequestRecord) => void) | undefined;
   private detailWriter: ((lines: readonly string[]) => void) | undefined;
+  private stepWriter: ((line: string) => void) | undefined;
 
   private readonly records: RequestRecord[] = [];
   private readonly listeners = new Set<(r: RequestRecord) => void>();
@@ -142,12 +186,31 @@ export class RequestLog {
     this.startedAt = now();
   }
 
-  /** Called with every request that was sent (not the cache hits). Undefined: nothing is built. */
+  /** Called with every request that was sent and every cache hit. Undefined: nothing is built. */
   setWriter(writer: ((r: RequestRecord) => void) | undefined): void {
     this.writer = writer;
   }
 
-  /** Extra lines under a request's line (opt-in). Undefined: nothing is built. */
+  /** Data-layer step lines (037/FR-013). Undefined: nothing is built. */
+  setStepWriter(writer: ((line: string) => void) | undefined): void {
+    this.stepWriter = writer;
+  }
+
+  get wantsStep(): boolean {
+    return this.stepWriter !== undefined;
+  }
+
+  /** One step of the data layer; the text is built only while the log is on. */
+  step(text: () => string, time: number = Date.now()): void {
+    if (!this.stepWriter) return;
+    try {
+      this.stepWriter(formatStepLine(text(), time));
+    } catch {
+      // A diagnostic: never fails the request.
+    }
+  }
+
+  /** Request and answer bodies under a request's line (opt-in, 037/FR-014). Undefined: nothing is built. */
   setDetailWriter(writer: ((lines: readonly string[]) => void) | undefined): void {
     this.detailWriter = writer;
   }
@@ -180,7 +243,7 @@ export class RequestLog {
         // A diagnostic: never fails the request.
       }
     }
-    if (!record.fromCache && this.writer) {
+    if (this.writer) {
       try {
         this.writer(record);
       } catch {
@@ -204,8 +267,9 @@ export class RequestLog {
   }
 
   /** A request a cache answered instead (006 story 3): counted, nothing sent. */
-  cacheHit(feature: string, time: number = Date.now()): void {
+  cacheHit(feature: string, time: number = Date.now(), cache?: CacheInfo): void {
     this.add({
+      ...(cache ? { cache } : {}),
       time,
       method: "",
       url: "",

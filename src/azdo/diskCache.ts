@@ -29,6 +29,9 @@ export const DISK_FORMAT = "v1";
 export const diskKey = (org: string, project: string, kind: string, id: number | string): string =>
   `${DISK_FORMAT}:${org.toLowerCase()}:${project.toLowerCase()}:${kind}:${String(id)}`;
 
+/** The kind part of a key (`workitem`, `copy`...): nothing a person wrote. */
+const kindOf = (key: string): string => key.split(":")[3] ?? "";
+
 export interface ReadThrough<T> {
   /** Undefined: the answer may still change; no disk read nor write. */
   key: string | undefined;
@@ -56,8 +59,8 @@ const DISK_IN_FLIGHT = 32;
 export class DiskCache {
   constructor(
     private store: DiskStore | undefined,
-    /** Called once per request saved, for the usage report. */
-    private readonly onHit: () => void = () => undefined,
+    /** Called once per request saved, for the usage report and the request log (kind and ids of the hit). */
+    private readonly onHit: (info: { ids: number; path: string }) => void = () => undefined,
   ) {}
 
   setStore(store: DiskStore | undefined): void {
@@ -70,7 +73,7 @@ export class DiskCache {
     if (!store || key === undefined) return read();
     const kept = await store.get(key).catch(() => undefined);
     if (kept && accept(kept.metadata)) {
-      this.onHit();
+      this.onHit({ ids: 1, path: kindOf(key) });
       return kept.data as T;
     }
     const value = await read();
@@ -88,7 +91,7 @@ export class DiskCache {
     if (!store || key === undefined) return undefined;
     const kept = await store.get(key).catch(() => undefined);
     if (!kept || !accept(kept.metadata)) return undefined;
-    this.onHit();
+    this.onHit({ ids: 1, path: kindOf(key) });
     return kept.data as T;
   }
 
@@ -114,7 +117,7 @@ export class DiskCache {
     const missing = ids.filter((id) => !found.has(id));
     // One hit per request saved: 250 ids at 200 a request are 2 requests, 1 when only 50 are missing.
     const saved = Math.ceil(ids.length / perRequest) - Math.ceil(missing.length / perRequest);
-    for (let i = 0; i < saved; i++) this.onHit();
+    for (let i = 0; i < saved; i++) this.onHit({ ids: found.size, path: kindOf(key(ids[0]!)) });
     const fresh = missing.length ? await read(missing) : new Map<number, T>();
     const toKeep = [...fresh].flatMap(([id, value]) => {
       found.set(id, value);

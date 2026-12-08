@@ -22,6 +22,8 @@ export interface SavedCopyDeps {
   layer: (org: string) => DataLayer;
   /** The change feed's marks of a project, saved with the copy. */
   marks?: (org: string, project: string) => Watermarks;
+  /** The request log, for the step line of a load (037/FR-013). */
+  log?: { step(text: () => string, time?: number): void };
   now?: () => number;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (t: unknown) => void;
@@ -68,6 +70,11 @@ export class SavedCopyStore {
       const entry = await store?.get(diskKey(org, project, "copy", 0)).catch(() => undefined);
       const copy = entry?.data;
       if (!isUsable(copy, { org, project, now: this.now() })) continue;
+      this.deps.log?.step(
+        () =>
+          `saved copy loaded: ${copy.items.length} items, ${Math.max(0, Math.round((this.now() - copy.savedAt) / 60_000))} min old`,
+        this.now(),
+      );
       c.restoreRows(copy.items);
       c.applyLinks(copy.links.filter((l) => !c.links.has(l.key)));
       c.applyQueries(copy.queries.filter((q) => !c.queries.has(q.key)));

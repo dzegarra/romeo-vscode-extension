@@ -115,6 +115,19 @@ People's photos, read by the host and given to the pages as `data:` URIs. A page
 - **Channel** (`views/avatarChannel.ts`, one per page, made by `AvatarLinks`): the page posts `avatarsWanted` (at most 200 keys, each checked; ignored from a hidden view); the host posts `avatars` with only the changed photos of the keys that page asked for, and `full: true` when the page must ask again (ready, shown, cleared, setting changed).
 - **Who may send the token where**: only `vssps.dev.azure.com`, through the gateway. The request log masks descriptors and identity ids.
 
+## Page side (037)
+
+What a page receives and how it redraws. The host side is the data flow above.
+
+- **Page channel** (`views/pageChannel.ts`, one per page): every post is numbered (`model { seq }` or `patch { seq, base, delta }`). A page that sees a gap, or starts, posts `resync` and gets the whole model. A hidden view is sent the latest model when it is shown.
+- **Patches**: `jsondiffpatch` diffs the last model sent against the new one on the host (rows match by `id` or `key`); the page applies the delta with Immer. Only the sidebar gets patches (its model is 68 KB, the others are under 20 KB); the other views get whole models.
+- **Page store** (`webview/pageStore.ts`, Zustand, one per page): holds the last model. A whole model goes through `replaceEqualDeep`, so unchanged parts keep their objects and a component that selects one slice redraws only when it changes.
+- **Virtual lists** (`webview/virtual/`, TanStack Virtual): past 100 rows only the rows in view and a margin are mounted (the Timeline's people sections and whole team, the Capacity planner's people board). Arrows, sticky headers, keyboard navigation, drag and reveal keep working. The Planner board keeps its own `renderWindow`.
+- **Measures** (setting `diagnostics.measureViews`, off): messages, bytes, build times and renders per view, for the usage report. Counts and names only.
+- **Usage totals** (`core/usage/`, `store/usageTotals.ts`): counts, costs and feature names per minute and hour, one file per window in the shared storage folder, added up by every window for the report; deleted by Clear the cache.
+
+New runtime dependencies: `zustand`, `immer`, `jsondiffpatch` and `@tanstack/react-virtual`.
+
 ## Webviews
 
 - **Strict Content Security Policy** on every page: `default-src 'none'; script-src ${webview.cspSource}; style-src ${webview.cspSource}; font-src ${webview.cspSource}; img-src ${webview.cspSource} data:`. No inline scripts, no inline styles, no `style="…"` attributes, no inline event handlers; dynamic sizes are set through the CSSOM (React's `style` prop, `element.style`). A test fails on an inline style or script in the page shell or the components.

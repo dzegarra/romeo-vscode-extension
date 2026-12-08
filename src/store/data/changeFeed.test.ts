@@ -4,6 +4,9 @@ import { SharedFetch } from "../../core/freshness/sharedFetch";
 import { SharedRecords } from "../../core/freshness/sharedRecord";
 import { MemoryFs } from "../../core/freshness/testing/memoryFs";
 import type { ChangedLink } from "../../azdo/endpoints/wit";
+import { RequestLog } from "../../azdo/requestLog";
+import { DataLayer } from "./dataLayer";
+import { Reader } from "./reader";
 import { ChangeFeed, FEED_KIND, type FeedDeps } from "./changeFeed";
 import { readerOver } from "./readers";
 import type { BatchItem } from "../../azdo/batch";
@@ -65,6 +68,23 @@ describe("ChangeFeed", () => {
       { ids: [2], shape: { fields: ["System.Title", "System.TeamProject"] } },
     ]);
     expect(reader.collections.workItems.get("o:2")?.rev).toBe(2);
+  });
+
+  it("a cycle writes one step line with the counts of items and links changed (037/FR-013)", async () => {
+    const w = world();
+    const log = new RequestLog();
+    const lines: string[] = [];
+    log.setStepWriter((l) => lines.push(l));
+    const reader = new Reader(new DataLayer("o"), undefined as never, log, () => 1, w.read);
+    await reader.want([1, 2], ["System.Title"], { feature: "t" });
+    reader.collections.applyQueries([{ key: "q", project: "P", ids: [1, 2], asOf: "T0" }]);
+    const feed = new ChangeFeed(reader, { query: w.query });
+    await feed.cycle("fast");
+    w.edit(2);
+    await feed.cycle("fast");
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain("change check: 0 items changed, 0 links changed");
+    expect(lines[1]).toContain("change check: 1 items changed, 0 links changed");
   });
 
   it("the first cycle starts from the newest held query's asOf, later ones from the answer's", async () => {

@@ -120,7 +120,7 @@ A developer debugging the extension turns on the request log and sees every requ
 - **FR-003**: The host MUST keep the last model sent to each page and number each message. A page that receives a number it does not follow MUST ask for the whole model; a page shown again after VS Code discarded it receives the whole model.
 - **FR-004**: Where FR-001 shows a model over 20 KB, or updates more often than once per poll, the host MUST send only the changes since the last model.
 - **FR-005**: UI-only state (folds, selection, scroll) stays in the page as today; data is never edited in the page, only through messages to the host.
-- **FR-006**: The Planner, the Capacity planner, the Timeline and the whole-team lists MUST mount only the rows in view plus a margin once a list exceeds 100 rows, keeping arrows (to off-screen rows too), sticky headers, keyboard navigation (Home/End, arrows), drag and drop, and reveal-in-view.
+- **FR-006**: The Planner, the Capacity planner, the Timeline and the whole-team lists MUST mount only the rows in view plus a margin once a list exceeds 100 rows, keeping arrows (to off-screen rows too), sticky headers, keyboard navigation (Home/End, arrows), drag and drop, and reveal-in-view. The Planner board meets this through its own `renderWindow` windowing.
 
 **Usage report**
 

@@ -1,4 +1,5 @@
-import { useRef, type CSSProperties, type ReactNode } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { useMemo, useRef, type CSSProperties, type ReactNode } from "react";
 import type { Day } from "../../../core/planner/dates.ts";
 import { LABEL_W } from "../../../core/planner/geometry.ts";
 import { cx } from "../cx.ts";
@@ -11,6 +12,7 @@ import { NowLine } from "../PlannerAxis/NowLine.tsx";
 import { PlanCardItem } from "../PlanCardItem/PlanCardItem.tsx";
 import { PlannerSkeleton } from "../PlannerSkeleton/PlannerSkeleton.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
+import { OVERSCAN, shouldVirtualize } from "../../virtual/threshold.ts";
 import { useMoveMotion } from "../TeamsBoard/useMoveMotion.ts";
 import s from "./PeopleBoard.module.css";
 
@@ -181,6 +183,11 @@ export interface PeopleBoardProps {
    * and the box of every card by id, in the same pixels, and returns a layer drawn over the cards.
    */
   overlay?: (frame: PeopleFrame) => ReactNode;
+  /**
+   * The element that scrolls the board (037 FR-006). With more than 100 lanes, only the lanes in view and a margin
+   * are mounted; their places come from the layout, so the boxes and the overlay do not depend on what is mounted.
+   */
+  scroller?: HTMLElement | null;
 }
 
 /** The pixels of the board, for the layer drawn over it. */
@@ -205,6 +212,23 @@ interface PlacedLane {
   h: number;
   shown: Map<number, readonly PlanItemModel[]>;
   more: Map<number, number>;
+}
+
+/** The bands of the layout, each lane placed: pure, from the groups. */
+function layoutBands(groups: readonly PeopleGroupModel[]): { bands: Band[]; height: number } {
+  let y = 0;
+  const bands = groups.map((group): Band => {
+    const top = y;
+    const bandH = group.section ? SECTION_H : GROUP_H;
+    y += bandH;
+    const placed = group.lanes.map((lane) => {
+      const box = place(lane, y);
+      y += box.h + GAP_LANES;
+      return box;
+    });
+    return { group, top, bandH, placed };
+  });
+  return { bands, height: y };
 }
 
 const defaultOver = (meter: LoadMeterModel): string =>
@@ -254,10 +278,49 @@ export function PeopleBoard({
   onEstimate,
   renderEstimate,
   overlay,
+  scroller,
 }: PeopleBoardProps) {
   const root = useRef<HTMLDivElement>(null);
   // A card given to another person changes lane (another parent): measured from the board.
   useMoveMotion(root, groups, moved, { fromRoot: true });
+  const { bands, height } = useMemo(() => layoutBands(groups), [groups]);
+  // One virtual item per lane; the header row of its band is counted in the band's first lane.
+  const flat = useMemo(() => {
+    let carry = 0;
+    const out: { key: string; size: number }[] = [];
+    for (const { bandH, placed } of bands) {
+      carry += bandH;
+      for (const p of placed) {
+        out.push({ key: p.lane.key, size: p.h + GAP_LANES + carry });
+        carry = 0;
+      }
+    }
+    return out;
+  }, [bands]);
+  const axisTotal = (axisRows?.length ?? 0) > 0 ? axisRows!.length * AXIS_H + DATE_H : AXIS_H;
+  const virtual = !!scroller && !loading && !note && shouldVirtualize(flat.length);
+  const virtualizer = useVirtualizer({
+    count: virtual ? flat.length : 0,
+    getScrollElement: () => scroller ?? null,
+    estimateSize: (i) => flat[i]?.size ?? MIN_LANE_H,
+    getItemKey: (i) => flat[i]?.key ?? i,
+    overscan: OVERSCAN,
+    scrollMargin: axisTotal,
+  });
+  const inView = virtual
+    ? new Set(virtualizer.getVirtualItems().map((v) => flat[v.index]!.key))
+    : undefined;
+  // The lane of the card in the hand stays, so the drag keeps its pointer target while the edges scroll.
+  if (inView && dragging) {
+    for (const { placed } of bands) {
+      for (const p of placed) {
+        if ([...p.shown.values()].some((cards) => cards.some((c) => c.id === dragging.id))) {
+          inView.add(p.lane.key);
+        }
+      }
+    }
+  }
+  const mounted = (key: string): boolean => inView === undefined || inView.has(key);
   if (loading) return <PlannerSkeleton label={labels.loading} />;
   if (note) {
     return (
@@ -278,19 +341,6 @@ export function PeopleBoard({
     ]),
   ];
   const width = LABEL_W + Math.max(...spanEnds);
-  let y = 0;
-  const bands = groups.map((group): Band => {
-    const top = y;
-    const bandH = group.section ? SECTION_H : GROUP_H;
-    y += bandH;
-    const placed = group.lanes.map((lane) => {
-      const box = place(lane, y);
-      y += box.h + GAP_LANES;
-      return box;
-    });
-    return { group, top, bandH, placed };
-  });
-  const height = y;
   const anyOpen = groups.some((group) => group.lanes.some((lane) => lane.open));
   const hides = bands.some(({ placed }) =>
     placed.some(({ lane, more }) => !lane.open && [...more.values()].some((count) => count > 0)),
@@ -298,6 +348,24 @@ export function PeopleBoard({
   const foldMode = hides ? "unfold" : anyOpen ? "fold" : undefined;
   const foldLabel = foldMode === "unfold" ? (labels.unfoldAll ?? "Unfold all") : labels.foldAll;
   const boxes = new Map<number, { x: number; y: number; w: number; h: number }>();
+  // From the layout, not from what is mounted: an arrow to a card that is not drawn still has its place.
+  for (const { placed } of bands) {
+    for (const { lane, y: top, shown } of placed) {
+      for (const cell of lane.cells) {
+        const x = LABEL_W + (cell.x ?? cell.col * colW);
+        const cardW = (cell.w ?? colW) - 2 * GAP;
+        const meterH = cell.meter ? METER_H + GAP : 0;
+        (shown.get(cell.col) ?? []).forEach((model, index) => {
+          boxes.set(model.id, {
+            x: x + GAP,
+            y: top + PAD + meterH + index * (ITEM_H + GAP),
+            w: cardW,
+            h: ITEM_H,
+          });
+        });
+      }
+    }
+  }
   const vars = {
     "--label-width": `${String(LABEL_W)}px`,
     "--axis-height": `${String(AXIS_H)}px`,
@@ -358,6 +426,7 @@ export function PeopleBoard({
     return (
       <div className={s.lanes} style={{ height: lanesH }}>
         {placed.map(({ lane, y: top, h, shown, more }) => {
+          if (!mounted(lane.key)) return null;
           const toggles = lane.open || [...more.values()].some((count) => count > 0);
           return (
             <div
@@ -421,7 +490,6 @@ export function PeopleBoard({
                     )}
                     {cards.map((model, index) => {
                       const cardY = PAD + meterH + index * (ITEM_H + GAP);
-                      boxes.set(model.id, { x: x + GAP, y: top + cardY, w: cardW, h: ITEM_H });
                       return (
                         <div
                           key={model.id}
@@ -486,6 +554,10 @@ export function PeopleBoard({
     if (!band.group.section && last?.band.group.section) last.children.push(band);
     else tree.push({ band, children: [] });
   }
+  const bandHeight = ({ bandH, placed }: Band): number =>
+    bandH + placed.reduce((n, p) => n + p.h + GAP_LANES, 0);
+  const bandMounted = ({ placed }: Band): boolean =>
+    placed.length === 0 || placed.some((p) => mounted(p.lane.key));
   const axisH = rows.length > 0 ? rows.length * AXIS_H + DATE_H : AXIS_H;
   return (
     <div ref={root} className={s.board} style={vars}>
@@ -541,18 +613,29 @@ export function PeopleBoard({
         </div>
       )}
       <div className={s.body} style={{ height: height + PAD }}>
-        {tree.map(({ band, children }) => (
-          <div key={band.group.key} className={s.band}>
-            {renderRail(band, axisH)}
-            {renderLanes(band)}
-            {children.map((child) => (
-              <div key={child.group.key} className={s.band}>
-                {renderRail(child, axisH + band.bandH)}
-                {renderLanes(child)}
-              </div>
-            ))}
-          </div>
-        ))}
+        {tree.map(({ band, children }) =>
+          bandMounted(band) || children.some(bandMounted) ? (
+            <div key={band.group.key} className={s.band}>
+              {renderRail(band, axisH)}
+              {renderLanes(band)}
+              {children.map((child) =>
+                bandMounted(child) ? (
+                  <div key={child.group.key} className={s.band}>
+                    {renderRail(child, axisH + band.bandH)}
+                    {renderLanes(child)}
+                  </div>
+                ) : (
+                  <div key={child.group.key} style={{ height: bandHeight(child) }} />
+                ),
+              )}
+            </div>
+          ) : (
+            <div
+              key={band.group.key}
+              style={{ height: [band, ...children].reduce((n, b) => n + bandHeight(b), 0) }}
+            />
+          ),
+        )}
         {dates?.today !== undefined && dates.today >= dates.start && dates.today <= dates.end && (
           // Ends at the last lane: the body has PAD below it
           <div style={{ position: "absolute", top: 0, left: 0, width: 0, height }}>

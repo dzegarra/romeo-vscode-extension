@@ -68,7 +68,13 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   // The estimate editor (035/FR-016): open on a card; `writing` once Enter sent the value, until the write is over.
   const [editing, setEditing] = useState<number | undefined>();
   const [writing, setWriting] = useState<{ id: number; seen: boolean } | undefined>();
-  const area = useRef<HTMLDivElement>(null);
+  const area = useRef<HTMLDivElement | null>(null);
+  // The same element as state, for the virtual lists (037 FR-006), which watch its scroll.
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const areaRef = useCallback((el: HTMLDivElement | null) => {
+    area.current = el;
+    setScroller(el);
+  }, []);
   // The cards of a drop keep a pending mark from the drop (the host reads them before its dialog) until the reloaded
   // plan shows them in place, as the Release planner's do; an error, the dialog or a wait of MARK_WAIT_MS ends it.
   const [marked, setMarked] = useState<ReadonlySet<number>>(NO_IDS);
@@ -303,7 +309,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
         />
       </div>
       <div
-        ref={area}
+        ref={areaRef}
         className="pl-capacity-board"
         tabIndex={0}
         aria-label="Capacity planner board"
@@ -316,6 +322,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             axisLabel={board.axisLabel}
             groups={board.groups}
             labels={PEOPLE_LABELS}
+            scroller={scroller}
             {...(board.note ? { note: board.note } : {})}
             loading={loading && !plan}
             overText={(meter) =>

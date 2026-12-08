@@ -66,6 +66,7 @@ import {
 } from "../../core/timeline/labelWidth";
 import { LabelResizer } from "./LabelResizer.tsx";
 import { useDragPan } from "./useDragPan.ts";
+import { REVEAL_EVENT, VirtualFlow } from "../virtual/VirtualFlow.tsx";
 
 interface TimelineRowItemProps {
   row: Row;
@@ -108,6 +109,20 @@ const TimelineRowItem = memo(function TimelineRowItem({
     </RenderCount>
   );
 });
+
+/** The row `id` is this row or one of its children, at any depth. */
+function hasRow(r: Row, id: string): boolean {
+  return r.id === id || (r.children?.some((c) => hasRow(c, id)) ?? false);
+}
+const rowsHave = (rows: Row[], id: string): boolean => rows.some((r) => hasRow(r, id));
+const personHas = (p: TimelineModel["personSections"][number], id: string): boolean =>
+  p.sections.some((s) => rowsHave(s.rows, id));
+/** Heights taken for rows and people until they are measured (037 FR-006). */
+const ROW_ESTIMATE = { normal: 56, compact: 36 } as const;
+const PERSON_ESTIMATE = 260;
+/** A person's section has `--space-3` above it, `--space-1` when it is the first child (PersonSection.module.css): the wrapper of a virtual item holds the difference. */
+const PERSON_GAP = 8;
+const rowsHaveOne = (r: Row, id: string): boolean => hasRow(r, id);
 
 /** The right padding of `.tl-grid` (page.css). */
 const GRID_PAD = 20;
@@ -311,6 +326,9 @@ function AppBody({
   const [panel, setPanel] = useState<"legend" | "options" | undefined>();
   const popRef = useRef<HTMLDivElement>(null);
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
+  // A jump to a row that a virtual list has not mounted: scroll to it, look again.
+  const revealTries = useRef(0);
+  const [revealTick, setRevealTick] = useState(0);
   const [scrollWidth, setScrollWidth] = useState(0);
   // Height of the pinned axis row: a person's header sticks right under it.
   const [axisHeight, setAxisHeight] = useState(0);
@@ -572,16 +590,25 @@ function AppBody({
       return; // the next model comes unfolded: this effect runs again
     }
     unfolding.current = undefined;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const target = document.querySelector(`[data-row-id="${CSS.escape(jumpTo)}"]`);
+    if (!target && scrollEl && revealTries.current < 10) {
+      // A virtual list does not mount every row: ask the lists to scroll to it, then look again.
+      revealTries.current += 1;
+      scrollEl.dispatchEvent(new CustomEvent(REVEAL_EVENT, { detail: jumpTo }));
+      const retry = window.setTimeout(() => setRevealTick((n) => n + 1), 60);
+      return () => window.clearTimeout(retry);
+    }
+    revealTries.current = 0;
     setJumpTo(undefined);
     setFlashed(jumpTo);
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.querySelector(`[data-row-id="${CSS.escape(jumpTo)}"]`)?.scrollIntoView?.({
+    target?.scrollIntoView?.({
       block: "center",
       behavior: calm ? "auto" : "smooth",
     });
     clearTimeout(flashTimer.current);
     flashTimer.current = setTimeout(() => setFlashed(undefined), FLASH_MS);
-  }, [jumpTo, model]);
+  }, [jumpTo, model, scrollEl, revealTick]);
 
   const state = model?.state ?? "loading";
   const loading = state === "loading";
@@ -829,7 +856,14 @@ function AppBody({
   const drawSections = (sections: Section[], onFold: (id: SectionId, folded: boolean) => void) =>
     sections.map((s) => (
       <TimelineSection key={s.id} section={s} onFold={(id: SectionId) => onFold(id, !s.folded)}>
-        {s.rows.map(row)}
+        <VirtualFlow
+          items={s.rows}
+          itemKey={(r) => r.id}
+          scroller={scrollEl}
+          estimate={ROW_ESTIMATE[view.density]}
+          render={row}
+          contains={rowsHaveOne}
+        />
       </TimelineSection>
     ));
 
@@ -960,31 +994,40 @@ function AppBody({
                     {loading || !model ? (
                       <Skeleton />
                     ) : model.scope === "team" && model.personSections.length > 0 ? (
-                      model.personSections.map((p) => (
-                        <PersonSection
-                          key={p.id}
-                          person={p}
-                          count={countOf(p.sections)}
-                          empty={p.sections.every((s) => s.id === "waiting" || s.rows.length === 0)}
-                          onFold={(id) => send({ type: "foldPerson", id })}
-                          off={model.daysOff.byPerson[p.id] ?? []}
-                          bandRuns={axis ? dayOffRuns(axis.days) : []}
-                          now={axis?.now}
-                        >
-                          {drawSections(
-                            p.sections,
-                            p.you
-                              ? (id) => send({ type: "fold", section: id })
-                              : (id, folded) =>
-                                  send({
-                                    type: "foldPersonSection",
-                                    id: p.id,
-                                    section: id,
-                                    folded,
-                                  }),
-                          )}
-                        </PersonSection>
-                      ))
+                      <VirtualFlow
+                        items={model.personSections}
+                        itemKey={(p) => p.id}
+                        scroller={scrollEl}
+                        estimate={PERSON_ESTIMATE}
+                        contains={personHas}
+                        gapAbove={(i) => (i > 0 ? PERSON_GAP : 0)}
+                        render={(p) => (
+                          <PersonSection
+                            person={p}
+                            count={countOf(p.sections)}
+                            empty={p.sections.every(
+                              (s) => s.id === "waiting" || s.rows.length === 0,
+                            )}
+                            onFold={(id) => send({ type: "foldPerson", id })}
+                            off={model.daysOff.byPerson[p.id] ?? []}
+                            bandRuns={axis ? dayOffRuns(axis.days) : []}
+                            now={axis?.now}
+                          >
+                            {drawSections(
+                              p.sections,
+                              p.you
+                                ? (id) => send({ type: "fold", section: id })
+                                : (id, folded) =>
+                                    send({
+                                      type: "foldPersonSection",
+                                      id: p.id,
+                                      section: id,
+                                      folded,
+                                    }),
+                            )}
+                          </PersonSection>
+                        )}
+                      />
                     ) : (
                       drawSections(model.sections, (id) => send({ type: "fold", section: id }))
                     )}

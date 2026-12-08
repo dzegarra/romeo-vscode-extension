@@ -40,6 +40,11 @@ export class Reader {
       readWorkItems(this.gateway, org, ids, shape),
   ) {}
 
+  /** One data-layer step for the request log (037/FR-013); the text is built only while the log is on. */
+  step(text: () => string): void {
+    this.log.step(text, this.now());
+  }
+
   get org(): string {
     return this.layer.org;
   }
@@ -73,7 +78,12 @@ export class Reader {
     });
     // Every request a plain read of these ids would have sent and this one did not (FR-008).
     const saved = Math.ceil(unique.length / BATCH_SIZE) - sent;
-    for (let i = 0; i < saved; i++) this.log.cacheHit(opts.feature, this.now());
+    for (let i = 0; i < saved; i++)
+      this.log.cacheHit(opts.feature, this.now(), {
+        source: "memory",
+        ids: unique.length,
+        path: "workitemsbatch",
+      });
     await Promise.all(pending);
   }
 

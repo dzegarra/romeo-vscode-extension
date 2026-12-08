@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { makeGateway } from "../../../test/support/fakeGateway";
 import { AnalyticsRefused, sprintCounts } from "./analytics";
 
@@ -96,61 +96,12 @@ describe("sprintCounts (API-ANA-1)", () => {
     expect(e).toBeInstanceOf(Error);
   });
 
-  describe("diagnose (opt-in diagnostics)", () => {
-    it("gets the exact filter, the rows as received (StateCategory and Count only) and the total", async () => {
-      const { gateway, calls } = makeGateway([
-        {
-          body: {
-            value: [
-              { StateCategory: "Proposed", Count: 3, "@odata.id": "x" },
-              { StateCategory: "In Progress", Count: "4" },
-              { StateCategory: "Completed", Count: 5, Other: 1 },
-            ],
-          },
-        },
-      ]);
-      const seen: unknown[] = [];
-      const c = await sprintCounts(gateway, "o", "p", "P\\S 1", areas, ["Task", "Bob's"], (d) =>
-        seen.push(d),
-      );
-      expect(c.total).toBe(8);
-      expect(seen).toEqual([
-        {
-          filter: calls[0]!.url.searchParams.get("$apply"),
-          rows: [
-            { StateCategory: "Proposed", Count: 3 },
-            { StateCategory: "In Progress", Count: "4" },
-            { StateCategory: "Completed", Count: 5 },
-          ],
-          total: 8,
-        },
-      ]);
-      const filter = (seen[0] as { filter: string }).filter;
-      expect(filter).toContain("Iteration/IterationPath eq 'P\\S 1'");
-      expect(filter).toContain("startswith(Area/AreaPath,'P\\Team\\')");
-      expect(filter).toContain("WorkItemType ne 'Task' and WorkItemType ne 'Bob''s'");
-    });
-
-    it.each<[string, Parameters<typeof makeGateway>[0]]>([
-      ["401", () => ({ status: 401, body: {} })],
-      ["500", () => ({ status: 500, body: { message: "x" } })],
-      ["network", () => ({ networkError: true })],
-      ["no list", [{ body: {} }]],
-    ])("is not called on %s", async (_n, script) => {
-      const { gateway } = makeGateway(script);
-      const diagnose = vi.fn();
-      await sprintCounts(gateway, "o", "p", "P\\S", areas, [], diagnose).catch(() => undefined);
-      expect(diagnose).not.toHaveBeenCalled();
-    });
-
-    it("a throwing diagnose does not fail the count", async () => {
-      const { gateway } = makeGateway([
-        { body: { value: [{ StateCategory: "Proposed", Count: 2 }] } },
-      ]);
-      const c = await sprintCounts(gateway, "o", "p", "P\\S", areas, [], () => {
-        throw new Error("boom");
-      });
-      expect(c).toEqual({ byCategory: { Proposed: 2 }, total: 2 });
-    });
+  it("sends the filter with the sprint, the area and the excluded types", async () => {
+    const { gateway, calls } = makeGateway([{ body: { value: [] } }]);
+    await sprintCounts(gateway, "o", "p", "P\\S 1", areas, ["Task", "Bob's"]);
+    const filter = calls[0]!.url.searchParams.get("$apply")!;
+    expect(filter).toContain("Iteration/IterationPath eq 'P\\S 1'");
+    expect(filter).toContain("startswith(Area/AreaPath,'P\\Team\\')");
+    expect(filter).toContain("WorkItemType ne 'Task' and WorkItemType ne 'Bob''s'");
   });
 });

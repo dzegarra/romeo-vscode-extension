@@ -38,6 +38,21 @@ describe("disk cache (006/FR-005)", () => {
     expect(hits).toBe(1);
   });
 
+  it("a hit tells its kind and ids count, never the key's names (037/FR-013)", async () => {
+    const seen: { ids: number; path: string }[] = [];
+    const cache = new DiskCache(new MemoryStore(), (i) => seen.push(i));
+    const read = {
+      key: diskKey("Org", "P", "workItemUpdates", 12),
+      accept: () => true,
+      read: () => Promise.resolve(1),
+      keep: () => ({ rev: 3 }),
+    };
+    await cache.readThrough(read);
+    await flush();
+    await cache.readThrough(read);
+    expect(seen).toEqual([{ ids: 1, path: "workItemUpdates" }]);
+  });
+
   it("does not keep an answer that may still change, nor use a kept one that is no longer good", async () => {
     const store = new MemoryStore();
     const cache = new DiskCache(store);

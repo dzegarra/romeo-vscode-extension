@@ -153,7 +153,6 @@ import { usageReport } from "./azdo/usageReport";
 import { ViewMeasures } from "./views/viewMeasures";
 import { DiskCache } from "./azdo/diskCache";
 import { currentFeature } from "./azdo/feature";
-import { formatAnalyticsLines } from "./azdo/requestLog";
 import { registerRequestLog } from "./vscode/requestLogChannel";
 import { registerDiskCache } from "./vscode/diskCacheSetup";
 import { AvatarStore } from "./store/avatarStore";
@@ -326,7 +325,9 @@ export function activate(context: vscode.ExtensionContext): void {
   );
   // Answers that can no longer change, kept between restarts (006/FR-005). No phase-one read uses it
   // yet: work item histories and pull requests will.
-  const diskCache = new DiskCache(undefined, () => gateway.log.cacheHit(currentFeature()));
+  const diskCache = new DiskCache(undefined, (info) =>
+    gateway.log.cacheHit(currentFeature(), Date.now(), { source: "disk", ...info }),
+  );
   // What the windows of a project share (006 FR-014..FR-017): the answer of a cycle and the pause
   // of a throttled organization. The sprint list's cycles go through `shared.fetch` (006 T026).
   const shared = new SharedRecordStore(context.globalStorageUri.fsPath, gateway);
@@ -468,7 +469,7 @@ export function activate(context: vscode.ExtensionContext): void {
     shared: {
       fetch: shared.fetch,
       intervals: refreshSettings,
-      onUsed: () => gateway.log.cacheHit(currentFeature()),
+      onUsed: () => gateway.log.cacheHit(currentFeature(), Date.now(), { source: "shared record" }),
     },
   });
   // The saved copy (036/FR-014): loaded for the connected organization and project, saved after
@@ -477,6 +478,7 @@ export function activate(context: vscode.ExtensionContext): void {
     store: () => disk.store,
     layer: dataLayerFor,
     marks: (org, project) => feeds.of(org).watermarks(project),
+    log: gateway.log,
   });
   savedCopy = saved;
   flushSaved = () => saved.flush();
@@ -508,9 +510,7 @@ export function activate(context: vscode.ExtensionContext): void {
     query: (org, project, wiql, options) => queryIds(gateway, org, project, wiql, options),
     reader: (org) => readerFor(org, gateway),
     sprintCounts: (org, project, path, areas, excluded) =>
-      sprintCounts(gateway, org, project, path, areas, excluded, (d) => {
-        if (gateway.log.wantsDetail) gateway.log.detail(formatAnalyticsLines(d));
-      }),
+      sprintCounts(gateway, org, project, path, areas, excluded),
     followed: followedTeams,
     doneForDependencies,
     resolvedCountsAsDone,
@@ -523,7 +523,7 @@ export function activate(context: vscode.ExtensionContext): void {
       fetch: shared.fetch,
       records: shared.records,
       intervals: refreshSettings,
-      onUsed: () => gateway.log.cacheHit(currentFeature()),
+      onUsed: () => gateway.log.cacheHit(currentFeature(), Date.now(), { source: "shared record" }),
     },
   });
   const sidebar = new SidebarStore({

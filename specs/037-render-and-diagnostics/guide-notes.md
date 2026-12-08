@@ -78,7 +78,7 @@ One query per project per fast cycle, whatever views are open: idle costs 1 requ
 ### What pages receive
 
 - Measure first (037 story 1): message sizes, build times and renders per view.
-- Every message is numbered; a page that misses one asks for the whole model. Patches are sent where a model is over 20 KB or updates often; otherwise whole models, which the page merges so unchanged parts stay the same objects.
+- Every message is numbered; a page that misses one asks for the whole model. Patches are sent where a model is over 20 KB or updates often; otherwise whole models, which the page merges so unchanged parts stay the same objects. As built: only the sidebar gets patches (`PATCH_VIEWS` in `pageChannel.ts`; its model is 68 KB, the others are under 20 KB).
 - Binary messages were considered and dropped: we would have to encode and decode the model ourselves, swapping one copy for another.
 
 ### Usage report and request log
@@ -93,13 +93,13 @@ One query per project per fast cycle, whatever views are open: idle costs 1 requ
 
 - What the limit is (200 TSTUs per user per sliding 5 minutes, delays then 429 when over) and what Romeo does about it: batch reads, one change check per project, the shared copy, the saved copy, pausing when throttled, windows sharing one fetch.
 - How to run **Romeo: Show Azure DevOps usage** and read it: the 5-minute peak and its share of 200, the per-feature table and its ranges, "saved by cache", failures and throttling.
-- What it does not count: requests outside Romeo; a window that could not write its totals. Where to see the user's full consumption in Azure DevOps (only once FR-010's page is verified).
-- A short worked example with real numbers from the test organization (take them when 037 is built).
+- What it does not count: requests outside Romeo; a window that could not write its totals. Where to see the user's full consumption in Azure DevOps (not named: the page is unverified, API-LIM-5, and the report does not name it).
+- A short worked example with real numbers from the test organization (as built: derived from the measured costs of API-LIM-4 and the default settings, not from a live usage report; see the guide).
 
 ### `docs/guide/troubleshooting.md`
 
 - "See the requests Romeo sends": the size column, cache lines and their sources, the data layer's lines (saved copy loaded, check results); the bodies setting, with the warning that the log then holds private content and should not be pasted into a public issue as is.
-- New: "Views show old data for a moment after start": the saved copy, the refreshing indicator, warnings held until the first check; Refresh or Clear the cache to start clean.
+- New: "Views show old data for a moment after start": the saved copy, warnings held until the first check (no refreshing indicator was built); Refresh or Clear the cache to start clean.
 - "Use the usage report and the cache": link to the new guide.
 
 ### `docs/guide/privacy.md`
@@ -112,3 +112,12 @@ One query per project per fast cycle, whatever views are open: idle costs 1 requ
 
 - `romeo-azdo.diagnostics.logBodies` (boolean, false): replaces `romeo-azdo.diagnostics.logAnalytics` (remove that row).
 - The views measuring setting (developer use; name from 037's plan).
+
+## Corrections after the build (2026-12-08)
+
+- Patches: only the sidebar is patched; Details, Planner and Timeline get whole models (under 20 KB). The page merges whole models with `replaceEqualDeep`.
+- No "refreshing" indicator exists. After start the views show the saved copy; alerts, waiting lists and "changed" dots wait for the first check (`settled`).
+- Virtual lists (over 100 rows, `src/webview/virtual/`): the Timeline (people sections, whole team) and the Capacity planner's people board. The Planner board keeps its own `renderWindow`.
+- The report's peak is added per whole minute (5 whole minutes), not Azure DevOps's sliding window; it shows highest today, highest in 7 days and the current 5 minutes, each with its share of 200. Ranges (5 minutes, hour, today, 7 days) are summed over all windows; the per-feature table for 60 minutes and the session is this window only.
+- Clear the cache, a change of Microsoft account and sign-out of the organization delete the saved copy; the totals go with Clear the cache only.
+- The worked example has no live-organization numbers: the costs are API-LIM-4's measurements (test organization, Agile).

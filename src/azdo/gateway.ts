@@ -1,6 +1,13 @@
 import { AzdoError } from "./errors";
 import { currentFeature } from "./feature";
-import { readRateLimitHeaders, RequestLog, shortenUrl, type RequestRecord } from "./requestLog";
+import {
+  byteLength,
+  formatBodyLines,
+  readRateLimitHeaders,
+  RequestLog,
+  shortenUrl,
+  type RequestRecord,
+} from "./requestLog";
 
 // The only module that calls fetch (006/FR-001). It adds the auth header, classifies
 // failures (001/FR-013), limits concurrency per organization (006/FR-004), pauses on
@@ -280,6 +287,7 @@ export class Gateway {
       if (counted) this.waitingCount.set(key, (this.waitingCount.get(key) ?? 1) - 1);
     }
     const start = this.now();
+    let answerText = "";
     const record: RequestRecord = {
       time: start,
       method: req.method,
@@ -313,6 +321,8 @@ export class Gateway {
         req.binary && res.ok && res.status !== 203 ? await readBinary(res, req.binary) : undefined;
       const text = binary ? "" : await res.text();
       record.status = res.status;
+      if (!binary) record.bytes = byteLength(text);
+      answerText = text;
       const { rateLimit, cost } = readRateLimitHeaders(res.headers);
       record.rateLimit = rateLimit;
       if (cost !== undefined) record.cost = cost;
@@ -332,6 +342,19 @@ export class Gateway {
     } finally {
       record.durationMs = this.now() - start;
       this.log.add(record);
+      // Opt-in bodies log (037/FR-014): after the response line, never a header.
+      if (this.log.wantsDetail) {
+        this.log.detail(
+          formatBodyLines({
+            query: [...url.searchParams]
+              .filter(([k]) => k !== "api-version")
+              .map(([k, v]) => `${k}=${v}`)
+              .join("&"),
+            body: req.body !== undefined ? JSON.stringify(req.body) : undefined,
+            answer: answerText,
+          }),
+        );
+      }
       semaphore.release();
     }
   }

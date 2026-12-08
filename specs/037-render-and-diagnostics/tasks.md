@@ -71,8 +71,8 @@ description: "Tasks for 037: rendering and diagnostics"
 
 **Independent Test**: Planner with 500 items: fewer than 100 rows mounted; End shows and focuses the last row; arrows to off-screen items point right.
 
-- [ ] T011 [US3] `@tanstack/react-virtual` above 100 rows in `src/webview/planner/App.tsx` (with `usePlannerScroll.ts`, `usePlannerAnchor.ts`, `usePlannerDrag.ts`, `arrowScene.ts`), keeping arrows from the pure layout, sticky headers, Home/End and arrows via `scrollToIndex`, drag auto-scroll, reveal (FR-006, plan "Virtual lists"). Browser test with 500 items (Acceptance 3.1, 3.2) and a filter cleared past 100 rows keeps scroll and focus (edge case). Depends on T006.
-- [ ] T012 [US3] The same in `src/webview/planner/CapacityPlanner.tsx` (`useCapacityDrag.ts`) and `src/webview/timeline/App.tsx` (team and whole-team scope, `useDragPan.ts`), with `measureElement` where rows vary; browser tests with 500 rows. Depends on T011.
+- [x] T011 [US3] Planner: no `@tanstack/react-virtual` (owner, 2026-12-08). The board is 2D, not a row list, and already mounts only what `renderWindow` (`src/core/planner/geometry.ts`) puts in view; arrows come from the pure `arrowScene.ts`. Browser test with 500 items: fewer than 100 cards mounted, an arrow to an off-screen card still drawn toward its layout position (Acceptance 3.1, 3.2). It has no End, up/down or filter, so those cases apply to T012's lists only.
+- [x] T012 [US3] `@tanstack/react-virtual` above 100 rows (sticky headers, Home/End and arrows via `scrollToIndex`, drag auto-scroll, reveal kept: FR-006) in `src/webview/planner/CapacityPlanner.tsx` (`useCapacityDrag.ts`) and `src/webview/timeline/App.tsx` (team and whole-team scope, `useDragPan.ts`), with `measureElement` where rows vary; browser tests with 500 rows (fewer than 100 mounted, End focuses the last row).
 
 ---
 
@@ -82,14 +82,14 @@ description: "Tasks for 037: rendering and diagnostics"
 
 **Independent Test**: log on, open Details on a sidebar card: a cache line for the held fields and one request line with its size.
 
-- [ ] T013 [US5] `src/azdo/requestLog.ts`: size in bytes on each line (FR-012); cache line with time, feature, ids count, path and source (FR-013); data-layer step lines. Emit them from 036's `src/store/data/reader.ts`, `changeFeed.ts`, `savedCopy.ts` and from `src/azdo/diskCache.ts` hits. Tests; the default log holds no title, name or query value (FR-016).
-- [ ] T014 [US5] Bodies: `src/azdo/gateway.ts` passes body and answer text to the log only while `logBodies` and `logRequests` are both on; each cut at 4 KB, never a header; a warning when `logBodies` is turned on (FR-014). Move the Analytics filter-and-counts lines (`requestLog.ts`, the old `logAnalytics` path) into the bodies log. Tests. Depends on T013.
+- [x] T013 [US5] `src/azdo/requestLog.ts`: size in bytes on each line (FR-012); cache line with time, feature, ids count, path and source (FR-013); data-layer step lines. Emit them from 036's `src/store/data/reader.ts`, `changeFeed.ts`, `savedCopy.ts` and from `src/azdo/diskCache.ts` hits. Tests; the default log holds no title, name or query value (FR-016).
+- [x] T014 [US5] Bodies: `src/azdo/gateway.ts` passes body and answer text to the log only while `logBodies` and `logRequests` are both on; each cut at 4 KB, never a header; a warning when `logBodies` is turned on (FR-014). Move the Analytics filter-and-counts lines (`requestLog.ts`, the old `logAnalytics` path) into the bodies log. Tests. Depends on T013.
 
 ---
 
 ## Phase 8: Polish
 
-- [ ] T015 User docs of 036 and 037 from [guide-notes.md](guide-notes.md) (FR-017): correct the notes where the build differs, then write `docs/guide/usage-and-limits.md` (with real numbers for the worked example), the changes to `docs/guide/troubleshooting.md`, `privacy.md`, `settings.md`, and the page side of `docs/architecture.md` (page channel, page store, virtual lists, new runtime dependencies).
+- [x] T015 User docs of 036 and 037 from [guide-notes.md](guide-notes.md) (FR-017): correct the notes where the build differs, then write `docs/guide/usage-and-limits.md` (with real numbers for the worked example), the changes to `docs/guide/troubleshooting.md`, `privacy.md`, `settings.md`, and the page side of `docs/architecture.md` (page channel, page store, virtual lists, new runtime dependencies).
 - [ ] T016 Run the Checks of plan.md (1–6), `npm run check`, and confirm no request budget of an earlier spec went up (SC-005).
 
 ---

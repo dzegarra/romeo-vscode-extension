@@ -106,8 +106,9 @@ export class ChangeFeed {
   async firstCheck(project: string): Promise<void> {
     const slot = project.toLowerCase();
     if (!this.unsettled.has(slot)) return;
-    await this.project(project, false);
-    await this.linkChanges(project);
+    const ids = await this.project(project, false);
+    const linked = await this.linkChanges(project);
+    this.logCheck(ids.length, linked.length);
     const keys = [...this.reader.collections.queries.values()]
       .filter((q) => q.project.toLowerCase() === slot)
       .map((q) => q.key);
@@ -148,11 +149,17 @@ export class ChangeFeed {
         const ids = await this.project(project, o.force === true);
         // Links: on the slow cycle and after Refresh, never on the fast one.
         const linked = kind === "slow" || o.force ? await this.linkChanges(project) : [];
+        this.logCheck(ids.length, linked.length);
         const all = [...new Set([...ids, ...linked])];
         if (all.length > 0) changed.set(project, all);
       }),
     );
     return this.keysDue(kind === "slow" ? undefined : changed);
+  }
+
+  /** The change check's step line (037/FR-013): counts only. */
+  private logCheck(items: number, links: number): void {
+    this.reader.step(() => `change check: ${items} items changed, ${links} links changed`);
   }
 
   /**

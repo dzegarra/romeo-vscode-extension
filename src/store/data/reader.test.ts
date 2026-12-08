@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Gateway } from "../../azdo/gateway";
-import { RequestLog } from "../../azdo/requestLog";
+import { RequestLog, formatLogLine } from "../../azdo/requestLog";
 import { DataLayer } from "./dataLayer";
 import { Reader } from "./reader";
 
@@ -76,6 +76,15 @@ describe("reader.want (036/FR-003, FR-005, FR-008)", () => {
     await s.reader.want([1, 2], ["a"], { feature: "g" });
     expect(s.bodies).toHaveLength(1);
     expect(saved(s.log, "g")).toBe(1);
+  });
+
+  it("a saved request writes a cache line from memory with the ids count (037/FR-013)", async () => {
+    await s.reader.want([1, 2], ["a"], { feature: "f" });
+    const lines: string[] = [];
+    s.log.setWriter((r) => lines.push(formatLogLine(r)));
+    await s.reader.want([1, 2], ["a"], { feature: "g" });
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/cache {2}g {2}2 ids {2}workitemsbatch {2}from memory$/);
   });
 
   it("shares a read in flight and counts the saved request", async () => {

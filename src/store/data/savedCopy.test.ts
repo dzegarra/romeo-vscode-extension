@@ -90,6 +90,23 @@ describe("SavedCopyStore", () => {
     });
   });
 
+  it("loading a saved copy writes a step line with the items and the age (037/FR-013)", async () => {
+    const a = setup();
+    await a.saved.load(ORG, ["P"]);
+    dataLayerFor(ORG).collections.applyAnswers([answer(1, 1), answer(2, 1)]);
+    await a.saved.flush();
+    resetRegistry();
+    const lines: string[] = [];
+    const b = new SavedCopyStore({
+      store: () => a.store,
+      layer: dataLayerFor,
+      now: () => 1_000_000 + 3 * 60_000,
+      log: { step: (text) => lines.push(text()) },
+    });
+    await b.load(ORG, ["P"]);
+    expect(lines).toEqual(["saved copy loaded: 2 items, 3 min old"]);
+  });
+
   it("saves after a change at most once a minute", async () => {
     const a = setup();
     await a.saved.load(ORG, ["P"]);
