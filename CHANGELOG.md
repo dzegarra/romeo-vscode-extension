@@ -2,6 +2,23 @@
 
 All notable changes to Romeo are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.7.0 (pre-release) - 2026-12-08
+
+### Added
+
+- **Romeo: Open the release planner**: a release across your teams on a days axis, one lane per team snapping to its own sprints, with dependency arrows. Drag PBIs and Features between sprints, drop a PBI onto a Feature, pick several cards and move them together, with Changes and Undo. Feature and Epic dates can follow their PBIs (`romeo-azdo.planner.dateFields`). See the [Release planner guide](docs/guide/release-planner.md) (settings `romeo-azdo.planner.*`).
+- Release planner links: draw, change and delete dependency, Related and duplicate links between cards.
+- **Romeo: Open the capacity planner** and the People layout: each person's load per sprint, how the project counts capacity, task hours against capacity, skills, pools and warnings, assigning PBIs to people and editing an estimate on the card.
+- `romeo-azdo.states.categories`: make a work item state count as another category in Romeo only, for example a bug in Ready-to-test counted as done.
+- **Romeo: Show Azure DevOps usage**: a report of cost against the 200 TSTU limit, requests per feature across all windows, failures, throttling and the disk cache. See [Usage and limits](docs/guide/usage-and-limits.md).
+- Request log: sizes, cache hits and the feature that asked; the opt-in `romeo-azdo.diagnostics.logBodies` also logs bodies.
+
+### Changed
+
+- Work items: one track per open pull request instead of the stations, and the next step is the most urgent action across its pull requests and its state. The Details panel drops its Track section.
+- All views share one copy of the work items, saved on disk and drawn at once at the next start; each refresh asks only what changed, and VS Code windows share one fetch and the pause after throttling.
+- Faster sidebar with long lists, and fixes to the sidebar, team colours and logs.
+
 ## 0.5.1 (pre-release) - 2026-12-05
 
 ### Changed
