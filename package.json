@@ -1202,6 +1202,29 @@
             },
             "markdownDescription": "Your own colours for work item states, as `#rrggbb`: `{ \"<organization>/<project>\": { \"<work item type>\": { \"<state>\": \"#rrggbb\" } } }`. Use `*` for every project or every type. For each state the most specific entry wins: project and type, project and `*`, `*` and type, `*` and `*`; then the colour of Azure DevOps. Names ignore case; invalid entries are ignored. Applies to every view that shows a state colour (sidebar, timeline, details)."
           },
+          "romeo-azdo.states.categories": {
+            "type": "object",
+            "default": {},
+            "scope": "window",
+            "order": 3,
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "Proposed",
+                    "InProgress",
+                    "Resolved",
+                    "Completed",
+                    "Removed"
+                  ]
+                }
+              }
+            },
+            "markdownDescription": "Count a work item state as another category, in this extension only (nothing changes in Azure DevOps): `{ \"<organization>/<project>\": { \"<work item type>\": { \"<state>\": \"<category>\" } } }`, where the category is `Proposed`, `InProgress`, `Resolved`, `Completed` or `Removed`. For example, `{ \"my-org/my-project\": { \"Bug\": { \"Ready-to-test\": \"Completed\" } } }` treats a bug in Ready-to-test as done. Use `*` for every project or every type. For each state the most specific entry wins: project and type, project and `*`, `*` and type, `*` and `*`; then the category of Azure DevOps. A state moved to another category takes that category's colour, unless `romeo-azdo.states.colors` sets one. Names ignore case; invalid entries are ignored."
+          },
           "romeo-azdo.cards.asleepAfterDays": {
             "type": "number",
             "default": 0,

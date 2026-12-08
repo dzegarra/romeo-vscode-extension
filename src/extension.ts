@@ -258,6 +258,8 @@ import {
   affectsConnection,
   affectsDetails,
   affectsStateColors,
+  affectsStateCategories,
+  stateCategories,
   stateColors,
   affectsRefresh,
   affectsSidebar,
@@ -461,7 +463,7 @@ export function activate(context: vscode.ExtensionContext): void {
         return share.onAnswered;
       },
     );
-  const processes = new ProcessStore(gateway, Date.now, stateColors);
+  const processes = new ProcessStore(gateway, Date.now, stateColors, stateCategories);
   const teams = new TeamStore(gateway);
   /** The one team palette of the project on screen: the followed teams distinct, plus the user's colours. */
   const teamPalette = (): TeamPalette => {
@@ -3034,16 +3036,26 @@ export function activate(context: vscode.ExtensionContext): void {
       if (affectsConnection(e)) void connection.refresh();
       else if (affectsTeams(e)) reloadList();
       else if (affectsSidebar(e)) render();
-      if (affectsDone(e)) {
-        // What counts as done changes every list: rebuild them (the cache answers, no new read).
+      const categories = affectsStateCategories(e);
+      // The colors change (014 T054), or the categories that give a color (039): the held models are
+      // adjusted again from the pristine one, no request is sent.
+      if (affectsStateColors(e) || categories) {
+        myWork.recolor(); // the sidebar, the timeline and the status bar read its state
+        detailsStore.recolor(); // each open item, by its own project
+      }
+      // The team's items drop the Removed ones by category: they are read again once the list is.
+      if (categories) teamWork.refresh({ wait: connection.ready !== undefined });
+      // What counts as done changes every list, as do the state lists of the queries (039/FR-006):
+      // rebuild them (the cache answers; a query whose state list changed is sent again). The process
+      // metadata is not read again.
+      if (affectsDone(e) || categories) {
         reloadList();
         detailsPanels.update();
         if (timelinePanel.isOpen) timelinePanel.update();
       }
-      // Only the colors change (014 T054): the held models are colored again, no request is sent.
-      if (affectsStateColors(e)) {
-        myWork.recolor(); // the sidebar, the timeline and the status bar read its state
-        detailsStore.recolor(); // each open item, by its own project
+      if (categories) {
+        void plannerStore.refresh(); // hidden: marked stale, read again when shown
+        glossaryStore.projectChanged(); // it holds the categories of its project: rebuilt from the caches
       }
     }),
     myWork.onDidRecolor(() => {
