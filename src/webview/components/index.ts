@@ -46,7 +46,6 @@ export {
 } from "./SprintGroupHeader/SprintGroupHeader.tsx";
 export { SprintTree, type SprintTreeProps } from "./SprintTree/SprintTree.tsx";
 export { StateMarker, type StateMarkerProps } from "./StateMarker/StateMarker.tsx";
-export { TrackSteps, type TrackStepsProps } from "./TrackSteps/TrackSteps.tsx";
 export { TaskRow, type TaskRowProps } from "./TaskRow/TaskRow.tsx";
 export { DetailsTaskRow, TaskList, type DetailsTaskRowProps } from "./TaskRow/DetailsTaskRow.tsx";
 export { AddTaskRow, type AddTaskRowProps } from "./TaskRow/AddTaskRow.tsx";
@@ -101,7 +100,11 @@ export {
   PrBox,
   type PrBoxProps,
 } from "./PrBox/PrBox.tsx";
-export { PhaseTimeline, type PhaseTimelineProps } from "./PhaseTimeline/PhaseTimeline.tsx";
+export {
+  PhaseTimeline,
+  PhaseTimelineSkeleton,
+  type PhaseTimelineProps,
+} from "./PhaseTimeline/PhaseTimeline.tsx";
 export {
   COMPLETED_PERIODS,
   PeriodSelect,

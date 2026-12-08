@@ -55,7 +55,7 @@ describe("card models", () => {
           })),
         },
       ],
-      track: { stations: [], caption: "" },
+      itemTrack: { prs: [], open: 0, merged: 0, more: 0 },
     };
     expect(card.fold[0]!.prs).toHaveLength(5);
   });

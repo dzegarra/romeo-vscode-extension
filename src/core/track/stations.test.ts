@@ -15,19 +15,25 @@ const track = (...states: StationState[]): Station[] =>
 
 describe("stations", () => {
   it("six stations in order", () => {
-    expect(STATIONS).toEqual(["branch", "pullRequest", "ci", "review", "readyToMerge", "done"]);
+    expect(STATIONS).toEqual(["branch", "pullRequest", "ci", "review", "readyToMerge", "merged"]);
   });
 
   it("the words of a state and the title of a station", () => {
     expect(stationStateLabel("yourMove")).toBe("your move");
     expect(stationStateLabel("broken")).toBe("breaks a team rule");
-    expect(stationTitle({ id: "ci", state: "inFlight", lead: "running" })).toBe(
-      "CI: in flight, running",
+    expect(stationTitle({ id: "ci", state: "inFlight", lead: "running" })).toBe("CI: running");
+    expect(stationTitle({ id: "review", state: "inFlight", lead: "waiting for votes" })).toBe(
+      "Review: waiting for votes",
+    );
+    expect(stationTitle({ id: "ci", state: "attention", lead: "expired" })).toBe("CI: expired");
+    expect(stationTitle({ id: "ci", state: "inFlight" })).toBe("CI: in progress");
+    expect(stationTitle({ id: "ci", state: "yourMove", lead: "failed" })).toBe(
+      "CI: your move, failed",
     );
     expect(stationTitle({ id: "branch", state: "passed" })).toBe("Branch: passed");
     expect(
       stationTitle({ id: "ci", state: "inFlight", lead: "failed", detail: "User 2's move" }),
-    ).toBe("CI: in flight, failed, User 2's move");
+    ).toBe("CI: failed, User 2's move");
   });
 
   it("the note joins the lead and the detail", () => {

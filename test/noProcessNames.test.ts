@@ -39,6 +39,9 @@ function sources(dir: string): string[] {
   });
 }
 
+// The process fields constitution I allows by name, as an exception (owner, 2026-12-08).
+const SHARED_FIELDS = new Set(['"Microsoft.VSTS.Common.StateChangeDate"']);
+
 // Interface copy that happens to contain a state name of some process ("Open" is a state of one):
 // the words are the action's, not the state's. Add to this list only with that reason.
 const UI_COPY = new Set([
@@ -146,7 +149,8 @@ describe("no process names in the code (constitution I, 002/FR-010)", () => {
       .filter((lit) => !UI_COPY.has(lit))
       .flatMap((lit) => {
         const hits = patterns.filter((p) => p.re.test(lit)).map((p) => `${p.name} in ${lit}`);
-        if (/Microsoft\.VSTS\./.test(lit)) hits.push(`process field in ${lit}`);
+        if (/Microsoft\.VSTS\./.test(lit) && !SHARED_FIELDS.has(lit))
+          hits.push(`process field in ${lit}`);
         return hits;
       });
     expect(found).toEqual([]);

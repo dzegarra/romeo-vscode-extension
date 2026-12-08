@@ -18,10 +18,14 @@ import type {
 } from "../src/webview/detailsProtocol.ts";
 import type { CardModel, PullRequestTone } from "../src/webview/protocol.ts";
 import type { StationState } from "../src/core/track/stations.ts";
-import type { Track as TrackModel } from "../src/core/track/track.ts";
+import type { ItemTrack, PrTrack } from "../src/core/track/itemTrack.ts";
 import type { CrumbItem, StateInfo, TypeInfo } from "../src/webview/components/types.ts";
 import { toneOf, type WorkItemCardModel } from "../src/core/cards/models.ts";
-import { STATIONS, type Station } from "../src/core/track/stations.ts";
+import {
+  STATIONS,
+  type Station,
+  type StationId as RealStationId,
+} from "../src/core/track/stations.ts";
 
 // prettier-ignore
 export const T = {
@@ -637,7 +641,15 @@ const STATION_IDS = Object.keys(STATION_NAMES) as StationId[];
 /** The stations of a track: a state, or a state with its label; absent means not reached. */
 export type TrackSpec = Partial<Record<StationId, StationState | [StationState, string]>>;
 
-/** A track as the host builds it (core/track/track.ts), from a short spec. */
+/** The stations of a design card's PR, the station to look at and its caption (the spec told short). */
+export interface TrackModel {
+  stations: Station[];
+  lookAt: RealStationId;
+  caption: string;
+  morePrs?: number;
+}
+
+/** A track, from a short spec. */
 export function trackOf(spec: TrackSpec, caption?: string, morePrs?: number): TrackModel {
   const drafts = STATION_IDS.map((id) => {
     const v = spec[id] ?? "notReached";
@@ -648,7 +660,7 @@ export function trackOf(spec: TrackSpec, caption?: string, morePrs?: number): Tr
     drafts.find((st) => st.state === "yourMove") ??
     drafts.find((st) => st.state !== "passed") ??
     drafts[5]!;
-  const toId = (id: StationId): TrackModel["lookAt"] => (id === "finished" ? "done" : id);
+  const toId = (id: StationId): TrackModel["lookAt"] => (id === "finished" ? "merged" : id);
   return {
     stations: drafts.map((st) => ({
       id: toId(st.id),
@@ -715,6 +727,59 @@ export const withTrack = (project: string, card: Card): Card => {
 /** The stations of a card from its track; none: nothing reached. */
 const stationsOf = (track: TrackModel | undefined): Station[] =>
   STATIONS.map((id) => track?.stations.find((st) => st.id === id) ?? { id, state: "notReached" });
+
+/** The item track (038) of a design card: one PR from its stations, or the branch hint, or nothing. */
+function itemTrackOf(
+  card: Card,
+  track: TrackModel | undefined,
+  stations: Station[],
+): ItemTrack & { more: number } {
+  const category = card.state.category;
+  const started = category === "InProgress" || category === "Resolved";
+  const merged = stations.at(-1)?.state === "passed";
+  const branch = stations[0]!;
+  if (category === "Removed") return { prs: [], open: 0, merged: 0, removed: true, more: 0 };
+  if (!merged && stations[1]!.state === "notReached") {
+    const hint = !started
+      ? undefined
+      : branch.state === "passed"
+        ? "Branch pushed"
+        : branch.lead
+          ? "Local branch"
+          : "No branch yet";
+    return { prs: [], open: 0, merged: 0, ...(hint ? { hint } : {}), more: 0 };
+  }
+  if (merged) return { prs: [], open: 0, merged: 1, more: 0 };
+  const id = 100 + card.id;
+  const pr: PrTrack = {
+    key: `repo-1:${id}`,
+    id,
+    title: card.title,
+    status: stations[1]!.lead === "draft" ? "draft" : "active",
+    stations,
+  };
+  const look =
+    stations.find((st) => st.state === "yourMove") ?? stations.find((st) => st.state !== "passed");
+  const name = look ? STATION_NAMES[look.id === "merged" ? "finished" : look.id] : "";
+  const note = look?.lead;
+  const next: ItemTrack["next"] =
+    look?.state === "yourMove"
+      ? {
+          kind: look.id === "ci" ? "fixCi" : look.id === "review" ? "answerReview" : "complete",
+          pr: id,
+          text: `${look.id === "ci" ? "Fix CI" : look.id === "review" ? "Answer review" : "Complete"} · !${id}`,
+          yourMove: true,
+        }
+      : look
+        ? {
+            kind: "inFlight",
+            pr: id,
+            text: [name, note, `!${id}`].filter(Boolean).join(" · "),
+            yourMove: false,
+          }
+        : undefined;
+  return { prs: [pr], open: 1, merged: 0, ...(next ? { next } : {}), more: 0 };
+}
 
 /** A work item card of the design data as the model the cards draw (name and category, tone, parts). */
 export function cardModelOf(project: string, card: Card): WorkItemCardModel {
@@ -788,7 +853,7 @@ export function cardModelOf(project: string, card: Card): WorkItemCardModel {
       prs: [],
     })),
     ...(chain ? { chain } : {}),
-    track: { stations, caption: track?.caption ?? "" },
+    itemTrack: itemTrackOf(card, track, stations),
   };
 }
 
@@ -1092,11 +1157,7 @@ const SCRUM_DETAILS: DetailsViewModel = {
   nav: { canGoBack: true, pinned: false, backTo: 23 },
   rev: 7,
   ...EMPTY_PARTS,
-  // As the board draws a listed item: the track and the action bar, the PR is the next step.
-  track: trackOf({
-    branch: "passed",
-    pullRequest: ["yourMove", "no pull request yet"],
-  }),
+  // As the board draws a listed item: the action bar, the PR is the next step.
   actions: {
     primary: { action: "createPullRequest" },
     checkout: {
@@ -1338,7 +1399,7 @@ export const detailsStatus = (
   fields: { groups: [], more: [] },
 });
 
-// The next steps of a listed item (012 story 3): the track, the action bar and the branches.
+// The next steps of a listed item (012 story 3): the action bar and the branches.
 const BRANCH = "feature/24-pay-with-saved-card";
 const LINKED = [
   {
@@ -1357,24 +1418,18 @@ const LINKED = [
     behind: 2,
   },
 ];
-const withNext = (
-  next: Pick<DetailsViewModel, "actions" | "branches"> & {
-    track?: DetailsViewModel["track"];
-  },
-): DetailsViewModel => {
-  const { track: _base, ...rest } = SCRUM_DETAILS;
-  return { ...rest, ...next };
-};
+const withNext = (next: Pick<DetailsViewModel, "actions" | "branches">): DetailsViewModel => ({
+  ...SCRUM_DETAILS,
+  ...next,
+});
 const MORE = ["reload"] as const;
 
 export const NEXT_STEPS = {
   createBranch: withNext({
-    track: trackOf({}, "Branch · your move"),
     actions: { primary: { action: "createBranch" }, more: [...MORE] },
     branches: { rows: [], canNewBranch: false },
   }),
   checkout: withNext({
-    track: trackOf({ branch: ["yourMove", "not checked out"] }),
     actions: {
       checkout: { branch: BRANCH, menu: ["deleteBranch"], primary: true },
       more: [...MORE],
@@ -1387,10 +1442,6 @@ export const NEXT_STEPS = {
     },
   }),
   createPullRequest: withNext({
-    track: trackOf({
-      branch: "passed",
-      pullRequest: ["yourMove", "no pull request yet"],
-    }),
     actions: {
       primary: { action: "createPullRequest" },
       checkout: { branch: BRANCH, menu: ["deleteBranch"] },
@@ -1402,7 +1453,6 @@ export const NEXT_STEPS = {
     },
   }),
   draftPullRequest: withNext({
-    track: trackOf({ branch: "passed", pullRequest: ["inFlight", "draft"] }),
     actions: {
       primary: { action: "publish", prId: 57 },
       checkout: { branch: BRANCH, menu: ["deleteBranch"] },
@@ -1417,7 +1467,6 @@ export const NEXT_STEPS = {
     },
   }),
   publishedPullRequest: withNext({
-    track: TRACKS[24]!,
     actions: {
       primary: { action: "openPullRequest", prId: 57 },
       checkout: { branch: BRANCH, menu: ["deleteBranch"] },
@@ -1434,7 +1483,7 @@ export const NEXT_STEPS = {
       canNewBranch: false,
     },
   }),
-  /** Not in the user's list: no track, the branch names only. */
+  /** Not in the user's list: the branch names only. */
   notListed: withNext({
     actions: { more: ["reload"] },
     branches: {

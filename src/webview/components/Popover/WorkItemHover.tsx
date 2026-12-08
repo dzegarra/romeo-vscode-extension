@@ -2,11 +2,10 @@ import { Fragment, useContext, type ReactElement } from "react";
 import type { CardTeam } from "../../../core/cards/models.ts";
 import type { HoverChain, HoverChainLine } from "../../../core/cards/hoverCard.ts";
 import type { PersonKey } from "../../../core/avatars/descriptor.ts";
-import type { Station } from "../../../core/track/stations.ts";
 import { menuContext, menuStateKey } from "../../../core/menu/target.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
-import { MiniTrack } from "../MiniTrack/MiniTrack.tsx";
+import { PrTracks, type CardTrack } from "../MiniTrack/PrTracks.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import type { StateInfo, TypeInfo } from "../types.ts";
@@ -28,8 +27,8 @@ export interface WorkItemHoverCardProps {
   title: string;
   team?: CardTeam;
   assignee?: { name: string; person?: PersonKey };
-  /** The track strip, when the view holds the stations. */
-  stations?: readonly Station[];
+  /** The PR tracks, the hint and the next step (038), when the view holds them. */
+  track?: CardTrack;
   rows?: readonly HoverRow[];
   /** What it waits for and what waits for it; absent: no chain. */
   chain?: HoverChain;
@@ -158,7 +157,7 @@ export function WorkItemHoverCard(p: WorkItemHoverCardProps) {
           <span>{p.assignee.name}</span>
         </div>
       ) : null}
-      {p.stations ? <MiniTrack stations={p.stations} /> : null}
+      {p.track ? <PrTracks track={p.track} /> : null}
       {p.rows?.length ? (
         <dl className={s.rows}>
           {p.rows.map((r) => (

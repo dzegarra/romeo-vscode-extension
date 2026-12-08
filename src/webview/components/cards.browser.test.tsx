@@ -269,7 +269,7 @@ describe("TeamBadge and MetaBadge", () => {
 
 describe("MiniTrack", () => {
   it("draws six segments, each state in its own colour, and tells the stations in its tooltip", async () => {
-    const h = await draw(<MiniTrack stations={CI_FAILED_MINE} compact />);
+    const h = await draw(<MiniTrack stations={CI_FAILED_MINE} />);
     const mini = h.querySelector("[role=img]")!;
     expect(mini.children).toHaveLength(6);
     const [passed, , yourMove, notReached] = [...mini.children].map(
@@ -577,9 +577,8 @@ describe("021 US3: task branch icon, duplicate line, segment dates", () => {
       i === 0 ? { ...st, date: "Mon 3 Dec 14:30" } : st,
     );
     const h = await draw(<MiniTrack stations={stations} />);
-    expect(h.querySelector<HTMLElement>('[data-station="branch"]')!.title).toMatch(
-      /\nMon 3 Dec 14:30$/,
-    );
-    expect(h.querySelector<HTMLElement>('[data-station="ci"]')!.title).not.toContain("Dec");
+    const lines = h.querySelector<HTMLElement>("[role=img]")!.title.split("\n");
+    expect(lines[0]).toMatch(/ · Mon 3 Dec 14:30$/);
+    expect(lines.slice(1).join("\n")).not.toContain("Dec");
   });
 });

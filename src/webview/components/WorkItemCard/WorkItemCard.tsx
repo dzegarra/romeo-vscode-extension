@@ -5,7 +5,7 @@ import { Avatar } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import { MetaBadge } from "../MetaBadge/MetaBadge.tsx";
-import { MiniTrack } from "../MiniTrack/MiniTrack.tsx";
+import { PrTracks, PrTracksCompact } from "../MiniTrack/PrTracks.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import { StateButton } from "../StateButton/StateButton.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
@@ -40,8 +40,6 @@ export interface WorkItemCardProps {
   changed?: boolean;
   /** Bumped by the page when a refresh changed this item: the card flashes once (004/FR-021). */
   changedAt?: number;
-  /** The strip cannot be told (links not read): grey bars and "Not known: ..." under them. */
-  trackNotKnown?: string;
   /** Keyboard focus and hover looks (stories, canvas). */
   focused?: boolean;
   hovered?: boolean;
@@ -99,7 +97,7 @@ function CardHover({ p, children }: { p: WorkItemCardProps; children: ReactEleme
       type={type}
       state={state}
       title={card.title}
-      stations={card.track.stations}
+      track={card.itemTrack}
       {...(card.team ? { team: card.team } : {})}
       {...(card.assignee
         ? {
@@ -231,13 +229,7 @@ function NormalFace(p: WorkItemCardProps) {
           <span className={cx(s.grow, s.clip)}>{link.text}</span>
         </span>
       ))}
-      <div className={s.track}>
-        <MiniTrack
-          stations={card.track.stations}
-          removed={card.category === "Removed"}
-          {...(p.trackNotKnown ? { notKnown: p.trackNotKnown } : {})}
-        />
-      </div>
+      <PrTracks track={card.itemTrack} />
       <TasksLine
         card={card}
         {...(p.tasks ? { tasks: p.tasks } : {})}
@@ -280,7 +272,7 @@ function CompactFace(p: WorkItemCardProps) {
         <StateDot state={state} />
       </div>
       <div className={cx(s.line, s.compactSignals)}>
-        <MiniTrack compact stations={card.track.stations} removed={card.category === "Removed"} />
+        <PrTracksCompact track={card.itemTrack} />
         {card.blockers.length > 0 ? (
           <span
             className={cx(s.signal, card.blockers.some((b) => b.yourMove) && s.yourMove)}
@@ -311,7 +303,7 @@ function CompactFace(p: WorkItemCardProps) {
 
 /**
  * A work item as a card, drawn from the shared model (018 FR-002). The shell (tone, frame, density
- * morph) is WorkCard; the parts are StateButton, TeamBadge, MetaBadge, MiniTrack and the tasks line.
+ * morph) is WorkCard; the parts are StateButton, TeamBadge, MetaBadge, the PR tracks (PrTracks) and the tasks line.
  * The root carries the right-click target (`data-id`, `data-level`, `data-type-name`, 017), which
  * every part inside inherits.
  */

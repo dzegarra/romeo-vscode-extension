@@ -1,4 +1,5 @@
 import { buildTeamPalette, parseTeamColors } from "./teamColors";
+import { buildItemTrack } from "../track/itemTrack";
 import { formatMoment } from "../track/stationDates";
 import { describe, expect, it } from "vitest";
 import { listOf } from "../../../test/support/myWorkFixtures";
@@ -8,7 +9,6 @@ import { allCards } from "../../store/sidebarFacts";
 import type { WorkItemCard } from "../myWork/model";
 import { NO_PULL_REQUEST_FACTS, known, UNKNOWN } from "../sidebar/inputs";
 import { AS_OF, branchFacts, pullRequest } from "../sidebar/testing/facts";
-import { buildTrack } from "../track/track";
 import {
   asleepOfCard,
   buildWorkItemCard,
@@ -51,20 +51,11 @@ describe("buildWorkItemCard on the four processes (018 FR-001, FR-002)", () => {
         expect(m.fold.filter((r) => r.kind === "task")).toHaveLength(
           card.rows.filter((r) => r.category !== "Removed").length,
         );
-        expect(m.track.stations).toHaveLength(6);
+        expect(m.itemTrack.prs).toEqual([]);
         expect(m.asleep).toBeUndefined();
       }
     },
   );
-
-  it.each(SLUGS)("%s: the track is core/track's, with its caption", (slug) => {
-    const card = cards(slug)[0]!;
-    const track = buildTrack(input(slug, card));
-    expect(buildWorkItemCard(input(slug, card)).track).toEqual({
-      stations: track.stations,
-      caption: track.caption,
-    });
-  });
 
   it("the assignee: name, person key and uniqueName; none is unassigned", () => {
     const card = cards("agile")[0]!;
@@ -336,6 +327,81 @@ describe("your move and the tone (FR-001)", () => {
     expect(m.yourMove).toBe(false);
   });
 
+  describe("the item track and the next step (038 US1, US2)", () => {
+    const agileCard = () => ({ ...cards("agile")[0]!, category: "InProgress" as const });
+    const modelOf = (prs: ReturnType<typeof pullRequest>[], card = agileCard()) =>
+      buildWorkItemCard(
+        input(
+          "agile",
+          { ...card, pullRequestRefs: prs.map((p) => ({ repoId: p.repoId, id: p.id })) },
+          {
+            pullRequests: {
+              mine: known(
+                prs.filter((p) => p.mine),
+                AS_OF,
+              ),
+              linked: known(Object.fromEntries(prs.map((p) => [p.key, p])), AS_OF),
+            },
+          },
+        ),
+      );
+
+    it("US1: a CI-failed active PR and a draft: two tracks", () => {
+      const m = modelOf([
+        pullRequest({ id: 124, isDraft: true, publishedAt: undefined, statusId: "draft" }),
+        pullRequest({ id: 123, ci: "failed" }),
+      ]);
+      expect(m.itemTrack.prs.map((p) => [p.id, p.status])).toEqual([
+        [123, "active"],
+        [124, "draft"],
+      ]);
+      expect(m.itemTrack.more).toBe(0);
+    });
+
+    it("only merged PRs: '2 merged' and no track", () => {
+      const done = (id: number) =>
+        pullRequest({ id, status: "completed", closedAt: "2026-11-14T10:00:00Z" });
+      const m = modelOf([done(1), done(2)]);
+      expect(m.itemTrack.prs).toEqual([]);
+      expect(m.itemTrack.merged).toBe(2);
+    });
+
+    it("more than 3 open PRs: the first 3 and '+N more'", () => {
+      const m = modelOf([1, 2, 3, 4, 5].map((id) => pullRequest({ id })));
+      expect(m.itemTrack.prs).toHaveLength(3);
+      expect(m.itemTrack.open).toBe(5);
+      expect(m.itemTrack.more).toBe(2);
+    });
+
+    it("US2: 'Fix CI · !123' is the user's move: amber", () => {
+      const m = modelOf([pullRequest({ id: 123, ci: "failed" })]);
+      expect(m.itemTrack.next?.text).toBe("Fix CI · !123");
+      expect(m.yourMove).toBe(true);
+      expect(m.tone).toBe("amber");
+    });
+
+    it("an item reopened after its merge is not the user's move", () => {
+      const card = {
+        ...agileCard(),
+        state: "Active",
+        fields: { "Microsoft.VSTS.Common.StateChangeDate": "2099-01-01T00:00:00Z" },
+      };
+      const m = modelOf(
+        [pullRequest({ id: 7, status: "completed", closedAt: "2026-11-14T10:00:00Z" })],
+        card,
+      );
+      expect(m.itemTrack.next?.kind).toBe("reopened");
+      expect(m.yourMove).toBe(false);
+      expect(m.tone).toBe("amber");
+    });
+
+    it("no next step: the tone comes from the category", () => {
+      const m = buildWorkItemCard(input("agile", { ...agileCard(), category: "Completed" }));
+      expect(m.itemTrack.next).toBeUndefined();
+      expect(m.tone).toBe("green");
+    });
+  });
+
   it("a Completed item is faded and green", () => {
     const card: WorkItemCard = { ...cards("agile")[0]!, category: "Completed" };
     const m = buildWorkItemCard(input("agile", card));
@@ -499,21 +565,25 @@ describe("segment dates (021 FR-013)", () => {
       createdAt: new Date(2026, 11, 3, 14, 30).toISOString(),
       closedAt: new Date(2026, 11, 4, 8, 0).toISOString(),
     });
-    const m = buildWorkItemCard(
-      input(
-        "agile",
-        { ...card, pullRequestRefs: [ref] },
-        {
-          pullRequests: { mine: known([pr], AS_OF), linked: known({ [pr.key]: pr }, AS_OF) },
-        },
-      ),
+    const i = input(
+      "agile",
+      { ...card, pullRequestRefs: [ref] },
+      { pullRequests: { mine: known([pr], AS_OF), linked: known({ [pr.key]: pr }, AS_OF) } },
     );
-    const by = Object.fromEntries(m.track.stations.map((s) => [s.id, s.date]));
-    expect(by).toMatchObject({ pullRequest: "Thu 3 Dec 14:30", done: "Fri 4 Dec 08:00" });
+    const t = buildItemTrack({
+      card: i.card,
+      process: i.process,
+      pullRequests: i.pullRequests,
+      branches: i.branches,
+    });
+    const by = Object.fromEntries(t.prs[0]!.stations.map((s) => [s.id, s.date]));
+    expect(by).toMatchObject({ pullRequest: "Thu 3 Dec 14:30", merged: "Fri 4 Dec 08:00" });
     expect(by["branch"]).toBeUndefined();
     expect(by["ci"]).toBeUndefined();
     expect(
-      buildWorkItemCard(input("agile", card)).track.stations.every((s) => s.date === undefined),
+      buildWorkItemCard(input("agile", card)).itemTrack.prs.every((p) =>
+        p.stations.every((s) => s.date === undefined),
+      ),
     ).toBe(true);
   });
 });

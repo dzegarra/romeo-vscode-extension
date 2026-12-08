@@ -104,44 +104,13 @@
   }
 }
 
-/* The status line: the strip, the status glyph and what holds the pull request. */
+/* The status line: the TrackBars of the pull request (038), a hairline above. */
 .status {
-  --part: var(--fg-muted);
-  gap: var(--space-2);
   padding-top: var(--space-1\.5);
   border-top: 1px solid var(--hairline);
 }
-.danger {
-  --part: var(--danger);
-}
-.warn {
-  --part: var(--warning-fg);
-}
-.ready {
-  --part: var(--success);
-}
-.pending {
-  --part: var(--fg-muted);
-}
-.tone {
-  color: var(--part);
-}
-.statusIcon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  margin: -2px 0;
-  border-radius: var(--radius-sm);
-  color: var(--part);
-}
-.statusText {
-  display: flex;
+.status > * {
   flex: 1 1 0;
-  align-items: center;
-  gap: var(--space-1\.5);
   min-width: 0;
 }
 /* Next: "Next" and the steps, wrapping; the card's own gap (--space-1.5) sets the distance from the status. */

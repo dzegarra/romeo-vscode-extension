@@ -11,18 +11,15 @@ export interface TrackBarsProps {
   label: string;
   /** The name of each station under its segment: none, the short ones (a card), or the full ones. */
   names?: "none" | "short" | "full";
-  /** What the track does not show when several PRs are open at once: "+1 PR". */
-  more?: string;
   /** The facts are not known: the segments are not reached and the line says why ("links not read"). */
   notKnown?: string;
-  /** The work item was removed: grey segments, and the line says Done, then removed. */
-  removed?: boolean;
 }
 
 const STATE_CLASS: Record<StationState, string | undefined> = {
   passed: s.passed,
   inFlight: s.inFlight,
   yourMove: s.yourMove,
+  attention: s.yourMove,
   broken: s.broken,
   notReached: undefined,
 };
@@ -31,20 +28,14 @@ const TEXT_CLASS: Record<StationState, string | undefined> = {
   passed: undefined,
   inFlight: s.textInFlight,
   yourMove: s.textYourMove,
+  attention: s.textYourMove,
   broken: s.textBroken,
   notReached: undefined,
 };
 
-/** The six stations: one segment each, then the station to look at in words. */
-export function TrackBars({
-  stations,
-  label,
-  names = "none",
-  more,
-  notKnown,
-  removed,
-}: TrackBarsProps) {
-  const grey = !!notKnown || !!removed;
+/** The six stations of a PR: one segment each, the names, then the station to look at in words. */
+export function TrackBars({ stations, label, names = "none", notKnown }: TrackBarsProps) {
+  const grey = !!notKnown;
   const current = grey ? undefined : currentStation(stations);
   const nameOf = names === "short" ? SHORT_NAMES : FULL_NAMES;
   return (
@@ -73,13 +64,7 @@ export function TrackBars({
           ))}
         </ol>
       ) : null}
-      <TrackCaption
-        current={current}
-        stations={stations}
-        more={more}
-        notKnown={notKnown}
-        removed={removed}
-      />
+      <TrackCaption current={current} stations={stations} notKnown={notKnown} />
     </div>
   );
 }

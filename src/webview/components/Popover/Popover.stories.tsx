@@ -1,7 +1,7 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { buildChain } from "../../../core/cards/hoverCard.ts";
-import { IN_REVIEW } from "../TrackBars/storyTracks.ts";
+import { TWO_OPEN } from "../WorkItemCard/storyCards.ts";
 import frames from "./PopoverStories.module.css";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
@@ -26,7 +26,7 @@ const base: WorkItemHoverCardProps = {
   title: "Pay with a saved card",
   team: { name: "Checkout", initials: "CHE", colour: 2 },
   assignee: { name: "User 2" },
-  stations: IN_REVIEW,
+  track: TWO_OPEN.itemTrack,
   onOpen: () => {},
 };
 

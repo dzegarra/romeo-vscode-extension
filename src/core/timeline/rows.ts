@@ -1,10 +1,10 @@
 import type { PullRequestAnswer } from "../answers";
 import type { WorkItemCard, MyWorkList, TaskRow } from "../myWork/model";
+import { STATE_CHANGE_DATE } from "../myWork/fields";
 import type { ProcessModel } from "../process/model";
 import { isClosed, stateInfo } from "../process/stateCategory";
 import { NO_PULL_REQUEST_FACTS } from "../sidebar/inputs";
-import { STATION_NAMES } from "../track/stations";
-import { buildTrack } from "../track/track";
+import { buildItemTrack, type ItemTrack } from "../track/itemTrack";
 import type { Sprint, Team } from "../sprints/model";
 import { asleepOf, markAsleep } from "./asleep";
 import { axisPosition } from "./axis";
@@ -19,7 +19,7 @@ import { pullRequestPhases } from "./phases";
 import { linkTone } from "../team/links";
 import type { SectionEntry } from "./sections";
 import { stateSpans, taskNotStartedLook, taskTimes } from "./states";
-import type { AxisDay, Footer, RowLabel, SideInfo, TimelineRow } from "./types";
+import type { AxisDay, Footer, HoverTrack, RowLabel, SideInfo, TimelineRow } from "./types";
 import type { ViewModelInput } from "./viewModel";
 
 // The rows of an item (014 US1, US2), shared by Mine and by the others' sections of the whole
@@ -41,7 +41,15 @@ export interface RowMode {
 
 export { hex };
 
-const BARE_STATIONS: ReadonlySet<string> = new Set(Object.values(STATION_NAMES));
+/** The hover's track, cut like the card's: the open PRs, 3 at most, and how many more (FR-004). */
+function cutTrack(t: ItemTrack): HoverTrack {
+  const open = t.prs.filter((p) => p.status !== "completed");
+  return { ...t, prs: open.slice(0, 3), more: Math.max(0, open.length - 3) };
+}
+
+/** The branch hint as the "next" line says it: "Branch · no branch yet", "Branch · feature/x". */
+const hintLine = (hint: string): string =>
+  `Branch · ${/^(No branch yet|Local branch|Branch pushed)$/.test(hint) ? hint.toLowerCase() : hint}`;
 
 export interface Listed {
   card: WorkItemCard;
@@ -142,11 +150,11 @@ export function childrenOf(
     });
     if (times.activatedAt === undefined && t.category !== "Proposed") {
       // No history: the state change date is the best guess.
-      const changed = ms(text(t.id, "System.StateChangeDate"));
+      const changed = ms(text(t.id, STATE_CHANGE_DATE));
       if (changed !== undefined) times.activatedAt = changed;
     }
     if (t.category === "Completed" && times.closedAt === undefined) {
-      const changed = ms(text(t.id, "System.StateChangeDate"));
+      const changed = ms(text(t.id, STATE_CHANGE_DATE));
       if (changed !== undefined) times.closedAt = changed;
     }
     return times;
@@ -214,9 +222,9 @@ export function childrenOf(
       ...(data?.commits ? { firstCommit: commitTimes(data.commits)[0] } : {}),
       ...(taskTimesOf.activatedAt !== undefined ? { taskActivated: taskTimesOf.activatedAt } : {}),
       ...(!task &&
-      ms(text(card.id, "System.StateChangeDate")) !== undefined &&
+      ms(text(card.id, STATE_CHANGE_DATE)) !== undefined &&
       card.category === "InProgress"
-        ? { workItemActivated: ms(text(card.id, "System.StateChangeDate"))! }
+        ? { workItemActivated: ms(text(card.id, STATE_CHANGE_DATE))! }
         : {}),
     });
     const phases = pullRequestPhases(
@@ -394,9 +402,7 @@ export function rowEntries(
     const states = stateSpans({
       type: card.type,
       state: card.state,
-      ...(text("System.StateChangeDate")
-        ? { stateChangedAt: text("System.StateChangeDate")! }
-        : {}),
+      ...(text(STATE_CHANGE_DATE) ? { stateChangedAt: text(STATE_CHANGE_DATE)! } : {}),
       ...(text("System.CreatedDate") ? { createdAt: text("System.CreatedDate")! } : {}),
       ...(updates ? { updates } : {}),
       model: process,
@@ -429,23 +435,32 @@ export function rowEntries(
         ref: refOf(card, process),
       });
     // The next step is the user's own business: another person's row has none (FR-010).
-    const track = mode
+    const itemTrack = mode
       ? undefined
-      : buildTrack({
+      : buildItemTrack({
           card,
-          process,
           pullRequests: input.pullRequests ?? NO_PULL_REQUEST_FACTS,
           branches: input.branches,
+          process,
+          resolvedCountsAsDone: input.resolvedCountsAsDone === true,
         });
-    const lookAt = track?.stations.find((s) => s.id === track.lookAt);
-    const showNext =
-      track !== undefined && !closed && track.caption !== "" && !BARE_STATIONS.has(track.caption);
-    const tone: NonNullable<RowLabel["next"]>["tone"] =
-      lookAt?.state === "yourMove"
-        ? "yourMove"
-        : lookAt?.state === "notReached"
-          ? "notReached"
-          : "inFlight";
+    // The next line: the next step, else the branch hint of a started item with no PR (038 FR-008).
+    const next: RowLabel["next"] | undefined =
+      itemTrack === undefined || closed
+        ? undefined
+        : itemTrack.next
+          ? {
+              text: itemTrack.next.text,
+              tone:
+                itemTrack.next.yourMove || itemTrack.next.kind === "reopened"
+                  ? "yourMove"
+                  : "inFlight",
+            }
+          : itemTrack.hint
+            ? { text: hintLine(itemTrack.hint), tone: "notReached" }
+            : undefined;
+    const showNext = next !== undefined;
+    const tone = next?.tone;
 
     const chain = chainOf(
       card,
@@ -473,11 +488,11 @@ export function rowEntries(
               },
             }
           : {}),
-        ...(track ? { stations: track.stations } : {}),
+        ...(itemTrack ? { track: cutTrack(itemTrack) } : {}),
         sprint: sprint.name,
         ...(chain ? { chain } : {}),
       },
-      ...(showNext && track ? { next: { text: track.caption, tone } } : {}),
+      ...(next ? { next } : {}),
       ...(!mode && ctx.here(card) ? { here: true } : {}),
       ...(ctx.drawnTeams.length >= 2 ? { team: owners.map((t) => t.name).join(", ") } : {}),
       ...(ctx.drawnTeams.length >= 2 && owners.length === 1 && owners[0]

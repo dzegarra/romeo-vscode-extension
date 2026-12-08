@@ -212,32 +212,13 @@
         "name": "User 1",
         "personKey": "user.subject-1"
        },
-       "stations": [
-        {
-         "id": "branch",
-         "state": "passed"
-        },
-        {
-         "id": "pullRequest",
-         "state": "notReached"
-        },
-        {
-         "id": "ci",
-         "state": "notReached"
-        },
-        {
-         "id": "review",
-         "state": "notReached"
-        },
-        {
-         "id": "readyToMerge",
-         "state": "notReached"
-        },
-        {
-         "id": "done",
-         "state": "notReached"
-        }
-       ],
+       "track": {
+        "prs": [],
+        "open": 0,
+        "merged": 0,
+        "notKnown": true,
+        "more": 0
+       },
        "sprint": "Iteration 2",
        "chain": {
         "lines": [
@@ -384,33 +365,13 @@
         "name": "User 1",
         "personKey": "user.subject-1"
        },
-       "stations": [
-        {
-         "id": "branch",
-         "state": "notReached",
-         "lead": "no branch yet"
-        },
-        {
-         "id": "pullRequest",
-         "state": "notReached"
-        },
-        {
-         "id": "ci",
-         "state": "notReached"
-        },
-        {
-         "id": "review",
-         "state": "notReached"
-        },
-        {
-         "id": "readyToMerge",
-         "state": "notReached"
-        },
-        {
-         "id": "done",
-         "state": "notReached"
-        }
-       ],
+       "track": {
+        "prs": [],
+        "open": 0,
+        "merged": 0,
+        "hint": "No branch yet",
+        "more": 0
+       },
        "sprint": "Iteration 2"
       },
       "next": {
@@ -457,32 +418,13 @@
         "name": "User 1",
         "personKey": "user.subject-1"
        },
-       "stations": [
-        {
-         "id": "branch",
-         "state": "passed"
-        },
-        {
-         "id": "pullRequest",
-         "state": "notReached"
-        },
-        {
-         "id": "ci",
-         "state": "notReached"
-        },
-        {
-         "id": "review",
-         "state": "notReached"
-        },
-        {
-         "id": "readyToMerge",
-         "state": "notReached"
-        },
-        {
-         "id": "done",
-         "state": "passed"
-        }
-       ],
+       "track": {
+        "prs": [],
+        "open": 0,
+        "merged": 0,
+        "notKnown": true,
+        "more": 0
+       },
        "sprint": "Iteration 2",
        "chain": {
         "lines": [
@@ -686,32 +628,13 @@
         "name": "User 1",
         "personKey": "user.subject-1"
        },
-       "stations": [
-        {
-         "id": "branch",
-         "state": "passed"
-        },
-        {
-         "id": "pullRequest",
-         "state": "notReached"
-        },
-        {
-         "id": "ci",
-         "state": "notReached"
-        },
-        {
-         "id": "review",
-         "state": "notReached"
-        },
-        {
-         "id": "readyToMerge",
-         "state": "notReached"
-        },
-        {
-         "id": "done",
-         "state": "passed"
-        }
-       ],
+       "track": {
+        "prs": [],
+        "open": 0,
+        "merged": 0,
+        "notKnown": true,
+        "more": 0
+       },
        "sprint": "Iteration 2"
       }
      },

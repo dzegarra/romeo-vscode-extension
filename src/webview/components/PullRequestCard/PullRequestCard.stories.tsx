@@ -4,6 +4,7 @@ import { COMPLETED_PR, SCRUM_PRS } from "../../../../design/data.ts";
 import type { CardCiRun } from "../../../core/ci/runFoot.ts";
 import type { CardReviewer, CardVote } from "../../../core/cards/models.ts";
 import { designCardOf, designPropsOf, designStations } from "../../myWork/prCardDesign.ts";
+import { PHASES } from "../PhaseTimeline/phasesFixture.ts";
 import { componentDocs, inList, inTree, width } from "../storyFrames.tsx";
 import { cardProps, NORMAL } from "../WorkItemCard/storyCards.ts";
 import { PullRequestCard, type LinkedEntry, type LinkedWorkItem } from "./PullRequestCard.tsx";
@@ -170,7 +171,14 @@ export const MineReady: Story = { args: props(ready) };
 export const MineAutoComplete: Story = { args: props({ ...auto!, autoComplete: true }) };
 /** A draft nobody reviews yet: "no reviewers yet". */
 export const MineDraftNoReviewers: Story = { args: props(draft) };
+/** Merged, its phases not read (or the read failed): the stations, all passed. */
 export const Merged: Story = { args: props(COMPLETED_PR) };
+/** Merged and unfolded: the timeline of its phases replaces the stations. */
+export const MergedTimeline: Story = { args: { ...props(COMPLETED_PR), phases: PHASES } };
+/** Merged, unfolded, its threads being read: a skeleton where the timeline goes. */
+export const MergedTimelineLoading: Story = {
+  args: { ...props(COMPLETED_PR), phasesPending: true },
+};
 /** The card of a worktree branch, and one with no work item card on the page (draws only what is known). */
 export const HereWorktree: Story = {
   args: props(waiting, { hereKind: "worktree" }),

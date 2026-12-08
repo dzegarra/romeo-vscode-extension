@@ -928,39 +928,52 @@ describe("the behind part and the completed threads (020 FR-012, SC-002)", () =>
     ).toBeUndefined();
   });
 
-  it("the threads of a completed PR are read once and kept", async () => {
+  it("the threads of a completed PR are read only when asked, once, and kept", async () => {
     const { store, calls, tick } = rig();
     const ids = completed.filter((p) => p.createdBy.id === ME).map((p) => p.pullRequestId);
     expect(ids.length).toBeGreaterThan(0);
-    await store.refresh({ ...tab(true), readCompletedThreads: true });
-    for (const id of ids) expect(calls.threads.filter((t) => t === id)).toHaveLength(1);
+    await store.refresh(tab(true));
+    expect(calls.threads.some((t) => ids.includes(t))).toBe(false);
     const key = prKey(completed[0]!.repository.id, ids[0]!);
+    expect(await store.readCompletedThreadsOf("org", key)).toBe(true);
     expect(store.completedThreadsOf(key)).toBeDefined();
     tick(60 * 60_000);
-    await store.refresh({ ...tab(true), readCompletedThreads: true });
+    await store.refresh(tab(true));
     await store.rereadStale();
-    for (const id of ids) expect(calls.threads.filter((t) => t === id)).toHaveLength(1);
+    expect(await store.readCompletedThreadsOf("org", key)).toBe(false);
+    expect(calls.threads.filter((t) => t === ids[0])).toHaveLength(1);
+    for (const id of ids.slice(1)) expect(calls.threads).not.toContain(id);
   });
 
-  it("only the completed PRs within the Completed period have their threads read (FR-012)", async () => {
-    const { store, calls } = rig();
-    const mine = completed.filter((p) => p.createdBy.id === ME);
-    await store.refresh({ ...tab(true), readCompletedThreads: true, completedThreadsWithinMs: 1 });
-    for (const p of mine) expect(calls.threads).not.toContain(p.pullRequestId);
-    await store.refresh({
-      ...tab(true),
-      readCompletedThreads: true,
-      completedThreadsWithinMs: 365 * 86_400_000,
+  it("a failed read of completed threads is marked, and asked again on demand", async () => {
+    let fail = true;
+    const { store, calls } = rig({
+      threads: async (_o, _r, id) => {
+        calls.threads.push(id);
+        if (fail) throw new AzdoError("http", "boom", 500);
+        return [];
+      },
     });
-    for (const p of mine)
-      expect(calls.threads.filter((t) => t === p.pullRequestId)).toHaveLength(1);
+    await store.refresh(tab(true));
+    const pr = completed.find((p) => p.createdBy.id === ME)!;
+    const key = prKey(pr.repository.id, pr.pullRequestId);
+    expect(await store.readCompletedThreadsOf("org", key)).toBe(true);
+    expect(store.completedThreadsFailed(key)).toBe(true);
+    fail = false;
+    expect(await store.readCompletedThreadsOf("org", key)).toBe(true);
+    expect(store.completedThreadsFailed(key)).toBe(false);
+    expect(store.completedThreadsOf(key)).toEqual([]);
   });
 
-  it("completed threads are not read unless asked", async () => {
+  it("an active PR's threads are not read as a completed one", async () => {
     const { store, calls } = rig();
     await store.refresh(tab(true));
-    const ids = completed.map((p) => p.pullRequestId);
-    expect(calls.threads.some((t) => ids.includes(t))).toBe(false);
+    const pr = active[0]!;
+    const before = calls.threads.length;
+    expect(
+      await store.readCompletedThreadsOf("org", prKey(pr.repository.id, pr.pullRequestId)),
+    ).toBe(false);
+    expect(calls.threads).toHaveLength(before);
   });
 });
 

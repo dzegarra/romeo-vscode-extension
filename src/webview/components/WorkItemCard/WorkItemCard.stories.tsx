@@ -9,9 +9,17 @@ import {
   NORMAL,
   foldPr,
   lonePr,
+  MORE_THAN_THREE,
+  NOT_KNOWN,
+  ONE_OPEN,
+  ONLY_MERGED,
+  OPEN_AND_MERGED,
+  REOPENED,
+  TWO_OPEN,
   UNKNOWN_STATE,
   YOUR_MOVE,
   cardProps,
+  hintOf,
 } from "./storyCards.ts";
 import { WorkItemCard } from "./WorkItemCard.tsx";
 
@@ -48,13 +56,26 @@ export const Removed: Story = {
     faded: true,
   }),
 };
-/** A state the process no longer has: a dashed pill; the strip says the links were not read. */
+/** A state the process no longer has: a dashed pill; the track says the links were not read. */
 export const UnknownState: Story = {
-  args: {
-    ...cardProps(UNKNOWN_STATE, { state: "Ready for QA", category: "Unknown" }),
-    trackNotKnown: "links not read",
-  },
+  args: cardProps(UNKNOWN_STATE, { state: "Ready for QA", category: "Unknown", ...NOT_KNOWN }),
 };
+/** 038: one quiet row per open PR (id, bars, station), then the caption naming the next step. */
+export const OneOpenPr: Story = { args: cardProps(NORMAL, ONE_OPEN) };
+/** 038: two open PRs at different stations; the caption names the most urgent action. */
+export const TwoOpenPrs: Story = { args: cardProps(NORMAL, TWO_OPEN) };
+/** 038: one open PR in flight and two merged. */
+export const OpenAndMerged: Story = { args: cardProps(NORMAL, OPEN_AND_MERGED) };
+/** 038: every PR merged, the item still in its first state: Finish. */
+export const OnlyMerged: Story = { args: cardProps(NORMAL, ONLY_MERGED) };
+/** 038: moved back after its merge: "Reopened after merge" in the warning colour. */
+export const ReopenedAfterMerge: Story = { args: cardProps(NORMAL, REOPENED) };
+/** 038: a started item with no PR says how far its branch got. */
+export const NoBranchYet: Story = { args: cardProps(NORMAL, hintOf("No branch yet")) };
+export const LocalBranch: Story = { args: cardProps(NORMAL, hintOf("Local branch")) };
+export const PushedBranch: Story = { args: cardProps(NORMAL, hintOf("feature/team-cache")) };
+/** 038: three PRs drawn of five, "+2 more". */
+export const MoreThanThreeOpen: Story = { args: cardProps(NORMAL, MORE_THAN_THREE) };
 /** The first row of the Now queue: the amber double frame. */
 export const Current: Story = { args: cardProps(YOUR_MOVE, { current: true }) };
 /** What is in the way: a blocking tag, a duplicate, and a predecessor that is not done. */
@@ -131,6 +152,18 @@ export const CompactHead: Story = {
     ...cardProps(NORMAL, { here: true, hereKind: "current", priority: "1" }),
     density: "compact",
   },
+};
+export const CompactTwoOpenPrs: Story = {
+  args: { ...cardProps(NORMAL, TWO_OPEN), density: "compact" },
+};
+export const CompactOpenAndMerged: Story = {
+  args: { ...cardProps(NORMAL, OPEN_AND_MERGED), density: "compact" },
+};
+export const CompactReopened: Story = {
+  args: { ...cardProps(NORMAL, REOPENED), density: "compact" },
+};
+export const CompactNoBranchYet: Story = {
+  args: { ...cardProps(NORMAL, hintOf("No branch yet")), density: "compact" },
 };
 export const CompactYourMove: Story = { args: { ...cardProps(YOUR_MOVE), density: "compact" } };
 export const CompactUnknownState: Story = {

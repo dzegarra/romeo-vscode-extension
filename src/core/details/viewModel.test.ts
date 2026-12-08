@@ -41,7 +41,6 @@ describe("buildDetailsViewModel", () => {
     const m = buildDetailsViewModel(inputsOf(slug));
     expect(m.status).toBe("ready");
     expect(m).toMatchObject(empty);
-    expect(m.track).toBeUndefined();
     expect(m.header).toMatchObject({ id: inputsOf(slug).item!.id });
     expect(m.stateBar?.states.some((s) => s.current)).toBe(true);
     // No form: one plain group with what the item has (created and changed), no area or iteration.
@@ -53,7 +52,7 @@ describe("buildDetailsViewModel", () => {
     expect(m.rev).toBe(inputsOf(slug).item!.rev);
   });
 
-  it("a listed item has the track and actions of 010's rules; a not-listed one has neither", () => {
+  it("a listed item has the actions of 010's rules; a not-listed one has none", () => {
     const listed = buildDetailsViewModel(
       inputsOf("agile", {
         card: {
@@ -63,10 +62,8 @@ describe("buildDetailsViewModel", () => {
         },
       }),
     );
-    expect(listed.track?.stations).toHaveLength(6);
     expect(listed.actions.primary).toEqual({ action: "createBranch" });
     const plain = buildDetailsViewModel(inputsOf("agile"));
-    expect(plain.track).toBeUndefined();
     expect(plain.actions).toEqual({ more: ["reload"] });
   });
 

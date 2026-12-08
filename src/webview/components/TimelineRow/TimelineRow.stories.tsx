@@ -7,6 +7,7 @@ import type { TimelineRow as Row } from "../../../core/timeline/types.ts";
 import { DEFAULT_DAY_WIDTH, gridVars } from "../TimelineAxis/grid.ts";
 import { Button } from "../Button/Button.tsx";
 import { DaysOffLayer } from "../TimelineAxis/TimelineAxis.tsx";
+import { OPEN_AND_MERGED, REOPENED, TWO_OPEN } from "../WorkItemCard/storyCards.ts";
 import { TimelineRow } from "./TimelineRow.tsx";
 
 const meta = {
@@ -199,6 +200,71 @@ export const ReviewCompact: Story = {
 };
 export const Normal: Story = {
   args: { ...base, row: item(124, "Export the sprint report as CSV") },
+};
+/** 038: the next line is the card's caption: the user's move is amber; the hover holds the PR rows. */
+const nextRow = (
+  id: number,
+  title: string,
+  next: NonNullable<Row["label"]["next"]>,
+  track?: typeof TWO_OPEN.itemTrack,
+): Row => {
+  const row = item(id, title);
+  return { ...row, label: { ...row.label, title, next, ...(track ? { hover: { track } } : {}) } };
+};
+export const NextYourMove: Story = {
+  args: {
+    ...base,
+    row: nextRow(
+      125,
+      "Split the CSV export into pages",
+      { text: "Fix CI · !123", tone: "yourMove" },
+      TWO_OPEN.itemTrack,
+    ),
+  },
+};
+/** In flight: muted, with the PR number. */
+export const NextInFlight: Story = {
+  args: {
+    ...base,
+    row: nextRow(
+      126,
+      "Retry webhooks that time out",
+      { text: "CI · running · !126", tone: "inFlight" },
+      OPEN_AND_MERGED.itemTrack,
+    ),
+  },
+};
+/** Moved back after its merge: the warning colour, nobody's move. */
+export const NextReopened: Story = {
+  args: {
+    ...base,
+    row: nextRow(
+      127,
+      "Keep the column order after a refresh",
+      { text: "Reopened after merge", tone: "yourMove" },
+      REOPENED.itemTrack,
+    ),
+  },
+};
+/** A started item with no PR: its branch hint, in the not-reached colour. */
+export const NextBranchHint: Story = {
+  args: {
+    ...base,
+    row: nextRow(128, "Add a filter by tag", {
+      text: "Branch · no branch yet",
+      tone: "notReached",
+    }),
+  },
+};
+export const NextYourMoveCompact: Story = {
+  args: {
+    ...base,
+    density: "compact",
+    row: nextRow(125, "Split the CSV export into pages", {
+      text: "Fix CI · !123",
+      tone: "yourMove",
+    }),
+  },
 };
 /** Two or more iterations are drawn: the sprint chip comes first on line 2. */
 export const WithSprint: Story = {

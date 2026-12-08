@@ -169,7 +169,6 @@ import { RefreshSchedule } from "./core/freshness/schedule";
 import { sprintCounts } from "./azdo/endpoints/analytics";
 import { queryIds } from "./azdo/endpoints/wiql";
 import type { PrNoteSource } from "./core/pullRequests/notes";
-import { periodWindowMs } from "./core/sidebar/prOptions";
 import { buildSidebarViewModel, linkedKindOf } from "./core/sidebar/viewModel";
 import { teamPlan } from "./core/myWork/boardVisibility";
 import { localDate } from "./core/sprints/workingDays";
@@ -656,16 +655,12 @@ export function activate(context: vscode.ExtensionContext): void {
       const list = myWork.state;
       if (!ready || list.kind !== "ready") return undefined;
       const { org, project, projectId } = ready.connection;
-      const { completedPeriod } = prOptions();
       return {
         connection: { org, project, projectId },
         meId: ready.me.id,
         cards: allCards(list.data.list),
         git: gitState.state,
         prsTabVisible,
-        // The phases of my completed PRs shown (020 FR-011): their threads, once each.
-        readCompletedThreads: completedPeriod !== "hidden",
-        completedThreadsWithinMs: periodWindowMs(completedPeriod),
         // 025: the PR rules and the branch policy check, over what is held: no request of their own.
         rules: {
           settings: rulesStore.settings.pullRequests,
@@ -2197,6 +2192,7 @@ export function activate(context: vscode.ExtensionContext): void {
       prNotes,
       runsOf: (id: number) => prRunsStore.runsOf(id),
       completedThreadsOf: (key: string) => pullRequests.completedThreadsOf(key),
+      completedThreadsFailed: (key: string) => pullRequests.completedThreadsFailed(key),
       reviewOverdueDays: reviewOverdueDays(),
       reviewDueSoonHours: reviewDueSoonHours(),
       coverageThresholds: coverageThresholds(),
@@ -2398,6 +2394,11 @@ export function activate(context: vscode.ExtensionContext): void {
       case "readLinked":
         // The hover card of a linked item the page lacks opened: one read (the store keeps the rest).
         if (ready) await linkedItems.readOne(ready.connection.org, m.id);
+        return;
+      case "readPrPhases":
+        // A merged PR card was unfolded: the threads of its timeline, once (020 FR-011).
+        if (ready && (await pullRequests.readCompletedThreadsOf(ready.connection.org, m.key)))
+          render();
         return;
       case "openPullRequest":
       case "copyPullRequestLink": {

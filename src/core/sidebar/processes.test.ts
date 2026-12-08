@@ -9,7 +9,7 @@ import { applyFilters } from "./filters";
 import { isFinish } from "./finish";
 import { known, type PullRequestFact } from "./inputs";
 import { AS_OF, branchFacts, pullRequest } from "./testing/facts";
-import { buildTrack } from "../track/track";
+import { buildItemTrack } from "../track/itemTrack";
 
 // The same sidebar on every process (010 story 6, T061): what the sidebar shows is read from the
 // recorded process of each project (constitution I), so the rules hold on Basic, Agile, Scrum,
@@ -56,7 +56,7 @@ const under = (slug: ProjectSlug, card: WorkItemCard) =>
   isFinish(mergedWork(card), processModelOf(slug), linked);
 
 const trackOf = (slug: ProjectSlug, card: WorkItemCard, withPr = true) =>
-  buildTrack({
+  buildItemTrack({
     card,
     process: processModelOf(slug),
     pullRequests: {
@@ -78,10 +78,10 @@ const closedIds = (slug: ProjectSlug) =>
   listOf(slug).groups.flatMap((g) => [...g.cards.closed, ...g.other.closed].map((c) => c.id));
 
 describe("Basic (project my-basic-project)", () => {
-  it("#2 has a track of six stations", () => {
+  it("#2 is an Issue with a track and no pull request", () => {
     const card = cardOf("basic", 2);
     expect(card.type).toBe("Issue");
-    expect(trackOf("basic", card, false).stations).toHaveLength(6);
+    expect(trackOf("basic", card, false)).toMatchObject({ prs: [], open: 0, merged: 0 });
   });
 
   it("the filters offer no Resolved or Removed state", () => {
@@ -90,12 +90,11 @@ describe("Basic (project my-basic-project)", () => {
     expect(categories).not.toContain("Removed");
   });
 
-  it("Finished is passed only at the Completed state", () => {
+  it("a merged item has a next step at every state but the Completed one", () => {
     const type = processModelOf("basic").types.find((t) => t.name === "Issue")!;
     for (const state of type.states) {
-      const finished = trackOf("basic", at("basic", mergedWork(cardOf("basic", 2)), state.name))
-        .stations[5]!;
-      expect(finished.state === "passed", `${state.name} (${state.category})`).toBe(
+      const next = trackOf("basic", at("basic", mergedWork(cardOf("basic", 2)), state.name)).next;
+      expect(next === undefined, `${state.name} (${state.category})`).toBe(
         state.category === "Completed",
       );
     }
@@ -110,24 +109,24 @@ describe("Agile (project my-agile-project)", () => {
     expect(parent.pullRequestRefs.length).toBeGreaterThan(0);
   });
 
-  it("#20 is a card: its Resolved state does not pass Finished by default", () => {
+  it("#20 is a card: Resolved, merged and past its first state, it has no next step", () => {
     const card = cardOf("agile", 20);
     expect(card.category).toBe("Resolved");
-    expect(trackOf("agile", mergedWork(card)).stations[5]!.state).not.toBe("passed");
-    const done = { ...card, category: "Completed" as const };
-    expect(trackOf("agile", mergedWork(done)).stations[5]!.state).toBe("passed");
+    expect(trackOf("agile", mergedWork(card)).next).toBeUndefined();
   });
 
-  it("a User Story in Resolved is not under finish, and its Finished is in flight", () => {
+  it("a User Story in Resolved is not under finish, and has no next step", () => {
     const story = at("agile", cardOf("agile", 12), "Resolved");
     expect(story.category).toBe("InProgress");
     expect(under("agile", story)).toBe(false);
-    expect(trackOf("agile", mergedWork(story)).stations[5]).toMatchObject({
-      state: "inFlight",
-      lead: "Resolved",
-    });
+    expect(trackOf("agile", mergedWork(story)).next).toBeUndefined();
     // Its first InProgress state, with the same work, is under finish.
     expect(under("agile", at("agile", cardOf("agile", 12), "Active"))).toBe(true);
+    expect(
+      trackOf("agile", mergedWork(at("agile", cardOf("agile", 12), "Active"))).next,
+    ).toMatchObject({
+      kind: "finish",
+    });
   });
 });
 
@@ -136,7 +135,7 @@ describe("Scrum (project my-scrum-project)", () => {
     const card = cardOf("scrum", 33);
     expect(card.type).toBe("Bug");
     expect(card.level).toBe("requirement");
-    expect(trackOf("scrum", card, false).stations).toHaveLength(6);
+    expect(trackOf("scrum", card, false).prs).toEqual([]);
   });
 
   it("the filters offer no Resolved state", () => {
@@ -165,16 +164,13 @@ describe("Custom (project my-custom-project, an inherited Agile)", () => {
     expect(card.state).toBe("In Review");
     expect(card.category).toBe("InProgress");
     expect(under("agile-custom", card)).toBe(false);
-    expect(trackOf("agile-custom", mergedWork(card)).stations[5]).toMatchObject({
-      state: "inFlight",
-      lead: "In Review",
-    });
+    expect(trackOf("agile-custom", mergedWork(card)).next).toBeUndefined();
   });
 
   it("Spike #56 has a track and a type chip", () => {
     const card = cardOf("agile-custom", 56);
     expect(card.type).toBe("Spike");
-    expect(trackOf("agile-custom", card, false).stations).toHaveLength(6);
+    expect(trackOf("agile-custom", card, false).prs).toEqual([]);
     const chip = panelOf("agile-custom").groups.type.find((v) => v.value === "Spike");
     expect(chip?.color).toMatch(/^#[0-9a-f]{6}$/i);
   });
@@ -183,7 +179,7 @@ describe("Custom (project my-custom-project, an inherited Agile)", () => {
     const card = cardOf("agile-custom", 54);
     expect(card.state).toBe("Released");
     expect(card.category).toBe("Completed");
-    expect(trackOf("agile-custom", mergedWork(card)).stations[5]!.state).toBe("passed");
+    expect(trackOf("agile-custom", mergedWork(card)).next).toBeUndefined();
     expect(closedIds("agile-custom")).toContain(54);
   });
 });

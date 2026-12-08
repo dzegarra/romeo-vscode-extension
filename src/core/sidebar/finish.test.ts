@@ -4,7 +4,7 @@ import { processModelOf } from "../../../test/support/processFixtures";
 import type { ProjectSlug } from "../../../test/fixtures";
 import type { TaskRow, WorkItemCard } from "../myWork/model";
 import { allCards } from "../../store/sidebarFacts";
-import { isFinish } from "./finish";
+import { isFinish, movedAfterMerge } from "./finish";
 import { known, UNKNOWN, type PullRequestFact } from "./inputs";
 import { AS_OF, pullRequest } from "./testing/facts";
 
@@ -67,6 +67,32 @@ describe("isFinish (010 T045, research R3)", () => {
       expect(isFinish(at(slug, card, proposed), process, linkedOf(completed))).toBe(true);
     });
   }
+
+  describe("moved after the last merge (a reopened bug, like 62972)", () => {
+    const changedAt = (card: WorkItemCard, when: string): WorkItemCard => ({
+      ...card,
+      fields: { ...card.fields, "Microsoft.VSTS.Common.StateChangeDate": when },
+    });
+    const process = processModelOf("scrum");
+    const base = at("scrum", ready(cardOf("scrum", 24)), "New");
+
+    it("no finish when the state changed after the merge", () => {
+      expect(isFinish(changedAt(base, "2026-11-22T15:48:47Z"), process, linkedOf(completed))).toBe(
+        false,
+      );
+    });
+    it("finish when the state changed before the merge", () => {
+      expect(isFinish(changedAt(base, "2026-11-10T13:20:00Z"), process, linkedOf(completed))).toBe(
+        true,
+      );
+    });
+    it("unknown dates keep the finish (no state change date, a merge with no date)", () => {
+      const noDate = { ...base, fields: {} };
+      expect(isFinish(noDate, process, linkedOf(completed))).toBe(true);
+      const undated = pullRequest({ id: 7, status: "completed" });
+      expect(movedAfterMerge(changedAt(base, "2026-11-22T15:48:47Z"), [undated])).toBe(false);
+    });
+  });
 
   it.each([
     ["agile", 16, "Resolved"],

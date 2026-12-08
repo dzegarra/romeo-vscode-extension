@@ -42,8 +42,7 @@ import { workItemsToVerify } from "../reviews/reviewNotes";
 import { linkedModels, type LinkedHeld } from "./linked";
 import { buildTabs } from "./tabs";
 import { buildWorkItemCard, taskBranchOf } from "../cards/workItemCard";
-import { STATIONS } from "../track/stations";
-import { buildTrack, type Track } from "../track/track";
+import { buildItemTrack, type ItemTrack } from "../track/itemTrack";
 import { workingOn as workingOnOf } from "./workingOn";
 import type { TeamPlan } from "../myWork/boardVisibility";
 import type { Alert } from "../rules/alerts";
@@ -94,6 +93,7 @@ export interface SidebarInput extends ViewModelInput {
   runsOf?: PrContext["runsOf"];
   /** 020 FR-011: the threads held of my completed PRs, for their phases; absent: no phases. */
   completedThreadsOf?: PrContext["completedThreadsOf"];
+  completedThreadsFailed?: PrContext["completedThreadsFailed"];
   /** 007's facts; unknown until 007 exists. */
   branches?: BranchFacts;
   /** The filter choices of the project (default: nothing hidden). */
@@ -133,11 +133,7 @@ export interface SidebarInput extends ViewModelInput {
 }
 
 /** What a card says before the linked pull requests are read: nothing reached, nothing claimed. */
-const UNREAD_TRACK: Track = {
-  stations: STATIONS.map((id) => ({ id, state: "notReached" as const })),
-  lookAt: "branch",
-  caption: "",
-};
+const UNREAD_ITEM_TRACK: ItemTrack = { prs: [], open: 0, merged: 0, notKnown: true };
 
 /**
  * 004's groups with only the passing cards. A group or section that the search emptied is not
@@ -304,7 +300,7 @@ function slice(
       ? []
       : cards.map((c) => [
           c.id,
-          buildTrack({
+          buildItemTrack({
             card: c,
             process,
             pullRequests,
@@ -315,7 +311,7 @@ function slice(
   );
   /** A card with its track, and its branch or worktree mark (story 3). */
   const decorate = (m: CardModel): CardModel => {
-    const track = trackOf.get(m.id);
+    const itemTrack = trackOf.get(m.id);
     const mark = working.here.includes(m.id)
       ? "here"
       : working.worktree.includes(m.id)
@@ -338,7 +334,7 @@ function slice(
               process,
               pullRequests,
               branches,
-              track: track ?? UNREAD_TRACK,
+              itemTrack: itemTrack ?? UNREAD_ITEM_TRACK,
               ...(mark
                 ? { here: mark === "here" ? ("current" as const) : ("worktree" as const) }
                 : {}),
@@ -571,6 +567,9 @@ export function buildSidebarViewModel(raw: SidebarInput): SidebarViewModel {
                 }
               : {}),
             ...(input.completedThreadsOf ? { completedThreadsOf: input.completedThreadsOf } : {}),
+            ...(input.completedThreadsFailed
+              ? { completedThreadsFailed: input.completedThreadsFailed }
+              : {}),
             ...(input.coverageThresholds ? { coverageThresholds: input.coverageThresholds } : {}),
             ...(input.rules &&
             (input.rules.settings.pullRequests.maxOpenDays > 0 ||

@@ -77,10 +77,17 @@ const PENDING = new Set(["queued", "running"]);
 
 /**
  * No enabled evaluation is queued or running (a build policy turns green a few seconds after its
- * run, so a pending one is asked at every check). Disabled ones do not count.
+ * run, so a pending one is asked at every check). Disabled ones do not count, nor an expired build
+ * (queued until someone queues it again: nothing moves on its own).
  */
 export function policiesSettled(
-  evaluations: readonly { status: string; configuration: { isEnabled: boolean } }[],
+  evaluations: readonly {
+    status: string;
+    configuration: { isEnabled: boolean };
+    context?: { isExpired?: boolean };
+  }[],
 ): boolean {
-  return !evaluations.some((e) => e.configuration.isEnabled && PENDING.has(e.status));
+  return !evaluations.some(
+    (e) => e.configuration.isEnabled && PENDING.has(e.status) && e.context?.isExpired !== true,
+  );
 }

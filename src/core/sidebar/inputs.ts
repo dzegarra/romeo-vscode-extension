@@ -46,6 +46,8 @@ export type CiStatus =
   | "running"
   | "failed"
   | "partial"
+  /** The last run passed, but it is out of date (the target moved): it must be queued again. */
+  | "expired"
   | "succeeded"
   | "unknown";
 

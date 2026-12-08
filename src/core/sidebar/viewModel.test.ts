@@ -580,15 +580,13 @@ describe("the track and Working on in the view model (010 T059, story 3)", () =>
       });
       const cards = workCards(vm);
       expect(cards.length).toBeGreaterThan(0);
-      for (const c of cards) expect(c.card?.track.stations).toHaveLength(6);
+      for (const c of cards) expect(c.card?.itemTrack.prs).toBeInstanceOf(Array);
     },
   );
 
   it("no track before the first read of the linked PRs", () => {
     const vm = buildSidebarViewModel(sidebarInput("agile"));
-    expect(
-      workCards(vm).every((c) => c.card?.track.stations.every((s) => s.state === "notReached")),
-    ).toBe(true);
+    expect(workCards(vm).every((c) => c.card?.itemTrack.notKnown === true)).toBe(true);
   });
 
   it.each(SLUGS)("%s: Working on lists this window's items first, then the worktrees'", (slug) => {
@@ -806,25 +804,31 @@ describe("the cards of the Work tab (018 T010, FR-001)", () => {
     for (const c of all(vm)) {
       expect(c.card).toMatchObject({ workItem: c.id, type: c.type.name, state: c.state.name });
       // The linked pull requests are not read: nothing reached, nothing said.
-      expect(c.card!.track.caption).toBe("");
-      expect(c.card!.track.stations.every((s) => s.state === "notReached")).toBe(true);
+      expect(c.card!.itemTrack.next).toBeUndefined();
     }
   });
 
-  it("the track of the card is core/track's once the linked PRs are known", () => {
+  it("the item track of an unread card is notKnown, with no next step", () => {
+    const vm = buildSidebarViewModel(sidebarInput("agile"));
+    for (const c of all(vm)) {
+      expect(c.card!.itemTrack).toMatchObject({
+        prs: [],
+        open: 0,
+        merged: 0,
+        more: 0,
+        notKnown: true,
+      });
+      expect(c.card!.itemTrack.next).toBeUndefined();
+    }
+  });
+
+  it("the item track is built once the linked PRs are known: the store holds none, no tracks", () => {
     const vm = buildSidebarViewModel({
       ...sidebarInput("agile"),
       pullRequests: { mine: known([], AS_OF), linked: known({}, AS_OF) },
     });
     for (const c of all(vm)) {
-      expect(c.card!.track.stations.map((s) => s.id)).toEqual([
-        "branch",
-        "pullRequest",
-        "ci",
-        "review",
-        "readyToMerge",
-        "done",
-      ]);
+      expect(c.card!.itemTrack.prs).toEqual([]);
     }
   });
 

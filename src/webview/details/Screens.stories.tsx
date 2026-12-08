@@ -152,10 +152,6 @@ export const Scrum300: Story = {
     await new Promise((r) => setTimeout(r, 100));
     const root = document.documentElement;
     if (root.scrollWidth > root.clientWidth) throw new Error("horizontal scroll at 300 px");
-    // The track is in two columns at this width.
-    const steps = canvasElement.querySelector<HTMLElement>('[aria-label="Track"]');
-    if (!steps || getComputedStyle(steps).gridTemplateColumns.split(" ").length !== 2)
-      throw new Error("the track is not in two columns at 300 px");
     const bar = canvasElement.querySelector<HTMLElement>('[aria-label="Actions"]');
     if (bar && bar.scrollWidth > bar.clientWidth) throw new Error("action bar overflows at 300 px");
   },

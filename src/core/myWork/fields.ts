@@ -32,6 +32,10 @@ export function person(w: WorkItem, field: string): Person | undefined {
   };
 }
 
+/** When the item last changed state: the one field outside `System.*` the code names (constitution I,
+ * exception). Absent on an XML process that drops it: unknown. */
+export const STATE_CHANGE_DATE = "Microsoft.VSTS.Common.StateChangeDate";
+
 export const typeOf = (w: WorkItem): string => str(w, "System.WorkItemType");
 export const stateOf = (w: WorkItem): string => str(w, "System.State");
 

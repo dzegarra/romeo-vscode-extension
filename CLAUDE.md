@@ -11,7 +11,7 @@
 - UI themes: dark and light only; no high contrast (docs/design-system.md).
 - UI: `[UI:new]` and `[UI:variant]` (and a port whose look changes) get canvas designs with `/ui-design` (the `ui-designer` sub-agent, Opus) and the owner's explicit approval before any UI code. A faithful `[UI:port]` skips the canvas round: the old component is the reference.
 - One width: designs, stories and ui-check use 300 px. Other widths or screen densities only when a task is about how the layout behaves at that width.
-- Canvas boards: one file per board holding both themes (no dark/light pairs), under about 30 KB, one board per screen or component. Once a feature is built, its stories are the reference and its board is frozen: no redrawing boards to match the code.
+- Canvas boards: dark theme only (no light copy, no theme switch; stories and ui-check still cover both themes), one file per board, under about 30 KB, one board per screen or component. Once a feature is built, its stories are the reference and its board is frozen: no redrawing boards to match the code.
 - Specs live on a feature branch, never on `main`: one branch per spec, named like its folder (`specs/035-foo` → `035-foo`), from specify to the last implement chat. If a spec stage starts (or its work is found) on `main`, stop and offer to create the branch before writing anything. The owner merges into `main`.
 - Commits: one short subject line (under ~80 characters), a few body lines at most. Tick tasks in the same commit as the work; don't commit only to tick.
 - Tick tasks with a lowercase `[x]`, never `[X]` (even where speckit says `[X]`): oxfmt rewrites it and `npm run check` fails.

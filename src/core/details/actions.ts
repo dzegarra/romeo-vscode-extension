@@ -1,28 +1,18 @@
 import type { ActionsModel, DetailsActionName } from "../../webview/detailsProtocol";
-import type { Track } from "../track/track";
-import type { PullRequestFact } from "../sidebar/inputs";
 import { valueOf } from "../sidebar/inputs";
 import type { DetailsInputs } from "./inputs";
-import { itemBranch } from "./targets";
+import { itemBranch, itemPullRequest } from "./targets";
 
-// The next step of a listed item (012, research R7 and R8). It reads 010's track, so the track
-// and the buttons never disagree: the followed pull request is the track's. Pure.
+// The next step of a listed item (012, research R7 and R8). The followed pull request is the
+// one of targets.ts (010's `followedPullRequest`), the same the flows act on. Pure.
 
 // See in Azure DevOps is the header's own button: ⋯ does not repeat it (013 board).
 const BASE: ActionsModel["more"] = ["reload"];
 
-function followedFact(inputs: DetailsInputs, track: Track): PullRequestFact | undefined {
-  if (!track.followed || !inputs.prFacts) return undefined;
-  const mine = valueOf(inputs.prFacts.mine) ?? [];
-  return (
-    valueOf(inputs.prFacts.linked)?.[track.followed] ?? mine.find((p) => p.key === track.followed)
-  );
-}
-
-export function buildActions(inputs: DetailsInputs, track: Track | undefined): ActionsModel {
+export function buildActions(inputs: DetailsInputs): ActionsModel {
   const card = inputs.card;
   // Not listed: See in Azure DevOps is the header's button alone (owner, 2026-11-27).
-  if (!card || !track) return { more: ["reload"] };
+  if (!card) return { more: ["reload"] };
 
   const current = inputs.branchFacts ? valueOf(inputs.branchFacts.current) : undefined;
   const here = (b: { repoId: string; branch: string }) =>
@@ -34,7 +24,7 @@ export function buildActions(inputs: DetailsInputs, track: Track | undefined): A
     !!branch &&
     !checkedOut &&
     worktrees?.some((w) => w.repoId === branch.repoId && w.branch === branch.branch) === true;
-  const pr = followedFact(inputs, track);
+  const pr = itemPullRequest(inputs);
 
   const model: ActionsModel = { more: [...BASE] };
   if (branch)

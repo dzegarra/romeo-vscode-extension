@@ -16,7 +16,7 @@
 .station {
   height: 5px;
   border-radius: var(--radius-xs);
-  background: var(--station-color, var(--track));
+  background: var(--station-color, var(--station-idle));
 }
 .passed {
   --station-color: var(--success);

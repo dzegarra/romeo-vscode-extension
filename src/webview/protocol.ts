@@ -8,7 +8,6 @@ import {
   type AvatarsWantedMessage,
 } from "./avatarMessages.ts";
 import type { SprintCounts } from "../core/sprints/model.ts";
-import type { Track } from "../core/track/track.ts";
 import type { TaskBranch } from "../core/cards/models.ts";
 import type { BranchAreaView } from "../core/branches/branchArea.ts";
 import type { MenuFlagsHostMessage } from "./menuFlagsMessage.ts";
@@ -206,7 +205,6 @@ export interface PullRequestCardModel {
   updatedSinceVote?: boolean;
   /** The "Reviewed recently" cards: my vote, said after the fact (009 story 3). */
   vote?: { label: string; kind: "approve" | "wait" | "reject" };
-  track?: Track;
   workItemIds: number[];
   /** 020: the next step ("Answer User 2's feedback · Fix the build"); absent: none or unknown. */
   next?: string;
@@ -229,6 +227,8 @@ export interface PullRequestCardModel {
   verify?: number[];
   /** 020: the phases of a completed card (bands, marks, total working time); absent: threads unknown. */
   phases?: PrPhasesModel;
+  /** A completed card whose threads are not read yet: unfolded, it asks for them (`readPrPhases`) and draws a skeleton. */
+  phasesPending?: true;
 }
 
 export type PrPhaseKind = "draft" | "review" | "author" | "merge";
@@ -426,6 +426,7 @@ export type PageMessage =
   | { type: "openPullRequest"; key: string } // the browser, until 008's details exist
   | { type: "copyPullRequestLink"; key: string }
   | { type: "readLinked"; id: number } // the hover card of a linked item the page lacks opened (canvas v208)
+  | { type: "readPrPhases"; key: string } // a merged PR card was unfolded: the threads of its timeline
   | { type: "openCleanup" } // 007 story 4's command
   | { type: "setPrOption"; key: PrOptionKey; value: boolean | string } // writes one of the four PRs-tab settings (020)
   | { type: "restartMerge"; key: string } // 020 US2: the card's Restart merge
@@ -620,6 +621,7 @@ export function isPageMessage(m: unknown): m is PageMessage {
     case "copyPullRequestLink":
     case "restartMerge":
     case "retarget":
+    case "readPrPhases":
       return typeof o["key"] === "string" && PR_KEY.test(o["key"]);
     case "addSkipLabel":
       return (

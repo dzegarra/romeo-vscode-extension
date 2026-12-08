@@ -1,6 +1,6 @@
 # PhaseTimeline
 
-The mini timeline of a completed pull request of mine (020 US5, FR-011), ported from the old project's `PhaseTimeline`. Drawn on the completed card, normal density only.
+The mini timeline of a merged pull request (020 US5, FR-011), ported from the old project's `PhaseTimeline`. Drawn on the merged card in place of its stations, normal density only. `PhaseTimelineSkeleton` is its loading look while the threads are read (the same three rows, ViewState's shimmer).
 
 ## Props
 

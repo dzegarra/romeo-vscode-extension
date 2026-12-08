@@ -77,6 +77,7 @@ export const LAYERS: Layer[] = [
   { name: "info-soft", under: "bg", over: "link", percent: 14, hc: "bg", usage: "Stale banner, not-on-board chip." },
   { name: "success-soft", under: "bg", over: "success", percent: 14, hc: "bg", usage: "Done part of the sprint progress track." },
   { name: "track", under: "bg", over: "fg", percent: 12, hc: "bg", usage: "Empty part of progress bars, effort pill." },
+  { name: "station-idle", under: "bg", over: "fg", percent: 35, hc: "fg", usage: "Not-reached bars of a track (visible on the card surface)." },
 ];
 
 // prettier-ignore

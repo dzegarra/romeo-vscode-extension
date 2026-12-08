@@ -7,7 +7,6 @@ import { allCards } from "../../store/sidebarFacts";
 import type { WorkItemCard } from "../myWork/model";
 import { known, NO_BRANCH_FACTS, type PullRequestFact } from "../sidebar/inputs";
 import { AS_OF, branchFacts, pullRequest } from "../sidebar/testing/facts";
-import { buildTrack } from "../track/track";
 import { buildActions, headerOverflow } from "./actions";
 import { DEFAULT_DETAILS_SETTINGS, type DetailsInputs } from "./inputs";
 
@@ -53,16 +52,7 @@ function run(
       linked: known(Object.fromEntries(prs.map((p) => [p.key, p])), AS_OF),
     },
   } as DetailsInputs;
-  const track =
-    opts.listed === false
-      ? undefined
-      : buildTrack({
-          card,
-          process: inputs.process!,
-          pullRequests: inputs.prFacts!,
-          branches: inputs.branchFacts!,
-        });
-  return buildActions(inputs, track);
+  return buildActions(inputs);
 }
 
 describe.each(SLUGS)("buildActions (%s)", (slug) => {
@@ -132,16 +122,8 @@ describe.each(SLUGS)("buildActions (%s)", (slug) => {
       process: processModelOf(slug),
       branchFacts: NO_BRANCH_FACTS,
     } as DetailsInputs;
-    const track = buildTrack({
-      card,
-      process: inputs.process!,
-      pullRequests: {
-        mine: { status: "unknown" },
-        linked: { status: "unknown" },
-      },
-      branches: NO_BRANCH_FACTS,
-    });
-    expect(buildActions(inputs, track).primary).toBeUndefined();
+    inputs.prFacts = { mine: { status: "unknown" }, linked: { status: "unknown" } };
+    expect(buildActions(inputs).primary).toBeUndefined();
   });
 
   it("not listed: no primary, no checkout, only reload (See in Azure DevOps is the header's)", () => {

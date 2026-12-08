@@ -9,6 +9,7 @@ import type { PersonKey } from "../avatars/descriptor";
 import type { Classified, LevelKind } from "../process/model";
 import type { Caution } from "../rules/cautions";
 import type { PrWarning } from "../rules/prWarnings";
+import type { ItemTrack } from "../track/itemTrack";
 import type { Station } from "../track/stations";
 import type { CoverageLevel } from "./coverage";
 import type { HoverChain } from "./hoverCard";
@@ -155,8 +156,8 @@ export interface WorkItemCardModel extends CardShell {
   fold: FoldRow[];
   /** What it waits for and what waits for it, for the hover card (FR-010); absent: no chain. */
   chain?: HoverChain;
-  /** The six stations, the strip and the line naming the station to look at. */
-  track: { stations: Station[]; caption: string };
+  /** 038: one track per open PR (3 at most, `more` beyond), merged count, hint, next step. */
+  itemTrack: ItemTrack & { more: number };
 }
 
 /** A person of a PR card, with the 016 key of the photo. */

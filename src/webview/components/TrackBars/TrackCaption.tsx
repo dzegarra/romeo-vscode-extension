@@ -7,39 +7,29 @@ const TEXT: Record<StationState, string | undefined> = {
   passed: undefined,
   inFlight: s.textInFlight,
   yourMove: s.textYourMove,
+  attention: s.textYourMove,
   broken: s.textBroken,
   notReached: undefined,
 };
 
-/** The line under the strip: the station to look at, and why. */
+/** The line under the bars: the station to look at, and why. Everything passed: Merged, and when. */
 export function TrackCaption({
   current,
   stations,
-  more,
   notKnown,
-  removed,
 }: {
   current: Station | undefined;
   stations: readonly Station[];
-  more: string | undefined;
   notKnown: string | undefined;
-  removed: boolean | undefined;
 }) {
   let text: ReactNode;
   if (notKnown) text = `Not known: ${notKnown}`;
-  else if (removed)
-    text = (
-      <>
-        <b>Done</b> · removed
-      </>
-    );
   else if (!current) {
-    // Everything passed: Done, with what the last station says ("PR merged, every task done").
-    const done = stations.find((st) => st.id === "done");
-    const note = done ? stationNote(done) : "";
+    const merged = stations.find((st) => st.id === "merged");
+    const note = merged ? (merged.date ?? stationNote(merged)) : "";
     text = (
       <>
-        <b>Done</b>
+        <b>{FULL_NAMES.merged}</b>
         {note ? ` · ${note}` : ""}
       </>
     );
@@ -61,12 +51,6 @@ export function TrackCaption({
   return (
     <p className={s.caption} data-caption="">
       {text}
-      {more ? (
-        <>
-          {" "}
-          <span className={s.more}>{more}</span>
-        </>
-      ) : null}
     </p>
   );
 }

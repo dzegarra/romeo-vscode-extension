@@ -1360,7 +1360,7 @@ const WORKING = [
   { ...working(24), workingOn: "here" as const },
   { ...working(33), workingOn: "worktree" as const },
 ];
-const trackOf = (card: Element) => card.querySelector<HTMLElement>("[data-track]")!;
+const trackOf = (card: Element) => card.querySelector<HTMLElement>("[data-pr-tracks]")!;
 
 describe("Track and Working on (010 T060, story 3)", () => {
   it("Now: Working on lists Normal cards with their track, this window's first, under an empty queue", async () => {
@@ -1370,7 +1370,7 @@ describe("Track and Working on (010 T060, story 3)", () => {
     const cards = [...tree.querySelectorAll<HTMLElement>("[data-density]")];
     expect(cards.map((c) => c.dataset["id"])).toEqual(["24", "33"]);
     expect(cards.every((c) => c.dataset["density"] === "normal")).toBe(true);
-    expect(cards.every((c) => trackOf(c) !== null)).toBe(true);
+    expect(trackOf(cards[0]!)).not.toBeNull();
     expect(cards[0]!.querySelector('[aria-label^="Checked out here"]')).not.toBeNull();
     expect(
       cards[1]!.querySelector('[aria-label^="Checked out in another worktree"]'),
@@ -1561,17 +1561,15 @@ describe("Track and Working on (010 T060, story 3)", () => {
     await vi.waitFor(() => expect(list()).not.toBeNull());
   });
 
-  it("the strip names its six stations and the caption names the one to look at", async () => {
+  it("one row per open PR, six bars each, and the caption names the next step (038)", async () => {
     await mount(installHarness(), SLICE_B({ workingOn: WORKING }));
     const card = document.querySelector('[aria-label="Working on"] [data-id="24"]')!;
-    const names = [...trackOf(card).querySelectorAll("[data-station]")].map((e) =>
-      e.getAttribute("aria-label"),
+    const bars = [...trackOf(card).querySelectorAll("[data-station]")];
+    expect(bars).toHaveLength(6);
+    expect(bars[3]!.getAttribute("data-state")).toBe("inFlight");
+    expect(trackOf(card).querySelector("[data-caption]")?.textContent).toContain(
+      "waiting for votes",
     );
-    expect(names).toHaveLength(6);
-    expect(names[3]).toContain("Review");
-    expect(names[3]).toContain("waiting for votes");
-    expect(trackOf(card).getAttribute("data-look-at")).toBe("review");
-    expect(trackOf(card).textContent).toContain("waiting for votes");
   });
 
   it("Compact: six bars named by their tooltip, and no caption", async () => {
@@ -1984,7 +1982,7 @@ describe("work item cards (018 US1)", () => {
         card.querySelector("[data-card-head] button"),
       card.querySelector('button[title="Change state"]'),
       card.querySelector('[role="img"][aria-label^="Assigned"]'),
-      card.querySelector("[data-track] [data-station]"),
+      card.querySelector("[data-pr-tracks] [data-station]"),
       card.querySelector("[data-tasks]"),
       [...card.querySelectorAll("span")].find((e) => e.textContent?.startsWith("[scrum]")),
     ];

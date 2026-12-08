@@ -17,7 +17,7 @@ The brief names: the task id and spec folder, what to design, its path (new desi
    - Draw new parts in plain markup using token values only.
    - Show every relevant state: loading, empty, error, disabled.
    - Draw at 300 px only. Add 260 or 340 px only when the brief says the layout at that width is the question.
-   - One file per board, both themes: write the markup once with token variables; show light by a theme switch or a runtime clone of the dark frame, never a second copy of the markup. No `-dark`/`-light` file pairs.
+   - Dark theme only: one file per board, written with token variables. No light copy, no theme switch, no `-dark`/`-light` file pairs (stories and ui-check cover the light theme).
    - Keep each board file under about 30 KB: one board per screen or component, not one per spec. Use generic data only ("You", "User 2", example-org).
    - Read only the canvas files you change. Do not read the whole canvas.
 4. Stop and report (below). Do not move the board and do not tick the task: the owner has not approved it yet.

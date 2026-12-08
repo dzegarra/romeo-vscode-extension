@@ -1,10 +1,10 @@
 # Popover
 
-The hover card (018 FR-010): `HoverPopover` opens a Radix popover after the hover delay (500 ms, `popover/popoverDelay.ts`) and keeps it while the pointer is on the card, because its lines are buttons (a tooltip cannot hold a click). `WorkItemHover` fills it with a work item: head, title, assignee, track strip, rows, then the chain. PersonCard is built on `HoverPopover` too.
+The hover card (018 FR-010): `HoverPopover` opens a Radix popover after the hover delay (500 ms, `popover/popoverDelay.ts`) and keeps it while the pointer is on the card, because its lines are buttons (a tooltip cannot hold a click). `WorkItemHover` fills it with a work item: head, title, assignee, the PR tracks (038: `PrTracks`), rows, then the chain. PersonCard is built on `HoverPopover` too.
 
 ## Props
 
-`HoverPopover`: `content`, `children` (the trigger), `label`, `disabled?`, `delay?`, `openOnFocus?` (keyboard focus opens at once, blur closes), `minWidth?` (default 261: no card in a panel of 260 px or less), `side?`, `align?`, `open?` (stories). `WorkItemHover` wraps only the item's ID RefBadge (on cards, timeline rows, dependency rows; never a whole row or the waiting line, never a PR id), with `openOnFocus`: the card's `id`, `type`, `state`, `title`, `team?`, `assignee?`, `stations?`, `rows?`, `chain?`, `onOpen?`.
+`HoverPopover`: `content`, `children` (the trigger), `label`, `disabled?`, `delay?`, `openOnFocus?` (keyboard focus opens at once, blur closes), `minWidth?` (default 261: no card in a panel of 260 px or less), `side?`, `align?`, `open?` (stories). `WorkItemHover` wraps only the item's ID RefBadge (on cards, timeline rows, dependency rows; never a whole row or the waiting line, never a PR id), with `openOnFocus`: the card's `id`, `type`, `state`, `title`, `team?`, `assignee?`, `track?` (the item track of the card), `rows?`, `chain?`, `onOpen?`.
 
 ## Rules
 

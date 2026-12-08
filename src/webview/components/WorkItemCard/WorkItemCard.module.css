@@ -98,11 +98,6 @@
   margin-top: var(--space-1);
 }
 /* The track under the lines: a hairline above, like the board. */
-.track {
-  min-width: 0;
-  padding-top: var(--space-1\.5);
-  border-top: 1px solid var(--hairline);
-}
 .effort {
   flex: none;
   margin-left: auto;

@@ -1,0 +1,95 @@
+/* The track area of a work item card, the hover and the timeline: one quiet row per open PR
+   (id, compact bars, current station), the branch hint, then one caption. Board: "Tracks on cards (038)". */
+.area {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0\.5);
+  min-width: 0;
+  padding-top: var(--space-1\.5);
+  border-top: 1px solid var(--hairline);
+}
+.rows {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(0, 1fr);
+  column-gap: var(--space-1\.5);
+  row-gap: var(--space-0\.5);
+  align-items: center;
+}
+.id {
+  color: var(--fg-muted);
+  font: 500 10px/var(--text-caption-line) var(--font-mono);
+}
+.name {
+  overflow: hidden;
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hint {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: var(--space-1\.5);
+  min-width: 0;
+  margin: 0;
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+.hint > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.branchName {
+  font: 500 var(--text-id-size) / var(--text-id-line) var(--font-mono);
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-meta-line) var(--font-sans);
+}
+.words {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.words b {
+  font-weight: 600;
+  color: var(--fg);
+}
+.words .warn {
+  color: var(--warning-fg);
+}
+.words .flight {
+  color: var(--link);
+}
+.mono {
+  font-family: var(--font-mono);
+}
+.note {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--fg-muted);
+  font: 500 10px / var(--text-meta-line) var(--font-mono);
+}
+.merged {
+  color: var(--success);
+}
+/* The signals line of a compact card: the first PR's row, then the counts. */
+.compact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  min-width: 0;
+}
+.compact .name {
+  flex: 0 1 auto;
+}

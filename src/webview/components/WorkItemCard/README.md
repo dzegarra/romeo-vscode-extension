@@ -4,7 +4,7 @@ A work item as a card, drawn from the shared `WorkItemCardModel` (018 FR-002): t
 
 ## Props
 
-`card` (`WorkItemCardModel`), `type` (`{ name, color, icon }`) and `state` (`{ name, category, color }`): the model carries only their names, so the process's colours and icon come as props; `menuLevel?` (017); `density` (`normal` | `compact`); `selected?`, `highlighted?`, `skeleton?` (loading); `level?` (tree level, default 3); `onOpenDetails?` (the id becomes a link) and `onChangeState?` (the state pill becomes a button; without it, or with `card.readOnly`, it is a label); `trackNotKnown?` (the strip is grey and says why, e.g. "links not read").
+`card` (`WorkItemCardModel`), `type` (`{ name, color, icon }`) and `state` (`{ name, category, color }`): the model carries only their names, so the process's colours and icon come as props; `menuLevel?` (017); `density` (`normal` | `compact`); `selected?`, `highlighted?`, `skeleton?` (loading); `level?` (tree level, default 3); `onOpenDetails?` (the id becomes a link) and `onChangeState?` (the state pill becomes a button; without it, or with `card.readOnly`, it is a label). The track area reads `card.itemTrack` (038): nothing to pass.
 
 ## Normal
 
@@ -15,12 +15,12 @@ Shell: WorkCard (tone, faded, removed, selected, current). Then, top to bottom, 
 3. Parent line: the up-arrow, "#22 Title" when the parent is not a card of the view.
 4. MetaBadges: priority (P1 red, P2 amber), then tags.
 5. Blockers (alert-triangle, one line each, cut with an ellipsis): "Waits on #16 · User 2 · Active" (id, assignee and state of the predecessor; the tooltip has the titles); amber when resolving it is your move.
-6. MiniTrack with its caption, under a hairline.
+6. The PR tracks (`PrTracks`, under a hairline): one quiet row per open PR (`!123`, compact MiniTrack, station), the branch hint, then the caption naming the next step with "N merged" and "+N more".
 7. Tasks line: the bar, "1 of 4 tasks done · 2 in progress" (green when all done), effort at the right ("5 pts"); "no tasks yet" without tasks. With tasks or pull requests the left part is a button (PR count, chevron) that opens the fold: a row per task (id, its PR chips, title, assignee) then a row per PR linked to no task (chip, title, author); FOLD motion with CHILD_ENTER stagger (cap 4), a short fade with reduced motion. Nothing to fold: no button. Chips and ids post openPullRequest / openDetails; task rows and chips are 017 targets.
 
 ## Compact
 
-Two lines, every card exactly 48 px: id, title, here mark, state dot (process colour, hollow for an unknown state) and avatar; then the compact strip, a waiting mark and the tasks count. On a density switch the card's real height tweens 0.20 s and the two faces crossfade (WorkCard); with reduced motion the height jumps and the new face fades in 0.10 s.
+Two lines, every card exactly 48 px: id, title, here mark, state dot (process colour, hollow for an unknown state) and avatar; then the first PR's row (`PrTracksCompact`: `!123`, compact bars, station, "+N", merged count), a waiting mark and the tasks count. On a density switch the card's real height tweens 0.20 s and the two faces crossfade (WorkCard); with reduced motion the height jumps and the new face fades in 0.10 s.
 
 ## Right-click and clicks
 

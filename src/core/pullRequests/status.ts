@@ -46,6 +46,7 @@ const CI_LABEL: Partial<Record<CiStatus, string>> = {
   running: "CI running",
   queued: "CI queued",
   partial: "CI partly failed",
+  expired: "CI expired",
 };
 
 const isBuild = (e: PolicyEvaluation) => e.configuration.type.id.toLowerCase() === BUILD_POLICY;
@@ -56,6 +57,10 @@ function ciOf(evaluations: readonly PolicyEvaluation[] | undefined): CiStatus {
   const builds = evaluations.filter((e) => e.configuration.isEnabled && isBuild(e));
   if (builds.length === 0) return "none";
   const states = builds.map((e): CiStatus => {
+    // A run that is out of date (the target moved) waits to be queued again: the evaluation reads
+    // "queued" with the old run's id, which is not a run going.
+    if (e.context?.isExpired === true && !["rejected", "broken", "running"].includes(e.status))
+      return "expired";
     switch (e.status) {
       case "rejected":
       case "broken":
@@ -71,7 +76,7 @@ function ciOf(evaluations: readonly PolicyEvaluation[] | undefined): CiStatus {
         return "unknown";
     }
   });
-  for (const worst of ["failed", "unknown", "running", "queued"] as const)
+  for (const worst of ["failed", "expired", "unknown", "running", "queued"] as const)
     if (states.includes(worst)) return worst;
   return "succeeded";
 }
