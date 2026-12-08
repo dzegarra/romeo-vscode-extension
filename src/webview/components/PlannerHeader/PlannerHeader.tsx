@@ -53,11 +53,13 @@ export interface PlannerHeaderProps {
   /** Unlock (false) or lock now (true). */
   onLock?: (locked: boolean) => void;
   onLog?: () => void;
+  /** Opens the Capacity planner (035); the button shows when this is given. */
+  onCapacityPlanner?: () => void;
 }
 
 /**
  * The head of the Release planner: "Release planner · <release> ▾" (the menu of the releases, then
- * "Date range…"), Changes (once something was written), the lock ("Edit plan", or "Editing" with the
+ * "Date range…"), Capacity planner, Changes (once something was written), the lock ("Edit plan", or "Editing" with the
  * minutes left), the legend, Refresh and the options.
  */
 export function PlannerHeader({
@@ -78,6 +80,7 @@ export function PlannerHeader({
   onRefresh,
   onLock,
   onLog,
+  onCapacityPlanner,
 }: PlannerHeaderProps) {
   return (
     <header className={s.root} aria-busy={loading}>
@@ -148,6 +151,17 @@ export function PlannerHeader({
         )}
       </div>
       <div className={s.tools} role="toolbar" aria-label="Planner tools">
+        {onCapacityPlanner && (
+          <button
+            type="button"
+            className={s.tool}
+            title="Show the Capacity planner"
+            onClick={onCapacityPlanner}
+          >
+            <Glyph name="capacity-planner" size={14} />
+            Capacity planner
+          </button>
+        )}
         {changes > 0 && (
           <button
             type="button"

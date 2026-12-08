@@ -53,13 +53,13 @@ export const createPlannerPanel = (extensionUri: vscode.Uri): (() => PlannerPane
     "release-planner",
   );
 
-/** The Capacity planner opens beside the Release planner, so both can be read side by side. */
+/** The Capacity planner opens as a tab of its own in the active group (full width), as the Release planner does. */
 export const createCapacityPlannerPanel = (extensionUri: vscode.Uri): (() => PlannerPanelLike) =>
   createPanelOf(
     extensionUri,
     CAPACITY_VIEW_TYPE,
     "Capacity planner",
-    vscode.ViewColumn.Beside,
+    vscode.ViewColumn.Active,
     { view: "capacity" },
     "capacity-planner",
   );

@@ -59,27 +59,6 @@ body {
   flex: none;
   padding: 0 var(--gutter) var(--space-1);
 }
-.pl-colours {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-1) var(--gutter);
-  color: var(--fg-muted);
-  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
-}
-.pl-colour {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1\.5);
-  max-width: 200px;
-}
-.pl-colour-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 /* The board scrolls both ways; the lane labels and the axis stick to it. */
 .pl-scroll {
   flex: 1;

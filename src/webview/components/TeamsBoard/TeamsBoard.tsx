@@ -77,8 +77,13 @@ export interface TeamsBoardProps extends Omit<PlannerAxisProps, "drop"> {
   picked?: ReadonlySet<number>;
   /** Items whose write waits for Azure DevOps: a pending mark. */
   pending?: ReadonlySet<number>;
-  /** The layout is the one after a move: the boxes slide from their old places. */
+  /** The layout is the one after a move, a fold or a change of density: the boxes slide from their old places. */
   moved?: boolean;
+  /**
+   * Called once a new layout is in the page, before the slide measures it: the page moves the scroll there to keep a
+   * card still on screen (`usePlannerAnchor`), and the slides start from where the boxes were on screen.
+   */
+  beforeMotion?: () => void;
   /** A drag is over a lane: the days it would land on and the header of that sprint (032 T027). */
   drop?: DropView;
   /** Drawn over the cards, in the pixels of the layout: the arrows (032 T030). */
@@ -121,7 +126,11 @@ function NoSprintLine({
   const size = { width: box.w, height: box.h };
   if (!box.items.length) {
     return (
-      <div className={s.empty} style={{ ...place(box), ...size }}>
+      <div
+        className={s.empty}
+        style={{ ...place(box), ...size }}
+        data-flip={`empty|${box.cardKey}`}
+      >
         {labels.noItems(box.hidden)}
       </div>
     );
@@ -207,11 +216,12 @@ export function TeamsBoard({
   pending,
   drop,
   moved = false,
+  beforeMotion,
   overlay,
   ...axis
 }: TeamsBoardProps) {
   const root = useRef<HTMLDivElement>(null);
-  useMoveMotion(root, layout, moved);
+  useMoveMotion(root, layout, moved, beforeMotion ? { beforeMeasure: beforeMotion } : {});
   const eagle = isEagle(axis.pxPerWeek);
   const here = (y: number, h: number, from: Day, to: Day): boolean =>
     inWindow(window, { y, h, from, to });
@@ -347,6 +357,7 @@ export function TeamsBoard({
               type="button"
               className={s.foot}
               style={{ ...place(box), width: box.w, height: box.h }}
+              data-flip={link.key}
               aria-expanded={link.unfolded}
               onClick={() => onToggleDone?.(link.key)}
             >
@@ -361,6 +372,7 @@ export function TeamsBoard({
             key={`pill|${box.lane}|${String(box.from)}`}
             className={s.pill}
             style={{ ...place(box), width: box.w, height: box.h, ...hueOf(lanes[box.lane]?.hue) }}
+            data-flip={`pill|${box.lane}|${String(box.from)}`}
             title={labels.running(box.count)}
           >
             {box.count}

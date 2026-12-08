@@ -33,7 +33,6 @@ import {
   Button,
   ChangeLogPanel,
   DragGhost,
-  EpicColourPicker,
   HoverCardHost,
   LinkCard,
   LinkDragLayer,
@@ -69,6 +68,7 @@ import { boardArrows } from "./arrowScene.ts";
 import { buildBoard, type Board } from "./board.ts";
 import { ScrollStore, todayHidden, useRenderWindow, usePlannerScroll } from "./usePlannerScroll.ts";
 import { usePlannerAnchor } from "./usePlannerAnchor.ts";
+import { anchorsInView } from "./anchor.ts";
 import { usePlannerPicks } from "./usePlannerPicks.ts";
 import { DragStore, useDragValue, usePlannerDrag } from "./usePlannerDrag.ts";
 import { LinkStore, useLinkDragState, usePlannerLinkDrag } from "./usePlannerLinkDrag.ts";
@@ -118,6 +118,8 @@ const MOVE_WAIT_MS = 30_000;
 const MOVE_MS = 400;
 /** The scroll is kept once it rests this long (ms). */
 const SCROLL_SAVE_MS = 300;
+/** How long a fold keeps the boxes sliding and the arrows hidden (the slide of `useMoveMotion` and a little more). */
+const FOLD_MS = 350;
 
 const DEFAULT_OPTIONS: PlanOptionValues = {
   colourByEpic: true,
@@ -518,7 +520,30 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
       clearPicks();
     },
   });
-  const hold = usePlannerAnchor(area, board?.layout);
+  const anchor = usePlannerAnchor(area, board?.layout);
+  const hold = anchor.hold;
+  // A fold, an unfold or a change of density slides the boxes to their new places for a moment (old PLANNER-68), so
+  // the eye follows them; the arrows hide meanwhile.
+  const [folding, setFolding] = useState(0);
+  const animateFold = (): void => setFolding((n) => n + 1);
+  useEffect(() => {
+    if (folding === 0) return undefined;
+    const timer = window.setTimeout(() => setFolding(0), FOLD_MS);
+    return () => window.clearTimeout(timer);
+  }, [folding]);
+  // Before a change that resizes the whole board: the card nearest the middle of the view stays where it is.
+  const holdView = (): void => {
+    const el = area.current;
+    if (!el || !board) return hold(undefined);
+    hold(
+      anchorsInView(board.layout, {
+        left: el.scrollLeft + LABEL_W,
+        right: el.scrollLeft + el.clientWidth,
+        top: el.scrollTop,
+        bottom: el.scrollTop + el.clientHeight - axisPx,
+      }),
+    );
+  };
   // The arrows (032 T030): links read fresh with each plan, drawn from the layout's boxes of each lane's cadence.
   const arrows = useMemo(
     () => (board && plan ? boardArrows(board, plan, pxPerWeek, options.genericLinks) : undefined),
@@ -704,6 +729,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             upToDate={message !== undefined && !loading}
             {...(error ? { error } : {})}
             onRefresh={() => send({ type: "refresh" })}
+            onCapacityPlanner={() => send({ type: "openCapacityPlanner" })}
             legend={
               <Button
                 variant="icon"
@@ -800,10 +826,13 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             todayHidden={hidden}
             loading={loading && !board}
             onEpics={(mode) => {
-              hold(undefined);
+              holdView();
+              animateFold();
               setGroupsOpen(mode === "unfolded" ? new Set(board?.groupIds ?? []) : new Set());
             }}
             onDensity={(d) => {
+              holdView();
+              animateFold();
               setDensity(d);
               setSaved({ density: d });
             }}
@@ -812,27 +841,8 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             onMove={(direction) =>
               controls.moveDays(direction === "back" ? -sprintDays : sprintDays)
             }
-            onCapacityPlanner={() => send({ type: "openCapacityPlanner" })}
           />
         </div>
-        {board && options.colourByEpic && board.groupColours.length > 0 && (
-          <div className="pl-colours" aria-label={`Colours by ${groupName.toLowerCase()}`}>
-            {board.groupColours.map((g) => (
-              <span key={g.id} className="pl-colour">
-                <EpicColourPicker
-                  name={g.name}
-                  hue={g.hue}
-                  custom={g.custom}
-                  light={light}
-                  onPick={(colour) =>
-                    send({ type: "setEpicColour", id: g.id, colour: colour ?? "" })
-                  }
-                />
-                <span className="pl-colour-name">{g.name}</span>
-              </span>
-            ))}
-          </div>
-        )}
         <div
           className="pl-scroll"
           ref={area}
@@ -871,16 +881,24 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                 items={board.items}
                 density={density}
                 labels={board.labels}
-                onToggleLane={(team) => setFoldedLanes((s) => toggle(s, team))}
+                onToggleLane={(team) => {
+                  animateFold();
+                  setFoldedLanes((s) => toggle(s, team));
+                }}
                 onToggleGroup={(id) => {
                   hold(`group:${String(id)}`);
+                  animateFold();
                   setGroupsOpen((s) => toggle(s, id));
                 }}
                 onToggleCard={(id) => {
                   hold(`card:${String(id)}`);
+                  animateFold();
                   setOpen((s) => toggle(s, id));
                 }}
-                onToggleDone={(key) => setUnfolded((s) => toggle(s, key))}
+                onToggleDone={(key) => {
+                  animateFold();
+                  setUnfolded((s) => toggle(s, key));
+                }}
                 onOpen={(id) => send({ type: "openItem", id })}
                 onSelect={(id, shift) => {
                   if (shift) picks.toggle(id);
@@ -888,7 +906,8 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                 }}
                 picked={picks.picked}
                 pending={pending}
-                moved={moved > 0}
+                moved={moved > 0 || folding > 0}
+                beforeMotion={anchor.keep}
                 {...(dragEnabled
                   ? {
                       onDragStart: startDrag,
@@ -918,7 +937,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                           onGoTo={goTo}
                           inView={arrowInView}
                           onUnfold={unfoldArrow}
-                          hidden={moved > 0}
+                          hidden={moved > 0 || folding > 0}
                           editing={!write.locked}
                         />
                       ),
