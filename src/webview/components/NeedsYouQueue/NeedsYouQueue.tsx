@@ -28,7 +28,7 @@ export const MISSING_TEXT: Record<MissingSource, string> = {
 export interface NeedsYouGroupProps {
   /** `workingOn` is the group under the queue (010 story 3): Normal cards with their track. */
   verb: QueueVerb;
-  /** A quiet line after the verb: why these are here ("PR merged · every task closed"). */
+  /** A quiet line after the verb: why these are here ("Nothing blocks"). */
   hint?: string;
   /** The compact cards of this verb (level 2). */
   children?: ReactNode;

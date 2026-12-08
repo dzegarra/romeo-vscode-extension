@@ -490,9 +490,11 @@ export function WorkTab({
         </SprintTree>
       </div>
       {otherHidden > 0 ? (
-        <Button variant="ghost" block onClick={showFilters}>
-          {`${otherHidden} hidden by filters`}
-        </Button>
+        <div className="work-hidden">
+          <Button variant="ghost" block onClick={showFilters}>
+            {`${otherHidden} hidden by filters`}
+          </Button>
+        </div>
       ) : null}
     </>
   );

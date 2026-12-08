@@ -155,3 +155,7 @@ body:has([data-stuck]) .work-toolbar::before {
 .work-alerts {
   margin-block: var(--space-2);
 }
+/* "N hidden by filters" under the last sprint: the gap between two sprints. */
+.work-hidden {
+  margin-top: 10px;
+}

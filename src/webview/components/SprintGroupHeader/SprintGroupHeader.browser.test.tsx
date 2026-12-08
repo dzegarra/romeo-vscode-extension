@@ -160,7 +160,7 @@ describe("SprintGroupHeader progress (019 T014)", () => {
     expect(getComputedStyle(layer("scope-done")).opacity).toBe("0");
   });
 
-  it("lane geometry (031): the header spans the lane's content, the cards sit 6 px in, the bar ends 8 px in; the dashed box has a 6 px margin", async () => {
+  it("lane geometry (031): the header spans the lane's content, the cards sit 8 px in, the bar ends 8 px in; the hidden-by-filters button sits 8 px in", async () => {
     await draw(
       <ul role="tree" style={{ margin: 0, padding: 0 }}>
         <SprintGroup title="Sprint 4" {...MINE} sprint={{ done: 12, inProgress: 8, total: 40 }}>
@@ -173,17 +173,17 @@ describe("SprintGroupHeader progress (019 T014)", () => {
     );
     const card = host!.querySelector<HTMLElement>("[data-card]")!.getBoundingClientRect();
     const head = host!.querySelector<HTMLElement>("[data-toggle]")!.getBoundingClientRect();
-    expect(card.left - head.left).toBe(6);
-    expect(head.right - card.right).toBe(6);
+    expect(card.left - head.left).toBe(8);
+    expect(head.right - card.right).toBe(8);
     expect(bar().getBoundingClientRect().right).toBeLessThanOrEqual(head.right - 8);
     const count = bar().nextElementSibling!.getBoundingClientRect();
     expect(count.right).toBeCloseTo(head.right - 8, 0);
-    const dashed = [...host!.querySelectorAll<HTMLElement>("div")].find((d) =>
-      d.textContent?.startsWith("Every card of this sprint"),
+    const hidden = [...host!.querySelectorAll<HTMLElement>("button")].find(
+      (d) => d.textContent === "2 hidden by filters",
     )!;
-    const lane = dashed.closest("li")!.getBoundingClientRect();
-    expect(dashed.getBoundingClientRect().left - lane.left).toBe(1 + 4 + 6);
-    expect(lane.right - dashed.getBoundingClientRect().right).toBe(1 + 6);
+    const lane = hidden.closest("li")!.getBoundingClientRect();
+    expect(hidden.getBoundingClientRect().left - lane.left).toBe(1 + 4 + 8);
+    expect(lane.right - hidden.getBoundingClientRect().right).toBe(1 + 8);
   });
 });
 

@@ -153,25 +153,28 @@ describe("search and filters in the sidebar view model (010 T030, FR-010)", () =
     expect(vm.tabs.work.count).toBe(0);
   });
 
-  it("an empty sprint keeps its group (004), even with a search", () => {
-    const input = sidebarInput("agile");
-    const empty = { ...input.list } as typeof input.list & { kind: "ready" };
-    const list = {
-      ...empty,
-      data: {
-        ...empty.data,
-        list: {
-          groups: empty.data.list.groups.map((g) => ({
-            ...g,
-            cards: { open: [], closed: [] },
-            other: { open: [], closed: [] },
-          })),
+  it.each([undefined, "x"])(
+    "a sprint with no card of the user's has no group (search %s)",
+    (search) => {
+      const input = sidebarInput("agile");
+      const empty = { ...input.list } as typeof input.list & { kind: "ready" };
+      const list = {
+        ...empty,
+        data: {
+          ...empty.data,
+          list: {
+            groups: empty.data.list.groups.map((g) => ({
+              ...g,
+              cards: { open: [], closed: [] },
+              other: { open: [], closed: [] },
+            })),
+          },
         },
-      },
-    };
-    const vm = buildSidebarViewModel({ ...input, list, search: "x" });
-    expect(vm.work.groups).toHaveLength(1);
-  });
+      };
+      const vm = buildSidebarViewModel({ ...input, list, ...(search ? { search } : {}) });
+      expect(vm.work.groups).toEqual([]);
+    },
+  );
 
   it("the revealed item passes the filters and the search", () => {
     const vm = buildSidebarViewModel({

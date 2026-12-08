@@ -210,7 +210,13 @@ export function SprintGroup({
             <div className={s.bodyIn}>
               {empty && !allHidden ? (
                 <div className={s.empty}>Nothing assigned to you in this sprint.</div>
-              ) : empty ? null : (
+              ) : empty ? (
+                hiddenByFilters ? (
+                  <Button variant="ghost" block onClick={onShowHidden}>
+                    {`${hiddenByFilters} hidden by filters`}
+                  </Button>
+                ) : null
+              ) : (
                 <ul className={s.list} role="group" data-enter={enter ?? undefined}>
                   {children}
                 </ul>
@@ -219,18 +225,6 @@ export function SprintGroup({
           </motion.div>
         )}
       </AnimatePresence>
-      {allHidden && empty ? (
-        <>
-          <div className={s.empty}>Every card of this sprint is hidden by filters.</div>
-          {hiddenByFilters ? (
-            <div className={s.hiddenBtn}>
-              <Button variant="ghost" block onClick={onShowHidden}>
-                {`${hiddenByFilters} hidden by filters`}
-              </Button>
-            </div>
-          ) : null}
-        </>
-      ) : null}
     </li>
   );
 }

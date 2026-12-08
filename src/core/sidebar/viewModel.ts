@@ -140,8 +140,8 @@ const UNREAD_TRACK: Track = {
 };
 
 /**
- * 004's groups with only the passing cards. A group or section that the search or the filters
- * emptied is not drawn (FR-010); a sprint that had no card keeps its group, as in 004.
+ * 004's groups with only the passing cards. A group or section that the search emptied is not
+ * drawn (FR-010), nor a sprint with no card of the user's; one the filters emptied keeps its group.
  */
 export function pruneGroups(
   groups: readonly GroupModel[],
@@ -154,8 +154,9 @@ export function pruneGroups(
     const cards = g.cards.filter((c) => passing.has(c.id));
     const closed = g.closed.filter((c) => passing.has(c.id));
     const hiddenCount = [...g.cards, ...g.closed].filter((c) => hidden.has(c.id)).length;
-    // Emptied by the search: not drawn. Emptied by the filters: kept, with its hidden count (FR-010).
-    if (before > 0 && cards.length === 0 && closed.length === 0 && hiddenCount === 0) continue;
+    // No card, or emptied by the search: not drawn. Emptied by the filters: kept, with its hidden count (FR-010).
+    if (before === 0) continue;
+    if (cards.length === 0 && closed.length === 0 && hiddenCount === 0) continue;
     out.push({ ...g, cards, closed, ...(hiddenCount ? { hiddenCount } : {}) });
   }
   return out;
@@ -546,7 +547,7 @@ export function buildSidebarViewModel(raw: SidebarInput): SidebarViewModel {
       : undefined;
   const pruned = filtered
     ? pruneGroups(base.groups, filtered.passing, filtered.hiddenIds)
-    : base.groups;
+    : base.groups.filter((g) => g.cards.length + g.closed.length > 0);
   const pullRequests = input.pullRequests ?? NO_PULL_REQUEST_FACTS;
   const reviews = input.reviews ?? NO_REVIEW_FACTS;
   const sliceB =

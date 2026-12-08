@@ -154,7 +154,7 @@ export const WithoutSprintCounts: Story = {
 export const Loading: Story = {
   args: { ...ITERATION, sprint: SPRINT, loading: true },
 };
-/** Every card hidden by filters: the header stays, a dashed line says why, a button opens the panel. */
+/** Every card hidden by filters: the header stays, a button opens the panel. Folded: nothing. */
 export const AllHidden: Story = {
   args: { ...ITERATION, sprint: SPRINT, allHidden: true, hiddenByFilters: 5, onShowHidden: fn() },
 };

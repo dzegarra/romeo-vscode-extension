@@ -38,7 +38,6 @@ import { ensureTabStop, onTreeKey } from "./treeKeys.ts";
 const VERBS: Exclude<NeedsYouVerb, "clean">[] = ["review", "unblock", "finish", "ship"];
 /** One hint per verb whose cards do not say why they are there. */
 const HINTS: Partial<Record<NeedsYouVerb, string>> = {
-  finish: "PR merged · every task closed",
   ship: "Nothing blocks",
 };
 

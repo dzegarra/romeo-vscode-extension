@@ -2425,7 +2425,7 @@ describe("Work tab, 019 US1", () => {
         work: { groups: [emptied, shown], filters: PANEL(), hiddenByFilters: 7 },
       }),
     );
-    expect(document.body.textContent).toContain("Every card of this sprint is hidden by filters.");
+    expect(document.body.textContent).not.toContain("Every card of this sprint");
     const lines = [...document.querySelectorAll("button")].filter((x) =>
       (x.textContent ?? "").endsWith("hidden by filters"),
     );
@@ -2542,7 +2542,7 @@ describe("Work tab, 019 T015 sticky details (FR-015)", () => {
         expect(heads()[0]!.getBoundingClientRect().top).toBe(open ? 273 : 86); // the lane's 1 px border
         expect(
           document.querySelector('[role="treeitem"][data-density]')!.getBoundingClientRect().top,
-        ).toBe(open ? 333 : 146);
+        ).toBe(open ? 335 : 148);
         await at(300);
         await vi.waitFor(() => expect(heads()[0]!.hasAttribute("data-stuck")).toBe(true));
         expect(heads()[0]!.getBoundingClientRect().top).toBeCloseTo(
