@@ -187,7 +187,10 @@
         "command": "romeo-azdo.capacityPlanner.open",
         "title": "Open the capacity planner",
         "category": "Romeo",
-        "icon": "$(organization)"
+        "icon": {
+          "light": "media/icons/capacity-planner-light.svg",
+          "dark": "media/icons/capacity-planner-dark.svg"
+        }
       },
       {
         "command": "romeo-azdo.statusBar.open",
@@ -582,24 +585,24 @@
           "group": "navigation@1"
         },
         {
-          "command": "romeo-azdo.chooseTeams",
+          "command": "romeo-azdo.planner.open",
           "when": "view == romeo-azdo.myWork",
           "group": "navigation@2"
         },
         {
-          "command": "romeo-azdo.planner.open",
+          "command": "romeo-azdo.capacityPlanner.open",
           "when": "view == romeo-azdo.myWork",
           "group": "navigation@3"
         },
         {
-          "command": "romeo-azdo.capacityPlanner.open",
-          "when": "view == romeo-azdo.myWork",
-          "group": "navigation@4"
-        },
-        {
           "command": "romeo-azdo.refresh",
           "when": "view == romeo-azdo.myWork",
-          "group": "navigation@9"
+          "group": "1_list@0"
+        },
+        {
+          "command": "romeo-azdo.chooseTeams",
+          "when": "view == romeo-azdo.myWork",
+          "group": "2_settings@0"
         },
         {
           "command": "romeo-azdo.glossary.open",
