@@ -638,10 +638,10 @@ describe("details page (012 T030)", () => {
     expect(h.saved()).toMatchObject({ folds: { Description: true } });
   });
 
-  it("next steps: the track, the highlighted action and the linked branches", async () => {
+  it("next steps: no Track section (038), the highlighted action and the linked branches", async () => {
     const h = installHarness();
     await mount(h, NEXT_STEPS.createPullRequest);
-    expect(host?.querySelector('[aria-label="Track"]')).not.toBeNull();
+    expect(host?.querySelector('[aria-label="Track"]')).toBeNull();
     expect(host?.querySelector('[aria-label="Branches"]')?.children.length).toBe(2);
     expect(text()).toContain("checked out");
     // The buttons are in the header, none in the body.
@@ -652,7 +652,7 @@ describe("details page (012 T030)", () => {
       );
     expect(find(host!).length).toBe(1);
     expect(find(head).length).toBe(1);
-    expect(host!.querySelector(".dpanel")?.querySelector("button")).toBeNull();
+    expect(host!.querySelector(".dpanel button")).toBeNull();
     expect(head.querySelector('[aria-label="Actions"]')).not.toBeNull();
     await userEvent.click(find(head)[0]!);
     expect(h.posted).toContainEqual({
@@ -661,40 +661,9 @@ describe("details page (012 T030)", () => {
     });
   });
 
-  it("the track: six stations, the one to look at named, six columns wide, three medium, two narrow", async () => {
-    const h = installHarness();
-    host = document.createElement("div");
-    document.body.append(host);
-    root = createRoot(host);
-    await act(async () => root!.render(<App />));
-    await act(async () => h.send({ type: "model", seq: 0, model: NEXT_STEPS.createPullRequest }));
-    const steps = host.querySelector<HTMLElement>('[aria-label="Track"]')!;
-    expect(steps.children).toHaveLength(6);
-    const look = host.querySelector("[data-track]")!.getAttribute("data-look-at");
-    expect(steps.querySelector(`[data-station="${look}"]`)?.getAttribute("aria-label")).toMatch(
-      /: (your move|in flight|not reached)/,
-    );
-    host.style.width = "300px";
-    expect(getComputedStyle(steps).gridTemplateColumns.split(" ")).toHaveLength(2);
-    host.style.width = "560px";
-    expect(getComputedStyle(steps).gridTemplateColumns.split(" ")).toHaveLength(3);
-    host.style.width = "800px";
-    expect(getComputedStyle(steps).gridTemplateColumns.split(" ")).toHaveLength(6);
-  });
-
-  it("the track says +N PRs when several are open", async () => {
-    const h = installHarness();
-    await mount(h, {
-      ...NEXT_STEPS.createPullRequest,
-      track: { ...NEXT_STEPS.createPullRequest.track!, morePrs: 2 },
-    });
-    expect(host?.querySelector("[data-caption]")?.textContent).toBe("+2 more PRs");
-  });
-
-  it("an item not listed: no track; the more menu has All actions… and Reload (the header opens the web)", async () => {
+  it("an item not listed: the more menu has All actions… and Reload (the header opens the web)", async () => {
     const h = installHarness();
     await mount(h, NEXT_STEPS.notListed);
-    expect(host?.querySelector('[aria-label="Track"]')).toBeNull();
     expect(
       host?.querySelector("header")?.querySelector('[aria-label="More actions"]'),
     ).not.toBeNull();

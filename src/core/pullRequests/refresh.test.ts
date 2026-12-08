@@ -105,6 +105,9 @@ describe("policiesSettled", () => {
     expect(policiesSettled([ev("approved"), ev("running")])).toBe(false);
     expect(policiesSettled([ev("queued")])).toBe(false);
   });
+  it("an expired build, queued until someone queues it again, does not keep it unsettled", () => {
+    expect(policiesSettled([{ ...ev("queued"), context: { isExpired: true } }])).toBe(true);
+  });
 });
 
 describe.each(PR_SLUGS.filter((s) => s !== "agile-custom"))("the %s fixture", (slug) => {

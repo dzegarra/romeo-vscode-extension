@@ -335,7 +335,25 @@ describe("My pull requests: periods, drafts and phases (020 US5)", () => {
     expect(a!.phases?.events.map((e) => e.kind)).toContain("approve");
     expect(a!.phases?.total).toMatch(/^\d+ (h|min)|\d+ d \d+ h$/);
     expect(b).not.toHaveProperty("phases");
-    expect(section().cards.every((c) => !("phases" in c))).toBe(true);
+    expect(b).toMatchObject({ phasesPending: true });
+    expect(a).not.toHaveProperty("phasesPending");
+    expect(section().cards.every((c) => !("phases" in c) && !("phasesPending" in c))).toBe(true);
+  });
+
+  it("a completed card whose threads failed is not pending: it draws its stations", () => {
+    const s = prsTab(
+      { waiting: known([], AS_OF) },
+      { mine: known([withDates(8)], AS_OF) },
+      {
+        ...ctx,
+        completedPeriod: "fortnight",
+        completedThreadsOf: () => undefined,
+        completedThreadsFailed: () => true,
+      },
+    ).mine;
+    if (!("cards" in s)) throw new Error("section expected");
+    expect(s.cards[0]).not.toHaveProperty("phasesPending");
+    expect(s.cards[0]).not.toHaveProperty("phases");
   });
 
   it("an active card has no phases even when threads are held", () => {

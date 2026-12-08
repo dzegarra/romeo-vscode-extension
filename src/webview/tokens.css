@@ -32,6 +32,7 @@
   --info-soft: color-mix(in oklab, var(--bg), var(--link) 14%);
   --success-soft: color-mix(in oklab, var(--bg), var(--success) 14%);
   --track: color-mix(in oklab, var(--bg), var(--fg) 12%);
+  --station-idle: color-mix(in oklab, var(--bg), var(--fg) 35%);
   --team-0: #5c99d6;
   --team-1: #5cd699;
   --team-2: #d6a35c;
@@ -134,5 +135,6 @@ body.vscode-high-contrast, body.vscode-high-contrast-light {
   --info-soft: var(--bg);
   --success-soft: var(--bg);
   --track: var(--bg);
+  --station-idle: var(--fg);
   --contrast: high;
 }

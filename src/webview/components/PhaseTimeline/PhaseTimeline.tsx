@@ -90,3 +90,31 @@ export function PhaseTimeline({ phases }: PhaseTimelineProps) {
     </div>
   );
 }
+
+/**
+ * The timeline while its threads are read: the same three rows (total and range, the track, the
+ * legend) as shimmering bars, so the card does not jump when the phases come.
+ */
+export function PhaseTimelineSkeleton() {
+  return (
+    <div
+      className={s.root}
+      role="status"
+      aria-label="Reading the timeline of the pull request"
+      data-phases-loading=""
+    >
+      <div className={s.head}>
+        <span className={cx(s.skel, s.skelTotal)} />
+        <span className={cx(s.skel, s.skelRange)} />
+      </div>
+      <div className={cx(s.track, s.skel)} />
+      <div className={s.legend}>
+        {/* Four keys: they wrap to two rows at 300 px, as the real legend of a reviewed PR does. */}
+        <span className={cx(s.skel, s.skelKey)} />
+        <span className={cx(s.skel, s.skelKey)} />
+        <span className={cx(s.skel, s.skelKey)} />
+        <span className={cx(s.skel, s.skelKey)} />
+      </div>
+    </div>
+  );
+}

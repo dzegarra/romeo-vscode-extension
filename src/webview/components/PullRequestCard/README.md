@@ -13,11 +13,11 @@ Shell: WorkCard (tone, completed, selected, current). Tone: your move amber, rea
 1. Head, left to right: the PR chip (state glyph and number; a click opens the PR), the linked work item's RefBadge, its TeamBadge, the author's xs Avatar (yours on your own PR); at the right the here mark.
 2. Title (2 lines at most).
 3. People line: "Required" (accent) or "Optional" on a review, the age on yours, your vote on a PR you reviewed; at the right every reviewer's avatar in a ring, required first. Colour is the vote (green approved, pale green with suggestions, amber waits for the author, red rejected, grey no vote); the line is the role (solid required, dashed optional). Your own PR without reviewers says "no reviewers yet".
-4. Status line, under a hairline: the compact MiniTrack, the status glyph and what holds the PR ("CI failed", "Waiting for approval", "Ready to complete").
+4. The track, under a hairline: `TrackBars` of the PR (six bars, short names, the caption "CI · failed", "Merged · Mon 7 Dec"). The status text stays in the card's tooltip and accessible name. A merged PR draws its phases here instead (item 7).
 5. Review notes (020 US4, review cards only, after the clock): "Your approval completes it" (green check), "N of your comments are still open" with "replies since your last comment" in blue, "Auto-complete is set: your approval may merge it right away" (amber merge glyph), "Verify the acceptance criteria of" and ID badges that open Details. Props `reviewNotes` and `verify`. Not in compact.
 6. Notes: "3 open comments" (comment glyph); "Updated since your vote".
 
-7. Phases (020 US5, completed PRs of mine, normal only): prop `phases`, drawn by PhaseTimeline after the notes; absent: nothing.
+7. Phases (020 US5, any merged PR, normal only): prop `phases`, drawn by PhaseTimeline in place of the track. Their threads cost requests, so they are read only when the card is unfolded: the normal face calls `onReadPhases` once per unfold while `phases` is absent, and `phasesPending` draws `PhaseTimelineSkeleton` meanwhile. Neither (the read failed, or the dates are missing): the track. Compact keeps its MiniTrack and reads nothing.
 
 ## Vote rings
 

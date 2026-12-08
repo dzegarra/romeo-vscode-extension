@@ -103,6 +103,18 @@ describe("prStatus: order and edge cases (research R5)", () => {
     expect([s.statusId, s.nothingBlocks]).toEqual(["ready", true]);
   });
 
+  it("an expired build (queued with the old run's id) is expired, not running; a failure wins", () => {
+    const expired: PolicyEvaluation = {
+      ...ev("queued", "Build", {}, 41),
+      context: { buildId: 41, isExpired: true },
+    };
+    const s = prStatus(pr(), [expired]);
+    expect([s.ci, s.statusId, s.label]).toEqual(["expired", "ci", "CI expired"]);
+    expect(prStatus(pr(), [expired, { ...ev("rejected", "Build"), evaluationId: "b2" }]).ci).toBe(
+      "failed",
+    );
+  });
+
   it("another policy type is named by Azure DevOps", () => {
     const s = prStatus(pr(), [ev("queued", "Work item linking")]);
     expect([s.statusId, s.label]).toEqual(["policy", "Work item linking"]);

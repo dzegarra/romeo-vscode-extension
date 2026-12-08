@@ -4,10 +4,11 @@
 // the PR chips (core/cards/prChip). Pure: no "vscode", no React.
 
 import type { BranchRef, DepItem, WorkItemCard } from "../myWork/model";
+import { STATE_CHANGE_DATE } from "../myWork/fields";
 import { prKey } from "../pullRequests/facts";
 import type { Classified, ProcessModel } from "../process/model";
 import type { BranchFacts, PullRequestFact, PullRequestFacts } from "../sidebar/inputs";
-import { buildTrack, type Track } from "../track/track";
+import { buildItemTrack, type ItemTrack } from "../track/itemTrack";
 import {
   toneOf,
   type CardBlocker,
@@ -36,8 +37,8 @@ export interface WorkItemCardInput {
   pullRequests: PullRequestFacts;
   branches: Pick<BranchFacts, "current" | "worktrees">;
   resolvedCountsAsDone?: boolean;
-  /** A track already built for the card (the sidebar builds it once); else built here. */
-  track?: Track;
+  /** 038: the item track already built (the sidebar builds it once; unread: `notKnown`); else built here. */
+  itemTrack?: ItemTrack;
   /** Where the item's branch is checked out. */
   here?: HereKind;
   /** The followed team whose sprint holds the item, by name. */
@@ -93,6 +94,9 @@ export function priorityOf(
   const name = field?.trim();
   return name ? textOf(card.fields?.[name]) : undefined;
 }
+
+/** FR-004: at most this many PR tracks on a card; the rest is "+N more". */
+const MAX_TRACKS = 3;
 
 const DAY_MS = 86_400_000;
 const MAX_IDLE_SCAN_DAYS = 400;
@@ -358,17 +362,24 @@ export function chainOf(
 
 export function buildWorkItemCard(input: WorkItemCardInput): WorkItemCardModel {
   const { card } = input;
-  const track =
-    input.track ??
-    buildTrack({
+  const item =
+    input.itemTrack ??
+    buildItemTrack({
       card,
       process: input.process,
       pullRequests: input.pullRequests,
       branches: input.branches,
       ...(input.resolvedCountsAsDone ? { resolvedCountsAsDone: true } : {}),
     });
-  const yourMove = track.stations.some((s) => s.state === "yourMove");
-  const inFlight = track.stations.some((s) => s.state === "inFlight");
+  const open = item.prs.filter((p) => p.status !== "completed");
+  const itemTrack = {
+    ...item,
+    prs: open.slice(0, MAX_TRACKS),
+    more: Math.max(0, open.length - MAX_TRACKS),
+  };
+  const yourMove = item.next?.yourMove === true;
+  // In flight: any next step that is not the user's move.
+  const inFlight = item.next !== undefined && !item.next.yourMove;
   const parentCrumb = card.breadcrumb.at(-1);
   const parent =
     parentCrumb && !input.visibleIds?.has(parentCrumb.id)
@@ -382,13 +393,17 @@ export function buildWorkItemCard(input: WorkItemCardInput): WorkItemCardModel {
   const links = linksOf(card);
   const fillFields = fillFieldsOf(input);
   const done = card.category === "Completed" || card.category === "Removed";
-  const stateChanged = card.fields?.["System.StateChangeDate"];
+  const stateChanged = card.fields?.[STATE_CHANGE_DATE];
   const finishedAt =
     card.category === "Completed" && typeof stateChanged === "string" ? stateChanged : undefined;
   return {
     key: String(card.id),
     workItem: card.id,
-    tone: toneOf({ yourMove, category: card.category, inFlight }),
+    // Reopened after merge is abnormal: the warning colour, though it is nobody's move (FR-007).
+    tone:
+      item.next?.kind === "reopened"
+        ? "amber"
+        : toneOf({ yourMove, category: card.category, inFlight }),
     ...(done ? { faded: true } : {}),
     ...(finishedAt ? { finishedAt } : {}),
     level: card.level,
@@ -425,6 +440,6 @@ export function buildWorkItemCard(input: WorkItemCardInput): WorkItemCardModel {
       : {}),
     ...(fillFields.length ? { fillFields } : {}),
     fold: foldOf(card, input.pullRequests),
-    track: { stations: track.stations, caption: track.caption },
+    itemTrack,
   };
 }

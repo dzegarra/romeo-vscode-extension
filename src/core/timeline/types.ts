@@ -7,7 +7,7 @@ import type { PersonKey } from "../avatars/descriptor";
 import type { HoverChain } from "../cards/hoverCard";
 import type { Classified } from "../process/model";
 import type { PullRequestFact } from "../sidebar/inputs";
-import type { Station } from "../track/stations";
+import type { ItemTrack } from "../track/itemTrack";
 import type { Scope } from "../team/scope";
 
 export interface AxisDay {
@@ -147,8 +147,8 @@ export interface RowLabel {
   /** What the item's hover card says besides the head and title (018 FR-010); item rows only. */
   hover?: {
     assignee?: { name: string; personKey?: PersonKey };
-    /** The track strip: only for the user's own rows. */
-    stations?: Station[];
+    /** The item track, cut like the card's (038): only for the user's own rows. */
+    track?: HoverTrack;
     /** The item's own sprint, for the Sprint row of the card. */
     sprint?: string;
     chain?: HoverChain;
@@ -161,6 +161,9 @@ export interface RowLabel {
     status: "current" | "finished" | "future" | "nodates";
   };
 }
+
+/** The item track of a hover: open PRs, 3 at most, and the count left out. */
+export type HoverTrack = ItemTrack & { more: number };
 
 export interface SideInfo {
   text: string;

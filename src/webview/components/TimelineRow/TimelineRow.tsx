@@ -80,7 +80,7 @@ function ItemHover({
             },
           }
         : {})}
-      {...(hover?.stations ? { stations: hover.stations } : {})}
+      {...(hover?.track ? { track: hover.track } : {})}
       {...(hover?.chain ? { chain: hover.chain } : {})}
       {...(onOpenItem ? { onOpen: (id: number) => onOpenItem(id, "item") } : {})}
     >

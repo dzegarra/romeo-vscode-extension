@@ -16,12 +16,12 @@ export function formatMoment(iso: string | undefined): string | undefined {
   return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-/** The stations with the dates of the pull request's moments: opened on its station, merged on Done. */
+/** The stations with the dates of the pull request's moments: opened on its station, merged on Merged. */
 export function withStationDates(stations: Station[], pr: PullRequestFact | undefined): Station[] {
   if (!pr) return stations;
   const dates: Partial<Record<Station["id"], string | undefined>> = {
     pullRequest: formatMoment(pr.createdAt ?? pr.publishedAt),
-    done: pr.status === "completed" ? formatMoment(pr.closedAt) : undefined,
+    merged: pr.status === "completed" ? formatMoment(pr.closedAt) : undefined,
   };
   return stations.map((s) => {
     const date = dates[s.id];

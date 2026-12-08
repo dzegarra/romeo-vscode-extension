@@ -55,7 +55,7 @@ export interface PrData {
 export interface ViewModelInput {
   /** 004's list for the chosen iterations (current sprints, plus other chosen ones); undefined while loading. */
   list?: MyWorkList;
-  /** Every item read for the list: `System.StateChangeDate` and `System.CreatedDate` come from here. */
+  /** Every item read for the list: the state change date (`STATE_CHANGE_DATE`) and `System.CreatedDate` come from here. */
   items: ReadonlyMap<number, WorkItem>;
   process: ProcessModel;
   /** `romeo-azdo.resolvedCountsAsDone`: Resolved counts as Completed. */

@@ -107,3 +107,40 @@
   border-radius: 2px;
   background: var(--band);
 }
+/* The skeleton while the threads are read: ViewState's shimmer, on bars as tall as the text rows. */
+.skel {
+  display: block;
+  border-radius: var(--radius-full);
+  background: linear-gradient(
+      100deg,
+      var(--track) 30%,
+      var(--hairline-strong) 50%,
+      var(--track) 70%
+    )
+    0 0/300% 100%;
+}
+.skelTotal,
+.skelRange,
+.skelKey {
+  height: 9px;
+  margin: 3.5px 0;
+}
+.skelTotal {
+  width: 64px;
+}
+.skelRange {
+  width: 96px;
+}
+.skelKey {
+  width: 76px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skel {
+    animation: shimmer 1.6s linear infinite;
+  }
+}
+@keyframes shimmer {
+  to {
+    background-position: -300% 0;
+  }
+}

@@ -1,6 +1,4 @@
 import type { DetailsViewModel } from "../../webview/detailsProtocol";
-import { NO_BRANCH_FACTS, NO_PULL_REQUEST_FACTS } from "../sidebar/inputs";
-import { buildTrack as buildCardTrack, type Track } from "../track/track";
 import { buildActions } from "./actions";
 import { buildActivity } from "./activity";
 import { buildBeforeCompletion } from "./beforeCompletion";
@@ -17,18 +15,6 @@ import { buildStateBar } from "./stateBar";
 // not built yet are empty until the tasks of each story fill them in.
 
 const NAV = { canGoBack: false, pinned: false };
-
-/** The card's track (core/track), not copied; absent when the item is not listed. */
-const buildTrack = (inputs: DetailsInputs): Track | undefined =>
-  inputs.card
-    ? buildCardTrack({
-        card: inputs.card,
-        process: inputs.process ?? { types: [] },
-        pullRequests: inputs.prFacts ?? NO_PULL_REQUEST_FACTS,
-        branches: inputs.branchFacts ?? NO_BRANCH_FACTS,
-        ...(inputs.resolvedCountsAsDone ? { resolvedCountsAsDone: true } : {}),
-      })
-    : undefined;
 
 /** Everything but `status` and `nav` is empty: used when there is no item to show. */
 function emptyModel(
@@ -53,11 +39,10 @@ export function buildDetailsViewModel(inputs: DetailsInputs): DetailsViewModel {
   const nav = inputs.nav ?? NAV;
   const item = inputs.item;
   if (!item) return emptyModel(inputs.signedOut ? "signedOut" : "unreadable", nav);
-  const track = buildTrack(inputs);
   const model: DetailsViewModel = {
     ...emptyModel("ready", nav),
     richText: buildRichText(item.fields, inputs.fieldMeta, inputs.images),
-    actions: buildActions(inputs, track),
+    actions: buildActions(inputs),
     branches: buildBranches(inputs),
     children: buildChildren(item, inputs),
     beforeCompletion: buildBeforeCompletion(item, inputs),
@@ -69,7 +54,6 @@ export function buildDetailsViewModel(inputs: DetailsInputs): DetailsViewModel {
   if (header) model.header = header;
   const stateBar = buildStateBar(item, inputs);
   if (stateBar) model.stateBar = stateBar;
-  if (track) model.track = track;
   if (item.rev !== undefined) model.rev = item.rev;
   return model;
 }

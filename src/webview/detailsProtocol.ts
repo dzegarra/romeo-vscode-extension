@@ -11,7 +11,6 @@ import type { MenuLevel } from "../core/menu/target.ts";
 import type { MenuFlagsHostMessage } from "./menuFlagsMessage.ts";
 import type { PageMeasureMessage, PageModelMessage } from "./protocol.ts";
 import type { Category, StateInfo } from "./components/types.ts";
-import type { Track } from "../core/track/track.ts";
 
 export type DetailsStatus = "loading" | "ready" | "unreadable" | "signedOut";
 
@@ -276,8 +275,6 @@ export interface DetailsViewModel {
   header?: HeaderModel;
   stateBar?: StateBarModel;
   richText: RichTextModel[];
-  /** Listed items only. */
-  track?: Track;
   actions: ActionsModel;
   branches: BranchesModel;
   children: ChildrenModel;

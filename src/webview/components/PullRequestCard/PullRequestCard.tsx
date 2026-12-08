@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { voteWords } from "../../../core/cards/pullRequestCard.ts";
 import type { CardDensity, CardReviewer, CardTeam } from "../../../core/cards/models.ts";
 import type { PullRequestCardModel as CoreCard } from "../../../core/cards/models.ts";
@@ -12,7 +12,8 @@ import { MissingLinkedHover, MoreLinkedHover, type MoreEntry } from "../Popover/
 import { WorkItemHover } from "../Popover/WorkItemHover.tsx";
 import { Glyph, type GlyphName } from "../icons.tsx";
 import { MiniTrack } from "../MiniTrack/MiniTrack.tsx";
-import { PhaseTimeline } from "../PhaseTimeline/PhaseTimeline.tsx";
+import { TrackBars } from "../TrackBars/TrackBars.tsx";
+import { PhaseTimeline, PhaseTimelineSkeleton } from "../PhaseTimeline/PhaseTimeline.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import type { StateInfo, TypeInfo } from "../types.ts";
@@ -75,8 +76,12 @@ export interface PullRequestCardProps {
   };
   /** 020 US4: the work items whose acceptance criteria to verify, as ID badges that open Details. */
   verify?: readonly LinkedEntry[];
-  /** 020 US5: the phases of a completed PR of mine (bands, marks, total); absent: none drawn. */
+  /** 020 US5: the phases of a merged PR (bands, marks, total): drawn instead of the stations. */
   phases?: PrPhasesModel;
+  /** A merged PR whose phases are not read yet: a skeleton instead of the stations. */
+  phasesPending?: boolean;
+  /** A merged card without phases was unfolded: the page asks for them (they cost requests). */
+  onReadPhases?: () => void;
   /** 020 FR-002: commits of the target the branch lacks; draws the Restart merge note. */
   behind?: { count: number; target: string };
   /** 020 FR-003: the target is gone or was merged by a completed PR; draws the Retarget note. */
@@ -116,28 +121,6 @@ const VOTE_GLYPH: Record<NonNullable<PullRequestCardProps["vote"]>["kind"], Glyp
   wait: "alert",
   reject: "x",
 };
-
-/** The glyph and colour of the status line from 008's reading of the status. */
-function statusOf(p: Pick<PullRequestCardProps, "tone" | "card" | "statusId">): {
-  icon?: GlyphName;
-  className: string;
-} {
-  if (p.card.draft) return { className: s.pending! };
-  switch (p.tone) {
-    case "yourMove":
-      return { icon: "circle-x", className: s.danger! };
-    case "ready":
-    case "auto":
-      return { icon: "circle-check", className: s.ready! };
-    case "done":
-      return { icon: "circle-check", className: s.pending! };
-    default:
-      // A running check is not waiting for anybody: the strip and the text say it.
-      return p.statusId === "ci"
-        ? { className: s.pending! }
-        : { icon: "clock", className: s.pending! };
-  }
-}
 
 /**
  * What the right-click menu needs to offer only what applies (008 FR-004): `data-pr-*` flags,
@@ -187,18 +170,12 @@ function Ring({ r, hover, pr }: { r: CardReviewer; hover: boolean; pr: number })
 }
 
 function StatusLine({ p }: { p: PullRequestCardProps }) {
-  const { icon, className } = statusOf(p);
+  // Merged: where it is on the track says nothing new; how it got there (the phases) does.
+  if (p.card.merged && p.phases) return <PhaseTimeline phases={p.phases} />;
+  if (p.card.merged && p.phasesPending) return <PhaseTimelineSkeleton />;
   return (
-    <div className={cx(s.line, s.status, className)} title={p.statusLabel}>
-      <MiniTrack compact stations={p.card.stations} />
-      <span className={s.statusText}>
-        {icon ? (
-          <span className={s.statusIcon}>
-            <Glyph name={icon} size={12} />
-          </span>
-        ) : null}
-        <span className={cx(s.tone, s.clip)}>{p.statusLabel}</span>
-      </span>
+    <div className={cx(s.line, s.status)} title={p.statusLabel}>
+      <TrackBars stations={p.card.stations} label={`Track of ${p.card.id}`} names="short" />
     </div>
   );
 }
@@ -754,6 +731,13 @@ function PrChip({ p }: { p: PullRequestCardProps }) {
 }
 
 function NormalFace({ p }: { p: PullRequestCardProps }) {
+  // Unfolded (this face mounts) and merged without its phases: ask for them once per unfold.
+  const askPhases = p.card.merged && !p.phases ? p.onReadPhases : undefined;
+  const wantsPhases = askPhases !== undefined;
+  useEffect(() => {
+    if (wantsPhases) askPhases?.();
+    // Only when the need appears: a new callback on each draw is not a new need.
+  }, [wantsPhases]);
   const { card, linked } = p;
   const first = linked[0];
   const team = first && !isMissing(first) ? first.team : undefined;
@@ -797,7 +781,6 @@ function NormalFace({ p }: { p: PullRequestCardProps }) {
       <Notes p={p} />
       <FixNotes p={p} />
       <NextLine p={p} />
-      {p.phases && card.role === "mine" ? <PhaseTimeline phases={p.phases} /> : null}
     </>
   );
 }
@@ -834,7 +817,7 @@ function CompactFace({ p }: { p: PullRequestCardProps }) {
         <ClockTime p={p} compact />
       </div>
       <div className={cx(s.line, s.compactSignals)}>
-        <MiniTrack compact stations={card.stations} />
+        <MiniTrack stations={card.stations} />
         {card.tests ? <TestsSummary tests={card.tests} /> : null}
         <span className={s.signals}>
           {warn.length > 0 ? (

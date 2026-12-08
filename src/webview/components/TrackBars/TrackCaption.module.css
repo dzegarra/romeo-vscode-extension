@@ -1,4 +1,4 @@
-/* The line naming the station to look at, under the bars of TrackBars and the strip of MiniTrack. */
+/* The line naming the station to look at, under the bars of TrackBars. */
 .caption {
   margin: 0;
   overflow: hidden;
@@ -19,7 +19,4 @@
 }
 .caption .textBroken {
   color: var(--danger);
-}
-.more {
-  font-family: var(--font-mono);
 }

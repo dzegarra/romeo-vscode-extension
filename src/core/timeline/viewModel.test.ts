@@ -69,7 +69,7 @@ describe.each(SLUGS)("buildTimelineModel on %s", (slug) => {
           id: c.id,
           fields: {
             "System.ChangedDate": long,
-            "System.StateChangeDate": long,
+            "Microsoft.VSTS.Common.StateChangeDate": long,
             "System.CreatedDate": long,
           },
         } as WorkItem,
@@ -121,6 +121,21 @@ describe.each(SLUGS)("buildTimelineModel on %s", (slug) => {
       expect(Object.values(STATION_NAMES)).not.toContain(r.label.next?.text);
   });
 
+  it("says the branch hint as a notReached next line and carries the cut item track on the hover", () => {
+    const rows = buildTimelineModel(inputOf(slug)).sections.flatMap((x) => x.rows);
+    const hinted = rows.filter((r) => r.label.hover?.track?.hint);
+    expect(hinted.length).toBeGreaterThan(0);
+    for (const r of hinted) {
+      if (r.label.next?.tone === "notReached") expect(r.label.next.text).toMatch(/^Branch · /);
+    }
+    for (const r of rows) {
+      const t = r.label.hover?.track;
+      if (!t) continue;
+      expect(t.prs.length).toBeLessThanOrEqual(3);
+      expect(t.prs.every((p) => p.status !== "completed")).toBe(true);
+    }
+  });
+
   it("draws an approximate bar from the state change date while the history is unread", () => {
     const input = inputOf(slug);
     const card = allCards(input.list!).find((c) => c.category === "InProgress");
@@ -131,7 +146,9 @@ describe.each(SLUGS)("buildTimelineModel on %s", (slug) => {
         {
           id: card.id,
           fields: {
-            "System.StateChangeDate": new Date(input.now.getTime() - 86_400_000).toISOString(),
+            "Microsoft.VSTS.Common.StateChangeDate": new Date(
+              input.now.getTime() - 86_400_000,
+            ).toISOString(),
           },
         },
       ],
@@ -369,7 +386,7 @@ describe("children of an item (US2)", () => {
         {
           id,
           fields: {
-            "System.StateChangeDate": new Date(changed).toISOString(),
+            "Microsoft.VSTS.Common.StateChangeDate": new Date(changed).toISOString(),
             "System.CreatedDate": new Date(createdAt).toISOString(),
           },
         },

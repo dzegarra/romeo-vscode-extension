@@ -70,7 +70,7 @@ export interface StatesInput {
   /** Type and state of the item now. */
   type: string;
   state: string;
-  /** `System.StateChangeDate` and `System.CreatedDate` of the item now. */
+  /** The state change date (`STATE_CHANGE_DATE`) and `System.CreatedDate` of the item now. */
   stateChangedAt?: string;
   createdAt?: string;
   /** Updates read, in any order; undefined while unread or when the read failed. */

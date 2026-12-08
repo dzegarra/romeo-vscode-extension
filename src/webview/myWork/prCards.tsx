@@ -108,6 +108,8 @@ const PrCardRow = memo(function PrCardRow({
       {...(c.reviewNotes ? { reviewNotes: c.reviewNotes } : {})}
       {...(c.verify?.length && lookup ? { verify: c.verify.map(lookup) } : {})}
       {...(c.phases ? { phases: c.phases } : {})}
+      {...(c.phasesPending ? { phasesPending: true } : {})}
+      onReadPhases={() => post({ type: "readPrPhases", key })}
       {...(c.behind ? { behind: c.behind } : {})}
       {...(c.retarget ? { retarget: c.retarget } : {})}
       {...(write ? { write } : {})}

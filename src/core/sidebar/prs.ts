@@ -149,8 +149,13 @@ export interface PrContext extends CardClock {
   reviewedPeriod?: ReviewedPeriod;
   /** Drafts of mine shown; absent: shown. */
   showDrafts?: boolean;
-  /** The threads read once for a completed PR of mine (020 FR-011); absent or unread: no phases. */
+  /**
+   * The threads of a completed PR (020 FR-011), read when its card is first unfolded; absent or
+   * unread: no phases.
+   */
   completedThreadsOf?: (key: string) => readonly PullRequestThread[] | undefined;
+  /** The last read of those threads failed: the card draws its stations, not a skeleton. */
+  completedThreadsFailed?: (key: string) => boolean;
 }
 
 /** The notes of a review card (020 story 4); undefined when there is none. */
@@ -281,7 +286,7 @@ export function reviewedCards(reviews: ReviewFacts, ctx: PrContext): PullRequest
       period === "active" ? x.pr.status === "active" : ctx.now - Date.parse(x.at) <= windowMs,
     )
     .sort((a, b) => b.at.localeCompare(a.at) || b.pr.id - a.pr.id)
-    .map((x) => reviewedCard(x, ctx));
+    .map((x) => withPhases(reviewedCard(x, ctx), x.pr, ctx));
 }
 
 const URGENCY: Record<NonNullable<PullRequestCardModel["clock"]>["tone"], ReviewUrgency> = {
@@ -322,7 +327,23 @@ function reviewsSection(
   };
 }
 
-/** The phases of a completed PR of mine, from the threads read once; absent while unread (FR-011). */
+/**
+ * A merged card with its phases when its threads are held, else `phasesPending` while they are not
+ * read yet (the page asks for them when the card is unfolded); a failed read leaves neither.
+ */
+function withPhases(
+  card: PullRequestCardModel,
+  pr: PullRequestFact,
+  ctx: PrContext,
+): PullRequestCardModel {
+  if (pr.status !== "completed" || !ctx.completedThreadsOf) return card;
+  const phases = phasesOf(pr, ctx);
+  if (phases) return { ...card, phases };
+  const unread = !ctx.completedThreadsOf(pr.key) && !ctx.completedThreadsFailed?.(pr.key);
+  return unread && pr.createdAt && pr.closedAt ? { ...card, phasesPending: true } : card;
+}
+
+/** The phases of a completed PR, from the threads read once; absent while unread (FR-011). */
 function phasesOf(pr: PullRequestFact, ctx: PrContext): PrPhasesModel | undefined {
   const threads = ctx.completedThreadsOf?.(pr.key);
   if (!threads || !pr.createdAt || !pr.closedAt) return undefined;
@@ -363,8 +384,7 @@ function mineSection(prs: readonly PullRequestFact[], ctx: PrContext): PullReque
   const byKey = new Map(shown.map((p) => [p.key, p]));
   const cards = mineCards(shown, ctx).map((c) => {
     const pr = c.completed ? byKey.get(c.key) : undefined;
-    const phases = pr ? phasesOf(pr, ctx) : undefined;
-    return phases ? { ...c, phases } : c;
+    return pr ? withPhases(c, pr, ctx) : c;
   });
   return {
     title: "My pull requests",

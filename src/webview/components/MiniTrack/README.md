@@ -1,11 +1,13 @@
 # MiniTrack
 
-The track of a card: six short bars with their short names under them, and the line naming the station to look at. `compact` keeps the bars alone (a compact row).
+The track of one pull request in a row: six 8 x 4 px bars, an image named by its tooltip (one line per station).
 
 ## Props
 
-`stations` (six `Station`s of `core/track/stations.ts`: `id`, `state`, `note?`); `compact?` (bars only, no labels and no line); `notKnown?` (why the facts are missing, "links not read": every bar is not reached); `removed?` (every bar grey, the line "Done · removed"); `more?` ("+1 PR"); `title?` (the tooltip of the compact form; by default one line per station).
+`stations` (six `Station`s of `core/track/stations.ts`); `notKnown?` (why the facts are missing, "links not read": every bar is not reached); `removed?` (every bar grey); `title?` (the tooltip, by default one line per station).
 
 ## Rules
 
-Six 4 px bars in order, each with its short name (Branch, PR, CI, Review, Ready, Done; 10 px) under it. The station to look at (`currentStation`) has a 1 px outline in its colour and a bold label. Under the strip, the line of TrackBars: "CI · failed on PR 57", "Next: Pull request · branch pushed", "Done · removed", "Not known: links not read". Passed is green, in flight blue, your move amber, broken red (kept for 023, not drawn yet), not reached or not known grey. `compact` draws 8 x 4 px bars in a row, an image named by its tooltip.
+Passed is green, in flight blue, your move amber (and needs attention: an expired CI run, on anyone's PR), broken red (kept for 023, not drawn yet), not reached or not known `--station-idle`. The names of the stations and the line naming the one to look at belong to TrackBars (the PR card) and to the rows of `PrTracks`.
+
+`PrTracks` (038, same folder) draws the track area of a work item card and of its hover: one quiet row per open PR (`!123`, the bars, the station to look at; 3 at most, then "+N more"), the branch hint of a started item with no PR, then one caption: "+N more" and "N merged" on the left, under the rows' ids, then the next step (FR-006). `PrTracksCompact` is the signals line of a compact card: the first PR's row, "+N" and the merged count.

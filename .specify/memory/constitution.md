@@ -8,6 +8,7 @@ The extension works with every Azure DevOps Boards process: the four system proc
 
 - Work item type names, state names, backlog level names and process-specific field reference names are **never written in the code**. They come from the process metadata of the project and the backlog configuration of the team (see [002-process-model](../../specs/002-process-model/spec.md)).
 - The code may name only what every process shares: the `System.*` fields, the link type reference names (`System.LinkTypes.*`), the category ids of the requirement and task levels (`Microsoft.RequirementCategory`, `Microsoft.TaskCategory`) and of the bug category (`Microsoft.BugCategory`) (portfolio levels can be custom, with ids like `Custom.<guid>`), and the five state categories (`Proposed`, `InProgress`, `Resolved`, `Completed`, `Removed`).
+- One exception (owner, 2026-12-08): `Microsoft.VSTS.Common.StateChangeDate`, when the item last changed state. Every system process sets it on every type (custom types included). An XML process on Azure DevOps Server can drop it, so a missing value counts as unknown (II).
 - A behaviour that only makes sense for one team's way of working (a branch naming rule, a required tag, a field that must be set before a state) is not built in. It can come later as an opt-in, configurable rule, off by default.
 
 ## II. Unknown means silent

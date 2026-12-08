@@ -16,7 +16,6 @@ import {
   StateBar,
   StateMarker,
   TaskList,
-  TrackSteps,
   TypeMarker,
 } from "../components/index.ts";
 import type { ActionBarName } from "../components/ActionBar/ActionBar.tsx";
@@ -253,7 +252,7 @@ function AppBody({ avatars, page }: { avatars: AvatarStore; page: PageStore<Deta
       />
     );
 
-  const { header, stateBar, richText, children, fields, track, actions, activity } = model;
+  const { header, stateBar, richText, children, fields, actions, activity } = model;
   const branches = model.branches.rows;
   const mine = ui.activity?.id === header.id ? ui.activity : undefined;
   const taskRows = children.mode === "tasks" ? children.rows : [];
@@ -304,16 +303,6 @@ function AppBody({ avatars, page }: { avatars: AvatarStore; page: PageStore<Deta
                   if (model.rev !== undefined) send({ type: "moveState", to, rev: model.rev });
                 }}
               />
-            ) : null}
-            {track ? (
-              <section className="dpanel" aria-labelledby="track-heading">
-                <h2 id="track-heading" className="dpanel-title">
-                  Track
-                </h2>
-                <div className="dpanel-body">
-                  <TrackSteps track={track} />
-                </div>
-              </section>
             ) : null}
           </div>
         }

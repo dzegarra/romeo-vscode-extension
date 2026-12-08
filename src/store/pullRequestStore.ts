@@ -148,13 +148,6 @@ export interface PullRequestStoreInput {
   cards: readonly Pick<WorkItemCard, "id" | "pullRequestRefs">[];
   /** The PRs tab is the drawn one: only then are the threads read again after the TTL (018 FR-009). Default false. */
   prsTabVisible?: boolean;
-  /** Read the threads of my completed PRs once (020: the phases of a completed card). Default false. */
-  readCompletedThreads?: boolean;
-  /**
-   * With readCompletedThreads: only the PRs closed this long ago or less (the Completed period the
-   * page shows, FR-012); absent: every completed PR held.
-   */
-  completedThreadsWithinMs?: number;
   /**
    * 025: the PR rules (rulesStore) and the level of a linked item, undefined while its type is not
    * read. Absent: no rule, no branch policy check. Needs no request: it reads what is held.
@@ -319,8 +312,13 @@ export class PullRequestStore {
     string,
     CachedPart<Map<string, number>> & { targetMissing?: true }
   >();
-  /** The threads of my completed PRs, read once: a completed PR cannot change (020). */
+  /**
+   * The threads of completed PRs, read when a card is first unfolded and kept: a completed PR cannot
+   * change (020). The keys being read, and those whose last read failed (asked again on demand).
+   */
   private readonly completedThreads: HeldMap<PullRequestThread[]>;
+  private readonly threadsReading = new Set<string>();
+  private readonly threadsFailed = new Set<string>();
   /** Size by PR and the push it was read for; parts by finished build. A failed read leaves no entry. */
   private readonly sizes = new Map<string, { commit: string; value: Size }>();
   private readonly runs: HeldMap<RunParts>;
@@ -446,9 +444,41 @@ export class PullRequestStore {
     return part.targetMissing ? false : true;
   }
 
-  /** The threads of one of my completed PRs when read (readCompletedThreads); 0 requests. */
+  /** The threads of a completed PR when read (readCompletedThreadsOf); 0 requests. */
   completedThreadsOf(key: string): readonly PullRequestThread[] | undefined {
     return this.completedThreads.get(key.toLowerCase());
+  }
+
+  /** The last read of a completed PR's threads failed (and none is going). */
+  completedThreadsFailed(key: string): boolean {
+    return this.threadsFailed.has(key.toLowerCase());
+  }
+
+  /**
+   * Reads the threads of one completed PR held (its merged card was unfolded: the timeline of its
+   * phases, 020 FR-011): one request, kept. Nothing when they are held or being read, or the PR is
+   * not a completed one held. True when the read ended (held or failed): the page draws again.
+   */
+  async readCompletedThreadsOf(org: string, key: string): Promise<boolean> {
+    const k = key.toLowerCase();
+    if (this.completedThreads.has(k) || this.threadsReading.has(k)) return false;
+    const pr = this.answerOf(k);
+    if (!pr || pr.status !== "completed") return false;
+    const epoch = this.epoch;
+    this.threadsReading.add(k);
+    try {
+      const threads = await this.attempt(() =>
+        this.deps.threads(org, pr.repository.id, pr.pullRequestId),
+      );
+      if (epoch !== this.epoch) return false;
+      if (threads) {
+        this.completedThreads.set(k, threads);
+        this.threadsFailed.delete(k);
+      } else this.threadsFailed.add(k);
+      return true;
+    } finally {
+      this.threadsReading.delete(k);
+    }
   }
 
   /** Any PR answer as a fact (a closed one has no details): for 009's history. */
@@ -494,6 +524,7 @@ export class PullRequestStore {
     this.details.clear();
     this.behind.clear();
     this.completedThreads.clear();
+    this.threadsFailed.clear();
     this.voteMoments.clear();
     this.iterations.clear();
     this.sizes.clear();
@@ -666,9 +697,6 @@ export class PullRequestStore {
     await Promise.all(shown.map((p) => this.readExtras(connection, p, now)));
     // 4a. The behind part: one read per repository and target of my active PRs.
     await this.readBehind(connection, now, input.prsTabVisible === true);
-    // 4a'. The threads of my completed PRs, once each.
-    if (input.readCompletedThreads)
-      await this.readCompletedThreads(connection, now, input.completedThreadsWithinMs);
     // 4b. The pushes of the PRs where my vote is -5, when the PR changed (009 scenario 4).
     await Promise.all(
       shown
@@ -1236,30 +1264,6 @@ export class PullRequestStore {
     this.extraFailed.delete(`vote:${k}`);
     this.voteMoments.set(k, { commit, at: got ?? undefined });
     return got ?? undefined;
-  }
-
-  /** The threads of my completed PRs: each read once, kept (a failed read is tried at the next refresh). */
-  private async readCompletedThreads(
-    connection: Connection,
-    now: number,
-    withinMs?: number,
-  ): Promise<void> {
-    const epoch = this.epoch;
-    const shown = (this.completedMine?.prs ?? []).filter(
-      (pr) =>
-        withinMs === undefined ||
-        (pr.closedDate !== undefined && now - Date.parse(pr.closedDate) <= withinMs),
-    );
-    await Promise.all(
-      shown.map(async (pr) => {
-        const k = prKey(pr.repository.id, pr.pullRequestId);
-        if (this.completedThreads.has(k)) return;
-        const threads = await this.attempt(() =>
-          this.deps.threads(connection.org, pr.repository.id, pr.pullRequestId),
-        );
-        if (threads && epoch === this.epoch) this.completedThreads.set(k, threads);
-      }),
-    );
   }
 
   private evaluationsAged(

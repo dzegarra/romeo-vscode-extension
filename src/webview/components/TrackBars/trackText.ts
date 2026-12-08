@@ -1,9 +1,8 @@
 import {
   STATION_NAMES,
-  stationNote,
+  stationTitle,
   type Station,
   type StationId,
-  type StationState,
 } from "../../../core/track/stations.ts";
 
 /** The full names of the stations, as TrackBars names them (one list with the core rules). */
@@ -16,21 +15,12 @@ export const SHORT_NAMES: Record<StationId, string> = {
   ci: "CI",
   review: "Review",
   readyToMerge: "Ready",
-  done: "Done",
+  merged: "Merged",
 };
 
-const STATE_WORDS: Record<StationState, string> = {
-  passed: "passed",
-  inFlight: "in flight",
-  yourMove: "your move",
-  broken: "breaks a team rule",
-  notReached: "not reached",
-};
-
-/** "CI: in flight, running"; with `notKnown`: "CI: not known". */
+/** "CI: running"; with `notKnown`: "CI: not known". */
 export function stationText(station: Station, notKnown?: boolean): string {
-  const state = notKnown ? "not known" : STATE_WORDS[station.state];
-  return `${FULL_NAMES[station.id]}: ${state}${stationNote(station) && !notKnown ? `, ${stationNote(station)}` : ""}`;
+  return notKnown ? `${FULL_NAMES[station.id]}: not known` : stationTitle(station);
 }
 
 /** The tooltip of a segment: its text, then when it was reached ("Mon 3 Dec 14:30"), when the station has a date. */
