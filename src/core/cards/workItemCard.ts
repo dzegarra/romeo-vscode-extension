@@ -28,7 +28,7 @@ import { factsByKey, prChipOf } from "./prChip";
 import { teamBadges } from "./teamInitials";
 import { applicableEntries, type FieldInfo } from "../fill/entries";
 import type { FillEntry } from "../fill/settings";
-import { teamColorOverride, type TeamColors } from "./teamColors";
+import { teamPaint, type TeamPalette } from "./teamColors";
 
 export interface WorkItemCardInput {
   card: WorkItemCard;
@@ -45,7 +45,7 @@ export interface WorkItemCardInput {
   /** Every followed team, by name: the badge shows only with two or more (FR-006). */
   followedTeams?: readonly string[];
   /** `romeo-azdo.teams.colors`, parsed: a colour per team name over the palette pick (FR-006). */
-  teamColors?: TeamColors;
+  teamColors?: TeamPalette;
   /** `romeo-azdo.cards.priorityField`: the reference name of a field; empty: off (FR-012). */
   priorityField?: string;
   /** The ids of the cards of the view: a parent among them is not repeated on the card. */
@@ -153,17 +153,17 @@ export function asleepOfCard(
 export function teamOf(
   team: string | undefined,
   followedTeams: readonly string[] | undefined,
-  colors?: TeamColors,
+  palette?: TeamPalette,
 ): CardTeam | undefined {
   const names = [...new Set(followedTeams ?? [])];
   if (!team || names.length < 2) return undefined;
   const badge = teamBadges(names.includes(team) ? names : [...names, team]).get(team);
   if (!badge) return undefined;
-  const override = teamColorOverride(team, colors);
+  const { colour, override } = teamPaint(team, palette);
   return {
     initials: badge.initials,
     name: team,
-    colour: badge.colour,
+    colour,
     ...(override ? { override } : {}),
   };
 }
@@ -304,7 +304,7 @@ export function chainOf(
   process: Pick<ProcessModel, "types">,
   followedTeams?: readonly string[],
   ownTeam?: string,
-  teamColors?: TeamColors,
+  teamColors?: TeamPalette,
 ) {
   if (!card.deps) return undefined;
   const resolve = (d: NonNullable<WorkItemCard["deps"]>["predecessors"][number]): ChainDep => {

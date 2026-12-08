@@ -240,7 +240,7 @@ export function TasksLine(p: TasksLineProps) {
         )}
         {card.effort ? <span className={cx(s.mono, s.effort)}>{card.effort} pts</span> : null}
       </div>
-      <AnimatePresence initial={false}>
+      <AnimatePresence presenceAffectsLayout={false} initial={false}>
         {hasFold && open ? (
           <motion.div key="fold" className={s.fold} data-fold="" {...motionFold}>
             <div className={s.foldRows}>

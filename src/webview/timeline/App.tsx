@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   IterationPicker,
   OptionsPanel,
@@ -29,7 +29,7 @@ import {
   rowsToFold,
   rowsToUnfold,
 } from "../../core/timeline/foldLevels.ts";
-import { DEFAULT_VIEW, type TimelineView } from "../../core/timeline/types.ts";
+import { DEFAULT_VIEW, type RowAction, type TimelineView } from "../../core/timeline/types.ts";
 import {
   drawnDayWidth,
   fitZoom,
@@ -53,11 +53,13 @@ import type {
   TimelineRow as Row,
 } from "../timelineProtocol.ts";
 import { revealOf } from "../timelineProtocol.ts";
+import { TeamPaletteProvider } from "../teamPalette.tsx";
 import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
 import { markMenuTargets } from "../contextMenu.ts";
 import { menuFlagsOf, type MenuFlagsMap } from "../menuFlagsMessage.ts";
 import { MenuFlagsContext } from "../components/Popover/menuFlagsContext.ts";
 import { useHostMessages, vsCodeApi } from "../vscode.ts";
+import { createPageStore, RenderCount, type PageStore } from "../pageStore.ts";
 import {
   DEFAULT_LABEL_WIDTH,
   clampLabelWidth,
@@ -65,6 +67,63 @@ import {
 } from "../../core/timeline/labelWidth";
 import { LabelResizer } from "./LabelResizer.tsx";
 import { useDragPan } from "./useDragPan.ts";
+import { REVEAL_EVENT, VirtualFlow } from "../virtual/VirtualFlow.tsx";
+
+interface TimelineRowItemProps {
+  row: Row;
+  density: "normal" | "compact";
+  eventsAlwaysVisible: boolean | undefined;
+  dayCount: number;
+  flashed: boolean;
+  onHoverPr: (key: string) => void;
+  onToggle: (id: string, open: boolean) => void;
+}
+
+const onRowAction = (a: RowAction): void =>
+  send(
+    a.kind === "createPr"
+      ? { type: "createPr", taskId: Number(a.key) }
+      : a.kind === "checkout"
+        ? { type: "checkout", key: a.key }
+        : { type: "openPr", key: a.key },
+  );
+const onRowOpenItem = (id: number, kind: "item" | "pr"): void =>
+  send(kind === "pr" ? { type: "openPr", key: String(id) } : { type: "openItem", id });
+
+/** One row, redrawn only when it (or the view) changes: unchanged rows keep their identity (037 FR-002). */
+const TimelineRowItem = memo(function TimelineRowItem({
+  row: r,
+  onHoverPr,
+  ...rest
+}: TimelineRowItemProps) {
+  return (
+    // Inside the memo: a Profiler re-created by a re-rendering parent fires even when its child bails out.
+    <RenderCount id="TimelineRow">
+      <TimelineRow
+        row={r}
+        {...rest}
+        // Another person's row has no button, and its commits are never read (015 FR-010).
+        onHoverPr={r.readOnly ? undefined : onHoverPr}
+        onAction={r.readOnly ? undefined : onRowAction}
+        onOpenItem={onRowOpenItem}
+      />
+    </RenderCount>
+  );
+});
+
+/** The row `id` is this row or one of its children, at any depth. */
+function hasRow(r: Row, id: string): boolean {
+  return r.id === id || (r.children?.some((c) => hasRow(c, id)) ?? false);
+}
+const rowsHave = (rows: Row[], id: string): boolean => rows.some((r) => hasRow(r, id));
+const personHas = (p: TimelineModel["personSections"][number], id: string): boolean =>
+  p.sections.some((s) => rowsHave(s.rows, id));
+/** Heights taken for rows and people until they are measured (037 FR-006). */
+const ROW_ESTIMATE = { normal: 56, compact: 36 } as const;
+const PERSON_ESTIMATE = 260;
+/** A person's section has `--space-3` above it, `--space-1` when it is the first child (PersonSection.module.css): the wrapper of a virtual item holds the difference. */
+const PERSON_GAP = 8;
+const rowsHaveOne = (r: Row, id: string): boolean => hasRow(r, id);
 
 /** The right padding of `.tl-grid` (page.css). */
 const GRID_PAD = 20;
@@ -213,9 +272,15 @@ const FLASH_MS = 10_000;
 
 export function App(props: { initialLabelWidth?: number }) {
   const avatars = useAvatarStore();
+  const [page] = useState(() => createPageStore<TimelineModel>((m) => vsCodeApi().postMessage(m)));
+  const teamPalette = page.usePage((m) => m.teamPalette);
   return (
     <AvatarProvider store={avatars}>
-      <AppBody {...props} avatars={avatars} />
+      <TeamPaletteProvider palette={teamPalette}>
+        <RenderCount id="TimelineView">
+          <AppBody {...props} avatars={avatars} page={page} />
+        </RenderCount>
+      </TeamPaletteProvider>
     </AvatarProvider>
   );
 }
@@ -223,10 +288,12 @@ export function App(props: { initialLabelWidth?: number }) {
 function AppBody({
   initialLabelWidth = DEFAULT_LABEL_WIDTH,
   avatars,
+  page,
 }: {
   /** The width stored by the host, so the first render (the skeleton too) already uses it. */
   initialLabelWidth?: number;
   avatars: AvatarStore;
+  page: PageStore<TimelineModel>;
 }) {
   const [storedWidth, setStoredWidth] = useState(() => sanitizeLabelWidth(initialLabelWidth));
   const screenRef = useRef<HTMLDivElement>(null);
@@ -247,12 +314,25 @@ function AppBody({
   }, []);
   // A narrow panel clamps what is drawn; the stored width is kept.
   const labelWidth = clampLabelWidth(storedWidth, panelWidth);
-  const [model, setModel] = useState<TimelineModel | undefined>();
+  const model = page.usePage((m) => m);
+  /** The reader's own changes (folds, opened rows) show at once; the host's next model replaces them. */
+  const setModel = useCallback(
+    (
+      change: TimelineModel | ((cur: TimelineModel | undefined) => TimelineModel | undefined),
+    ): void =>
+      page.store.setState((s) => ({
+        model: typeof change === "function" ? change(s.model) : change,
+      })),
+    [page],
+  );
   const [view, setView] = useState<TimelineView>(DEFAULT_VIEW);
   const hostView = useRef<TimelineView>(DEFAULT_VIEW);
   const [panel, setPanel] = useState<"legend" | "options" | undefined>();
   const popRef = useRef<HTMLDivElement>(null);
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
+  // A jump to a row that a virtual list has not mounted: scroll to it, look again.
+  const revealTries = useRef(0);
+  const [revealTick, setRevealTick] = useState(0);
   const [scrollWidth, setScrollWidth] = useState(0);
   // Height of the pinned axis row: a person's header sticks right under it.
   const [axisHeight, setAxisHeight] = useState(0);
@@ -275,6 +355,7 @@ function AppBody({
     useCallback(
       (data: unknown) => {
         if (avatars.receive(data)) return;
+        if (page.receive(data)) return;
         const flags = menuFlagsOf(data);
         if (flags) {
           setMenuFlags(flags);
@@ -286,9 +367,8 @@ function AppBody({
           return;
         }
         const m = data as TimelineHostMessage | undefined;
-        if (m?.type === "model") setModel(m.model);
-        else if (m?.type === "branchLanes") setBranchLanes(m.lanes);
-        else if (m?.type === "patch")
+        if (m?.type === "branchLanes") setBranchLanes(m.lanes);
+        else if (m?.type === "rowsPatch")
           setModel((cur) =>
             cur
               ? mapSections(cur, (sections) =>
@@ -300,7 +380,7 @@ function AppBody({
               : cur,
           );
       },
-      [avatars],
+      [avatars, page, setModel],
     ),
   );
   // The targets drawn now get their menu context (017; the components write what identifies them).
@@ -334,23 +414,30 @@ function AppBody({
   }, []);
 
   // The host takes the FULL set of open ids on each change; the page shows it at once.
-  const applyOpen = useCallback((next: TimelineModel) => {
-    setModel(next);
-    send({
-      type: "expand",
-      ids: [...new Set(drawnSections(next).flatMap((s) => openIds(s.rows)))],
-    });
-  }, []);
+  const applyOpen = useCallback(
+    (next: TimelineModel) => {
+      setModel(next);
+      send({
+        type: "expand",
+        ids: [...new Set(drawnSections(next).flatMap((s) => openIds(s.rows)))],
+      });
+    },
+    [setModel],
+  );
+  // Read through a ref so the handler keeps its identity and the memo rows are not redrawn by it.
+  const modelNow = useRef(model);
+  modelNow.current = model;
   const toggle = useCallback(
     (id: string, open: boolean) => {
-      if (!model) return;
+      const cur = modelNow.current;
+      if (!cur) return;
       applyOpen(
-        mapSections(model, (sections) =>
+        mapSections(cur, (sections) =>
           sections.map((s) => ({ ...s, rows: setOpen(s.rows, id, open) })),
         ),
       );
     },
-    [model, applyOpen],
+    [applyOpen],
   );
   // Fold or unfold one level, the sections being the outermost level: rows go as the full set
   // of open ids (like a single toggle), sections as one `setFolds`.
@@ -507,16 +594,25 @@ function AppBody({
       return; // the next model comes unfolded: this effect runs again
     }
     unfolding.current = undefined;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const target = document.querySelector(`[data-row-id="${CSS.escape(jumpTo)}"]`);
+    if (!target && scrollEl && revealTries.current < 10) {
+      // A virtual list does not mount every row: ask the lists to scroll to it, then look again.
+      revealTries.current += 1;
+      scrollEl.dispatchEvent(new CustomEvent(REVEAL_EVENT, { detail: jumpTo }));
+      const retry = window.setTimeout(() => setRevealTick((n) => n + 1), 60);
+      return () => window.clearTimeout(retry);
+    }
+    revealTries.current = 0;
     setJumpTo(undefined);
     setFlashed(jumpTo);
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.querySelector(`[data-row-id="${CSS.escape(jumpTo)}"]`)?.scrollIntoView?.({
+    target?.scrollIntoView?.({
       block: "center",
       behavior: calm ? "auto" : "smooth",
     });
     clearTimeout(flashTimer.current);
     flashTimer.current = setTimeout(() => setFlashed(undefined), FLASH_MS);
-  }, [jumpTo, model]);
+  }, [jumpTo, model, scrollEl, revealTick]);
 
   const state = model?.state ?? "loading";
   const loading = state === "loading";
@@ -750,37 +846,28 @@ function AppBody({
   );
 
   const row = (r: Row) => (
-    <TimelineRow
+    <TimelineRowItem
       key={r.id}
       row={r}
       density={view.density}
       eventsAlwaysVisible={view.eventsAlwaysVisible}
       dayCount={days}
       flashed={flashed === r.id}
-      // Another person's row has no button, and its commits are never read (015 FR-010).
-      onHoverPr={r.readOnly ? undefined : hoverPr}
+      onHoverPr={hoverPr}
       onToggle={toggle}
-      onAction={
-        r.readOnly
-          ? undefined
-          : (a) =>
-              send(
-                a.kind === "createPr"
-                  ? { type: "createPr", taskId: Number(a.key) }
-                  : a.kind === "checkout"
-                    ? { type: "checkout", key: a.key }
-                    : { type: "openPr", key: a.key },
-              )
-      }
-      onOpenItem={(id, kind) =>
-        send(kind === "pr" ? { type: "openPr", key: String(id) } : { type: "openItem", id })
-      }
     />
   );
   const drawSections = (sections: Section[], onFold: (id: SectionId, folded: boolean) => void) =>
     sections.map((s) => (
       <TimelineSection key={s.id} section={s} onFold={(id: SectionId) => onFold(id, !s.folded)}>
-        {s.rows.map(row)}
+        <VirtualFlow
+          items={s.rows}
+          itemKey={(r) => r.id}
+          scroller={scrollEl}
+          estimate={ROW_ESTIMATE[view.density]}
+          render={row}
+          contains={rowsHaveOne}
+        />
       </TimelineSection>
     ));
 
@@ -911,31 +998,40 @@ function AppBody({
                     {loading || !model ? (
                       <Skeleton />
                     ) : model.scope === "team" && model.personSections.length > 0 ? (
-                      model.personSections.map((p) => (
-                        <PersonSection
-                          key={p.id}
-                          person={p}
-                          count={countOf(p.sections)}
-                          empty={p.sections.every((s) => s.id === "waiting" || s.rows.length === 0)}
-                          onFold={(id) => send({ type: "foldPerson", id })}
-                          off={model.daysOff.byPerson[p.id] ?? []}
-                          bandRuns={axis ? dayOffRuns(axis.days) : []}
-                          now={axis?.now}
-                        >
-                          {drawSections(
-                            p.sections,
-                            p.you
-                              ? (id) => send({ type: "fold", section: id })
-                              : (id, folded) =>
-                                  send({
-                                    type: "foldPersonSection",
-                                    id: p.id,
-                                    section: id,
-                                    folded,
-                                  }),
-                          )}
-                        </PersonSection>
-                      ))
+                      <VirtualFlow
+                        items={model.personSections}
+                        itemKey={(p) => p.id}
+                        scroller={scrollEl}
+                        estimate={PERSON_ESTIMATE}
+                        contains={personHas}
+                        gapAbove={(i) => (i > 0 ? PERSON_GAP : 0)}
+                        render={(p) => (
+                          <PersonSection
+                            person={p}
+                            count={countOf(p.sections)}
+                            empty={p.sections.every(
+                              (s) => s.id === "waiting" || s.rows.length === 0,
+                            )}
+                            onFold={(id) => send({ type: "foldPerson", id })}
+                            off={model.daysOff.byPerson[p.id] ?? []}
+                            bandRuns={axis ? dayOffRuns(axis.days) : []}
+                            now={axis?.now}
+                          >
+                            {drawSections(
+                              p.sections,
+                              p.you
+                                ? (id) => send({ type: "fold", section: id })
+                                : (id, folded) =>
+                                    send({
+                                      type: "foldPersonSection",
+                                      id: p.id,
+                                      section: id,
+                                      folded,
+                                    }),
+                            )}
+                          </PersonSection>
+                        )}
+                      />
                     ) : (
                       drawSections(model.sections, (id) => send({ type: "fold", section: id }))
                     )}

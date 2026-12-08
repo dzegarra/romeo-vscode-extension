@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { formatRequestLine, type RequestLog } from "../azdo/requestLog";
+import { formatLogLine, type RequestLog } from "../azdo/requestLog";
 
 // The request log in the Output panel (setting `diagnostics.logRequests`, off by default). While it is off,
 // no line is built and no channel is created.
@@ -8,11 +8,11 @@ const SECTION = "romeo-azdo";
 const SETTING = "diagnostics.logRequests";
 const FULL_SETTING = `${SECTION}.${SETTING}`;
 
-const ANALYTICS_SETTING = "diagnostics.logAnalytics";
-const FULL_ANALYTICS_SETTING = `${SECTION}.${ANALYTICS_SETTING}`;
+const BODIES_SETTING = "diagnostics.logBodies";
+const FULL_BODIES_SETTING = `${SECTION}.${BODIES_SETTING}`;
 
-const analyticsEnabled = (): boolean =>
-  vscode.workspace.getConfiguration(SECTION).get<boolean>(ANALYTICS_SETTING, false);
+const bodiesEnabled = (): boolean =>
+  vscode.workspace.getConfiguration(SECTION).get<boolean>(BODIES_SETTING, false);
 
 const logEnabled = (): boolean =>
   vscode.workspace.getConfiguration(SECTION).get<boolean>(SETTING, false);
@@ -22,9 +22,11 @@ export function registerRequestLog(log: RequestLog): vscode.Disposable[] {
   const getChannel = () => (channel ??= vscode.window.createOutputChannel("Romeo"));
   const apply = () => {
     const on = logEnabled();
-    log.setWriter(on ? (r) => getChannel().appendLine(formatRequestLine(r)) : undefined);
+    log.setWriter(on ? (r) => getChannel().appendLine(formatLogLine(r)) : undefined);
+    log.setStepWriter(on ? (line) => getChannel().appendLine(line) : undefined);
+    // Bodies only act while the request log is on (037/FR-014).
     log.setDetailWriter(
-      on && analyticsEnabled()
+      on && bodiesEnabled()
         ? (lines) => lines.forEach((l) => getChannel().appendLine(l))
         : undefined,
     );
@@ -36,12 +38,18 @@ export function registerRequestLog(log: RequestLog): vscode.Disposable[] {
       dispose: () => {
         log.setWriter(undefined);
         log.setDetailWriter(undefined);
+        log.setStepWriter(undefined);
         channel?.dispose();
         channel = undefined;
       },
     },
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration(FULL_SETTING) || e.affectsConfiguration(FULL_ANALYTICS_SETTING))
+      if (e.affectsConfiguration(FULL_BODIES_SETTING) && bodiesEnabled()) {
+        void vscode.window.showWarningMessage(
+          "Romeo: the request log will now hold private content (request bodies and answers: titles, names, sprint paths). Turn off romeo-azdo.diagnostics.logBodies when you are done, and do not share the log.",
+        );
+      }
+      if (e.affectsConfiguration(FULL_SETTING) || e.affectsConfiguration(FULL_BODIES_SETTING))
         apply();
     }),
     vscode.commands.registerCommand("romeo-azdo.showRequestLog", () => {

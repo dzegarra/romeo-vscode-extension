@@ -157,7 +157,7 @@ export function PrsTab({ prs, ui, setUi, menuFlags, linked, writes }: PrsTabProp
     const reviewed = id === "reviews" ? (known.reviewed ?? []) : [];
     return (
       <ul className="prs-list" role="group">
-        <AnimatePresence initial={false}>
+        <AnimatePresence presenceAffectsLayout={false} initial={false}>
           {known.cards.flatMap((c, i) => [
             ...(i === firstOptional && i > 0 ? [<OptionalDivider key="optional:divider" />] : []),
             ...(i === firstCompleted

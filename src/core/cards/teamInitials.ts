@@ -1,10 +1,10 @@
 // The badge of a team: initials and a colour taken from the name (018 FR-006). Ported from the old
 // project's team/teamView.ts (teamBadge, avatarColour); two followed teams with the same initials get
 // one more letter of the last word of their names instead of a counter. The colour is an index into
-// the six-colour palette, so a stylesheet picks the token and the code holds no literal. Pure.
+// the 16-colour palette, so a stylesheet picks the token and the code holds no literal. Pure.
 
 /** The colours of the palette: `colour` is 0 to `TEAM_COLOURS - 1`. */
-export const TEAM_COLOURS = 6;
+export const TEAM_COLOURS = 16;
 
 export interface TeamInitials {
   initials: string;
@@ -31,11 +31,37 @@ export function teamInitials(name: string): string {
     .toUpperCase();
 }
 
-/** A stable palette index (0 to 5) from the name; the case of the name does not change it. */
+/** A stable palette index (0 to 15) from the name; the case of the name does not change it. */
 export function teamColour(name: string): number {
   let hash = 0;
   for (const letter of name.toLowerCase()) hash = (hash * 31 + (letter.codePointAt(0) ?? 0)) % 9973;
   return hash % TEAM_COLOURS;
+}
+
+/**
+ * The palette index of each team of a set, so no two share a colour while the palette has room: in
+ * name order, each team takes its own `teamColour` slot, else the next free one. With more teams than
+ * colours, the extra ones keep their `teamColour`. The same set always gives the same colours.
+ */
+export function teamColours(names: readonly string[]): Map<string, number> {
+  const unique = [...new Set(names)].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+  const taken = new Set<number>();
+  const out = new Map<string, number>();
+  for (const name of unique) {
+    const own = teamColour(name);
+    let pick = own;
+    if (taken.size < TEAM_COLOURS)
+      for (let step = 0; step < TEAM_COLOURS; step++) {
+        const slot = (own + step) % TEAM_COLOURS;
+        if (!taken.has(slot)) {
+          pick = slot;
+          break;
+        }
+      }
+    taken.add(pick);
+    out.set(name, pick);
+  }
+  return out;
 }
 
 /**
@@ -71,5 +97,6 @@ export function teamBadges(names: readonly string[]): Map<string, TeamInitials> 
       }
     if (!moved) break;
   }
-  return new Map(unique.map((n) => [n, { initials: initials.get(n)!, colour: teamColour(n) }]));
+  const colours = teamColours(unique);
+  return new Map(unique.map((n) => [n, { initials: initials.get(n)!, colour: colours.get(n)! }]));
 }

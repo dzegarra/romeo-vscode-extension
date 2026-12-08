@@ -80,7 +80,7 @@ describe("the Sprint timeline's panel (014 T011)", () => {
     panel.open();
     panels[0]?.post({ type: "ready" });
     expect(panels[0]?.posted).toEqual([
-      { type: "model", model: LOADING_MODEL },
+      { type: "model", seq: 1, model: LOADING_MODEL },
       { type: "branchLanes", lanes: [lane] },
     ]);
     panels[0]!.posted = [];
@@ -94,7 +94,7 @@ describe("the Sprint timeline's panel (014 T011)", () => {
     panel.update();
     expect(panels[0]?.posted).toEqual([]);
     panels[0]?.post({ type: "ready" });
-    expect(panels[0]?.posted).toEqual([{ type: "model", model: LOADING_MODEL }]);
+    expect(panels[0]?.posted).toEqual([{ type: "model", seq: 1, model: LOADING_MODEL }]);
   });
 
   it("posts nothing while hidden and waits for the new page's ready", () => {
@@ -112,7 +112,7 @@ describe("the Sprint timeline's panel (014 T011)", () => {
     p.post({ type: "ready" });
     expect(p.posted).toHaveLength(2);
     panel.patch([]);
-    expect(p.posted.at(-1)).toEqual({ type: "patch", rows: [] });
+    expect(p.posted.at(-1)).toEqual({ type: "rowsPatch", rows: [] });
   });
 
   it("reveal opens the tab and tells the page once it is ready", () => {
@@ -122,7 +122,7 @@ describe("the Sprint timeline's panel (014 T011)", () => {
     expect(panels[0]?.posted).toEqual([]);
     panels[0]?.post({ type: "ready" });
     expect(panels[0]?.posted).toEqual([
-      { type: "model", model: LOADING_MODEL },
+      { type: "model", seq: 1, model: LOADING_MODEL },
       { type: "reveal", id: 24 },
     ]);
     // Open and ready: told at once, and the tab comes forward.

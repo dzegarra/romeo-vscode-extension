@@ -1,5 +1,6 @@
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (plan Data)
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { resetRegistry } from "./data/dataLayer";
 import { makeGateway, sentBody } from "../../test/support/fakeGateway";
 import type { ProjectSlug } from "../../test/fixtures";
 import {
@@ -260,6 +261,9 @@ describe.each(releases)("PlannerWriter writeLink, %s", (slug, path) => {
     expect(t.applied).toEqual([]);
   });
 });
+
+// The data layers are shared by organization: each test starts with none.
+beforeEach(() => resetRegistry());
 
 describe("PlannerWriter writeLink, without the model hook", () => {
   it("reloads the plan", async () => {

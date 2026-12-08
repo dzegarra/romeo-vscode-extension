@@ -1,9 +1,16 @@
 import { readCapacitySettings } from "./core/planner/people/settings";
-import { parseTeamColors } from "./core/cards/teamColors";
+import { buildTeamPalette, parseTeamColors, type TeamPalette } from "./core/cards/teamColors";
 import * as vscode from "vscode";
+import * as path from "node:path";
+import { randomBytes } from "node:crypto";
 import { Auth } from "./azdo/auth";
 import { Gateway } from "./azdo/gateway";
 import { ConnectionStore } from "./store/connectionStore";
+import { writeHeld as writeHeldItem } from "./store/data/menuWrite";
+import { landItem, readerFor, writerFor } from "./store/data/readers";
+import { setDefaultCacheHit } from "./store/data/queryCache";
+import { startWriteShare } from "./store/data/writeShare";
+import { workItemKey } from "./store/data/collections";
 import { BranchRunsStore } from "./store/branchRunsStore";
 import {
   branchBuilds,
@@ -60,14 +67,11 @@ import {
   projectTags as readProjectTags,
   projectFields as readProjectFields,
   typeFields as readTypeFields,
-  updateField,
   typeXmlForm,
-  updateState,
-  updateAssignee,
   addArtifactLink,
-  addDependency,
   createChild,
   workItemUpdates,
+  linksChangedSince,
 } from "./azdo/endpoints/wit";
 import { buildTimeline, prBuilds, projectPrBuilds } from "./azdo/endpoints/builds";
 import { teamMembers } from "./azdo/endpoints/teams";
@@ -147,9 +151,9 @@ import { syncDeps } from "./vscode/branchUi";
 import { pullLatestChanges, rebaseOverDefault } from "./vscode/syncBranch";
 import { headsName } from "./core/branches/key";
 import { usageReport } from "./azdo/usageReport";
+import { ViewMeasures } from "./views/viewMeasures";
 import { DiskCache } from "./azdo/diskCache";
 import { currentFeature } from "./azdo/feature";
-import { formatAnalyticsLines } from "./azdo/requestLog";
 import { registerRequestLog } from "./vscode/requestLogChannel";
 import { registerDiskCache } from "./vscode/diskCacheSetup";
 import { AvatarStore } from "./store/avatarStore";
@@ -157,7 +161,10 @@ import { wireAvatarStore } from "./store/avatarWiring";
 import { AvatarLinks } from "./views/avatarLinks";
 import { personSource } from "./views/personSource";
 import { SharedRecordStore } from "./vscode/sharedRecordStore";
+import { UsageTotalsStore } from "./store/usageTotals";
 import { LIST_KINDS } from "./store/listSnapshot";
+import { ChangeFeeds, FEED_KIND } from "./store/data/changeFeed";
+import { SavedCopyStore } from "./store/data/savedCopy";
 import { RefreshSchedule } from "./core/freshness/schedule";
 import { sprintCounts } from "./azdo/endpoints/analytics";
 import { queryIds } from "./azdo/endpoints/wiql";
@@ -193,7 +200,7 @@ import {
   refs as gitRefs,
   repositories,
 } from "./azdo/endpoints/git";
-import { withFeature } from "./azdo/feature";
+import { named, namedObject, withDefaultFeature, withFeature } from "./azdo/feature";
 import {
   iterationChanges,
   policyEvaluations,
@@ -215,6 +222,7 @@ import {
 } from "./azdo/endpoints/tests";
 import { GitState } from "./vscode/gitState";
 import { StatusBarStore } from "./store/statusBarStore";
+import { clearAll, dataLayerFor } from "./store/data/dataLayer";
 import { registerStatusBarCommand, WorkItemStatusBarItem } from "./vscode/statusBarItem";
 import { registerBranchCommands } from "./commands/branches";
 import { buildUrl, registerPullRequestCommands } from "./commands/pullRequests";
@@ -304,19 +312,42 @@ export function activate(context: vscode.ExtensionContext): void {
     secrets: context.secrets,
   });
   const gateway = new Gateway({ auth });
+  // Per-view message/render counts for the usage report (037 FR-001); counting only while the setting is on.
+  // View hosts pass `{ view, measures: viewMeasures }` to their PageChannel (T005).
+  const viewMeasures = new ViewMeasures();
+  const readMeasureViews = () =>
+    vscode.workspace.getConfiguration("romeo-azdo.diagnostics").get<boolean>("measureViews", false);
+  viewMeasures.setOn(readMeasureViews());
+  context.subscriptions.push(
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration("romeo-azdo.diagnostics.measureViews"))
+        viewMeasures.setOn(readMeasureViews());
+    }),
+  );
   // Answers that can no longer change, kept between restarts (006/FR-005). No phase-one read uses it
   // yet: work item histories and pull requests will.
-  const diskCache = new DiskCache(undefined, () => gateway.log.cacheHit(currentFeature()));
+  // Every other time-to-live cache logs its hits under the asking feature (037/FR-013).
+  setDefaultCacheHit((name) =>
+    gateway.log.cacheHit(currentFeature(), Date.now(), { source: "memory", path: name }),
+  );
+  context.subscriptions.push({ dispose: () => setDefaultCacheHit(undefined) });
+  const diskCache = new DiskCache(undefined, (info) =>
+    gateway.log.cacheHit(currentFeature(), Date.now(), { source: "disk", ...info }),
+  );
   // What the windows of a project share (006 FR-014..FR-017): the answer of a cycle and the pause
   // of a throttled organization. The sprint list's cycles go through `shared.fetch` (006 T026).
   const shared = new SharedRecordStore(context.globalStorageUri.fsPath, gateway);
   // The photos' memory is forgotten when "Clear the cache" ran; the store is made after the disk it
   // reads, so the command reaches it through this holder (no construction cycle).
   let avatarStore: AvatarStore | undefined;
+  let savedCopy: SavedCopyStore | undefined;
+  let usageTotals: UsageTotalsStore | undefined;
   const disk = registerDiskCache(
     context,
     diskCache,
-    () => shared.clear(),
+    async () => {
+      await Promise.all([shared.clear(), savedCopy?.clear(), usageTotals?.clear()]);
+    },
     () => avatarStore?.forget(),
   );
   context.subscriptions.push(shared, ...disk.disposables);
@@ -402,17 +433,100 @@ export function activate(context: vscode.ExtensionContext): void {
         ),
     }),
   );
+  // The one write path of an organization (036/FR-013), built once beside its reader.
+  // Answered writes go to the other windows through the shared folder (036/FR-013).
+  const windowId = randomBytes(6).toString("hex");
+  const sharedDir = path.join(context.globalStorageUri.fsPath, "shared-fetch");
+  // This window's usage totals, written to the shared folder once a minute and on deactivate (037 FR-009).
+  const usage = new UsageTotalsStore({
+    files: shared.usageFiles(),
+    dir: shared.usageDir,
+    window: windowId,
+    orgOf: () => connection.ready?.connection.org,
+  });
+  usageTotals = usage;
+  const usageTimer = setInterval(() => void usage.tick(), 60_000);
+  context.subscriptions.push(
+    { dispose: gateway.log.onRecord((r) => usage.note(r)) },
+    { dispose: () => clearInterval(usageTimer) },
+  );
+  flushUsage = () => usage.flush();
+  const writerOf = (org: string) =>
+    writerFor(
+      org,
+      gateway,
+      (message) => void vscode.window.showWarningMessage(message),
+      (layer) => {
+        const share = startWriteShare(layer, sharedDir, windowId);
+        context.subscriptions.push({ dispose: () => share.dispose() });
+        return share.onAnswered;
+      },
+    );
   const processes = new ProcessStore(gateway, Date.now, stateColors);
   const teams = new TeamStore(gateway);
+  /** The one team palette of the project on screen: the followed teams distinct, plus the user's colours. */
+  const teamPalette = (): TeamPalette => {
+    const c = connection.ready?.connection;
+    return buildTeamPalette((c && teams.followedNames(c)) ?? [], parseTeamColors(teamColors()));
+  };
+  // The change feed (036/FR-009): one "changed since" query per project and cycle, shared between windows.
+  const feeds = new ChangeFeeds((org) => readerFor(org, gateway), {
+    query: (org, project, wiql, options) =>
+      withDefaultFeature("change feed", () => queryIds(gateway, org, project, wiql, options)),
+    links: (org, project, since) =>
+      withFeature("change feed", () => linksChangedSince(gateway, org, project, since)),
+    rerun: async (_org, keys) => {
+      await myWork.queriesDue(keys);
+    },
+    shared: {
+      fetch: shared.fetch,
+      intervals: refreshSettings,
+      onUsed: (kind) =>
+        gateway.log.cacheHit(currentFeature(), Date.now(), { source: "shared record", path: kind }),
+    },
+  });
+  // The saved copy (036/FR-014): loaded for the connected organization and project, saved after
+  // changes and on deactivate. `load` returns the saved watermarks per project (T018 seeds the feed).
+  const saved = new SavedCopyStore({
+    store: () => disk.store,
+    layer: dataLayerFor,
+    marks: (org, project) => feeds.of(org).watermarks(project),
+    log: gateway.log,
+  });
+  savedCopy = saved;
+  flushSaved = () => saved.flush();
+  let loadedFor = "";
+  context.subscriptions.push(
+    { dispose: () => saved.dispose() },
+    connection.onDidChange(() => {
+      const c = connection.ready?.connection;
+      const id = c ? `${c.org}/${c.project}`.toLowerCase() : "";
+      if (!c || id === loadedFor) return;
+      loadedFor = id;
+      // Every read waits for the load (036/FR-015); then the feed starts from the saved marks and
+      // the first check runs once (FR-005). With no saved copy nothing is unsettled.
+      const feed = feeds.of(c.org);
+      const loaded = saved
+        .load(c.org, [c.project])
+        .then((marks) => {
+          for (const [project, m] of marks) feed.seed(project, m);
+        })
+        .catch(() => undefined);
+      readerFor(c.org, gateway).gate = loaded;
+      void loaded.then(() => feed.firstCheck(c.project)).catch(() => undefined);
+    }),
+  );
   const myWork = new MyWorkStore({
+    feed: (org) => feeds.of(org),
     teams,
     processes,
-    query: (org, project, wiql, options) => queryIds(gateway, org, project, wiql, options),
-    read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
+    query: (org, project, wiql, options) =>
+      withDefaultFeature("sprint list", () => queryIds(gateway, org, project, wiql, options)),
+    reader: (org) => readerFor(org, gateway),
     sprintCounts: (org, project, path, areas, excluded) =>
-      sprintCounts(gateway, org, project, path, areas, excluded, (d) => {
-        if (gateway.log.wantsDetail) gateway.log.detail(formatAnalyticsLines(d));
-      }),
+      withDefaultFeature("sprint list", () =>
+        sprintCounts(gateway, org, project, path, areas, excluded),
+      ),
     followed: followedTeams,
     doneForDependencies,
     resolvedCountsAsDone,
@@ -425,7 +539,8 @@ export function activate(context: vscode.ExtensionContext): void {
       fetch: shared.fetch,
       records: shared.records,
       intervals: refreshSettings,
-      onUsed: () => gateway.log.cacheHit(currentFeature()),
+      onUsed: (kind) =>
+        gateway.log.cacheHit(currentFeature(), Date.now(), { source: "shared record", path: kind }),
     },
   });
   const sidebar = new SidebarStore({
@@ -440,7 +555,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const rulesStore = new RulesStore({
     get: (key) => vscode.workspace.getConfiguration("romeo-azdo.rules").get(key),
     log: (message) => gateway.log.detail([message]),
-    disk: diskCache,
+    disk: namedObject("team rules", diskCache),
     // The required-changes rule: the paths of the last push against the base, and the files of the
     // default branch under the folder of `paths`.
     readChangedPaths: async (org, repoId, prId) =>
@@ -451,20 +566,24 @@ export function activate(context: vscode.ExtensionContext): void {
       }),
     readRepoFiles: (org, repoId, scopePath) =>
       withFeature("team rules", () => pathExists(gateway, org, repoId, scopePath)),
-    readOthers: async (org, ids) =>
-      (
-        await withFeature("team rules", () =>
-          readWorkItems(gateway, org, ids, {
-            fields: ["System.State", "System.IterationPath"],
-          }),
-        )
-      ).flatMap((b) => {
-        const state = b.fields["System.State"];
-        const path = b.fields["System.IterationPath"];
-        return typeof state === "string" && typeof path === "string"
-          ? [{ id: b.id, rev: b.rev, state, iterationPath: path }]
+    readOthers: async (org, ids) => {
+      // Through the shared reader (036): the rows land in the layer. Read again each time, as before.
+      const reader = readerFor(org, gateway);
+      await withFeature("team rules", () =>
+        reader.want(ids, ["System.State", "System.IterationPath"], {
+          feature: "team rules",
+          force: true,
+        }),
+      );
+      return ids.flatMap((id) => {
+        const row = reader.collections.workItems.get(workItemKey(org, id));
+        const state = row?.fields["System.State"];
+        const path = row?.fields["System.IterationPath"];
+        return row && typeof state === "string" && typeof path === "string"
+          ? [{ id, rev: row.rev, state, iterationPath: path }]
           : [];
-      }),
+      });
+    },
     readPlans: async () => {
       const c = connection.ready?.connection;
       if (!c) return [];
@@ -480,35 +599,38 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(seen);
   // The facts of 007–009 (010 T041): read only while the sidebar is shown.
   const gitState = new GitState();
-  const branches = new BranchStore({
-    refs: (org, repoId) => gitRefs(gateway, org, repoId),
-    repositories: (org, project) => repositories(gateway, org, project),
-    policies: (org, project) => policyConfigurations(gateway, org, project),
-  });
-  const pullRequests = new PullRequestStore({
-    list: (org, project, criteria) => projectPullRequests(gateway, org, project, criteria),
-    byId: (org, id) => pullRequestById(gateway, org, id),
-    evaluations: (org, project, projectId, id) =>
-      policyEvaluations(gateway, org, project, projectId, id),
-    threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
-    iterations: (org, repoId, id) => pullRequestIterations(gateway, org, repoId, id),
-    branchStats: (org, repoId, target) => branchStats(gateway, org, repoId, target),
-    workItemIds: (org, repoId, id) => pullRequestWorkItemIds(gateway, org, repoId, id),
-    iterationChanges: (org, repoId, id, iteration, limit) =>
-      iterationChanges(gateway, org, repoId, id, iteration, limit),
-    testRuns: (org, project, buildId) => testRuns(gateway, org, project, buildId),
-    runStatistics: (org, project, runId) => runStatistics(gateway, org, project, runId),
-    failedTest: (org, project, runId) => firstFailedTest(gateway, org, project, runId),
-    coverage: (org, project, buildId) => coverageSummary(gateway, org, project, buildId),
-    timeline: (org, project, buildId) => buildTimeline(gateway, org, project, buildId),
-    disk: diskCache,
-  });
+  const branches = new BranchStore(
+    named("branches", {
+      layer: dataLayerFor,
+      refs: (org, repoId) => gitRefs(gateway, org, repoId),
+      repositories: (org, project) => repositories(gateway, org, project),
+      policies: (org, project) => policyConfigurations(gateway, org, project),
+    }),
+  );
+  const pullRequests = new PullRequestStore(
+    named("pull requests", {
+      layer: dataLayerFor,
+      list: (org, project, criteria) => projectPullRequests(gateway, org, project, criteria),
+      byId: (org, id) => pullRequestById(gateway, org, id),
+      evaluations: (org, project, projectId, id) =>
+        policyEvaluations(gateway, org, project, projectId, id),
+      threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
+      iterations: (org, repoId, id) => pullRequestIterations(gateway, org, repoId, id),
+      branchStats: (org, repoId, target) => branchStats(gateway, org, repoId, target),
+      workItemIds: (org, repoId, id) => pullRequestWorkItemIds(gateway, org, repoId, id),
+      iterationChanges: (org, repoId, id, iteration, limit) =>
+        iterationChanges(gateway, org, repoId, id, iteration, limit),
+      testRuns: (org, project, buildId) => testRuns(gateway, org, project, buildId),
+      runStatistics: (org, project, runId) => runStatistics(gateway, org, project, runId),
+      failedTest: (org, project, runId) => firstFailedTest(gateway, org, project, runId),
+      coverage: (org, project, buildId) => coverageSummary(gateway, org, project, buildId),
+      timeline: (org, project, buildId) => buildTimeline(gateway, org, project, buildId),
+      disk: namedObject("pull requests", diskCache),
+    }),
+  );
   // The work items the PRs link to that the list does not hold: one batch per load (canvas v208).
-  const linkedItems = new LinkedItemsStore({
-    read: (org, ids, shape) =>
-      withFeature("pull requests", () => readWorkItems(gateway, org, ids, shape)),
-  });
-  context.subscriptions.push(git, sidebar, gitState, branches, pullRequests, linkedItems);
+  const linkedItems = new LinkedItemsStore({ reader: (org) => readerFor(org, gateway) });
+  context.subscriptions.push(git, sidebar, gitState, branches, pullRequests, linkedItems, myWork);
 
   // The sidebar: the view model is rebuilt from the stores on every change and posted to the page.
   const clock = (ms: number) =>
@@ -516,7 +638,12 @@ export function activate(context: vscode.ExtensionContext): void {
       hour: "2-digit",
       minute: "2-digit",
     });
-  const view = new MyWorkView(context.extensionUri, (m) => void onPageMessage(m), avatars);
+  const view = new MyWorkView(
+    context.extensionUri,
+    (m) => void onPageMessage(m),
+    avatars,
+    viewMeasures,
+  );
   /** The tab the page draws (018 FR-009): the PR threads are re-read only while it is "prs". */
   let prsTabVisible = false;
   const facts = new SidebarFacts({
@@ -683,8 +810,7 @@ export function activate(context: vscode.ExtensionContext): void {
     withFeature("details", () => readTypeFields(gateway, org, project, type));
   const detailsStore = new DetailsStore({
     connection: () => connection.ready?.connection,
-    read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
-    held: (id) => myWork.heldItem(id),
+    reader: (org) => readerFor(org, gateway),
     alerts: (id) => heldAlerts.get(id),
     card: (id) => {
       const list = myWork.state;
@@ -700,7 +826,7 @@ export function activate(context: vscode.ExtensionContext): void {
       return list.kind === "ready" ? list.data.groups.map((g) => g.sprint) : [];
     },
     settings: detailsSettings,
-    processes,
+    processes: namedObject("details", processes),
     projectRef: async (org, project) => {
       const own = connection.ready?.connection;
       if (own && own.org === org && own.project.toLowerCase() === project.toLowerCase())
@@ -741,9 +867,7 @@ export function activate(context: vscode.ExtensionContext): void {
     typeRules: (org, processId, witRefName) =>
       withFeature("details", () => readTypeRules(gateway, org, processId, witRefName)),
     image: (org, url) => withFeature("details", () => imageAsDataUri(gateway, org, url)),
-    writeState: (org, project, id, rev, to) =>
-      withFeature("details", () => updateState(gateway, org, project, id, rev, to)),
-    written: (item) => myWork.applyItem(item),
+    writer: writerOf,
     moved: (before, after) => {
       const type = before.fields["System.WorkItemType"];
       const state = before.fields["System.State"];
@@ -758,7 +882,6 @@ export function activate(context: vscode.ExtensionContext): void {
     },
     createChild: (org, project, type, fields, parentUrl) =>
       withFeature("details", () => createChild(gateway, org, project, type, fields, parentUrl)),
-    childAdded: (parent, child) => myWork.applyChild(parent, child),
     me: () => connection.ready?.me,
     activity: {
       updates: (org, project, id) =>
@@ -771,8 +894,9 @@ export function activate(context: vscode.ExtensionContext): void {
       builds: (org, project, prId) =>
         withFeature("details", () => prBuilds(gateway, org, project, prId)),
     },
-    disk: diskCache,
+    disk: namedObject("details", diskCache),
   });
+  context.subscriptions.push(detailsStore);
   const imageRequests = new ImageRequests();
   // The ports of 007's and 008's flows are made by their commands (below); the page's action
   // buttons run the same flows (012, research R7).
@@ -1002,6 +1126,7 @@ export function activate(context: vscode.ExtensionContext): void {
       },
     }),
     createPanel: createDetailsPanel(context.extensionUri, avatars),
+    measures: viewMeasures,
     model: (id) => {
       const inputs = detailsStore.inputs(id);
       // The settings are read again at each draw: a change needs no new read (affectsDetails).
@@ -1170,6 +1295,7 @@ export function activate(context: vscode.ExtensionContext): void {
     return answer;
   };
   const branchRuns = new BranchRunsStore({
+    layer: dataLayerFor,
     loader: activeRunsLoader,
     fetch: shared.fetch,
     builds: (org, project, repoId, ref, minTime, top) =>
@@ -1182,7 +1308,7 @@ export function activate(context: vscode.ExtensionContext): void {
       withFeature("branchRuns", () =>
         branchCommits(gateway, org, project, repoId, branch, from, to),
       ),
-    disk: diskCache,
+    disk: namedObject("branchRuns", diskCache),
   });
   const activityBadge = new ActivityBadge({ set: (b) => worktreesView.setBadge(b) });
   // 025: "N to fix" beside the other items, and +1 per item with alerts on the badge.
@@ -1221,16 +1347,19 @@ export function activate(context: vscode.ExtensionContext): void {
   // The sidebar areas (T009) share the store; `hidden` redraws them through the config listener.
   // The CI runs of the user's PRs (024 US2): the idle read is the project builds read above; the
   // tests, coverage and failure cause of a finished run come from `runDetails` (once per run).
-  const runDetails = new RunDetailsReader({
-    testRuns: (org, project, id) => testRuns(gateway, org, project, id),
-    runStatistics: (org, project, id) => runStatistics(gateway, org, project, id),
-    failedTest: (org, project, id) => firstFailedTest(gateway, org, project, id),
-    coverage: (org, project, id) => coverageSummary(gateway, org, project, id),
-    timeline: (org, project, id) => buildTimeline(gateway, org, project, id),
-  });
+  const runDetails = new RunDetailsReader(
+    named("branchRuns", {
+      testRuns: (org, project, id) => testRuns(gateway, org, project, id),
+      runStatistics: (org, project, id) => runStatistics(gateway, org, project, id),
+      failedTest: (org, project, id) => firstFailedTest(gateway, org, project, id),
+      coverage: (org, project, id) => coverageSummary(gateway, org, project, id),
+      timeline: (org, project, id) => buildTimeline(gateway, org, project, id),
+    }),
+  );
   // Coverage of the green runs and the failure cause of the red ones, for the areas.
   const branchExtras = new BranchRunExtras({
-    coverage: (org, project, id) => coverageCounts(gateway, org, project, id),
+    coverage: (org, project, id) =>
+      withDefaultFeature("branchRuns", () => coverageCounts(gateway, org, project, id)),
     enrich: (c, runs) => runDetails.enrich(c, runs),
   });
   view.setBranchRunsStore(branchRuns, {
@@ -1252,6 +1381,7 @@ export function activate(context: vscode.ExtensionContext): void {
     branchRuns.onDidChange((snapshots) => void branchAlert.update(snapshots)),
   );
   const prRunsStore = new PrRunsStore({
+    layer: dataLayerFor,
     fetch: shared.fetch,
     loader: activeRunsLoader,
     projectBuilds,
@@ -1402,14 +1532,15 @@ export function activate(context: vscode.ExtensionContext): void {
         })),
       ),
     storage: context.workspaceState,
-    updates: (org, project, id) => workItemUpdates(gateway, org, project, id),
-    disk: diskCache,
-    pr: {
+    updates: (org, project, id) =>
+      withDefaultFeature("sprintTimeline", () => workItemUpdates(gateway, org, project, id)),
+    disk: namedObject("sprintTimeline", diskCache),
+    pr: named("sprintTimeline", {
       threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
       iterations: (org, repoId, id) => pullRequestIterations(gateway, org, repoId, id),
       builds: (org, project, id) => prBuilds(gateway, org, project, id),
       commits: (org, repoId, id) => pullRequestCommits(gateway, org, repoId, id),
-    },
+    }),
   });
   // The people of the whole-team views (015): the two settings, the scope and the members of the
   // teams, read only while Whole team is shown (the controller asks, SC-003).
@@ -1417,7 +1548,8 @@ export function activate(context: vscode.ExtensionContext): void {
     settings: teamPeopleSettings(),
     storage: context.globalState,
     org: () => connection.ready?.connection.org,
-    readMembers: (org, projectId, teamId) => teamMembers(gateway, org, projectId, teamId),
+    readMembers: (org, projectId, teamId) =>
+      withDefaultFeature("teamView", () => teamMembers(gateway, org, projectId, teamId)),
   });
   // The work of the people chosen (015 US2): loads only while the tab is shown and in Whole team.
   // `userRevision` changes when 004's list was read again (the attempt key, FR-007).
@@ -1437,12 +1569,16 @@ export function activate(context: vscode.ExtensionContext): void {
       const a = pullRequests.active;
       return a.status === "known" ? a.value : undefined;
     },
-    query: (org, project, wiql) => queryIds(gateway, org, project, wiql, {}),
-    read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
-    listPrs: (org, project, criteria) => projectPullRequests(gateway, org, project, criteria),
-    prById: (org, id) => pullRequestById(gateway, org, id),
-    builds: (org, project, minTime, top) => projectBuilds(org, project, minTime, top),
-    threads: (org, repoId, id) => pullRequestThreads(gateway, org, repoId, id),
+    query: (org, project, wiql) =>
+      withDefaultFeature("teamView", () => queryIds(gateway, org, project, wiql, {})),
+    reader: (org) => readerFor(org, gateway),
+    listPrs: (org, project, criteria) =>
+      withDefaultFeature("teamView", () => projectPullRequests(gateway, org, project, criteria)),
+    prById: (org, id) => withDefaultFeature("teamView", () => pullRequestById(gateway, org, id)),
+    builds: (org, project, minTime, top) =>
+      withDefaultFeature("teamView", () => projectBuilds(org, project, minTime, top)),
+    threads: (org, repoId, id) =>
+      withDefaultFeature("teamView", () => pullRequestThreads(gateway, org, repoId, id)),
   });
   // The days off of the current sprint of the teams drawn (015 US4): the Capacity and the team
   // days off, one hour, read only while the timeline is shown (the controller asks).
@@ -1452,7 +1588,7 @@ export function activate(context: vscode.ExtensionContext): void {
       teamCapacity(gateway, org, projectId, teamId, sprintId),
     teamDaysOff: (org, projectId, teamId, sprintId) =>
       teamDaysOff(gateway, org, projectId, teamId, sprintId),
-    disk: diskCache,
+    disk: namedObject("sprintTimeline", diskCache),
   });
   const timelineController = new TimelineController({
     avatars: avatarStore,
@@ -1505,38 +1641,40 @@ export function activate(context: vscode.ExtensionContext): void {
     teams: loadTeams,
     clearTeams: () => teams.clear(),
     reloadCurrent: () => reloadList(true),
-    otherIterations: async (groups) => {
-      const ready = connection.ready;
-      if (!ready) return { list: { groups: [] }, items: new Map() };
-      const { org, project, templateTypeId } = ready.connection;
-      const ref = { org, project, templateTypeId };
-      const backlogs = new Map<string, TeamBacklogModel | undefined>();
-      await Promise.all(
-        groups
-          .flatMap((g) => g.teams)
-          .map(async (t) => {
-            if (backlogs.has(t.id)) return;
-            const backlog = await processes.teamBacklog(
-              ref,
-              t.id,
-              timelineTeams.get(t.id)?.settings,
-            );
-            backlogs.set(t.id, backlog);
-            otherBacklogs.set(t.id, backlog);
-          }),
-      );
-      return loadIterationItems(
-        {
-          meId: ready.me.id,
-          process: await processes.processModel(ref),
-          resolvedCountsAsDone: resolvedCountsAsDone(),
-          backlogs,
-          query: (wiql) => queryIds(gateway, org, project, wiql, {}),
-          read: (ids, shape) => readWorkItems(gateway, org, ids, shape),
-        },
-        groups,
-      );
-    },
+    otherIterations: (groups) =>
+      withDefaultFeature("sprintTimeline", async () => {
+        const ready = connection.ready;
+        if (!ready) return { list: { groups: [] }, items: new Map() };
+        const { org, project, templateTypeId } = ready.connection;
+        const ref = { org, project, templateTypeId };
+        const backlogs = new Map<string, TeamBacklogModel | undefined>();
+        await Promise.all(
+          groups
+            .flatMap((g) => g.teams)
+            .map(async (t) => {
+              if (backlogs.has(t.id)) return;
+              const backlog = await processes.teamBacklog(
+                ref,
+                t.id,
+                timelineTeams.get(t.id)?.settings,
+              );
+              backlogs.set(t.id, backlog);
+              otherBacklogs.set(t.id, backlog);
+            }),
+        );
+        return loadIterationItems(
+          {
+            meId: ready.me.id,
+            process: await processes.processModel(ref),
+            resolvedCountsAsDone: resolvedCountsAsDone(),
+            backlogs,
+            query: (wiql) =>
+              withDefaultFeature("sprintTimeline", () => queryIds(gateway, org, project, wiql, {})),
+            reader: readerFor(org, gateway),
+          },
+          groups,
+        );
+      }),
     facts: () => ({
       pullRequests: sidebar.inputs.pullRequests,
       reviews: sidebar.inputs.reviews,
@@ -1560,7 +1698,7 @@ export function activate(context: vscode.ExtensionContext): void {
       );
       return got.status === "known" ? got.value : undefined;
     },
-    teamColors: () => parseTeamColors(teamColors()),
+    teamColors: () => teamPalette(),
     resolvedCountsAsDone,
     reviewOverdueDays,
     reviewDueSoonHours,
@@ -1603,7 +1741,7 @@ export function activate(context: vscode.ExtensionContext): void {
       withFeature("branchRuns", () =>
         branchCommits(gateway, org, project, repoId, branch, from, to),
       ),
-    disk: diskCache,
+    disk: namedObject("branchRuns", diskCache),
   });
   const timelinePanel = new TimelinePanel({
     createPanel: createTimelinePanel(context.extensionUri, avatars),
@@ -1614,6 +1752,7 @@ export function activate(context: vscode.ExtensionContext): void {
       set: (w) => void context.globalState.update(TIMELINE_LABEL_WIDTH_KEY, w),
     },
     model: () => timelineController.model(),
+    measures: viewMeasures,
     menuFlags: (model) => {
       const items = timelineItems(model);
       const ids = new Set(items.map((i) => i.id));
@@ -1734,23 +1873,26 @@ export function activate(context: vscode.ExtensionContext): void {
       return c ? followedTeams(c.org, c.project) : undefined;
     },
     storage: context.workspaceState,
-    disk: diskCache,
+    disk: namedObject("releasePlanner", diskCache),
   });
   // The planner panel whose write the writer is running (035): its dialog and refusals go there.
   let writeFrom: "release" | "capacity" = "release";
   // The page's writes (drop, confirm, cancel, undo): one at a time; the host checks every drop again.
   const plannerWriter = new PlannerWriter({
     gateway,
+    writer: writerOf,
     connection: () => connection.ready?.connection,
     plan: () => plannerStore.state.plan,
     process: async () => {
       const c = connection.ready?.connection;
       if (!c) throw new Error("Not connected.");
-      return processes.processModel({
-        org: c.org,
-        project: c.project,
-        templateTypeId: c.templateTypeId,
-      });
+      return withDefaultFeature("releasePlanner", () =>
+        processes.processModel({
+          org: c.org,
+          project: c.project,
+          templateTypeId: c.templateTypeId,
+        }),
+      );
     },
     teamDays: async (name, sprintPath) => {
       const c = connection.ready?.connection;
@@ -1837,6 +1979,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const newPlannerPanel = (createPanel: () => PlannerPanelLike, from: "release" | "capacity") =>
     new PlannerPanel({
       createPanel,
+      measures: viewMeasures,
       plan: () => plannerStore.state.plan?.snapshot,
       loading: () => plannerStore.state.loading,
       error: () => plannerStore.state.error,
@@ -1852,6 +1995,7 @@ export function activate(context: vscode.ExtensionContext): void {
       },
       dateMismatches: () => plannerWriter.mismatches(),
       dateFieldProblems: () => plannerStore.state.plan?.dateFieldProblems,
+      teamPalette: () => teamPalette(),
       epicColours: () => {
         const chosen = plannerStore.state.plan?.epicColours;
         return chosen
@@ -1884,6 +2028,7 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     plannerPanel,
     capacityPanel,
+    plannerStore,
     plannerStore.onDidChange((c) => {
       for (const panel of [plannerPanel, capacityPanel]) {
         if (!panel.isOpen) continue;
@@ -2004,12 +2149,15 @@ export function activate(context: vscode.ExtensionContext): void {
     processModel: async (org, project) => {
       const c = connection.ready?.connection;
       if (!c) return undefined;
-      return processes.processModel({ org, project, templateTypeId: c.templateTypeId });
+      return withDefaultFeature("glossary", () =>
+        processes.processModel({ org, project, templateTypeId: c.templateTypeId }),
+      );
     },
   });
   const glossaryPanel = new GlossaryPanel({
     createPanel: createGlossaryPanel(context.extensionUri),
     model: () => glossaryStore.model(),
+    measures: viewMeasures,
     connection: () => {
       const c = connection.ready?.connection;
       return { signedIn: connection.ready !== undefined, ...(c ? { project: c.project } : {}) };
@@ -2056,7 +2204,7 @@ export function activate(context: vscode.ExtensionContext): void {
       resolvedCountsAsDone: resolvedCountsAsDone(),
       priorityField: cardsPriorityField(),
       asleepAfterDays: cardsAsleepAfterDays(),
-      teamColors: parseTeamColors(teamColors()),
+      teamColors: teamPalette(),
       ...(fillEntries.length ? { fillEntries } : {}),
       // The fields of the types settings name: fill (029) and the labels of the alerts' texts.
       ...(fillEntries.length || rulesStore.settings.workItems.requiredFields.length
@@ -2089,10 +2237,15 @@ export function activate(context: vscode.ExtensionContext): void {
     const until = ready ? gateway.throttledUntil(ready.connection.org) : undefined;
     view.setProject(ready?.connection.project);
     // The items to fix go to the status bar and the badge, not to the page (025 FR-005).
+    const buildStart = performance.now();
     const { toFix, ...model } = buildSidebarViewModel({
       connection: connection.state,
       ...sidebarInputs(),
       changed: seen.changed,
+      // Loaded from the saved copy and not checked yet: no alerts, waiting lists or dots (036/FR-016).
+      ...(ready && !feeds.of(ready.connection.org).settled(ready.connection.project)
+        ? { settled: false }
+        : {}),
       linkedItems: linkedItems.value,
       list: myWork.state,
       today: localDate(new Date()),
@@ -2101,7 +2254,10 @@ export function activate(context: vscode.ExtensionContext): void {
       ...(until !== undefined ? { throttledUntil: until } : {}),
       clock,
     });
-    view.update({ ...model, confettiMinutes: cardsConfettiMinutes() });
+    view.update(
+      { ...model, confettiMinutes: cardsConfettiMinutes(), teamPalette: teamPalette() },
+      performance.now() - buildStart,
+    );
     rulesStatusBar.update(toFix ?? []);
     const alertsPrint = JSON.stringify(toFix ?? []);
     heldAlerts = new Map(
@@ -2116,6 +2272,15 @@ export function activate(context: vscode.ExtensionContext): void {
   };
   // The run foot of the PR cards draws again when the PR runs change; the store starts now.
   context.subscriptions.push(prRunsStore.onDidChange(() => render()));
+  const settledOrgs = new Set<string>();
+  context.subscriptions.push(
+    connection.onDidChange(() => {
+      const org = connection.ready?.connection.org;
+      if (!org || settledOrgs.has(org)) return;
+      settledOrgs.add(org);
+      context.subscriptions.push(feeds.of(org).onSettled(() => render()));
+    }),
+  );
   syncPrRuns();
   void prRunsStore.start();
   /** Set by the Refresh command: the next load reads even if another window just did. */
@@ -2138,9 +2303,20 @@ export function activate(context: vscode.ExtensionContext): void {
     followed = undefined;
     if (!ready) return;
     const { org, project } = ready.connection;
+    // Another window's feed answer: the held rows it names are read here too, and the list runs again.
+    const feed = feeds.of(org);
+    const due = feed.onQueriesDue((e) => void myWork.queriesDue(e.keys));
+    const list = shared.follow({ org, project, kind: LIST_KINDS.fast }, (r) => myWork.adopt(r));
+    const changes = shared.follow({ org, project, kind: FEED_KIND }, (r) => void feed.adopt(r));
     followed = {
       key,
-      stop: shared.follow({ org, project, kind: LIST_KINDS.fast }, (r) => myWork.adopt(r)),
+      stop: {
+        dispose: () => {
+          due.dispose();
+          list.dispose();
+          changes.dispose();
+        },
+      },
     };
   };
 
@@ -2346,7 +2522,12 @@ export function activate(context: vscode.ExtensionContext): void {
     },
   });
 
-  registerConnectionCommands(context, { store: connection, auth, gateway });
+  registerConnectionCommands(context, {
+    store: connection,
+    auth,
+    gateway,
+    clearSaved: () => saved.clear(),
+  });
   registerTeamCommands(context, { connection, teams });
   registerSidebarCommands(context, { view, sidebar });
   const avatarIcons = new AvatarIcons(context.globalStorageUri);
@@ -2354,6 +2535,14 @@ export function activate(context: vscode.ExtensionContext): void {
     const p = item.fields["System.TeamProject"];
     return typeof p === "string" && p !== "" ? p : fallback;
   };
+  // A menu write goes through the writer: the item the menu just read is landed in the layer first
+  // (a write to an item the layer does not hold fails), the writer adds `test /rev` and rolls back.
+  const writeHeld = (
+    org: string,
+    item: BatchItem,
+    ops: readonly { op: string; path: string; value?: unknown }[],
+    optimistic?: (d: { fields: Record<string, unknown> }) => void,
+  ) => writeHeldItem(readerFor(org, gateway), writerOf(org), item, ops, optimistic);
   const fillDeps: FillDeps = {
     write: {
       read: (id) => menuDeps.write.read(id),
@@ -2390,10 +2579,11 @@ export function activate(context: vscode.ExtensionContext): void {
     writeField: async (item, referenceName, value) => {
       const c = connection.ready?.connection;
       if (!c) return { ok: false, error: { kind: "refused", message: "Not connected." } };
-      const project = projectOf(item, c.project);
-      return withFeature("details", () =>
-        updateField(gateway, c.org, project, item.id, item.rev, referenceName, value),
-      );
+      return writeHeld(c.org, item, [
+        value === undefined
+          ? { op: "remove", path: `/fields/${referenceName}` }
+          : { op: "replace", path: `/fields/${referenceName}`, value },
+      ]);
     },
   };
   menuDeps = {
@@ -2482,9 +2672,13 @@ export function activate(context: vscode.ExtensionContext): void {
     writeState: async (fresh, to) => {
       const c = connection.ready?.connection;
       if (!c) return { ok: false, error: { kind: "refused", message: "Not connected." } };
-      const project = projectOf(fresh, c.project);
-      return withFeature("details", () =>
-        updateState(gateway, c.org, project, fresh.id, fresh.rev, to),
+      return writeHeld(
+        c.org,
+        fresh,
+        [{ op: "replace", path: "/fields/System.State", value: to }],
+        (d) => {
+          d.fields["System.State"] = to;
+        },
       );
     },
     createChild: async (parent, type, fields) => {
@@ -2498,10 +2692,9 @@ export function activate(context: vscode.ExtensionContext): void {
     addDependency: async (fresh, rel, otherUrl) => {
       const c = connection.ready?.connection;
       if (!c) return { ok: false, error: { kind: "refused", message: "Not connected." } };
-      const project = projectOf(fresh, c.project);
-      return withFeature("details", () =>
-        addDependency(gateway, c.org, project, fresh.id, fresh.rev, rel, otherUrl),
-      );
+      return writeHeld(c.org, fresh, [
+        { op: "add", path: "/relations/-", value: { rel, url: otherUrl } },
+      ]);
     },
     taskAdded: (parent, child) => {
       const item = (b: BatchItem): WorkItem => ({
@@ -2584,10 +2777,11 @@ export function activate(context: vscode.ExtensionContext): void {
       write: async (fresh, to) => {
         const c = connection.ready?.connection;
         if (!c) return { ok: false, error: { kind: "refused", message: "Not connected." } };
-        const project = projectOf(fresh, c.project);
-        return withFeature("details", () =>
-          updateAssignee(gateway, c.org, project, fresh.id, fresh.rev, to),
-        );
+        return writeHeld(c.org, fresh, [
+          to === undefined
+            ? { op: "remove", path: "/fields/System.AssignedTo" }
+            : { op: "add", path: "/fields/System.AssignedTo", value: to },
+        ]);
       },
     },
     link: {
@@ -2708,9 +2902,10 @@ export function activate(context: vscode.ExtensionContext): void {
       read: async (id) => {
         const ready = connection.ready;
         if (!ready) return undefined;
-        const [item] = await readWorkItems(gateway, ready.connection.org, [id], {
-          expand: "relations",
-        });
+        const [item] = await withDefaultFeature("details", () =>
+          readWorkItems(gateway, ready.connection.org, [id], { expand: "relations" }),
+        );
+        if (item) landItem(readerFor(ready.connection.org, gateway), item);
         return item;
       },
       applied: (item) => detailsStore.adopt(item),
@@ -2777,11 +2972,26 @@ export function activate(context: vscode.ExtensionContext): void {
     outcome: (event) => view.prWrite(event),
     refreshFacts: () => facts.refresh(),
   });
+  // The usage report is a read-only virtual document: the preview opens alone, with no editor
+  // and no "save changes?" on close (an untitled document is dirty and shows both).
+  const usageUri = vscode.Uri.from({ scheme: "romeo-usage", path: "/Azure DevOps usage.md" });
+  const usageChanged = new vscode.EventEmitter<vscode.Uri>();
+  let usageText = "";
+  context.subscriptions.push(
+    usageChanged,
+    vscode.workspace.registerTextDocumentContentProvider("romeo-usage", {
+      onDidChange: usageChanged.event,
+      provideTextDocumentContent: () => usageText,
+    }),
+  );
   context.subscriptions.push(
     ...registerRequestLog(gateway.log),
     // Refresh reads everything again, the caches of 002 and 003 included (006 story 1).
     // Show Azure DevOps usage (006 story 3): a read-only Markdown preview of the request log.
     vscode.commands.registerCommand("romeo-azdo.showUsage", async () => {
+      const snapshot = connection.ready
+        ? await usage.read(connection.ready.connection.org).catch(() => undefined)
+        : undefined;
       const content = usageReport({
         ...(connection.ready ? { org: connection.ready.connection.org } : {}),
         now: Date.now(),
@@ -2789,13 +2999,13 @@ export function activate(context: vscode.ExtensionContext): void {
         records: gateway.log.all(),
         sinceStart: gateway.log.sinceStart(),
         clock,
+        views: viewMeasures.snapshot(),
+        ...(snapshot ? { usage: snapshot } : {}),
         ...(await disk.info().then((info) => (info ? { disk: info } : {}))),
       });
-      const doc = await vscode.workspace.openTextDocument({
-        content,
-        language: "markdown",
-      });
-      await vscode.commands.executeCommand("markdown.showPreview", doc.uri);
+      usageText = content;
+      usageChanged.fire(usageUri);
+      await vscode.commands.executeCommand("markdown.showPreview", usageUri);
     }),
     vscode.commands.registerCommand("romeo-azdo.myWork.markAllSeen", () => seen.markAll()),
     vscode.commands.registerCommand("romeo-azdo.refresh", () => {
@@ -2848,6 +3058,8 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.authentication.onDidChangeSessions((e) => {
       if (e.provider.id !== "microsoft") return;
       auth.sessionsChanged();
+      clearAll(); // change of account (036/FR-017)
+      void saved.clear();
       void connection.refresh({ forgetIdentity: true });
     }),
   );
@@ -2855,6 +3067,14 @@ export function activate(context: vscode.ExtensionContext): void {
   void connection.refresh();
 }
 
-export function deactivate(): void {
-  // Everything is released through context.subscriptions.
+/** Writes the saved copy (036/FR-014); the rest is released through context.subscriptions. */
+let flushSaved: (() => Promise<void>) | undefined;
+
+let flushUsage: (() => Promise<void>) | undefined;
+
+export function deactivate(): Promise<void> {
+  return Promise.all([flushSaved?.(), flushUsage?.()]).then(
+    () => undefined,
+    () => undefined,
+  );
 }

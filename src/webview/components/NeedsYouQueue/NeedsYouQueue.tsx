@@ -12,9 +12,9 @@ import s from "./NeedsYouQueue.module.css";
 type QueueVerb = Exclude<NeedsYouVerb, "clean"> | "workingOn";
 
 const VERBS: Record<QueueVerb, { label: string; icon: GlyphName }> = {
-  review: { label: "Review", icon: "eye" },
-  unblock: { label: "Unblock", icon: "alert" },
-  finish: { label: "Finish", icon: "check" },
+  review: { label: "To review", icon: "eye" },
+  unblock: { label: "To unblock", icon: "alert" },
+  finish: { label: "Ready to be completed", icon: "check" },
   ship: { label: "Ship", icon: "git-merge" },
   workingOn: { label: "Working on", icon: "git-branch" },
 };
@@ -28,7 +28,7 @@ export const MISSING_TEXT: Record<MissingSource, string> = {
 export interface NeedsYouGroupProps {
   /** `workingOn` is the group under the queue (010 story 3): Normal cards with their track. */
   verb: QueueVerb;
-  /** A quiet line after the verb: why these are here ("PR merged · every task closed"). */
+  /** A quiet line after the verb: why these are here ("Nothing blocks"). */
   hint?: string;
   /** The compact cards of this verb (level 2). */
   children?: ReactNode;
@@ -57,7 +57,9 @@ export function NeedsYouGroup({ verb, hint, children }: NeedsYouGroupProps) {
         <span className={s.rule} />
       </div>
       <ul className={s.list} role="group">
-        <AnimatePresence initial={false}>{children}</AnimatePresence>
+        <AnimatePresence presenceAffectsLayout={false} initial={false}>
+          {children}
+        </AnimatePresence>
       </ul>
     </motion.li>
   );
@@ -131,12 +133,16 @@ export function NeedsYouQueue({
       ) : null}
       {empty ? null : (
         <ul className={cx(s.tree)} role="tree" aria-label="Needs you">
-          <AnimatePresence initial={false}>{children}</AnimatePresence>
+          <AnimatePresence presenceAffectsLayout={false} initial={false}>
+            {children}
+          </AnimatePresence>
         </ul>
       )}
       {workingOn ? (
         <ul className={cx(s.tree)} role="tree" aria-label="Working on" data-working-on="">
-          <AnimatePresence initial={false}>{workingOn}</AnimatePresence>
+          <AnimatePresence presenceAffectsLayout={false} initial={false}>
+            {workingOn}
+          </AnimatePresence>
         </ul>
       ) : null}
     </div>

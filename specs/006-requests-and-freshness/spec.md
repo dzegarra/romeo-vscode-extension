@@ -67,11 +67,11 @@ With worktrees, a developer has several windows open on the same organization an
 
 ### Functional Requirements
 
-- **FR-001**: Every request MUST go through one module that records method, shortened URL (no query values), status, duration, the feature that asked and the rate-limit headers (API-LIM-1), and nothing else (constitution VII).
+- **FR-001**: Every request MUST go through one module that records method, shortened URL (no query values), status, duration, the feature that asked and the rate-limit headers (API-LIM-1), and nothing else (constitution VII). _Amended by 037/FR-012–FR-014 (2026-12-07): also the answer's size, cache lines with their source, and an opt-in bodies log._
 - **FR-002**: Every entry point (view, command, poller) MUST name its feature for the record.
 - **FR-003**: Work items MUST be read with the organization-level batch (API-WI-1), at most 200 ids per request, with `errorPolicy: omit`; with `fields` when relations are not needed and with `$expand=relations` when they are (the two cannot be combined).
 - **FR-004**: At most 6 requests MAY run at the same time per organization.
-- **FR-005**: Process models and team data MUST be cached as written in 002/FR-011 and 003/FR-010. Answers that cannot change MAY be kept on disk (a work item read `asOf` a past moment, the updates of an item up to a revision, API-WI-5, API-WI-6), under a size limit, never with tokens. WIQL answers MUST NOT be cached, apart from the shared record of FR-014, which lives for one refresh interval.
+- **FR-005**: Process models and team data MUST be cached as written in 002/FR-011 and 003/FR-010. Answers that cannot change MAY be kept on disk (a work item read `asOf` a past moment, the updates of an item up to a revision, API-WI-5, API-WI-6), under a size limit, never with tokens. WIQL answers MUST NOT be cached, apart from the shared record of FR-014, which lives for one refresh interval. _Amended by 036/FR-014–FR-017 (2026-12-07): the shared copy of current data (work items, links, query ids, watermarks) MAY also be saved to disk and loaded at the next start, then checked with "changed since"._
 - **FR-006**: Polling MUST run only while a view that needs the data is visible, at a configurable interval (default 120 s, minimum 30 s), and MUST pause on throttling (story 2).
 - **FR-007**: A refresh MUST be "changed since": the query of 004/FR-001 with `[System.ChangedDate] >= '<asOf of the previous answer>'` and `timePrecision=true` (API-WIQL-6), then a batch of the changed ids only. Items that left the sprint or are no longer mine are found by a full query of ids (no fields), which MAY run less often (default every 10 minutes).
 - **FR-008**: An idle refresh (nothing changed) MUST cost 1 request.

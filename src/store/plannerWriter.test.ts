@@ -1,10 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { dataLayerFor, resetRegistry } from "./data/dataLayer";
 import { makeGateway, sentBody } from "../../test/support/fakeGateway";
 import type { ProcessModel } from "../core/process/model";
 import type { ChangeGroup, PlannerHostMessage } from "../webview/plannerProtocol";
 import type { Connection } from "./connectionStore";
 import type { LoadedPlan } from "./plannerStore";
 import { CHANGES_KEY, PlannerWriter, type PlannerWriterDeps } from "./plannerWriter";
+
+// The data layers are shared by organization: each test starts with none.
+beforeEach(() => resetRegistry());
 
 const process: ProcessModel = {
   types: [
@@ -487,6 +491,10 @@ describe("PlannerWriter", () => {
       lines: [{ id: 1, field: "System.IterationPath", old: FROM, new: TO, rev: 101 }],
     };
     store.set(CHANGES_KEY, { "P\\R": [group] });
+    // Our own write's answer is what the layer holds (the writer tests that rev).
+    dataLayerFor("o").collections.applyAnswers([
+      { answer: { id: 1, rev: 101, fields: {}, readAt: 1, fieldsAsked: [] }, project: "P" },
+    ]);
     await writer.undo("u1");
     expect(patches[0]).toEqual({
       id: 1,

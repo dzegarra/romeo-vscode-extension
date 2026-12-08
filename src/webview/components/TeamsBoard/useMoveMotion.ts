@@ -1,7 +1,10 @@
 // After a move, the boxes of the board slide from where they were to where the new layout puts them, so the eye
 // follows the card and the parents that grow or shrink (FLIP). Each box carries `data-flip` (its stable key, the
 // same before and after even when React mounts it again under another parent) and `data-flip-size` when its size
-// animates too. Only while `active`: a fold, a zoom or a scroll redraws at once. With `fromRoot` the places are
+// animates too; a box that was not there fades in. Only while `active` (a move, a fold, a change of density): a zoom
+// or a scroll redraws at once. `beforeMeasure` runs first, once a new layout is in the page: there the page may move
+// the scroll to keep a card still on screen, and the slides start where the boxes were on screen, so that card does
+// not move at all while the others slide around it. With `fromRoot` the places are
 // measured from `root`, for boxes that change parent (a card given to another person's lane, 035): the slide starts
 // where the box was on the board, whichever parent it is in now.
 import { MotionGlobalConfig } from "motion/react";
@@ -23,6 +26,7 @@ const skip = (): boolean =>
 
 /** The id of this hook's slides, so a new layout stops only those. */
 const FLIP_ID = "flip";
+const FADE_ID = "flipFade";
 
 const px = (n: number): string => `${String(n)}px`;
 
@@ -46,12 +50,20 @@ export function useMoveMotion(
   root: RefObject<HTMLElement | null>,
   layout: unknown,
   active: boolean,
-  options: { fromRoot?: boolean } = {},
+  options: { fromRoot?: boolean; beforeMeasure?: () => void } = {},
 ): void {
   const last = useRef(new Map<string, Rect>());
+  const before = useRef(options.beforeMeasure);
+  before.current = options.beforeMeasure;
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
+    // How far the board moved on screen when the page moved the scroll: the old places, seen from the new scroll.
+    const was = before.current ? el.getBoundingClientRect() : undefined;
+    before.current?.();
+    const now = was && el.getBoundingClientRect();
+    const dx = was && now ? was.left - now.left : 0;
+    const dy = was && now ? was.top - now.top : 0;
     const animate = active && typeof el.animate === "function" && !skip();
     const next = new Map<string, Rect>();
     for (const node of el.querySelectorAll<HTMLElement>("[data-flip]")) {
@@ -83,8 +95,15 @@ export function useMoveMotion(
       // Kept in `root`'s frame with `fromRoot`; compared and animated in the parent's own.
       next.set(key, { ...rect, x: rect.x + base.x, y: rect.y + base.y });
       const kept = last.current.get(key);
-      const prev = drawn ?? (kept && { ...kept, x: kept.x - base.x, y: kept.y - base.y });
-      if (!animate || !prev) continue;
+      const from = drawn ?? (kept && { ...kept, x: kept.x - base.x, y: kept.y - base.y });
+      const prev = from && { ...from, x: from.x + dx, y: from.y + dy };
+      if (!animate) continue;
+      if (!prev) {
+        // New on the board (what a fold opened): it fades in while the others slide.
+        if (last.current.size > 0)
+          node.animate([{ opacity: 0 }, { opacity: 1 }], { ...OPTIONS, id: FADE_ID });
+        continue;
+      }
       const sized = node.dataset["flipSize"] !== undefined;
       const moved = prev.x !== rect.x || prev.y !== rect.y;
       const resized = sized && (prev.w !== rect.w || prev.h !== rect.h);

@@ -2,6 +2,7 @@
 // imports, so the host, the webview protocol and the page all import them from here.
 // Positions (`from`, `to`, `at`) are in days of the axis: 1.5 is the middle of the second day.
 
+import type { TeamPalette } from "../cards/teamColors";
 import type { PersonKey } from "../avatars/descriptor";
 import type { HoverChain } from "../cards/hoverCard";
 import type { Classified } from "../process/model";
@@ -348,6 +349,8 @@ export const NO_TEAM: Pick<TimelineModel, "scope" | "people" | "personSections" 
 };
 
 export interface TimelineModel {
+  /** The one team palette (followed teams distinct, user colours): every team badge reads it. */
+  teamPalette?: TeamPalette;
   iterations: IterationChoice[];
   axis?: Axis;
   sections: Section[];

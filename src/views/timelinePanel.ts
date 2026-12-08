@@ -3,6 +3,8 @@ import { Emitter } from "../core/emitter";
 import type { MenuFlagsMap } from "../core/menu/viewFlags";
 import { sanitizeLabelWidth } from "../core/timeline/labelWidth";
 import { DEFAULT_VIEW, NO_TEAM, type TimelineModel } from "../core/timeline/types";
+import { PageChannel } from "./pageChannel";
+import type { ViewMeasures } from "./viewMeasures";
 import {
   parseTimelineMessage,
   type TimelineHostMessage,
@@ -47,6 +49,8 @@ export interface TimelinePanelDeps {
   branchLanes?: (model: TimelineModel) => BranchLaneView[];
   /** A validated page message other than `ready`. */
   onMessage?: (message: Exclude<TimelineMessage, { type: "ready" | "setLabelWidth" }>) => void;
+  /** The collector of "Developer: measure views" (037); absent: nothing is measured. */
+  measures?: ViewMeasures;
 }
 
 export const LOADING_MODEL: TimelineModel = {
@@ -61,6 +65,8 @@ export const LOADING_MODEL: TimelineModel = {
 export class TimelinePanel implements Disposable {
   private panel: TimelinePanelLike | undefined;
   private ready = false;
+  /** The model's numbered path to the page (037); one per open panel. */
+  private channel: PageChannel | undefined;
   /** An item to bring into view as soon as the page is ready (017: Open in Sprint timeline). */
   private pendingReveal: number | undefined;
   private subscriptions: Disposable[] = [];
@@ -87,6 +93,13 @@ export class TimelinePanel implements Disposable {
     const panel = this.deps.createPanel(sanitizeLabelWidth(this.deps.labelWidth?.get()));
     this.panel = panel;
     this.ready = false;
+    this.channel = new PageChannel({
+      post: (m) => void panel.webview.postMessage(m),
+      isVisible: () => this.ready && panel.visible,
+      ...(this.deps.measures
+        ? { measure: { view: "timeline", measures: this.deps.measures } }
+        : {}),
+    });
     this.subscriptions = [
       panel.webview.onDidReceiveMessage((raw) => this.receive(raw)),
       panel.onDidChangeViewState(() => {
@@ -108,8 +121,9 @@ export class TimelinePanel implements Disposable {
 
   /** Posts the current model (e.g. after an iteration change or a refresh). */
   update(): void {
+    const buildStart = performance.now();
     const model = this.deps.model?.() ?? LOADING_MODEL;
-    this.post({ type: "model", model });
+    this.channel?.send(model, performance.now() - buildStart);
     const flags = this.deps.menuFlags?.(model);
     if (flags) this.post({ type: "menuFlags", flags });
     this.updateLanes(model);
@@ -122,8 +136,8 @@ export class TimelinePanel implements Disposable {
   }
 
   /** Posts changed rows (a history arrived). */
-  patch(rows: Extract<TimelineHostMessage, { type: "patch" }>["rows"]): void {
-    this.post({ type: "patch", rows });
+  patch(rows: Extract<TimelineHostMessage, { type: "rowsPatch" }>["rows"]): void {
+    this.post({ type: "rowsPatch", rows });
   }
 
   dispose(): void {
@@ -139,10 +153,18 @@ export class TimelinePanel implements Disposable {
   }
 
   private receive(raw: unknown): void {
+    // `resync` and `renders` belong to the page channel.
+    if (
+      typeof raw === "object" &&
+      raw !== null &&
+      this.channel?.intercept(raw as Record<string, unknown>)
+    )
+      return;
     const m = parseTimelineMessage(raw);
     if (!m) return;
     if (m.type === "ready") {
       this.ready = true;
+      this.channel?.syncMeasure();
       this.update();
       if (this.pendingReveal !== undefined) {
         this.post({ type: "reveal", id: this.pendingReveal });
@@ -161,6 +183,8 @@ export class TimelinePanel implements Disposable {
     if (!this.panel) return;
     this.panel = undefined;
     this.ready = false;
+    this.channel?.dispose();
+    this.channel = undefined;
     this.pendingReveal = undefined;
     for (const s of this.subscriptions) s.dispose();
     this.subscriptions = [];

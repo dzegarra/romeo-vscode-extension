@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { dayOfDate, type Day } from "../../core/planner/dates.ts";
 import {
   CapacityHeader,
@@ -9,8 +10,10 @@ import {
   ViewState,
 } from "../components/index.ts";
 import { DragGhost } from "../components/DragLayer/DragLayer.tsx";
-import type { PlannerHostMessage, PlannerMessage } from "../plannerProtocol.ts";
+import type { PlannerHostMessage, PlannerMessage, PlannerModel } from "../plannerProtocol.ts";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
+import { TeamPaletteProvider } from "../teamPalette.tsx";
+import { createPageStore } from "../pageStore.ts";
 import { buildCapacityBoard, knownPeople, PEOPLE_LABELS } from "./capacityBoard.ts";
 import { CapacitySettingsDialog } from "./CapacitySettingsDialog.tsx";
 import { useCapacityDrag } from "./useCapacityDrag.ts";
@@ -23,7 +26,7 @@ const MARK_WAIT_MS = 30_000;
 /** How long the cards slide after the plan that follows a write (the Release planner's MOVE_MS). */
 const MOVE_MS = 400;
 
-type PlanMessage = Extract<PlannerHostMessage, { type: "plan" }>;
+type PlanMessage = PlannerModel;
 type CapacityMessage = Extract<PlannerHostMessage, { type: "capacity" }>;
 
 interface Saved {
@@ -40,7 +43,14 @@ export interface CapacityPlannerProps {
  * reads while this page is shown. The same bundle as the Release planner, booted with `view: "capacity"`.
  */
 export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
-  const [message, setMessage] = useState<PlanMessage | undefined>();
+  const [page] = useState(() => createPageStore<PlanMessage>((m) => vsCodeApi().postMessage(m)));
+  const message = page.usePage((m) => m);
+  /** The reader's own option shows at once; the host's next plan has the kept value. */
+  const setMessage = useCallback(
+    (change: (cur: PlanMessage | undefined) => PlanMessage | undefined): void =>
+      page.store.setState((s) => ({ model: change(s.model) })),
+    [page],
+  );
   const [capacity, setCapacity] = useState<CapacityMessage | undefined>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | undefined>();
@@ -59,7 +69,13 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   // The estimate editor (035/FR-016): open on a card; `writing` once Enter sent the value, until the write is over.
   const [editing, setEditing] = useState<number | undefined>();
   const [writing, setWriting] = useState<{ id: number; seen: boolean } | undefined>();
-  const area = useRef<HTMLDivElement>(null);
+  const area = useRef<HTMLDivElement | null>(null);
+  // The same element as state, for the virtual lists (037 FR-006), which watch its scroll.
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const areaRef = useCallback((el: HTMLDivElement | null) => {
+    area.current = el;
+    setScroller(el);
+  }, []);
   // The cards of a drop keep a pending mark from the drop (the host reads them before its dialog) until the reloaded
   // plan shows them in place, as the Release planner's do; an error, the dialog or a wait of MARK_WAIT_MS ends it.
   const [marked, setMarked] = useState<ReadonlySet<number>>(NO_IDS);
@@ -74,18 +90,19 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   useHostMessages(
     useCallback(
       (data: unknown) => {
+        if ((data as { type?: unknown } | null)?.type === "model") {
+          // Before the store takes the plan, and drawn at once: the slide needs `moved` set when the plan draws.
+          if (Date.now() < markUntil.current && !loadingNow.current) {
+            markUntil.current = 0;
+            setMarked(NO_IDS);
+            flushSync(() => setMoved((n) => n + 1));
+          }
+          setError(undefined);
+        }
+        if (page.receive(data)) return;
         const m = data as PlannerHostMessage | undefined;
         if (m && onHost(m)) return;
         switch (m?.type) {
-          case "plan":
-            if (Date.now() < markUntil.current && !loadingNow.current) {
-              markUntil.current = 0;
-              setMarked(NO_IDS);
-              setMoved((n) => n + 1);
-            }
-            setMessage(m);
-            setError(undefined);
-            break;
           case "capacity":
             setCapacity(m);
             break;
@@ -105,7 +122,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             break;
         }
       },
-      [onHost],
+      [onHost, page],
     ),
   );
   useEffect(() => {
@@ -262,134 +279,137 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     });
 
   return (
-    <div className="pl-screen">
-      <div className="pl-head">
-        <CapacityHeader
-          grouping={grouping}
-          {...(board?.modeLabel ? { modeLabel: board.modeLabel } : {})}
-          {...(board ? { unassigned: board.unassigned, withoutSkill: board.withoutSkill } : {})}
-          unmatchedRules={
-            board?.modeLabel && capacity?.mode === "pbiEstimates" ? (capacity.unmatched ?? 0) : 0
-          }
-          noVelocity={board?.noVelocity ?? []}
-          people={peoplePicker}
-          peopleOpen={peopleOpen}
-          onPeopleOpen={setPeopleOpen}
-          onTogglePerson={(p) =>
-            saveHidden(p.chosen ? [...hidden, p.id] : hidden.filter((k) => k !== p.id))
-          }
-          onShowEveryone={() => saveHidden([])}
-          loading={loading || capacityBusy}
-          upToDate={message !== undefined && !loading && !capacityBusy}
-          onRefresh={() => send({ type: "refresh" })}
-          onGrouping={(value) => setOption({ name: "grouping", value })}
-          onSettings={() => setSettings(true)}
-          settingsOpen={settings}
-          lock={{
-            locked: write.locked,
-            ...(write.minutesLeft === undefined ? {} : { minutesLeft: write.minutesLeft }),
-          }}
-          onLock={write.setLocked}
-        />
-      </div>
-      <div
-        ref={area}
-        className="pl-capacity-board"
-        tabIndex={0}
-        aria-label="Capacity planner board"
-      >
-        {board ? (
-          <PeopleBoard
-            columns={[]}
-            axisRows={board.axisRows}
-            dates={board.axisDates}
-            axisLabel={board.axisLabel}
-            groups={board.groups}
-            labels={PEOPLE_LABELS}
-            {...(board.note ? { note: board.note } : {})}
-            loading={loading && !plan}
-            overText={(meter) =>
-              `${String(Math.round((meter.planned - meter.capacity) * 10) / 10)}${board.unit}`
+    <TeamPaletteProvider palette={message?.teamPalette}>
+      <div className="pl-screen">
+        <div className="pl-head">
+          <CapacityHeader
+            grouping={grouping}
+            {...(board?.modeLabel ? { modeLabel: board.modeLabel } : {})}
+            {...(board ? { unassigned: board.unassigned, withoutSkill: board.withoutSkill } : {})}
+            unmatchedRules={
+              board?.modeLabel && capacity?.mode === "pbiEstimates" ? (capacity.unmatched ?? 0) : 0
             }
-            onToggleRow={toggleRow}
-            onFoldAll={(mode) => setOpen(mode === "unfold" ? new Set(board.laneKeys) : new Set())}
-            onOpen={(id) => send({ type: "openItem", id })}
-            {...(idle ? { onDragStart: drag.onDragStart } : {})}
-            {...(drag.dragging ? { dragging: drag.dragging } : {})}
-            pending={pending}
-            moved={moved > 0}
-            {...(editingPlan && pbiMode ? { onEstimate: (id: number) => setEditing(id) } : {})}
-            renderEstimate={(id) =>
-              editing === id ? (
-                <EstimateCard
-                  value={estimateOf(id)}
-                  label={estimateLabel}
-                  writing={writing?.id === id}
-                  onWrite={(value) => writeEstimate(id, value)}
-                  onCancel={() => setEditing(undefined)}
-                />
-              ) : undefined
+            noVelocity={board?.noVelocity ?? []}
+            people={peoplePicker}
+            peopleOpen={peopleOpen}
+            onPeopleOpen={setPeopleOpen}
+            onTogglePerson={(p) =>
+              saveHidden(p.chosen ? [...hidden, p.id] : hidden.filter((k) => k !== p.id))
             }
+            onShowEveryone={() => saveHidden([])}
+            loading={loading || capacityBusy}
+            upToDate={message !== undefined && !loading && !capacityBusy}
+            onRefresh={() => send({ type: "refresh" })}
+            onGrouping={(value) => setOption({ name: "grouping", value })}
+            onSettings={() => setSettings(true)}
+            settingsOpen={settings}
+            lock={{
+              locked: write.locked,
+              ...(write.minutesLeft === undefined ? {} : { minutesLeft: write.minutesLeft }),
+            }}
+            onLock={write.setLocked}
           />
-        ) : error ? (
-          <div className="pl-state">
-            <ViewState kind="error" title="The release could not be loaded" />
+        </div>
+        <div
+          ref={areaRef}
+          className="pl-capacity-board"
+          tabIndex={0}
+          aria-label="Capacity planner board"
+        >
+          {board ? (
+            <PeopleBoard
+              columns={[]}
+              axisRows={board.axisRows}
+              dates={board.axisDates}
+              axisLabel={board.axisLabel}
+              groups={board.groups}
+              labels={PEOPLE_LABELS}
+              scroller={scroller}
+              {...(board.note ? { note: board.note } : {})}
+              loading={loading && !plan}
+              overText={(meter) =>
+                `${String(Math.round((meter.planned - meter.capacity) * 10) / 10)}${board.unit}`
+              }
+              onToggleRow={toggleRow}
+              onFoldAll={(mode) => setOpen(mode === "unfold" ? new Set(board.laneKeys) : new Set())}
+              onOpen={(id) => send({ type: "openItem", id })}
+              {...(idle ? { onDragStart: drag.onDragStart } : {})}
+              {...(drag.dragging ? { dragging: drag.dragging } : {})}
+              pending={pending}
+              moved={moved > 0}
+              {...(editingPlan && pbiMode ? { onEstimate: (id: number) => setEditing(id) } : {})}
+              renderEstimate={(id) =>
+                editing === id ? (
+                  <EstimateCard
+                    value={estimateOf(id)}
+                    label={estimateLabel}
+                    writing={writing?.id === id}
+                    onWrite={(value) => writeEstimate(id, value)}
+                    onCancel={() => setEditing(undefined)}
+                  />
+                ) : undefined
+              }
+            />
+          ) : error ? (
+            <div className="pl-state">
+              <ViewState kind="error" title="The release could not be loaded" />
+            </div>
+          ) : (
+            <PeopleBoard columns={[]} groups={[]} labels={PEOPLE_LABELS} loading />
+          )}
+        </div>
+        {drag.ghost && (
+          <div
+            ref={drag.ghost.ref}
+            style={{ position: "fixed", left: 0, top: 0, zIndex: 60, pointerEvents: "none" }}
+          >
+            <DragGhost
+              ghost={{ left: 0, top: 0, width: drag.ghost.width, title: drag.ghost.title }}
+            />
           </div>
-        ) : (
-          <PeopleBoard columns={[]} groups={[]} labels={PEOPLE_LABELS} loading />
+        )}
+        {error && board && (
+          <div className="pl-capacity-error" role="alert">
+            {error}
+          </div>
+        )}
+        <TimelineFooter
+          footer={{
+            loading:
+              write.text ||
+              (marked.size > 0 && !write.dialog
+                ? "Checking the move…"
+                : capacityBusy
+                  ? "Reading capacity…"
+                  : (message?.footer ?? "")),
+            asleep: [],
+          }}
+          busy={
+            loading ||
+            capacityBusy ||
+            write.progress !== undefined ||
+            (marked.size > 0 && !write.dialog)
+          }
+        />
+        {write.dialog && (
+          <MoveDialog
+            title={write.dialog.title}
+            lines={write.dialog.lines}
+            dontAsk={false}
+            onConfirm={write.confirm}
+            onCancel={write.cancel}
+          />
+        )}
+        {settings && (
+          <CapacitySettingsDialog
+            capacity={capacity}
+            {...(plan?.levels.requirement.name
+              ? { requirementPlural: plan.levels.requirement.name }
+              : {})}
+            onClose={() => setSettings(false)}
+          />
         )}
       </div>
-      {drag.ghost && (
-        <div
-          ref={drag.ghost.ref}
-          style={{ position: "fixed", left: 0, top: 0, zIndex: 60, pointerEvents: "none" }}
-        >
-          <DragGhost
-            ghost={{ left: 0, top: 0, width: drag.ghost.width, title: drag.ghost.title }}
-          />
-        </div>
-      )}
-      {error && board && (
-        <div className="pl-capacity-error" role="alert">
-          {error}
-        </div>
-      )}
-      <TimelineFooter
-        footer={{
-          loading:
-            write.text ||
-            (marked.size > 0 && !write.dialog
-              ? "Checking the move…"
-              : capacityBusy
-                ? "Reading capacity…"
-                : (message?.footer ?? "")),
-          asleep: [],
-        }}
-        busy={
-          loading ||
-          capacityBusy ||
-          write.progress !== undefined ||
-          (marked.size > 0 && !write.dialog)
-        }
-      />
-      {write.dialog && (
-        <MoveDialog
-          title={write.dialog.title}
-          lines={write.dialog.lines}
-          dontAsk={false}
-          onConfirm={write.confirm}
-          onCancel={write.cancel}
-        />
-      )}
-      {settings && (
-        <CapacitySettingsDialog
-          capacity={capacity}
-          {...(plan?.levels.requirement.name
-            ? { requirementPlural: plan.levels.requirement.name }
-            : {})}
-          onClose={() => setSettings(false)}
-        />
-      )}
-    </div>
+    </TeamPaletteProvider>
   );
 }

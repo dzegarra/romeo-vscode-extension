@@ -19,7 +19,9 @@ import { DURATION, EASE } from "../motion.tsx";
 import { menuFlagsOf, type MenuFlagsMap } from "../menuFlagsMessage.ts";
 import type { Density } from "../components/DensityToggle/DensityToggle.tsx";
 import { MenuFlagsContext } from "../components/Popover/menuFlagsContext.ts";
-import { post, useHostMessages, useVsCodeState } from "../vscode.ts";
+import { post, useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
+import { createPageStore, RenderCount, type PageStore } from "../pageStore.ts";
+import { TeamPaletteProvider } from "../teamPalette.tsx";
 import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx";
 import { ConfettiMinutesContext } from "../components/WorkCard/confettiMinutes.ts";
 import { CONFETTI_MINUTES_DEFAULT } from "../../core/cards/confetti.ts";
@@ -93,15 +95,31 @@ function tabOf(id: TabId, t: TabCount & { reviews?: number; mine?: number }): Si
 
 export function App() {
   const avatars = useAvatarStore();
+  const [page] = useState(() =>
+    createPageStore<SidebarViewModel>((m) => vsCodeApi().postMessage(m)),
+  );
+  const teamPalette = page.usePage((m) => m.teamPalette);
   return (
     <AvatarProvider store={avatars}>
-      <AppBody avatars={avatars} />
+      <TeamPaletteProvider palette={teamPalette}>
+        <RenderCount id="SidebarView">
+          <AppBody avatars={avatars} page={page} />
+        </RenderCount>
+      </TeamPaletteProvider>
     </AvatarProvider>
   );
 }
 
-function AppBody({ avatars }: { avatars: AvatarStore }) {
-  const [model, setModel] = useState<SidebarViewModel | undefined>();
+function AppBody({ avatars, page }: { avatars: AvatarStore; page: PageStore<SidebarViewModel> }) {
+  // Slices of the page store: a change to one part redraws only what reads that part.
+  const tabsModel = page.usePage((m) => m.tabs);
+  const bannerModel = page.usePage((m) => m.banner);
+  const viewState = page.usePage((m) => m.viewState);
+  const work = page.usePage((m) => m.work);
+  const now = page.usePage((m) => m.now);
+  const prs = page.usePage((m) => m.prs);
+  const linkedModel = page.usePage((m) => m.linked);
+  const confettiMinutes = page.usePage((m) => m.confettiMinutes);
   /** What the host knows of each target, for the right-click menu (017). */
   const [menuFlags, setMenuFlags] = useState<MenuFlagsMap>({});
   /** Restart merge / Retarget in flight or refused, by PR key (020 US2). */
@@ -115,17 +133,17 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
   /** The open filter group: this page's state only, so it lives until a reload and is never saved. */
   const [openGroup, setOpenGroup] = useState<OpenGroupChoice | undefined>();
   const flashed = useCallback(() => setFlashId(undefined), []);
-  const latest = useRef<SidebarViewModel | undefined>(undefined);
-  latest.current = model;
+  const latest = useRef<SidebarViewModel["work"] | undefined>(undefined);
+  latest.current = work;
 
   useHostMessages(
     useCallback(
       (data: unknown) => {
         const m = data as HostMessage | undefined;
         if (avatars.receive(data)) return;
+        if (page.receive(data)) return;
         const flags = menuFlagsOf(data);
         if (flags) setMenuFlags(flags);
-        else if (m?.type === "state") setModel(m.model);
         else if (m?.type === "showTab") setUi({ tab: m.tab });
         else if (m?.type === "branchAreas") {
           const { areas: list, showRepositoryNames, siren: sound } = m;
@@ -140,7 +158,7 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
               : { ...rest, [key]: { action, state, ...(message ? { message } : {}) } };
           });
         } else if (m?.type === "reveal" && Number.isInteger(m.id) && m.id > 0) {
-          const unfold = latest.current ? unfoldFor(latest.current.work.groups, m.id) : undefined;
+          const unfold = latest.current ? unfoldFor(latest.current.groups, m.id) : undefined;
           setUi((u) => ({
             tab: "work",
             selected: m.id,
@@ -149,7 +167,7 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
           setFlashId(m.id);
         }
       },
-      [setUi, avatars],
+      [setUi, avatars, page],
     ),
   );
   useEffect(() => {
@@ -172,9 +190,9 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
   }, [ui.selected]);
 
   const available: TabId[] = [
-    ...(model?.tabs.now ? (["now"] as const) : []),
+    ...(tabsModel?.now ? (["now"] as const) : []),
     "work",
-    ...(model?.tabs.prs ? (["prs"] as const) : []),
+    ...(tabsModel?.prs ? (["prs"] as const) : []),
   ];
   const tab: TabId = available.includes(ui.tab) ? ui.tab : "work";
   // The host reads the threads of the PRs again only while the PRs tab is drawn (018 FR-009).
@@ -182,24 +200,28 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
     post({ type: "tab", tab });
   }, [tab]);
 
-  const open = (id: number) => {
-    setUi({ selected: id });
-    post({ type: "open", id });
-  };
+  const open = useCallback(
+    (id: number) => {
+      setUi({ selected: id });
+      post({ type: "open", id });
+    },
+    [setUi],
+  );
 
-  if (!model) return <SidebarView>{null}</SidebarView>;
+  if (!tabsModel || !work) return <SidebarView>{null}</SidebarView>;
   const command = (c: string | undefined) => c && post({ type: "command", command: c });
-  const banner = model.banner ? (
-    <Banner {...model.banner} onAction={() => command(model.banner?.command)} />
+  const banner = bannerModel ? (
+    <Banner {...bannerModel} onAction={() => command(bannerModel.command)} />
   ) : null;
-  if (model.viewState)
+  if (viewState)
     return (
       <SidebarView>
         {banner}
-        <ViewState {...model.viewState} onAction={(a) => command(a.command)} />
+        <ViewState {...viewState} onAction={(a) => command(a.command)} />
       </SidebarView>
     );
 
+  const linked = linkedLookup({ work, now, linked: linkedModel });
   const openKeys = new Set(ui.areasOpen ?? []);
   const branchAreas =
     areas && areas.areas.length > 0 ? (
@@ -220,12 +242,12 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
     ) : null;
 
   const tabs: SidebarTab[] = available.map((id) =>
-    tabOf(id, id === "now" ? model.tabs.now! : id === "prs" ? model.tabs.prs! : model.tabs.work),
+    tabOf(id, id === "now" ? tabsModel.now! : id === "prs" ? tabsModel.prs! : tabsModel.work),
   );
 
   return (
     <MenuFlagsContext.Provider value={menuFlags}>
-      <ConfettiMinutesContext.Provider value={model.confettiMinutes ?? CONFETTI_MINUTES_DEFAULT}>
+      <ConfettiMinutesContext.Provider value={confettiMinutes ?? CONFETTI_MINUTES_DEFAULT}>
         <SidebarView>
           {banner}
           {branchAreas}
@@ -235,7 +257,7 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
             idPrefix={ID_PREFIX}
             onSelect={(id) => setUi({ tab: id as TabId })}
           />
-          <AnimatePresence mode="wait" initial={false}>
+          <AnimatePresence presenceAffectsLayout={false} mode="wait" initial={false}>
             <motion.div
               key={tab}
               role="tabpanel"
@@ -248,7 +270,7 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
             >
               {tab === "work" ? (
                 <WorkTab
-                  work={model.work}
+                  work={work}
                   ui={ui}
                   setUi={setUi}
                   open={open}
@@ -258,24 +280,24 @@ function AppBody({ avatars }: { avatars: AvatarStore }) {
                   {...(openGroup === undefined ? {} : { openGroup })}
                   onOpenGroup={setOpenGroup}
                 />
-              ) : tab === "now" && model.now ? (
+              ) : tab === "now" && now ? (
                 <NowTab
-                  now={model.now}
+                  now={now}
                   {...(ui.selected === undefined ? {} : { selected: ui.selected })}
                   open={open}
                   menuFlags={menuFlags}
-                  linked={linkedLookup(model)}
+                  linked={linked}
                   writes={writes}
                   ui={ui}
                   setUi={setUi}
                 />
-              ) : tab === "prs" && model.prs ? (
+              ) : tab === "prs" && prs ? (
                 <PrsTab
-                  prs={model.prs}
+                  prs={prs}
                   ui={ui}
                   setUi={setUi}
                   menuFlags={menuFlags}
-                  linked={linkedLookup(model)}
+                  linked={linked}
                   writes={writes}
                 />
               ) : null}

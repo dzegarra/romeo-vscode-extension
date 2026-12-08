@@ -19,6 +19,7 @@ import type {
   GlossaryType,
 } from "../glossaryProtocol.ts";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
+import { createPageStore, RenderCount, type PageStore } from "../pageStore.ts";
 
 // The Glossary page (030): a header (project, search, refresh, status line) over four folded
 // sections. This is the shell: the sections show their loading and empty states; their content
@@ -365,21 +366,39 @@ function sectionBody(id: SectionId, model: GlossaryModel, query: string): ReactN
 }
 
 /** `initialQuery`: the search text the page starts with (stories). */
-export function App({ initialQuery = "" }: { initialQuery?: string } = {}) {
-  const [model, setModel] = useState<GlossaryModel | undefined>();
+export function App(props: { initialQuery?: string } = {}) {
+  const [page] = useState(() => createPageStore<GlossaryModel>((m) => vsCodeApi().postMessage(m)));
+  return (
+    <RenderCount id="GlossaryView">
+      <GlossaryPage {...props} page={page} />
+    </RenderCount>
+  );
+}
+
+function GlossaryPage({
+  initialQuery = "",
+  page,
+}: {
+  initialQuery?: string;
+  page: PageStore<GlossaryModel>;
+}) {
+  const model = page.usePage((m) => m);
   const [conn, setConn] = useState<Connection | undefined>();
   const [status, setStatus] = useState("");
   const [query, setQuery] = useState(initialQuery);
   const [state, update] = useVsCodeState<{ folded: SectionId[] }>({ folded: [] });
 
   useHostMessages(
-    useCallback((data: unknown) => {
-      const m = data as GlossaryHostMessage | undefined;
-      if (m?.type === "model") setModel(m.model);
-      else if (m?.type === "connection")
-        setConn({ signedIn: m.signedIn, ...(m.project ? { project: m.project } : {}) });
-      else if (m?.type === "copied") setStatus(`Copied ${m.text}`);
-    }, []),
+    useCallback(
+      (data: unknown) => {
+        if (page.receive(data)) return;
+        const m = data as GlossaryHostMessage | undefined;
+        if (m?.type === "connection")
+          setConn({ signedIn: m.signedIn, ...(m.project ? { project: m.project } : {}) });
+        else if (m?.type === "copied") setStatus(`Copied ${m.text}`);
+      },
+      [page],
+    ),
   );
   useEffect(() => {
     send({ type: "ready" });

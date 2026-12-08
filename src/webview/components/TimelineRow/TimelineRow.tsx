@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from "motion/react";
 import type { KeyboardEvent, MouseEvent, ReactElement } from "react";
 import { PR_ABBREV } from "../../../core/cards/refAbbrev.ts";
-import { teamColour, teamInitials } from "../../../core/cards/teamInitials.ts";
+import { teamInitials } from "../../../core/cards/teamInitials.ts";
+import { useTeamPaint } from "../../teamPalette.tsx";
 import { WorkItemHover, type HoverRow } from "../Popover/WorkItemHover.tsx";
 import { layoutMarks, marksAtRest, mergeSpans } from "../../../core/timeline/layout.ts";
 import type { RowAction, TimelineRow as Row } from "../../../core/timeline/types.ts";
@@ -45,6 +46,8 @@ function ItemHover({
   children: ReactElement;
 }) {
   const { label } = row;
+  const paint = useTeamPaint(label.team ?? "");
+  const override = paint.override ?? label.teamOverride;
   if (row.kind !== "item" || label.ref.kind !== "item") return children;
   const { ref, hover } = label;
   const team = label.team && !label.team.includes(",") ? label.team : undefined;
@@ -64,8 +67,8 @@ function ItemHover({
             team: {
               name: team,
               initials: teamInitials(team),
-              colour: teamColour(team),
-              ...(label.teamOverride ? { override: label.teamOverride } : {}),
+              colour: paint.colour,
+              ...(override ? { override } : {}),
             },
           }
         : {})}
@@ -177,7 +180,7 @@ export function TimelineRow({
           onClick={expandable ? onLabelClick : undefined}
           onKeyDown={expandable ? onLabelKey : undefined}
         >
-          <AnimatePresence initial={false}>
+          <AnimatePresence presenceAffectsLayout={false} initial={false}>
             {expanded ? (
               <motion.span key="trunk" className={s.trunk} aria-hidden="true" {...TRUNK} />
             ) : null}
@@ -374,7 +377,7 @@ export function TimelineRow({
           {row.error ? <span className={cx(s.side, s.sideBad)}>{row.error}</span> : null}
         </div>
       </div>
-      <AnimatePresence initial={false}>
+      <AnimatePresence presenceAffectsLayout={false} initial={false}>
         {row.children?.length ? (
           <TimelineChildRows
             key="children"

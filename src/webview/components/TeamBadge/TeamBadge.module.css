@@ -24,7 +24,7 @@
   height: 16px;
   padding: 0 var(--space-1);
 }
-/* The six colours of the default palette: the tokens --team-0 to --team-5. A user colour sets --t inline. */
+/* The 16 colours of the default palette: the tokens --team-0 to --team-15. A user colour sets --t inline. */
 .c0 {
   --t: var(--team-0);
 }
@@ -42,4 +42,34 @@
 }
 .c5 {
   --t: var(--team-5);
+}
+.c6 {
+  --t: var(--team-6);
+}
+.c7 {
+  --t: var(--team-7);
+}
+.c8 {
+  --t: var(--team-8);
+}
+.c9 {
+  --t: var(--team-9);
+}
+.c10 {
+  --t: var(--team-10);
+}
+.c11 {
+  --t: var(--team-11);
+}
+.c12 {
+  --t: var(--team-12);
+}
+.c13 {
+  --t: var(--team-13);
+}
+.c14 {
+  --t: var(--team-14);
+}
+.c15 {
+  --t: var(--team-15);
 }

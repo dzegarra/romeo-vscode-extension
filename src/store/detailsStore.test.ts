@@ -26,6 +26,10 @@ import type { TeamBacklogModel } from "../core/process/model";
 import type { Connection } from "./connectionStore";
 import { ProcessStore } from "./processStore";
 import { fixtureGateway } from "../../test/support/processGateway";
+import { readerOver } from "./data/readers";
+import { itemAnswer } from "./data/items";
+import { CONFLICT_REASON } from "./data/writes";
+import { workItemKey } from "./data/collections";
 import { DetailsStore, toLinked, type DetailsDeps } from "./detailsStore";
 
 // Request counts of the details panel's data (012 T018, SC-001, FR-016), through the real
@@ -228,14 +232,25 @@ function setup(
   const backlog = {
     levels: [{ id: "Microsoft.RequirementCategory", types: ["Story"] }],
   } as unknown as TeamBacklogModel;
+  // The sidebar's list holds these items: their rows are in the layer, with relations when expanded.
+  const read = extra.read ?? ((org, ids, shape) => readWorkItems(gateway, org, ids, shape));
+  const reader = readerOver(ORG, read, now);
+  for (const [id, h] of Object.entries(held)) {
+    const item = world.get(Number(id));
+    if (item) {
+      const { relations, ...bare } = item;
+      reader.collections.applyAnswers([
+        itemAnswer(
+          (h.expanded ? item : bare) as WorkItem,
+          now(),
+          h.expanded ? relations : undefined,
+        ),
+      ]);
+    }
+  }
   const deps: DetailsDeps = {
     connection: () => connection,
-    read: (org, ids, shape) => readWorkItems(gateway, org, ids, shape),
-    held: (id) => {
-      const h = held[id];
-      const item = world.get(id);
-      return h && item ? { item: item as WorkItem, expanded: h.expanded } : undefined;
-    },
+    reader: () => reader,
     card: () => undefined,
     sprints: () => [],
     settings: () => DEFAULT_DETAILS_SETTINGS,
@@ -248,7 +263,7 @@ function setup(
     typeFields: (org, project, type) => typeFields(gateway, org, project, type),
     typeRules: (org, processId, ref) => typeRules(gateway, org, processId, ref),
     image: (org, url) => imageAsDataUri(gateway, org, url),
-    writeState: () => Promise.reject(new Error("unexpected write")),
+    send: () => Promise.reject(new Error("unexpected write")),
     createChild: (org, project, type, fields, parentUrl) =>
       createChild(gateway, org, project, type, fields, parentUrl),
     me: () => ({ id: "me", displayName: "Me", uniqueName: "me@x" }),
@@ -266,6 +281,7 @@ function setup(
   const store = new DetailsStore(deps);
   return {
     store,
+    reader,
     gateway,
     calls,
     count,
@@ -379,12 +395,12 @@ describe("DetailsStore.refresh (FR-016)", () => {
     expect(t.calls).toHaveLength(before);
   });
 
-  it("reads the visible items and their linked items in one batch", async () => {
+  it("reads nothing at a cycle: the held rows are kept current by the change feed (036)", async () => {
     const t = setup({});
     await t.store.open(3); // 2 batches
     const before = t.batches();
     await t.store.refresh([3]);
-    expect(t.batches() - before).toBe(1);
+    expect(t.batches() - before).toBe(0);
   });
 
   it("a listed item with its linked items in the sidebar costs nothing", async () => {
@@ -392,43 +408,6 @@ describe("DetailsStore.refresh (FR-016)", () => {
     await t.store.open(1);
     await t.store.refresh([1]);
     expect(t.batches()).toBe(0);
-  });
-
-  it("a deleted item is unreadable at the next refresh", async () => {
-    const t = setup({});
-    expect((await t.store.open(3)).item?.id).toBe(3);
-    world.delete(3);
-    try {
-      const seen: DetailsInputs[] = [];
-      t.store.onDidChange((u) => seen.push(u.inputs));
-      await t.store.refresh([3]);
-      expect(seen).toHaveLength(1);
-      expect(seen[0]!.item).toBeUndefined();
-      expect(t.store.inputs(3)?.item).toBeUndefined();
-    } finally {
-      world.set(3, wi(3, {}, [rel("System.LinkTypes.Hierarchy-Reverse", 4)]));
-    }
-  });
-
-  it("a failed refresh keeps what is on screen and emits nothing", async () => {
-    let fail = false;
-    const inner = setup({});
-    const t = setup(
-      {},
-      {
-        read: (org, ids, shape) =>
-          fail
-            ? Promise.reject(new Error("offline"))
-            : readWorkItems(inner.gateway, org, ids, shape),
-      },
-    );
-    await t.store.open(3);
-    fail = true;
-    const seen: number[] = [];
-    t.store.onDidChange((u) => seen.push(u.id));
-    await t.store.refresh([3]);
-    expect(seen).toEqual([]);
-    expect(t.store.inputs(3)?.item?.id).toBe(3);
   });
 });
 
@@ -444,20 +423,12 @@ describe("DetailsStore.reload (012 FR-016)", () => {
     expect(reads).toHaveLength(1);
   });
 
-  it("gives the sidebar a held item that changed, and shows its new links", async () => {
-    const written = vi.fn<(item: WorkItem) => void>();
-    // The sidebar keeps its own copy: a change in Azure DevOps does not reach it by itself.
-    const listed = new Map([1, 2, 10].map((id) => [id, world.get(id) as WorkItem]));
-    const t = setup(held, {
-      written,
-      held: (id) => {
-        const item = listed.get(id);
-        return item && { item, expanded: id === 1 };
-      },
-    });
+  it("a held item that changed is the new row for every store, and shows its new links", async () => {
+    const t = setup(held);
+    const rowOf = (id: number) => t.reader.collections.workItems.get(workItemKey(ORG, id));
     await t.store.open(1);
     await t.store.reload(1);
-    expect(written).not.toHaveBeenCalled();
+    expect(rowOf(1)?.rev).toBe(1);
     const old = world.get(1)!;
     const link = { rel: "ArtifactLink", url: "vstfs:///Git/Ref/pid%2Frepo1%2FGBfeature%2Fnew" };
     world.set(1, { ...old, rev: 2, relations: [...old.relations, link] });
@@ -466,8 +437,7 @@ describe("DetailsStore.reload (012 FR-016)", () => {
     } finally {
       world.set(1, old);
     }
-    expect(written).toHaveBeenCalledTimes(1);
-    expect(written.mock.calls[0]![0]).toMatchObject({ id: 1, rev: 2 });
+    expect(rowOf(1)).toMatchObject({ id: 1, rev: 2 });
     expect(t.store.inputs(1)?.item?.relations).toContainEqual(link);
   });
 });
@@ -543,12 +513,12 @@ describe("DetailsStore ancestors (FR-002)", () => {
   });
 
   it("an ancestor the sidebar holds costs nothing", async () => {
+    world.set(53, wi(53, { "System.WorkItemType": "Epic" }));
     const t = setup({
       51: { expanded: false },
       52: { expanded: false },
       53: { expanded: false },
     });
-    world.set(53, wi(53, { "System.WorkItemType": "Epic" }));
     try {
       await t.store.open(50);
       expect(t.batches()).toBe(1); // only the item itself
@@ -679,8 +649,7 @@ describe("DetailsStore requirements (012 T049, R3)", () => {
 
 describe("DetailsStore.adopt (017 T007)", () => {
   it("a write made by the menu is the item now: panels draw it, the sidebar follows, nothing is read", async () => {
-    const written = vi.fn<(item: WorkItem) => void>();
-    const t = setup(listed, { written });
+    const t = setup(listed);
     await t.store.open(1);
     const reads = t.batches();
     const seen: DetailsInputs[] = [];
@@ -694,10 +663,27 @@ describe("DetailsStore.adopt (017 T007)", () => {
     expect(seen.at(-1)?.item?.rev).toBe(9);
     expect(seen.at(-1)?.item?.fields["System.State"]).toBe("Closed");
     expect(seen.at(-1)?.linked.map((l) => l.id)).toEqual([2, 10]); // relations kept
-    expect(written).toHaveBeenCalledWith(expect.objectContaining({ id: 1, rev: 9 }));
+    expect(t.reader.collections.workItems.get(workItemKey(ORG, 1))).toMatchObject({ rev: 9 });
     expect(t.batches()).toBe(reads);
   });
 });
+
+/** The state write the tests describe (org, project, id, rev, to) as the writer sends it (id, project, ops). */
+const asSend =
+  (
+    fn: (
+      org: string,
+      project: string,
+      id: number,
+      rev: number,
+      to: string,
+    ) => Promise<UpdateStateResult>,
+  ): NonNullable<DetailsDeps["send"]> =>
+  async (id, project, ops) => {
+    const r = await fn(ORG, project, id, ops[0]!.value as number, ops[1]!.value as string);
+    if (r.ok) return r.item;
+    throw new Error(r.error.kind === "conflict" ? CONFLICT_REASON : r.error.message);
+  };
 
 describe("DetailsStore.moveState (012 US2, FR-019, R1)", () => {
   const answer = (state: string): UpdateStateResult => ({
@@ -712,9 +698,10 @@ describe("DetailsStore.moveState (012 US2, FR-019, R1)", () => {
   const stateOf = (i: DetailsInputs | undefined) => i?.item?.fields["System.State"];
 
   function writer(result: () => Promise<UpdateStateResult>) {
-    const writeState = vi.fn<NonNullable<DetailsDeps["writeState"]>>(result);
-    const written = vi.fn<(item: WorkItem) => void>();
-    return { writeState, written };
+    const writeState = vi.fn(
+      (_org: string, _project: string, _id: number, _rev: number, _to: string) => result(),
+    );
+    return { writeState, send: asSend(writeState) };
   }
 
   it("shows the state at once, writes once, and the answer becomes the item without a read", async () => {
@@ -741,8 +728,7 @@ describe("DetailsStore.moveState (012 US2, FR-019, R1)", () => {
     expect(stateOf(seen[1])).toBe("Closed");
     expect(seen[1]!.linked.map((l) => l.id)).toEqual([2, 10]); // relations kept
     expect(t.batches()).toBe(reads);
-    expect(w.written).toHaveBeenCalledTimes(1);
-    expect(w.written.mock.calls[0]![0]).toMatchObject({ id: 1, rev: 2 });
+    expect(t.reader.collections.workItems.get(workItemKey(ORG, 1))).toMatchObject({ rev: 2 });
   });
 
   it("calls moved with the item before and the PATCH answer (029 US2), and not on a refusal", async () => {
@@ -775,7 +761,7 @@ describe("DetailsStore.moveState (012 US2, FR-019, R1)", () => {
     expect(stateOf(now)).toBe("Active");
     expect(now?.pending).toBeUndefined();
     expect(now?.error).toEqual({ kind: "refused", message: "no", to: "Closed" });
-    expect(w.written).not.toHaveBeenCalled();
+    expect(t.reader.collections.workItems.get(workItemKey(ORG, 1))?.rev).toBe(1);
   });
 
   it("a conflict restores the item; a Reload (refresh) clears the error", async () => {
@@ -897,8 +883,7 @@ describe("DetailsStore.addTask (012 US5, FR-014, API-WI-18)", () => {
     t.calls.filter((c) => c.init.method === "POST" && /workitems\/\$/.test(c.url.pathname));
 
   it("writes once, shows it pending, then adds the answer to the parent's children and the sidebar", async () => {
-    const childAdded = vi.fn<(p: WorkItem, c: WorkItem) => void>();
-    const t = setup(listed, { ...team, childAdded });
+    const t = setup(listed, team);
     await t.store.open(1);
     const reads = t.batches();
     const seen: DetailsInputs[] = [];
@@ -922,11 +907,11 @@ describe("DetailsStore.addTask (012 US5, FR-014, API-WI-18)", () => {
       type: "Task",
     });
     expect(t.batches()).toBe(reads); // no read after
-    expect(childAdded).toHaveBeenCalledTimes(1);
-    const [parent, child] = childAdded.mock.calls[0]!;
-    expect(parent.id).toBe(1);
-    expect(parent.relations?.some((r) => r.url.endsWith("/workItems/500"))).toBe(true);
-    expect(child.id).toBe(500);
+    const rows = t.reader.collections.workItems;
+    expect(
+      rows.get(workItemKey(ORG, 1))?.relations?.some((r) => r.url.endsWith("/workItems/500")),
+    ).toBe(true);
+    expect(rows.get(workItemKey(ORG, 500))?.id).toBe(500);
   });
 
   it("uses the task type the page chose", async () => {
@@ -991,8 +976,7 @@ describe("DetailsStore: a task's state move in its parent's panel (012 US5)", ()
   it("the parent's inputs carry taskPending, then the task's new state; the write goes once", async () => {
     let finish!: (r: UpdateStateResult) => void;
     const writeState = vi.fn(() => new Promise<UpdateStateResult>((res) => (finish = res)));
-    const written = vi.fn();
-    const t = setup(listed, { writeState, written });
+    const t = setup(listed, { send: asSend(writeState) });
     await t.store.open(1);
     const seen: DetailsInputs[] = [];
     t.store.onDidChange((u) => u.id === 1 && seen.push(u.inputs));
@@ -1005,14 +989,14 @@ describe("DetailsStore: a task's state move in its parent's panel (012 US5)", ()
     expect(writeState).toHaveBeenCalledWith(ORG, "P", 2, 1, "Closed");
     expect(seen.at(-1)?.taskPending).toBeUndefined();
     expect(seen.at(-1)?.linked.find((l) => l.id === 2)?.rev).toBe(2);
-    expect(written).toHaveBeenCalledTimes(1);
+    expect(t.reader.collections.workItems.get(workItemKey(ORG, 2))).toMatchObject({ rev: 2 });
   });
 
   it("a refusal shows taskRefused on the parent until its next read", async () => {
     const writeState = vi.fn(() =>
       Promise.resolve<UpdateStateResult>({ ok: false, error: { kind: "refused", message: "No" } }),
     );
-    const t = setup(listed, { writeState });
+    const t = setup(listed, { send: asSend(writeState) });
     await t.store.open(1);
     await t.store.moveState(2, "Closed", 1);
     expect(t.store.inputs(1)?.taskRefused).toEqual({ 2: "No" });
@@ -1029,22 +1013,8 @@ describe("DetailsStore: the relations of a task (013 US5, R6)", () => {
     ],
   } as unknown as TeamBacklogModel;
   const held = { 80: { expanded: true }, 81: { expanded: false } };
-  /** The sidebar holds the task without its relations. */
-  const bare = (id: number) => {
-    const w = world.get(id)!;
-    return {
-      item: {
-        id,
-        rev: 1,
-        fields: w.fields,
-        ...(id === 80 ? { relations: w.relations } : {}),
-      } as WorkItem,
-      expanded: id === 80,
-    };
-  };
-  const heldBare: Partial<DetailsDeps> = {
-    held: (id) => (id in held ? bare(id) : undefined),
-  };
+  /** The sidebar holds the task without its relations: its row has none (see `setup`). */
+  const heldBare: Partial<DetailsDeps> = {};
 
   it("a task held without relations is read with them, in one batch", async () => {
     const t = setup(held, {
@@ -1076,7 +1046,6 @@ describe("DetailsStore: the relations of a task (013 US5, R6)", () => {
     const t = setup(
       { 80: { expanded: true } },
       {
-        held: (id) => (id === 80 ? bare(80) : undefined),
         followedTeam: () => Promise.resolve({ team: "T", backlog }),
       },
     );

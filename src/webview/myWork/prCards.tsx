@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { PullRequestCard, type LinkedEntry, type LinkedWorkItem } from "../components/index.ts";
 import type { PrWriteState } from "../components/PullRequestCard/PullRequestCard.tsx";
 import type { CardModel, PullRequestCardModel, SidebarViewModel } from "../protocol.ts";
@@ -15,7 +16,9 @@ export type LinkedLookup = (id: number) => LinkedEntry;
  * on and their tasks), then the items the host read up front (`model.linked`). An id the page lacks
  * is still being read.
  */
-export function linkedLookup(model: SidebarViewModel): LinkedLookup {
+export function linkedLookup(
+  model: Pick<SidebarViewModel, "work" | "now" | "linked">,
+): LinkedLookup {
   const byId = new Map<number, LinkedEntry>();
   const add = (c: {
     id: number;
@@ -49,21 +52,50 @@ export function linkedLookup(model: SidebarViewModel): LinkedLookup {
 /** Where Restart merge or Retarget is, by PR key (020 US2): the page's own state, from `prWrite`. */
 export type PrWrites = Readonly<Record<string, PrWriteState>>;
 
-export function prCardElement(
-  c: PullRequestCardModel,
-  opts: {
-    compact: boolean;
-    selected: boolean;
-    level: number;
-    linked?: LinkedLookup;
-    writes?: PrWrites;
-  },
-) {
+interface PrCardRowProps {
+  c: PullRequestCardModel;
+  compact: boolean;
+  selected: boolean;
+  level: number;
+  linked?: LinkedLookup | undefined;
+  write?: PrWriteState | undefined;
+}
+
+const sameEntry = (a: LinkedEntry, b: LinkedEntry): boolean => {
+  const x = a as unknown as Record<string, unknown>;
+  const y = b as unknown as Record<string, unknown>;
+  const keys = Object.keys(x);
+  return keys.length === Object.keys(y).length && keys.every((k) => x[k] === y[k]);
+};
+
+/** A card redraws only when its model, flags, write state or the linked items it shows changed. */
+function samePrCardRow(a: PrCardRowProps, b: PrCardRowProps): boolean {
+  if (
+    a.c !== b.c ||
+    a.compact !== b.compact ||
+    a.selected !== b.selected ||
+    a.level !== b.level ||
+    a.write !== b.write ||
+    !a.linked !== !b.linked
+  )
+    return false;
+  if (!a.linked || !b.linked) return true;
+  const ids = [...a.c.card.workItems, ...(a.c.verify ?? [])];
+  return ids.every((id) => sameEntry(a.linked!(id), b.linked!(id)));
+}
+
+const PrCardRow = memo(function PrCardRow({
+  c,
+  compact,
+  selected,
+  level,
+  linked: lookup,
+  write,
+}: PrCardRowProps) {
   const { key } = c;
-  const linked = opts.linked ? c.card.workItems.map(opts.linked) : [];
+  const linked = lookup ? c.card.workItems.map(lookup) : [];
   return (
     <PullRequestCard
-      key={key}
       card={c.card}
       {...(c.runFoot ? { runFoot: c.runFoot } : {})}
       statusLabel={c.statusLabel}
@@ -74,24 +106,47 @@ export function prCardElement(
       {...(c.next ? { next: c.next } : {})}
       {...(c.clock ? { clock: c.clock } : {})}
       {...(c.reviewNotes ? { reviewNotes: c.reviewNotes } : {})}
-      {...(c.verify?.length && opts.linked ? { verify: c.verify.map(opts.linked) } : {})}
+      {...(c.verify?.length && lookup ? { verify: c.verify.map(lookup) } : {})}
       {...(c.phases ? { phases: c.phases } : {})}
       {...(c.behind ? { behind: c.behind } : {})}
       {...(c.retarget ? { retarget: c.retarget } : {})}
-      {...(opts.writes?.[key] ? { write: opts.writes[key] } : {})}
+      {...(write ? { write } : {})}
       onRestartMerge={() => post({ type: "restartMerge", key })}
       onRetarget={() => post({ type: "retarget", key })}
       onAddLabel={(label) => post({ type: "addSkipLabel", prKey: key, label })}
       {...(c.updatedSinceVote ? { updatedSinceVote: true } : {})}
       {...(c.vote ? { vote: c.vote } : {})}
       linked={linked}
-      level={opts.level}
-      density={opts.compact ? "compact" : "normal"}
-      selected={opts.selected}
+      level={level}
+      density={compact ? "compact" : "normal"}
+      selected={selected}
       onOpen={() => post({ type: "openPullRequest", key })}
       onCopyLink={() => post({ type: "copyPullRequestLink", key })}
       onOpenDetails={(id) => post({ type: "openDetails", id })}
       onReadLinked={(id) => post({ type: "readLinked", id })}
+    />
+  );
+}, samePrCardRow);
+
+export function prCardElement(
+  c: PullRequestCardModel,
+  opts: {
+    compact: boolean;
+    selected: boolean;
+    level: number;
+    linked?: LinkedLookup;
+    writes?: PrWrites;
+  },
+) {
+  return (
+    <PrCardRow
+      key={c.key}
+      c={c}
+      compact={opts.compact}
+      selected={opts.selected}
+      level={opts.level}
+      linked={opts.linked}
+      write={opts.writes?.[c.key]}
     />
   );
 }

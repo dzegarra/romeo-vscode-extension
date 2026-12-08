@@ -29,6 +29,8 @@ Romeo keeps a cache in VS Code's storage folder for the extension:
 
 - Answers that can no longer change, such as the history of a work item up to a revision and the parts of closed pull requests. They are never tokens and never answers that can still change.
 - People's photos. A photo is kept 7 days, a "no photo" answer 1 day and a failed request 1 hour. Photos take at most 10 MB.
+- The saved copy: the titles and fields of the work items your views showed, per organization and project, for up to 7 days. It lets the views draw at once at the next start. Never a token.
+- Usage totals: counts and costs per feature, per minute and hour, for 7 days. No content. They feed the usage report.
 - Small records of the last refresh, so several VS Code windows share work and a pause after throttling.
 
 The size of the main cache is limited by `romeo-azdo.cache.maxSizeMB` (100 MB by default, 10 to 500). Once a week Romeo removes the oldest entries above the limit.
@@ -39,7 +41,7 @@ The access token and the list of work items are kept in memory only.
 
 ## Clear the cache
 
-Run **Romeo: Clear the cache of Azure DevOps answers**. It deletes the cache, the shared records and the photos. Your settings, filters and tokens are not touched. Turning off `romeo-azdo.avatars.showPhotos` also deletes the kept photos.
+Run **Romeo: Clear the cache of Azure DevOps answers**. It deletes the cache, the saved copies, the usage totals, the shared records and the photos. Signing out and changing your Microsoft account also delete the saved copies. Your settings, filters and tokens are not touched. Turning off `romeo-azdo.avatars.showPhotos` also deletes the kept photos.
 
 ## Where tokens live
 
@@ -55,9 +57,10 @@ Run **Romeo: Clear the cache of Azure DevOps answers**. It deletes the cache, th
 
 ## See what Romeo sent
 
-Run **Romeo: Show Azure DevOps usage** for a report of requests, failures and throttling in the last hour, and of the disk cache. It contains no tokens, titles or names. The opt-in setting `romeo-azdo.diagnostics.logAnalytics` (with the request log on) also logs the Analytics filter, which holds sprint and area paths, and its counts.
+Run **Romeo: Show Azure DevOps usage** for a report of cost, requests, failures and throttling, and of the disk cache. See [Usage and limits](usage-and-limits.md). It contains no tokens, titles or names. The request log never holds content. The opt-in setting `romeo-azdo.diagnostics.logBodies` (with the request log on) is the only one that does: it also logs each request's query values, body and answer, cut at 4 KB. They hold titles, names and sprint and area paths; Romeo warns when you turn it on.
 
 ## Related guides
 
+- [Usage and limits](usage-and-limits.md)
 - [Settings](settings.md)
 - [Troubleshooting](troubleshooting.md)

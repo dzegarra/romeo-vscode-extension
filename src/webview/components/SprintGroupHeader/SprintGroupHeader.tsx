@@ -98,11 +98,16 @@ export function teamsTip(teams: { name: string }[]): string {
     : `Teams: ${teams.map((x) => x.name).join(", ")}`;
 }
 
+/** The progress tooltip waits a second: the bar is crossed on the way to the cards. */
+const BAR_TIP_DELAY_MS = 1000;
+
 export function SprintGroupHeader(p: SprintGroupHeaderProps) {
-  const [hover, setHover] = useState(false);
+  // Each swap follows its own element (031 FR-006): the bar swaps the counts, the badge the dates.
+  const [barHover, setBarHover] = useState(false);
+  const [badgeHover, setBadgeHover] = useState(false);
   const fold = (
-    <span className={s.fold} aria-hidden="true">
-      <Glyph name={p.collapsed ? "chevron-right" : "chevron-down"} size={14} />
+    <span className={s.fold} data-collapsed={p.collapsed ? "" : undefined} aria-hidden="true">
+      <Glyph name="chevron-down" size={14} className={s.chevron} />
     </span>
   );
   if (p.variant === "other")
@@ -118,9 +123,9 @@ export function SprintGroupHeader(p: SprintGroupHeaderProps) {
   const mine = { done: p.done ?? 0, inProgress: p.inProgress ?? 0, total: p.total ?? 0 };
   const whole = p.sprint && p.sprint.total > 0 ? p.sprint : undefined;
   // Hover swap (031 FR-006): the sprint's bar and count; the dates replace the badge when known.
-  const swapBar = hover && whole !== undefined;
+  const swapBar = barHover && whole !== undefined;
   const shown = swapBar ? whole : mine;
-  const showDates = hover && p.dates !== undefined && p.badge !== undefined;
+  const showDates = badgeHover && p.dates !== undefined && p.badge !== undefined;
   const hasBar = (swapBar ? whole.total : mine.total) > 0 || (whole?.total ?? 0) > 0;
   const count = `${shown.done}/${shown.total}`;
   const mineCount = `${mine.done}/${mine.total}`;
@@ -138,14 +143,7 @@ export function SprintGroupHeader(p: SprintGroupHeaderProps) {
     </Hint>
   ) : null;
   return (
-    <div
-      className={s.root}
-      data-toggle=""
-      {...(hover ? { "data-hover": "" } : {})}
-      onClick={p.onToggle}
-      onPointerEnter={() => setHover(true)}
-      onPointerLeave={() => setHover(false)}
-    >
+    <div className={s.root} data-toggle="" onClick={p.onToggle}>
       <div className={s.line}>
         {fold}
         {p.teams && p.teams.length > 0 ? (
@@ -156,7 +154,11 @@ export function SprintGroupHeader(p: SprintGroupHeaderProps) {
           <span className={s.name}>{p.title}</span>
         )}
         {hasBar && !p.loading ? <span className={s.inline}>{count}</span> : null}
-        <span className={s.slot}>
+        <span
+          className={s.slot}
+          onPointerEnter={() => setBadgeHover(true)}
+          onPointerLeave={() => setBadgeHover(false)}
+        >
           <span className={s.face} data-off={showDates ? "" : undefined} aria-hidden={showDates}>
             {badge}
           </span>
@@ -173,9 +175,14 @@ export function SprintGroupHeader(p: SprintGroupHeaderProps) {
         {hasBar && !p.loading ? (
           <Hint
             {...(p.tooltipOpen ? { open: true } : {})}
+            delay={BAR_TIP_DELAY_MS}
             text={<SprintTip mine={mine} whole={whole} />}
           >
-            <div className={s.bar}>
+            <div
+              className={s.bar}
+              onPointerEnter={() => setBarHover(true)}
+              onPointerLeave={() => setBarHover(false)}
+            >
               <Progress
                 done={mine.done}
                 inProgress={mine.inProgress}

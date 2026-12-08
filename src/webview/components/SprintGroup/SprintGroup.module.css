@@ -8,7 +8,6 @@
   outline: none;
   padding-left: 4px;
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
   background: var(--sunken);
   overflow: clip;
 }
@@ -44,7 +43,7 @@
   overflow-clip-margin: var(--space-1);
 }
 .bodyIn {
-  padding: var(--space-1\.5);
+  padding: var(--space-2);
 }
 /* A folded lane says what it hides; a loading one says so (the same line). */
 .note {
@@ -107,9 +106,6 @@
   .list[data-enter="cascade"] > :nth-child(n) {
     animation-delay: 0ms;
   }
-}
-.hiddenBtn {
-  padding: 0 var(--space-1\.5) var(--space-1\.5);
 }
 .empty {
   margin: var(--space-1\.5);

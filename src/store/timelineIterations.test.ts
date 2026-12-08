@@ -1,17 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { processModelOf } from "../../test/support/processFixtures";
 import { teamOf } from "../../test/support/teamFixtures";
+import { readerOver } from "./data/readers";
 import { loadIterationItems } from "./timelineIterations";
 
 describe("loadIterationItems", () => {
   const team = teamOf("agile");
   const sprint = team.sprints.find((s) => s.id !== team.current!.id)!;
-  const reads = (ids: number[]) => ({
-    meId: "me",
-    process: processModelOf("agile"),
-    backlogs: new Map(),
-    query: vi.fn(async () => ({ ids, asOf: "" })),
-    read: vi.fn(async (want: readonly number[]) =>
+  const reads = (ids: number[]) => {
+    const read = vi.fn(async (want: readonly number[], _shape?: unknown) =>
       want.map((id) => ({
         id,
         rev: 3,
@@ -24,8 +21,16 @@ describe("loadIterationItems", () => {
           "System.AssignedTo": { id: "me" },
         },
       })),
-    ),
-  });
+    );
+    return {
+      meId: "me",
+      process: processModelOf("agile"),
+      backlogs: new Map(),
+      query: vi.fn(async () => ({ ids, asOf: "" })),
+      read,
+      reader: readerOver("o", (_org, want, shape) => read(want, shape)),
+    };
+  };
 
   it("makes one query with the sprint paths and one batch read with relations", async () => {
     const r = reads([5, 6]);

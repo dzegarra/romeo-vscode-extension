@@ -92,6 +92,11 @@ export class CacacheStore implements DiskStore {
     await cacache.verify(this.folder);
   }
 
+  /** Removes one entry (the saved copy on sign-out). */
+  async remove(key: string): Promise<void> {
+    await removeEntry(this.folder, key, { removeFully: true });
+  }
+
   /** Removes everything (command "Clear the cache"). */
   async clear(): Promise<void> {
     await cacache.rm.all(this.folder);

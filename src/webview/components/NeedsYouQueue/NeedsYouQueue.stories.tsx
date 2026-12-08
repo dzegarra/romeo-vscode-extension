@@ -48,7 +48,7 @@ const unblock = (
   </NeedsYouGroup>
 );
 const finish = (
-  <NeedsYouGroup key="finish" verb="finish" hint="PR merged · every task closed">
+  <NeedsYouGroup key="finish" verb="finish">
     <WorkItemCard {...cardProps(store)} {...compact} level={2} />
   </NeedsYouGroup>
 );

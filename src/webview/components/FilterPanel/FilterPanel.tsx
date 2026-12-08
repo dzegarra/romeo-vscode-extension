@@ -142,7 +142,7 @@ export function FilterPanel(p: FilterPanelProps) {
                 <span className={s.name}>{TITLES[g.id]}</span>
                 <span className={cx(s.count, summary.bold && s.countHidden)}>{summary.text}</span>
               </button>
-              <Fold open={isOpen} instantWhenReduced>
+              <Fold open={isOpen} instantWhenReduced together>
                 <ChipsRegion id={regionId} label={TITLES[g.id]}>
                   {listed.map(chip)}
                   {gone.length > 0 ? <div className={s.sub}>Not in the process</div> : null}
@@ -198,7 +198,7 @@ export function FilterPanel(p: FilterPanelProps) {
           </div>
         ) : null
       ) : (
-        <AnimatePresence initial={false}>
+        <AnimatePresence presenceAffectsLayout={false} initial={false}>
           {p.open ? (
             <motion.div
               key="panel"

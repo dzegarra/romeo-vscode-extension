@@ -12,14 +12,16 @@ export interface HintProps {
   children: ReactElement;
   /** Draws the bubble open (stories, canvas). */
   open?: boolean;
+  /** How long the pointer rests before the bubble opens, in ms (default 250). */
+  delay?: number;
 }
 
 /** The approved `Tooltip` bubble on a Radix trigger: opens on hover and on focus. */
-export function Hint({ text, children, open }: HintProps) {
+export function Hint({ text, children, open, delay = TOOLTIP_DELAY_MS }: HintProps) {
   // The bubble is portalled; its tokens come from the nearest themed ancestor.
   const [themed, setThemed] = useState<HTMLElement | null>(null);
   return (
-    <RadixTooltip.Provider delayDuration={TOOLTIP_DELAY_MS} disableHoverableContent>
+    <RadixTooltip.Provider delayDuration={delay} disableHoverableContent>
       <RadixTooltip.Root {...(open ? { open: true } : {})}>
         <RadixTooltip.Trigger
           asChild

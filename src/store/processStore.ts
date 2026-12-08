@@ -9,7 +9,7 @@ import type { ProcessModel, TeamBacklogModel } from "../core/process/model";
 import { buildProcessModel, fallbackTypeNames } from "../core/process/processModel";
 import { applyStateColors, parseStateColors, type StateColors } from "../core/process/stateColors";
 import { buildTeamBacklog } from "../core/process/teamBacklog";
-import { TtlCache } from "./cache";
+import { QueryCache } from "./data/queryCache";
 
 // The process model per project and the backlog model per team (002/FR-011): memory cache
 // for 24 h, cleared by Refresh. Cold cost: process types + categories once per project, one
@@ -26,9 +26,9 @@ export interface ProjectRef {
 }
 
 export class ProcessStore {
-  private readonly models: TtlCache<ProcessModel>;
-  private readonly backlogs: TtlCache<TeamBacklogModel | undefined>;
-  private readonly activities: TtlCache<string[]>;
+  private readonly models: QueryCache<ProcessModel>;
+  private readonly backlogs: QueryCache<TeamBacklogModel | undefined>;
+  private readonly activities: QueryCache<string[]>;
   /** Each model given out (as read, or recolored) and the one it comes from, for `recolor`. */
   private readonly origins = new WeakMap<
     ProcessModel,
@@ -42,10 +42,11 @@ export class ProcessStore {
     /** The raw `romeo-azdo.states.colors` setting, read on each model read (never cached). */
     private readonly stateColors: () => unknown = () => undefined,
   ) {
-    const hit = () => gateway.log.cacheHit(currentFeature(), now());
-    this.models = new TtlCache(DAY_MS, now, hit);
-    this.backlogs = new TtlCache(DAY_MS, now, hit);
-    this.activities = new TtlCache(DAY_MS, now, hit);
+    const hit = (name: string) =>
+      gateway.log.cacheHit(currentFeature(), now(), { source: "memory", path: name });
+    this.models = new QueryCache("process.models", DAY_MS, now, hit);
+    this.backlogs = new QueryCache("process.backlogs", DAY_MS, now, hit);
+    this.activities = new QueryCache("process.activities", DAY_MS, now, hit);
   }
 
   get cacheHits(): number {
@@ -88,7 +89,7 @@ export class ProcessStore {
   }
 
   private cachedModel(p: ProjectRef): Promise<ProcessModel> {
-    return this.models.get(`${p.org}/${p.project}`.toLowerCase(), () =>
+    return this.models.get(p.org, `${p.org}/${p.project}`.toLowerCase(), () =>
       withFeature(FEATURE, () => this.loadModel(p)),
     );
   }
@@ -102,7 +103,7 @@ export class ProcessStore {
     team: string,
     settings: TeamSettings | undefined,
   ): Promise<TeamBacklogModel | undefined> {
-    return this.backlogs.get(`${p.org}/${p.project}/${team}`.toLowerCase(), () =>
+    return this.backlogs.get(p.org, `${p.org}/${p.project}/${team}`.toLowerCase(), () =>
       withFeature(FEATURE, async () => {
         // The backlog is cached: build it from the model without the user's colors.
         const model = await this.cachedModel(p);
@@ -126,7 +127,7 @@ export class ProcessStore {
    * kept with the process. `[]` when the field has no list (CMMI's Activity answers `[]`).
    */
   activityValues(p: ProjectRef, type: string, field: string): Promise<string[]> {
-    return this.activities.get(`${p.org}/${p.project}/${type}/${field}`.toLowerCase(), () =>
+    return this.activities.get(p.org, `${p.org}/${p.project}/${type}/${field}`.toLowerCase(), () =>
       withFeature(FEATURE, async () => {
         const fields = await typeFields(this.gateway, p.org, p.project, type);
         return fields.find((f) => f.referenceName === field)?.allowedValues ?? [];

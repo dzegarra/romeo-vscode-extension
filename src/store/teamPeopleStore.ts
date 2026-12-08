@@ -11,7 +11,7 @@ import {
   type TeamChoice,
 } from "../core/team/people";
 import { SCOPE_KEY, parseScope, type Scope } from "../core/team/scope";
-import { TtlCache } from "./cache";
+import { QueryCache } from "./data/queryCache";
 import type { Storage } from "./timelineStore";
 
 // The people of the whole-team views (015 US1, FR-001..003): the two user settings (written at
@@ -50,7 +50,7 @@ export type MembersState =
 export class TeamPeopleStore {
   private readonly changed = new Emitter<void>();
   readonly onDidChange = this.changed.event;
-  private readonly cache: TtlCache<Person[]>;
+  private readonly cache: QueryCache<Person[]>;
   private readonly states = new Map<string, MembersState>();
   /** When each ready team's members were read (epoch ms), for `membersDue`. */
   private readonly readAt = new Map<string, number>();
@@ -69,7 +69,7 @@ export class TeamPeopleStore {
   private writeFailed = false;
 
   constructor(private readonly deps: TeamPeopleDeps) {
-    this.cache = new TtlCache(HOUR_MS, deps.now ?? Date.now);
+    this.cache = new QueryCache("teamPeople", HOUR_MS, deps.now ?? Date.now);
     const raw = deps.settings.read();
     this.chosenPeople = parsePeople(raw.people);
     this.chosenTeams = parseTeams(raw.teams);
@@ -170,7 +170,7 @@ export class TeamPeopleStore {
       if (this.states.get(t.id)?.state !== "ready") this.states.set(t.id, { state: "loading" });
     }
     this.changed.fire();
-    if (retry) for (const t of todo) this.cache.clearKey(this.keyOf(org, t));
+    if (retry) for (const t of todo) this.cache.clearKey(org, this.keyOf(org, t));
     await Promise.all(todo.map((t) => this.read(org, t, generation)));
     for (const t of todo) this.rereading.delete(t.id);
     if (generation === this.generation) this.changed.fire();
@@ -191,7 +191,7 @@ export class TeamPeopleStore {
 
   private async read(org: string, t: TeamChoice, generation: number): Promise<void> {
     try {
-      const people = await this.cache.get(this.keyOf(org, t), () =>
+      const people = await this.cache.get(org, this.keyOf(org, t), () =>
         this.limited(() =>
           withFeature(FEATURE, async () =>
             membersToPeople(await this.deps.readMembers(org, t.projectId, t.id)),

@@ -35,7 +35,8 @@ import type { BranchLaneView } from "../core/branches/branchLane";
 import type { MenuFlagsHostMessage } from "./menuFlagsMessage";
 import type { Scope } from "../core/team/scope";
 import { LABEL_WIDTH_LIMIT, MIN_LABEL_WIDTH } from "../core/timeline/labelWidth";
-import type { TimelineModel, TimelineRow } from "../core/timeline/types";
+import type { PageMeasureMessage, PageModelMessage } from "./protocol.ts";
+import type { TimelineRow } from "../core/timeline/types";
 
 export type SectionId = "inProgress" | "done" | "waiting" | "reviewed";
 export const SECTION_IDS: readonly SectionId[] = ["inProgress", "done", "waiting", "reviewed"];
@@ -53,10 +54,11 @@ export type TimelineOption =
 
 export type TimelineOptionName = TimelineOption["name"];
 
-/** Host → page. `patch`: rows that changed (a history arrived), matched by id. */
+/** Host → page. `rowsPatch`: rows that changed (a history arrived), matched by id. */
 export type TimelineHostMessage =
-  | { type: "model"; model: TimelineModel }
-  | { type: "patch"; rows: TimelineRow[] }
+  | PageModelMessage // the whole model (037: the page channel)
+  | PageMeasureMessage
+  | { type: "rowsPatch"; rows: TimelineRow[] }
   /** The lanes of the watched branches under the work rows (024); none: no lane. */
   | { type: "branchLanes"; lanes: BranchLaneView[] }
   /** Open in Sprint timeline (017): scroll the item's row into view and flash it. */

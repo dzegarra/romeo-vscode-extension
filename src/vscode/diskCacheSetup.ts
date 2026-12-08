@@ -6,6 +6,7 @@ import * as vscode from "vscode";
 import { CacacheStore, cacheLimitBytes, type CacheInfo } from "../azdo/cacacheStore";
 import type { DiskCache } from "../azdo/diskCache";
 import type { AvatarDisk, GenerationSource } from "../store/avatarStore";
+import { clearAll } from "../store/data/dataLayer";
 import { config } from "./settings";
 
 // Turns the disk cache on (006/FR-005) in the extension's global storage, shared by the windows:
@@ -121,6 +122,8 @@ export function registerDiskCache(
 ): {
   info(): Promise<CacheInfo | undefined>;
   avatars: AvatarsDisk;
+  /** The answers' store: the saved copy (036/FR-014) keeps its entries in it. */
+  store: CacacheStore;
   disposables: vscode.Disposable[];
 } {
   const avatars = avatarsDisk(context.globalStorageUri.fsPath);
@@ -142,6 +145,7 @@ export function registerDiskCache(
   return {
     info: () => store.info().catch(() => undefined),
     avatars,
+    store,
     disposables: [
       { dispose: () => avatars.generation.dispose() },
       { dispose: () => clearTimeout(timer) },
@@ -150,6 +154,7 @@ export function registerDiskCache(
         const results = await Promise.allSettled([store.clear(), alsoClear(), avatars.clear()]);
         // The memory is dropped whatever failed: a half-cleared cache must not keep showing photos.
         onAvatarsCleared();
+        clearAll(); // 036/FR-017
         if (results.every((r) => r.status === "fulfilled")) {
           void vscode.window.showInformationMessage(
             "The cache of Azure DevOps answers was cleared.",

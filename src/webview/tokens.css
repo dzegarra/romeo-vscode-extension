@@ -38,6 +38,16 @@
   --team-3: #ad5cd6;
   --team-4: #d65c85;
   --team-5: #99d65c;
+  --team-6: #d65c5c;
+  --team-7: #33cccc;
+  --team-8: #857cde;
+  --team-9: #d65cc2;
+  --team-10: #d1c647;
+  --team-11: #a8c7e6;
+  --team-12: #9fdfbf;
+  --team-13: #e9cda5;
+  --team-14: #d5b3e6;
+  --team-15: #ebadc2;
   --space-0\.5: 2px;
   --space-1: 4px;
   --space-1\.5: 6px;
@@ -90,6 +100,16 @@ body.vscode-light, body.vscode-high-contrast-light {
   --team-3: #7a29a3;
   --team-4: #a32952;
   --team-5: #66a329;
+  --team-6: #a32929;
+  --team-7: #218383;
+  --team-8: #4339ac;
+  --team-9: #9b2788;
+  --team-10: #837a21;
+  --team-11: #194066;
+  --team-12: #165a38;
+  --team-13: #664619;
+  --team-14: #53246b;
+  --team-15: #721d39;
 }
 body.vscode-light {
   --shadow-card: 0 1px 2px rgba(15,23,42,0.06);

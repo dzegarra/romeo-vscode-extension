@@ -3,6 +3,8 @@
 // "Messages"). Self-contained: the page cannot import vscode, and the model is plain data. The host
 // validates every page message.
 
+import type { TeamPalette } from "../core/cards/teamColors.ts";
+import type { PageMeasureMessage, PageModelMessage } from "./protocol.ts";
 import type { KindOffer, LinkKind } from "../core/planner/linkEdits.ts";
 import type { SyncItem } from "../core/planner/sync.ts";
 import type { Availability } from "../core/planner/people/availability.ts";
@@ -192,24 +194,29 @@ export type CapacityData = {
   estimateFields?: { ref: string; name: string }[];
 };
 
+/** The plan the page draws (037: the page channel's `model`, whole). */
+export interface PlannerModel {
+  /** The one team palette: the team badges of the axes and lanes read it. */
+  teamPalette?: TeamPalette;
+  plan: PlanSnapshot;
+  footer?: string;
+  /** The release in words, for the header: a node's name, or the dates of a range. */
+  releaseLabel?: string;
+  options?: PlanOptionValues;
+  /** The teams left out of the plan and why (PLANNER-191): drawn as lanes that were not read. */
+  unread?: { team: string; reason: string }[];
+  /** Epic id (as text) to the colour the user chose. */
+  epicColours?: Record<string, string>;
+  /** The setting `dateFields` names a field: the page may show the Sync dates bar. */
+  dateFields?: boolean;
+  /** Lines "<Type> has no <field>" for the types that lack the field `dateFields` names (033 T012). */
+  dateFieldProblems?: string[];
+}
+
 /** Host → page. */
 export type PlannerHostMessage =
-  | {
-      type: "plan";
-      plan: PlanSnapshot;
-      footer?: string;
-      /** The release in words, for the header: a node's name, or the dates of a range. */
-      releaseLabel?: string;
-      options?: PlanOptionValues;
-      /** The teams left out of the plan and why (PLANNER-191): drawn as lanes that were not read. */
-      unread?: { team: string; reason: string }[];
-      /** Epic id (as text) to the colour the user chose. */
-      epicColours?: Record<string, string>;
-      /** The setting `dateFields` names a field: the page may show the Sync dates bar. */
-      dateFields?: boolean;
-      /** Lines "<Type> has no <field>" for the types that lack the field `dateFields` names (033 T012). */
-      dateFieldProblems?: string[];
-    }
+  | PageModelMessage // the plan, whole (`model` is a `PlannerModel`)
+  | PageMeasureMessage
   /** Sync dates (033 FR-004): the Features and Epics whose dates differ, sent with each plan; `changed` when the list differs from the one confirmed. */
   | { type: "dateMismatches"; features: number; epics: number; items: SyncRow[]; changed?: true }
   | { type: "loading"; loading: boolean }

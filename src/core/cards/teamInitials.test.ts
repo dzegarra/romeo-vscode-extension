@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { teamBadges, teamColour, teamInitials, TEAM_COLOURS } from "./teamInitials";
+import { teamBadges, teamColour, teamColours, teamInitials, TEAM_COLOURS } from "./teamInitials";
 
 describe("teamInitials", () => {
   it.each([
@@ -71,5 +71,21 @@ describe("teamBadges: the same initials (spec Edge Cases)", () => {
 
   it("the same name twice is one team", () => {
     expect(teamBadges(["UX", "UX"]).size).toBe(1);
+  });
+});
+
+describe("teamColours", () => {
+  it("gives teams of one set different colours while the palette has room", () => {
+    const names = ["Automation Apps", "Interface Apps", "Measurement Apps", "Platform"];
+    // Two of these share a hash slot on their own.
+    expect(teamColour("Interface Apps")).toBe(teamColour("Measurement Apps"));
+    const colours = teamColours(names);
+    expect(new Set(colours.values()).size).toBe(names.length);
+    expect(teamColours([...names].reverse())).toEqual(colours);
+  });
+
+  it("keeps the hash slot past sixteen teams", () => {
+    const names = "ABCDEFGHIJKLMNOPQ".split("");
+    expect(teamColours(names).get("Q")).toBe(teamColour("Q"));
   });
 });

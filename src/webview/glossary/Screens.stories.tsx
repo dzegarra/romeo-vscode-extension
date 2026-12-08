@@ -40,6 +40,7 @@ const LOADING: GlossaryHostMessage[] = [
   { type: "connection", signedIn: true, project: "My Agile Project" },
   {
     type: "model",
+    seq: 0,
     model: {
       project: "My Agile Project",
       types: { state: "loading" },
@@ -112,7 +113,7 @@ export const FieldsLoaded: Story = {
   args: {
     messages: [
       { type: "connection", signedIn: true, project: "My Agile Project" },
-      { type: "model", model: { ...READY, fields: { Bug: FIELDS } } },
+      { type: "model", seq: 0, model: { ...READY, fields: { Bug: FIELDS } } },
       { type: "copied", text: "System.Title" },
     ],
   },
@@ -122,7 +123,7 @@ export const FieldsError: Story = {
   args: {
     messages: [
       { type: "connection", signedIn: true, project: "My Agile Project" },
-      { type: "model", model: { ...READY, fields: { Bug: { state: "error" } } } },
+      { type: "model", seq: 0, model: { ...READY, fields: { Bug: { state: "error" } } } },
     ],
   },
 };
@@ -174,6 +175,7 @@ export const TypesAndBoards: Story = {
       { type: "connection", signedIn: true, project: "My Agile Project" },
       {
         type: "model",
+        seq: 0,
         model: {
           ...BOARDS_MODEL,
           boards: {
@@ -196,6 +198,7 @@ export const BoardsTeamInError: Story = {
       { type: "connection", signedIn: true, project: "My Agile Project" },
       {
         type: "model",
+        seq: 0,
         model: {
           ...BOARDS_MODEL,
           boards: {
@@ -215,7 +218,7 @@ export const BoardsNoTeams: Story = {
   args: {
     messages: [
       { type: "connection", signedIn: true, project: "My Agile Project" },
-      { type: "model", model: { ...BOARDS_MODEL, boards: { state: "noTeams" } } },
+      { type: "model", seq: 0, model: { ...BOARDS_MODEL, boards: { state: "noTeams" } } },
     ],
   },
 };
@@ -238,7 +241,7 @@ export const SearchNoMatch: Story = {
     query: "zzzz",
     messages: [
       { type: "connection", signedIn: true, project: "My Agile Project" },
-      { type: "model", model: { ...SEARCH_MODEL, fields: { Bug: FIELDS, Task: FIELDS } } },
+      { type: "model", seq: 0, model: { ...SEARCH_MODEL, fields: { Bug: FIELDS, Task: FIELDS } } },
     ],
   },
 };
@@ -248,7 +251,7 @@ export const SearchMatchingAColumn: Story = {
     query: "code review",
     messages: [
       { type: "connection", signedIn: true, project: "My Agile Project" },
-      { type: "model", model: SEARCH_MODEL },
+      { type: "model", seq: 0, model: SEARCH_MODEL },
     ],
   },
 };
@@ -260,6 +263,7 @@ export const TagsAndUnfoldedPicklist: Story = {
       { type: "connection", signedIn: true, project: "My Agile Project" },
       {
         type: "model",
+        seq: 0,
         model: {
           ...BOARDS_MODEL,
           fields: {

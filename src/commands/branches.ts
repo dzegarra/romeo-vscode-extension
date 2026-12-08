@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { named } from "../azdo/feature";
 import {
   createRef,
   deleteRef,
@@ -73,7 +74,7 @@ export function branchDeps(d: BranchCommandDeps): BranchDeps {
       typeNames: branchTypeNames,
       pattern: branchNamePattern,
     },
-    api: {
+    api: named("branches", {
       repositories: (org, project) => repositories(d.gateway, org, project),
       refs: (org, repoId) => gitRefs(d.gateway, org, repoId),
       refHead: (org, repoId, branch) => refHead(d.gateway, org, repoId, branch),
@@ -82,7 +83,7 @@ export function branchDeps(d: BranchCommandDeps): BranchDeps {
       deleteRef: (org, repoId, branch, head) => deleteRef(d.gateway, org, repoId, branch, head),
       addArtifactLink: (org, project, id, url, name) =>
         addArtifactLink(d.gateway, org, project, id, url, name),
-    },
+    }),
     ui: branchUi,
     local: openLocalRepo,
     checkoutMode,

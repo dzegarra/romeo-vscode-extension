@@ -68,6 +68,14 @@ describe("buildSidebarViewModel wraps 004's view model (010 T009)", () => {
     expect(cards.filter((c) => c.changed).map((c) => c.id)).toEqual([first.id]);
   });
 
+  it("036/FR-016: unsettled, the changed dot is left out and the model says so", () => {
+    const input = sidebarInput("agile");
+    const first = buildSidebarViewModel(input).work.groups[0]!.cards[0]!;
+    const vm = buildSidebarViewModel({ ...input, changed: new Set([first.id]), settled: false });
+    expect(vm.settled).toBe(false);
+    expect(vm.work.groups.flatMap((g) => g.cards).some((c) => c.changed)).toBe(false);
+  });
+
   it("viewState passes through unchanged (a connection state)", () => {
     const input = sidebarInput("agile", "2026-11-14", {
       connection: { kind: "signIn", org: "example-org" },
@@ -145,25 +153,28 @@ describe("search and filters in the sidebar view model (010 T030, FR-010)", () =
     expect(vm.tabs.work.count).toBe(0);
   });
 
-  it("an empty sprint keeps its group (004), even with a search", () => {
-    const input = sidebarInput("agile");
-    const empty = { ...input.list } as typeof input.list & { kind: "ready" };
-    const list = {
-      ...empty,
-      data: {
-        ...empty.data,
-        list: {
-          groups: empty.data.list.groups.map((g) => ({
-            ...g,
-            cards: { open: [], closed: [] },
-            other: { open: [], closed: [] },
-          })),
+  it.each([undefined, "x"])(
+    "a sprint with no card of the user's has no group (search %s)",
+    (search) => {
+      const input = sidebarInput("agile");
+      const empty = { ...input.list } as typeof input.list & { kind: "ready" };
+      const list = {
+        ...empty,
+        data: {
+          ...empty.data,
+          list: {
+            groups: empty.data.list.groups.map((g) => ({
+              ...g,
+              cards: { open: [], closed: [] },
+              other: { open: [], closed: [] },
+            })),
+          },
         },
-      },
-    };
-    const vm = buildSidebarViewModel({ ...input, list, search: "x" });
-    expect(vm.work.groups).toHaveLength(1);
-  });
+      };
+      const vm = buildSidebarViewModel({ ...input, list, ...(search ? { search } : {}) });
+      expect(vm.work.groups).toEqual([]);
+    },
+  );
 
   it("the revealed item passes the filters and the search", () => {
     const vm = buildSidebarViewModel({

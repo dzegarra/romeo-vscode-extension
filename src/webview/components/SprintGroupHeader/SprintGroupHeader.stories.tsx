@@ -76,15 +76,17 @@ const lane = {
 } as const;
 /** At rest: the user's bar and count; the badge has a tooltip with the full dates. */
 export const Rest: Story = { args: lane };
-/** Pointer over the header: the dates replace the badge, the bar and count are the sprint's (play: hover). */
-export const Hover: Story = {
-  args: lane,
-  play: async ({ canvasElement }) => {
-    const el = canvasElement.querySelector("[data-toggle]");
-    el?.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
-    el?.dispatchEvent(new PointerEvent("pointerenter"));
-  },
-};
+const hoverPlay =
+  (sel: string): Story["play"] =>
+  async ({ canvasElement }) => {
+    canvasElement
+      .querySelector(sel)
+      ?.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+  };
+/** Pointer over the bar: the bar and count are the sprint's (play: hover). */
+export const Hover: Story = { args: lane, play: hoverPlay('[role="progressbar"]') };
+/** Pointer over the badge: the dates replace it (play: hover). */
+export const HoverBadge: Story = { args: lane, play: hoverPlay('[class*="slot"]') };
 /** The sprint's counts not read: hover keeps the user's bar. */
 export const NoCounts: Story = { args: { ...lane, sprint: undefined } };
 /** No dates: the badge stays on hover. */

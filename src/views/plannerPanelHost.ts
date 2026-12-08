@@ -21,6 +21,7 @@ function createPanelOf(
   title: string,
   column: vscode.ViewColumn,
   rootData: Record<string, string>,
+  iconName: string,
 ): () => PlannerPanelLike {
   const root = vscode.Uri.joinPath(extensionUri, "dist", "webview");
   return () => {
@@ -30,7 +31,7 @@ function createPanelOf(
       localResourceRoots: [root],
     });
     const icon = (theme: string) =>
-      vscode.Uri.joinPath(extensionUri, "media", "icons", `release-planner-${theme}.svg`);
+      vscode.Uri.joinPath(extensionUri, "media", "icons", `${iconName}-${theme}.svg`);
     panel.iconPath = { light: icon("light"), dark: icon("dark") };
     panel.webview.html = shellHtml(
       panel.webview.cspSource,
@@ -43,13 +44,25 @@ function createPanelOf(
 }
 
 export const createPlannerPanel = (extensionUri: vscode.Uri): (() => PlannerPanelLike) =>
-  createPanelOf(extensionUri, PLANNER_VIEW_TYPE, "Release planner", vscode.ViewColumn.Active, {});
+  createPanelOf(
+    extensionUri,
+    PLANNER_VIEW_TYPE,
+    "Release planner",
+    vscode.ViewColumn.Active,
+    {},
+    "release-planner",
+  );
 
-/** The Capacity planner opens beside the Release planner, so both can be read side by side. */
+/** The Capacity planner opens as a tab of its own in the active group (full width), as the Release planner does. */
 export const createCapacityPlannerPanel = (extensionUri: vscode.Uri): (() => PlannerPanelLike) =>
-  createPanelOf(extensionUri, CAPACITY_VIEW_TYPE, "Capacity planner", vscode.ViewColumn.Beside, {
-    view: "capacity",
-  });
+  createPanelOf(
+    extensionUri,
+    CAPACITY_VIEW_TYPE,
+    "Capacity planner",
+    vscode.ViewColumn.Active,
+    { view: "capacity" },
+    "capacity-planner",
+  );
 
 const DATE_RANGE = "Date range…";
 

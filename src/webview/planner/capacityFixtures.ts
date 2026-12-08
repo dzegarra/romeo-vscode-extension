@@ -11,6 +11,7 @@ import type {
   PlanOptionValues,
   PlannerHostMessage,
   PlanSnapshot,
+  PlannerModel,
 } from "../plannerProtocol.ts";
 
 const d = (iso: string): Day => parseDay(iso) as Day;
@@ -127,11 +128,14 @@ const snapshot: PlanSnapshot = {
 };
 
 const planMessage = (options: Partial<PlanOptionValues> = {}): PlannerHostMessage => ({
-  type: "plan",
-  plan: snapshot,
-  footer: "Release 3 · 8 items · Team A, Team B",
-  releaseLabel: "Release 3",
-  options: { ...CAPACITY_OPTIONS, ...options },
+  type: "model",
+  seq: 0,
+  model: {
+    plan: snapshot,
+    footer: "Release 3 · 8 items · Team A, Team B",
+    releaseLabel: "Release 3",
+    options: { ...CAPACITY_OPTIONS, ...options },
+  } satisfies PlannerModel,
 });
 
 const avail = (

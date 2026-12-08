@@ -4,6 +4,8 @@ import { str } from "../../src/core/myWork/fields";
 import type { MyWorkList, WorkItem } from "../../src/core/myWork/model";
 import type { Team } from "../../src/core/sprints/model";
 import type { Connection, Me } from "../../src/store/connectionStore";
+import { ChangeFeeds } from "../../src/store/data/changeFeed";
+import { Readers } from "../../src/store/data/readers";
 import { MyWorkStore, type MyWorkDeps, type MyWorkState } from "../../src/store/myWorkStore";
 import { projectAnswer, projectFixture } from "../fixtures";
 import { ME } from "./myWorkFixtures";
@@ -44,6 +46,7 @@ export function server() {
     ]),
   );
   const changedAt = new Map<number, number>();
+  const changed_ = (id: number) => changedAt.get(id);
   let tick = 0;
   const log = {
     queries: [] as { wiql: string; timePrecision: boolean | undefined }[],
@@ -77,6 +80,14 @@ export function server() {
       );
       const since = /\[System\.ChangedDate\] >= '([^']+)'/.exec(wiql)?.[1];
       const sinceTick = since === undefined ? undefined : (Date.parse(since) - T0) / 1000;
+      if (wiql.includes("[System.TeamProject] =")) {
+        // The change feed: every item of the project changed since the mark.
+        const changed = [...items.values()]
+          .filter((w) => (changed_(w.id) ?? -1) >= (sinceTick ?? -1))
+          .map((w) => w.id)
+          .sort((a, b) => a - b);
+        return { ids: changed, asOf: iso(tick++) };
+      }
       const ids = [...items.values()]
         .filter(
           (w) =>
@@ -104,9 +115,30 @@ export function server() {
     now: () => 1_000,
   };
 
+  /** The deps of one window: its own layer and its own change feed (shared fetch when `over` has one). */
+  const windowDeps = (over: Partial<MyWorkDeps> = {}): MyWorkDeps => {
+    const d = { ...deps, ...over };
+    const readers = new Readers({ read: d.read, now: d.now });
+    const feeds = new ChangeFeeds((org) => readers.of(org), {
+      query: d.query,
+      ...(d.now ? { now: d.now } : {}),
+      ...(d.shared
+        ? {
+            shared: {
+              fetch: d.shared.fetch,
+              intervals: d.shared.intervals,
+              ...(d.shared.onUsed ? { onUsed: d.shared.onUsed } : {}),
+            },
+          }
+        : {}),
+    });
+    return { ...d, reader: (org) => readers.of(org), feed: (org) => feeds.of(org) };
+  };
+
   return {
     deps,
-    store: new MyWorkStore(deps),
+    windowDeps,
+    store: new MyWorkStore(windowDeps()),
     items,
     log,
     reset: () => {

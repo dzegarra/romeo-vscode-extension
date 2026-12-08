@@ -1,5 +1,4 @@
 import type { Gateway } from "../gateway";
-import type { AnalyticsDiagnostics } from "../requestLog";
 import { AzdoError } from "../errors";
 import type { StateCategory } from "../../core/answers";
 import type { AreaValue, SprintCounts } from "../../core/sprints/model";
@@ -49,7 +48,6 @@ export async function sprintCounts(
   sprintPath: string,
   areas: readonly AreaValue[],
   excludedTypes: readonly string[] = [],
-  diagnose?: (d: AnalyticsDiagnostics) => void,
 ): Promise<SprintCounts> {
   const apply = `filter(Iteration/IterationPath eq ${quote(sprintPath)} and StateCategory ne 'Removed'${typeFilter(excludedTypes)}${areaFilter(areas)})/groupby((StateCategory),aggregate($count as Count))`;
   let answer: { value?: Row[] };
@@ -81,17 +79,6 @@ export async function sprintCounts(
     if (!c || c === "Removed" || typeof r.Count !== "number") continue;
     byCategory[c] = (byCategory[c] ?? 0) + r.Count;
     total += r.Count;
-  }
-  if (diagnose) {
-    try {
-      diagnose({
-        filter: apply,
-        rows: answer.value.map((r) => ({ StateCategory: r?.StateCategory, Count: r?.Count })),
-        total,
-      });
-    } catch {
-      // A diagnostic never fails the count.
-    }
   }
   return { byCategory, total };
 }

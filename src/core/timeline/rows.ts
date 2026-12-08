@@ -12,7 +12,7 @@ import { hex } from "./color";
 import { sprintStatus } from "./sprintShort";
 import { codingStartOf, commitTimes, taskSpans } from "./codingStart";
 import { PR_ABBREV, refAbbrev } from "../cards/refAbbrev";
-import { teamColorOverride } from "../cards/teamColors";
+import { teamPaint } from "../cards/teamColors";
 import { chainOf } from "../cards/workItemCard";
 import { NEEDS_YOU_TEXT, prNeedsYou } from "./needsYou";
 import { pullRequestPhases } from "./phases";
@@ -520,7 +520,7 @@ export function rowEntries(
   return { entries, sleeping };
 }
 
-const teamOverrideOf = (name: string, colors: ViewModelInput["teamColors"]) => {
-  const teamOverride = teamColorOverride(name, colors);
+const teamOverrideOf = (name: string, palette: ViewModelInput["teamColors"]) => {
+  const { override: teamOverride } = teamPaint(name, palette);
   return teamOverride ? { teamOverride } : {};
 };

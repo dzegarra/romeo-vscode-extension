@@ -7,15 +7,14 @@ import {
   CAPACITY_BY_TEAM_TASK_HOURS,
   CAPACITY_OFF,
 } from "./capacityFixtures.ts";
-import { TODAY } from "./fixtures.ts";
+import { TODAY, planModelOf } from "./fixtures.ts";
 import { buildCapacityBoard } from "./capacityBoard.ts";
 
 const of = (messages: PlannerHostMessage[]) => {
-  const plan = messages.find((m) => m.type === "plan");
   const capacity = messages.find((m) => m.type === "capacity");
-  if (plan?.type !== "plan" || capacity?.type !== "capacity") throw new Error("fixture");
+  if (capacity?.type !== "capacity") throw new Error("fixture");
   const { type: _t, ...data } = capacity;
-  return { plan: plan.plan, capacity: data as CapacityData };
+  return { plan: planModelOf(messages).plan, capacity: data as CapacityData };
 };
 const build = (
   messages: PlannerHostMessage[],

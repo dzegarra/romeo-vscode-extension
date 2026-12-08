@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react";
-import { teamColour } from "../../../core/cards/teamInitials.ts";
 import type { Cadence } from "../../../core/planner/cadences.ts";
 import { weekdayOf, workingDaysBetween, type Day } from "../../../core/planner/dates.ts";
 import { dayX, isEagle, LABEL_W } from "../../../core/planner/geometry.ts";
@@ -129,7 +128,11 @@ export function PlannerAxis({
           <div key={cadence.key} className={cx(s.row, s.hr, eagle && s.he)}>
             <div className={s.lb}>
               {cadence.teams.map((name) => (
-                <TeamBadge key={name} name={name} colour={colours?.[name] ?? teamColour(name)} />
+                <TeamBadge
+                  key={name}
+                  name={name}
+                  {...(colours?.[name] !== undefined ? { colour: colours[name] } : {})}
+                />
               ))}
             </div>
             <div className={s.dy}>

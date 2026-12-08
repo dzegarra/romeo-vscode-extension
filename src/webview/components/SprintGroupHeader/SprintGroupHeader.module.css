@@ -37,6 +37,18 @@
   background: var(--raised);
   color: var(--fg-muted);
 }
+/* One chevron that turns: right when folded, down when open. Reduced motion: no turn. */
+.chevron {
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fold[data-collapsed] .chevron {
+  transform: rotate(-90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
 .root:hover .fold {
   border-color: var(--outline);
   background: var(--raised-hover);

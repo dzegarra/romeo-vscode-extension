@@ -109,7 +109,7 @@ describe("PlannerPanel", () => {
     const { panel, panels } = setup({ plan: plan([1]) });
     panel.open();
     panels[0]?.post({ type: "ready" });
-    expect(types(panels[0] as FakePanel)).toEqual(["lockState", "loading", "plan"]);
+    expect(types(panels[0] as FakePanel)).toEqual(["lockState", "loading", "model"]);
     expect(panels[0]?.posted[0]).toEqual({ type: "lockState", locked: true });
   });
 
@@ -226,7 +226,7 @@ describe("PlannerPanel", () => {
     panels[0]?.show(false);
     panel.update();
     expect(seen).toEqual([true, false]);
-    expect(types(panels[0] as FakePanel)).not.toContain("plan");
+    expect(types(panels[0] as FakePanel)).not.toContain("model");
   });
 
   it("says why an item asked for is not on the board (PLANNER-157)", () => {
@@ -266,7 +266,10 @@ describe("plan messages", () => {
     });
     panel.open();
     panels[0]?.post({ type: "ready" });
-    expect(panels[0]?.posted.at(-1)).toMatchObject({ type: "plan", footer: "R \u00b7 1 item" });
+    expect(panels[0]?.posted.at(-1)).toMatchObject({
+      type: "model",
+      model: { footer: "R \u00b7 1 item" },
+    });
   });
 });
 
@@ -295,11 +298,13 @@ describe("plan message extras", () => {
     panel.open();
     panels[0]?.post({ type: "ready" });
     expect(panels[0]?.posted.at(-1)).toMatchObject({
-      type: "plan",
-      releaseLabel: "Release 1",
-      options: { colourByEpic: true, hideTitlePrefixes: false, refreshOnReturn: true },
-      epicColours: { "10": "#ff0000" },
-      unread: [{ team: "C", reason: "Not a team of this project." }],
+      type: "model",
+      model: {
+        releaseLabel: "Release 1",
+        options: { colourByEpic: true, hideTitlePrefixes: false, refreshOnReturn: true },
+        epicColours: { "10": "#ff0000" },
+        unread: [{ team: "C", reason: "Not a team of this project." }],
+      },
     });
   });
 
@@ -307,8 +312,8 @@ describe("plan message extras", () => {
     const { panel, panels } = setup({ plan: plan([1]) });
     panel.open();
     panels[0]?.post({ type: "ready" });
-    const message = panels[0]?.posted.at(-1) as Record<string, unknown>;
-    expect(Object.keys(message)).toEqual(["type", "plan"]);
+    const message = panels[0]?.posted.at(-1) as { model: Record<string, unknown> };
+    expect(Object.keys(message.model)).toEqual(["plan"]);
   });
 });
 

@@ -185,7 +185,7 @@ export function HoverPopover({
       >
         {children}
       </RadixPopover.Anchor>
-      <AnimatePresence>
+      <AnimatePresence presenceAffectsLayout={false}>
         {shown ? (
           <RadixPopover.Portal forceMount {...(themed ? { container: themed } : {})}>
             <RadixPopover.Content

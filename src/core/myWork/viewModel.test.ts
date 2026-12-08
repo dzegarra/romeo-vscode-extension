@@ -5,7 +5,8 @@ import { processModelOf } from "../../../test/support/processFixtures";
 import { teamOf } from "../../../test/support/teamFixtures";
 import type { ProjectSlug } from "../../../test/fixtures";
 import { teamColour } from "../cards/teamInitials";
-import { parseTeamColors } from "../cards/teamColors";
+import { buildTeamPalette, parseTeamColors, teamPaint } from "../cards/teamColors";
+import { teamOf as cardTeam } from "../cards/workItemCard";
 import { buildViewModel, cardModel, dateRange, type ViewModelInput } from "./viewModel";
 
 const clock = (ms: number) => new Date(ms).toISOString().slice(11, 16);
@@ -91,6 +92,21 @@ describe("buildViewModel (004 T012)", () => {
       },
     ]);
     expect(typeof card.rev).toBe("number");
+  });
+
+  it("036/FR-016: unsettled, the waiting marker and predecessors are left out and the model says so", () => {
+    const card = (settled?: boolean) => {
+      const vm = buildViewModel(
+        input("scrum", "2026-11-14", settled === undefined ? {} : { settled }),
+      );
+      return { vm, card: vm.groups[0]!.cards.find((c) => c.id === 24)! };
+    };
+    expect(card().card.predecessors).toBeDefined();
+    expect(card(true).vm.settled).toBeUndefined();
+    const quiet = card(false);
+    expect(quiet.vm.settled).toBe(false);
+    expect(quiet.card.predecessors).toBeUndefined();
+    expect(quiet.card.markers?.some((m) => m.kind === "waiting") ?? false).toBe(false);
   });
 
   it("uses the process's names, colours and icons, with # added", () => {
@@ -208,8 +224,22 @@ describe("buildViewModel (004 T012)", () => {
       expect(shared.teams![0]!.colour).toBe(teamColour("Team B"));
     });
 
+    it("one palette gives a team the same colour in a lane, a card badge and a timeline row", () => {
+      const followed = ["Automation Apps", "Interface Apps", "Measurement Apps", "Platform"];
+      const palette = buildTeamPalette(followed, parseTeamColors(undefined));
+      const h = lane(
+        "2026-11-14",
+        { ...dated, teams: ["Measurement Apps"] },
+        { teamColors: palette },
+      );
+      const laneColour = h.teams![0]!.colour;
+      expect(laneColour).toBe(cardTeam("Measurement Apps", followed, palette)!.colour);
+      expect(laneColour).toBe(teamPaint("Measurement Apps", palette).colour); // the page's timeline rows
+      expect(teamPaint("Interface Apps", palette).colour).not.toBe(laneColour); // they collide by hash alone
+    });
+
     it("the user's colour overrides the palette pick, matched without case", () => {
-      const colors = parseTeamColors({ "team a": "#AABBCC" });
+      const colors = buildTeamPalette([], parseTeamColors({ "team a": "#AABBCC" }));
       const h = lane(
         "2026-11-14",
         { ...dated, teams: ["Team A", "Team B"] },

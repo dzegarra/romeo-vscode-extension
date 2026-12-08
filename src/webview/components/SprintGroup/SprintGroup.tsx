@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { FOLD } from "../../motion.tsx";
+import { useTeamEntry } from "../../teamPalette.tsx";
 import { Button } from "../Button/Button.tsx";
 import { Hint } from "../Tooltip/Hint.tsx";
 import {
@@ -26,8 +27,6 @@ export interface SprintGroupProps extends SprintGroupHeaderProps {
    * until the next sprint pushes it up (019 FR-015). Absent: it scrolls with the list.
    */
   stickyTop?: number;
-  /** The cards a folded lane hides (cards and closed): "N cards hidden" (031 FR-009). */
-  hiddenCount?: number;
   /** Every card of the sprint is hidden by the filters: says so instead of "nothing assigned". */
   allHidden?: boolean;
   /** The cards the filters hide, for "N hidden by filters". */
@@ -39,11 +38,13 @@ export interface SprintGroupProps extends SprintGroupHeaderProps {
 /** Longest cascade (lead + 4 staggers + ROW_IN of motion.tsx, 310 ms) plus a margin, then the flag goes. */
 const ENTER_MS = 450;
 
-/** The lane colour (031 FR-001): the first team's own colour, else its palette slot. */
-function laneColour(teams: SprintGroupProps["teams"]): string {
-  const first = teams?.[0];
+/** The lane colour (031 FR-001): the first team's own colour, else its palette slot (the page's palette first). */
+function laneColour(
+  first: NonNullable<SprintGroupProps["teams"]>[number] | undefined,
+  entry: { colour: number; override?: string } | undefined,
+): string {
   if (!first) return "var(--accent)";
-  return first.override ?? `var(--team-${first.colour})`;
+  return first.override ?? entry?.override ?? `var(--team-${entry?.colour ?? first.colour})`;
 }
 
 /** The nearest element that scrolls its content (stories); the page itself scrolls the viewport. */
@@ -116,7 +117,6 @@ function useStuck(top: number | undefined) {
 /** A sprint (tree level 1): its header, then its cards directly (no state sections); an empty sprint says so and stays visible. */
 export function SprintGroup({
   children,
-  hiddenCount,
   stickyTop,
   allHidden,
   hiddenByFilters,
@@ -175,7 +175,8 @@ export function SprintGroup({
   };
   const other = header.variant === "other";
   const teams = header.teams ?? [];
-  const lane = { "--lane": laneColour(header.teams) } as CSSProperties;
+  const laneEntry = useTeamEntry(teams[0]?.name ?? "");
+  const lane = { "--lane": laneColour(teams[0], laneEntry) } as CSSProperties;
   const edge = <span className={s.edge} aria-hidden="true" />;
   return (
     <li
@@ -199,16 +200,8 @@ export function SprintGroup({
       >
         <SprintGroupHeader {...header} onToggle={toggle} />
       </div>
-      <AnimatePresence initial={false}>
-        {header.collapsed ? (
-          hiddenCount ? (
-            <motion.div key="folded" {...FOLD} className={s.note}>
-              <div className={s.noteIn}>
-                {hiddenCount === 1 ? "1 card hidden" : `${hiddenCount} cards hidden`}
-              </div>
-            </motion.div>
-          ) : null
-        ) : header.loading ? (
+      <AnimatePresence presenceAffectsLayout={false} initial={false}>
+        {header.collapsed ? null : header.loading ? (
           <motion.div key="body" {...FOLD} className={s.note}>
             <div className={s.noteIn}>Loading cards…</div>
           </motion.div>
@@ -217,7 +210,13 @@ export function SprintGroup({
             <div className={s.bodyIn}>
               {empty && !allHidden ? (
                 <div className={s.empty}>Nothing assigned to you in this sprint.</div>
-              ) : empty ? null : (
+              ) : empty ? (
+                hiddenByFilters ? (
+                  <Button variant="ghost" block onClick={onShowHidden}>
+                    {`${hiddenByFilters} hidden by filters`}
+                  </Button>
+                ) : null
+              ) : (
                 <ul className={s.list} role="group" data-enter={enter ?? undefined}>
                   {children}
                 </ul>
@@ -226,18 +225,6 @@ export function SprintGroup({
           </motion.div>
         )}
       </AnimatePresence>
-      {allHidden && empty ? (
-        <>
-          <div className={s.empty}>Every card of this sprint is hidden by filters.</div>
-          {hiddenByFilters ? (
-            <div className={s.hiddenBtn}>
-              <Button variant="ghost" block onClick={onShowHidden}>
-                {`${hiddenByFilters} hidden by filters`}
-              </Button>
-            </div>
-          ) : null}
-        </>
-      ) : null}
     </li>
   );
 }

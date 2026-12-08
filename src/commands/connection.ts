@@ -5,6 +5,7 @@ import { projects, type Project } from "../azdo/endpoints/core";
 import { withFeature } from "../azdo/feature";
 import type { Gateway } from "../azdo/gateway";
 import type { ConnectionStore } from "../store/connectionStore";
+import { clearAll } from "../store/data/dataLayer";
 import { connectionSettings, saveConnection, SECTION } from "../vscode/settings";
 
 // The commands of spec 001: sign in and out, choose a project, personal access token.
@@ -30,7 +31,13 @@ async function askOrg(store: ConnectionStore): Promise<string | undefined> {
 
 export function registerConnectionCommands(
   context: vscode.ExtensionContext,
-  deps: { store: ConnectionStore; auth: Auth; gateway: Gateway },
+  deps: {
+    store: ConnectionStore;
+    auth: Auth;
+    gateway: Gateway;
+    /** Deletes the saved copy (036/FR-017). */
+    clearSaved?: () => Promise<void>;
+  },
 ): void {
   const { store, auth, gateway } = deps;
   const refresh = () => store.refresh({ forgetIdentity: true });
@@ -91,6 +98,8 @@ export function registerConnectionCommands(
     vscode.commands.registerCommand("romeo-azdo.signOut", async () => {
       const org = orgOf(store);
       await auth.signOut(org ? [org] : []);
+      clearAll(); // 036/FR-017
+      void deps.clearSaved?.();
       await refresh();
     }),
     vscode.commands.registerCommand("romeo-azdo.openSettings", () =>

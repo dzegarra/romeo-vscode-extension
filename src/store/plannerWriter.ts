@@ -1,7 +1,10 @@
-import { readWorkItems } from "../azdo/batch";
-import { patchWorkItem } from "../azdo/endpoints/wit";
+import { readWorkItems, type BatchItem, type BatchShape } from "../azdo/batch";
+import type { UpdateStateResult } from "../azdo/endpoints/wit";
 import { withFeature } from "../azdo/feature";
 import type { Gateway } from "../azdo/gateway";
+import { landItem, readerFor, toUpdateResult, writerFor } from "./data/readers";
+import type { Reader } from "./data/reader";
+import type { Writer } from "./data/writes";
 import { dayToIso } from "../core/planner/dates";
 import {
   failGroup,
@@ -140,6 +143,8 @@ export interface PlannerWriterDeps {
   /** A link edit that went through (034): the model is patched in place and the plan sent again, no reload. Absent: reload. */
   applyLinkEdit?: (edit: LinkEdit) => void;
   post: (message: PlannerHostMessage) => void;
+  /** The writer of an organization (036/FR-013): every PATCH goes through it; absent: one over the gateway. */
+  writer?: (org: string) => Writer;
   now?: () => number;
   newId?: () => string;
 }
@@ -206,6 +211,30 @@ export class PlannerWriter {
 
   constructor(private readonly deps: PlannerWriterDeps) {
     this.now = deps.now ?? Date.now;
+  }
+
+  /** A read of the planner: what comes lands in the shared layer, so the writer tests the rev it read. */
+  private async read(org: string, ids: readonly number[], shape: BatchShape): Promise<BatchItem[]> {
+    const items = await readWorkItems(this.deps.gateway, org, ids, shape);
+    const reader = readerFor(org, this.deps.gateway);
+    for (const item of items) landItem(reader, item, this.now());
+    return items;
+  }
+
+  /** One PATCH through the writer: it adds `test /rev`, rolls back and notifies a refusal. */
+  private async patch(
+    org: string,
+    id: number,
+    ops: readonly { op: string; path: string; value?: unknown }[],
+  ): Promise<UpdateStateResult> {
+    const reader: Reader = readerFor(org, this.deps.gateway);
+    // The plan's items are held (read through the reader); an item that is not is read first.
+    await reader.want([id], [], { feature: FEATURE }).catch(() => undefined);
+    const writer = this.deps.writer?.(org) ?? writerFor(org, this.deps.gateway, () => {});
+    // The writer adds `test /rev` itself, at the rev of the row (just read or answered).
+    const [first, ...rest] = ops;
+    const own = first?.op === "test" && first.path === "/rev";
+    return toUpdateResult(await writer.write({ id, ops: own ? rest : ops }));
   }
 
   /** A write is running or a move waits for its confirmation. */
@@ -521,7 +550,7 @@ export class PlannerWriter {
     this.running = true;
     try {
       const process = await this.deps.process();
-      const read = await readWorkItems(this.deps.gateway, c.org, ids, {
+      const read = await this.read(c.org, ids, {
         fields: [ASSIGNEE_FIELD, ITERATION_FIELD, "System.WorkItemType", "System.State"],
       });
       const byId = new Map(read.map((w) => [w.id, w]));
@@ -606,7 +635,7 @@ export class PlannerWriter {
     if (!field) return this.refuse("No estimate field is set.");
     this.running = true;
     try {
-      const [w] = await readWorkItems(this.deps.gateway, c.org, [id], { fields: [field] });
+      const [w] = await this.read(c.org, [id], { fields: [field] });
       if (!w) return this.refuse(`#${String(id)} could not be read.`);
       const raw = w.fields[field];
       const old = typeof raw === "number" && Number.isFinite(raw) ? raw : undefined;
@@ -726,8 +755,7 @@ export class PlannerWriter {
     loaded: LoadedPlan,
     ids: readonly number[],
   ): Promise<Map<number, { item: MoveItem; tasks: MoveTask[] }> | string> {
-    const { gateway } = this.deps;
-    const heads = await readWorkItems(gateway, c.org, [...ids], { expand: "relations" });
+    const heads = await this.read(c.org, [...ids], { expand: "relations" });
     const text = (f: Record<string, unknown>, name: string): string => {
       const v = f[name];
       return typeof v === "string" ? v : "";
@@ -750,7 +778,7 @@ export class PlannerWriter {
         if (kid !== undefined) owner.set(kid, id);
       }
     }
-    const children = await readWorkItems(gateway, c.org, [...owner.keys()], {
+    const children = await this.read(c.org, [...owner.keys()], {
       fields: CHILD_FIELDS,
     });
     const taskTypes = (loaded.levels.task?.types ?? []).map((t) => t.toLowerCase());
@@ -781,8 +809,7 @@ export class PlannerWriter {
       }
     | string
   > {
-    const { gateway } = this.deps;
-    const [head] = await readWorkItems(gateway, c.org, [id], { expand: "relations" });
+    const [head] = await this.read(c.org, [id], { expand: "relations" });
     if (!head) return `#${String(id)} could not be read.`;
     const text = (f: Record<string, unknown>, name: string): string => {
       const v = f[name];
@@ -790,7 +817,7 @@ export class PlannerWriter {
     };
     let feature = featureRead;
     if (!feature) {
-      const [parent] = await readWorkItems(gateway, c.org, [featureId], {
+      const [parent] = await this.read(c.org, [featureId], {
         fields: ["System.Title", "System.WorkItemType", teamField],
       });
       if (!parent) return `#${String(featureId)} could not be read.`;
@@ -814,7 +841,7 @@ export class PlannerWriter {
     const childIds = relations
       .filter((r) => r.rel === "System.LinkTypes.Hierarchy-Forward")
       .flatMap((r) => idOf(r.url) ?? []);
-    const children = await readWorkItems(gateway, c.org, childIds, {
+    const children = await this.read(c.org, childIds, {
       fields: [...CHILD_FIELDS, teamField],
     });
     const taskTypes = (loaded.levels.task?.types ?? []).map((t) => t.toLowerCase());
@@ -860,7 +887,6 @@ export class PlannerWriter {
     featureId: number,
     lane: string,
   ): Promise<{ items: ShiftItem[]; tasks: ShiftTask[]; read: Map<number, MoveItem> } | string> {
-    const { gateway } = this.deps;
     const known = loaded.model.items.filter(
       (i) =>
         !i.outside &&
@@ -868,8 +894,7 @@ export class PlannerWriter {
         i.team === lane &&
         (i.level === "requirement" || i.level === "bug"),
     );
-    const heads = await readWorkItems(
-      gateway,
+    const heads = await this.read(
       c.org,
       known.map((i) => i.id),
       { expand: "relations" },
@@ -900,7 +925,7 @@ export class PlannerWriter {
       }
     }
     const taskTypes = (loaded.levels.task?.types ?? []).map((t) => t.toLowerCase());
-    const children = await readWorkItems(gateway, c.org, [...childOf.keys()], {
+    const children = await this.read(c.org, [...childOf.keys()], {
       fields: CHILD_FIELDS,
     });
     const tasks: ShiftTask[] = [];
@@ -1027,13 +1052,12 @@ export class PlannerWriter {
     loaded: LoadedPlan,
     id: number,
   ): Promise<{ item: MoveItem; tasks: MoveTask[] } | undefined> {
-    const { gateway } = this.deps;
-    const [head] = await readWorkItems(gateway, c.org, [id], { expand: "relations" });
+    const [head] = await this.read(c.org, [id], { expand: "relations" });
     if (!head) return undefined;
     const childIds = (head.relations ?? [])
       .filter((r) => r.rel === "System.LinkTypes.Hierarchy-Forward")
       .flatMap((r) => idOf(r.url) ?? []);
-    const children = await readWorkItems(gateway, c.org, childIds, { fields: CHILD_FIELDS });
+    const children = await this.read(c.org, childIds, { fields: CHILD_FIELDS });
     const tasks = (loaded.levels.task?.types ?? []).map((t) => t.toLowerCase());
     const text = (f: Record<string, unknown>, name: string): string => {
       const v = f[name];
@@ -1069,7 +1093,7 @@ export class PlannerWriter {
       for (const step of plan.steps) {
         if (work.cancellable && this.stopSync) break;
         const result = await withFeature(FEATURE, () =>
-          patchWorkItem(this.deps.gateway, c.org, c.project, step.request.id, step.request.ops),
+          this.patch(c.org, step.request.id, step.request.ops),
         );
         if (!result.ok) {
           error =
@@ -1124,7 +1148,7 @@ export class PlannerWriter {
     this.running = true;
     let pending = false;
     try {
-      const [head] = await readWorkItems(this.deps.gateway, c.org, [edit.patched], {
+      const [head] = await this.read(c.org, [edit.patched], {
         expand: "relations",
       });
       if (!head) return this.refuse(`#${String(edit.patched)} could not be read.`);
@@ -1145,9 +1169,7 @@ export class PlannerWriter {
       pending = true;
       this.deps.post({ type: "pending", ids: editEnds(edit) });
       this.deps.post({ type: "writeProgress", group: id, done: 0, total: 1 });
-      const result = await withFeature(FEATURE, () =>
-        patchWorkItem(this.deps.gateway, c.org, c.project, edit.patched, planned.ops),
-      );
+      const result = await withFeature(FEATURE, () => this.patch(c.org, edit.patched, planned.ops));
       if (!result.ok) {
         this.refuse(
           result.error.kind === "conflict"
@@ -1206,7 +1228,7 @@ export class PlannerWriter {
           let ops = w.ops;
           if (w.link) {
             // The link's relation index is resolved again from a fresh read; gone or replaced is a conflict.
-            const [now] = await readWorkItems(this.deps.gateway, c.org, [w.id], {
+            const [now] = await this.read(c.org, [w.id], {
               expand: "relations",
             });
             const resolved = now
@@ -1219,7 +1241,7 @@ export class PlannerWriter {
             ops = resolved;
           } else if (w.assign) {
             // The assignee must still be the one we set, at the revision our write left: read fresh.
-            const [now] = await readWorkItems(this.deps.gateway, c.org, [w.id], {
+            const [now] = await this.read(c.org, [w.id], {
               fields: [ASSIGNEE_FIELD],
             });
             const assignee = now ? identityOf(now.fields[ASSIGNEE_FIELD]) : undefined;
@@ -1233,7 +1255,7 @@ export class PlannerWriter {
             ops = resolved;
           } else if (w.relation) {
             // The old parent's relation index is resolved again from a fresh read, never from the log.
-            const [now] = await readWorkItems(this.deps.gateway, c.org, [w.id], {
+            const [now] = await this.read(c.org, [w.id], {
               expand: "relations",
             });
             const resolved = now ? relationOps(w, now.relations ?? []) : undefined;
@@ -1243,9 +1265,7 @@ export class PlannerWriter {
             }
             ops = resolved;
           }
-          const result = await withFeature(FEATURE, () =>
-            patchWorkItem(this.deps.gateway, c.org, c.project, w.id, ops),
-          );
+          const result = await withFeature(FEATURE, () => this.patch(c.org, w.id, ops));
           if (result.ok && w.link) undone.push(w.link);
           outcomes.push(
             result.ok

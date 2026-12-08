@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { named } from "../azdo/feature";
 import {
   cancelAutoComplete,
   completePullRequest,
@@ -111,7 +112,7 @@ export function registerPullRequestCommands(
     },
     createAsDraft,
     describeCommits: () => describeCommits(),
-    api: {
+    api: named("pull requests", {
       repositories: (org, project) => repositories(g, org, project),
       refs: (org, repoId) => gitRefs(g, org, repoId),
       refHead: (org, repoId, branch) => refHead(g, org, repoId, branch),
@@ -136,7 +137,7 @@ export function registerPullRequestCommands(
         buildLogLineCount(g, org, project, buildId, logId),
       logLines: (org, project, buildId, logId, start, end) =>
         buildLogLines(g, org, project, buildId, logId, start, end),
-    },
+    }),
     ui: pullRequestUi(ci),
     naming: {
       titleTemplate: pullRequestTitleTemplate,

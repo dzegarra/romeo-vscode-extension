@@ -169,7 +169,7 @@ export function PersonSection({
           ) : null}
         </div>
       </div>
-      <AnimatePresence initial={false}>
+      <AnimatePresence presenceAffectsLayout={false} initial={false}>
         {open ? (
           <motion.div
             key="rows"

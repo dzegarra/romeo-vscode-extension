@@ -1,4 +1,5 @@
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (034)
+import type { TeamPalette } from "../core/cards/teamColors";
 import type { ProjectCapacity } from "../core/planner/people/settings";
 import { Emitter } from "../core/emitter";
 import { dayToIso } from "../core/planner/dates";
@@ -17,6 +18,8 @@ import {
 } from "../core/planner/linkEdits";
 import type { Release, ReleaseNode } from "../core/planner/release";
 import type { PlannerOptions, PlannerState, PlannerStore } from "../store/plannerStore";
+import { PageChannel } from "./pageChannel";
+import type { ViewMeasures } from "./viewMeasures";
 import {
   parsePlannerMessage,
   type CapacityData,
@@ -25,6 +28,7 @@ import {
   type PlanOptionValues,
   type PlanSnapshot,
   type PlannerHostMessage,
+  type PlannerModel,
   type PlannerMessage,
 } from "../webview/plannerProtocol";
 
@@ -106,6 +110,8 @@ export interface PlannerPanelDeps {
   unread?: () => { team: string; reason: string }[] | undefined;
   /** The Epic colours the user chose, sent with the plan. */
   epicColours?: () => Record<string, string> | undefined;
+  /** The one team palette, sent with the plan. */
+  teamPalette?: () => TeamPalette | undefined;
   /** The change log of the release on screen, sent with the plan. */
   changes?: () => ChangeGroup[] | undefined;
   /** `romeo-azdo.planner.dateFields` names a field (033): sent with the plan. */
@@ -126,11 +132,15 @@ export interface PlannerPanelDeps {
   /** A line for the user (PLANNER-157). */
   notice?: (text: string) => void;
   now?: () => number;
+  /** The collector of "Developer: measure views" (037); absent: nothing is measured. */
+  measures?: ViewMeasures;
 }
 
 export class PlannerPanel implements Disposable {
   private panel: PlannerPanelLike | undefined;
   private ready = false;
+  /** The plan's numbered path to the page (037); one per open panel. */
+  private channel: PageChannel | undefined;
   private subscriptions: Disposable[] = [];
   private pendingItem: number | undefined;
   private mismatchSeq = 0;
@@ -165,6 +175,11 @@ export class PlannerPanel implements Disposable {
     const panel = this.deps.createPanel();
     this.panel = panel;
     this.ready = false;
+    this.channel = new PageChannel({
+      post: (m) => void panel.webview.postMessage(m),
+      isVisible: () => this.ready && panel.visible,
+      ...(this.deps.measures ? { measure: { view: "planner", measures: this.deps.measures } } : {}),
+    });
     this.subscriptions = [
       panel.webview.onDidReceiveMessage((raw) => this.receive(raw)),
       panel.onDidChangeViewState(() => {
@@ -180,25 +195,28 @@ export class PlannerPanel implements Disposable {
   /** Posts the state: loading, then the plan or the error (a load finished or failed). */
   update(): void {
     this.post({ type: "loading", loading: this.deps.loading() });
+    const buildStart = performance.now();
     const plan = this.deps.plan();
     if (plan) {
       const footer = this.deps.footer?.();
       const options = this.deps.options?.();
       const epicColours = this.deps.epicColours?.();
+      const teamPalette = this.deps.teamPalette?.();
       const unread = this.deps.unread?.();
       const dateFields = this.deps.dateFields?.() ?? false;
       const problems = this.deps.dateFieldProblems?.() ?? [];
-      this.post({
-        type: "plan",
+      const model: PlannerModel = {
         plan,
         ...(footer ? { footer } : {}),
         ...(plan.release ? { releaseLabel: releaseLabel(plan.release) } : {}),
         ...(options ? { options } : {}),
         ...(epicColours ? { epicColours } : {}),
+        ...(teamPalette ? { teamPalette } : {}),
         ...(unread && unread.length > 0 ? { unread } : {}),
         ...(dateFields ? { dateFields: true } : {}),
         ...(problems.length > 0 ? { dateFieldProblems: problems } : {}),
-      });
+      };
+      this.channel?.send(model, performance.now() - buildStart);
       if (dateFields && !this.deps.loading()) void this.sendMismatches();
     }
     if (this.deps.capacityLoading?.()) this.sendCapacityLoading();
@@ -282,10 +300,18 @@ export class PlannerPanel implements Disposable {
   }
 
   private receive(raw: unknown): void {
+    // `resync` and `renders` belong to the page channel.
+    if (
+      typeof raw === "object" &&
+      raw !== null &&
+      this.channel?.intercept(raw as Record<string, unknown>)
+    )
+      return;
     const m = parsePlannerMessage(raw);
     if (!m) return;
     if (m.type === "ready") {
       this.ready = true;
+      this.channel?.syncMeasure();
       this.postLock();
       this.update();
       return;
@@ -319,6 +345,8 @@ export class PlannerPanel implements Disposable {
     if (!this.panel) return;
     this.panel = undefined;
     this.ready = false;
+    this.channel?.dispose();
+    this.channel = undefined;
     this.pendingItem = undefined;
     this.lock();
     for (const s of this.subscriptions) s.dispose();

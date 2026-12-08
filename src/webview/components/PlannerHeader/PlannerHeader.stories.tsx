@@ -40,6 +40,7 @@ export const Locked: Story = {
     legend,
     options,
     upToDate: true,
+    onCapacityPlanner: () => undefined,
   },
 };
 

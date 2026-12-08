@@ -57,8 +57,28 @@ import {
   ArrowUp,
   ZoomIn,
   ZoomOut,
+  createLucideIcon,
   type LucideIcon,
 } from "lucide-react";
+
+/** The Capacity planner's own icon (its tab's `media/icons/capacity-planner-*.svg`, on lucide's 24 px grid). */
+const CapacityPlanner = createLucideIcon("capacity-planner", [
+  ["circle", { cx: "12", cy: "6", r: "3.75", key: "head" }],
+  ["path", { d: "M5.25 15c0-3.3 3-5.25 6.75-5.25s6.75 1.95 6.75 5.25", key: "body" }],
+  ["rect", { x: "2.25", y: "17.25", width: "19.5", height: "4.5", rx: "0.75", key: "meter" }],
+  [
+    "rect",
+    {
+      x: "3",
+      y: "18",
+      width: "12",
+      height: "3",
+      fill: "currentColor",
+      stroke: "none",
+      key: "load",
+    },
+  ],
+]);
 
 // UI glyphs (lucide, the shadcn/ui icon set). Decorative: the text next to them, or the
 // control's aria-label, carries the meaning.
@@ -121,6 +141,7 @@ const GLYPHS = {
   "unfold-level": ListChevronsUpDown,
   "calendar-1": Calendar1,
   sliders: SlidersHorizontal,
+  "capacity-planner": CapacityPlanner,
 } satisfies Record<string, LucideIcon>;
 
 export type GlyphName = keyof typeof GLYPHS;

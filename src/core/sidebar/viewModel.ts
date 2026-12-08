@@ -21,8 +21,14 @@ import { splitOptional } from "../reviews/clock";
 import { applyFilters, cardPrStatus, searchHints } from "./filters";
 import type { CoverageThresholds } from "../cards/coverage";
 import { factsByKey } from "../cards/prChip";
-import type { TeamColors } from "../cards/teamColors";
-import { buildViewModel, cardModel, teamOfGroup, type ViewModelInput } from "../myWork/viewModel";
+import type { TeamPalette } from "../cards/teamColors";
+import {
+  buildViewModel,
+  cardModel,
+  teamOfGroup,
+  withoutStaleFacts,
+  type ViewModelInput,
+} from "../myWork/viewModel";
 import type { TeamBacklogModel } from "../process/model";
 import {
   NO_BRANCH_FACTS,
@@ -104,7 +110,7 @@ export interface SidebarInput extends ViewModelInput {
   /** `romeo-azdo.cards.asleepAfterDays`: working days without a change for the asleep badge; 0: off (018 FR-012). */
   asleepAfterDays?: number;
   /** `romeo-azdo.teams.colors`, parsed: a colour per team name for the team badge (018 FR-006). */
-  teamColors?: TeamColors;
+  teamColors?: TeamPalette;
   /** 029: the fill entries and the fields of a type (cached); the cards carry `fillFields`. */
   fillEntries?: readonly FillEntry[];
   typeFieldsOf?: (type: string) => readonly FieldInfo[] | undefined;
@@ -134,8 +140,8 @@ const UNREAD_TRACK: Track = {
 };
 
 /**
- * 004's groups with only the passing cards. A group or section that the search or the filters
- * emptied is not drawn (FR-010); a sprint that had no card keeps its group, as in 004.
+ * 004's groups with only the passing cards. A group or section that the search emptied is not
+ * drawn (FR-010), nor a sprint with no card of the user's; one the filters emptied keeps its group.
  */
 export function pruneGroups(
   groups: readonly GroupModel[],
@@ -148,8 +154,9 @@ export function pruneGroups(
     const cards = g.cards.filter((c) => passing.has(c.id));
     const closed = g.closed.filter((c) => passing.has(c.id));
     const hiddenCount = [...g.cards, ...g.closed].filter((c) => hidden.has(c.id)).length;
-    // Emptied by the search: not drawn. Emptied by the filters: kept, with its hidden count (FR-010).
-    if (before > 0 && cards.length === 0 && closed.length === 0 && hiddenCount === 0) continue;
+    // No card, or emptied by the search: not drawn. Emptied by the filters: kept, with its hidden count (FR-010).
+    if (before === 0) continue;
+    if (cards.length === 0 && closed.length === 0 && hiddenCount === 0) continue;
     out.push({ ...g, cards, closed, ...(hiddenCount ? { hiddenCount } : {}) });
   }
   return out;
@@ -256,7 +263,7 @@ function slice(
     resolvedCountsAsDone: boolean;
     priorityField: string;
     asleepAfterDays: number;
-    teamColors?: TeamColors;
+    teamColors?: TeamPalette;
     now: number;
     followedTeams: string[];
     workingOn: WorkingOnSettings;
@@ -450,7 +457,12 @@ function slice(
   };
 }
 
-export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
+export function buildSidebarViewModel(raw: SidebarInput): SidebarViewModel {
+  // Unsettled (036/FR-016): no alerts, no waiting lists, no "changed" dots; unknown is silent.
+  const unsettled = raw.settled === false;
+  const input: SidebarInput = unsettled
+    ? { ...raw, list: withoutStaleFacts(raw.list), changed: undefined }
+    : raw;
   const base = buildViewModel(input);
   const { list } = input;
   const pullRequestsKnown = input.pullRequests ?? NO_PULL_REQUEST_FACTS;
@@ -464,6 +476,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
   const alertsById = new Map<number, Alert[]>();
   const toFix: NonNullable<SidebarViewModel["toFix"]> = [];
   if (
+    !unsettled &&
     rulesInput &&
     (anyWorkItemRuleOn(rulesInput.settings) || fillClearOn(input.fillEntries)) &&
     list.kind === "ready" &&
@@ -498,6 +511,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
     }
   }
   const alertsOn =
+    !unsettled &&
     rulesInput !== undefined &&
     (anyWorkItemRuleOn(rulesInput.settings) || fillClearOn(input.fillEntries));
   const filtered =
@@ -533,7 +547,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
       : undefined;
   const pruned = filtered
     ? pruneGroups(base.groups, filtered.passing, filtered.hiddenIds)
-    : base.groups;
+    : base.groups.filter((g) => g.cards.length + g.closed.length > 0);
   const pullRequests = input.pullRequests ?? NO_PULL_REQUEST_FACTS;
   const reviews = input.reviews ?? NO_REVIEW_FACTS;
   const sliceB =
@@ -645,6 +659,7 @@ export function buildSidebarViewModel(input: SidebarInput): SidebarViewModel {
   return {
     ...(base.viewState ? { viewState: base.viewState } : {}),
     ...(base.banner ? { banner: base.banner } : {}),
+    ...(unsettled ? { settled: false as const } : {}),
     ...(linked ? { linked } : {}),
     tabs,
     work: {

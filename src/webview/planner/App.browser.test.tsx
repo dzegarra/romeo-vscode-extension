@@ -13,6 +13,8 @@ import {
   FIRST_LOAD,
   LINKED,
   NOT_READ,
+  planModelMessage,
+  planModelOf,
   ONE_CADENCE,
   TODAY,
   TWO_CADENCES,
@@ -512,18 +514,16 @@ describe("planner page (032 T020)", () => {
     it("after a write the plan of the reload slides the moved card, which stays pending until then", async () => {
       const h = installHarness();
       const card = await openItems(h);
-      const [loaded, old] = ONE_CADENCE as [
-        PlannerHostMessage,
-        Extract<PlannerHostMessage, { type: "plan" }>,
-      ];
-      const span = old.plan.items.find((i) => i.id === 106)!.span!;
-      const moved = {
-        ...old,
+      const [loaded, old] = ONE_CADENCE as [PlannerHostMessage, PlannerHostMessage];
+      const oldPlan = planModelOf(ONE_CADENCE);
+      const span = oldPlan.plan.items.find((i) => i.id === 106)!.span!;
+      const moved = planModelMessage({
+        ...oldPlan,
         plan: {
-          ...old.plan,
-          items: old.plan.items.map((i) => (i.id === 104 ? { ...i, span } : i)),
+          ...oldPlan.plan,
+          items: oldPlan.plan.items.map((i) => (i.id === 104 ? { ...i, span } : i)),
         },
-      };
+      });
       const animate = vi.spyOn(Element.prototype, "animate");
       const skip = MotionGlobalConfig.skipAnimations;
       MotionGlobalConfig.skipAnimations = false;

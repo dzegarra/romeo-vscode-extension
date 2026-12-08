@@ -1,5 +1,9 @@
-import type { BatchItem, BatchShape } from "../azdo/batch";
+import { withFeature } from "../azdo/feature";
 import { Emitter } from "../core/emitter";
+import { workItemKey } from "./data/collections";
+import type { Reader, ReadFn } from "./data/reader";
+import { Readers } from "./data/readers";
+import type { WorkItemRow } from "../core/data/types";
 
 // The work items a pull request links to that the list does not hold (018 follow-up, canvas v208):
 // read UP FRONT with the pull requests, one batch per load for the ids not held yet, so the badges
@@ -7,9 +11,8 @@ import { Emitter } from "../core/emitter";
 // Held: kept for the session. Deleted or no access: kept as unavailable for the session. A failed
 // read is not kept: the next hover reads again (constitution II: never a guess).
 
-const SHAPE: BatchShape = {
-  fields: ["System.Title", "System.WorkItemType", "System.State", "System.IterationPath"],
-};
+const FIELDS = ["System.Title", "System.WorkItemType", "System.State", "System.IterationPath"];
+const FEATURE = "pull requests";
 
 export type LinkedEntry =
   | {
@@ -23,12 +26,14 @@ export type LinkedEntry =
   | { status: "reading" | "failed" | "unavailable"; id: number };
 
 export interface LinkedItemsDeps {
-  read: (org: string, ids: readonly number[], shape: BatchShape) => Promise<BatchItem[]>;
+  /** The reader of an organization's data layer (036); without it, one over `read` (tests). */
+  reader?: (org: string) => Reader;
+  read?: ReadFn;
 }
 
 const text = (v: unknown): string => (typeof v === "string" ? v : "");
 
-function entryOf(b: BatchItem): LinkedEntry {
+function entryOf(b: WorkItemRow): LinkedEntry {
   const path = text(b.fields["System.IterationPath"]);
   return {
     status: "read",
@@ -46,7 +51,19 @@ export class LinkedItemsStore {
   private readonly changed = new Emitter<void>();
   readonly onDidChange = this.changed.event;
 
-  constructor(private readonly deps: LinkedItemsDeps) {}
+  private readonly readers: Readers;
+
+  constructor(deps: LinkedItemsDeps) {
+    this.readers = new Readers(deps);
+  }
+
+  /** The rows of these ids once the reader has them; an id with none is deleted or out of reach. */
+  private async readRows(org: string, ids: readonly number[]): Promise<WorkItemRow[]> {
+    const reader = this.readers.of(org);
+    await withFeature(FEATURE, () => reader.want(ids, FIELDS, { feature: FEATURE }));
+    reader.layer.touch(ids);
+    return ids.flatMap((id) => reader.collections.workItems.get(workItemKey(org, id)) ?? []);
+  }
 
   get value(): ReadonlyMap<number, LinkedEntry> {
     return this.entries;
@@ -67,7 +84,7 @@ export class LinkedItemsStore {
     const wanted = [...new Set(ids)].filter((id) => !held.has(id) && !this.entries.has(id));
     if (wanted.length === 0) return;
     try {
-      this.store(wanted, await this.deps.read(org, wanted, SHAPE));
+      this.store(wanted, await this.readRows(org, wanted));
     } catch {
       return;
     }
@@ -82,14 +99,14 @@ export class LinkedItemsStore {
     this.entries.set(id, { status: "reading", id });
     this.changed.fire(undefined);
     try {
-      this.store([id], await this.deps.read(org, [id], SHAPE));
+      this.store([id], await this.readRows(org, [id]));
     } catch {
       this.entries.set(id, { status: "failed", id });
     }
     this.changed.fire(undefined);
   }
 
-  private store(wanted: readonly number[], got: readonly BatchItem[]): void {
+  private store(wanted: readonly number[], got: readonly WorkItemRow[]): void {
     const read = new Set<number>();
     for (const b of got) {
       read.add(b.id);

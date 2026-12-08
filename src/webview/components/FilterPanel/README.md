@@ -20,5 +20,5 @@ The funnel button of the Work tab and, when open, its filters by type, state, PR
 - The funnel is a button with `aria-expanded` and `aria-controls`; its name says how many values are hidden ("Filters, 1 value hidden").
 - Each line is a button with `aria-expanded` and `aria-controls` (the chip group); Enter and Space toggle it. Tab goes line by line, the open group's chips right after their line, then Reset to default, then Show all. The chips of a closed group are not Tab stops, not even while they fold away (`inert`).
 - Chips are toggle buttons (FilterChip) in a labelled group per filter.
-- Opening and closing fold with the shared motion (`Fold`); nothing moves with reduced motion (`instantWhenReduced`).
+- Opening and closing fold with the shared motion (`Fold`, `together`): the group that closes and the one that opens move at the same time, so the panel does not grow then shrink; nothing moves with reduced motion (`instantWhenReduced`).
 - High contrast: the panel and the open funnel are outlined; the badge has an outline.

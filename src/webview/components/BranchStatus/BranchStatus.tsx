@@ -160,7 +160,7 @@ export function BranchStatus({
           <Glyph name="chevron-right" size={12} />
         </span>
       </button>
-      <AnimatePresence initial={false}>
+      <AnimatePresence presenceAffectsLayout={false} initial={false}>
         {open && (
           <motion.div
             key="runs"

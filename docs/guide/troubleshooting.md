@@ -46,15 +46,19 @@ With a personal access token, check its scopes in [Getting started](getting-star
 
 See the table in [Fill field values](fill-field-values.md#troubleshooting): the note under the box says why, and the guide lists the usual causes.
 
+## Views show old data for a moment after start
+
+Romeo saves what your views showed, per project, and draws it at once when VS Code starts, then asks only what changed. Until that first check ends, alerts, waiting lists and "changed" marks stay hidden so old data raises no false alarm. A copy older than 7 days is ignored. If a view stays wrong, select **Refresh**, or run **Romeo: Clear the cache of Azure DevOps answers**, which also deletes the saved copy.
+
 ## Use the usage report and the cache
 
-Run **Romeo: Show Azure DevOps usage** to see failed requests, throttling and the disk cache. Run **Romeo: Clear the cache of Azure DevOps answers** if something looks stale, then **Refresh**. If it says "The cache could not be cleared", reload the window and try again.
+Run **Romeo: Show Azure DevOps usage** to see the cost against the limit, failed requests, throttling and the disk cache. [Usage and limits](usage-and-limits.md) explains each section. Run **Romeo: Clear the cache of Azure DevOps answers** if something looks stale, then **Refresh**. If it says "The cache could not be cleared", reload the window and try again.
 
 When you report a problem, include the usage report. It has no tokens, titles or names. Open an issue at <https://github.com/dzegarra/romeo-vscode-extension/issues>.
 
 ## See the requests Romeo sends
 
-Run **Romeo: Show the request log**. It offers to turn on the setting `romeo-azdo.diagnostics.logRequests`, which you can also set yourself. Romeo then writes one line per request in the **Romeo** channel of the Output panel: time, method, status, duration, the feature that asked, host and path. It never logs a token, a title or a query value. Turn on `romeo-azdo.diagnostics.logAnalytics` too to see, under the Analytics sprint-count request, the filter Romeo sent and the counts it got. **Romeo: Show Azure DevOps usage** gives the totals.
+Run **Romeo: Show the request log**. It offers to turn on the setting `romeo-azdo.diagnostics.logRequests`, which you can also set yourself. Romeo then writes one line per request in the **Romeo** channel of the Output panel: time, method, status, duration, the size of the answer, the feature that asked, host and path. Answers served from a cache get a line with their source (memory, disk, shared copy, saved copy or shared record), and the saved copy and the change check write one line per step. It never logs a token, a title or a query value. Turn on `romeo-azdo.diagnostics.logBodies` too to see, under each request, its query values, body and answer (each cut at 4 KB, never a header), for example the filter sent to Analytics and the counts it got. Then the log holds private content (titles, names, sprint paths): Romeo warns you when you turn it on. Turn it off when you are done, and do not paste that log into a public issue as is. **Romeo: Show Azure DevOps usage** gives the totals.
 
 ## Related guides
 

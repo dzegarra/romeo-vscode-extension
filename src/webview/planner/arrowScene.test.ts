@@ -1,12 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { boardArrows, sprintTagOf } from "./arrowScene.ts";
 import { buildBoard } from "./board.ts";
-import { LINKED, OPTIONS } from "./fixtures.ts";
-import type { PlannerHostMessage } from "../plannerProtocol.ts";
+import { LINKED, OPTIONS, planModelOf } from "./fixtures.ts";
 
-const plan = (
-  LINKED.find((m) => m.type === "plan") as Extract<PlannerHostMessage, { type: "plan" }>
-).plan;
+const plan = planModelOf(LINKED).plan;
 const view = (open: number[], groupsOpen: number[]) => ({
   open: new Set(open),
   unfolded: new Set<string>(),

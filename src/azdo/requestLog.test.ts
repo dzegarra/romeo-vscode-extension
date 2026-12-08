@@ -3,8 +3,14 @@ import { makeGateway } from "../../test/support/fakeGateway";
 import { withFeature } from "./feature";
 import {
   RequestLog,
-  formatAnalyticsLines,
+  BODY_LIMIT,
+  byteLength,
+  cutBody,
+  formatBodyLines,
+  formatCacheLine,
+  formatLogLine,
   formatRequestLine,
+  formatStepLine,
   shortenUrl,
   type RequestRecord,
 } from "./requestLog";
@@ -54,6 +60,7 @@ describe("request log (006/FR-001, SC-003)", () => {
     const [record] = gateway.log.all();
     expect(Object.keys(record!).sort()).toEqual(
       [
+        "bytes",
         "cost",
         "durationMs",
         "host",
@@ -136,17 +143,18 @@ describe("request line in the Output channel", () => {
     );
   });
 
-  it("writes real requests only, and nothing without a writer", () => {
+  it("writes requests and cache hits, and nothing without a writer", () => {
     const log = new RequestLog();
     log.add(rec());
     const seen: RequestRecord[] = [];
     log.setWriter((r) => seen.push(r));
     log.cacheHit("sidebar");
     log.add(rec());
-    expect(seen).toHaveLength(1);
+    expect(seen).toHaveLength(2);
+    expect(seen[0]!.fromCache).toBe(true);
     log.setWriter(undefined);
     log.add(rec());
-    expect(seen).toHaveLength(1);
+    expect(seen).toHaveLength(2);
   });
 
   it("has the host and no token, title or query value (privacy)", async () => {
@@ -192,21 +200,101 @@ describe("the line of a request whose answer was not JSON", () => {
   });
 });
 
-describe("Analytics diagnostics", () => {
-  it("formatAnalyticsLines: the filter and the rows as received with the total", () => {
+describe("sizes, cache lines, steps and bodies (037)", () => {
+  it("a request line has the answer's size in UTF-8 bytes (FR-012)", async () => {
+    const { gateway } = makeGateway([{ body: { v: "é" } }]);
+    const lines: string[] = [];
+    gateway.log.setWriter((r) => lines.push(formatRequestLine(r)));
+    const text = JSON.stringify({ v: "é" });
+    await gateway.json({ org: "o", method: "GET", path: "/o/_apis/x", apiVersion: "7.1" });
+    expect(byteLength(text)).toBe(text.length + 1);
+    expect(lines[0]).toContain(` ${byteLength(text)} B `);
+  });
+
+  it("a cache line has time, feature, ids count, path and source (FR-013)", () => {
+    const log = new RequestLog();
+    const lines: string[] = [];
+    log.setWriter((r) => lines.push(formatLogLine(r)));
+    log.cacheHit("details", 0, { source: "disk", ids: 3, path: "workitem" });
+    log.cacheHit("details", 0);
+    expect(lines[0]).toMatch(
+      /^\[\d\d:\d\d:\d\d\.\d{3}\] cache {2}details {2}3 ids {2}workitem {2}from disk$/,
+    );
+    expect(lines[1]).toContain("from memory");
     expect(
-      formatAnalyticsLines({
-        filter: "filter(A eq 'x')/groupby((StateCategory))",
-        rows: [
-          { StateCategory: "Proposed", Count: 3 },
-          { StateCategory: "In Progress", Count: "2" },
-        ],
-        total: 3,
+      formatCacheLine({
+        time: 0,
+        method: "",
+        url: "",
+        status: 200,
+        durationMs: 0,
+        feature: "f",
+        rateLimit: {},
+        fromCache: true,
+        cache: { source: "shared record" },
       }),
-    ).toEqual([
-      "  filter: filter(A eq 'x')/groupby((StateCategory))",
-      '  answer: [{"StateCategory":"Proposed","Count":3},{"StateCategory":"In Progress","Count":"2"}] total 3',
-    ]);
+    ).toContain("from shared record");
+  });
+
+  it("step lines are built only while a step writer is set (FR-013)", () => {
+    const log = new RequestLog();
+    let built = 0;
+    log.step(() => (built++, "x"));
+    expect(built).toBe(0);
+    const out: string[] = [];
+    log.setStepWriter((l) => out.push(l));
+    log.step(() => (built++, "saved copy loaded: 4 items, 2 min old"), 0);
+    expect(built).toBe(1);
+    expect(out[0]).toBe(formatStepLine("saved copy loaded: 4 items, 2 min old", 0));
+    expect(out[0]).toMatch(/\] data {2}saved copy loaded/);
+  });
+
+  it("bodies are cut at 4 KB (FR-014)", () => {
+    expect(cutBody("short")).toBe("short");
+    const cut = cutBody("a".repeat(BODY_LIMIT + 10));
+    expect(cut.startsWith("a".repeat(BODY_LIMIT))).toBe(true);
+    expect(cut).toContain("10 more bytes");
+    expect(formatBodyLines({ body: "b", answer: "c" })).toEqual(["  body: b", "  answer: c"]);
+  });
+
+  it("the default log holds no title, name or query value, with or without cache and step lines (FR-016)", async () => {
+    const { gateway } = makeGateway([{ body: { title: "Secret title" } }]);
+    const lines: string[] = [];
+    gateway.log.setWriter((r) => lines.push(formatLogLine(r)));
+    gateway.log.setStepWriter((l) => lines.push(l));
+    await gateway.json({
+      org: "o",
+      method: "GET",
+      path: "/o/_apis/x",
+      apiVersion: "7.1",
+      query: { name: "Secret name" },
+      body: { title: "Secret body" },
+    });
+    gateway.log.cacheHit("details", 0, { source: "disk", ids: 1, path: "workitem" });
+    gateway.log.step(() => "change check: 0 items changed, 0 links changed");
+    expect(lines).toHaveLength(3);
+    const text = lines.join("\n");
+    for (const secret of ["Secret", "secret-token-value-123", "Bearer"])
+      expect(text).not.toContain(secret);
+  });
+
+  it("with bodies on, the body and the answer follow the response line, never a header (FR-014)", async () => {
+    const { gateway } = makeGateway([{ body: { title: "Answer title" } }]);
+    const lines: string[] = [];
+    gateway.log.setWriter((r) => lines.push(formatRequestLine(r)));
+    gateway.log.setDetailWriter((l) => lines.push(...l));
+    await gateway.json({
+      org: "o",
+      method: "POST",
+      path: "/o/_apis/x",
+      apiVersion: "7.1",
+      body: { title: "Body title" },
+    });
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toContain("POST 200");
+    expect(lines[1]).toBe('  body: {"title":"Body title"}');
+    expect(lines[2]).toBe('  answer: {"title":"Answer title"}');
+    expect(lines.join("\n")).not.toContain("secret-token-value-123");
   });
 
   it("detail writes nothing without a detail writer; wantsDetail follows the writer", () => {
@@ -232,11 +320,10 @@ describe("Analytics diagnostics", () => {
     expect(() => log.detail(["x"])).not.toThrow();
   });
 
-  it("an ordinary request writes only its normal line: no detail, no query value, no token", async () => {
+  it("an ordinary request writes only its normal line: no body, no query value, no token", async () => {
     const written: string[] = [];
     const { gateway } = makeGateway([{ body: { value: [] } }]);
     gateway.log.setWriter((r) => written.push(formatRequestLine(r)));
-    gateway.log.setDetailWriter((l) => written.push(...l));
     await gateway.json({
       org: "o",
       method: "GET",
