@@ -130,6 +130,7 @@ export class RequestLog {
   private detailWriter: ((lines: readonly string[]) => void) | undefined;
 
   private readonly records: RequestRecord[] = [];
+  private readonly listeners = new Set<(r: RequestRecord) => void>();
   private readonly totals = new Map<string, FeatureTotals>();
   readonly startedAt: number;
 
@@ -164,8 +165,21 @@ export class RequestLog {
     }
   }
 
+  /** Called with every record, cache hits included (037 usage totals). Returns the way to stop. */
+  onRecord(listener: (r: RequestRecord) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
   add(record: RequestRecord): void {
     this.records.push(record);
+    for (const l of this.listeners) {
+      try {
+        l(record);
+      } catch {
+        // A diagnostic: never fails the request.
+      }
+    }
     if (!record.fromCache && this.writer) {
       try {
         this.writer(record);

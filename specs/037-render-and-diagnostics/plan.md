@@ -76,6 +76,7 @@ type UsageTotals = {
   writtenAt: number;
   minutes: Record<string, Record<string, Count>>; // minute start (epoch ms) → feature → count, last 60
   hours: Record<string, Record<string, Count>>; // hour start → feature → count, last 168
+  costs: Record<string, number>; // minute start → total cost, 7 days, only minutes with cost (the 5-min peak today and over 7 days, summed across windows)
 };
 type Count = { sent: number; failed: number; saved: number; cost: number };
 type PageMessage =

@@ -117,6 +117,12 @@ export class SharedRecords {
     return full;
   }
 
+  /** Atomic write of any JSON value at `path` (its folder is made first); rejects on failure. */
+  async writeJson(path: string, value: unknown): Promise<void> {
+    await this.fs.mkdirp(path.slice(0, Math.max(0, path.lastIndexOf("/"))) || ".");
+    await this.writeAtomic(path, value);
+  }
+
   /** The time until which the organization is throttled, if another window (or this one) said so. */
   async readThrottle(org: string, now: number): Promise<ThrottleRecord | undefined> {
     const r = await this.readJson(this.paths.throttle(org));

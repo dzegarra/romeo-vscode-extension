@@ -161,6 +161,7 @@ import { wireAvatarStore } from "./store/avatarWiring";
 import { AvatarLinks } from "./views/avatarLinks";
 import { personSource } from "./views/personSource";
 import { SharedRecordStore } from "./vscode/sharedRecordStore";
+import { UsageTotalsStore } from "./store/usageTotals";
 import { LIST_KINDS } from "./store/listSnapshot";
 import { ChangeFeeds, FEED_KIND } from "./store/data/changeFeed";
 import { SavedCopyStore } from "./store/data/savedCopy";
@@ -333,11 +334,12 @@ export function activate(context: vscode.ExtensionContext): void {
   // reads, so the command reaches it through this holder (no construction cycle).
   let avatarStore: AvatarStore | undefined;
   let savedCopy: SavedCopyStore | undefined;
+  let usageTotals: UsageTotalsStore | undefined;
   const disk = registerDiskCache(
     context,
     diskCache,
     async () => {
-      await Promise.all([shared.clear(), savedCopy?.clear()]);
+      await Promise.all([shared.clear(), savedCopy?.clear(), usageTotals?.clear()]);
     },
     () => avatarStore?.forget(),
   );
@@ -428,6 +430,20 @@ export function activate(context: vscode.ExtensionContext): void {
   // Answered writes go to the other windows through the shared folder (036/FR-013).
   const windowId = randomBytes(6).toString("hex");
   const sharedDir = path.join(context.globalStorageUri.fsPath, "shared-fetch");
+  // This window's usage totals, written to the shared folder once a minute and on deactivate (037 FR-009).
+  const usage = new UsageTotalsStore({
+    files: shared.usageFiles(),
+    dir: shared.usageDir,
+    window: windowId,
+    orgOf: () => connection.ready?.connection.org,
+  });
+  usageTotals = usage;
+  const usageTimer = setInterval(() => void usage.tick(), 60_000);
+  context.subscriptions.push(
+    { dispose: gateway.log.onRecord((r) => usage.note(r)) },
+    { dispose: () => clearInterval(usageTimer) },
+  );
+  flushUsage = () => usage.flush();
   const writerOf = (org: string) =>
     writerFor(
       org,
@@ -2924,6 +2940,9 @@ export function activate(context: vscode.ExtensionContext): void {
     // Refresh reads everything again, the caches of 002 and 003 included (006 story 1).
     // Show Azure DevOps usage (006 story 3): a read-only Markdown preview of the request log.
     vscode.commands.registerCommand("romeo-azdo.showUsage", async () => {
+      const snapshot = connection.ready
+        ? await usage.read(connection.ready.connection.org).catch(() => undefined)
+        : undefined;
       const content = usageReport({
         ...(connection.ready ? { org: connection.ready.connection.org } : {}),
         now: Date.now(),
@@ -2932,6 +2951,7 @@ export function activate(context: vscode.ExtensionContext): void {
         sinceStart: gateway.log.sinceStart(),
         clock,
         views: viewMeasures.snapshot(),
+        ...(snapshot ? { usage: snapshot } : {}),
         ...(await disk.info().then((info) => (info ? { disk: info } : {}))),
       });
       const doc = await vscode.workspace.openTextDocument({
@@ -3003,6 +3023,11 @@ export function activate(context: vscode.ExtensionContext): void {
 /** Writes the saved copy (036/FR-014); the rest is released through context.subscriptions. */
 let flushSaved: (() => Promise<void>) | undefined;
 
+let flushUsage: (() => Promise<void>) | undefined;
+
 export function deactivate(): Promise<void> {
-  return (flushSaved?.() ?? Promise.resolve()).catch(() => undefined);
+  return Promise.all([flushSaved?.(), flushUsage?.()]).then(
+    () => undefined,
+    () => undefined,
+  );
 }

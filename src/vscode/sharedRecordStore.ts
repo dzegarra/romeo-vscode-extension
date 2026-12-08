@@ -76,7 +76,11 @@ export class SharedRecordStore implements vscode.Disposable {
   private orgWatch: Watch | undefined;
   private watchedOrg: string | undefined;
 
+  /** The folder of the usage totals (037 FR-009), beside the shared records. */
+  readonly usageDir: string;
+
   constructor(globalStorage: string, gateway: PauseHolder) {
+    this.usageDir = path.join(globalStorage, "usage").replace(/\\/g, "/");
     const root = path.join(globalStorage, "shared-fetch");
     this.records = new SharedRecords(nodeFs, root, randomBytes(6).toString("hex"));
     this.fetch = new SharedFetch({
@@ -114,6 +118,21 @@ export class SharedRecordStore implements vscode.Disposable {
       void follower.changed();
     });
     return { seen: (at) => follower.seen(at), dispose: () => this.unwatch(w) };
+  }
+
+  /** The files the usage totals use: the atomic write of the shared record and Node's file system. */
+  usageFiles(): {
+    writeJson(path: string, value: unknown): Promise<void>;
+    readFile(path: string): Promise<string>;
+    listFiles(path: string): Promise<string[]>;
+    rm(path: string): Promise<void>;
+  } {
+    return {
+      writeJson: (p, v) => this.records.writeJson(p, v),
+      readFile: (p) => nodeFs.readFile(p),
+      listFiles: (p) => nodeFs.listFiles(p),
+      rm: (p) => nodeFs.rm(p),
+    };
   }
 
   /** Clear cache (`romeo-azdo.clearCache`, FR-017): the record files; the watched folders stay. */
