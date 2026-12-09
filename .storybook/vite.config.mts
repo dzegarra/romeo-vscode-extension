@@ -8,6 +8,6 @@ export default defineConfig({
   plugins: [reactCompiler()],
   // Found only once the compiled webview code runs: listed so Vite does not re-optimize and reload
   // the browser tests in the middle of a run.
-  optimizeDeps: { include: ["motion/react-sync", "react-compiler-runtime"] },
+  optimizeDeps: { include: ["motion/react-sync"] },
   css: { modules: { generateScopedName: scopedName } },
 });

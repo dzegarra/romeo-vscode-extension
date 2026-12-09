@@ -88,10 +88,8 @@ export interface FilterPanelProps {
 /** The chips of one group. Not a Tab stop (inert) while its fold is closing. */
 function ChipsRegion({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   const present = useIsPresent();
-  // React 18 has no `inert` prop: the attribute goes in as a spread.
-  const inert = present ? {} : { inert: "" };
   return (
-    <div id={id} className={s.chips} role="group" aria-label={label} {...inert}>
+    <div id={id} className={s.chips} role="group" aria-label={label} inert={!present}>
       {children}
     </div>
   );

@@ -35,7 +35,7 @@ export interface CapacityDrag {
   /** The card in the hand and where it would land; none: idle. */
   dragging: { id: number; drop?: PeopleDrop } | undefined;
   /** The card that follows the pointer: the page draws it. */
-  ghost: { ref: RefObject<HTMLDivElement>; title: string; width: number } | undefined;
+  ghost: { ref: RefObject<HTMLDivElement | null>; title: string; width: number } | undefined;
 }
 
 /** The lane and the cell under a point of the screen. */

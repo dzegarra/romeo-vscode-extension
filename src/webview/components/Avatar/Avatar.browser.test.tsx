@@ -7,7 +7,7 @@ import { Avatar } from "./Avatar.tsx";
 import { AvatarFace } from "./AvatarFace.tsx";
 
 const PNG = "data:image/png;base64,AAAA";
-const PNG2 = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+const PNG2 = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 let root: Root | undefined;
 let host: HTMLDivElement | undefined;

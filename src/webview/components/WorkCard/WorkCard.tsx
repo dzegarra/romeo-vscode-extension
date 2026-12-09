@@ -65,12 +65,10 @@ const SKELETON_LINES = [38, 92, 64, 48] as const;
  */
 function Face({ density, children }: { density: CardDensity; children?: ReactNode }) {
   const present = useIsPresent();
-  // React 18 has no `inert` prop: the attribute goes in as a spread.
-  const inert = present ? {} : { inert: "" };
   return (
     <motion.div
       className={cx(s.face, density === "compact" && s.faceCompact, !present && s.leaving)}
-      {...inert}
+      inert={!present}
       aria-hidden={present ? undefined : true}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
