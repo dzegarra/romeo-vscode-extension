@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import { motion } from "motion/react-sync";
 import { useId, useRef, type KeyboardEvent } from "react";
 import { SPRING } from "../../motion.tsx";
 import { cx } from "../cx.ts";

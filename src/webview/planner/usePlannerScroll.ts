@@ -1,6 +1,6 @@
 // The scrolling area of the Release planner: its position as a store, the zoom anchor, the wheel, the drag and the
 // keys, all in days (old `usePlannerScroll`, on days instead of columns).
-import { MotionGlobalConfig } from "motion/react";
+import { MotionGlobalConfig } from "motion/react-sync";
 import { useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { RefObject } from "react";
 import type { Day } from "../../core/planner/dates.ts";

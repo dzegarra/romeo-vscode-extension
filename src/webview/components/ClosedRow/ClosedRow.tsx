@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react-sync";
 import { Children, type ReactNode } from "react";
 import { FOLD } from "../../motion.tsx";
 import { Glyph } from "../icons.tsx";

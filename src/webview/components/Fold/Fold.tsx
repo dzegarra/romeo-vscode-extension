@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react-sync";
 import { type ReactNode, type Ref, useRef } from "react";
 import { CARD_FOLD, CARD_FOLD_INSTANT, CARD_FOLD_REDUCED, FOLD } from "../../motion.tsx";
 import s from "./Fold.module.css";

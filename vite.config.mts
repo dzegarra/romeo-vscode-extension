@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { defineConfig } from "vitest/config";
 import { bundledModules } from "./scripts/bundled-modules-plugin.mts";
+import { reactCompiler } from "./scripts/react-compiler-plugin.mts";
 import { scopedName } from "./design/scripts/cssNames.ts";
 import { playwright } from "@vitest/browser-playwright";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
@@ -23,7 +24,7 @@ process.env["TZ"] = "UTC";
 // The bundle is CommonJS for the Node of VS Code 1.95 (Node 20); `vscode` is
 // provided by the host, Node built-ins stay external, every other dependency is bundled.
 export default defineConfig(({ mode }) => ({
-  plugins: [bundledModules("extension")],
+  plugins: [bundledModules("extension"), reactCompiler()],
   build: {
     ssr: "src/extension.ts",
     outDir: "dist",
@@ -46,6 +47,9 @@ export default defineConfig(({ mode }) => ({
     target: "node",
   },
   css: { modules: { generateScopedName: scopedName } },
+  // Found only once the compiled webview code runs: listed so Vite does not re-optimize and reload
+  // the browser tests in the middle of a run.
+  optimizeDeps: { include: ["motion/react-sync"] },
   test: {
     projects: [
       {

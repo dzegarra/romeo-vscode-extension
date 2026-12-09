@@ -1,7 +1,12 @@
-import { MotionConfig, MotionGlobalConfig, type Transition, type Variants } from "motion/react";
+import {
+  MotionConfig,
+  MotionGlobalConfig,
+  type Transition,
+  type Variants,
+} from "motion/react-sync";
 import type { ReactNode } from "react";
 
-// The motion of every view (Motion, `motion/react`, 004/FR-021): shared timings and presets, and
+// The motion of every view (Motion, `motion/react-sync`, 004/FR-021): shared timings and presets, and
 // the root each page is wrapped in. With reduced motion (the OS setting) Motion keeps only
 // opacity and colour changes. Motion writes its styles through element.style, which the strict
 // CSP of the webviews allows.

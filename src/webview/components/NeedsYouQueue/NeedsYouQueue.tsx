@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react-sync";
 import { Children, type ReactNode } from "react";
 import type { MissingSource, NeedsYouVerb } from "../../protocol.ts";
 import { FOLD } from "../../motion.tsx";

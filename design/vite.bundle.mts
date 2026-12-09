@@ -1,12 +1,14 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import { scopedName } from "./scripts/cssNames.ts";
+import { reactCompiler } from "../scripts/react-compiler-plugin.mts";
 
 // The Boards UI bundle: one classic script assigning `window.BoardsUI`, plus its stylesheet.
 // React stays outside: the design system and the canvas provide React 18 as the global `React`.
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 export default defineConfig({
+  plugins: [reactCompiler()],
   resolve: {
     alias: [{ find: /^react\/jsx-runtime$/, replacement: here("./bundle/jsx-runtime.ts") }],
   },

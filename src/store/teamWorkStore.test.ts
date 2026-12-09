@@ -738,8 +738,11 @@ describe("pull requests (FR-006, FR-008)", () => {
       return closedPr(id);
     };
     r.store.request();
-    await settle();
-    await new Promise((res) => setTimeout(res, 30));
+    // Wait for every read to end, not a fixed time: Windows timers tick every ~15 ms.
+    await vi.waitFor(() => {
+      expect(r.store.snapshot.pullRequests.size).toBe(14);
+      expect(live).toBe(0);
+    });
     expect(r.calls["pr"]).toBe(14);
     expect(peak).toBeLessThanOrEqual(TEAM_IN_FLIGHT);
     expect(peak).toBeGreaterThan(1);

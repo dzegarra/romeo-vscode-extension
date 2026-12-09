@@ -1,5 +1,5 @@
 import { act, useState } from "react";
-import { MotionConfig } from "motion/react";
+import { MotionConfig } from "motion/react-sync";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../../tokens.css";

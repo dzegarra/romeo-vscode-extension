@@ -38,6 +38,21 @@ const config: StorybookConfig = {
     build.chunkSizeWarningLimit = 2000;
     return config;
   },
+  storySorts: [
+    {
+      order: [
+        "Screens",
+        "Primitives",
+        "Layout",
+        "Controls",
+        "Rows",
+        "Cards",
+        "Details",
+        "Markers",
+        "Feedback",
+      ],
+    },
+  ],
 };
 
 export default config;
