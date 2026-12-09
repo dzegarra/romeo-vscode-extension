@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react-sync";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Banner,

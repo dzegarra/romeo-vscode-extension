@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react-sync";
 import { useId, type ReactNode } from "react";
 import { FOLD } from "../../motion.tsx";
 import { Button } from "../Button/Button.tsx";

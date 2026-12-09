@@ -1,4 +1,4 @@
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence } from "motion/react-sync";
 import {
   type KeyboardEvent,
   type MouseEvent,

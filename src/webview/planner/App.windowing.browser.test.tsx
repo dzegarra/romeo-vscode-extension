@@ -1,6 +1,6 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MotionGlobalConfig } from "motion/react";
+import { MotionGlobalConfig } from "motion/react-sync";
 import { afterEach, describe, expect, it } from "vitest";
 import "../tokens.css";
 import "./page.css";

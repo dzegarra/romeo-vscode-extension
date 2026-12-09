@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react-sync";
 import type { CSSProperties } from "react";
 import { layoutMarks, marksAtRest, mergeSpans } from "../../../core/timeline/layout.ts";
 import type { Mark, RowAction, TimelineRow as Row } from "../../../core/timeline/types.ts";

@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react-sync";
 import { useState } from "react";
 import { chipClickMessage, idClickMessage } from "../../../core/cards/actions.ts";
 import type { FoldRow, TaskBranch, WorkItemCardModel } from "../../../core/cards/models.ts";

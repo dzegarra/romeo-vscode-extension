@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react-sync";
 import type { ReactNode } from "react";
 import type { Section } from "../../../core/timeline/types.ts";
 import { FOLD, TRANSITION } from "../../motion.tsx";

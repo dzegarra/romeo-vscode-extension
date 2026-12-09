@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import { motion } from "motion/react-sync";
 import { FOLD } from "../../motion.tsx";
 import { Glyph } from "../icons.tsx";
 import s from "./CleanRow.module.css";

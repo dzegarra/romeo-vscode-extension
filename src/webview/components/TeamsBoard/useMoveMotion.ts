@@ -7,7 +7,7 @@
 // not move at all while the others slide around it. With `fromRoot` the places are
 // measured from `root`, for boxes that change parent (a card given to another person's lane, 035): the slide starts
 // where the box was on the board, whichever parent it is in now.
-import { MotionGlobalConfig } from "motion/react";
+import { MotionGlobalConfig } from "motion/react-sync";
 import { useLayoutEffect, useRef, type RefObject } from "react";
 
 interface Rect {

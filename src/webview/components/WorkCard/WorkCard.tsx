@@ -6,7 +6,7 @@ import {
   useIsPresent,
   useReducedMotion,
   type AnimationPlaybackControls,
-} from "motion/react";
+} from "motion/react-sync";
 import {
   useEffect,
   useLayoutEffect,

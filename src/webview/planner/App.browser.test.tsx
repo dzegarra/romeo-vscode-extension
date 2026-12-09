@@ -1,7 +1,7 @@
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (034)
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MotionGlobalConfig } from "motion/react";
+import { MotionGlobalConfig } from "motion/react-sync";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../tokens.css";
 import "./page.css";

@@ -4,7 +4,19 @@
   "categories": {
     "correctness": "error"
   },
-  "rules": {},
+  "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "motion/react",
+            "message": "Use motion/react-sync: the webviews are single-file builds, and motion/react fetches its layout and drag code with import()."
+          }
+        ]
+      }
+    ]
+  },
   "env": {
     "builtin": true
   },

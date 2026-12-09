@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react-sync";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import type { DayOffSpan, PersonSection as PersonModel } from "../../../core/timeline/types.ts";
 import { FOLD, TRANSITION } from "../../motion.tsx";

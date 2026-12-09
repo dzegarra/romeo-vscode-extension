@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react-sync";
 import { useEffect, useId, useState } from "react";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";

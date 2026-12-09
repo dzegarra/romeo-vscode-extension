@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react-sync";
 import type { KeyboardEvent, MouseEvent, ReactElement } from "react";
 import { PR_ABBREV } from "../../../core/cards/refAbbrev.ts";
 import { teamInitials } from "../../../core/cards/teamInitials.ts";
