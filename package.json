@@ -51,7 +51,7 @@
     "design:build": "node design/scripts/build.ts",
     "design:render": "node design/scripts/render.ts",
     "watch:webview": "vite build -c vite.webview.mts --watch --mode development",
-    "storybook": "storybook dev -p 6006 --no-open",
+    "storybook": "storybook dev -p 6006",
     "storybook:build": "storybook build -o storybook-static",
     "specs:dashboard": "node scripts/spec-dashboard.mjs",
     "check:words": "node --env-file-if-exists=.env scripts/check-words.mjs",
