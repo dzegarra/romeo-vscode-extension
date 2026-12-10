@@ -77,11 +77,11 @@ When the Team Sprint capacities of a shared person differ from what Apply would 
 
 ### User Story 5 - Who takes part in each team sprint (Priority: P2)
 
-Not every member works in every team's sprint: some focus on one team's features, others join a team for a sprint to cover a colleague's days off. In the Capacity planner, each team sprint shows the avatars of the team's members who take no part in it; a click adds the person (this sprint only, or from this sprint on). Work planned for someone who takes no part in that team sprint, member or not, is marked.
+Not every member works in every team's sprint: some focus on one team's features, others join a team for a sprint to cover a colleague's days off. In the Capacity planner, each team sprint's header shows only a count of the people taking part ("5 people"); hovering it opens a popup with their avatars and names, then the team's members not taking part, each with an add button (this sprint only, or from this sprint on). Work planned for someone who takes no part in that team sprint, member or not, is marked.
 
 **Why this priority**: the split is only right if it goes to the teams each person really works in, and Azure DevOps lets work be assigned to anyone.
 
-**Independent Test**: Juan and Pedro members of A and B; Juan has an entry in A's Sprint 2 only: B's Sprint 2 shows Juan's avatar; click, "This sprint only": the next Apply gives B a share of Juan's hours in Sprint 2 only. Assign a Team B Task to Rosa, member of no planner team: the card is marked "Rosa is not a member of Team B" and the header counts it.
+**Independent Test**: Juan and Pedro members of A and B; Juan has an entry in A's Sprint 2 only: B's Sprint 2 reads "1 person" (Pedro); its popup lists Juan under "Not taking part"; add, "This sprint only": the next Apply gives B a share of Juan's hours in Sprint 2 only. Assign a Team B Task to Rosa, member of no planner team: the card is marked "Rosa is not a member of Team B" and the header counts it.
 
 **Acceptance Scenarios**:
 
@@ -135,7 +135,7 @@ Not every member works in every team's sprint: some focus on one team's features
 
 ### Who takes part
 
-- **FR-018**: **Members not taking part**: in the Capacity planner (By team), each team sprint's header shows the avatars of the team's members with no entry in it (FR-004; names on hover; "+N" past 6); on the Shared capacity row, "Team B: not in Sprint 5–6". A click adds the person, **this sprint only** or **from this sprint on** (to the release's end): kept in the screen's edits, written by the next Apply with their share (0 h allowed). **Leave** on the row (a team, from a sprint on) removes their entries from there; their hours go to their other teams.
+- **FR-018**: **People per team sprint** (owner, 2026-12-10: no faces on the board, a 10-sprint × 3-team board would repeat them 30 times): in the Capacity planner (By team), each team sprint's header shows only the count of people taking part in it (FR-004), with a mark when a member has work there but takes no part (FR-019). Hovering or focusing the count opens a popup (it stays open while the pointer is in it; Esc closes): the people taking part (avatar, name, hours per day), then "Not taking part": the team's members with no entry, each with **Add**. On the Shared capacity row, "Team B: not in Sprint 5–6". Add puts the person in, **this sprint only** or **from this sprint on** (to the release's end): kept in the screen's edits, written by the next Apply with their share (0 h allowed). **Leave** on the row (a team, from a sprint on) removes their entries from there; their hours go to their other teams.
 - **FR-019**: **Work assigned outside**: a PBI, Bug or Task whose assignee takes no part in its team sprint is marked on its card (Release and Capacity planners): "Rosa is not a member of Team B", or "Juan has no capacity in Team B · Sprint 3", with **Add <name> to this sprint** (FR-018, a non-member included); the Capacity planner header counts them ("3 items assigned outside"). Their work counts in the assignee's load (035) and in no one's demand: not the team's unassigned work (the members will not do it), not the assignee's demand elsewhere. Once added, it is their demand there.
 
 ### Out of date

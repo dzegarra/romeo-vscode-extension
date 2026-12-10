@@ -44,7 +44,7 @@ src/webview/components/
   DaysOffRanges/                     # new: list and editor of date ranges (if no library piece fits)
   CapacityApplyDialog/               # new: preview, up to date, left out, result with conflicts
   CapacityHeader/                    # + Shared capacity button, Apply…, out-of-date marker, "N items assigned outside"
-  PeopleBoard/                       # + avatar strip of members not taking part, per team sprint header (FR-018)
+  PeopleBoard/                       # + people count per team sprint header, with its popup (FR-018)
   PlanCardItem/                      # + "assigned outside" mark and Add action (FR-019)
 docs/guide/people-and-capacity.md    # + "Shared people and days off" section
 ```
@@ -53,14 +53,14 @@ docs/guide/people-and-capacity.md    # + "Shared people and days off" section
 
 **UI**:
 
-| Component / screen    | Path    | Reference                                       | States                                                                |
-| --------------------- | ------- | ----------------------------------------------- | --------------------------------------------------------------------- |
-| SharedCapacity        | new     | canvas board "045 Shared capacity" (to draw)    | reading, empty, error, proposed, edited, periods, 50% period, warning |
-| DaysOffRanges         | new     | same board                                      | empty, ranges, adding, invalid range, beyond last sprint              |
-| CapacityApplyDialog   | new     | canvas board "045 Apply" (to draw)              | reading, preview, up to date, left out, writing, result, error        |
-| CapacityHeader marker | variant | 035 board "Capacity planner · By team" (header) | hidden, out of date, Off (hidden)                                     |
-| Members strip         | variant | same board (team sprint header), `Avatar`       | none, some, +N, adding (this sprint / from here)                      |
-| Card outside mark     | variant | same board (warning mark), `PlanCardItem`       | not a member, no capacity in sprint, added                            |
+| Component / screen    | Path    | Reference                                                          | States                                                                   |
+| --------------------- | ------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| SharedCapacity        | new     | canvas board "045 Shared capacity" (to draw)                       | reading, empty, error, proposed, edited, periods, 50% period, warning    |
+| DaysOffRanges         | new     | same board                                                         | empty, ranges, adding, invalid range, beyond last sprint                 |
+| CapacityApplyDialog   | new     | canvas board "045 Apply" (to draw)                                 | reading, preview, up to date, left out, writing, result, error           |
+| CapacityHeader marker | variant | 035 board "Capacity planner · By team" (header)                    | hidden, out of date, Off (hidden)                                        |
+| People count + popup  | variant | same board (team sprint header); `Popover`, `Avatar`, `PersonCard` | 0, some, outside-work mark, popup open, adding (this sprint / from here) |
+| Card outside mark     | variant | same board (warning mark), `PlanCardItem`                          | not a member, no capacity in sprint, added                               |
 
 Look for a table, number input, date range picker and dialog in `baby-ui`, then `shadcn`, then `spectrum-ui` before building any (CLAUDE.md); `MoveDialog` and `PeoplePicker` are the in-house candidates to reuse.
 
@@ -127,5 +127,5 @@ type CapacityDiff = {
 3. Pedro at 50% Mar 1 – May 31: sprints inside get his split of 4; the sprint crossing Mar 1 gets its days' average; the row lists three periods.
 4. Juan off Dec 22 – Jan 6 entered once: each crossed sprint of A and C lists its part; removing it removes all parts. A day off in Team A only: warned, copied by Apply.
 5. Change Juan's Development on B's Capacity tab after the preview, confirm: B skipped as conflict, A written. Sprint 3 empty: Sprint 2's totals proposed. Capacity Off: no marker, equal split.
-6. Juan in A's Sprint 2 only: his avatar on B's Sprint 2; add "this sprint only": Apply gives B a share there only; Leave B from Sprint 4: entries gone, hours to A. A Team B Task assigned to Rosa (no planner team): card marked, header counts it, no one's demand changes.
+6. Juan in A's Sprint 2 only: B's Sprint 2 reads "1 person", its popup lists Juan under "Not taking part"; add "this sprint only": Apply gives B a share there only; Leave B from Sprint 4: entries gone, hours to A. A Team B Task assigned to Rosa (no planner team): card marked, header counts it, no one's demand changes.
 7. Agile, CMMI (Discipline), Basic and the inherited project with a custom activity: the screen lists the process's activities (no Activity role: the unassigned activity only), Apply works.
