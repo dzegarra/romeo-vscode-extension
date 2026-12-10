@@ -12,25 +12,26 @@ Builds on [035](../035-people-capacity/spec.md): the Capacity planner panel (035
 
 **Team Sprint capacity**: what the Capacity tab of one team's sprint holds in Azure Boards: per person, capacity per day per activity and own days off; and the team's days off. 4 teams × 4 sprints = 16 Team Sprint capacities.
 
-Owner decisions of 2026-12-10: (1) a shared person's hours are split among their teams **by team demand** for each activity (equal split when no team has any); (2) the split is **written to the Team Sprint capacities** after a preview and a confirmation; (3) one Apply covers the **current and future sprints of the planner's release**, for every planner team; (4) **nothing about people is kept in the extension's settings** (they may be committed to a repository and shared): a person's hours and days off are read from the Team Sprint capacities, and edits are written back there; (5) a missing total is **proposed** from the person's past sprints; (6) days off are **read across teams**, a day off found in some of a person's teams only is warned about and copied to the others; (7) days off are **entered as date ranges**, whatever sprints they cross; the extension cuts them per team sprint.
+Owner decisions of 2026-12-10: (1) a shared person's hours are split among their teams **by demand** for each activity (equal split when there is none); the demand is the work planned in each team's sprint, the supply is the team's members; (2) the split is **written to the Team Sprint capacities** after a preview and a confirmation; (3) one Apply covers the **current and future sprints of the planner's release**, for every planner team; (4) **nothing about people is kept in the extension's settings** (they may be committed to a repository and shared): a person's hours and days off are read from the Team Sprint capacities, and edits are written back there; (5) a missing total is **proposed** from the person's past sprints; (6) days off are **read across teams**, a day off found in some of a person's teams only is warned about and copied to the others; (7) days off are **entered as date ranges**, whatever sprints they cross; the extension cuts them per team sprint. Revised the same day: (8) a person's teams are the planner teams they are a **member** of, not those where they already have capacity; (9) a person's share in a team follows **the work assigned to them there** plus their part of the team's unassigned work, so planning more of Juan's work in Team A moves his hours to A while his total stays; (10) a person's total is not one number: it is a list of **periods** (date ranges, each with hours per activity), so a sprint with more Development and less Architecture, or months at 50%, are entered once.
 
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Split a shared person's hours among their teams (Priority: P1)
 
-In the Capacity planner, the lead opens **Shared capacity**. Each person of the planner teams has a row with their total hours per day per activity across all their teams, read from the Team Sprint capacities (Ann: Design 6, made of A 2 + B 2 + C 2). The lead can change a total. **Apply** shows, per team and sprint, what changes ("Ann · Team A · Sprint 7: Design 2 → 3"); on confirm, the extension writes the Team Sprint capacities and the Capacity planner reads them back.
+In the Capacity planner, the lead opens **Shared capacity**. Each person of the planner teams has a row with their total hours per day per activity across all their teams, read from the Team Sprint capacities (Juan: Development 8, made of A 4 + B 4). The lead can change a total. **Apply** shows, per team and sprint, what changes ("Juan · Team A · Sprint 1: Development 4 → 6"); on confirm, the extension writes the Team Sprint capacities and the Capacity planner reads them back.
 
 **Why this priority**: it removes the per-team, per-sprint trips to the Capacity tab and the mental arithmetic, which is the whole request.
 
-**Independent Test**: test org, Scrum, Ann in Teams A, B, C (same cadence) with Design 2 in each for the next sprint, project in Task hours; that sprint's Design Remaining Work: A 30 h, B 10 h, C 20 h. Apply: the preview lists Ann's Design A 3, B 1, C 2 (total 6 kept); after confirm the Capacity tabs in the web UI show those values; Undo puts 2, 2, 2 back.
+**Independent Test**: test org, Scrum, a new release: Juan and Pedro are members of Teams A and B (same cadence, 3 sprints, nothing on the Capacity tabs), project in Task hours. The lead types Development 8 for each; Apply writes 4 and 4 in every sprint (no demand yet). Then Tasks of Development are assigned to Juan in Sprint 1: 30 h in A, 10 h in B; Apply: Juan's Sprint 1 is A 6, B 2 (total 8 kept), Pedro stays 4 and 4; Undo puts Juan's 4 and 4 back.
 
 **Acceptance Scenarios**:
 
-1. **Given** no team has demand in Design in a sprint, **Then** Ann's 6 h are split equally among her Design teams.
-2. **Given** Ann has no Design capacity in any team for the next sprint but had 6 h in the last sprints, **Then** her row proposes 6 (FR-002), marked as proposed, and Apply writes its split.
-3. **Given** a Team Sprint capacity changed in the web UI after the preview was built, **When** the lead confirms, **Then** it is not written and the result names it as a conflict; the others are written.
-4. **Given** the split equals what Azure DevOps holds, **Then** the preview says "Up to date" and Confirm is off.
-5. **Given** Ann has Design 3 in Team A and 3 in Team B, **Then** her row shows "6 (A 3 · B 3)", so a double entry is visible.
+1. **Given** no team has Development demand in a sprint, **Then** Juan's 8 h are split equally among his teams.
+2. **Given** Team B has 20 h of unassigned Development in Sprint 1 and Juan and Pedro both have Development, **Then** each counts 10 h of it as demand in B (FR-005).
+3. **Given** Juan has no capacity in any team for Sprint 3 but has some in Sprint 2, **Then** his row proposes Sprint 2's totals for Sprint 3 (FR-002), marked as proposed, and Apply writes its split.
+4. **Given** a Team Sprint capacity changed in the web UI after the preview was built, **When** the lead confirms, **Then** it is not written and the result names it as a conflict; the others are written.
+5. **Given** the split equals what Azure DevOps holds, **Then** the preview says "Up to date" and Confirm is off.
+6. **Given** Juan has Development 8 in Team A and 8 in Team B, **Then** his row shows "16 (A 8 · B 8)", so a double entry is visible.
 
 ---
 
@@ -49,42 +50,60 @@ In Shared capacity, each person's days off are listed as date ranges, merged acr
 
 ---
 
-### User Story 3 - See when the split is out of date (Priority: P3)
+### User Story 3 - Availability that changes over time (Priority: P2)
 
-When the Team Sprint capacities of a shared person differ from what Apply would write now (the demand moved, or a day off is in some teams only), the Capacity planner header says "Shared split out of date · Apply…".
+A person's availability is a list of periods. The lead adds a period with a date range and hours per activity: Juan does Development 6 and Architecture 2 from Jan 5 to Feb 13, then Development 8 again; Pedro works at 50% from Mar 1 to May 31 (Development 4). Apply writes each team sprint the values of its days.
+
+**Why this priority**: availability changes (a sprint with more architecture, reduced hours for months), and today each change is one more round of Capacity tabs per team and sprint.
+
+**Independent Test**: Pedro, member of A and B, Development 8; add a period Mar 1 – May 31 with Development 4: after Apply every sprint of A and B inside it has Pedro's Development split from 4; a sprint crossing Mar 1 gets the average of its days (FR-007); the row lists the three periods.
+
+**Acceptance Scenarios**:
+
+1. **Given** a period with a "50%" shortcut, **Then** it holds half the hours of each activity of the period it is cut from, still editable per activity.
+2. **Given** days off inside a period, **Then** they count 0 as anywhere else.
+
+---
+
+### User Story 4 - See when the split is out of date (Priority: P2)
+
+When the Team Sprint capacities of a shared person differ from what Apply would write now (work was assigned or moved, or a day off is in some teams only), the Capacity planner header says "Shared split out of date · Apply…". The extension never writes on its own (constitution III): the marker and one Apply replace the automatic recalculation.
 
 **Why this priority**: the split is right only while its demand holds; the lead needs to know when to apply again.
 
-**Independent Test**: after US1's Apply, move 20 h of Design Tasks from Team A to Team B: the header shows the marker.
+**Independent Test**: after US1's first Apply, assign Juan 30 h of Development Tasks in Team A: the header shows the marker; Apply gives the split of US1.
 
 ### Edge Cases
 
-- Teams with different cadences: the split is made per working day (FR-005).
+- Teams with different cadences: the split is made per working day (FR-006).
 - A team's day off: that team is out of that day's split; the others share the hours.
 - A sprint without dates (API-TEAM-21 (5)) or a projected sprint: left out, the preview names it.
 - A past sprint, or past days of the current one: never written.
-- A person on a team's capacity who is not a member of it (API-TEAM-21 (3)): counted in their total, left as is.
-- A person in one planner team: no split; their total and days off can still be edited from the screen.
+- A person on a team's capacity who is not a member of it (API-TEAM-21 (3)): not counted in their total, left as is; the row names it ("also 2 in Team D, not a member").
+- A period that starts or ends inside a sprint: the sprint gets the average of its days (Azure DevOps keeps one value per sprint), and reads back as a short period of averages.
+- A person in one planner team: no split; their periods and days off can still be edited from the screen.
+- Assigned work above the total in every team: shares stay proportional; 035's meters show who is over.
 - The unassigned activity (no name, API-TEAM-19) is an activity like any other.
 - A planner team whose capacity the lead cannot write: skipped, the result says why.
 - No past capacity and none now: no total, no proposal (II); the lead may type one.
 - Capacity Off (035/FR-004): the screen and Apply still work, with the equal split (no demand read).
+- A member who has no capacity in an activity: not part of that activity's split; their team still counts the activity's unassigned work for the others.
 
 ## Requirements _(mandatory)_
 
 ### Totals, read from Azure DevOps
 
-- **FR-001**: **A person's total** per activity on a working day = the sum of their capacity per day in that activity over the Team Sprint capacities of the planner teams whose sprint covers that day. Shown per person and activity with each team's part; when it varies over the release's remaining sprints, as a range ("4–6") with the parts per sprint on hover.
-- **FR-002**: **Proposal**: where a person has no capacity in any team for a future sprint, their total per activity is the average of their daily totals in their last 3 past sprints (fewer if fewer exist; none: no proposal), marked as proposed until applied. Their activities' teams (FR-004) come from those sprints too.
-- **FR-003**: **Edit**: the lead changes a person's total per activity (from today to the release's end) or adds a team to an activity. Edits are kept in the screen until Apply or Cancel, never in settings (owner decision 4).
-- **FR-004**: **The teams of an activity** for a person: the planner teams where they have capacity in that activity in the release's remaining sprints, else in the sprints used by FR-002, plus those added in the screen.
+- **FR-001**: **A person's total** per activity on a working day = the sum of their capacity per day in that activity over the Team Sprint capacities of the planner teams they are a member of whose sprint covers that day. Consecutive days with the same totals form a **period** (a date range with hours per activity); the row lists the person's periods from today to the release's end, each total with each team's part on hover.
+- **FR-002**: **Proposal**: days where a person has no capacity in any team take the totals of the period before them; with none in the release, the average of their daily totals in their last 3 past sprints (fewer if fewer exist; none: no proposal). Marked as proposed until applied.
+- **FR-003**: **Edit periods**: the lead adds a period (date range, hours per activity; a percentage shortcut fills it from the hours it replaces), changes one's range or hours, or removes one (its days take the period before). A new period overrides the days it covers. Edits are kept in the screen until Apply or Cancel, never in settings (owner decision 4).
+- **FR-004**: **A person's teams**: the planner teams they are a member of (API-PPL-1, read by 032). Every activity in their total is split among all of them.
 
 ### Split
 
-- **FR-005**: **Demand** of a team for an activity in one of its sprints, by the project's mode: Task hours: the Remaining Work of the sprint's Tasks of that Activity, assigned or not (035/FR-007); estimates: the estimates of the sprint's PBIs of that skill, assigned or not (035/FR-008, FR-012); Off: none. Spread evenly over the sprint's working days.
-- **FR-006**: **Split per day**: for each working day from today to the release's end and each activity of a person in more than one team: the teams in play are the activity's teams (FR-004) whose sprint covers the day, where it is a working day and not a team day off. Each gets the total (FR-001, FR-002 or FR-003) × its demand that day ÷ the sum of their demands; when that sum is 0, an equal share. The person's days off count 0.
+- **FR-005**: **A person's demand** in a team sprint for an activity = the work of that activity assigned to them there + the team's unassigned work of that activity ÷ the number of its members with that activity in their total. Work by the project's mode: Task hours: Remaining Work of the sprint's Tasks of that Activity (035/FR-007); estimates: the estimates of the sprint's PBIs of that skill (035/FR-008, FR-012); Off: none. Spread evenly over the sprint's working days.
+- **FR-006**: **Split per day**: for each working day from today to the release's end and each activity of a person in more than one team: the teams in play are the person's teams (FR-004) whose sprint covers the day, where it is a working day and not a team day off. Each gets the day's total (FR-001–FR-003) × the person's demand there that day ÷ the sum of the person's demands in those teams; when that sum is 0, an equal share. The person's days off count 0.
 - **FR-007**: **Value per Team Sprint capacity**: capacity per day for the person and activity = the sum of the team's daily shares over the sprint's working days still to come ÷ their count, rounded to one decimal.
-- **FR-008**: Totals, proposals, split and diff are pure functions of the Team Sprint capacities, the sprints and their working days, the team days off and the demands; tested with the four processes' fixtures (constitution VI).
+- **FR-008**: Totals, periods, proposals, demand, split and diff are pure functions of the Team Sprint capacities, the members, the assigned and unassigned work, the sprints and their working days, the team days off and the demands; tested with the four processes' fixtures (constitution VI).
 
 ### Days off
 
@@ -103,7 +122,7 @@ When the Team Sprint capacities of a shared person differ from what Apply would 
 
 ### UI
 
-- **FR-015**: `[UI:new]` (canvas round, owner approval before code): the Shared capacity screen (totals with team parts, proposals, ranges, warnings, the days-off range editor) and the Apply preview and result. `[UI:variant]`: the header marker in `CapacityHeader`. Library components first (CLAUDE.md order). States: reading, empty (no capacity anywhere), error, proposed, edited, up to date, conflicts.
+- **FR-015**: `[UI:new]` (canvas round, owner approval before code): the Shared capacity screen (periods with hours per activity and team parts, proposals, warnings, the period and days-off range editors) and the Apply preview and result. `[UI:variant]`: the header marker in `CapacityHeader`. Library components first (CLAUDE.md order). States: reading, empty (no capacity anywhere), error, proposed, edited, up to date, conflicts.
 
 ### Request cost
 
@@ -113,15 +132,16 @@ When the Team Sprint capacities of a shared person differ from what Apply would 
 ### Key Entities
 
 - **Team Sprint capacity**: per team and sprint: per person, capacity per day per activity and days off; team days off.
-- **Person's total**: per person, activity and day: sum over teams, or proposed, or edited.
-- **Demand**: per team, sprint and activity, in the mode's unit.
+- **Person's total**: per person, activity and day: sum over their teams, or proposed, or edited; grouped into periods.
+- **Period**: per person, a date range with hours per activity.
+- **Demand**: per person, team sprint and activity: assigned work + share of unassigned, in the mode's unit.
 - **Split**: per person, Team Sprint capacity and activity: capacity per day.
 - **Days off range**: per person, merged across teams; parts per team sprint.
 
 ## Success Criteria _(mandatory)_
 
 - **SC-001**: Setting a shared person's capacity for every team and sprint of a release takes one screen and one confirmation, instead of one Capacity tab visit per team and sprint (16 per person for 4 teams × 4 sprints).
-- **SC-002**: A holiday is entered once, whatever the number of teams and sprints it crosses (8 entries today for 4 teams and 2 sprints).
+- **SC-002**: A holiday or a change of availability (a period at 50%) is entered once, whatever the number of teams and sprints it crosses (8 entries today for 4 teams and 2 sprints).
 - **SC-003**: Apply keeps each person's daily total per activity (within the one-decimal rounding).
 - **SC-004**: No Apply overwrites a value someone changed in Azure DevOps after the preview was built; every Apply can be undone.
 - **SC-005**: No person's hours or days off are stored by the extension.
@@ -131,5 +151,5 @@ When the Team Sprint capacities of a shared person differ from what Apply would 
 
 - 035 is done (its drawer is not needed here).
 - Team days off stay managed in Azure DevOps.
-- Demand in future sprints is often low (Tasks not created yet), so the split there tends to equal shares until planning catches up; applying again later fixes it (US3).
+- Demand in future sprints is often low (Tasks not created yet), so the split there tends to equal shares until planning catches up; applying again later fixes it (US4).
 - Days off in a team's sprints outside the release are read only when a range being edited crosses them.
