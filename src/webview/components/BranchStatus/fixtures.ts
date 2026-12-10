@@ -119,6 +119,8 @@ export const calm = model({
   ]),
 });
 
+export const noRuns = model({ runs: [] });
+
 export const running = model({
   runs: [
     ...calmRuns,
@@ -192,6 +194,11 @@ const release = model({
 export const stacked: BranchAreaView[] = [
   area("repo-web", "example-web", running),
   area("repo-web", "example-web", release),
+];
+
+export const stackedEmpty: BranchAreaView[] = [
+  area("repo-web", "example-web", calm),
+  area("repo-web", "example-web", { ...noRuns, branch: "release/2.5" }),
 ];
 
 export const twoRepositories: BranchAreaView[] = [

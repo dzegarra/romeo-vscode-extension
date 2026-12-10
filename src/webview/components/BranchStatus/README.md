@@ -12,6 +12,7 @@ The area of a watched branch at the top of the sidebar: its state (calm, running
 - Broken: what failed and "Broken by [PR] title (avatar)"; the user's own PR is amber and has no avatar.
 - Running: the step and the expected end, a progress bar of the usual duration while folded.
 - Unfolded: the run going and the one waiting as cards, then the last runs by day, one time scale for all bars, and "All runs in Azure DevOps".
+- A branch read with no run (or that does not exist) is calm with only its head and "No runs yet" (muted): no chart, line or toggle; no siren, badge or lane.
 - Several watched repositories: the repository's name above its areas; one repository has no header.
 
 ## States

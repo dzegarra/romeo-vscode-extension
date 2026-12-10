@@ -502,6 +502,8 @@ export function activate(context: vscode.ExtensionContext): void {
     { dispose: () => saved.dispose() },
     connection.onDidChange(() => {
       const c = connection.ready?.connection;
+      // Watch the shared writes folder from connection on, not from this window's first write (036/FR-013).
+      if (c) writerOf(c.org);
       const id = c ? `${c.org}/${c.project}`.toLowerCase() : "";
       if (!c || id === loadedFor) return;
       loadedFor = id;

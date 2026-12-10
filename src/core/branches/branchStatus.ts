@@ -115,6 +115,8 @@ export interface BranchStatusModel {
   history: BranchRunItem[];
   /** Coverage of the newest green run that has one (Rule DEVELOP-6) */
   coverage?: BranchCoverage;
+  /** The branch was read and has no run: only its head ("No runs yet"), calm, no chart nor line */
+  empty?: boolean;
   /** Green again in the last FIXED_MS: the run that fixed it and how long the branch was red */
   fixed?: { runId: number; at: string; redMs: number };
 }
@@ -431,6 +433,7 @@ export function branchStatus(input: BranchStatusInput): BranchStatusModel {
   return {
     branch: input.branch,
     tone: going || waiting ? "running" : "calm",
+    ...(builds.length === 0 ? { empty: true } : {}),
     going,
     waiting,
     history,
@@ -495,7 +498,9 @@ export function branchTexts(model: BranchStatusModel, now: Date, clock: Clock): 
   const last = model.history.at(0);
   const red = model.tone === "broken" || model.tone === "mine";
   let state = "✓ green";
-  if (red) {
+  if (model.empty) {
+    state = "No runs yet";
+  } else if (red) {
     const since = ms(model.broken?.since);
     state = Number.isNaN(since)
       ? "✗ broken"

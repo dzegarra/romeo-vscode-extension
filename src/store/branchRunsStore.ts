@@ -93,7 +93,7 @@ export interface BranchSnapshot {
   branch: string;
   isBase: boolean;
   status: "known" | "unknown";
-  /** Newest first; empty with `known`: no run, so no area. */
+  /** Newest first; empty with `known`: no run (an area with only "No runs yet", no lane, no badge). */
   runs: Run[];
   health: BranchHealth;
   /** The merges of the runs read, newest first. */
