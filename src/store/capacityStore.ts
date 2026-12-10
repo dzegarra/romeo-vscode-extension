@@ -22,6 +22,8 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 /** Requests in flight at once (TEAM-7). */
 export const CAPACITY_IN_FLIGHT = 6;
+/** Past sprints read per team for a proposal (045/FR-016). */
+export const PAST_SPRINTS = 3;
 
 export interface PageRead {
   capacity?: CapacityAnswer;
@@ -161,6 +163,44 @@ export class CapacityStore {
     if (r.items) jobs.push(this.readItems(r, base, r.items, out));
     await Promise.all(jobs);
     return out;
+  }
+
+  /**
+   * Past sprints' Team Sprint capacities (045/FR-016): the last 3 of `sprintIds` (oldest first), 1 request
+   * each, kept a day, only when called. A sprint that could not be read is absent (II).
+   */
+  async readPast(
+    r: Pick<CapacityRequest, "org" | "project" | "projectId">,
+    teamId: string,
+    sprintIds: readonly string[],
+  ): Promise<Map<string, CapacityAnswer>> {
+    const out = new Map<string, CapacityAnswer>();
+    const base = `${r.org}/${r.project}`.toLowerCase();
+    await Promise.all(
+      sprintIds.slice(-PAST_SPRINTS).map(async (id) => {
+        try {
+          const c = await this.keep(`${base}/past/${teamId}/${id}`, DAY_MS, () =>
+            this.limited(() => teamCapacity(this.gateway, r.org, r.projectId, teamId, id)),
+          );
+          out.set(id, c);
+        } catch (e) {
+          if (isNotFound(e)) out.set(id, { teamMembers: [] });
+        }
+      }),
+    );
+    return out;
+  }
+
+  /**
+   * One Team Sprint capacity and its team days off, read again now, bypassing (and not feeding) the cache
+   * (045/FR-012). A part that could not be read is absent.
+   */
+  readFresh(
+    r: Pick<CapacityRequest, "org" | "project" | "projectId">,
+    teamId: string,
+    sprintId: string,
+  ): Promise<PageRead> {
+    return this.page(r as CapacityRequest, { id: teamId } as CapacityTeam, sprintId);
   }
 
   /** A held answer, or `load()`; a failure is not held. */

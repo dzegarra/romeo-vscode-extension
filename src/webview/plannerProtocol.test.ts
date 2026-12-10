@@ -275,3 +275,29 @@ describe("skillValues (035/FR-020)", () => {
     ).toBeUndefined();
   });
 });
+
+describe("Shared capacity messages (045)", () => {
+  const edits = {
+    periods: { ana: [{ start: "2026-12-14", end: "2026-12-25", hours: { Dev: 4 } }] },
+    daysOff: { ana: [{ start: "2026-12-22", end: "2027-01-06" }] },
+    join: [{ personId: "ana", teamId: "B", fromSprintId: "s2", onlyThis: true }],
+    leave: [],
+  };
+  it("accepts well-formed messages", () => {
+    expect(parsePlannerMessage({ type: "sharedNeeded", past: true })).toEqual({
+      type: "sharedNeeded",
+      past: true,
+    });
+    expect(parsePlannerMessage({ type: "applyShared", edits })).toEqual({
+      type: "applyShared",
+      edits,
+    });
+    expect(parsePlannerMessage({ type: "confirmApply" })).toEqual({ type: "confirmApply" });
+    expect(parsePlannerMessage({ type: "cancelApply" })).toEqual({ type: "cancelApply" });
+  });
+  it("refuses edits of the wrong shape", () => {
+    expect(parsePlannerMessage({ type: "applyShared", edits: { periods: 1 } })).toBeUndefined();
+    const bad = { ...edits, daysOff: { ana: [{ start: "x", end: "y" }] } };
+    expect(parsePlannerMessage({ type: "applyShared", edits: bad })).toBeUndefined();
+  });
+});

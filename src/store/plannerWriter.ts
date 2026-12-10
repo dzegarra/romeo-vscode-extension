@@ -252,6 +252,17 @@ export class PlannerWriter {
     return this.deps.storage.get<ChangeLog>(CHANGES_KEY) ?? {};
   }
 
+  /** A group written by something else (Shared capacity, 045): recorded in the log of the release on screen. */
+  async record(group: ChangeGroup): Promise<void> {
+    const release = this.deps.plan()?.release;
+    if (release) await this.save(releaseKeyOf(release), group);
+  }
+
+  /** A group of the release on screen, by id. */
+  groupById(id: string): ChangeGroup | undefined {
+    return this.changes().find((g) => g.id === id);
+  }
+
   private async save(key: string, group: ChangeGroup): Promise<void> {
     await this.deps.storage.update(
       CHANGES_KEY,

@@ -1,3 +1,4 @@
+import { isAzdoError } from "../errors";
 import type { Gateway } from "../gateway";
 import type {
   BacklogConfiguration,
@@ -104,6 +105,51 @@ export function teamCapacity(
     path: `${teamPath(project, team)}/teamsettings/iterations/${enc(iterationId)}/capacities`,
     apiVersion: "7.1",
   });
+}
+
+/** One person's entry of the Capacity page (API-TEAM-19 shape). */
+export type MemberCapacity = CapacityAnswer["teamMembers"][number];
+
+/**
+ * Writes one person's capacity and days off in a sprint (API-TEAM-23). `activities` is the FULL
+ * list (it replaces the person's list) and must not be empty: the server answers 400 to `[]`, so
+ * it is refused here without a request. `daysOff` replaces the person's days off (`end` inclusive;
+ * `[]` clears them). Without team write permission the server answers 500 `TF400491`: see
+ * `isNoTeamWritePermission`. Returns the person's entry as saved.
+ */
+export function updateMemberCapacity(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  team: string,
+  iterationId: string,
+  identityId: string,
+  capacity: {
+    activities: { name: string; capacityPerDay: number }[];
+    daysOff: { start: string; end: string }[];
+  },
+): Promise<MemberCapacity> {
+  if (capacity.activities.length === 0) {
+    return Promise.reject(
+      new Error("The activities list must not be empty (the server refuses it)."),
+    );
+  }
+  return gateway.json({
+    org,
+    method: "PATCH",
+    path: `${teamPath(project, team)}/teamsettings/iterations/${enc(iterationId)}/capacities/${enc(identityId)}`,
+    apiVersion: "7.1",
+    body: { activities: capacity.activities, daysOff: capacity.daysOff },
+  });
+}
+
+/** A write refused for lack of team write permission: a 500 `TeamSecurityException` (TF400491). */
+export function isNoTeamWritePermission(e: unknown): boolean {
+  return (
+    isAzdoError(e, "http") &&
+    e.status === 500 &&
+    (e.typeKey === "TeamSecurityException" || /TF400491/.test(e.message))
+  );
 }
 
 /** Card settings of a backlog level's board: field reference names shown on a card, per type name. */

@@ -282,6 +282,29 @@ const typeOf = (w: WorkItem): string => {
 };
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
+/** What Shared capacity reads of the plan on screen (`PlannerStore.sharedBase`). */
+export interface SharedBase {
+  request: { org: string; project: string; projectId: string };
+  today: Day;
+  /** The release's team sprints still running; a projected one or one with no Capacity id carries `leftOut`. */
+  sprints: {
+    teamId: string;
+    teamName: string;
+    sprintId: string;
+    name: string;
+    path: string;
+    start: Day;
+    end: Day;
+    workingDays: string[];
+    leftOut?: "projected" | "noSprint";
+  }[];
+  /** The last past sprints of each team (their Capacity ids exist). */
+  past: SharedBase["sprints"];
+  itemsOf: (team: string, sprintPath: string) => LoadItem[];
+  demandKind?: string;
+  personName: (key: string) => string;
+}
+
 export class PlannerStore {
   private readonly changed = new Emitter<PlannerChange>();
   readonly onDidChange = this.changed.event;
@@ -337,6 +360,65 @@ export class PlannerStore {
     if (this.capacityBusy === busy) return;
     this.capacityBusy = busy;
     this.changed.fire({ kind: "capacityLoading" });
+  }
+
+  /** The capacity reads (045): the same store the capacity build uses, so held pages are shared. */
+  get capacityStore(): CapacityStore {
+    return this.people;
+  }
+
+  /**
+   * What Shared capacity needs of the plan (045): the connection's scope, the release's team sprints with their
+   * Capacity ids, the past ones (the last 3 per team) and the work by team sprint, from the loads already built for
+   * the meters. Undefined: not connected, no plan, or the mode is Off (no loads: an equal split is still possible).
+   */
+  sharedBase(): SharedBase | undefined {
+    const c = this.deps.connection();
+    const b = this.built;
+    if (!c || !b) return undefined;
+    const today = (this.deps.today ?? (() => dayOfDate(new Date())))();
+    const sprints: SharedBase["sprints"] = [];
+    const past: SharedBase["past"] = [];
+    for (const t of b.teams) {
+      const info = b.people.find((p) => p.name === t.name);
+      if (!info) continue;
+      const idOf = (path: string) =>
+        info.sprints.find((x) => x.path.toLowerCase() === path.toLowerCase())?.id;
+      const row = (s: TeamSprint, id: string) => ({
+        teamId: info.id,
+        teamName: t.name,
+        sprintId: id,
+        name: s.name,
+        path: s.path,
+        start: s.start,
+        end: s.end,
+        workingDays: info.workingDays,
+      });
+      for (const s of sprintsInRelease(b.release, t.sprints)) {
+        const id = idOf(s.path);
+        if (s.projected) sprints.push({ ...row(s, id ?? ""), leftOut: "projected" });
+        else if (!id) sprints.push({ ...row(s, ""), leftOut: "noSprint" });
+        else if (s.end >= today) sprints.push(row(s, id));
+      }
+      for (const s of lastPastSprints(t.sprints, today, 3)) {
+        const id = idOf(s.path);
+        if (id) past.push(row(s, id));
+      }
+    }
+    const loads = this.capacityData?.loads ?? [];
+    const names = new Map((this.capacityData?.people ?? []).map((p) => [p.key, p.name]));
+    return {
+      request: { org: c.org, project: c.project, projectId: c.projectId },
+      today,
+      sprints,
+      past,
+      itemsOf: (team, path) =>
+        loads
+          .filter((l) => l.team === team && l.sprint.toLowerCase() === path.toLowerCase())
+          .map((l) => l.item),
+      ...(this.capacityData?.mode ? { demandKind: this.capacityData.mode } : {}),
+      personName: (key) => names.get(key) ?? key,
+    };
   }
 
   /** What People and the drawer draw; undefined until asked for (`setCapacityNeeded`). */

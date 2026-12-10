@@ -30,6 +30,7 @@ import {
   type PlannerHostMessage,
   type PlannerModel,
   type PlannerMessage,
+  type SharedEdits,
 } from "../webview/plannerProtocol";
 
 // The Release planner's panel (032): ONE reused editor tab, opened by `romeo-azdo.planner.open`. It
@@ -397,6 +398,17 @@ export interface PlannerWriterLike {
   cancelSync?(): void;
 }
 
+/** What the Shared capacity messages need (`store/sharedCapacity.ts`); the answers are posted by it. */
+export interface SharedCapacityLike {
+  data(past: boolean): Promise<void>;
+  preview(edits: SharedEdits): Promise<void>;
+  confirm(): Promise<void>;
+  cancel(): void;
+  /** Whether the group holds capacity lines: its Undo is `undo`, not the writer's. */
+  owns(groupId: string): boolean;
+  undo(groupId: string): Promise<void>;
+}
+
 /** What the feature messages need from the editor (supplied by `plannerPanelHost.ts`). */
 export interface PlannerFeatureDeps {
   store: Pick<
@@ -423,6 +435,8 @@ export interface PlannerFeatureDeps {
   ) => Promise<Release | undefined>;
   /** The writes of the page (drop, confirm, cancel, undo); absent: they are ignored. */
   writer?: PlannerWriterLike;
+  /** Shared capacity (045): the screen's data and Apply. Not the plan lock's: they are capacity writes. */
+  shared?: SharedCapacityLike;
   setEpicColour: (id: number, colour: string) => PromiseLike<void> | void;
   openItem: (id: number) => PromiseLike<unknown> | void;
 }
@@ -596,7 +610,17 @@ export function plannerFeatureHandler(
         deps.writer?.cancel();
         return;
       case "undo":
+        if (deps.shared?.owns(m.group)) return deps.shared.undo(m.group);
         return deps.writer?.undo(m.group);
+      case "sharedNeeded":
+        return deps.shared?.data(m.past);
+      case "applyShared":
+        return deps.shared?.preview(m.edits);
+      case "confirmApply":
+        return deps.shared?.confirm();
+      case "cancelApply":
+        deps.shared?.cancel();
+        return;
       case "syncDates":
         return deps.writer?.syncDates?.();
       case "confirmSync":

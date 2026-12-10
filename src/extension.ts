@@ -110,6 +110,8 @@ import { registerTimelineCommand } from "./commands/timeline";
 import { PlannerStore } from "./store/plannerStore";
 import { samePath } from "./core/sprints/paths";
 import { PlannerWriter } from "./store/plannerWriter";
+import { CapacityWriter } from "./store/capacityWriter";
+import { SharedCapacity } from "./store/sharedCapacity";
 import {
   PlannerPanel,
   plannerFeatureHandler,
@@ -1947,9 +1949,22 @@ export function activate(context: vscode.ExtensionContext): void {
       else for (const panel of [plannerPanel, capacityPanel]) panel.send(m);
     },
   });
+  // Shared capacity (045): its writes are Team Sprint capacity writes, apart from the plan lock.
+  const sharedCapacity = new SharedCapacity({
+    base: () => plannerStore.sharedBase(),
+    store: plannerStore.capacityStore,
+    writer: new CapacityWriter(gateway, plannerStore.capacityStore),
+    record: (group) => plannerWriter.record(group),
+    group: (id) => plannerWriter.groupById(id),
+    post: (m) => {
+      plannerPanel.send(m);
+      capacityPanel.send(m);
+    },
+  });
   const plannerFeatures = plannerFeatureHandler({
     store: plannerStore,
     writer: plannerWriter,
+    shared: sharedCapacity,
     post: (m) => {
       plannerPanel.send(m);
       capacityPanel.send(m);

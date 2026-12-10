@@ -5,6 +5,7 @@ import type { CapacityData, PlanSnapshot, PlannerHostMessage } from "../webview/
 import type { PlannerState } from "../store/plannerStore";
 import {
   NOT_ON_BOARD,
+  isWrite,
   PlannerPanel,
   plannerFeatureHandler,
   plannerFooter,
@@ -430,6 +431,67 @@ describe("plannerFeatureHandler", () => {
         ok: false,
         reason: "denied",
       });
+    });
+  });
+
+  describe("Shared capacity messages (045)", () => {
+    const shared = () => ({
+      data: vi.fn(async () => undefined),
+      preview: vi.fn(async () => undefined),
+      confirm: vi.fn(async () => undefined),
+      cancel: vi.fn(),
+      owns: vi.fn((id: string) => id === "cap"),
+      undo: vi.fn(async () => undefined),
+    });
+    const setup = () => {
+      const sh = shared();
+      const writer = { undo: vi.fn(async () => undefined) };
+      const run = plannerFeatureHandler({
+        store: { state: {} } as never,
+        pickRelease: () => Promise.resolve(undefined),
+        setEpicColour: () => undefined,
+        openItem: () => undefined,
+        shared: sh,
+        writer: writer as never,
+      });
+      return { run, sh, writer };
+    };
+    const edits = { periods: {}, daysOff: {}, join: [], leave: [] };
+
+    it("routes the screen's messages to the shared handler", async () => {
+      const t = setup();
+      await t.run({ type: "sharedNeeded", past: true });
+      await t.run({ type: "applyShared", edits });
+      await t.run({ type: "confirmApply" });
+      await t.run({ type: "cancelApply" });
+      expect(t.sh.data).toHaveBeenCalledWith(true);
+      expect(t.sh.preview).toHaveBeenCalledWith(edits);
+      expect(t.sh.confirm).toHaveBeenCalled();
+      expect(t.sh.cancel).toHaveBeenCalled();
+    });
+
+    it("undoes a capacity group through the shared handler, a work item group through the writer", async () => {
+      const t = setup();
+      await t.run({ type: "undo", group: "cap" });
+      await t.run({ type: "undo", group: "wi" });
+      expect(t.sh.undo).toHaveBeenCalledWith("cap");
+      expect(t.writer.undo).toHaveBeenCalledTimes(1);
+      expect(t.writer.undo).toHaveBeenCalledWith("wi");
+    });
+
+    it("ignores them when there is no shared handler", async () => {
+      const run = plannerFeatureHandler({
+        store: { state: {} } as never,
+        pickRelease: () => Promise.resolve(undefined),
+        setEpicColour: () => undefined,
+        openItem: () => undefined,
+      });
+      await expect(run({ type: "confirmApply" })).resolves.toBeUndefined();
+    });
+
+    it("applies are not plan writes: no lock", () => {
+      expect(isWrite({ type: "confirmApply" })).toBe(false);
+      expect(isWrite({ type: "applyShared", edits })).toBe(false);
     });
   });
 

@@ -185,6 +185,26 @@ describe("CapacityStore (035/FR-023)", () => {
     expect(t.batches.map((b) => b.ids)).toEqual([[1, 2], [3]]);
   });
 
+  it("past sprints: the last 3, kept a day; fresh bypasses the cache", async () => {
+    const t = setup();
+    const r = { org: "o", project: "P", projectId: "pid" };
+    const past = await t.store.readPast(r, "a", ["p0", "p1", "p2", "p3"]);
+    expect([...past.keys()].sort()).toEqual(["p1", "p2", "p3"]);
+    expect(t.calls).toHaveLength(3);
+    t.advance(HOUR + 1);
+    await t.store.readPast(r, "a", ["p0", "p1", "p2", "p3"]);
+    expect(t.calls).toHaveLength(3);
+    t.advance(24 * HOUR);
+    await t.store.readPast(r, "a", ["p3"]);
+    expect(t.calls).toHaveLength(4);
+    await t.store.read(t.base({ teams: [{ ...t.base().teams[0]!, pages: [{ id: "s2" }] }] }));
+    const before = t.calls.length;
+    const fresh = await t.store.readFresh(r, "a", "s2");
+    expect(t.calls).toHaveLength(before + 2);
+    expect(fresh.capacity?.teamMembers.length).toBeGreaterThan(0);
+    expect(fresh.teamDaysOff).toEqual([]);
+  });
+
   it("asks nothing when the request names nothing", async () => {
     const t = setup();
     await t.store.read(t.base({ teams: [] }));

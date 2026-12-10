@@ -1,0 +1,120 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { makeGateway, sentBody } from "../../test/support/fakeGateway";
+import { parseDay } from "../core/planner/dates";
+import type { ChangeGroup, PlannerHostMessage } from "../webview/plannerProtocol";
+import { resetRegistry } from "./data/dataLayer";
+import { CapacityStore } from "./capacityStore";
+import { CapacityWriter } from "./capacityWriter";
+import { SharedCapacity } from "./sharedCapacity";
+import type { SharedBase } from "./plannerStore";
+
+beforeEach(resetRegistry);
+
+function setup() {
+  const state: Record<string, { name: string; capacityPerDay: number }[]> = {
+    ana: [{ name: "Dev", capacityPerDay: 2 }],
+  };
+  const patched: string[] = [];
+  const { gateway } = makeGateway((url, init) => {
+    const path = url.pathname;
+    if (path.endsWith("/teamdaysoff")) return { body: { daysOff: [] } };
+    if (init.method === "PATCH") {
+      const person = path.split("/").pop() ?? "";
+      state[person] = sentBody<{ activities: { name: string; capacityPerDay: number }[] }>(
+        init,
+      ).activities;
+      patched.push(person);
+      return { body: {} };
+    }
+    return {
+      body: {
+        teamMembers: Object.entries(state).map(([id, activities]) => ({
+          teamMember: { id },
+          activities,
+          daysOff: [],
+        })),
+      },
+    };
+  });
+  const store = new CapacityStore(gateway);
+  const groups: ChangeGroup[] = [];
+  const posted: PlannerHostMessage[] = [];
+  const base: SharedBase = {
+    request: { org: "o", project: "P", projectId: "pid" },
+    today: parseDay("2026-12-14")!,
+    sprints: [
+      {
+        teamId: "A",
+        teamName: "Team A",
+        sprintId: "s1",
+        name: "Sprint 1",
+        path: "P\\Sprint 1",
+        start: parseDay("2026-12-14")!,
+        end: parseDay("2026-12-25")!,
+        workingDays: ["monday", "tuesday", "wednesday", "thursday", "friday"],
+      },
+    ],
+    past: [],
+    itemsOf: () => [],
+    personName: (k) => k,
+  };
+  const shared = new SharedCapacity({
+    base: () => base,
+    store,
+    writer: new CapacityWriter(gateway, store, { now: () => 5, newId: () => "g" }),
+    record: (g) => {
+      const i = groups.findIndex((x) => x.id === g.id);
+      if (i >= 0) groups[i] = g;
+      else groups.push(g);
+      return Promise.resolve();
+    },
+    group: (id) => groups.find((g) => g.id === id),
+    post: (m) => posted.push(m),
+  });
+  return { shared, posted, groups, patched, state };
+}
+
+const edits = {
+  periods: { ana: [{ start: "2026-12-14", end: "2026-12-25", hours: { Dev: 5 } }] },
+  daysOff: {},
+  join: [],
+  leave: [],
+};
+
+describe("SharedCapacity (045)", () => {
+  it("sharedNeeded answers sharedData with the sprint's capacity", async () => {
+    const t = setup();
+    await t.shared.data(false);
+    const m = t.posted[0];
+    expect(m).toMatchObject({ type: "sharedData", sprints: [{ sprintId: "s1" }] });
+    expect(m?.type === "sharedData" && m.capacities[0]?.people["ana"]?.activities).toEqual({
+      Dev: 2,
+    });
+  });
+
+  it("previews without writing, confirm writes, records the group and answers; undo restores", async () => {
+    const t = setup();
+    await t.shared.preview(edits);
+    const preview = t.posted.find((m) => m.type === "applyPreview");
+    expect(preview).toBeDefined();
+    expect(t.patched).toEqual([]);
+    await t.shared.confirm();
+    const result = t.posted.find((m) => m.type === "applyResult");
+    expect(result?.type === "applyResult" && result.written.length).toBe(1);
+    expect(t.state["ana"]).toEqual([{ name: "Dev", capacityPerDay: 5 }]);
+    expect(t.groups).toHaveLength(1);
+    expect(t.shared.owns("g")).toBe(true);
+    await t.shared.undo("g");
+    expect(t.state["ana"]).toEqual([{ name: "Dev", capacityPerDay: 2 }]);
+    expect(t.groups[0]?.state).toBe("undone");
+  });
+
+  it("cancel drops the preview: confirm then does nothing", async () => {
+    const t = setup();
+    await t.shared.preview(edits);
+    t.shared.cancel();
+    await t.shared.confirm();
+    expect(t.patched).toEqual([]);
+    expect(t.posted.some((m) => m.type === "applyResult")).toBe(false);
+  });
+});

@@ -6,14 +6,14 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Verify on the test org (dzegarra.visualstudio.com, free to write) the plan's constitution V items (a)–(h) = FR-017; record the answers in docs/azure-devops-api.md (new API-TEAM-22). Blocks every write task (T012, T014).
+- [x] T001 Verify on the test org (dzegarra.visualstudio.com, free to write) the plan's constitution V items (a)–(h) = FR-017; record the answers in docs/azure-devops-api.md (new API-TEAM-23). Blocks every write task (T012, T014).
 
 ## Phase 2: Foundational
 
-- [ ] T002 [P] Add `updateMemberCapacity` (PATCH `…/capacities/{identityId}`, full activity list + daysOff) in src/azdo/endpoints/work.ts with a test against recorded answers; shape per T001.
-- [ ] T003 [P] Extend src/store/capacityStore.ts: past sprints' capacities (last 3 per team, kept a day, only on demand, FR-016) and a fresh (cache-bypassing) read of one Team Sprint capacity; tests.
-- [ ] T004 [P] Create src/core/planner/people/participation.ts: who takes part per team sprint (FR-004), members not taking part, join/leave edits, work assigned outside (FR-019); tests with 032's four-process fixtures.
-- [ ] T005 Create src/core/planner/people/sharedSplit.ts part 1: totals and periods (FR-001), proposals (FR-002), period edits (FR-003); tests (include 50% period crossing a sprint, two-cadence case). Uses T004.
+- [x] T002 [P] Add `updateMemberCapacity` (PATCH `…/capacities/{identityId}`, full activity list + daysOff) in src/azdo/endpoints/work.ts with a test against recorded answers; shape per T001.
+- [x] T003 [P] Extend src/store/capacityStore.ts: past sprints' capacities (last 3 per team, kept a day, only on demand, FR-016) and a fresh (cache-bypassing) read of one Team Sprint capacity; tests.
+- [x] T004 [P] Create src/core/planner/people/participation.ts: who takes part per team sprint (FR-004), members not taking part, join/leave edits, work assigned outside (FR-019); tests with 032's four-process fixtures.
+- [x] T005 Create src/core/planner/people/sharedSplit.ts part 1: totals and periods (FR-001), proposals (FR-002), period edits (FR-003); tests (include 50% period crossing a sprint, two-cadence case). Uses T004.
 
 **Checkpoint**: reads, endpoint and pure totals ready.
 
@@ -22,9 +22,9 @@
 **Goal**: totals per person, per-person demand split, preview, confirmed write, Changes group, Undo.
 **Independent Test**: plan Check 1, 2 and 5.
 
-- [ ] T006 [US1] sharedSplit.ts part 2: per-person demand (FR-005, reusing 035's load per assignee and mode), split per day (FR-006), value per Team Sprint capacity (FR-007), diff with leftOut reasons (FR-011); tests: equal split with no demand, Juan 6/2 case, team day off, Capacity Off equal split, activity with no hours.
-- [ ] T007 [US1] Create src/store/capacityWriter.ts: Apply run (fresh reads, preview, per-write re-read with conflict skip, 6 in flight, FR-011, FR-012, Changes group); add capacity lines to `ChangeLine` in src/webview/plannerProtocol.ts and Undo in src/core/planner/undo.ts (FR-013); tests incl. conflict and partial group. Needs T002, T003, T006.
-- [ ] T008 [US1] Messages `sharedNeeded`/`sharedData`/`applyShared`/`applyPreview`/`confirmApply`/`cancelApply`/`applyResult` in src/webview/plannerProtocol.ts and src/views/plannerPanel.ts; host test for the handling.
+- [x] T006 [US1] sharedSplit.ts part 2: per-person demand (FR-005, reusing 035's load per assignee and mode), split per day (FR-006), value per Team Sprint capacity (FR-007), diff with leftOut reasons (FR-011); tests: equal split with no demand, Juan 6/2 case, team day off, Capacity Off equal split, activity with no hours.
+- [x] T007 [US1] Create src/store/capacityWriter.ts: Apply run (fresh reads, preview, per-write re-read with conflict skip, 6 in flight, FR-011, FR-012, Changes group); add capacity lines to `ChangeLine` in src/webview/plannerProtocol.ts and Undo in src/core/planner/undo.ts (FR-013); tests incl. conflict and partial group. Needs T002, T003, T006.
+- [x] T008 [US1] Messages `sharedNeeded`/`sharedData`/`applyShared`/`applyPreview`/`confirmApply`/`cancelApply`/`applyResult` in src/webview/plannerProtocol.ts and src/views/plannerPanel.ts; host test for the handling.
 - [ ] T009 [US1] [UI:new] Design "045 Shared capacity" (periods, team parts on hover, proposals, warnings, period and days-off editors; states per plan UI table) and "045 Apply" (preview, up to date, left out, writing, result with conflicts) with `/ui-design`; owner approves; record the boards and canvas links here.
 - [ ] T010 [US1] [UI:new] Implement SharedCapacity (src/webview/components/SharedCapacity/) and CapacityApplyDialog (src/webview/components/CapacityApplyDialog/) per T009; look in baby-ui, shadcn, spectrum-ui first (table, number input, dialog; reuse `MoveDialog`/`PeoplePicker` if they fit); stories for every state; host them in src/webview/planner/ with the Shared capacity and Apply… buttons in CapacityHeader. Reference: T009 boards. Self-check: ui-check
 
