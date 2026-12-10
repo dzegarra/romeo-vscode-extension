@@ -13,8 +13,10 @@ import {
   brokenByMe,
   calm,
   fixed,
+  noRuns,
   running,
   stacked,
+  stackedEmpty,
   twoRepositories,
 } from "./fixtures.ts";
 
@@ -53,6 +55,8 @@ function Toggling(args: BranchStatusProps) {
 }
 
 export const Calm: Story = { render: (args) => <Toggling {...args} /> };
+/** Read, but no run (or the branch does not exist): only the head, calm and muted. */
+export const NoRunsYet: Story = { args: { status: noRuns } };
 export const Running: Story = {
   args: { status: running },
   render: (args) => <Toggling {...args} />,
@@ -100,6 +104,8 @@ function Areas({ areas, open = [] }: { areas: typeof stacked; open?: number[] })
 
 /** Two branches of one repository: stacked, no repository name. */
 export const TwoAreasStacked: Story = { render: () => <Areas areas={stacked} /> };
+/** A branch with runs above a branch with none. */
+export const AreaWithoutRuns: Story = { render: () => <Areas areas={stackedEmpty} /> };
 /** Two repositories: the name of each above its areas. */
 export const TwoRepositories: Story = { render: () => <Areas areas={twoRepositories} /> };
 

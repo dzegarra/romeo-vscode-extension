@@ -74,7 +74,7 @@ describe("branchAreasMessage (024 T009)", () => {
     expect(m.siren).toBe(false);
   });
 
-  it("leaves out an unknown branch and one without runs", () => {
+  it("leaves out an unknown branch; a branch read without runs is an empty, calm area", () => {
     const m = branchAreasMessage(
       [
         snapshot("a", "main", [], { status: "unknown" }),
@@ -84,7 +84,10 @@ describe("branchAreasMessage (024 T009)", () => {
       ctx(),
       true,
     );
-    expect(m.areas.map((a) => a.branch)).toEqual(["x"]);
+    expect(m.areas.map((a) => a.branch)).toEqual(["dev", "x"]);
+    expect(m.areas[0]?.status).toMatchObject({ tone: "calm", empty: true });
+    expect(m.areas[1]?.status.empty).toBeUndefined();
+    expect(m.siren).toBe(false);
   });
 
   it("names the repositories only when several are shown", () => {

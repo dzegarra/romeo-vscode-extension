@@ -58,6 +58,9 @@
   flex-shrink: 1;
   min-height: 0;
 }
+.empty {
+  --state: var(--fg-muted);
+}
 .running {
   --frame: color-mix(in oklab, var(--bg), var(--in-flight) 45%);
   --fill: color-mix(in oklab, var(--surface), var(--in-flight) 12%);

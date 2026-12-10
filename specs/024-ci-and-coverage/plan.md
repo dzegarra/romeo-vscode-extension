@@ -122,7 +122,7 @@ interface WatchedBranch {
 
 1. Agile: fail the default-branch pipeline: red area, one modal, break item names the PR, badge 1; reload: no second modal.
 2. Green run: area "Fixed by run …" for 10 min; item and badge clear.
-3. `release/2.0` in `ci.watchedBranches`: second area, lane and badge count; a branch absent from the repository: nothing.
+3. `release/2.0` in `ci.watchedBranches`: second area, lane and badge count; a branch with no run or absent from the repository: an area "No runs yet" only (no lane, no badge).
 4. Multi-root with two repositories: an area set per repository under its name; Hide branch status hides all, alert stays.
 5. Push to a PR with a build policy: card foot step, `CI ↻ 1`, one finish notification with tests, coverage, personal best.
 6. Request log, idle with sidebar hidden: 1 runs read a minute per watched branch + 019b's PR read only.

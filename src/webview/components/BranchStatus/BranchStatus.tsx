@@ -94,7 +94,7 @@ export function BranchStatus({
   const runs = chartRuns(status, now);
   return (
     <section
-      className={cx(s.branchStatus, s[status.tone], open && s.open)}
+      className={cx(s.branchStatus, s[status.tone], status.empty && s.empty, open && s.open)}
       role={red ? "alert" : "status"}
       aria-label={status.branch}
     >
@@ -102,13 +102,15 @@ export function BranchStatus({
         <span className={s.branch}>{status.branch}</span>
         <span className={s.state}>{texts.state}</span>
       </span>
-      {status.broken && (
-        <>
-          <span className={s.failure}>{status.broken.failure}</span>
-          <BrokenBy by={status.broken.by} {...(repositoryId ? { repositoryId } : {})} />
-        </>
-      )}
-      {texts.run && !(open && status.tone !== "fixed") && (
+      {status.empty
+        ? null
+        : status.broken && (
+            <>
+              <span className={s.failure}>{status.broken.failure}</span>
+              <BrokenBy by={status.broken.by} {...(repositoryId ? { repositoryId } : {})} />
+            </>
+          )}
+      {!status.empty && texts.run && !(open && status.tone !== "fixed") && (
         <span className={s.run}>
           <Glyph
             name={status.tone === "fixed" ? "check" : "refresh"}
@@ -118,7 +120,7 @@ export function BranchStatus({
           {texts.run}
         </span>
       )}
-      {percent !== undefined && (
+      {!status.empty && percent !== undefined && (
         <span
           className={s.progress}
           role="progressbar"
@@ -130,7 +132,7 @@ export function BranchStatus({
           <span className={s.fill} style={{ width: `${String(Math.round(percent))}%` }} />
         </span>
       )}
-      {(runs.length > 0 || status.coverage) && (
+      {!status.empty && (runs.length > 0 || status.coverage) && (
         <span className={s.history}>
           <RunTimesChart
             runs={runs.map(runColumn)}
@@ -148,20 +150,22 @@ export function BranchStatus({
           )}
         </span>
       )}
-      <button
-        type="button"
-        className={s.toggle}
-        aria-expanded={open}
-        title={open ? `Hide the runs of ${status.branch}` : `Show every run of ${status.branch}`}
-        onClick={onToggle}
-      >
-        <span className={s.toggleText}>{open ? "Hide the runs" : texts.line}</span>
-        <span className={s.chevron}>
-          <Glyph name="chevron-right" size={12} />
-        </span>
-      </button>
+      {!status.empty && (
+        <button
+          type="button"
+          className={s.toggle}
+          aria-expanded={open}
+          title={open ? `Hide the runs of ${status.branch}` : `Show every run of ${status.branch}`}
+          onClick={onToggle}
+        >
+          <span className={s.toggleText}>{open ? "Hide the runs" : texts.line}</span>
+          <span className={s.chevron}>
+            <Glyph name="chevron-right" size={12} />
+          </span>
+        </button>
+      )}
       <AnimatePresence presenceAffectsLayout={false} initial={false}>
-        {open && (
+        {open && !status.empty && (
           <motion.div
             key="runs"
             className={s.fold}

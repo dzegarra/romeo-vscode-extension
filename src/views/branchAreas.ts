@@ -27,8 +27,9 @@ export type BranchAreasMessage = Extract<HostMessage, { type: "branchAreas" }>;
 export const isBroken = (health: BranchHealth): boolean => health.broken.length > 0;
 
 /**
- * One area per branch that has runs (an unknown or empty branch has none), in the store's order,
- * none for a repository whose areas are hidden. `siren` follows the areas shown: hiding stops it.
+ * One area per branch read (an unknown branch has none), in the store's order, none for a
+ * repository whose areas are hidden. A branch read with no run (or that does not exist) gets a calm
+ * area with only its head, "No runs yet" (FR-014). `siren` follows the areas shown: hiding stops it.
  */
 export function branchAreasMessage(
   snapshots: readonly BranchSnapshot[],
@@ -38,7 +39,7 @@ export function branchAreasMessage(
   const areas: BranchAreaView[] = [];
   let broken = false;
   for (const snapshot of snapshots) {
-    if (snapshot.status !== "known" || snapshot.runs.length === 0) continue;
+    if (snapshot.status !== "known") continue;
     if (!ctx.show(snapshot.repository.id)) continue;
     const progress = [...snapshot.progress.values()][0];
     const coverage = ctx.coverage?.(snapshot);
