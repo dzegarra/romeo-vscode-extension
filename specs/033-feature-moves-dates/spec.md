@@ -16,7 +16,7 @@ Old project `vscode-azdo-workitems`, `docs/rules/8-release-planner.md` and `docs
 - Webview (`src/views/planner/webview/`): `plannerPicks.ts`, `usePlannerPicks.ts`, the Feature, parent and several-card parts of `plannerDrag.ts` and `usePlannerDrag.ts`, and the components `SyncBar`, `SyncDialog`, `DragLayer`, `PlanCardItem` (picked ring, "+N").
 - Tests: the `.test.ts(x)` next to each of them.
 
-Left out here: everything of People (the drop on a person, PLANNER-193; capacity lines in the dialogs, PLANNER-80's amber line), "Assign to…" on the picked cards (FLOW-ASSIGN-6, with People, 035), a drop on a projected sprint that creates sprints (PLANNER-104, with 036), the next release keeping dates (PLANNER-107, with 037), the Dependency options' dates (PLANNER-118, with 039), the UX Feature (constitution I).
+Left out here: everything of People (the drop on a person, PLANNER-193; capacity lines in the dialogs, PLANNER-80's amber line), "Assign to…" on the picked cards (FLOW-ASSIGN-6, with People, 035), a drop on a projected sprint that creates sprints (PLANNER-104, with 040), the next release keeping dates (PLANNER-107, with 041), the Dependency options' dates (PLANNER-118, with 043), the UX Feature (constitution I).
 
 ## User Scenarios & Testing _(mandatory)_
 

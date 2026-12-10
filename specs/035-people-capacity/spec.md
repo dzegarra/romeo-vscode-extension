@@ -202,6 +202,6 @@ In the Teams layout, the option "People capacity in Teams" docks a drawer at the
 
 ## Assumptions
 
-- 032–034 are done. 039 (Suggestions) reuses FR-019.
+- 032–034 are done. 043 (Suggestions) reuses FR-019.
 - Capacity appears in the planner only here; the sidebar, the timeline and the status bar may take it in a later spec.
 - The test organization's projects get Capacity pages with activities and days off for the checks; the plan seeds them.
