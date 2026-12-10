@@ -70,6 +70,8 @@ The DensityToggle component stays: the timeline header and the PRs boxes use it.
 - **Levels** (`foldLevels.ts`): input = groups, `folds`, `compact`, task lists; visible = cards of open sprints, plus closed cards when `closed:<key>` is open. `nextCollapse`: "tasks" if a visible normal card has an open task list, else "cards" if a visible card is normal, else "sprints" if a sprint is open, else none. `nextExpand`: "sprints" if a sprint is folded, else "cards" if a visible card is compact, else "tasks" if a visible normal card with tasks has its list closed, else none. `apply(level, dir)` returns the `UiState` patch over every listed card or sprint (`allTasks` for tasks, all ids or `[]` for `compact`, `group:<key>` for sprints); never `closed:` keys. Labels from a table (FR-012).
 - **Bulk fold motion**: one state change makes every lane/card animate in the same frame with its own preset; no `CHILD_STAGGER` here. A test checks that the cards' exit transitions have no delay.
 - **Toolbar width**: drop the `@container (max-width: 319px)` rule; at 260 px the search box shrinks (its min width allows it).
+- **Ungrouped (US4) on the host**: `buildViewModel` takes `ungrouped`; with it, `oneGroup` joins the open cards of every sprint and "Other items", sorts them once with `sortCards` (each card keeps its own group's team), and puts every closed card in the same group, key `all` (`UNGROUPED_KEY`). The sidebar model says `work.ungrouped: true`. Rejected: joining in the webview (the sort needs the raw cards and the process).
+- **Ungrouped in the page**: `WorkTab` draws the group's cards and its "N closed" row in a `ul.work-flat` (role `tree`, the lanes' card gap) instead of `SprintTree`/`SprintGroup`; `FoldInput.ungrouped` makes every group open and drops the sprint level. Setting read by `cardsUngrouped()` (anything but `false` is on), in `affectsSidebar`.
 - ui-check: Work stories in dark and light at 300 px against the board (dark); light by tokens.
 
 ## Data
@@ -83,6 +85,7 @@ datesFull?: string;  // the badge tooltip
 // − subtitle (sprints); Other items keeps no second line (FR-003)
 
 interface UiState { compact?: number[]; /* − density */ }
+// US4: SidebarViewModel["work"].ungrouped?: true; ViewModelInput.ungrouped?: boolean
 type Level = "tasks" | "cards" | "sprints";
 ```
 
@@ -99,3 +102,4 @@ None new. `keepWhenFolded` leaves `GroupModel`.
 5. Saved state with `density: "compact"` from the previous version: cards start compact, then fold per card.
 6. Request log: no added request per refresh.
 7. Dark and light themes, 300 px, ui-check on the Work stories.
+8. US4: setting on (default) with cards in two sprints: one list, no lane, in progress first across sprints, one "N closed" row; search and filters as before; Collapse stops at compact cards; turned off, the lanes come back without a reload.

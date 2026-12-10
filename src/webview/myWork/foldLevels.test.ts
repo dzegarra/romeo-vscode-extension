@@ -57,6 +57,19 @@ describe("fold levels (031 FR-011, FR-012)", () => {
     expect(nextExpand(i)).toBeNull();
   });
 
+  it("cards.ungrouped: no sprint level, and a saved sprint fold does not hide the cards", () => {
+    let i = input([group("all", [card(1, 2), card(2)])], { tasksOpen: [1], ungrouped: true });
+    i = press("collapse", press("collapse", i));
+    expect(i.compact).toEqual([1, 2]);
+    expect(nextCollapse(i)).toBeNull();
+    const folded = input([group("all", [card(1)])], {
+      folds: { "group:all": true },
+      compact: [1],
+      ungrouped: true,
+    });
+    expect(nextExpand(folded)).toBe("cards");
+  });
+
   it("judges on visible cards: a closed row hides its cards until opened", () => {
     const g = [group("a", [card(1)], [card(3, 1)])];
     expect(nextCollapse(input(g, { compact: [1], tasksOpen: [3] }))).toBe("sprints");

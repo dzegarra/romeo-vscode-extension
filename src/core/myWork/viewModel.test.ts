@@ -54,6 +54,32 @@ describe("buildViewModel (004 T012)", () => {
     ).toBe(true);
   });
 
+  it("cards.ungrouped: every sprint's cards in one group, ordered as one sprint's", () => {
+    const base = input("scrum", "2026-11-14");
+    if (base.list.kind !== "ready") throw new Error("ready expected");
+    const g = base.list.data.list.groups[0]!;
+    // The list is [24 Committed, 28 New, 32 Committed, 33 New, 48 New]: 32, 33, 48 go to the first
+    // sprint, 24 and 28 to the second.
+    const split = [
+      { ...g, cards: { open: g.cards.open.slice(2), closed: [] } },
+      {
+        ...g,
+        sprint: { ...g.sprint, name: "Next", path: `${g.sprint.path} next` },
+        cards: { open: g.cards.open.slice(0, 2), closed: g.cards.closed },
+      },
+    ];
+    const two: ViewModelInput = {
+      ...base,
+      list: { ...base.list, data: { ...base.list.data, list: { groups: split } } },
+    };
+    expect(buildViewModel(two).groups.length).toBeGreaterThan(1);
+    const vm = buildViewModel({ ...two, ungrouped: true });
+    expect(vm.groups.map((x) => x.key)).toEqual(["all"]);
+    // In progress before proposed across sprints; equal cards keep the sprints' order.
+    expect(vm.groups[0]!.cards.map((c) => c.id)).toEqual([32, 24, 33, 48, 28]);
+    expect(vm.groups[0]!.closed.map((c) => c.id)).toEqual(g.cards.closed.map((c) => c.id));
+  });
+
   it("019 FR-001: the order follows the category, the state's place in the process, then the priority field", () => {
     const withPriority = (values: Record<number, number>): ViewModelInput => {
       const base = input("scrum", "2026-11-14", { priorityField: "Example.Priority" });

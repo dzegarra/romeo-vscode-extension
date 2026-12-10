@@ -351,6 +351,8 @@ export interface SidebarViewModel {
   };
   work: {
     groups: GroupModel[];
+    /** `romeo-azdo.cards.ungrouped`: one group of every card, drawn with no sprint card. */
+    ungrouped?: true;
     filters?: FilterPanelModel;
     hiddenByFilters: number;
     /** The search's rotating placeholders, from the user's list (an id, a branch). */

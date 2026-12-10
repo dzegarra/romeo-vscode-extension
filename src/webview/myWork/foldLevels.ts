@@ -15,21 +15,25 @@ export interface FoldInput {
   compact: readonly number[];
   tasksOpen?: number[];
   tasksClosed?: number[];
+  /** No sprint cards (`romeo-azdo.cards.ungrouped`): no sprint level, the group is always open. */
+  ungrouped?: boolean;
 }
 
 const EMPTY_TASKS = { todo: 0, doing: 0, done: 0, prs: 0 };
 const hasTasks = (c: GroupModel["cards"][number]): boolean =>
   taskTotal(c.card?.tasks ?? EMPTY_TASKS) > 0;
 
-const sprintOpen = (g: GroupModel, folds: FoldInput["folds"]): boolean =>
-  folds[`group:${g.key}`] !== true;
+const sprintOpen = (g: GroupModel, folds: FoldInput["folds"], ungrouped?: boolean): boolean =>
+  ungrouped === true || folds[`group:${g.key}`] !== true;
 const closedOpen = (g: GroupModel, folds: FoldInput["folds"]): boolean =>
   folds[`closed:${g.key}`] === false;
 
 /** Cards the person can see: those of open sprints, plus the closed ones when their row is open. */
 function visibleCards(i: FoldInput): GroupModel["cards"] {
   return i.groups.flatMap((g) =>
-    sprintOpen(g, i.folds) ? [...g.cards, ...(closedOpen(g, i.folds) ? g.closed : [])] : [],
+    sprintOpen(g, i.folds, i.ungrouped)
+      ? [...g.cards, ...(closedOpen(g, i.folds) ? g.closed : [])]
+      : [],
   );
 }
 
@@ -40,11 +44,11 @@ export function nextCollapse(i: FoldInput): Level | null {
   const normal = visibleCards(i).filter((c) => !i.compact.includes(c.id));
   if (normal.some((c) => hasTasks(c) && isTasksOpen(c.id, i))) return "tasks";
   if (normal.length > 0) return "cards";
-  return i.groups.some((g) => sprintOpen(g, i.folds)) ? "sprints" : null;
+  return !i.ungrouped && i.groups.some((g) => sprintOpen(g, i.folds)) ? "sprints" : null;
 }
 
 export function nextExpand(i: FoldInput): Level | null {
-  if (i.groups.some((g) => !sprintOpen(g, i.folds))) return "sprints";
+  if (i.groups.some((g) => !sprintOpen(g, i.folds, i.ungrouped))) return "sprints";
   const visible = visibleCards(i);
   if (visible.some((c) => i.compact.includes(c.id))) return "cards";
   const closedTasks = visible.some(

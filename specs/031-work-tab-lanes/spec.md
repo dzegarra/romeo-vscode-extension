@@ -10,6 +10,8 @@
 
 Owner's answers (2026-12-05): a folded lane hides every card, working-on cards too (019 FR-006's first sentence is withdrawn for the Work tab; its filter exemption stays); cards start normal, and a user who had Compact on starts with every card compact; the "N closed" row stays out of the fold buttons.
 
+Owner, 2026-12-09 (US4): a setting to list the Work tab's cards with no sprint lanes, as if every card were in one sprint; on by default. Asked directly, no design round: it only removes the lanes, the cards are drawn as built.
+
 Changes: 010 FR-013 (no density switch: each card folds on its own), 019 FR-006 (first sentence withdrawn: FR-009; the filter exemption and FR-007's `ignoreFilters` stay), 019 FR-014 (the bar shows the user's cards at rest, the sprint on hover).
 
 ## User Scenarios & Testing _(mandatory)_
@@ -63,6 +65,23 @@ The Normal/Compact switch is gone. Two toolbar buttons fold and unfold one level
 
 ---
 
+### User Story 4 - One list with no sprint lanes (Priority: P2)
+
+The `romeo-azdo.cards.ungrouped` setting (on by default) lists every card of the Work tab in one list, ordered as the cards of one sprint, with no lane. Search, filters and the fold buttons work as before.
+
+**Why this priority**: users who do not care which sprint a card is in get a shorter, flatter list.
+
+**Independent Test**: with cards in two sprints, turn the setting on: no lane is drawn, the in-progress cards of both sprints come first; turn it off: the lanes are back.
+
+**Acceptance Scenarios**:
+
+1. **Given** the setting on and cards in two sprints, **When** the Work tab is drawn, **Then** no sprint lane or header is drawn and the cards follow FR-001's order of 019 across both sprints, with one "N closed" row at the end.
+2. **Given** the setting on, **When** I search or hide a value in the filters, **Then** the list and "N hidden by filters" change as with lanes.
+3. **Given** the setting on, every card compact, **When** I look at Collapse, **Then** it is disabled ("Collapse all": no sprint level).
+4. **Given** the setting changed, **When** I look at the sidebar, **Then** it redraws at once, no reload.
+
+---
+
 ### Edge Cases
 
 - Sprint with no dates: badge "No dates"; hover shows no date range and keeps the badge.
@@ -72,6 +91,7 @@ The Normal/Compact switch is gone. Two toolbar buttons fold and unfold one level
 - Sprint with no card of mine: the lane holds the dashed "Nothing assigned to you in this sprint." box.
 - Loading cards: the header shows an empty track instead of the bar and the lane says "Loading cards…".
 - One followed team: lanes still get its colour.
+- Ungrouped (US4), every card hidden by filters: no lane says so; "N hidden by filters" under the list does. A sprint fold saved before the setting was turned on is ignored.
 
 ## Requirements _(mandatory)_
 
@@ -95,6 +115,9 @@ The Normal/Compact switch is gone. Two toolbar buttons fold and unfold one level
 - **FR-013** (width): Both buttons MUST be visible at every sidebar width.
 - **FR-014** (motion): The hover swap MUST roll in about 0.2 s, the leaving face fading out upwards while its replacement rises into its place (fade only with reduced motion) and the bar's fill MUST tween. Sprint, card and task folds keep their animations inside the lanes. "N cards hidden" MUST fade in. A bulk fold MUST animate every item together, without a stagger. A sprint opened by itself (click, Space, arrows) MUST cascade its cards from 5 px above, one after another (35 ms apart, as the timeline's rows); a bulk expand drops them together, and neither runs on first render or for cards a refresh adds.
 - **FR-015** (requests): The feature MUST cost no request: the teams and sprint counts are already read (003, 019 FR-011).
+- **FR-016** (ungrouped setting): `romeo-azdo.cards.ungrouped` (boolean, default true, window scope) MUST list every card of every sprint, "Other items" included, in one list with no lane; off, the lanes of FR-001–FR-009. A change MUST redraw the sidebar at once.
+- **FR-017** (ungrouped order): The open cards MUST follow 019 FR-001 over the whole list (equal cards keep their sprints' order); the closed ones MUST sit in one "N closed" row at the end.
+- **FR-018** (ungrouped levels): Ungrouped, the fold buttons MUST have no sprint level (FR-011 without "sprints"), and a saved sprint fold MUST NOT hide a card.
 
 ### Key Entities
 
@@ -108,8 +131,9 @@ The Normal/Compact switch is gone. Two toolbar buttons fold and unfold one level
 | SprintGroup (lane, folded line), SprintGroupHeader                | [UI:variant] | board "Work tab · 300 px · dark" + note "work-about" (approved 5 Dec 2026: design task done) |
 | Work toolbar (level buttons, no DensityToggle)                    | [UI:variant] | same board                                                                                   |
 | WorkItemCard, ClosedRow, Progress, Badge, Hint, TeamBadge colours | reuse        | Storybook                                                                                    |
+| Work list with no lanes (US4)                                     | [UI:variant] | owner's request, 9 Dec 2026 (no board: lanes removed, cards as built)                        |
 
-Stories to add or update (both themes, 300 px): lane running / upcoming / ended / shared by two teams; header hover; folded with "N cards hidden"; stuck; Other items; loading; empty; all hidden by filters; toolbar with each label and both disabled.
+Stories to add or update (both themes, 300 px): lane running / upcoming / ended / shared by two teams; header hover; folded with "N cards hidden"; stuck; Other items; loading; empty; all hidden by filters; toolbar with each label and both disabled; ungrouped list (US4).
 
 ## Success Criteria _(mandatory)_
 

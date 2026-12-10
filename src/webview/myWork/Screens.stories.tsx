@@ -551,6 +551,29 @@ export const WorkTasksExpandedCompact340: Story = {
     ui: { compact: ALL_IDS.filter((id) => !WITH_TASKS.includes(id)), tasksOpen: WITH_TASKS },
   },
 };
+/**
+ * 031 US4, `romeo-azdo.cards.ungrouped` on: the cards of both sprints in one list, in progress
+ * first, one "N closed" row, no lane (the host joins the groups; here, as `oneGroup` does).
+ */
+function ungroupedOf(model: SidebarViewModel): SidebarViewModel {
+  const cards = model.work.groups.flatMap((g) => g.cards);
+  const all: GroupModel = {
+    key: "all",
+    header: { title: "All" },
+    cards: SECTION_ORDER.flatMap((category) => cards.filter((c) => c.state.category === category)),
+    closed: model.work.groups.flatMap((g) => g.closed),
+  };
+  return { ...model, work: { ...model.work, groups: [all], ungrouped: true } };
+}
+export const WorkUngrouped: Story = { args: { model: ungroupedOf(modelOf(SCRUM)), width: 300 } };
+/** Ungrouped, the closed row open. */
+export const WorkUngroupedClosedOpen: Story = {
+  args: { model: ungroupedOf(modelOf(SCRUM)), width: 300, ui: { folds: { "closed:all": false } } },
+};
+/** Ungrouped, every card compact: Collapse is disabled (no sprint level, FR-018). */
+export const WorkUngroupedAllCompact: Story = {
+  args: { model: ungroupedOf(modelOf(SCRUM)), width: 300, ui: { compact: ALL_IDS } },
+};
 /** No listed card has tasks: Expand all and Collapse all are disabled. */
 export const WorkNoTasks340: Story = {
   args: {

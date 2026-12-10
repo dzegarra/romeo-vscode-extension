@@ -1,5 +1,6 @@
 import { AnimatePresence } from "motion/react-sync";
 import {
+  Fragment,
   type KeyboardEvent,
   type MouseEvent,
   memo,
@@ -230,6 +231,7 @@ export function WorkTab({
   onOpenGroup,
 }: WorkTabProps) {
   const { groups } = work;
+  const ungrouped = work.ungrouped === true;
   const tree = useRef<HTMLDivElement>(null);
   const [text, setText] = useState(ui.search ?? "");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -327,6 +329,24 @@ export function WorkTab({
     />
   );
 
+  /** A group's open cards and its closed fold. */
+  const cardsOf = (g: GroupModel) => (
+    <>
+      {g.cards.map(card)}
+      <AnimatePresence presenceAffectsLayout={false} initial={false}>
+        {g.closed.length > 0 ? (
+          <ClosedRow
+            count={g.closed.length}
+            expanded={!folded(`closed:${g.key}`, true)}
+            onToggle={toggle(`closed:${g.key}`, true)}
+          >
+            {g.closed.map(card)}
+          </ClosedRow>
+        ) : null}
+      </AnimatePresence>
+    </>
+  );
+
   /** The card element under an event, when the event is on the card itself (not a task row). */
   const cardOf = (target: HTMLElement): HTMLElement | null => {
     const row = target.closest<HTMLElement>('[role="treeitem"]');
@@ -370,7 +390,9 @@ export function WorkTab({
 
   const showFilters = () => setUi({ filterPanelOpen: true });
   // A sprint whose cards are all hidden says so itself; the one line below counts the rest.
-  const inAllHidden = groups.filter(allHidden).reduce((n, g) => n + (g.hiddenCount ?? 0), 0);
+  const inAllHidden = ungrouped
+    ? 0
+    : groups.filter(allHidden).reduce((n, g) => n + (g.hiddenCount ?? 0), 0);
   const otherHidden = work.hiddenByFilters - inAllHidden;
   const fold: FoldInput = {
     groups,
@@ -378,6 +400,7 @@ export function WorkTab({
     compact,
     ...(ui.tasksOpen ? { tasksOpen: ui.tasksOpen } : {}),
     ...(ui.tasksClosed ? { tasksClosed: ui.tasksClosed } : {}),
+    ...(ungrouped ? { ungrouped: true } : {}),
   };
   const collapseLevel = nextCollapse(fold);
   const expandLevel = nextExpand(fold);
@@ -458,36 +481,35 @@ export function WorkTab({
         onKeyDown={onKeyDown}
         onClick={onClick}
       >
-        <SprintTree>
-          {groups.map((g) => {
-            const sprint = sprintOf(g);
-            return (
-              <SprintGroup
-                key={g.key}
-                {...g.header}
-                {...(sprint ? { sprint } : {})}
-                {...(allHidden(g) ? { allHidden: true, hiddenByFilters: g.hiddenCount ?? 0 } : {})}
-                onShowHidden={showFilters}
-                {...(toolbarH === undefined ? {} : { stickyTop: toolbarH })}
-                collapsed={folded(`group:${g.key}`, false)}
-                onToggle={toggle(`group:${g.key}`, false)}
-              >
-                {g.cards.map(card)}
-                <AnimatePresence presenceAffectsLayout={false} initial={false}>
-                  {g.closed.length > 0 ? (
-                    <ClosedRow
-                      count={g.closed.length}
-                      expanded={!folded(`closed:${g.key}`, true)}
-                      onToggle={toggle(`closed:${g.key}`, true)}
-                    >
-                      {g.closed.map(card)}
-                    </ClosedRow>
-                  ) : null}
-                </AnimatePresence>
-              </SprintGroup>
-            );
-          })}
-        </SprintTree>
+        {ungrouped ? (
+          <ul className="work-flat" role="tree" aria-label="My sprint work">
+            {groups.map((g) => (
+              <Fragment key={g.key}>{cardsOf(g)}</Fragment>
+            ))}
+          </ul>
+        ) : (
+          <SprintTree>
+            {groups.map((g) => {
+              const sprint = sprintOf(g);
+              return (
+                <SprintGroup
+                  key={g.key}
+                  {...g.header}
+                  {...(sprint ? { sprint } : {})}
+                  {...(allHidden(g)
+                    ? { allHidden: true, hiddenByFilters: g.hiddenCount ?? 0 }
+                    : {})}
+                  onShowHidden={showFilters}
+                  {...(toolbarH === undefined ? {} : { stickyTop: toolbarH })}
+                  collapsed={folded(`group:${g.key}`, false)}
+                  onToggle={toggle(`group:${g.key}`, false)}
+                >
+                  {cardsOf(g)}
+                </SprintGroup>
+              );
+            })}
+          </SprintTree>
+        )}
       </div>
       {otherHidden > 0 ? (
         <div className="work-hidden">

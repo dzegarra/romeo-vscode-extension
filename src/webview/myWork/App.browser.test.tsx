@@ -105,6 +105,33 @@ describe("sidebar page (004 T016)", () => {
     expect(left()).toBe(before);
   });
 
+  it("cards.ungrouped: draws the cards with no sprint card, and no sprint fold level", async () => {
+    const all: GroupModel = {
+      key: "all",
+      header: { title: "All" },
+      cards: groups.flatMap((g) => g.cards),
+      closed: groups.flatMap((g) => g.closed),
+    };
+    await mount(
+      installHarness(),
+      sidebar([], { work: { groups: [all], hiddenByFilters: 0, ungrouped: true } }),
+    );
+    expect(document.querySelector('[aria-label="Sprint 2"]')).toBeNull();
+    expect(document.querySelector('[aria-label="All"]')).toBeNull();
+    const ids = [...document.querySelectorAll('[role="treeitem"][data-id]')].map((el) =>
+      Number(el.getAttribute("data-id")),
+    );
+    expect(ids).toEqual(expect.arrayContaining(all.cards.map((c) => c.id)));
+    // Collapse goes down to compact cards, then stops: there is no sprint to fold.
+    const collapse = () =>
+      document.querySelector<HTMLButtonElement>('[aria-label^="Collapse all"]')!;
+    for (let n = 0; n < 3 && !collapse().disabled; n++) await act(async () => collapse().click());
+    expect(collapse().disabled).toBe(true);
+    expect(document.querySelectorAll('[role="treeitem"][data-density="compact"]').length).toBe(
+      all.cards.length,
+    );
+  });
+
   it("says it is ready, then draws the model it is sent", async () => {
     const h = installHarness();
     await mount(h);

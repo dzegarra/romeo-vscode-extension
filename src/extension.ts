@@ -289,6 +289,7 @@ import {
   writePrOption,
   cardsPriorityField,
   cardsAsleepAfterDays,
+  cardsUngrouped,
   cardsConfettiMinutes,
   teamColors,
   workingOnSettings,
@@ -2202,6 +2203,7 @@ export function activate(context: vscode.ExtensionContext): void {
       resolvedCountsAsDone: resolvedCountsAsDone(),
       priorityField: cardsPriorityField(),
       asleepAfterDays: cardsAsleepAfterDays(),
+      ungrouped: cardsUngrouped(),
       teamColors: teamPalette(),
       ...(fillEntries.length ? { fillEntries } : {}),
       // The fields of the types settings name: fill (029) and the labels of the alerts' texts.

@@ -68,6 +68,8 @@ export interface ViewModelInput {
    * stale (waiting lists) is left out. Default true.
    */
   settled?: boolean;
+  /** `romeo-azdo.cards.ungrouped`: every card in one list, as if of one sprint, with no sprint card. */
+  ungrouped?: boolean;
 }
 
 /** The list without the facts a stale copy could get wrong: the waiting lists (constitution II). */
@@ -319,6 +321,36 @@ function groups(
   return out;
 }
 
+/** The key of the one group of an ungrouped list (`romeo-azdo.cards.ungrouped`). */
+export const UNGROUPED_KEY = "all";
+
+/** Every card of every sprint in one group, ordered as the cards of one sprint (no header drawn). */
+function oneGroup(
+  list: MyWorkList,
+  process: ProcessModel,
+  backlogs?: ReadonlyMap<string, TeamBacklogModel | undefined>,
+  priorityField?: string,
+): GroupModel[] {
+  const teamOf = new Map<number, TeamBacklogModel | undefined>();
+  const open: WorkItemCard[] = [];
+  const closed: CardModel[] = [];
+  for (const g of list.groups) {
+    const team = teamOfGroup(g, backlogs);
+    for (const c of [...g.cards.open, ...g.other.open]) {
+      teamOf.set(c.id, team);
+      open.push(c);
+    }
+    for (const c of [...g.cards.closed, ...g.other.closed])
+      closed.push(cardModel(c, process, team));
+  }
+  if (open.length + closed.length === 0) return [];
+  const cards = sortCards(open, process, priorityField).map((c) =>
+    cardModel(c, process, teamOf.get(c.id)),
+  );
+  const total = open.length + closed.length;
+  return [{ key: UNGROUPED_KEY, header: { title: "All", total }, cards, closed }];
+}
+
 // prettier-ignore
 function connectionState(c: Exclude<ConnectionView, { kind: "ready" }>): ViewStateModel {
   switch (c.kind) {
@@ -410,15 +442,17 @@ export function buildViewModel(raw: ViewModelInput): MyWorkViewModel {
       return {
         ...(banner ? { banner } : {}),
         ...(input.settled === false ? { settled: false as const } : {}),
-        groups: groups(
-          list.data.list,
-          list.data.groups,
-          list.data.process,
-          input.today,
-          list.data.backlogs,
-          input.priorityField,
-          input.teamColors,
-        ),
+        groups: input.ungrouped
+          ? oneGroup(list.data.list, list.data.process, list.data.backlogs, input.priorityField)
+          : groups(
+              list.data.list,
+              list.data.groups,
+              list.data.process,
+              input.today,
+              list.data.backlogs,
+              input.priorityField,
+              input.teamColors,
+            ),
         itemUrl: base,
       };
     }

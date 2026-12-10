@@ -155,6 +155,15 @@ body:has([data-stuck]) .work-toolbar::before {
 .work-alerts {
   margin-block: var(--space-2);
 }
+/* romeo-azdo.cards.ungrouped: the cards with no sprint card, spaced as inside one. */
+.work-flat {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1\.5);
+}
 /* "N hidden by filters" under the last sprint: the gap between two sprints. */
 .work-hidden {
   margin-top: 10px;

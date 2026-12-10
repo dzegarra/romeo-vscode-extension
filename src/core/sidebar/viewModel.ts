@@ -663,6 +663,7 @@ export function buildSidebarViewModel(raw: SidebarInput): SidebarViewModel {
     tabs,
     work: {
       groups,
+      ...(input.ungrouped ? { ungrouped: true } : {}),
       ...(filtered ? { filters: filtered.panel } : {}),
       ...(filtered?.alertsBanner ? { alertsBanner: filtered.alertsBanner } : {}),
       ...(alertsOn && input.onlyAlerts ? { onlyAlerts: true } : {}),

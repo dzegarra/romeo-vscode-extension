@@ -155,6 +155,11 @@ export function cardsAsleepAfterDays(): number {
   return normalizeAsleepDays(config().get("cards.asleepAfterDays"));
 }
 
+/** `cards.ungrouped` (default on): the Work tab lists every card in one list, with no sprint cards. */
+export function cardsUngrouped(): boolean {
+  return config().get<unknown>("cards.ungrouped") !== false;
+}
+
 /** 022 FR-017: minutes a card of a merged PR or finished item keeps its confetti; 0 = off. */
 export function cardsConfettiMinutes(): number {
   return normalizeConfettiMinutes(config().get("cards.confettiMinutes"));
@@ -196,6 +201,7 @@ export function affectsSidebar(e: vscode.ConfigurationChangeEvent): boolean {
     e.affectsConfiguration(`${SECTION}.cards.asleepAfterDays`) ||
     e.affectsConfiguration(`${SECTION}.cards.priorityField`) ||
     e.affectsConfiguration(`${SECTION}.cards.confettiMinutes`) ||
+    e.affectsConfiguration(`${SECTION}.cards.ungrouped`) ||
     e.affectsConfiguration(`${SECTION}.teams.colors`) ||
     e.affectsConfiguration(`${SECTION}.workingOn`)
   );

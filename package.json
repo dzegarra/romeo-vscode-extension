@@ -1257,6 +1257,13 @@
             },
             "markdownDescription": "Your own colour for a team's badge on the cards, as `#rrggbb`: `{ \"<team name>\": \"#rrggbb\" }`. The team names are listed in the Teams section of the glossary (Romeo: Open glossary). A team without an entry keeps the default palette colour. Team names ignore case; invalid entries are ignored."
           },
+          "romeo-azdo.cards.ungrouped": {
+            "type": "boolean",
+            "default": true,
+            "scope": "window",
+            "order": 8,
+            "markdownDescription": "List the cards of the **Work** tab in one list, as if they were all in one sprint, with no sprint cards. Search and filters work as before. Off: one sprint card per sprint, as before."
+          },
           "romeo-azdo.cards.priorityField": {
             "type": "string",
             "default": "",

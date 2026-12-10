@@ -56,9 +56,17 @@ None: no new dependency, folder or message.
 
 ---
 
+## Phase 7: User Story 4 - One list with no sprint lanes (P2)
+
+- [x] T010 [US4] Host: `romeo-azdo.cards.ungrouped` in `package.json` (default true) and `docs/guide/settings.md`; `cardsUngrouped()` and `affectsSidebar` in `src/vscode/settings.ts`; passed in `src/extension.ts`; `oneGroup` in `src/core/myWork/viewModel.ts`; `work.ungrouped` in `src/core/sidebar/viewModel.ts` and `src/webview/protocol.ts`. Test: one group, order across sprints, closed fold (FR-016, FR-017).
+- [x] T011 [US4] [UI:variant] Page: `WorkTab.tsx` draws the cards in `ul.work-flat` (`page.css`) with no lane; `foldLevels.ts` drops the sprint level when ungrouped. Tests in `foldLevels.test.ts` and `App.browser.test.tsx`; story `WorkUngrouped` in `Screens.stories.tsx` (FR-018). Self-check: ui-check. Depends on T010.
+
+---
+
 ## Dependencies
 
 - T001 → T003 → T004 → T005 → T006 → T007 → T008 → T009. T002 is independent of T001 and must be done before T007.
+- T010 → T011 (US4, after T009).
 
 ## Implementation Strategy
 
