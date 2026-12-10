@@ -8,115 +8,128 @@
 
 **Input**: Owner, 2026-12-10: "There's no easy way to define the capacity each person has per activity per Sprint. I have to open the Capacity tab of each Sprint of each Team. Many of my developers are in several teams, so I have to work out how many hours a day to give each team based on what each Sprint has planned. Our UI developers are shared between 4 teams, not reserved per team; they work on whatever needs doing. I'd like to set their availability per Activity across all teams, not per team." Azure DevOps keeps capacity per team and sprint only (API-TEAM-19, API-TEAM-21).
 
-Builds on [035](../035-people-capacity/spec.md): the Capacity planner panel (035/FR-001), the capacity modes (035/FR-005), availability (035/FR-006), the Task-hours and estimate loads (035/FR-007, FR-008), skills (035/FR-011, FR-012), the Capacity page reads (035/FR-023); and on 032's planner teams, release, Changes and Undo (032/FR-014).
+Builds on [035](../035-people-capacity/spec.md): the Capacity planner panel (035/FR-001), the capacity modes (035/FR-005), availability (035/FR-006), the Task-hours and estimate loads (035/FR-007, FR-008), skills (035/FR-011, FR-012), the capacity reads (035/FR-023); and on 032's planner teams, release, Changes and Undo (032/FR-014).
 
-Owner decisions of 2026-12-10: (1) a shared person's hours are split among their teams **by team demand** for each activity (equal split when no team has any); (2) the split is **written to the teams' Capacity pages** after a preview and a confirmation, so Azure DevOps and the Capacity planner read ordinary values; (3) one Apply covers the **current and future sprints of the planner's release**, for every planner team; personal **days off are entered once** and copied to every team page that covers them.
+**Team Sprint capacity**: what the Capacity tab of one team's sprint holds in Azure Boards: per person, capacity per day per activity and own days off; and the team's days off. 4 teams × 4 sprints = 16 Team Sprint capacities.
+
+Owner decisions of 2026-12-10: (1) a shared person's hours are split among their teams **by team demand** for each activity (equal split when no team has any); (2) the split is **written to the Team Sprint capacities** after a preview and a confirmation; (3) one Apply covers the **current and future sprints of the planner's release**, for every planner team; (4) **nothing about people is kept in the extension's settings** (they may be committed to a repository and shared): a person's hours and days off are read from the Team Sprint capacities, and edits are written back there; (5) a missing total is **proposed** from the person's past sprints; (6) days off are **read across teams**, a day off found in some of a person's teams only is warned about and copied to the others; (7) days off are **entered as date ranges**, whatever sprints they cross; the extension cuts them per team sprint.
 
 ## User Scenarios & Testing _(mandatory)_
 
-### User Story 1 - Set a person's hours once and write them to every team (Priority: P1)
+### User Story 1 - Split a shared person's hours among their teams (Priority: P1)
 
-In the Capacity planner, the lead opens **Shared availability** and, for each person, sets hours per day per activity for the whole project (Ann: Design 6). Then **Apply to Capacity pages** shows, per team and sprint, what changes on each page ("Ann · Design 0 → 2.5"); on confirm, the extension writes the pages, and the Capacity planner reads them back.
+In the Capacity planner, the lead opens **Shared capacity**. Each person of the planner teams has a row with their total hours per day per activity across all their teams, read from the Team Sprint capacities (Ann: Design 6, made of A 2 + B 2 + C 2). The lead can change a total. **Apply** shows, per team and sprint, what changes ("Ann · Team A · Sprint 7: Design 2 → 3"); on confirm, the extension writes the Team Sprint capacities and the Capacity planner reads them back.
 
 **Why this priority**: it removes the per-team, per-sprint trips to the Capacity tab and the mental arithmetic, which is the whole request.
 
-**Independent Test**: test org, Scrum, Ann in Teams A, B, C (same cadence), Shared availability Design 6, project in Task hours; next sprint's Design Remaining Work: A 30 h, B 10 h, C 20 h. Apply: the preview lists Ann's Design per day A 3, B 1, C 2; after confirm, each team's Capacity page in the web UI shows those values; Undo puts the old values back.
+**Independent Test**: test org, Scrum, Ann in Teams A, B, C (same cadence) with Design 2 in each for the next sprint, project in Task hours; that sprint's Design Remaining Work: A 30 h, B 10 h, C 20 h. Apply: the preview lists Ann's Design A 3, B 1, C 2 (total 6 kept); after confirm the Capacity tabs in the web UI show those values; Undo puts 2, 2, 2 back.
 
 **Acceptance Scenarios**:
 
-1. **Given** no team has demand in Design in a sprint, **Then** Ann's 6 h are split equally among her teams in that sprint.
-2. **Given** Ann is in one planner team only, **Then** that team gets all 6 h; no split, same preview and write.
-3. **Given** a page changed in the web UI after the preview was built, **When** the lead confirms, **Then** that page is not written and the result names it as a conflict; the others are written.
-4. **Given** the computed values equal what the pages hold, **Then** the preview says "Capacity pages are up to date" and Confirm is off.
+1. **Given** no team has demand in Design in a sprint, **Then** Ann's 6 h are split equally among her Design teams.
+2. **Given** Ann has no Design capacity in any team for the next sprint but had 6 h in the last sprints, **Then** her row proposes 6 (FR-002), marked as proposed, and Apply writes its split.
+3. **Given** a Team Sprint capacity changed in the web UI after the preview was built, **When** the lead confirms, **Then** it is not written and the result names it as a conflict; the others are written.
+4. **Given** the split equals what Azure DevOps holds, **Then** the preview says "Up to date" and Confirm is off.
+5. **Given** Ann has Design 3 in Team A and 3 in Team B, **Then** her row shows "6 (A 3 · B 3)", so a double entry is visible.
 
 ---
 
-### User Story 2 - Enter days off once (Priority: P2)
+### User Story 2 - Days off as date ranges, once for all teams (Priority: P1)
 
-In Shared availability, the lead adds Ann's days off (a date or a range) once; Apply copies them to the page of every team sprint they fall in, and the split skips those days.
+In Shared capacity, each person's days off are listed as date ranges, merged across their teams and sprints. The lead adds, changes or removes a range (Ann off Dec 22 – Jan 6) once; the extension cuts it into each team sprint it crosses and writes it to every team of the person, after the same preview and confirmation.
 
-**Why this priority**: days off are the other per-team chore; entered once they cannot disagree between teams.
+**Why this priority**: today a 2-week holiday across 2 sprints in 4 teams is 8 entries in the web UI.
 
-**Independent Test**: Ann off 2 days in the next sprint of Teams A and C (different cadences): after Apply both pages list the 2 days; a day off falling in C's sprint only appears on C's page.
+**Independent Test**: Teams A (2 weeks) and C (3 weeks): add Ann off Dec 22 – Jan 6, crossing a sprint end in both: after Apply, A's two sprints and C's two sprints each list their part; the row shows one range; remove it: all four parts go.
 
 **Acceptance Scenarios**:
 
-1. **Given** a day off on Ann's Team A page that is not in her shared list, **Then** the preview lists it as removed before anything is written.
+1. **Given** Ann's day off on Dec 15 is in Team A only, **Then** her row warns "Dec 15 only in Team A" and the next Apply copies it to her other teams (listed in the preview).
+2. **Given** a range reaching beyond the last existing sprint of a team, **Then** the part beyond is not written and the preview says "Team C has no sprint after Jan 2 yet".
 
 ---
 
-### User Story 3 - See when the pages no longer match the split (Priority: P3)
+### User Story 3 - See when the split is out of date (Priority: P3)
 
-Plans change during a sprint. When the Capacity pages of a shared person differ from what Apply would write now, the Capacity planner header says "Shared split out of date · Apply…".
+When the Team Sprint capacities of a shared person differ from what Apply would write now (the demand moved, or a day off is in some teams only), the Capacity planner header says "Shared split out of date · Apply…".
 
-**Why this priority**: the split is only right while the demand it was built on holds; the lead needs to know when to apply again.
+**Why this priority**: the split is right only while its demand holds; the lead needs to know when to apply again.
 
-**Independent Test**: after US1's Apply, move 20 h of Design Tasks from Team A to Team B: the header shows the marker; Apply again lists the new split.
+**Independent Test**: after US1's Apply, move 20 h of Design Tasks from Team A to Team B: the header shows the marker.
 
 ### Edge Cases
 
-- Teams with different cadences: the split is made per working day, so a day covered by A's and C's sprints is shared between them (FR-004).
+- Teams with different cadences: the split is made per working day (FR-005).
 - A team's day off: that team is out of that day's split; the others share the hours.
-- A sprint without dates (API-TEAM-21 (5)) or a projected sprint (not created yet): left out, the preview names it.
+- A sprint without dates (API-TEAM-21 (5)) or a projected sprint: left out, the preview names it.
 - A past sprint, or past days of the current one: never written.
-- A person on a team's page who is not a member of it (API-TEAM-21 (3)): left as is.
-- A person with no shared availability: their pages are never touched.
-- An activity on a person's page that is not in their shared availability: kept as it is.
-- The unassigned activity (no name, API-TEAM-19) can be given shared hours like any other.
-- A planner team the lead cannot write capacity for: its pages are skipped, the result says why.
-- Capacity Off (035/FR-004): Shared availability and Apply still work, with the equal split (no demand read).
+- A person on a team's capacity who is not a member of it (API-TEAM-21 (3)): counted in their total, left as is.
+- A person in one planner team: no split; their total and days off can still be edited from the screen.
+- The unassigned activity (no name, API-TEAM-19) is an activity like any other.
+- A planner team whose capacity the lead cannot write: skipped, the result says why.
+- No past capacity and none now: no total, no proposal (II); the lead may type one.
+- Capacity Off (035/FR-004): the screen and Apply still work, with the equal split (no demand read).
 
 ## Requirements _(mandatory)_
 
-### Shared availability
+### Totals, read from Azure DevOps
 
-- **FR-001**: **Shared availability**, kept per project as `sharedAvailability` in `romeo-azdo.planner.capacity` (035/FR-005): per person (identity id and sign-in name, as 035 matches them), hours per day per activity (activities as in 035/FR-011, plus the unassigned activity), optionally the planner teams an activity is limited to (default: every planner team the person is a member of), and a list of days off (dates or inclusive ranges).
-- **FR-002**: **Shared availability screen**, opened from the Capacity planner header: one row per person (people of the planner teams, searchable; added on demand), a number per activity, the team limit per activity, the days off; each row shows the person's teams. Saved to the setting; editable by hand too.
+- **FR-001**: **A person's total** per activity on a working day = the sum of their capacity per day in that activity over the Team Sprint capacities of the planner teams whose sprint covers that day. Shown per person and activity with each team's part; when it varies over the release's remaining sprints, as a range ("4–6") with the parts per sprint on hover.
+- **FR-002**: **Proposal**: where a person has no capacity in any team for a future sprint, their total per activity is the average of their daily totals in their last 3 past sprints (fewer if fewer exist; none: no proposal), marked as proposed until applied. Their activities' teams (FR-004) come from those sprints too.
+- **FR-003**: **Edit**: the lead changes a person's total per activity (from today to the release's end) or adds a team to an activity. Edits are kept in the screen until Apply or Cancel, never in settings (owner decision 4).
+- **FR-004**: **The teams of an activity** for a person: the planner teams where they have capacity in that activity in the release's remaining sprints, else in the sprints used by FR-002, plus those added in the screen.
 
 ### Split
 
-- **FR-003**: **Demand** of a team for an activity in one of its sprints, by the project's mode: Task hours: the Remaining Work of the sprint's Tasks of that Activity, assigned or not (035/FR-007); estimates: the estimates of the sprint's PBIs of that skill, assigned or not (035/FR-008, FR-012); Off: none. Spread evenly over the sprint's working days.
-- **FR-004**: **Split per day**: for each working day from today to the release's end, each activity of a shared person: the teams in play are the person's teams for that activity (FR-001) whose sprint covers the day, where it is a working day and not a team day off. Each gets the person's hours × its demand that day ÷ the sum of their demands; when that sum is 0, an equal share. Days off of the person (FR-001) count 0 for every team.
-- **FR-005**: **Value per page**: a team sprint's capacity per day for the person and activity = the sum of that team's daily shares over the sprint's working days still to come ÷ their count, rounded to one decimal. The days off written to the page are the person's shared days off that fall in the sprint.
-- **FR-006**: The split is a pure function of the shared availability, the team sprints and their working days, the team days off and the demands; tested with the four processes' fixtures (constitution VI).
+- **FR-005**: **Demand** of a team for an activity in one of its sprints, by the project's mode: Task hours: the Remaining Work of the sprint's Tasks of that Activity, assigned or not (035/FR-007); estimates: the estimates of the sprint's PBIs of that skill, assigned or not (035/FR-008, FR-012); Off: none. Spread evenly over the sprint's working days.
+- **FR-006**: **Split per day**: for each working day from today to the release's end and each activity of a person in more than one team: the teams in play are the activity's teams (FR-004) whose sprint covers the day, where it is a working day and not a team day off. Each gets the total (FR-001, FR-002 or FR-003) × its demand that day ÷ the sum of their demands; when that sum is 0, an equal share. The person's days off count 0.
+- **FR-007**: **Value per Team Sprint capacity**: capacity per day for the person and activity = the sum of the team's daily shares over the sprint's working days still to come ÷ their count, rounded to one decimal.
+- **FR-008**: Totals, proposals, split and diff are pure functions of the Team Sprint capacities, the sprints and their working days, the team days off and the demands; tested with the four processes' fixtures (constitution VI).
+
+### Days off
+
+- **FR-009**: **A person's days off** = the union of their own days off over the Team Sprint capacities read (all their planner teams, sprints with dates), shown as merged date ranges. A day off present in some of their teams' sprints covering that day and missing in others is warned about on the row ("Dec 15 only in Team A"), and Apply adds it to the others.
+- **FR-010**: **Enter days off by range**: add, change or remove a range for a person; Apply cuts it into the part of each sprint of each of their planner teams it crosses (whole days, end inclusive, API-TEAM-19) and adds or removes those parts. Parts beyond a team's last existing sprint are not written and are named.
 
 ### Writes
 
-- **FR-007**: **Apply to Capacity pages**, from the Capacity planner header and the Shared availability screen: reads every affected page fresh (current and future sprints of the release that have dates, for every planner team), builds the preview, and writes only on confirm (constitution III). The preview: per team and sprint, per person, each activity "old → new" and the days off added and removed; the pages left out with why (FR edge cases); the number of pages to write.
-- **FR-008**: **Write**: per changed page and person, one write with the person's full activity list (shared activities replaced, other activities kept) and days off (shared days off of that sprint). Capacity pages have no revision: just before each write the page is read again, and if the person's values differ from the preview, it is skipped as a conflict (constitution III). Unchanged pages are not written.
-- **FR-009**: **Changes and Undo** (032/FR-014): one Apply is one group in Changes, partial when some writes failed or conflicted; Undo writes the old values back with the same conflict test.
+- **FR-011**: **Apply**, from the Capacity planner header and the Shared capacity screen: reads every affected Team Sprint capacity fresh (current and future sprints with dates, every planner team; for days off, any existing sprint the ranges cross), builds the preview and writes only on confirm (constitution III). The preview: per team and sprint, per person, each activity "old → new" and the days off added and removed; what is left out and why; the number of writes.
+- **FR-012**: **Write**: per changed Team Sprint capacity and person, one write with their full activity list (split activities replaced, others kept) and their days off in that sprint. Team Sprint capacities have no revision: just before each write it is read again, and if the person's values differ from the preview, it is skipped as a conflict (III). Nothing unchanged is written.
+- **FR-013**: **Changes and Undo** (032/FR-014): one Apply is one group in Changes, partial when writes failed or conflicted; Undo writes the old values back with the same conflict test.
 
 ### Out of date
 
-- **FR-010**: While the Capacity planner shows capacity (mode not Off), the split is computed from data already read, and the header shows "Shared split out of date · Apply…" when any page of a shared person differs from it by more than 0.1 h per day or by its days off. No marker in Off (unknown means silent, II).
+- **FR-014**: While the Capacity planner shows capacity (mode not Off), the split is computed from data already read, and the header shows "Shared split out of date · Apply…" when a shared person's Team Sprint capacities differ from it by more than 0.1 h per day, or a day off is in some of their teams only. No marker in Off (II).
 
 ### UI
 
-- **FR-011**: `[UI:new]` (canvas round, owner approval before code): the Shared availability screen (FR-002) and the Apply preview and result (FR-007–FR-009). `[UI:variant]`: the header marker (FR-010) in `CapacityHeader`. Library components first (CLAUDE.md order). States: loading (reading pages), empty (no shared people), error (a read failed), up to date, conflicts.
+- **FR-015**: `[UI:new]` (canvas round, owner approval before code): the Shared capacity screen (totals with team parts, proposals, ranges, warnings, the days-off range editor) and the Apply preview and result. `[UI:variant]`: the header marker in `CapacityHeader`. Library components first (CLAUDE.md order). States: reading, empty (no capacity anywhere), error, proposed, edited, up to date, conflicts.
 
 ### Request cost
 
-- **FR-012**: The screen: the planner teams' members, already read (032). Apply: the Capacity page and team days off of each team sprint in range (2 per team and sprint, as 035/FR-023, read fresh, not from cache); demand comes from 035's reads (none in Off). Writes: one read and one write per changed page and person. The marker (FR-010): no request of its own. Example: 4 teams × 4 sprints, 6 shared people, all changed: 32 reads for the preview, at most 96 reads and 96 writes.
-- **FR-013**: Not verified yet (constitution V), checked on the test org before the writes are coded: a write's activity list replaces the person's list rather than merging; decimal hours (2.5) are kept as written; the answer when the user cannot edit a team's capacity; a write that empties a person's activities.
+- **FR-016**: The screen: the Team Sprint capacities and team days off from the current sprint to the release's end (035/FR-023, from its cache); the capacities of each team's last 3 past sprints (1 per team and sprint, kept a day) only when a proposal is needed; members, already read (032). Apply: those of the affected sprints again, fresh, plus any sprint a days-off range crosses beyond the release. Writes: one read and one write per changed Team Sprint capacity and person. The marker: no request. Example: 4 teams × 4 sprints, 6 shared people, all changed: 32 reads for the preview, at most 96 reads and 96 writes.
+- **FR-017**: Not verified yet (constitution V), checked on the test org before the writes are coded: a write's activity list replaces the person's list; decimal hours (2.5) are kept as written; a write's days off replace the person's days off in that sprint; the answer when the user cannot edit a team's capacity; past sprints' capacities still read (API-TEAM-21 says 200).
 
 ### Key Entities
 
-- **Shared availability**: per project and person: hours per activity, team limit per activity, days off.
+- **Team Sprint capacity**: per team and sprint: per person, capacity per day per activity and days off; team days off.
+- **Person's total**: per person, activity and day: sum over teams, or proposed, or edited.
 - **Demand**: per team, sprint and activity, in the mode's unit.
-- **Split**: per person, team sprint and activity: capacity per day; per person and team sprint: days off.
-- **Apply preview**: per page and person: old and new values, conflicts, pages left out.
+- **Split**: per person, Team Sprint capacity and activity: capacity per day.
+- **Days off range**: per person, merged across teams; parts per team sprint.
 
 ## Success Criteria _(mandatory)_
 
-- **SC-001**: Setting a shared person's capacity for every team and sprint of a release takes one screen and one confirmation, instead of one Capacity tab visit per team and sprint (4 teams × 4 sprints = 16 visits per person today).
-- **SC-002**: For every working day, the sum of a shared person's capacity over their teams equals their shared hours (within the one-decimal rounding).
-- **SC-003**: No Apply overwrites a Capacity page value someone changed after the preview was built.
-- **SC-004**: Every Apply can be undone.
-- **SC-005**: The four system processes and an inherited one with a custom activity work; no activity name is in the code.
+- **SC-001**: Setting a shared person's capacity for every team and sprint of a release takes one screen and one confirmation, instead of one Capacity tab visit per team and sprint (16 per person for 4 teams × 4 sprints).
+- **SC-002**: A holiday is entered once, whatever the number of teams and sprints it crosses (8 entries today for 4 teams and 2 sprints).
+- **SC-003**: Apply keeps each person's daily total per activity (within the one-decimal rounding).
+- **SC-004**: No Apply overwrites a value someone changed in Azure DevOps after the preview was built; every Apply can be undone.
+- **SC-005**: No person's hours or days off are stored by the extension.
+- **SC-006**: The four system processes and an inherited one with a custom activity work; no activity name is in the code.
 
 ## Assumptions
 
 - 035 is done (its drawer is not needed here).
-- The setting is the lead's own (user settings); other leads see the written pages, not the shared availability.
 - Team days off stay managed in Azure DevOps.
 - Demand in future sprints is often low (Tasks not created yet), so the split there tends to equal shares until planning catches up; applying again later fixes it (US3).
+- Days off in a team's sprints outside the release are read only when a range being edited crosses them.
