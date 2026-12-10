@@ -12,7 +12,7 @@ Builds on [035](../035-people-capacity/spec.md): the Capacity planner panel (035
 
 **Team Sprint capacity**: what the Capacity tab of one team's sprint holds in Azure Boards: per person, capacity per day per activity and own days off; and the team's days off. 4 teams × 4 sprints = 16 Team Sprint capacities.
 
-Owner decisions of 2026-12-10: (1) a shared person's hours are split among their teams **by demand** for each activity (equal split when there is none); the demand is the work planned in each team's sprint, the supply is the team's members; (2) the split is **written to the Team Sprint capacities** after a preview and a confirmation; (3) one Apply covers the **current and future sprints of the planner's release**, for every planner team; (4) **nothing about people is kept in the extension's settings** (they may be committed to a repository and shared): a person's hours and days off are read from the Team Sprint capacities, and edits are written back there; (5) a missing total is **proposed** from the person's past sprints; (6) days off are **read across teams**, a day off found in some of a person's teams only is warned about and copied to the others; (7) days off are **entered as date ranges**, whatever sprints they cross; the extension cuts them per team sprint. Revised the same day: (8) a person's teams are the planner teams they are a **member** of, not those where they already have capacity; (9) a person's share in a team follows **the work assigned to them there** plus their part of the team's unassigned work, so planning more of Juan's work in Team A moves his hours to A while his total stays; (10) a person's total is not one number: it is a list of **periods** (date ranges, each with hours per activity), so a sprint with more Development and less Architecture, or months at 50%, are entered once.
+Owner decisions of 2026-12-10: (1) a shared person's hours are split among their teams **by demand** for each activity (equal split when there is none); the demand is the work planned in each team's sprint, the supply is the team's members; (2) the split is **written to the Team Sprint capacities** after a preview and a confirmation; (3) one Apply covers the **current and future sprints of the planner's release**, for every planner team; (4) **nothing about people is kept in the extension's settings** (they may be committed to a repository and shared): a person's hours and days off are read from the Team Sprint capacities, and edits are written back there; (5) a missing total is **proposed** from the person's past sprints; (6) days off are **read across teams**, a day off found in some of a person's teams only is warned about and copied to the others; (7) days off are **entered as date ranges**, whatever sprints they cross; the extension cuts them per team sprint. Revised the same day: (8) a person's teams are the planner teams they are a **member** of, not those where they already have capacity; (9) a person's share in a team follows **the work assigned to them there** plus their part of the team's unassigned work, so planning more of Juan's work in Team A moves his hours to A while his total stays; (10) a person's total is not one number: it is a list of **periods** (date ranges, each with hours per activity), so a sprint with more Development and less Architecture, or months at 50%, are entered once. Revised again: (11) periods **start on a sprint start**; (12) a person **takes part** in a team's sprint only when it has an entry for them, so members can focus on some teams or join one for a while; members with no entry are shown and added with a click; (13) work **assigned outside** a team sprint's people (a non-member, or a member with no entry there) is marked, and counts in no member's demand until the person is added.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -73,35 +73,52 @@ When the Team Sprint capacities of a shared person differ from what Apply would 
 
 **Independent Test**: after US1's first Apply, assign Juan 30 h of Development Tasks in Team A: the header shows the marker; Apply gives the split of US1.
 
+---
+
+### User Story 5 - Who takes part in each team sprint (Priority: P2)
+
+Not every member works in every team's sprint: some focus on one team's features, others join a team for a sprint to cover a colleague's days off. In the Capacity planner, each team sprint shows the avatars of the team's members who take no part in it; a click adds the person (this sprint only, or from this sprint on). Work planned for someone who takes no part in that team sprint, member or not, is marked.
+
+**Why this priority**: the split is only right if it goes to the teams each person really works in, and Azure DevOps lets work be assigned to anyone.
+
+**Independent Test**: Juan and Pedro members of A and B; Juan has an entry in A's Sprint 2 only: B's Sprint 2 shows Juan's avatar; click, "This sprint only": the next Apply gives B a share of Juan's hours in Sprint 2 only. Assign a Team B Task to Rosa, member of no planner team: the card is marked "Rosa is not a member of Team B" and the header counts it.
+
+**Acceptance Scenarios**:
+
+1. **Given** Juan, member of B, has 10 h assigned in B's Sprint 3 but no entry there, **Then** the card says "Juan has no capacity in Team B · Sprint 3" with **Add Juan to this sprint**.
+2. **Given** Juan leaves Team B from Sprint 4 (on his row), **Then** Apply removes his entry from B's Sprint 4 on and his hours go to his other teams.
+
 ### Edge Cases
 
 - Teams with different cadences: the split is made per working day (FR-006).
 - A team's day off: that team is out of that day's split; the others share the hours.
 - A sprint without dates (API-TEAM-21 (5)) or a projected sprint: left out, the preview names it.
 - A past sprint, or past days of the current one: never written.
-- A person on a team's capacity who is not a member of it (API-TEAM-21 (3)): not counted in their total, left as is; the row names it ("also 2 in Team D, not a member").
-- A period that starts or ends inside a sprint: the sprint gets the average of its days (Azure DevOps keeps one value per sprint), and reads back as a short period of averages.
+- A person with an entry in a team they are not a member of (API-TEAM-21 (3)): they take part there like a member (FR-004); the row says "not a member".
+- A period start inside a sprint of another of the person's teams (cadences differ): that sprint gets the average of its days and reads back as a short period of averages.
+- An entry left at 0 h by the split (no demand there) still means taking part (FR-004).
+- A person of no planner team with work assigned: load only on 035's meters, no capacity, no "over" (II), the mark of FR-019.
 - A person in one planner team: no split; their periods and days off can still be edited from the screen.
 - Assigned work above the total in every team: shares stay proportional; 035's meters show who is over.
 - The unassigned activity (no name, API-TEAM-19) is an activity like any other.
 - A planner team whose capacity the lead cannot write: skipped, the result says why.
 - No past capacity and none now: no total, no proposal (II); the lead may type one.
 - Capacity Off (035/FR-004): the screen and Apply still work, with the equal split (no demand read).
-- A member who has no capacity in an activity: not part of that activity's split; their team still counts the activity's unassigned work for the others.
+- A participant with no hours in an activity: not part of that activity's split; the team's unassigned work of it is shared by the others.
 
 ## Requirements _(mandatory)_
 
 ### Totals, read from Azure DevOps
 
-- **FR-001**: **A person's total** per activity on a working day = the sum of their capacity per day in that activity over the Team Sprint capacities of the planner teams they are a member of whose sprint covers that day. Consecutive days with the same totals form a **period** (a date range with hours per activity); the row lists the person's periods from today to the release's end, each total with each team's part on hover.
-- **FR-002**: **Proposal**: days where a person has no capacity in any team take the totals of the period before them; with none in the release, the average of their daily totals in their last 3 past sprints (fewer if fewer exist; none: no proposal). Marked as proposed until applied.
-- **FR-003**: **Edit periods**: the lead adds a period (date range, hours per activity; a percentage shortcut fills it from the hours it replaces), changes one's range or hours, or removes one (its days take the period before). A new period overrides the days it covers. Edits are kept in the screen until Apply or Cancel, never in settings (owner decision 4).
-- **FR-004**: **A person's teams**: the planner teams they are a member of (API-PPL-1, read by 032). Every activity in their total is split among all of them.
+- **FR-001**: **A person's total** per activity on a working day = the sum of their capacity per day in that activity over the Team Sprint capacities they take part in (FR-004) whose sprint covers that day. Consecutive days with the same totals form a **period** (a date range with hours per activity); the row lists the person's periods from today to the release's end, each total with each team's part on hover.
+- **FR-002**: **Proposal**: days where a person takes part in no team sprint take the totals and the teams of the period before them (the teams by their sprint covering those days); with none in the release, the average of their daily totals in their last 3 past sprints (fewer if fewer exist; none: no proposal) and every planner team they are a member of. Marked as proposed until applied.
+- **FR-003**: **Edit periods**: the lead adds a period (from the start of a sprint of one of the person's teams, the only dates offered, to the end of a sprint or the release; hours per activity; a percentage shortcut fills it from the hours it replaces), changes one's range or hours, or removes one (its days take the period before). A new period overrides the days it covers. Edits are kept in the screen until Apply or Cancel, never in settings (owner decision 4).
+- **FR-004**: **Taking part**: a person takes part in a Team Sprint capacity when it has an entry for them with at least one activity, even at 0 h, member of the team or not (API-TEAM-21 (3)). Their hours are split only among the team sprints they take part in; joining and leaving are FR-018. Membership (API-PPL-1, read by 032) only decides who is offered (FR-018) and the first proposal (FR-002).
 
 ### Split
 
-- **FR-005**: **A person's demand** in a team sprint for an activity = the work of that activity assigned to them there + the team's unassigned work of that activity ÷ the number of its members with that activity in their total. Work by the project's mode: Task hours: Remaining Work of the sprint's Tasks of that Activity (035/FR-007); estimates: the estimates of the sprint's PBIs of that skill (035/FR-008, FR-012); Off: none. Spread evenly over the sprint's working days.
-- **FR-006**: **Split per day**: for each working day from today to the release's end and each activity of a person in more than one team: the teams in play are the person's teams (FR-004) whose sprint covers the day, where it is a working day and not a team day off. Each gets the day's total (FR-001–FR-003) × the person's demand there that day ÷ the sum of the person's demands in those teams; when that sum is 0, an equal share. The person's days off count 0.
+- **FR-005**: **A person's demand** in a team sprint for an activity = the work of that activity assigned to them there + the team's unassigned work of that activity ÷ the number of people taking part there with hours in that activity. Work by the project's mode: Task hours: Remaining Work of the sprint's Tasks of that Activity (035/FR-007); estimates: the estimates of the sprint's PBIs of that skill (035/FR-008, FR-012); Off: none. Spread evenly over the sprint's working days.
+- **FR-006**: **Split per day**: for each working day from today to the release's end and each activity of a person in more than one team: the teams in play are those whose sprint covers the day and that the person takes part in (FR-004), where it is a working day and not a team day off. Each gets the day's total (FR-001–FR-003) × the person's demand there that day ÷ the sum of the person's demands in those teams; when that sum is 0, an equal share. The person's days off count 0.
 - **FR-007**: **Value per Team Sprint capacity**: capacity per day for the person and activity = the sum of the team's daily shares over the sprint's working days still to come ÷ their count, rounded to one decimal.
 - **FR-008**: Totals, periods, proposals, demand, split and diff are pure functions of the Team Sprint capacities, the members, the assigned and unassigned work, the sprints and their working days, the team days off and the demands; tested with the four processes' fixtures (constitution VI).
 
@@ -116,24 +133,30 @@ When the Team Sprint capacities of a shared person differ from what Apply would 
 - **FR-012**: **Write**: per changed Team Sprint capacity and person, one write with their full activity list (split activities replaced, others kept) and their days off in that sprint. Team Sprint capacities have no revision: just before each write it is read again, and if the person's values differ from the preview, it is skipped as a conflict (III). Nothing unchanged is written.
 - **FR-013**: **Changes and Undo** (032/FR-014): one Apply is one group in Changes, partial when writes failed or conflicted; Undo writes the old values back with the same conflict test.
 
+### Who takes part
+
+- **FR-018**: **Members not taking part**: in the Capacity planner (By team), each team sprint's header shows the avatars of the team's members with no entry in it (FR-004; names on hover; "+N" past 6); on the Shared capacity row, "Team B: not in Sprint 5–6". A click adds the person, **this sprint only** or **from this sprint on** (to the release's end): kept in the screen's edits, written by the next Apply with their share (0 h allowed). **Leave** on the row (a team, from a sprint on) removes their entries from there; their hours go to their other teams.
+- **FR-019**: **Work assigned outside**: a PBI, Bug or Task whose assignee takes no part in its team sprint is marked on its card (Release and Capacity planners): "Rosa is not a member of Team B", or "Juan has no capacity in Team B · Sprint 3", with **Add <name> to this sprint** (FR-018, a non-member included); the Capacity planner header counts them ("3 items assigned outside"). Their work counts in the assignee's load (035) and in no one's demand: not the team's unassigned work (the members will not do it), not the assignee's demand elsewhere. Once added, it is their demand there.
+
 ### Out of date
 
 - **FR-014**: While the Capacity planner shows capacity (mode not Off), the split is computed from data already read, and the header shows "Shared split out of date · Apply…" when a shared person's Team Sprint capacities differ from it by more than 0.1 h per day, or a day off is in some of their teams only. No marker in Off (II).
 
 ### UI
 
-- **FR-015**: `[UI:new]` (canvas round, owner approval before code): the Shared capacity screen (periods with hours per activity and team parts, proposals, warnings, the period and days-off range editors) and the Apply preview and result. `[UI:variant]`: the header marker in `CapacityHeader`. Library components first (CLAUDE.md order). States: reading, empty (no capacity anywhere), error, proposed, edited, up to date, conflicts.
+- **FR-015**: `[UI:new]` (canvas round, owner approval before code): the Shared capacity screen (periods with hours per activity and team parts, proposals, warnings, the period and days-off range editors) and the Apply preview and result. `[UI:variant]`: the header marker in `CapacityHeader`, the members' avatar strip per team sprint (`Avatar`) and the card mark with its action (`PlanCardItem`). Library components first (CLAUDE.md order). States: reading, empty (no capacity anywhere), error, proposed, edited, up to date, conflicts.
 
 ### Request cost
 
 - **FR-016**: The screen: the Team Sprint capacities and team days off from the current sprint to the release's end (035/FR-023, from its cache); the capacities of each team's last 3 past sprints (1 per team and sprint, kept a day) only when a proposal is needed; members, already read (032). Apply: those of the affected sprints again, fresh, plus any sprint a days-off range crosses beyond the release. Writes: one read and one write per changed Team Sprint capacity and person. The marker: no request. Example: 4 teams × 4 sprints, 6 shared people, all changed: 32 reads for the preview, at most 96 reads and 96 writes.
-- **FR-017**: Not verified yet (constitution V), checked on the test org before the writes are coded: a write's activity list replaces the person's list; decimal hours (2.5) are kept as written; a write's days off replace the person's days off in that sprint; the answer when the user cannot edit a team's capacity; past sprints' capacities still read (API-TEAM-21 says 200).
+- **FR-017**: Not verified yet (constitution V), checked on the test org before the writes are coded: a write's activity list replaces the person's list; decimal hours (2.5) are kept as written; a write's days off replace the person's days off in that sprint; the answer when the user cannot edit a team's capacity; past sprints' capacities still read (API-TEAM-21 says 200); an entry written with an activity at 0 h is kept and listed; a write with no activities removes the person's entry (leaving, FR-018).
 
 ### Key Entities
 
 - **Team Sprint capacity**: per team and sprint: per person, capacity per day per activity and days off; team days off.
 - **Person's total**: per person, activity and day: sum over their teams, or proposed, or edited; grouped into periods.
 - **Period**: per person, a date range with hours per activity.
+- **Taking part**: per person and team sprint: an entry, member or not.
 - **Demand**: per person, team sprint and activity: assigned work + share of unassigned, in the mode's unit.
 - **Split**: per person, Team Sprint capacity and activity: capacity per day.
 - **Days off range**: per person, merged across teams; parts per team sprint.

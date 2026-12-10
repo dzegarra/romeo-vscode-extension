@@ -19,7 +19,7 @@ Only what this feature adds to docs/architecture.md and to 035's plan:
 - II: Off or a failed read: no marker, no demand (equal split, said so); no past capacity: no proposal; a sprint without dates or a projected one is left out and named.
 - III: Apply only on confirm, the preview says what changes; no revision on capacity, so a re-read just before each write and skip on difference (FR-012); Undo with the same test. Not tied to the planner's Edit plan lock: capacity is not the plan, and the dialog is the explicit action.
 - IV: Performance Goals.
-- V: before the writes are coded (task 1), check on the test org and record in docs/azure-devops-api.md (FR-017): (a) PATCH `…/capacities/{identityId}` with `activities` replaces the list (API-TEAM-19 wrote one activity); (b) `capacityPerDay: 2.5` reads back 2.5; (c) `daysOff` in the PATCH replaces the person's days off in that sprint, and a range outside the sprint's dates is refused or clipped; (d) the answer for a user without permission to edit a team's capacity (403 expected); (e) past sprints' capacities read with the same shape; (f) whether the page-wide `PUT …/capacities` exists; not used either way: it would touch other people.
+- V: before the writes are coded (task 1), check on the test org and record in docs/azure-devops-api.md (FR-017): (a) PATCH `…/capacities/{identityId}` with `activities` replaces the list (API-TEAM-19 wrote one activity); (b) `capacityPerDay: 2.5` reads back 2.5; (c) `daysOff` in the PATCH replaces the person's days off in that sprint, and a range outside the sprint's dates is refused or clipped; (d) the answer for a user without permission to edit a team's capacity (403 expected); (e) past sprints' capacities read with the same shape; (f) whether the page-wide `PUT …/capacities` exists; not used either way: it would touch other people; (g) an activity at 0 h is kept and listed (taking part, FR-004); `activities: []` removes the entry, or the DELETE that does (leaving, FR-018); (h) a non-member's entry written and read (API-TEAM-21 (3) saw PATCH 200).
 - VI: totals and periods, proposals, per-person demand, split, days-off cutting and merging, and the diffs are pure (`sharedSplit.ts`, `sharedDaysOff.ts`), tested with 035's recorded capacity answers, 032's four-process fixtures and a two-cadence case.
 - IX UI: see UI; the two new screens wait for a canvas board and the owner's approval.
 
@@ -31,6 +31,7 @@ Only what this feature adds to docs/architecture.md and to 035's plan:
 src/core/planner/people/
   sharedSplit.ts     # new: totals and periods (FR-001), proposals (FR-002), period edits (FR-003), teams by membership (FR-004), per-person demand (FR-005), split (FR-006, FR-007), diff (FR-011, FR-014)
   sharedDaysOff.ts   # new: merge across teams, one-team warnings (FR-009), cut ranges per team sprint (FR-010)
+  participation.ts   # new: who takes part per team sprint, members not taking part, join/leave edits (FR-004, FR-018), work assigned outside (FR-019)
 src/core/planner/undo.ts             # + capacity lines: old values back, same conflict test (FR-013)
 src/azdo/endpoints/work.ts           # + updateMemberCapacity (PATCH …/capacities/{identityId})
 src/store/capacityStore.ts           # + past sprints' capacities (kept a day); fresh read of one Team Sprint capacity
@@ -42,7 +43,9 @@ src/webview/components/
   SharedCapacity/                    # new: people × activities with team parts, proposals, days-off ranges, warnings
   DaysOffRanges/                     # new: list and editor of date ranges (if no library piece fits)
   CapacityApplyDialog/               # new: preview, up to date, left out, result with conflicts
-  CapacityHeader/                    # + Shared capacity button, Apply…, out-of-date marker
+  CapacityHeader/                    # + Shared capacity button, Apply…, out-of-date marker, "N items assigned outside"
+  PeopleBoard/                       # + avatar strip of members not taking part, per team sprint header (FR-018)
+  PlanCardItem/                      # + "assigned outside" mark and Add action (FR-019)
 docs/guide/people-and-capacity.md    # + "Shared people and days off" section
 ```
 
@@ -56,6 +59,8 @@ docs/guide/people-and-capacity.md    # + "Shared people and days off" section
 | DaysOffRanges         | new     | same board                                      | empty, ranges, adding, invalid range, beyond last sprint              |
 | CapacityApplyDialog   | new     | canvas board "045 Apply" (to draw)              | reading, preview, up to date, left out, writing, result, error        |
 | CapacityHeader marker | variant | 035 board "Capacity planner · By team" (header) | hidden, out of date, Off (hidden)                                     |
+| Members strip         | variant | same board (team sprint header), `Avatar`       | none, some, +N, adding (this sprint / from here)                      |
+| Card outside mark     | variant | same board (warning mark), `PlanCardItem`       | not a member, no capacity in sprint, added                            |
 
 Look for a table, number input, date range picker and dialog in `baby-ui`, then `shadcn`, then `spectrum-ui` before building any (CLAUDE.md); `MoveDialog` and `PeoplePicker` are the in-house candidates to reuse.
 
@@ -63,8 +68,8 @@ Look for a table, number input, date range picker and dialog in `baby-ui`, then 
 
 - **No settings** (owner decision 4): totals and days off are read, edits live in the webview until Apply; rejected a `sharedAvailability` setting, which could end up in a repository with people's holidays.
 - **Proposal** (FR-002): the period before carries on (a new release's Sprint 3 takes Sprint 2's totals); with nothing in the release, the average of the last 3 past sprints, like 035's velocity default; rejected the previous past sprint only, which a holiday makes noisy.
-- **Periods, not sprints** (FR-001, FR-003): a person's totals are date ranges, read by merging equal consecutive days; rejected a sprint-by-sprint grid: cadences differ per team, so there is no single sprint column. A period boundary inside a sprint is written as that sprint's average of days, the only thing Azure DevOps can hold.
-- **Teams by membership** (FR-004): supply is who is in the team; rejected deriving a person's teams from where they already have capacity, which would freeze the first split.
+- **Periods, not sprints** (FR-001, FR-003): a person's totals are date ranges, read by merging equal consecutive days; rejected a sprint-by-sprint grid: cadences differ per team, so there is no single sprint column. Periods start on a sprint start of one of the person's teams (owner); with mixed cadences, another team's sprint crossing that start gets the average of its days, the only thing Azure DevOps can hold.
+- **Taking part = an entry** (FR-004): the Team Sprint capacity itself says who works in that team's sprint, so focus and temporary cover need nothing stored; membership only offers people (FR-018) and seeds the first proposal. An entry at 0 h keeps the person in (a split can give 0); rejected membership alone, which spreads everyone over every team.
 - **Per-person demand** (FR-005): own assigned work + an even part of the team's unassigned work, so assigning Juan more in Team A moves his hours there; rejected the team's total demand, which gives every shared person the same split. Needs 035's loads per assignee, already computed for the meters.
 - **Split per day, then average per sprint** (FR-006, FR-007): handles different cadences and team days off with one rule; rejected splitting per sprint, which breaks when two teams' sprints overlap partly.
 - **Demand spread evenly over its sprint**: Remaining Work has no dates; rejected weighting by Task dates (most Tasks have none).
@@ -73,6 +78,7 @@ Look for a table, number input, date range picker and dialog in `baby-ui`, then 
 - **One PATCH per person and Team Sprint capacity**: full activity list (split ones replaced, others kept from the fresh read) and the person's days off in that sprint (read ones ± the range edits ± one-team copies).
 - **Conflict test** without a revision: compare the person's activities and days off on the re-read with the preview's "old"; differ: skip, "changed in Azure DevOps meanwhile".
 - **Changes**: `ChangeLine` gets `capacity?: { team, sprintId, sprintName, person, before, after }` (activities and days off) with `id: 0`, `rev: 0`; the panel shows "Ann · Team A · Sprint 7: Design 2 → 3". Rejected a separate log: Undo and the panel exist.
+- **Work assigned outside** (FR-019): counted in no one's demand rather than as the team's unassigned work, which would hand members hours for work someone else does; the card action adds the person, after which it is their demand. Computed from the assignees and entries already read.
 - **Who is listed**: every person with capacity or membership in the planner teams; people in one team have no split but use the periods and days-off editors.
 
 ## Data
@@ -93,6 +99,8 @@ type Period = DayRange & { hours: Record<string, number>; proposed?: boolean }; 
 type SharedEdits = {
   periods: Record<string, Period[]>; // person → periods replacing theirs from today
   daysOff: Record<string, DayRange[]>;
+  join: { personId: string; teamId: string; fromSprintId: string; onlyThis: boolean }[];
+  leave: { personId: string; teamId: string; fromSprintId: string }[];
 }; // webview only
 type CapacityDiff = {
   teamId: string;
@@ -119,4 +127,5 @@ type CapacityDiff = {
 3. Pedro at 50% Mar 1 – May 31: sprints inside get his split of 4; the sprint crossing Mar 1 gets its days' average; the row lists three periods.
 4. Juan off Dec 22 – Jan 6 entered once: each crossed sprint of A and C lists its part; removing it removes all parts. A day off in Team A only: warned, copied by Apply.
 5. Change Juan's Development on B's Capacity tab after the preview, confirm: B skipped as conflict, A written. Sprint 3 empty: Sprint 2's totals proposed. Capacity Off: no marker, equal split.
-6. Agile, CMMI (Discipline), Basic and the inherited project with a custom activity: the screen lists the process's activities (no Activity role: the unassigned activity only), Apply works.
+6. Juan in A's Sprint 2 only: his avatar on B's Sprint 2; add "this sprint only": Apply gives B a share there only; Leave B from Sprint 4: entries gone, hours to A. A Team B Task assigned to Rosa (no planner team): card marked, header counts it, no one's demand changes.
+7. Agile, CMMI (Discipline), Basic and the inherited project with a custom activity: the screen lists the process's activities (no Activity role: the unassigned activity only), Apply works.
