@@ -167,17 +167,19 @@ export const MIN_HOURS = 0.5;
 const toStep = (v: number): number => Math.round(v / STEP) * STEP;
 
 /**
- * A wheel notch or ↑/↓ (FR-007): the activity changes by `notches` steps and the sprint's total with it; at 0
- * the activity leaves the sprint. Undefined when nothing changes (a decrease of an activity the sprint lacks).
+ * A wheel notch or ↑/↓ (FR-007): the activity changes by `notches` steps and the sprint's total with it; a
+ * decrease stops at MIN_HOURS (Delete or the exact-hours card remove an activity). Undefined when nothing
+ * changes (a decrease of an activity the sprint lacks, or one already at or below MIN_HOURS).
  */
 export function stepActivity(hours: Hours, activity: string, notches: number): Hours | undefined {
   const has = activity in hours;
   if (!has && notches < 0) return undefined;
-  const next = toStep((hours[activity] ?? 0) + notches * STEP);
-  const out: Hours = { ...hours };
-  if (next <= 0) delete out[activity];
-  else out[activity] = next;
-  return out;
+  const was = hours[activity] ?? 0;
+  if (notches < 0 && was <= MIN_HOURS) return undefined;
+  let next = toStep(was + notches * STEP);
+  if (notches < 0) next = Math.max(next, MIN_HOURS);
+  if (next === was) return undefined;
+  return { ...hours, [activity]: next };
 }
 
 /** Delete: the activity leaves the sprint. */
@@ -388,6 +390,7 @@ export function unplannedDays(input: {
     from,
     to,
     ...(input.workingDays ? { workingDays: input.workingDays } : {}),
+    ...(input.daysOffEdits ? { daysOff: input.daysOffEdits } : {}),
   });
   const byPerson: Record<string, UnplannedRange[]> = {};
   for (const [personId, teams] of Object.entries(input.memberTeams)) {

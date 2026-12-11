@@ -344,7 +344,7 @@ export const BoundaryDrag: Story = {
   render: (args) => <EditableBars {...args} />,
 };
 
-/** Wheel on an activity of a writable bar: hover text "Development 3 h/day · scroll to change", ±0.5 h per notch, 0 removes it. */
+/** Wheel on an activity of a writable bar: hover text "Development 3 h/day · scroll to change", ±0.5 h per notch, stops at 0.5 h; Delete removes it. */
 export const WheelOnActivity: Story = {
   args: { initialOpen: ["u2"] },
   render: (args) => <EditableBars {...args} />,
@@ -369,11 +369,27 @@ export const EditedOnBars: Story = {
   },
 };
 
-/** The exact-hours card of User 2's Sprint 44 (Team A): hours per day per activity, add or remove an activity, the sprint's days, Save or Cancel. */
+/** The exact-hours card of User 2's Sprint 44 (Team A): every activity as a field, the change against the bar, the person's days across teams, Undo or Done. */
 export const ExactHoursCard: Story = {
   args: { initialOpen: ["u2"], initialExact: { personId: "u2", teamId: "a", sprintId: "44" } },
   parameters: { frame: 600, scrollTo: '[role="dialog"]' },
   render: (args) => <EditableBars {...args} />,
+};
+
+/** The card after typing: the first activity without hours added (accent, "was none"), the hours a day and the days across teams follow. */
+export const ExactHoursCardEdited: Story = {
+  args: ExactHoursCard.args,
+  parameters: ExactHoursCard.parameters,
+  render: (args) => <EditableBars {...args} />,
+  play: async ({ canvasElement }) => {
+    const input = [
+      ...canvasElement.querySelectorAll<HTMLInputElement>('[role="dialog"] input'),
+    ].find((i) => i.value === "");
+    if (!input) return;
+    Reflect.set(HTMLInputElement.prototype, "value", "4", input);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.focus();
+  },
 };
 
 /** The key held over Development of Team A's Sprint 44 on Jan 14: the same step also goes to Team B's Iteration 14 (ring); the readout says what and how many. */

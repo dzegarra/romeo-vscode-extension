@@ -126,15 +126,17 @@ describe("steps and limits (FR-006, FR-007)", () => {
     expect(stepActivity({ Dev: 3 }, "Doc", -1)).toBeUndefined();
   });
 
-  it("reaching 0 removes the activity", () => {
-    expect(stepActivity({ Dev: 0.5, Doc: 1 }, "Dev", -1)).toEqual({ Doc: 1 });
+  it("a decrease stops at 0.5 h; Delete removes the activity", () => {
+    expect(stepActivity({ Dev: 0.5, Doc: 1 }, "Dev", -1)).toBeUndefined();
+    expect(stepActivity({ Dev: 0.2, Doc: 1 }, "Dev", -1)).toBeUndefined();
+    expect(stepActivity({ Dev: 1, Doc: 1 }, "Dev", -2)).toEqual({ Dev: 0.5, Doc: 1 });
     expect(removeActivity({ Dev: 3, Doc: 1 }, "Doc")).toEqual({ Dev: 3 });
     expect(removeActivity({ Dev: 3 }, "Doc")).toBeUndefined();
   });
 
   it("an activity with no name steps like any other", () => {
     expect(stepActivity({ "": 1, Dev: 2 }, "", 1)).toEqual({ "": 1.5, Dev: 2 });
-    expect(stepActivity({ "": 0.5 }, "", -1)).toEqual({});
+    expect(stepActivity({ "": 0.5 }, "", -1)).toBeUndefined();
   });
 
   it("a drag moves hours between two activities and keeps the total", () => {
@@ -421,6 +423,15 @@ describe("unplannedDays (FR-020)", () => {
     expect(run({ daysOffEdits: { ana: [{ start: "2026-12-21", end: "2026-12-25" }] } }).count).toBe(
       0,
     );
+  });
+
+  it("days off removed by an edit get their hours back: not a hole", () => {
+    const withOff = cap("A", "S1", "2026-12-14", "2026-12-18", { ana: { dev: 6 } });
+    withOff.people.ana!.daysOff = [{ start: "2026-12-17", end: "2026-12-18" }];
+    expect(run({ capacities: [withOff], to: d("2026-12-18"), daysOffEdits: { ana: [] } })).toEqual({
+      byPerson: {},
+      count: 0,
+    });
   });
 
   it("team days off and weekends are not working days", () => {

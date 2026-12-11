@@ -197,14 +197,6 @@
   padding-top: 3px;
   padding-bottom: 3px;
 }
-.laneName {
-  flex: none;
-  max-width: 90px;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--fg);
-  text-overflow: ellipsis;
-}
 .lb {
   position: sticky;
   left: 0;
@@ -705,49 +697,57 @@
 .cell:only-child .part {
   border-radius: 3px;
 }
-/* A boundary between two activities: a 2 px line with a small grip on hover or focus (FR-006); a handle only on a writable bar */
+/* A boundary between two activities: a 2 px line on the boundary, a grip on bar hover or focus (FR-006); only where both sides have 8 px */
 .cutAt {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 8px;
-  margin-left: -4px;
-  pointer-events: none;
-}
-.cutAt[role="separator"] {
+  left: calc(100% + 0.5px);
   z-index: 2;
-  pointer-events: auto;
+  width: 2px;
+  margin-left: -1px;
+  background: color-mix(in oklab, transparent, var(--fg) 60%);
   cursor: col-resize;
+  opacity: 0;
   touch-action: none;
   outline: none;
 }
-.cutAt[role="separator"]::before {
+.cutAt::before {
   content: "";
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 3px;
-  width: 2px;
-  background: var(--fg);
-  opacity: 0;
+  inset: 0 -3px;
 }
-.cutAt[role="separator"]::after {
+.cutAt::after {
   content: "";
   position: absolute;
-  /* on the bar's top edge, clear of the centred label */
-  top: -4px;
-  left: 1px;
-  width: 6px;
-  height: 9px;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 10px;
+  transform: translate(-50%, -50%);
   border-radius: 2px;
-  background: var(--fg) radial-gradient(circle, var(--page-bg) 0.8px, transparent 1px) 0 0 / 3px 3px;
-  opacity: 0;
+  background: var(--activity-fg);
+  box-shadow: 0 0 0 1px var(--fg);
 }
-.sb:hover .cutAt[role="separator"]::before,
-.cutAt[role="separator"]:focus-visible::before,
-.cutAt[role="separator"]:hover::after,
-.cutAt[role="separator"]:focus-visible::after {
+.sb:hover .cutAt,
+.cutAt:focus-visible,
+.cutAt:active {
   opacity: 1;
+}
+.cutAt:focus-visible,
+.cutAt:active {
+  background: var(--accent);
+}
+.cutAt:focus-visible::after,
+.cutAt:active::after {
+  box-shadow: 0 0 0 1px var(--accent);
+  background: var(--accent);
+}
+.sb:hover {
+  box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--page-bg), var(--fg) 60%);
+}
+.sb.edt:hover {
+  box-shadow: 0 0 0 1.5px var(--accent);
 }
 .sb[data-writable]:focus-visible {
   outline: 1.5px solid var(--accent);
@@ -756,7 +756,7 @@
 .part[data-picked] {
   box-shadow: inset 0 0 0 1.5px var(--fg);
 }
-.sb:not(:focus-within) .part[data-picked] {
+.sb:not(:focus-visible) .part[data-picked] {
   box-shadow: none;
 }
 .edt {
@@ -772,7 +772,7 @@
   z-index: 1;
   display: flex;
   padding: 2px;
-  margin-top: -8px;
+  margin-top: -7px;
   border-radius: 3px;
   background: var(--page-bg);
   color: var(--fg-muted);
@@ -784,7 +784,6 @@
 .noHours {
   align-items: center;
   padding: 0 var(--space-2);
-  overflow: hidden;
   background: var(--warning-soft);
   outline: 1px dashed var(--warning);
   outline-offset: -1px;
@@ -824,8 +823,8 @@
 /* Exact hours: a small button on a hovered bar, and the card (FR-008) */
 .exactBtn {
   position: absolute;
-  top: 50%;
-  right: 2px;
+  top: -2px;
+  left: calc(100% + 3px);
   z-index: 4;
   display: none;
   align-items: center;
@@ -833,12 +832,19 @@
   width: 18px;
   height: 18px;
   padding: 0;
-  margin-top: -9px;
-  border: 1px solid var(--hairline-strong);
+  margin: 0;
+  border: 0;
+  box-shadow: var(--shadow-pop);
   border-radius: var(--radius-sm);
   background: var(--raised-hover);
   color: var(--fg);
   cursor: pointer;
+}
+/* Keeps the hover from dropping while the pointer crosses the 3 px between bar and button */
+.exactBtn::before {
+  content: "";
+  position: absolute;
+  inset: 0 100% 0 -4px;
 }
 .exactBtn svg {
   width: 11px;
@@ -854,53 +860,134 @@
 }
 .exact {
   width: 340px;
+  border-radius: var(--radius-md);
 }
-.exactRow {
-  display: grid;
-  grid-template-columns: 8px 1fr 56px auto 24px;
-  align-items: center;
-  gap: var(--space-1\.5);
-}
-.exactRow .dot {
-  margin: 0;
-}
-.exactName {
-  overflow: hidden;
-  color: var(--fg);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.hours {
-  text-align: right;
-}
-.addSelect {
-  width: 100%;
-}
-.strip {
+.exactHead {
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
+  align-items: center;
+  gap: 6px;
+  font: 600 var(--text-title-size) / var(--text-title-line) var(--font-display);
 }
-.stripDay {
-  min-width: 22px;
-  padding: 2px 3px;
-  border-radius: 2px;
-  background: var(--sunken);
+.exactHead .popSub {
+  color: var(--fg-subtle);
+  font-weight: 400;
+}
+.fg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 14px;
+}
+.fg label {
+  display: grid;
+  grid-template-columns: 1fr 44px;
+  align-items: center;
+  column-gap: 6px;
   color: var(--fg-muted);
-  font: 500 10px / 12px var(--font-mono);
-  text-align: center;
 }
-.stripDay[data-off] {
-  outline: 1px dashed var(--hairline-strong);
-  outline-offset: -1px;
-  background: none;
+.fg .was {
+  grid-column: 2;
+  color: var(--accent);
+  font-size: 10px;
+  line-height: 12px;
+}
+.ip {
+  box-sizing: border-box;
+  width: 44px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+  color: var(--fg);
+  font: 400 12px / 16px var(--font-mono);
+}
+.ip::placeholder {
   color: var(--fg-subtle);
 }
-.exactTotal {
+.ip:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 var(--ring-width) var(--ring);
+}
+.ip[data-edited] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: color-mix(in oklab, var(--sunken), var(--accent) 14%);
+}
+.ip[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.fgv {
+  color: var(--fg);
+}
+.dz {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+}
+.mc {
+  --hs: calc(28px / var(--target));
+  --bb: 2px;
+  position: relative;
+  height: 40px;
+}
+.l8 {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--bb) + var(--target) * var(--hs));
+  left: 0;
+  z-index: 2;
+  border-top: 1px dashed color-mix(in oklab, var(--page-bg), var(--fg) 35%);
+}
+.l8::after {
+  content: attr(data-label);
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  font: 500 9.5px / 10px var(--font-sans);
+  color: var(--fg-subtle);
+}
+.mb {
+  position: absolute;
+  bottom: var(--bb);
+  left: calc(var(--i) * 14px + 1.7px);
+  width: 10px;
+  height: calc(min(var(--t), var(--target)) * var(--hs));
+  background: color-mix(in oklab, var(--page-bg), var(--fg) 42%);
+}
+.mbU::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: calc((var(--target) - var(--t)) * var(--hs));
+  border-top: 1.5px solid var(--warning);
+  background: color-mix(in oklab, transparent, var(--warning) 22%);
+}
+.mbO::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: calc(min(var(--t) - var(--target), var(--target) / 2) * var(--hs));
+  background: var(--danger);
+}
+.dl2 {
   display: flex;
   justify-content: space-between;
-  color: var(--fg);
-  font: 600 var(--text-caption-size) / 15px var(--font-mono);
+  gap: 12px;
+}
+.ac {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.spacer {
+  flex: 1;
 }
 
 /* Repeat on the same day (FR-009): the sprints that take the step, the skipped ones, the readout */

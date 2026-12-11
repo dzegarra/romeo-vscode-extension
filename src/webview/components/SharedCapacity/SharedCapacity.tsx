@@ -9,7 +9,7 @@ import {
   type PointerEvent,
 } from "react";
 import type { Cadence } from "../../../core/planner/cadences.ts";
-import { dayToIso, parseDay, type Day } from "../../../core/planner/dates.ts";
+import { dayToIso, parseDay, weekdayOf, type Day } from "../../../core/planner/dates.ts";
 import { clampLabelWidth } from "../../../core/timeline/labelWidth.ts";
 import type { LeaveEdit } from "../../../core/planner/people/participation.ts";
 import { workingDayList } from "../../../core/planner/people/memberEdits.ts";
@@ -61,6 +61,8 @@ const DAY_W = PX_PER_WEEK / 7;
 /** The width of one character of a segment's label (10.5 px mono) and the segment's padding. */
 const CHAR_W = 6.3;
 const PAD_W = 6;
+/** A boundary handle needs this much of a segment on each side. */
+const HANDLE_MIN = 8;
 
 /** A team sprint of a person: the address of a bar. */
 export interface BarAddress {
@@ -157,12 +159,13 @@ function cadenceText(cadence: Cadence): string {
 
 const hText = (h: number): string => String(Math.round(h * 10) / 10);
 
-/** A segment's label by what fits (FR-003): "Dev 3", then "3", then none. */
+/** A segment's label by what fits (FR-003, board): "Dev 3" from 46 px, then "3" from 16 px, then none. */
 export function segmentLabel(label: string, hours: number, width: number): string {
-  const fits = (text: string): boolean => text.length * CHAR_W + PAD_W <= width;
+  const fits = (text: string, least: number): boolean =>
+    width >= least && text.length * CHAR_W + PAD_W <= width;
   const short = `${label.slice(0, 3)} ${hText(hours)}`;
-  if (label !== "" && fits(short)) return short;
-  return fits(hText(hours)) ? hText(hours) : "";
+  if (label !== "" && fits(short, 46)) return short;
+  return fits(hText(hours), 16) ? hText(hours) : "";
 }
 
 /** The activity of a key: its label and colour (grey for none). */
@@ -304,7 +307,6 @@ function SprintBarView({
     } else return;
     e.preventDefault();
   };
-  let before = 0;
   return (
     <span
       className={cx(s.sb, bar.edited && s.edt, bar.past && s.pastBar, bar.empty && s.noHours)}
@@ -340,9 +342,13 @@ function SprintBarView({
           const info = infoOf(activities, g.key);
           const segW = ((width - bar.segments.length + 1) * g.hours) / bar.total;
           const next = bar.segments[i + 1];
-          const at = (before += g.hours) / bar.total;
+          const nextW = next ? ((width - bar.segments.length + 1) * next.hours) / bar.total : 0;
           return (
-            <span key={g.key} className={s.cell} style={{ flex: g.hours }}>
+            <span
+              key={g.key}
+              className={s.cell}
+              style={{ flex: `${String((g.hours / bar.total) * 100)} 1 0` }}
+            >
               <i
                 className={s.part}
                 style={{ ["--c" as string]: info.colour }}
@@ -357,88 +363,85 @@ function SprintBarView({
               >
                 {segmentLabel(info.label, g.hours, segW)}
               </i>
-              {next && (
+              {next && writable && segW >= HANDLE_MIN && nextW >= HANDLE_MIN && (
                 <b
                   className={s.cutAt}
-                  style={{ left: `${String(at * 100)}%` }}
                   data-boundary=""
                   data-before={g.key}
                   data-after={next.key}
                   {...address}
-                  {...(writable
-                    ? {
-                        role: "separator",
-                        "aria-orientation": "vertical" as const,
-                        "aria-label": `Move hours between ${info.label} and ${infoOf(activities, next.key).label}`,
-                        "aria-valuenow": g.hours,
-                        tabIndex: 0,
-                        onPointerDown: (e: PointerEvent<HTMLElement>) => {
-                          if (e.button !== 0) return;
-                          e.stopPropagation();
-                          e.currentTarget.setPointerCapture(e.pointerId);
-                          const lane = e.currentTarget.closest("[data-bar]")?.parentElement;
-                          // The repeat's day is where the drag starts.
-                          const day = lane ? dayAt(lane, e.clientX) : bar.start;
-                          drag.current = { x: e.clientX, applied: 0, day };
-                          aim({ bar: id, activities: [g.key, next.key], day, frozen: true });
-                        },
-                        onPointerMove: (e: PointerEvent<HTMLElement>) => {
-                          const d = drag.current;
-                          if (!d) return;
-                          const delta = stepsFromPx(e.clientX - d.x, pxPerHour) - d.applied;
-                          const held = repeatHeld(repeatKey, {
-                            ctrl: e.ctrlKey || e.metaKey,
-                            alt: e.altKey,
-                            shift: e.shiftKey,
-                          });
-                          if (delta !== 0)
-                            d.applied += edit.drag(
-                              id,
-                              g.key,
-                              next.key,
-                              delta,
-                              held ? d.day : undefined,
-                            );
-                        },
-                        onPointerUp: () => {
-                          drag.current = undefined;
-                          aim(undefined);
-                        },
-                        onPointerCancel: () => {
-                          drag.current = undefined;
-                          aim(undefined);
-                        },
-                        onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
-                          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-                          e.preventDefault();
-                          e.stopPropagation();
-                          const held = repeatHeld(repeatKey, {
-                            ctrl: e.ctrlKey,
-                            alt: e.altKey,
-                            shift: e.shiftKey,
-                          });
-                          edit.drag(
-                            id,
-                            g.key,
-                            next.key,
-                            e.key === "ArrowRight" ? 1 : -1,
-                            held ? lastDay.current : undefined,
-                          );
-                        },
-                      }
-                    : { "aria-hidden": true })}
+                  {...{
+                    role: "separator",
+                    "aria-orientation": "vertical" as const,
+                    "aria-label": `Move hours between ${info.label} and ${infoOf(activities, next.key).label}`,
+                    "aria-valuenow": g.hours,
+                    tabIndex: 0,
+                    onPointerDown: (e: PointerEvent<HTMLElement>) => {
+                      if (e.button !== 0) return;
+                      e.stopPropagation();
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      const lane = e.currentTarget.closest("[data-bar]")?.parentElement;
+                      // The repeat's day is where the drag starts.
+                      const day = lane ? dayAt(lane, e.clientX) : bar.start;
+                      drag.current = { x: e.clientX, applied: 0, day };
+                      aim({ bar: id, activities: [g.key, next.key], day, frozen: true });
+                    },
+                    onPointerMove: (e: PointerEvent<HTMLElement>) => {
+                      const d = drag.current;
+                      if (!d) return;
+                      const delta = stepsFromPx(e.clientX - d.x, pxPerHour) - d.applied;
+                      const held = repeatHeld(repeatKey, {
+                        ctrl: e.ctrlKey || e.metaKey,
+                        alt: e.altKey,
+                        shift: e.shiftKey,
+                      });
+                      if (delta !== 0)
+                        d.applied += edit.drag(
+                          id,
+                          g.key,
+                          next.key,
+                          delta,
+                          held ? d.day : undefined,
+                        );
+                    },
+                    onPointerUp: () => {
+                      drag.current = undefined;
+                      aim(undefined);
+                    },
+                    onPointerCancel: () => {
+                      drag.current = undefined;
+                      aim(undefined);
+                    },
+                    onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+                      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      const held = repeatHeld(repeatKey, {
+                        ctrl: e.ctrlKey,
+                        alt: e.altKey,
+                        shift: e.shiftKey,
+                      });
+                      edit.drag(
+                        id,
+                        g.key,
+                        next.key,
+                        e.key === "ArrowRight" ? 1 : -1,
+                        held ? lastDay.current : undefined,
+                      );
+                    },
+                  }}
                 />
               )}
             </span>
           );
         })
       )}
-      {edit?.set && !bar.past && !bar.empty && (
+      {edit?.set && !bar.past && (
         <button
           type="button"
           className={s.exactBtn}
           aria-label={`Exact hours of ${bar.name}`}
-          title="Exact hours…"
+          title={bar.empty ? "Add hours…" : "Exact hours…"}
           onClick={() => onExact(id)}
         >
           <Glyph name="sliders" />
@@ -770,7 +773,14 @@ export function SharedCapacity({
       was: [b.start, b.end - 1],
     });
   };
+  /** The days-off editor sits inside the strip: its pointer and key events are not the strip's. */
+  const fromEditor = (e: { target: EventTarget }): boolean =>
+    e.target instanceof Element && e.target.closest('[role="dialog"]') !== null;
   const move = (e: PointerEvent<HTMLElement>, person: PersonRow): void => {
+    if (!bandDrag && fromEditor(e)) {
+      if (hover) setHover(undefined);
+      return;
+    }
     const day = dayAt(e.currentTarget, e.clientX);
     if (bandDrag && bandDrag.day !== day) setBandDrag({ ...bandDrag, day });
     if (bandDrag) return;
@@ -789,6 +799,7 @@ export function SharedCapacity({
   };
   /** ← and → on the focused header move the card from day to day. */
   const keys = (e: KeyboardEvent<HTMLElement>, person: PersonRow): void => {
+    if (fromEditor(e)) return;
     if (e.key === "Escape") return setHover(undefined);
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
@@ -1120,7 +1131,6 @@ export function SharedCapacity({
                       <div key={lane.teamId} className={cx(s.row, s.lane)}>
                         <div className={cx(s.lb, s.subLb, s.laneLb)} title={lane.part?.notIn}>
                           <TeamBadge name={lane.team} />
-                          <span className={s.laneName}>{lane.team}</span>
                           {lane.part && lane.part.taking.length > 0 && (
                             <LeaveMenu
                               person={person}
@@ -1177,11 +1187,13 @@ export function SharedCapacity({
                               <ExactCard
                                 key={barKey(exact)}
                                 person={person}
+                                team={lane.team}
                                 bar={
                                   lane.bars.find((b) => b.sprintId === exact.sprintId) as SprintBar
                                 }
                                 activities={model.activities}
                                 workingDays={model.workingDays}
+                                target={target}
                                 left={fit(
                                   x(
                                     lane.bars.find((b) => b.sprintId === exact.sprintId)?.start ??
@@ -1411,38 +1423,81 @@ function OffEditor({
 }
 
 /**
- * The exact-hours card of a team sprint's bar (045/FR-008): hours per day per activity, typed; add or remove an
- * activity (the only way to add one); a strip of the sprint's working days with the day's total and days off.
- * Save writes the whole list of the sprint; 0 takes an activity out. Nothing is written before Apply.
+ * The exact-hours card of a team sprint's bar (045/FR-008): every activity as a small field (typing adds it, empty or
+ * 0 takes it out), the change against what the bar had, and the person's days of the sprint across all teams.
+ * Done writes the whole list of the sprint; Esc or a click outside closes without a change. Nothing is written before Apply.
  */
 export function ExactCard({
   person,
+  team,
   bar,
   activities,
   workingDays,
+  target,
   left,
   onCancel,
   onSave,
 }: {
   person: PersonRow;
+  team: string;
   bar: SprintBar;
   activities: readonly ActivityInfo[];
   workingDays: readonly string[] | undefined;
+  target: number;
   left: number;
   onCancel: () => void;
   onSave: (hours: Record<string, number>) => void;
 }) {
-  const [rows, setRows] = useState<ExactRow[]>(() =>
-    bar.segments.map((g) => ({ key: g.key, text: hText(g.hours) })),
-  );
+  const was = (key: string): number => bar.segments.find((g) => g.key === key)?.hours ?? 0;
+  const fields = [
+    ...activities.map((a) => ({ key: a.key, label: a.label })),
+    ...bar.segments
+      .filter((g) => !activities.some((a) => a.key === g.key))
+      .map((g) => ({ key: g.key, label: infoOf(activities, g.key).label })),
+  ];
+  // Undo goes back to what the bar had when the card opened: the model keeps no copy of the values read from Azure DevOps.
+  const opened = (): Record<string, string> =>
+    Object.fromEntries(fields.map((f) => [f.key, was(f.key) > 0 ? hText(was(f.key)) : ""]));
+  const [texts, setTexts] = useState<Record<string, string>>(opened);
   const title = useId();
+  const rows: ExactRow[] = fields.map((f) => ({
+    key: f.key,
+    text: (texts[f.key] ?? "").trim() === "" ? "0" : (texts[f.key] ?? ""),
+  }));
+  const bad = (key: string): boolean =>
+    parseHours((texts[key] ?? "").trim() === "" ? "0" : (texts[key] ?? "")) === undefined;
   const hours = exactHours(rows);
-  const bad = (r: ExactRow): boolean => parseHours(r.text) === undefined;
-  const total = rows.reduce((sum, r) => sum + (parseHours(r.text) ?? 0), 0);
-  const free = activities.filter((a) => !rows.some((r) => r.key === a.key));
+  const total = hours ? Object.values(hours).reduce((a, b) => a + b, 0) : 0;
   const days = workingDayList(bar.start, bar.end - 1, workingDays);
   const isOff = (d: Day): boolean =>
     person.off.some((o) => o.status !== "removed" && o.start <= d && d < o.end);
+  const shown = days
+    .filter((d) => !isOff(d))
+    .map((d) => ({
+      day: d,
+      total: Math.max(
+        0,
+        (person.days.find((p) => p.day === d)?.total ?? 0) -
+          bar.total +
+          (hours ? total : bar.total),
+      ),
+    }));
+  /** Runs of days with the same total, cut at each week: "Jan 4 – 8 · 8 h ✓". */
+  const runs: { first: Day; last: Day; total: number; start: number }[] = [];
+  /** The week index of each shown day: a small gap between weeks in the chart. */
+  const weekOf: number[] = [];
+  let week = -1;
+  let lastMonday: number | undefined;
+  shown.forEach((d) => {
+    const monday = d.day - ((weekdayOf(d.day) + 6) % 7);
+    if (monday !== lastMonday) week += 1;
+    lastMonday = monday;
+    weekOf.push(week);
+    const t = Math.round(d.total * 10) / 10;
+    const r = runs[runs.length - 1];
+    if (r && r.start === monday && r.total === t) r.last = d.day;
+    else runs.push({ first: d.day, last: d.day, total: t, start: monday });
+  });
   return (
     <div
       data-keep
@@ -1460,85 +1515,85 @@ export function ExactCard({
         }
       }}
     >
-      <div id={title} className={s.popTitle}>
-        {person.name} · {bar.name}{" "}
-        <span className={cx(s.sub, s.popSub)}>
-          {rangeText(bar.start, bar.end - 1)} · hours per day
+      <div id={title} className={s.exactHead}>
+        <TeamBadge name={team} />
+        {bar.name}
+        <span className={s.popSub}>
+          {rangeText(bar.start, bar.end - 1)} · {person.name}
         </span>
       </div>
-      {rows.length === 0 && <div className={s.sub}>No hours yet: add an activity.</div>}
-      {rows.map((r, i) => {
-        const info = infoOf(activities, r.key);
-        return (
-          <div key={r.key} className={s.exactRow}>
-            <i className={s.dot} style={{ ["--c" as string]: info.colour }} />
-            <span className={s.exactName}>{info.label}</span>
-            <input
-              className={cx(s.input, s.hours)}
-              inputMode="decimal"
-              value={r.text}
-              aria-label={`${info.label} hours per day`}
-              aria-invalid={bad(r) || undefined}
-              autoFocus={i === 0}
-              onChange={(e) =>
-                setRows((cur) =>
-                  cur.map((c) => (c.key === r.key ? { ...c, text: e.target.value } : c)),
-                )
-              }
-            />
-            <span className={s.sub}>h/day</span>
-            <Button
-              variant="icon"
-              icon="trash"
-              label={`Remove ${info.label}`}
-              onClick={() => setRows((cur) => cur.filter((c) => c.key !== r.key))}
-            />
-          </div>
-        );
-      })}
-      {rows.some(bad) && <div className={s.err}>Type hours from 0 to 24.</div>}
-      {free.length > 0 && (
-        <select
-          className={cx(s.input, s.addSelect)}
-          aria-label="Add activity"
-          value=""
-          onChange={(e) => {
-            const key = e.target.value;
-            if (free.some((a) => a.key === key)) setRows((cur) => [...cur, { key, text: "1" }]);
-          }}
-        >
-          <option value="" disabled>
-            Add activity…
-          </option>
-          {free.map((a) => (
-            <option key={a.key} value={a.key}>
-              {a.label}
-            </option>
-          ))}
-        </select>
-      )}
-      <div className={s.strip} aria-label="Days of the sprint">
-        {days.map((d) => (
-          <span
-            key={d}
-            className={s.stripDay}
-            data-off={isOff(d) ? "" : undefined}
-            title={`${rangeText(d, d)}${isOff(d) ? " · day off" : ` · ${hText(total)} h`}`}
-          >
-            {isOff(d) ? "–" : hText(total)}
-          </span>
-        ))}
+      <div className={s.fg}>
+        {fields.map((f, i) => {
+          const text = texts[f.key] ?? "";
+          const edited =
+            (hours?.[f.key] ?? 0) !== was(f.key) || (hours === undefined && bad(f.key));
+          return (
+            <label key={f.key}>
+              <span>{f.label}</span>
+              <input
+                className={s.ip}
+                data-edited={edited ? "" : undefined}
+                inputMode="decimal"
+                placeholder="–"
+                value={text}
+                aria-label={`${f.label} hours per day`}
+                aria-invalid={bad(f.key) || undefined}
+                autoFocus={i === 0}
+                onChange={(e) => setTexts((cur) => ({ ...cur, [f.key]: e.target.value }))}
+              />
+              <span className={s.was}>
+                {edited ? (was(f.key) > 0 ? `was ${hText(was(f.key))}` : "was none") : ""}
+              </span>
+            </label>
+          );
+        })}
       </div>
-      <div className={s.exactTotal}>
-        <span className={s.sub}>{`${String(days.length)} days`}</span>
-        <b>{`${hText(total)} h/day`}</b>
+      {hours === undefined && <div className={s.err}>Type hours from 0 to 24.</div>}
+      <div className={s.sub}>
+        {`Hours a day for ${team} in this sprint: `}
+        <b className={s.fgv}>{hText(total)}</b>
+        {Math.abs(total - bar.total) > 0.001 && ` (was ${hText(bar.total)})`}
       </div>
-      <div className={s.actions}>
-        <Button variant="ghost" onClick={onCancel}>
-          Cancel
+      <div className={s.dz}>
+        <span className={s.sub}>{`${person.name}'s days in this sprint, all teams`}</span>
+        <div className={s.mc} style={{ ["--target" as string]: target }} aria-hidden>
+          <i className={s.l8} data-label={`${hText(target)} h`} />
+          {shown.map((d, k) => {
+            const t = Math.round(d.total * 10) / 10;
+            return (
+              <i
+                key={d.day}
+                className={cx(s.mb, t < target && s.mbU, t > target && s.mbO)}
+                data-day={d.day}
+                title={`${rangeText(d.day, d.day)} · ${hText(t)} h`}
+                style={{
+                  ["--i" as string]: k + 0.4 * (weekOf[k] ?? 0),
+                  ["--t" as string]: t,
+                }}
+              />
+            );
+          })}
+        </div>
+        <div className={s.dl2}>
+          {runs.map((w) => {
+            const diff = Math.round((w.total - target) * 10) / 10;
+            return (
+              <span key={w.first} className={diff > 0 ? s.so : diff < 0 ? s.su : undefined}>
+                {`${rangeText(w.first, w.last)} · ${hText(w.total)} h${
+                  diff === 0 ? " ✓" : diff > 0 ? `, ${hText(diff)} over` : `, ${hText(-diff)} under`
+                }`}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+      <div className={s.ac}>
+        <Button variant="link" onClick={() => setTexts(opened())}>
+          Undo my edits here
         </Button>
+        <span className={s.spacer} />
         <Button variant="secondary" disabled={!hours} onClick={() => hours && onSave(hours)}>
-          Save
+          Done
         </Button>
       </div>
     </div>
